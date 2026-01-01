@@ -1,0 +1,503 @@
+# TrueMatch Dating App - Product Requirements Document (PRD)
+
+> **Last Updated**: January 1, 2026  
+> **Status**: Planning Phase  
+> **Developer**: Solo + AI Assistance
+
+---
+
+## 1. App Identity
+
+### App Name
+
+**TrueMatch**
+
+### Domain
+
+**https://truematch-dating.com/** ✅ Purchased!
+
+### Vision Statement
+
+Build a revolutionary dating app that brings trust, transparency, and inclusivity to online dating through innovative features and ethical monetization.
+
+---
+
+## 2. Target Audience
+
+### Inclusivity First
+
+✅ **Everyone is welcome** — no discrimination based on:
+
+- Age
+- Location
+- Faith/Religion
+- Sexual orientation (LGBTQ+ inclusive)
+- Profession
+- Community
+
+### User Empowerment
+
+Users can match based on **their specific preferences** using comprehensive filters:
+
+- Faith-based compatibility
+- Fantasy/lifestyle preferences
+- Chemistry indicators
+- Shared interests
+- Career/professional background
+- Intellectual compatibility
+- And more...
+
+---
+
+## 3. Unique Features (14 Core Innovations)
+
+### 🎯 Feature 1: Personal Attraction Score
+
+**Multi-dimensional rating system** based on:
+
+- Received likes and matches
+- Beauty/appearance
+- Career achievements
+- Interests alignment
+- Intellectual intelligence
+- Multiple other compatibility factors
+
+**Purpose**: Help users understand their appeal across different dimensions, not just looks.
+
+---
+
+### ⏰ Feature 2: Time Management Tracker
+
+**Track time invested** with each matched person.
+
+**Purpose**: Help users identify where they're spending attention and manage dating bandwidth.
+
+---
+
+### 🤝 Feature 3: Volunteer Support System
+
+**Community support** for users with lower attraction scores.
+
+**Purpose**: Create a supportive community that helps everyone improve their profiles and dating success.
+
+---
+
+### 📈 Feature 4: Low Profile Visibility Boost
+
+**Algorithm automatically boosts** visibility of users with low profile ratings.
+
+**Purpose**: Ensure everyone gets a fair chance, not just highly-rated profiles.
+
+---
+
+### ✨ Feature 5: Active User Highlighting
+
+**FREE for all users** by default — see who's actively online.
+
+**Purpose**: Democratize a feature that's usually premium-only on other apps.
+
+---
+
+### 🎮 Feature 6: Interactive Games
+
+**Card and board games** to help matched users get to know each other.
+
+**Purpose**: Break the ice with fun, low-pressure interactions beyond texting.
+
+---
+
+### 📊 Feature 7: Loyalty & Reliability Chart
+
+**Pie chart visualization** showing user's loyalty and reliability metrics.
+
+**Purpose**: Build trust through transparency about user behavior patterns.
+
+---
+
+### 🎯 Feature 8: Mode-Based Optimization
+
+Three distinct modes with optimized algorithms:
+
+- **Social Network Mode**: Casual connections
+- **Dating Mode**: Romantic relationships
+- **Marriage Mode**: Long-term commitment
+
+**Purpose**: Match users based on compatible intentions.
+
+---
+
+### 🧹 Feature 9: Auto-Queue Cleanup
+
+**72-hour automatic cleanup** of like queues.
+
+**Purpose**: Keep matches fresh and relevant, reduce clutter.
+
+---
+
+### 🤖 Feature 10: Chatbot Integration
+
+**AI-powered chatbot** to enhance user communication.
+
+**Purpose**: Help with conversation starters, translation, and communication support.
+
+---
+
+### ⚡ Feature 11: Streamlined Profile Creation
+
+- Ready-to-use selections
+- Custom answer options
+- User-friendly interface
+- Maximum impact with minimal effort
+
+**Purpose**: Reduce friction in onboarding, get users matching faster.
+
+---
+
+### 💫 Feature 12: Customizable Closeness Indicator
+
+**Visual indicator** showing feelings, expectations, or intentions toward matched users:
+
+- Level of closeness
+- Openness to communication
+- Attention/interest level
+
+**Purpose**: Set clear expectations and reduce misunderstandings.
+
+---
+
+### 💎 Feature 13: Revolutionary Premium Model ⭐
+
+**The game-changer that sets TrueMatch apart:**
+
+#### Current Industry Problem
+
+- Expensive premium features locked behind paywalls
+- Features expire quickly
+- Automatic renewals cause surprise charges
+- User frustration is widespread
+
+#### TrueMatch's Solution
+
+**Try Before You Buy**
+
+- Many premium features **FREE initially**
+- Users experience value firsthand
+- Purchase only after seeing benefits
+
+**Flexible Packages**
+
+- Weekly packages
+- Monthly packages
+- Lifetime packages
+- **Customizable** premium features
+
+**NO AUTO-RENEWAL GUARANTEE** 🚫
+
+> This is our **core promise** and biggest differentiator:
+>
+> - When premium expires → **automatic deactivation**
+> - No cancellation required
+> - Users must **manually renew and pay**
+> - **Zero surprise charges** without explicit permission
+> - Complete transparency
+
+**Business Impact**: This builds massive trust and can be a viral marketing point.
+
+---
+
+### 🌍 Feature 14: Universal Inclusivity + Advanced Filtering
+
+**Already covered in Target Audience**, but worth emphasizing:
+
+- Truly inclusive platform
+- Comprehensive filtering system
+- Match on what matters to YOU
+
+---
+
+## 4. Monetization Strategy
+
+### Revenue Model: Ethical Freemium
+
+#### Phase 1: Free Experience
+
+- Core features completely free
+- Many premium features available for trial
+- Users discover value organically
+
+#### Phase 2: Premium Conversion
+
+Once users see benefits, they can purchase:
+
+| Package Type | Duration | Use Case                |
+| ------------ | -------- | ----------------------- |
+| Weekly       | 7 days   | Try premium short-term  |
+| Monthly      | 30 days  | Regular premium users   |
+| Lifetime     | Forever  | Power users, best value |
+
+#### Phase 3: Customization
+
+- Users can customize certain premium features
+- Mix and match based on needs
+- Pay only for what you use
+
+### The Trust Differentiator
+
+**No automatic renewals** = No surprise charges  
+→ Builds trust → Higher conversion → Better retention
+
+### Expected Premium Features (Examples)
+
+- Unlimited likes
+- See who liked you
+- Advanced filters
+- Rewind/undo swipes
+- Boost visibility
+- Read receipts
+- Incognito mode
+- Premium badges
+
+---
+
+## 5. Development Approach
+
+### Team Structure
+
+**Solo Developer** + **AI Assistance**
+
+**Advantages**:
+
+- Full control over vision
+- Faster decision-making
+- Lower initial costs
+- AI tools make solo development viable for complex apps
+
+**Challenges to Mitigate**:
+
+- Longer timeline (but manageable)
+- Need strong project management
+- Must leverage AI and automation heavily
+
+---
+
+## 6. Budget Estimate
+
+### Development Costs (Solo + AI, 6-month MVP)
+
+| Category                 | Monthly | 6 Months | Notes                             |
+| ------------------------ | ------- | -------- | --------------------------------- |
+| **Your Time**            | €0      | €0       | Sweat equity                      |
+| **Tools & Services**     |         |          |                                   |
+| - GitHub Pro             | €4      | €24      | Private repos                     |
+| - Linear (optional)      | €0      | €0       | Free tier sufficient              |
+| - Figma                  | €0      | €0       | Free tier                         |
+| - ChatGPT/Claude Pro     | €20     | €120     | AI assistance                     |
+| - Cursor/Copilot         | €20     | €120     | AI coding                         |
+| **Infrastructure (Dev)** |         |          |                                   |
+| - Google Cloud (dev)     | €20     | €120     | Development environment           |
+| - Domain name            | -       | €0       | truematch-dating.com (purchased!) |
+| - Email service          | €0      | €0       | Free tier (Gmail)                 |
+| **3rd Party Services**   |         |          |                                   |
+| - Twilio (SMS, test)     | €10     | €60      | Phone verification                |
+| - Auth0 (dev tier)       | €0      | €0       | Free up to 7K users               |
+| - AWS S3 (images)        | €5      | €30      | Photo storage                     |
+| **Total Dev Phase**      | **€79** | **€489** |                                   |
+
+### Launch Costs (First 3 Months Production)
+
+| Category                | Monthly  | 3 Months   | Notes                |
+| ----------------------- | -------- | ---------- | -------------------- |
+| **Infrastructure**      |          |            |                      |
+| - Google Cloud (EU)     | €100     | €300       | 1K-5K users          |
+| - Database (PostgreSQL) | €30      | €90        | Managed DB           |
+| - Redis Cache           | €20      | €60        | Session storage      |
+| - CDN (Cloudflare)      | €0       | €0         | Free tier            |
+| **Services**            |          |            |                      |
+| - Twilio (SMS)          | €50      | €150       | 1K verifications/mo  |
+| - SendGrid (email)      | €15      | €45        | Transactional emails |
+| - Sentry (monitoring)   | €0       | €0         | Free tier            |
+| **App Stores**          |          |            |                      |
+| - Apple Developer       | -        | €99        | Annual iOS           |
+| - Google Play           | -        | €25        | One-time Android     |
+| **Marketing (minimal)** | €200     | €600       | Social, ads testing  |
+| **Total Launch**        | **€415** | **€1,369** |                      |
+
+### Total First 9 Months Budget
+
+| Phase              | Duration | Cost       |
+| ------------------ | -------- | ---------- |
+| Development        | 6 months | **€489**   |
+| Launch + Operation | 3 months | **€1,369** |
+| **TOTAL**          | 9 months | **€1,858** |
+
+### Budget with 10K MAU (Month 6-12)
+
+| Category       | Monthly     | Notes             |
+| -------------- | ----------- | ----------------- |
+| Infrastructure | €300        | Scales with users |
+| Services       | €150        | SMS, email, etc.  |
+| Marketing      | €500        | Growth phase      |
+| **Total**      | **€950/mo** |                   |
+
+### Funding Recommendation
+
+**Minimum Viable Budget**: €2,000  
+**Comfortable Budget**: €5,000 (includes buffer)  
+**Ideal Budget**: €10,000 (includes 6 months runway at 10K users)
+
+**Investment Pitch Highlight**:
+
+> "With €10K, we can build and launch an MVP that serves 10,000 users for 12 months while validating the no-auto-renewal premium model."
+
+---
+
+## 7. Hosting Recommendation
+
+### 🏆 Recommended: **Google Cloud Platform (EU)**
+
+#### Why Google Cloud?
+
+| Factor                   | Google Cloud                                  | AWS                                     | Verdict         |
+| ------------------------ | --------------------------------------------- | --------------------------------------- | --------------- |
+| **EU Data Centers**      | ✅ Multiple (Netherlands, Belgium, Frankfurt) | ✅ Multiple (Frankfurt, Paris, Ireland) | Tie             |
+| **GDPR Compliance**      | ✅ Built-in                                   | ✅ Built-in                             | Tie             |
+| **Pricing (Europe)**     | ✅ Generally cheaper                          | ❌ Slightly higher                      | **GCP wins**    |
+| **Free Tier**            | ✅ €300 credit + Always Free                  | ✅ 12 months limited                    | **GCP wins**    |
+| **PostgreSQL**           | ✅ Cloud SQL (excellent)                      | ✅ RDS (excellent)                      | Tie             |
+| **Netherlands Presence** | ✅ **Data center in Netherlands!**            | ❌ Closest is Frankfurt                 | **GCP wins**    |
+| **Startup Program**      | ✅ €2,000-100K credits                        | ✅ $5K-100K credits                     | Slight GCP edge |
+
+### Specific GCP Setup for TrueMatch
+
+#### Region: **europe-west4 (Netherlands)** 🇳🇱
+
+Perfect for:
+
+- GDPR compliance
+- Low latency for EU users
+- Data residency requirements
+
+#### Services Stack
+
+| Service       | GCP Product            | Purpose                 | Est. Cost (1K users) |
+| ------------- | ---------------------- | ----------------------- | -------------------- |
+| **Compute**   | Cloud Run              | API containers (NestJS) | €30/mo               |
+| **Database**  | Cloud SQL (PostgreSQL) | User data, matches      | €30/mo               |
+| **Cache**     | Memorystore (Redis)    | Sessions, real-time     | €20/mo               |
+| **Storage**   | Cloud Storage          | Photos, videos          | €10/mo               |
+| **CDN**       | Cloud CDN              | Fast content delivery   | €5/mo                |
+| **Functions** | Cloud Functions        | Serverless tasks        | €5/mo                |
+| **Monitor**   | Cloud Monitoring       | Logs, alerts            | Free tier            |
+
+**Total**: ~€100/month for 1K-5K active users
+
+#### Scaling Path
+
+| Users    | Monthly Cost | Infrastructure              |
+| -------- | ------------ | --------------------------- |
+| 0-1K     | €100         | Single instance, small DB   |
+| 1K-10K   | €300         | Auto-scale, read replicas   |
+| 10K-50K  | €800         | Multi-region, load balancer |
+| 50K-100K | €2,000       | Full production cluster     |
+
+### Alternative: Vercel + Supabase (Simpler Start)
+
+If you want even simpler initial setup:
+
+| Service        | Provider         | Purpose               | Cost       |
+| -------------- | ---------------- | --------------------- | ---------- |
+| Frontend (Web) | Vercel           | React app hosting     | Free → €20 |
+| Backend API    | Railway/Render   | NestJS API            | €5-20      |
+| Database       | Supabase         | PostgreSQL + Realtime | Free → €25 |
+| Storage        | Supabase Storage | Images                | Free → €10 |
+
+**Pros**: Easier setup, generous free tiers  
+**Cons**: Less control, harder to scale to 100K+ users
+
+**Recommendation**: Start with GCP europe-west4 for:
+
+- Professional setup from day 1
+- GDPR compliance built-in
+- Netherlands data residency
+- Better long-term scalability
+
+---
+
+## 8. Timeline Estimate
+
+### MVP Development Timeline (Solo + AI)
+
+| Phase                 | Duration     | Deliverables                   |
+| --------------------- | ------------ | ------------------------------ |
+| **Planning & Design** | 2 weeks      | UI/UX, DB schema, architecture |
+| **Phase 1: Core**     | 6 weeks      | Auth, profiles, matching, chat |
+| **Phase 2: Trust**    | 4 weeks      | Verification, safety features  |
+| **Phase 3: Unique**   | 8 weeks      | Games, scores, custom features |
+| **Testing & Polish**  | 2 weeks      | Bug fixes, optimization        |
+| **Beta Launch Prep**  | 1 week       | App store submission           |
+| **TOTAL**             | **23 weeks** | ~5.5 months                    |
+
+### Realistic Timeline with Buffer
+
+**6 months to MVP beta launch** (professional, bug-free)
+
+### Accelerated (Risky)
+
+- 4 months possible but quality may suffer
+- Not recommended for "professional and bug-free" goal
+
+---
+
+## 9. Success Metrics (MVP)
+
+| Metric               | Target (Month 3) | Target (Month 6) |
+| -------------------- | ---------------- | ---------------- |
+| Total Users          | 1,000            | 5,000            |
+| DAU/MAU              | 20%              | 30%              |
+| Matches per User     | 5                | 10               |
+| Premium Conversion   | 2%               | 5%               |
+| User Retention (D30) | 20%              | 30%              |
+| App Store Rating     | 4.0+             | 4.2+             |
+
+---
+
+## 10. Risk Analysis
+
+| Risk            | Impact | Mitigation                                      |
+| --------------- | ------ | ----------------------------------------------- |
+| Solo burnout    | High   | Set sustainable pace, use AI heavily            |
+| Feature creep   | High   | Strict MVP scope, phase 14 features over time   |
+| Competition     | Medium | Focus on "no auto-renewal" differentiator       |
+| Technical debt  | Medium | Code reviews via AI, maintain quality standards |
+| GDPR compliance | High   | Use GCP Europe, implement privacy-by-design     |
+| Scaling costs   | Medium | Monitor usage, optimize early                   |
+
+---
+
+## 11. Next Steps
+
+### Immediate (This Week)
+
+- [x] App name finalized (TrueMatch)
+- [x] Domain purchased (truematch-dating.com)
+- [ ] Apply for Google Cloud credits (€300 free)
+- [ ] Set up project repository
+- [ ] Create UI/UX wireframes in Figma
+
+### Planning Phase (Weeks 1-2)
+
+- [ ] Design database schema
+- [ ] Create detailed feature breakdown
+- [ ] Set up development environment
+- [ ] Plan sprint schedule
+
+### Development Kickoff (Week 3)
+
+- [ ] Initialize monorepo structure
+- [ ] Set up CI/CD pipeline
+- [ ] Begin Phase 1 development
+
+---
+
+> **Document maintained by**: AI-assisted solo developer  
+> **Review frequency**: Weekly during development
