@@ -49,7 +49,7 @@ Users can match based on **their specific preferences** using comprehensive filt
 
 ---
 
-## 3. Unique Features (14 Core Innovations)
+## 3. Unique Features (15 Core Innovations)
 
 ### 🎯 Feature 1: Personal Attraction Score
 
@@ -215,6 +215,47 @@ Three distinct modes with optimized algorithms:
 
 ---
 
+### 🚫 Feature 15: No Ads — Ever ⭐
+
+**Another core slogan that sets TrueMatch apart:**
+
+#### Current Industry Problem
+
+- Dating apps are cluttered with intrusive advertisements
+- Ads interrupt the user experience at crucial moments
+- Free users are bombarded, creating frustration
+- Ads feel manipulative and erode trust
+
+#### TrueMatch's Promise
+
+**ZERO ADVERTISEMENTS — GUARANTEED** 🚫
+
+> This is our **second core promise** alongside "No Auto-Renewal":
+>
+> - **No banner ads** disrupting your browsing
+> - **No video ads** to unlock features
+> - **No sponsored profiles** polluting your matches
+> - **No data selling** to advertisers
+> - A clean, ad-free experience for ALL users (free and premium)
+
+**Why This Matters**:
+
+- Ads create a negative emotional association with the app
+- Users seeking genuine connections deserve an uninterrupted experience
+- Our revenue comes from happy users who choose premium — not from selling attention
+
+**Business Model**:
+
+- Sustainable through ethical premium conversions
+- Users who love the ad-free experience are more likely to pay for extras
+- Higher user satisfaction = better retention = organic growth
+
+**Marketing Power**:
+
+> "TrueMatch: No Ads. No Auto-Renewal. Just True Connections."
+
+---
+
 ## 4. Monetization Strategy
 
 ### Revenue Model: Ethical Freemium
@@ -256,6 +297,168 @@ Once users see benefits, they can purchase:
 - Read receipts
 - Incognito mode
 - Premium badges
+
+---
+
+## 4.1 Payment Services Strategy
+
+### 🏆 Recommended: **Stripe** (Primary) + Native App Store Billing (Mobile)
+
+TrueMatch will use a **hybrid payment approach** for maximum flexibility and user trust.
+
+### Payment Service Comparison
+
+| Service | Platform | Fees | Best For |
+| ------- | -------- | ---- | -------- |
+| **Stripe** | Web, API | ~2.9% + €0.30/tx | Web subscriptions, full control |
+| **Apple In-App Purchase** | iOS | 15-30% | iOS native purchases |
+| **Google Play Billing** | Android | 15-30% | Android native purchases |
+| **iDEAL** (via Stripe) | Netherlands | €0.29/tx | Dutch users (bank transfer) |
+
+### Why Stripe as Primary Gateway?
+
+#### ✅ Advantages
+
+1. **Full Control Over Billing**
+   - Implement our "No Auto-Renewal" promise natively
+   - Manual renewal = no surprise charges
+   - Custom billing logic for flexible packages
+
+2. **Lower Fees**
+   - ~2.9% vs 15-30% on app stores
+   - Significant savings at scale
+
+3. **European Compliance**
+   - GDPR compliant
+   - PSD2/SCA (Strong Customer Authentication) built-in
+   - EU data processing available
+
+4. **Flexible Payment Methods**
+   - Credit/Debit cards (Visa, Mastercard, Amex)
+   - iDEAL (popular in Netherlands)
+   - SEPA Direct Debit
+   - Apple Pay & Google Pay (web)
+   - Bank transfers
+
+5. **Developer Experience**
+   - Excellent documentation
+   - TypeScript SDK
+   - Webhook support for subscription events
+   - Test mode for development
+
+#### Stripe Products We'll Use
+
+| Product | Purpose | Cost |
+| ------- | ------- | ---- |
+| **Stripe Payments** | One-time & recurring payments | 2.9% + €0.30 |
+| **Stripe Billing** | Subscription management | Included |
+| **Stripe Customer Portal** | Self-service billing | Included |
+| **Stripe Checkout** | Pre-built payment page | Included |
+| **Stripe Identity** | ID verification (optional) | €1.50/verification |
+
+### Mobile App Payment Strategy
+
+Due to Apple/Google policies, in-app purchases of digital goods must use native billing systems.
+
+#### iOS (Apple In-App Purchase)
+
+- **Commission**: 15% (Small Business Program) or 30%
+- **Requirement**: Mandatory for digital goods in-app
+- **Our Approach**: Use StoreKit 2 for subscriptions
+
+#### Android (Google Play Billing)
+
+- **Commission**: 15% (first €1M/year) or 30%
+- **Requirement**: Mandatory for digital goods in-app
+- **Our Approach**: Use Google Play Billing Library
+
+#### Web (Stripe - No Store Fees!)
+
+- **Direct subscriptions** via web = No 30% cut
+- **Users can purchase** on truematch-dating.com
+- **Seamless account** sync across platforms
+
+### "No Auto-Renewal" Implementation
+
+This is our **core differentiator** and Stripe makes it possible:
+
+```
+┌─────────────────────────────────────────────────────────┐
+│                 TrueMatch Payment Flow                   │
+├─────────────────────────────────────────────────────────┤
+│  1. User selects premium package (Weekly/Monthly/etc)   │
+│  2. Stripe Checkout processes ONE-TIME payment          │
+│  3. Premium features activated for duration             │
+│  4. 3 days before expiry → Email/Push notification      │
+│  5. On expiry → Features auto-deactivate (no charge!)   │
+│  6. User can manually renew anytime                     │
+└─────────────────────────────────────────────────────────┘
+```
+
+**Technical Implementation**:
+- Use Stripe **one-time payments** (not recurring subscriptions)
+- Store `premium_expires_at` timestamp in user profile
+- Background job checks expiry and notifies users
+- No automatic rebilling = **zero surprise charges**
+
+### Pricing Strategy (Preliminary)
+
+| Package | Duration | Price | Per Day |
+| ------- | -------- | ----- | ------- |
+| **Weekly Trial** | 7 days | €4.99 | €0.71 |
+| **Monthly** | 30 days | €14.99 | €0.50 |
+| **Quarterly** | 90 days | €34.99 | €0.39 |
+| **Lifetime** | Forever | €99.99 | - |
+
+*Prices subject to market research and A/B testing*
+
+### Security & Trust Features
+
+| Feature | Implementation |
+| ------- | -------------- |
+| **SSL/TLS** | All payments over HTTPS |
+| **PCI DSS** | Stripe handles card data (Level 1 certified) |
+| **3D Secure** | SCA compliance for EU transactions |
+| **Fraud Protection** | Stripe Radar included |
+| **Dispute Management** | Stripe Dashboard |
+| **Receipts** | Automated email receipts |
+
+### Cost Projections
+
+| Monthly Revenue | Stripe Fees (~3%) | Net Revenue |
+| --------------- | ----------------- | ----------- |
+| €1,000 | €30 | €970 |
+| €5,000 | €150 | €4,850 |
+| €10,000 | €300 | €9,700 |
+| €50,000 | €1,500 | €48,500 |
+
+Compare to App Store (15-30%): €1,500-€3,000 on €10,000 revenue!
+
+### Alternative Payment Providers Considered
+
+| Provider | Verdict | Notes |
+| -------- | ------- | ----- |
+| **PayPal** | ❌ Not primary | Higher fees, less dev-friendly |
+| **Mollie** | ✅ Backup | Good EU option, iDEAL support |
+| **Adyen** | ❌ Overkill | Enterprise-focused |
+| **RevenueCat** | ✅ Consider | Manages Apple/Google subscriptions |
+
+### Implementation Phases
+
+#### Phase 1: MVP Launch
+- Stripe Checkout for web subscriptions
+- Apple/Google native billing for mobile
+- Basic premium tiers (Weekly, Monthly)
+
+#### Phase 2: Optimization
+- Add Lifetime package
+- Implement promo codes (Stripe Coupons)
+- A/B test pricing
+
+#### Phase 3: Scale
+- Add regional pricing
+- Implement gift subscriptions
+- Corporate/group packages
 
 ---
 

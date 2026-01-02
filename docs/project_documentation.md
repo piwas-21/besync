@@ -28,7 +28,7 @@
 | **Requirements** | **Product Requirements Document (PRD)**     | ✅ **Done** |
 | **Requirements** | **App name decided (TrueMatch)**            | ✅ **Done** |
 | **Requirements** | **Domain purchased (truematch-dating.com)** | ✅ **Done** |
-| **Requirements** | **14 unique features documented**           | ✅ **Done** |
+| **Requirements** | **15 unique features documented**           | ✅ **Done** |
 | **Requirements** | **Target audience defined**                 | ✅ **Done** |
 | **Requirements** | **Monetization strategy finalized**         | ✅ **Done** |
 | **Requirements** | **Budget calculated (€1,858/9mo)**          | ✅ **Done** |
