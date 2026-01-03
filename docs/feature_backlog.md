@@ -89,12 +89,24 @@ Before any feature is promoted to "Planned", it must pass this test:
 
 | Feature | Trust | Match | Friction | Score | Status | Description |
 |---------|-------|-------|----------|-------|--------|-------------|
+| **TripSync Travel Mode** ✈️ NEW | ✅ | ✅ | ✅ | 3/3 | 📌 Planned | Plan trips, match travelers & locals |
 | **Video Speed Dating** | ✅ | ✅ | ✅ | 3/3 | 📌 Planned | 3-min video calls before committing |
 | **Date Safety Buddy** | ✅ | ❌ | ✅ | 2/3 | 📌 Planned | Location sharing during dates |
 | **Verified Reviews** | ✅ | ✅ | ❌ | 2/3 | 📌 Planned | Post-date feedback system |
 | **AI Conversation Starters** | ❌ | ✅ | ✅ | 2/3 | 📌 Planned | Reduce awkward first messages |
 | **Match Chemistry Prediction** | ✅ | ✅ | ✅ | 3/3 | 📌 Planned | AI predicts conversation quality |
 | **Real Date Planning** | ❌ | ✅ | ✅ | 2/3 | 💡 Concept | Restaurant/venue integration |
+
+### TripSync Sub-Features
+
+| Feature | Trust | Match | Friction | Score | Status | Description |
+|---------|-------|-------|----------|-------|--------|-------------|
+| **Trip Planner** | ❌ | ✅ | ✅ | 2/3 | 📌 Planned | Plan trips up to 6 months ahead |
+| **Traveler-to-Traveler Matching** | ✅ | ✅ | ✅ | 3/3 | 📌 Planned | Match with overlapping travel dates |
+| **Local Guide Program** | ✅ | ✅ | ✅ | 3/3 | 📌 Planned | Locals volunteer to show visitors |
+| **Trip Groups** | ✅ | ✅ | ✅ | 3/3 | 💡 Concept | Create/join group adventures |
+| **Same Flight Matching** | ✅ | ✅ | ✅ | 3/3 | 💡 Concept | Match people on your flight |
+| **Last Minute Mode** | ❌ | ✅ | ✅ | 2/3 | 💡 Concept | "I'm here now!" matching |
 
 ### Medium Priority
 
@@ -154,6 +166,7 @@ Before any feature is promoted to "Planned", it must pass this test:
 |------|---------|
 | 2026-01-03 | Initial document created with 44+ features |
 | 2026-01-03 | Added Premium Freeze as revolutionary feature |
+| 2026-01-03 | Added TripSync travel mode with 6 sub-features |
 
 ---
 
