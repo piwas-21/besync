@@ -256,9 +256,9 @@ Three distinct modes with optimized algorithms:
 
 ---
 
-### ⏸️ Feature 16: Premium Freeze ⭐ NEW
+### ⏸️ Feature 16: Flex Premium (Enhanced Premium Freeze) ⭐ REVOLUTIONARY
 
-**Another revolutionary feature that sets TrueMatch apart:**
+**The most flexible premium subscription in the dating industry:**
 
 #### Current Industry Problem
 
@@ -266,43 +266,67 @@ Three distinct modes with optimized algorithms:
 - Busy periods, travel, relationship breaks = wasted subscription
 - Cancelling and resubscribing is frustrating
 - No flexibility once you've paid
+- "Use it or lose it" mentality
 
-#### TrueMatch's Promise
+#### TrueMatch's Solution: Flex Premium
 
-**FREEZE YOUR PREMIUM ANYTIME — NO QUESTIONS ASKED** ⏸️
+**YOUR TIME, YOUR RULES** ⏸️
 
-> This is our **third core promise**:
->
-> - **Pause when busy** — Premium days don't count when frozen
-> - **Resume when ready** — One tap to reactivate
-> - **No time limit** — Freeze for as long as you need
-> - **Keep your remaining days** — Nothing is lost or wasted
-> - **Perfect for** — Vacations, busy work periods, taking a break
+> This is our **third core promise** — complete subscription control:
+
+##### Tiered Freeze Windows (Balanced Limits)
+
+| Package | Premium Days | Freeze Window | Max Freezes | Bonus Freezes | Grace Period |
+|---------|--------------|---------------|-------------|---------------|--------------|
+| Weekly | 7 days | 30 days | 3 | +1 earnable | 7 days |
+| Monthly | 30 days | 90 days | 5 | +2 earnable | 14 days |
+| Quarterly | 90 days | 180 days | 8 | +3 earnable | 30 days |
+| Lifetime | ∞ | Forever | 12/year | +4 earnable | N/A |
+
+##### Smart Notification System
+
+- **Daily reminder**: "1 day used. 6 left. Freeze?"
+- **Low days warning**: 2 days before running out
+- **Window warning**: 7 days before freeze window expires
+- **Grace period**: Extra days before final expiry
+
+##### Loyalty Rewards & Freeze Tokens
+
+- **Rollover Bonus**: Renew early = 10% extra days on next package
+- **Freeze Tokens**: Earn extra freezes through engagement:
+  - Complete profile (100%) = +1 freeze
+  - Verify photo/phone = +1 freeze each
+  - Refer a friend = +2 freezes
+  - Leave app review = +1 freeze
 
 **How It Works**:
 
 ```
-┌────────────────────────────────────────────────┐
-│           Premium Freeze Flow                   │
-├────────────────────────────────────────────────┤
-│  1. User has 25 days premium left              │
-│  2. User taps "Freeze Premium"                 │
-│  3. Premium features pause (days stop counting)│
-│  4. 3 months later: User taps "Unfreeze"       │
-│  5. User still has 25 days remaining!          │
-└────────────────────────────────────────────────┘
+┌────────────────────────────────────────────────────────────────┐
+│                    FLEX PREMIUM FLOW                            │
+├────────────────────────────────────────────────────────────────┤
+│  1. User buys Monthly Pack (30 days)                           │
+│  2. Freeze Window: 90 days to use those 30 days                │
+│  3. User activates → uses 5 days → freezes                     │
+│  4. 2 weeks later → unfreezes → uses 10 more days → freezes    │
+│  5. User has 15 days left, uses whenever within 90-day window  │
+│  6. If renews before window expires → Gets 3 BONUS days!       │
+└────────────────────────────────────────────────────────────────┘
 ```
 
-**Why This Matters**:
+**Why This Is Revolutionary**:
 
-- Dating should fit YOUR life, not the other way around
-- Users feel respected, not pressured
-- Builds massive loyalty and trust
-- Reduces cancellations (pause instead of quit)
+- **No competitor offers this level of flexibility**
+- "Use it or lose it" → "Use it when YOU want"
+- Reduces subscription anxiety
+- Builds massive loyalty through respect
+- Marketing goldmine: "The only app that waits for you"
+
+**Complete Specification**: See `premium_freeze_design.md`
 
 **Marketing Power**:
 
-> "TrueMatch: No Ads. No Auto-Renewal. Freeze Anytime. Just True Connections."
+> "TrueMatch: Premium That Waits for You."
 
 ---
 
