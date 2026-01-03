@@ -1,0 +1,160 @@
+# TrueMatch — Feature Backlog
+
+> **Last Updated**: January 3, 2026  
+> **Purpose**: Central repository for ALL feature ideas — evaluated before implementation  
+> **Rule**: ALL new ideas go here FIRST, never directly into code!
+
+---
+
+## 📋 Evaluation Criteria: The 3-Question Test
+
+Before any feature is promoted to "Planned", it must pass this test:
+
+| Question | Criteria |
+|----------|----------|
+| 1. **Trust?** | Does it increase user TRUST in the platform? |
+| 2. **Matching?** | Does it improve MATCHING quality or success? |
+| 3. **Friction?** | Does it reduce FRICTION in the user journey? |
+
+**Scoring**: 3/3 = HIGH priority | 2/3 = MEDIUM priority | 1/3 = Review needed | 0/3 = Reject
+
+---
+
+## 🔴 MVP Features (Phase 1: Weeks 1-6)
+
+| Feature | Trust | Match | Friction | Score | Status |
+|---------|-------|-------|----------|-------|--------|
+| User Authentication (Email/Phone/Social) | ✅ | ❌ | ✅ | 2/3 | 📌 MVP |
+| Profile Creation & Management | ❌ | ✅ | ✅ | 2/3 | 📌 MVP |
+| Photo Upload & Gallery | ❌ | ✅ | ✅ | 2/3 | 📌 MVP |
+| Basic Matching (Swipe/Like) | ❌ | ✅ | ✅ | 2/3 | 📌 MVP |
+| Real-time Chat | ❌ | ✅ | ✅ | 2/3 | 📌 MVP |
+| Push Notifications | ❌ | ❌ | ✅ | 1/3 | 📌 MVP |
+| Basic Search Filters | ❌ | ✅ | ✅ | 2/3 | 📌 MVP |
+
+---
+
+## 🟡 Trust & Safety Features (Phase 2: Weeks 7-10)
+
+| Feature | Trust | Match | Friction | Score | Status |
+|---------|-------|-------|----------|-------|--------|
+| Phone Verification | ✅ | ❌ | ❌ | 1/3 | 📌 Planned |
+| Photo Verification (Selfie Match) | ✅ | ✅ | ❌ | 2/3 | 📌 Planned |
+| Report & Block Users | ✅ | ❌ | ✅ | 2/3 | 📌 Planned |
+| AI Content Moderation | ✅ | ❌ | ✅ | 2/3 | 📌 Planned |
+| ID Verification ("Verified" Badge) | ✅ | ✅ | ❌ | 2/3 | 📌 Planned |
+
+---
+
+## 🟢 Advanced Features (Phase 3: Weeks 11-16)
+
+| Feature | Trust | Match | Friction | Score | Status |
+|---------|-------|-------|----------|-------|--------|
+| AI-Powered Matching Algorithm | ✅ | ✅ | ✅ | 3/3 | 📌 Planned |
+| Video Profiles | ✅ | ✅ | ✅ | 3/3 | 📌 Planned |
+| Voice Notes | ❌ | ✅ | ✅ | 2/3 | 📌 Planned |
+| Video Calling | ✅ | ✅ | ✅ | 3/3 | 📌 Planned |
+| Location-Based Discovery | ❌ | ✅ | ✅ | 2/3 | 📌 Planned |
+| Premium Subscription System | ❌ | ❌ | ✅ | 1/3 | 📌 Planned |
+
+---
+
+## ⭐ Revolutionary TrueMatch Features
+
+### Core Differentiators (Unique to TrueMatch)
+
+| # | Feature | Trust | Match | Friction | Score | Status | Notes |
+|---|---------|-------|-------|----------|-------|--------|-------|
+| 1 | **No Auto-Renewal** | ✅ | ❌ | ✅ | 2/3 | ✅ Confirmed | Core slogan |
+| 2 | **No Ads — Ever** | ✅ | ❌ | ✅ | 2/3 | ✅ Confirmed | Core slogan |
+| 3 | **Premium Freeze** ⭐ NEW | ✅ | ❌ | ✅ | 2/3 | ✅ Confirmed | Revolutionary! Users can freeze premium anytime |
+| 4 | **Personal Attraction Score** | ✅ | ✅ | ❌ | 2/3 | 📌 Planned | Multi-dimensional rating |
+| 5 | **Time Management Tracker** | ❌ | ✅ | ✅ | 2/3 | 📌 Planned | Track time per match |
+| 6 | **Volunteer Support System** | ✅ | ✅ | ❌ | 2/3 | 📌 Planned | Community helpers |
+| 7 | **Low Profile Visibility Boost** | ✅ | ✅ | ✅ | 3/3 | 📌 Planned | Algorithm fairness |
+| 8 | **Active User Highlighting** (FREE) | ❌ | ✅ | ✅ | 2/3 | 📌 Planned | Usually premium |
+| 9 | **Interactive Games** | ❌ | ✅ | ✅ | 2/3 | 📌 Planned | Ice breakers |
+| 10 | **Mode Selection** | ✅ | ✅ | ✅ | 3/3 | 📌 Planned | Social/Dating/Marriage |
+| 11 | **72-Hour Auto-Queue Cleanup** | ❌ | ✅ | ✅ | 2/3 | 📌 Planned | Fresh matches |
+| 12 | **Chatbot Integration** | ❌ | ✅ | ✅ | 2/3 | 📌 Planned | AI assistance |
+| 13 | **Streamlined Profile Creation** | ❌ | ❌ | ✅ | 1/3 | 📌 Planned | Fast onboarding |
+| 14 | **Closeness Indicator** | ✅ | ✅ | ❌ | 2/3 | 📌 Planned | Feelings/expectations |
+| 15 | **Universal Inclusivity** | ✅ | ✅ | ✅ | 3/3 | 📌 Planned | Everyone welcome |
+
+---
+
+## 🚀 Revolutionary Future Features
+
+### High Priority (Phase 4+)
+
+| Feature | Trust | Match | Friction | Score | Status | Description |
+|---------|-------|-------|----------|-------|--------|-------------|
+| **Video Speed Dating** | ✅ | ✅ | ✅ | 3/3 | 📌 Planned | 3-min video calls before committing |
+| **Date Safety Buddy** | ✅ | ❌ | ✅ | 2/3 | 📌 Planned | Location sharing during dates |
+| **Verified Reviews** | ✅ | ✅ | ❌ | 2/3 | 📌 Planned | Post-date feedback system |
+| **AI Conversation Starters** | ❌ | ✅ | ✅ | 2/3 | 📌 Planned | Reduce awkward first messages |
+| **Match Chemistry Prediction** | ✅ | ✅ | ✅ | 3/3 | 📌 Planned | AI predicts conversation quality |
+| **Real Date Planning** | ❌ | ✅ | ✅ | 2/3 | 💡 Concept | Restaurant/venue integration |
+
+### Medium Priority
+
+| Feature | Trust | Match | Friction | Score | Status | Description |
+|---------|-------|-------|----------|-------|--------|-------------|
+| **Anti-Ghosting System** | ✅ | ❌ | ✅ | 2/3 | 💡 Concept | Encourage closure |
+| **Mutual Friends Indicator** | ✅ | ✅ | ❌ | 2/3 | 💡 Concept | Social graph trust |
+| **Voice Profile Bio** | ❌ | ✅ | ✅ | 2/3 | 💡 Concept | Audio introductions |
+| **Compatibility Quiz** | ❌ | ✅ | ❌ | 1/3 | 💡 Concept | Personality matching |
+| **Premium Gifting** | ❌ | ❌ | ✅ | 1/3 | 💡 Concept | Gift premium to friends |
+
+### Nice to Have
+
+| Feature | Trust | Match | Friction | Score | Status | Description |
+|---------|-------|-------|----------|-------|--------|-------------|
+| **Spotify Integration** | ❌ | ✅ | ❌ | 1/3 | 💡 Idea | Music taste matching |
+| **Instagram Integration** | ❌ | ✅ | ❌ | 1/3 | 💡 Idea | Photo gallery sync |
+| **Event Discovery** | ❌ | ✅ | ✅ | 2/3 | 💡 Idea | Local singles events |
+| **Group Dating Mode** | ❌ | ✅ | ✅ | 2/3 | 💡 Idea | Double dates |
+
+---
+
+## 🆕 New Ideas (Unprocessed)
+
+*Add new feature ideas here for evaluation. These will be scored in the next review.*
+
+| Date | Feature Idea | Submitted By | Notes |
+|------|--------------|--------------|-------|
+| | *Add new ideas here* | | |
+
+---
+
+## ❌ Rejected Features
+
+| Feature | Reason for Rejection | Date |
+|---------|---------------------|------|
+| *None yet* | | |
+
+---
+
+## 📊 Feature Priority Summary
+
+| Priority | Count | Phase |
+|----------|-------|-------|
+| 🔴 MVP | 7 | Phase 1 |
+| 🟡 Trust & Safety | 5 | Phase 2 |
+| 🟢 Advanced | 6 | Phase 3 |
+| ⭐ Revolutionary | 15 | Built-in |
+| 🚀 Future | 11+ | Phase 4+ |
+| **Total Planned** | **44+** | - |
+
+---
+
+## Version History
+
+| Date | Changes |
+|------|---------|
+| 2026-01-03 | Initial document created with 44+ features |
+| 2026-01-03 | Added Premium Freeze as revolutionary feature |
+
+---
+
+> **Rule**: Before coding ANY new feature, it MUST be in this backlog with a score of 2/3 or higher!
