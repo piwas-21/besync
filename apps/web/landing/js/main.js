@@ -4,6 +4,7 @@
  */
 
 document.addEventListener('DOMContentLoaded', () => {
+    initServiceWorker();
     initCursorGlow();
     initNavScroll();
     initScrollAnimations();
@@ -12,6 +13,21 @@ document.addEventListener('DOMContentLoaded', () => {
     initParallaxCards();
     initFAQ();
 });
+
+// ============================================
+// Service Worker Registration
+// ============================================
+function initServiceWorker() {
+    if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('/sw.js')
+            .then((registration) => {
+                console.log('TrueMatch SW registered:', registration.scope);
+            })
+            .catch((error) => {
+                console.log('TrueMatch SW registration failed:', error);
+            });
+    }
+}
 
 // ============================================
 // FAQ Accordion
