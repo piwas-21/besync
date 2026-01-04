@@ -3,6 +3,14 @@
  * Bold, cutting-edge interactions
  */
 
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js";
+import { getFirestore, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
+import { firebaseConfig } from "./firebase-config.js";
+
+// Initialize Firebase
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
 document.addEventListener('DOMContentLoaded', () => {
     initServiceWorker();
     initCursorGlow();
@@ -183,25 +191,49 @@ function initForms() {
             button.innerHTML = '<span>Joining...</span>';
             button.disabled = true;
             
-            // Simulate API call
-            await new Promise(resolve => setTimeout(resolve, 1500));
-            
-            // Show toast
-            if (toast) {
-                toast.classList.add('show');
-                setTimeout(() => toast.classList.remove('show'), 4000);
+            try {
+                // Save to Firebase Firestore
+                await addDoc(collection(db, "waitlist"), {
+                    email: email,
+                    timestamp: serverTimestamp(),
+                    source: form.id === 'hero-form' ? 'hero' : 'footer_cta',
+                    userAgent: navigator.userAgent
+                });
+
+                // Show toast
+                if (toast) {
+                    toast.classList.add('show');
+                    setTimeout(() => toast.classList.remove('show'), 4000);
+                }
+                
+                // Update counter
+                updateCounter();
+                
+                // Reset form
+                form.reset();
+                
+                // Log for analytics
+                console.log('Signup success:', email);
+
+            } catch (error) {
+                console.error("Error adding document: ", error);
+                
+                // Show generic error (don't expose details)
+                if (toast) {
+                    const originalText = toast.querySelector('.toast-text').innerText;
+                    toast.querySelector('.toast-text').innerText = "Something went wrong. Try again.";
+                    toast.classList.add('show');
+                    setTimeout(() => {
+                        toast.classList.remove('show');
+                        toast.querySelector('.toast-text').innerText = originalText;
+                    }, 4000);
+                }
+                
+                alert("Could not join waitlist. Please check console for details (likely missing API keys).");
+            } finally {
+                 button.innerHTML = originalHtml;
+                 button.disabled = false;
             }
-            
-            // Update counter
-            updateCounter();
-            
-            // Reset form
-            form.reset();
-            button.innerHTML = originalHtml;
-            button.disabled = false;
-            
-            // Log for analytics
-            console.log('Signup:', email);
         });
     });
 }
