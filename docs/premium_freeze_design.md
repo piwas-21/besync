@@ -21,7 +21,10 @@ Instead of just "Premium Freeze," we're introducing **Flex Premium** — a revol
 | **Weekly** | 7 days | 30 days | 3 | +1 earnable | 7 days |
 | **Monthly** | 30 days | 90 days | 5 | +2 earnable | 14 days |
 | **Quarterly** | 90 days | 180 days | 8 | +3 earnable | 30 days |
-| **Lifetime** | ∞ | Never expires | 12/year | +4 earnable | N/A |
+| **6-Month** | 180 days | 270 days | 10 | +3 earnable | 45 days |
+| **Yearly** | 365 days | 365 days | 12 | +4 earnable | 60 days |
+
+> **Note**: Lifetime subscription planned as future Phase 2 feature with enhanced benefits.
 
 ### Why These Limits?
 
@@ -30,7 +33,8 @@ Instead of just "Premium Freeze," we're introducing **Flex Premium** — a revol
 | **Weekly (3)** | Short pack = fewer pauses needed. Still generous for 7 days! |
 | **Monthly (5)** | ~1 freeze per week if needed. Covers most life situations |
 | **Quarterly (8)** | ~1 freeze per 11 days. Plenty for 3-month period |
-| **Lifetime (12/year)** | 1 per month average. Resets annually = always fresh |
+| **6-Month (10)** | ~1 freeze per 18 days. Great for long-term users |
+| **Yearly (12)** | 1 per month average. Best value for committed users |
 
 ### Earning Extra Freezes (Freeze Tokens)
 
@@ -48,14 +52,16 @@ Instead of just "Premium Freeze," we're introducing **Flex Premium** — a revol
 - Weekly: +1 (total max: 4)
 - Monthly: +2 (total max: 7)
 - Quarterly: +3 (total max: 11)
-- Lifetime: +4/year (total max: 16/year)
+- 6-Month: +3 (total max: 13)
+- Yearly: +4 (total max: 16)
 
 ### What This Means for Users
 
 - **Weekly Pack**: 3 freezes for 7 days (very generous!)
 - **Monthly Pack**: 5 freezes + up to 2 bonus = 7 total possible
 - **Quarterly Pack**: 8 freezes + up to 3 bonus = 11 total possible
-- **Lifetime**: 12 per year + up to 4 bonus = 16/year (resets each year)
+- **6-Month Pack**: 10 freezes + up to 3 bonus = 13 total possible
+- **Yearly Pack**: 12 freezes + up to 4 bonus = 16 total possible
 
 ---
 
@@ -254,7 +260,6 @@ Visual calendar showing:
 | **Bonus Freezes** | Rewards engagement | Increases user activity |
 | **Freeze Window** | Flexibility to use days | Users eventually repurchase |
 | **Grace Period** | Fair last chance | Drives urgency without pressure |
-| **Annual Reset (Lifetime)** | Fresh freezes each year | Lifetime users stay engaged |
 
 ### Cost Analysis: Why These Limits Work
 
@@ -263,7 +268,7 @@ Visual calendar showing:
 | Weekly | €4.99 | 3 (+1 bonus) | €1.25 |
 | Monthly | €14.99 | 5 (+2 bonus) | €2.14 |
 | Quarterly | €34.99 | 8 (+3 bonus) | €3.18 |
-| Lifetime | €99.99 | 12/year (+4 bonus) | €6.25/year |
+| Yearly | €99.99 | 12 (+4 bonus) | €6.25 |
 
 **User Psychology**: Limits create perceived value. "I have 5 freezes" feels more valuable than "unlimited."
 
@@ -274,7 +279,6 @@ Visual calendar showing:
 - **Rollover Incentive**: Reduces churn, increases renewals
 - **Grace Period**: Fair notice builds trust
 - **No Refunds on Expiry**: Clear policy, unused days are lost
-- **Lifetime Annual Reset**: Keeps lifetime users coming back yearly
 
 ---
 
@@ -343,7 +347,7 @@ Visual calendar showing:
 ```typescript
 interface UserPremium {
   userId: string;
-  packageType: 'weekly' | 'monthly' | 'quarterly' | 'lifetime';
+  packageType: 'weekly' | 'monthly' | 'quarterly' | 'yearly';
   
   // Days tracking
   totalDays: number;          // e.g., 30 for monthly

@@ -188,8 +188,9 @@ Three distinct modes with optimized algorithms:
 
 - Weekly packages
 - Monthly packages
-- Lifetime packages
+- Yearly packages
 - **Customizable** premium features
+- *Lifetime packages (Future Phase 2)*
 
 **NO AUTO-RENEWAL GUARANTEE** 🚫
 
@@ -281,7 +282,8 @@ Three distinct modes with optimized algorithms:
 | Weekly | 7 days | 30 days | 3 | +1 earnable | 7 days |
 | Monthly | 30 days | 90 days | 5 | +2 earnable | 14 days |
 | Quarterly | 90 days | 180 days | 8 | +3 earnable | 30 days |
-| Lifetime | ∞ | Forever | 12/year | +4 earnable | N/A |
+| 6-Month | 180 days | 270 days | 10 | +3 earnable | 45 days |
+| Yearly | 365 days | 365 days | 12 | +4 earnable | 60 days |
 
 ##### Smart Notification System
 
@@ -348,7 +350,9 @@ Once users see benefits, they can purchase:
 | ------------ | -------- | ----------------------- |
 | Weekly       | 7 days   | Try premium short-term  |
 | Monthly      | 30 days  | Regular premium users   |
-| Lifetime     | Forever  | Power users, best value |
+| Quarterly    | 90 days  | Committed users         |
+| 6-Month      | 180 days | Long-term value seekers |
+| Yearly       | 365 days | Power users, best value |
 
 #### Phase 3: Customization
 
@@ -482,7 +486,8 @@ This is our **core differentiator** and Stripe makes it possible:
 | **Weekly Trial** | 7 days | €4.99 | €0.71 |
 | **Monthly** | 30 days | €14.99 | €0.50 |
 | **Quarterly** | 90 days | €34.99 | €0.39 |
-| **Lifetime** | Forever | €99.99 | - |
+| **6-Month** | 180 days | €59.99 | €0.33 |
+| **Yearly** | 365 days | €99.99 | €0.27 |
 
 *Prices subject to market research and A/B testing*
 
@@ -525,7 +530,7 @@ Compare to App Store (15-30%): €1,500-€3,000 on €10,000 revenue!
 - Basic premium tiers (Weekly, Monthly)
 
 #### Phase 2: Optimization
-- Add Lifetime package
+- Add Lifetime package (enhanced benefits)
 - Implement promo codes (Stripe Coupons)
 - A/B test pricing
 

@@ -79,8 +79,8 @@
 
 ### Monthly Premium Costs (USD)
 
-| App | Basic Premium | Mid Tier | Top Tier | Lifetime |
-|-----|---------------|----------|----------|----------|
+| App | Basic Premium | Mid Tier | Top Tier | Yearly |
+|-----|---------------|----------|----------|--------|
 | **Tinder** | $14.99 (Plus) | $29.99 (Gold) | $39.99 (Platinum) | ❌ |
 | **Bumble** | $17.99 (Boost) | $34.99 (Premium) | $54.99 (Premium+) | ❌ |
 | **Hinge** | $34.99 (Hinge+) | $49.99 (HingeX) | - | ❌ |
@@ -88,7 +88,7 @@
 | **Badoo** | $12.99 | $25.99 | - | ~$80 |
 | **Inner Circle** | ~$40/week | - | - | ❌ |
 | **Muzz** | $19.99 | $39.99 (3mo) | - | $119.99 |
-| **TrueMatch** | **€4.99/week** | **€14.99/month** | **€34.99/quarter** | **€99.99** ⭐ |
+| TrueMatch | €4.99 | €14.99 | €34.99 | €59.99 | €99.99 |
 
 ### TrueMatch Price Advantage
 
@@ -96,7 +96,11 @@
 |---------|-----------|--------------|---------|
 | Weekly | €4.99 | €10-15 | **50-65%** |
 | Monthly | €14.99 | €25-40 | **40-60%** |
-| Lifetime | €99.99 | None or €120+ | **Unique offer** |
+| Quarterly | €34.99 | €60-90 | **40-60%** |
+| 6-Month | €59.99 | €100-150 | **40-60%** |
+| Yearly | €99.99 | €120-200 | **Best value** |
+
+> **Note**: Lifetime subscription planned as future feature with enhanced benefits.
 
 ---
 

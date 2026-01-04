@@ -1,0 +1,316 @@
+/**
+ * TrueMatch Landing Page V2 - JavaScript
+ * Bold, cutting-edge interactions
+ */
+
+document.addEventListener('DOMContentLoaded', () => {
+    initCursorGlow();
+    initNavScroll();
+    initScrollAnimations();
+    initForms();
+    initCounterAnimation();
+    initParallaxCards();
+    initFAQ();
+});
+
+// ============================================
+// FAQ Accordion
+// ============================================
+function initFAQ() {
+    const faqItems = document.querySelectorAll('.faq-item');
+    
+    faqItems.forEach(item => {
+        const question = item.querySelector('.faq-question');
+        
+        question.addEventListener('click', () => {
+            const isActive = item.classList.contains('active');
+            
+            // Close all other items
+            faqItems.forEach(otherItem => {
+                if (otherItem !== item) {
+                    otherItem.classList.remove('active');
+                }
+            });
+            
+            // Toggle current item
+            item.classList.toggle('active', !isActive);
+        });
+    });
+}
+
+
+// ============================================
+// Cursor Glow Effect
+// ============================================
+function initCursorGlow() {
+    const cursorGlow = document.getElementById('cursor-glow');
+    if (!cursorGlow) return;
+    
+    let mouseX = 0;
+    let mouseY = 0;
+    let currentX = 0;
+    let currentY = 0;
+    
+    // Smooth cursor following
+    document.addEventListener('mousemove', (e) => {
+        mouseX = e.clientX;
+        mouseY = e.clientY;
+    });
+    
+    function animate() {
+        // Lerp for smooth following
+        currentX += (mouseX - currentX) * 0.1;
+        currentY += (mouseY - currentY) * 0.1;
+        
+        cursorGlow.style.left = currentX + 'px';
+        cursorGlow.style.top = currentY + 'px';
+        
+        requestAnimationFrame(animate);
+    }
+    
+    animate();
+    
+    // Hide when mouse leaves
+    document.addEventListener('mouseleave', () => {
+        cursorGlow.style.opacity = '0';
+    });
+    
+    document.addEventListener('mouseenter', () => {
+        cursorGlow.style.opacity = '0.3';
+    });
+}
+
+// ============================================
+// Navigation Scroll Effect
+// ============================================
+function initNavScroll() {
+    const nav = document.querySelector('.nav');
+    if (!nav) return;
+    
+    let lastScroll = 0;
+    
+    window.addEventListener('scroll', () => {
+        const currentScroll = window.scrollY;
+        
+        // Add scrolled class
+        if (currentScroll > 50) {
+            nav.classList.add('scrolled');
+        } else {
+            nav.classList.remove('scrolled');
+        }
+        
+        // Hide/show on scroll direction
+        if (currentScroll > lastScroll && currentScroll > 500) {
+            nav.style.transform = 'translateY(-100%)';
+        } else {
+            nav.style.transform = 'translateY(0)';
+        }
+        
+        lastScroll = currentScroll;
+    });
+}
+
+// ============================================
+// Scroll Animations
+// ============================================
+function initScrollAnimations() {
+    // Add data-animate to elements
+    const animateElements = [
+        '.manifesto-card',
+        '.bento-item',
+        '.price-card',
+        '.comparison-col',
+        '.section-number',
+        '.manifesto-statement'
+    ];
+    
+    animateElements.forEach(selector => {
+        document.querySelectorAll(selector).forEach((el, index) => {
+            el.setAttribute('data-animate', '');
+            el.style.transitionDelay = `${index * 0.1}s`;
+        });
+    });
+    
+    // Intersection Observer
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                entry.target.classList.add('visible');
+            }
+        });
+    }, {
+        threshold: 0.1,
+        rootMargin: '0px 0px -50px 0px'
+    });
+    
+    document.querySelectorAll('[data-animate]').forEach(el => {
+        observer.observe(el);
+    });
+}
+
+// ============================================
+// Form Handling
+// ============================================
+function initForms() {
+    const forms = document.querySelectorAll('#hero-form, #cta-form');
+    const toast = document.getElementById('toast');
+    
+    forms.forEach(form => {
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const email = form.querySelector('input[type="email"]').value;
+            const button = form.querySelector('button');
+            const originalHtml = button.innerHTML;
+            
+            // Loading state
+            button.innerHTML = '<span>Joining...</span>';
+            button.disabled = true;
+            
+            // Simulate API call
+            await new Promise(resolve => setTimeout(resolve, 1500));
+            
+            // Show toast
+            if (toast) {
+                toast.classList.add('show');
+                setTimeout(() => toast.classList.remove('show'), 4000);
+            }
+            
+            // Update counter
+            updateCounter();
+            
+            // Reset form
+            form.reset();
+            button.innerHTML = originalHtml;
+            button.disabled = false;
+            
+            // Log for analytics
+            console.log('Signup:', email);
+        });
+    });
+}
+
+// ============================================
+// Counter Animation
+// ============================================
+function initCounterAnimation() {
+    const counter = document.getElementById('count');
+    if (!counter) return;
+    
+    const target = 3247;
+    
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                animateCounter(counter, target);
+                observer.unobserve(entry.target);
+            }
+        });
+    });
+    
+    observer.observe(counter);
+}
+
+function animateCounter(element, target) {
+    const duration = 2500;
+    const start = performance.now();
+    
+    function update(currentTime) {
+        const elapsed = currentTime - start;
+        const progress = Math.min(elapsed / duration, 1);
+        
+        // Ease out cubic
+        const easeOut = 1 - Math.pow(1 - progress, 3);
+        const current = Math.floor(target * easeOut);
+        
+        element.textContent = current.toLocaleString();
+        
+        if (progress < 1) {
+            requestAnimationFrame(update);
+        }
+    }
+    
+    requestAnimationFrame(update);
+}
+
+function updateCounter() {
+    const counter = document.getElementById('count');
+    if (!counter) return;
+    
+    const current = parseInt(counter.textContent.replace(/,/g, ''));
+    counter.textContent = (current + 1).toLocaleString();
+    
+    // Pulse effect
+    counter.style.color = '#A855F7';
+    counter.style.transform = 'scale(1.2)';
+    
+    setTimeout(() => {
+        counter.style.color = '';
+        counter.style.transform = '';
+    }, 300);
+}
+
+// ============================================
+// Parallax Floating Cards
+// ============================================
+function initParallaxCards() {
+    const cards = document.querySelectorAll('.float-card');
+    if (!cards.length) return;
+    
+    document.addEventListener('mousemove', (e) => {
+        const x = (e.clientX / window.innerWidth - 0.5) * 2;
+        const y = (e.clientY / window.innerHeight - 0.5) * 2;
+        
+        cards.forEach((card, index) => {
+            const factor = (index + 1) * 10;
+            const rotateX = y * 5;
+            const rotateY = x * 5;
+            const translateX = x * factor;
+            const translateY = y * factor;
+            
+            card.style.transform = `
+                translate(${translateX}px, ${translateY}px)
+                rotateX(${-rotateX}deg)
+                rotateY(${rotateY}deg)
+            `;
+        });
+    });
+}
+
+// ============================================
+// Smooth Scroll
+// ============================================
+document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+    anchor.addEventListener('click', function(e) {
+        e.preventDefault();
+        
+        const targetId = this.getAttribute('href');
+        if (targetId === '#') return;
+        
+        const target = document.querySelector(targetId);
+        if (!target) return;
+        
+        const navHeight = 80;
+        const targetPosition = target.getBoundingClientRect().top + window.scrollY - navHeight - 20;
+        
+        window.scrollTo({
+            top: targetPosition,
+            behavior: 'smooth'
+        });
+    });
+});
+
+// ============================================
+// Easter Egg
+// ============================================
+console.log(`
+%c💜 TrueMatch
+%cDating, Reimagined.
+
+No Ads. No Auto-Renewal. Just True Connections.
+
+Built with love in the Netherlands 🇳🇱
+`,
+'color: #A855F7; font-size: 24px; font-weight: bold;',
+'color: #888; font-size: 14px;'
+);
