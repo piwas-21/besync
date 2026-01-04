@@ -17,7 +17,7 @@
     <meta property="og:description" content="No Ads. No Auto-Renewal. Just True Connections. The dating app that finally respects you.">
     
     <!-- Favicon -->
-    <link rel="icon" type="image/svg+xml" href="../landing/images/favicon.svg">
+    <link rel="icon" type="image/svg+xml" href="images/favicon.svg">
     
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -57,6 +57,7 @@
     </nav>
 
     <!-- Hero Section - Full Impact -->
+    <!-- Hero Section - Full Impact -->
     <section class="hero" id="hero">
         <div class="hero-grid"></div>
         <div class="hero-orbs">
@@ -65,72 +66,117 @@
             <div class="orb orb-3"></div>
         </div>
         
-        <div class="hero-content">
-            <div class="hero-tag">
-                <span class="tag-dot"></span>
-                <span>Launching 2026</span>
+        <div class="container hero-container">
+            <!-- Left Column: Content -->
+            <div class="hero-content-left">
+                <div class="hero-tag">
+                    <span class="tag-dot"></span>
+                    <span>Launching 2026</span>
+                </div>
+                
+                <h1 class="hero-title">
+                    <span class="title-line">Dating,</span>
+                    <span class="title-line accent">Reimagined.</span>
+                </h1>
+                
+                <p class="hero-desc">
+                    We built the dating app we wished existed. 
+                    <strong>Transparent, fair, and actually respects you.</strong>
+                </p>
+                
+                <div class="hero-promises">
+                    <div class="promise-pill">
+                        <span class="pill-icon">🚫</span>
+                        <span>No Ads</span>
+                    </div>
+                    <div class="promise-pill">
+                        <span class="pill-icon">💳</span>
+                        <span>No Auto-Renewal</span>
+                    </div>
+                    <div class="promise-pill">
+                        <span class="pill-icon">⏸️</span>
+                        <span>Pause Anytime</span>
+                    </div>
+                </div>
+                
+                <form class="hero-form" id="hero-form">
+                    <div class="form-wrapper">
+                        <input type="email" placeholder="Enter your email" required>
+                        <button type="submit">
+                            <span>Get Early Access</span>
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                                <path d="M5 12h14M12 5l7 7-7 7"/>
+                            </svg>
+                        </button>
+                    </div>
+                    <p class="form-note">Join <span id="count">3,247</span> others • No spam, ever</p>
+                </form>
             </div>
             
-            <h1 class="hero-title">
-                <span class="title-line">Dating,</span>
-                <span class="title-line accent">Reimagined.</span>
-            </h1>
-            
-            <div class="hero-promises">
-                <div class="promise-pill">
-                    <span class="pill-icon">🚫</span>
-                    <span>No Ads</span>
-                </div>
-                <div class="promise-pill">
-                    <span class="pill-icon">💳</span>
-                    <span>No Auto-Renewal</span>
-                </div>
-                <div class="promise-pill">
-                    <span class="pill-icon">⏸️</span>
-                    <span>Pause Anytime</span>
-                </div>
-            </div>
-            
-            <p class="hero-desc">
-                We built the dating app we wished existed. 
-                <strong>Transparent, fair, and actually respects you.</strong>
-            </p>
-            
-            <form class="hero-form" id="hero-form">
-                <div class="form-wrapper">
-                    <input type="email" placeholder="Enter your email" required>
-                    <button type="submit">
-                        <span>Get Early Access</span>
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                            <path d="M5 12h14M12 5l7 7-7 7"/>
-                        </svg>
-                    </button>
-                </div>
-                <p class="form-note">Join <span id="count">3,247</span> others • No spam, ever</p>
-            </form>
-        </div>
-        
-        <!-- Floating Cards -->
-        <div class="floating-cards">
-            <div class="float-card card-1">
-                <div class="card-avatar">S</div>
-                <div class="card-info">
-                    <span class="card-name">Sarah liked you</span>
-                    <span class="card-meta">Just now • Amsterdam</span>
-                </div>
-            </div>
-            <div class="float-card card-2">
-                <div class="card-icon">✨</div>
-                <div class="card-info">
-                    <span class="card-name">New Match!</span>
-                    <span class="card-meta">It's a connection</span>
-                </div>
-            </div>
-            <div class="float-card card-3">
-                <div class="card-icon">⏸️</div>
-                <div class="card-info">
-                    <span class="card-name">Premium Paused</span>
-                    <span class="card-meta">14 days saved</span>
+            <!-- Right Column: Phone Visual -->
+            <div class="hero-visual-right">
+                <div class="hero-phone-wrapper">
+                    <!-- Reusing Phone Mockup Structure -->
+                    <div class="phone-mockup hero-phone">
+                        <div class="phone-frame">
+                            <div class="phone-notch"></div>
+                            <div class="phone-screen">
+                                <div class="screen-header">
+                                    <div class="screen-logo">❤️ TrueMatch</div>
+                                    <div class="premium-badge-small">
+                                        <span class="badge-dot"></span>
+                                        Premium
+                                    </div>
+                                </div>
+                                
+                                <!-- Hero specific profile card -->
+                                <div class="profile-card-phone hero-profile-card">
+                                    <div class="profile-image-phone">
+                                        <div class="profile-gradient-phone"></div>
+                                        <div class="hero-match-badge">
+                                            <span>98% Match</span>
+                                        </div>
+                                    </div>
+                                    <div class="profile-info-phone">
+                                        <h4>Emma, 26</h4>
+                                        <p>Architect • 3km away</p>
+                                        <div class="profile-tags-phone">
+                                            <span class="tag-phone">🎨 Creative</span>
+                                            <span class="tag-phone">☕ Coffee</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <div class="action-buttons-phone">
+                                    <button class="action-btn-phone action-skip">✕</button>
+                                    <button class="action-btn-phone action-star">★</button>
+                                    <button class="action-btn-phone action-like">♥</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Floating Cards Orbiting Phone -->
+                    <div class="floating-cards-hero">
+                        <div class="float-card card-1">
+                            <div class="card-icon">💬</div>
+                            <div class="card-info">
+                                <span class="card-name">New match!</span>
+                            </div>
+                        </div>
+                        <div class="float-card card-2">
+                            <div class="card-icon">🎯</div>
+                            <div class="card-info">
+                                <span class="card-name">98% Compatible</span>
+                            </div>
+                        </div>
+                        <div class="float-card card-3">
+                            <div class="card-icon">✈️</div>
+                            <div class="card-info">
+                                <span class="card-name">Trip to Paris</span>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -638,12 +684,13 @@
                 <div class="footer-links">
                     <a href="privacy.html">Privacy</a>
                     <a href="terms.html">Terms</a>
+                    <a href="#faq">FAQ</a>
                     <a href="contact.html">Contact</a>
                 </div>
                 <div class="footer-social">
-                    <a href="https://instagram.com/truematch-dating" target="_blank" rel="noopener noreferrer" aria-label="Instagram">IG</a>
-                    <a href="https://twitter.com/truematch-dating" target="_blank" rel="noopener noreferrer" aria-label="Twitter">X</a>
-                    <a href="https://linkedin.com/company/truematch-dating" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn">LI</a>
+                    <a href="https://instagram.com/truematchdating" target="_blank" rel="noopener noreferrer" aria-label="Instagram">IG</a>
+                    <a href="https://twitter.com/truematchdating" target="_blank" rel="noopener noreferrer" aria-label="Twitter">X</a>
+                    <a href="https://linkedin.com/company/truematchdating" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn">LI</a>
                 </div>
             </div>
             <div class="footer-bottom">

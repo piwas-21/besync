@@ -70,3 +70,6 @@ docker-compose.override.yml
 *.cert
 *.pem
 secrets/
+
+# Trash (deprecated components kept for reference)
+trash/

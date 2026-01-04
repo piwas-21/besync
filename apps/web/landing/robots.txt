@@ -1,0 +1,11 @@
+# TrueMatch Landing Page - robots.txt
+# https://truematch-dating.com
+
+User-agent: *
+Allow: /
+
+# Sitemap location
+Sitemap: https://truematch-dating.com/sitemap.xml
+
+# Crawl delay (optional, for politeness)
+Crawl-delay: 1
