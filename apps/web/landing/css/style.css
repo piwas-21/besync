@@ -343,6 +343,18 @@ button {
     box-shadow: 0 0 8px var(--accent-glow);
 }
 
+/* Statistics Counter Animation */
+@keyframes pulse-purple {
+    0% { transform: scale(1); text-shadow: 0 0 0 transparent; }
+    50% { transform: scale(1.1); text-shadow: 0 0 10px var(--accent-glow); color: var(--accent); }
+    100% { transform: scale(1); text-shadow: 0 0 0 transparent; }
+}
+
+.count-pulse {
+    animation: pulse-purple 0.5s ease-out;
+    display: inline-block; /* Required for transform */
+}
+
 .hero-title {
     font-family: var(--font-display);
     font-size: clamp(3.35rem, 5.8vw, 5.25rem);

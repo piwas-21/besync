@@ -276,6 +276,10 @@ function animateCounter(element, target) {
         
         if (progress < 1) {
             requestAnimationFrame(update);
+        } else {
+            // Animation complete - trigger pulse
+            element.classList.add('count-pulse');
+            setTimeout(() => element.classList.remove('count-pulse'), 500);
         }
     }
     
@@ -289,14 +293,12 @@ function updateCounter() {
     const current = parseInt(counter.textContent.replace(/,/g, ''));
     counter.textContent = (current + 1).toLocaleString();
     
-    // Pulse effect
-    counter.style.color = '#A855F7';
-    counter.style.transform = 'scale(1.2)';
+    // Pulse effect using CSS class
+    counter.classList.remove('count-pulse'); // Reset if active
+    void counter.offsetWidth; // Trigger reflow
+    counter.classList.add('count-pulse');
     
-    setTimeout(() => {
-        counter.style.color = '';
-        counter.style.transform = '';
-    }, 300);
+    setTimeout(() => counter.classList.remove('count-pulse'), 500);
 }
 
 // ============================================
