@@ -3041,9 +3041,17 @@ button {
 
 /* Typing Effect */
 #typing-text {
+    display: inline-block; /* Allows width to shrink (cursor moves) and respects min-height */
     border-right: 4px solid var(--accent);
-    padding-right: 4px;
+    padding-right: 10px; /* Space between text and cursor */
     animation: blink-cursor 0.75s step-end infinite;
+    /* Prevent layout shift */
+    min-height: 1.05em; /* Matches line-height */
+    vertical-align: bottom; /* Aligns with baseline */
+}
+
+#typing-text::before {
+    content: '\200b'; /* Zero-width space preserves line height when empty */
 }
 
 @keyframes blink-cursor {
