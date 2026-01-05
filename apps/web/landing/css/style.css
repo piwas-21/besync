@@ -318,6 +318,7 @@ button {
     position: relative;
     z-index: 10;
     max-width: 600px;
+    width: 90%; /* Ensure it doesn't extend too far */
 }
 
 .hero-tag {
@@ -344,10 +345,10 @@ button {
 
 .hero-title {
     font-family: var(--font-display);
-    font-size: clamp(3.5rem, 6vw, 5.5rem);
+    font-size: clamp(3.35rem, 5.8vw, 5.25rem);
     font-weight: 700;
-    line-height: 1;
-    letter-spacing: -0.04em;
+    line-height: 1.05;
+    letter-spacing: -0.03em;
     margin-bottom: 32px;
 }
 
@@ -766,10 +767,10 @@ button {
 
 .hero-title {
     font-family: var(--font-display);
-    font-size: clamp(3.5rem, 12vw, 8rem);
+    font-size: clamp(3.35rem, 5.8vw, 5.25rem);
     font-weight: 700;
-    line-height: 0.95;
-    letter-spacing: -0.04em;
+    line-height: 1.05;
+    letter-spacing: -0.03em;
     margin-bottom: 32px;
 }
 
