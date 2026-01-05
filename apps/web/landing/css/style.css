@@ -3038,3 +3038,15 @@ button {
         transform: translateX(120%);
     }
 }
+
+/* Typing Effect */
+#typing-text {
+    border-right: 4px solid var(--accent);
+    padding-right: 4px;
+    animation: blink-cursor 0.75s step-end infinite;
+}
+
+@keyframes blink-cursor {
+    from, to { border-color: transparent }
+    50% { border-color: var(--accent) }
+}

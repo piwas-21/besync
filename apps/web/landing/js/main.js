@@ -20,6 +20,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initCounterAnimation();
     initParallaxCards();
     initFAQ();
+    initTypingEffect();
 });
 
 // ============================================
@@ -362,3 +363,57 @@ Built with love in the Netherlands 🇳🇱
 'color: #A855F7; font-size: 24px; font-weight: bold;',
 'color: #888; font-size: 14px;'
 );
+
+// ============================================
+// Typing Effect
+// ============================================
+function initTypingEffect() {
+    const element = document.getElementById('typing-text');
+    if (!element) return;
+
+    // Words to cycle through using the "Dating, ..." format
+    // The static part "Dating," is in the HTML, we only change the span
+    const words = ["Reimagined.", "Transparent.", "Fair.", "Respectful."];
+    let wordIndex = 0;
+    let charIndex = words[0].length;
+    let isDeleting = false; 
+
+    // Timings
+    const typeSpeed = 150;
+    const deleteSpeed = 50;
+    const pauseTime = 2000;
+    const switchTime = 500;
+
+    function type() {
+        const currentWord = words[wordIndex];
+
+        if (isDeleting) {
+            charIndex--;
+            element.textContent = currentWord.substring(0, charIndex);
+        } else {
+            charIndex++;
+            element.textContent = currentWord.substring(0, charIndex);
+        }
+
+        let typeDelay = isDeleting ? deleteSpeed : typeSpeed;
+
+        if (!isDeleting && charIndex === currentWord.length) {
+            // Finished typing word
+            typeDelay = pauseTime;
+            isDeleting = true;
+        } else if (isDeleting && charIndex === 0) {
+            // Finished deleting word
+            isDeleting = false;
+            wordIndex = (wordIndex + 1) % words.length;
+            typeDelay = switchTime;
+        }
+
+        setTimeout(type, typeDelay);
+    }
+    
+    // Initial delay before starting to delete the first word
+    setTimeout(() => {
+        isDeleting = true; // Start by deleting 'Reimagined.'
+        type();
+    }, pauseTime);
+}
