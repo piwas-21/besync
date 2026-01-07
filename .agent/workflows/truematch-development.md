@@ -81,10 +81,44 @@ Before writing any code:
 2. Run type checking: `npm run typecheck`
 3. Run tests: `npm run test`
 
-### Git Workflow
-1. Create feature branch: `git checkout -b feature/[ticket-id]-description`
-2. Commit with conventional format: `<type>(<scope>): <description>`
-3. Push and create PR to `develop`
+### Git Workflow (MANDATORY)
+
+**Branch Structure:**
+```
+main (production) ← PROTECTED, only merge from develop
+  └── develop (integration) ← Default working branch
+        ├── feature/[name] ← New features
+        └── bugfix/[name]  ← Bug fixes
+```
+
+**Before ANY commit, check:**
+1. [ ] Am I on the correct branch? (Never commit directly to main!)
+2. [ ] Run `git branch` to verify
+3. [ ] Create feature branch if starting new work
+
+**Workflow Steps:**
+// turbo-all
+```bash
+# 1. Start new feature (from develop)
+git checkout develop
+git pull origin develop
+git checkout -b feature/[feature-name]
+
+# 2. After development, commit
+git add .
+git commit -m "<type>(<scope>): <description>"
+
+# 3. Push feature branch
+git push origin feature/[feature-name]
+
+# 4. Create PR to develop (via GitHub)
+# 5. After PR merged, delete local feature branch
+git checkout develop
+git pull origin develop
+git branch -d feature/[feature-name]
+```
+
+**Commit Types:** feat, fix, docs, style, refactor, test, chore
 
 ### Testing Strategy
 | Category | Approach | Required |
