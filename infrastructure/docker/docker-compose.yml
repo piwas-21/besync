@@ -1,0 +1,186 @@
+# TrueMatch Development Environment
+# Docker Compose configuration for local development
+
+services:
+  # ============================================
+  # DATABASE SERVICES
+  # ============================================
+  
+  postgres:
+    image: postgres:16-alpine
+    container_name: truematch-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-truematch}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-truematch_dev}
+      POSTGRES_DB: ${POSTGRES_DB:-truematch}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./init-scripts/postgres:/docker-entrypoint-initdb.d:ro
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-truematch}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - truematch-network
+
+  neo4j:
+    image: neo4j:5-community
+    container_name: truematch-neo4j
+    restart: unless-stopped
+    environment:
+      NEO4J_AUTH: ${NEO4J_USER:-neo4j}/${NEO4J_PASSWORD:-truematch_dev}
+      NEO4J_PLUGINS: '["apoc"]'
+      NEO4J_dbms_memory_heap_initial__size: 512m
+      NEO4J_dbms_memory_heap_max__size: 1G
+    volumes:
+      - neo4j_data:/data
+      - neo4j_logs:/logs
+    ports:
+      - "7474:7474"  # HTTP Browser
+      - "7687:7687"  # Bolt Protocol
+    healthcheck:
+      test: ["CMD", "cypher-shell", "-u", "${NEO4J_USER:-neo4j}", "-p", "${NEO4J_PASSWORD:-truematch_dev}", "RETURN 1"]
+      interval: 10s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    networks:
+      - truematch-network
+
+  redis:
+    image: redis:7-alpine
+    container_name: truematch-redis
+    restart: unless-stopped
+    command: redis-server --appendonly yes --requirepass ${REDIS_PASSWORD:-truematch_dev}
+    volumes:
+      - redis_data:/data
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD:-truematch_dev}", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - truematch-network
+
+  # ============================================
+  # APPLICATION SERVICES
+  # ============================================
+
+  core-api:
+    build:
+      context: ../../services/core-api
+      dockerfile: Dockerfile
+      target: development
+    container_name: truematch-core-api
+    restart: unless-stopped
+    environment:
+      NODE_ENV: development
+      PORT: 3000
+      DATABASE_URL: postgresql://${POSTGRES_USER:-truematch}:${POSTGRES_PASSWORD:-truematch_dev}@postgres:5432/${POSTGRES_DB:-truematch}
+      NEO4J_URI: bolt://neo4j:7687
+      NEO4J_USER: ${NEO4J_USER:-neo4j}
+      NEO4J_PASSWORD: ${NEO4J_PASSWORD:-truematch_dev}
+      REDIS_URL: redis://:${REDIS_PASSWORD:-truematch_dev}@redis:6379
+      AI_SERVICE_URL: http://ai-service:8001
+    volumes:
+      - ../../services/core-api:/app
+      - /app/node_modules
+    ports:
+      - "3000:3000"
+      - "9229:9229"  # Node.js debugger
+    depends_on:
+      postgres:
+        condition: service_healthy
+      neo4j:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - truematch-network
+
+  ai-service:
+    build:
+      context: ../../services/ai-service
+      dockerfile: Dockerfile
+      target: development
+    container_name: truematch-ai-service
+    restart: unless-stopped
+    environment:
+      ENVIRONMENT: development
+      PORT: 8001
+      DATABASE_URL: postgresql://${POSTGRES_USER:-truematch}:${POSTGRES_PASSWORD:-truematch_dev}@postgres:5432/${POSTGRES_DB:-truematch}
+      NEO4J_URI: bolt://neo4j:7687
+      NEO4J_USER: ${NEO4J_USER:-neo4j}
+      NEO4J_PASSWORD: ${NEO4J_PASSWORD:-truematch_dev}
+      REDIS_URL: redis://:${REDIS_PASSWORD:-truematch_dev}@redis:6379
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+    volumes:
+      - ../../services/ai-service:/app
+    ports:
+      - "8001:8001"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - truematch-network
+
+  # ============================================
+  # TESTING & TOOLS
+  # ============================================
+
+  test-runner:
+    build:
+      context: ../../services/core-api
+      dockerfile: Dockerfile
+      target: test
+    container_name: truematch-test-runner
+    environment:
+      NODE_ENV: test
+      DATABASE_URL: postgresql://${POSTGRES_USER:-truematch}:${POSTGRES_PASSWORD:-truematch_dev}@postgres:5432/${POSTGRES_DB:-truematch}_test
+      NEO4J_URI: bolt://neo4j:7687
+      NEO4J_USER: ${NEO4J_USER:-neo4j}
+      NEO4J_PASSWORD: ${NEO4J_PASSWORD:-truematch_dev}
+      REDIS_URL: redis://:${REDIS_PASSWORD:-truematch_dev}@redis:6379/1
+    volumes:
+      - ../../services/core-api:/app
+      - /app/node_modules
+      - ../../coverage:/app/coverage
+    depends_on:
+      postgres:
+        condition: service_healthy
+      neo4j:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - truematch-network
+    profiles:
+      - test
+
+# ============================================
+# NETWORKS & VOLUMES
+# ============================================
+
+networks:
+  truematch-network:
+    driver: bridge
+    name: truematch-network
+
+volumes:
+  postgres_data:
+    name: truematch-postgres-data
+  neo4j_data:
+    name: truematch-neo4j-data
+  neo4j_logs:
+    name: truematch-neo4j-logs
+  redis_data:
+    name: truematch-redis-data

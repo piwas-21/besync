@@ -192,17 +192,25 @@ Three distinct modes with optimized algorithms:
 - **Customizable** premium features
 - *Lifetime packages (Future Phase 2)*
 
-**NO AUTO-RENEWAL GUARANTEE** 🚫
+**OPT-IN AUTO-RENEWAL GUARANTEE** 🔐
 
 > This is our **core promise** and biggest differentiator:
 >
-> - When premium expires → **automatic deactivation**
-> - No cancellation required
-> - Users must **manually renew and pay**
-> - **Zero surprise charges** without explicit permission
-> - Complete transparency
+> - **Default: OFF** — When premium expires → **automatic deactivation**
+> - **Optional: ON** — Users can **explicitly enable** auto-renewal if they prefer
+> - Auto-renewal checkbox is **NEVER pre-selected** (dark pattern prevention)
+> - Clear, prominent toggle during purchase process
+> - **Easy cancel anytime** — one-click cancellation
+> - **Reminder notification** 3 days before renewal
+> - **Zero surprise charges** — always transparent
 
-**Business Impact**: This builds massive trust and can be a viral marketing point.
+**Why Opt-In Instead of No Auto-Renewal?**
+- Respects user autonomy and choice
+- Some users genuinely prefer auto-renewal convenience
+- Still prevents dark patterns and surprise charges
+- Differentiates from competitors who default to ON
+
+**Business Impact**: Builds massive trust while allowing user choice — best of both worlds.
 
 ---
 
@@ -757,7 +765,7 @@ If you want even simpler initial setup:
 
 | Risk | Impact | Mitigation | Reference |
 |------|--------|------------|-----------|
-| **Competition** | Medium | 3 core slogans (No Ads, No Auto-Renewal, Premium Freeze), 16 unique features | `competitive_analysis.md` |
+| **Competition** | Medium | 3 core slogans (No Ads, Opt-In Auto-Renewal, Premium Freeze), 16 unique features | `competitive_analysis.md` |
 | **User Acquisition** | Medium | Focus on organic growth, referral program, content marketing | `competitive_analysis.md` |
 | **Low Conversion** | Medium | Try-before-buy model, genuine value in premium, Premium Freeze option | PRD Section 4 |
 

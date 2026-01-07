@@ -1,0 +1,1204 @@
+openapi: 3.1.0
+info:
+  title: TrueMatch API
+  description: |
+    The Digital Renaissance - Dating & Networking Platform API
+    
+    ## Core Principles
+    - **Anti-Dopamine**: No addiction loops, quality over quantity
+    - **Privacy is Luxury**: GDPR compliant, minimal data collection
+    - **Quality First**: Robust, testable, secure
+    
+    ## Core Promises
+    - ✅ Opt-In Auto-Renewal (default OFF)
+    - ✅ No Ads - Ever
+    - ✅ Flex Premium (pause anytime)
+  version: 1.0.0
+  contact:
+    name: TrueMatch Team
+    email: info@truematch-dating.com
+  license:
+    name: Proprietary
+    url: https://truematch-dating.com/license
+
+servers:
+  - url: http://localhost:3000/api/v1
+    description: Local development
+  - url: https://api.truematch-dating.com/v1
+    description: Production
+
+tags:
+  - name: Auth
+    description: Authentication & Authorization
+  - name: Users
+    description: User management
+  - name: Profiles
+    description: User profiles & Soul ID
+  - name: Matching
+    description: The Vault, Serendipity Engine, Likes
+  - name: Chat
+    description: Messaging, Slot System, Digital Entropy
+  - name: Reputation
+    description: Karma Score, Badges, Ratings
+  - name: Subscription
+    description: Premium, Flex Freeze, Payments
+
+paths:
+  # ============================================
+  # AUTH ENDPOINTS
+  # ============================================
+  /auth/register:
+    post:
+      tags: [Auth]
+      summary: Register a new user
+      operationId: register
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+      responses:
+        '201':
+          description: User created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+        '409':
+          $ref: '#/components/responses/ConflictError'
+
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Login with email and password
+      operationId: login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+
+  /auth/refresh:
+    post:
+      tags: [Auth]
+      summary: Refresh access token
+      operationId: refreshToken
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Token refreshed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+
+  /auth/me:
+    get:
+      tags: [Auth]
+      summary: Get current user
+      operationId: getCurrentUser
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Current user data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+
+  /auth/logout:
+    post:
+      tags: [Auth]
+      summary: Logout and invalidate token
+      operationId: logout
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Logged out successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+
+  # ============================================
+  # PROFILE ENDPOINTS
+  # ============================================
+  /profiles:
+    post:
+      tags: [Profiles]
+      summary: Create user profile
+      operationId: createProfile
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateProfileRequest'
+      responses:
+        '201':
+          description: Profile created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProfileResponse'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+
+  /profiles/me:
+    get:
+      tags: [Profiles]
+      summary: Get my profile
+      operationId: getMyProfile
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Profile data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProfileResponse'
+    patch:
+      tags: [Profiles]
+      summary: Update my profile
+      operationId: updateMyProfile
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateProfileRequest'
+      responses:
+        '200':
+          description: Profile updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProfileResponse'
+
+  /profiles/{userId}:
+    get:
+      tags: [Profiles]
+      summary: Get user profile by ID
+      operationId: getProfileById
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      responses:
+        '200':
+          description: Profile data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicProfileResponse'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+
+  # ============================================
+  # SOUL ID (ZKP) ENDPOINTS
+  # ============================================
+  /soul-id/initiate:
+    post:
+      tags: [Profiles]
+      summary: Initiate Soul ID verification
+      description: |
+        Start the on-device ZKP verification process.
+        Returns a challenge that must be solved on-device.
+      operationId: initiateSoulId
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Challenge created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SoulIdChallengeResponse'
+
+  /soul-id/verify:
+    post:
+      tags: [Profiles]
+      summary: Complete Soul ID verification
+      description: |
+        Submit the cryptographic proof from on-device verification.
+        Server only receives "True" token, never actual data.
+      operationId: verifySoulId
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SoulIdVerifyRequest'
+      responses:
+        '200':
+          description: Verification successful
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SoulIdVerifyResponse'
+        '400':
+          $ref: '#/components/responses/ValidationError'
+
+  # ============================================
+  # MATCHING ENDPOINTS
+  # ============================================
+  /matches/discover:
+    get:
+      tags: [Matching]
+      summary: Get potential matches
+      description: |
+        Returns profiles based on:
+        - Dating mode compatibility
+        - Karma Score similarity
+        - Serendipity Engine (routine overlaps)
+        - Vault compatibility (dealbreakers)
+      operationId: discoverMatches
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+            maximum: 50
+      responses:
+        '200':
+          description: Potential matches
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MatchDiscoverResponse'
+
+  /matches/like/{userId}:
+    post:
+      tags: [Matching]
+      summary: Like a user (expires in 72h)
+      operationId: likeUser
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LikeRequest'
+      responses:
+        '200':
+          description: Like sent
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LikeResponse'
+
+  /matches:
+    get:
+      tags: [Matching]
+      summary: Get my matches
+      operationId: getMyMatches
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: List of matches
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MatchListResponse'
+
+  /matches/{matchId}/unmatch:
+    post:
+      tags: [Matching]
+      summary: Unmatch a user
+      operationId: unmatch
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/MatchId'
+      responses:
+        '200':
+          description: Unmatched successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+
+  # ============================================
+  # VAULT ENDPOINTS
+  # ============================================
+  /vault:
+    get:
+      tags: [Matching]
+      summary: Get my vault (dealbreakers)
+      operationId: getVault
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Vault data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VaultResponse'
+    put:
+      tags: [Matching]
+      summary: Update my vault
+      operationId: updateVault
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VaultUpdateRequest'
+      responses:
+        '200':
+          description: Vault updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VaultResponse'
+
+  # ============================================
+  # CHAT ENDPOINTS (Slot System)
+  # ============================================
+  /chat/slots:
+    get:
+      tags: [Chat]
+      summary: Get my chat slots (max 5)
+      operationId: getChatSlots
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Chat slots
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatSlotsResponse'
+
+  /chat/{matchId}/messages:
+    get:
+      tags: [Chat]
+      summary: Get messages for a match
+      description: Messages auto-fade after 24h (Digital Entropy)
+      operationId: getMessages
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/MatchId'
+        - name: before
+          in: query
+          schema:
+            type: string
+            format: date-time
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 50
+      responses:
+        '200':
+          description: Messages
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessagesResponse'
+    post:
+      tags: [Chat]
+      summary: Send a message
+      operationId: sendMessage
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/MatchId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SendMessageRequest'
+      responses:
+        '201':
+          description: Message sent
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+        '403':
+          description: No available chat slot
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  # ============================================
+  # REPUTATION ENDPOINTS
+  # ============================================
+  /reputation/{userId}:
+    get:
+      tags: [Reputation]
+      summary: Get user reputation
+      operationId: getUserReputation
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      responses:
+        '200':
+          description: Reputation data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReputationResponse'
+
+  /reputation/{userId}/rate:
+    post:
+      tags: [Reputation]
+      summary: Rate a user (post-date feedback)
+      operationId: rateUser
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UserId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RateUserRequest'
+      responses:
+        '201':
+          description: Rating submitted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SuccessResponse'
+
+  # ============================================
+  # SUBSCRIPTION ENDPOINTS
+  # ============================================
+  /subscription:
+    get:
+      tags: [Subscription]
+      summary: Get my subscription
+      operationId: getSubscription
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Subscription data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubscriptionResponse'
+
+  /subscription/packages:
+    get:
+      tags: [Subscription]
+      summary: Get available packages
+      operationId: getPackages
+      responses:
+        '200':
+          description: Available packages
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PackagesResponse'
+
+  /subscription/subscribe:
+    post:
+      tags: [Subscription]
+      summary: Subscribe to a package
+      operationId: subscribe
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SubscribeRequest'
+      responses:
+        '201':
+          description: Subscription created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubscriptionResponse'
+
+  /subscription/freeze:
+    post:
+      tags: [Subscription]
+      summary: Freeze subscription (Flex Premium)
+      operationId: freezeSubscription
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Subscription frozen
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubscriptionResponse'
+
+  /subscription/unfreeze:
+    post:
+      tags: [Subscription]
+      summary: Unfreeze subscription
+      operationId: unfreezeSubscription
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Subscription unfrozen
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SubscriptionResponse'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    UserId:
+      name: userId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    MatchId:
+      name: matchId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+
+  responses:
+    ValidationError:
+      description: Validation error
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    UnauthorizedError:
+      description: Authentication required
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    NotFoundError:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    ConflictError:
+      description: Resource already exists
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+
+  schemas:
+    # ============================================
+    # COMMON SCHEMAS
+    # ============================================
+    SuccessResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        message:
+          type: string
+
+    ErrorResponse:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: false
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+              example: VALIDATION_ERROR
+            message:
+              type: string
+            details:
+              type: array
+              items:
+                type: object
+
+    # ============================================
+    # AUTH SCHEMAS
+    # ============================================
+    RegisterRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+          example: user@example.com
+        password:
+          type: string
+          minLength: 8
+          example: SecureP@ss123
+        phoneNumber:
+          type: string
+          pattern: '^\+[1-9]\d{1,14}$'
+          example: '+31612345678'
+
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 8
+
+    AuthResponse:
+      type: object
+      properties:
+        user:
+          $ref: '#/components/schemas/UserResponse'
+        token:
+          type: string
+          example: eyJhbGciOiJIUzI1NiIs...
+
+    TokenResponse:
+      type: object
+      properties:
+        token:
+          type: string
+
+    UserResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+        emailVerified:
+          type: boolean
+        phoneVerified:
+          type: boolean
+        soulIdVerified:
+          type: boolean
+        subscriptionTier:
+          $ref: '#/components/schemas/SubscriptionTier'
+        createdAt:
+          type: string
+          format: date-time
+
+    # ============================================
+    # PROFILE SCHEMAS
+    # ============================================
+    CreateProfileRequest:
+      type: object
+      required: [displayName, dateOfBirth, datingMode]
+      properties:
+        displayName:
+          type: string
+          minLength: 2
+          maxLength: 50
+        dateOfBirth:
+          type: string
+          format: date
+          description: Must be 18+ years old
+        gender:
+          type: string
+        bio:
+          type: string
+          maxLength: 500
+        datingMode:
+          $ref: '#/components/schemas/DatingMode'
+
+    UpdateProfileRequest:
+      type: object
+      properties:
+        displayName:
+          type: string
+        bio:
+          type: string
+        datingMode:
+          $ref: '#/components/schemas/DatingMode'
+        voiceNoteUrl:
+          type: string
+          format: uri
+        livePhotoUrl:
+          type: string
+          format: uri
+
+    ProfileResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        displayName:
+          type: string
+        dateOfBirth:
+          type: string
+          format: date
+        gender:
+          type: string
+        bio:
+          type: string
+        datingMode:
+          $ref: '#/components/schemas/DatingMode'
+        karmaScore:
+          type: number
+          format: float
+        hasSensoryProfile:
+          type: boolean
+        photos:
+          type: array
+          items:
+            $ref: '#/components/schemas/Photo'
+
+    PublicProfileResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        displayName:
+          type: string
+        age:
+          type: integer
+          description: Calculated from dateOfBirth
+        bio:
+          type: string
+        datingMode:
+          $ref: '#/components/schemas/DatingMode'
+        karmaScore:
+          type: number
+        isSoulVerified:
+          type: boolean
+        hasSensoryProfile:
+          type: boolean
+        photos:
+          type: array
+          items:
+            $ref: '#/components/schemas/Photo'
+
+    Photo:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        url:
+          type: string
+          format: uri
+        isLive:
+          type: boolean
+        isPrimary:
+          type: boolean
+
+    # ============================================
+    # SOUL ID SCHEMAS
+    # ============================================
+    SoulIdChallengeResponse:
+      type: object
+      properties:
+        challengeId:
+          type: string
+          format: uuid
+        challenge:
+          type: string
+          description: Cryptographic challenge for on-device solving
+        expiresAt:
+          type: string
+          format: date-time
+
+    SoulIdVerifyRequest:
+      type: object
+      required: [challengeId, proof]
+      properties:
+        challengeId:
+          type: string
+          format: uuid
+        proof:
+          type: string
+          description: ZKP cryptographic proof token
+
+    SoulIdVerifyResponse:
+      type: object
+      properties:
+        verified:
+          type: boolean
+        karmaBonus:
+          type: number
+          description: Karma boost for verification (+1.0)
+
+    # ============================================
+    # MATCHING SCHEMAS
+    # ============================================
+    MatchDiscoverResponse:
+      type: object
+      properties:
+        profiles:
+          type: array
+          items:
+            $ref: '#/components/schemas/DiscoverProfile'
+        meta:
+          type: object
+          properties:
+            total:
+              type: integer
+            hasMore:
+              type: boolean
+
+    DiscoverProfile:
+      allOf:
+        - $ref: '#/components/schemas/PublicProfileResponse'
+        - type: object
+          properties:
+            compatibilityScore:
+              type: integer
+              minimum: 0
+              maximum: 100
+            isSerendipityMatch:
+              type: boolean
+            serendipityReason:
+              type: string
+
+    LikeRequest:
+      type: object
+      properties:
+        isSuper:
+          type: boolean
+          default: false
+          description: Premium feature
+
+    LikeResponse:
+      type: object
+      properties:
+        liked:
+          type: boolean
+        isMatch:
+          type: boolean
+        matchId:
+          type: string
+          format: uuid
+          nullable: true
+        expiresAt:
+          type: string
+          format: date-time
+          description: Like expires in 72 hours
+
+    MatchListResponse:
+      type: object
+      properties:
+        matches:
+          type: array
+          items:
+            $ref: '#/components/schemas/Match'
+
+    Match:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        user:
+          $ref: '#/components/schemas/PublicProfileResponse'
+        matchedAt:
+          type: string
+          format: date-time
+        compatibilityScore:
+          type: integer
+        isSerendipity:
+          type: boolean
+        hasActiveChat:
+          type: boolean
+
+    # ============================================
+    # VAULT SCHEMAS
+    # ============================================
+    VaultResponse:
+      type: object
+      properties:
+        dealbreakers:
+          type: array
+          items:
+            $ref: '#/components/schemas/Dealbreaker'
+
+    VaultUpdateRequest:
+      type: object
+      properties:
+        dealbreakers:
+          type: array
+          items:
+            $ref: '#/components/schemas/Dealbreaker'
+
+    Dealbreaker:
+      type: object
+      properties:
+        category:
+          type: string
+          enum: [SMOKING, POLITICS, RELIGION, CHILDREN, LIFESTYLE]
+        value:
+          type: string
+        isRequired:
+          type: boolean
+
+    # ============================================
+    # CHAT SCHEMAS
+    # ============================================
+    ChatSlotsResponse:
+      type: object
+      properties:
+        slots:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChatSlot'
+        maxSlots:
+          type: integer
+          example: 5
+        availableSlots:
+          type: integer
+
+    ChatSlot:
+      type: object
+      properties:
+        slotNumber:
+          type: integer
+          minimum: 1
+          maximum: 5
+        matchId:
+          type: string
+          format: uuid
+          nullable: true
+        isActive:
+          type: boolean
+        lastMessageAt:
+          type: string
+          format: date-time
+          nullable: true
+
+    MessagesResponse:
+      type: object
+      properties:
+        messages:
+          type: array
+          items:
+            $ref: '#/components/schemas/Message'
+        hasMore:
+          type: boolean
+
+    Message:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        senderId:
+          type: string
+          format: uuid
+        content:
+          type: string
+        isVoiceNote:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        expiresAt:
+          type: string
+          format: date-time
+          description: 24h from creation (Digital Entropy)
+        isFaded:
+          type: boolean
+
+    SendMessageRequest:
+      type: object
+      required: [content]
+      properties:
+        content:
+          type: string
+          maxLength: 1000
+        isVoiceNote:
+          type: boolean
+          default: false
+
+    MessageResponse:
+      type: object
+      properties:
+        message:
+          $ref: '#/components/schemas/Message'
+        aiWingmanSuggestion:
+          type: string
+          nullable: true
+          description: AI Concierge suggestion if chat is stalling
+
+    # ============================================
+    # REPUTATION SCHEMAS
+    # ============================================
+    ReputationResponse:
+      type: object
+      properties:
+        karmaScore:
+          type: number
+          format: float
+          minimum: 0
+          maximum: 10
+        isGentleman:
+          type: boolean
+        isLady:
+          type: boolean
+        ratings:
+          type: object
+          properties:
+            communication:
+              type: number
+            punctuality:
+              type: number
+            respectfulness:
+              type: number
+            authenticity:
+              type: number
+        totalRatings:
+          type: integer
+
+    RateUserRequest:
+      type: object
+      required: [type, score]
+      properties:
+        type:
+          type: string
+          enum: [COMMUNICATION, PUNCTUALITY, RESPECTFULNESS, AUTHENTICITY, OVERALL]
+        score:
+          type: integer
+          minimum: 1
+          maximum: 5
+        isPostDate:
+          type: boolean
+          default: true
+        comment:
+          type: string
+          maxLength: 500
+
+    # ============================================
+    # SUBSCRIPTION SCHEMAS
+    # ============================================
+    SubscriptionTier:
+      type: string
+      enum: [FREE, WEEKLY, MONTHLY, QUARTERLY, BIANNUAL, YEARLY]
+
+    DatingMode:
+      type: string
+      enum: [SOCIAL, DATING, MARRIAGE]
+
+    SubscriptionResponse:
+      type: object
+      properties:
+        tier:
+          $ref: '#/components/schemas/SubscriptionTier'
+        startDate:
+          type: string
+          format: date-time
+        endDate:
+          type: string
+          format: date-time
+        autoRenewalEnabled:
+          type: boolean
+          description: Default OFF (Core Promise)
+        totalDays:
+          type: integer
+        usedDays:
+          type: integer
+        remainingDays:
+          type: integer
+        isFrozen:
+          type: boolean
+        freezeCount:
+          type: integer
+        maxFreezes:
+          type: integer
+
+    PackagesResponse:
+      type: object
+      properties:
+        packages:
+          type: array
+          items:
+            $ref: '#/components/schemas/Package'
+
+    Package:
+      type: object
+      properties:
+        tier:
+          $ref: '#/components/schemas/SubscriptionTier'
+        name:
+          type: string
+        price:
+          type: number
+          format: float
+        currency:
+          type: string
+          example: EUR
+        days:
+          type: integer
+        features:
+          type: array
+          items:
+            type: string
+
+    SubscribeRequest:
+      type: object
+      required: [tier, paymentMethodId]
+      properties:
+        tier:
+          $ref: '#/components/schemas/SubscriptionTier'
+        paymentMethodId:
+          type: string
+          description: Stripe payment method ID
+        enableAutoRenewal:
+          type: boolean
+          default: false
+          description: Opt-in only (Core Promise)

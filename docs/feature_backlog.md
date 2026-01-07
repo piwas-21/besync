@@ -65,7 +65,7 @@ Before any feature is promoted to "Planned", it must pass this test:
 
 | # | Feature | Trust | Match | Friction | Score | Status | Notes |
 |---|---------|-------|-------|----------|-------|--------|-------|
-| 1 | **No Auto-Renewal** | ✅ | ❌ | ✅ | 2/3 | ✅ Confirmed | Core slogan |
+| 1 | **Opt-In Auto-Renewal** | ✅ | ❌ | ✅ | 2/3 | ✅ Confirmed | Core slogan: Default OFF, user choice |
 | 2 | **No Ads — Ever** | ✅ | ❌ | ✅ | 2/3 | ✅ Confirmed | Core slogan |
 | 3 | **Premium Freeze** ⭐ NEW | ✅ | ❌ | ✅ | 2/3 | ✅ Confirmed | Revolutionary! Users can freeze premium anytime |
 | 4 | **Personal Attraction Score** | ✅ | ✅ | ❌ | 2/3 | 📌 Planned | Multi-dimensional rating |

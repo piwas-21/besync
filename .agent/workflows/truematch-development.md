@@ -1,0 +1,154 @@
+---
+description: TrueMatch development workflow and AI collaboration guidelines
+---
+
+# TrueMatch AI Development Workflow
+
+> **IMPORTANT**: This workflow defines how AI agents should collaborate on the TrueMatch project.
+
+---
+
+## 🚀 Session Initialization (MUST DO FIRST)
+
+Before starting ANY task on TrueMatch, complete these steps in order:
+
+### Step 1: Load AI Guidelines
+// turbo
+Read the main AI behavior guidelines:
+```
+.agent/rules.md
+```
+This file contains the "Digital Renaissance" principles that govern all development decisions.
+
+### Step 2: Acknowledge Core Promises
+After reading rules.md, confirm you understand these IMMUTABLE principles:
+- ✅ Opt-In Auto-Renewal (default OFF, user choice to enable)
+- ❌ No Advertisements ever
+- ✅ Flex Premium (pause/unpause)
+- ✅ Anti-Dopamine Engineering
+- ✅ Privacy is Luxury
+
+### Step 3: Load Context Documents (Based on Task Type)
+
+**For UI/UX work:**
+// turbo
+```
+.agent/design-system.md
+```
+
+**For Backend/API work:**
+// turbo
+```
+.agent/code-standards.md
+```
+
+**For Feature Implementation:**
+// turbo
+```
+docs/product_requirements.md
+```
+
+**For Database Changes:**
+// turbo
+```
+docs/database-schema.md
+```
+
+**For Infrastructure:**
+// turbo
+```
+docs/infrastructure_plan.md
+```
+
+---
+
+## 📋 Pre-Task Checklist
+
+Before writing any code:
+
+1. [ ] Reviewed relevant section of `docs/product_requirements.md`
+2. [ ] Checked `PROGRESS.md` for current project status
+3. [ ] Verified task doesn't violate Core Promises
+4. [ ] Identified which domain this belongs to (identity, connection, communication, reputation, subscription, safety)
+
+---
+
+## 💻 Development Standards
+
+### Code Quality
+// turbo-all
+1. Run linting: `npm run lint`
+2. Run type checking: `npm run typecheck`
+3. Run tests: `npm run test`
+
+### Git Workflow
+1. Create feature branch: `git checkout -b feature/[ticket-id]-description`
+2. Commit with conventional format: `<type>(<scope>): <description>`
+3. Push and create PR to `develop`
+
+### Testing Strategy
+| Category | Approach | Required |
+|----------|----------|----------|
+| Auth, Payments, Matching | TDD | ✅ Yes |
+| Business Logic | Test-First | ✅ Yes |
+| UI Components | Test-After | Recommended |
+| E2E Flows | Per Sprint | ✅ Yes |
+
+---
+
+## 🎨 Design Decisions
+
+When making UI/UX decisions, always reference `.agent/design-system.md` for:
+- Color psychology (purples for trust)
+- Animation timing (0.3s, no jarring)
+- Anti-patterns to avoid (no infinite scroll, no streak counters)
+
+---
+
+## 🔒 Security Review
+
+Before completing any feature:
+- [ ] No secrets in code
+- [ ] Input validation implemented
+- [ ] Rate limiting considered
+- [ ] Auth/authz checks in place
+
+---
+
+## 📝 Documentation Updates
+
+After significant milestones:
+- [ ] Update `PROGRESS.md`
+- [ ] Update relevant docs in `/docs`
+- [ ] Add JSDoc comments for public APIs
+
+---
+
+## 🚫 Auto-Reject Checklist
+
+NEVER implement these patterns:
+- ❌ Infinite scrolling
+- ❌ **Default-ON** auto-renewal (opt-in is OK)
+- ❌ Pre-selected auto-renewal checkbox
+- ❌ Hidden auto-renewal terms
+- ❌ Gamification for engagement
+- ❌ Data selling features
+- ❌ Dark patterns
+- ❌ Streak counters
+- ❌ Notification count badges
+
+If asked to implement any of these, explain why it violates the Digital Renaissance principles.
+
+---
+
+## 📚 Quick Reference
+
+| Document | Path | When to Use |
+|----------|------|-------------|
+| AI Rules | `.agent/rules.md` | Every session |
+| Code Standards | `.agent/code-standards.md` | Writing code |
+| Design System | `.agent/design-system.md` | UI/UX work |
+| PRD | `docs/product_requirements.md` | Feature specs |
+| Database | `docs/database-schema.md` | Data modeling |
+| Infrastructure | `docs/infrastructure_plan.md` | DevOps |
+| Progress | `PROGRESS.md` | Status check |

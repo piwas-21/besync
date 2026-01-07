@@ -1,0 +1,420 @@
+// TrueMatch Database Schema - Prisma ORM
+// Supports all Digital Renaissance features + existing PRD features
+// Database: PostgreSQL 16+ with PostGIS extension
+
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["postgresqlExtensions"]
+}
+
+datasource db {
+  provider   = "postgresql"
+  url        = env("DATABASE_URL")
+  extensions = [uuidOssp(map: "uuid-ossp"), postgis]
+}
+
+// ============================================
+// IDENTITY DOMAIN
+// ============================================
+
+model User {
+  id           String  @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  email        String  @unique @db.VarChar(255)
+  phoneNumber  String? @unique @map("phone_number") @db.VarChar(20)
+  passwordHash String  @map("password_hash") @db.VarChar(255)
+
+  // Verification Status
+  emailVerified Boolean @default(false) @map("email_verified")
+  phoneVerified Boolean @default(false) @map("phone_verified")
+  idVerified    Boolean @default(false) @map("id_verified")
+  photoVerified Boolean @default(false) @map("photo_verified")
+
+  // Soul ID (ZKP) - Digital Renaissance
+  soulIdVerified Boolean @default(false) @map("soul_id_verified")
+  soulIdToken    String? @map("soul_id_token") @db.Text // Cryptographic token
+
+  // Account Status
+  accountStatus       AccountStatus    @default(ACTIVE) @map("account_status")
+  subscriptionTier    SubscriptionTier @default(FREE) @map("subscription_tier")
+  subscriptionExpires DateTime?        @map("subscription_expires_at")
+
+  // Timestamps
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+  lastLoginAt DateTime? @map("last_login_at")
+  deletedAt   DateTime? @map("deleted_at")
+
+  // Relations
+  profile            Profile?
+  sentLikes          Like[]             @relation("SentLikes")
+  receivedLikes      Like[]             @relation("ReceivedLikes")
+  matchesAsUser1     Match[]            @relation("MatchUser1")
+  matchesAsUser2     Match[]            @relation("MatchUser2")
+  sentMessages       Message[]          @relation("SentMessages")
+  conversations      ConversationSlot[]
+  reputationGiven    Reputation[]       @relation("ReputationGiver")
+  reputationReceived Reputation[]       @relation("ReputationReceiver")
+  reports            Report[]           @relation("Reporter")
+  reportedBy         Report[]           @relation("Reported")
+  blocks             Block[]            @relation("Blocker")
+  blockedBy          Block[]            @relation("Blocked")
+  subscriptions      Subscription[]
+  vault              Vault?
+
+  @@map("users")
+}
+
+model Profile {
+  id          String   @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  userId      String   @unique @map("user_id") @db.Uuid
+  displayName String   @map("display_name") @db.VarChar(100)
+  dateOfBirth DateTime @map("date_of_birth") @db.Date
+  gender      String?  @db.VarChar(50)
+  bio         String?  @db.Text
+
+  // Location (PostGIS point) - for Serendipity Engine
+  latitude  Float?
+  longitude Float?
+
+  // Dating Mode (Feature 8)
+  datingMode DatingMode @default(DATING) @map("dating_mode")
+
+  // Sensory Profile - Digital Renaissance
+  voiceNoteUrl   String? @map("voice_note_url") @db.Text
+  livePhotoUrl   String? @map("live_photo_url") @db.Text
+  sensoryPrimary Boolean @default(false) @map("sensory_primary") // Prioritize voice/live
+
+  // Attraction Scores (Feature 1)
+  attractionScoreBeauty  Decimal @default(0) @map("attraction_score_beauty") @db.Decimal(3, 1)
+  attractionScoreCareer  Decimal @default(0) @map("attraction_score_career") @db.Decimal(3, 1)
+  attractionScoreOverall Decimal @default(0) @map("attraction_score_overall") @db.Decimal(3, 1)
+
+  // Karma Score - Digital Renaissance (Reputation Protocol)
+  karmaScore     Decimal @default(5.0) @map("karma_score") @db.Decimal(3, 1)
+  gentlemanBadge Boolean @default(false) @map("gentleman_badge")
+  ladyBadge      Boolean @default(false) @map("lady_badge")
+
+  // Routine patterns for Serendipity Engine (encrypted JSON)
+  routinePatterns String? @map("routine_patterns") @db.Text
+
+  // Timestamps
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  photos Photo[]
+
+  @@map("profiles")
+}
+
+model Photo {
+  id        String  @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  profileId String  @map("profile_id") @db.Uuid
+  url       String  @db.Text
+  isLive    Boolean @default(false) @map("is_live") // Live photo for Sensory Profile
+  isPrimary Boolean @default(false) @map("is_primary")
+  order     Int     @default(0)
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  profile Profile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@map("photos")
+}
+
+// The Vault - Digital Renaissance (Shadow Self Filtering)
+model Vault {
+  id     String @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  userId String @unique @map("user_id") @db.Uuid
+
+  // Encrypted dealbreakers (JSON encrypted at application level)
+  dealbreakersEncrypted String @map("dealbreakers_encrypted") @db.Text
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("vaults")
+}
+
+// Soul ID Challenge - ZKP Verification
+model SoulIdChallenge {
+  id        String   @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  challenge String   @db.Text // Cryptographic challenge
+  expiresAt DateTime @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("soul_id_challenges")
+}
+
+// ============================================
+// CONNECTION DOMAIN
+// ============================================
+
+model Like {
+  id         String   @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  fromUserId String   @map("from_user_id") @db.Uuid
+  toUserId   String   @map("to_user_id") @db.Uuid
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  // Auto-cleanup (Feature 9) - 72 hours
+  expiresAt DateTime @map("expires_at")
+
+  fromUser User @relation("SentLikes", fields: [fromUserId], references: [id], onDelete: Cascade)
+  toUser   User @relation("ReceivedLikes", fields: [toUserId], references: [id], onDelete: Cascade)
+
+  @@unique([fromUserId, toUserId])
+  @@map("likes")
+}
+
+model Match {
+  id        String      @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  user1Id   String      @map("user1_id") @db.Uuid
+  user2Id   String      @map("user2_id") @db.Uuid
+  status    MatchStatus @default(ACTIVE)
+  matchedAt DateTime    @default(now()) @map("matched_at")
+
+  // Time Tracking (Feature 2)
+  totalTimeSpentSeconds Int @default(0) @map("total_time_spent_seconds")
+
+  // Closeness Indicator (Feature 12)
+  user1ClosenessLevel ClosenessLevel? @map("user1_closeness_level")
+  user2ClosenessLevel ClosenessLevel? @map("user2_closeness_level")
+
+  // Serendipity Match - Digital Renaissance
+  serendipityMatch  Boolean @default(false) @map("serendipity_match")
+  serendipityReason String? @map("serendipity_reason") @db.Text
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user1        User          @relation("MatchUser1", fields: [user1Id], references: [id], onDelete: Cascade)
+  user2        User          @relation("MatchUser2", fields: [user2Id], references: [id], onDelete: Cascade)
+  conversation Conversation?
+
+  @@unique([user1Id, user2Id])
+  @@map("matches")
+}
+
+model Block {
+  id            String   @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  blockerUserId String   @map("blocker_user_id") @db.Uuid
+  blockedUserId String   @map("blocked_user_id") @db.Uuid
+  reason        String?  @db.Text
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  blocker User @relation("Blocker", fields: [blockerUserId], references: [id], onDelete: Cascade)
+  blocked User @relation("Blocked", fields: [blockedUserId], references: [id], onDelete: Cascade)
+
+  @@unique([blockerUserId, blockedUserId])
+  @@map("blocks")
+}
+
+// ============================================
+// COMMUNICATION DOMAIN
+// ============================================
+
+model Conversation {
+  id      String @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  matchId String @unique @map("match_id") @db.Uuid
+
+  // AI Wingman last intervention - Digital Renaissance
+  lastWingmanIntervention DateTime? @map("last_wingman_intervention")
+  chatStallDetected       Boolean   @default(false) @map("chat_stall_detected")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  match    Match     @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  messages Message[]
+
+  @@map("conversations")
+}
+
+model Message {
+  id             String  @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  conversationId String  @map("conversation_id") @db.Uuid
+  senderId       String  @map("sender_id") @db.Uuid
+  content        String  @db.Text
+  isVoiceNote    Boolean @default(false) @map("is_voice_note")
+
+  // Digital Entropy - Digital Renaissance (24h auto-fade)
+  expiresAt DateTime  @map("expires_at")
+  fadedAt   DateTime? @map("faded_at")
+  isRead    Boolean   @default(false) @map("is_read")
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  sender       User         @relation("SentMessages", fields: [senderId], references: [id], onDelete: Cascade)
+
+  @@map("messages")
+}
+
+// Slot System - Digital Renaissance (5 active chats limit)
+model ConversationSlot {
+  id         String  @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  userId     String  @map("user_id") @db.Uuid
+  slotNumber Int     @map("slot_number") // 1-5
+  matchId    String? @map("match_id") @db.Uuid
+  isActive   Boolean @default(false) @map("is_active")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, slotNumber])
+  @@map("conversation_slots")
+}
+
+// ============================================
+// REPUTATION DOMAIN
+// ============================================
+
+model Reputation {
+  id         String         @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  giverId    String         @map("giver_id") @db.Uuid
+  receiverId String         @map("receiver_id") @db.Uuid
+  type       ReputationType
+  score      Int // 1-5
+  comment    String?        @db.Text
+  isPostDate Boolean        @default(false) @map("is_post_date") // Post-date feedback
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  giver    User @relation("ReputationGiver", fields: [giverId], references: [id], onDelete: Cascade)
+  receiver User @relation("ReputationReceiver", fields: [receiverId], references: [id], onDelete: Cascade)
+
+  @@unique([giverId, receiverId, type])
+  @@map("reputations")
+}
+
+// ============================================
+// SUBSCRIPTION DOMAIN
+// ============================================
+
+model Subscription {
+  id        String           @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  userId    String           @map("user_id") @db.Uuid
+  tier      SubscriptionTier
+  startDate DateTime         @map("start_date")
+  endDate   DateTime         @map("end_date")
+
+  // Opt-In Auto-Renewal - Core Promise
+  autoRenewalEnabled Boolean @default(false) @map("auto_renewal_enabled")
+
+  // Flex Premium (Premium Freeze) - Core Promise
+  totalDays     Int @map("total_days")
+  usedDays      Int @default(0) @map("used_days")
+  remainingDays Int @map("remaining_days")
+
+  // Freeze status
+  isFrozen    Boolean   @default(false) @map("is_frozen")
+  frozenAt    DateTime? @map("frozen_at")
+  freezeCount Int       @default(0) @map("freeze_count")
+  maxFreezes  Int       @default(5) @map("max_freezes")
+
+  // Payment
+  stripeSubscriptionId String? @map("stripe_subscription_id")
+  amount               Decimal @db.Decimal(10, 2)
+  currency             String  @default("EUR") @db.VarChar(3)
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("subscriptions")
+}
+
+// ============================================
+// SAFETY DOMAIN
+// ============================================
+
+model Report {
+  id          String       @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  reporterId  String       @map("reporter_id") @db.Uuid
+  reportedId  String       @map("reported_id") @db.Uuid
+  reason      ReportReason
+  description String?      @db.Text
+  status      ReportStatus @default(PENDING)
+  reviewedAt  DateTime?    @map("reviewed_at")
+  reviewedBy  String?      @map("reviewed_by") @db.Uuid
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  reporter User @relation("Reporter", fields: [reporterId], references: [id], onDelete: Cascade)
+  reported User @relation("Reported", fields: [reportedId], references: [id], onDelete: Cascade)
+
+  @@map("reports")
+}
+
+// ============================================
+// ENUMS
+// ============================================
+
+enum AccountStatus {
+  ACTIVE
+  SUSPENDED
+  BANNED
+  DELETED
+}
+
+enum SubscriptionTier {
+  FREE
+  WEEKLY
+  MONTHLY
+  QUARTERLY
+  BIANNUAL
+  YEARLY
+}
+
+enum DatingMode {
+  SOCIAL // Casual connections
+  DATING // Romantic relationships
+  MARRIAGE // Long-term commitment
+}
+
+enum MatchStatus {
+  ACTIVE
+  UNMATCHED
+  BLOCKED
+}
+
+enum ClosenessLevel {
+  JUST_MET
+  GETTING_TO_KNOW
+  INTERESTED
+  VERY_INTERESTED
+  CONNECTED
+}
+
+enum ReputationType {
+  COMMUNICATION
+  PUNCTUALITY
+  RESPECTFULNESS
+  AUTHENTICITY
+  OVERALL
+}
+
+enum ReportReason {
+  FAKE_PROFILE
+  HARASSMENT
+  INAPPROPRIATE_CONTENT
+  SPAM
+  UNDERAGE
+  SCAM
+  OTHER
+}
+
+enum ReportStatus {
+  PENDING
+  REVIEWING
+  RESOLVED
+  DISMISSED
+}

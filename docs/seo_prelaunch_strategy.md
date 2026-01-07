@@ -38,7 +38,7 @@ This document outlines the **"Strategic Tease"** approach for building SEO and m
 
 | Feature Type | Copy Risk | Protection Level | Recommendation |
 |--------------|-----------|------------------|----------------|
-| **"No Auto-Renewal"** | **LOW** | ⭐ Safe to publicize | Policy, not tech. Competitors have ZERO incentive to copy (hurts revenue) |
+| **"Opt-In Auto-Renewal"** | **LOW** | ⭐ Safe to publicize | Policy, not tech. Default OFF, user choice. Competitors still rely on default ON |
 | **"No Ads Ever"** | **LOW** | ⭐ Safe to publicize | Same reasoning. Their business model depends on ads |
 | **"Premium Freeze"** | **MEDIUM** | ⚠️ Tease, don't detail | Novel concept, but requires business model change to implement |
 | **TripSync** | **HIGH** | 🔒 Keep detailed specs private | Fully detailed implementation can be copied |
@@ -287,4 +287,4 @@ Before publishing ANY content about TrueMatch, verify:
 
 ---
 
-> **Remember**: Our 3 Core Slogans (No Ads, No Auto-Renewal, Premium That Waits) are our safest and most powerful marketing weapons. They are impossible for competitors to copy because it would require changing their entire business model.
+> **Remember**: Our 3 Core Slogans (No Ads, Opt-In Auto-Renewal, Premium That Waits) are our safest and most powerful marketing weapons. They are impossible for competitors to copy because it would require changing their entire business model.
