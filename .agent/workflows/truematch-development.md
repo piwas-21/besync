@@ -20,6 +20,14 @@ Read the main AI behavior guidelines:
 ```
 This file contains the "Digital Renaissance" principles that govern all development decisions.
 
+### Step 1.5: Load Session Context
+// turbo
+Read the session context for continuity:
+```
+.agent/session-context.md
+```
+This file contains the last session summary, open items, and quick resume checklist.
+
 ### Step 2: Acknowledge Core Promises
 After reading rules.md, confirm you understand these IMMUTABLE principles:
 - ✅ Opt-In Auto-Renewal (default OFF, user choice to enable)
@@ -175,11 +183,39 @@ If asked to implement any of these, explain why it violates the Digital Renaissa
 
 ---
 
+## 🔚 Session End Protocol
+
+Before ending a work session, complete these steps:
+
+### Step 1: Update Session Context
+// turbo
+Update `.agent/session-context.md` with:
+- What was accomplished this session
+- Open items / blockers
+- Files that were modified
+- Decisions made
+
+### Step 2: Update Progress
+// turbo
+Update `PROGRESS.md` with:
+- Session log entry
+- Sprint task status changes
+- Any new backlog items
+
+### Step 3: Commit Changes
+```bash
+git add .
+git commit -m "chore(session): update session context and progress"
+```
+
+---
+
 ## 📚 Quick Reference
 
 | Document | Path | When to Use |
 |----------|------|-------------|
 | AI Rules | `.agent/rules.md` | Every session |
+| Session Context | `.agent/session-context.md` | Session start/end |
 | Code Standards | `.agent/code-standards.md` | Writing code |
 | Design System | `.agent/design-system.md` | UI/UX work |
 | PRD | `docs/product_requirements.md` | Feature specs |
