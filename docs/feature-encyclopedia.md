@@ -413,8 +413,74 @@ enum RelationshipMode {
 
 ---
 
+# SECTION 6: KILLER FEATURES
+
+## 6.1 The Focus Pulse (Transparency Engine) ⭐ KILLER FEATURE
+
+### Philosophy
+The best relationships happen when two people are fully present with each other. Instead of showing "online status," we show "attention status."
+
+### Description
+A revolutionary behavioral analytics feature that visualizes "Mutual Interest" without violating privacy. Uses bio-luminescent UI (light, color, texture) to show when someone is focused on YOU — and triggers "Gold Mode" when both people are mutually focused.
+
+> **Full Specification**: See [feature_focus_pulse_design.md](file:///d:/ProfesionalDevelopment/AntigravityProjects/truematch-dating/docs/feature_focus_pulse_design.md)
+
+### The Problem We Solve
+- "Is s/he talking to others?" anxiety
+- "Hard to get" toxic games
+- Uncertainty about mutual interest
+
+### User Experience
+- **No numbers, no percentages** — only light and color
+- **Low Focus**: Normal appearance
+- **Growing Interest**: Subtle halo around avatar
+- **Deep Focus**: Visible breathing pulse animation
+- **Mutual Resonance (GOLD MODE)**: Chat background transforms to premium Velvet/Gold gradient + haptic heartbeat
+
+### Algorithm: Relative Attention Ratio (RAR)
+```
+RAR = (Msgs_to_B / Total_Msgs) × 0.5 
+    + (Time_in_Chat_B / Total_Time) × 0.3 
+    + (Sentiment_Score) × 0.2
+```
+
+- Rolling 48-hour window
+- Thresholds: Low (<0.3), Growing (0.3-0.7), Deep Focus (>0.7)
+- Gold Mode: Both users >0.7
+
+### Technical Requirements
+```prisma
+model AttentionMetrics {
+  id                    String   @id
+  userId                String
+  matchId               String
+  rarScore              Decimal  // 0.0 to 1.0
+  focusLevel            FocusLevel
+  isMutualPulse         Boolean
+  pulseStreak           Int
+  updatedAt             DateTime
+  
+  @@unique([userId, matchId])
+}
+
+enum FocusLevel {
+  LOW
+  GROWING
+  DEEP_FOCUS
+}
+```
+
+### Privacy-First Design
+- Only ratios calculated, never raw chat data exposed
+- 48-hour rolling window (older data purged)
+- User can disable feature entirely
+- GDPR compliant
+
+---
+
 ## Version History
 
 | Version | Date | Changes |
 |---------|------|---------|
 | 1.0 | 2026-01-07 | Complete Digital Renaissance feature set |
+| 1.1 | 2026-01-08 | Added The Focus Pulse (Killer Feature) |

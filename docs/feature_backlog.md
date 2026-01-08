@@ -85,6 +85,14 @@ Before any feature is promoted to "Planned", it must pass this test:
 
 ## 🚀 Revolutionary Future Features
 
+### ⭐ KILLER FEATURES (Top Priority)
+
+| Feature | Trust | Match | Friction | Score | Status | Description |
+|---------|-------|-------|----------|-------|--------|-------------|
+| **The Focus Pulse** ⭐ KILLER | ✅ | ✅ | ✅ | 3/3 | 📌 Planned | Mutual attention indicator with Gold Mode |
+
+> **Full Spec**: [feature_focus_pulse_design.md](file:///d:/ProfesionalDevelopment/AntigravityProjects/truematch-dating/docs/feature_focus_pulse_design.md)
+
 ### High Priority (Phase 4+)
 
 | Feature | Trust | Match | Friction | Score | Status | Description |
@@ -167,6 +175,7 @@ Before any feature is promoted to "Planned", it must pass this test:
 | 2026-01-03 | Initial document created with 44+ features |
 | 2026-01-03 | Added Premium Freeze as revolutionary feature |
 | 2026-01-03 | Added TripSync travel mode with 6 sub-features |
+| 2026-01-08 | Added **The Focus Pulse** as Killer Feature ⭐ |
 
 ---
 
