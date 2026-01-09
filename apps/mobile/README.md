@@ -1,4 +1,4 @@
-# TrueMatch Mobile App
+# BeSync Mobile App
 
 React Native application for iOS and Android.
 

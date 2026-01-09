@@ -1,4 +1,4 @@
-# TrueMatch — Premium Freeze: Enhanced Smart Subscription System
+# BeSync — Premium Freeze: Enhanced Smart Subscription System
 
 > **Version**: 2.0  
 > **Date**: January 3, 2026  
@@ -410,7 +410,7 @@ OTHER APPS:
 ❌ No pausing allowed
 ❌ Auto-renews without asking
 
-TRUEMATCH:
+BeSync:
 ✅ Pay €14.99/month
 ✅ Use your days whenever
 ✅ Freeze anytime

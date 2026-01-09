@@ -1,4 +1,4 @@
-# TrueMatch Database Schema Design
+# BeSync Database Schema Design
 
 > **Database**: PostgreSQL 15+  
 > **ORM**: Prisma  
@@ -8,7 +8,7 @@
 
 ## Overview
 
-This schema supports all 14 unique features of TrueMatch while maintaining scalability, performance, and GDPR compliance.
+This schema supports all 14 unique features of BeSync while maintaining scalability, performance, and GDPR compliance.
 
 ### Design Principles
 

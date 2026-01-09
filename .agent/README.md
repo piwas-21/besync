@@ -1,6 +1,6 @@
-# TrueMatch AI Agent Configuration
+# BeSync AI Agent Configuration
 
-> **Purpose**: AI collaboration guidelines for the TrueMatch Dating Platform  
+> **Purpose**: AI collaboration guidelines for the BeSync Dating Platform  
 > **Version**: 2.0  
 > **Last Updated**: January 8, 2026
 
@@ -8,10 +8,10 @@
 
 ## 🚀 Session Initialization
 
-**Every new AI session**, type this command to load the TrueMatch guidelines:
+**Every new AI session**, type this command to load the BeSync guidelines:
 
 ```
-/truematch-development
+/BeSync-development
 ```
 
 This will instruct the AI to:
@@ -32,7 +32,7 @@ This will instruct the AI to:
 ├── code-standards.md      # TypeScript & API standards
 ├── design-system.md       # Neuro-Aesthetics design principles
 └── workflows/
-    └── truematch-development.md  # Development workflow (START HERE)
+    └── BeSync-development.md  # Development workflow (START HERE)
 ```
 
 ---
@@ -58,7 +58,7 @@ The synthesized "Digital Renaissance" prompt containing:
 - AI identity and mission
 - The Manifesto (4 core principles)
 - Technical stack & standards
-- TrueMatch core promises (immutable)
+- BeSync core promises (immutable)
 - 16 unique features reference
 - Interaction guidelines
 
@@ -95,7 +95,7 @@ Neuro-Aesthetics based design system:
 - Accessibility standards
 - Anti-patterns to avoid
 
-### workflows/truematch-development.md
+### workflows/BeSync-development.md
 
 Development workflow for AI collaboration:
 - Session initialization steps
@@ -111,7 +111,7 @@ Development workflow for AI collaboration:
 
 ### Antigravity/Gemini (This IDE)
 
-The files in `.agent/` are automatically recognized. Use `/truematch-development` to reference the workflow.
+The files in `.agent/` are automatically recognized. Use `/BeSync-development` to reference the workflow.
 
 ### Cursor IDE
 
@@ -147,7 +147,7 @@ git commit -m "chore(config): update AI agent configuration"
 
 ### Starting a Session
 
-1. Run `/truematch-development` command
+1. Run `/BeSync-development` command
 2. AI reads `rules.md` and `session-context.md`
 3. AI acknowledges Core Promises
 4. Review open items from last session

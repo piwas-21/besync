@@ -1,4 +1,4 @@
-# TrueMatch — Travel Mode: "TripSync" Feature Design
+# BeSync — Travel Mode: "TripSync" Feature Design
 
 > **Version**: 1.0  
 > **Date**: January 3, 2026  
@@ -774,7 +774,7 @@ Optional: Input flight number, match with people on the same flight!
 │                                                              │
 │   Flight: KL1234 • AMS → BCN • Mar 15                        │
 │                                                              │
-│   3 TrueMatch users on your flight!                          │
+│   3 BeSync users on your flight!                          │
 │   Want to match and maybe share a taxi from airport?        │
 │                                                              │
 │   [👤] Sarah, 28 — "Would love to share taxi!"              │
@@ -841,7 +841,7 @@ COUCHSURFING:
 ❌ Review retaliation issues
 ❌ Fake review problems
 
-TRUEMATCH TRIPSYNC:
+BeSync TRIPSYNC:
 ✅ Plan trips up to 6 months ahead
 ✅ Match travelers with overlapping dates
 ✅ Local Guide program with verified reviews

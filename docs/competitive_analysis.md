@@ -1,4 +1,4 @@
-# TrueMatch — Competitive Intelligence & Feature Matrix
+# BeSync — Competitive Intelligence & Feature Matrix
 
 > **Last Updated**: January 3, 2026  
 > **Purpose**: Feature comparison, differentiation strategy, and marketing ammunition  
@@ -13,17 +13,17 @@
 |--------|---------|
 | ✅ | FREE for all users |
 | 💎 | Premium only |
-| ⭐ | TrueMatch differentiator |
+| ⭐ | BeSync differentiator |
 | ❌ | Not available |
 | 🔒 | Heavily restricted free |
 
 ---
 
-## Feature Matrix: TrueMatch vs Competitors
+## Feature Matrix: BeSync vs Competitors
 
 ### Core Features
 
-| Feature | Tinder | Bumble | Hinge | Happn | Badoo | Inner Circle | Muzz | **TrueMatch** |
+| Feature | Tinder | Bumble | Hinge | Happn | Badoo | Inner Circle | Muzz | **BeSync** |
 |---------|--------|--------|-------|-------|-------|--------------|------|---------------|
 | **Profile Creation** | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | **Swipe/Like** | 🔒 Limited | 🔒 Limited | 🔒 8/day | 🔒 Limited | 🔒 Limited | 💎 | 🔒 Limited | ✅ Generous |
@@ -33,7 +33,7 @@
 
 ### Premium Features Comparison
 
-| Feature | Tinder | Bumble | Hinge | Happn | Badoo | Inner Circle | Muzz | **TrueMatch** |
+| Feature | Tinder | Bumble | Hinge | Happn | Badoo | Inner Circle | Muzz | **BeSync** |
 |---------|--------|--------|-------|-------|-------|--------------|------|---------------|
 | **Unlimited Likes** | 💎 Plus | 💎 Boost | 💎 Hinge+ | 💎 | 💎 | 💎 | 💎 Gold | 💎 |
 | **See Who Liked You** | 💎 Gold | 💎 Premium | 💎 Hinge+ | 💎 | 💎 | 💎 | 💎 Gold | 💎 |
@@ -48,7 +48,7 @@
 
 ### Trust & Safety Features
 
-| Feature | Tinder | Bumble | Hinge | Happn | Badoo | Inner Circle | Muzz | **TrueMatch** |
+| Feature | Tinder | Bumble | Hinge | Happn | Badoo | Inner Circle | Muzz | **BeSync** |
 |---------|--------|--------|-------|-------|-------|--------------|------|---------------|
 | **Photo Verification** | ✅ | ✅ | ✅ | ❌ | ✅ | 💎 Manual | ✅ | ✅ ⭐ |
 | **ID Verification** | 💎 | ❌ | ❌ | ❌ | ✅ | 💎 Manual | ❌ | ✅ Optional ⭐ |
@@ -62,7 +62,7 @@
 
 ### What Competitors Do WRONG
 
-| Problem | Who Does It | TrueMatch Solution |
+| Problem | Who Does It | BeSync Solution |
 |---------|-------------|-------------------|
 | **Auto-Renewal Traps** | ALL of them | ⭐ **NO AUTO-RENEWAL — EVER** |
 | **Intrusive Ads** | Tinder, Bumble, Badoo, Happn, Muzz | ⭐ **NO ADS — EVER** |
@@ -88,11 +88,11 @@
 | **Badoo** | $12.99 | $25.99 | - | ~$80 |
 | **Inner Circle** | ~$40/week | - | - | ❌ |
 | **Muzz** | $19.99 | $39.99 (3mo) | - | $119.99 |
-| TrueMatch | €4.99 | €14.99 | €34.99 | €59.99 | €99.99 |
+| BeSync | €4.99 | €14.99 | €34.99 | €59.99 | €99.99 |
 
-### TrueMatch Price Advantage
+### BeSync Price Advantage
 
-| Package | TrueMatch | Industry Avg | Savings |
+| Package | BeSync | Industry Avg | Savings |
 |---------|-----------|--------------|---------|
 | Weekly | €4.99 | €10-15 | **50-65%** |
 | Monthly | €14.99 | €25-40 | **40-60%** |
@@ -104,7 +104,7 @@
 
 ---
 
-## ⭐ TrueMatch Exclusive Features
+## ⭐ BeSync Exclusive Features
 
 ### Revolutionary Features (Not Found Elsewhere)
 
@@ -115,7 +115,7 @@
 | 3 | **Premium Freeze** ⭐ NEW | Pause premium anytime, keep remaining days | NO competitor offers this |
 | 4 | **Personal Attraction Score** | Multi-dimensional rating (beauty, career, intellect, etc.) | Goes beyond superficial |
 | 5 | **Loyalty & Reliability Chart** | Visual pie chart of user behavior patterns | Transparency builds trust |
-| 6 | **Time Management Tracker** | Track time invested with each match | Unique to TrueMatch |
+| 6 | **Time Management Tracker** | Track time invested with each match | Unique to BeSync |
 | 7 | **Volunteer Support System** | Community helps users with low scores | Community-first approach |
 | 8 | **Low Profile Visibility Boost** | Algorithm auto-boosts underrated profiles | Fairness built into algorithm |
 | 9 | **Active User Highlighting** | See who's online — FREE for all | Usually premium-only |
@@ -195,7 +195,7 @@ Add new feature ideas here during brainstorming. Use the 3-Question Test before 
 
 ### By App
 
-| App | Key Weakness | TrueMatch Advantage |
+| App | Key Weakness | BeSync Advantage |
 |-----|--------------|---------------------|
 | **Tinder** | Superficial, hookup reputation | Relationship-focused modes |
 | **Bumble** | Pressure on women to message first | Flexible initiation |

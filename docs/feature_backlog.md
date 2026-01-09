@@ -1,4 +1,4 @@
-# TrueMatch — Feature Backlog
+# BeSync — Feature Backlog
 
 > **Last Updated**: January 3, 2026  
 > **Purpose**: Central repository for ALL feature ideas — evaluated before implementation  
@@ -59,9 +59,9 @@ Before any feature is promoted to "Planned", it must pass this test:
 
 ---
 
-## ⭐ Revolutionary TrueMatch Features
+## ⭐ Revolutionary BeSync Features
 
-### Core Differentiators (Unique to TrueMatch)
+### Core Differentiators (Unique to BeSync)
 
 | # | Feature | Trust | Match | Friction | Score | Status | Notes |
 |---|---------|-------|-------|----------|-------|--------|-------|
@@ -91,7 +91,7 @@ Before any feature is promoted to "Planned", it must pass this test:
 |---------|-------|-------|----------|-------|--------|-------------|
 | **The Focus Pulse** ⭐ KILLER | ✅ | ✅ | ✅ | 3/3 | 📌 Planned | Mutual attention indicator with Gold Mode |
 
-> **Full Spec**: [feature_focus_pulse_design.md](file:///d:/ProfesionalDevelopment/AntigravityProjects/truematch-dating/docs/feature_focus_pulse_design.md)
+> **Full Spec**: [feature_focus_pulse_design.md](file:///d:/ProfesionalDevelopment/AntigravityProjects/BeSync-dating/docs/feature_focus_pulse_design.md)
 
 ### High Priority (Phase 4+)
 
