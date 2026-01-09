@@ -1,4 +1,4 @@
-# TrueMatch Development Environment
+# BeSync Development Environment
 # Docker Compose configuration for local development
 
 services:
@@ -8,31 +8,31 @@ services:
   
   postgres:
     image: postgres:16-alpine
-    container_name: truematch-postgres
+    container_name: besync-postgres
     restart: unless-stopped
     environment:
-      POSTGRES_USER: ${POSTGRES_USER:-truematch}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-truematch_dev}
-      POSTGRES_DB: ${POSTGRES_DB:-truematch}
+      POSTGRES_USER: ${POSTGRES_USER:-besync}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-besync_dev}
+      POSTGRES_DB: ${POSTGRES_DB:-besync}
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./init-scripts/postgres:/docker-entrypoint-initdb.d:ro
     ports:
       - "5432:5432"
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-truematch}"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-besync}"]
       interval: 10s
       timeout: 5s
       retries: 5
     networks:
-      - truematch-network
+      - besync-network
 
   neo4j:
     image: neo4j:5-community
-    container_name: truematch-neo4j
+    container_name: besync-neo4j
     restart: unless-stopped
     environment:
-      NEO4J_AUTH: ${NEO4J_USER:-neo4j}/${NEO4J_PASSWORD:-truematch_dev}
+      NEO4J_AUTH: ${NEO4J_USER:-neo4j}/${NEO4J_PASSWORD:-besync_dev}
       NEO4J_PLUGINS: '["apoc"]'
       NEO4J_dbms_memory_heap_initial__size: 512m
       NEO4J_dbms_memory_heap_max__size: 1G
@@ -43,30 +43,30 @@ services:
       - "7474:7474"  # HTTP Browser
       - "7687:7687"  # Bolt Protocol
     healthcheck:
-      test: ["CMD", "cypher-shell", "-u", "${NEO4J_USER:-neo4j}", "-p", "${NEO4J_PASSWORD:-truematch_dev}", "RETURN 1"]
+      test: ["CMD", "cypher-shell", "-u", "${NEO4J_USER:-neo4j}", "-p", "${NEO4J_PASSWORD:-besync_dev}", "RETURN 1"]
       interval: 10s
       timeout: 10s
       retries: 5
       start_period: 30s
     networks:
-      - truematch-network
+      - besync-network
 
   redis:
     image: redis:7-alpine
-    container_name: truematch-redis
+    container_name: besync-redis
     restart: unless-stopped
-    command: redis-server --appendonly yes --requirepass ${REDIS_PASSWORD:-truematch_dev}
+    command: redis-server --appendonly yes --requirepass ${REDIS_PASSWORD:-besync_dev}
     volumes:
       - redis_data:/data
     ports:
       - "6379:6379"
     healthcheck:
-      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD:-truematch_dev}", "ping"]
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD:-besync_dev}", "ping"]
       interval: 10s
       timeout: 5s
       retries: 5
     networks:
-      - truematch-network
+      - besync-network
 
   # ============================================
   # APPLICATION SERVICES
@@ -77,16 +77,16 @@ services:
       context: ../../services/core-api
       dockerfile: Dockerfile
       target: development
-    container_name: truematch-core-api
+    container_name: besync-core-api
     restart: unless-stopped
     environment:
       NODE_ENV: development
       PORT: 3000
-      DATABASE_URL: postgresql://${POSTGRES_USER:-truematch}:${POSTGRES_PASSWORD:-truematch_dev}@postgres:5432/${POSTGRES_DB:-truematch}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-besync}:${POSTGRES_PASSWORD:-besync_dev}@postgres:5432/${POSTGRES_DB:-besync}
       NEO4J_URI: bolt://neo4j:7687
       NEO4J_USER: ${NEO4J_USER:-neo4j}
-      NEO4J_PASSWORD: ${NEO4J_PASSWORD:-truematch_dev}
-      REDIS_URL: redis://:${REDIS_PASSWORD:-truematch_dev}@redis:6379
+      NEO4J_PASSWORD: ${NEO4J_PASSWORD:-besync_dev}
+      REDIS_URL: redis://:${REDIS_PASSWORD:-besync_dev}@redis:6379
       AI_SERVICE_URL: http://ai-service:8001
     volumes:
       - ../../services/core-api:/app
@@ -102,23 +102,23 @@ services:
       redis:
         condition: service_healthy
     networks:
-      - truematch-network
+      - besync-network
 
   ai-service:
     build:
       context: ../../services/ai-service
       dockerfile: Dockerfile
       target: development
-    container_name: truematch-ai-service
+    container_name: besync-ai-service
     restart: unless-stopped
     environment:
       ENVIRONMENT: development
       PORT: 8001
-      DATABASE_URL: postgresql://${POSTGRES_USER:-truematch}:${POSTGRES_PASSWORD:-truematch_dev}@postgres:5432/${POSTGRES_DB:-truematch}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-besync}:${POSTGRES_PASSWORD:-besync_dev}@postgres:5432/${POSTGRES_DB:-besync}
       NEO4J_URI: bolt://neo4j:7687
       NEO4J_USER: ${NEO4J_USER:-neo4j}
-      NEO4J_PASSWORD: ${NEO4J_PASSWORD:-truematch_dev}
-      REDIS_URL: redis://:${REDIS_PASSWORD:-truematch_dev}@redis:6379
+      NEO4J_PASSWORD: ${NEO4J_PASSWORD:-besync_dev}
+      REDIS_URL: redis://:${REDIS_PASSWORD:-besync_dev}@redis:6379
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
     volumes:
@@ -131,7 +131,7 @@ services:
       redis:
         condition: service_healthy
     networks:
-      - truematch-network
+      - besync-network
 
   # ============================================
   # TESTING & TOOLS
@@ -142,14 +142,14 @@ services:
       context: ../../services/core-api
       dockerfile: Dockerfile
       target: test
-    container_name: truematch-test-runner
+    container_name: besync-test-runner
     environment:
       NODE_ENV: test
-      DATABASE_URL: postgresql://${POSTGRES_USER:-truematch}:${POSTGRES_PASSWORD:-truematch_dev}@postgres:5432/${POSTGRES_DB:-truematch}_test
+      DATABASE_URL: postgresql://${POSTGRES_USER:-besync}:${POSTGRES_PASSWORD:-besync_dev}@postgres:5432/${POSTGRES_DB:-besync}_test
       NEO4J_URI: bolt://neo4j:7687
       NEO4J_USER: ${NEO4J_USER:-neo4j}
-      NEO4J_PASSWORD: ${NEO4J_PASSWORD:-truematch_dev}
-      REDIS_URL: redis://:${REDIS_PASSWORD:-truematch_dev}@redis:6379/1
+      NEO4J_PASSWORD: ${NEO4J_PASSWORD:-besync_dev}
+      REDIS_URL: redis://:${REDIS_PASSWORD:-besync_dev}@redis:6379/1
     volumes:
       - ../../services/core-api:/app
       - /app/node_modules
@@ -162,7 +162,7 @@ services:
       redis:
         condition: service_healthy
     networks:
-      - truematch-network
+      - besync-network
     profiles:
       - test
 
@@ -171,16 +171,16 @@ services:
 # ============================================
 
 networks:
-  truematch-network:
+  besync-network:
     driver: bridge
-    name: truematch-network
+    name: besync-network
 
 volumes:
   postgres_data:
-    name: truematch-postgres-data
+    name: besync-postgres-data
   neo4j_data:
-    name: truematch-neo4j-data
+    name: besync-neo4j-data
   neo4j_logs:
-    name: truematch-neo4j-logs
+    name: besync-neo4j-logs
   redis_data:
-    name: truematch-redis-data
+    name: besync-redis-data

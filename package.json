@@ -1,10 +1,15 @@
 {
-  "name": "truematch-dating",
+  "name": "besync",
   "version": "0.1.0",
   "private": true,
-  "description": "TrueMatch Dating App - Cross-platform dating app with web and mobile",
-  "author": "TrueMatch Team",
+  "description": "BeSync - A high-frequency social connection protocol. Don't just match. Be Sync.",
+  "author": "BeSync Team",
   "license": "PROPRIETARY",
+  "homepage": "https://besync.app",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/emredursun/besync.git"
+  },
   "workspaces": [
     "apps/*",
     "packages/*",

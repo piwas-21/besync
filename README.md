@@ -1,103 +1,113 @@
-# TrueMatch Dating App
+# 🧬 BeSync
 
-> Cross-platform dating app revolutionizing online dating with trust and transparency.
+> **A high-frequency social connection protocol.**  
+> Don't just match. Be Sync.
+
+---
 
 ## 🚀 Project Overview
 
-- **Name**: TrueMatch
-- **Domain**: https://truematch-dating.com/
-- **Platforms**: Web + iOS + Android
-- **Status**: Planning Complete - Ready for Development
+| | |
+|---|---|
+| **Product** | [https://besync.app](https://besync.app) |
+| **Community** | [https://besync.club](https://besync.club) |
+| **Platforms** | Web + iOS + Android |
+| **Status** | Planning Complete - Ready for Development |
+
+---
+
+## 🎯 What is BeSync?
+
+BeSync is not a dating app. It's a **Social Synchronization Protocol** that creates meaningful connections through:
+
+- **🧬 The Focus Pulse** — Bioluminescent attention visualization (our killer feature)
+- **🚫 Anti-Dopamine Engineering** — No infinite scroll, no addiction loops
+- **🔐 Privacy is Luxury** — GDPR+ compliance, Zero-Knowledge Proofs (roadmap)
+- **⏸️ Flex Premium** — Pause subscription anytime
+
+---
 
 ## 📁 Project Structure
 
 ```
-truematch-dating/
+besync/
 ├── apps/
-│   ├── web/           # React web application
-│   ├── mobile/        # React Native mobile app
-│   └── api/           # NestJS backend API
-├── packages/
-│   ├── shared-types/  # TypeScript types
-│   ├── shared-utils/  # Common utilities
-│   └── ui-kit/        # Shared UI components
-├── services/
-│   └── ml-service/    # Python ML service
-├── infrastructure/
-│   ├── docker/
-│   ├── kubernetes/
-│   └── terraform/
-├── docs/              # All project documentation
-└── .github/
-    └── workflows/     # CI/CD pipelines
+│   ├── web/           # React web app (besync.app)
+│   ├── mobile/        # React Native (Expo)
+│   └── api/           # NestJS backend
+├── packages/          # Shared code (types, utils, ui-kit)
+├── services/          # Python ML/AI service
+├── infrastructure/    # Docker, K8s, Terraform
+├── docs/              # Documentation
+└── .agent/            # AI collaboration config
 ```
 
-## 📚 Documentation
-
-All planning documents are in the [`docs/`](./docs/) folder:
-
-| Document                                                    | Purpose                                        |
-| ----------------------------------------------------------- | ---------------------------------------------- |
-| [product_requirements.md](./docs/product_requirements.md)   | Complete PRD with 14 features, budget, hosting |
-| [implementation_plan.md](./docs/implementation_plan.md)     | Tech stack & development process               |
-| [project_documentation.md](./docs/project_documentation.md) | Complete project history & research            |
-| [task.md](./docs/task.md)                                   | Task checklist                                 |
-| [FILES_SUMMARY.md](./docs/FILES_SUMMARY.md)                 | Quick reference                                |
+---
 
 ## 🛠️ Tech Stack
 
-| Layer              | Technology                                        |
-| ------------------ | ------------------------------------------------- |
-| **Frontend**       | React 19, TypeScript, Vite, Zustand, Tailwind CSS |
-| **Mobile**         | React Native, Expo                                |
-| **Backend**        | NestJS, Fastify, PostgreSQL, Redis, Prisma        |
-| **Infrastructure** | Google Cloud (Netherlands), Docker, Kubernetes    |
-| **AI/ML**          | Python, FastAPI, TensorFlow                       |
+| Layer | Technology |
+|-------|------------|
+| **Frontend** | React 19, TypeScript, Vite, Zustand |
+| **Mobile** | React Native, Expo |
+| **Backend** | NestJS, Fastify, PostgreSQL, Redis, Prisma |
+| **Infrastructure** | Google Cloud (Netherlands), Docker, Kubernetes |
+| **AI/ML** | Python, FastAPI, TensorFlow |
 
-## 💰 Budget & Timeline
+---
 
-- **Total Budget**: €1,858 (9 months)
-- **Development**: 6 months to MVP
-- **Team**: Solo developer + AI assistance
+## ✨ Core Promises
 
-## 🎯 Key Differentiators
+1. **🔐 Opt-In Auto-Renewal** — Default OFF, no surprise charges
+2. **🚫 No Ads — Ever** — No banners, no sponsored profiles, no data selling
+3. **⏸️ Flex Premium** — Pause anytime, use days when convenient
 
-1. **No Auto-Renewal Guarantee** - Users must manually renew premium features
-2. **14 Unique Features** - Including personal attraction score, time tracker, volunteer support
-3. **Universal Inclusivity** - Comprehensive filtering for all communities
-4. **Ethical Monetization** - Try premium features free before purchasing
+---
+
+## 📚 Documentation
+
+| Document | Purpose |
+|----------|---------|
+| [Product Requirements](./docs/product_requirements.md) | Full PRD with features |
+| [Implementation Plan](./docs/implementation_plan.md) | Technical architecture |
+| [Feature Encyclopedia](./docs/feature-encyclopedia.md) | All feature specs |
+| [Focus Pulse Design](./docs/feature_focus_pulse_design.md) | Killer feature spec |
+
+---
 
 ## 🚦 Getting Started
 
 ### Prerequisites
 
 - Node.js 20+ LTS
-- pnpm or npm
+- pnpm 8+
 - Docker Desktop
 - Git
-- VS Code (recommended)
 
-### Initial Setup (Coming Soon)
+### Quick Start
 
-Development setup instructions will be added once we begin implementation.
+```bash
+# Clone the repository
+git clone https://github.com/emredursun/besync.git
+cd besync
 
-## 📝 Current Status
+# Install dependencies
+pnpm install
 
-✅ Planning complete  
-✅ Budget calculated  
-✅ Hosting selected (Google Cloud EU)  
-✅ Domain purchased  
-⏳ Database schema design  
-⏳ UI/UX wireframes  
-⏳ Development environment setup
-
-## 📞 Contact
-
-- **Developer**: Solo developer with AI assistance
-- **Location**: Netherlands
-- **Hosting**: Google Cloud europe-west4 (Netherlands)
+# Start development environment
+docker-compose -f infrastructure/docker/docker-compose.yml up -d
+pnpm dev
+```
 
 ---
 
-**Last Updated**: January 1, 2026  
-**License**: Proprietary
+## 📞 Contact
+
+- **Support:** info@besync.app
+- **Location:** Netherlands
+- **Hosting:** Google Cloud europe-west4
+
+---
+
+**Last Updated**: January 9, 2026  
+**License**: Proprietary - See [LICENSE](./LICENSE)
