@@ -38,6 +38,16 @@ model User {
   subscriptionTier    SubscriptionTier @default(FREE) @map("subscription_tier")
   subscriptionExpires DateTime?        @map("subscription_expires_at")
 
+  // Referral System - 100 Year Vision
+  accessLevel  AccessLevel @default(WAITLIST) @map("access_level")
+  referralCode String      @unique @default(dbgenerated("uuid_generate_v4()")) @db.VarChar(20)
+  referredById String?     @map("referred_by_id") @db.Uuid
+  referredBy   User?       @relation("Referrals", fields: [referredById], references: [id])
+  referrals    User[]      @relation("Referrals")
+
+  // Charity Preference - Pay-to-Donate
+  preferredCharityId String? @map("preferred_charity_id") @db.Uuid
+
   // Timestamps
   createdAt   DateTime  @default(now()) @map("created_at")
   updatedAt   DateTime  @updatedAt @map("updated_at")
@@ -93,9 +103,23 @@ model Profile {
   karmaScore     Decimal @default(5.0) @map("karma_score") @db.Decimal(3, 1)
   gentlemanBadge Boolean @default(false) @map("gentleman_badge")
   ladyBadge      Boolean @default(false) @map("lady_badge")
+  badges         Json? // Array of earned badges
+
+  // Ghosting Penalty - 100 Year Vision
+  ghostingFlag  Boolean   @default(false) @map("ghosting_flag")
+  ghostingUntil DateTime? @map("ghosting_until")
+  ghostingCount Int       @default(0) @map("ghosting_count")
 
   // Routine patterns for Serendipity Engine (encrypted JSON)
   routinePatterns String? @map("routine_patterns") @db.Text
+  routineHash     String? @map("routine_hash") @db.VarChar(64) // For matching
+
+  // Music DNA - Spotify Integration
+  spotifyConnected Boolean @default(false) @map("spotify_connected")
+  musicDnaHash     String? @map("music_dna_hash") @db.Text
+
+  // Voice Signature - Sensory Profile
+  voiceSignature String? @map("voice_signature") @db.Text // Audio fingerprint
 
   // Timestamps
   createdAt DateTime @default(now()) @map("created_at")
@@ -417,4 +441,159 @@ enum ReportStatus {
   REVIEWING
   RESOLVED
   DISMISSED
+}
+
+enum AccessLevel {
+  WAITLIST // New user, no referral
+  LIMITED // Waiting period or interview
+  FULL // Full access (referred or verified)
+}
+
+enum VoiceSessionStatus {
+  WAITING
+  ACTIVE
+  REVEAL_PENDING
+  REVEALED
+  ENDED
+}
+
+enum RelationshipMode {
+  DATING
+  EXCLUSIVE
+  ENGAGED
+  MARRIED
+}
+
+enum ReferralStatus {
+  PENDING
+  ACCEPTED
+  REVOKED
+}
+
+// ============================================
+// DIGITAL RENAISSANCE FEATURES
+// ============================================
+
+// Daily Picks - Anti-Dopamine Protocol
+model DailyPicks {
+  id           String   @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  userId       String   @unique @map("user_id") @db.Uuid
+  date         DateTime @db.Date
+  totalPicks   Int      @default(5) @map("total_picks")
+  remaining    Int      @default(5)
+  shownUserIds Json     @map("shown_user_ids") // Array of shown user IDs
+  resetAt      DateTime @map("reset_at")
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([userId, date])
+  @@map("daily_picks")
+}
+
+// Referral System - Trust Network
+model Referral {
+  id         String         @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  referrerId String         @map("referrer_id") @db.Uuid
+  refereeId  String         @map("referee_id") @db.Uuid
+  status     ReferralStatus @default(PENDING)
+  karmaBonus Decimal        @default(0) @map("karma_bonus") @db.Decimal(3, 1)
+
+  createdAt DateTime  @default(now()) @map("created_at")
+  usedAt    DateTime? @map("used_at")
+
+  @@unique([referrerId, refereeId])
+  @@map("referrals")
+}
+
+// Voice Session - Blind Voice Lounge
+model VoiceSession {
+  id       String             @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  user1Id  String             @map("user1_id") @db.Uuid
+  user2Id  String             @map("user2_id") @db.Uuid
+  status   VoiceSessionStatus @default(WAITING)
+  duration Int                @default(300) // 5 minutes in seconds
+
+  startedAt  DateTime  @default(now()) @map("started_at")
+  revealedAt DateTime? @map("revealed_at")
+  endedAt    DateTime? @map("ended_at")
+
+  user1Continue Boolean @default(false) @map("user1_continue")
+  user2Continue Boolean @default(false) @map("user2_continue")
+
+  @@index([status])
+  @@map("voice_sessions")
+}
+
+// Relationship - Couple Mode (Sunset Feature)
+model Relationship {
+  id            String           @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  user1Id       String           @map("user1_id") @db.Uuid
+  user2Id       String           @map("user2_id") @db.Uuid
+  mode          RelationshipMode @default(DATING)
+  startDate     DateTime         @map("start_date")
+  anniversaries Json? // Custom anniversaries
+  activities    Json? // Suggested/completed activities
+
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@unique([user1Id, user2Id])
+  @@map("relationships")
+}
+
+// Charity - Pay-to-Donate
+model Charity {
+  id          String  @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  name        String  @db.VarChar(255)
+  description String? @db.Text
+  category    String  @db.VarChar(100) // ANIMALS, EDUCATION, ENVIRONMENT, etc.
+  logoUrl     String? @map("logo_url") @db.Text
+  websiteUrl  String? @map("website_url") @db.Text
+  isActive    Boolean @default(true) @map("is_active")
+
+  totalRaised Decimal @default(0) @map("total_raised") @db.Decimal(12, 2)
+
+  donations Donation[]
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("charities")
+}
+
+// Donation - Pay-to-Donate Transactions
+model Donation {
+  id              String  @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  userId          String  @map("user_id") @db.Uuid
+  charityId       String  @map("charity_id") @db.Uuid
+  amount          Decimal @db.Decimal(10, 2)
+  currency        String  @default("EUR") @db.VarChar(3)
+  transactionType String  @map("transaction_type") @db.VarChar(50) // SUPER_LIKE, BOOST, etc.
+  transactionId   String  @map("transaction_id") @db.VarChar(255)
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  charity Charity @relation(fields: [charityId], references: [id])
+
+  @@map("donations")
+}
+
+// Shadow Self - Enhanced Vault (Jungian Psychology)
+model ShadowProfile {
+  id     String @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  userId String @unique @map("user_id") @db.Uuid
+
+  // Encrypted psychological profile
+  fearsEncrypted    String? @map("fears_encrypted") @db.Text
+  triggersEncrypted String? @map("triggers_encrypted") @db.Text
+  patternsEncrypted String? @map("patterns_encrypted") @db.Text
+
+  // Questionnaire completion
+  questionnaireVersion Int       @default(1) @map("questionnaire_version")
+  completedAt          DateTime? @map("completed_at")
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("shadow_profiles")
 }
