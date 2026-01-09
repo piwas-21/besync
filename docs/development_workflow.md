@@ -1,4 +1,4 @@
-# TrueMatch — Development Workflow & Schedule
+# BeSync — Development Workflow & Schedule
 
 > **Last Updated**: January 3, 2026  
 > **Developer**: Solo + AI Assistance  

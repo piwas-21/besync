@@ -1,11 +1,11 @@
-# TrueMatch - Getting Started Guide
+# BeSync - Getting Started Guide
 
 ## 🚀 Immediate Next Steps (This Week)
 
 ### 1. Initialize Git Repository
 
 ```bash
-cd D:\ProfesionalDevelopment\AntigravityProjects\truematch-dating
+cd D:\ProfesionalDevelopment\AntigravityProjects\BeSync-dating
 
 # Initialize Git
 git init
@@ -14,10 +14,10 @@ git init
 git add .
 
 # First commit
-git commit -m "feat: initial TrueMatch project setup"
+git commit -m "feat: initial BeSync project setup"
 
 # Create GitHub repository and push
-git remote add origin https://github.com/YOUR_USERNAME/truematch-dating.git
+git remote add origin https://github.com/YOUR_USERNAME/BeSync-dating.git
 git branch -M main
 git push -u origin main
 ```
@@ -30,7 +30,7 @@ git push -u origin main
 2. Create account / sign in
 3. Activate free trial (€300 credit, 90 days)
 4. Set up billing (required but won't charge during trial)
-5. Create project: `truematch-production`
+5. Create project: `BeSync-production`
 6. Enable required APIs:
    - Cloud SQL Admin API
    - Cloud Storage API
@@ -39,7 +39,7 @@ git push -u origin main
 
 **Google Cloud Startup Program (€2,000-100K credits):**
 - Apply at: https://cloud.google.com/startup
-- Requires: Business email, website (use truematch-dating.com)
+- Requires: Business email, website (use BeSync-dating.com)
 
 ### 3. Install Development Tools
 
@@ -124,7 +124,7 @@ docker-compose up -d
 
 1. Create account: https://figma.com
 2. Install desktop app (optional)
-3. Create new project: "TrueMatch UI/UX"
+3. Create new project: "BeSync UI/UX"
 4. Use design system / component library
 
 **Recommended:**
@@ -162,7 +162,7 @@ docker-compose up -d
 
 | Resource | URL |
 |----------|-----|
-| Domain | https://truematch-dating.com/ |
+| Domain | https://BeSync-dating.com/ |
 | GitHub | *Create repository* |
 | Google Cloud | https://console.cloud.google.com/ |
 | Figma | https://figma.com |
@@ -181,6 +181,6 @@ docker-compose up -d
 
 ---
 
-**Ready to build TrueMatch!** 🚀
+**Ready to build BeSync!** 🚀
 
 Next step: Initialize Git and apply for Google Cloud credits!

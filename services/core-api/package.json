@@ -1,7 +1,7 @@
 {
-  "name": "@truematch/core-api",
+  "name": "@BeSync/core-api",
   "version": "0.0.1",
-  "description": "TrueMatch Core API - NestJS Modular Monolith",
+  "description": "BeSync Core API - NestJS Modular Monolith",
   "author": "Emre Dursun",
   "private": true,
   "license": "UNLICENSED",

@@ -1,4 +1,4 @@
-# TrueMatch AI Service
+# BeSync AI Service
 # FastAPI service for AI/ML features (Concierge, Matching, Moderation)
 
 ## Structure

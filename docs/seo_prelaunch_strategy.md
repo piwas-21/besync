@@ -1,4 +1,4 @@
-# TrueMatch — Pre-Launch SEO & Marketing Strategy
+# BeSync — Pre-Launch SEO & Marketing Strategy
 
 > **Version**: 1.0  
 > **Date**: January 4, 2026  
@@ -9,7 +9,7 @@
 
 ## 🎯 Executive Summary
 
-This document outlines the **"Strategic Tease"** approach for building SEO and market presence before TrueMatch launches. The strategy balances gaining early search visibility with protecting our unique innovations from competitors.
+This document outlines the **"Strategic Tease"** approach for building SEO and market presence before BeSync launches. The strategy balances gaining early search visibility with protecting our unique innovations from competitors.
 
 ### Core Principle
 
@@ -23,7 +23,7 @@ This document outlines the **"Strategic Tease"** approach for building SEO and m
 
 | Benefit | Explanation |
 |---------|-------------|
-| **Domain Age Matters** | Google trusts older domains. Starting now gives `truematch-dating.com` time to age |
+| **Domain Age Matters** | Google trusts older domains. Starting now gives `BeSync-dating.com` time to age |
 | **Keyword Claiming** | Early content creation claims search positions for key terms like "no auto-renewal dating app" |
 | **Backlink Building** | Takes 6-12 months to build authority — starting now aligns with our launch timeline |
 | **User Research** | Landing page traffic gives real user feedback before launching |
@@ -186,8 +186,8 @@ This document outlines the **"Strategic Tease"** approach for building SEO and m
 
 | Email | Timing | Subject | Content |
 |-------|--------|---------|---------|
-| 1 | Immediately | "Welcome to the TrueMatch family 💜" | Thank you, what we're building, set expectations |
-| 2 | Week 2 | "Why we're building TrueMatch" | Founder story, frustrations with existing apps |
+| 1 | Immediately | "Welcome to the BeSync family 💜" | Thank you, what we're building, set expectations |
+| 2 | Week 2 | "Why we're building BeSync" | Founder story, frustrations with existing apps |
 | 3 | Week 4 | "Sneak peek: A feature you'll love" | Tease one feature (Premium Freeze) |
 | 4 | Week 6 | "What makes us different" | Core promises comparison |
 | 5 | Week 8 | "We need your input!" | Survey about priorities |
@@ -258,7 +258,7 @@ This document outlines the **"Strategic Tease"** approach for building SEO and m
 
 ## 📋 Checklist Before Publishing Any Content
 
-Before publishing ANY content about TrueMatch, verify:
+Before publishing ANY content about BeSync, verify:
 
 - [ ] Does it reveal HOW we implement features? (Should be NO)
 - [ ] Does it include technical specifications? (Should be NO)

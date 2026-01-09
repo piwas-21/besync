@@ -1,6 +1,6 @@
-# TrueMatch API
+# BeSync API
 
-NestJS backend API for TrueMatch dating platform.
+NestJS backend API for BeSync dating platform.
 
 ## Tech Stack
 

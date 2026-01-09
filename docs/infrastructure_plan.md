@@ -1,4 +1,4 @@
-# TrueMatch — Infrastructure & Scaling Plans
+# BeSync — Infrastructure & Scaling Plans
 
 > **Last Updated**: January 3, 2026  
 > **Purpose**: Serverless architecture guide, cost optimization, and emergency scaling procedures
@@ -20,7 +20,7 @@
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
-│                    TrueMatch Serverless Stack                    │
+│                    BeSync Serverless Stack                    │
 ├─────────────────────────────────────────────────────────────────┤
 │                                                                  │
 │   ┌─────────────┐    ┌─────────────┐    ┌─────────────┐        │
@@ -80,7 +80,7 @@
 # Google Cloud Budget Alert Setup
 gcloud billing budgets create \
   --billing-account=BILLING_ACCOUNT_ID \
-  --display-name="TrueMatch Monthly Budget" \
+  --display-name="BeSync Monthly Budget" \
   --budget-amount=500EUR \
   --threshold-rules=percent=50,basis=CURRENT_SPEND \
   --threshold-rules=percent=90,basis=CURRENT_SPEND \

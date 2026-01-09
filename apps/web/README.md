@@ -1,6 +1,6 @@
-# TrueMatch Web App
+# BeSync Web App
 
-React-based web application for TrueMatch dating platform.
+React-based web application for BeSync dating platform.
 
 ## Tech Stack
 

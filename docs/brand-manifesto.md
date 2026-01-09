@@ -1,7 +1,7 @@
-# TrueMatch Brand Manifesto
+# BeSync Brand Manifesto
 
-> **The Digital Renaissance of Human Connection**  
-> *İnsani Bağların Dijital Rönesansı*
+> **The Social Synchronization Protocol**  
+> *Sosyal Senkronizasyon Protokolü*
 
 ---
 
@@ -11,6 +11,8 @@ In the last 20 years, technology solved accessibility but murdered intimacy. The
 
 **We are here to end that famine.**
 
+> **"Don't just match. Be Sync."**
+
 ---
 
 ## The Problem We're Solving
@@ -19,7 +21,7 @@ In the last 20 years, technology solved accessibility but murdered intimacy. The
 
 > People want to *connect*, but the market only taught them to *consume*.
 
-Modern dating apps have turned relationship-seeking into a game with no winners:
+Modern social apps have turned relationship-seeking into a game with no winners:
 - **Endless swiping** creates decision fatigue
 - **Gamification** hijacks dopamine receptors
 - **Anonymity** enables cruelty without consequence
@@ -46,7 +48,7 @@ Humans are not data points. Love is pheromones, voice tones, facial expressions,
 
 We refuse to hack our users' dopamine receptors to keep them glued to screens. Our goal is not to maximize "Screen Time" but to initiate "Face Time." 
 
-**We are the only platform whose purpose is to make itself obsolete.** When two people meet, our job is done.
+**We are the only platform whose purpose is to make itself obsolete.** When two people synchronize, our job is done.
 
 ### 4. Transparency and Kindness
 *Şeffaflık ve Nezaket*
@@ -59,7 +61,7 @@ Digital anonymity cannot be a shield for rudeness. On our platform, every behavi
 
 > We are not a "Dating App."
 > 
-> We are a **quiet, safe room** where lost souls can finally hear each other through the digital noise.
+> We are a **Social Synchronization Protocol** — a quiet, safe room where souls can finally hear each other through the digital noise.
 
 ---
 
@@ -73,26 +75,41 @@ Auto-renewal is **OFF by default**. Users can explicitly enable it if they choos
 ### Promise #2: No Ads — Ever 🚫
 *Reklam Yok — Asla*
 
-No banner ads. No video ads. No sponsored profiles. No selling data to advertisers. Your attention belongs to your potential partner, not corporations.
+No banner ads. No video ads. No sponsored profiles. No selling data to advertisers. Your attention belongs to your potential connection, not corporations.
 
 ### Promise #3: Flex Premium ⏸️
 *Life Waits For No One, But We Wait For You*
 
-Pause your subscription anytime. Use your premium days when convenient. We're the only dating app that adapts to your life, not the other way around.
+Pause your subscription anytime. Use your premium days when convenient. We're the only connection protocol that adapts to your life, not the other way around.
 
 ---
 
-## The TrueMatch Difference
+## The BeSync Difference
 
-| Traditional Apps | TrueMatch |
-|------------------|-----------|
+| Traditional Apps | BeSync |
+|------------------|--------|
 | Infinite scrolling | 3-5 curated daily picks |
 | Photos first | Voice signature first |
-| Swipe culture | Hold-to-connect culture |
+| Swipe culture | Pulse-to-align culture |
 | Maximize screen time | Minimize screen time |
 | Gamification | Humanization |
 | Ghost without consequence | Kindness currency |
 | Delete after relationship | Transform into Couple Mode |
+| Binary matching | Frequency alignment |
+
+---
+
+## The Focus Pulse ⭐
+
+Our killer feature: A bioluminescent attention visualization system.
+
+Instead of showing "online status," we show "attention status":
+- **Low Focus**: Normal appearance
+- **Growing Interest**: Subtle halo around avatar
+- **Deep Focus**: Visible breathing pulse animation
+- **Mutual Resonance (GOLD MODE)**: Chat transforms to premium Velvet/Gold gradient
+
+**No numbers. No percentages. Only light and color.**
 
 ---
 
@@ -108,10 +125,10 @@ Pause your subscription anytime. Use your premium days when convenient. We're th
 ## The Vision
 
 ### Short-term (MVP)
-A dating platform that respects human dignity and prioritizes meaningful connections over engagement metrics.
+A social connection platform that respects human dignity and prioritizes meaningful synchronization over engagement metrics.
 
 ### Medium-term (Scale)
-The global standard for ethical dating technology—proof that privacy, kindness, and profitability can coexist.
+The global standard for ethical connection technology—proof that privacy, kindness, and profitability can coexist.
 
 ### Long-term (Generational Impact)
 A case study in how technology can *enhance* humanity rather than exploit it. A Digital Renaissance that future generations will look back on as the turning point.
@@ -121,7 +138,7 @@ A case study in how technology can *enhance* humanity rather than exploit it. A 
 ## Key Slogans
 
 ### Primary
-> **"Dating, Reimagined."**
+> **"Don't just match. Be Sync."**
 
 ### Supporting
 > "No Ads. No Auto-Renewal. No Algorithms."
@@ -130,7 +147,7 @@ A case study in how technology can *enhance* humanity rather than exploit it. A 
 > 
 > "The Only App That Wants You to Leave."
 > 
-> "Slow Dating for Fast Lives."
+> "Slow Connection for Fast Lives."
 
 ---
 
@@ -145,12 +162,31 @@ A case study in how technology can *enhance* humanity rather than exploit it. A 
 ### Design Language
 - **Minimalist**: Clean, uncluttered interfaces
 - **Premium**: Aesop, Tesla, Monocle Magazine aesthetic
+- **Bioluminescent**: The Focus Pulse glow effects
 - **Tactile**: Smooth animations, haptic feedback
 - **Calming**: Purple/violet color psychology for trust
 
 ---
 
-## The Founders' Note
+## Core Values
+
+- 🏆 **Merit (Liyakat)** — Quality connections earned, not bought
+- 🎖️ **Honor (Onur)** — Ethical behavior rewarded
+- 🌊 **Depth** — Surface-level is not our language
+
+---
+
+## Domains
+
+| Purpose | Domain |
+|---------|--------|
+| **Product** | https://besync.app |
+| **Community** | https://besync.club |
+| **Support** | info@besync.app |
+
+---
+
+## The Founder's Note
 
 This project is not a software project. It is an **Anthropological Intervention**.
 

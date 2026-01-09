@@ -1,4 +1,4 @@
-# TrueMatch Dating App - Development Setup
+# BeSync Dating App - Development Setup
 
 ## 🚀 Quick Start
 
@@ -157,4 +157,4 @@ We follow [Conventional Commits](https://www.conventionalcommits.org/):
 
 ---
 
-**Ready to start building TrueMatch! 🚀**
+**Ready to start building BeSync! 🚀**

@@ -1,4 +1,4 @@
-# TrueMatch — GDPR Compliance Checklist
+# BeSync — GDPR Compliance Checklist
 
 > **Last Updated**: January 3, 2026  
 > **Purpose**: Ensure full GDPR compliance from Day 1  
@@ -10,7 +10,7 @@
 
 ### The 7 Principles
 
-| Principle | Description | TrueMatch Implementation |
+| Principle | Description | BeSync Implementation |
 |-----------|-------------|-------------------------|
 | **Lawfulness** | Legal basis for processing | Consent + Contract |
 | **Fairness** | Transparent processing | Clear privacy policy |
@@ -145,7 +145,7 @@
 
 ### Must Include
 
-- [ ] Identity of data controller (TrueMatch)
+- [ ] Identity of data controller (BeSync)
 - [ ] Contact details (email, address)
 - [ ] Types of data collected
 - [ ] Purposes of processing

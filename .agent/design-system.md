@@ -1,4 +1,4 @@
-# TrueMatch Design System Principles
+# BeSync Design System Principles
 
 > Based on Neuro-Aesthetics research and Anti-Dopamine Engineering
 

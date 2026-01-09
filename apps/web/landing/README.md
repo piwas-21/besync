@@ -1,4 +1,4 @@
-# TrueMatch Landing Page - Development Guide
+# BeSync Landing Page - Development Guide
 
 ## Quick Start
 
@@ -7,7 +7,7 @@ This landing page uses **ES6 JavaScript modules** which require an HTTP server t
 ### Start Development Server
 
 ```bash
-cd d:\ProfesionalDevelopment\AntigravityProjects\truematch-dating\apps\web\landing
+cd d:\ProfesionalDevelopment\AntigravityProjects\BeSync-dating\apps\web\landing
 python -m http.server 3000
 ```
 
@@ -64,4 +64,4 @@ landing/
 
 ---
 
-**💜 TrueMatch** - Dating, Reimagined
+**💜 BeSync** - Dating, Reimagined

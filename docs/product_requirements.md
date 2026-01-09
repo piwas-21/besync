@@ -1,4 +1,4 @@
-# TrueMatch Dating App - Product Requirements Document (PRD)
+# BeSync Dating App - Product Requirements Document (PRD)
 
 > **Last Updated**: January 1, 2026  
 > **Status**: Planning Phase  
@@ -10,11 +10,11 @@
 
 ### App Name
 
-**TrueMatch**
+**BeSync**
 
 ### Domain
 
-**https://truematch-dating.com/** ✅ Purchased!
+**https://BeSync-dating.com/** ✅ Purchased!
 
 ### Vision Statement
 
@@ -167,7 +167,7 @@ Three distinct modes with optimized algorithms:
 
 ### 💎 Feature 13: Revolutionary Premium Model ⭐
 
-**The game-changer that sets TrueMatch apart:**
+**The game-changer that sets BeSync apart:**
 
 #### Current Industry Problem
 
@@ -176,7 +176,7 @@ Three distinct modes with optimized algorithms:
 - Automatic renewals cause surprise charges
 - User frustration is widespread
 
-#### TrueMatch's Solution
+#### BeSync's Solution
 
 **Try Before You Buy**
 
@@ -226,7 +226,7 @@ Three distinct modes with optimized algorithms:
 
 ### 🚫 Feature 15: No Ads — Ever ⭐
 
-**Another core slogan that sets TrueMatch apart:**
+**Another core slogan that sets BeSync apart:**
 
 #### Current Industry Problem
 
@@ -235,7 +235,7 @@ Three distinct modes with optimized algorithms:
 - Free users are bombarded, creating frustration
 - Ads feel manipulative and erode trust
 
-#### TrueMatch's Promise
+#### BeSync's Promise
 
 **ZERO ADVERTISEMENTS — GUARANTEED** 🚫
 
@@ -261,7 +261,7 @@ Three distinct modes with optimized algorithms:
 
 **Marketing Power**:
 
-> "TrueMatch: No Ads. No Auto-Renewal. Just True Connections."
+> "BeSync: No Ads. No Auto-Renewal. Just True Connections."
 
 ---
 
@@ -277,7 +277,7 @@ Three distinct modes with optimized algorithms:
 - No flexibility once you've paid
 - "Use it or lose it" mentality
 
-#### TrueMatch's Solution: Flex Premium
+#### BeSync's Solution: Flex Premium
 
 **YOUR TIME, YOUR RULES** ⏸️
 
@@ -336,7 +336,7 @@ Three distinct modes with optimized algorithms:
 
 **Marketing Power**:
 
-> "TrueMatch: Premium That Waits for You."
+> "BeSync: Premium That Waits for You."
 
 ---
 
@@ -390,7 +390,7 @@ Once users see benefits, they can purchase:
 
 ### 🏆 Recommended: **Stripe** (Primary) + Native App Store Billing (Mobile)
 
-TrueMatch will use a **hybrid payment approach** for maximum flexibility and user trust.
+BeSync will use a **hybrid payment approach** for maximum flexibility and user trust.
 
 ### Payment Service Comparison
 
@@ -461,7 +461,7 @@ Due to Apple/Google policies, in-app purchases of digital goods must use native 
 #### Web (Stripe - No Store Fees!)
 
 - **Direct subscriptions** via web = No 30% cut
-- **Users can purchase** on truematch-dating.com
+- **Users can purchase** on BeSync-dating.com
 - **Seamless account** sync across platforms
 
 ### "No Auto-Renewal" Implementation
@@ -470,7 +470,7 @@ This is our **core differentiator** and Stripe makes it possible:
 
 ```
 ┌─────────────────────────────────────────────────────────┐
-│                 TrueMatch Payment Flow                   │
+│                 BeSync Payment Flow                   │
 ├─────────────────────────────────────────────────────────┤
 │  1. User selects premium package (Weekly/Monthly/etc)   │
 │  2. Stripe Checkout processes ONE-TIME payment          │
@@ -585,7 +585,7 @@ Compare to App Store (15-30%): €1,500-€3,000 on €10,000 revenue!
 | - Cursor/Copilot         | €20     | €120     | AI coding                         |
 | **Infrastructure (Dev)** |         |          |                                   |
 | - Google Cloud (dev)     | €20     | €120     | Development environment           |
-| - Domain name            | -       | €0       | truematch-dating.com (purchased!) |
+| - Domain name            | -       | €0       | BeSync-dating.com (purchased!) |
 | - Email service          | €0      | €0       | Free tier (Gmail)                 |
 | **3rd Party Services**   |         |          |                                   |
 | - Twilio (SMS, test)     | €10     | €60      | Phone verification                |
@@ -657,7 +657,7 @@ Compare to App Store (15-30%): €1,500-€3,000 on €10,000 revenue!
 | **Netherlands Presence** | ✅ **Data center in Netherlands!**            | ❌ Closest is Frankfurt                 | **GCP wins**    |
 | **Startup Program**      | ✅ €2,000-100K credits                        | ✅ $5K-100K credits                     | Slight GCP edge |
 
-### Specific GCP Setup for TrueMatch
+### Specific GCP Setup for BeSync
 
 #### Region: **europe-west4 (Netherlands)** 🇳🇱
 
@@ -804,8 +804,8 @@ If you want even simpler initial setup:
 
 ### Immediate (This Week)
 
-- [x] App name finalized (TrueMatch)
-- [x] Domain purchased (truematch-dating.com)
+- [x] App name finalized (BeSync)
+- [x] Domain purchased (BeSync-dating.com)
 - [ ] Apply for Google Cloud credits (€300 free)
 - [ ] Set up project repository
 - [ ] Create UI/UX wireframes in Figma

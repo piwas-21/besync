@@ -1,4 +1,4 @@
-# TrueMatch Code Standards
+# BeSync Code Standards
 
 > Quality First: Every piece of code must be testable, modular, and robust.
 

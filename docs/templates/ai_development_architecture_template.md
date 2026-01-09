@@ -467,4 +467,4 @@ When using this template for a new project:
 
 | Version | Date | Changes |
 |---------|------|---------|
-| 1.0 | 2026-01-08 | Initial template based on TrueMatch project |
+| 1.0 | 2026-01-08 | Initial template based on BeSync project |

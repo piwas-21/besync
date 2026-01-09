@@ -1,4 +1,4 @@
-# TrueMatch Neo4j Graph Schema
+# BeSync Neo4j Graph Schema
 
 > **Database**: Neo4j 5 Community  
 > **Purpose**: Relationship-centric data for matching, reputation, and social connections

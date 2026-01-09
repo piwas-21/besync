@@ -27,7 +27,7 @@
 | **Uncertainty** | No visibility into mutual interest level | Leads to premature ghosting |
 | **Surveillance Creep** | Apps that show "typing...", "last seen" feel invasive | Privacy concerns, anxiety |
 
-### TrueMatch Solution
+### BeSync Solution
 
 Instead of showing raw data (message counts, online times, chat lists), we show **relative attention** — how much of someone's dating energy is focused on YOU.
 
@@ -39,7 +39,7 @@ Instead of showing raw data (message counts, online times, chat lists), we show 
 
 1. **Ends Dating Games**: "Hard to get" tactics become meaningless because the system analyzes *attention focus*, not response timing.
 
-2. **Rewards Loyalty**: Aligns with TrueMatch's PACT philosophy — focusing on one person at a time.
+2. **Rewards Loyalty**: Aligns with BeSync's PACT philosophy — focusing on one person at a time.
 
 3. **Trust Injection**: When both parties see high mutual focus, guards drop and conversations become more authentic. "They're focused on me too" feeling creates positive dopamine.
 
@@ -527,7 +527,7 @@ Want to maintain Gold → Both stay focused → Stronger connection
 
 ### Taglines
 
-> "TrueMatch: See When You're Their Focus."
+> "BeSync: See When You're Their Focus."
 
 > "The only app that shows you when someone is truly present."
 
@@ -535,7 +535,7 @@ Want to maintain Gold → Both stay focused → Stronger connection
 
 ### Press Angle
 
-"TrueMatch introduces The Focus Pulse — the world's first 'Mutual Attention Indicator' that shows when two people are fully present with each other, without invasive surveillance or anxiety-inducing metrics."
+"BeSync introduces The Focus Pulse — the world's first 'Mutual Attention Indicator' that shows when two people are fully present with each other, without invasive surveillance or anxiety-inducing metrics."
 
 ---
 
@@ -549,7 +549,7 @@ Want to maintain Gold → Both stay focused → Stronger connection
 
 ## Related Documents
 
-- [Feature Encyclopedia](file:///d:/ProfesionalDevelopment/AntigravityProjects/truematch-dating/docs/feature-encyclopedia.md)
-- [Product Requirements](file:///d:/ProfesionalDevelopment/AntigravityProjects/truematch-dating/docs/product_requirements.md)
-- [Design System](file:///d:/ProfesionalDevelopment/AntigravityProjects/truematch-dating/.agent/design-system.md)
-- [Neo4j Graph Schema](file:///d:/ProfesionalDevelopment/AntigravityProjects/truematch-dating/docs/neo4j-graph-schema.md)
+- [Feature Encyclopedia](file:///d:/ProfesionalDevelopment/AntigravityProjects/BeSync-dating/docs/feature-encyclopedia.md)
+- [Product Requirements](file:///d:/ProfesionalDevelopment/AntigravityProjects/BeSync-dating/docs/product_requirements.md)
+- [Design System](file:///d:/ProfesionalDevelopment/AntigravityProjects/BeSync-dating/.agent/design-system.md)
+- [Neo4j Graph Schema](file:///d:/ProfesionalDevelopment/AntigravityProjects/BeSync-dating/docs/neo4j-graph-schema.md)

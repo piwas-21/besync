@@ -1,4 +1,4 @@
-# TrueMatch Feature Encyclopedia
+# BeSync Feature Encyclopedia
 
 > **Version**: 1.0 (Digital Renaissance Edition)  
 > **Last Updated**: January 7, 2026
@@ -7,7 +7,7 @@
 
 ## Overview
 
-This document contains the complete feature specifications for TrueMatch, organized by domain. Each feature includes its philosophy, technical requirements, and UX considerations.
+This document contains the complete feature specifications for BeSync, organized by domain. Each feature includes its philosophy, technical requirements, and UX considerations.
 
 ---
 
@@ -423,7 +423,7 @@ The best relationships happen when two people are fully present with each other.
 ### Description
 A revolutionary behavioral analytics feature that visualizes "Mutual Interest" without violating privacy. Uses bio-luminescent UI (light, color, texture) to show when someone is focused on YOU — and triggers "Gold Mode" when both people are mutually focused.
 
-> **Full Specification**: See [feature_focus_pulse_design.md](file:///d:/ProfesionalDevelopment/AntigravityProjects/truematch-dating/docs/feature_focus_pulse_design.md)
+> **Full Specification**: See [feature_focus_pulse_design.md](file:///d:/ProfesionalDevelopment/AntigravityProjects/BeSync-dating/docs/feature_focus_pulse_design.md)
 
 ### The Problem We Solve
 - "Is s/he talking to others?" anxiety

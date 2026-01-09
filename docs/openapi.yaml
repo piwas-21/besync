@@ -1,6 +1,6 @@
 openapi: 3.1.0
 info:
-  title: TrueMatch API
+  title: BeSync API
   description: |
     The Digital Renaissance - Dating & Networking Platform API
     
@@ -15,16 +15,16 @@ info:
     - ✅ Flex Premium (pause anytime)
   version: 1.0.0
   contact:
-    name: TrueMatch Team
-    email: info@truematch-dating.com
+    name: BeSync Team
+    email: info@BeSync-dating.com
   license:
     name: Proprietary
-    url: https://truematch-dating.com/license
+    url: https://BeSync-dating.com/license
 
 servers:
   - url: http://localhost:3000/api/v1
     description: Local development
-  - url: https://api.truematch-dating.com/v1
+  - url: https://api.BeSync-dating.com/v1
     description: Production
 
 tags:

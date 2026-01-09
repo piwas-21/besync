@@ -1,4 +1,4 @@
-# TrueMatch Core API Service
+# BeSync Core API Service
 # NestJS Modular Monolith following Domain-Driven Design
 
 ## Structure

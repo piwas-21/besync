@@ -1,6 +1,6 @@
-# 💡 Creative Enhancement Ideas - TrueMatch Landing Page
+# 💡 Creative Enhancement Ideas - BeSync Landing Page
 
-This document outlines creative enhancements to elevate the TrueMatch landing page experience. Review and select the ideas you'd like to implement.
+This document outlines creative enhancements to elevate the BeSync landing page experience. Review and select the ideas you'd like to implement.
 
 ---
 
@@ -972,7 +972,7 @@ Only 1,753 spots remaining!
 
 **Design**:
 
-- TrueMatch heart logo pulsing
+- BeSync heart logo pulsing
 - "Dating, Reimagined" tagline
 - Gradient background
 - Fades out when DOM ready
@@ -1056,13 +1056,13 @@ Only 1,753 spots remaining!
 
 ### 18. Comparison Slider (Before/After)
 
-**Concept**: Interactive slider showing "Other Apps vs TrueMatch"
+**Concept**: Interactive slider showing "Other Apps vs BeSync"
 
 **Implementation**:
 
 - Draggable divider
 - Left side: Other Apps (dark, cluttered, ads)
-- Right side: TrueMatch (clean, no ads)
+- Right side: BeSync (clean, no ads)
 
 **Effort**: Medium-High (5-6 hours)  
 **Impact**: Visual differentiation  
