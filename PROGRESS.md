@@ -1,9 +1,9 @@
-# TrueMatch Development Progress
+# BeSync Development Progress
 
 > **Current Sprint**: Sprint 0 - Infrastructure & Planning  
-> **Last Updated**: January 8, 2026  
-> **Project Status**: ✅ Planning Complete → Development Ready  
-> **GitHub**: https://github.com/emredursun/truematch-dating
+> **Last Updated**: January 9, 2026  
+> **Project Status**: ✅ Brand Pivot Complete → Development Ready  
+> **GitHub**: https://github.com/emredursun/besync
 
 ---
 
@@ -13,6 +13,7 @@
 |------|--------|----------|-------|
 | Project tracking system setup | ✅ Done | P0 | Completed Jan 8, 2026 |
 | AI collaboration guidelines | ✅ Done | P0 | `.agent/` folder complete |
+| **BeSync brand pivot** | ✅ Done | P0 | Completed Jan 9, 2026 |
 | Development environment setup | ⬜ Not Started | P0 | Node.js, pnpm, Docker |
 | Google Cloud Credits application | ⬜ Not Started | P1 | €300 free trial |
 | UI/UX wireframes (Figma) | ⬜ Not Started | P1 | Core screens design |
@@ -25,8 +26,8 @@
 ### P0 - Critical (Sprint 1)
 
 - [ ] Authentication system (Auth0 integration)
-- [ ] User profile creation flow
-- [ ] Basic matching algorithm
+- [ ] User identity profile creation flow
+- [ ] Basic alignment engine
 - [ ] Real-time chat foundation
 
 ### P1 - High (Sprint 2-3)
@@ -38,14 +39,45 @@
 
 ### P2 - Medium (Sprint 4+)
 
-- [ ] Attraction scoring system
+- [ ] Sync scoring system
 - [ ] Interactive games
 - [ ] AI Chatbot (Concierge)
+- [ ] The Focus Pulse implementation
 - [ ] Loyalty & reliability charts
 
 ---
 
 ## 📝 Session Log
+
+### January 9, 2026 - Session #3
+
+**Focus**: TrueMatch → BeSync Brand Pivot
+
+**Accomplished**:
+- ✅ Merged develop → main (`6f924c8`)
+- ✅ Created Sprint 0 tag (`v0.1.0-sprint0`)
+- ✅ Created new GitHub repository: `emredursun/besync`
+- ✅ **Complete brand migration executed:**
+  - `package.json` → BeSync branding + new repo URL
+  - `docker-compose.yml` → All containers/volumes renamed
+  - `.env.example` → Fresh config with besync.app domains
+  - `LICENSE` → Proprietary BeSync license
+  - `.agent/rules.md` → Complete rewrite with BeSync manifesto
+  - `README.md` → New branding + structure
+  - `PROGRESS.md` → Updated with brand pivot (this file)
+
+**New Identity:**
+- Product: https://besync.app
+- Community: https://besync.club
+- Support: info@besync.app
+
+**Decisions Made**:
+- Terminology shift: Match → Sync, Swipe → Pulse/Discover
+- Logo: Placeholder for now, professional design later
+- Colors: Keep current purple palette, compare with new design later
+- Repository: `besync` (clean, minimal)
+
+---
 
 ### January 8, 2026 - Session #2
 
@@ -58,20 +90,6 @@
 - ✅ Updated workflow with session initialization and end protocol
 - ✅ Consolidated duplicate docs (removed 3 files)
 - ✅ **Documented "The Focus Pulse" Killer Feature** (630+ lines)
-  - Algorithm: Relative Attention Ratio (RAR)
-  - UI/UX: Bio-luminescent Gold Mode
-  - Database schemas: PostgreSQL + Neo4j
-  - Python service pseudo-code with unit tests
-- ✅ Created reusable AI Development Architecture Template
-
-**Decisions Made**:
-- Single source of truth: `PROGRESS.md` for all project status
-- Session context system to prevent AI hallucinations
-- Focus Pulse: No numbers, only light/color (Anti-Anxiety design)
-- Reusable template for future projects
-
-**Next Session Priority**:
-- Development environment setup OR UI/UX design (user choice)
 
 ---
 
@@ -86,13 +104,6 @@
 - ✅ Designed complete database schema (15 tables)
 - ✅ Created monorepo structure
 - ✅ Initialized Git repository & pushed to GitHub
-- ✅ Created comprehensive documentation (PRD, Implementation Plan, etc.)
-
-**Key Decisions**:
-- App name: **TrueMatch**
-- Domain: **truematch-dating.com**
-- Hosting: Google Cloud (Netherlands, EU)
-- Architecture: Evolutionary Microservices (Modular Monolith → Scale)
 
 ---
 
@@ -100,11 +111,11 @@
 
 | Milestone | Date | Key Deliverables |
 |-----------|------|------------------|
-| Strategic Planning | Jan 1, 2026 | Competitor analysis, 14 unique features defined |
-| Technical Architecture | Jan 1, 2026 | Tech stack, DB schema (15 tables), monorepo |
-| Documentation | Jan 1, 2026 | PRD, Implementation Plan, Getting Started |
-| Project Setup | Jan 1, 2026 | Git repo, GitHub push, configurations |
-| AI Collaboration System | Jan 8, 2026 | `.agent/` folder, workflows, session context |
+| Strategic Planning | Jan 1, 2026 | Competitor analysis, 14 unique features |
+| Technical Architecture | Jan 1, 2026 | Tech stack, DB schema, monorepo |
+| Documentation | Jan 1, 2026 | PRD, Implementation Plan |
+| AI Collaboration System | Jan 8, 2026 | `.agent/` folder, workflows |
+| **BeSync Brand Pivot** | Jan 9, 2026 | Complete identity migration |
 
 ---
 
@@ -121,45 +132,6 @@
 
 ---
 
-## 🔧 Technical Debt
-
-| Issue | Priority | Created | Notes |
-|-------|----------|---------|-------|
-| No issues yet | - | - | Clean slate! 🎉 |
-
----
-
-## 🚀 Development Roadmap
-
-```
-┌─────────────────────────────────────────────────────────────────────┐
-│                    TRUEMATCH MVP ROADMAP                            │
-├─────────────────────────────────────────────────────────────────────┤
-│                                                                      │
-│   Sprint 0          Sprint 1-2        Sprint 3-4        Sprint 5-6  │
-│   ──────────        ──────────        ──────────        ──────────  │
-│   Infrastructure    Core Features     Trust & Safety    Unique      │
-│   Planning          Auth, Profiles    Verification      Features    │
-│   UI/UX Design      Matching, Chat    Moderation        Premium     │
-│                                                                      │
-│   [Jan 2026]        [Feb-Mar 2026]    [Apr-May 2026]    [Jun 2026]  │
-│                                                                      │
-└─────────────────────────────────────────────────────────────────────┘
-```
-
-### Week-by-Week Breakdown
-
-| Week | Phase | Focus |
-|------|-------|-------|
-| 1-2 | Planning & Design | DB → Prisma, UI/UX wireframes, Dev environment |
-| 3-8 | Phase 1: Core | Auth, profiles, matching, real-time chat |
-| 9-12 | Phase 2: Trust | Verification, reporting, moderation |
-| 13-20 | Phase 3: Unique | Attraction scores, games, premium |
-| 21-23 | Testing | Bug fixes, optimization, app store prep |
-| 24 | Launch | Beta testing, soft launch |
-
----
-
 ## 💡 Key Differentiators (Never Compromise)
 
 1. **Opt-In Auto-Renewal** - Default OFF, user must explicitly enable
@@ -167,6 +139,7 @@
 3. **Flex Premium** - Pause/unpause subscription anytime
 4. **Universal Inclusivity** - Everyone welcome, comprehensive filtering
 5. **Anti-Dopamine Design** - No infinite scroll, no streak counters
+6. **The Focus Pulse** - Bioluminescent attention visualization
 
 ---
 
@@ -174,9 +147,10 @@
 
 | Resource | Link |
 |----------|------|
-| **GitHub Repository** | https://github.com/emredursun/truematch-dating |
-| **Domain** | https://truematch-dating.com/ |
-| **Google Cloud Console** | https://console.cloud.google.com/ |
+| **GitHub Repository** | https://github.com/emredursun/besync |
+| **Product Domain** | https://besync.app |
+| **Community Domain** | https://besync.club |
+| **Support Email** | info@besync.app |
 | **Documentation** | `/docs` folder |
 | **AI Guidelines** | `.agent/rules.md` |
 
@@ -185,9 +159,9 @@
 ## 📁 Repository Structure
 
 ```
-truematch-dating/
+besync/
 ├── apps/
-│   ├── web/           # React 19 + Vite
+│   ├── web/           # React 19 + Vite (besync.app)
 │   ├── mobile/        # React Native + Expo
 │   └── api/           # NestJS + Fastify
 ├── packages/          # Shared code (types, utils, ui-kit)
@@ -195,10 +169,10 @@ truematch-dating/
 ├── infrastructure/    # Docker, K8s, Terraform
 ├── docs/              # All planning documentation
 ├── .agent/            # AI configuration
-│   ├── rules.md       # Digital Renaissance principles
+│   ├── rules.md       # BeSync manifesto & principles
 │   ├── code-standards.md
 │   ├── design-system.md
-│   ├── session-context.md  # 🆕 AI session memory
+│   ├── session-context.md
 │   └── workflows/
 └── PROGRESS.md        # 📍 You are here
 ```
@@ -206,5 +180,5 @@ truematch-dating/
 ---
 
 > **Team**: Solo Developer + AI Assistance  
-> **Philosophy**: Digital Renaissance - Meaningful connections over dopamine loops  
+> **Philosophy**: Social Synchronization Protocol - Don't just match. Be Sync.  
 > **Status**: On track for 6-month MVP launch 🚀

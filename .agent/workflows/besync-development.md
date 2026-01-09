@@ -1,16 +1,16 @@
 ---
-description: TrueMatch development workflow and AI collaboration guidelines
+description: BeSync development workflow and AI collaboration guidelines
 ---
 
-# TrueMatch AI Development Workflow
+# BeSync AI Development Workflow
 
-> **IMPORTANT**: This workflow defines how AI agents should collaborate on the TrueMatch project.
+> **IMPORTANT**: This workflow defines how AI agents should collaborate on the BeSync project.
 
 ---
 
 ## 🚀 Session Initialization (MUST DO FIRST)
 
-Before starting ANY task on TrueMatch, complete these steps in order:
+Before starting ANY task on BeSync, complete these steps in order:
 
 ### Step 1: Load AI Guidelines
 // turbo
@@ -18,7 +18,7 @@ Read the main AI behavior guidelines:
 ```
 .agent/rules.md
 ```
-This file contains the "Digital Renaissance" principles that govern all development decisions.
+This file contains the "Social Synchronization Protocol" principles that govern all development decisions.
 
 ### Step 1.5: Load Session Context
 // turbo
@@ -131,7 +131,7 @@ git branch -d feature/[feature-name]
 ### Testing Strategy
 | Category | Approach | Required |
 |----------|----------|----------|
-| Auth, Payments, Matching | TDD | ✅ Yes |
+| Auth, Payments, Alignment | TDD | ✅ Yes |
 | Business Logic | Test-First | ✅ Yes |
 | UI Components | Test-After | Recommended |
 | E2E Flows | Per Sprint | ✅ Yes |
@@ -178,8 +178,10 @@ NEVER implement these patterns:
 - ❌ Dark patterns
 - ❌ Streak counters
 - ❌ Notification count badges
+- ❌ "Swipe" terminology → Use "Pulse" or "Discover"
+- ❌ "Match" terminology → Use "Sync" or "Connection"
 
-If asked to implement any of these, explain why it violates the Digital Renaissance principles.
+If asked to implement any of these, explain why it violates the Social Synchronization Protocol principles.
 
 ---
 
