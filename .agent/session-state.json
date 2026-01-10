@@ -1,0 +1,89 @@
+{
+  "schemaVersion": "1.0",
+  "lastUpdated": "2026-01-10T12:25:00+01:00",
+  
+  "lastSession": {
+    "id": "session-005",
+    "date": "2026-01-10",
+    "duration": "15min",
+    "focus": "BeSync Identity Migration",
+    "status": "complete",
+    "commit": "ff36b0f"
+  },
+  
+  "repository": {
+    "currentBranch": "develop",
+    "lastCommit": "ff36b0f",
+    "remoteSynced": true
+  },
+  
+  "sprint": {
+    "name": "Sprint 0 - Infrastructure & Planning",
+    "status": "in_progress",
+    "startDate": "2026-01-01",
+    "endDate": null
+  },
+  
+  "openTasks": [
+    {
+      "id": "task-001",
+      "title": "Development environment setup",
+      "priority": "P0",
+      "status": "not_started",
+      "domain": "infrastructure",
+      "estimatedHours": 2
+    },
+    {
+      "id": "task-002",
+      "title": "New landing page design (bioluminescent theme)",
+      "priority": "P1",
+      "status": "not_started",
+      "domain": "ui",
+      "estimatedHours": 8
+    },
+    {
+      "id": "task-003",
+      "title": "Professional logo design",
+      "priority": "P2",
+      "status": "not_started",
+      "domain": "branding",
+      "estimatedHours": 4
+    }
+  ],
+  
+  "completedTasks": [
+    {
+      "id": "task-000",
+      "title": "TrueMatch → BeSync identity migration",
+      "completedDate": "2026-01-10",
+      "commit": "3e521d1"
+    }
+  ],
+  
+  "blockers": [],
+  
+  "recentDecisions": [
+    "ADR-001: BeSync branding (2026-01-09)",
+    "ADR-002: AI Service → Alignment Engine (2026-01-10)"
+  ],
+  
+  "nextPriority": "Development environment setup",
+  
+  "contextFiles": {
+    "always": [
+      ".agent/rules.md",
+      ".agent/session-context.md",
+      ".agent/session-state.json"
+    ],
+    "backend": [
+      ".agent/code-standards.md",
+      "docs/database-schema.md"
+    ],
+    "frontend": [
+      ".agent/design-system.md"
+    ],
+    "feature": [
+      "docs/product_requirements.md"
+    ]
+  }
+}

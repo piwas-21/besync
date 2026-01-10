@@ -4,6 +4,8 @@ description: BeSync development workflow and AI collaboration guidelines
 
 # BeSync AI Development Workflow
 
+> **Version**: 2.0  
+> **Last Updated**: January 10, 2026  
 > **IMPORTANT**: This workflow defines how AI agents should collaborate on the BeSync project.
 
 ---
@@ -12,7 +14,15 @@ description: BeSync development workflow and AI collaboration guidelines
 
 Before starting ANY task on BeSync, complete these steps in order:
 
-### Step 1: Load AI Guidelines
+### Step 1: Quick Context Load
+// turbo
+Read the machine-readable session state:
+```
+.agent/session-state.json
+```
+This provides instant context: last commit, open tasks, blockers, next priority.
+
+### Step 2: Load AI Guidelines
 // turbo
 Read the main AI behavior guidelines:
 ```
@@ -20,15 +30,15 @@ Read the main AI behavior guidelines:
 ```
 This file contains the "Social Synchronization Protocol" principles that govern all development decisions.
 
-### Step 1.5: Load Session Context
+### Step 3: Load Session Context
 // turbo
-Read the session context for continuity:
+Read the human-readable session context:
 ```
 .agent/session-context.md
 ```
-This file contains the last session summary, open items, and quick resume checklist.
+This contains the last session summary, decisions made, and detailed notes.
 
-### Step 2: Acknowledge Core Promises
+### Step 4: Acknowledge Core Promises
 After reading rules.md, confirm you understand these IMMUTABLE principles:
 - ✅ Opt-In Auto-Renewal (default OFF, user choice to enable)
 - ❌ No Advertisements ever
@@ -36,7 +46,7 @@ After reading rules.md, confirm you understand these IMMUTABLE principles:
 - ✅ Anti-Dopamine Engineering
 - ✅ Privacy is Luxury
 
-### Step 3: Load Context Documents (Based on Task Type)
+### Step 5: Load Task-Specific Context
 
 **For UI/UX work:**
 // turbo
@@ -54,6 +64,7 @@ After reading rules.md, confirm you understand these IMMUTABLE principles:
 // turbo
 ```
 docs/product_requirements.md
+.agent/templates/feature-implementation.md
 ```
 
 **For Database Changes:**
@@ -76,8 +87,10 @@ Before writing any code:
 
 1. [ ] Reviewed relevant section of `docs/product_requirements.md`
 2. [ ] Checked `PROGRESS.md` for current project status
-3. [ ] Verified task doesn't violate Core Promises
-4. [ ] Identified which domain this belongs to (identity, connection, communication, reputation, subscription, safety)
+3. [ ] Checked `session-state.json` for open tasks
+4. [ ] Verified task doesn't violate Core Promises
+5. [ ] Identified which domain this belongs to (identity, connection, communication, reputation, subscription, safety)
+6. [ ] Checked `.agent/decisions/` for related ADRs
 
 ---
 
@@ -99,10 +112,12 @@ main (production) ← PROTECTED, only merge from develop
         └── bugfix/[name]  ← Bug fixes
 ```
 
-**Before ANY commit, check:**
-1. [ ] Am I on the correct branch? (Never commit directly to main!)
-2. [ ] Run `git branch` to verify
-3. [ ] Create feature branch if starting new work
+**Before ANY commit:**
+// turbo
+Run the pre-commit checklist:
+```
+.agent/checklists/pre-commit.md
+```
 
 **Workflow Steps:**
 // turbo-all
@@ -147,6 +162,22 @@ When making UI/UX decisions, always reference `.agent/design-system.md` for:
 
 ---
 
+## 📝 Decision Documentation (ADRs)
+
+For significant decisions, create an Architecture Decision Record:
+
+**When to create an ADR:**
+- Choosing between multiple valid approaches
+- Making a decision that affects multiple components
+- Establishing a pattern for future development
+- Changing a previous decision
+
+**Location:** `.agent/decisions/`
+
+**Template:** See `.agent/decisions/README.md`
+
+---
+
 ## 🔒 Security Review
 
 Before completing any feature:
@@ -154,15 +185,6 @@ Before completing any feature:
 - [ ] Input validation implemented
 - [ ] Rate limiting considered
 - [ ] Auth/authz checks in place
-
----
-
-## 📝 Documentation Updates
-
-After significant milestones:
-- [ ] Update `PROGRESS.md`
-- [ ] Update relevant docs in `/docs`
-- [ ] Add JSDoc comments for public APIs
 
 ---
 
@@ -187,9 +209,21 @@ If asked to implement any of these, explain why it violates the Social Synchroni
 
 ## 🔚 Session End Protocol
 
-Before ending a work session, complete these steps:
+Before ending a work session, run the session end checklist:
+// turbo
+```
+.agent/checklists/session-end.md
+```
 
-### Step 1: Update Session Context
+### Step 1: Update Session State
+// turbo
+Update `.agent/session-state.json` with:
+- Last commit hash
+- Current branch
+- Updated task statuses
+- Next priority
+
+### Step 2: Update Session Context
 // turbo
 Update `.agent/session-context.md` with:
 - What was accomplished this session
@@ -197,17 +231,31 @@ Update `.agent/session-context.md` with:
 - Files that were modified
 - Decisions made
 
-### Step 2: Update Progress
+### Step 3: Update Progress
 // turbo
 Update `PROGRESS.md` with:
 - Session log entry
 - Sprint task status changes
 - Any new backlog items
 
-### Step 3: Commit Changes
+### Step 4: Create ADRs (if needed)
+If significant decisions were made, create new ADRs in `.agent/decisions/`
+
+### Step 5: Commit Changes
+// turbo
 ```bash
 git add .
-git commit -m "chore(session): update session context and progress"
+git commit -m "chore(session): end session #X - [summary]"
+git push origin develop
+```
+
+### Step 6: Sync Branches (if needed)
+If develop has commits that should go to main:
+```bash
+git checkout main
+git merge develop -m "chore(release): merge session #X"
+git push origin main
+git checkout develop
 ```
 
 ---
@@ -216,11 +264,41 @@ git commit -m "chore(session): update session context and progress"
 
 | Document | Path | When to Use |
 |----------|------|-------------|
+| Session State | `.agent/session-state.json` | **Every session start** |
 | AI Rules | `.agent/rules.md` | Every session |
 | Session Context | `.agent/session-context.md` | Session start/end |
+| Decisions | `.agent/decisions/` | Reference past decisions |
+| Templates | `.agent/templates/` | Starting new tasks |
+| Checklists | `.agent/checklists/` | Quality verification |
 | Code Standards | `.agent/code-standards.md` | Writing code |
 | Design System | `.agent/design-system.md` | UI/UX work |
 | PRD | `docs/product_requirements.md` | Feature specs |
 | Database | `docs/database-schema.md` | Data modeling |
 | Infrastructure | `docs/infrastructure_plan.md` | DevOps |
 | Progress | `PROGRESS.md` | Status check |
+
+---
+
+## 🗂️ .agent/ Folder Structure
+
+```
+.agent/
+├── rules.md                    # Core BeSync principles
+├── code-standards.md           # Coding guidelines
+├── design-system.md            # UI/UX guidelines
+├── session-context.md          # Human-readable session notes
+├── session-state.json          # Machine-readable state
+├── decisions/                  # Architecture Decision Records
+│   ├── README.md
+│   ├── 001-besync-branding.md
+│   └── 002-alignment-engine-naming.md
+├── templates/                  # Task templates
+│   ├── README.md
+│   └── feature-implementation.md
+├── checklists/                 # Verification checklists
+│   ├── README.md
+│   ├── pre-commit.md
+│   └── session-end.md
+└── workflows/
+    └── besync-development.md   # 📍 This file
+```

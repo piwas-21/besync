@@ -1,0 +1,35 @@
+# Task Templates
+
+> **Purpose**: Consistent structure for common development tasks  
+> **Usage**: Copy template content when starting a new task  
+> **Location**: `.agent/templates/`
+
+---
+
+## Available Templates
+
+| Template | When to Use |
+|----------|-------------|
+| [feature-implementation.md](./feature-implementation.md) | New feature development |
+| [bug-fix.md](./bug-fix.md) | Fixing reported issues |
+| [refactoring.md](./refactoring.md) | Code improvements |
+
+---
+
+## How to Use
+
+1. Identify the task type
+2. Copy the relevant template content
+3. Fill in the specific details
+4. Follow the checklist during implementation
+5. Verify all items before marking complete
+
+---
+
+## Creating New Templates
+
+When creating a new template:
+1. Identify recurring patterns in your workflow
+2. Create a checklist of all required steps
+3. Add verification criteria
+4. Include domain-specific considerations
