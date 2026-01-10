@@ -1,4 +1,4 @@
-# TrueMatch AI Service - Python Dependencies
+# BeSync Alignment Engine - Python Dependencies
 
 # Core Framework
 fastapi==0.109.0

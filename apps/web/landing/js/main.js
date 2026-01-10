@@ -1,6 +1,6 @@
 /**
- * TrueMatch Landing Page V2 - JavaScript
- * Bold, cutting-edge interactions
+ * BeSync Landing Page - Social Synchronization Protocol
+ * High-Frequency, cutting-edge interactions
  */
 
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-app.js";
@@ -30,10 +30,10 @@ function initServiceWorker() {
     if ('serviceWorker' in navigator) {
         navigator.serviceWorker.register('/sw.js')
             .then((registration) => {
-                console.log('TrueMatch SW registered:', registration.scope);
+                console.log('BeSync SW registered:', registration.scope);
             })
             .catch((error) => {
-                console.log('TrueMatch SW registration failed:', error);
+                console.log('BeSync SW registration failed:', error);
             });
     }
 }
@@ -355,8 +355,8 @@ document.querySelectorAll('a[href^="#"]').forEach(anchor => {
 // Easter Egg
 // ============================================
 console.log(`
-%c💜 TrueMatch
-%cDating, Reimagined.
+%c💜 BeSync
+%cDon't just match. Be Sync.
 
 No Ads. No Auto-Renewal. Just True Connections.
 

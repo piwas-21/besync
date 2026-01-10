@@ -1,8 +1,8 @@
 /**
- * TrueMatch Core API - NestJS Application Entry Point
+ * BeSync Core API - NestJS Application Entry Point
  *
- * The main backend service following Domain-Driven Design principles.
- * Uses Fastify for improved performance over Express.
+ * The Social Synchronization Protocol backend service.
+ * Domain-Driven Design principles with Fastify for high performance.
  */
 
 import { NestFactory } from '@nestjs/core';
@@ -50,8 +50,8 @@ async function bootstrap() {
 
   // Swagger API documentation
   const config = new DocumentBuilder()
-    .setTitle('TrueMatch API')
-    .setDescription('The Digital Renaissance - Dating & Networking Platform')
+    .setTitle('BeSync API')
+    .setDescription('Social Synchronization Protocol - High-Frequency Connection Platform')
     .setVersion('1.0')
     .addBearerAuth()
     .addTag('Identity', 'User authentication, profiles, Soul ID')
@@ -70,14 +70,14 @@ async function bootstrap() {
   await app.listen(port, '0.0.0.0');
 
   console.log(`
-  🚀 TrueMatch Core API is running!
+  🚀 BeSync Core API is running!
   
   📍 API:     http://localhost:${port}/api/v1
   📚 Docs:    http://localhost:${port}/docs
   💜 Health:  http://localhost:${port}/api/v1/health
   
   ─────────────────────────────────────
-  "Building the Digital Renaissance"
+  "Don't just match. Be Sync."
   ─────────────────────────────────────
   `);
 }

@@ -1,4 +1,4 @@
-# Multi-stage Dockerfile for TrueMatch Core API
+# Multi-stage Dockerfile for BeSync Core API
 # Optimized for development, testing, and production
 
 # ============================================

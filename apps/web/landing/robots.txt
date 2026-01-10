@@ -1,4 +1,4 @@
-# TrueMatch Landing Page - robots.txt
+# BeSync Landing Page - robots.txt
 # https://besync.app
 
 User-agent: *

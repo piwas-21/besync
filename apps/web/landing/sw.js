@@ -1,9 +1,9 @@
 /**
- * TrueMatch Service Worker
+ * BeSync Service Worker
  * Provides offline capability and caching for better performance
  */
 
-const CACHE_NAME = 'truematch-v1';
+const CACHE_NAME = 'besync-v1';
 const STATIC_ASSETS = [
     '/',
     '/index.html',
@@ -22,7 +22,7 @@ self.addEventListener('install', (event) => {
     event.waitUntil(
         caches.open(CACHE_NAME)
             .then((cache) => {
-                console.log('TrueMatch SW: Caching static assets');
+                console.log('BeSync SW: Caching static assets');
                 return cache.addAll(STATIC_ASSETS);
             })
             .then(() => self.skipWaiting())
@@ -95,4 +95,4 @@ async function updateCache(request) {
     }
 }
 
-console.log('TrueMatch Service Worker loaded');
+console.log('BeSync Service Worker loaded');

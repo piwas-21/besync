@@ -1,8 +1,8 @@
 """
-TrueMatch AI Service - FastAPI Application Entry Point
+BeSync Alignment Engine - FastAPI Application Entry Point
 
-The AI Wingman / Concierge service for intelligent chat assistance,
-matching algorithm support, and content moderation.
+High-Frequency Alignment Engine for intelligent social synchronization,
+compatibility analysis, and content moderation.
 """
 
 from contextlib import asynccontextmanager
@@ -20,17 +20,17 @@ from fastapi.middleware.cors import CORSMiddleware
 async def lifespan(app: FastAPI):
     """Application lifespan handler for startup/shutdown events."""
     # Startup
-    print("🚀 TrueMatch AI Service starting...")
+    print("🚀 BeSync Alignment Engine starting...")
     # Initialize connections (Redis, Neo4j, etc.)
     yield
     # Shutdown
-    print("👋 TrueMatch AI Service shutting down...")
+    print("👋 BeSync Alignment Engine shutting down...")
     # Cleanup connections
 
 
 app = FastAPI(
-    title="TrueMatch AI Service",
-    description="AI Wingman, Matching Engine, and Content Moderation",
+    title="BeSync Alignment Engine",
+    description="High-Frequency Alignment, Social Sync Engine, and Content Moderation",
     version="0.1.0",
     lifespan=lifespan,
 )
@@ -55,9 +55,9 @@ async def health_check():
 async def root():
     """Root endpoint with service information."""
     return {
-        "service": "TrueMatch AI Service",
+        "service": "BeSync Alignment Engine",
         "version": "0.1.0",
-        "modules": ["concierge", "matching", "moderation"],
+        "modules": ["alignment", "sync", "moderation"],
     }
 
 

@@ -1,5 +1,5 @@
-// TrueMatch Database Schema - Prisma ORM
-// Supports all Digital Renaissance features + existing PRD features
+// BeSync Database Schema - Prisma ORM
+// Supports all Social Synchronization Protocol features
 // Database: PostgreSQL 16+ with PostGIS extension
 
 generator client {

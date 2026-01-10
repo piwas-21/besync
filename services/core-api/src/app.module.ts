@@ -1,7 +1,8 @@
 /**
- * TrueMatch Core API - Root Application Module
+ * BeSync Core API - Root Application Module
  *
  * Orchestrates all domain modules following DDD principles.
+ * Social Synchronization Protocol architecture.
  */
 
 import { Module } from '@nestjs/common';

@@ -1,4 +1,4 @@
-# Multi-stage Dockerfile for TrueMatch AI Service
+# Multi-stage Dockerfile for BeSync Alignment Engine
 # FastAPI with Python 3.12
 
 # ============================================
