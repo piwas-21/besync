@@ -141,23 +141,42 @@ Before any feature is promoted to "Planned", it must pass this test:
 
 _Add new feature ideas here for evaluation. These will be scored in the next review._
 
-| Date       | Feature Idea                         | Submitted By     | Notes                                                                                                                    |
-| ---------- | ------------------------------------ | ---------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| 2026-01-10 | **Resonance Score**                  | AI Brainstorm    | Behavioral sync measurement: mutual activity patterns, response timing, conversation depth parallelism                   |
-| 2026-01-10 | **Intentional Friction Points**      | AI Brainstorm    | Anti-Dopamine UX: "Reflect Before Reply" 5s pause, Daily Sync Limit (3 new/day), Mindful Disconnect (23:00+ suppression) |
-| 2026-01-10 | **Connection Health Dashboard**      | AI Brainstorm    | Premium: conversation frequency trend, last meaningful interaction, mutual effort balance visualization                  |
-| 2026-01-10 | **Ghost-Free Guarantee**             | AI Brainstorm    | 72h no-reply → "Connection paused", dignified soft decline option, closure for both parties                              |
-| 2026-01-10 | **The Vault** (Dealbreaker Kasası)   | Master List      | Gizli kriterler: profilinde görünmez ama algoritma bu dealbreaker'ları kullanarak uyumsuz eşleşmeleri %100 filtreler     |
-| 2026-01-10 | **Slot System** (Max 5 Aktif Sohbet) | Master List      | Odaklanmayı zorunlu kılar: 6. kişiyle konuşmak için mevcut birini sonlandırmalı. Anti-Dopamine & Intentional Friction    |
-| 2026-01-10 | **Fading Connections** (Visual)      | Master List      | 72h cleanup için UX metaphor: profil fotoğrafı her saat biraz daha solar/bulanıklaşır, son 12 saatte uyarı               |
-| 2026-01-10 | **Conversation CPR**                 | Master List      | Sohbet tıkandığında AI araya girer ve ortak ilgi alanından konu önerir (Icebreaker'dan farklı: devam eden sohbet için)   |
-| 2026-01-10 | **Karma Unpurchasable Principle**    | Master List      | Philosophy: Güvenilirlik puanı ASLA satın alınabilir olmamalı - sadece iyi davranışla kazanılır (Merit/Liyakat)          |
-| 2026-01-10 | **Attachment Theory Algorithm**      | Strategic Vision | Psikolojik bağlanma stilleri (Güvenli/Kaygılı/Kaçıngan) analizi ile daha uyumlu eşleşmeler, uzun vadeli başarı           |
-| 2026-01-10 | **Voice Frequency Personality**      | Strategic Vision | Sesli notlardaki tonlama analizi (özgüven, neşe, sakinlik) - AI-powered personality insight                              |
-| 2026-01-10 | **Waitlist/Invite-Only Launch**      | Strategic Vision | Growth: İlk launch sadece davetiye ile, her üye 1 davet hakkı → FOMO + seçkinlik hissi                                   |
-| 2026-01-10 | **City-by-City Rollout**             | Strategic Vision | Launch: Tüm ülkeye değil, trend-setter lokasyonlarda "kült" oluştur, dalga dalga yayıl                                   |
-| 2026-01-10 | **Ghosting Museum Campaign**         | Strategic Vision | Viral marketing: Anonim ghosting hikayelerini paylaşan web sitesi → BeSync çözüm olarak                                  |
-| 2026-01-10 | **Edge AI (On-Device)**              | Strategic Vision | Performance: Fotoğraf analizi cihazda yap → 5x hız + sunucu maliyeti düşer + gizlilik artar                              |
+| Date       | Feature Idea                         | Submitted By         | Notes                                                                                                                    |
+| ---------- | ------------------------------------ | -------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| 2026-01-10 | **Resonance Score**                  | AI Brainstorm        | Behavioral sync measurement: mutual activity patterns, response timing, conversation depth parallelism                   |
+| 2026-01-10 | **Intentional Friction Points**      | AI Brainstorm        | Anti-Dopamine UX: "Reflect Before Reply" 5s pause, Daily Sync Limit (3 new/day), Mindful Disconnect (23:00+ suppression) |
+| 2026-01-10 | **Connection Health Dashboard**      | AI Brainstorm        | Premium: conversation frequency trend, last meaningful interaction, mutual effort balance visualization                  |
+| 2026-01-10 | **Ghost-Free Guarantee**             | AI Brainstorm        | 72h no-reply → "Connection paused", dignified soft decline option, closure for both parties                              |
+| 2026-01-10 | **The Vault** (Dealbreaker Kasası)   | Master List          | Gizli kriterler: profilinde görünmez ama algoritma bu dealbreaker'ları kullanarak uyumsuz eşleşmeleri %100 filtreler     |
+| 2026-01-10 | **Slot System** (Max 5 Aktif Sohbet) | Master List          | Odaklanmayı zorunlu kılar: 6. kişiyle konuşmak için mevcut birini sonlandırmalı. Anti-Dopamine & Intentional Friction    |
+| 2026-01-10 | **Fading Connections** (Visual)      | Master List          | 72h cleanup için UX metaphor: profil fotoğrafı her saat biraz daha solar/bulanıklaşır, son 12 saatte uyarı               |
+| 2026-01-10 | **Conversation CPR**                 | Master List          | Sohbet tıkandığında AI araya girer ve ortak ilgi alanından konu önerir (Icebreaker'dan farklı: devam eden sohbet için)   |
+| 2026-01-10 | **Karma Unpurchasable Principle**    | Master List          | Philosophy: Güvenilirlik puanı ASLA satın alınabilir olmamalı - sadece iyi davranışla kazanılır (Merit/Liyakat)          |
+| Date       | Feature Idea                         | Submitted By         | Notes                                                                                                                    |
+| ---------- | ------------------------------------ | -------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| 2026-01-10 | **Resonance Score**                  | AI Brainstorm        | Behavioral sync measurement: mutual activity patterns, response timing, conversation depth parallelism                   |
+| 2026-01-10 | **Intentional Friction Points**      | AI Brainstorm        | Anti-Dopamine UX: "Reflect Before Reply" 5s pause, Daily Sync Limit (3 new/day), Mindful Disconnect (23:00+ suppression) |
+| 2026-01-10 | **Connection Health Dashboard**      | AI Brainstorm        | Premium: conversation frequency trend, last meaningful interaction, mutual effort balance visualization                  |
+| 2026-01-10 | **Ghost-Free Guarantee**             | AI Brainstorm        | 72h no-reply → "Connection paused", dignified soft decline option, closure for both parties                              |
+| 2026-01-10 | **The Vault** (Dealbreaker Kasası)   | Master List          | Gizli kriterler: profilinde görünmez ama algoritma bu dealbreaker'ları kullanarak uyumsuz eşleşmeleri %100 filtreler     |
+| 2026-01-10 | **Slot System** (Max 5 Aktif Sohbet) | Master List          | Odaklanmayı zorunlu kılar: 6. kişiyle konuşmak için mevcut birini sonlandırmalı. Anti-Dopamine & Intentional Friction    |
+| 2026-01-10 | **Fading Connections** (Visual)      | Master List          | 72h cleanup için UX metaphor: profil fotoğrafı her saat biraz daha solar/bulanıklaşır, son 12 saatte uyarı               |
+| 2026-01-10 | **Conversation CPR**                 | Master List          | Sohbet tıkandığında AI araya girer ve ortak ilgi alanından konu önerir (Icebreaker'dan farklı: devam eden sohbet için)   |
+| 2026-01-10 | **Karma Unpurchasable Principle**    | Master List          | Philosophy: Güvenilirlik puanı ASLA satın alınabilir olmamalı - sadece iyi davranışla kazanılır (Merit/Liyakat)          |
+| 2026-01-10 | **Attachment Theory Algorithm**      | Strategic Vision     | Psikolojik bağlanma stilleri (Güvenli/Kaygılı/Kaçıngan) analizi ile daha uyumlu eşleşmeler, uzun vadeli başarı           |
+| 2026-01-10 | **Voice Frequency Personality**      | Strategic Vision     | Sesli notlardaki tonlama analizi (özgüven, neşe, sakinlik) - AI-powered personality insight                              |
+| 2026-01-10 | **Waitlist/Invite-Only Launch**      | Strategic Vision     | Growth: İlk launch sadece davetiye ile, her üye 1 davet hakkı → FOMO + seçkinlik hissi                                   |
+| 2026-01-10 | **City-by-City Rollout**             | Strategic Vision     | Launch: Tüm ülkeye değil, trend-setter lokasyonlarda "kült" oluştur, dalga dalga yayıl                                   |
+| 2026-01-10 | **Ghosting Museum Campaign**         | Strategic Vision     | Viral marketing: Anonim ghosting hikayelerini paylaşan web sitesi → BeSync çözüm olarak                                  |
+| 2026-01-10 | **Edge AI (On-Device)**              | Strategic Vision     | Performance: Fotoğraf analizi cihazda yap → 5x hız + sunucu maliyeti düşer + gizlilik artar                              |
+| 2026-01-10 | **Jungian Shadow Self Analysis**     | Anthropology Session | The Vault 2.0: Korkular ve tetikleyiciler analizi, toksik döngüleri engelleyen derin psikolojik filtreleme               |
+| 2026-01-10 | **Serendipity Engine**               | Anthropology Session | GPS değil "yaşam ritmi" eşleşmesi: Aynı saatlerde aynı bölgede olan ama hiç karşılaşmamış kişileri buluşturur            |
+| 2026-01-10 | **Message Entropy**                  | Anthropology Session | 24h okunup cevaplanmayan mesajlar yavaşça silinir (harfler dökülür) - "Sonra cevap veririm" ertelemesini yok eder        |
+| 2026-01-10 | **Blind Voice Lounge**               | Anthropology Session | 5 dakika fotoğrafsız sesli konuşma, "Devam" denirse profiller açılır - derinlik önce, görsel sonra                       |
+| 2026-01-10 | **Gentleman/Lady Rozetleri**         | Anthropology Session | Randevu sonrası pozitif rozetler: "Harika Dinleyici", "Dakik", "Güven Veren" - görünür reputation                        |
+| 2026-01-10 | **Silence Penalty**                  | Anthropology Session | Ghosting yapanların profilinde geçici uyarı: "Bu kullanıcı son zamanlarda mesajlara yanıt vermiyor"                      |
+| 2026-01-10 | **Pay-to-Donate**                    | Anthropology Session | Super Like için ödenen paranın %50'si hayır kurumuna bağış - etik monetizasyon, "İyilik yapmak" olarak satın alma        |
+| 2026-01-10 | **Couple Mode (Sunset Feature)**     | Anthropology Session | "Biz olduk" dendiğinde app Dating→Couple moduna dönüşür: yıldönümü hatırlatır, etkinlik önerir, ilişki koçluğu           |
 
 ---
 
@@ -194,6 +213,7 @@ _Add new feature ideas here for evaluation. These will be scored in the next rev
 | 2026-01-10 | Added 4 AI brainstormed features: Resonance Score, Intentional Friction, Connection Health, Ghost-Free Guarantee                                               |
 | 2026-01-10 | Master List analysis: +5 features (The Vault, Slot System, Fading Connections, Conversation CPR, Karma Unpurchasable), +2 rejected (Blur-to-Reveal, Live Quiz) |
 | 2026-01-10 | Strategic Vision: +6 features (Attachment Theory, Voice Frequency, Waitlist Launch, City-by-City, Ghosting Museum, Edge AI)                                    |
+| 2026-01-10 | Anthropology Session: +8 features (Shadow Self, Serendipity Engine, Message Entropy, Blind Voice Lounge, Badges, Silence Penalty, Pay-to-Donate, Couple Mode)  |
 
 ---
 
