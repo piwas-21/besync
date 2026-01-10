@@ -141,20 +141,26 @@ Before any feature is promoted to "Planned", it must pass this test:
 
 _Add new feature ideas here for evaluation. These will be scored in the next review._
 
-| Date       | Feature Idea                    | Submitted By  | Notes                                                                                                                    |
-| ---------- | ------------------------------- | ------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| 2026-01-10 | **Resonance Score**             | AI Brainstorm | Behavioral sync measurement: mutual activity patterns, response timing, conversation depth parallelism                   |
-| 2026-01-10 | **Intentional Friction Points** | AI Brainstorm | Anti-Dopamine UX: "Reflect Before Reply" 5s pause, Daily Sync Limit (3 new/day), Mindful Disconnect (23:00+ suppression) |
-| 2026-01-10 | **Connection Health Dashboard** | AI Brainstorm | Premium: conversation frequency trend, last meaningful interaction, mutual effort balance visualization                  |
-| 2026-01-10 | **Ghost-Free Guarantee**        | AI Brainstorm | 72h no-reply → "Connection paused", dignified soft decline option, closure for both parties                              |
+| Date       | Feature Idea                         | Submitted By  | Notes                                                                                                                    |
+| ---------- | ------------------------------------ | ------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| 2026-01-10 | **Resonance Score**                  | AI Brainstorm | Behavioral sync measurement: mutual activity patterns, response timing, conversation depth parallelism                   |
+| 2026-01-10 | **Intentional Friction Points**      | AI Brainstorm | Anti-Dopamine UX: "Reflect Before Reply" 5s pause, Daily Sync Limit (3 new/day), Mindful Disconnect (23:00+ suppression) |
+| 2026-01-10 | **Connection Health Dashboard**      | AI Brainstorm | Premium: conversation frequency trend, last meaningful interaction, mutual effort balance visualization                  |
+| 2026-01-10 | **Ghost-Free Guarantee**             | AI Brainstorm | 72h no-reply → "Connection paused", dignified soft decline option, closure for both parties                              |
+| 2026-01-10 | **The Vault** (Dealbreaker Kasası)   | Master List   | Gizli kriterler: profilinde görünmez ama algoritma bu dealbreaker'ları kullanarak uyumsuz eşleşmeleri %100 filtreler     |
+| 2026-01-10 | **Slot System** (Max 5 Aktif Sohbet) | Master List   | Odaklanmayı zorunlu kılar: 6. kişiyle konuşmak için mevcut birini sonlandırmalı. Anti-Dopamine & Intentional Friction    |
+| 2026-01-10 | **Fading Connections** (Visual)      | Master List   | 72h cleanup için UX metaphor: profil fotoğrafı her saat biraz daha solar/bulanıklaşır, son 12 saatte uyarı               |
+| 2026-01-10 | **Conversation CPR**                 | Master List   | Sohbet tıkandığında AI araya girer ve ortak ilgi alanından konu önerir (Icebreaker'dan farklı: devam eden sohbet için)   |
+| 2026-01-10 | **Karma Unpurchasable Principle**    | Master List   | Philosophy: Güvenilirlik puanı ASLA satın alınabilir olmamalı - sadece iyi davranışla kazanılır (Merit/Liyakat)          |
 
 ---
 
 ## ❌ Rejected Features
 
-| Feature    | Reason for Rejection | Date |
-| ---------- | -------------------- | ---- |
-| _None yet_ |                      |      |
+| Feature                           | Reason for Rejection                                                                              | Date       |
+| --------------------------------- | ------------------------------------------------------------------------------------------------- | ---------- |
+| **Blur-to-Reveal** (Bulanık Foto) | Gamification: "Her 10 mesajda foto aç" dopamin döngüsü oluşturur, Anti-Dopamine prensibine aykırı | 2026-01-10 |
+| **Live Quiz Düellosu**            | Gamification: Rekabet ve anlık ödül döngüsü, Anti-Dopamine prensibine aykırı                      | 2026-01-10 |
 
 ---
 
@@ -173,13 +179,14 @@ _Add new feature ideas here for evaluation. These will be scored in the next rev
 
 ## Version History
 
-| Date       | Changes                                                                                                          |
-| ---------- | ---------------------------------------------------------------------------------------------------------------- |
-| 2026-01-03 | Initial document created with 44+ features                                                                       |
-| 2026-01-03 | Added Premium Freeze as revolutionary feature                                                                    |
-| 2026-01-03 | Added TripSync travel mode with 6 sub-features                                                                   |
-| 2026-01-08 | Added **The Focus Pulse** as Killer Feature ⭐                                                                   |
-| 2026-01-10 | Added 4 AI brainstormed features: Resonance Score, Intentional Friction, Connection Health, Ghost-Free Guarantee |
+| Date       | Changes                                                                                                                                                        |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-01-03 | Initial document created with 44+ features                                                                                                                     |
+| 2026-01-03 | Added Premium Freeze as revolutionary feature                                                                                                                  |
+| 2026-01-03 | Added TripSync travel mode with 6 sub-features                                                                                                                 |
+| 2026-01-08 | Added **The Focus Pulse** as Killer Feature ⭐                                                                                                                 |
+| 2026-01-10 | Added 4 AI brainstormed features: Resonance Score, Intentional Friction, Connection Health, Ghost-Free Guarantee                                               |
+| 2026-01-10 | Master List analysis: +5 features (The Vault, Slot System, Fading Connections, Conversation CPR, Karma Unpurchasable), +2 rejected (Blur-to-Reveal, Live Quiz) |
 
 ---
 
