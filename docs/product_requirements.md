@@ -110,6 +110,8 @@ Users can match based on **their specific preferences** using comprehensive filt
 
 **Pie chart visualization** showing user's loyalty and reliability metrics.
 
+**Karma-Based Matching**: Users with high reliability scores are prioritized in matching with other high-reliability users. This incentivizes respectful behavior (timely responses, kept commitments) and naturally filters out low-effort users.
+
 **Purpose**: Build trust through transparency about user behavior patterns.
 
 ---
@@ -190,7 +192,7 @@ Three distinct modes with optimized algorithms:
 - Monthly packages
 - Yearly packages
 - **Customizable** premium features
-- *Lifetime packages (Future Phase 2)*
+- _Lifetime packages (Future Phase 2)_
 
 **OPT-IN AUTO-RENEWAL GUARANTEE** 🔐
 
@@ -205,6 +207,7 @@ Three distinct modes with optimized algorithms:
 > - **Zero surprise charges** — always transparent
 
 **Why Opt-In Instead of No Auto-Renewal?**
+
 - Respects user autonomy and choice
 - Some users genuinely prefer auto-renewal convenience
 - Still prevents dark patterns and surprise charges
@@ -285,13 +288,13 @@ Three distinct modes with optimized algorithms:
 
 ##### Tiered Freeze Windows (Balanced Limits)
 
-| Package | Premium Days | Freeze Window | Max Freezes | Bonus Freezes | Grace Period |
-|---------|--------------|---------------|-------------|---------------|--------------|
-| Weekly | 7 days | 30 days | 3 | +1 earnable | 7 days |
-| Monthly | 30 days | 90 days | 5 | +2 earnable | 14 days |
-| Quarterly | 90 days | 180 days | 8 | +3 earnable | 30 days |
-| 6-Month | 180 days | 270 days | 10 | +3 earnable | 45 days |
-| Yearly | 365 days | 365 days | 12 | +4 earnable | 60 days |
+| Package   | Premium Days | Freeze Window | Max Freezes | Bonus Freezes | Grace Period |
+| --------- | ------------ | ------------- | ----------- | ------------- | ------------ |
+| Weekly    | 7 days       | 30 days       | 3           | +1 earnable   | 7 days       |
+| Monthly   | 30 days      | 90 days       | 5           | +2 earnable   | 14 days      |
+| Quarterly | 90 days      | 180 days      | 8           | +3 earnable   | 30 days      |
+| 6-Month   | 180 days     | 270 days      | 10          | +3 earnable   | 45 days      |
+| Yearly    | 365 days     | 365 days      | 12          | +4 earnable   | 60 days      |
 
 ##### Smart Notification System
 
@@ -394,12 +397,12 @@ BeSync will use a **hybrid payment approach** for maximum flexibility and user t
 
 ### Payment Service Comparison
 
-| Service | Platform | Fees | Best For |
-| ------- | -------- | ---- | -------- |
-| **Stripe** | Web, API | ~2.9% + €0.30/tx | Web subscriptions, full control |
-| **Apple In-App Purchase** | iOS | 15-30% | iOS native purchases |
-| **Google Play Billing** | Android | 15-30% | Android native purchases |
-| **iDEAL** (via Stripe) | Netherlands | €0.29/tx | Dutch users (bank transfer) |
+| Service                   | Platform    | Fees             | Best For                        |
+| ------------------------- | ----------- | ---------------- | ------------------------------- |
+| **Stripe**                | Web, API    | ~2.9% + €0.30/tx | Web subscriptions, full control |
+| **Apple In-App Purchase** | iOS         | 15-30%           | iOS native purchases            |
+| **Google Play Billing**   | Android     | 15-30%           | Android native purchases        |
+| **iDEAL** (via Stripe)    | Netherlands | €0.29/tx         | Dutch users (bank transfer)     |
 
 ### Why Stripe as Primary Gateway?
 
@@ -434,13 +437,13 @@ BeSync will use a **hybrid payment approach** for maximum flexibility and user t
 
 #### Stripe Products We'll Use
 
-| Product | Purpose | Cost |
-| ------- | ------- | ---- |
-| **Stripe Payments** | One-time & recurring payments | 2.9% + €0.30 |
-| **Stripe Billing** | Subscription management | Included |
-| **Stripe Customer Portal** | Self-service billing | Included |
-| **Stripe Checkout** | Pre-built payment page | Included |
-| **Stripe Identity** | ID verification (optional) | €1.50/verification |
+| Product                    | Purpose                       | Cost               |
+| -------------------------- | ----------------------------- | ------------------ |
+| **Stripe Payments**        | One-time & recurring payments | 2.9% + €0.30       |
+| **Stripe Billing**         | Subscription management       | Included           |
+| **Stripe Customer Portal** | Self-service billing          | Included           |
+| **Stripe Checkout**        | Pre-built payment page        | Included           |
+| **Stripe Identity**        | ID verification (optional)    | €1.50/verification |
 
 ### Mobile App Payment Strategy
 
@@ -482,6 +485,7 @@ This is our **core differentiator** and Stripe makes it possible:
 ```
 
 **Technical Implementation**:
+
 - Use Stripe **one-time payments** (not recurring subscriptions)
 - Store `premium_expires_at` timestamp in user profile
 - Background job checks expiry and notifies users
@@ -489,60 +493,63 @@ This is our **core differentiator** and Stripe makes it possible:
 
 ### Pricing Strategy (Preliminary)
 
-| Package | Duration | Price | Per Day |
-| ------- | -------- | ----- | ------- |
-| **Weekly Trial** | 7 days | €4.99 | €0.71 |
-| **Monthly** | 30 days | €14.99 | €0.50 |
-| **Quarterly** | 90 days | €34.99 | €0.39 |
-| **6-Month** | 180 days | €59.99 | €0.33 |
-| **Yearly** | 365 days | €99.99 | €0.27 |
+| Package          | Duration | Price  | Per Day |
+| ---------------- | -------- | ------ | ------- |
+| **Weekly Trial** | 7 days   | €4.99  | €0.71   |
+| **Monthly**      | 30 days  | €14.99 | €0.50   |
+| **Quarterly**    | 90 days  | €34.99 | €0.39   |
+| **6-Month**      | 180 days | €59.99 | €0.33   |
+| **Yearly**       | 365 days | €99.99 | €0.27   |
 
-*Prices subject to market research and A/B testing*
+_Prices subject to market research and A/B testing_
 
 ### Security & Trust Features
 
-| Feature | Implementation |
-| ------- | -------------- |
-| **SSL/TLS** | All payments over HTTPS |
-| **PCI DSS** | Stripe handles card data (Level 1 certified) |
-| **3D Secure** | SCA compliance for EU transactions |
-| **Fraud Protection** | Stripe Radar included |
-| **Dispute Management** | Stripe Dashboard |
-| **Receipts** | Automated email receipts |
+| Feature                | Implementation                               |
+| ---------------------- | -------------------------------------------- |
+| **SSL/TLS**            | All payments over HTTPS                      |
+| **PCI DSS**            | Stripe handles card data (Level 1 certified) |
+| **3D Secure**          | SCA compliance for EU transactions           |
+| **Fraud Protection**   | Stripe Radar included                        |
+| **Dispute Management** | Stripe Dashboard                             |
+| **Receipts**           | Automated email receipts                     |
 
 ### Cost Projections
 
 | Monthly Revenue | Stripe Fees (~3%) | Net Revenue |
 | --------------- | ----------------- | ----------- |
-| €1,000 | €30 | €970 |
-| €5,000 | €150 | €4,850 |
-| €10,000 | €300 | €9,700 |
-| €50,000 | €1,500 | €48,500 |
+| €1,000          | €30               | €970        |
+| €5,000          | €150              | €4,850      |
+| €10,000         | €300              | €9,700      |
+| €50,000         | €1,500            | €48,500     |
 
 Compare to App Store (15-30%): €1,500-€3,000 on €10,000 revenue!
 
 ### Alternative Payment Providers Considered
 
-| Provider | Verdict | Notes |
-| -------- | ------- | ----- |
-| **PayPal** | ❌ Not primary | Higher fees, less dev-friendly |
-| **Mollie** | ✅ Backup | Good EU option, iDEAL support |
-| **Adyen** | ❌ Overkill | Enterprise-focused |
-| **RevenueCat** | ✅ Consider | Manages Apple/Google subscriptions |
+| Provider       | Verdict        | Notes                              |
+| -------------- | -------------- | ---------------------------------- |
+| **PayPal**     | ❌ Not primary | Higher fees, less dev-friendly     |
+| **Mollie**     | ✅ Backup      | Good EU option, iDEAL support      |
+| **Adyen**      | ❌ Overkill    | Enterprise-focused                 |
+| **RevenueCat** | ✅ Consider    | Manages Apple/Google subscriptions |
 
 ### Implementation Phases
 
 #### Phase 1: MVP Launch
+
 - Stripe Checkout for web subscriptions
 - Apple/Google native billing for mobile
 - Basic premium tiers (Weekly, Monthly)
 
 #### Phase 2: Optimization
+
 - Add Lifetime package (enhanced benefits)
 - Implement promo codes (Stripe Coupons)
 - A/B test pricing
 
 #### Phase 3: Scale
+
 - Add regional pricing
 - Implement gift subscriptions
 - Corporate/group packages
@@ -574,24 +581,24 @@ Compare to App Store (15-30%): €1,500-€3,000 on €10,000 revenue!
 
 ### Development Costs (Solo + AI, 6-month MVP)
 
-| Category                 | Monthly | 6 Months | Notes                             |
-| ------------------------ | ------- | -------- | --------------------------------- |
-| **Your Time**            | €0      | €0       | Sweat equity                      |
-| **Tools & Services**     |         |          |                                   |
-| - GitHub Pro             | €4      | €24      | Private repos                     |
-| - Linear (optional)      | €0      | €0       | Free tier sufficient              |
-| - Figma                  | €0      | €0       | Free tier                         |
-| - ChatGPT/Claude Pro     | €20     | €120     | AI assistance                     |
-| - Cursor/Copilot         | €20     | €120     | AI coding                         |
-| **Infrastructure (Dev)** |         |          |                                   |
-| - Google Cloud (dev)     | €20     | €120     | Development environment           |
+| Category                 | Monthly | 6 Months | Notes                          |
+| ------------------------ | ------- | -------- | ------------------------------ |
+| **Your Time**            | €0      | €0       | Sweat equity                   |
+| **Tools & Services**     |         |          |                                |
+| - GitHub Pro             | €4      | €24      | Private repos                  |
+| - Linear (optional)      | €0      | €0       | Free tier sufficient           |
+| - Figma                  | €0      | €0       | Free tier                      |
+| - ChatGPT/Claude Pro     | €20     | €120     | AI assistance                  |
+| - Cursor/Copilot         | €20     | €120     | AI coding                      |
+| **Infrastructure (Dev)** |         |          |                                |
+| - Google Cloud (dev)     | €20     | €120     | Development environment        |
 | - Domain name            | -       | €0       | BeSync-dating.com (purchased!) |
-| - Email service          | €0      | €0       | Free tier (Gmail)                 |
-| **3rd Party Services**   |         |          |                                   |
-| - Twilio (SMS, test)     | €10     | €60      | Phone verification                |
-| - Auth0 (dev tier)       | €0      | €0       | Free up to 7K users               |
-| - AWS S3 (images)        | €5      | €30      | Photo storage                     |
-| **Total Dev Phase**      | **€79** | **€489** |                                   |
+| - Email service          | €0      | €0       | Free tier (Gmail)              |
+| **3rd Party Services**   |         |          |                                |
+| - Twilio (SMS, test)     | €10     | €60      | Phone verification             |
+| - Auth0 (dev tier)       | €0      | €0       | Free up to 7K users            |
+| - AWS S3 (images)        | €5      | €30      | Photo storage                  |
+| **Total Dev Phase**      | **€79** | **€489** |                                |
 
 ### Launch Costs (First 3 Months Production)
 
@@ -755,43 +762,43 @@ If you want even simpler initial setup:
 
 ### Development Risks
 
-| Risk | Impact | Mitigation | Reference |
-|------|--------|------------|-----------|
-| **Solo Burnout** | High | 5-day work week, 7-9h/day max, mandatory breaks, burnout prevention protocol | `development_workflow.md` |
-| **Feature Creep** | High | All ideas → Feature Backlog first, 3-Question Test before coding | `feature_backlog.md` |
-| **Technical Debt** | Medium | TypeScript strict mode, Refactor Friday, AI code reviews, test coverage | `development_workflow.md` |
+| Risk               | Impact | Mitigation                                                                   | Reference                 |
+| ------------------ | ------ | ---------------------------------------------------------------------------- | ------------------------- |
+| **Solo Burnout**   | High   | 5-day work week, 7-9h/day max, mandatory breaks, burnout prevention protocol | `development_workflow.md` |
+| **Feature Creep**  | High   | All ideas → Feature Backlog first, 3-Question Test before coding             | `feature_backlog.md`      |
+| **Technical Debt** | Medium | TypeScript strict mode, Refactor Friday, AI code reviews, test coverage      | `development_workflow.md` |
 
 ### Business Risks
 
-| Risk | Impact | Mitigation | Reference |
-|------|--------|------------|-----------|
-| **Competition** | Medium | 3 core slogans (No Ads, Opt-In Auto-Renewal, Premium Freeze), 16 unique features | `competitive_analysis.md` |
-| **User Acquisition** | Medium | Focus on organic growth, referral program, content marketing | `competitive_analysis.md` |
-| **Low Conversion** | Medium | Try-before-buy model, genuine value in premium, Premium Freeze option | PRD Section 4 |
+| Risk                 | Impact | Mitigation                                                                       | Reference                 |
+| -------------------- | ------ | -------------------------------------------------------------------------------- | ------------------------- |
+| **Competition**      | Medium | 3 core slogans (No Ads, Opt-In Auto-Renewal, Premium Freeze), 16 unique features | `competitive_analysis.md` |
+| **User Acquisition** | Medium | Focus on organic growth, referral program, content marketing                     | `competitive_analysis.md` |
+| **Low Conversion**   | Medium | Try-before-buy model, genuine value in premium, Premium Freeze option            | PRD Section 4             |
 
 ### Technical Risks
 
-| Risk | Impact | Mitigation | Reference |
-|------|--------|------------|-----------|
-| **GDPR Compliance** | High | GCP Europe, privacy-by-design, complete compliance checklist | `gdpr_compliance_checklist.md` |
-| **Scaling Costs** | Medium | Serverless (Cloud Run), billing alerts, emergency scale-down plan | `infrastructure_plan.md` |
-| **Security Breach** | High | Encryption, rate limiting, 2FA, PCI compliance via Stripe | `gdpr_compliance_checklist.md` |
-| **Platform Dependency** | Medium | Push web subscriptions, PWA fallback, email list | `infrastructure_plan.md` |
+| Risk                    | Impact | Mitigation                                                        | Reference                      |
+| ----------------------- | ------ | ----------------------------------------------------------------- | ------------------------------ |
+| **GDPR Compliance**     | High   | GCP Europe, privacy-by-design, complete compliance checklist      | `gdpr_compliance_checklist.md` |
+| **Scaling Costs**       | Medium | Serverless (Cloud Run), billing alerts, emergency scale-down plan | `infrastructure_plan.md`       |
+| **Security Breach**     | High   | Encryption, rate limiting, 2FA, PCI compliance via Stripe         | `gdpr_compliance_checklist.md` |
+| **Platform Dependency** | Medium | Push web subscriptions, PWA fallback, email list                  | `infrastructure_plan.md`       |
 
 ### Legal Risks
 
-| Risk | Impact | Mitigation | Reference |
-|------|--------|------------|-----------|
-| **Age Verification** | High | 18+ strict enforcement, optional ID verification ("Verified" badge) | PRD Phase 2 |
-| **Content Moderation** | High | AI moderation from Day 1, quick report mechanism | PRD Phase 2 |
-| **Harassment** | High | Block/report, unmatch & delete, Date Safety Buddy feature | `feature_backlog.md` |
+| Risk                   | Impact | Mitigation                                                          | Reference            |
+| ---------------------- | ------ | ------------------------------------------------------------------- | -------------------- |
+| **Age Verification**   | High   | 18+ strict enforcement, optional ID verification ("Verified" badge) | PRD Phase 2          |
+| **Content Moderation** | High   | AI moderation from Day 1, quick report mechanism                    | PRD Phase 2          |
+| **Harassment**         | High   | Block/report, unmatch & delete, Date Safety Buddy feature           | `feature_backlog.md` |
 
 ### Market Risks
 
-| Risk | Impact | Mitigation | Reference |
-|------|--------|------------|-----------|
-| **Market Saturation** | Medium | Focus on trust differentiators, unique features | `competitive_analysis.md` |
-| **Economic Downturn** | Low | Affordable pricing, free tier value, Premium Freeze | PRD Section 4 |
+| Risk                  | Impact | Mitigation                                          | Reference                 |
+| --------------------- | ------ | --------------------------------------------------- | ------------------------- |
+| **Market Saturation** | Medium | Focus on trust differentiators, unique features     | `competitive_analysis.md` |
+| **Economic Downturn** | Low    | Affordable pricing, free tier value, Premium Freeze | PRD Section 4             |
 
 ### Risk Ownership
 

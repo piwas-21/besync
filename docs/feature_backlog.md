@@ -95,15 +95,15 @@ Before any feature is promoted to "Planned", it must pass this test:
 
 ### High Priority (Phase 4+)
 
-| Feature                         | Trust | Match | Friction | Score | Status     | Description                          |
-| ------------------------------- | ----- | ----- | -------- | ----- | ---------- | ------------------------------------ |
-| **TripSync Travel Mode** ✈️ NEW | ✅    | ✅    | ✅       | 3/3   | 📌 Planned | Plan trips, match travelers & locals |
-| **Video Speed Dating**          | ✅    | ✅    | ✅       | 3/3   | 📌 Planned | 3-min video calls before committing  |
-| **Date Safety Buddy**           | ✅    | ❌    | ✅       | 2/3   | 📌 Planned | Location sharing during dates        |
-| **Verified Reviews**            | ✅    | ✅    | ❌       | 2/3   | 📌 Planned | Post-date feedback system            |
-| **AI Conversation Starters**    | ❌    | ✅    | ✅       | 2/3   | 📌 Planned | Reduce awkward first messages        |
-| **Match Chemistry Prediction**  | ✅    | ✅    | ✅       | 3/3   | 📌 Planned | AI predicts conversation quality     |
-| **Real Date Planning**          | ❌    | ✅    | ✅       | 2/3   | 💡 Concept | Restaurant/venue integration         |
+| Feature                         | Trust | Match | Friction | Score | Status     | Description                                                                                                           |
+| ------------------------------- | ----- | ----- | -------- | ----- | ---------- | --------------------------------------------------------------------------------------------------------------------- |
+| **TripSync Travel Mode** ✈️ NEW | ✅    | ✅    | ✅       | 3/3   | 📌 Planned | Plan trips, match travelers & locals                                                                                  |
+| **Video Speed Dating**          | ✅    | ✅    | ✅       | 3/3   | 📌 Planned | 3-min video calls before committing                                                                                   |
+| **Date Safety Buddy**           | ✅    | ❌    | ✅       | 2/3   | 📌 Planned | Location sharing during dates                                                                                         |
+| **Verified Reviews**            | ✅    | ✅    | ❌       | 2/3   | 📌 Planned | Post-date feedback system                                                                                             |
+| **AI Conversation Starters**    | ❌    | ✅    | ✅       | 2/3   | 📌 Planned | Reduce awkward first messages                                                                                         |
+| **Match Chemistry Prediction**  | ✅    | ✅    | ✅       | 3/3   | 📌 Planned | AI predicts conversation quality                                                                                      |
+| **Real Date Planning**          | ❌    | ✅    | ✅       | 2/3   | 💡 Concept | Restaurant/venue integration + AI-powered reservation (suggests location based on both users' preferences & location) |
 
 ### TripSync Sub-Features
 
