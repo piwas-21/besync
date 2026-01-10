@@ -178,6 +178,10 @@ _Add new feature ideas here for evaluation. These will be scored in the next rev
 | 2026-01-10 | **Pay-to-Donate**                    | Anthropology Session | Super Like için ödenen paranın %50'si hayır kurumuna bağış - etik monetizasyon, "İyilik yapmak" olarak satın alma                           |
 | 2026-01-10 | **Couple Mode (Sunset Feature)**     | Anthropology Session | "Biz olduk" dendiğinde app Dating→Couple moduna dönüşür: yıldönümü hatırlatır, etkinlik önerir, ilişki koçluğu                              |
 | 2026-01-10 | **Sync Mode** ⭐                     | Market Research      | Gerçek zamanlı ortak aktivite: birlikte müzik dinleme, mini oyunlar, film izleme. BeSync markasının somut ifadesi - senkronizasyon deneyimi |
+| 2026-01-10 | **Guardian Mode**                    | Muzz Research        | Güvenilir kişiye (aile/arkadaş) opsiyonel haftalık sohbet özeti gönderme - universal güvenlik, kültürel kapsayıcılık                        |
+| 2026-01-10 | **Photo Privacy Control**            | Muzz Research        | Fotoğrafları bulanık başlat, her iki taraf onaylayana kadar netleştirme - kullanıcı kontrolünde gizlilik                                    |
+| 2026-01-10 | **Screenshot Prevention**            | Muzz Research        | Chat ve fotoğraf screenshot'larını engelle - "Privacy is Luxury" prensibinin teknik implementasyonu                                         |
+| 2026-01-10 | **Values & Lifestyle Filters**       | Muzz Research        | Yaşam tarzı, değerler, öncelikler bazlı derin filtreleme - din/mezhep değil, evrensel değer eşleşmesi                                       |
 
 ---
 
@@ -216,6 +220,7 @@ _Add new feature ideas here for evaluation. These will be scored in the next rev
 | 2026-01-10 | Strategic Vision: +6 features (Attachment Theory, Voice Frequency, Waitlist Launch, City-by-City, Ghosting Museum, Edge AI)                                    |
 | 2026-01-10 | Anthropology Session: +8 features (Shadow Self, Serendipity Engine, Message Entropy, Blind Voice Lounge, Badges, Silence Penalty, Pay-to-Donate, Couple Mode)  |
 | 2026-01-10 | Market Research: +1 feature (Sync Mode ⭐) - brand-aligned real-time shared activity experience                                                                |
+| 2026-01-10 | Muzz Research: +4 features (Guardian Mode, Photo Privacy Control, Screenshot Prevention, Values Filters) - universal inclusivity                               |
 
 ---
 
