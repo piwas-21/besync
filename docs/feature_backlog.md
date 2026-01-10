@@ -141,17 +141,23 @@ Before any feature is promoted to "Planned", it must pass this test:
 
 _Add new feature ideas here for evaluation. These will be scored in the next review._
 
-| Date       | Feature Idea                         | Submitted By  | Notes                                                                                                                    |
-| ---------- | ------------------------------------ | ------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| 2026-01-10 | **Resonance Score**                  | AI Brainstorm | Behavioral sync measurement: mutual activity patterns, response timing, conversation depth parallelism                   |
-| 2026-01-10 | **Intentional Friction Points**      | AI Brainstorm | Anti-Dopamine UX: "Reflect Before Reply" 5s pause, Daily Sync Limit (3 new/day), Mindful Disconnect (23:00+ suppression) |
-| 2026-01-10 | **Connection Health Dashboard**      | AI Brainstorm | Premium: conversation frequency trend, last meaningful interaction, mutual effort balance visualization                  |
-| 2026-01-10 | **Ghost-Free Guarantee**             | AI Brainstorm | 72h no-reply → "Connection paused", dignified soft decline option, closure for both parties                              |
-| 2026-01-10 | **The Vault** (Dealbreaker Kasası)   | Master List   | Gizli kriterler: profilinde görünmez ama algoritma bu dealbreaker'ları kullanarak uyumsuz eşleşmeleri %100 filtreler     |
-| 2026-01-10 | **Slot System** (Max 5 Aktif Sohbet) | Master List   | Odaklanmayı zorunlu kılar: 6. kişiyle konuşmak için mevcut birini sonlandırmalı. Anti-Dopamine & Intentional Friction    |
-| 2026-01-10 | **Fading Connections** (Visual)      | Master List   | 72h cleanup için UX metaphor: profil fotoğrafı her saat biraz daha solar/bulanıklaşır, son 12 saatte uyarı               |
-| 2026-01-10 | **Conversation CPR**                 | Master List   | Sohbet tıkandığında AI araya girer ve ortak ilgi alanından konu önerir (Icebreaker'dan farklı: devam eden sohbet için)   |
-| 2026-01-10 | **Karma Unpurchasable Principle**    | Master List   | Philosophy: Güvenilirlik puanı ASLA satın alınabilir olmamalı - sadece iyi davranışla kazanılır (Merit/Liyakat)          |
+| Date       | Feature Idea                         | Submitted By     | Notes                                                                                                                    |
+| ---------- | ------------------------------------ | ---------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| 2026-01-10 | **Resonance Score**                  | AI Brainstorm    | Behavioral sync measurement: mutual activity patterns, response timing, conversation depth parallelism                   |
+| 2026-01-10 | **Intentional Friction Points**      | AI Brainstorm    | Anti-Dopamine UX: "Reflect Before Reply" 5s pause, Daily Sync Limit (3 new/day), Mindful Disconnect (23:00+ suppression) |
+| 2026-01-10 | **Connection Health Dashboard**      | AI Brainstorm    | Premium: conversation frequency trend, last meaningful interaction, mutual effort balance visualization                  |
+| 2026-01-10 | **Ghost-Free Guarantee**             | AI Brainstorm    | 72h no-reply → "Connection paused", dignified soft decline option, closure for both parties                              |
+| 2026-01-10 | **The Vault** (Dealbreaker Kasası)   | Master List      | Gizli kriterler: profilinde görünmez ama algoritma bu dealbreaker'ları kullanarak uyumsuz eşleşmeleri %100 filtreler     |
+| 2026-01-10 | **Slot System** (Max 5 Aktif Sohbet) | Master List      | Odaklanmayı zorunlu kılar: 6. kişiyle konuşmak için mevcut birini sonlandırmalı. Anti-Dopamine & Intentional Friction    |
+| 2026-01-10 | **Fading Connections** (Visual)      | Master List      | 72h cleanup için UX metaphor: profil fotoğrafı her saat biraz daha solar/bulanıklaşır, son 12 saatte uyarı               |
+| 2026-01-10 | **Conversation CPR**                 | Master List      | Sohbet tıkandığında AI araya girer ve ortak ilgi alanından konu önerir (Icebreaker'dan farklı: devam eden sohbet için)   |
+| 2026-01-10 | **Karma Unpurchasable Principle**    | Master List      | Philosophy: Güvenilirlik puanı ASLA satın alınabilir olmamalı - sadece iyi davranışla kazanılır (Merit/Liyakat)          |
+| 2026-01-10 | **Attachment Theory Algorithm**      | Strategic Vision | Psikolojik bağlanma stilleri (Güvenli/Kaygılı/Kaçıngan) analizi ile daha uyumlu eşleşmeler, uzun vadeli başarı           |
+| 2026-01-10 | **Voice Frequency Personality**      | Strategic Vision | Sesli notlardaki tonlama analizi (özgüven, neşe, sakinlik) - AI-powered personality insight                              |
+| 2026-01-10 | **Waitlist/Invite-Only Launch**      | Strategic Vision | Growth: İlk launch sadece davetiye ile, her üye 1 davet hakkı → FOMO + seçkinlik hissi                                   |
+| 2026-01-10 | **City-by-City Rollout**             | Strategic Vision | Launch: Tüm ülkeye değil, trend-setter lokasyonlarda "kült" oluştur, dalga dalga yayıl                                   |
+| 2026-01-10 | **Ghosting Museum Campaign**         | Strategic Vision | Viral marketing: Anonim ghosting hikayelerini paylaşan web sitesi → BeSync çözüm olarak                                  |
+| 2026-01-10 | **Edge AI (On-Device)**              | Strategic Vision | Performance: Fotoğraf analizi cihazda yap → 5x hız + sunucu maliyeti düşer + gizlilik artar                              |
 
 ---
 
@@ -187,6 +193,7 @@ _Add new feature ideas here for evaluation. These will be scored in the next rev
 | 2026-01-08 | Added **The Focus Pulse** as Killer Feature ⭐                                                                                                                 |
 | 2026-01-10 | Added 4 AI brainstormed features: Resonance Score, Intentional Friction, Connection Health, Ghost-Free Guarantee                                               |
 | 2026-01-10 | Master List analysis: +5 features (The Vault, Slot System, Fading Connections, Conversation CPR, Karma Unpurchasable), +2 rejected (Blur-to-Reveal, Live Quiz) |
+| 2026-01-10 | Strategic Vision: +6 features (Attachment Theory, Voice Frequency, Waitlist Launch, City-by-City, Ghosting Museum, Edge AI)                                    |
 
 ---
 

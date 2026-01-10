@@ -8,35 +8,53 @@
 
 ### Primary Palette
 
-| Color | Hex | Usage | Psychological Effect |
-|-------|-----|-------|---------------------|
+| Color           | Hex       | Usage                             | Psychological Effect         |
+| --------------- | --------- | --------------------------------- | ---------------------------- |
 | **Deep Purple** | `#7C3AED` | Primary actions, trust indicators | Trust, spirituality, premium |
-| **Soft Violet** | `#A78BFA` | Secondary elements, hover states | Calm, creativity |
-| **Warm Rose** | `#F472B6` | Love/connection indicators | Romance, warmth |
-| **Midnight** | `#1E1B4B` | Dark backgrounds | Sophistication, depth |
-| **Ivory** | `#FFFBEB` | Light backgrounds | Purity, openness |
+| **Soft Violet** | `#A78BFA` | Secondary elements, hover states  | Calm, creativity             |
+| **Warm Rose**   | `#F472B6` | Love/connection indicators        | Romance, warmth              |
+| **Midnight**    | `#1E1B4B` | Dark backgrounds                  | Sophistication, depth        |
+| **Ivory**       | `#FFFBEB` | Light backgrounds                 | Purity, openness             |
 
 ### Semantic Colors
 
-| Purpose | Light Mode | Dark Mode | Usage |
-|---------|------------|-----------|-------|
-| **Success** | `#10B981` | `#34D399` | Matches, verifications |
-| **Warning** | `#F59E0B` | `#FBBF24` | Expiring items |
-| **Error** | `#EF4444` | `#F87171` | Errors, blocks |
-| **Info** | `#3B82F6` | `#60A5FA` | Tips, guidance |
+| Purpose     | Light Mode | Dark Mode | Usage                  |
+| ----------- | ---------- | --------- | ---------------------- |
+| **Success** | `#10B981`  | `#34D399` | Matches, verifications |
+| **Warning** | `#F59E0B`  | `#FBBF24` | Expiring items         |
+| **Error**   | `#EF4444`  | `#F87171` | Errors, blocks         |
+| **Info**    | `#3B82F6`  | `#60A5FA` | Tips, guidance         |
 
----
+### Mood Mode (Time-Adaptive Palette)
+
+The app color temperature automatically adjusts based on time of day:
+
+| Time Period     | Theme        | Psychological Effect                                                 |
+| --------------- | ------------ | -------------------------------------------------------------------- |
+| **06:00-12:00** | Dawn/Morning | Warm, energizing tones → Hope, fresh start                           |
+| **12:00-18:00** | Day          | Balanced, clear tones → Focus, clarity                               |
+| **18:00-22:00** | Evening      | Soft violet/rose blend → Romance, connection                         |
+| **22:00-06:00** | Night        | Deep midnight/bioluminescent → Mystery, intimacy, melatonin-friendly |
+
+```css
+/* Auto-detect and apply time-based theme */
+:root[data-mood='night'] {
+  --bg-primary: var(--color-midnight);
+  --accent: var(--color-soft-violet);
+  filter: saturate(0.9); /* Reduce blue light */
+}
+```
 
 ## Animation Principles
 
 ### Timing Guidelines
 
-| Type | Duration | Easing | Use Case |
-|------|----------|--------|----------|
-| **Micro** | 150ms | ease-out | Button states, toggles |
-| **Standard** | 300ms | ease-in-out | Card transitions, modals |
-| **Emphasis** | 500ms | cubic-bezier(0.4, 0, 0.2, 1) | Important reveals |
-| **Deliberate** | 800ms+ | spring | Match animations |
+| Type           | Duration | Easing                       | Use Case                 |
+| -------------- | -------- | ---------------------------- | ------------------------ |
+| **Micro**      | 150ms    | ease-out                     | Button states, toggles   |
+| **Standard**   | 300ms    | ease-in-out                  | Card transitions, modals |
+| **Emphasis**   | 500ms    | cubic-bezier(0.4, 0, 0.2, 1) | Important reveals        |
+| **Deliberate** | 800ms+   | spring                       | Match animations         |
 
 ### Anti-Dopamine Animation Rules
 
@@ -65,24 +83,24 @@
 
 ```css
 :root {
-  --font-display: 'Outfit', system-ui, sans-serif;  /* Headlines */
-  --font-body: 'Inter', system-ui, sans-serif;      /* Body text */
-  --font-mono: 'JetBrains Mono', monospace;         /* Code */
+  --font-display: 'Outfit', system-ui, sans-serif; /* Headlines */
+  --font-body: 'Inter', system-ui, sans-serif; /* Body text */
+  --font-mono: 'JetBrains Mono', monospace; /* Code */
 }
 ```
 
 ### Scale (Mobile-first)
 
-| Token | Size | Weight | Usage |
-|-------|------|--------|-------|
-| `--text-xs` | 12px | 400 | Captions, timestamps |
-| `--text-sm` | 14px | 400 | Secondary text |
-| `--text-base` | 16px | 400 | Body text |
-| `--text-lg` | 18px | 500 | Emphasis |
-| `--text-xl` | 20px | 600 | Subheadings |
-| `--text-2xl` | 24px | 700 | Headings |
-| `--text-3xl` | 30px | 700 | Page titles |
-| `--text-4xl` | 36px | 800 | Hero text |
+| Token         | Size | Weight | Usage                |
+| ------------- | ---- | ------ | -------------------- |
+| `--text-xs`   | 12px | 400    | Captions, timestamps |
+| `--text-sm`   | 14px | 400    | Secondary text       |
+| `--text-base` | 16px | 400    | Body text            |
+| `--text-lg`   | 18px | 500    | Emphasis             |
+| `--text-xl`   | 20px | 600    | Subheadings          |
+| `--text-2xl`  | 24px | 700    | Headings             |
+| `--text-3xl`  | 30px | 700    | Page titles          |
+| `--text-4xl`  | 36px | 800    | Hero text            |
 
 ---
 
@@ -137,11 +155,7 @@
 ```css
 .connection-card {
   border-radius: 16px;
-  background: linear-gradient(
-    135deg,
-    rgba(255, 255, 255, 0.1),
-    rgba(255, 255, 255, 0.05)
-  );
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.05));
   backdrop-filter: blur(10px);
   border: 1px solid rgba(255, 255, 255, 0.1);
   transition: transform 300ms ease-in-out;
@@ -191,13 +205,13 @@
 
 ### Semantic Icons
 
-| Action | Icon | Color |
-|--------|------|-------|
-| Match/Connect | Heart | Rose |
-| Message | MessageCircle | Purple |
-| Verified | BadgeCheck | Success |
-| Premium | Crown | Gold |
-| Safety | Shield | Info |
+| Action        | Icon          | Color   |
+| ------------- | ------------- | ------- |
+| Match/Connect | Heart         | Rose    |
+| Message       | MessageCircle | Purple  |
+| Verified      | BadgeCheck    | Success |
+| Premium       | Crown         | Gold    |
+| Safety        | Shield        | Info    |
 
 ---
 
@@ -212,12 +226,12 @@
 
 ### Sound Types
 
-| Event | Sound Character | Duration |
-|-------|-----------------|----------|
-| Match | Soft chime, ascending | 800ms |
-| Message received | Gentle ping | 200ms |
-| Action success | Subtle confirmation | 150ms |
-| Error | Low tone | 300ms |
+| Event            | Sound Character       | Duration |
+| ---------------- | --------------------- | -------- |
+| Match            | Soft chime, ascending | 800ms    |
+| Message received | Gentle ping           | 200ms    |
+| Action success   | Subtle confirmation   | 150ms    |
+| Error            | Low tone              | 300ms    |
 
 ---
 
@@ -225,23 +239,25 @@
 
 ### Patterns
 
-| Action | Haptic Type | Intensity |
-|--------|-------------|-----------|
-| Connect/Like | Success | Medium |
-| Skip/Pass | Light tap | Light |
-| Match made | Celebration | Heavy + Medium |
-| Block | Error | Heavy |
-| Menu open | Selection | Light |
+| Action       | Haptic Type | Intensity      | Notes                                          |
+| ------------ | ----------- | -------------- | ---------------------------------------------- |
+| Connect/Like | Success     | Medium         | Single pulse                                   |
+| Skip/Pass    | Light tap   | Light          | Dismissive feel                                |
+| Match made   | Celebration | Heavy + Medium | **Heartbeat rhythm** (lub-dub pattern, 80 BPM) |
+| Block        | Error       | Heavy          | Weighted, final                                |
+| Menu open    | Selection   | Light          | Subtle confirmation                            |
+
+> **Design Philosophy**: Match haptics should feel like a heartbeat (lub-dub), not a slot machine win. The rhythm should be calming and organic, reinforcing the emotional connection.
 
 ---
 
 ## Anti-Patterns (Never Use)
 
-| Pattern | Reason | Alternative |
-|---------|--------|-------------|
-| ❌ Infinite scroll | Dopamine addiction | Paginated, intentional browsing |
-| ❌ Pull-to-refresh animation | Slot machine effect | Manual refresh button |
-| ❌ Notification badges with counts | Anxiety inducing | Dot indicators only |
-| ❌ Celebration confetti | Gamification | Subtle glow/pulse |
-| ❌ Progress bars for engagement | Manipulation | Clear, honest metrics |
-| ❌ Streak counters | Addiction loop | Quality indicators |
+| Pattern                            | Reason              | Alternative                     |
+| ---------------------------------- | ------------------- | ------------------------------- |
+| ❌ Infinite scroll                 | Dopamine addiction  | Paginated, intentional browsing |
+| ❌ Pull-to-refresh animation       | Slot machine effect | Manual refresh button           |
+| ❌ Notification badges with counts | Anxiety inducing    | Dot indicators only             |
+| ❌ Celebration confetti            | Gamification        | Subtle glow/pulse               |
+| ❌ Progress bars for engagement    | Manipulation        | Clear, honest metrics           |
+| ❌ Streak counters                 | Addiction loop      | Quality indicators              |
