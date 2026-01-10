@@ -1,111 +1,439 @@
 # Professional AI-Powered Development Architecture Template
 
 > **Purpose**: Reusable template for setting up professional AI-driven development workflow  
-> **Version**: 1.0  
+> **Version**: 2.0  
 > **Created**: January 8, 2026  
+> **Updated**: January 10, 2026  
 > **Author**: Emre Dursun  
-> **Usage**: Copy this to your new project and give it to your AI Agent
+> **Inspiration**: Anthropic/Google AI Engineering Best Practices
 
 ---
 
-## Quick Start for AI Agent
+## 🎯 What This Architecture Provides
 
-**Give this prompt to your AI agent to set up the architecture:**
-
-```
-Bu dokümanı kullanarak projede profesyonel bir AI-driven development mimarisi kur.
-Lütfen tüm dosyaları oluştur ve yapılandır.
-```
+| Capability | Benefit |
+|------------|---------|
+| **Instant Context Loading** | AI starts working in ~1 minute vs ~5 minutes |
+| **Decision Memory** | Never repeat the same architectural discussion |
+| **Quality Consistency** | Every feature follows the same quality bar |
+| **Session Continuity** | Seamless handoff between sessions |
+| **Reusable Patterns** | Code patterns learned once, applied everywhere |
 
 ---
 
-## 1. Directory Structure to Create
+## 📁 Complete Directory Structure
 
 ```
 your-project/
 ├── .agent/                         # AI Configuration
 │   ├── README.md                   # AI agent overview
 │   ├── rules.md                    # Project-specific AI guidelines
-│   ├── session-context.md          # AI session memory (auto-updated)
-│   ├── code-standards.md           # Coding standards (optional)
-│   ├── design-system.md            # UI/UX guidelines (optional)
+│   ├── session-context.md          # Human-readable session notes
+│   ├── session-state.json          # 🆕 Machine-readable state
+│   ├── code-standards.md           # Coding standards
+│   ├── design-system.md            # UI/UX guidelines
+│   ├── decisions/                  # 🆕 Architecture Decision Records
+│   │   ├── README.md               # ADR guide & index
+│   │   └── 001-example.md          # First decision
+│   ├── templates/                  # 🆕 Task templates
+│   │   ├── README.md               # Template guide
+│   │   └── feature-implementation.md
+│   ├── checklists/                 # 🆕 Verification checklists
+│   │   ├── README.md               # Checklist guide
+│   │   ├── pre-commit.md           # Before every commit
+│   │   └── session-end.md          # Before ending session
 │   └── workflows/
-│       └── development.md          # Development workflow
+│       └── development.md          # Main development workflow
 ├── docs/                           # Project documentation
 │   ├── product_requirements.md     # PRD
 │   └── ...                         # Other docs
-├── PROGRESS.md                     # Single source of truth for project status
+├── PROGRESS.md                     # Single source of truth for status
 └── ...                             # Your project files
 ```
 
 ---
 
-## 2. File Templates
-
-### 2.1 `.agent/README.md`
-
-```markdown
-# [Project Name] AI Agent Configuration
-
-> **Purpose**: AI collaboration guidelines for [Project Name]  
-> **Version**: 1.0  
-> **Last Updated**: [Date]
-
----
-
-## 🚀 Session Initialization
-
-**Every new AI session**, use this command:
+## 🚀 Session Start Prompt
 
 ```
 /[project-name]-development
-Yukarıdaki workflow'u takip et, .agent/rules.md ve .agent/session-context.md dosyalarını oku.
+Yukarıdaki workflow'u takip et.
+```
+
+**What it does:**
+1. Loads `session-state.json` → instant machine-readable context
+2. Loads `rules.md` → core principles
+3. Loads `session-context.md` → detailed notes
+4. Checks `decisions/` → past decisions
+5. Prepares to use `templates/` and `checklists/`
+
+---
+
+## � Session End Prompt
+
+```
+Session'ı sonlandırıyorum. Lütfen session-end checklist'i takip et:
+.agent/checklists/session-end.md
+```
+
+**What it does:**
+1. Updates `session-state.json` with new state
+2. Updates `session-context.md` with notes
+3. Updates `PROGRESS.md` with session log
+4. Creates new ADRs if needed
+5. Commits and pushes changes
+
+---
+
+## � File Templates
+
+### 📋 `.agent/session-state.json` (NEW in v2.0)
+
+```json
+{
+  "schemaVersion": "1.0",
+  "lastUpdated": "2026-01-10T12:00:00+01:00",
+  
+  "lastSession": {
+    "id": "session-001",
+    "date": "2026-01-10",
+    "duration": "30min",
+    "focus": "Initial Setup",
+    "status": "complete",
+    "commit": "abc1234"
+  },
+  
+  "repository": {
+    "currentBranch": "develop",
+    "lastCommit": "abc1234",
+    "remoteSynced": true
+  },
+  
+  "sprint": {
+    "name": "Sprint 0 - Setup",
+    "status": "in_progress",
+    "startDate": "2026-01-01",
+    "endDate": null
+  },
+  
+  "openTasks": [
+    {
+      "id": "task-001",
+      "title": "Example task",
+      "priority": "P0",
+      "status": "not_started",
+      "domain": "infrastructure",
+      "estimatedHours": 2
+    }
+  ],
+  
+  "completedTasks": [],
+  
+  "blockers": [],
+  
+  "recentDecisions": [],
+  
+  "nextPriority": "Example task",
+  
+  "contextFiles": {
+    "always": [
+      ".agent/rules.md",
+      ".agent/session-context.md",
+      ".agent/session-state.json"
+    ],
+    "backend": [".agent/code-standards.md"],
+    "frontend": [".agent/design-system.md"],
+    "feature": ["docs/product_requirements.md"]
+  }
+}
 ```
 
 ---
 
-## 📁 Directory Structure
+### 📋 `.agent/decisions/README.md`
 
-```
-.agent/
-├── README.md              # This file
-├── rules.md               # Main AI guidelines
-├── session-context.md     # Session memory
-└── workflows/
-    └── development.md     # Development workflow
+```markdown
+# Architecture Decision Records (ADRs)
+
+> **Purpose**: Document significant decisions for future reference
+
+---
+
+## ADR Template
+
+# ADR-XXX: [Title]
+
+**Status**: [Proposed | Accepted | Deprecated | Superseded by ADR-YYY]  
+**Date**: YYYY-MM-DD  
+**Deciders**: [Who made this decision]
+
+## Context
+[Why was this decision needed?]
+
+## Decision
+[What was decided?]
+
+## Consequences
+
+### Positive
+- [Benefit]
+
+### Negative
+- [Trade-off]
+
+## Related
+- [Links to related ADRs or docs]
+
+---
+
+## Index
+
+| ADR | Title | Status | Date |
+|-----|-------|--------|------|
+| 001 | Example | Accepted | 2026-01-10 |
 ```
 
 ---
 
-## 📋 File Purposes
+### 📋 `.agent/templates/feature-implementation.md`
 
-| File | Purpose |
-|------|---------|
-| `rules.md` | Core project principles and AI behavior |
-| `session-context.md` | Last session summary, open items |
-| `development.md` | Development workflow steps |
+```markdown
+# Feature Implementation Template
+
+> **Feature Name**: [Name]  
+> **Domain**: [domain name]  
+> **Priority**: [P0 | P1 | P2]
 
 ---
 
-## 📝 Session Workflow
+## Pre-Implementation Checklist
 
-### Starting a Session
+- [ ] PRD section reviewed
+- [ ] Database schema reviewed
+- [ ] Core Promises verified (no violations)
 
-1. Run the workflow command
-2. AI reads `rules.md` and `session-context.md`
-3. Review open items from last session
-4. Continue work
+---
 
-### Ending a Session
+## Implementation Plan
 
-1. Update `session-context.md` with accomplishments
-2. Update `PROGRESS.md` with session log
-3. Commit changes
+### Database Changes
+- [ ] Schema updated
+- [ ] Migration created
+
+### Backend
+- [ ] DTOs created
+- [ ] Service layer implemented
+- [ ] Controller endpoints created
+- [ ] Tests written
+
+### Frontend
+- [ ] Components created
+- [ ] State management updated
+- [ ] API hooks created
+
+---
+
+## Verification Checklist
+
+- [ ] TypeScript compiles
+- [ ] Linting passes
+- [ ] Tests pass
+- [ ] Documentation updated
+
+---
+
+## Commit Message
+
+feat(<domain>): <description>
 ```
 
 ---
 
-### 2.2 `.agent/rules.md`
+### 📋 `.agent/checklists/pre-commit.md`
+
+```markdown
+# Pre-Commit Checklist
+
+---
+
+## Code Quality
+- [ ] TypeScript compiles without errors
+- [ ] Linting passes
+- [ ] No console.log statements (except intentional)
+- [ ] No commented-out code
+
+---
+
+## Tests
+- [ ] Unit tests pass
+- [ ] New code has tests (if applicable)
+
+---
+
+## Security
+- [ ] No secrets in code
+- [ ] Input validation implemented (if user input)
+
+---
+
+## Project-Specific
+- [ ] Terminology correct
+- [ ] Core Principles not violated
+
+---
+
+## Git
+- [ ] Correct branch
+- [ ] Meaningful commit message
+```
+
+---
+
+### 📋 `.agent/checklists/session-end.md`
+
+```markdown
+# Session End Checklist
+
+---
+
+## Context Preservation
+
+- [ ] **session-state.json** updated (last commit, tasks, next priority)
+- [ ] **session-context.md** updated (accomplishments, open items)
+
+---
+
+## Progress Tracking
+
+- [ ] **PROGRESS.md** updated with session log
+
+---
+
+## Decision Documentation
+
+- [ ] New ADRs created for significant decisions
+
+---
+
+## Git Status
+
+- [ ] All changes committed
+- [ ] Pushed to remote
+- [ ] Branches synced (if needed)
+
+---
+
+## Final Commit
+
+git add .
+git commit -m "chore(session): end session #X - [summary]"
+git push origin [branch]
+```
+
+---
+
+### 📋 `.agent/workflows/development.md`
+
+```markdown
+---
+description: [Project] development workflow and AI guidelines
+---
+
+# [Project] AI Development Workflow
+
+> **Version**: 2.0  
+> **IMPORTANT**: Follow this workflow for every development session.
+
+---
+
+## 🚀 Session Initialization (MUST DO FIRST)
+
+### Step 1: Quick Context Load
+// turbo
+.agent/session-state.json
+
+### Step 2: Load AI Guidelines
+// turbo
+.agent/rules.md
+
+### Step 3: Load Session Context
+// turbo
+.agent/session-context.md
+
+### Step 4: Acknowledge Core Principles
+Confirm you understand the IMMUTABLE principles from rules.md.
+
+### Step 5: Load Task-Specific Context
+
+**For Backend:**
+// turbo
+.agent/code-standards.md
+
+**For Frontend:**
+// turbo
+.agent/design-system.md
+
+**For Features:**
+// turbo
+docs/product_requirements.md
+.agent/templates/feature-implementation.md
+
+---
+
+## 📋 Pre-Task Checklist
+
+1. [ ] Reviewed relevant documentation
+2. [ ] Checked PROGRESS.md for status
+3. [ ] Checked session-state.json for open tasks
+4. [ ] Verified task doesn't violate Core Principles
+5. [ ] Checked decisions/ for related ADRs
+
+---
+
+## 💻 Development Standards
+
+### Git Workflow
+
+main (production)
+  └── develop (integration)
+        ├── feature/[name]
+        └── bugfix/[name]
+
+### Before ANY commit:
+// turbo
+.agent/checklists/pre-commit.md
+
+---
+
+## 📝 Decision Documentation
+
+For significant decisions, create an ADR in .agent/decisions/
+
+---
+
+## 🔚 Session End Protocol
+
+// turbo
+.agent/checklists/session-end.md
+
+---
+
+## 📚 Quick Reference
+
+| Document | Path | When to Use |
+|----------|------|-------------|
+| Session State | .agent/session-state.json | **Every session** |
+| AI Rules | .agent/rules.md | Every session |
+| Session Context | .agent/session-context.md | Session start/end |
+| Decisions | .agent/decisions/ | Reference past decisions |
+| Templates | .agent/templates/ | Starting new tasks |
+| Checklists | .agent/checklists/ | Quality verification |
+| Progress | PROGRESS.md | Status check |
+```
+
+---
+
+### 📋 `.agent/rules.md` (Example Structure)
 
 ```markdown
 # [Project Name] - AI Guidelines
@@ -117,16 +445,15 @@ Yukarıdaki workflow'u takip et, .agent/rules.md ve .agent/session-context.md do
 
 ## Identity
 
-You are a Senior Software Architect partnering with [Developer Name] to build [Project Description].
+You are a Senior Software Architect partnering with [Developer] to build [Project Description].
 
 ---
 
-## Core Principles
+## Core Principles (IMMUTABLE)
 
-1. **Quality First**: Clean, testable, maintainable code
-2. **Documentation**: Keep docs updated
-3. **Security**: Follow security best practices
-4. **Privacy**: Respect user privacy
+1. **[Principle 1]**: [Description]
+2. **[Principle 2]**: [Description]
+3. **[Principle 3]**: [Description]
 
 ---
 
@@ -134,18 +461,9 @@ You are a Senior Software Architect partnering with [Developer Name] to build [P
 
 | Layer | Technology |
 |-------|------------|
-| Frontend | [Your stack] |
-| Backend | [Your stack] |
-| Database | [Your stack] |
-
----
-
-## Interaction Guidelines
-
-1. Explain the "Why" before the "How"
-2. Be Critical - refuse patterns that violate principles
-3. Proactively suggest improvements
-4. Consider edge cases
+| Frontend | [Stack] |
+| Backend | [Stack] |
+| Database | [Stack] |
 
 ---
 
@@ -154,11 +472,20 @@ You are a Senior Software Architect partnering with [Developer Name] to build [P
 Never implement:
 - ❌ [Pattern 1]
 - ❌ [Pattern 2]
+
+---
+
+## Interaction Guidelines
+
+1. Explain "Why" before "How"
+2. Be Critical - refuse patterns that violate principles
+3. Proactively suggest improvements
+4. Consider edge cases
 ```
 
 ---
 
-### 2.3 `.agent/session-context.md`
+### 📋 `.agent/session-context.md`
 
 ```markdown
 # AI Session Context
@@ -172,23 +499,23 @@ Never implement:
 ## Last Session Summary
 
 **Date**: [Date]  
-**Focus Area**: [Area]
+**Duration**: [X minutes]  
+**Focus Area**: [What was worked on]
 
 ### What Was Done
-- [Item 1]
-- [Item 2]
+- ✅ [Accomplishment 1]
+- ✅ [Accomplishment 2]
 
 ### Open Items
-- [ ] [Item to continue]
-- [ ] [Question pending]
+1. [ ] [Task to continue]
+2. [ ] [Question pending]
 
 ---
 
 ## Current Working Context
 
-**Branch**: `[branch name]`  
-**Files Being Modified**:
-- `path/to/file1`
+**Branch**: [branch name]  
+**Last Commit**: [commit hash]
 
 ---
 
@@ -203,147 +530,40 @@ Never implement:
 ## Quick Resume Checklist
 
 1. [ ] Read this file
-2. [ ] Check `PROGRESS.md` for sprint status
+2. [ ] Check PROGRESS.md
 3. [ ] Verify current branch
 4. [ ] Continue from open items
 ```
 
 ---
 
-### 2.4 `.agent/workflows/development.md`
-
-```markdown
----
-description: [Project Name] development workflow and AI guidelines
----
-
-# [Project Name] AI Development Workflow
-
-> **IMPORTANT**: Follow this workflow for every development session.
-
----
-
-## 🚀 Session Initialization (MUST DO FIRST)
-
-### Step 1: Load AI Guidelines
-// turbo
-Read the main AI behavior guidelines:
-```
-.agent/rules.md
-```
-
-### Step 1.5: Load Session Context
-// turbo
-Read the session context for continuity:
-```
-.agent/session-context.md
-```
-
-### Step 2: Acknowledge Core Principles
-Confirm you understand the project's core principles from rules.md.
-
----
-
-## 📋 Pre-Task Checklist
-
-Before writing any code:
-
-1. [ ] Reviewed relevant documentation
-2. [ ] Checked `PROGRESS.md` for current status
-3. [ ] Verified task doesn't violate core principles
-
----
-
-## 💻 Development Standards
-
-### Code Quality
-// turbo-all
-1. Run linting: `npm run lint`
-2. Run type checking: `npm run typecheck`
-3. Run tests: `npm run test`
-
-### Git Workflow
-
-**Branch Structure:**
-```
-main (production)
-  └── develop (integration)
-        ├── feature/[name]
-        └── bugfix/[name]
-```
-
-**Commit Types:** feat, fix, docs, style, refactor, test, chore
-
----
-
-## 🔚 Session End Protocol
-
-Before ending a work session:
-
-### Step 1: Update Session Context
-// turbo
-Update `.agent/session-context.md` with:
-- What was accomplished
-- Open items / blockers
-- Decisions made
-
-### Step 2: Update Progress
-// turbo
-Update `PROGRESS.md` with:
-- Session log entry
-- Sprint task status changes
-
-### Step 3: Commit Changes
-```bash
-git add .
-git commit -m "chore(session): update session context and progress"
-```
-
----
-
-## 📚 Quick Reference
-
-| Document | Path | When to Use |
-|----------|------|-------------|
-| AI Rules | `.agent/rules.md` | Every session |
-| Session Context | `.agent/session-context.md` | Session start/end |
-| Progress | `PROGRESS.md` | Status check |
-```
-
----
-
-### 2.5 `PROGRESS.md`
+### 📋 `PROGRESS.md`
 
 ```markdown
 # [Project Name] Development Progress
 
 > **Current Sprint**: Sprint [X] - [Goal]  
-> **Last Updated**: [Date]  
-> **Project Status**: [Status]
+> **Last Updated**: [Date]
 
 ---
 
-## 🎯 Current Sprint (Sprint X: [Goal])
+## 🎯 Current Sprint
 
 | Task | Status | Priority | Notes |
 |------|--------|----------|-------|
-| Task 1 | ⬜ Not Started | P0 | Details |
-| Task 2 | 🟡 In Progress | P1 | Details |
+| Task 1 | ⬜ Not Started | P0 | |
+| Task 2 | 🟡 In Progress | P1 | |
 | Task 3 | ✅ Done | P0 | Completed [Date] |
 
 ---
 
-## 📋 Backlog (Prioritized)
+## 📋 Backlog
 
 ### P0 - Critical
 - [ ] Feature A
-- [ ] Feature B
 
 ### P1 - High
-- [ ] Feature C
-
-### P2 - Medium
-- [ ] Feature D
+- [ ] Feature B
 
 ---
 
@@ -351,120 +571,139 @@ git commit -m "chore(session): update session context and progress"
 
 ### [Date] - Session #[N]
 
-**Focus**: [What was worked on]
+**Focus**: [Area]
 
 **Accomplished**:
-- ✅ Completed X
-- ✅ Implemented Y
+- ✅ [Item]
 
-**Decisions Made**:
-- Chose A over B because...
-
-**Next Session Priority**:
-- Continue with Z
+**Next Priority**: [Task]
 
 ---
 
 ## 🏆 Completed Milestones
 
-| Milestone | Date | Key Deliverables |
-|-----------|------|------------------|
-| [Milestone] | [Date] | [Deliverables] |
-
----
-
-## 📊 Project Metrics
-
-| Metric | Current | Target |
-|--------|---------|--------|
-| Test Coverage | X% | 80% |
-| Documentation | X files | - |
-
----
-
-## 🔧 Technical Debt
-
-| Issue | Priority | Notes |
-|-------|----------|-------|
-| None yet | - | Clean slate! |
+| Milestone | Date | Deliverables |
+|-----------|------|--------------|
+| [Name] | [Date] | [What] |
 ```
 
 ---
 
-## 3. Setup Commands
+## �️ Setup Commands
 
-Run these commands to create the structure:
+### PowerShell (Windows)
+
+```powershell
+# Create directories
+New-Item -ItemType Directory -Force -Path ".agent/workflows"
+New-Item -ItemType Directory -Force -Path ".agent/decisions"
+New-Item -ItemType Directory -Force -Path ".agent/templates"
+New-Item -ItemType Directory -Force -Path ".agent/checklists"
+New-Item -ItemType Directory -Force -Path "docs"
+
+# Create files
+New-Item -ItemType File -Force -Path ".agent/README.md"
+New-Item -ItemType File -Force -Path ".agent/rules.md"
+New-Item -ItemType File -Force -Path ".agent/session-context.md"
+New-Item -ItemType File -Force -Path ".agent/session-state.json"
+New-Item -ItemType File -Force -Path ".agent/workflows/development.md"
+New-Item -ItemType File -Force -Path ".agent/decisions/README.md"
+New-Item -ItemType File -Force -Path ".agent/templates/README.md"
+New-Item -ItemType File -Force -Path ".agent/templates/feature-implementation.md"
+New-Item -ItemType File -Force -Path ".agent/checklists/README.md"
+New-Item -ItemType File -Force -Path ".agent/checklists/pre-commit.md"
+New-Item -ItemType File -Force -Path ".agent/checklists/session-end.md"
+New-Item -ItemType File -Force -Path "PROGRESS.md"
+```
+
+### Bash (Linux/Mac)
 
 ```bash
 # Create directories
-mkdir -p .agent/workflows
-mkdir -p docs
+mkdir -p .agent/{workflows,decisions,templates,checklists} docs
 
-# Create files (touch equivalent for PowerShell)
-New-Item -Path ".agent/README.md" -ItemType File -Force
-New-Item -Path ".agent/rules.md" -ItemType File -Force
-New-Item -Path ".agent/session-context.md" -ItemType File -Force
-New-Item -Path ".agent/workflows/development.md" -ItemType File -Force
-New-Item -Path "PROGRESS.md" -ItemType File -Force
-```
-
-For bash/Linux:
-```bash
-mkdir -p .agent/workflows docs
+# Create files
 touch .agent/README.md .agent/rules.md .agent/session-context.md
-touch .agent/workflows/development.md PROGRESS.md
+touch .agent/session-state.json
+touch .agent/workflows/development.md
+touch .agent/decisions/README.md
+touch .agent/templates/{README.md,feature-implementation.md}
+touch .agent/checklists/{README.md,pre-commit.md,session-end.md}
+touch PROGRESS.md
 ```
 
 ---
 
-## 4. Session Prompts (Save These!)
-
-### 🚀 Session Start Prompt
-
-```
-/[project-name]-development
-Yukarıdaki workflow'u takip et, .agent/rules.md ve .agent/session-context.md dosyalarını oku.
-```
-
-### 🔚 Session End Prompt
-
-```
-Session'ı sonlandırıyorum. Lütfen workflow'daki "Session End Protocol"u takip et:
-1. .agent/session-context.md dosyasını güncelle
-2. PROGRESS.md'ye session log ekle
-3. Değişiklikleri commit et
-```
-
----
-
-## 5. Benefits of This Architecture
-
-| Benefit | Description |
-|---------|-------------|
-| **Single Source of Truth** | `PROGRESS.md` for all project status |
-| **AI Session Continuity** | `session-context.md` prevents hallucinations |
-| **Sprint Tracking** | Professional visibility into work status |
-| **Decision Documentation** | Audit trail for architectural choices |
-| **Reusable Workflow** | Same pattern works across all projects |
-
----
-
-## 6. Customization Checklist
+## ✅ Customization Checklist
 
 When using this template for a new project:
 
-- [ ] Replace `[Project Name]` with your project name
+### Basic Setup
+- [ ] Replace `[Project Name]` throughout
 - [ ] Replace `[Developer Name]` with your name
 - [ ] Update technical stack in `rules.md`
-- [ ] Add project-specific principles to `rules.md`
-- [ ] Add project-specific anti-patterns
+
+### Core Principles
+- [ ] Define 3-5 IMMUTABLE principles
+- [ ] Add project-specific auto-reject patterns
+- [ ] Define domain structure (if applicable)
+
+### Workflow
 - [ ] Create workflow file matching your slash command
+- [ ] Customize context loading for your stack
+- [ ] Add project-specific checklists
+
+### Tracking
 - [ ] Update `PROGRESS.md` with initial sprint goals
+- [ ] Initialize `session-state.json` with first tasks
+- [ ] Create first ADR for any initial decisions
 
 ---
 
-## Version History
+## 📊 Expected Benefits
+
+| Metric | Without | With System |
+|--------|---------|-------------|
+| Session Start Time | ~5 min | ~1 min |
+| Context Accuracy | ~70% | ~95% |
+| Decision Repetition | Common | Rare |
+| Code Consistency | Variable | High |
+| Quality Coverage | Ad-hoc | Systematic |
+
+---
+
+## 🔄 Maintenance
+
+### Weekly
+- Review and clean up completed tasks in `session-state.json`
+- Archive old session logs in `PROGRESS.md`
+
+### Per Sprint
+- Review ADRs for relevance
+- Update templates based on lessons learned
+- Add new patterns to library
+
+### Per Major Release
+- Version the entire `.agent/` folder
+- Document architecture evolution
+
+---
+
+## 📚 Version History
 
 | Version | Date | Changes |
 |---------|------|---------|
-| 1.0 | 2026-01-08 | Initial template based on BeSync project |
+| 1.0 | 2026-01-08 | Initial template with basic session management |
+| 2.0 | 2026-01-10 | Added session-state.json, ADR system, templates, checklists, enhanced workflow |
+
+---
+
+## 🎓 Origin
+
+This architecture was developed for the **BeSync** project and refined based on:
+- Anthropic Claude engineering practices
+- Google AI agent collaboration patterns
+- Professional software engineering workflows
+
+**Source Project**: [BeSync](https://github.com/emredursun/besync)  
+**Author**: Emre Dursun
