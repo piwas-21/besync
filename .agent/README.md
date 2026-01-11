@@ -1,8 +1,8 @@
 # BeSync AI Agent Configuration
 
 > **Purpose**: AI collaboration guidelines for the BeSync Dating Platform  
-> **Version**: 2.0  
-> **Last Updated**: January 8, 2026
+> **Version**: 3.0 (SOTA Configuration)  
+> **Last Updated**: January 11, 2026
 
 ---
 
@@ -15,10 +15,29 @@
 ```
 
 This will instruct the AI to:
-1. Read `.agent/rules.md` (Digital Renaissance principles)
+
+1. Read `.agent/rules.md` (SOTA PhD-Level protocols)
 2. Read `.agent/session-context.md` (Session continuity)
 3. Acknowledge core promises
 4. Load context documents based on your task
+
+---
+
+## 🧬 SOTA Agent Configuration (NEW in v3.0)
+
+The AI operates as a **Senior Principal Engineer (PhD Level) & Architect** with:
+
+### The 3-Role Architecture
+
+1. **🏛️ The Architect** - Scalability, Security, Modularity
+2. **🔮 The Product Visionary & Digital Anthropologist** - Human Psychology, Emotional Design
+3. **🛡️ The QA Engineer** - Type Safety, Edge Cases, Testing
+
+### Core Operating Protocols
+
+- **Chain of Thought**: Plan before coding
+- **Review Mode**: Self-critique after coding
+- **Constructive Insubordination**: Challenge violations of Core Promises
 
 ---
 
@@ -27,7 +46,7 @@ This will instruct the AI to:
 ```
 .agent/
 ├── README.md              # This file - overview
-├── rules.md               # 🎯 MAIN SYSTEM PROMPT (Digital Renaissance)
+├── rules.md               # 🧬 SOTA AGENT DNA (PhD-Level protocols)
 ├── session-context.md     # 🆕 AI SESSION MEMORY (updated each session)
 ├── code-standards.md      # TypeScript & API standards
 ├── design-system.md       # Neuro-Aesthetics design principles
@@ -41,12 +60,12 @@ This will instruct the AI to:
 
 When starting a new AI session, these files are loaded in order:
 
-| Order | File | Purpose |
-|-------|------|---------|
-| 1 | `rules.md` | Core identity, mission, principles |
-| 2 | `session-context.md` | Last session summary, open items |
-| 3 | `code-standards.md` | Before writing any code |
-| 4 | `design-system.md` | Before designing UI/UX |
+| Order | File                 | Purpose                            |
+| ----- | -------------------- | ---------------------------------- |
+| 1     | `rules.md`           | Core identity, mission, principles |
+| 2     | `session-context.md` | Last session summary, open items   |
+| 3     | `code-standards.md`  | Before writing any code            |
+| 4     | `design-system.md`   | Before designing UI/UX             |
 
 ---
 
@@ -54,8 +73,10 @@ When starting a new AI session, these files are loaded in order:
 
 ### rules.md (Main System Prompt)
 
-The synthesized "Digital Renaissance" prompt containing:
-- AI identity and mission
+The SOTA "State-of-the-Art" prompt containing:
+
+- PhD-Level Agent Identity (3-Role Architecture)
+- The Manifesto (Core Principles)
 - The Manifesto (4 core principles)
 - Technical stack & standards
 - BeSync core promises (immutable)
@@ -65,6 +86,7 @@ The synthesized "Digital Renaissance" prompt containing:
 ### session-context.md (NEW - AI Session Memory)
 
 **Critical for session continuity:**
+
 - Last session summary & accomplishments
 - Open items & blockers
 - Current working context (branch, files, domain)
@@ -76,6 +98,7 @@ The synthesized "Digital Renaissance" prompt containing:
 ### code-standards.md
 
 Comprehensive coding guidelines:
+
 - TypeScript configuration & conventions
 - File organization patterns
 - Function guidelines & documentation
@@ -88,6 +111,7 @@ Comprehensive coding guidelines:
 ### design-system.md
 
 Neuro-Aesthetics based design system:
+
 - Color psychology & palettes
 - Animation principles (Anti-Dopamine)
 - Typography & spacing
@@ -98,6 +122,7 @@ Neuro-Aesthetics based design system:
 ### workflows/BeSync-development.md
 
 Development workflow for AI collaboration:
+
 - Session initialization steps
 - Pre-task checklist
 - Code standards shortcuts
@@ -126,6 +151,7 @@ Copy the full content of `rules.md` and paste as system message.
 ### GitHub Copilot
 
 Create `.github/copilot-instructions.md`:
+
 ```bash
 cp .agent/rules.md .github/copilot-instructions.md
 ```
@@ -166,10 +192,10 @@ git commit -m "chore(config): update AI agent configuration"
 
 ## 📊 Project Tracking Files
 
-| File | Location | Purpose |
-|------|----------|---------|
-| `PROGRESS.md` | Root | Sprint tracking, session logs, milestones |
-| `session-context.md` | `.agent/` | AI session memory, quick resume |
+| File                 | Location  | Purpose                                   |
+| -------------------- | --------- | ----------------------------------------- |
+| `PROGRESS.md`        | Root      | Sprint tracking, session logs, milestones |
+| `session-context.md` | `.agent/` | AI session memory, quick resume           |
 
 > **Single Source of Truth**: Use `PROGRESS.md` for all project status information.
 
@@ -177,12 +203,13 @@ git commit -m "chore(config): update AI agent configuration"
 
 ## 🎓 Philosophy
 
-> "We are not building a dating app. We are architecting a Digital Renaissance 
+> "We are not building a dating app. We are architecting a Digital Renaissance
 > where meaningful human connections triumph over dopamine-driven engagement."
 
 **Remember:**
+
 - Depth over Speed
-- Biology over Algorithms  
+- Biology over Algorithms
 - Privacy over Data Mining
 - Trust over Engagement Metrics
 
@@ -192,10 +219,10 @@ git commit -m "chore(config): update AI agent configuration"
 
 Never suggest features that violate these:
 
-| Promise | Description |
-|---------|-------------|
+| Promise                | Description                              |
+| ---------------------- | ---------------------------------------- |
 | ✅ Opt-In Auto-Renewal | Default OFF, user must explicitly enable |
-| ❌ No Advertisements | Ever. No exceptions. |
-| ✅ Flex Premium | Pause/unpause subscription anytime |
-| ✅ Anti-Dopamine | No infinite scroll, no streak counters |
-| ✅ Privacy is Luxury | GDPR baseline, data minimization |
+| ❌ No Advertisements   | Ever. No exceptions.                     |
+| ✅ Flex Premium        | Pause/unpause subscription anytime       |
+| ✅ Anti-Dopamine       | No infinite scroll, no streak counters   |
+| ✅ Privacy is Luxury   | GDPR baseline, data minimization         |
