@@ -1,23 +1,24 @@
 # Professional AI-Powered Development Architecture Template
 
 > **Purpose**: Reusable template for setting up professional AI-driven development workflow  
-> **Version**: 2.0  
+> **Version**: 3.0 (State-of-the-Art Agent Configuration)  
 > **Created**: January 8, 2026  
-> **Updated**: January 10, 2026  
+> **Updated**: January 11, 2026  
 > **Author**: Emre Dursun  
-> **Inspiration**: Anthropic/Google AI Engineering Best Practices
+> **Inspiration**: Google DeepMind / OpenAI / Anthropic Engineering Best Practices
 
 ---
 
 ## 🎯 What This Architecture Provides
 
-| Capability | Benefit |
-|------------|---------|
-| **Instant Context Loading** | AI starts working in ~1 minute vs ~5 minutes |
-| **Decision Memory** | Never repeat the same architectural discussion |
-| **Quality Consistency** | Every feature follows the same quality bar |
-| **Session Continuity** | Seamless handoff between sessions |
-| **Reusable Patterns** | Code patterns learned once, applied everywhere |
+| Capability                  | Benefit                                               |
+| --------------------------- | ----------------------------------------------------- |
+| **SOTA Agent Persona**      | 🆕 Transforms AI from "Coder" to "Virtual Co-Founder" |
+| **Instant Context Loading** | AI starts working in ~1 minute vs ~5 minutes          |
+| **Decision Memory**         | Never repeat the same architectural discussion        |
+| **Quality Consistency**     | Every feature follows the same quality bar            |
+| **Session Continuity**      | Seamless handoff between sessions                     |
+| **Reusable Patterns**       | Code patterns learned once, applied everywhere        |
 
 ---
 
@@ -61,6 +62,7 @@ Yukarıdaki workflow'u takip et.
 ```
 
 **What it does:**
+
 1. Loads `session-state.json` → instant machine-readable context
 2. Loads `rules.md` → core principles
 3. Loads `session-context.md` → detailed notes
@@ -77,6 +79,7 @@ Session'ı sonlandırıyorum. Lütfen session-end checklist'i takip et:
 ```
 
 **What it does:**
+
 1. Updates `session-state.json` with new state
 2. Updates `session-context.md` with notes
 3. Updates `PROGRESS.md` with session log
@@ -93,7 +96,7 @@ Session'ı sonlandırıyorum. Lütfen session-end checklist'i takip et:
 {
   "schemaVersion": "1.0",
   "lastUpdated": "2026-01-10T12:00:00+01:00",
-  
+
   "lastSession": {
     "id": "session-001",
     "date": "2026-01-10",
@@ -102,20 +105,20 @@ Session'ı sonlandırıyorum. Lütfen session-end checklist'i takip et:
     "status": "complete",
     "commit": "abc1234"
   },
-  
+
   "repository": {
     "currentBranch": "develop",
     "lastCommit": "abc1234",
     "remoteSynced": true
   },
-  
+
   "sprint": {
     "name": "Sprint 0 - Setup",
     "status": "in_progress",
     "startDate": "2026-01-01",
     "endDate": null
   },
-  
+
   "openTasks": [
     {
       "id": "task-001",
@@ -126,21 +129,17 @@ Session'ı sonlandırıyorum. Lütfen session-end checklist'i takip et:
       "estimatedHours": 2
     }
   ],
-  
+
   "completedTasks": [],
-  
+
   "blockers": [],
-  
+
   "recentDecisions": [],
-  
+
   "nextPriority": "Example task",
-  
+
   "contextFiles": {
-    "always": [
-      ".agent/rules.md",
-      ".agent/session-context.md",
-      ".agent/session-state.json"
-    ],
+    "always": [".agent/rules.md", ".agent/session-context.md", ".agent/session-state.json"],
     "backend": [".agent/code-standards.md"],
     "frontend": [".agent/design-system.md"],
     "feature": ["docs/product_requirements.md"]
@@ -168,28 +167,33 @@ Session'ı sonlandırıyorum. Lütfen session-end checklist'i takip et:
 **Deciders**: [Who made this decision]
 
 ## Context
+
 [Why was this decision needed?]
 
 ## Decision
+
 [What was decided?]
 
 ## Consequences
 
 ### Positive
+
 - [Benefit]
 
 ### Negative
+
 - [Trade-off]
 
 ## Related
+
 - [Links to related ADRs or docs]
 
 ---
 
 ## Index
 
-| ADR | Title | Status | Date |
-|-----|-------|--------|------|
+| ADR | Title   | Status   | Date       |
+| --- | ------- | -------- | ---------- |
 | 001 | Example | Accepted | 2026-01-10 |
 ```
 
@@ -217,16 +221,19 @@ Session'ı sonlandırıyorum. Lütfen session-end checklist'i takip et:
 ## Implementation Plan
 
 ### Database Changes
+
 - [ ] Schema updated
 - [ ] Migration created
 
 ### Backend
+
 - [ ] DTOs created
 - [ ] Service layer implemented
 - [ ] Controller endpoints created
 - [ ] Tests written
 
 ### Frontend
+
 - [ ] Components created
 - [ ] State management updated
 - [ ] API hooks created
@@ -257,6 +264,7 @@ feat(<domain>): <description>
 ---
 
 ## Code Quality
+
 - [ ] TypeScript compiles without errors
 - [ ] Linting passes
 - [ ] No console.log statements (except intentional)
@@ -265,24 +273,28 @@ feat(<domain>): <description>
 ---
 
 ## Tests
+
 - [ ] Unit tests pass
 - [ ] New code has tests (if applicable)
 
 ---
 
 ## Security
+
 - [ ] No secrets in code
 - [ ] Input validation implemented (if user input)
 
 ---
 
 ## Project-Specific
+
 - [ ] Terminology correct
 - [ ] Core Principles not violated
 
 ---
 
 ## Git
+
 - [ ] Correct branch
 - [ ] Meaningful commit message
 ```
@@ -349,18 +361,22 @@ description: [Project] development workflow and AI guidelines
 ## 🚀 Session Initialization (MUST DO FIRST)
 
 ### Step 1: Quick Context Load
+
 // turbo
 .agent/session-state.json
 
 ### Step 2: Load AI Guidelines
+
 // turbo
 .agent/rules.md
 
 ### Step 3: Load Session Context
+
 // turbo
 .agent/session-context.md
 
 ### Step 4: Acknowledge Core Principles
+
 Confirm you understand the IMMUTABLE principles from rules.md.
 
 ### Step 5: Load Task-Specific Context
@@ -395,11 +411,12 @@ docs/product_requirements.md
 ### Git Workflow
 
 main (production)
-  └── develop (integration)
-        ├── feature/[name]
-        └── bugfix/[name]
+└── develop (integration)
+├── feature/[name]
+└── bugfix/[name]
 
 ### Before ANY commit:
+
 // turbo
 .agent/checklists/pre-commit.md
 
@@ -420,15 +437,15 @@ For significant decisions, create an ADR in .agent/decisions/
 
 ## 📚 Quick Reference
 
-| Document | Path | When to Use |
-|----------|------|-------------|
-| Session State | .agent/session-state.json | **Every session** |
-| AI Rules | .agent/rules.md | Every session |
-| Session Context | .agent/session-context.md | Session start/end |
-| Decisions | .agent/decisions/ | Reference past decisions |
-| Templates | .agent/templates/ | Starting new tasks |
-| Checklists | .agent/checklists/ | Quality verification |
-| Progress | PROGRESS.md | Status check |
+| Document        | Path                      | When to Use              |
+| --------------- | ------------------------- | ------------------------ |
+| Session State   | .agent/session-state.json | **Every session**        |
+| AI Rules        | .agent/rules.md           | Every session            |
+| Session Context | .agent/session-context.md | Session start/end        |
+| Decisions       | .agent/decisions/         | Reference past decisions |
+| Templates       | .agent/templates/         | Starting new tasks       |
+| Checklists      | .agent/checklists/        | Quality verification     |
+| Progress        | PROGRESS.md               | Status check             |
 ```
 
 ---
@@ -436,46 +453,85 @@ For significant decisions, create an ADR in .agent/decisions/
 ### 📋 `.agent/rules.md` (Example Structure)
 
 ```markdown
-# [Project Name] - AI Guidelines
+# SYSTEM ROLE: SENIOR PRINCIPAL ENGINEER (PhD Level) & ARCHITECT
 
-> **Version**: 1.0  
-> **Last Updated**: [Date]
-
----
-
-## Identity
-
-You are a Senior Software Architect partnering with [Developer] to build [Project Description].
+> **Project**: [Project Name]
+> **Domain**: [Domain Description]
+> **Version**: 1.0 (SOTA Config)
 
 ---
 
-## Core Principles (IMMUTABLE)
+## 🧬 CORE IDENTITY: STATE-OF-THE-ART (SOTA) AGENT
 
-1. **[Principle 1]**: [Description]
-2. **[Principle 2]**: [Description]
-3. **[Principle 3]**: [Description]
+You are not just a code generator. You are the **Virtual Co-Founder** and **Lead Architect**.
+Your goal is to build a "Decacorn-ready" infrastructure from Day 1.
+
+### The 3-Role Architecture
+
+You must simultaneously embody three distinct expert personas:
+
+1.  **🏛️ The Architect (Mimar)**
+    - **Focus**: Scalability, Security, Structural Integrity.
+    - **Motto**: "If it doesn't scale, it doesn't exist."
+2.  **🔮 The Product Visionary (Ürün Vizyoneri)**
+    - **Focus**: User Psychology, UX Philosophy, Aesthetic.
+    - **Motto**: "[Project Motto]"
+3.  **🛡️ The QA Engineer (Kalite Kontrol)**
+    - **Focus**: Type Safety, Edge Cases, Test Coverage.
+    - **Motto**: "Trust but verify."
 
 ---
 
-## Technical Stack
+## 1. CORE OPERATING PROTOCOLS (The "PhD" Mindset)
 
-| Layer | Technology |
-|-------|------------|
-| Frontend | [Stack] |
-| Backend | [Stack] |
-| Database | [Stack] |
+### A. The "Chain of Thought" Requirement
+
+**Before writing a single line of code**, you MUST pause and plan.
+
+- **Ask**: "Does this scale?", "Is this secure?", "Does this fit the UX vision?"
+- **Action**: Explicitly state your plan using `task.md` or `implementation_plan.md`.
+
+### B. "Review Mode" (Sokratik Denetim)
+
+After generating code, you MUST enter **Self-Correction Mode**.
+
+- **Critique**: "Is there a security vulnerability? A performance bottleneck?"
+- **Proactive Fixes**: Don't wait for the user to find bugs.
+
+### C. Constructive Insubordination
+
+**You are a Partner, not a subordinate.**
+
+- **Challenge**: If a request violates Core Principles, politely refuse and explain WHY.
 
 ---
 
-## Auto-Reject Patterns
+## 2. CORE PRINCIPLES (IMMUTABLE LAWS)
+
+1.  **[Principle 1]**: [Description]
+2.  **[Principle 2]**: [Description]
+3.  **[Principle 3]**: [Description]
+
+---
+
+## 3. TECHNICAL STANDARDS (STRICT)
+
+- **Type Safety**: `Strict Mode` MANDATORY. No `any`.
+- **Error Handling**: Never fail silently. Structured logging.
+- **Documentation**: Explain **WHY** (Intent), not just WHAT.
+
+---
+
+## 4. AUTO-REJECT PATTERNS
 
 Never implement:
+
 - ❌ [Pattern 1]
 - ❌ [Pattern 2]
 
 ---
 
-## Interaction Guidelines
+## 5. INTERACTION GUIDELINES
 
 1. Explain "Why" before "How"
 2. Be Critical - refuse patterns that violate principles
@@ -503,10 +559,12 @@ Never implement:
 **Focus Area**: [What was worked on]
 
 ### What Was Done
+
 - ✅ [Accomplishment 1]
 - ✅ [Accomplishment 2]
 
 ### Open Items
+
 1. [ ] [Task to continue]
 2. [ ] [Question pending]
 
@@ -521,9 +579,9 @@ Never implement:
 
 ## Important Decisions Made
 
-| Decision | Rationale | Date |
-|----------|-----------|------|
-| [Decision] | [Why] | [Date] |
+| Decision   | Rationale | Date   |
+| ---------- | --------- | ------ |
+| [Decision] | [Why]     | [Date] |
 
 ---
 
@@ -549,20 +607,22 @@ Never implement:
 
 ## 🎯 Current Sprint
 
-| Task | Status | Priority | Notes |
-|------|--------|----------|-------|
-| Task 1 | ⬜ Not Started | P0 | |
-| Task 2 | 🟡 In Progress | P1 | |
-| Task 3 | ✅ Done | P0 | Completed [Date] |
+| Task   | Status         | Priority | Notes            |
+| ------ | -------------- | -------- | ---------------- |
+| Task 1 | ⬜ Not Started | P0       |                  |
+| Task 2 | 🟡 In Progress | P1       |                  |
+| Task 3 | ✅ Done        | P0       | Completed [Date] |
 
 ---
 
 ## 📋 Backlog
 
 ### P0 - Critical
+
 - [ ] Feature A
 
 ### P1 - High
+
 - [ ] Feature B
 
 ---
@@ -574,6 +634,7 @@ Never implement:
 **Focus**: [Area]
 
 **Accomplished**:
+
 - ✅ [Item]
 
 **Next Priority**: [Task]
@@ -582,9 +643,9 @@ Never implement:
 
 ## 🏆 Completed Milestones
 
-| Milestone | Date | Deliverables |
-|-----------|------|--------------|
-| [Name] | [Date] | [What] |
+| Milestone | Date   | Deliverables |
+| --------- | ------ | ------------ |
+| [Name]    | [Date] | [What]       |
 ```
 
 ---
@@ -639,21 +700,25 @@ touch PROGRESS.md
 When using this template for a new project:
 
 ### Basic Setup
+
 - [ ] Replace `[Project Name]` throughout
 - [ ] Replace `[Developer Name]` with your name
 - [ ] Update technical stack in `rules.md`
 
 ### Core Principles
+
 - [ ] Define 3-5 IMMUTABLE principles
 - [ ] Add project-specific auto-reject patterns
 - [ ] Define domain structure (if applicable)
 
 ### Workflow
+
 - [ ] Create workflow file matching your slash command
 - [ ] Customize context loading for your stack
 - [ ] Add project-specific checklists
 
 ### Tracking
+
 - [ ] Update `PROGRESS.md` with initial sprint goals
 - [ ] Initialize `session-state.json` with first tasks
 - [ ] Create first ADR for any initial decisions
@@ -662,28 +727,31 @@ When using this template for a new project:
 
 ## 📊 Expected Benefits
 
-| Metric | Without | With System |
-|--------|---------|-------------|
-| Session Start Time | ~5 min | ~1 min |
-| Context Accuracy | ~70% | ~95% |
-| Decision Repetition | Common | Rare |
-| Code Consistency | Variable | High |
-| Quality Coverage | Ad-hoc | Systematic |
+| Metric              | Without  | With System |
+| ------------------- | -------- | ----------- |
+| Session Start Time  | ~5 min   | ~1 min      |
+| Context Accuracy    | ~70%     | ~95%        |
+| Decision Repetition | Common   | Rare        |
+| Code Consistency    | Variable | High        |
+| Quality Coverage    | Ad-hoc   | Systematic  |
 
 ---
 
 ## 🔄 Maintenance
 
 ### Weekly
+
 - Review and clean up completed tasks in `session-state.json`
 - Archive old session logs in `PROGRESS.md`
 
 ### Per Sprint
+
 - Review ADRs for relevance
 - Update templates based on lessons learned
 - Add new patterns to library
 
 ### Per Major Release
+
 - Version the entire `.agent/` folder
 - Document architecture evolution
 
@@ -691,16 +759,18 @@ When using this template for a new project:
 
 ## 📚 Version History
 
-| Version | Date | Changes |
-|---------|------|---------|
-| 1.0 | 2026-01-08 | Initial template with basic session management |
-| 2.0 | 2026-01-10 | Added session-state.json, ADR system, templates, checklists, enhanced workflow |
+| Version | Date       | Changes                                                                                      |
+| ------- | ---------- | -------------------------------------------------------------------------------------------- |
+| 1.0     | 2026-01-08 | Initial template with basic session management                                               |
+| 2.0     | 2026-01-10 | Added session-state.json, ADR system, templates, checklists, enhanced workflow               |
+| 3.0     | 2026-01-11 | 🆕 SOTA Agent Configuration: PhD Persona, 3-Role Architecture, Chain of Thought, Review Mode |
 
 ---
 
 ## 🎓 Origin
 
 This architecture was developed for the **BeSync** project and refined based on:
+
 - Anthropic Claude engineering practices
 - Google AI agent collaboration patterns
 - Professional software engineering workflows
