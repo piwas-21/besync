@@ -76,8 +76,7 @@ When starting a new AI session, these files are loaded in order:
 The SOTA "State-of-the-Art" prompt containing:
 
 - PhD-Level Agent Identity (3-Role Architecture)
-- The Manifesto (Core Principles)
-- The Manifesto (4 core principles)
+- The BeSync Manifesto (Core Principles)
 - Technical stack & standards
 - BeSync core promises (immutable)
 - 16 unique features reference

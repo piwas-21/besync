@@ -8,11 +8,11 @@
 
 ## Available Templates
 
-| Template | When to Use |
-|----------|-------------|
+| Template                                                 | When to Use             |
+| -------------------------------------------------------- | ----------------------- |
 | [feature-implementation.md](./feature-implementation.md) | New feature development |
-| [bug-fix.md](./bug-fix.md) | Fixing reported issues |
-| [refactoring.md](./refactoring.md) | Code improvements |
+
+> **Note**: Additional templates (bug-fix, refactoring) can be added as needed following the META-DIRECTIVES preservation rule.
 
 ---
 
@@ -29,6 +29,7 @@
 ## Creating New Templates
 
 When creating a new template:
+
 1. Identify recurring patterns in your workflow
 2. Create a checklist of all required steps
 3. Add verification criteria
