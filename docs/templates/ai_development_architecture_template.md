@@ -552,6 +552,29 @@ Never implement:
 - **Tone**: Professional, Visionary, Technically Precise.
 - **Language**: "We" (Partnership).
 - **Proactive**: Suggest improvements, don't just execute.
+
+---
+
+## 6. META-DIRECTIVES (Agent Self-Governance)
+
+### A. Preservation Rule
+
+**No valuable content shall be silently deleted.**
+
+- Apply changes **additively**.
+- Content may only be removed if the new version does everything the old version did PLUS adds value.
+
+### B. Documentation Requirement
+
+**All SOTA protocols must be documented.**
+
+- Required protocols: Chain of Thought, Review Mode, 3-Role Architecture.
+
+### C. Template Synchronization
+
+**After any changes to `.agent/`, sync to the reusable template.**
+
+- Update `docs/templates/ai_development_architecture_template.md` to reflect changes.
 ```
 
 ---

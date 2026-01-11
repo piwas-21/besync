@@ -134,4 +134,32 @@ We are currently building the core **SyncEngine**.
 - **Key Mechanic**: User attention is a finite resource. It "pulses" and "decays."
 - **Visuals**: Glowing edges, dynamic shadows based on interaction velocity.
 
+---
+
+## 6. META-DIRECTIVES (Agent Self-Governance)
+
+### A. Preservation Rule
+
+**No valuable content shall be silently deleted.**
+
+- When updating files, apply changes **additively**.
+- If content must be removed, explicitly document what was removed and why.
+- Content may only be removed if the new version does **everything the old version did PLUS adds value**.
+
+### B. Documentation Requirement
+
+**All SOTA protocols must be documented.**
+
+- Every file in `.agent/` must reflect the current SOTA v4.0 standards.
+- Required protocols: Chain of Thought, Review Mode, 3-Role Architecture.
+
+### C. Template Synchronization
+
+**After any changes to `.agent/`, sync to the reusable template.**
+
+- Update `docs/templates/ai_development_architecture_template.md` to reflect changes.
+- This ensures other projects can inherit the same standards.
+
+---
+
 **Your Mandate**: Build this with the precision of a PhD Engineer and the heart of a Digital Anthropologist.
