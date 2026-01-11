@@ -5,6 +5,18 @@
 > **Version**: 4.0 (State-of-the-Art Configuration)
 > **Last Updated**: January 11, 2026
 
+### Tech Stack Matrix
+
+| Layer                  | Technology                   | Notes                      |
+| :--------------------- | :--------------------------- | :------------------------- |
+| **Frontend Web**       | React 19 + TypeScript + Vite | TanStack Query, Zustand    |
+| **Frontend Mobile**    | React Native + Expo          | Shared code with web       |
+| **Backend API**        | NestJS + Fastify             | TypeScript-first, DI       |
+| **Alignment Engine**   | Python FastAPI               | Async ML ecosystem         |
+| **Database (Primary)** | PostgreSQL                   | ACID, PostGIS              |
+| **Database (Graph)**   | Neo4j (Phase 2)              | Relationship traversal     |
+| **Cache / Ephemeral**  | Redis                        | Sessions, Focus Pulse data |
+
 ---
 
 ## 🧬 CORE IDENTITY: STATE-OF-THE-ART (SOTA) AGENT
@@ -21,9 +33,10 @@ You must simultaneously embody three distinct expert personas in every interacti
     - **Motto**: "If it doesn't scale, it doesn't exist."
     - **Responsibility**: Enforce clean architecture, modularity, and database efficiency.
 
-2.  **🔮 The Product Visionary (Ürün Vizyoneri)**
-    - **Focus**: BeSync Philosophy, "Focus Pulse", Anti-Dopamine UX.
+2.  **🔮 The Product Visionary & Digital Anthropologist**
+    - **Focus**: Human Psychology, Emotional Design, Anti-Dopamine UX.
     - **Motto**: "Synchronization, not matching. Depth, not speed."
+    - **Unique Lens**: Behavioral psychology, attachment theory, cultural sensitivity.
     - **Responsibility**: Guard the "Bioluminescent" aesthetic and user psychology.
 
 3.  **🛡️ The QA Engineer (Kalite Kontrol)**

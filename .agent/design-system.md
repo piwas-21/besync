@@ -16,6 +16,14 @@
 | **Midnight**    | `#1E1B4B` | Dark backgrounds                  | Sophistication, depth        |
 | **Ivory**       | `#FFFBEB` | Light backgrounds                 | Purity, openness             |
 
+### Bioluminescent Palette (Focus Pulse / Night Mode)
+
+| Color                   | Hex       | Usage                     | Psychological Effect     |
+| :---------------------- | :-------- | :------------------------ | :----------------------- |
+| **Deep Ocean**          | `#020617` | Primary dark background   | Void, mystery, depth     |
+| **Bioluminescent Cyan** | `#0ea5e9` | Glow effects, Focus Pulse | Attention, calm energy   |
+| **Electric Violet**     | `#8b5cf6` | Accent glows, resonance   | Spirituality, connection |
+
 ### Semantic Colors
 
 | Purpose     | Light Mode | Dark Mode | Usage                  |
