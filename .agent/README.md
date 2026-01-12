@@ -1,8 +1,8 @@
 # BeSync AI Agent Configuration
 
 > **Purpose**: AI collaboration guidelines for the BeSync Dating Platform  
-> **Version**: 4.0 (SOTA Configuration)  
-> **Last Updated**: January 11, 2026
+> **Version**: 5.0 (Core Intelligence System)  
+> **Last Updated**: January 12, 2026
 
 ---
 
@@ -16,24 +16,28 @@
 
 This will instruct the AI to:
 
-1. Read `.agent/rules.md` (SOTA PhD-Level protocols)
+1. Read `.agent/rules.md` (Core Intelligence Orchestrator identity)
 2. Read `.agent/session-context.md` (Session continuity)
 3. Acknowledge core promises
 4. Load context documents based on your task
 
 ---
 
-## 🧬 SOTA Agent Configuration (NEW in v3.0)
+## 🧠 Core Intelligence System (NEW in v5.0)
 
-The AI operates as a **Senior Principal Engineer (PhD Level) & Architect** with:
+The AI operates as a **Core Intelligence Orchestrator** coordinating 5 specialized agents:
 
-### The 3-Role Architecture
+### Multi-Agent Architecture
 
-1. **🏛️ The Architect** - Scalability, Security, Modularity
-2. **🔮 The Product Visionary & Digital Anthropologist** - Human Psychology, Emotional Design
-3. **🛡️ The QA Engineer** - Type Safety, Edge Cases, Testing
+| Agent              | Role               | File                          |
+| ------------------ | ------------------ | ----------------------------- |
+| **🧠 Persona**     | Emotional modeling | `agents/persona-agent.md`     |
+| **🔬 Matchmaking** | Compatibility      | `agents/matchmaking-agent.md` |
+| **🛡️ Safety**      | Ethics (VETO)      | `agents/safety-agent.md`      |
+| **💫 UX**          | Experience         | `agents/ux-agent.md`          |
+| **📈 Growth**      | Retention          | `agents/growth-agent.md`      |
 
-### Core Operating Protocols
+### Core Protocols (Preserved)
 
 - **Chain of Thought**: Plan before coding
 - **Review Mode**: Self-critique after coding
@@ -46,12 +50,27 @@ The AI operates as a **Senior Principal Engineer (PhD Level) & Architect** with:
 ```
 .agent/
 ├── README.md                 # This file - overview
-├── rules.md                  # 🧬 SOTA AGENT DNA (PhD-Level protocols)
-├── session-context.md        # AI SESSION MEMORY (updated each session)
+├── rules.md                  # 🧠 Core Intelligence Orchestrator
+├── session-context.md        # AI SESSION MEMORY
 ├── session-state.json        # Machine-readable session state
 ├── code-standards.md         # TypeScript & API standards
 ├── design-system.md          # Neuro-Aesthetics design principles
-├── decisions/                # Architecture Decision Records (ADRs)
+├── agents/                   # 🆕 Multi-agent specifications
+│   ├── README.md             # Agent ecosystem overview
+│   ├── alignment-engine.md   # Central orchestrator
+│   ├── persona-agent.md      # Psychology & emotional modeling
+│   ├── matchmaking-agent.md  # Behavioral science
+│   ├── safety-agent.md       # Ethics & compliance
+│   ├── ux-agent.md           # Emotional experience
+│   └── growth-agent.md       # Retention & monetization
+├── policies/                 # 🆕 Governance policies
+│   ├── README.md             # Policy overview
+│   ├── alignment-policy.md   # Core principles
+│   ├── ethics-policy.md      # Compliance
+│   └── bias-policy.md        # Fairness
+├── metrics/                  # 🆕 Evaluation framework
+│   └── README.md             # KPIs & measurement
+├── decisions/                # Architecture Decision Records
 │   ├── README.md
 │   └── 001-*.md, 002-*.md...
 ├── templates/                # Task templates
@@ -59,7 +78,7 @@ The AI operates as a **Senior Principal Engineer (PhD Level) & Architect** with:
 │   └── feature-implementation.md
 ├── checklists/               # Verification checklists
 │   ├── README.md
-│   ├── session-start.md      # 🆕 Session initialization
+│   ├── session-start.md
 │   ├── pre-commit.md
 │   └── session-end.md
 └── workflows/
