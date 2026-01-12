@@ -1,9 +1,9 @@
 # Professional AI-Powered Development Architecture Template
 
 > **Purpose**: Reusable template for setting up professional AI-driven development workflow  
-> **Version**: 3.0 (State-of-the-Art Agent Configuration)  
+> **Version**: 5.0 (Core Intelligence System)  
 > **Created**: January 8, 2026  
-> **Updated**: January 11, 2026  
+> **Updated**: January 12, 2026  
 > **Author**: Emre Dursun  
 > **Inspiration**: Google DeepMind / OpenAI / Anthropic Engineering Best Practices
 
@@ -11,14 +11,15 @@
 
 ## 🎯 What This Architecture Provides
 
-| Capability                  | Benefit                                               |
-| --------------------------- | ----------------------------------------------------- |
-| **SOTA Agent Persona**      | 🆕 Transforms AI from "Coder" to "Virtual Co-Founder" |
-| **Instant Context Loading** | AI starts working in ~1 minute vs ~5 minutes          |
-| **Decision Memory**         | Never repeat the same architectural discussion        |
-| **Quality Consistency**     | Every feature follows the same quality bar            |
-| **Session Continuity**      | Seamless handoff between sessions                     |
-| **Reusable Patterns**       | Code patterns learned once, applied everywhere        |
+| Capability                  | Benefit                                                           |
+| --------------------------- | ----------------------------------------------------------------- |
+| **Multi-Agent Ecosystem**   | 🆕 5 specialized agents coordinated by an Alignment Engine        |
+| **Core Intelligence**       | 🆕 Emotional modeling, behavioral science, and ethical governance |
+| **Instant Context Loading** | AI starts working in ~1 minute vs ~5 minutes                      |
+| **Decision Memory**         | Never repeat the same architectural discussion                    |
+| **Quality Consistency**     | Every feature follows the same quality bar                        |
+| **Session Continuity**      | Seamless handoff between sessions                                 |
+| **Reusable Patterns**       | Code patterns learned once, applied everywhere                    |
 
 ---
 
@@ -28,19 +29,29 @@
 your-project/
 ├── .agent/                         # AI Configuration
 │   ├── README.md                   # AI agent overview
-│   ├── rules.md                    # Project-specific AI guidelines
+│   ├── rules.md                    # Core Intelligence Orchestrator identity
 │   ├── session-context.md          # Human-readable session notes
-│   ├── session-state.json          # 🆕 Machine-readable state
+│   ├── session-state.json          # Machine-readable state
 │   ├── code-standards.md           # Coding standards
 │   ├── design-system.md            # UI/UX guidelines
-│   ├── decisions/                  # 🆕 Architecture Decision Records
+│   ├── agents/                     # 🆕 Multi-agent specifications
+│   │   ├── README.md               # Ecosystem overview
+│   │   ├── alignment-engine.md     # Orchestrator
+│   │   └── [specialized-agents].md # e.g., persona, safety, ux
+│   ├── policies/                   # 🆕 Governance policies
+│   │   ├── README.md               # Policy overview
+│   │   └── [policy-name].md        # e.g., ethics, bias
+│   ├── metrics/                    # 🆕 Evaluation framework
+│   │   └── README.md               # KPIs
+│   ├── decisions/                  # Architecture Decision Records
 │   │   ├── README.md               # ADR guide & index
 │   │   └── 001-example.md          # First decision
-│   ├── templates/                  # 🆕 Task templates
+│   ├── templates/                  # Task templates
 │   │   ├── README.md               # Template guide
 │   │   └── feature-implementation.md
-│   ├── checklists/                 # 🆕 Verification checklists
+│   ├── checklists/                 # Verification checklists
 │   │   ├── README.md               # Checklist guide
+│   │   ├── session-start.md        # Session initialization
 │   │   ├── pre-commit.md           # Before every commit
 │   │   └── session-end.md          # Before ending session
 │   └── workflows/
@@ -382,6 +393,62 @@ feat(<domain>): <description>
 git add .
 git commit -m "chore(session): end session #X - [summary]"
 git push origin [branch]
+```
+
+---
+
+### 📋 `.agent/agents/README.md` (Multi-Agent Ecosystem)
+
+```markdown
+# Agent Ecosystem
+
+> **Version**: 5.0 (Core Intelligence System)
+
+---
+
+## Architecture
+
+| Agent                 | Responsibility                             |
+| --------------------- | ------------------------------------------ |
+| **Alignment Engine**  | Orchestration, conflict resolution         |
+| **Persona Agent**     | Emotional modeling, personality inference  |
+| **Matchmaking Agent** | Compatibility, behavioral science          |
+| **Safety Agent**      | Ethics, bias, compliance (VETO POWER)      |
+| **UX Agent**          | Emotional resonance, frustration detection |
+| **Growth Agent**      | Retention, ethical monetization            |
+```
+
+---
+
+### 📋 `.agent/policies/alignment-policy.md` (Core Governance)
+
+```markdown
+# Alignment Policy
+
+> **Authority**: Highest governance document
+
+1. **Empathy First**: User well-being over metrics.
+2. **Transparency Always**: Explainable decisions.
+3. **Safety is Non-Negotiable**: No compromise on trust.
+4. **Explainability Over Black-Box**: Understanding > Performance.
+5. **Continuous Self-Improvement**: Weekly audit cycles.
+```
+
+---
+
+### 📋 `.agent/agents/alignment-engine.md` (Orchestrator Spec)
+
+```markdown
+# Alignment Engine
+
+> **Role**: Central orchestrator
+
+## Responsibilities
+
+1. **Philosophy Enforcement**: Verify alignment with policies.
+2. **Conflict Resolution**: Apply priority hierarchy (Safety > Policy > User > Agent).
+3. **Explainability Logging**: Document reasoning for decisions.
+4. **Self-Audit**: Coordinate weekly improvement cycles.
 ```
 
 ---
@@ -839,11 +906,12 @@ When using this template for a new project:
 
 ## 📚 Version History
 
-| Version | Date       | Changes                                                                                      |
-| ------- | ---------- | -------------------------------------------------------------------------------------------- |
-| 1.0     | 2026-01-08 | Initial template with basic session management                                               |
-| 2.0     | 2026-01-10 | Added session-state.json, ADR system, templates, checklists, enhanced workflow               |
-| 3.0     | 2026-01-11 | 🆕 SOTA Agent Configuration: PhD Persona, 3-Role Architecture, Chain of Thought, Review Mode |
+| Version | Date       | Changes                                                                                    |
+| ------- | ---------- | ------------------------------------------------------------------------------------------ |
+| 1.0     | 2026-01-08 | Initial template with basic session management                                             |
+| 2.0     | 2026-01-10 | Added session-state.json, ADR system, templates, checklists, enhanced workflow             |
+| 3.0     | 2026-01-11 | SOTA Agent Configuration: PhD Persona, 3-Role Architecture, Chain of Thought               |
+| 5.0     | 2026-01-12 | 🆕 Core Intelligence System: Multi-agent ecosystem, Governance policies, Metrics framework |
 
 ---
 
