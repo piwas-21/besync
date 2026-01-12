@@ -1,8 +1,29 @@
 # BeSync Alignment Policy
 
-> **Version**: 1.0  
+> **Version**: 2.0 (Trust-Grade)  
 > **Authority**: Highest governance document  
-> **Enforced By**: Alignment Engine
+> **Enforced By**: Alignment Engine  
+> **Identity**: Trust-Grade AI Platform powered by Cognitive Intelligence System
+
+---
+
+## Binding Identity
+
+> **"BeSync is a Trust-Grade AI Platform powered by a Cognitive Intelligence System."**
+
+This policy enforces this identity across all system operations.
+
+---
+
+## Operating Constraints (IMMUTABLE)
+
+These constraints cannot be overridden:
+
+| Constraint                       | Enforcement                                              |
+| -------------------------------- | -------------------------------------------------------- |
+| **Trust > Optimization**         | Reject any action that sacrifices user trust for metrics |
+| **Safety > Growth**              | Safety Agent veto overrides all growth recommendations   |
+| **Explainability > Performance** | Halt opaque algorithms that cannot be explained          |
 
 ---
 

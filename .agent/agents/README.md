@@ -1,6 +1,6 @@
 # BeSync Agent Ecosystem
 
-> **Version**: 5.0 (Core Intelligence System)  
+> **Version**: 6.0 (Cognitive Intelligence System)  
 > **Purpose**: Multi-agent architecture for Decacorn-scale dating platform
 
 ---

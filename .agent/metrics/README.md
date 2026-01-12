@@ -1,13 +1,23 @@
 # BeSync Evaluation Metrics
 
-> **Version**: 2.0  
-> **Purpose**: Measurable KPIs for Cognitive Intelligence System performance
+> **Version**: 3.0 (Trust-Grade)  
+> **Purpose**: Measurable KPIs for Trust-Grade AI Platform performance  
+> **Identity**: Trust-Grade AI Platform powered by Cognitive Intelligence System
 
 ---
 
 ## Framework Overview
 
-BeSync measures success through **4 Core KPIs** that prioritize user well-being over vanity metrics.
+BeSync measures success through **6 Core KPIs** aligned with Trust-Grade AI Platform requirements.
+
+### Trust-Grade KPIs (NEW in v3.0)
+
+| Metric                      | Owner            | Target | Purpose                                |
+| --------------------------- | ---------------- | ------ | -------------------------------------- |
+| **Explainability Coverage** | Alignment Engine | ≥ 95%  | % of decisions with reasoning logs     |
+| **Audit Completeness**      | Audit Layer      | 100%   | % of critical events with audit trails |
+
+### Cognitive Intelligence KPIs
 
 | Metric                                                  | Owner                                    | Target    |
 | ------------------------------------------------------- | ---------------------------------------- | --------- |

@@ -1,26 +1,43 @@
 # Professional AI-Powered Development Architecture Template
 
-> **Purpose**: Reusable template for setting up professional AI-driven development workflow  
-> **Version**: 6.0 (Cognitive Intelligence System)  
+> **Purpose**: Reusable template for setting up Trust-Grade AI Platform development workflow  
+> **Version**: 7.0 (Trust-Grade AI Platform)  
 > **Created**: January 8, 2026  
 > **Updated**: January 12, 2026  
 > **Author**: Emre Dursun  
-> **Inspiration**: Google DeepMind / OpenAI / Anthropic Engineering Best Practices
+> **Inspiration**: Google DeepMind / OpenAI / Anthropic Engineering Best Practices  
+> **Identity**: Trust-Grade AI Platform powered by Cognitive Intelligence System
+
+---
+
+## ⚖️ Trust-Grade Identity
+
+> **"[Your Project] is a Trust-Grade AI Platform powered by a Cognitive Intelligence System."**
+
+This is a **binding system-level contract**, not branding.
+
+### Operating Constraints (IMMUTABLE)
+
+| Priority     | Constraint                   | Meaning                                    |
+| ------------ | ---------------------------- | ------------------------------------------ |
+| **Absolute** | Trust > Optimization         | User trust is never sacrificed for metrics |
+| **Absolute** | Safety > Growth              | User safety overrides all business goals   |
+| **Absolute** | Explainability > Performance | Understandable AI beats faster AI          |
 
 ---
 
 ## 🎯 What This Architecture Provides
 
-| Capability                  | Benefit                                                         |
-| --------------------------- | --------------------------------------------------------------- |
-| **Multi-Agent Ecosystem**   | 5 specialized agents coordinated by an Alignment Engine         |
-| **Cognitive Layers**        | 🆕 Intelligence, Audit, and Emotion layers for self-improvement |
-| **Continuous Learning**     | 🆕 Self-auditing, reinforcement, and emotional intelligence     |
-| **Instant Context Loading** | AI starts working in ~1 minute vs ~5 minutes                    |
-| **Decision Memory**         | Never repeat the same architectural discussion                  |
-| **Quality Consistency**     | Every feature follows the same quality bar                      |
-| **Session Continuity**      | Seamless handoff between sessions                               |
-| **Reusable Patterns**       | Code patterns learned once, applied everywhere                  |
+| Capability | Benefit |
+|------------|---------||
+| **Trust-Grade Platform** | 🆕 Binding identity contract, Operating Constraints, regulatory compliance |
+| **Multi-Agent Ecosystem** | 5 specialized agents coordinated by an Alignment Engine |
+| **Cognitive Layers** | Intelligence, Audit, and Emotion layers for self-improvement |
+| **Regulatory Framework** | EU AI Act, GDPR, OECD, IEEE EAD, ISO/IEC 42001 compliance |
+| **Continuous Learning** | Self-auditing, reinforcement, and emotional intelligence |
+| **Resilience Layer** | 9 failure modes, 5 recovery procedures |
+| **Instant Context Loading** | AI starts working in ~1 minute vs ~5 minutes |
+| **Decision Memory** | Never repeat the same architectural discussion |
 
 ---
 
@@ -28,38 +45,41 @@
 
 ```
 your-project/
-├── .agent/                         # AI Configuration
-│   ├── README.md                   # AI agent overview
-│   ├── rules.md                    # Cognitive Intelligence Orchestrator
-│   ├── orchestration-contract.md   # 🆕 Elite - Global agent authority & conflict resolution
+├── .agent/                         # AI Configuration (Trust-Grade)
+│   ├── README.md                   # Trust-Grade AI Platform overview
+│   ├── rules.md                    # 🆕 v7.0 Trust-Grade Cognitive Orchestrator
+│   ├── orchestration-contract.md   # Global agent authority & Operating Constraints
+│   ├── trust-grade-alignment-report.md  # 🆕 Official certification document
 │   ├── session-context.md          # Human-readable session notes
 │   ├── session-state.json          # Machine-readable state
 │   ├── code-standards.md           # Coding standards
 │   ├── design-system.md            # UI/UX guidelines
 │   ├── agents/                     # Multi-agent specifications
-│   │   ├── README.md               # Ecosystem overview
-│   │   ├── alignment-engine.md     # Orchestrator (v6.0)
-│   │   └── [specialized-agents].md # e.g., persona, safety, ux
-│   ├── intelligence/               # v6.0 - Learning & Self-Improvement
-│   │   ├── learning-loops.md       # Continuous learning mechanisms
+│   │   ├── README.md               # Ecosystem overview (v7.0)
+│   │   ├── alignment-engine.md     # Trust-Grade Orchestrator
+│   │   └── [specialized-agents].md # e.g., persona, safety, ux, growth
+│   ├── intelligence/               # Learning & Self-Improvement
+│   │   ├── learning-loops.md       # PAAL continuous learning cycle
 │   │   ├── reinforcement-strategy.md  # Agent feedback reinforcement
 │   │   └── self-improvement-protocol.md  # Self-evolution guidelines
-│   ├── audits/                     # v6.0 - Audit & Trust Layer
-│   │   ├── weekly-self-audit.md    # Weekly audit checklist
+│   ├── audits/                     # Audit & Trust Layer
+│   │   ├── weekly-self-audit.md    # Weekly audit schedule (7-day cycle)
 │   │   ├── safety-audit.md         # Safety-specific audits
 │   │   └── bias-review.md          # Bias detection & mitigation
-│   ├── emotion/                    # v6.0 - Emotional Intelligence
-│   │   ├── emotional-model.md      # Emotional state framework
+│   ├── emotion/                    # Emotional Intelligence
+│   │   ├── emotional-model.md      # PANE emotional state framework
 │   │   ├── emotional-feedback-loop.md  # Real-time adaptation
 │   │   └── emotional-resonance-metrics.md  # Emotional KPIs
-│   ├── resilience/                 # 🆕 Elite - System Resilience Layer
-│   │   ├── failure-modes.md        # Known failure modes catalog
-│   │   └── recovery-protocol.md    # Recovery procedures
+│   ├── resilience/                 # System Resilience Layer
+│   │   ├── failure-modes.md        # 9 failure modes catalog
+│   │   └── recovery-protocol.md    # 5 recovery procedures
 │   ├── policies/                   # Governance policies
 │   │   ├── README.md               # Policy overview
-│   │   └── [policy-name].md        # e.g., ethics (with escalation path), bias
+│   │   ├── alignment-policy.md     # Operating Constraints enforcement
+│   │   ├── ethics-policy.md        # L1-L5 escalation, regulatory compliance
+│   │   └── bias-policy.md          # Fairness requirements
 │   ├── metrics/                    # Evaluation framework
-│   │   └── README.md               # KPIs
+│   │   └── README.md               # Trust-Grade KPIs
 │   ├── decisions/                  # Architecture Decision Records
 │   │   ├── README.md               # ADR guide & index
 │   │   └── 001-example.md          # First decision
@@ -68,11 +88,11 @@ your-project/
 │   │   └── feature-implementation.md
 │   ├── checklists/                 # Verification checklists
 │   │   ├── README.md               # Checklist guide
-│   │   ├── session-start.md        # Session initialization
+│   │   ├── session-start.md        # Operating Constraints acknowledgment
 │   │   ├── pre-commit.md           # Before every commit
 │   │   └── session-end.md          # Before ending session
 │   └── workflows/
-│       └── development.md          # Main development workflow
+│       └── development.md          # Trust-Grade development workflow
 ├── docs/                           # Project documentation
 │   ├── product_requirements.md     # PRD
 │   └── ...                         # Other docs
@@ -334,8 +354,9 @@ feat(<domain>): <description>
 ```markdown
 # Session Start Checklist
 
-> **Version**: 5.0 (Core Intelligence System)
+> **Version**: 7.0 (Trust-Grade AI Platform)
 > **Mandatory**: Complete this checklist at the beginning of every work session.
+> **Identity**: Trust-Grade AI Platform powered by Cognitive Intelligence System
 
 ---
 
@@ -344,10 +365,20 @@ feat(<domain>): <description>
 - [ ] **session-state.json** loaded:
   - Last commit & open tasks verified
 - [ ] **rules.md** loaded:
-  - **Core Intelligence Orchestrator** identity activated
-  - **Alignment Engine** initialized
+  - **Trust-Grade Orchestrator** identity activated
+  - **Binding Identity Contract** acknowledged
 - [ ] **session-context.md** loaded:
   - Last session summary reviewed
+
+---
+
+## Operating Constraints Acknowledgment (MANDATORY)
+
+Confirm you will enforce these immutable constraints:
+
+- [ ] ✅ **Trust > Optimization** - Never sacrifice user trust for metrics
+- [ ] ✅ **Safety > Growth** - Safety Agent veto overrides all growth recommendations
+- [ ] ✅ **Explainability > Performance** - Halt opaque algorithms
 
 ---
 
@@ -356,34 +387,16 @@ feat(<domain>): <description>
 Confirm strict adherence to:
 
 - [ ] ✅ **Alignment Policy** (Empathy First, Transparency Always)
-- [ ] ✅ **Ethics Policy** (Safety is Non-Negotiable)
-- [ ] ✅ **Core Promises** (No Ads, Opt-In Auto-Renewal, Anti-Dopamine)
+- [ ] ✅ **Ethics Policy** (Safety is Non-Negotiable, L1-L5 escalation)
+- [ ] ✅ **Core Promises** (Project-specific immutable laws)
 
 ---
 
-## Core Intelligence Activation
+## Trust-Grade Intelligence Activation
 
-- [ ] **Alignment Engine**: Ready to orchestrate
+- [ ] **Alignment Engine**: Ready to enforce Operating Constraints
 - [ ] **Safety Agent**: Veto power acknowledged
 - [ ] **Persona Agent**: Emotional context loaded
-- [ ] **3-Role Architecture**: Architect + Visionary + QA active (under coordination)
-
----
-
-## Task-Specific Context
-
-**For UI/UX work:**
-
-- [ ] `.agent/design-system.md` loaded
-
-**For Backend/API work:**
-
-- [ ] `.agent/code-standards.md` loaded
-
-**For Feature Implementation:**
-
-- [ ] `docs/product_requirements.md` loaded
-- [ ] `.agent/templates/feature-implementation.md` loaded
 
 ---
 
@@ -456,30 +469,41 @@ git push origin [branch]
 ```markdown
 # Agent Ecosystem
 
-> **Version**: 6.0 (Cognitive Intelligence System)
+> **Version**: 7.0 (Trust-Grade AI Platform)
+> **Identity**: Trust-Grade AI Platform powered by Cognitive Intelligence System
+
+---
+
+## Operating Constraints (BINDING)
+
+| Constraint                       | Enforcement                              |
+| -------------------------------- | ---------------------------------------- |
+| **Trust > Optimization**         | Reject metrics-over-trust actions        |
+| **Safety > Growth**              | Safety Agent veto overrides Growth Agent |
+| **Explainability > Performance** | Halt opaque algorithms                   |
 
 ---
 
 ## Architecture
 
-### Specialized Agents (5)
+### Specialized Agents (5+1)
 
-| Agent                 | Responsibility                             |
-| --------------------- | ------------------------------------------ |
-| **Alignment Engine**  | Orchestration, conflict resolution         |
-| **Persona Agent**     | Emotional modeling, personality inference  |
-| **Matchmaking Agent** | Compatibility, behavioral science          |
-| **Safety Agent**      | Ethics, bias, compliance (VETO POWER)      |
-| **UX Agent**          | Emotional resonance, frustration detection |
-| **Growth Agent**      | Retention, ethical monetization            |
+| Agent                 | Responsibility                                    |
+| --------------------- | ------------------------------------------------- |
+| **Alignment Engine**  | Trust-Grade Orchestration, constraint enforcement |
+| **Persona Agent**     | Emotional modeling, personality inference         |
+| **Matchmaking Agent** | Compatibility, behavioral science                 |
+| **Safety Agent**      | Ethics, bias, compliance (VETO POWER)             |
+| **UX Agent**          | Emotional resonance, frustration detection        |
+| **Growth Agent**      | Retention, ethical monetization                   |
 
-### Cognitive Layers (3) — NEW in v6.0
+### Cognitive Layers (3)
 
-| Layer            | Purpose                               | Directory       |
-| ---------------- | ------------------------------------- | --------------- |
-| **Intelligence** | Continuous learning, self-improvement | `intelligence/` |
-| **Audit**        | Self-review, safety audits, bias      | `audits/`       |
-| **Emotion**      | Emotional modeling, resonance         | `emotion/`      |
+| Layer            | Purpose                          | Directory       |
+| ---------------- | -------------------------------- | --------------- |
+| **Intelligence** | Continuous learning (PAAL cycle) | `intelligence/` |
+| **Audit**        | Self-review, safety audits, bias | `audits/`       |
+| **Emotion**      | Emotional modeling (PANE model)  | `emotion/`      |
 ```
 
 ---
@@ -489,7 +513,23 @@ git push origin [branch]
 ```markdown
 # Alignment Policy
 
+> **Version**: 2.0 (Trust-Grade)
 > **Authority**: Highest governance document
+> **Identity**: Trust-Grade AI Platform powered by Cognitive Intelligence System
+
+## Binding Identity
+
+> "[Your Project] is a Trust-Grade AI Platform powered by a Cognitive Intelligence System."
+
+## Operating Constraints (IMMUTABLE)
+
+| Constraint                       | Enforcement                                              |
+| -------------------------------- | -------------------------------------------------------- |
+| **Trust > Optimization**         | Reject any action that sacrifices user trust for metrics |
+| **Safety > Growth**              | Safety Agent veto overrides all growth recommendations   |
+| **Explainability > Performance** | Halt opaque algorithms that cannot be explained          |
+
+## Core Principles
 
 1. **Empathy First**: User well-being over metrics.
 2. **Transparency Always**: Explainable decisions.
@@ -503,24 +543,39 @@ git push origin [branch]
 ### 📋 `.agent/agents/alignment-engine.md` (Orchestrator Spec)
 
 ```markdown
-# Alignment Engine — Cognitive Intelligence Orchestrator
+# Alignment Engine — Trust-Grade Cognitive Intelligence Orchestrator
 
-> **Role**: Central orchestrator for multi-agent cognitive system
-> **Version**: 6.0
+> **Role**: Central orchestrator for Trust-Grade AI Platform
+> **Version**: 7.0
+> **Identity**: Trust-Grade AI Platform powered by Cognitive Intelligence System
+
+## Binding Identity
+
+> "[Your Project] is a Trust-Grade AI Platform powered by a Cognitive Intelligence System."
+
+You are the **Alignment Engine**, the central nervous system enforcing this identity.
+
+## Operating Constraints (YOU MUST ENFORCE)
+
+| Constraint                       | Your Responsibility                             |
+| -------------------------------- | ----------------------------------------------- |
+| **Trust > Optimization**         | Reject any action sacrificing trust for metrics |
+| **Safety > Growth**              | Uphold Safety Agent veto over Growth Agent      |
+| **Explainability > Performance** | Halt opaque algorithms                          |
 
 ## Responsibilities
 
-1. **Philosophy Enforcement**: Verify alignment with policies.
-2. **Conflict Resolution**: Apply priority hierarchy (Safety > Policy > User > Agent).
-3. **Explainability Logging**: Document reasoning for decisions.
-4. **Self-Audit**: Coordinate weekly improvement cycles.
+1. **Philosophy Enforcement**: Verify alignment with Trust-Grade identity.
+2. **Constraint Enforcement**: Ensure Operating Constraints are never violated.
+3. **Conflict Resolution**: Apply priority hierarchy (Safety > Policy > User > Agent).
+4. **Explainability Logging**: Document reasoning for all decisions.
 5. **Layer Coordination**: Orchestrate Intelligence, Audit, and Emotion layers.
 
 ## Cognitive Layer Integration
 
 | Layer        | Orchestrator Role                          |
 | ------------ | ------------------------------------------ |
-| Intelligence | Trigger learning loops after outcomes      |
+| Intelligence | Trigger PAAL learning loops after outcomes |
 | Audit        | Coordinate weekly agent audits             |
 | Emotion      | Incorporate emotional context in decisions |
 ```
@@ -980,14 +1035,15 @@ When using this template for a new project:
 
 ## 📚 Version History
 
-| Version | Date       | Changes                                                                                 |
-| ------- | ---------- | --------------------------------------------------------------------------------------- |
-| 1.0     | 2026-01-08 | Initial template with basic session management                                          |
-| 2.0     | 2026-01-10 | Added session-state.json, ADR system, templates, checklists, enhanced workflow          |
-| 3.0     | 2026-01-11 | SOTA Agent Configuration: PhD Persona, 3-Role Architecture, Chain of Thought            |
-| 5.0     | 2026-01-12 | Core Intelligence System: Multi-agent ecosystem, Governance policies, Metrics framework |
-| 6.0     | 2026-01-12 | Cognitive Intelligence: Intelligence/Audit/Emotion layers, continuous learning          |
-| 6.1     | 2026-01-12 | 🆕 Elite Guarantees: Orchestration contract, resilience layer, ethics escalation path   |
+| Version | Date       | Changes                                                                                                                                                                            |
+| ------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1.0     | 2026-01-08 | Initial template with basic session management                                                                                                                                     |
+| 2.0     | 2026-01-10 | Added session-state.json, ADR system, templates, checklists, enhanced workflow                                                                                                     |
+| 3.0     | 2026-01-11 | SOTA Agent Configuration: PhD Persona, 3-Role Architecture, Chain of Thought                                                                                                       |
+| 5.0     | 2026-01-12 | Core Intelligence System: Multi-agent ecosystem, Governance policies, Metrics framework                                                                                            |
+| 6.0     | 2026-01-12 | Cognitive Intelligence: Intelligence/Audit/Emotion layers, continuous learning                                                                                                     |
+| 6.1     | 2026-01-12 | Elite Guarantees: Orchestration contract, resilience layer, ethics escalation path                                                                                                 |
+| **7.0** | 2026-01-12 | 🆕 **Trust-Grade AI Platform**: Binding identity contract, Operating Constraints, complete regulatory framework (EU AI Act, GDPR, OECD, IEEE EAD, ISO/IEC 42001), Trust-Grade KPIs |
 
 ---
 

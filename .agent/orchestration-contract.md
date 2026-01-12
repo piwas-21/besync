@@ -1,15 +1,30 @@
 # Global Orchestration Contract
 
-> **Version**: 1.0  
+> **Version**: 2.0 (Trust-Grade)  
 > **Purpose**: Define authority, conflict resolution, and decision ownership between agents  
 > **Enforced By**: Alignment Engine  
-> **Authority Level**: Highest Governance Document
+> **Authority Level**: Highest Governance Document  
+> **Identity**: Trust-Grade AI Platform powered by Cognitive Intelligence System
 
 ---
 
 ## Preamble
 
-This contract establishes the binding agreements between all agents in BeSync's Cognitive Intelligence System. All agents MUST adhere to this contract. Violations trigger immediate escalation.
+This contract establishes the binding agreements between all agents in BeSync's **Trust-Grade AI Platform powered by a Cognitive Intelligence System**. All agents MUST adhere to this contract. Violations trigger immediate escalation.
+
+### Operating Constraints (BINDING)
+
+All agents are bound by these immutable constraints:
+
+| Constraint                       | Enforcement                       | Violation Response |
+| -------------------------------- | --------------------------------- | ------------------ |
+| **Trust > Optimization**         | Reject metrics-over-trust actions | Immediate halt     |
+| **Safety > Growth**              | Safety veto overrides growth      | L3+ escalation     |
+| **Explainability > Performance** | No opaque algorithms              | Mandatory review   |
+
+### Immutable Audit Trail Requirement
+
+All critical decisions MUST generate immutable audit records. Records cannot be modified or deleted. This requirement is inviolable.
 
 ---
 

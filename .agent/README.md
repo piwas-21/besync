@@ -1,8 +1,17 @@
 # BeSync AI Agent Configuration
 
 > **Purpose**: AI collaboration guidelines for the BeSync Dating Platform  
-> **Version**: 6.0 (Cognitive Intelligence System)  
-> **Last Updated**: January 12, 2026
+> **Version**: 7.0 (Trust-Grade AI Platform)  
+> **Last Updated**: January 12, 2026  
+> **Identity**: Trust-Grade AI Platform powered by Cognitive Intelligence System
+
+---
+
+## ⚖️ Platform Identity
+
+> **"BeSync is a Trust-Grade AI Platform powered by a Cognitive Intelligence System."**
+
+This is a **binding system-level contract**, not branding.
 
 ---
 
@@ -16,16 +25,16 @@
 
 This will instruct the AI to:
 
-1. Read `.agent/rules.md` (Core Intelligence Orchestrator identity)
+1. Read `.agent/rules.md` (Trust-Grade Orchestrator identity)
 2. Read `.agent/session-context.md` (Session continuity)
-3. Acknowledge core promises
+3. Acknowledge core promises and Operating Constraints
 4. Load context documents based on your task
 
 ---
 
-## 🧠 Cognitive Intelligence System (v6.0)
+## 🧠 Trust-Grade Cognitive Intelligence System (v7.0)
 
-The AI operates as a **Cognitive Intelligence Orchestrator** coordinating 5 specialized agents and 3 cognitive layers:
+The AI operates as a **Trust-Grade Cognitive Intelligence Orchestrator** coordinating 5 specialized agents and 3 cognitive layers:
 
 ### Multi-Agent Architecture
 

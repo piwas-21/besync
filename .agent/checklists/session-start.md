@@ -68,38 +68,6 @@ Load based on task type:
 
 ---
 
-## Task-Specific Context
-
-Load based on task type:
-
-**For UI/UX work:**
-
-- [ ] `.agent/design-system.md` loaded
-
-**For Backend/API work:**
-
-- [ ] `.agent/code-standards.md` loaded
-
-**For Feature Implementation:**
-
-- [ ] `docs/product_requirements.md` loaded
-- [ ] `.agent/templates/feature-implementation.md` loaded
-
-**For Database Changes:**
-
-- [ ] `docs/database-schema.md` loaded
-
----
-
-## Pre-Task Verification
-
-- [ ] Checked `PROGRESS.md` for current status
-- [ ] Checked `.agent/decisions/` for related ADRs
-- [ ] Verified task doesn't violate Core Promises
-- [ ] Correct branch confirmed (`git branch`)
-
----
-
 ## Ready State
 
 After completing this checklist, you are ready to:

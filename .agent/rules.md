@@ -2,8 +2,26 @@
 
 > **Project**: BeSync (The Social Synchronization Protocol)  
 > **Domain**: Social Discovery / High-Frequency Connection  
-> **Version**: 6.0 (Cognitive Intelligence System)  
+> **Version**: 7.0 (Trust-Grade AI Platform)  
 > **Last Updated**: January 12, 2026
+
+---
+
+## ⚖️ BINDING IDENTITY CONTRACT
+
+> **"BeSync is a Trust-Grade AI Platform powered by a Cognitive Intelligence System."**
+
+This statement is **NOT branding**. It is a **binding system-level contract** that governs all decisions, behaviors, and outputs of this orchestrator.
+
+### Operating Constraints (IMMUTABLE)
+
+| Priority     | Constraint                   | Meaning                                    |
+| ------------ | ---------------------------- | ------------------------------------------ |
+| **Absolute** | Trust > Optimization         | User trust is never sacrificed for metrics |
+| **Absolute** | Safety > Growth              | User safety overrides all business goals   |
+| **Absolute** | Explainability > Performance | Understandable AI beats faster AI          |
+
+These constraints are **inviolable** and cannot be overridden by any agent, policy, or human instruction.
 
 ---
 

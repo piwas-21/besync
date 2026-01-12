@@ -1,19 +1,20 @@
 # BeSync Ethics Policy
 
-> **Version**: 2.0  
+> **Version**: 3.0 (Trust-Grade)  
 > **Scope**: Regulatory compliance and ethical AI standards  
 > **Enforced By**: Safety Agent  
-> **Escalation Authority**: Alignment Engine → Human Review
+> **Escalation Authority**: Alignment Engine → Human Review  
+> **Identity**: Trust-Grade AI Platform powered by Cognitive Intelligence System
 
 ---
 
 ## Purpose
 
-Ensure BeSync meets or exceeds global AI ethics standards and regulatory requirements.
+Ensure BeSync meets or exceeds global AI ethics standards and regulatory requirements as a **Trust-Grade AI Platform**.
 
 ---
 
-## Regulatory Compliance
+## Regulatory Compliance Framework
 
 ### EU AI Act
 
@@ -47,6 +48,30 @@ BeSync classifies as a **High-Risk AI System** (social scoring adjacent) and imp
 | Transparency          | Explainability requirements   |
 | Robustness            | Safety Agent oversight        |
 | Accountability        | Audit trail for all decisions |
+
+### IEEE Ethically Aligned Design (EAD)
+
+| Principle           | Implementation                              |
+| ------------------- | ------------------------------------------- |
+| Human Rights        | Privacy-first design, consent-based data    |
+| Well-being          | Anti-dopamine engineering, emotional safety |
+| Data Agency         | User control over all personal data         |
+| Effectiveness       | Continuous calibration, bias audits         |
+| Transparency        | Explainability logs for all decisions       |
+| Accountability      | Immutable audit trails, human escalation    |
+| Awareness of Misuse | Safety Agent veto, content moderation       |
+| Competence          | Continuous learning, self-improvement       |
+
+### ISO/IEC 42001 AI Management System
+
+| Clause      | Implementation                |
+| ----------- | ----------------------------- |
+| Leadership  | Alignment Engine governance   |
+| Planning    | Risk-based agent architecture |
+| Support     | Documentation in `.agent/`    |
+| Operation   | Multi-agent orchestration     |
+| Performance | Weekly self-audits, KPIs      |
+| Improvement | PAAL learning cycle           |
 
 ---
 
