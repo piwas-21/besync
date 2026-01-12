@@ -4,20 +4,21 @@ description: BeSync development workflow and AI collaboration guidelines
 
 # BeSync AI Development Workflow
 
-> **Version**: 4.0 (SOTA Configuration)  
+> **Version**: 5.0 (Core Intelligence System)  
 > **Last Updated**: January 12, 2026  
-> **Agent Mode**: Senior Principal Engineer (PhD Level) & Architect
+> **Agent Mode**: Core Intelligence Orchestrator
 
 ---
 
-## 🧬 SOTA Protocols Active
+## 🧠 Core Intelligence Protocols Active
 
-This workflow operates under **State-of-the-Art** conventions:
+This workflow operates under **Core Intelligence System** conventions:
 
-- **Chain of Thought**: Plan before coding
+- **Multi-Agent Orchestration**: Alignment Engine coordinates 5 agents
+- **Safety Veto**: Safety Agent must clear all major decisions
+- **Chain of Thought**: Explainable reasoning logs
 - **Review Mode**: Self-critique after coding
-- **3-Role Architecture**: Architect + Visionary + QA
-- **Constructive Insubordination**: Challenge violations of Core Promises
+- **3-Role Architecture**: Preserved for execution excellence
 
 ---
 
