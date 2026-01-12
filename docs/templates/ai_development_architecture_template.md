@@ -1,7 +1,7 @@
 # Professional AI-Powered Development Architecture Template
 
 > **Purpose**: Reusable template for setting up professional AI-driven development workflow  
-> **Version**: 5.0 (Core Intelligence System)  
+> **Version**: 6.0 (Cognitive Intelligence System)  
 > **Created**: January 8, 2026  
 > **Updated**: January 12, 2026  
 > **Author**: Emre Dursun  
@@ -11,15 +11,16 @@
 
 ## 🎯 What This Architecture Provides
 
-| Capability                  | Benefit                                                           |
-| --------------------------- | ----------------------------------------------------------------- |
-| **Multi-Agent Ecosystem**   | 🆕 5 specialized agents coordinated by an Alignment Engine        |
-| **Core Intelligence**       | 🆕 Emotional modeling, behavioral science, and ethical governance |
-| **Instant Context Loading** | AI starts working in ~1 minute vs ~5 minutes                      |
-| **Decision Memory**         | Never repeat the same architectural discussion                    |
-| **Quality Consistency**     | Every feature follows the same quality bar                        |
-| **Session Continuity**      | Seamless handoff between sessions                                 |
-| **Reusable Patterns**       | Code patterns learned once, applied everywhere                    |
+| Capability                  | Benefit                                                         |
+| --------------------------- | --------------------------------------------------------------- |
+| **Multi-Agent Ecosystem**   | 5 specialized agents coordinated by an Alignment Engine         |
+| **Cognitive Layers**        | 🆕 Intelligence, Audit, and Emotion layers for self-improvement |
+| **Continuous Learning**     | 🆕 Self-auditing, reinforcement, and emotional intelligence     |
+| **Instant Context Loading** | AI starts working in ~1 minute vs ~5 minutes                    |
+| **Decision Memory**         | Never repeat the same architectural discussion                  |
+| **Quality Consistency**     | Every feature follows the same quality bar                      |
+| **Session Continuity**      | Seamless handoff between sessions                               |
+| **Reusable Patterns**       | Code patterns learned once, applied everywhere                  |
 
 ---
 
@@ -29,19 +30,31 @@
 your-project/
 ├── .agent/                         # AI Configuration
 │   ├── README.md                   # AI agent overview
-│   ├── rules.md                    # Core Intelligence Orchestrator identity
+│   ├── rules.md                    # Cognitive Intelligence Orchestrator
 │   ├── session-context.md          # Human-readable session notes
 │   ├── session-state.json          # Machine-readable state
 │   ├── code-standards.md           # Coding standards
 │   ├── design-system.md            # UI/UX guidelines
-│   ├── agents/                     # 🆕 Multi-agent specifications
+│   ├── agents/                     # Multi-agent specifications
 │   │   ├── README.md               # Ecosystem overview
-│   │   ├── alignment-engine.md     # Orchestrator
+│   │   ├── alignment-engine.md     # Orchestrator (v6.0)
 │   │   └── [specialized-agents].md # e.g., persona, safety, ux
-│   ├── policies/                   # 🆕 Governance policies
+│   ├── intelligence/               # 🆕 v6.0 - Learning & Self-Improvement
+│   │   ├── learning-loops.md       # Continuous learning mechanisms
+│   │   ├── reinforcement-strategy.md  # Agent feedback reinforcement
+│   │   └── self-improvement-protocol.md  # Self-evolution guidelines
+│   ├── audits/                     # 🆕 v6.0 - Audit & Trust Layer
+│   │   ├── weekly-self-audit.md    # Weekly audit checklist
+│   │   ├── safety-audit.md         # Safety-specific audits
+│   │   └── bias-review.md          # Bias detection & mitigation
+│   ├── emotion/                    # 🆕 v6.0 - Emotional Intelligence
+│   │   ├── emotional-model.md      # Emotional state framework
+│   │   ├── emotional-feedback-loop.md  # Real-time adaptation
+│   │   └── emotional-resonance-metrics.md  # Emotional KPIs
+│   ├── policies/                   # Governance policies
 │   │   ├── README.md               # Policy overview
 │   │   └── [policy-name].md        # e.g., ethics, bias
-│   ├── metrics/                    # 🆕 Evaluation framework
+│   ├── metrics/                    # Evaluation framework
 │   │   └── README.md               # KPIs
 │   ├── decisions/                  # Architecture Decision Records
 │   │   ├── README.md               # ADR guide & index
@@ -439,11 +452,13 @@ git push origin [branch]
 ```markdown
 # Agent Ecosystem
 
-> **Version**: 5.0 (Core Intelligence System)
+> **Version**: 6.0 (Cognitive Intelligence System)
 
 ---
 
 ## Architecture
+
+### Specialized Agents (5)
 
 | Agent                 | Responsibility                             |
 | --------------------- | ------------------------------------------ |
@@ -453,6 +468,14 @@ git push origin [branch]
 | **Safety Agent**      | Ethics, bias, compliance (VETO POWER)      |
 | **UX Agent**          | Emotional resonance, frustration detection |
 | **Growth Agent**      | Retention, ethical monetization            |
+
+### Cognitive Layers (3) — NEW in v6.0
+
+| Layer            | Purpose                               | Directory       |
+| ---------------- | ------------------------------------- | --------------- |
+| **Intelligence** | Continuous learning, self-improvement | `intelligence/` |
+| **Audit**        | Self-review, safety audits, bias      | `audits/`       |
+| **Emotion**      | Emotional modeling, resonance         | `emotion/`      |
 ```
 
 ---
@@ -476,9 +499,10 @@ git push origin [branch]
 ### 📋 `.agent/agents/alignment-engine.md` (Orchestrator Spec)
 
 ```markdown
-# Alignment Engine
+# Alignment Engine — Cognitive Intelligence Orchestrator
 
-> **Role**: Central orchestrator
+> **Role**: Central orchestrator for multi-agent cognitive system
+> **Version**: 6.0
 
 ## Responsibilities
 
@@ -486,6 +510,15 @@ git push origin [branch]
 2. **Conflict Resolution**: Apply priority hierarchy (Safety > Policy > User > Agent).
 3. **Explainability Logging**: Document reasoning for decisions.
 4. **Self-Audit**: Coordinate weekly improvement cycles.
+5. **Layer Coordination**: Orchestrate Intelligence, Audit, and Emotion layers.
+
+## Cognitive Layer Integration
+
+| Layer        | Orchestrator Role                          |
+| ------------ | ------------------------------------------ |
+| Intelligence | Trigger learning loops after outcomes      |
+| Audit        | Coordinate weekly agent audits             |
+| Emotion      | Incorporate emotional context in decisions |
 ```
 
 ---
@@ -943,12 +976,13 @@ When using this template for a new project:
 
 ## 📚 Version History
 
-| Version | Date       | Changes                                                                                    |
-| ------- | ---------- | ------------------------------------------------------------------------------------------ |
-| 1.0     | 2026-01-08 | Initial template with basic session management                                             |
-| 2.0     | 2026-01-10 | Added session-state.json, ADR system, templates, checklists, enhanced workflow             |
-| 3.0     | 2026-01-11 | SOTA Agent Configuration: PhD Persona, 3-Role Architecture, Chain of Thought               |
-| 5.0     | 2026-01-12 | 🆕 Core Intelligence System: Multi-agent ecosystem, Governance policies, Metrics framework |
+| Version | Date       | Changes                                                                                 |
+| ------- | ---------- | --------------------------------------------------------------------------------------- |
+| 1.0     | 2026-01-08 | Initial template with basic session management                                          |
+| 2.0     | 2026-01-10 | Added session-state.json, ADR system, templates, checklists, enhanced workflow          |
+| 3.0     | 2026-01-11 | SOTA Agent Configuration: PhD Persona, 3-Role Architecture, Chain of Thought            |
+| 5.0     | 2026-01-12 | Core Intelligence System: Multi-agent ecosystem, Governance policies, Metrics framework |
+| 6.0     | 2026-01-12 | 🆕 Cognitive Intelligence: Intelligence/Audit/Emotion layers, continuous learning       |
 
 ---
 
