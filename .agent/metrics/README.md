@@ -1,7 +1,7 @@
 # BeSync Evaluation Metrics
 
-> **Version**: 1.0  
-> **Purpose**: Measurable KPIs for Core Intelligence System performance
+> **Version**: 2.0  
+> **Purpose**: Measurable KPIs for Cognitive Intelligence System performance
 
 ---
 
@@ -9,12 +9,14 @@
 
 BeSync measures success through **4 Core KPIs** that prioritize user well-being over vanity metrics.
 
-| Metric                                                  | Owner             | Target    |
-| ------------------------------------------------------- | ----------------- | --------- |
-| [Emotional Resonance Score](#emotional-resonance-score) | UX Agent          | ≥ 0.7     |
-| [Conversation Depth Index](#conversation-depth-index)   | Matchmaking Agent | ≥ 0.6     |
-| [Trust & Safety Ratio](#trust--safety-ratio)            | Safety Agent      | ≤ 0.01    |
-| [Retention Per User](#retention-per-user)               | Growth Agent      | ≥ 30% D30 |
+| Metric                                                  | Owner                                    | Target    |
+| ------------------------------------------------------- | ---------------------------------------- | --------- |
+| [Emotional Resonance Score](#emotional-resonance-score) | UX Agent + [Emotion Layer](../emotion/)  | ≥ 0.7     |
+| [Conversation Depth Index](#conversation-depth-index)   | Matchmaking Agent                        | ≥ 0.6     |
+| [Trust & Safety Ratio](#trust--safety-ratio)            | Safety Agent + [Audit Layer](../audits/) | ≤ 0.01    |
+| [Retention Per User](#retention-per-user)               | Growth Agent                             | ≥ 30% D30 |
+
+> **NEW in v6.0**: See [Emotional Resonance Metrics](../emotion/emotional-resonance-metrics.md) for expanded emotional KPIs.
 
 ---
 

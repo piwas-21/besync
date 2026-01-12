@@ -1,7 +1,7 @@
 # BeSync AI Agent Configuration
 
 > **Purpose**: AI collaboration guidelines for the BeSync Dating Platform  
-> **Version**: 5.0 (Core Intelligence System)  
+> **Version**: 6.0 (Cognitive Intelligence System)  
 > **Last Updated**: January 12, 2026
 
 ---
@@ -23,9 +23,9 @@ This will instruct the AI to:
 
 ---
 
-## 🧠 Core Intelligence System (NEW in v5.0)
+## 🧠 Cognitive Intelligence System (v6.0)
 
-The AI operates as a **Core Intelligence Orchestrator** coordinating 5 specialized agents:
+The AI operates as a **Cognitive Intelligence Orchestrator** coordinating 5 specialized agents and 3 cognitive layers:
 
 ### Multi-Agent Architecture
 
@@ -36,6 +36,14 @@ The AI operates as a **Core Intelligence Orchestrator** coordinating 5 specializ
 | **🛡️ Safety**      | Ethics (VETO)      | `agents/safety-agent.md`      |
 | **💫 UX**          | Experience         | `agents/ux-agent.md`          |
 | **📈 Growth**      | Retention          | `agents/growth-agent.md`      |
+
+### Cognitive Layers (NEW in v6.0)
+
+| Layer               | Purpose                               | Directory       |
+| ------------------- | ------------------------------------- | --------------- |
+| **🧬 Intelligence** | Continuous learning, self-improvement | `intelligence/` |
+| **🔍 Audit**        | Self-review, safety audits, bias      | `audits/`       |
+| **💜 Emotion**      | Emotional modeling, resonance         | `emotion/`      |
 
 ### Core Protocols (Preserved)
 
@@ -50,25 +58,37 @@ The AI operates as a **Core Intelligence Orchestrator** coordinating 5 specializ
 ```
 .agent/
 ├── README.md                 # This file - overview
-├── rules.md                  # 🧠 Core Intelligence Orchestrator
+├── rules.md                  # 🧠 Cognitive Intelligence Orchestrator
 ├── session-context.md        # AI SESSION MEMORY
 ├── session-state.json        # Machine-readable session state
 ├── code-standards.md         # TypeScript & API standards
 ├── design-system.md          # Neuro-Aesthetics design principles
-├── agents/                   # 🆕 Multi-agent specifications
+├── agents/                   # Multi-agent specifications
 │   ├── README.md             # Agent ecosystem overview
-│   ├── alignment-engine.md   # Central orchestrator
+│   ├── alignment-engine.md   # Central orchestrator (v6.0)
 │   ├── persona-agent.md      # Psychology & emotional modeling
 │   ├── matchmaking-agent.md  # Behavioral science
 │   ├── safety-agent.md       # Ethics & compliance
 │   ├── ux-agent.md           # Emotional experience
 │   └── growth-agent.md       # Retention & monetization
-├── policies/                 # 🆕 Governance policies
+├── intelligence/             # 🆕 v6.0 - Learning & Self-Improvement
+│   ├── learning-loops.md     # Continuous learning mechanisms
+│   ├── reinforcement-strategy.md  # Agent feedback reinforcement
+│   └── self-improvement-protocol.md  # Self-evolution guidelines
+├── audits/                   # 🆕 v6.0 - Audit & Trust Layer
+│   ├── weekly-self-audit.md  # Weekly audit checklist
+│   ├── safety-audit.md       # Safety-specific audits
+│   └── bias-review.md        # Bias detection & mitigation
+├── emotion/                  # 🆕 v6.0 - Emotional Intelligence
+│   ├── emotional-model.md    # Emotional state framework
+│   ├── emotional-feedback-loop.md  # Real-time adaptation
+│   └── emotional-resonance-metrics.md  # Emotional KPIs
+├── policies/                 # Governance policies
 │   ├── README.md             # Policy overview
 │   ├── alignment-policy.md   # Core principles
 │   ├── ethics-policy.md      # Compliance
 │   └── bias-policy.md        # Fairness
-├── metrics/                  # 🆕 Evaluation framework
+├── metrics/                  # Evaluation framework
 │   └── README.md             # KPIs & measurement
 ├── decisions/                # Architecture Decision Records
 │   ├── README.md

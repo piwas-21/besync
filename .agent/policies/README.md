@@ -1,6 +1,6 @@
 # BeSync Governance Policies
 
-> **Version**: 1.0  
+> **Version**: 2.0  
 > **Purpose**: Ethical AI governance and compliance framework
 
 ---
@@ -14,6 +14,8 @@ BeSync operates under a comprehensive policy framework ensuring ethical AI and u
 | [Alignment Policy](./alignment-policy.md) | Core principles & philosophy   | Highest   |
 | [Ethics Policy](./ethics-policy.md)       | Regulatory compliance          | High      |
 | [Bias Policy](./bias-policy.md)           | Fairness & anti-discrimination | High      |
+
+> **NEW in v6.0**: Policies are enforced through the [Audit Layer](../audits/), including weekly self-audits and bias reviews.
 
 ---
 
@@ -30,11 +32,12 @@ When policies conflict, apply this hierarchy:
 
 ## Audit Cycle
 
-All policies are reviewed:
+All policies are reviewed through the [Audit Layer](../audits/):
 
-| Frequency | Review Type                   |
-| --------- | ----------------------------- |
-| Weekly    | Automated bias scans          |
-| Monthly   | Policy effectiveness metrics  |
-| Quarterly | Comprehensive audit           |
-| Annually  | External review consideration |
+| Frequency | Review Type                   | Reference                                              |
+| --------- | ----------------------------- | ------------------------------------------------------ |
+| Weekly    | Automated bias scans          | [bias-review.md](../audits/bias-review.md)             |
+| Weekly    | Agent self-audits             | [weekly-self-audit.md](../audits/weekly-self-audit.md) |
+| Monthly   | Policy effectiveness metrics  | [safety-audit.md](../audits/safety-audit.md)           |
+| Quarterly | Comprehensive audit           | Cross-layer review                                     |
+| Annually  | External review consideration | Strategic                                              |
