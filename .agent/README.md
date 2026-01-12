@@ -1,7 +1,7 @@
 # BeSync AI Agent Configuration
 
 > **Purpose**: AI collaboration guidelines for the BeSync Dating Platform  
-> **Version**: 3.0 (SOTA Configuration)  
+> **Version**: 4.0 (SOTA Configuration)  
 > **Last Updated**: January 11, 2026
 
 ---
@@ -45,13 +45,25 @@ The AI operates as a **Senior Principal Engineer (PhD Level) & Architect** with:
 
 ```
 .agent/
-├── README.md              # This file - overview
-├── rules.md               # 🧬 SOTA AGENT DNA (PhD-Level protocols)
-├── session-context.md     # 🆕 AI SESSION MEMORY (updated each session)
-├── code-standards.md      # TypeScript & API standards
-├── design-system.md       # Neuro-Aesthetics design principles
+├── README.md                 # This file - overview
+├── rules.md                  # 🧬 SOTA AGENT DNA (PhD-Level protocols)
+├── session-context.md        # AI SESSION MEMORY (updated each session)
+├── session-state.json        # Machine-readable session state
+├── code-standards.md         # TypeScript & API standards
+├── design-system.md          # Neuro-Aesthetics design principles
+├── decisions/                # Architecture Decision Records (ADRs)
+│   ├── README.md
+│   └── 001-*.md, 002-*.md...
+├── templates/                # Task templates
+│   ├── README.md
+│   └── feature-implementation.md
+├── checklists/               # Verification checklists
+│   ├── README.md
+│   ├── session-start.md      # 🆕 Session initialization
+│   ├── pre-commit.md
+│   └── session-end.md
 └── workflows/
-    └── BeSync-development.md  # Development workflow (START HERE)
+    └── besync-development.md # Development workflow (START HERE)
 ```
 
 ---

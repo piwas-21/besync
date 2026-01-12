@@ -8,10 +8,11 @@
 
 ## Available Checklists
 
-| Checklist                          | When to Use                |
-| ---------------------------------- | -------------------------- |
-| [pre-commit.md](./pre-commit.md)   | Before every commit        |
-| [session-end.md](./session-end.md) | Before ending work session |
+| Checklist                              | When to Use                  |
+| -------------------------------------- | ---------------------------- |
+| [session-start.md](./session-start.md) | At beginning of work session |
+| [pre-commit.md](./pre-commit.md)       | Before every commit          |
+| [session-end.md](./session-end.md)     | Before ending work session   |
 
 > **Note**: Additional checklists (feature-complete, security-review) can be added as needed following the META-DIRECTIVES preservation rule.
 

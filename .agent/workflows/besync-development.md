@@ -4,8 +4,8 @@ description: BeSync development workflow and AI collaboration guidelines
 
 # BeSync AI Development Workflow
 
-> **Version**: 3.0 (SOTA Configuration)  
-> **Last Updated**: January 11, 2026  
+> **Version**: 4.0 (SOTA Configuration)  
+> **Last Updated**: January 12, 2026  
 > **Agent Mode**: Senior Principal Engineer (PhD Level) & Architect
 
 ---
@@ -23,7 +23,13 @@ This workflow operates under **State-of-the-Art** conventions:
 
 ## 🚀 Session Initialization (MUST DO FIRST)
 
-Before starting ANY task on BeSync, complete these steps in order:
+Before starting ANY task on BeSync, run the session-start checklist:
+
+// turbo
+
+```
+.agent/checklists/session-start.md
+```
 
 ### Step 1: Quick Context Load
 
@@ -309,22 +315,40 @@ git checkout develop
 
 ---
 
+## 🧬 SOTA Protocol Quick Reference
+
+| Protocol                         | Purpose                    | Trigger                    |
+| -------------------------------- | -------------------------- | -------------------------- |
+| **Chain of Thought**             | Plan before coding         | Before ANY implementation  |
+| **Review Mode**                  | Self-critique after coding | After code generation      |
+| **3-Role Architecture**          | Multi-expert thinking      | Every decision             |
+| **Constructive Insubordination** | Challenge violations       | When Core Promises at risk |
+
+### The 3 Roles
+
+1. **🏛️ Architect**: Scalability, Security, Modularity
+2. **🔮 Visionary**: Human Psychology, Emotional Design, Anti-Dopamine
+3. **🛡️ QA Engineer**: Type Safety, Edge Cases, Test Coverage
+
+---
+
 ## 📚 Quick Reference
 
-| Document        | Path                           | When to Use              |
-| --------------- | ------------------------------ | ------------------------ |
-| Session State   | `.agent/session-state.json`    | **Every session start**  |
-| AI Rules        | `.agent/rules.md`              | Every session            |
-| Session Context | `.agent/session-context.md`    | Session start/end        |
-| Decisions       | `.agent/decisions/`            | Reference past decisions |
-| Templates       | `.agent/templates/`            | Starting new tasks       |
-| Checklists      | `.agent/checklists/`           | Quality verification     |
-| Code Standards  | `.agent/code-standards.md`     | Writing code             |
-| Design System   | `.agent/design-system.md`      | UI/UX work               |
-| PRD             | `docs/product_requirements.md` | Feature specs            |
-| Database        | `docs/database-schema.md`      | Data modeling            |
-| Infrastructure  | `docs/infrastructure_plan.md`  | DevOps                   |
-| Progress        | `PROGRESS.md`                  | Status check             |
+| Document        | Path                                 | When to Use              |
+| --------------- | ------------------------------------ | ------------------------ |
+| Session State   | `.agent/session-state.json`          | **Every session start**  |
+| Session Start   | `.agent/checklists/session-start.md` | **Every session start**  |
+| AI Rules        | `.agent/rules.md`                    | Every session            |
+| Session Context | `.agent/session-context.md`          | Session start/end        |
+| Decisions       | `.agent/decisions/`                  | Reference past decisions |
+| Templates       | `.agent/templates/`                  | Starting new tasks       |
+| Checklists      | `.agent/checklists/`                 | Quality verification     |
+| Code Standards  | `.agent/code-standards.md`           | Writing code             |
+| Design System   | `.agent/design-system.md`            | UI/UX work               |
+| PRD             | `docs/product_requirements.md`       | Feature specs            |
+| Database        | `docs/database-schema.md`            | Data modeling            |
+| Infrastructure  | `docs/infrastructure_plan.md`        | DevOps                   |
+| Progress        | `PROGRESS.md`                        | Status check             |
 
 ---
 
@@ -346,6 +370,7 @@ git checkout develop
 │   └── feature-implementation.md
 ├── checklists/                 # Verification checklists
 │   ├── README.md
+│   ├── session-start.md        # 🆕 Session initialization
 │   ├── pre-commit.md
 │   └── session-end.md
 └── workflows/

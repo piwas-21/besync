@@ -301,6 +301,48 @@ feat(<domain>): <description>
 
 ---
 
+### 📋 `.agent/checklists/session-start.md` (NEW in v4.0)
+
+```markdown
+# Session Start Checklist
+
+---
+
+## Context Loading
+
+- [ ] **session-state.json** loaded (last commit, open tasks, next priority)
+- [ ] **rules.md** loaded (SOTA protocols acknowledged)
+- [ ] **session-context.md** loaded (last session summary)
+
+---
+
+## Core Promises Acknowledgment
+
+- [ ] ✅ Opt-In Auto-Renewal (default OFF)
+- [ ] ❌ No Advertisements (ever)
+- [ ] ✅ Flex Premium (pause/unpause)
+- [ ] ✅ Anti-Dopamine Engineering
+- [ ] ✅ Privacy is Luxury
+
+---
+
+## SOTA Protocols Activation
+
+- [ ] **Chain of Thought**: Will plan before coding
+- [ ] **Review Mode**: Will self-critique after coding
+- [ ] **3-Role Architecture**: Architect + Visionary + QA active
+
+---
+
+## Pre-Task Verification
+
+- [ ] PROGRESS.md checked for current status
+- [ ] Task doesn't violate Core Promises
+- [ ] Correct branch confirmed
+```
+
+---
+
 ### 📋 `.agent/checklists/session-end.md`
 
 ```markdown
