@@ -59,6 +59,7 @@ The AI operates as a **Cognitive Intelligence Orchestrator** coordinating 5 spec
 .agent/
 ├── README.md                 # This file - overview
 ├── rules.md                  # 🧠 Cognitive Intelligence Orchestrator
+├── orchestration-contract.md # 🆕 Elite - Global agent authority & conflict resolution
 ├── session-context.md        # AI SESSION MEMORY
 ├── session-state.json        # Machine-readable session state
 ├── code-standards.md         # TypeScript & API standards
@@ -71,22 +72,25 @@ The AI operates as a **Cognitive Intelligence Orchestrator** coordinating 5 spec
 │   ├── safety-agent.md       # Ethics & compliance
 │   ├── ux-agent.md           # Emotional experience
 │   └── growth-agent.md       # Retention & monetization
-├── intelligence/             # 🆕 v6.0 - Learning & Self-Improvement
+├── intelligence/             # v6.0 - Learning & Self-Improvement
 │   ├── learning-loops.md     # Continuous learning mechanisms
 │   ├── reinforcement-strategy.md  # Agent feedback reinforcement
 │   └── self-improvement-protocol.md  # Self-evolution guidelines
-├── audits/                   # 🆕 v6.0 - Audit & Trust Layer
+├── audits/                   # v6.0 - Audit & Trust Layer
 │   ├── weekly-self-audit.md  # Weekly audit checklist
 │   ├── safety-audit.md       # Safety-specific audits
 │   └── bias-review.md        # Bias detection & mitigation
-├── emotion/                  # 🆕 v6.0 - Emotional Intelligence
+├── emotion/                  # v6.0 - Emotional Intelligence
 │   ├── emotional-model.md    # Emotional state framework
 │   ├── emotional-feedback-loop.md  # Real-time adaptation
 │   └── emotional-resonance-metrics.md  # Emotional KPIs
+├── resilience/               # 🆕 Elite - System Resilience Layer
+│   ├── failure-modes.md      # Known failure modes catalog
+│   └── recovery-protocol.md  # Recovery procedures
 ├── policies/                 # Governance policies
 │   ├── README.md             # Policy overview
 │   ├── alignment-policy.md   # Core principles
-│   ├── ethics-policy.md      # Compliance
+│   ├── ethics-policy.md      # Compliance + Escalation Path (v2.0)
 │   └── bias-policy.md        # Fairness
 ├── metrics/                  # Evaluation framework
 │   └── README.md             # KPIs & measurement
