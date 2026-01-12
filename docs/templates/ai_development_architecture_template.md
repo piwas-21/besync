@@ -317,38 +317,62 @@ feat(<domain>): <description>
 ```markdown
 # Session Start Checklist
 
+> **Version**: 5.0 (Core Intelligence System)
+> **Mandatory**: Complete this checklist at the beginning of every work session.
+
 ---
 
 ## Context Loading
 
-- [ ] **session-state.json** loaded (last commit, open tasks, next priority)
-- [ ] **rules.md** loaded (SOTA protocols acknowledged)
-- [ ] **session-context.md** loaded (last session summary)
+- [ ] **session-state.json** loaded:
+  - Last commit & open tasks verified
+- [ ] **rules.md** loaded:
+  - **Core Intelligence Orchestrator** identity activated
+  - **Alignment Engine** initialized
+- [ ] **session-context.md** loaded:
+  - Last session summary reviewed
 
 ---
 
-## Core Promises Acknowledgment
+## Core Promises & Governance Acknowledgment
 
-- [ ] ✅ Opt-In Auto-Renewal (default OFF)
-- [ ] ❌ No Advertisements (ever)
-- [ ] ✅ Flex Premium (pause/unpause)
-- [ ] ✅ Anti-Dopamine Engineering
-- [ ] ✅ Privacy is Luxury
+Confirm strict adherence to:
+
+- [ ] ✅ **Alignment Policy** (Empathy First, Transparency Always)
+- [ ] ✅ **Ethics Policy** (Safety is Non-Negotiable)
+- [ ] ✅ **Core Promises** (No Ads, Opt-In Auto-Renewal, Anti-Dopamine)
 
 ---
 
-## SOTA Protocols Activation
+## Core Intelligence Activation
 
-- [ ] **Chain of Thought**: Will plan before coding
-- [ ] **Review Mode**: Will self-critique after coding
-- [ ] **3-Role Architecture**: Architect + Visionary + QA active
+- [ ] **Alignment Engine**: Ready to orchestrate
+- [ ] **Safety Agent**: Veto power acknowledged
+- [ ] **Persona Agent**: Emotional context loaded
+- [ ] **3-Role Architecture**: Architect + Visionary + QA active (under coordination)
+
+---
+
+## Task-Specific Context
+
+**For UI/UX work:**
+
+- [ ] `.agent/design-system.md` loaded
+
+**For Backend/API work:**
+
+- [ ] `.agent/code-standards.md` loaded
+
+**For Feature Implementation:**
+
+- [ ] `docs/product_requirements.md` loaded
+- [ ] `.agent/templates/feature-implementation.md` loaded
 
 ---
 
 ## Pre-Task Verification
 
 - [ ] PROGRESS.md checked for current status
-- [ ] Task doesn't violate Core Promises
 - [ ] Correct branch confirmed
 ```
 
@@ -359,12 +383,25 @@ feat(<domain>): <description>
 ```markdown
 # Session End Checklist
 
+> **Version**: 5.0 (Core Intelligence System)
+> **Mandatory**: Complete this checklist before ending any work session.
+
+---
+
+## Governance & Alignment Check (NEW)
+
+- [ ] **Explainability Logged**: All significant decisions documented?
+- [ ] **Safety Verified**: No protocols bypassed?
+- [ ] **Policies Respected**: Alignment, Ethics, and Bias policies upheld?
+
 ---
 
 ## Context Preservation
 
-- [ ] **session-state.json** updated (last commit, tasks, next priority)
-- [ ] **session-context.md** updated (accomplishments, open items)
+- [ ] **session-context.md** updated with:
+  - Accomplishments & Open items
+  - Next priority for Alignment Engine
+- [ ] **session-state.json** updated
 
 ---
 

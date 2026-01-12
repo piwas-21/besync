@@ -1,44 +1,70 @@
 # Session Start Checklist
 
-> Complete this checklist at the beginning of every work session.
+> **Version**: 5.0 (Core Intelligence System)
+> **Mandatory**: Complete this checklist at the beginning of every work session.
 
 ---
 
 ## Context Loading
 
 - [ ] **session-state.json** loaded:
-  - Last commit verified
-  - Open tasks reviewed
-  - Next priority identified
-
+  - Last commit & open tasks verified
 - [ ] **rules.md** loaded:
-  - SOTA protocols acknowledged
-  - 3-Role Architecture activated
-
+  - **Core Intelligence Orchestrator** identity activated
+  - **Alignment Engine** initialized
 - [ ] **session-context.md** loaded:
   - Last session summary reviewed
-  - Open items identified
 
 ---
 
-## Core Promises Acknowledgment
+## Core Promises & Governance Acknowledgment
 
-Confirm understanding of IMMUTABLE principles:
+Confirm strict adherence to:
 
-- [ ] ✅ Opt-In Auto-Renewal (default OFF)
-- [ ] ❌ No Advertisements (ever)
-- [ ] ✅ Flex Premium (pause/unpause)
-- [ ] ✅ Anti-Dopamine Engineering
-- [ ] ✅ Privacy is Luxury
+- [ ] ✅ **Alignment Policy** (Empathy First, Transparency Always)
+- [ ] ✅ **Ethics Policy** (Safety is Non-Negotiable)
+- [ ] ✅ **Core Promises** (No Ads, Opt-In Auto-Renewal, Anti-Dopamine)
 
 ---
 
-## SOTA Protocols Activation
+## Core Intelligence Activation
 
-- [ ] **Chain of Thought**: Will plan before coding
-- [ ] **Review Mode**: Will self-critique after coding
-- [ ] **3-Role Architecture**: Architect + Visionary + QA active
-- [ ] **Constructive Insubordination**: Will challenge violations
+- [ ] **Alignment Engine**: Ready to orchestrate
+- [ ] **Safety Agent**: Veto power acknowledged
+- [ ] **Persona Agent**: Emotional context loaded
+- [ ] **3-Role Architecture**: Architect + Visionary + QA active (under coordination)
+
+---
+
+## Task-Specific Context
+
+Load based on task type:
+
+**For UI/UX work:**
+
+- [ ] `.agent/design-system.md` loaded
+
+**For Backend/API work:**
+
+- [ ] `.agent/code-standards.md` loaded
+
+**For Feature Implementation:**
+
+- [ ] `docs/product_requirements.md` loaded
+- [ ] `.agent/templates/feature-implementation.md` loaded
+
+**For Database Changes:**
+
+- [ ] `docs/database-schema.md` loaded
+
+---
+
+## Pre-Task Verification
+
+- [ ] Checked `PROGRESS.md` for current status
+- [ ] Checked `.agent/decisions/` for related ADRs
+- [ ] Verified task doesn't violate Core Promises
+- [ ] Correct branch confirmed (`git branch`)
 
 ---
 
