@@ -153,7 +153,42 @@ Every significant decision must have:
 - Input context (what information was used)
 - Outcome tracking (what happened as result)
 
-### 5.2 Audit Access
+### 5.2 Explainability Records (MANDATORY)
+
+> **All critical decisions MUST generate an explainability record stored in the audit layer.**
+
+Critical decisions include:
+
+| Decision Type           | Storage Location                  | Retention |
+| ----------------------- | --------------------------------- | --------- |
+| Safety veto activations | `audits/safety-audit.md`          | Permanent |
+| Conflict resolutions    | `audits/weekly-self-audit.md`     | 90 days   |
+| User-impacting changes  | `audits/bias-review.md`           | 90 days   |
+| Policy violations       | `audits/safety-audit.md`          | Permanent |
+| Escalations (L3+)       | `policies/ethics-policy.md` trail | Permanent |
+
+Explainability record format:
+
+```json
+{
+  "record_id": "EXP-YYYYMMDD-XXXXXX",
+  "timestamp": "ISO8601",
+  "decision_type": "critical|high|standard",
+  "deciding_agent": "string",
+  "decision_summary": "string",
+  "reasoning_chain": [
+    { "step": 1, "reasoning": "..." },
+    { "step": 2, "reasoning": "..." }
+  ],
+  "inputs_considered": ["input1", "input2"],
+  "alternatives_rejected": ["alt1", "alt2"],
+  "confidence_score": "0.0-1.0",
+  "audit_layer_path": "/audits/...",
+  "human_reviewable": true
+}
+```
+
+### 5.3 Audit Access
 
 | Auditor           | Access Level                       |
 | ----------------- | ---------------------------------- |
@@ -162,7 +197,7 @@ Every significant decision must have:
 | Individual Agents | Own logs + relevant peer logs      |
 | Human Reviewers   | Full access on request             |
 
-### 5.3 Non-Compliance Consequences
+### 5.4 Non-Compliance Consequences
 
 | Severity | Violation             | Consequence                |
 | -------- | --------------------- | -------------------------- |
