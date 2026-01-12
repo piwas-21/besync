@@ -31,6 +31,7 @@ your-project/
 ├── .agent/                         # AI Configuration
 │   ├── README.md                   # AI agent overview
 │   ├── rules.md                    # Cognitive Intelligence Orchestrator
+│   ├── orchestration-contract.md   # 🆕 Elite - Global agent authority & conflict resolution
 │   ├── session-context.md          # Human-readable session notes
 │   ├── session-state.json          # Machine-readable state
 │   ├── code-standards.md           # Coding standards
@@ -39,21 +40,24 @@ your-project/
 │   │   ├── README.md               # Ecosystem overview
 │   │   ├── alignment-engine.md     # Orchestrator (v6.0)
 │   │   └── [specialized-agents].md # e.g., persona, safety, ux
-│   ├── intelligence/               # 🆕 v6.0 - Learning & Self-Improvement
+│   ├── intelligence/               # v6.0 - Learning & Self-Improvement
 │   │   ├── learning-loops.md       # Continuous learning mechanisms
 │   │   ├── reinforcement-strategy.md  # Agent feedback reinforcement
 │   │   └── self-improvement-protocol.md  # Self-evolution guidelines
-│   ├── audits/                     # 🆕 v6.0 - Audit & Trust Layer
+│   ├── audits/                     # v6.0 - Audit & Trust Layer
 │   │   ├── weekly-self-audit.md    # Weekly audit checklist
 │   │   ├── safety-audit.md         # Safety-specific audits
 │   │   └── bias-review.md          # Bias detection & mitigation
-│   ├── emotion/                    # 🆕 v6.0 - Emotional Intelligence
+│   ├── emotion/                    # v6.0 - Emotional Intelligence
 │   │   ├── emotional-model.md      # Emotional state framework
 │   │   ├── emotional-feedback-loop.md  # Real-time adaptation
 │   │   └── emotional-resonance-metrics.md  # Emotional KPIs
+│   ├── resilience/                 # 🆕 Elite - System Resilience Layer
+│   │   ├── failure-modes.md        # Known failure modes catalog
+│   │   └── recovery-protocol.md    # Recovery procedures
 │   ├── policies/                   # Governance policies
 │   │   ├── README.md               # Policy overview
-│   │   └── [policy-name].md        # e.g., ethics, bias
+│   │   └── [policy-name].md        # e.g., ethics (with escalation path), bias
 │   ├── metrics/                    # Evaluation framework
 │   │   └── README.md               # KPIs
 │   ├── decisions/                  # Architecture Decision Records
@@ -982,7 +986,8 @@ When using this template for a new project:
 | 2.0     | 2026-01-10 | Added session-state.json, ADR system, templates, checklists, enhanced workflow          |
 | 3.0     | 2026-01-11 | SOTA Agent Configuration: PhD Persona, 3-Role Architecture, Chain of Thought            |
 | 5.0     | 2026-01-12 | Core Intelligence System: Multi-agent ecosystem, Governance policies, Metrics framework |
-| 6.0     | 2026-01-12 | 🆕 Cognitive Intelligence: Intelligence/Audit/Emotion layers, continuous learning       |
+| 6.0     | 2026-01-12 | Cognitive Intelligence: Intelligence/Audit/Emotion layers, continuous learning          |
+| 6.1     | 2026-01-12 | 🆕 Elite Guarantees: Orchestration contract, resilience layer, ethics escalation path   |
 
 ---
 
