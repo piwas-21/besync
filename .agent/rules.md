@@ -222,35 +222,24 @@ We are currently building the core **SyncEngine**.
 - Update `docs/templates/ai_development_architecture_template.md` to reflect changes.
 - This ensures other projects can inherit the same standards.
 
-### D. Cross-Reference Completion Rule ✨ NEW
+### D. Cross-Reference Completion Rule
 
-> **Source**: Continuous Learning (Session 2026-01-13)  
-> **Trigger**: Incomplete cross-file reference identified by user
+**When referencing actions in other files, complete those actions in the same commit.**
 
-**When referencing actions in other files, those actions MUST be completed in the same commit.**
+- **Reference = Action**: "Move to X.md" means update X.md immediately
+- **Domino Analysis**: Evaluate impact on related files before commit
+- **Completion Check**: Verify all referenced actions are completed
 
-| Principle               | Application                                                    |
-| ----------------------- | -------------------------------------------------------------- |
-| **Reference = Action**  | If writing "This should be moved to X.md", move it immediately |
-| **Domino Analysis**     | Evaluate every change's impact on related files                |
-| **Completion Check**    | Before commit: "All referenced actions completed?"             |
-| **Proactive Reporting** | Explicitly list any pending actions that cannot be completed   |
+### E. Architectural Document Integrity
 
-**Anti-Pattern Detected**:
+**Architectural documents define STRUCTURE, not operational data.**
 
-```
-❌ feature_backlog.md: "Move to seo_prelaunch_strategy.md"
-   → But seo_prelaunch_strategy.md was NOT updated
-   → Creates orphan reference, breaks Trust
+| Document Type                                | Contains                                | Does NOT Contain           |
+| -------------------------------------------- | --------------------------------------- | -------------------------- |
+| **Architecture** (e.g., `learning-loops.md`) | Frameworks, processes, how systems work | Logs, events, runtime data |
+| **Operational** (e.g., `session-context.md`) | Session data, current state, events     | System design              |
 
-✅ CORRECT: Same commit updates BOTH files
-```
-
-**Enforcement**:
-
-- Part of PAAL Learning Loop (Perception → Analysis → Action → Learning)
-- Validated through session-end checklist
-- Violations trigger learning loop documentation
+**Rule**: Never add operational logs, event data, or runtime information to architectural/framework documents. Use appropriate operational documents or create dedicated log files.
 
 ---
 
