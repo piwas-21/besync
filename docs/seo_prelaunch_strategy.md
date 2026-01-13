@@ -170,6 +170,66 @@ This document outlines the **"Strategic Tease"** approach for building SEO and m
 
 ---
 
+## 🚀 Launch Strategies (from Feature Backlog)
+
+> **Source**: Moved from `feature_backlog.md` (January 13, 2026)  
+> **Category**: Growth & Viral Marketing — Not product features
+
+### 1. Waitlist/Invite-Only Launch 🎟️
+
+**Concept**: Launch with exclusive invite system to create FOMO and selectivity.
+
+| Aspect         | Details                                  |
+| -------------- | ---------------------------------------- |
+| **Mechanism**  | First users get 1 invite each            |
+| **Psychology** | Scarcity + exclusivity = perceived value |
+| **Risk Level** | LOW — Growth strategy, not tech IP       |
+| **Target**     | Phase 1 Early Access                     |
+
+**Implementation Notes**:
+
+- Landing page with waitlist signup
+- "You're #X on the list" confirmation
+- Referral tracking for invite chains
+- Priority access for engaged waitlist members
+
+### 2. City-by-City Rollout 🏙️
+
+**Concept**: Launch in trend-setter cities first, build cult following, expand organically.
+
+| Aspect            | Details                                       |
+| ----------------- | --------------------------------------------- |
+| **Target Cities** | Amsterdam → Berlin → London → Paris           |
+| **Psychology**    | Local momentum, word-of-mouth, organic growth |
+| **Risk Level**    | LOW — Marketing strategy                      |
+| **Target**        | Phase 1-2 Launch                              |
+
+**Rationale**:
+
+- Dating apps require local critical mass
+- Better to dominate 1 city than be invisible in 10
+- Easier community building and event hosting
+- PR can focus on "Amsterdam's hottest new app"
+
+### 3. Ghosting Museum Campaign 👻
+
+**Concept**: Viral marketing campaign collecting anonymous ghosting stories.
+
+| Aspect             | Details                                   |
+| ------------------ | ----------------------------------------- |
+| **Format**         | Microsite with user-submitted stories     |
+| **Call to Action** | "Tired of ghosting? Try BeSync"           |
+| **Psychology**     | Shared frustration → community → solution |
+| **Risk Level**     | LOW — Marketing concept                   |
+| **Target**         | Pre-launch viral campaign                 |
+
+**Campaign Ideas**:
+
+- `ghostingmuseum.com` microsite
+- Categories: "The Classic Fade", "The Double Text Ghost", "The Planning-Then-Vanish"
+- Social sharing of worst stories (anonymous)
+- BeSync positioned as the solution with Ghost-Free Guarantee
+
 ## 📧 Email Collection Strategy
 
 ### Signup Form Copy
@@ -288,9 +348,10 @@ Before publishing ANY content about BeSync, verify:
 
 ## Version History
 
-| Date       | Version | Changes                           |
-| ---------- | ------- | --------------------------------- |
-| 2026-01-04 | 1.0     | Initial strategy document created |
+| Date       | Version | Changes                                                                                        |
+| ---------- | ------- | ---------------------------------------------------------------------------------------------- |
+| 2026-01-04 | 1.0     | Initial strategy document created                                                              |
+| 2026-01-13 | 1.1     | Added Launch Strategies section (Waitlist, City-by-City, Ghosting Museum) from feature backlog |
 
 ---
 
