@@ -1,5 +1,10 @@
 # Dating App Development - Professional Project Setup & Strategy
 
+> [!IMPORTANT]
+> **Document Status**: This is an early-stage planning document created during initial project exploration.
+> For the current, authoritative specification, see **[product_requirements.md](./product_requirements.md)**.
+> This document is retained for historical reference and contains valuable technology stack recommendations.
+
 > **Project Vision**: Build a cross-platform dating app (Web + iOS + Android) that brings a unique impact, vibe, and trust to the market.
 
 ---
@@ -331,42 +336,74 @@ A feature is considered "Done" when:
 
 ---
 
-## Next Steps
+## Project Decisions (BeSync Specific)
 
-> [!IMPORTANT]
-> Before proceeding to implementation, I need your input on the following:
+> [!NOTE]
+> These answers were finalized during the BeSync project planning phase.
 
-### Questions for You:
+### 1. App Name
 
-1. **App Name**: What would you like to call your dating app?
+**BeSync** — "Be in Sync" represents the philosophy of synchronization over matching.
 
-2. **Unique Features**: You mentioned wanting unique features - what specific ideas do you have that would differentiate your app?
+### 2. Unique Features (16 Core Innovations)
 
-3. **Target Audience**: Who is your primary target audience?
+See **[product_requirements.md](./product_requirements.md)** for complete feature specifications:
 
-   - Age range?
-   - Geographic focus?
-   - Any specific community (faith-based, LGBTQ+, professionals, etc.)?
+- **Opt-In Auto-Renewal** (Default OFF) — No surprise charges
+- **No Advertisements Ever** — Clean, trust-focused experience
+- **Flex Premium** (Premium Freeze) — Pause subscription anytime
+- **The Focus Pulse** — Mutual attention indicator
+- **TripSync** — Travel-based matching
+- **Karma/Reputation Protocol** — Behavior-based matching priority
+- **The Vault** — Dealbreaker system
+- **And 9 more revolutionary features**
 
-4. **Monetization Strategy**: How do you plan to make money?
+### 3. Target Audience
 
-   - Freemium model (free + premium features)?
-   - Subscription tiers?
-   - In-app purchases (boosts, super likes)?
+- **Age Range**: 18+ (all adults welcome)
+- **Geographic Focus**: Global, starting with EU (Netherlands primary)
+- **Community**: **Universally Inclusive** — No discrimination based on:
+  - Faith/Religion
+  - Sexual orientation (LGBTQ+ inclusive)
+  - Profession
+  - Age
+  - Location
 
-5. **Team Size**:
+### 4. Monetization Strategy
 
-   - Are you developing this solo or with a team?
-   - Do you have designers, backend developers, etc.?
+**Ethical Freemium Model**:
 
-6. **Budget & Timeline**:
+- Core features completely free
+- Premium features with **Try Before You Buy** approach
+- Flexible packages: Weekly, Monthly, Quarterly, 6-Month, Yearly
+- **Opt-In Auto-Renewal** (Default OFF) — Industry-first transparency
+- **No Advertisements** — Revenue from happy users, not attention selling
 
-   - What's your approximate budget?
-   - When do you want to launch the MVP?
+See **[premium_freeze_design.md](./premium_freeze_design.md)** for Flex Premium details.
 
-7. **Hosting Preference**:
-   - AWS, Google Cloud, or other cloud provider?
-   - Any specific regional requirements (EU data residency, etc.)?
+### 5. Team Structure
+
+- **Solo Developer** + **AI Assistance** (Trust-Grade AI Platform)
+- Leveraging AI tools for accelerated professional development
+- Future: Scale team as needed post-MVP
+
+### 6. Budget & Timeline
+
+- **Minimum Viable Budget**: €2,000
+- **Comfortable Budget**: €5,000 (includes buffer)
+- **Ideal Budget**: €10,000 (12 months at 10K users)
+- **MVP Timeline**: 6 months to beta launch
+
+### 7. Hosting Preference
+
+- **Primary**: Google Cloud Platform (europe-west4 / Netherlands 🇳🇱)
+- **Rationale**:
+  - GDPR compliance built-in
+  - EU data residency
+  - Excellent free tier (€300 credit)
+  - Serverless architecture (Cloud Run)
+
+See **[infrastructure_plan.md](./infrastructure_plan.md)** for detailed architecture.
 
 ---
 
@@ -376,9 +413,8 @@ Since this is a planning document, verification will be through:
 
 ### User Review
 
-- You reviewing and approving this plan
-- Answering the questions above to refine the approach
-- Adjusting technology stack based on your preferences/experience
+- Reviewing and approving this plan
+- Adjusting technology stack based on preferences/experience
 
 ### Next Phase Verification
 

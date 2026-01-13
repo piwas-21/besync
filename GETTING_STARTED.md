@@ -5,7 +5,7 @@
 ### 1. Initialize Git Repository
 
 ```bash
-cd D:\ProfesionalDevelopment\AntigravityProjects\BeSync-dating
+cd D:\ProfesionalDevelopment\AntigravityProjects\besync
 
 # Initialize Git
 git init
@@ -17,7 +17,7 @@ git add .
 git commit -m "feat: initial BeSync project setup"
 
 # Create GitHub repository and push
-git remote add origin https://github.com/YOUR_USERNAME/BeSync-dating.git
+git remote add origin https://github.com/YOUR_USERNAME/besync.git
 git branch -M main
 git push -u origin main
 ```
@@ -38,8 +38,9 @@ git push -u origin main
    - Memorystore for Redis API
 
 **Google Cloud Startup Program (€2,000-100K credits):**
+
 - Apply at: https://cloud.google.com/startup
-- Requires: Business email, website (use BeSync-dating.com)
+- Requires: Business email, website (use besync.app)
 
 ### 3. Install Development Tools
 
@@ -71,6 +72,7 @@ docker-compose up -d
 ```
 
 **Option B: Install Locally**
+
 - PostgreSQL 15: https://www.postgresql.org/download/windows/
 - Redis: https://redis.io/docs/getting-started/installation/install-redis-on-windows/
 
@@ -128,6 +130,7 @@ docker-compose up -d
 4. Use design system / component library
 
 **Recommended:**
+
 - Study Tinder, Hinge, Bumble UI
 - Modern dating app color schemes
 - Mobile-first design
@@ -160,14 +163,15 @@ docker-compose up -d
 
 ## 🔗 Important Links
 
-| Resource | URL |
-|----------|-----|
-| Domain | https://BeSync-dating.com/ |
-| GitHub | *Create repository* |
-| Google Cloud | https://console.cloud.google.com/ |
-| Figma | https://figma.com |
-| Prisma Docs | https://www.prisma.io/docs |
-| NestJS Docs | https://docs.nestjs.com |
+| Resource           | URL                               |
+| ------------------ | --------------------------------- |
+| Domain (Product)   | https://besync.app/               |
+| Domain (Community) | https://besync.club/              |
+| GitHub             | _Create repository_               |
+| Google Cloud       | https://console.cloud.google.com/ |
+| Figma              | https://figma.com                 |
+| Prisma Docs        | https://www.prisma.io/docs        |
+| NestJS Docs        | https://docs.nestjs.com           |
 
 ---
 

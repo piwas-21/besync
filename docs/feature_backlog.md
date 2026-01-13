@@ -91,7 +91,7 @@ Before any feature is promoted to "Planned", it must pass this test:
 | ----------------------------- | ----- | ----- | -------- | ----- | ---------- | ----------------------------------------- |
 | **The Focus Pulse** ⭐ KILLER | ✅    | ✅    | ✅       | 3/3   | 📌 Planned | Mutual attention indicator with Gold Mode |
 
-> **Full Spec**: [feature_focus_pulse_design.md](file:///d:/ProfesionalDevelopment/AntigravityProjects/BeSync-dating/docs/feature_focus_pulse_design.md)
+> **Full Spec**: [feature_focus_pulse_design.md](file:///d:/ProfesionalDevelopment/AntigravityProjects/besync/docs/feature_focus_pulse_design.md)
 
 ### High Priority (Phase 4+)
 

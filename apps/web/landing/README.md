@@ -7,7 +7,7 @@ This landing page uses **ES6 JavaScript modules** which require an HTTP server t
 ### Start Development Server
 
 ```bash
-cd d:\ProfesionalDevelopment\AntigravityProjects\BeSync-dating\apps\web\landing
+cd d:\ProfesionalDevelopment\AntigravityProjects\besync\apps\web\landing
 python -m http.server 3000
 ```
 
@@ -25,7 +25,7 @@ The page uses modern ES6 imports (`type="module"`) which are subject to CORS sec
 When viewing directly via `file://` protocol (double-clicking index.html):
 
 1. **ES6 modules blocked**: Browser security prevents module imports
-2. **JavaScript doesn't execute**: No interactivity or animations  
+2. **JavaScript doesn't execute**: No interactivity or animations
 3. **Section #04 is blank**: Pre-marked elements wait for JavaScript to reveal them
 4. **Header navigation may not work**: Scroll effects require JavaScript
 5. **Form submissions fail**: Firebase integration needs modules
@@ -35,11 +35,13 @@ When viewing directly via `file://` protocol (double-clicking index.html):
 If you don't have Python, you can use:
 
 ### Node.js (http-server)
+
 ```bash
 npx http-server -p 3000
 ```
 
 ### VS Code Live Server
+
 Install the "Live Server" extension and right-click index.html → "Open with Live Server"
 
 ---
@@ -47,6 +49,7 @@ Install the "Live Server" extension and right-click index.html → "Open with Li
 ## Technical Details
 
 ### File Structure
+
 ```
 landing/
 ├── index.html          # Main page
@@ -59,6 +62,7 @@ landing/
 ```
 
 ### Dependencies
+
 - Firebase 11.1.0 (loaded from CDN)
 - Google Fonts (Space Grotesk, DM Sans)
 

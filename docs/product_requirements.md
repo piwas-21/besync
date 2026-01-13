@@ -14,7 +14,8 @@
 
 ### Domain
 
-**https://BeSync-dating.com/** ✅ Purchased!
+| Domain (Product) | **https://besync.app/** ✅ Purchased! |
+| Domain (Community) | **https://besync.club/** ✅ Purchased! |
 
 ### Vision Statement
 
@@ -464,7 +465,7 @@ Due to Apple/Google policies, in-app purchases of digital goods must use native 
 #### Web (Stripe - No Store Fees!)
 
 - **Direct subscriptions** via web = No 30% cut
-- **Users can purchase** on BeSync-dating.com
+- **Users can purchase** on besync.app
 - **Seamless account** sync across platforms
 
 ### "No Auto-Renewal" Implementation
@@ -581,24 +582,24 @@ Compare to App Store (15-30%): €1,500-€3,000 on €10,000 revenue!
 
 ### Development Costs (Solo + AI, 6-month MVP)
 
-| Category                 | Monthly | 6 Months | Notes                          |
-| ------------------------ | ------- | -------- | ------------------------------ |
-| **Your Time**            | €0      | €0       | Sweat equity                   |
-| **Tools & Services**     |         |          |                                |
-| - GitHub Pro             | €4      | €24      | Private repos                  |
-| - Linear (optional)      | €0      | €0       | Free tier sufficient           |
-| - Figma                  | €0      | €0       | Free tier                      |
-| - ChatGPT/Claude Pro     | €20     | €120     | AI assistance                  |
-| - Cursor/Copilot         | €20     | €120     | AI coding                      |
-| **Infrastructure (Dev)** |         |          |                                |
-| - Google Cloud (dev)     | €20     | €120     | Development environment        |
-| - Domain name            | -       | €0       | BeSync-dating.com (purchased!) |
-| - Email service          | €0      | €0       | Free tier (Gmail)              |
-| **3rd Party Services**   |         |          |                                |
-| - Twilio (SMS, test)     | €10     | €60      | Phone verification             |
-| - Auth0 (dev tier)       | €0      | €0       | Free up to 7K users            |
-| - AWS S3 (images)        | €5      | €30      | Photo storage                  |
-| **Total Dev Phase**      | **€79** | **€489** |                                |
+| Category                 | Monthly | 6 Months | Notes                                 |
+| ------------------------ | ------- | -------- | ------------------------------------- |
+| **Your Time**            | €0      | €0       | Sweat equity                          |
+| **Tools & Services**     |         |          |                                       |
+| - GitHub Pro             | €4      | €24      | Private repos                         |
+| - Linear (optional)      | €0      | €0       | Free tier sufficient                  |
+| - Figma                  | €0      | €0       | Free tier                             |
+| - ChatGPT/Claude Pro     | €20     | €120     | AI assistance                         |
+| - Cursor/Copilot         | €20     | €120     | AI coding                             |
+| **Infrastructure (Dev)** |         |          |                                       |
+| - Google Cloud (dev)     | €20     | €120     | Development environment               |
+| - Domain names           | -       | €0       | besync.app + besync.club (purchased!) |
+| - Email service          | €0      | €0       | Free tier (Gmail)                     |
+| **3rd Party Services**   |         |          |                                       |
+| - Twilio (SMS, test)     | €10     | €60      | Phone verification                    |
+| - Auth0 (dev tier)       | €0      | €0       | Free up to 7K users                   |
+| - AWS S3 (images)        | €5      | €30      | Photo storage                         |
+| **Total Dev Phase**      | **€79** | **€489** |                                       |
 
 ### Launch Costs (First 3 Months Production)
 
@@ -812,7 +813,7 @@ If you want even simpler initial setup:
 ### Immediate (This Week)
 
 - [x] App name finalized (BeSync)
-- [x] Domain purchased (BeSync-dating.com)
+- [x] Domains purchased (besync.app, besync.club)
 - [ ] Apply for Google Cloud credits (€300 free)
 - [ ] Set up project repository
 - [ ] Create UI/UX wireframes in Figma
