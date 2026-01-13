@@ -3,12 +3,12 @@ info:
   title: BeSync API
   description: |
     The Digital Renaissance - Dating & Networking Platform API
-    
+
     ## Core Principles
     - **Anti-Dopamine**: No addiction loops, quality over quantity
     - **Privacy is Luxury**: GDPR compliant, minimal data collection
     - **Quality First**: Robust, testable, secure
-    
+
     ## Core Promises
     - ✅ Opt-In Auto-Renewal (default OFF)
     - ✅ No Ads - Ever
@@ -16,15 +16,15 @@ info:
   version: 1.0.0
   contact:
     name: BeSync Team
-    email: info@BeSync-dating.com
+    email: info@besync.app
   license:
     name: Proprietary
-    url: https://BeSync-dating.com/license
+    url: https://besync.app/license
 
 servers:
   - url: http://localhost:3000/api/v1
     description: Local development
-  - url: https://api.BeSync-dating.com/v1
+  - url: https://api.besync.app/v1
     description: Production
 
 tags:
