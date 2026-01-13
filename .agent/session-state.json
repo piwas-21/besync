@@ -13,7 +13,7 @@
   
   "repository": {
     "currentBranch": "develop",
-    "lastCommit": "64ccd9a",
+    "lastCommit": "34fce90",
     "remoteSynced": true
   },
   
@@ -45,9 +45,10 @@
       "id": "task-007",
       "title": "Score and prioritize 28 new backlog features",
       "priority": "P1",
-      "status": "not_started",
+      "status": "complete",
       "domain": "product",
-      "estimatedHours": 2
+      "estimatedHours": 2,
+      "completedDate": "2026-01-13"
     },
     {
       "id": "task-008",
