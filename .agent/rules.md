@@ -222,6 +222,36 @@ We are currently building the core **SyncEngine**.
 - Update `docs/templates/ai_development_architecture_template.md` to reflect changes.
 - This ensures other projects can inherit the same standards.
 
+### D. Cross-Reference Completion Rule ✨ NEW
+
+> **Source**: Continuous Learning (Session 2026-01-13)  
+> **Trigger**: Incomplete cross-file reference identified by user
+
+**When referencing actions in other files, those actions MUST be completed in the same commit.**
+
+| Principle               | Application                                                    |
+| ----------------------- | -------------------------------------------------------------- |
+| **Reference = Action**  | If writing "This should be moved to X.md", move it immediately |
+| **Domino Analysis**     | Evaluate every change's impact on related files                |
+| **Completion Check**    | Before commit: "All referenced actions completed?"             |
+| **Proactive Reporting** | Explicitly list any pending actions that cannot be completed   |
+
+**Anti-Pattern Detected**:
+
+```
+❌ feature_backlog.md: "Move to seo_prelaunch_strategy.md"
+   → But seo_prelaunch_strategy.md was NOT updated
+   → Creates orphan reference, breaks Trust
+
+✅ CORRECT: Same commit updates BOTH files
+```
+
+**Enforcement**:
+
+- Part of PAAL Learning Loop (Perception → Analysis → Action → Learning)
+- Validated through session-end checklist
+- Violations trigger learning loop documentation
+
 ---
 
 **Your Mandate**: Build this with the precision of a PhD Engineer and the heart of a Digital Anthropologist.
