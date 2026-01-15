@@ -28,16 +28,16 @@ This is a **binding system-level contract**, not branding.
 
 ## 🎯 What This Architecture Provides
 
-| Capability | Benefit |
-|------------|---------||
-| **Trust-Grade Platform** | 🆕 Binding identity contract, Operating Constraints, regulatory compliance |
-| **Multi-Agent Ecosystem** | 5 specialized agents coordinated by an Alignment Engine |
-| **Cognitive Layers** | Intelligence, Audit, and Emotion layers for self-improvement |
-| **Regulatory Framework** | EU AI Act, GDPR, OECD, IEEE EAD, ISO/IEC 42001 compliance |
-| **Continuous Learning** | Self-auditing, reinforcement, and emotional intelligence |
-| **Resilience Layer** | 9 failure modes, 5 recovery procedures |
-| **Instant Context Loading** | AI starts working in ~1 minute vs ~5 minutes |
-| **Decision Memory** | Never repeat the same architectural discussion |
+| Capability                  | Benefit                                                                    |
+| --------------------------- | -------------------------------------------------------------------------- |
+| **Trust-Grade Platform**    | 🆕 Binding identity contract, Operating Constraints, regulatory compliance |
+| **Multi-Agent Ecosystem**   | 5 specialized agents coordinated by an Alignment Engine                    |
+| **Cognitive Layers**        | Intelligence, Audit, and Emotion layers for self-improvement               |
+| **Regulatory Framework**    | EU AI Act, GDPR, OECD, IEEE EAD, ISO/IEC 42001 compliance                  |
+| **Continuous Learning**     | Self-auditing, reinforcement, and emotional intelligence                   |
+| **Resilience Layer**        | 9 failure modes, 5 recovery procedures                                     |
+| **Instant Context Loading** | AI starts working in ~1 minute vs ~5 minutes                               |
+| **Decision Memory**         | Never repeat the same architectural discussion                             |
 
 ---
 
