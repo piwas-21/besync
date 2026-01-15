@@ -1,0 +1,11 @@
+{
+  "name": "besync-landing-legacy",
+  "version": "1.0.0",
+  "description": "Legacy static landing page for BeSync",
+  "scripts": {
+    "dev": "serve ."
+  },
+  "devDependencies": {
+    "serve": "^14.2.0"
+  }
+}
