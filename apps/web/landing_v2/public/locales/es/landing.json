@@ -1,0 +1,194 @@
+{
+  "hero": {
+    "tagline": "Early Access",
+    "title": "Dating,",
+    "titleAccent": "Reimagined.",
+    "description": "We built the dating app we wished existed.",
+    "descriptionBold": "Transparent, fair, and actually respects you.",
+    "promises": {
+      "noAds": "No Ads",
+      "noAutoRenewal": "No Auto-Renewal",
+      "pausePremium": "Pause Premium",
+      "travelMatching": "Travel Matching"
+    }
+  },
+  "problem": {
+    "title": "The Problem",
+    "subtitle": "Dating apps have become exploitative.",
+    "description": "They profit from your loneliness. They trap you in auto-renewals. They interrupt your search for love with ads.",
+    "conclusion": "We said: enough.",
+    "issues": {
+      "autoRenewal": "Auto-renewal traps",
+      "constantAds": "Constant advertisements",
+      "expensivePricing": "$30-60/month",
+      "useItOrLose": "Use it or lose it",
+      "hiddenAlgorithms": "Hidden algorithms",
+      "fakeProfiles": "Fake profiles everywhere"
+    }
+  },
+  "manifesto": {
+    "sectionNumber": "01",
+    "title": "The Manifesto",
+    "statement": "The Social Synchronization Protocol",
+    "philosophy": {
+      "line1": "We don't \"match\" people.",
+      "line2": "We synchronize souls.",
+      "line3": "Connection isn't a transaction.",
+      "line4": "It's a resonance."
+    }
+  },
+  "promises": {
+    "sectionNumber": "02",
+    "title": "Our Promises",
+    "subtitle": "Three immutable commitments we'll never break.",
+    "items": {
+      "noAds": {
+        "icon": "🚫",
+        "title": "Zero Advertisements",
+        "subtitle": "Forever",
+        "description": "Your love life deserves your full attention. We'll never interrupt it with ads. Not now, not ever."
+      },
+      "noAutoRenewal": {
+        "icon": "💳",
+        "title": "No Auto-Renewal",
+        "subtitle": "Default OFF",
+        "description": "When your subscription ends, it ends. No sneaky charges. No cancellation maze. You decide when to pay."
+      },
+      "flexPremium": {
+        "icon": "⏸️",
+        "title": "Flex Premium",
+        "subtitle": "Pause Anytime",
+        "description": "Going on vacation? Busy with life? Freeze your subscription. Your days wait for you."
+      }
+    }
+  },
+  "features": {
+    "sectionNumber": "03",
+    "title": "Built Different",
+    "subtitle": "Features designed for real connections, not endless swiping.",
+    "items": {
+      "syncMode": {
+        "title": "Sync Mode",
+        "description": "Real-time shared activities: music, games, movies together."
+      },
+      "theVault": {
+        "title": "The Vault",
+        "description": "Private dealbreakers that filter incompatible matches."
+      },
+      "slotSystem": {
+        "title": "5 Max Chats",
+        "description": "Forces intentional focus. Quality over quantity."
+      },
+      "serendipity": {
+        "title": "Serendipity Engine",
+        "description": "Life rhythm matching via routine overlap."
+      },
+      "photoPrivacy": {
+        "title": "Photo Privacy",
+        "description": "Progressive blur reveal with mutual consent."
+      }
+    }
+  },
+  "comparison": {
+    "sectionNumber": "04",
+    "title": "The Difference",
+    "others": {
+      "label": "Other Apps",
+      "items": [
+        "Auto-renewal traps",
+        "Constant advertisements",
+        "$30-60/month",
+        "Use it or lose it",
+        "Hidden algorithms",
+        "Fake profiles everywhere"
+      ]
+    },
+    "besync": {
+      "label": "BeSync",
+      "items": [
+        "Manual renewal only",
+        "Zero ads — ever",
+        "From €4.99/week",
+        "Pause anytime",
+        "Transparent matching",
+        "Verified profiles"
+      ]
+    }
+  },
+  "pricing": {
+    "sectionNumber": "05",
+    "title": "Fair Pricing",
+    "subtitle": "Premium features without premium exploitation.",
+    "note": "Remember: No auto-renewal. When it ends, it ends. You choose to renew.",
+    "packages": {
+      "weekly": {
+        "badge": "Try it",
+        "name": "Weekly",
+        "price": "4.99",
+        "unit": "per week",
+        "features": ["All premium features", "3 freeze options", "30-day validity window"]
+      },
+      "monthly": {
+        "badge": "Popular",
+        "name": "Monthly",
+        "price": "14.99",
+        "unit": "per month",
+        "features": ["All premium features", "5 freeze options", "90-day validity window"]
+      },
+      "quarterly": {
+        "badge": "Best value",
+        "name": "Quarterly",
+        "price": "34.99",
+        "unit": "per 3 months",
+        "features": ["All premium features", "8 freeze options", "180-day validity window", "Loyalty bonuses"]
+      }
+    }
+  },
+  "trust": {
+    "sectionNumber": "06",
+    "title": "Trust-Grade Certified",
+    "subtitle": "BeSync is a Trust-Grade AI Platform powered by Cognitive Intelligence System.",
+    "features": {
+      "agents": "5 Specialized Agents",
+      "layers": "3 Cognitive Layers",
+      "standards": "5 Regulatory Standards",
+      "constraints": "Operating Constraints Verified"
+    }
+  },
+  "faq": {
+    "sectionNumber": "07",
+    "title": "Questions & Answers",
+    "subtitle": "Everything you need to know about BeSync.",
+    "items": {
+      "launch": {
+        "question": "When will BeSync launch?",
+        "answer": "We're targeting a 2026 launch. Join the waitlist to be notified first and get exclusive early access pricing!"
+      },
+      "adFree": {
+        "question": "Is it really ad-free? Forever?",
+        "answer": "Yes, 100%. We will never show advertisements to any user — free or premium. Our business model is built on happy premium users, not ad revenue."
+      },
+      "noAutoRenewal": {
+        "question": "How does \"no auto-renewal\" work?",
+        "answer": "Simple: when your premium period ends, it just ends. No automatic charges, no cancellation needed. You decide when to renew — we never assume."
+      },
+      "pausePremium": {
+        "question": "What does \"pause premium\" mean?",
+        "answer": "Life gets busy! With our Flex Premium system, you can pause your subscription anytime. Your remaining days are saved, and you can resume whenever you're ready to date again."
+      },
+      "platforms": {
+        "question": "Which platforms will be supported?",
+        "answer": "We're building for iOS, Android, and Web. Your account syncs seamlessly across all platforms."
+      },
+      "inclusive": {
+        "question": "Is BeSync inclusive?",
+        "answer": "Absolutely! BeSync welcomes everyone regardless of gender identity, sexual orientation, ethnicity, or background. We believe love is love."
+      }
+    }
+  },
+  "cta": {
+    "title": "Ready for dating that respects you?",
+    "subtitle": "Join thousands who are tired of the status quo.",
+    "button": "Join the Revolution"
+  }
+}

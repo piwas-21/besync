@@ -1,0 +1,190 @@
+.hero {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  overflow: hidden;
+  padding: calc(80px + var(--space-8)) var(--space-4) var(--space-16);
+  text-align: center;
+}
+
+/* Animated Orbs */
+.orb1, .orb2 {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(80px);
+  animation: breathe var(--duration-breathe) infinite var(--ease-breathe);
+  pointer-events: none;
+}
+
+.orb1 {
+  width: 400px;
+  height: 400px;
+  background: var(--bio-cyan);
+  top: -100px;
+  right: -100px;
+  opacity: 0.3;
+}
+
+.orb2 {
+  width: 300px;
+  height: 300px;
+  background: var(--electric-violet);
+  bottom: -50px;
+  left: -50px;
+  opacity: 0.25;
+  animation-delay: 2s;
+}
+
+.container {
+  max-width: 800px;
+  margin: 0 auto;
+  position: relative;
+  z-index: 10;
+}
+
+/* Tagline */
+.tagline {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  background: var(--ocean-subtle);
+  border: 1px solid var(--ocean-border);
+  border-radius: var(--radius-full);
+  padding: var(--space-2) var(--space-4);
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+  margin-bottom: var(--space-6);
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--bio-cyan);
+  animation: pulse 2s infinite var(--ease-breathe);
+}
+
+/* Title */
+.title {
+  font-size: clamp(3rem, 8vw, 5rem);
+  font-weight: 800;
+  line-height: 1.1;
+  margin-bottom: var(--space-6);
+}
+
+.accent {
+  display: block;
+  background: linear-gradient(135deg, var(--bio-cyan), var(--electric-violet));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* Description */
+.description {
+  font-size: 1.25rem;
+  color: var(--text-secondary);
+  margin-bottom: var(--space-8);
+  max-width: 600px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.description strong {
+  color: var(--text-primary);
+}
+
+/* Promise Pills */
+.promises {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-10);
+}
+
+.pill {
+  background: var(--ocean-subtle);
+  border: 1px solid var(--ocean-border);
+  border-radius: var(--radius-full);
+  padding: var(--space-2) var(--space-4);
+  font-size: 0.875rem;
+  color: var(--text-primary);
+  transition: all var(--duration-normal) var(--ease-breathe);
+}
+
+.pill:hover {
+  border-color: var(--bio-cyan);
+  box-shadow: var(--shadow-glow);
+}
+
+/* Waitlist Form */
+.waitlistForm {
+  display: flex;
+  gap: var(--space-3);
+  max-width: 500px;
+  margin: 0 auto var(--space-4);
+}
+
+.emailInput {
+  flex: 1;
+  padding: var(--space-4);
+  background: var(--ocean-subtle);
+  border: 1px solid var(--ocean-border);
+  border-radius: var(--radius-lg);
+  color: var(--text-primary);
+  font-size: 1rem;
+  transition: all var(--duration-normal) var(--ease-breathe);
+}
+
+.emailInput::placeholder {
+  color: var(--text-muted);
+}
+
+.emailInput:focus {
+  outline: none;
+  border-color: var(--bio-cyan);
+  box-shadow: 0 0 0 3px var(--bio-cyan-glow);
+}
+
+.submitButton {
+  padding: var(--space-4) var(--space-6);
+  background: linear-gradient(135deg, var(--bio-cyan), var(--electric-violet));
+  border: none;
+  border-radius: var(--radius-lg);
+  color: white;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--duration-normal) var(--ease-breathe);
+  white-space: nowrap;
+}
+
+.submitButton:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-glow);
+}
+
+/* Social Proof */
+.socialProof {
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+
+/* Responsive */
+@media (max-width: 640px) {
+  .waitlistForm {
+    flex-direction: column;
+  }
+  
+  .promises {
+    gap: var(--space-2);
+  }
+  
+  .pill {
+    font-size: 0.75rem;
+    padding: var(--space-1) var(--space-3);
+  }
+}

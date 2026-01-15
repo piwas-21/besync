@@ -1,0 +1,40 @@
+{
+  "nav": {
+    "manifesto": "Manifest",
+    "features": "Funktionen",
+    "pricing": "Preise",
+    "faq": "FAQ",
+    "joinWaitlist": "Zur Warteliste"
+  },
+  "buttons": {
+    "getEarlyAccess": "Früher Zugang",
+    "joinMovement": "Mitmachen",
+    "learnMore": "Mehr erfahren",
+    "submit": "Senden"
+  },
+  "form": {
+    "email": "E-Mail eingeben",
+    "emailPlaceholder": "ihre@email.de",
+    "waitlistNote": "{{count}} Personen warten bereits • Kein Spam"
+  },
+  "theme": {
+    "dark": "Dunkel",
+    "light": "Hell",
+    "system": "System"
+  },
+  "language": {
+    "select": "Sprache wählen",
+    "current": "Sprache"
+  },
+  "footer": {
+    "copyright": "© {{year}} BeSync. Alle Rechte vorbehalten.",
+    "privacy": "Datenschutz",
+    "terms": "Nutzungsbedingungen",
+    "contact": "Kontakt"
+  },
+  "errors": {
+    "required": "Dieses Feld ist erforderlich",
+    "invalidEmail": "Bitte geben Sie eine gültige E-Mail ein",
+    "genericError": "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut."
+  }
+}

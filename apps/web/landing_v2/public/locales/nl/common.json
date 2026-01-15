@@ -1,0 +1,40 @@
+{
+  "nav": {
+    "manifesto": "Manifest",
+    "features": "Functies",
+    "pricing": "Prijzen",
+    "faq": "FAQ",
+    "joinWaitlist": "Meld je aan"
+  },
+  "buttons": {
+    "getEarlyAccess": "Krijg vroege toegang",
+    "joinMovement": "Doe mee",
+    "learnMore": "Meer informatie",
+    "submit": "Verstuur"
+  },
+  "form": {
+    "email": "Vul je e-mail in",
+    "emailPlaceholder": "jouw@email.nl",
+    "waitlistNote": "Sluit je aan bij {{count}} anderen • Geen spam, ooit"
+  },
+  "theme": {
+    "dark": "Donker",
+    "light": "Licht",
+    "system": "Systeem"
+  },
+  "language": {
+    "select": "Selecteer taal",
+    "current": "Taal"
+  },
+  "footer": {
+    "copyright": "© {{year}} BeSync. Alle rechten voorbehouden.",
+    "privacy": "Privacybeleid",
+    "terms": "Gebruiksvoorwaarden",
+    "contact": "Contact"
+  },
+  "errors": {
+    "required": "Dit veld is verplicht",
+    "invalidEmail": "Vul een geldig e-mailadres in",
+    "genericError": "Er ging iets mis. Probeer het opnieuw."
+  }
+}

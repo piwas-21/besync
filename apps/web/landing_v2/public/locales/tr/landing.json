@@ -1,0 +1,194 @@
+{
+  "hero": {
+    "tagline": "Erken Erişim",
+    "title": "Tanışma,",
+    "titleAccent": "Yeniden Tasarlandı.",
+    "description": "Keşke olsaydı dediğimiz tanışma uygulamasını biz yaptık.",
+    "descriptionBold": "Şeffaf, adil ve sizi gerçekten önemsiyor.",
+    "promises": {
+      "noAds": "Reklam Yok",
+      "noAutoRenewal": "Otomatik Yenileme Yok",
+      "pausePremium": "Premium'u Duraklat",
+      "travelMatching": "Seyahat Eşleşmesi"
+    }
+  },
+  "problem": {
+    "title": "Sorun",
+    "subtitle": "Tanışma uygulamaları sömürücü hale geldi.",
+    "description": "Yalnızlığınızdan kâr ediyorlar. Sizi otomatik yenilemelere mahkûm ediyorlar. Aşk arayışınızı reklamlarla bölüyorlar.",
+    "conclusion": "Biz dedik ki: Yeter.",
+    "issues": {
+      "autoRenewal": "Otomatik yenileme tuzakları",
+      "constantAds": "Sürekli reklamlar",
+      "expensivePricing": "Aylık 30-60€",
+      "useItOrLose": "Kullan ya da kaybet",
+      "hiddenAlgorithms": "Gizli algoritmalar",
+      "fakeProfiles": "Her yerde sahte profiller"
+    }
+  },
+  "manifesto": {
+    "sectionNumber": "01",
+    "title": "Manifesto",
+    "statement": "Sosyal Senkronizasyon Protokolü",
+    "philosophy": {
+      "line1": "Biz insanları \"eşleştirmiyoruz\".",
+      "line2": "Ruhları senkronize ediyoruz.",
+      "line3": "Bağlantı bir işlem değildir.",
+      "line4": "Bir rezonanstır."
+    }
+  },
+  "promises": {
+    "sectionNumber": "02",
+    "title": "Sözlerimiz",
+    "subtitle": "Asla bozmayacağımız üç değişmez taahhüt.",
+    "items": {
+      "noAds": {
+        "icon": "🚫",
+        "title": "Sıfır Reklam",
+        "subtitle": "Sonsuza Dek",
+        "description": "Aşk hayatınız tam dikkatinizi hak ediyor. Onu reklamlarla asla bölmeyeceğiz. Şimdi de, hiçbir zaman da."
+      },
+      "noAutoRenewal": {
+        "icon": "💳",
+        "title": "Otomatik Yenileme Yok",
+        "subtitle": "Varsayılan KAPALI",
+        "description": "Aboneliğiniz bittiğinde, biter. Gizli ücret yok. İptal labirenti yok. Ne zaman ödeyeceğinize siz karar verirsiniz."
+      },
+      "flexPremium": {
+        "icon": "⏸️",
+        "title": "Esnek Premium",
+        "subtitle": "İstediğin Zaman Duraklat",
+        "description": "Tatile mi gidiyorsunuz? Hayat mı yoğun? Aboneliğinizi dondurun. Günleriniz sizi bekler."
+      }
+    }
+  },
+  "features": {
+    "sectionNumber": "03",
+    "title": "Farklı İnşa Edildi",
+    "subtitle": "Sonsuz kaydırma için değil, gerçek bağlantılar için tasarlanmış özellikler.",
+    "items": {
+      "syncMode": {
+        "title": "Sync Modu",
+        "description": "Gerçek zamanlı paylaşılan aktiviteler: müzik, oyunlar, filmler birlikte."
+      },
+      "theVault": {
+        "title": "Kasa",
+        "description": "Uyumsuz eşleşmeleri filtreleyen özel kırmızı çizgiler."
+      },
+      "slotSystem": {
+        "title": "Maksimum 5 Sohbet",
+        "description": "Bilinçli odaklanmayı zorunlu kılar. Nicelik değil nitelik."
+      },
+      "serendipity": {
+        "title": "Serendipity Motoru",
+        "description": "Rutin örtüşmesi ile yaşam ritmi eşleştirmesi."
+      },
+      "photoPrivacy": {
+        "title": "Fotoğraf Gizliliği",
+        "description": "Karşılıklı onay ile kademeli bulanıklık açılımı."
+      }
+    }
+  },
+  "comparison": {
+    "sectionNumber": "04",
+    "title": "Fark",
+    "others": {
+      "label": "Diğer Uygulamalar",
+      "items": [
+        "Otomatik yenileme tuzakları",
+        "Sürekli reklamlar",
+        "Aylık 30-60€",
+        "Kullan ya da kaybet",
+        "Gizli algoritmalar",
+        "Her yerde sahte profiller"
+      ]
+    },
+    "besync": {
+      "label": "BeSync",
+      "items": [
+        "Sadece manuel yenileme",
+        "Sıfır reklam — sonsuza dek",
+        "Haftalık 4.99€'dan başlayan",
+        "İstediğin zaman duraklat",
+        "Şeffaf eşleştirme",
+        "Doğrulanmış profiller"
+      ]
+    }
+  },
+  "pricing": {
+    "sectionNumber": "05",
+    "title": "Adil Fiyatlandırma",
+    "subtitle": "Sömürü olmadan premium özellikler.",
+    "note": "Unutmayın: Otomatik yenileme yok. Bittiğinde, biter. Yenilemeye siz karar verirsiniz.",
+    "packages": {
+      "weekly": {
+        "badge": "Dene",
+        "name": "Haftalık",
+        "price": "4.99",
+        "unit": "haftalık",
+        "features": ["Tüm premium özellikler", "3 dondurma hakkı", "30 günlük geçerlilik"]
+      },
+      "monthly": {
+        "badge": "Popüler",
+        "name": "Aylık",
+        "price": "14.99",
+        "unit": "aylık",
+        "features": ["Tüm premium özellikler", "5 dondurma hakkı", "90 günlük geçerlilik"]
+      },
+      "quarterly": {
+        "badge": "En iyi değer",
+        "name": "3 Aylık",
+        "price": "34.99",
+        "unit": "3 aylık",
+        "features": ["Tüm premium özellikler", "8 dondurma hakkı", "180 günlük geçerlilik", "Sadakat bonusları"]
+      }
+    }
+  },
+  "trust": {
+    "sectionNumber": "06",
+    "title": "Trust-Grade Sertifikalı",
+    "subtitle": "BeSync, Bilişsel Zeka Sistemi tarafından desteklenen bir Trust-Grade AI Platformudur.",
+    "features": {
+      "agents": "5 Uzman Ajan",
+      "layers": "3 Bilişsel Katman",
+      "standards": "5 Düzenleyici Standart",
+      "constraints": "İşletme Kısıtlamaları Doğrulandı"
+    }
+  },
+  "faq": {
+    "sectionNumber": "07",
+    "title": "Sorular & Cevaplar",
+    "subtitle": "BeSync hakkında bilmeniz gereken her şey.",
+    "items": {
+      "launch": {
+        "question": "BeSync ne zaman çıkacak?",
+        "answer": "2026 yılında çıkışı hedefliyoruz. Bekleme listesine katılarak ilk haberdar olan siz olun ve özel erken erişim fiyatlandırmasından yararlanın!"
+      },
+      "adFree": {
+        "question": "Gerçekten reklamsız mı? Sonsuza dek?",
+        "answer": "Evet, %100. Hiçbir kullanıcıya — ücretsiz veya premium — asla reklam göstermeyeceğiz. İş modelimiz reklam gelirine değil, mutlu premium kullanıcılara dayanıyor."
+      },
+      "noAutoRenewal": {
+        "question": "\"Otomatik yenileme yok\" nasıl çalışıyor?",
+        "answer": "Basit: premium süreniz bittiğinde, sadece biter. Otomatik ücret yok, iptal gerekmez. Ne zaman yenileyeceğinize siz karar verirsiniz — biz asla varsaymayız."
+      },
+      "pausePremium": {
+        "question": "\"Premium'u duraklat\" ne demek?",
+        "answer": "Hayat bazen yoğun! Esnek Premium sistemimizle, aboneliğinizi istediğiniz zaman duraklatabilirsiniz. Kalan günleriniz kaydedilir ve tekrar çıkmaya hazır olduğunuzda devam edebilirsiniz."
+      },
+      "platforms": {
+        "question": "Hangi platformlar desteklenecek?",
+        "answer": "iOS, Android ve Web için geliştiriyoruz. Hesabınız tüm platformlarda sorunsuzca senkronize olur."
+      },
+      "inclusive": {
+        "question": "BeSync kapsayıcı mı?",
+        "answer": "Kesinlikle! BeSync, cinsiyet kimliği, cinsel yönelim, etnik köken veya geçmişten bağımsız olarak herkesi karşılar. Aşk aşktır diyoruz."
+      }
+    }
+  },
+  "cta": {
+    "title": "Sizi önemseyen bir tanışma için hazır mısınız?",
+    "subtitle": "Mevcut durumdan bıkmış binlerce kişiye katılın.",
+    "button": "Devrime Katıl"
+  }
+}

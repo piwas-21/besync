@@ -1,0 +1,40 @@
+{
+  "nav": {
+    "manifesto": "Manifesto",
+    "features": "Features",
+    "pricing": "Pricing",
+    "faq": "FAQ",
+    "joinWaitlist": "Join Waitlist"
+  },
+  "buttons": {
+    "getEarlyAccess": "Get Early Access",
+    "joinMovement": "Join the Movement",
+    "learnMore": "Learn More",
+    "submit": "Submit"
+  },
+  "form": {
+    "email": "Enter your email",
+    "emailPlaceholder": "your@email.com",
+    "waitlistNote": "Join {{count}} others • No spam, ever"
+  },
+  "theme": {
+    "dark": "Dark",
+    "light": "Light",
+    "system": "System"
+  },
+  "language": {
+    "select": "Select Language",
+    "current": "Language"
+  },
+  "footer": {
+    "copyright": "© {{year}} BeSync. All rights reserved.",
+    "privacy": "Privacy Policy",
+    "terms": "Terms of Service",
+    "contact": "Contact"
+  },
+  "errors": {
+    "required": "This field is required",
+    "invalidEmail": "Please enter a valid email",
+    "genericError": "Something went wrong. Please try again."
+  }
+}

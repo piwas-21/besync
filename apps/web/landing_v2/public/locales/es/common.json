@@ -1,0 +1,40 @@
+{
+  "nav": {
+    "manifesto": "Manifiesto",
+    "features": "Funciones",
+    "pricing": "Precios",
+    "faq": "Preguntas",
+    "joinWaitlist": "Únete a la lista"
+  },
+  "buttons": {
+    "getEarlyAccess": "Acceso anticipado",
+    "joinMovement": "Únete al movimiento",
+    "learnMore": "Más información",
+    "submit": "Enviar"
+  },
+  "form": {
+    "email": "Introduce tu email",
+    "emailPlaceholder": "tu@email.es",
+    "waitlistNote": "Únete a {{count}} personas • Sin spam, nunca"
+  },
+  "theme": {
+    "dark": "Oscuro",
+    "light": "Claro",
+    "system": "Sistema"
+  },
+  "language": {
+    "select": "Seleccionar idioma",
+    "current": "Idioma"
+  },
+  "footer": {
+    "copyright": "© {{year}} BeSync. Todos los derechos reservados.",
+    "privacy": "Política de privacidad",
+    "terms": "Términos de servicio",
+    "contact": "Contacto"
+  },
+  "errors": {
+    "required": "Este campo es obligatorio",
+    "invalidEmail": "Por favor, introduce un email válido",
+    "genericError": "Algo salió mal. Por favor, inténtalo de nuevo."
+  }
+}

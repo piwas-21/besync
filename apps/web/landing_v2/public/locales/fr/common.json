@@ -1,0 +1,40 @@
+{
+  "nav": {
+    "manifesto": "Manifeste",
+    "features": "Fonctionnalités",
+    "pricing": "Tarifs",
+    "faq": "FAQ",
+    "joinWaitlist": "Rejoindre la liste"
+  },
+  "buttons": {
+    "getEarlyAccess": "Accès anticipé",
+    "joinMovement": "Rejoindre le mouvement",
+    "learnMore": "En savoir plus",
+    "submit": "Envoyer"
+  },
+  "form": {
+    "email": "Entrez votre email",
+    "emailPlaceholder": "votre@email.fr",
+    "waitlistNote": "Rejoignez {{count}} autres • Jamais de spam"
+  },
+  "theme": {
+    "dark": "Sombre",
+    "light": "Clair",
+    "system": "Système"
+  },
+  "language": {
+    "select": "Choisir la langue",
+    "current": "Langue"
+  },
+  "footer": {
+    "copyright": "© {{year}} BeSync. Tous droits réservés.",
+    "privacy": "Politique de confidentialité",
+    "terms": "Conditions d'utilisation",
+    "contact": "Contact"
+  },
+  "errors": {
+    "required": "Ce champ est requis",
+    "invalidEmail": "Veuillez entrer un email valide",
+    "genericError": "Une erreur est survenue. Veuillez réessayer."
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "nav": {
+    "manifesto": "Manifesto",
+    "features": "Özellikler",
+    "pricing": "Fiyatlandırma",
+    "faq": "SSS",
+    "joinWaitlist": "Bekleme Listesine Katıl"
+  },
+  "buttons": {
+    "getEarlyAccess": "Erken Erişim Al",
+    "joinMovement": "Harekete Katıl",
+    "learnMore": "Daha Fazla",
+    "submit": "Gönder"
+  },
+  "form": {
+    "email": "E-postanızı girin",
+    "emailPlaceholder": "ornek@email.com",
+    "waitlistNote": "{{count}} kişiye katıl • Spam yok, asla"
+  },
+  "theme": {
+    "dark": "Karanlık",
+    "light": "Aydınlık",
+    "system": "Sistem"
+  },
+  "language": {
+    "select": "Dil Seçin",
+    "current": "Dil"
+  },
+  "footer": {
+    "copyright": "© {{year}} BeSync. Tüm hakları saklıdır.",
+    "privacy": "Gizlilik Politikası",
+    "terms": "Kullanım Koşulları",
+    "contact": "İletişim"
+  },
+  "errors": {
+    "required": "Bu alan zorunludur",
+    "invalidEmail": "Geçerli bir e-posta girin",
+    "genericError": "Bir hata oluştu. Lütfen tekrar deneyin."
+  }
+}
