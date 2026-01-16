@@ -1,0 +1,122 @@
+/* Problem Section - Dating App Fatigue Empathy */
+
+.section {
+  position: relative;
+  padding: var(--space-16) 0;
+  background: linear-gradient(180deg, var(--deep-ocean) 0%, var(--ocean-mid) 100%);
+  overflow: hidden;
+}
+
+.container {
+  max-width: 900px;
+  margin: 0 auto;
+  padding: 0 var(--space-4);
+  text-align: center;
+}
+
+/* Title styling */
+.title {
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 4vw, 3rem);
+  font-weight: 800;
+  color: var(--text-primary);
+  margin-bottom: var(--space-4);
+}
+
+.subtitle {
+  font-family: var(--font-display);
+  font-size: clamp(1.25rem, 2.5vw, 1.75rem);
+  font-weight: 600;
+  color: var(--warm-rose);
+  margin-bottom: var(--space-6);
+}
+
+/* Main description - emotional impact */
+.description {
+  font-size: clamp(1rem, 1.5vw, 1.25rem);
+  color: var(--text-secondary);
+  line-height: 1.8;
+  max-width: 700px;
+  margin: 0 auto var(--space-8);
+}
+
+/* Conclusion statement */
+.conclusion {
+  font-family: var(--font-display);
+  font-size: clamp(1.5rem, 3vw, 2rem);
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: var(--space-10);
+}
+
+/* Issues grid */
+.issuesGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--space-4);
+  max-width: 800px;
+  margin: 0 auto;
+}
+
+/* Issue pills - pain points */
+.issuePill {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  background: rgba(244, 114, 182, 0.1);
+  border: 1px solid rgba(244, 114, 182, 0.3);
+  border-radius: var(--radius-trust);
+  color: var(--warm-rose);
+  font-size: 0.9rem;
+  font-weight: 500;
+  transition: all var(--duration-normal) var(--ease-breathe);
+}
+
+.issuePill:hover {
+  background: rgba(244, 114, 182, 0.2);
+  border-color: var(--warm-rose);
+  box-shadow: 0 0 20px rgba(244, 114, 182, 0.3);
+  transform: translateY(-2px);
+}
+
+.issueIcon {
+  font-size: 1.1rem;
+}
+
+/* Fade in animation */
+.fadeIn {
+  animation: fadeInUp 0.6s var(--ease-breathe) forwards;
+  opacity: 0;
+}
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Staggered animation delays for pills */
+.issuePill:nth-child(1) { animation-delay: 0.1s; }
+.issuePill:nth-child(2) { animation-delay: 0.2s; }
+.issuePill:nth-child(3) { animation-delay: 0.3s; }
+.issuePill:nth-child(4) { animation-delay: 0.4s; }
+.issuePill:nth-child(5) { animation-delay: 0.5s; }
+.issuePill:nth-child(6) { animation-delay: 0.6s; }
+
+/* Responsive */
+@media (max-width: 640px) {
+  .section {
+    padding: var(--space-12) 0;
+  }
+
+  .issuesGrid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
