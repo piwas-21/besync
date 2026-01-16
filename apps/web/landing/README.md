@@ -1,71 +1,73 @@
-# BeSync Landing Page - Development Guide
+# React + TypeScript + Vite
 
-## Quick Start
+This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 
-This landing page uses **ES6 JavaScript modules** which require an HTTP server to function properly.
+Currently, two official plugins are available:
 
-### Start Development Server
+- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
+- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
 
-```bash
-cd d:\ProfesionalDevelopment\AntigravityProjects\besync\apps\web\landing
-python -m http.server 3000
+## React Compiler
+
+The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+
+## Expanding the ESLint configuration
+
+If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+
+```js
+export default defineConfig([
+  globalIgnores(['dist']),
+  {
+    files: ['**/*.{ts,tsx}'],
+    extends: [
+      // Other configs...
+
+      // Remove tseslint.configs.recommended and replace with this
+      tseslint.configs.recommendedTypeChecked,
+      // Alternatively, use this for stricter rules
+      tseslint.configs.strictTypeChecked,
+      // Optionally, add this for stylistic rules
+      tseslint.configs.stylisticTypeChecked,
+
+      // Other configs...
+    ],
+    languageOptions: {
+      parserOptions: {
+        project: ['./tsconfig.node.json', './tsconfig.app.json'],
+        tsconfigRootDir: import.meta.dirname,
+      },
+      // other options...
+    },
+  },
+])
 ```
 
-Then open: **http://localhost:3000**
+You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
 
-## Why an HTTP server is required
+```js
+// eslint.config.js
+import reactX from 'eslint-plugin-react-x'
+import reactDom from 'eslint-plugin-react-dom'
 
-The page uses modern ES6 imports (`type="module"`) which are subject to CORS security policies:
-
-- ❌ **file:// protocol**: Modules won't load, JavaScript fails
-- ✅ **http:// protocol**: Everything works correctly
-
-### What doesn't work via file://
-
-When viewing directly via `file://` protocol (double-clicking index.html):
-
-1. **ES6 modules blocked**: Browser security prevents module imports
-2. **JavaScript doesn't execute**: No interactivity or animations
-3. **Section #04 is blank**: Pre-marked elements wait for JavaScript to reveal them
-4. **Header navigation may not work**: Scroll effects require JavaScript
-5. **Form submissions fail**: Firebase integration needs modules
-
-## Alternative Local Servers
-
-If you don't have Python, you can use:
-
-### Node.js (http-server)
-
-```bash
-npx http-server -p 3000
+export default defineConfig([
+  globalIgnores(['dist']),
+  {
+    files: ['**/*.{ts,tsx}'],
+    extends: [
+      // Other configs...
+      // Enable lint rules for React
+      reactX.configs['recommended-typescript'],
+      // Enable lint rules for React DOM
+      reactDom.configs.recommended,
+    ],
+    languageOptions: {
+      parserOptions: {
+        project: ['./tsconfig.node.json', './tsconfig.app.json'],
+        tsconfigRootDir: import.meta.dirname,
+      },
+      // other options...
+    },
+  },
+])
 ```
-
-### VS Code Live Server
-
-Install the "Live Server" extension and right-click index.html → "Open with Live Server"
-
----
-
-## Technical Details
-
-### File Structure
-
-```
-landing/
-├── index.html          # Main page
-├── css/
-│   └── style.css      # Styles
-├── js/
-│   ├── main.js        # Main application (ES6 module)
-│   └── firebase-config.js
-└── images/
-```
-
-### Dependencies
-
-- Firebase 11.1.0 (loaded from CDN)
-- Google Fonts (Space Grotesk, DM Sans)
-
----
-
-**💜 BeSync** - Dating, Reimagined

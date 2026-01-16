@@ -43,7 +43,7 @@
   "openTasks": [
     {
       "id": "task-008",
-      "title": "Landing page v2 - Complete remaining sections",
+      "title": "Landing page - Complete remaining sections",
       "priority": "P1",
       "status": "in_progress",
       "domain": "frontend",

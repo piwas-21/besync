@@ -22,9 +22,9 @@
 
 **Project Restoration**
 
-- ✅ Fixed `landing_v2` environment references (Hard Reset to `origin/develop`).
-- ✅ Restored `apps/web/landing` (Legacy) with a simple `serve` configuration for reference.
-- ✅ Verified both environments: `landing` (3000) and `landing_v2` (5173).
+- ✅ Fixed landing environment references (Hard Reset to `origin/develop`).
+- ✅ Renamed `landing_v2` → `landing` as the main landing project.
+- ✅ Moved legacy landing to `trash/landing-legacy` for reference.
 
 ### Session Commits
 
@@ -35,7 +35,7 @@
 
 ### Open Items (Priority Order)
 
-1. [ ] Brainstorm and apply "Iconic Design Strategy" to `landing_v2`
+1. [ ] Brainstorm and apply "Iconic Design Strategy" to `landing`
 2. [/] Complete landing page v2 sections (8 remaining)
 3. [ ] Professional logo design (task-003)
 4. [ ] Fix Dockerfiles (task-006)
@@ -65,9 +65,9 @@
 ## Quick Resume Checklist
 
 1. [x] **Design Strategy** loaded
-2. [x] `landing_v2` working on port 5173
-3. [x] `landing` (legacy) working on port 3000
-4. [ ] Apply "Bioluminescent" theme to landing_v2
+2. [x] `landing` working on port 5173
+3. [x] Legacy moved to `trash/landing-legacy`
+4. [ ] Apply "Bioluminescent" theme to `landing`
 
 ### Next Session Priority
 
@@ -80,9 +80,6 @@
 **Run dev servers:**
 
 ```bash
-# Terminal 1 (V2)
-cd apps/web/landing_v2 && npm run dev
-
-# Terminal 2 (Legacy)
+# Run landing dev server
 cd apps/web/landing && npm run dev
 ```

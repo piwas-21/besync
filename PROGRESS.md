@@ -61,7 +61,7 @@
   - Defined "Trust Frame" (4px) vs "Human Core" (999px)
   - Established Playfair Display as the "Voice of the Orchestrator"
   - Confirmed "Bioluminescent" color palette (Cyan/Violet emitters)
-- ✅ **Project Health**: Resolved git conflicts and restored `apps/web/landing_v2` to a healthy state.
+- ✅ **Project Health**: Resolved git conflicts and restored `apps/web/landing` to a healthy state.
 - ✅ **Legacy Support**: Enabled `apps/web/landing` (Legacy) to run on port 3000 for design reference.
 
 **Next Priority**: Brainstorm and apply Iconic Design Strategy to Landing V2
