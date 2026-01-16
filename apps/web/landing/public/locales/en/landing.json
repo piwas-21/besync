@@ -189,6 +189,12 @@
   "cta": {
     "title": "Ready for dating that respects you?",
     "subtitle": "Join thousands who are tired of the status quo.",
-    "button": "Join the Revolution"
+    "emailPlaceholder": "your@email.com",
+    "button": "Join the Revolution",
+    "trust": {
+      "gdpr": "GDPR Compliant",
+      "madeIn": "Made in Netherlands",
+      "noSpam": "No spam ever"
+    }
   }
 }

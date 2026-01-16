@@ -66,7 +66,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: var(--space-4) var(--space-10);
+  padding: var(--space-4) var(--space-8);
   font-size: 1.125rem;
   font-weight: 700;
   color: var(--deep-ocean);
@@ -74,6 +74,7 @@
   border: none;
   border-radius: var(--radius-human);
   cursor: pointer;
+  white-space: nowrap;
   transition: all var(--duration-normal) var(--ease-breathe);
   animation: buttonGlow var(--duration-breathe) ease-in-out infinite;
 }
@@ -92,6 +93,72 @@
   box-shadow: 0 10px 30px rgba(34, 211, 238, 0.4);
 }
 
+/* Form Layout */
+.form {
+  display: flex;
+  gap: var(--space-3);
+  max-width: 500px;
+  margin: 0 auto var(--space-10);
+}
+
+.input {
+  flex: 1;
+  padding: var(--space-4) var(--space-6);
+  font-family: var(--font-body);
+  font-size: 1rem;
+  color: var(--text-primary);
+  background: rgba(15, 23, 42, 0.6);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  border-radius: var(--radius-human);
+  outline: none;
+  transition: all var(--duration-fast) ease;
+}
+
+.input::placeholder {
+  color: var(--text-muted);
+}
+
+.input:focus {
+  border-color: var(--bio-cyan);
+  box-shadow: 0 0 0 2px rgba(34, 211, 238, 0.1);
+  background: rgba(15, 23, 42, 0.8);
+}
+
+/* Trust Indicators Row */
+.trustRow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-8);
+  flex-wrap: wrap;
+}
+
+.trustItem {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  opacity: 0.8;
+  transition: opacity var(--duration-fast) ease;
+}
+
+.trustItem:hover {
+  opacity: 1;
+}
+
+/* Specific icon colors */
+.iconGold { color: #fbbf24; }
+.iconViolet { color: #a78bfa; }
+.iconText { 
+  font-weight: 800; 
+  font-size: 0.75rem; 
+  color: var(--text-muted);
+  letter-spacing: 0.05em;
+}
+
 /* Responsive */
 @media (max-width: 640px) {
   .section {
@@ -101,5 +168,23 @@
   .section::before {
     width: 400px;
     height: 200px;
+  }
+
+  .form {
+    flex-direction: column;
+    max-width: 100%;
+  }
+
+  .input {
+    width: 100%;
+  }
+
+  .ctaButton {
+    width: 100%;
+  }
+
+  .trustRow {
+    flex-direction: column;
+    gap: var(--space-3);
   }
 }
