@@ -7,6 +7,8 @@
   overflow: hidden;
   padding: calc(80px + var(--space-8)) var(--space-4) var(--space-16);
   text-align: center;
+  /* Subtle vignette effect */
+  background: radial-gradient(ellipse at center, transparent 0%, var(--deep-ocean) 100%);
 }
 
 /* Animated Orbs */
@@ -51,7 +53,7 @@
   gap: var(--space-2);
   background: var(--ocean-subtle);
   border: 1px solid var(--ocean-border);
-  border-radius: var(--radius-full);
+  border-radius: var(--radius-human);  /* Human Core - organic pill shape */
   padding: var(--space-2) var(--space-4);
   font-size: 0.875rem;
   color: var(--text-secondary);
@@ -66,12 +68,13 @@
   animation: pulse 2s infinite var(--ease-breathe);
 }
 
-/* Title */
+/* Title - Crystalline Organic Typography */
 .title {
   font-size: clamp(3rem, 8vw, 5rem);
-  font-weight: 800;
-  line-height: 1.1;
+  font-weight: 900;  /* Playfair Display Black */
+  line-height: 1.05;
   margin-bottom: var(--space-6);
+  letter-spacing: -0.03em;
 }
 
 .accent {
@@ -133,7 +136,7 @@
   padding: var(--space-4);
   background: var(--ocean-subtle);
   border: 1px solid var(--ocean-border);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-trust);  /* Trust Frame - sharp, precise */
   color: var(--text-primary);
   font-size: 1rem;
   transition: all var(--duration-normal) var(--ease-breathe);
@@ -153,18 +156,36 @@
   padding: var(--space-4) var(--space-6);
   background: linear-gradient(135deg, var(--bio-cyan), var(--electric-violet));
   border: none;
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-human);  /* Human Core - organic pill button */
   color: white;
   font-size: 1rem;
   font-weight: 600;
   cursor: pointer;
   transition: all var(--duration-normal) var(--ease-breathe);
   white-space: nowrap;
+  position: relative;
+}
+
+/* Breathing glow effect for CTA */
+.submitButton::before {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  background: linear-gradient(135deg, var(--bio-cyan), var(--electric-violet));
+  filter: blur(12px);
+  opacity: 0.4;
+  z-index: -1;
+  animation: breathe var(--duration-breathe) infinite var(--ease-breathe);
 }
 
 .submitButton:hover {
   transform: translateY(-2px);
-  box-shadow: var(--shadow-glow);
+}
+
+.submitButton:hover::before {
+  opacity: 0.7;
+  filter: blur(16px);
 }
 
 /* Social Proof */
