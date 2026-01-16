@@ -4,6 +4,8 @@ import Navbar from './components/Navbar'
 import Hero from './sections/Hero'
 import Problem from './sections/Problem'
 import Manifesto from './sections/Manifesto'
+import Promises from './sections/Promises'
+import Features from './sections/Features'
 import './App.css'
 
 function App() {
@@ -26,7 +28,9 @@ function App() {
         <Hero />
         <Problem />
         <Manifesto />
-        {/* More sections will be added: Features, Pricing, FAQ */}
+        <Promises />
+        <Features />
+        {/* More sections: Pricing, FAQ, CTA */}
       </main>
     </div>
   )
