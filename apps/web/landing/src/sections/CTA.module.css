@@ -1,0 +1,105 @@
+/* CTA Section - Final Call to Action */
+
+.section {
+  position: relative;
+  padding: var(--space-16) 0;
+  background: var(--deep-ocean);
+  overflow: hidden;
+}
+
+/* Ambient glow background */
+.section::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 800px;
+  height: 400px;
+  background: radial-gradient(
+    ellipse,
+    rgba(34, 211, 238, 0.1) 0%,
+    rgba(167, 139, 250, 0.1) 50%,
+    transparent 70%
+  );
+  pointer-events: none;
+  animation: breathePulse var(--duration-breathe) ease-in-out infinite;
+}
+
+@keyframes breathePulse {
+  0%, 100% {
+    opacity: 0.5;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  50% {
+    opacity: 0.8;
+    transform: translate(-50%, -50%) scale(1.1);
+  }
+}
+
+.container {
+  position: relative;
+  max-width: 700px;
+  margin: 0 auto;
+  padding: 0 var(--space-4);
+  text-align: center;
+  z-index: 1;
+}
+
+.title {
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 5vw, 3.5rem);
+  font-weight: 900;
+  color: var(--text-primary);
+  margin-bottom: var(--space-4);
+  line-height: 1.2;
+}
+
+.subtitle {
+  font-size: 1.25rem;
+  color: var(--text-secondary);
+  margin-bottom: var(--space-8);
+}
+
+/* CTA Button - Large pill with breathing glow */
+.ctaButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-4) var(--space-10);
+  font-size: 1.125rem;
+  font-weight: 700;
+  color: var(--deep-ocean);
+  background: linear-gradient(135deg, var(--bio-cyan), var(--electric-violet));
+  border: none;
+  border-radius: var(--radius-human);
+  cursor: pointer;
+  transition: all var(--duration-normal) var(--ease-breathe);
+  animation: buttonGlow var(--duration-breathe) ease-in-out infinite;
+}
+
+@keyframes buttonGlow {
+  0%, 100% {
+    box-shadow: 0 0 20px rgba(34, 211, 238, 0.3);
+  }
+  50% {
+    box-shadow: 0 0 40px rgba(34, 211, 238, 0.5), 0 0 60px rgba(167, 139, 250, 0.3);
+  }
+}
+
+.ctaButton:hover {
+  transform: translateY(-3px) scale(1.02);
+  box-shadow: 0 10px 30px rgba(34, 211, 238, 0.4);
+}
+
+/* Responsive */
+@media (max-width: 640px) {
+  .section {
+    padding: var(--space-12) 0;
+  }
+
+  .section::before {
+    width: 400px;
+    height: 200px;
+  }
+}

@@ -1,0 +1,196 @@
+/* Pricing Section - Fair Pricing Cards */
+
+.section {
+  position: relative;
+  padding: var(--space-16) 0;
+  background: linear-gradient(180deg, var(--deep-ocean) 0%, var(--ocean-mid) 100%);
+}
+
+.container {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 0 var(--space-4);
+}
+
+/* Header */
+.header {
+  text-align: center;
+  margin-bottom: var(--space-12);
+}
+
+.sectionNumber {
+  display: inline-block;
+  font-family: var(--font-body);
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--bio-cyan);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  margin-bottom: var(--space-4);
+  padding: var(--space-2) var(--space-4);
+  border: 1px solid rgba(34, 211, 238, 0.3);
+  border-radius: var(--radius-human);
+}
+
+.title {
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 4vw, 3rem);
+  font-weight: 800;
+  color: var(--text-primary);
+  margin-bottom: var(--space-4);
+}
+
+.subtitle {
+  font-size: 1.125rem;
+  color: var(--text-secondary);
+  max-width: 500px;
+  margin: 0 auto var(--space-6);
+}
+
+.note {
+  font-size: 0.95rem;
+  color: var(--bio-cyan);
+  font-style: italic;
+}
+
+/* Pricing Cards Grid */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-6);
+  margin-bottom: var(--space-8);
+}
+
+/* Pricing Card */
+.card {
+  position: relative;
+  padding: var(--space-8);
+  background: rgba(15, 23, 42, 0.6);
+  backdrop-filter: blur(20px);
+  border: 1px solid rgba(148, 163, 184, 0.15);
+  border-radius: var(--radius-trust);
+  transition: all var(--duration-normal) var(--ease-breathe);
+  text-align: center;
+}
+
+.card:hover {
+  border-color: rgba(34, 211, 238, 0.4);
+  transform: translateY(-4px);
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+}
+
+/* Popular card highlight */
+.cardPopular {
+  border-color: var(--electric-violet);
+  background: rgba(167, 139, 250, 0.1);
+}
+
+.cardPopular::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  border-radius: var(--radius-trust);
+  background: linear-gradient(135deg, var(--bio-cyan), var(--electric-violet));
+  z-index: -1;
+  opacity: 0.3;
+}
+
+/* Badge */
+.badge {
+  display: inline-block;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-human);
+  margin-bottom: var(--space-4);
+  background: rgba(34, 211, 238, 0.15);
+  color: var(--bio-cyan);
+}
+
+.cardPopular .badge {
+  background: rgba(167, 139, 250, 0.2);
+  color: var(--electric-violet);
+}
+
+/* Card content */
+.cardName {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: var(--space-2);
+}
+
+.priceWrapper {
+  margin-bottom: var(--space-4);
+}
+
+.currency {
+  font-size: 1.25rem;
+  color: var(--text-secondary);
+  vertical-align: top;
+}
+
+.price {
+  font-family: var(--font-display);
+  font-size: 3rem;
+  font-weight: 800;
+  color: var(--text-primary);
+}
+
+.unit {
+  font-size: 0.9rem;
+  color: var(--text-muted);
+}
+
+/* Features list */
+.featuresList {
+  list-style: none;
+  margin-bottom: var(--space-6);
+}
+
+.featureItem {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding: var(--space-2) 0;
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+}
+
+.featureItem::before {
+  content: '✓';
+  color: var(--success);
+  font-weight: 700;
+}
+
+/* CTA Button */
+.ctaButton {
+  width: 100%;
+  padding: var(--space-3) var(--space-6);
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--deep-ocean);
+  background: linear-gradient(135deg, var(--bio-cyan), var(--electric-violet));
+  border: none;
+  border-radius: var(--radius-human);
+  cursor: pointer;
+  transition: all var(--duration-normal) var(--ease-breathe);
+}
+
+.ctaButton:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(34, 211, 238, 0.3);
+}
+
+/* Responsive */
+@media (max-width: 900px) {
+  .grid {
+    grid-template-columns: 1fr;
+    max-width: 400px;
+    margin: 0 auto var(--space-8);
+  }
+}
