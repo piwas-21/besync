@@ -1,19 +1,19 @@
 {
   "schemaVersion": "1.0",
-  "lastUpdated": "2026-01-16T17:45:00+01:00",
+  "lastUpdated": "2026-01-17T15:56:00+01:00",
   
   "lastSession": {
-    "id": "session-018",
-    "date": "2026-01-16",
-    "duration": "1.5h",
-    "focus": "Landing Page Sections Implementation (Crystalline Organic)",
+    "id": "session-019",
+    "date": "2026-01-17",
+    "duration": "1h",
+    "focus": "Landing Page Content Completion & Design Fixes",
     "status": "complete",
-    "commit": "9446cb3"
+    "commit": "pending"
   },
   
   "repository": {
     "currentBranch": "develop",
-    "lastCommit": "9446cb3",
+    "lastCommit": "f8db3af",
     "remoteSynced": false
   },
   
@@ -42,24 +42,19 @@
   
   "openTasks": [
     {
-      "id": "task-009",
-      "title": "Landing Page - Remaining Sections",
-      "priority": "P2",
-      "status": "not_started",
-      "domain": "frontend",
-      "estimatedHours": 3,
-      "remaining": [
-        "SEC-04: Comparison section",
-        "SEC-06: Trust & Certification section",
-        "TRU-01/02: TrustBadge & SafetyShield components"
-      ]
-    },
-    {
       "id": "task-003",
       "title": "Professional logo design",
       "priority": "P2",
       "status": "not_started",
       "domain": "design",
+      "estimatedHours": 2
+    },
+    {
+      "id": "task-010",
+      "title": "Hero Phone Mockup",
+      "priority": "P3",
+      "status": "not_started",
+      "domain": "frontend",
       "estimatedHours": 2
     },
     {
@@ -74,6 +69,21 @@
   
   "completedTasks": [
     {
+      "id": "session-019",
+      "title": "Landing Page Content & Fixes",
+      "completedDate": "2026-01-17",
+      "commits": ["pending"],
+      "items": [
+        "SEC-04 Comparison section",
+        "SEC-06 Trust section",
+        "Footer component",
+        "Legal pages (Privacy, Terms, Contact)",
+        "5 pricing tiers (added 6-Month, Yearly)",
+        "Hero enhancements (Travel Matching pill, Scroll cue)",
+        "Crystalline Organic branding fixes"
+      ]
+    },
+    {
       "id": "session-018",
       "title": "Landing Page Sections Implementation",
       "completedDate": "2026-01-16",
@@ -84,12 +94,6 @@
       "title": "Crystalline Organic Design Implementation",
       "completedDate": "2026-01-16",
       "commits": ["f8baaa5", "c4fd953"]
-    },
-    {
-      "id": "session-016",
-      "title": "Iconic Design Strategy & Project Restoration",
-      "completedDate": "2026-01-15",
-      "commits": ["d8b3321"]
     }
   ],
   
@@ -97,18 +101,23 @@
   
   "recentDecisions": [
     {
-      "decision": "CTA Refinement (Legacy Hybrid)",
-      "date": "2026-01-16",
-      "impact": "Incorporated email input & trust indicators from legacy design into new Crystalline Organic aesthetic"
+      "decision": "React Router for Legal Pages",
+      "date": "2026-01-17",
+      "impact": "Clean URLs (/privacy, /terms, /contact) with separate layout"
     },
     {
-      "decision": "Skipped Comparison & Trust Sections",
-      "date": "2026-01-16",
-      "impact": "Prioritized core flow (Problem/Solution/Pricing/CTA) for initial milestone"
+      "decision": "Diamond Branding Icon",
+      "date": "2026-01-17",
+      "impact": "Replaced legacy purple heart with diamond (◆) + cyan/violet gradient"
+    },
+    {
+      "decision": "Quarterly = Best Value",
+      "date": "2026-01-17",
+      "impact": "Strategic pricing highlight for optimal conversion"
     }
   ],
   
-  "nextPriority": "Implement missing Comparison (04) and Trust (06) sections, then Branding/Logo",
+  "nextPriority": "Professional Logo Design (task-003), then Hero Phone Mockup",
   
   "contextFiles": {
     "always": [

@@ -141,6 +141,20 @@
         "price": "34.99",
         "unit": "per 3 months",
         "features": ["All premium features", "8 freeze options", "180-day validity window", "Loyalty bonuses"]
+      },
+      "sixMonth": {
+        "badge": "Save 20%",
+        "name": "6-Month",
+        "price": "59.99",
+        "unit": "per 6 months",
+        "features": ["All premium features", "12 freeze options", "240-day validity window", "Loyalty bonuses", "Priority support"]
+      },
+      "yearly": {
+        "badge": "Save 30%",
+        "name": "Yearly",
+        "price": "99.99",
+        "unit": "per year",
+        "features": ["All premium features", "Unlimited freezes", "400-day validity window", "Loyalty bonuses", "Priority support", "Profile verification badge"]
       }
     }
   },
@@ -196,5 +210,15 @@
       "madeIn": "Made in Netherlands",
       "noSpam": "No spam ever"
     }
+  },
+  "footer": {
+    "tagline": "Dating, reimagined.",
+    "links": {
+      "privacy": "Privacy",
+      "terms": "Terms",
+      "faq": "FAQ",
+      "contact": "Contact"
+    },
+    "copyright": "© {{year}} BeSync. All rights reserved."
   }
 }

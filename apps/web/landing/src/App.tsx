@@ -1,46 +1,51 @@
 import { useTranslation } from 'react-i18next'
 import { useState, useEffect } from 'react'
+import { Routes, Route, useLocation } from 'react-router-dom'
 import Navbar from './components/Navbar'
-import Hero from './sections/Hero'
-import Problem from './sections/Problem'
-import Manifesto from './sections/Manifesto'
-import Promises from './sections/Promises'
-import Features from './sections/Features'
-import Pricing from './sections/Pricing'
-import FAQ from './sections/FAQ'
-import CTA from './sections/CTA'
+import Footer from './components/Footer'
+import Landing from './pages/Landing'
+import Privacy from './pages/Privacy'
+import Terms from './pages/Terms'
+import Contact from './pages/Contact'
 import './App.css'
 
 function App() {
   useTranslation('landing') // Initialize i18n namespace
+  useTranslation('legal') // Initialize legal namespace
   const [theme, setTheme] = useState<'dark' | 'light'>('dark')
+  const location = useLocation()
   
   // Apply theme to document
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme)
   }, [theme])
+
+  // Scroll to top on route change
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [location.pathname])
   
   const toggleTheme = () => {
     setTheme(prev => prev === 'dark' ? 'light' : 'dark')
   }
 
+  // Legal pages have their own nav/footer
+  const isLegalPage = ['/privacy', '/terms', '/contact'].includes(location.pathname)
+
   return (
     <div className="app">
-      <Navbar theme={theme} onThemeToggle={toggleTheme} />
+      {!isLegalPage && <Navbar theme={theme} onThemeToggle={toggleTheme} />}
       <main>
-        <Hero />
-        <Problem />
-        <Manifesto />
-        <Promises />
-        <Features />
-        <Pricing />
-        <FAQ />
-        <CTA />
+        <Routes>
+          <Route path="/" element={<Landing />} />
+          <Route path="/privacy" element={<Privacy />} />
+          <Route path="/terms" element={<Terms />} />
+          <Route path="/contact" element={<Contact />} />
+        </Routes>
       </main>
+      {!isLegalPage && <Footer />}
     </div>
   )
 }
 
 export default App
-
-

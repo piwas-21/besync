@@ -1,0 +1,135 @@
+.section {
+  padding: var(--space-16) var(--space-4);
+  background: var(--ocean-mid);
+}
+
+.container {
+  max-width: 900px;
+  margin: 0 auto;
+}
+
+.header {
+  text-align: center;
+  margin-bottom: var(--space-12);
+}
+
+.sectionNumber {
+  display: inline-block;
+  font-size: 0.75rem;
+  color: var(--bio-cyan);
+  letter-spacing: 0.2em;
+  padding: var(--space-2) var(--space-4);
+  background: rgba(34, 211, 238, 0.1);
+  border: 1px solid rgba(34, 211, 238, 0.2);
+  border-radius: var(--radius-human);
+  margin-bottom: var(--space-4);
+}
+
+.title {
+  font-size: clamp(2rem, 4vw, 3rem);
+  color: var(--text-primary);
+}
+
+/* Comparison Table */
+.table {
+  display: flex;
+  align-items: stretch;
+  background: var(--ocean-subtle);
+  border: 1px solid var(--ocean-border);
+  border-radius: var(--radius-trust);
+  overflow: hidden;
+}
+
+.column {
+  flex: 1;
+  padding: var(--space-8) var(--space-6);
+}
+
+.others {
+  background: rgba(244, 114, 182, 0.03);
+}
+
+.besync {
+  background: rgba(34, 211, 238, 0.05);
+}
+
+.columnHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-6);
+}
+
+.columnLabel {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.columnEmoji {
+  font-size: 2rem;
+}
+
+.besync .columnEmoji {
+  background: linear-gradient(135deg, var(--bio-cyan), var(--electric-violet));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.listItem {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  font-size: 0.95rem;
+  color: var(--text-secondary);
+}
+
+.iconX {
+  color: var(--warm-rose);
+  font-weight: 700;
+  font-size: 1rem;
+}
+
+.iconCheck {
+  color: var(--success);
+  font-weight: 700;
+  font-size: 1rem;
+}
+
+/* VS Divider */
+.divider {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 60px;
+  background: var(--deep-ocean);
+  font-family: var(--font-display);
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .table {
+    flex-direction: column;
+  }
+
+  .divider {
+    width: 100%;
+    height: 50px;
+  }
+
+  .column {
+    padding: var(--space-6) var(--space-4);
+  }
+}

@@ -1,0 +1,56 @@
+import { useTranslation } from 'react-i18next'
+import styles from './Trust.module.css'
+
+export default function Trust() {
+  const { t } = useTranslation('landing')
+
+  const badges = [
+    { icon: '🧠', value: t('trust.features.agents'), label: 'Specialized AI' },
+    { icon: '🔬', value: t('trust.features.layers'), label: 'Intelligence' },
+    { icon: '🛡️', value: t('trust.features.standards'), label: 'Compliance' },
+    { icon: '⚖️', value: t('trust.features.constraints'), label: 'Governance' },
+  ]
+
+  return (
+    <section className={styles.section} id="trust">
+      <div className={styles.container}>
+        {/* Background Orb */}
+        <div className={styles.orb} aria-hidden="true" />
+
+        {/* Header */}
+        <div className={styles.header}>
+          <span className={styles.sectionNumber}>{t('trust.sectionNumber')}</span>
+          <h2 className={styles.title}>{t('trust.title')}</h2>
+          <p className={styles.subtitle}>{t('trust.subtitle')}</p>
+        </div>
+
+        {/* Trust Badge */}
+        <div className={styles.certificate}>
+          <div className={styles.certificateInner}>
+            <div className={styles.certificateIcon}>
+              <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                <path d="M9 12l2 2 4-4" />
+              </svg>
+            </div>
+            <div className={styles.certificateText}>
+              <span className={styles.certificateLabel}>Trust-Grade</span>
+              <span className={styles.certificateName}>AI Platform</span>
+            </div>
+          </div>
+        </div>
+
+        {/* Stats Grid */}
+        <div className={styles.grid}>
+          {badges.map((badge, index) => (
+            <div key={index} className={styles.badge}>
+              <span className={styles.badgeIcon}>{badge.icon}</span>
+              <span className={styles.badgeValue}>{badge.value}</span>
+              <span className={styles.badgeLabel}>{badge.label}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  )
+}

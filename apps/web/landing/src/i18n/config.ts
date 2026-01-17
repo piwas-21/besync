@@ -26,7 +26,7 @@ i18n
     supportedLngs: supportedLanguages,
     
     // Namespaces
-    ns: ['common', 'landing'],
+    ns: ['common', 'landing', 'legal'],
     defaultNS: 'common',
     
     // Backend configuration for loading translations

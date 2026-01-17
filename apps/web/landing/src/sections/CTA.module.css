@@ -151,7 +151,7 @@
 
 /* Specific icon colors */
 .iconGold { color: #fbbf24; }
-.iconViolet { color: #a78bfa; }
+.iconCyan { color: var(--bio-cyan); }
 .iconText { 
   font-weight: 800; 
   font-size: 0.75rem; 

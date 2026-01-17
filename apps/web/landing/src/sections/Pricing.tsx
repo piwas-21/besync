@@ -6,8 +6,10 @@ export default function Pricing() {
 
   const packages = [
     { key: 'weekly', popular: false },
-    { key: 'monthly', popular: true },
-    { key: 'quarterly', popular: false },
+    { key: 'monthly', popular: false },
+    { key: 'quarterly', popular: true },
+    { key: 'sixMonth', popular: false },
+    { key: 'yearly', popular: false },
   ]
 
   return (

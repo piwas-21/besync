@@ -141,6 +141,20 @@
         "price": "34.99",
         "unit": "3 aylık",
         "features": ["Tüm premium özellikler", "8 dondurma hakkı", "180 günlük geçerlilik", "Sadakat bonusları"]
+      },
+      "sixMonth": {
+        "badge": "%20 Tasarruf",
+        "name": "6 Aylık",
+        "price": "59.99",
+        "unit": "6 aylık",
+        "features": ["Tüm premium özellikler", "12 dondurma hakkı", "240 günlük geçerlilik", "Sadakat bonusları", "Öncelikli destek"]
+      },
+      "yearly": {
+        "badge": "%30 Tasarruf",
+        "name": "Yıllık",
+        "price": "99.99",
+        "unit": "yıllık",
+        "features": ["Tüm premium özellikler", "Sınırsız dondurma", "400 günlük geçerlilik", "Sadakat bonusları", "Öncelikli destek", "Profil doğrulama rozeti"]
       }
     }
   },
@@ -189,6 +203,22 @@
   "cta": {
     "title": "Sizi önemseyen bir tanışma için hazır mısınız?",
     "subtitle": "Mevcut durumdan bıkmış binlerce kişiye katılın.",
-    "button": "Devrime Katıl"
+    "emailPlaceholder": "email@adresiniz.com",
+    "button": "Devrime Katıl",
+    "trust": {
+      "gdpr": "GDPR Uyumlu",
+      "madeIn": "Hollanda'da Yapıldı",
+      "noSpam": "Asla spam yok"
+    }
+  },
+  "footer": {
+    "tagline": "Tanışma, yeniden tasarlandı.",
+    "links": {
+      "privacy": "Gizlilik",
+      "terms": "Şartlar",
+      "faq": "SSS",
+      "contact": "İletişim"
+    },
+    "copyright": "© {{year}} BeSync. Tüm hakları saklıdır."
   }
 }

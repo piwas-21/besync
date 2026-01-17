@@ -34,6 +34,7 @@ export default function Hero() {
           <span className={styles.pill}>🚫 {t('hero.promises.noAds')}</span>
           <span className={styles.pill}>💳 {t('hero.promises.noAutoRenewal')}</span>
           <span className={styles.pill}>⏸️ {t('hero.promises.pausePremium')}</span>
+          <span className={styles.pill}>✈️ {t('hero.promises.travelMatching')}</span>
         </div>
         
         {/* Waitlist Form */}
@@ -54,6 +55,13 @@ export default function Hero() {
           {t('form.waitlistNote', { ns: 'common', count: 1247 })}
         </p>
       </div>
+
+      {/* Scroll Cue */}
+      <div className={styles.scrollCue} aria-hidden="true">
+        <span>Scroll</span>
+        <div className={styles.scrollLine} />
+      </div>
     </section>
   )
 }
+
