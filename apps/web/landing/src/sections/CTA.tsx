@@ -1,8 +1,48 @@
+import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
+import { addToWaitlist } from '../lib/waitlist'
+import Toast from '../components/Toast'
 import styles from './CTA.module.css'
 
 export default function CTA() {
   const { t } = useTranslation('landing')
+  
+  // Form state
+  const [email, setEmail] = useState('')
+  const [isLoading, setIsLoading] = useState(false)
+  
+  // Toast state
+  const [toast, setToast] = useState<{
+    message: string
+    type: 'success' | 'error'
+    isVisible: boolean
+  }>({ message: '', type: 'success', isVisible: false })
+
+  const handleSubmit = async (e: FormEvent) => {
+    e.preventDefault()
+    if (isLoading) return
+    
+    setIsLoading(true)
+    
+    const result = await addToWaitlist(email, 'cta')
+    
+    if (result.success) {
+      setToast({
+        message: "🎉 You're on the list!",
+        type: 'success',
+        isVisible: true
+      })
+      setEmail('')
+    } else {
+      setToast({
+        message: result.error || 'Something went wrong',
+        type: 'error',
+        isVisible: true
+      })
+    }
+    
+    setIsLoading(false)
+  }
 
   return (
     <section className={styles.section} id="cta">
@@ -10,16 +50,23 @@ export default function CTA() {
         <h2 className={styles.title}>{t('cta.title')}</h2>
         <p className={styles.subtitle}>{t('cta.subtitle')}</p>
         
-        <form className={styles.form} onSubmit={(e) => e.preventDefault()}>
+        <form className={styles.form} onSubmit={handleSubmit}>
           <input 
             type="email" 
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
             placeholder={t('cta.emailPlaceholder')} 
             className={styles.input}
             required
+            disabled={isLoading}
             aria-label="Email address"
           />
-          <button type="submit" className={styles.ctaButton}>
-            {t('cta.button')}
+          <button 
+            type="submit" 
+            className={styles.ctaButton}
+            disabled={isLoading}
+          >
+            {isLoading ? 'Joining...' : t('cta.button')}
           </button>
         </form>
 
@@ -51,6 +98,14 @@ export default function CTA() {
           </div>
         </div>
       </div>
+
+      {/* Toast Notification */}
+      <Toast 
+        message={toast.message}
+        type={toast.type}
+        isVisible={toast.isVisible}
+        onClose={() => setToast(prev => ({ ...prev, isVisible: false }))}
+      />
     </section>
   )
 }

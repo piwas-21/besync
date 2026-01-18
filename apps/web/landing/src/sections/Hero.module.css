@@ -12,7 +12,8 @@
 }
 
 /* Animated Orbs */
-.orb1, .orb2 {
+.orb1,
+.orb2 {
   position: absolute;
   border-radius: 50%;
   filter: blur(80px);
@@ -53,7 +54,7 @@
   gap: var(--space-2);
   background: var(--ocean-subtle);
   border: 1px solid var(--ocean-border);
-  border-radius: var(--radius-human);  /* Human Core - organic pill shape */
+  border-radius: var(--radius-human); /* Human Core - organic pill shape */
   padding: var(--space-2) var(--space-4);
   font-size: 0.875rem;
   color: var(--text-secondary);
@@ -71,7 +72,7 @@
 /* Title - Crystalline Organic Typography */
 .title {
   font-size: clamp(3rem, 8vw, 5rem);
-  font-weight: 900;  /* Playfair Display Black */
+  font-weight: 900; /* Playfair Display Black */
   line-height: 1.05;
   margin-bottom: var(--space-6);
   letter-spacing: -0.03em;
@@ -83,6 +84,29 @@
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
+}
+
+/* Typing cursor effect - positioned inline after typed text */
+.cursor {
+  display: inline;
+  background: none;
+  -webkit-background-clip: unset;
+  background-clip: unset;
+  -webkit-text-fill-color: var(--bio-cyan);
+  color: var(--bio-cyan);
+  animation: blink 1s step-end infinite;
+  font-weight: 400;
+  margin-left: 2px;
+}
+
+@keyframes blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0;
+  }
 }
 
 /* Description */
@@ -136,7 +160,7 @@
   padding: var(--space-4);
   background: var(--ocean-subtle);
   border: 1px solid var(--ocean-border);
-  border-radius: var(--radius-trust);  /* Trust Frame - sharp, precise */
+  border-radius: var(--radius-trust); /* Trust Frame - sharp, precise */
   color: var(--text-primary);
   font-size: 1rem;
   transition: all var(--duration-normal) var(--ease-breathe);
@@ -156,7 +180,7 @@
   padding: var(--space-4) var(--space-6);
   background: linear-gradient(135deg, var(--bio-cyan), var(--electric-violet));
   border: none;
-  border-radius: var(--radius-human);  /* Human Core - organic pill button */
+  border-radius: var(--radius-human); /* Human Core - organic pill button */
   color: white;
   font-size: 1rem;
   font-weight: 600;
@@ -194,16 +218,24 @@
   color: var(--text-muted);
 }
 
+/* Animated counter with tabular nums for smooth animation */
+.counter {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  color: var(--bio-cyan);
+  transition: transform 0.3s var(--ease-breathe);
+}
+
 /* Responsive */
 @media (max-width: 640px) {
   .waitlistForm {
     flex-direction: column;
   }
-  
+
   .promises {
     gap: var(--space-2);
   }
-  
+
   .pill {
     font-size: 0.75rem;
     padding: var(--space-1) var(--space-3);
@@ -235,7 +267,8 @@
 }
 
 @keyframes scrollPulse {
-  0%, 100% {
+  0%,
+  100% {
     opacity: 0.3;
     height: 30px;
   }
@@ -244,4 +277,3 @@
     height: 50px;
   }
 }
-

@@ -42,6 +42,16 @@
   
   "openTasks": [
     {
+      "id": "task-011",
+      "title": "Landing Page Feature Migration (SEO, Firebase, Animations)",
+      "priority": "P0",
+      "status": "completed",
+      "domain": "frontend",
+      "estimatedHours": 5,
+      "details": "Migrated: SEO schema, Firebase waitlist, typing effect, count-up animation, service worker, Toast component, console Easter Egg",
+      "commit": "f78df6b"
+    },
+    {
       "id": "task-003",
       "title": "Professional logo design",
       "priority": "P2",
@@ -117,7 +127,7 @@
     }
   ],
   
-  "nextPriority": "Professional Logo Design (task-003), then Hero Phone Mockup",
+  "nextPriority": "Landing Page Feature Migration (task-011) — P0 Priority",
   
   "contextFiles": {
     "always": [
