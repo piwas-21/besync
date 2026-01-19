@@ -100,8 +100,8 @@
   align-items: center;
   gap: var(--space-2);
   padding: var(--space-6) var(--space-4);
-  background: rgba(255, 255, 255, 0.02);
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  background: var(--icon-wrapper-bg); /* Semantic background */
+  border: 1px solid var(--card-border-subtle); /* Semantic border */
   border-radius: var(--radius-trust);
   text-align: center;
   transition: all var(--duration-normal) var(--ease-breathe);

@@ -20,9 +20,10 @@
 .title {
   font-family: var(--font-display);
   font-size: clamp(2.5rem, 5vw, 3.5rem);
+  font-weight: 700; /* Standardize weight */
   color: var(--text-primary);
   margin-top: var(--space-4);
-  background: linear-gradient(to right, #fff, #94a3b8);
+  background: var(--text-gradient-primary); /* Semantic Gradient */
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
@@ -32,13 +33,14 @@
 .table {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  background: rgba(15, 23, 42, 0.6);
+  background: var(--panel-bg); /* Semantic Panel BG */
   backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--panel-border);
   border-radius: var(--radius-2xl); /* Larger radius */
   overflow: hidden;
   position: relative;
   transition: all 0.5s ease;
+  box-shadow: var(--glass-shadow);
 }
 
 /* Column Base Styling */
@@ -53,8 +55,8 @@
 
 /* --- LEFT SIDE: THE INDUSTRY (The Old Way) --- */
 .others {
-  background: rgba(255, 50, 50, 0.02); /* Very subtle red tint */
-  border-right: 1px solid rgba(255, 255, 255, 0.05);
+  background: var(--comp-industry-bg); /* Semantic Red Tint/Solid */
+  border-right: 1px solid var(--panel-border);
 }
 
 .others .columnLabel {
@@ -68,21 +70,21 @@
 }
 
 .others .listItem {
-  color: var(--text-secondary);
-  opacity: 0.7;
+  color: var(--comp-industry-text); /* Semantic Text */
+  opacity: 0.9;
 }
 
 /* "Dead Rose" Icon */
 .others .columnIcon {
   font-size: 3rem;
-  filter: grayscale(0.8) opacity(0.7);
+  filter: var(--comp-industry-icon); /* Semantic Filter */
   margin-bottom: var(--space-6);
   transition: all 0.4s ease;
 }
 
 /* --- RIGHT SIDE: THE SYNC WAY (BeSync) --- */
 .besync {
-  background: rgba(34, 211, 238, 0.03); /* Subtle cyan tint */
+  background: var(--comp-sync-bg); /* Semantic Cyan Tint/Solid */
 }
 
 .besync .columnLabel {
@@ -96,7 +98,7 @@
 }
 
 .besync .listItem {
-  color: #ffffff; /* Bright white */
+  color: var(--comp-sync-text); /* Semantic Sync Text */
   font-weight: 500;
 }
 

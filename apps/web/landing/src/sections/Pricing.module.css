@@ -48,28 +48,32 @@
 }
 
 /* Pricing Card */
+/* Pricing Card */
 .card {
   position: relative;
   padding: var(--space-8);
-  background: rgba(255, 255, 255, 0.02);
+  /* Glass System - Bi-Modal */
+  background: var(--glass-surface);
   backdrop-filter: blur(20px);
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--glass-border);
   border-radius: var(--radius-trust);
   transition: all var(--duration-normal) var(--ease-breathe);
   text-align: center;
+  box-shadow: var(--glass-shadow);
 }
 
 .card:hover {
-  background: rgba(255, 255, 255, 0.04);
-  border-color: rgba(0, 212, 255, 0.2);
+  background: var(--glass-highlight);
+  border-color: var(--bio-cyan);
   transform: translateY(-4px);
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15); /* Softer shadow */
 }
 
 /* Popular card highlight */
 .cardPopular {
   border-color: var(--electric-violet);
-  background: rgba(167, 139, 250, 0.1);
+  background: var(--card-bg-solid); /* Semantic override */
 }
 
 .cardPopular::before {

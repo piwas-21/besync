@@ -53,6 +53,10 @@
   color: var(--text-primary);
   margin-bottom: var(--space-4);
   line-height: 1.2;
+  background: var(--text-gradient-primary); /* Semantic Gradient */
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
 }
 
 .subtitle {
@@ -106,23 +110,24 @@
   padding: var(--space-4) var(--space-6);
   font-family: var(--font-body);
   font-size: 1rem;
-  color: var(--text-primary);
-  background: rgba(15, 23, 42, 0.6);
+  color: var(--input-text); /* Semantic Text */
+  background: var(--input-bg); /* Semantic Background */
   backdrop-filter: blur(10px);
-  border: 1px solid rgba(148, 163, 184, 0.2);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid var(--input-border); /* Semantic Border */
   border-radius: var(--radius-human);
   outline: none;
   transition: all var(--duration-fast) ease;
 }
 
 .input::placeholder {
-  color: var(--text-muted);
+  color: var(--input-placeholder); /* Semantic Placeholder */
 }
 
 .input:focus {
   border-color: var(--bio-cyan);
   box-shadow: 0 0 0 2px rgba(34, 211, 238, 0.1);
-  background: rgba(15, 23, 42, 0.8);
+  background: var(--input-focus-bg); /* Semantic Focus Background */
 }
 
 /* Trust Indicators Row */

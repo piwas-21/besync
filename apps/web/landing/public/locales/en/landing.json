@@ -136,28 +136,28 @@
       "weekly": {
         "badge": "Try it",
         "name": "Weekly",
-        "price": "4.99",
+        "price": "9.99",
         "unit": "per week",
         "features": ["All premium features", "3 freeze options", "30-day validity window"]
       },
       "monthly": {
         "badge": "Popular",
         "name": "Monthly",
-        "price": "14.99",
+        "price": "19.99",
         "unit": "per month",
         "features": ["All premium features", "5 freeze options", "90-day validity window"]
       },
       "quarterly": {
         "badge": "Best value",
         "name": "Quarterly",
-        "price": "34.99",
+        "price": "49.99",
         "unit": "per 3 months",
         "features": ["All premium features", "8 freeze options", "180-day validity window", "Loyalty bonuses"]
       },
       "sixMonth": {
         "badge": "Save 20%",
         "name": "6-Month",
-        "price": "59.99",
+        "price": "69.99",
         "unit": "per 6 months",
         "features": ["All premium features", "12 freeze options", "240-day validity window", "Loyalty bonuses", "Priority support"]
       },

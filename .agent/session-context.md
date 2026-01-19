@@ -8,9 +8,9 @@
 
 ## Last Session Summary
 
-**Date**: January 17, 2026  
-**Duration**: ~1 hour  
-**Focus Area**: Landing Page Content Completion & Design Fixes
+**Date**: January 19, 2026
+**Duration**: ~2 hours
+**Focus Area**: Global Consistency Overhaul (Light Mode Fixes)
 
 ### What Was Done
 
@@ -99,3 +99,31 @@
 ```bash
 cd apps/web/landing && npm run dev
 ```
+
+### Session 20: Design Consistency & Modernization (January 18, 2026)
+
+- **Goal**: Elevate Landing Page UI to Trust-Grade standards.
+- **Achievements**:
+  - **Pill Input Groups**: Refactored Hero and CTA forms into unified glass pill containers with nested buttons.
+  - **Header Modernization**: Replaced "Indie" controls with a Unified Control Cluster (Glass Pill + SVGs).
+  - **Layout Fixes**: Corrected Experience section alignment and spacing consistency.
+- **Decisions**:
+  - Adopted strictly "Pill" shapes (9999px radius) for all input groups and clusters.
+  - Replaced Emojis with custom SVG icons for a professional look.
+- **Files Modified**:
+  - `src/components/Navbar.tsx` & `.module.css`
+  - `src/sections/Hero.module.css`
+  - `src/sections/CTA.module.css`
+  - `src/sections/Experience.module.css`
+
+### Session 21: Global Consistency Overhaul (January 19, 2026)
+
+- **Goal**: Resolve Light Mode consistency issues across major sections.
+- **Achievements**:
+  - **Pricing**: Fixed invisible borders in Light Mode (Bi-Modal Glass) & synced pricing data.
+  - **Navbar**: Refactored Control Cluster to use light/frosted glass; fixed dark background issue.
+  - **Inputs**: Darkened placeholder text in CTA and Hero (Waitlist) for high contrast visibility.
+  - **Manifesto**: Darkened watermark number stroke for visibility in Light Mode.
+- **Verification**: Validated all changes via Browser Subagent with screenshots.
+- **Files Modified**:
+  - `Navbar.module.css`, `Pricing.module.css`, `Hero.module.css`, `Manifesto.module.css`, `index.css`, `landing.json`

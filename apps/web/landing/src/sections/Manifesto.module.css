@@ -32,6 +32,10 @@
   font-weight: 700;
   color: var(--text-primary);
   margin-bottom: var(--space-8);
+  background: var(--text-gradient-primary); /* Semantic Gradient */
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
 }
 
 /* Problem Statement with Strikethrough */
@@ -69,7 +73,7 @@
 .grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: var(--space-4);
+  gap: 24px; /* Increased gap */
   max-width: 1100px;
   margin: 0 auto;
 }
@@ -77,53 +81,67 @@
 /* Individual Card */
 .card {
   position: relative;
-  background: rgba(255, 255, 255, 0.02);
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  border-radius: var(--radius-lg);
-  padding: var(--space-8) var(--space-6);
+  /* Glass System Background */
+  background: var(--glass-surface); 
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  
+  /* Glass System Border */
+  border: 1px solid var(--glass-border);
+  border-radius: 24px; 
+  
+  padding: 32px 28px;
   text-align: left;
   overflow: hidden;
-  transition: all 0.3s var(--ease-breathe);
+  transition: all 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  box-shadow: var(--glass-shadow);
 }
 
 .card:hover {
-  background: rgba(255, 255, 255, 0.04);
-  border-color: rgba(0, 212, 255, 0.2);
-  transform: translateY(-2px);
+  background: var(--glass-highlight); /* Use highlight variable */
+  transform: translateY(-5px);
+  border-color: var(--bio-cyan); /* Highlight with brand color on hover */
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15); /* Softer shadow for hover */
 }
 
-/* Large Background Number */
+/* Large Watermark Number */
 .cardNumber {
   position: absolute;
-  top: 12px;
+  top: -10px;
   right: 16px;
-  font-size: 3.5rem;
+  font-size: 6rem;
   font-weight: 800;
-  color: rgba(255, 255, 255, 0.04);
   line-height: 1;
   pointer-events: none;
   user-select: none;
+  
+  /* Outline / Watermark Style */
+  color: var(--watermark-color);
+  -webkit-text-stroke: 1px var(--watermark-stroke);
+  font-family: var(--font-display);
 }
 
 /* Card Icon */
 .cardIcon {
   display: block;
-  font-size: 2rem;
-  margin-bottom: var(--space-4);
+  font-size: 2.25rem;
+  margin-bottom: 30px; /* More space below icon */
+  filter: drop-shadow(0 4px 12px rgba(0,0,0,0.3)); /* Icon pop */
 }
 
 /* Card Title */
 .cardTitle {
-  font-size: 1.125rem;
-  font-weight: 600;
+  font-size: 1.25rem;
+  font-weight: 700;
   color: var(--text-primary);
-  margin-bottom: var(--space-2);
+  margin-bottom: 12px;
+  letter-spacing: -0.01em;
 }
 
 /* Card Description */
 .cardDescription {
-  font-size: 0.9375rem;
-  color: var(--text-muted);
+  font-size: 0.95rem;
+  color: #94a3b8; /* Slate-400 equivalent */
   line-height: 1.6;
 }
 

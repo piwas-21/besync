@@ -156,7 +156,7 @@
 }
 
 /* ============================================
-   Store Buttons
+   Store Buttons - High-Contrast Actions
    ============================================ */
 .storeButtons {
   display: flex;
@@ -168,26 +168,48 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  /* Solid/Opaque Background to contrast with Glass Cards */
+  background: rgba(15, 23, 42, 0.95);
+  /* Crisper, brighter border */
+  border: 1px solid rgba(255, 255, 255, 0.15);
   border-radius: 14px;
-  padding: 14px 24px;
+  padding: 14px 28px; /* Slightly wider */
   text-decoration: none;
   color: var(--text-primary);
-  transition: all 0.3s ease;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   cursor: pointer;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.5), 0 2px 4px -1px rgba(0, 0, 0, 0.3);
+  position: relative;
+  overflow: hidden;
 }
 
+/* Hover: Lift + Specific Glows */
 .storeButton:hover {
-  border-color: var(--electric-violet);
-  transform: translateY(-3px);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+  transform: translateY(-4px);
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5), 0 10px 10px -5px rgba(0, 0, 0, 0.3);
+}
+
+/* Specific styling for differentiation via Nth-child or if we added classes. 
+   Since we don't have separate classes in JSX yet, we'll use :nth-child 
+   assuming order: 1. App Store, 2. Google Play */
+
+/* App Store (Silver/White Glow) */
+.storeButton:nth-child(1):hover {
+  border-color: rgba(255, 255, 255, 0.5);
+  box-shadow: 0 0 20px rgba(255, 255, 255, 0.15);
+}
+
+/* Google Play (Cyan/Color Glow) */
+.storeButton:nth-child(2):hover {
+  border-color: rgba(34, 211, 238, 0.5); /* Cyan */
+  box-shadow: 0 0 20px rgba(34, 211, 238, 0.15);
 }
 
 .storeIcon {
-  width: 28px;
-  height: 28px;
-  color: var(--text-primary);
+  width: 32px; /* Slightly Larger Icon */
+  height: 32px;
+  color: #fff; /* Pure white icon */
+  filter: drop-shadow(0 2px 4px rgba(0,0,0,0.5));
 }
 
 .storeText {
@@ -197,16 +219,18 @@
 }
 
 .storeLabel {
-  font-size: 0.7rem;
-  color: var(--text-muted);
+  font-size: 0.75rem; /* Slightly larger readability */
+  color: #94a3b8; /* Slate-400 */
   text-transform: uppercase;
   letter-spacing: 0.05em;
+  font-weight: 500;
 }
 
 .storeName {
-  font-size: 1.1rem;
-  font-weight: 600;
-  color: var(--text-primary);
+  font-size: 1.25rem; /* Larger Title */
+  font-weight: 700;
+  color: #fff;
+  line-height: 1.2;
 }
 
 /* ============================================

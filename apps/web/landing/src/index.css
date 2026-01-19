@@ -68,18 +68,95 @@
   --shadow-glow: 0 0 20px var(--bio-cyan-glow);
   --shadow-glow-violet: 0 0 20px var(--electric-violet-glow);
   --shadow-ambient: 0 4px 30px rgba(34, 211, 238, 0.15);
+  /* Glass System - Semantic Tokens (Bi-Modal) */
+  --glass-surface: rgba(13, 13, 18, 0.6); /* Dark Mode: Deep Glass */
+  --glass-border: rgba(255, 255, 255, 0.08);
+  --glass-highlight: rgba(255, 255, 255, 0.04);
+  --glass-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+  
+  --section-bg: var(--deep-ocean);
+  --card-bg-solid: rgba(15, 23, 42, 0.95);
+  
+  --text-gradient-primary: linear-gradient(to right, #fff, #cbd5e1);
+  --watermark-color: transparent;
+  --watermark-stroke: rgba(255, 255, 255, 0.08);
+
+  /* --- SEMANTIC TOKEN SYSTEM --- */
+  
+  /* Forms (CTA) */
+  --input-bg: rgba(15, 23, 42, 0.6);
+  --input-border: rgba(148, 163, 184, 0.2);
+  --input-text: #f8fafc;
+  --input-placeholder: #94a3b8;
+  --input-focus-bg: rgba(15, 23, 42, 0.8);
+
+  /* Comparison Table */
+  --panel-bg: rgba(15, 23, 42, 0.6);
+  --panel-border: rgba(255, 255, 255, 0.05);
+  
+  --comp-industry-bg: rgba(255, 50, 50, 0.02);
+  --comp-industry-text: var(--text-secondary);
+  --comp-industry-icon: grayscale(0.8) opacity(0.7);
+  
+  --comp-sync-bg: rgba(34, 211, 238, 0.03);
+  --comp-sync-text: #ffffff;
+  --comp-sync-hover: rgba(34, 211, 238, 0.08);
+
+  /* Trust & Features */
+  --card-border-subtle: rgba(255, 255, 255, 0.06);
+  --icon-wrapper-bg: transparent;
 }
 
 /* Light Theme Override */
 [data-theme='light'] {
-  --deep-ocean: #f8fafc;
-  --ocean-mid: #f1f5f9;
-  --ocean-subtle: #e2e8f0;
-  --ocean-border: #cbd5e1;
+  --deep-ocean: #f8fafc; /* Slate-50 */
+  --ocean-mid: #f1f5f9;   /* Slate-100 */
+  --ocean-subtle: #e2e8f0; /* Slate-200 */
+  --ocean-border: #cbd5e1; /* Slate-300 */
+  
+  --section-bg: #f8fafc;
 
-  --text-primary: #0f172a;
-  --text-secondary: #475569;
-  --text-muted: #64748b;
+  /* Glass System - Light Mode (Frosted Ceramic) */
+  --glass-surface: rgba(255, 255, 255, 0.75); /* White Frosted */
+  --glass-border: rgba(15, 23, 42, 0.06);     /* Darker, subtle border */
+  --glass-highlight: rgba(255, 255, 255, 0.8); /* Highlight becomes brighter white */
+  --glass-shadow: 0 8px 30px rgba(0, 0, 0, 0.06); /* Softer shadow */
+
+  --text-primary: #0f172a; /* Slate-900 */
+  --text-secondary: #475569; /* Slate-600 */
+  --text-muted: #64748b; /* Slate-500 */
+  
+  --text-gradient-primary: linear-gradient(to right, #0f172a, #334155);
+
+  /* Watermark becomes dark stroke in light mode */
+  --watermark-stroke: rgba(15, 23, 42, 0.15);
+
+  --card-bg-solid: #0f172a; /* Keep Store Buttons Dark for contrast */
+
+  /* --- SEMANTIC OVERRIDES (Light Mode) --- */
+  
+  /* Forms (CTA) - High Contrast & Clean */
+  --input-bg: #ffffff;
+  --input-border: #cbd5e1; /* Slate-300 */
+  --input-text: #0f172a; /* Slate-900 */
+  --input-placeholder: #475569; /* Slate-600 - Darker for visibility */
+  --input-focus-bg: #ffffff;
+
+  /* Comparison Table - Clear Differentiation */
+  --panel-bg: #ffffff;
+  --panel-border: rgba(15, 23, 42, 0.08);
+  
+  --comp-industry-bg: #fef2f2; /* Red-50 */
+  --comp-industry-text: #991b1b; /* Red-800 */
+  --comp-industry-icon: grayscale(0); /* Full color but dimmed if needed */
+  
+  --comp-sync-bg: #f0f9ff; /* Sky-50 */
+  --comp-sync-text: #0f172a; /* Slate-900 */
+  --comp-sync-hover: #e0f2fe; /* Sky-100 */
+
+  /* Trust & Features */
+  --card-border-subtle: rgba(15, 23, 42, 0.08);
+  --icon-wrapper-bg: rgba(255, 255, 255, 0.8);
 }
 
 /* ========================================

@@ -187,14 +187,16 @@
   align-items: center;
   width: 100%;
   max-width: 480px;
-  background: rgba(15, 23, 42, 0.6);
+  /* Glass System - Bi-Modal */
+  background: var(--glass-surface);
   backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--glass-border);
   border-radius: 9999px; /* Full Pill */
   padding: 6px;
   margin: 0 auto var(--space-4);
   transition: all 0.3s ease;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+  box-shadow: var(--glass-shadow);
 }
 
 .waitlistForm:focus-within {
@@ -216,7 +218,7 @@
 }
 
 .emailInput::placeholder {
-  color: var(--text-muted);
+  color: var(--input-placeholder); /* Semantic Placeholder */
 }
 
 .submitButton {
