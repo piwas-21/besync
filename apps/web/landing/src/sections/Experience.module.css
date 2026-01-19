@@ -123,14 +123,16 @@
   align-items: flex-start;
   gap: 16px;
   padding: 16px 20px;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  /* Bi-Modal: Light in light, glass in dark */
+  background: var(--experience-card-bg);
+  border: 1px solid var(--experience-card-border);
   border-radius: 16px;
   transition: all 0.3s ease;
 }
 
 .featureItem:hover {
-  border-color: rgba(255, 255, 255, 0.15);
+  border-color: var(--experience-card-hover-border);
+  background: var(--glass-highlight);
   transform: translateX(8px);
 }
 
@@ -168,17 +170,16 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  /* Solid/Opaque Background to contrast with Glass Cards */
-  background: rgba(15, 23, 42, 0.95);
-  /* Crisper, brighter border */
-  border: 1px solid rgba(255, 255, 255, 0.15);
+  /* Bi-Modal: Solid dark for contrast in both themes */
+  background: var(--experience-store-bg);
+  border: 1px solid var(--experience-store-border);
   border-radius: 14px;
-  padding: 14px 28px; /* Slightly wider */
+  padding: 14px 28px;
   text-decoration: none;
-  color: var(--text-primary);
+  color: var(--experience-store-text);
   transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
   cursor: pointer;
-  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.5), 0 2px 4px -1px rgba(0, 0, 0, 0.3);
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3), 0 2px 4px -1px rgba(0, 0, 0, 0.2);
   position: relative;
   overflow: hidden;
 }
@@ -482,11 +483,12 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  background: rgba(17, 17, 24, 0.95);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  /* Bi-Modal: White in light theme, dark in dark theme */
+  background: var(--experience-float-bg);
+  border: 1px solid var(--experience-float-border);
   border-radius: 12px;
   padding: 12px 16px;
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.15);
   animation: float 3s ease-in-out infinite;
 }
 

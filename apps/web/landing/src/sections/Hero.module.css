@@ -16,7 +16,7 @@
 .orb2 {
   position: absolute;
   border-radius: 50%;
-  filter: blur(80px);
+  filter: blur(60px); /* Reduced from 80px for visual comfort */
   animation: breathe var(--duration-breathe) infinite var(--ease-breathe);
   pointer-events: none;
 }

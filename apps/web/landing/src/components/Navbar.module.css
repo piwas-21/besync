@@ -52,11 +52,14 @@
   color: var(--text-secondary);
   font-size: 0.875rem;
   font-weight: 500;
-  transition: color var(--duration-normal) var(--ease-breathe);
+  transition: color var(--duration-normal) var(--ease-breathe), background var(--duration-normal) ease;
+  padding: 8px 12px;
+  border-radius: 8px;
 }
 
 .navLinks a:hover {
   color: var(--text-primary);
+  background: var(--nav-hover-bg);
 }
 
 /* Controls - Unified Cluster */
@@ -113,7 +116,7 @@
 
 .languageWrapper:hover .languageButton {
   color: var(--text-primary);
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--nav-hover-bg);
 }
 
 .languageWrapper:focus-within .languageButton {
@@ -145,7 +148,7 @@
 
 .themeToggle:hover {
   color: var(--text-primary);
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--nav-hover-bg);
 }
 
 .themeToggle:active {

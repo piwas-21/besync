@@ -73,16 +73,16 @@
   --glass-border: rgba(255, 255, 255, 0.08);
   --glass-highlight: rgba(255, 255, 255, 0.04);
   --glass-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
-  
+
   --section-bg: var(--deep-ocean);
   --card-bg-solid: rgba(15, 23, 42, 0.95);
-  
+
   --text-gradient-primary: linear-gradient(to right, #fff, #cbd5e1);
   --watermark-color: transparent;
   --watermark-stroke: rgba(255, 255, 255, 0.08);
 
   /* --- SEMANTIC TOKEN SYSTEM --- */
-  
+
   /* Forms (CTA) */
   --input-bg: rgba(15, 23, 42, 0.6);
   --input-border: rgba(148, 163, 184, 0.2);
@@ -93,11 +93,11 @@
   /* Comparison Table */
   --panel-bg: rgba(15, 23, 42, 0.6);
   --panel-border: rgba(255, 255, 255, 0.05);
-  
+
   --comp-industry-bg: rgba(255, 50, 50, 0.02);
   --comp-industry-text: var(--text-secondary);
   --comp-industry-icon: grayscale(0.8) opacity(0.7);
-  
+
   --comp-sync-bg: rgba(34, 211, 238, 0.03);
   --comp-sync-text: #ffffff;
   --comp-sync-hover: rgba(34, 211, 238, 0.08);
@@ -105,27 +105,45 @@
   /* Trust & Features */
   --card-border-subtle: rgba(255, 255, 255, 0.06);
   --icon-wrapper-bg: transparent;
+
+  /* Pricing Card - Popular/Best Value */
+  --card-popular-bg: rgba(15, 23, 42, 0.95); /* Dark Mode: Deep */
+  --card-popular-text: #f8fafc;
+
+  /* Experience Section - Bi-Modal */
+  --experience-card-bg: rgba(255, 255, 255, 0.03);
+  --experience-card-border: rgba(255, 255, 255, 0.08);
+  --experience-card-hover-border: rgba(255, 255, 255, 0.15);
+  --experience-float-bg: rgba(17, 17, 24, 0.95);
+  --experience-float-border: rgba(255, 255, 255, 0.08);
+  --experience-store-bg: rgba(15, 23, 42, 0.95);
+  --experience-store-border: rgba(255, 255, 255, 0.15);
+  --experience-store-text: #ffffff;
+  --experience-store-label: #94a3b8;
+
+  /* Navigation Hover - Dark Mode */
+  --nav-hover-bg: rgba(255, 255, 255, 0.08);
 }
 
 /* Light Theme Override */
 [data-theme='light'] {
   --deep-ocean: #f8fafc; /* Slate-50 */
-  --ocean-mid: #f1f5f9;   /* Slate-100 */
+  --ocean-mid: #f1f5f9; /* Slate-100 */
   --ocean-subtle: #e2e8f0; /* Slate-200 */
   --ocean-border: #cbd5e1; /* Slate-300 */
-  
+
   --section-bg: #f8fafc;
 
   /* Glass System - Light Mode (Frosted Ceramic) */
   --glass-surface: rgba(255, 255, 255, 0.75); /* White Frosted */
-  --glass-border: rgba(15, 23, 42, 0.06);     /* Darker, subtle border */
+  --glass-border: rgba(15, 23, 42, 0.06); /* Darker, subtle border */
   --glass-highlight: rgba(255, 255, 255, 0.8); /* Highlight becomes brighter white */
   --glass-shadow: 0 8px 30px rgba(0, 0, 0, 0.06); /* Softer shadow */
 
   --text-primary: #0f172a; /* Slate-900 */
   --text-secondary: #475569; /* Slate-600 */
   --text-muted: #64748b; /* Slate-500 */
-  
+
   --text-gradient-primary: linear-gradient(to right, #0f172a, #334155);
 
   /* Watermark becomes dark stroke in light mode */
@@ -134,7 +152,7 @@
   --card-bg-solid: #0f172a; /* Keep Store Buttons Dark for contrast */
 
   /* --- SEMANTIC OVERRIDES (Light Mode) --- */
-  
+
   /* Forms (CTA) - High Contrast & Clean */
   --input-bg: #ffffff;
   --input-border: #cbd5e1; /* Slate-300 */
@@ -145,18 +163,36 @@
   /* Comparison Table - Clear Differentiation */
   --panel-bg: #ffffff;
   --panel-border: rgba(15, 23, 42, 0.08);
-  
+
   --comp-industry-bg: #fef2f2; /* Red-50 */
   --comp-industry-text: #991b1b; /* Red-800 */
   --comp-industry-icon: grayscale(0); /* Full color but dimmed if needed */
-  
+
   --comp-sync-bg: #f0f9ff; /* Sky-50 */
   --comp-sync-text: #0f172a; /* Slate-900 */
   --comp-sync-hover: #e0f2fe; /* Sky-100 */
 
   /* Trust & Features */
-  --card-border-subtle: rgba(15, 23, 42, 0.08);
+  --card-border-subtle: rgba(15, 23, 42, 0.1); /* Increased for visibility */
   --icon-wrapper-bg: rgba(255, 255, 255, 0.8);
+
+  /* Pricing Card - Popular/Best Value (Light Mode: Violet-tinted) */
+  --card-popular-bg: #f5f3ff; /* Violet-50: Calm, editorial emphasis */
+  --card-popular-text: #0f172a;
+
+  /* Experience Section - Light Mode Bi-Modal */
+  --experience-card-bg: rgba(255, 255, 255, 0.8);
+  --experience-card-border: rgba(15, 23, 42, 0.12);
+  --experience-card-hover-border: rgba(34, 211, 238, 0.4);
+  --experience-float-bg: rgba(255, 255, 255, 0.95);
+  --experience-float-border: rgba(15, 23, 42, 0.12);
+  --experience-store-bg: rgba(15, 23, 42, 0.9); /* Keep dark for contrast */
+  --experience-store-border: rgba(15, 23, 42, 0.2);
+  --experience-store-text: #ffffff;
+  --experience-store-label: #94a3b8;
+
+  /* Navigation Hover - Light Mode (Visible slate background) */
+  --nav-hover-bg: rgba(15, 23, 42, 0.06); /* Subtle gray on hover */
 }
 
 /* ========================================

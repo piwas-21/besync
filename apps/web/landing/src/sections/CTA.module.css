@@ -28,12 +28,12 @@
 
 @keyframes breathePulse {
   0%, 100% {
-    opacity: 0.5;
+    opacity: 0.3; /* Reduced: L3 ambient, not L4 */
     transform: translate(-50%, -50%) scale(1);
   }
   50% {
-    opacity: 0.8;
-    transform: translate(-50%, -50%) scale(1.1);
+    opacity: 0.5; /* Reduced from 0.8 for decision-focus */
+    transform: translate(-50%, -50%) scale(1.05); /* Subtler scale */
   }
 }
 
@@ -66,7 +66,7 @@
   margin-bottom: var(--space-8);
 }
 
-/* CTA Button - Large pill with breathing glow */
+/* CTA Button - Large pill with hover-only glow (L1/L2 Motion) */
 .ctaButton {
   display: inline-flex;
   align-items: center;
@@ -81,20 +81,19 @@
   cursor: pointer;
   white-space: nowrap;
   transition: all var(--duration-normal) var(--ease-breathe);
-  animation: buttonGlow var(--duration-breathe) ease-in-out infinite;
-}
-
-@keyframes buttonGlow {
-  0%, 100% {
-    box-shadow: 0 0 20px rgba(34, 211, 238, 0.3);
-  }
-  50% {
-    box-shadow: 0 0 40px rgba(34, 211, 238, 0.5), 0 0 60px rgba(167, 139, 250, 0.3);
-  }
+  /* Removed L4 continuous glow - Trust-Grade: decision-heavy screen */
+  box-shadow: 0 4px 15px rgba(34, 211, 238, 0.2);
 }
 
 .ctaButton:hover {
   transform: translateY(-3px) scale(1.02);
+  /* L1/L2: Glow increases on hover only */
+  box-shadow: 0 10px 30px rgba(34, 211, 238, 0.4), 0 0 40px rgba(167, 139, 250, 0.2);
+}
+
+.ctaButton:focus-visible {
+  outline: 2px solid var(--bio-cyan);
+  outline-offset: 2px;
   box-shadow: 0 10px 30px rgba(34, 211, 238, 0.4);
 }
 
