@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next'
+import SectionBadge from '../components/SectionBadge'
 import styles from './Comparison.module.css'
 
 export default function Comparison() {
@@ -12,48 +13,54 @@ export default function Comparison() {
       <div className={styles.container}>
         {/* Header */}
         <div className={styles.header}>
-          <span className={styles.sectionNumber}>{t('comparison.sectionNumber')}</span>
+          <SectionBadge number={t('comparison.sectionNumber')} />
           <h2 className={styles.title}>{t('comparison.title')}</h2>
         </div>
 
         {/* Comparison Table */}
         <div className={styles.table}>
-          {/* Others Column */}
+          
+          {/* LEFT: THE INDUSTRY */}
           <div className={`${styles.column} ${styles.others}`}>
             <div className={styles.columnHeader}>
+              <span className={styles.columnIcon} role="img" aria-label="Dead rose">🥀</span>
               <span className={styles.columnLabel}>{t('comparison.others.label')}</span>
-              <span className={styles.columnEmoji}>💀</span>
             </div>
             <ul className={styles.list}>
               {othersItems.map((item, index) => (
                 <li key={index} className={styles.listItem}>
-                  <span className={styles.iconX}>✕</span>
+                  <div className={styles.iconWrapper}>
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <line x1="18" y1="6" x2="6" y2="18"></line>
+                      <line x1="6" y1="6" x2="18" y2="18"></line>
+                    </svg>
+                  </div>
                   <span>{item}</span>
                 </li>
               ))}
             </ul>
           </div>
 
-          {/* VS Divider */}
-          <div className={styles.divider}>
-            <span>VS</span>
-          </div>
-
-          {/* BeSync Column */}
+          {/* RIGHT: THE SYNC WAY */}
           <div className={`${styles.column} ${styles.besync}`}>
             <div className={styles.columnHeader}>
+              <span className={styles.columnIcon} role="img" aria-label="Diamond">💎</span>
               <span className={styles.columnLabel}>{t('comparison.besync.label')}</span>
-              <span className={styles.columnEmoji}>◆</span>
             </div>
             <ul className={styles.list}>
               {besyncItems.map((item, index) => (
                 <li key={index} className={styles.listItem}>
-                  <span className={styles.iconCheck}>✓</span>
+                  <div className={styles.iconWrapper}>
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                      <polyline points="20 6 9 17 4 12"></polyline>
+                    </svg>
+                  </div>
                   <span>{item}</span>
                 </li>
               ))}
             </ul>
           </div>
+
         </div>
       </div>
     </section>

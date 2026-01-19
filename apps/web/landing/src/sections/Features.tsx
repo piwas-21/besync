@@ -1,42 +1,98 @@
+import { useRef, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
+import SectionBadge from '../components/SectionBadge'
+import ParticleMesh from '../components/features/ParticleMesh'
+import DopamineGraph from '../components/features/DopamineGraph'
+import VaultLock from '../components/features/VaultLock'
+import PremiumSwitch from '../components/features/PremiumSwitch'
+import ReceiptShredder from '../components/features/ReceiptShredder'
+import FocusPulse from '../components/features/FocusPulse'
 import styles from './Features.module.css'
 
 export default function Features() {
   const { t } = useTranslation('landing')
+  const gridRef = useRef<HTMLDivElement>(null)
 
-  const features = [
-    { key: 'syncMode', icon: '🎵' },
-    { key: 'theVault', icon: '🔐' },
-    { key: 'slotSystem', icon: '🎯' },
-    { key: 'serendipity', icon: '✨' },
-    { key: 'photoPrivacy', icon: '📸' },
-  ]
+  // Mouse move effect for card gloss
+  useEffect(() => {
+    const handleMouseMove = (e: MouseEvent) => {
+      if (!gridRef.current) return
+      const cards = gridRef.current.getElementsByClassName(styles.card) as HTMLCollectionOf<HTMLElement>
+      
+      for (const card of cards) {
+        const rect = card.getBoundingClientRect()
+        const x = e.clientX - rect.left
+        const y = e.clientY - rect.top
+        card.style.setProperty('--mouse-x', `${x}px`)
+        card.style.setProperty('--mouse-y', `${y}px`)
+      }
+    }
+
+    window.addEventListener('mousemove', handleMouseMove)
+    return () => window.removeEventListener('mousemove', handleMouseMove)
+  }, [])
 
   return (
     <section className={styles.section} id="features">
+      {/* Background Kinetic Mesh */}
+      <ParticleMesh />
+
       <div className={styles.container}>
         {/* Header */}
         <header className={styles.header}>
-          <span className={styles.sectionNumber}>
-            {t('features.sectionNumber')}
-          </span>
+          <SectionBadge number={t('features.sectionNumber')} />
           <h2 className={styles.title}>{t('features.title')}</h2>
           <p className={styles.subtitle}>{t('features.subtitle')}</p>
         </header>
 
-        {/* Bento Grid */}
-        <div className={styles.grid}>
-          {features.map((feature) => (
-            <article key={feature.key} className={styles.card}>
-              <span className={styles.cardIcon}>{feature.icon}</span>
-              <h3 className={styles.cardTitle}>
-                {t(`features.items.${feature.key}.title`)}
-              </h3>
-              <p className={styles.cardDescription}>
-                {t(`features.items.${feature.key}.description`)}
-              </p>
-            </article>
-          ))}
+        {/* Neural Dashboard Grid */}
+        <div className={styles.grid} ref={gridRef}>
+          
+          {/* 1. HERO: Anti-Dopamine (Live Graph) */}
+          <article className={`${styles.card} ${styles.cardLarge}`}>
+            <div className={styles.visualContainer}>
+              <DopamineGraph />
+            </div>
+            <h3 className={styles.cardTitle}>{t('features.items.antiDopamine.title')}</h3>
+            <p className={styles.cardDescription}>{t('features.items.antiDopamine.description')}</p>
+          </article>
+
+          {/* 2. No Auto-Renewal (Receipt Shredder) */}
+          <article className={`${styles.card} ${styles.cardMedium}`}>
+            <div className={styles.visualContainer}>
+              <ReceiptShredder />
+            </div>
+            <h3 className={styles.cardTitle}>{t('features.items.noAutoRenewal.title')}</h3>
+            <p className={styles.cardDescription}>{t('features.items.noAutoRenewal.description')}</p>
+          </article>
+
+          {/* 3. The Focus Pulse (Radar) - NEW 5th Element */}
+          <article className={`${styles.card} ${styles.cardMedium}`}>
+            <div className={styles.visualContainer}>
+              <FocusPulse />
+            </div>
+            <h3 className={styles.cardTitle}>{t('features.items.focusPulse.title')}</h3>
+            <p className={styles.cardDescription}>{t('features.items.focusPulse.description')}</p>
+          </article>
+
+          {/* 4. Flex Premium (Interactive Switch) */}
+          <article className={`${styles.card} ${styles.cardMedium}`}>
+            <div className={styles.visualContainer}>
+              <PremiumSwitch />
+            </div>
+            <h3 className={styles.cardTitle}>{t('features.items.flexPremium.title')}</h3>
+            <p className={styles.cardDescription}>{t('features.items.flexPremium.description')}</p>
+          </article>
+
+          {/* 5. The Vault (Rotating Lock) */}
+          <article className={`${styles.card} ${styles.cardMedium}`}>
+             <div className={styles.visualContainer}>
+              <VaultLock />
+            </div>
+            <h3 className={styles.cardTitle}>{t('features.items.privacyVault.title')}</h3>
+            <p className={styles.cardDescription}>{t('features.items.privacyVault.description')}</p>
+          </article>
+
         </div>
       </div>
     </section>

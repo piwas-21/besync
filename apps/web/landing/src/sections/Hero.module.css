@@ -123,6 +123,40 @@
   color: var(--text-primary);
 }
 
+/* Manifesto Fade Quote */
+.manifesto {
+  margin-bottom: var(--space-8);
+  min-height: 3rem;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.manifestoText {
+  font-size: 24px;
+  font-style: italic;
+  font-weight: 300;
+  background: linear-gradient(135deg, var(--bio-cyan), var(--electric-violet));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  letter-spacing: 0.02em;
+  text-align: center;
+  max-width: 600px;
+  transition: opacity 0.6s ease-in-out, transform 0.6s ease-in-out;
+}
+
+/* Fade animations */
+.fadeIn {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.fadeOut {
+  opacity: 0;
+  transform: translateY(8px);
+}
+
 /* Promise Pills */
 .promises {
   display: flex;
@@ -147,40 +181,49 @@
   box-shadow: var(--shadow-glow);
 }
 
-/* Waitlist Form */
+/* Waitlist Form - Pill Group Design */
 .waitlistForm {
   display: flex;
-  gap: var(--space-3);
-  max-width: 500px;
+  align-items: center;
+  width: 100%;
+  max-width: 480px;
+  background: rgba(15, 23, 42, 0.6);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 9999px; /* Full Pill */
+  padding: 6px;
   margin: 0 auto var(--space-4);
+  transition: all 0.3s ease;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+}
+
+.waitlistForm:focus-within {
+  border-color: rgba(34, 211, 238, 0.4);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.3), 0 0 0 2px rgba(34, 211, 238, 0.1);
+  transform: translateY(-2px);
 }
 
 .emailInput {
   flex: 1;
-  padding: var(--space-4);
-  background: var(--ocean-subtle);
-  border: 1px solid var(--ocean-border);
-  border-radius: var(--radius-trust); /* Trust Frame - sharp, precise */
+  padding: 12px 24px;
+  background: transparent;
+  border: none;
   color: var(--text-primary);
   font-size: 1rem;
-  transition: all var(--duration-normal) var(--ease-breathe);
+  font-family: var(--font-body);
+  outline: none;
+  width: 100%;
 }
 
 .emailInput::placeholder {
   color: var(--text-muted);
 }
 
-.emailInput:focus {
-  outline: none;
-  border-color: var(--bio-cyan);
-  box-shadow: 0 0 0 3px var(--bio-cyan-glow);
-}
-
 .submitButton {
-  padding: var(--space-4) var(--space-6);
+  padding: 12px 32px;
   background: linear-gradient(135deg, var(--bio-cyan), var(--electric-violet));
   border: none;
-  border-radius: var(--radius-human); /* Human Core - organic pill button */
+  border-radius: 9999px; /* Nested Pill */
   color: white;
   font-size: 1rem;
   font-weight: 600;
@@ -188,27 +231,30 @@
   transition: all var(--duration-normal) var(--ease-breathe);
   white-space: nowrap;
   position: relative;
+  box-shadow: 0 4px 15px rgba(167, 139, 250, 0.3);
 }
 
 /* Breathing glow effect for CTA */
 .submitButton::before {
   content: '';
   position: absolute;
-  inset: -2px;
+  inset: 0;
   border-radius: inherit;
   background: linear-gradient(135deg, var(--bio-cyan), var(--electric-violet));
   filter: blur(12px);
-  opacity: 0.4;
+  opacity: 0.5;
   z-index: -1;
   animation: breathe var(--duration-breathe) infinite var(--ease-breathe);
+  transition: opacity 0.3s ease;
 }
 
 .submitButton:hover {
-  transform: translateY(-2px);
+  transform: scale(1.05);
+  box-shadow: 0 6px 20px rgba(167, 139, 250, 0.4);
 }
 
 .submitButton:hover::before {
-  opacity: 0.7;
+  opacity: 0.8;
   filter: blur(16px);
 }
 

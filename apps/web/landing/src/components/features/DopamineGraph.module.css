@@ -1,0 +1,40 @@
+.container {
+  position: relative;
+  width: 100%;
+  height: 120px; /* Further reduced height */
+  background: rgba(10, 10, 20, 0.4); /* Very dark, transparent background */
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  margin-bottom: var(--space-4);
+  /* Inner shadow for depth */
+  box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.5);
+  border: 1px solid rgba(255,255,255,0.03);
+}
+
+.canvas {
+  display: block;
+}
+
+.overlay {
+  position: absolute;
+  bottom: 12px;
+  left: 16px;
+  right: 16px;
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-sans);
+  font-size: 0.7rem;
+  font-weight: 500;
+  pointer-events: none;
+}
+
+.labelLeft {
+  color: #818cf8; /* Indigo-400 equivalent */
+  opacity: 0.8;
+}
+
+.labelRight {
+  color: #22d3ee; /* Cyan-400 */
+  opacity: 0.9;
+  text-shadow: 0 0 10px rgba(34, 211, 238, 0.3);
+}

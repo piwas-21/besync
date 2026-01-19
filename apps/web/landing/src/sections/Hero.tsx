@@ -1,17 +1,31 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useTypingEffect } from '../hooks/useTypingEffect'
+import { useFadeQuote } from '../hooks/useFadeQuote'
 import { useCountUp } from '../hooks/useCountUp'
 import { addToWaitlist } from '../lib/waitlist'
 import Toast from '../components/Toast'
 import styles from './Hero.module.css'
 
-// Words to cycle through with typing animation
+// Words to cycle through with typing animation (title)
 const TYPING_WORDS = ['Reimagined.', 'Transparent.', 'Fair.', 'Respectful.']
+
+// Manifesto phrases for secondary typing effect
+const MANIFESTO_PHRASES = [
+  "We don't match. We synchronize souls.",
+  "Connection isn't a transaction. It's a resonance.",
+  "Built for respect. Designed for trust.",
+  "The dating app that finally puts you first."
+]
 
 export default function Hero() {
   const { t } = useTranslation('landing')
   const typedText = useTypingEffect({ words: TYPING_WORDS })
+  const { currentQuote, isVisible } = useFadeQuote({ 
+    quotes: MANIFESTO_PHRASES,
+    displayTime: 4000,
+    fadeTime: 600
+  })
   
   // Form state
   const [email, setEmail] = useState('')
@@ -81,6 +95,13 @@ export default function Hero() {
           {t('hero.description')}{' '}
           <strong>{t('hero.descriptionBold')}</strong>
         </p>
+        
+        {/* Manifesto Fade Quote */}
+        <div className={styles.manifesto}>
+          <span className={`${styles.manifestoText} ${isVisible ? styles.fadeIn : styles.fadeOut}`}>
+            "{currentQuote}"
+          </span>
+        </div>
         
         {/* Promise Pills */}
         <div className={styles.promises}>

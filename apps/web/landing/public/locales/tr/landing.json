@@ -12,58 +12,43 @@
       "travelMatching": "Seyahat Eşleşmesi"
     }
   },
-  "problem": {
-    "title": "Sorun",
-    "subtitle": "Tanışma uygulamaları sömürücü hale geldi.",
-    "description": "Yalnızlığınızdan kâr ediyorlar. Sizi otomatik yenilemelere mahkûm ediyorlar. Aşk arayışınızı reklamlarla bölüyorlar.",
-    "conclusion": "Biz dedik ki: Yeter.",
-    "issues": {
-      "autoRenewal": "Otomatik yenileme tuzakları",
-      "constantAds": "Sürekli reklamlar",
-      "expensivePricing": "Aylık 30-60€",
-      "useItOrLose": "Kullan ya da kaybet",
-      "hiddenAlgorithms": "Gizli algoritmalar",
-      "fakeProfiles": "Her yerde sahte profiller"
-    }
-  },
   "manifesto": {
-    "sectionNumber": "01",
     "title": "Manifesto",
-    "statement": "Sosyal Senkronizasyon Protokolü",
-    "philosophy": {
-      "line1": "Biz insanları \"eşleştirmiyoruz\".",
-      "line2": "Ruhları senkronize ediyoruz.",
-      "line3": "Bağlantı bir işlem değildir.",
-      "line4": "Bir rezonanstır."
-    }
-  },
-  "promises": {
-    "sectionNumber": "02",
-    "title": "Sözlerimiz",
-    "subtitle": "Asla bozmayacağımız üç değişmez taahhüt.",
-    "items": {
+    "statement": {
+      "before": "Tanışma uygulamaları",
+      "strike": "sömürücü",
+      "after": "istismarcı hale geldi."
+    },
+    "description": "Yalnızlığınızdan kâr ediyorlar. Sizi otomatik yenilemelere mahkûm ediyorlar. Aşk arayışınızı reklamlarla bölüyorlar. Biz dedik ki: Yeter.",
+    "promises": {
       "noAds": {
-        "icon": "🚫",
         "title": "Sıfır Reklam",
-        "subtitle": "Sonsuza Dek",
         "description": "Aşk hayatınız tam dikkatinizi hak ediyor. Onu reklamlarla asla bölmeyeceğiz. Şimdi de, hiçbir zaman da."
       },
       "noAutoRenewal": {
-        "icon": "💳",
         "title": "Otomatik Yenileme Yok",
-        "subtitle": "Varsayılan KAPALI",
         "description": "Aboneliğiniz bittiğinde, biter. Gizli ücret yok. İptal labirenti yok. Ne zaman ödeyeceğinize siz karar verirsiniz."
       },
-      "flexPremium": {
-        "icon": "⏸️",
-        "title": "Esnek Premium",
-        "subtitle": "İstediğin Zaman Duraklat",
+      "pausePremium": {
+        "title": "Premium'u Duraklat",
         "description": "Tatile mi gidiyorsunuz? Hayat mı yoğun? Aboneliğinizi dondurun. Günleriniz sizi bekler."
+      },
+      "transparentAlgo": {
+        "title": "Şeffaf Algoritmalar",
+        "description": "Gizli yasaklama yok. Gizli puanlama yok. Sizi nasıl eşleştirdiğimizi gösteriyoruz."
+      },
+      "privacyFirst": {
+        "title": "Önce Gizlilik",
+        "description": "Buluşmalarınız özeldir. Kişisel verilerinizi asla paylaşmaz veya satmayız."
+      },
+      "travelMatching": {
+        "title": "Seyahat Eşleşmesi",
+        "description": "Bir gezi mi planlıyorsunuz? Varmadan önce yerel insanları ve gezginleri tanışın."
       }
     }
   },
   "features": {
-    "sectionNumber": "03",
+    "sectionNumber": "02",
     "title": "Farklı İnşa Edildi",
     "subtitle": "Sonsuz kaydırma için değil, gerçek bağlantılar için tasarlanmış özellikler.",
     "items": {
@@ -90,7 +75,7 @@
     }
   },
   "comparison": {
-    "sectionNumber": "04",
+    "sectionNumber": "03",
     "title": "Fark",
     "others": {
       "label": "Diğer Uygulamalar",
@@ -113,6 +98,35 @@
         "Şeffaf eşleştirme",
         "Doğrulanmış profiller"
       ]
+    }
+  },
+  "experience": {
+    "title": {
+      "before": "Deneyimle",
+      "brand": "BeSync",
+      "after": "Her Yerde"
+    },
+    "subtitle": "Cebiniz için tasarlanmış mükemmel tanışma deneyimi. Mobil uygulamamız BeSync'in tüm büyüsünü iOS ve Android'e getiriyor.",
+    "features": {
+      "notifications": {
+        "title": "Anlık Bildirimler",
+        "description": "Hiçbir eşleşmeyi kaçırmayın"
+      },
+      "biometric": {
+        "title": "Biyometrik Kilit",
+        "description": "Face ID ve parmak izi güvenliği"
+      },
+      "location": {
+        "title": "Akıllı Konum",
+        "description": "Yakındaki eşleşmeleri gerçek zamanlı bulun"
+      },
+      "darkMode": {
+        "title": "Karanlık Mod",
+        "description": "Gözleriniz için kolay, her zaman"
+      }
+    },
+    "store": {
+      "comingSoon": "Yakında"
     }
   },
   "pricing": {

@@ -1,135 +1,209 @@
+/* Section Container */
 .section {
-  padding: var(--space-16) var(--space-4);
-  background: var(--ocean-mid);
+  padding: var(--space-24) var(--space-4);
+  background: var(--bg-primary);
+  /* Optional: Subtle spotlight effect behind */
+  background-image: radial-gradient(circle at 50% 50%, rgba(34, 211, 238, 0.03) 0%, transparent 60%);
 }
 
 .container {
-  max-width: 900px;
+  max-width: 1000px;
   margin: 0 auto;
 }
 
+/* Header (Centered) */
 .header {
   text-align: center;
-  margin-bottom: var(--space-12);
-}
-
-.sectionNumber {
-  display: inline-block;
-  font-size: 0.75rem;
-  color: var(--bio-cyan);
-  letter-spacing: 0.2em;
-  padding: var(--space-2) var(--space-4);
-  background: rgba(34, 211, 238, 0.1);
-  border: 1px solid rgba(34, 211, 238, 0.2);
-  border-radius: var(--radius-human);
-  margin-bottom: var(--space-4);
+  margin-bottom: var(--space-16);
 }
 
 .title {
-  font-size: clamp(2rem, 4vw, 3rem);
-  color: var(--text-primary);
-}
-
-/* Comparison Table */
-.table {
-  display: flex;
-  align-items: stretch;
-  background: var(--ocean-subtle);
-  border: 1px solid var(--ocean-border);
-  border-radius: var(--radius-trust);
-  overflow: hidden;
-}
-
-.column {
-  flex: 1;
-  padding: var(--space-8) var(--space-6);
-}
-
-.others {
-  background: rgba(244, 114, 182, 0.03);
-}
-
-.besync {
-  background: rgba(34, 211, 238, 0.05);
-}
-
-.columnHeader {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: var(--space-6);
-}
-
-.columnLabel {
   font-family: var(--font-display);
-  font-size: 1.25rem;
-  font-weight: 700;
+  font-size: clamp(2.5rem, 5vw, 3.5rem);
   color: var(--text-primary);
-}
-
-.columnEmoji {
-  font-size: 2rem;
-}
-
-.besync .columnEmoji {
-  background: linear-gradient(135deg, var(--bio-cyan), var(--electric-violet));
+  margin-top: var(--space-4);
+  background: linear-gradient(to right, #fff, #94a3b8);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
 }
 
+/* Comparison Table - Split Screen */
+.table {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: rgba(15, 23, 42, 0.6);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  border-radius: var(--radius-2xl); /* Larger radius */
+  overflow: hidden;
+  position: relative;
+  transition: all 0.5s ease;
+}
+
+/* Column Base Styling */
+.column {
+  padding: var(--space-12) var(--space-10);
+  transition: all 0.4s ease;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+}
+
+/* --- LEFT SIDE: THE INDUSTRY (The Old Way) --- */
+.others {
+  background: rgba(255, 50, 50, 0.02); /* Very subtle red tint */
+  border-right: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.others .columnLabel {
+  background: linear-gradient(to bottom, #94a3b8, #64748b);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  font-size: 1.5rem;
+}
+
+.others .listItem {
+  color: var(--text-secondary);
+  opacity: 0.7;
+}
+
+/* "Dead Rose" Icon */
+.others .columnIcon {
+  font-size: 3rem;
+  filter: grayscale(0.8) opacity(0.7);
+  margin-bottom: var(--space-6);
+  transition: all 0.4s ease;
+}
+
+/* --- RIGHT SIDE: THE SYNC WAY (BeSync) --- */
+.besync {
+  background: rgba(34, 211, 238, 0.03); /* Subtle cyan tint */
+}
+
+.besync .columnLabel {
+  background: linear-gradient(135deg, var(--bio-cyan), var(--electric-violet));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  font-size: 1.5rem;
+  /* Glow Effect on text */
+  text-shadow: 0 0 30px rgba(34, 211, 238, 0.3);
+}
+
+.besync .listItem {
+  color: #ffffff; /* Bright white */
+  font-weight: 500;
+}
+
+/* Diamond Icon */
+.besync .columnIcon {
+  font-size: 3rem;
+  margin-bottom: var(--space-6);
+  filter: drop-shadow(0 0 15px rgba(34, 211, 238, 0.4));
+  animation: float 6s ease-in-out infinite;
+}
+
+/* --- HEADER IN COLUMNS --- */
+.columnHeader {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: var(--space-10);
+  text-align: center;
+}
+
+.columnLabel {
+  font-family: var(--font-display);
+  font-weight: 800;
+}
+
+/* --- LIST ITEMS --- */
 .list {
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: var(--space-6);
+  width: 100%;
 }
 
 .listItem {
   display: flex;
   align-items: center;
-  gap: var(--space-3);
-  font-size: 0.95rem;
-  color: var(--text-secondary);
+  gap: var(--space-4);
+  font-size: 1.125rem;
+  transition: transform 0.3s ease;
 }
 
-.iconX {
-  color: var(--warm-rose);
-  font-weight: 700;
-  font-size: 1rem;
-}
-
-.iconCheck {
-  color: var(--success);
-  font-weight: 700;
-  font-size: 1rem;
-}
-
-/* VS Divider */
-.divider {
+/* Icons in list */
+.iconWrapper {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 60px;
-  background: var(--deep-ocean);
-  font-family: var(--font-display);
-  font-size: 0.9rem;
-  font-weight: 700;
-  color: var(--text-muted);
+  width: 24px;
 }
 
-/* Responsive */
+.others .iconWrapper {
+  color: rgba(244, 63, 94, 0.5); /* Dim red */
+}
+
+.besync .iconWrapper {
+  color: var(--bio-cyan);
+  filter: drop-shadow(0 0 8px rgba(34, 211, 238, 0.6));
+}
+
+/* --- INTERACTIVE HOVER STATE --- */
+/* When hovering the table container: */
+.table:hover .others {
+  opacity: 0.4; /* Dim the industry side */
+  filter: grayscale(1);
+}
+
+.table:hover .besync {
+  background: rgba(34, 211, 238, 0.08); /* Boost cyan tint */
+  box-shadow: 0 0 60px rgba(34, 211, 238, 0.1) inset; /* Inner glow */
+  transform: scale(1.02); /* Slight pop */
+  z-index: 2;
+  border-radius: var(--radius-2xl); /* Maintain radius on pop */
+}
+
+/* When hovering specific items */
+.listItem:hover {
+  transform: translateX(4px);
+}
+
+/* --- KEYFRAMES --- */
+@keyframes float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+
+/* --- RESPONSIVE --- */
 @media (max-width: 768px) {
   .table {
-    flex-direction: column;
+    grid-template-columns: 1fr;
+    gap: 0;
   }
-
-  .divider {
-    width: 100%;
-    height: 50px;
+  
+  .others {
+    border-right: none;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+    padding: var(--space-8) var(--space-6);
   }
-
-  .column {
-    padding: var(--space-6) var(--space-4);
+  
+  .besync {
+    padding: var(--space-8) var(--space-6);
+  }
+  
+  .table:hover .besync {
+    transform: none; /* Disable scale on mobile */
+  }
+  
+  .title {
+    font-size: 2.5rem;
   }
 }

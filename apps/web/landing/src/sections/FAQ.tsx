@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import SectionBadge from '../components/SectionBadge'
 import styles from './FAQ.module.css'
 
 export default function FAQ() {
@@ -24,9 +25,7 @@ export default function FAQ() {
       <div className={styles.container}>
         {/* Header */}
         <header className={styles.header}>
-          <span className={styles.sectionNumber}>
-            {t('faq.sectionNumber')}
-          </span>
+          <SectionBadge number={t('faq.sectionNumber')} />
           <h2 className={styles.title}>{t('faq.title')}</h2>
           <p className={styles.subtitle}>{t('faq.subtitle')}</p>
         </header>

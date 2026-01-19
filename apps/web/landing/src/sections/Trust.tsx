@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next'
+import SectionBadge from '../components/SectionBadge'
 import styles from './Trust.module.css'
 
 export default function Trust() {
@@ -19,7 +20,7 @@ export default function Trust() {
 
         {/* Header */}
         <div className={styles.header}>
-          <span className={styles.sectionNumber}>{t('trust.sectionNumber')}</span>
+          <SectionBadge number={t('trust.sectionNumber')} />
           <h2 className={styles.title}>{t('trust.title')}</h2>
           <p className={styles.subtitle}>{t('trust.subtitle')}</p>
         </div>

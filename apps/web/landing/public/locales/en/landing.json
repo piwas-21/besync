@@ -12,107 +12,119 @@
       "travelMatching": "Travel Matching"
     }
   },
-  "problem": {
-    "title": "The Problem",
-    "subtitle": "Dating apps have become exploitative.",
-    "description": "They profit from your loneliness. They trap you in auto-renewals. They interrupt your search for love with ads.",
-    "conclusion": "We said: enough.",
-    "issues": {
-      "autoRenewal": "Auto-renewal traps",
-      "constantAds": "Constant advertisements",
-      "expensivePricing": "$30-60/month",
-      "useItOrLose": "Use it or lose it",
-      "hiddenAlgorithms": "Hidden algorithms",
-      "fakeProfiles": "Fake profiles everywhere"
-    }
-  },
   "manifesto": {
-    "sectionNumber": "01",
     "title": "The Manifesto",
-    "statement": "The Social Synchronization Protocol",
-    "philosophy": {
-      "line1": "We don't \"match\" people.",
-      "line2": "We synchronize souls.",
-      "line3": "Connection isn't a transaction.",
-      "line4": "It's a resonance."
-    }
-  },
-  "promises": {
-    "sectionNumber": "02",
-    "title": "Our Promises",
-    "subtitle": "Three immutable commitments we'll never break.",
-    "items": {
+    "statement": {
+      "before": "Dating apps have become",
+      "strike": "extractive",
+      "after": "exploitative."
+    },
+    "description": "They profit from your loneliness. They trap you in auto-renewals. They interrupt your search for love with ads. We said: enough.",
+    "promises": {
       "noAds": {
-        "icon": "🚫",
         "title": "Zero Advertisements",
-        "subtitle": "Forever",
         "description": "Your love life deserves your full attention. We'll never interrupt it with ads. Not now, not ever."
       },
       "noAutoRenewal": {
-        "icon": "💳",
         "title": "No Auto-Renewal",
-        "subtitle": "Default OFF",
         "description": "When your subscription ends, it ends. No sneaky charges. No cancellation maze. You decide when to pay."
       },
-      "flexPremium": {
-        "icon": "⏸️",
-        "title": "Flex Premium",
-        "subtitle": "Pause Anytime",
+      "pausePremium": {
+        "title": "Pause Your Premium",
         "description": "Going on vacation? Busy with life? Freeze your subscription. Your days wait for you."
+      },
+      "transparentAlgo": {
+        "title": "Transparent Algorithms",
+        "description": "No shadowbanning. No hidden scores. We show you how we match you."
+      },
+      "privacyFirst": {
+        "title": "Privacy First",
+        "description": "Your dates are private. We never share or sell your personal data."
+      },
+      "travelMatching": {
+        "title": "Travel Matching",
+        "description": "Planning a trip? Meet locals and travelers before you arrive."
       }
     }
   },
   "features": {
-    "sectionNumber": "03",
+    "sectionNumber": "02",
     "title": "Built Different",
-    "subtitle": "Features designed for real connections, not endless swiping.",
+    "subtitle": "We re-engineered online dating from the ground up to respect your time, money, and mental health.",
     "items": {
-      "syncMode": {
-        "title": "Sync Mode",
-        "description": "Real-time shared activities: music, games, movies together."
+      "antiDopamine": {
+        "title": "Anti-Dopamine Core",
+        "description": "Optimized for connection, not addiction. No gamification loops. No infinite scrolling. Just intent."
       },
-      "theVault": {
+      "noAutoRenewal": {
+        "title": "Zero Auto-Renewal",
+        "description": "We never charge your card without your explicit consent. When it ends, it ends."
+      },
+      "flexPremium": {
+        "title": "Flex Premium",
+        "description": "Busy week? Pause your subscription anytime. Your remaining days wait for you."
+      },
+      "focusPulse": {
+        "title": "The Focus Pulse",
+        "description": "No algorithm. Just your natural rhythm syncing with others."
+      },
+      "privacyVault": {
         "title": "The Vault",
-        "description": "Private dealbreakers that filter incompatible matches."
-      },
-      "slotSystem": {
-        "title": "5 Max Chats",
-        "description": "Forces intentional focus. Quality over quantity."
-      },
-      "serendipity": {
-        "title": "Serendipity Engine",
-        "description": "Life rhythm matching via routine overlap."
-      },
-      "photoPrivacy": {
-        "title": "Photo Privacy",
-        "description": "Progressive blur reveal with mutual consent."
+        "description": "Military-grade encryption. Your data, photos, and messages never leave our secure enclave."
       }
     }
   },
   "comparison": {
-    "sectionNumber": "04",
+    "sectionNumber": "03",
     "title": "The Difference",
     "others": {
-      "label": "Other Apps",
+      "label": "The Industry",
       "items": [
-        "Auto-renewal traps",
-        "Constant advertisements",
-        "$30-60/month",
-        "Use it or lose it",
-        "Hidden algorithms",
-        "Fake profiles everywhere"
+        "Infinite Swiping",
+        "Dopamine Loops",
+        "Hidden Algorithms",
+        "Data Selling",
+        "Auto-Renewal Traps"
       ]
     },
     "besync": {
-      "label": "BeSync",
+      "label": "The Sync Way",
       "items": [
-        "Manual renewal only",
-        "Zero ads — ever",
-        "From €4.99/week",
-        "Pause anytime",
-        "Transparent matching",
-        "Verified profiles"
+        "Intentional Syncing",
+        "Mental Peace",
+        "Transparent Logic",
+        "Privacy Vault",
+        "Total Control"
       ]
+    }
+  },
+  "experience": {
+    "title": {
+      "before": "Experience",
+      "brand": "BeSync",
+      "after": "Anywhere"
+    },
+    "subtitle": "The perfect dating experience, designed for your pocket. Our mobile app brings all the magic of BeSync to iOS and Android.",
+    "features": {
+      "notifications": {
+        "title": "Instant Notifications",
+        "description": "Never miss a match or message"
+      },
+      "biometric": {
+        "title": "Biometric Lock",
+        "description": "Face ID & fingerprint security"
+      },
+      "location": {
+        "title": "Smart Location",
+        "description": "Find matches nearby in real-time"
+      },
+      "darkMode": {
+        "title": "Dark Mode",
+        "description": "Easy on your eyes, always"
+      }
+    },
+    "store": {
+      "comingSoon": "Coming Soon"
     }
   },
   "pricing": {

@@ -2,8 +2,8 @@
 
 .section {
   position: relative;
-  padding: var(--space-16) 0;
-  background: var(--deep-ocean);
+  padding: var(--space-24) 0;
+  background: var(--ocean-mid);
   overflow: hidden;
 }
 
@@ -26,162 +26,220 @@
 .section::after {
   content: '';
   position: absolute;
-  bottom: 10%;
-  left: -10%;
-  width: 400px;
-  height: 400px;
-  background: radial-gradient(
-    circle,
-    rgba(167, 139, 250, 0.06) 0%,
-    transparent 70%
-  );
+  top: 50%;
+  left: 50%;
+  width: 800px;
+  height: 800px;
+  background: radial-gradient(circle, rgba(167, 139, 250, 0.05) 0%, transparent 70%);
+  transform: translate(-50%, -50%);
   pointer-events: none;
 }
 
 .container {
-  position: relative;
-  max-width: 1100px;
+  max-width: 1200px;
   margin: 0 auto;
-  padding: 0 var(--space-4);
-  z-index: 1;
 }
 
 /* Header */
 .header {
   text-align: center;
-  margin-bottom: var(--space-12);
-}
-
-.sectionNumber {
-  display: inline-block;
-  font-family: var(--font-body);
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: var(--electric-violet);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  margin-bottom: var(--space-4);
-  padding: var(--space-2) var(--space-4);
-  border: 1px solid rgba(167, 139, 250, 0.3);
-  border-radius: var(--radius-human);
+  margin-bottom: var(--space-20);
+  position: relative;
+  z-index: 2;
 }
 
 .title {
   font-family: var(--font-display);
-  font-size: clamp(2rem, 4vw, 3rem);
+  font-size: clamp(2.5rem, 5vw, 4rem);
   font-weight: 800;
   color: var(--text-primary);
+  margin-top: var(--space-6);
   margin-bottom: var(--space-4);
+  background: linear-gradient(to right, #fff, #cbd5e1);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
 }
 
 .subtitle {
-  font-size: 1.125rem;
+  font-size: clamp(1.125rem, 2vw, 1.25rem);
   color: var(--text-secondary);
-  max-width: 550px;
+  max-width: 600px;
   margin: 0 auto;
+  line-height: 1.6;
 }
 
 /* Bento Grid Layout */
 .grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  grid-template-rows: repeat(2, auto);
-  gap: var(--space-4);
+  grid-template-rows: auto; /* Allow rows to size based on content */
+  gap: var(--space-5);
+  position: relative;
+  z-index: 2;
 }
 
-/* Feature Card - Glass Pane */
+/* Card Base Styles */
 .card {
+  background: rgba(15, 23, 42, 0.6);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: var(--radius-xl); /* Slightly tighter radius */
+  padding: var(--space-6); /* Reduced padding from 10 to 6 */
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
   position: relative;
-  padding: var(--space-6);
-  background: rgba(15, 23, 42, 0.5);
-  backdrop-filter: blur(16px);
-  border: 1px solid rgba(148, 163, 184, 0.1);
-  border-radius: var(--radius-trust);
-  transition: all var(--duration-normal) var(--ease-breathe);
   overflow: hidden;
 }
 
-/* Synaptic spark on hover - light streak */
+/* Hover Effect: Glow Border + Lift */
+.card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(34, 211, 238, 0.3);
+  box-shadow: 
+    0 10px 40px -10px rgba(0, 0, 0, 0.5),
+    0 0 0 1px rgba(34, 211, 238, 0.1);
+}
+
+/* Inner highlight for glossiness */
 .card::after {
   content: '';
   position: absolute;
-  top: 0;
-  left: -100%;
-  width: 100%;
-  height: 2px;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    var(--bio-cyan),
-    transparent
+  inset: 0;
+  background: radial-gradient(
+    800px circle at var(--mouse-x, 50%) var(--mouse-y, 50%), 
+    rgba(255, 255, 255, 0.04), 
+    transparent 40%
   );
-  transition: left 0.5s ease;
+  opacity: 0;
+  transition: opacity 0.5s ease;
+  pointer-events: none;
 }
-
-.card:hover {
-  border-color: rgba(34, 211, 238, 0.4);
-  box-shadow: 0 0 30px rgba(34, 211, 238, 0.15);
-  transform: translateY(-2px);
-}
-
 .card:hover::after {
-  left: 100%;
+  opacity: 1;
 }
 
-/* Card variants for bento effect */
-.card:nth-child(1) {
+/* --- LARGE HERO CARD (Anti-Dopamine) --- */
+.cardLarge {
   grid-column: span 2;
+  grid-row: span 1; /* Changed from span 2 to span 1 for compactness */
+  background: linear-gradient(145deg, rgba(15, 23, 42, 0.8), rgba(15, 23, 42, 0.4));
+  border: 1px solid rgba(167, 139, 250, 0.2); 
 }
 
-.card:nth-child(4) {
-  grid-column: span 2;
+.cardLarge .cardIcon {
+  font-size: 5rem;
+  margin-bottom: auto; 
+  margin-top: var(--space-4);
+  color: var(--electric-violet);
+  filter: drop-shadow(0 0 30px rgba(167, 139, 250, 0.3));
 }
 
-/* Card icon */
-.cardIcon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 48px;
-  height: 48px;
-  margin-bottom: var(--space-4);
-  background: linear-gradient(135deg, rgba(34, 211, 238, 0.2), rgba(167, 139, 250, 0.2));
-  border-radius: var(--radius-md);
-  font-size: 1.5rem;
+.cardLarge .cardTitle {
+  font-size: 1.75rem; /* Slightly smaller title */
+  background: linear-gradient(135deg, #fff, #e2e8f0);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
 }
 
+/* --- MEDIUM CARD (No Auto-Renewal & Flex) --- */
+.cardMedium {
+  grid-column: span 1;
+  grid-row: span 1;
+}
+
+/* --- SMALL CARD (Privacy) --- */
+/* (Currently using medium size for all non-hero to keep grid clean, 
+   but naming class for future flexibility) */
+.cardSmall {
+  grid-column: span 1;
+}
+
+/* Typography */
 .cardTitle {
   font-family: var(--font-display);
   font-size: 1.25rem;
   font-weight: 700;
   color: var(--text-primary);
   margin-bottom: var(--space-2);
+  letter-spacing: -0.01em;
 }
 
 .cardDescription {
-  font-size: 0.95rem;
+  font-size: 0.9375rem; /* Smaller description text */
   color: var(--text-secondary);
-  line-height: 1.6;
+  line-height: 1.5;
+  font-weight: 400;
+}
+
+/* Visual Container for Kinetic Components */
+.visualContainer {
+  margin-bottom: auto; 
+  width: 100%;
+  padding-bottom: var(--space-3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  transition: all 0.3s ease;
+}
+
+.card:hover .visualContainer {
+  transform: translateY(-2px);
+}
+
+/* Specific styling adjustments for large card visual */
+.cardLarge .visualContainer {
+  height: auto; /* Allow it to fit content tightly */
+  min-height: 120px; /* Minimum for the graph */
+  align-items: flex-end; 
 }
 
 /* Responsive */
 @media (max-width: 900px) {
   .grid {
-    grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, 1fr);
+    grid-template-rows: auto;
   }
-
-  .card:nth-child(1),
-  .card:nth-child(4) {
+  
+  .cardLarge {
+    grid-column: span 2;
+    grid-row: span 1;
+    min-height: 240px; /* Reduced min-height */
+  }
+  
+  .cardMedium {
     grid-column: span 1;
+    min-height: 240px;
+  }
+  
+  /* Make 5th item full width on tablet if we have an odd number */
+  .cardMedium:last-child {
+    grid-column: span 2; 
   }
 }
 
-@media (max-width: 640px) {
-  .section {
-    padding: var(--space-12) 0;
-  }
-
+@media (max-width: 600px) {
   .grid {
     grid-template-columns: 1fr;
+  }
+  
+  .cardLarge, .cardMedium {
+    grid-column: span 1;
+    height: auto;
+    min-height: 300px;
+  }
+  
+  /* Reset last child override for mobile */
+  .cardMedium:last-child {
+    grid-column: span 1;
+  }
+  
+  .title {
+    font-size: 2.5rem;
   }
 }

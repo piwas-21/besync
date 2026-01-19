@@ -1,143 +1,149 @@
-/* Manifesto Section - Editorial Typography Showcase */
-
+/* Manifesto Section - Problem + Promises Combined */
 .section {
+  padding: var(--space-20) var(--space-6);
+  background: var(--bg-primary);
   position: relative;
-  padding: var(--space-16) 0;
-  background: var(--deep-ocean);
-  overflow: hidden;
-}
-
-/* Subtle ambient glow in background */
-.section::before {
-  content: '';
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  width: 600px;
-  height: 600px;
-  background: radial-gradient(
-    circle,
-    rgba(167, 139, 250, 0.08) 0%,
-    transparent 70%
-  );
-  pointer-events: none;
 }
 
 .container {
-  max-width: 800px;
+  max-width: 1200px;
   margin: 0 auto;
-  padding: 0 var(--space-4);
   text-align: center;
 }
 
-/* Section number badge */
+/* Section Number */
 .sectionNumber {
   display: inline-block;
-  font-family: var(--font-body);
-  font-size: 0.875rem;
+  padding: 0.375rem 0.75rem;
+  background: rgba(0, 212, 255, 0.1);
+  border: 1px solid rgba(0, 212, 255, 0.3);
+  border-radius: 9999px;
+  font-size: 0.75rem;
   font-weight: 600;
-  color: var(--electric-violet);
+  color: var(--bio-cyan);
   letter-spacing: 0.1em;
-  text-transform: uppercase;
-  margin-bottom: var(--space-4);
-  padding: var(--space-2) var(--space-4);
-  border: 1px solid rgba(167, 139, 250, 0.3);
-  border-radius: var(--radius-human);
+  margin-bottom: var(--space-6);
 }
 
-/* Main title - editorial serif */
+/* Title */
 .title {
   font-family: var(--font-display);
-  font-size: clamp(2.5rem, 5vw, 4rem);
-  font-weight: 900;
+  font-size: clamp(2.5rem, 5vw, 3.5rem);
+  font-weight: 700;
   color: var(--text-primary);
   margin-bottom: var(--space-8);
-  letter-spacing: -0.03em;
 }
 
-/* Statement - the core message */
+/* Problem Statement with Strikethrough */
 .statement {
-  font-family: var(--font-display);
-  font-size: clamp(1.5rem, 3vw, 2.25rem);
-  font-weight: 700;
-  color: var(--bio-cyan);
-  margin-bottom: var(--space-12);
-  line-height: 1.3;
-  
-  /* Breathing glow animation */
-  animation: breatheGlow var(--duration-breathe) ease-in-out infinite;
-}
-
-@keyframes breatheGlow {
-  0%, 100% {
-    text-shadow: 0 0 20px rgba(34, 211, 238, 0.3);
-  }
-  50% {
-    text-shadow: 0 0 40px rgba(34, 211, 238, 0.6);
-  }
-}
-
-/* Philosophy lines container */
-.philosophy {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4);
-}
-
-/* Philosophy lines - large editorial text */
-.philosophyLine {
-  font-family: var(--font-display);
-  font-size: clamp(1.25rem, 2.5vw, 1.75rem);
+  font-size: clamp(1.25rem, 3vw, 1.75rem);
   font-weight: 500;
-  color: var(--text-primary);
-  line-height: 1.5;
-  opacity: 0;
-  animation: fadeInLine 0.8s var(--ease-breathe) forwards;
+  color: var(--text-secondary);
+  margin-bottom: var(--space-4);
+  line-height: 1.4;
 }
 
-/* Emphasized lines */
-.philosophyLine:nth-child(2),
-.philosophyLine:nth-child(4) {
-  color: var(--electric-violet);
-  font-weight: 700;
+.strikethrough {
+  text-decoration: line-through;
+  text-decoration-color: rgba(255, 107, 107, 0.7);
+  text-decoration-thickness: 3px;
+  color: var(--text-muted);
   font-style: italic;
 }
 
-/* Staggered animation */
-.philosophyLine:nth-child(1) { animation-delay: 0.2s; }
-.philosophyLine:nth-child(2) { animation-delay: 0.4s; }
-.philosophyLine:nth-child(3) { animation-delay: 0.6s; }
-.philosophyLine:nth-child(4) { animation-delay: 0.8s; }
-
-@keyframes fadeInLine {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+.highlight {
+  color: var(--text-primary);
+  font-weight: 600;
 }
 
-/* Divider */
-.divider {
-  width: 80px;
-  height: 2px;
-  background: linear-gradient(90deg, var(--bio-cyan), var(--electric-violet));
-  margin: var(--space-8) auto;
-  border-radius: var(--radius-full);
+/* Description */
+.description {
+  font-size: 1.125rem;
+  color: var(--text-muted);
+  max-width: 700px;
+  margin: 0 auto var(--space-12);
+  line-height: 1.7;
+}
+
+/* Promise Cards Grid */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-4);
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+/* Individual Card */
+.card {
+  position: relative;
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: var(--radius-lg);
+  padding: var(--space-8) var(--space-6);
+  text-align: left;
+  overflow: hidden;
+  transition: all 0.3s var(--ease-breathe);
+}
+
+.card:hover {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(0, 212, 255, 0.2);
+  transform: translateY(-2px);
+}
+
+/* Large Background Number */
+.cardNumber {
+  position: absolute;
+  top: 12px;
+  right: 16px;
+  font-size: 3.5rem;
+  font-weight: 800;
+  color: rgba(255, 255, 255, 0.04);
+  line-height: 1;
+  pointer-events: none;
+  user-select: none;
+}
+
+/* Card Icon */
+.cardIcon {
+  display: block;
+  font-size: 2rem;
+  margin-bottom: var(--space-4);
+}
+
+/* Card Title */
+.cardTitle {
+  font-size: 1.125rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: var(--space-2);
+}
+
+/* Card Description */
+.cardDescription {
+  font-size: 0.9375rem;
+  color: var(--text-muted);
+  line-height: 1.6;
 }
 
 /* Responsive */
-@media (max-width: 640px) {
-  .section {
-    padding: var(--space-12) 0;
+@media (max-width: 900px) {
+  .grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 600px) {
+  .grid {
+    grid-template-columns: 1fr;
   }
   
-  .section::before {
-    width: 300px;
-    height: 300px;
+  .card {
+    padding: var(--space-6) var(--space-5);
+  }
+  
+  .cardNumber {
+    font-size: 2.5rem;
   }
 }

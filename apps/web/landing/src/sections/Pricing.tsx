@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next'
+import SectionBadge from '../components/SectionBadge'
 import styles from './Pricing.module.css'
 
 export default function Pricing() {
@@ -17,9 +18,7 @@ export default function Pricing() {
       <div className={styles.container}>
         {/* Header */}
         <header className={styles.header}>
-          <span className={styles.sectionNumber}>
-            {t('pricing.sectionNumber')}
-          </span>
+          <SectionBadge number={t('pricing.sectionNumber')} />
           <h2 className={styles.title}>{t('pricing.title')}</h2>
           <p className={styles.subtitle}>{t('pricing.subtitle')}</p>
           <p className={styles.note}>{t('pricing.note')}</p>
