@@ -51,6 +51,23 @@
 
 ## 📝 Session Log
 
+### January 19, 2026 - Session #23
+
+**Focus**: Light Theme Fixes & Typography Improvements
+
+**Accomplished**:
+
+- ✅ **Experience Section**: Added bi-modal CSS tokens (`--experience-card-bg`, `--experience-float-bg`) for proper light theme display.
+- ✅ **Navbar Hover**: Added `--nav-hover-bg` token for visible hover feedback in both themes.
+- ✅ **Pricing Alignment**: Left-aligned pricing feature items per design standards.
+- ✅ **Trust Typography**: Switched stat card fonts from Playfair Display (serif) to Inter (sans-serif) for better scanability with numbers.
+
+**Commits**: `4adb6d2`, `d8f4297`
+
+**Next Priority**: Professional logo design (task-003), Phone mockup in Hero section.
+
+---
+
 ### January 19, 2026 - Session #21
 
 **Focus**: Global Consistency Overhaul (Light Mode Fixes)
