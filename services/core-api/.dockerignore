@@ -1,0 +1,29 @@
+# Dependencies
+node_modules
+
+# Build output
+dist
+coverage
+
+# Version control
+.git
+.gitignore
+
+# Documentation
+*.md
+
+# Environment
+.env*
+
+# Config files not needed in container
+.eslintrc.js
+.prettierrc
+jest.config.js
+tsconfig.build.json
+
+# Tests
+test
+
+# IDE
+.vscode
+.idea

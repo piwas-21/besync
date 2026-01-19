@@ -1,14 +1,14 @@
 {
   "schemaVersion": "1.0",
-  "lastUpdated": "2026-01-19T17:06:00+01:00",
+  "lastUpdated": "2026-01-19T23:15:00+01:00",
   
   "lastSession": {
-    "id": "session-023",
+    "id": "session-024",
     "date": "2026-01-19",
-    "duration": "1h",
-    "focus": "Light Theme Fixes & Typography Improvements",
-    "status": "complete",
-    "commit": "d8f4297"
+    "duration": "15m",
+    "focus": "Fix Dockerfiles for Core Services",
+    "status": "in_progress",
+    "commit": "pending"
   },
   
   "repository": {
@@ -71,9 +71,10 @@
       "id": "task-006",
       "title": "Fix Dockerfiles for core-api and ai-service",
       "priority": "P2",
-      "status": "not_started",
+      "status": "completed",
       "domain": "infrastructure",
-      "estimatedHours": 1
+      "estimatedHours": 1,
+      "details": "Rewrote Dockerfiles to use pnpm, added curl for healthchecks, created .dockerignore files"
     }
   ],
   
