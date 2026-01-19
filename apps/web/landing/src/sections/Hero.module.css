@@ -73,7 +73,7 @@
 .title {
   font-size: clamp(3rem, 8vw, 5rem);
   font-weight: 900; /* Playfair Display Black */
-  line-height: 1.05;
+  line-height: 1.15; /* Increased for descender visibility (g, y, p, etc.) */
   margin-bottom: var(--space-6);
   letter-spacing: -0.03em;
 }
@@ -84,6 +84,7 @@
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
+  padding-bottom: 0.1em; /* Extra space for descenders (g, y, p, etc.) */
 }
 
 /* Typing cursor effect - positioned inline after typed text */
@@ -197,6 +198,8 @@
   margin: 0 auto var(--space-4);
   transition: all 0.3s ease;
   box-shadow: var(--glass-shadow);
+  /* Scroll offset for fixed navbar */
+  scroll-margin-top: 100px;
 }
 
 .waitlistForm:focus-within {

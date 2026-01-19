@@ -36,6 +36,8 @@
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
+  line-height: 1.2; /* Adequate line-height for descenders */
+  padding-bottom: 0.1em; /* Extra space for descenders (g, y, p, etc.) */
 }
 
 /* Problem Statement with Strikethrough */

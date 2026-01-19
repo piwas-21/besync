@@ -112,24 +112,26 @@ export default function Hero() {
         </div>
         
         {/* Waitlist Form */}
-        <form className={styles.waitlistForm} id="waitlist" onSubmit={handleSubmit}>
-          <input 
-            type="email" 
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder={t('form.emailPlaceholder', { ns: 'common' })}
-            className={styles.emailInput}
-            required
-            disabled={isLoading}
-          />
-          <button 
-            type="submit" 
-            className={styles.submitButton}
-            disabled={isLoading}
-          >
-            {isLoading ? 'Joining...' : t('buttons.getEarlyAccess', { ns: 'common' })}
-          </button>
-        </form>
+        <div id="waitlist">
+          <form className={styles.waitlistForm} onSubmit={handleSubmit}>
+            <input 
+              type="email" 
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder={t('form.emailPlaceholder', { ns: 'common' })}
+              className={styles.emailInput}
+              required
+              disabled={isLoading}
+            />
+            <button 
+              type="submit" 
+              className={styles.submitButton}
+              disabled={isLoading}
+            >
+              {isLoading ? 'Joining...' : t('buttons.getEarlyAccess', { ns: 'common' })}
+            </button>
+          </form>
+        </div>
         
         {/* Social Proof with Count-Up Animation */}
         <p className={styles.socialProof}>

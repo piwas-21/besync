@@ -12,12 +12,18 @@ import './App.css'
 function App() {
   useTranslation('landing') // Initialize i18n namespace
   useTranslation('legal') // Initialize legal namespace
-  const [theme, setTheme] = useState<'dark' | 'light'>('dark')
+  
+  // Initialize theme from localStorage with fallback to 'dark'
+  const [theme, setTheme] = useState<'dark' | 'light'>(() => {
+    const saved = localStorage.getItem('besync-theme')
+    return (saved === 'light' || saved === 'dark') ? saved : 'dark'
+  })
   const location = useLocation()
   
-  // Apply theme to document
+  // Apply theme to document and persist to localStorage
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', theme)
+    localStorage.setItem('besync-theme', theme)
   }, [theme])
 
   // Scroll to top on route change

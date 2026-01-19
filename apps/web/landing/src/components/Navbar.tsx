@@ -87,7 +87,7 @@ export default function Navbar({ theme, onThemeToggle }: NavbarProps) {
           </button>
           
           {/* CTA Button */}
-          <a href="#waitlist" className={styles.ctaButton}>
+          <a href="#cta" className={styles.ctaButton}>
             {t('nav.joinWaitlist')}
           </a>
         </div>

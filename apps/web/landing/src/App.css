@@ -20,11 +20,31 @@ main {
 
 .loading {
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: var(--space-4);
   min-height: 100vh;
   font-family: var(--font-display);
-  font-size: 1.5rem;
+  font-size: 1.25rem;
   color: var(--text-secondary);
-  background: var(--deep-ocean);
+  background: var(--section-bg);
+  transition: background-color 0.3s ease;
+}
+
+/* Loading Spinner */
+.loading::before {
+  content: '';
+  width: 40px;
+  height: 40px;
+  border: 3px solid var(--ocean-border);
+  border-top-color: var(--bio-cyan);
+  border-radius: 50%;
+  animation: loadingSpin 0.8s linear infinite;
+}
+
+@keyframes loadingSpin {
+  to {
+    transform: rotate(360deg);
+  }
 }

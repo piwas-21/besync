@@ -2,7 +2,7 @@
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  background: var(--deep-ocean);
+  background: var(--section-bg);
 }
 
 /* Navigation */
@@ -13,9 +13,9 @@
   right: 0;
   z-index: 100;
   padding: var(--space-4);
-  background: rgba(2, 6, 23, 0.9);
+  background: var(--glass-surface);
   backdrop-filter: blur(12px);
-  border-bottom: 1px solid var(--ocean-border);
+  border-bottom: 1px solid var(--glass-border);
 }
 
 .navInner {

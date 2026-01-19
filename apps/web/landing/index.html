@@ -117,6 +117,16 @@
         }
       }
     </script>
+
+    <!-- Theme Initialization (blocks render to prevent FOIT) -->
+    <script>
+      (function () {
+        var theme = localStorage.getItem('besync-theme');
+        if (theme === 'light' || theme === 'dark') {
+          document.documentElement.setAttribute('data-theme', theme);
+        }
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

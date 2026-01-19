@@ -177,6 +177,13 @@ html {
   -moz-osx-font-smoothing: grayscale;
 }
 
+/* Scroll offset for fixed navbar - applies to all anchor targets */
+section[id],
+div[id],
+form[id] {
+  scroll-margin-top: 100px;
+}
+
 body {
   font-family: var(--font-body);
   background-color: var(--deep-ocean);
