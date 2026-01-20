@@ -1,9 +1,24 @@
+import { useState, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import styles from './LegalPage.module.css'
 
 export default function Terms() {
   const { t } = useTranslation('legal')
+  const [theme, setTheme] = useState<'dark' | 'light'>('dark')
+
+  // Sync theme with document
+  useEffect(() => {
+    const updateTheme = () => {
+      const currentTheme = document.documentElement.getAttribute('data-theme') as 'dark' | 'light'
+      setTheme(currentTheme || 'dark')
+    }
+    updateTheme()
+    
+    const observer = new MutationObserver(updateTheme)
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
+    return () => observer.disconnect()
+  }, [])
 
   return (
     <div className={styles.page}>
@@ -11,7 +26,11 @@ export default function Terms() {
       <nav className={styles.nav}>
         <div className={styles.navInner}>
           <Link to="/" className={styles.logo}>
-            <img src="/logo-dark.png" alt="BeSync" className={styles.logoIcon} />
+            <img 
+              src={theme === 'dark' ? '/logo-dark.png' : '/logo-light.png'} 
+              alt="BeSync" 
+              className={styles.logoIcon} 
+            />
             <span className={styles.logoText}>BeSync</span>
           </Link>
           <Link to="/" className={styles.backButton}>

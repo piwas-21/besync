@@ -1,8 +1,24 @@
+import { useState, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import styles from './Footer.module.css'
 
 export default function Footer() {
   const { t } = useTranslation('landing')
+  const [theme, setTheme] = useState<'dark' | 'light'>('dark')
+
+  // Sync theme with document
+  useEffect(() => {
+    const updateTheme = () => {
+      const currentTheme = document.documentElement.getAttribute('data-theme') as 'dark' | 'light'
+      setTheme(currentTheme || 'dark')
+    }
+    updateTheme()
+    
+    // Watch for theme changes
+    const observer = new MutationObserver(updateTheme)
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
+    return () => observer.disconnect()
+  }, [])
 
   const socialLinks = [
     { name: 'Instagram', url: 'https://instagram.com/BeSyncdating', label: 'IG' },
@@ -17,7 +33,11 @@ export default function Footer() {
           {/* Brand */}
           <div className={styles.brand}>
             <span className={styles.logo}>
-              <img src="/logo-dark.png" alt="BeSync" className={styles.logoIcon} />
+              <img 
+                src={theme === 'dark' ? '/logo-dark.png' : '/logo-light.png'} 
+                alt="BeSync" 
+                className={styles.logoIcon} 
+              />
               <span>BeSync</span>
             </span>
             <p className={styles.tagline}>{t('footer.tagline')}</p>

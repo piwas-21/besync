@@ -82,7 +82,7 @@ export default function Experience() {
               <div className={styles.phoneFrame}>
                 <div className={styles.phoneNotch} />
                 <div className={styles.phoneScreen}>
-                  {/* Screen Header */}
+                  {/* Screen Header - Phone mockup is always dark-themed */}
                   <div className={styles.screenHeader}>
                     <span className={styles.screenLogo}>
                       <img src="/logo-dark.png" alt="BeSync" className={styles.screenLogoIcon} />
