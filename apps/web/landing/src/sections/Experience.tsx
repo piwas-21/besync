@@ -84,7 +84,10 @@ export default function Experience() {
                 <div className={styles.phoneScreen}>
                   {/* Screen Header */}
                   <div className={styles.screenHeader}>
-                    <span className={styles.screenLogo}>❤️ BeSync</span>
+                    <span className={styles.screenLogo}>
+                      <img src="/logo-dark.png" alt="BeSync" className={styles.screenLogoIcon} />
+                      BeSync
+                    </span>
                     <span className={styles.premiumBadge}>
                       <span className={styles.badgeDot} />
                       Premium Active

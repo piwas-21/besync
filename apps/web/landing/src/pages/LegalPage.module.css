@@ -33,11 +33,9 @@
 }
 
 .logoIcon {
-  background: linear-gradient(135deg, var(--bio-cyan), var(--electric-violet));
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-  font-size: 1.25rem;
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
 }
 
 .logoText {

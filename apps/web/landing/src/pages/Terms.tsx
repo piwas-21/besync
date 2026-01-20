@@ -11,7 +11,7 @@ export default function Terms() {
       <nav className={styles.nav}>
         <div className={styles.navInner}>
           <Link to="/" className={styles.logo}>
-            <span className={styles.logoIcon}>◆</span>
+            <img src="/logo-dark.png" alt="BeSync" className={styles.logoIcon} />
             <span className={styles.logoText}>BeSync</span>
           </Link>
           <Link to="/" className={styles.backButton}>
