@@ -20,6 +20,11 @@ export default function Navbar({ theme, onThemeToggle }: NavbarProps) {
       <div className={styles.container}>
         {/* Logo */}
         <a href="/" className={styles.logo}>
+          <img 
+            src={theme === 'dark' ? '/logo-dark.png' : '/logo-light.png'} 
+            alt="BeSync Logo" 
+            className={styles.logoIcon}
+          />
           <span className={styles.logoText}>BeSync</span>
         </a>
         

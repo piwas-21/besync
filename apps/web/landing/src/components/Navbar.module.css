@@ -9,7 +9,9 @@
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--glass-border); /* Use glass border */
-  transition: background var(--duration-normal) var(--ease-breathe), border-color var(--duration-normal) ease;
+  transition:
+    background var(--duration-normal) var(--ease-breathe),
+    border-color var(--duration-normal) ease;
 }
 
 /* Redundant light theme block removed as variables handle it */
@@ -41,6 +43,13 @@
   background-clip: text;
 }
 
+.logoIcon {
+  width: 32px;
+  height: 32px;
+  margin-right: 8px;
+  object-fit: contain;
+}
+
 /* Navigation Links */
 .navLinks {
   display: flex;
@@ -52,7 +61,9 @@
   color: var(--text-secondary);
   font-size: 0.875rem;
   font-weight: 500;
-  transition: color var(--duration-normal) var(--ease-breathe), background var(--duration-normal) ease;
+  transition:
+    color var(--duration-normal) var(--ease-breathe),
+    background var(--duration-normal) ease;
   padding: 8px 12px;
   border-radius: 8px;
 }
@@ -193,11 +204,11 @@
   .navLinks {
     display: none;
   }
-  
+
   .container {
     padding: var(--space-3);
   }
-  
+
   .languageButton span {
     display: none; /* Hide language text on mobile, keep icon */
   }
