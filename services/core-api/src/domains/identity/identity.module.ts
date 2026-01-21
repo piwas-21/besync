@@ -1,8 +1,10 @@
 /**
  * Identity Domain Module
- * 
+ *
  * Handles: User authentication, profiles, Soul ID verification, sessions
  * Digital Renaissance Features: Soul ID (ZKP), Sensory Profile
+ *
+ * @module Identity
  */
 
 import { Module } from '@nestjs/common';
@@ -18,6 +20,7 @@ import { AuthService } from './services/auth.service';
 import { UserService } from './services/user.service';
 import { ProfileService } from './services/profile.service';
 import { SoulIdService } from './services/soul-id.service';
+import { EmailService } from './services/email.service';
 
 import { JwtStrategy } from './strategies/jwt.strategy';
 
@@ -40,8 +43,10 @@ import { JwtStrategy } from './strategies/jwt.strategy';
     UserService,
     ProfileService,
     SoulIdService,
+    EmailService,
     JwtStrategy,
   ],
-  exports: [AuthService, UserService, ProfileService, SoulIdService],
+  exports: [AuthService, UserService, ProfileService, SoulIdService, EmailService],
 })
 export class IdentityModule {}
+

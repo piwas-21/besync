@@ -1,9 +1,9 @@
 /**
  * Auth Service - Unit Tests (TDD)
- * 
+ *
  * Test-First Approach: These tests are written BEFORE implementation.
  * They should FAIL initially, then pass as we implement the service.
- * 
+ *
  * @module Identity/Auth
  */
 
@@ -13,6 +13,7 @@ import { ConflictException, UnauthorizedException } from '@nestjs/common';
 import * as bcrypt from 'bcrypt';
 import { AuthService } from '../services/auth.service';
 import { PrismaService } from '../../../common/prisma/prisma.service';
+import { EmailService } from '../services/email.service';
 
 // Mock data - matches Prisma User model
 const mockUser = {
@@ -39,6 +40,12 @@ const mockUser = {
   deletedAt: null,
 };
 
+// Mock EmailService
+const mockEmailService = {
+  sendVerificationEmail: jest.fn().mockResolvedValue(true),
+  sendPasswordResetEmail: jest.fn().mockResolvedValue(true),
+};
+
 describe('AuthService', () => {
   let service: AuthService;
   let prisma: PrismaService;
@@ -56,6 +63,13 @@ describe('AuthService', () => {
               create: jest.fn(),
               update: jest.fn(),
             },
+            emailVerificationToken: {
+              findUnique: jest.fn(),
+              findFirst: jest.fn(),
+              create: jest.fn(),
+              delete: jest.fn(),
+              deleteMany: jest.fn(),
+            },
           },
         },
         {
@@ -63,6 +77,10 @@ describe('AuthService', () => {
           useValue: {
             sign: jest.fn().mockReturnValue('mock-jwt-token'),
           },
+        },
+        {
+          provide: EmailService,
+          useValue: mockEmailService,
         },
       ],
     }).compile();

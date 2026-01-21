@@ -1,25 +1,38 @@
 /**
  * Authentication Service
- * 
- * Handles user registration, login, token management
+ *
+ * Handles user registration, login, token management, and email verification
+ *
+ * @module Identity/Auth
  */
 
 import {
   Injectable,
   ConflictException,
   UnauthorizedException,
+  BadRequestException,
+  Logger,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
+import * as crypto from 'crypto';
 import { PrismaService } from '../../../common/prisma/prisma.service';
+import { EmailService } from './email.service';
 import { RegisterDto } from '../dto/register.dto';
 import { LoginDto } from '../dto/login.dto';
 
+// Token expiration times
+const EMAIL_VERIFICATION_EXPIRY_HOURS = 24;
+const RESEND_COOLDOWN_MINUTES = 5;
+
 @Injectable()
 export class AuthService {
+  private readonly logger = new Logger(AuthService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly jwtService: JwtService,
+    private readonly emailService: EmailService,
   ) {}
 
   /**
@@ -47,12 +60,25 @@ export class AuthService {
       },
     });
 
-    // Generate tokens
+    // Generate and send verification email
+    let emailSent = false;
+    try {
+      const verificationToken = await this.generateVerificationToken(user.id);
+      emailSent = await this.emailService.sendVerificationEmail(
+        user.email,
+        verificationToken,
+      );
+    } catch (error) {
+      this.logger.error('Failed to send verification email', error);
+    }
+
+    // Generate JWT tokens
     const token = this.generateToken(user.id);
 
     return {
       user: this.sanitizeUser(user),
       token,
+      emailVerificationSent: emailSent,
     };
   }
 
@@ -68,7 +94,10 @@ export class AuthService {
       throw new UnauthorizedException('Invalid credentials');
     }
 
-    const isPasswordValid = await bcrypt.compare(dto.password, user.passwordHash);
+    const isPasswordValid = await bcrypt.compare(
+      dto.password,
+      user.passwordHash,
+    );
 
     if (!isPasswordValid) {
       throw new UnauthorizedException('Invalid credentials');
@@ -86,6 +115,118 @@ export class AuthService {
       user: this.sanitizeUser(user),
       token,
     };
+  }
+
+  /**
+   * Generate email verification token
+   */
+  async generateVerificationToken(userId: string): Promise<string> {
+    // Generate a random token
+    const rawToken = crypto.randomBytes(32).toString('hex');
+
+    // Hash the token for storage (we store the hash, send the raw token)
+    const tokenHash = crypto.createHash('sha256').update(rawToken).digest('hex');
+
+    // Set expiration time
+    const expiresAt = new Date();
+    expiresAt.setHours(expiresAt.getHours() + EMAIL_VERIFICATION_EXPIRY_HOURS);
+
+    // Delete any existing tokens for this user
+    await this.prisma.emailVerificationToken.deleteMany({
+      where: { userId },
+    });
+
+    // Store the hashed token
+    await this.prisma.emailVerificationToken.create({
+      data: {
+        userId,
+        token: tokenHash,
+        expiresAt,
+      },
+    });
+
+    return rawToken;
+  }
+
+  /**
+   * Verify email with token
+   */
+  async verifyEmail(token: string) {
+    // Hash the provided token to compare with stored hash
+    const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
+
+    // Find the token
+    const verificationToken = await this.prisma.emailVerificationToken.findUnique({
+      where: { token: tokenHash },
+    });
+
+    if (!verificationToken) {
+      throw new BadRequestException('Invalid verification token');
+    }
+
+    // Check if expired
+    if (new Date() > verificationToken.expiresAt) {
+      // Delete expired token
+      await this.prisma.emailVerificationToken.delete({
+        where: { id: verificationToken.id },
+      });
+      throw new BadRequestException('Verification token has expired');
+    }
+
+    // Update user's email verified status
+    await this.prisma.user.update({
+      where: { id: verificationToken.userId },
+      data: { emailVerified: true },
+    });
+
+    // Delete the used token
+    await this.prisma.emailVerificationToken.delete({
+      where: { id: verificationToken.id },
+    });
+
+    return { success: true, message: 'Email verified successfully' };
+  }
+
+  /**
+   * Resend verification email
+   */
+  async resendVerificationEmail(email: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { email },
+    });
+
+    // Don't reveal if user exists (security)
+    if (!user) {
+      return { success: true, message: 'If the email exists, a verification link has been sent' };
+    }
+
+    // Check if already verified
+    if (user.emailVerified) {
+      throw new BadRequestException('Email is already verified');
+    }
+
+    // Check for rate limiting (last token creation time)
+    const existingToken = await this.prisma.emailVerificationToken.findFirst({
+      where: { userId: user.id },
+      orderBy: { createdAt: 'desc' },
+    });
+
+    if (existingToken) {
+      const cooldownTime = new Date();
+      cooldownTime.setMinutes(cooldownTime.getMinutes() - RESEND_COOLDOWN_MINUTES);
+
+      if (existingToken.createdAt > cooldownTime) {
+        throw new BadRequestException(
+          `Please wait ${RESEND_COOLDOWN_MINUTES} minutes before requesting another verification email`,
+        );
+      }
+    }
+
+    // Generate and send new verification token
+    const verificationToken = await this.generateVerificationToken(user.id);
+    await this.emailService.sendVerificationEmail(user.email, verificationToken);
+
+    return { success: true, message: 'If the email exists, a verification link has been sent' };
   }
 
   /**
@@ -144,3 +285,4 @@ export class AuthService {
     return sanitized;
   }
 }
+
