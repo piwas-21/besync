@@ -1,7 +1,9 @@
 /**
  * Profile Controller
- * 
+ *
  * User profile management endpoints
+ *
+ * @module Identity/Profile
  */
 
 import {
@@ -13,10 +15,20 @@ import {
   Param,
   UseGuards,
   Request,
+  HttpCode,
+  HttpStatus,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiBearerAuth,
+  ApiResponse,
+  ApiParam,
+} from '@nestjs/swagger';
 import { JwtAuthGuard } from '../guards/jwt-auth.guard';
 import { ProfileService } from '../services/profile.service';
+import { CreateProfileDto } from '../dto/create-profile.dto';
+import { UpdateProfileDto } from '../dto/update-profile.dto';
 
 @ApiTags('Profiles')
 @Controller('profiles')
@@ -26,30 +38,45 @@ export class ProfileController {
   constructor(private readonly profileService: ProfileService) {}
 
   @Post()
+  @HttpCode(HttpStatus.CREATED)
   @ApiOperation({ summary: 'Create user profile' })
-  async create(@Request() req: any, @Body() createProfileDto: any) {
-    // TODO: Implement
-    return { message: 'Not implemented yet' };
+  @ApiResponse({ status: 201, description: 'Profile created successfully' })
+  @ApiResponse({ status: 400, description: 'Validation error (e.g., under 18)' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 409, description: 'Profile already exists' })
+  async create(@Request() req: any, @Body() createProfileDto: CreateProfileDto) {
+    return this.profileService.create(req.user.sub, createProfileDto);
   }
 
   @Get('me')
   @ApiOperation({ summary: 'Get my profile' })
+  @ApiResponse({ status: 200, description: 'Profile retrieved successfully' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 404, description: 'Profile not found' })
   async getMyProfile(@Request() req: any) {
-    // TODO: Implement
-    return { message: 'Not implemented yet' };
+    return this.profileService.findByUserId(req.user.sub);
   }
 
   @Patch('me')
   @ApiOperation({ summary: 'Update my profile' })
-  async updateMyProfile(@Request() req: any, @Body() updateProfileDto: any) {
-    // TODO: Implement
-    return { message: 'Not implemented yet' };
+  @ApiResponse({ status: 200, description: 'Profile updated successfully' })
+  @ApiResponse({ status: 400, description: 'Validation error' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 404, description: 'Profile not found' })
+  async updateMyProfile(
+    @Request() req: any,
+    @Body() updateProfileDto: UpdateProfileDto,
+  ) {
+    return this.profileService.update(req.user.sub, updateProfileDto);
   }
 
-  @Get(':userId')
-  @ApiOperation({ summary: 'Get user profile by ID' })
-  async getProfile(@Param('userId') userId: string) {
-    // TODO: Implement
-    return { message: 'Not implemented yet' };
+  @Get(':id')
+  @ApiOperation({ summary: 'Get user profile by ID (public view)' })
+  @ApiParam({ name: 'id', description: 'Profile ID (UUID)' })
+  @ApiResponse({ status: 200, description: 'Profile retrieved successfully' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  @ApiResponse({ status: 404, description: 'Profile not found' })
+  async getProfile(@Param('id') id: string) {
+    return this.profileService.findById(id);
   }
 }
