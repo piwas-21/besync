@@ -189,6 +189,19 @@ model EmailVerificationToken {
   @@map("email_verification_tokens")
 }
 
+// Password Reset Token - For forgot password flow
+model PasswordResetToken {
+  id        String   @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  token     String   @unique @db.VarChar(64) // SHA256 hash of token
+  expiresAt DateTime @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("password_reset_tokens")
+}
+
 // ============================================
 // CONNECTION DOMAIN
 // ============================================

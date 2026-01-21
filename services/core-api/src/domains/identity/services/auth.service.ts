@@ -23,6 +23,7 @@ import { LoginDto } from '../dto/login.dto';
 
 // Token expiration times
 const EMAIL_VERIFICATION_EXPIRY_HOURS = 24;
+const PASSWORD_RESET_EXPIRY_HOURS = 1;
 const RESEND_COOLDOWN_MINUTES = 5;
 
 @Injectable()
@@ -227,6 +228,89 @@ export class AuthService {
     await this.emailService.sendVerificationEmail(user.email, verificationToken);
 
     return { success: true, message: 'If the email exists, a verification link has been sent' };
+  }
+
+  /**
+   * Request password reset - send reset email
+   */
+  async requestPasswordReset(email: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { email },
+    });
+
+    // Don't reveal if user exists (security)
+    if (!user) {
+      return { success: true, message: 'If the email exists, a password reset link has been sent' };
+    }
+
+    // Generate reset token
+    const rawToken = crypto.randomBytes(32).toString('hex');
+    const tokenHash = crypto.createHash('sha256').update(rawToken).digest('hex');
+
+    // Set expiration time (1 hour)
+    const expiresAt = new Date();
+    expiresAt.setHours(expiresAt.getHours() + PASSWORD_RESET_EXPIRY_HOURS);
+
+    // Delete any existing tokens for this user
+    await this.prisma.passwordResetToken.deleteMany({
+      where: { userId: user.id },
+    });
+
+    // Store the hashed token
+    await this.prisma.passwordResetToken.create({
+      data: {
+        userId: user.id,
+        token: tokenHash,
+        expiresAt,
+      },
+    });
+
+    // Send password reset email
+    await this.emailService.sendPasswordResetEmail(user.email, rawToken);
+
+    return { success: true, message: 'If the email exists, a password reset link has been sent' };
+  }
+
+  /**
+   * Reset password with token
+   */
+  async resetPassword(token: string, newPassword: string) {
+    // Hash the provided token to compare with stored hash
+    const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
+
+    // Find the token
+    const resetToken = await this.prisma.passwordResetToken.findUnique({
+      where: { token: tokenHash },
+    });
+
+    if (!resetToken) {
+      throw new BadRequestException('Invalid or expired reset token');
+    }
+
+    // Check if expired
+    if (new Date() > resetToken.expiresAt) {
+      // Delete expired token
+      await this.prisma.passwordResetToken.delete({
+        where: { id: resetToken.id },
+      });
+      throw new BadRequestException('Reset token has expired');
+    }
+
+    // Hash the new password
+    const passwordHash = await bcrypt.hash(newPassword, 12);
+
+    // Update user's password
+    await this.prisma.user.update({
+      where: { id: resetToken.userId },
+      data: { passwordHash },
+    });
+
+    // Delete the used token
+    await this.prisma.passwordResetToken.delete({
+      where: { id: resetToken.id },
+    });
+
+    return { success: true, message: 'Password has been reset successfully' };
   }
 
   /**

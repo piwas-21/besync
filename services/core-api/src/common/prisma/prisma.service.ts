@@ -30,6 +30,7 @@ export class PrismaService implements OnModuleInit, OnModuleDestroy {
   get vault() { return prismaClient.vault; }
   get soulIdChallenge() { return prismaClient.soulIdChallenge; }
   get emailVerificationToken() { return prismaClient.emailVerificationToken; }
+  get passwordResetToken() { return prismaClient.passwordResetToken; }
   get like() { return prismaClient.like; }
   get match() { return prismaClient.match; }
   get block() { return prismaClient.block; }

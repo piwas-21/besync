@@ -70,6 +70,13 @@ describe('AuthService', () => {
               delete: jest.fn(),
               deleteMany: jest.fn(),
             },
+            passwordResetToken: {
+              findUnique: jest.fn(),
+              findFirst: jest.fn(),
+              create: jest.fn(),
+              delete: jest.fn(),
+              deleteMany: jest.fn(),
+            },
           },
         },
         {
