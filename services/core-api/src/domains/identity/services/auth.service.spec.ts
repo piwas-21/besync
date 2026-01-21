@@ -14,6 +14,7 @@ import * as bcrypt from 'bcrypt';
 import { AuthService } from '../services/auth.service';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 import { EmailService } from '../services/email.service';
+import { TokenBlacklistService } from '../../../common/redis/token-blacklist.service';
 
 // Mock data - matches Prisma User model
 const mockUser = {
@@ -89,6 +90,13 @@ describe('AuthService', () => {
           provide: EmailService,
           useValue: mockEmailService,
         },
+        {
+          provide: TokenBlacklistService,
+          useValue: {
+            blacklistToken: jest.fn().mockResolvedValue(undefined),
+            isBlacklisted: jest.fn().mockResolvedValue(false),
+          },
+        },
       ],
     }).compile();
 
@@ -159,7 +167,7 @@ describe('AuthService', () => {
 
       // Assert
       expect(result.token).toBeDefined();
-      expect(jwtService.sign).toHaveBeenCalledWith({ sub: mockUser.id });
+      expect(jwtService.sign).toHaveBeenCalledWith(expect.objectContaining({ sub: mockUser.id }));
     });
   });
 
@@ -263,7 +271,7 @@ describe('AuthService', () => {
 
       // Assert
       expect(result).toHaveProperty('token');
-      expect(jwtService.sign).toHaveBeenCalledWith({ sub: mockUser.id });
+      expect(jwtService.sign).toHaveBeenCalledWith(expect.objectContaining({ sub: mockUser.id }));
     });
 
     it('should_throw_unauthorized_when_user_not_found', async () => {

@@ -1,5 +1,9 @@
 /**
  * JWT Strategy for Passport
+ *
+ * Validates JWT tokens and checks blacklist for logout support
+ *
+ * @module Identity/Strategies
  */
 
 import { Injectable, UnauthorizedException } from '@nestjs/common';
@@ -7,9 +11,13 @@ import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../../../common/prisma/prisma.service';
+import { TokenBlacklistService } from '../../../common/redis/token-blacklist.service';
 
 interface JwtPayload {
   sub: string;
+  jti?: string; // JWT ID for blacklist tracking
+  iat?: number;
+  exp?: number;
 }
 
 @Injectable()
@@ -17,6 +25,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
   constructor(
     private readonly config: ConfigService,
     private readonly prisma: PrismaService,
+    private readonly tokenBlacklist: TokenBlacklistService,
   ) {
     super({
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
@@ -26,6 +35,14 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
   }
 
   async validate(payload: JwtPayload) {
+    // Check if token is blacklisted (logged out)
+    if (payload.jti) {
+      const isBlacklisted = await this.tokenBlacklist.isBlacklisted(payload.jti);
+      if (isBlacklisted) {
+        throw new UnauthorizedException('Token has been revoked');
+      }
+    }
+
     const user = await this.prisma.user.findUnique({
       where: { id: payload.sub },
     });
@@ -34,6 +51,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       throw new UnauthorizedException('User not found or inactive');
     }
 
-    return { id: user.id, email: user.email };
+    return { id: user.id, email: user.email, jti: payload.jti };
   }
 }
+

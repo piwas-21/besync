@@ -17,6 +17,7 @@ import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
 import * as crypto from 'crypto';
 import { PrismaService } from '../../../common/prisma/prisma.service';
+import { TokenBlacklistService } from '../../../common/redis/token-blacklist.service';
 import { EmailService } from './email.service';
 import { RegisterDto } from '../dto/register.dto';
 import { LoginDto } from '../dto/login.dto';
@@ -25,6 +26,7 @@ import { LoginDto } from '../dto/login.dto';
 const EMAIL_VERIFICATION_EXPIRY_HOURS = 24;
 const PASSWORD_RESET_EXPIRY_HOURS = 1;
 const RESEND_COOLDOWN_MINUTES = 5;
+const JWT_EXPIRES_IN_SECONDS = 7 * 24 * 60 * 60; // 7 days
 
 @Injectable()
 export class AuthService {
@@ -34,6 +36,7 @@ export class AuthService {
     private readonly prisma: PrismaService,
     private readonly jwtService: JwtService,
     private readonly emailService: EmailService,
+    private readonly tokenBlacklist: TokenBlacklistService,
   ) {}
 
   /**
@@ -347,18 +350,23 @@ export class AuthService {
   }
 
   /**
-   * Logout user (invalidate session in Redis if needed)
+   * Logout user (invalidate token by adding to blacklist)
    */
-  async logout(userId: string) {
-    // TODO: Invalidate token in Redis
+  async logout(userId: string, jti?: string) {
+    if (jti) {
+      // Blacklist the token for the remaining validity period
+      await this.tokenBlacklist.blacklistToken(jti, JWT_EXPIRES_IN_SECONDS);
+      this.logger.log(`Token ${jti} blacklisted for user ${userId}`);
+    }
     return { success: true, message: 'Logged out successfully' };
   }
 
   /**
-   * Generate JWT token
+   * Generate JWT token with unique jti for blacklist tracking
    */
   private generateToken(userId: string): string {
-    return this.jwtService.sign({ sub: userId });
+    const jti = crypto.randomUUID();
+    return this.jwtService.sign({ sub: userId, jti });
   }
 
   /**

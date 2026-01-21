@@ -11,6 +11,7 @@ import { ThrottlerModule } from '@nestjs/throttler';
 
 // Common modules
 import { PrismaModule } from './common/prisma/prisma.module';
+import { RedisModule } from './common/redis/redis.module';
 import { HealthModule } from './common/health/health.module';
 
 // Domain modules
@@ -50,6 +51,9 @@ import { SafetyModule } from './domains/safety/safety.module';
 
     // Database
     PrismaModule,
+
+    // Redis cache and token blacklist
+    RedisModule,
 
     // Health check
     HealthModule,

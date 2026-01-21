@@ -1,0 +1,113 @@
+/**
+ * Redis Service
+ *
+ * Redis client wrapper for NestJS with connection management
+ *
+ * @module Common/Redis
+ */
+
+import {
+  Injectable,
+  OnModuleInit,
+  OnModuleDestroy,
+  Logger,
+} from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import Redis from 'ioredis';
+
+@Injectable()
+export class RedisService implements OnModuleInit, OnModuleDestroy {
+  private readonly logger = new Logger(RedisService.name);
+  private client!: Redis;
+
+  constructor(private readonly configService: ConfigService) {}
+
+  async onModuleInit() {
+    const redisUrl = this.configService.get<string>(
+      'REDIS_URL',
+      'redis://localhost:6379',
+    );
+
+    this.client = new Redis(redisUrl, {
+      retryStrategy: (times) => {
+        if (times > 3) {
+          this.logger.error('Redis connection failed after 3 retries');
+          return null;
+        }
+        return Math.min(times * 100, 3000);
+      },
+      lazyConnect: true,
+    });
+
+    this.client.on('connect', () => {
+      this.logger.log('Redis connected');
+    });
+
+    this.client.on('error', (err) => {
+      this.logger.error('Redis error', err);
+    });
+
+    try {
+      await this.client.connect();
+    } catch (error) {
+      this.logger.warn('Redis connection failed, token blacklist will be disabled');
+    }
+  }
+
+  async onModuleDestroy() {
+    if (this.client) {
+      await this.client.quit();
+    }
+  }
+
+  /**
+   * Get the Redis client instance
+   */
+  getClient(): Redis {
+    return this.client;
+  }
+
+  /**
+   * Check if Redis is connected
+   */
+  isConnected(): boolean {
+    return this.client?.status === 'ready';
+  }
+
+  /**
+   * Set a key with optional expiration (in seconds)
+   */
+  async set(key: string, value: string, ttlSeconds?: number): Promise<void> {
+    if (!this.isConnected()) return;
+
+    if (ttlSeconds) {
+      await this.client.setex(key, ttlSeconds, value);
+    } else {
+      await this.client.set(key, value);
+    }
+  }
+
+  /**
+   * Get a value by key
+   */
+  async get(key: string): Promise<string | null> {
+    if (!this.isConnected()) return null;
+    return this.client.get(key);
+  }
+
+  /**
+   * Delete a key
+   */
+  async del(key: string): Promise<void> {
+    if (!this.isConnected()) return;
+    await this.client.del(key);
+  }
+
+  /**
+   * Check if a key exists
+   */
+  async exists(key: string): Promise<boolean> {
+    if (!this.isConnected()) return false;
+    return (await this.client.exists(key)) === 1;
+  }
+}
