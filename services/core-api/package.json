@@ -31,8 +31,10 @@
     "@nestjs/jwt": "^10.2.0",
     "@nestjs/passport": "^10.0.3",
     "@nestjs/platform-fastify": "^10.3.0",
+    "@nestjs/platform-socket.io": "^10.4.22",
     "@nestjs/swagger": "^7.2.0",
     "@nestjs/throttler": "^5.1.1",
+    "@nestjs/websockets": "^10.4.22",
     "@prisma/adapter-pg": "^7.2.0",
     "@prisma/client": "^7.2.0",
     "bcrypt": "^5.1.1",
@@ -46,7 +48,7 @@
     "pg": "^8.17.2",
     "reflect-metadata": "^0.2.1",
     "rxjs": "^7.8.1",
-    "socket.io": "^4.7.4",
+    "socket.io": "^4.8.3",
     "zod": "^3.22.4"
   },
   "devDependencies": {
