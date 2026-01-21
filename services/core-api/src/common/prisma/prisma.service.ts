@@ -1,19 +1,61 @@
 /**
- * Prisma Service
+ * Prisma Service (Prisma 7+)
  * 
- * Database client wrapper for NestJS
+ * Database client wrapper for NestJS with PostgreSQL adapter.
+ * Uses composition pattern as Prisma 7 PrismaClient is a factory.
  */
 
 import { Injectable, OnModuleInit, OnModuleDestroy } from '@nestjs/common';
-import { PrismaClient } from '@prisma/client';
+// Import from generated Prisma client (Prisma 7 output path)
+import { PrismaClient } from '../../../prisma/generated/prisma/client';
+import { PrismaPg } from '@prisma/adapter-pg';
+
+// Create singleton adapter with connection string
+const adapter = new PrismaPg({ 
+  connectionString: process.env.DATABASE_URL 
+});
+
+// Create the Prisma client instance
+const prismaClient = new PrismaClient({ adapter });
+
+// Export type for use elsewhere
+export type PrismaClientType = typeof prismaClient;
 
 @Injectable()
-export class PrismaService extends PrismaClient implements OnModuleInit, OnModuleDestroy {
+export class PrismaService implements OnModuleInit, OnModuleDestroy {
+  // Expose all model accessors directly
+  get user() { return prismaClient.user; }
+  get profile() { return prismaClient.profile; }
+  get photo() { return prismaClient.photo; }
+  get vault() { return prismaClient.vault; }
+  get soulIdChallenge() { return prismaClient.soulIdChallenge; }
+  get like() { return prismaClient.like; }
+  get match() { return prismaClient.match; }
+  get block() { return prismaClient.block; }
+  get conversation() { return prismaClient.conversation; }
+  get message() { return prismaClient.message; }
+  get conversationSlot() { return prismaClient.conversationSlot; }
+  get reputation() { return prismaClient.reputation; }
+  get subscription() { return prismaClient.subscription; }
+  get report() { return prismaClient.report; }
+  get dailyPicks() { return prismaClient.dailyPicks; }
+  get referral() { return prismaClient.referral; }
+  get voiceSession() { return prismaClient.voiceSession; }
+  get relationship() { return prismaClient.relationship; }
+  get charity() { return prismaClient.charity; }
+  get donation() { return prismaClient.donation; }
+  get shadowProfile() { return prismaClient.shadowProfile; }
+
+  // Expose transaction methods
+  get $transaction() { return prismaClient.$transaction.bind(prismaClient); }
+  get $queryRaw() { return prismaClient.$queryRaw.bind(prismaClient); }
+  get $executeRaw() { return prismaClient.$executeRaw.bind(prismaClient); }
+
   async onModuleInit() {
-    await this.$connect();
+    await prismaClient.$connect();
   }
 
   async onModuleDestroy() {
-    await this.$disconnect();
+    await prismaClient.$disconnect();
   }
 }

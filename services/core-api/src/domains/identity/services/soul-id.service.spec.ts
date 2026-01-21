@@ -13,18 +13,35 @@ import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { SoulIdService } from '../services/soul-id.service';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 
-// Mock data
+// Mock data - matches Prisma User model
 const mockUser = {
   id: '123e4567-e89b-12d3-a456-426614174000',
   email: 'test@example.com',
+  passwordHash: '$2b$12$hashedpassword',
+  phoneNumber: '+31612345678',
+  emailVerified: false,
+  phoneVerified: false,
+  idVerified: false,
+  photoVerified: false,
   soulIdVerified: false,
   soulIdToken: null,
+  accountStatus: 'ACTIVE' as const,
+  subscriptionTier: 'FREE' as const,
+  subscriptionExpires: null,
+  accessLevel: 'WAITLIST' as const,
+  referralCode: 'ABC123XY',
+  referredById: null,
+  preferredCharityId: null,
+  createdAt: new Date(),
+  updatedAt: new Date(),
+  lastLoginAt: null,
+  deletedAt: null,
 };
 
 const mockChallenge = {
   id: 'challenge-123',
   userId: mockUser.id,
-  challenge: 'random-cryptographic-challenge',
+  challenge: 'cmFuZG9tQ3J5cHRvZ3JhcGhpY0NoYWxsZW5nZVN0cmluZw==', // 44 chars base64
   expiresAt: new Date(Date.now() + 5 * 60 * 1000), // 5 minutes
   createdAt: new Date(),
 };
@@ -138,7 +155,7 @@ describe('SoulIdService', () => {
   describe('verifyProof', () => {
     const verifyDto = {
       challengeId: 'challenge-123',
-      proof: 'valid-zkp-proof-token',
+      proof: 'dmFsaWRQcm9vZlRva2VuMTIzNDU2Nzg5MA==', // Valid base64 format
     };
 
     it('should_verify_user_when_proof_valid', async () => {

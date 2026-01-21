@@ -8,7 +8,7 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 export class RegisterDto {
   @ApiProperty({ example: 'user@example.com' })
   @IsEmail()
-  email: string;
+  email!: string;
 
   @ApiProperty({ example: 'SecureP@ss123', minLength: 8 })
   @IsString()
@@ -17,7 +17,7 @@ export class RegisterDto {
   @Matches(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/, {
     message: 'Password must contain at least one uppercase, one lowercase, and one number',
   })
-  password: string;
+  password!: string;
 
   @ApiPropertyOptional({ example: '+31612345678' })
   @IsOptional()

@@ -14,7 +14,7 @@ import * as bcrypt from 'bcrypt';
 import { AuthService } from '../services/auth.service';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 
-// Mock data
+// Mock data - matches Prisma User model
 const mockUser = {
   id: '123e4567-e89b-12d3-a456-426614174000',
   email: 'test@example.com',
@@ -22,9 +22,17 @@ const mockUser = {
   phoneNumber: '+31612345678',
   emailVerified: false,
   phoneVerified: false,
+  idVerified: false,
+  photoVerified: false,
   soulIdVerified: false,
-  accountStatus: 'ACTIVE',
-  subscriptionTier: 'FREE',
+  soulIdToken: null,
+  accountStatus: 'ACTIVE' as const,
+  subscriptionTier: 'FREE' as const,
+  subscriptionExpires: null,
+  accessLevel: 'WAITLIST' as const,
+  referralCode: 'ABC123XY',
+  referredById: null,
+  preferredCharityId: null,
   createdAt: new Date(),
   updatedAt: new Date(),
   lastLoginAt: null,
@@ -111,7 +119,7 @@ describe('AuthService', () => {
       await service.register(registerDto);
 
       // Assert
-      const createCall = createSpy.mock.calls[0][0];
+      const createCall = createSpy.mock.calls[0]![0] as { data: { passwordHash: string } };
       expect(createCall.data.passwordHash).not.toBe(registerDto.password);
       expect(createCall.data.passwordHash).toMatch(/^\$2[aby]\$/); // bcrypt pattern
     });

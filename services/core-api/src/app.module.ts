@@ -55,12 +55,12 @@ import { SafetyModule } from './domains/safety/safety.module';
     HealthModule,
 
     // Domain modules - Digital Renaissance
-    IdentityModule,      // Soul ID, Auth, Profiles
-    ConnectionModule,    // Matching, Vault, Serendipity
-    CommunicationModule, // Chat, Slots, Entropy
-    ReputationModule,    // Karma, Badges
-    SubscriptionModule,  // Premium, Freeze
-    SafetyModule,        // Reports, Moderation
+    IdentityModule,      // Soul ID, Auth, Profiles (IMPLEMENTED)
+    ConnectionModule,    // Matching, Vault, Serendipity (placeholder)
+    CommunicationModule, // Chat, Slots, Entropy (placeholder)
+    ReputationModule,    // Karma, Badges (placeholder)
+    SubscriptionModule,  // Premium, Freeze (placeholder)
+    SafetyModule,        // Reports, Moderation (placeholder)
   ],
 })
 export class AppModule {}

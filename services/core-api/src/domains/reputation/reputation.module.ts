@@ -1,19 +1,15 @@
 /**
- * Reputation Domain Module
+ * Reputation Domain Module (Placeholder)
  * 
- * Handles: Karma Score, Badges, Reviews, Trust metrics
- * Digital Renaissance Features: Reputation Protocol (Gentleman/Lady Badge)
+ * Handles: Karma System, Badges, Reviews
+ * Status: Not yet implemented
  */
 
 import { Module } from '@nestjs/common';
-import { ReputationController } from './controllers/reputation.controller';
-import { ReputationService } from './services/reputation.service';
-import { KarmaService } from './services/karma.service';
-import { BadgeService } from './services/badge.service';
 
 @Module({
-  controllers: [ReputationController],
-  providers: [ReputationService, KarmaService, BadgeService],
-  exports: [ReputationService, KarmaService, BadgeService],
+  controllers: [],
+  providers: [],
+  exports: [],
 })
 export class ReputationModule {}

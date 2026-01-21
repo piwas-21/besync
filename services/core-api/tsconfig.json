@@ -22,9 +22,10 @@
     "paths": {
       "@domains/*": ["src/domains/*"],
       "@common/*": ["src/common/*"],
-      "@config/*": ["src/config/*"]
+      "@config/*": ["src/config/*"],
+      "@prisma/*": ["prisma/generated/prisma/*"]
     }
   },
-  "include": ["src/**/*"],
+  "include": ["src/**/*", "prisma/generated/**/*"],
   "exclude": ["node_modules", "dist", "test"]
 }

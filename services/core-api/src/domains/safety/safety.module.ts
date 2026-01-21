@@ -1,19 +1,15 @@
 /**
- * Safety Domain Module
+ * Safety Domain Module (Placeholder)
  * 
- * Handles: Reports, Content Moderation, Bans, AI Safety
+ * Handles: Reports, Moderation, Blocking
+ * Status: Not yet implemented
  */
 
 import { Module } from '@nestjs/common';
-import { ReportController } from './controllers/report.controller';
-import { ModerationController } from './controllers/moderation.controller';
-import { ReportService } from './services/report.service';
-import { ModerationService } from './services/moderation.service';
-import { BanService } from './services/ban.service';
 
 @Module({
-  controllers: [ReportController, ModerationController],
-  providers: [ReportService, ModerationService, BanService],
-  exports: [ReportService, ModerationService, BanService],
+  controllers: [],
+  providers: [],
+  exports: [],
 })
 export class SafetyModule {}
