@@ -2,7 +2,7 @@
 
 > **Current Sprint**: Sprint 1 - Authentication & User Profile  
 > **Last Updated**: January 21, 2026  
-> **Project Status**: ✅ Auth System Verified → Enhancement Phase  
+> **Project Status**: ✅ Sprint 1 P1/P2 Complete → User Profile Phase  
 > **GitHub**: https://github.com/emredursun/besync
 
 ---
@@ -13,10 +13,11 @@
 | ---------------------------------- | -------------- | -------- | ------------------------------------ |
 | Authentication System Verification | ✅ Done        | P0       | 30/30 tests pass, endpoints verified |
 | Prisma 7 Upgrade                   | ✅ Done        | P0       | 5.22 → 7.2.0 with adapter            |
-| Email Verification Flow            | ⬜ Not Started | P1       | Next priority                        |
-| Password Reset Flow                | ⬜ Not Started | P1       | Next priority                        |
-| Redis Token Blacklist              | ⬜ Not Started | P2       | For proper logout                    |
-| User Profile Creation              | ⬜ Not Started | P1       | After auth enhancements              |
+| Email Verification Flow            | ✅ Done        | P1       | Nodemailer + Ethereal for dev        |
+| Password Reset Flow                | ✅ Done        | P1       | Secure token, 1h expiration          |
+| Redis Token Blacklist              | ✅ Done        | P2       | jti tracking, graceful fallback      |
+| Prisma Migration                   | ⬜ Not Started | P0       | Apply schema changes                 |
+| User Profile Creation              | ⬜ Not Started | P1       | Next priority                        |
 
 ---
 
@@ -27,8 +28,10 @@
 - [x] Score and prioritize 28 new backlog features
 - [x] Authentication system verification ✅
 - [x] Prisma 7 upgrade ✅
-- [ ] Email verification flow
-- [ ] Password reset flow
+- [x] Email verification flow ✅
+- [x] Password reset flow ✅
+- [x] Redis token blacklist ✅
+- [ ] Prisma migration (apply schema changes)
 - [ ] User identity profile creation flow
 - [ ] Basic alignment engine
 - [ ] Real-time chat foundation
@@ -52,27 +55,26 @@
 
 ## 📝 Session Log
 
-### January 21, 2026 - Session #26
+### January 21, 2026 - Session #27
 
-**Focus**: Authentication System Verification & Prisma 7 Upgrade
+**Focus**: Sprint 1 P1/P2 - Email Verification, Password Reset, Redis Token Blacklist
 
 **Accomplished**:
 
-- ✅ **Auth Tests**: Fixed all 30 unit tests (auth.service + soul-id.service) - all passing
-- ✅ **API Verification**: Tested health, register, login, /me endpoints - all working
-- ✅ **Prisma 7 Upgrade**: 5.22 → 7.2.0 with PostgreSQL adapter (@prisma/adapter-pg)
-- ✅ **PrismaService Refactor**: Changed from inheritance to composition pattern
-- ✅ **Schema Fix**: `referralCode` VarChar(20) → VarChar(36) for UUID
-- ✅ **Rules Update**: Added Meta-Directive F (LTS Version Requirement)
-- ✅ **Placeholder Modules**: Simplified 5 domain modules
+- ✅ **Email Verification**: Created EmailService with Nodemailer + Ethereal for dev
+- ✅ **Password Reset**: Secure token-based flow with 1h expiration
+- ✅ **Redis Blacklist**: Created RedisService + TokenBlacklistService with graceful fallback
+- ✅ **JWT Enhancement**: Added jti for token-level revocation
+- ✅ **pnpm LTS**: Updated 8.15.0 → 9.15.0 (META-DIRECTIVE F)
+- ✅ **Tests**: All 30 tests passing after changes
 
-**Commits**: `a8780c6`, `4928be7`
+**Commits**: `e5ec68e`, `8b4d628`, `75d2de8`, `d43373c`, `f01796d`
 
-**Next Priority**: Email Verification Flow + Password Reset Flow
+**Next Priority**: Run Prisma migration, User Profile creation flow
 
 ---
 
-### January 20, 2026 - Session #25
+### January 21, 2026 - Session #26
 
 **Focus**: Light Theme Fixes & Typography Improvements
 

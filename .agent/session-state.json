@@ -1,19 +1,19 @@
 {
   "schemaVersion": "1.0",
-  "lastUpdated": "2026-01-21T16:02:00+01:00",
+  "lastUpdated": "2026-01-21T18:05:00+01:00",
   
   "lastSession": {
-    "id": "session-026",
+    "id": "session-027",
     "date": "2026-01-21",
     "duration": "1h30m",
-    "focus": "Authentication System Verification & Prisma 7 Upgrade",
+    "focus": "Sprint 1 P1/P2: Email Verification, Password Reset, Redis Token Blacklist",
     "status": "completed",
-    "commit": "4928be7"
+    "commit": "f01796d"
   },
   
   "repository": {
     "currentBranch": "develop",
-    "lastCommit": "4928be7",
+    "lastCommit": "f01796d",
     "remoteSynced": true
   },
   
@@ -42,35 +42,48 @@
   
   "openTasks": [
     {
-      "id": "task-012",
-      "title": "Email Verification Flow",
+      "id": "task-015",
+      "title": "Run Prisma Migration",
+      "priority": "P0",
+      "status": "pending",
+      "domain": "backend",
+      "estimatedHours": 0.5,
+      "details": "Apply schema changes for EmailVerificationToken and PasswordResetToken models"
+    },
+    {
+      "id": "task-016",
+      "title": "User Profile Creation Flow",
       "priority": "P1",
       "status": "pending",
       "domain": "backend",
-      "estimatedHours": 3,
-      "details": "Implement email verification for new user registrations"
+      "estimatedHours": 4,
+      "details": "Implement user profile creation after registration"
     },
     {
-      "id": "task-013",
-      "title": "Password Reset Flow",
-      "priority": "P1",
-      "status": "pending",
-      "domain": "backend",
-      "estimatedHours": 3,
-      "details": "Implement forgot password / reset password functionality"
-    },
-    {
-      "id": "task-014",
-      "title": "Redis Token Blacklist",
+      "id": "task-017",
+      "title": "Configure Production SMTP",
       "priority": "P2",
       "status": "pending",
       "domain": "backend",
-      "estimatedHours": 2,
-      "details": "Implement proper logout with token blacklisting via Redis"
+      "estimatedHours": 1,
+      "details": "Set up SendGrid/Postmark for production email delivery"
     }
   ],
   
   "completedTasks": [
+    {
+      "id": "session-027",
+      "title": "Email Verification + Password Reset + Redis Blacklist",
+      "completedDate": "2026-01-21",
+      "commits": ["e5ec68e", "8b4d628", "75d2de8", "d43373c", "f01796d"],
+      "items": [
+        "Implemented email verification flow with Nodemailer + Ethereal",
+        "Implemented password reset flow with secure token handling",
+        "Created Redis module with token blacklist for logout",
+        "Updated pnpm to 9.15.0 LTS (META-DIRECTIVE F)",
+        "All 30 tests passing"
+      ]
+    },
     {
       "id": "session-026",
       "title": "Auth System Verification & Prisma 7 Upgrade",
@@ -94,18 +107,6 @@
         "Theme-aware switching (logo-dark.png/logo-light.png)",
         "Integrated across Navbar, Footer, and legal pages"
       ]
-    },
-    {
-      "id": "session-023",
-      "title": "Light Theme Fixes & Typography Improvements",
-      "completedDate": "2026-01-19",
-      "commits": ["4adb6d2", "d8f4297"],
-      "items": [
-        "Bi-modal Experience section cards",
-        "Navbar hover visibility",
-        "Pricing feature left-alignment",
-        "Trust section typography"
-      ]
     }
   ],
   
@@ -113,28 +114,28 @@
   
   "recentDecisions": [
     {
+      "decision": "Ethereal for Dev Emails",
+      "date": "2026-01-21",
+      "impact": "No SMTP config needed for development, provides preview URLs"
+    },
+    {
+      "decision": "jti in JWT for Blacklist",
+      "date": "2026-01-21",
+      "impact": "Enables token-level revocation without database lookup"
+    },
+    {
+      "decision": "Graceful Redis Fallback",
+      "date": "2026-01-21",
+      "impact": "System continues working if Redis unavailable (fail open)"
+    },
+    {
       "decision": "Keep Native JWT (not Auth0)",
       "date": "2026-01-21",
       "impact": "Advanced JWT implementation exists, cost-effective, more control over auth flow"
-    },
-    {
-      "decision": "Prisma 7 Upgrade Now",
-      "date": "2026-01-21",
-      "impact": "Minimize migration impact by upgrading while codebase is small"
-    },
-    {
-      "decision": "LTS Version Requirement Rule",
-      "date": "2026-01-21",
-      "impact": "Added Meta-Directive F to rules.md for stability and security"
-    },
-    {
-      "decision": "Connected Heart B+S Logo",
-      "date": "2026-01-20",
-      "impact": "Professional heart monogram with B+S letterforms, cyan-to-violet gradient"
     }
   ],
   
-  "nextPriority": "Sprint 1: Email Verification Flow + Password Reset Flow",
+  "nextPriority": "Run Prisma Migration + User Profile Creation Flow",
   
   "contextFiles": {
     "always": [
