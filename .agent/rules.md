@@ -241,6 +241,30 @@ We are currently building the core **SyncEngine**.
 
 **Rule**: Never add operational logs, event data, or runtime information to architectural/framework documents. Use appropriate operational documents or create dedicated log files.
 
+### F. Long-Term Support (LTS) Version Requirement
+
+**All Tech Stack tools MUST use the latest Long-Term Support (LTS) release version.**
+
+| Category       | Requirement                     | Rationale                                       |
+| -------------- | ------------------------------- | ----------------------------------------------- |
+| **Node.js**    | Use current LTS version         | Stability, security patches, enterprise support |
+| **Databases**  | Use latest stable LTS           | Data integrity, security, long-term support     |
+| **Frameworks** | Use latest stable/LTS           | Security updates, community support             |
+| **Libraries**  | Use latest stable major version | Bug fixes, performance improvements             |
+
+**Upgrade Policy**:
+
+- **Proactive Upgrades**: Upgrade to new LTS versions within 30 days of release
+- **Breaking Changes**: Plan migrations promptly; avoid accumulating technical debt
+- **Version Locking**: Lock specific versions in package managers; document reasons for any pinned older versions
+- **Verification**: After any major upgrade, verify all tests pass and endpoints work
+
+**Exception Handling**: If an LTS version is unavailable or causes compatibility issues, document the exception in the relevant README or DECISIONS.md with:
+
+1. Reason for exception
+2. Current version used
+3. Plan for eventual upgrade
+
 ---
 
 **Your Mandate**: Build this with the precision of a PhD Engineer and the heart of a Digital Anthropologist.
