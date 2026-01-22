@@ -40,6 +40,7 @@ Before any feature enters the **sprint backlog**, it must pass the Maturity Gate
 |  ✅  | Passed  | All 6 criteria met — sprint ready            |
 |  🟡  | Partial | 3-5 criteria — needs targeted brainstorm     |
 |  🔴  | Failed  | 0-2 criteria — needs full brainstorm session |
+|  🔗  | Merged  | Consolidated into parent umbrella feature    |
 |  ➖  | N/A     | Core principle, not implementable feature    |
 
 ---
@@ -100,9 +101,9 @@ Before any feature enters the **sprint backlog**, it must pass the Maturity Gate
 | 9   | **Interactive Games**               | ❌    | ✅    | ✅       | 2/3   |  🔴  | 📌 Planned   | Which games? Integration?                     |
 | 10  | **Mode Selection**                  | ✅    | ✅    | ✅       | 3/3   |  🟡  | 📌 Planned   | Schema exists, transition UX needed           |
 | 11  | **72-Hour Auto-Queue Cleanup**      | ❌    | ✅    | ✅       | 2/3   |  🟡  | 📌 Planned   | Implemented concept, UX design needed         |
-| 12  | **Chatbot Integration**             | ❌    | ✅    | ✅       | 2/3   |  🟡  | 📌 Planned   | Overlap with AI Concierge - consolidate?      |
+| 12  | ~~Chatbot Integration~~             | ❌    | ✅    | ✅       | 2/3   |  🔗  | 🔗 Merged    | → **AI Concierge** umbrella                   |
 | 13  | **Streamlined Profile Creation**    | ❌    | ❌    | ✅       | 1/3   |  🔴  | ⏸️ Review    | Contradicts intentional friction?             |
-| 14  | **Closeness Indicator**             | ✅    | ✅    | ❌       | 2/3   |  🔴  | 📌 Planned   | Overlap with Focus Pulse - consolidate?       |
+| 14  | ~~Closeness Indicator~~             | ✅    | ✅    | ❌       | 2/3   |  🔗  | 🔗 Merged    | → **Focus Pulse** as "Emotional Proximity"    |
 | 15  | **Universal Inclusivity**           | ✅    | ✅    | ✅       | 3/3   |  🔴  | 📌 Planned   | Philosophy, not implementable feature         |
 
 ---
@@ -142,13 +143,13 @@ Before any feature enters the **sprint backlog**, it must pass the Maturity Gate
 
 ### Medium Priority
 
-| Feature                      | Trust | Match | Friction | Score | Status     | Description             |
-| ---------------------------- | ----- | ----- | -------- | ----- | ---------- | ----------------------- |
-| **Anti-Ghosting System**     | ✅    | ❌    | ✅       | 2/3   | 💡 Concept | Encourage closure       |
-| **Mutual Friends Indicator** | ✅    | ✅    | ❌       | 2/3   | 💡 Concept | Social graph trust      |
-| **Voice Profile Bio**        | ❌    | ✅    | ✅       | 2/3   | 💡 Concept | Audio introductions     |
-| **Compatibility Quiz**       | ❌    | ✅    | ❌       | 1/3   | 💡 Concept | Personality matching    |
-| **Premium Gifting**          | ❌    | ❌    | ✅       | 1/3   | 💡 Concept | Gift premium to friends |
+| Feature                      | Trust | Match | Friction | Score | Status     | Description                |
+| ---------------------------- | ----- | ----- | -------- | ----- | ---------- | -------------------------- |
+| ~~Anti-Ghosting System~~     | ✅    | ❌    | ✅       | 2/3   | 🔗 Merged  | → **Ghost-Free Guarantee** |
+| **Mutual Friends Indicator** | ✅    | ✅    | ❌       | 2/3   | 💡 Concept | Social graph trust         |
+| ~~Voice Profile Bio~~        | ❌    | ✅    | ✅       | 2/3   | 🔗 Merged  | → **Sensory Profile**      |
+| **Compatibility Quiz**       | ❌    | ✅    | ❌       | 1/3   | 💡 Concept | Personality matching       |
+| **Premium Gifting**          | ❌    | ❌    | ✅       | 1/3   | 💡 Concept | Gift premium to friends    |
 
 ### Nice to Have
 
@@ -181,19 +182,19 @@ Before any feature enters the **sprint backlog**, it must pass the Maturity Gate
 
 | Feature                               | Trust | Match | Friction | Score | Gate | Status     | Description                             |
 | ------------------------------------- | ----- | ----- | -------- | ----- | :--: | ---------- | --------------------------------------- |
-| **Resonance Score**                   | ✅    | ✅    | ❌       | 2/3   |  🔴  | 📌 Planned | Overlap with Focus Pulse - consolidate  |
-| **Connection Health Dashboard**       | ✅    | ✅    | ❌       | 2/3   |  🔴  | 📌 Planned | Technical spec missing                  |
+| ~~Resonance Score~~                   | ✅    | ✅    | ❌       | 2/3   |  🔗  | 🔗 Merged  | → **Focus Pulse** RAR enhancement       |
+| ~~Connection Health Dashboard~~       | ✅    | ✅    | ❌       | 2/3   |  🔗  | 🔗 Merged  | → **Focus Pulse** (Premium)             |
 | **Ghost-Free Guarantee**              | ✅    | ❌    | ✅       | 2/3   |  🟡  | 📌 Planned | Timer logic needed, closure UX          |
 | **Intentional Friction Points**       | ✅    | ❌    | ✅       | 2/3   |  🟡  | 📌 Planned | Implementation points defined           |
 | **Message Entropy** (Digital Entropy) | ✅    | ❌    | ✅       | 2/3   |  ✅  | ✅ Done    | Implemented in ChatService (24h expiry) |
 | **Blind Voice Lounge**                | ✅    | ✅    | ❌       | 2/3   |  ✅  | 📌 Planned | See `feature-encyclopedia.md#3.3`       |
 | **Gentleman/Lady Badges**             | ✅    | ✅    | ❌       | 2/3   |  ✅  | 📌 Planned | See `feature-encyclopedia.md#4.1`       |
-| **Silence Penalty**                   | ✅    | ❌    | ✅       | 2/3   |  🔴  | 📌 Planned | Overlap with Ghost-Free - consolidate   |
+| ~~Silence Penalty~~                   | ✅    | ❌    | ✅       | 2/3   |  🔗  | 🔗 Merged  | → **Ghost-Free Guarantee** mechanic     |
 | **Guardian Mode**                     | ✅    | ❌    | ✅       | 2/3   |  🟡  | 📌 Planned | Weekly summary generation needed        |
 | **Screenshot Prevention**             | ✅    | ❌    | ✅       | 2/3   |  🟡  | 📌 Planned | Platform API constraints documented     |
 | **Values & Lifestyle Filters**        | ✅    | ✅    | ❌       | 2/3   |  🟡  | 📌 Planned | Data model, weighting needed            |
 | **Fading Connections** (Visual)       | ❌    | ✅    | ✅       | 2/3   |  🟡  | 📌 Planned | Animation spec, accessibility           |
-| **Conversation CPR**                  | ❌    | ✅    | ✅       | 2/3   |  🟡  | 📌 Planned | Covered in `ai_integration.md`          |
+| ~~Conversation CPR~~                  | ❌    | ✅    | ✅       | 2/3   |  🔗  | 🔗 Merged  | → **AI Concierge** Revival module       |
 | **Edge AI (On-Device)**               | ✅    | ❌    | ✅       | 2/3   |  🔴  | 💡 Concept | Device compatibility, models            |
 | **Couple Mode** (Sunset Feature)      | ❌    | ✅    | ✅       | 2/3   |  ✅  | 💡 Concept | See `feature-encyclopedia.md#5.1`       |
 
@@ -246,8 +247,9 @@ Before any feature enters the **sprint backlog**, it must pass the Maturity Gate
 | Gate | Count | Sprint Ready?                          |
 | :--: | :---: | :------------------------------------- |
 |  ✅  |  14   | Yes - Ready for implementation         |
-|  🟡  |  18   | Needs targeted brainstorm (30 min)     |
-|  🔴  |  21   | Needs full brainstorm session (60 min) |
+|  🟡  |  15   | Needs targeted brainstorm (30 min)     |
+|  🔴  |  14   | Needs full brainstorm session (60 min) |
+|  🔗  |   8   | Consolidated into umbrella feature     |
 |  ➖  |   2   | Core principles (not implementable)    |
 |  ⏸️  |   4   | Deferred (low priority)                |
 
@@ -269,6 +271,7 @@ Before any feature enters the **sprint backlog**, it must pass the Maturity Gate
 | 2026-01-10 | Muzz Research: +4 features (Guardian Mode, Photo Privacy Control, Screenshot Prevention, Values Filters)                                                      |
 | 2026-01-13 | **SCORED 28 features** using 3-Question Test: 5 Killer (3/3), 15 High Priority (2/3), 4 Deferred (1/3), 4 moved to non-product                                |
 | 2026-01-22 | **META-DIRECTIVE G INTEGRATION**: Added Gate column to all tables, created feature request template, marked 14 features as gate-passed, 18 partial, 21 failed |
+| 2026-01-22 | **FEATURE CONSOLIDATION**: Merged 8 overlapping features into 4 umbrella features (Focus Pulse, Ghost-Free Guarantee, AI Concierge, Sensory Profile)          |
 
 ---
 
