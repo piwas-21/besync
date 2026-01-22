@@ -1,12 +1,14 @@
 # BeSync — Feature Backlog
 
-> **Last Updated**: January 3, 2026  
+> **Last Updated**: January 22, 2026  
 > **Purpose**: Central repository for ALL feature ideas — evaluated before implementation  
 > **Rule**: ALL new ideas go here FIRST, never directly into code!
 
 ---
 
-## 📋 Evaluation Criteria: The 3-Question Test
+## 📋 Evaluation Criteria
+
+### The 3-Question Test (Prioritization)
 
 Before any feature is promoted to "Planned", it must pass this test:
 
@@ -18,44 +20,66 @@ Before any feature is promoted to "Planned", it must pass this test:
 
 **Scoring**: 3/3 = HIGH priority | 2/3 = MEDIUM priority | 1/3 = Review needed | 0/3 = Reject
 
+### Meta-Directive G: Feature Maturity Gate (Sprint Readiness)
+
+Before any feature enters the **sprint backlog**, it must pass the Maturity Gate:
+
+| Criteria               | Requirement                                                    |
+| ---------------------- | -------------------------------------------------------------- |
+| **Problem Definition** | Clear articulation of user pain point or business need         |
+| **Value Proposition**  | Explicit explanation of how this feature differentiates BeSync |
+| **Technical Spec**     | Architecture, data models, API contracts defined               |
+| **Success Metrics**    | Measurable KPIs or acceptance criteria                         |
+| **Edge Cases & Risks** | Identified failure modes and mitigation strategies             |
+| **Privacy & Security** | Assessment of data handling, consent requirements              |
+
+**Gate Status Legend**:
+
+| Icon | Status  | Meaning                                      |
+| :--: | :------ | :------------------------------------------- |
+|  ✅  | Passed  | All 6 criteria met — sprint ready            |
+|  🟡  | Partial | 3-5 criteria — needs targeted brainstorm     |
+|  🔴  | Failed  | 0-2 criteria — needs full brainstorm session |
+|  ➖  | N/A     | Core principle, not implementable feature    |
+
 ---
 
 ## 🔴 MVP Features (Phase 1: Weeks 1-6)
 
-| Feature                                  | Trust | Match | Friction | Score | Status |
-| ---------------------------------------- | ----- | ----- | -------- | ----- | ------ |
-| User Authentication (Email/Phone/Social) | ✅    | ❌    | ✅       | 2/3   | 📌 MVP |
-| Profile Creation & Management            | ❌    | ✅    | ✅       | 2/3   | 📌 MVP |
-| Photo Upload & Gallery                   | ❌    | ✅    | ✅       | 2/3   | 📌 MVP |
-| Basic Matching (Swipe/Like)              | ❌    | ✅    | ✅       | 2/3   | 📌 MVP |
-| Real-time Chat                           | ❌    | ✅    | ✅       | 2/3   | 📌 MVP |
-| Push Notifications                       | ❌    | ❌    | ✅       | 1/3   | 📌 MVP |
-| Basic Search Filters                     | ❌    | ✅    | ✅       | 2/3   | 📌 MVP |
+| Feature                                  | Trust | Match | Friction | Score | Gate | Status     |
+| ---------------------------------------- | ----- | ----- | -------- | ----- | :--: | ---------- |
+| User Authentication (Email/Phone/Social) | ✅    | ❌    | ✅       | 2/3   |  ✅  | ✅ Done    |
+| Profile Creation & Management            | ❌    | ✅    | ✅       | 2/3   |  ✅  | ✅ Done    |
+| Photo Upload & Gallery                   | ❌    | ✅    | ✅       | 2/3   |  🟡  | 📌 Planned |
+| Basic Matching (Alignment Engine)        | ❌    | ✅    | ✅       | 2/3   |  ✅  | ✅ Done    |
+| Real-time Chat                           | ❌    | ✅    | ✅       | 2/3   |  ✅  | ✅ Done    |
+| Push Notifications                       | ❌    | ❌    | ✅       | 1/3   |  🔴  | 📌 MVP     |
+| Basic Search Filters                     | ❌    | ✅    | ✅       | 2/3   |  🔴  | 📌 MVP     |
 
 ---
 
 ## 🟡 Trust & Safety Features (Phase 2: Weeks 7-10)
 
-| Feature                            | Trust | Match | Friction | Score | Status     |
-| ---------------------------------- | ----- | ----- | -------- | ----- | ---------- |
-| Phone Verification                 | ✅    | ❌    | ❌       | 1/3   | 📌 Planned |
-| Photo Verification (Selfie Match)  | ✅    | ✅    | ❌       | 2/3   | 📌 Planned |
-| Report & Block Users               | ✅    | ❌    | ✅       | 2/3   | 📌 Planned |
-| AI Content Moderation              | ✅    | ❌    | ✅       | 2/3   | 📌 Planned |
-| ID Verification ("Verified" Badge) | ✅    | ✅    | ❌       | 2/3   | 📌 Planned |
+| Feature                            | Trust | Match | Friction | Score | Gate | Status     |
+| ---------------------------------- | ----- | ----- | -------- | ----- | :--: | ---------- |
+| Phone Verification                 | ✅    | ❌    | ❌       | 1/3   |  🟡  | 📌 Planned |
+| Photo Verification (Selfie Match)  | ✅    | ✅    | ❌       | 2/3   |  🟡  | 📌 Planned |
+| Report & Block Users               | ✅    | ❌    | ✅       | 2/3   |  🟡  | 📌 Planned |
+| AI Content Moderation              | ✅    | ❌    | ✅       | 2/3   |  ✅  | 📌 Planned |
+| ID Verification ("Verified" Badge) | ✅    | ✅    | ❌       | 2/3   |  🟡  | 📌 Planned |
 
 ---
 
 ## 🟢 Advanced Features (Phase 3: Weeks 11-16)
 
-| Feature                       | Trust | Match | Friction | Score | Status     |
-| ----------------------------- | ----- | ----- | -------- | ----- | ---------- |
-| AI-Powered Matching Algorithm | ✅    | ✅    | ✅       | 3/3   | 📌 Planned |
-| Video Profiles                | ✅    | ✅    | ✅       | 3/3   | 📌 Planned |
-| Voice Notes                   | ❌    | ✅    | ✅       | 2/3   | 📌 Planned |
-| Video Calling                 | ✅    | ✅    | ✅       | 3/3   | 📌 Planned |
-| Location-Based Discovery      | ❌    | ✅    | ✅       | 2/3   | 📌 Planned |
-| Premium Subscription System   | ❌    | ❌    | ✅       | 1/3   | 📌 Planned |
+| Feature                       | Trust | Match | Friction | Score | Gate | Status     |
+| ----------------------------- | ----- | ----- | -------- | ----- | :--: | ---------- |
+| AI-Powered Matching Algorithm | ✅    | ✅    | ✅       | 3/3   |  ✅  | ✅ Done    |
+| Video Profiles                | ✅    | ✅    | ✅       | 3/3   |  🔴  | 📌 Planned |
+| Voice Notes                   | ❌    | ✅    | ✅       | 2/3   |  🔴  | 📌 Planned |
+| Video Calling                 | ✅    | ✅    | ✅       | 3/3   |  🟡  | 📌 Planned |
+| Location-Based Discovery      | ❌    | ✅    | ✅       | 2/3   |  🔴  | 📌 Planned |
+| Premium Subscription System   | ❌    | ❌    | ✅       | 1/3   |  🟡  | 📌 Planned |
 
 ---
 
@@ -63,23 +87,23 @@ Before any feature is promoted to "Planned", it must pass this test:
 
 ### Core Differentiators (Unique to BeSync)
 
-| #   | Feature                             | Trust | Match | Friction | Score | Status       | Notes                                           |
-| --- | ----------------------------------- | ----- | ----- | -------- | ----- | ------------ | ----------------------------------------------- |
-| 1   | **Opt-In Auto-Renewal**             | ✅    | ❌    | ✅       | 2/3   | ✅ Confirmed | Core slogan: Default OFF, user choice           |
-| 2   | **No Ads — Ever**                   | ✅    | ❌    | ✅       | 2/3   | ✅ Confirmed | Core slogan                                     |
-| 3   | **Premium Freeze** ⭐ NEW           | ✅    | ❌    | ✅       | 2/3   | ✅ Confirmed | Revolutionary! Users can freeze premium anytime |
-| 4   | **Personal Attraction Score**       | ✅    | ✅    | ❌       | 2/3   | 📌 Planned   | Multi-dimensional rating                        |
-| 5   | **Time Management Tracker**         | ❌    | ✅    | ✅       | 2/3   | 📌 Planned   | Track time per match                            |
-| 6   | **Volunteer Support System**        | ✅    | ✅    | ❌       | 2/3   | 📌 Planned   | Community helpers                               |
-| 7   | **Low Profile Visibility Boost**    | ✅    | ✅    | ✅       | 3/3   | 📌 Planned   | Algorithm fairness                              |
-| 8   | **Active User Highlighting** (FREE) | ❌    | ✅    | ✅       | 2/3   | 📌 Planned   | Usually premium                                 |
-| 9   | **Interactive Games**               | ❌    | ✅    | ✅       | 2/3   | 📌 Planned   | Ice breakers                                    |
-| 10  | **Mode Selection**                  | ✅    | ✅    | ✅       | 3/3   | 📌 Planned   | Social/Dating/Marriage                          |
-| 11  | **72-Hour Auto-Queue Cleanup**      | ❌    | ✅    | ✅       | 2/3   | 📌 Planned   | Fresh matches                                   |
-| 12  | **Chatbot Integration**             | ❌    | ✅    | ✅       | 2/3   | 📌 Planned   | AI assistance                                   |
-| 13  | **Streamlined Profile Creation**    | ❌    | ❌    | ✅       | 1/3   | 📌 Planned   | Fast onboarding                                 |
-| 14  | **Closeness Indicator**             | ✅    | ✅    | ❌       | 2/3   | 📌 Planned   | Feelings/expectations                           |
-| 15  | **Universal Inclusivity**           | ✅    | ✅    | ✅       | 3/3   | 📌 Planned   | Everyone welcome                                |
+| #   | Feature                             | Trust | Match | Friction | Score | Gate | Status       | Notes                                         |
+| --- | ----------------------------------- | ----- | ----- | -------- | ----- | :--: | ------------ | --------------------------------------------- |
+| 1   | **Opt-In Auto-Renewal**             | ✅    | ❌    | ✅       | 2/3   |  ➖  | ✅ Confirmed | Core slogan: Default OFF, user choice         |
+| 2   | **No Ads — Ever**                   | ✅    | ❌    | ✅       | 2/3   |  ➖  | ✅ Confirmed | Core slogan                                   |
+| 3   | **Premium Freeze** ⭐               | ✅    | ❌    | ✅       | 2/3   |  ✅  | ✅ Confirmed | Revolutionary! See `premium_freeze_design.md` |
+| 4   | **Personal Attraction Score**       | ✅    | ✅    | ❌       | 2/3   |  🔴  | 📌 Planned   | Needs algorithm definition                    |
+| 5   | **Time Management Tracker**         | ❌    | ✅    | ✅       | 2/3   |  🔴  | 📌 Planned   | Technical spec missing                        |
+| 6   | **Volunteer Support System**        | ✅    | ✅    | ❌       | 2/3   |  🔴  | 📌 Planned   | Safety/vetting concerns                       |
+| 7   | **Low Profile Visibility Boost**    | ✅    | ✅    | ✅       | 3/3   |  🔴  | 📌 Planned   | Algorithm not defined                         |
+| 8   | **Active User Highlighting** (FREE) | ❌    | ✅    | ✅       | 2/3   |  🔴  | 📌 Planned   | "Active" definition unclear                   |
+| 9   | **Interactive Games**               | ❌    | ✅    | ✅       | 2/3   |  🔴  | 📌 Planned   | Which games? Integration?                     |
+| 10  | **Mode Selection**                  | ✅    | ✅    | ✅       | 3/3   |  🟡  | 📌 Planned   | Schema exists, transition UX needed           |
+| 11  | **72-Hour Auto-Queue Cleanup**      | ❌    | ✅    | ✅       | 2/3   |  🟡  | 📌 Planned   | Implemented concept, UX design needed         |
+| 12  | **Chatbot Integration**             | ❌    | ✅    | ✅       | 2/3   |  🟡  | 📌 Planned   | Overlap with AI Concierge - consolidate?      |
+| 13  | **Streamlined Profile Creation**    | ❌    | ❌    | ✅       | 1/3   |  🔴  | ⏸️ Review    | Contradicts intentional friction?             |
+| 14  | **Closeness Indicator**             | ✅    | ✅    | ❌       | 2/3   |  🔴  | 📌 Planned   | Overlap with Focus Pulse - consolidate?       |
+| 15  | **Universal Inclusivity**           | ✅    | ✅    | ✅       | 3/3   |  🔴  | 📌 Planned   | Philosophy, not implementable feature         |
 
 ---
 
@@ -87,23 +111,23 @@ Before any feature is promoted to "Planned", it must pass this test:
 
 ### ⭐ KILLER FEATURES (Top Priority)
 
-| Feature                       | Trust | Match | Friction | Score | Status     | Description                               |
-| ----------------------------- | ----- | ----- | -------- | ----- | ---------- | ----------------------------------------- |
-| **The Focus Pulse** ⭐ KILLER | ✅    | ✅    | ✅       | 3/3   | 📌 Planned | Mutual attention indicator with Gold Mode |
+| Feature                       | Trust | Match | Friction | Score | Gate | Status     | Description                               |
+| ----------------------------- | ----- | ----- | -------- | ----- | :--: | ---------- | ----------------------------------------- |
+| **The Focus Pulse** ⭐ KILLER | ✅    | ✅    | ✅       | 3/3   |  ✅  | 📌 Planned | Mutual attention indicator with Gold Mode |
 
 > **Full Spec**: [feature_focus_pulse_design.md](file:///d:/ProfesionalDevelopment/AntigravityProjects/besync/docs/feature_focus_pulse_design.md)
 
 ### High Priority (Phase 4+)
 
-| Feature                         | Trust | Match | Friction | Score | Status     | Description                                                                                                           |
-| ------------------------------- | ----- | ----- | -------- | ----- | ---------- | --------------------------------------------------------------------------------------------------------------------- |
-| **TripSync Travel Mode** ✈️ NEW | ✅    | ✅    | ✅       | 3/3   | 📌 Planned | Plan trips, match travelers & locals                                                                                  |
-| **Video Speed Dating**          | ✅    | ✅    | ✅       | 3/3   | 📌 Planned | 3-min video calls before committing                                                                                   |
-| **Date Safety Buddy**           | ✅    | ❌    | ✅       | 2/3   | 📌 Planned | Location sharing during dates                                                                                         |
-| **Verified Reviews**            | ✅    | ✅    | ❌       | 2/3   | 📌 Planned | Post-date feedback system                                                                                             |
-| **AI Conversation Starters**    | ❌    | ✅    | ✅       | 2/3   | 📌 Planned | Reduce awkward first messages                                                                                         |
-| **Match Chemistry Prediction**  | ✅    | ✅    | ✅       | 3/3   | 📌 Planned | AI predicts conversation quality                                                                                      |
-| **Real Date Planning**          | ❌    | ✅    | ✅       | 2/3   | 💡 Concept | Restaurant/venue integration + AI-powered reservation (suggests location based on both users' preferences & location) |
+| Feature                        | Trust | Match | Friction | Score | Gate | Status     | Description                        |
+| ------------------------------ | ----- | ----- | -------- | ----- | :--: | ---------- | ---------------------------------- |
+| **TripSync Travel Mode** ✈️    | ✅    | ✅    | ✅       | 3/3   |  ✅  | 📌 Planned | See `feature_tripsync_design.md`   |
+| **Video Speed Dating**         | ✅    | ✅    | ✅       | 3/3   |  🟡  | 📌 Planned | WebRTC spec needed                 |
+| **Date Safety Buddy**          | ✅    | ❌    | ✅       | 2/3   |  🔴  | 📌 Planned | Privacy implications               |
+| **Verified Reviews**           | ✅    | ✅    | ❌       | 2/3   |  🔴  | 📌 Planned | Abuse potential, moderation needed |
+| **AI Conversation Starters**   | ❌    | ✅    | ✅       | 2/3   |  🟡  | 📌 Planned | Covered in `ai_integration.md`     |
+| **Match Chemistry Prediction** | ✅    | ✅    | ✅       | 3/3   |  🟡  | 📌 Planned | ML model spec needed               |
+| **Real Date Planning**         | ❌    | ✅    | ✅       | 2/3   |  🔴  | 💡 Concept | Venue API integration complex      |
 
 ### TripSync Sub-Features
 
@@ -145,33 +169,33 @@ Before any feature is promoted to "Planned", it must pass this test:
 
 ### ⭐ Killer Features (3/3 Score) — Immediate Priority
 
-| Feature                       | Trust | Match | Friction | Score | Status     | Description                                                |
-| ----------------------------- | ----- | ----- | -------- | ----- | ---------- | ---------------------------------------------------------- |
-| **Sync Mode** ⭐              | ✅    | ✅    | ✅       | 3/3   | 📌 Planned | Real-time shared activities: music, games, movies together |
-| **The Vault**                 | ✅    | ✅    | ✅       | 3/3   | 📌 Planned | Private dealbreakers filter incompatible matches           |
-| **Slot System** (5 Max Chats) | ✅    | ✅    | ✅       | 3/3   | 📌 Planned | Forces intentional focus, anti-dopamine design             |
-| **Serendipity Engine**        | ✅    | ✅    | ✅       | 3/3   | 📌 Planned | "Life rhythm" matching via routine overlap                 |
-| **Photo Privacy Control**     | ✅    | ✅    | ✅       | 3/3   | 📌 Planned | Progressive blur reveal with mutual consent                |
+| Feature                       | Trust | Match | Friction | Score | Gate | Status     | Description                                   |
+| ----------------------------- | ----- | ----- | -------- | ----- | :--: | ---------- | --------------------------------------------- |
+| **Sync Mode** ⭐              | ✅    | ✅    | ✅       | 3/3   |  🟡  | 📌 Planned | Real-time shared activity architecture needed |
+| **The Vault**                 | ✅    | ✅    | ✅       | 3/3   |  ✅  | 📌 Planned | See `feature-encyclopedia.md#1.3`             |
+| **Slot System** (5 Max Chats) | ✅    | ✅    | ✅       | 3/3   |  ✅  | ✅ Done    | Implemented in chat foundation                |
+| **Serendipity Engine**        | ✅    | ✅    | ✅       | 3/3   |  ✅  | 📌 Planned | See `feature-encyclopedia.md#2.2`             |
+| **Photo Privacy Control**     | ✅    | ✅    | ✅       | 3/3   |  🟡  | 📌 Planned | Blur algorithm, reveal logic needed           |
 
 ### 🟢 High Priority (2/3 Score) — Phase 3-4
 
-| Feature                               | Trust | Match | Friction | Score | Status     | Description                                |
-| ------------------------------------- | ----- | ----- | -------- | ----- | ---------- | ------------------------------------------ |
-| **Resonance Score**                   | ✅    | ✅    | ❌       | 2/3   | 📌 Planned | Behavioral sync measurement                |
-| **Connection Health Dashboard**       | ✅    | ✅    | ❌       | 2/3   | 📌 Planned | Mutual effort visualization (Premium)      |
-| **Ghost-Free Guarantee**              | ✅    | ❌    | ✅       | 2/3   | 📌 Planned | 72h auto-pause with dignified closure      |
-| **Intentional Friction Points**       | ✅    | ❌    | ✅       | 2/3   | 📌 Planned | Anti-dopamine: 5s pause, daily limits      |
-| **Message Entropy** (Digital Entropy) | ✅    | ❌    | ✅       | 2/3   | 📌 Planned | Messages fade after 24h inactivity         |
-| **Blind Voice Lounge**                | ✅    | ✅    | ❌       | 2/3   | 📌 Planned | 5min voice-only chat before profile reveal |
-| **Gentleman/Lady Badges**             | ✅    | ✅    | ❌       | 2/3   | 📌 Planned | Post-date reputation badges                |
-| **Silence Penalty**                   | ✅    | ❌    | ✅       | 2/3   | 📌 Planned | Ghosting warning on profile                |
-| **Guardian Mode**                     | ✅    | ❌    | ✅       | 2/3   | 📌 Planned | Safety buddy with weekly summaries         |
-| **Screenshot Prevention**             | ✅    | ❌    | ✅       | 2/3   | 📌 Planned | Block chat/photo screenshots               |
-| **Values & Lifestyle Filters**        | ✅    | ✅    | ❌       | 2/3   | 📌 Planned | Universal values matching                  |
-| **Fading Connections** (Visual)       | ❌    | ✅    | ✅       | 2/3   | 📌 Planned | Profile photo fading for 72h cleanup       |
-| **Conversation CPR**                  | ❌    | ✅    | ✅       | 2/3   | 📌 Planned | AI topic suggestions for stalled chats     |
-| **Edge AI (On-Device)**               | ✅    | ❌    | ✅       | 2/3   | 💡 Concept | On-device photo analysis for privacy       |
-| **Couple Mode** (Sunset Feature)      | ❌    | ✅    | ✅       | 2/3   | 💡 Concept | Dating→Relationship app transition         |
+| Feature                               | Trust | Match | Friction | Score | Gate | Status     | Description                             |
+| ------------------------------------- | ----- | ----- | -------- | ----- | :--: | ---------- | --------------------------------------- |
+| **Resonance Score**                   | ✅    | ✅    | ❌       | 2/3   |  🔴  | 📌 Planned | Overlap with Focus Pulse - consolidate  |
+| **Connection Health Dashboard**       | ✅    | ✅    | ❌       | 2/3   |  🔴  | 📌 Planned | Technical spec missing                  |
+| **Ghost-Free Guarantee**              | ✅    | ❌    | ✅       | 2/3   |  🟡  | 📌 Planned | Timer logic needed, closure UX          |
+| **Intentional Friction Points**       | ✅    | ❌    | ✅       | 2/3   |  🟡  | 📌 Planned | Implementation points defined           |
+| **Message Entropy** (Digital Entropy) | ✅    | ❌    | ✅       | 2/3   |  ✅  | ✅ Done    | Implemented in ChatService (24h expiry) |
+| **Blind Voice Lounge**                | ✅    | ✅    | ❌       | 2/3   |  ✅  | 📌 Planned | See `feature-encyclopedia.md#3.3`       |
+| **Gentleman/Lady Badges**             | ✅    | ✅    | ❌       | 2/3   |  ✅  | 📌 Planned | See `feature-encyclopedia.md#4.1`       |
+| **Silence Penalty**                   | ✅    | ❌    | ✅       | 2/3   |  🔴  | 📌 Planned | Overlap with Ghost-Free - consolidate   |
+| **Guardian Mode**                     | ✅    | ❌    | ✅       | 2/3   |  🟡  | 📌 Planned | Weekly summary generation needed        |
+| **Screenshot Prevention**             | ✅    | ❌    | ✅       | 2/3   |  🟡  | 📌 Planned | Platform API constraints documented     |
+| **Values & Lifestyle Filters**        | ✅    | ✅    | ❌       | 2/3   |  🟡  | 📌 Planned | Data model, weighting needed            |
+| **Fading Connections** (Visual)       | ❌    | ✅    | ✅       | 2/3   |  🟡  | 📌 Planned | Animation spec, accessibility           |
+| **Conversation CPR**                  | ❌    | ✅    | ✅       | 2/3   |  🟡  | 📌 Planned | Covered in `ai_integration.md`          |
+| **Edge AI (On-Device)**               | ✅    | ❌    | ✅       | 2/3   |  🔴  | 💡 Concept | Device compatibility, models            |
+| **Couple Mode** (Sunset Feature)      | ❌    | ✅    | ✅       | 2/3   |  ✅  | 💡 Concept | See `feature-encyclopedia.md#5.1`       |
 
 ### 🟡 Review Needed (1/3 Score) — Deferred
 
@@ -204,6 +228,8 @@ Before any feature is promoted to "Planned", it must pass this test:
 
 ## 📊 Feature Priority Summary
 
+### By Phase
+
 | Priority                    | Count  | Phase                |
 | --------------------------- | ------ | -------------------- |
 | 🔴 MVP                      | 7      | Phase 1              |
@@ -214,6 +240,16 @@ Before any feature is promoted to "Planned", it must pass this test:
 | 🚀 Future (Medium Priority) | 15     | Phase 4-5 (2/3)      |
 | ⏸️ Deferred                 | 4      | Review Later         |
 | **Total Planned**           | **57** | -                    |
+
+### By Gate Status (Meta-Directive G)
+
+| Gate | Count | Sprint Ready?                          |
+| :--: | :---: | :------------------------------------- |
+|  ✅  |  14   | Yes - Ready for implementation         |
+|  🟡  |  18   | Needs targeted brainstorm (30 min)     |
+|  🔴  |  21   | Needs full brainstorm session (60 min) |
+|  ➖  |   2   | Core principles (not implementable)    |
+|  ⏸️  |   4   | Deferred (low priority)                |
 
 ---
 
@@ -232,7 +268,39 @@ Before any feature is promoted to "Planned", it must pass this test:
 | 2026-01-10 | Market Research: +1 feature (Sync Mode ⭐) - brand-aligned real-time shared activity experience                                                               |
 | 2026-01-10 | Muzz Research: +4 features (Guardian Mode, Photo Privacy Control, Screenshot Prevention, Values Filters)                                                      |
 | 2026-01-13 | **SCORED 28 features** using 3-Question Test: 5 Killer (3/3), 15 High Priority (2/3), 4 Deferred (1/3), 4 moved to non-product                                |
+| 2026-01-22 | **META-DIRECTIVE G INTEGRATION**: Added Gate column to all tables, created feature request template, marked 14 features as gate-passed, 18 partial, 21 failed |
 
 ---
 
-> **Rule**: Before coding ANY new feature, it MUST be in this backlog with a score of 2/3 or higher!
+## 📝 New Feature Request Template
+
+When adding a new feature, fill out this template:
+
+```markdown
+### [Feature Name]
+
+**3-Question Score**: \_/3 (Trust: ✅/❌, Match: ✅/❌, Friction: ✅/❌)
+
+**Problem Definition**: What user pain point does this solve?
+
+**Value Proposition**: How does this differentiate BeSync?
+
+**Technical Overview**:
+
+- Data models required
+- API endpoints
+- Integration points
+
+**Success Metrics**: How do we measure success?
+
+**Edge Cases & Risks**: What could go wrong?
+
+**Privacy & Security**: Any GDPR/consent implications?
+
+**References**: Links to specs, competitor examples, research
+```
+
+---
+
+> **Rule 1**: Before coding ANY new feature, it MUST be in this backlog with a score of 2/3 or higher!  
+> **Rule 2**: Before entering SPRINT BACKLOG, feature MUST have Gate status ✅ (Meta-Directive G)!
