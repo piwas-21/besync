@@ -39,15 +39,24 @@
 - [x] Basic alignment engine ✅
 - [x] Real-time chat foundation ✅
 
-### P1 - High (Sprint 2-3)
+### P1 - High (Sprint 2-4)
 
-- [ ] Phone & photo verification
+- [ ] Phone & photo verification (S2-S3)
+- [ ] **Sync Signal** (Super Like, 1 FREE/day) (S3)
+- [ ] **Sync Stories** (Profile Prompts) (S3)
+- [ ] **First Sync** (Opening Moves) (S4)
+- [ ] **Daily Pulse** (Daily Vibes) (S4)
 - [ ] Reporting & moderation system
 - [ ] Premium subscription (Stripe)
 - [ ] Flex Premium (freeze/unfreeze)
 
-### P2 - Medium (Sprint 4+)
+### P2 - Medium (Sprint 5+)
 
+- [ ] **Today's Sync** (AI Standouts - FREE) (S5)
+- [ ] **Rhythm Match** (Music Integration) (S5)
+- [ ] **Sync Dates** (Date Suggestions) (S6)
+- [ ] **Appreciation Notes** (Compliments) (S6)
+- [ ] **Moments** (24h Stories) (S6)
 - [ ] Sync scoring system
 - [ ] Interactive games
 - [ ] AI Chatbot (Concierge)

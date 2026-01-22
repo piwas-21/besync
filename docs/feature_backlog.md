@@ -1,6 +1,6 @@
 # BeSync — Feature Backlog
 
-> **Last Updated**: January 22, 2026  
+> **Last Updated**: January 23, 2026  
 > **Purpose**: Central repository for ALL feature ideas — evaluated before implementation  
 > **Rule**: ALL new ideas go here FIRST, never directly into code!
 
@@ -81,6 +81,38 @@ Before any feature enters the **sprint backlog**, it must pass the Maturity Gate
 | Video Calling                 | ✅    | ✅    | ✅       | 3/3   |  🟡  | 📌 Planned |
 | Location-Based Discovery      | ❌    | ✅    | ✅       | 2/3   |  🔴  | 📌 Planned |
 | Premium Subscription System   | ❌    | ❌    | ✅       | 1/3   |  🟡  | 📌 Planned |
+
+---
+
+## 🎯 Competitive Gap Features (January 2026 Analysis)
+
+> **Added**: January 23, 2026  
+> **Source**: Dating App Feature Gap Analysis  
+> **Status**: All approved for implementation
+
+### Core Engagement Features
+
+| Feature                       | Trust | Match | Friction | Score | Gate | Sprint | Description                       |
+| ----------------------------- | ----- | ----- | -------- | ----- | :--: | :----: | --------------------------------- |
+| **Sync Signal** ⭐            | ❌    | ✅    | ✅       | 2/3   |  🟡  |   S3   | Super Like equivalent, 1 FREE/day |
+| **Sync Stories** (Prompts)    | ❌    | ✅    | ✅       | 2/3   |  🟡  |   S3   | 3 required profile prompts        |
+| **First Sync** (Opening Move) | ❌    | ✅    | ✅       | 2/3   |  🟡  |   S4   | Pre-set first message templates   |
+| **Daily Pulse**               | ❌    | ✅    | ✅       | 2/3   |  🟡  |   S4   | Daily question matching (24h)     |
+| **Today's Sync** (Standouts)  | ❌    | ✅    | ✅       | 2/3   |  🟡  |   S5   | AI-curated daily picks (FREE!)    |
+| **Rhythm Match** (Music)      | ❌    | ✅    | ❌       | 1/3   |  🟡  |   S5   | Spotify/Apple Music integration   |
+| **Sync Dates**                | ❌    | ✅    | ✅       | 2/3   |  🔴  |  S6+   | AI date suggestions               |
+| **Appreciation Notes**        | ✅    | ✅    | ✅       | 3/3   |  🟡  |  S6+   | Curated compliments system        |
+| **Moments** (Stories)         | ❌    | ✅    | ✅       | 2/3   |  🔴  |  S6+   | 24h ephemeral content             |
+| **Instagram Grid**            | ❌    | ✅    | ❌       | 1/3   |  🔴  |  S7+   | Curated IG photo import           |
+
+### BeSync Competitive Advantages
+
+| Feature      | Competitors               | BeSync Difference                              |
+| ------------ | ------------------------- | ---------------------------------------------- |
+| Sync Signal  | Premium only (Tinder: $5) | **1 FREE per day**                             |
+| Today's Sync | Hinge: $3.99 per Rose     | **FREE for all users**                         |
+| Rhythm Match | Tinder: Spotify only      | **Multi-platform** (Spotify + Apple + YouTube) |
+| Daily Pulse  | Hinge Vibes               | **Aligned with Digital Entropy (24h)**         |
 
 ---
 
