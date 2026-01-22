@@ -147,6 +147,7 @@ Before any feature enters the **sprint backlog**, it must pass the Maturity Gate
 | Feature                       | Trust | Match | Friction | Score | Gate | Status     | Description                               |
 | ----------------------------- | ----- | ----- | -------- | ----- | :--: | ---------- | ----------------------------------------- |
 | **The Focus Pulse** ⭐ KILLER | ✅    | ✅    | ✅       | 3/3   |  ✅  | 📌 Planned | Mutual attention indicator with Gold Mode |
+| **SyncSpot** ⭐ KILLER        | ✅    | ✅    | ✅       | 3/3   |  ✅  | 📌 Planned | Spontaneous venue-based meetups (S6-S7)   |
 
 > **Full Spec**: [feature_focus_pulse_design.md](file:///d:/ProfesionalDevelopment/AntigravityProjects/besync/docs/feature_focus_pulse_design.md)
 
