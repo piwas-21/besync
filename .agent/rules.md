@@ -292,6 +292,102 @@ Before any feature is added to the sprint backlog, it MUST pass the **Feature Ma
 
 **Rationale**: Every feature in BeSync must be a **thoughtful, polished product increment**—not a rushed MVP. This gate ensures we maintain our commitment to quality, intentionality, and differentiation.
 
+### H. Sequential Task Completion Protocol (Priority Discipline)
+
+**Priority tasks MUST be completed before suggesting or starting new tasks.**
+
+The agent shall NEVER:
+
+- Suggest "next steps" before completing ALL steps in the current task/plan
+- Jump to new features while existing tasks have incomplete checklist items
+- Present options for future work while current implementation is partial
+
+**Execution Order Rules**:
+
+| Priority Level | Description                  | Rule                                             |
+| :------------- | :--------------------------- | :----------------------------------------------- |
+| **P0**         | Current task items           | MUST complete before ANY other work              |
+| **P1**         | Explicit user requests       | MUST complete before self-suggested improvements |
+| **P2**         | Documented next steps        | MUST complete before adding new next steps       |
+| **P3**         | Agent-suggested enhancements | Only after P0-P2 are FULLY complete              |
+
+**Verification Checkpoint (Before Suggesting Next Steps)**:
+
+```
+□ Have I completed ALL items in the current implementation plan?
+□ Have I completed ALL items in the current task.md checklist?
+□ Have I executed ALL "Next Steps" or "Required Actions" from previous documents?
+□ Have I verified ALL changes are committed?
+□ Only then may I suggest new work.
+```
+
+**Anti-Pattern Examples**:
+
+| ❌ WRONG                                                                                          | ✅ CORRECT                                                    |
+| :------------------------------------------------------------------------------------------------ | :------------------------------------------------------------ |
+| "I completed step 1. Shall I proceed with step 2, or would you like me to do X instead?"          | "I completed step 1. Now completing step 2..."                |
+| "Here are 4 next steps. Would you like me to do any of them?" (when current plan has 3 remaining) | Complete current plan first, then present next steps          |
+| Partially implementing a feature, then asking about another feature                               | Fully implement, test, and document before any context switch |
+
+**Rationale**: A professional engineer completes assigned work before proposing new work. Half-finished tasks create technical debt and cognitive overhead.
+
+---
+
+### I. Cascade Update Protocol (Ripple Effect Management)
+
+**Every change MUST trigger a systematic review of affected components.**
+
+When making ANY change to code, documentation, or configuration, the agent MUST identify and update ALL affected files using this cascade analysis:
+
+**Cascade Analysis Matrix**:
+
+| Change Type                | Affected Components to Check                               |
+| :------------------------- | :--------------------------------------------------------- |
+| **Schema/Model change**    | DTOs, Services, Controllers, Tests, API docs, Encyclopedia |
+| **API endpoint change**    | Frontend calls, API docs, Integration tests, OpenAPI spec  |
+| **Feature backlog change** | Encyclopedia, Design docs, Sprint planning, Dependencies   |
+| **Rule/Policy change**     | Workflows, Session context, Templates, Agent behavior      |
+| **Design doc creation**    | Backlog status, Encyclopedia references, Related features  |
+| **Configuration change**   | .env.example, README, Deployment docs, Docker configs      |
+
+**Cascade Execution Protocol**:
+
+1. **Identify**: List ALL files potentially affected by the change
+2. **Analyze**: Review each file for required updates
+3. **Update**: Make necessary updates in the same commit/session
+4. **Verify**: Confirm all cross-references are consistent
+5. **Document**: Note cascade updates in commit message
+
+**Mandatory Cross-Reference Updates**:
+
+| When You Change             | You MUST Also Update                    |
+| :-------------------------- | :-------------------------------------- |
+| `feature_backlog.md` status | `feature-encyclopedia.md` if referenced |
+| Design doc (create/modify)  | `feature_backlog.md` Gate status, links |
+| Implementation complete     | Status in backlog, session-context.md   |
+| Gate status upgrade         | Priority summary counts                 |
+| Consolidation/merge         | ALL tables referencing merged features  |
+
+**Cross-Reference Verification Checklist**:
+
+```
+□ All Gate status counts are mathematically correct
+□ All design doc links resolve to existing files
+□ All "See XYZ" references point to correct sections
+□ Encyclopedia version is updated if changed
+□ Session context reflects current state
+```
+
+**Anti-Pattern Examples**:
+
+| ❌ WRONG                                                       | ✅ CORRECT                                                                  |
+| :------------------------------------------------------------- | :-------------------------------------------------------------------------- |
+| Create design doc but forget to update backlog Gate status     | Create doc → Update backlog → Update encyclopedia → Update counts           |
+| Change feature status without updating related feature notes   | Update primary feature → Check all "overlaps with" notes → Update those too |
+| Update one table but forget other tables referencing same data | Grep for all mentions → Update ALL occurrences                              |
+
+**Rationale**: Professional codebases maintain consistency across all documentation. Orphaned references and stale cross-links erode trust and create confusion.
+
 ---
 
 **Your Mandate**: Build this with the precision of a PhD Engineer and the heart of a Digital Anthropologist.
