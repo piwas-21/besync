@@ -180,23 +180,23 @@ Before any feature enters the **sprint backlog**, it must pass the Maturity Gate
 
 ### 🟢 High Priority (2/3 Score) — Phase 3-4
 
-| Feature                               | Trust | Match | Friction | Score | Gate | Status     | Description                             |
-| ------------------------------------- | ----- | ----- | -------- | ----- | :--: | ---------- | --------------------------------------- |
-| ~~Resonance Score~~                   | ✅    | ✅    | ❌       | 2/3   |  🔗  | 🔗 Merged  | → **Focus Pulse** RAR enhancement       |
-| ~~Connection Health Dashboard~~       | ✅    | ✅    | ❌       | 2/3   |  🔗  | 🔗 Merged  | → **Focus Pulse** (Premium)             |
-| **Ghost-Free Guarantee**              | ✅    | ❌    | ✅       | 2/3   |  🟡  | 📌 Planned | Timer logic needed, closure UX          |
-| **Intentional Friction Points**       | ✅    | ❌    | ✅       | 2/3   |  🟡  | 📌 Planned | Implementation points defined           |
-| **Message Entropy** (Digital Entropy) | ✅    | ❌    | ✅       | 2/3   |  ✅  | ✅ Done    | Implemented in ChatService (24h expiry) |
-| **Blind Voice Lounge**                | ✅    | ✅    | ❌       | 2/3   |  ✅  | 📌 Planned | See `feature-encyclopedia.md#3.3`       |
-| **Gentleman/Lady Badges**             | ✅    | ✅    | ❌       | 2/3   |  ✅  | 📌 Planned | See `feature-encyclopedia.md#4.1`       |
-| ~~Silence Penalty~~                   | ✅    | ❌    | ✅       | 2/3   |  🔗  | 🔗 Merged  | → **Ghost-Free Guarantee** mechanic     |
-| **Guardian Mode**                     | ✅    | ❌    | ✅       | 2/3   |  🟡  | 📌 Planned | Weekly summary generation needed        |
-| **Screenshot Prevention**             | ✅    | ❌    | ✅       | 2/3   |  🟡  | 📌 Planned | Platform API constraints documented     |
-| **Values & Lifestyle Filters**        | ✅    | ✅    | ❌       | 2/3   |  🟡  | 📌 Planned | Data model, weighting needed            |
-| **Fading Connections** (Visual)       | ❌    | ✅    | ✅       | 2/3   |  🟡  | 📌 Planned | Animation spec, accessibility           |
-| ~~Conversation CPR~~                  | ❌    | ✅    | ✅       | 2/3   |  🔗  | 🔗 Merged  | → **AI Concierge** Revival module       |
-| **Edge AI (On-Device)**               | ✅    | ❌    | ✅       | 2/3   |  🔴  | 💡 Concept | Device compatibility, models            |
-| **Couple Mode** (Sunset Feature)      | ❌    | ✅    | ✅       | 2/3   |  ✅  | 💡 Concept | See `feature-encyclopedia.md#5.1`       |
+| Feature                               | Trust | Match | Friction | Score | Gate | Status     | Description                                  |
+| ------------------------------------- | ----- | ----- | -------- | ----- | :--: | ---------- | -------------------------------------------- |
+| ~~Resonance Score~~                   | ✅    | ✅    | ❌       | 2/3   |  🔗  | 🔗 Merged  | → **Focus Pulse** RAR enhancement            |
+| ~~Connection Health Dashboard~~       | ✅    | ✅    | ❌       | 2/3   |  🔗  | 🔗 Merged  | → **Focus Pulse** (Premium)                  |
+| **Ghost-Free Guarantee** ⭐ UMBRELLA  | ✅    | ❌    | ✅       | 2/3   |  ✅  | 📌 Planned | See `feature_ghost_free_guarantee_design.md` |
+| **Intentional Friction Points**       | ✅    | ❌    | ✅       | 2/3   |  🟡  | 📌 Planned | Implementation points defined                |
+| **Message Entropy** (Digital Entropy) | ✅    | ❌    | ✅       | 2/3   |  ✅  | ✅ Done    | Implemented in ChatService (24h expiry)      |
+| **Blind Voice Lounge**                | ✅    | ✅    | ❌       | 2/3   |  ✅  | 📌 Planned | See `feature-encyclopedia.md#3.3`            |
+| **Gentleman/Lady Badges**             | ✅    | ✅    | ❌       | 2/3   |  ✅  | 📌 Planned | See `feature-encyclopedia.md#4.1`            |
+| ~~Silence Penalty~~                   | ✅    | ❌    | ✅       | 2/3   |  🔗  | 🔗 Merged  | → **Ghost-Free Guarantee** mechanic          |
+| **Guardian Mode**                     | ✅    | ❌    | ✅       | 2/3   |  🟡  | 📌 Planned | Weekly summary generation needed             |
+| **Screenshot Prevention**             | ✅    | ❌    | ✅       | 2/3   |  🟡  | 📌 Planned | Platform API constraints documented          |
+| **Values & Lifestyle Filters**        | ✅    | ✅    | ❌       | 2/3   |  🟡  | 📌 Planned | Data model, weighting needed                 |
+| **Fading Connections** (Visual)       | ❌    | ✅    | ✅       | 2/3   |  🟡  | 📌 Planned | Animation spec, accessibility                |
+| ~~Conversation CPR~~                  | ❌    | ✅    | ✅       | 2/3   |  🔗  | 🔗 Merged  | → **AI Concierge** Revival module            |
+| **Edge AI (On-Device)**               | ✅    | ❌    | ✅       | 2/3   |  🔴  | 💡 Concept | Device compatibility, models                 |
+| **Couple Mode** (Sunset Feature)      | ❌    | ✅    | ✅       | 2/3   |  ✅  | 💡 Concept | See `feature-encyclopedia.md#5.1`            |
 
 ### 🟡 Review Needed (1/3 Score) — Deferred
 
@@ -246,8 +246,8 @@ Before any feature enters the **sprint backlog**, it must pass the Maturity Gate
 
 | Gate | Count | Sprint Ready?                          |
 | :--: | :---: | :------------------------------------- |
-|  ✅  |  14   | Yes - Ready for implementation         |
-|  🟡  |  15   | Needs targeted brainstorm (30 min)     |
+|  ✅  |  15   | Yes - Ready for implementation         |
+|  🟡  |  14   | Needs targeted brainstorm (30 min)     |
 |  🔴  |  14   | Needs full brainstorm session (60 min) |
 |  🔗  |   8   | Consolidated into umbrella feature     |
 |  ➖  |   2   | Core principles (not implementable)    |

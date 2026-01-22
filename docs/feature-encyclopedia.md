@@ -1,7 +1,7 @@
 # BeSync Feature Encyclopedia
 
-> **Version**: 1.0 (Digital Renaissance Edition)  
-> **Last Updated**: January 7, 2026
+> **Version**: 1.1 (Umbrella Features Edition)  
+> **Last Updated**: January 22, 2026
 
 ---
 
@@ -144,7 +144,11 @@ model Vault {
 
 # SECTION 2: MATCHING MECHANICS
 
-## 2.1 Sensory Profile (Neuro-Aesthetic Experience)
+## 2.1 Sensory Profile (Neuro-Aesthetic Experience) ⭐ UMBRELLA
+
+> **🔗 Umbrella Feature**: Consolidates Voice Profile Bio, Voice Notes  
+> **Full Spec**: [feature_sensory_profile_design.md](file:///d:/ProfesionalDevelopment/AntigravityProjects/besync/docs/design/feature_sensory_profile_design.md)  
+> **Gate Status**: ✅ Passed
 
 ### Philosophy
 
@@ -277,7 +281,12 @@ Proactive AI assistant that:
 
 ---
 
-## 3.2 Digital Entropy (Message Decay)
+## 3.2 Digital Entropy (Message Decay) + Ghost-Free Guarantee ⭐ UMBRELLA
+
+> **🔗 Related Umbrella Feature**: Ghost-Free Guarantee  
+> **Full Spec**: [feature_ghost_free_guarantee_design.md](file:///d:/ProfesionalDevelopment/AntigravityProjects/besync/docs/design/feature_ghost_free_guarantee_design.md)  
+> **Consolidates**: Anti-Ghosting System, Silence Penalty  
+> **Gate Status**: ✅ Passed
 
 ### Philosophy
 
