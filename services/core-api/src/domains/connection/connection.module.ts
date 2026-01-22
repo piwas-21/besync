@@ -1,15 +1,17 @@
 /**
- * Connection Domain Module (Placeholder)
- * 
- * Handles: Matching, Vault, Serendipity Engine
- * Status: Not yet implemented
+ * Connection Domain Module
+ *
+ * Handles: Alignment scoring, Matching, Vault, Serendipity Engine
  */
 
 import { Module } from '@nestjs/common';
+import { AlignmentModule } from './alignment';
 
 @Module({
+  imports: [AlignmentModule],
   controllers: [],
   providers: [],
-  exports: [],
+  exports: [AlignmentModule],
 })
 export class ConnectionModule {}
+

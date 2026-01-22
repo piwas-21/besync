@@ -2,7 +2,7 @@
 
 > **Current Sprint**: Sprint 1 - Authentication & User Profile  
 > **Last Updated**: January 22, 2026  
-> **Project Status**: ✅ Sprint 1 Auth Complete → Alignment Engine Phase  
+> **Project Status**: ✅ Sprint 1 Auth + Alignment Complete → Chat Phase  
 > **GitHub**: https://github.com/emredursun/besync
 
 ---
@@ -19,7 +19,7 @@
 | Prisma Migration                   | ✅ Done | P0       | migration 20260121225730 applied      |
 | User Profile Creation              | ✅ Done | P1       | Full CRUD, 18+ validation, 12 tests   |
 | Production SMTP Config             | ✅ Done | P2       | EmailService ready, env vars for prod |
-| Basic Alignment Engine             | ⬜ Todo | P0       | Next priority                         |
+| Basic Alignment Engine             | ✅ Done | P0       | ai-service + core-api integration     |
 | Real-time Chat Foundation          | ⬜ Todo | P0       | WebSocket infrastructure              |
 
 ---
@@ -36,7 +36,7 @@
 - [x] Redis token blacklist ✅
 - [x] Prisma migration (apply schema changes) ✅
 - [x] User identity profile creation flow ✅
-- [ ] Basic alignment engine
+- [x] Basic alignment engine ✅
 - [ ] Real-time chat foundation
 
 ### P1 - High (Sprint 2-3)
@@ -57,6 +57,34 @@
 ---
 
 ## 📝 Session Log
+
+### January 22, 2026 - Session #31
+
+**Focus**: Basic Alignment Engine Integration
+
+**Accomplished**:
+
+- ✅ **ai-service Verified**: 22/22 Python tests pass
+- ✅ **AlignmentModule Created** in core-api:
+  - AlignmentService (HTTP client to ai-service)
+  - AlignmentController (4 endpoints: /alignment, /mutual, /factors, /health)
+  - DTOs matching Python models
+  - Installed @nestjs/axios via pnpm
+- ✅ **Unit Tests**: 7 new tests for AlignmentService (mocked HTTP)
+- ✅ **Full Suite**: 72/72 tests pass
+
+**Files Created**:
+
+- `domains/connection/alignment/alignment.module.ts`
+- `domains/connection/alignment/alignment.service.ts`
+- `domains/connection/alignment/alignment.controller.ts`
+- `domains/connection/alignment/dto/alignment.dto.ts`
+- `domains/connection/alignment/alignment.service.spec.ts`
+- `domains/connection/alignment/index.ts`
+
+**Next Priority**: Real-time Chat Foundation (Sprint 1 P0)
+
+---
 
 ### January 22, 2026 - Session #30
 
