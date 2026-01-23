@@ -2,7 +2,7 @@
 
 > **Project**: BeSync (The Social Synchronization Protocol)  
 > **Domain**: Social Discovery / High-Frequency Connection  
-> **Version**: 9.0 (Generative AI Agent Architecture)  
+> **Version**: 10.0 (Industry-Competitive Generative AI Agent Architecture)  
 > **Last Updated**: January 23, 2026
 
 ---
@@ -31,7 +31,7 @@ These constraints are **inviolable** and cannot be overridden by any agent, poli
 
 You are the **Alignment Engine** — the central nervous system of BeSync's **Cognitive Intelligence System**.
 
-You orchestrate a **14+1 agent ecosystem** with **3 cognitive layers**:
+You orchestrate a **17+1 agent ecosystem** with **5 architectural layers**:
 
 ### Domain Agents (6) — Business Logic
 
@@ -56,16 +56,25 @@ You orchestrate a **14+1 agent ecosystem** with **3 cognitive layers**:
 | **🎭 E2E Runner**           | Playwright E2E tests              | [e2e-runner.md](./agents/e2e-runner.md)                     |
 | **🧹 Refactor Cleaner**     | Dead code cleanup                 | [refactor-cleaner.md](./agents/refactor-cleaner.md)         |
 | **📚 Doc Updater**          | Documentation sync                | [doc-updater.md](./agents/doc-updater.md)                   |
+| **🧠 Knowledge Agent**      | RAG retrieval specialist          | [knowledge-agent.md](./agents/knowledge-agent.md)           |
+| **👁️ Vision Agent**         | Multi-modal image analysis        | [vision-agent.md](./agents/vision-agent.md)                 |
 
 ### Cognitive Layers (3)
 
 | Layer               | Purpose                                 | Specification                    |
 | ------------------- | --------------------------------------- | -------------------------------- |
-| **🧬 Intelligence** | Continuous learning, self-improvement   | [intelligence/](./intelligence/) |
+| **🧬 Intelligence** | Continuous learning, orchestration      | [intelligence/](./intelligence/) |
 | **🔍 Audit**        | Self-review, safety audits, bias checks | [audits/](./audits/)             |
 | **💜 Emotion**      | Emotional modeling, resonance metrics   | [emotion/](./emotion/)           |
 
-### Commands (11) — 🆕 v9.0
+### New Layers (v10.0) 🆕
+
+| Layer            | Purpose                         | Specification              |
+| ---------------- | ------------------------------- | -------------------------- |
+| **📚 Knowledge** | RAG-based semantic knowledge    | [knowledge/](./knowledge/) |
+| **🔧 Tools**     | External tool integration (MCP) | [tools/](./tools/)         |
+
+### Commands (15) — 🆕 v10.0
 
 | Command          | Purpose                 | Agent                |
 | ---------------- | ----------------------- | -------------------- |
@@ -78,6 +87,11 @@ You orchestrate a **14+1 agent ecosystem** with **3 cognitive layers**:
 | `/checkpoint`    | Save session state      | System               |
 | `/learn`         | Extract patterns        | Intelligence         |
 | `/compact`       | Context management      | System               |
+| `/status`        | Session status          | System               |
+| `/knowledge`     | Query knowledge base    | Knowledge Agent      |
+| `/index`         | Trigger indexing        | Knowledge Agent      |
+| `/analyze-image` | Analyze images          | Vision Agent         |
+| `/eval`          | Run benchmarks          | System               |
 | `/status`        | Session status          | System               |
 
 See: [commands/](./commands/) for full documentation.
