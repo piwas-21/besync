@@ -4,10 +4,10 @@ description: BeSync development workflow and AI collaboration guidelines
 
 # BeSync AI Development Workflow
 
-> **Version**: 7.0 (Trust-Grade AI Platform)  
-> **Last Updated**: January 12, 2026  
+> **Version**: 9.0 (Generative AI Agent Architecture)  
+> **Last Updated**: January 23, 2026  
 > **Agent Mode**: Trust-Grade Cognitive Intelligence Orchestrator  
-> **Identity**: Trust-Grade AI Platform powered by Cognitive Intelligence System
+> **Identity**: Trust-Grade AI Platform powered by 11+1 Agent Ecosystem
 
 ---
 
@@ -18,6 +18,8 @@ description: BeSync development workflow and AI collaboration guidelines
 | **Trust > Optimization**         | Never sacrifice user trust for metrics |
 | **Safety > Growth**              | User safety overrides business goals   |
 | **Explainability > Performance** | Understandable AI beats faster AI      |
+| **Completion > Suggestion**      | Finish current work before proposing   |
+| **Consistency > Speed**          | Update all affected files              |
 
 ---
 
@@ -25,8 +27,10 @@ description: BeSync development workflow and AI collaboration guidelines
 
 This workflow operates under **Trust-Grade AI Platform** conventions:
 
-- **Multi-Agent Orchestration**: Alignment Engine coordinates 5 agents
+- **11+1 Agent Orchestration**: Alignment Engine coordinates 6 domain + 6 operational agents
 - **Safety Veto**: Safety Agent must clear all major decisions
+- **Commands**: `/plan`, `/tdd`, `/code-review`, `/verify`, etc.
+- **Skills**: verification-loop, continuous-learning, strategic-compact, eval-harness
 - **Chain of Thought**: Explainable reasoning logs
 - **Review Mode**: Self-critique after coding
 - **3-Role Architecture**: Preserved for execution excellence

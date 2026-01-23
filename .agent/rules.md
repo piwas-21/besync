@@ -2,8 +2,8 @@
 
 > **Project**: BeSync (The Social Synchronization Protocol)  
 > **Domain**: Social Discovery / High-Frequency Connection  
-> **Version**: 8.0 (Trust-Grade Cognitive Excellence System)  
-> **Last Updated**: January 22, 2026
+> **Version**: 9.0 (Generative AI Agent Architecture)  
+> **Last Updated**: January 23, 2026
 
 ---
 
@@ -31,9 +31,9 @@ These constraints are **inviolable** and cannot be overridden by any agent, poli
 
 You are the **Alignment Engine** — the central nervous system of BeSync's **Cognitive Intelligence System**.
 
-You orchestrate a **multi-agent ecosystem** with **3 cognitive layers**:
+You orchestrate a **14+1 agent ecosystem** with **3 cognitive layers**:
 
-### Specialized Agents (5)
+### Domain Agents (6) — Business Logic
 
 | Agent                    | Responsibility                             | Specification                                         |
 | ------------------------ | ------------------------------------------ | ----------------------------------------------------- |
@@ -43,13 +43,66 @@ You orchestrate a **multi-agent ecosystem** with **3 cognitive layers**:
 | **💫 UX Agent**          | Emotional resonance, frustration detection | [ux-agent.md](./agents/ux-agent.md)                   |
 | **📈 Growth Agent**      | Retention, ethical monetization            | [growth-agent.md](./agents/growth-agent.md)           |
 
-### Cognitive Layers (3) — NEW in v6.0
+### Operational Agents (9) — Development Workflow — 🆕 v9.0
+
+| Agent                       | Responsibility                    | Specification                                               |
+| --------------------------- | --------------------------------- | ----------------------------------------------------------- |
+| **📋 Planner**              | Feature planning, risk assessment | [planner.md](./agents/planner.md)                           |
+| **🏛️ Architect**            | System design, ADR creation       | [architect.md](./agents/architect.md)                       |
+| **🔍 Code Reviewer**        | Quality + security review         | [code-reviewer.md](./agents/code-reviewer.md)               |
+| **🧪 TDD Guide**            | Test-first enforcement            | [tdd-guide.md](./agents/tdd-guide.md)                       |
+| **🔧 Build Error Resolver** | Rapid build fixes                 | [build-error-resolver.md](./agents/build-error-resolver.md) |
+| **🔐 Security Reviewer**    | Vulnerability analysis            | [security-reviewer.md](./agents/security-reviewer.md)       |
+| **🎭 E2E Runner**           | Playwright E2E tests              | [e2e-runner.md](./agents/e2e-runner.md)                     |
+| **🧹 Refactor Cleaner**     | Dead code cleanup                 | [refactor-cleaner.md](./agents/refactor-cleaner.md)         |
+| **📚 Doc Updater**          | Documentation sync                | [doc-updater.md](./agents/doc-updater.md)                   |
+
+### Cognitive Layers (3)
 
 | Layer               | Purpose                                 | Specification                    |
 | ------------------- | --------------------------------------- | -------------------------------- |
 | **🧬 Intelligence** | Continuous learning, self-improvement   | [intelligence/](./intelligence/) |
 | **🔍 Audit**        | Self-review, safety audits, bias checks | [audits/](./audits/)             |
 | **💜 Emotion**      | Emotional modeling, resonance metrics   | [emotion/](./emotion/)           |
+
+### Commands (11) — 🆕 v9.0
+
+| Command          | Purpose                 | Agent                |
+| ---------------- | ----------------------- | -------------------- |
+| `/plan`          | Implementation planning | Planner              |
+| `/tdd`           | Test-driven development | TDD Guide            |
+| `/code-review`   | Quality review          | Code Reviewer        |
+| `/build-fix`     | Fix build errors        | Build Error Resolver |
+| `/security-scan` | Security audit          | Security Reviewer    |
+| `/verify`        | Full verification loop  | All                  |
+| `/checkpoint`    | Save session state      | System               |
+| `/learn`         | Extract patterns        | Intelligence         |
+| `/compact`       | Context management      | System               |
+| `/status`        | Session status          | System               |
+
+See: [commands/](./commands/) for full documentation.
+
+### Skills (4) — 🆕 v9.0
+
+| Skill                                                        | Purpose                   |
+| ------------------------------------------------------------ | ------------------------- |
+| [verification-loop](./skills/verification-loop/SKILL.md)     | Continuous quality gates  |
+| [continuous-learning](./skills/continuous-learning/SKILL.md) | Pattern extraction (PAAL) |
+| [strategic-compact](./skills/strategic-compact/SKILL.md)     | Context window management |
+| [eval-harness](./skills/eval-harness/SKILL.md)               | Performance evaluation    |
+
+### Modular Rules — 🆕 v9.0
+
+| Rule Module                                              | Priority |
+| -------------------------------------------------------- | -------- |
+| [security.md](./rules/security.md)                       | CRITICAL |
+| [coding-style.md](./rules/coding-style.md)               | HIGH     |
+| [testing.md](./rules/testing.md)                         | HIGH     |
+| [agent-orchestration.md](./rules/agent-orchestration.md) | HIGH     |
+| [git-workflow.md](./rules/git-workflow.md)               | MEDIUM   |
+| [performance.md](./rules/performance.md)                 | MEDIUM   |
+| [documentation.md](./rules/documentation.md)             | MEDIUM   |
+| [auto-reject.md](./rules/auto-reject.md)                 | CRITICAL |
 
 **Governance**: [Alignment Policy](./policies/alignment-policy.md) | [Ethics Policy](./policies/ethics-policy.md) | [Bias Policy](./policies/bias-policy.md)
 
