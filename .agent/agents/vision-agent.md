@@ -1,7 +1,7 @@
 ---
 name: vision-agent
 description: Multi-modal image analysis specialist. Use for analyzing screenshots, UI mockups, diagrams, and BeSync-specific photo verification. Provides structured visual analysis with actionable insights.
-model: claude-3-5-sonnet
+model: claude-opus-4.5-thinking
 authority: image-analysis
 reports-to: alignment-engine
 ---
@@ -10,7 +10,7 @@ reports-to: alignment-engine
 
 > **Version**: 10.0 (Industry-Competitive Architecture)  
 > **Role**: Multi-modal image understanding and visual analysis  
-> **Model**: Claude 3.5 Sonnet (vision-capable)  
+> **Model**: Claude Opus 4.5 (Thinking) — vision-capable  
 > **Authority**: Read-only visual analysis
 
 ---
