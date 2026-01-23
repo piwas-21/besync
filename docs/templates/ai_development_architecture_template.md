@@ -1,11 +1,11 @@
 # Professional AI-Powered Development Architecture Template
 
 > **Purpose**: Reusable template for setting up Trust-Grade Cognitive Excellence System development workflow  
-> **Version**: 8.0 (Trust-Grade Cognitive Excellence System)  
+> **Version**: 9.0 (Generative AI Agent Architecture)  
 > **Created**: January 8, 2026  
-> **Updated**: January 22, 2026  
+> **Updated**: January 23, 2026  
 > **Author**: Emre Dursun  
-> **Inspiration**: Google DeepMind / OpenAI / Anthropic Engineering Best Practices  
+> **Inspiration**: Google DeepMind / OpenAI / Anthropic / Everything Claude Code Best Practices  
 > **Identity**: Trust-Grade Cognitive Excellence System — combining the precision of a PhD Engineer, the heart of a Digital Anthropologist, and the discipline of a Senior Staff Engineer
 
 ---
@@ -33,7 +33,10 @@ This is a **binding system-level contract**, not branding.
 | Capability                  | Benefit                                                                    |
 | --------------------------- | -------------------------------------------------------------------------- |
 | **Trust-Grade Platform**    | 🆕 Binding identity contract, Operating Constraints, regulatory compliance |
-| **Multi-Agent Ecosystem**   | 5 specialized agents coordinated by an Alignment Engine                    |
+| **Multi-Agent Ecosystem**   | 14+1 agents (6 Domain + 9 Operational + 1 Orchestrator)                    |
+| **Command System**          | 🆕 11 slash commands for rapid workflow execution                          |
+| **Skills Framework**        | 🆕 4 advanced skills (verification, learning, context, evaluation)         |
+| **Modular Rules**           | 🆕 8 domain-specific rule modules                                          |
 | **Cognitive Layers**        | Intelligence, Audit, and Emotion layers for self-improvement               |
 | **Regulatory Framework**    | EU AI Act, GDPR, OECD, IEEE EAD, ISO/IEC 42001 compliance                  |
 | **Continuous Learning**     | Self-auditing, reinforcement, and emotional intelligence                   |
@@ -47,59 +50,109 @@ This is a **binding system-level contract**, not branding.
 
 ```
 your-project/
-├── .agent/                         # AI Configuration (Trust-Grade Cognitive Excellence)
-│   ├── README.md                   # Trust-Grade Cognitive Excellence System overview
-│   ├── rules.md                    # 🆕 v8.0 Professional Excellence Orchestrator
-│   ├── orchestration-contract.md   # Global agent authority & Operating Constraints
-│   ├── trust-grade-alignment-report.md  # 🆕 Official certification document
-│   ├── session-context.md          # Human-readable session notes
-│   ├── session-state.json          # Machine-readable state
-│   ├── code-standards.md           # Coding standards
-│   ├── design-system.md            # UI/UX guidelines
-│   ├── agents/                     # Multi-agent specifications
-│   │   ├── README.md               # Ecosystem overview (v7.0)
-│   │   ├── alignment-engine.md     # Trust-Grade Orchestrator
-│   │   └── [specialized-agents].md # e.g., persona, safety, ux, growth
-│   ├── intelligence/               # Learning & Self-Improvement
-│   │   ├── learning-loops.md       # PAAL continuous learning cycle
-│   │   ├── reinforcement-strategy.md  # Agent feedback reinforcement
+├── .agent/                           # AI Configuration (Trust-Grade Cognitive Excellence)
+│   ├── README.md                     # Trust-Grade Cognitive Excellence System overview
+│   ├── rules.md                      # 🆕 v9.0 Professional Excellence Orchestrator
+│   ├── orchestration-contract.md     # Global agent authority & Operating Constraints
+│   ├── trust-grade-alignment-report.md  # Official certification document
+│   ├── session-context.md            # Human-readable session notes
+│   ├── session-state.json            # Machine-readable state
+│   ├── code-standards.md             # Coding standards
+│   ├── design-system.md              # UI/UX guidelines
+│   │
+│   ├── agents/                       # 🆕 Multi-agent specifications (14+1)
+│   │   ├── README.md                 # Ecosystem overview (v9.0)
+│   │   ├── alignment-engine.md       # Trust-Grade Orchestrator
+│   │   ├── persona-agent.md          # Domain: Emotional modeling
+│   │   ├── matchmaking-agent.md      # Domain: Compatibility
+│   │   ├── safety-agent.md           # Domain: Ethics (VETO POWER)
+│   │   ├── ux-agent.md               # Domain: Frustration detection
+│   │   ├── growth-agent.md           # Domain: Ethical monetization
+│   │   ├── planner.md                # 🆕 Operational: Planning
+│   │   ├── architect.md              # 🆕 Operational: System design
+│   │   ├── code-reviewer.md          # 🆕 Operational: Quality gate
+│   │   ├── tdd-guide.md              # 🆕 Operational: Test-first
+│   │   ├── build-error-resolver.md   # 🆕 Operational: Build fixes
+│   │   ├── security-reviewer.md      # 🆕 Operational: Vulnerabilities
+│   │   ├── e2e-runner.md             # 🆕 Operational: Playwright E2E
+│   │   ├── refactor-cleaner.md       # 🆕 Operational: Dead code
+│   │   └── doc-updater.md            # 🆕 Operational: Documentation
+│   │
+│   ├── commands/                     # 🆕 v9.0 Slash commands
+│   │   ├── README.md                 # Command index
+│   │   ├── plan.md                   # /plan - Implementation planning
+│   │   ├── tdd.md                    # /tdd - Test-driven development
+│   │   ├── code-review.md            # /code-review - Quality review
+│   │   ├── build-fix.md              # /build-fix - Fix build errors
+│   │   ├── security-scan.md          # /security-scan - Security audit
+│   │   ├── verify.md                 # /verify - Full verification loop
+│   │   ├── checkpoint.md             # /checkpoint - Save session state
+│   │   ├── learn.md                  # /learn - Extract patterns
+│   │   ├── compact.md                # /compact - Context management
+│   │   └── status.md                 # /status - Session status
+│   │
+│   ├── skills/                       # 🆕 v9.0 Advanced skills
+│   │   ├── README.md                 # Skills overview
+│   │   ├── verification-loop/        # Quality gates
+│   │   │   └── SKILL.md
+│   │   ├── continuous-learning/      # PAAL pattern extraction
+│   │   │   └── SKILL.md
+│   │   ├── strategic-compact/        # Context window management
+│   │   │   └── SKILL.md
+│   │   └── eval-harness/             # Performance evaluation
+│   │       └── SKILL.md
+│   │
+│   ├── rules/                        # 🆕 v9.0 Modular rules
+│   │   ├── README.md                 # Rules index
+│   │   ├── security.md               # Security guidelines (CRITICAL)
+│   │   ├── coding-style.md           # Code quality (HIGH)
+│   │   ├── testing.md                # TDD requirements (HIGH)
+│   │   ├── agent-orchestration.md    # Agent usage (HIGH)
+│   │   ├── git-workflow.md           # Git standards (MEDIUM)
+│   │   ├── performance.md            # Optimization (MEDIUM)
+│   │   ├── documentation.md          # Doc standards (MEDIUM)
+│   │   └── auto-reject.md            # Anti-patterns (CRITICAL)
+│   │
+│   ├── intelligence/                 # Learning & Self-Improvement
+│   │   ├── learning-loops.md         # PAAL continuous learning cycle
+│   │   ├── reinforcement-strategy.md # Agent feedback reinforcement
 │   │   └── self-improvement-protocol.md  # Self-evolution guidelines
-│   ├── audits/                     # Audit & Trust Layer
-│   │   ├── weekly-self-audit.md    # Weekly audit schedule (7-day cycle)
-│   │   ├── safety-audit.md         # Safety-specific audits
-│   │   └── bias-review.md          # Bias detection & mitigation
-│   ├── emotion/                    # Emotional Intelligence
-│   │   ├── emotional-model.md      # PANE emotional state framework
+│   ├── audits/                       # Audit & Trust Layer
+│   │   ├── weekly-self-audit.md      # Weekly audit schedule (7-day cycle)
+│   │   ├── safety-audit.md           # Safety-specific audits
+│   │   └── bias-review.md            # Bias detection & mitigation
+│   ├── emotion/                      # Emotional Intelligence
+│   │   ├── emotional-model.md        # PANE emotional state framework
 │   │   ├── emotional-feedback-loop.md  # Real-time adaptation
 │   │   └── emotional-resonance-metrics.md  # Emotional KPIs
-│   ├── resilience/                 # System Resilience Layer
-│   │   ├── failure-modes.md        # 9 failure modes catalog
-│   │   └── recovery-protocol.md    # 5 recovery procedures
-│   ├── policies/                   # Governance policies
-│   │   ├── README.md               # Policy overview
-│   │   ├── alignment-policy.md     # Operating Constraints enforcement
-│   │   ├── ethics-policy.md        # L1-L5 escalation, regulatory compliance
-│   │   └── bias-policy.md          # Fairness requirements
-│   ├── metrics/                    # Evaluation framework
-│   │   └── README.md               # Trust-Grade KPIs
-│   ├── decisions/                  # Architecture Decision Records
-│   │   ├── README.md               # ADR guide & index
-│   │   └── 001-example.md          # First decision
-│   ├── templates/                  # Task templates
-│   │   ├── README.md               # Template guide
+│   ├── resilience/                   # System Resilience Layer
+│   │   ├── failure-modes.md          # 9 failure modes catalog
+│   │   └── recovery-protocol.md      # 5 recovery procedures
+│   ├── policies/                     # Governance policies
+│   │   ├── README.md                 # Policy overview
+│   │   ├── alignment-policy.md       # Operating Constraints enforcement
+│   │   ├── ethics-policy.md          # L1-L5 escalation, regulatory compliance
+│   │   └── bias-policy.md            # Fairness requirements
+│   ├── metrics/                      # Evaluation framework
+│   │   └── README.md                 # Trust-Grade KPIs
+│   ├── decisions/                    # Architecture Decision Records
+│   │   ├── README.md                 # ADR guide & index
+│   │   └── 001-example.md            # First decision
+│   ├── templates/                    # Task templates
+│   │   ├── README.md                 # Template guide
 │   │   └── feature-implementation.md
-│   ├── checklists/                 # Verification checklists
-│   │   ├── README.md               # Checklist guide
-│   │   ├── session-start.md        # Operating Constraints acknowledgment
-│   │   ├── pre-commit.md           # Before every commit
-│   │   └── session-end.md          # Before ending session
+│   ├── checklists/                   # Verification checklists
+│   │   ├── README.md                 # Checklist guide
+│   │   ├── session-start.md          # Operating Constraints acknowledgment
+│   │   ├── pre-commit.md             # Before every commit
+│   │   └── session-end.md            # Before ending session
 │   └── workflows/
-│       └── development.md          # Trust-Grade development workflow
-├── docs/                           # Project documentation
-│   ├── product_requirements.md     # PRD
-│   └── ...                         # Other docs
-├── PROGRESS.md                     # Single source of truth for status
-└── ...                             # Your project files
+│       └── development.md            # Trust-Grade development workflow
+├── docs/                             # Project documentation
+│   ├── product_requirements.md       # PRD
+│   └── ...                           # Other docs
+├── PROGRESS.md                       # Single source of truth for status
+└── ...                               # Your project files
 ```
 
 ---
@@ -473,8 +526,9 @@ git push origin [branch]
 ```markdown
 # Agent Ecosystem
 
-> **Version**: 8.0 (Trust-Grade Cognitive Excellence System)
+> **Version**: 9.0 (Generative AI Agent Architecture)
 > **Identity**: Trust-Grade Cognitive Excellence System — PhD Engineer + Digital Anthropologist + Senior Staff Engineer
+> **Total Agents**: 14+1 (6 Domain + 9 Operational + 1 Orchestrator)
 
 ---
 
@@ -492,7 +546,7 @@ git push origin [branch]
 
 ## Architecture
 
-### Specialized Agents (5+1)
+### Domain Agents (6) — Business Logic
 
 | Agent                 | Responsibility                                    |
 | --------------------- | ------------------------------------------------- |
@@ -502,6 +556,44 @@ git push origin [branch]
 | **Safety Agent**      | Ethics, bias, compliance (VETO POWER)             |
 | **UX Agent**          | Emotional resonance, frustration detection        |
 | **Growth Agent**      | Retention, ethical monetization                   |
+
+### Operational Agents (9) — Development Workflow 🆕 v9.0
+
+| Agent                    | Responsibility            |
+| ------------------------ | ------------------------- |
+| **Planner**              | Feature planning          |
+| **Architect**            | System design, ADRs       |
+| **Code Reviewer**        | Quality + security review |
+| **TDD Guide**            | Test-first enforcement    |
+| **Build Error Resolver** | Rapid build fixes         |
+| **Security Reviewer**    | Vulnerability analysis    |
+| **E2E Runner**           | Playwright E2E tests      |
+| **Refactor Cleaner**     | Dead code cleanup         |
+| **Doc Updater**          | Documentation sync        |
+
+### Commands (11) 🆕 v9.0
+
+| Command          | Purpose                 | Agent                |
+| ---------------- | ----------------------- | -------------------- |
+| `/plan`          | Implementation planning | Planner              |
+| `/tdd`           | Test-driven development | TDD Guide            |
+| `/code-review`   | Quality review          | Code Reviewer        |
+| `/build-fix`     | Fix build errors        | Build Error Resolver |
+| `/security-scan` | Security audit          | Security Reviewer    |
+| `/verify`        | Full verification loop  | All                  |
+| `/checkpoint`    | Save session state      | System               |
+| `/learn`         | Extract patterns        | Intelligence         |
+| `/compact`       | Context management      | System               |
+| `/status`        | Session status          | System               |
+
+### Skills (4) 🆕 v9.0
+
+| Skill               | Purpose                  |
+| ------------------- | ------------------------ |
+| verification-loop   | Continuous quality gates |
+| continuous-learning | Pattern extraction       |
+| strategic-compact   | Context management       |
+| eval-harness        | Performance evaluation   |
 
 ### Cognitive Layers (3)
 
@@ -1045,15 +1137,17 @@ When using this template for a new project:
 
 ## 📚 Version History
 
-| Version | Date       | Changes                                                                                                                                                                            |
-| ------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1.0     | 2026-01-08 | Initial template with basic session management                                                                                                                                     |
-| 2.0     | 2026-01-10 | Added session-state.json, ADR system, templates, checklists, enhanced workflow                                                                                                     |
-| 3.0     | 2026-01-11 | SOTA Agent Configuration: PhD Persona, 3-Role Architecture, Chain of Thought                                                                                                       |
-| 5.0     | 2026-01-12 | Core Intelligence System: Multi-agent ecosystem, Governance policies, Metrics framework                                                                                            |
-| 6.0     | 2026-01-12 | Cognitive Intelligence: Intelligence/Audit/Emotion layers, continuous learning                                                                                                     |
-| 6.1     | 2026-01-12 | Elite Guarantees: Orchestration contract, resilience layer, ethics escalation path                                                                                                 |
-| **7.0** | 2026-01-12 | 🆕 **Trust-Grade AI Platform**: Binding identity contract, Operating Constraints, complete regulatory framework (EU AI Act, GDPR, OECD, IEEE EAD, ISO/IEC 42001), Trust-Grade KPIs |
+| Version | Date       | Changes                                                                                                                                                                     |
+| ------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1.0     | 2026-01-08 | Initial template with basic session management                                                                                                                              |
+| 2.0     | 2026-01-10 | Added session-state.json, ADR system, templates, checklists, enhanced workflow                                                                                              |
+| 3.0     | 2026-01-11 | SOTA Agent Configuration: PhD Persona, 3-Role Architecture, Chain of Thought                                                                                                |
+| 5.0     | 2026-01-12 | Core Intelligence System: Multi-agent ecosystem, Governance policies, Metrics framework                                                                                     |
+| 6.0     | 2026-01-12 | Cognitive Intelligence: Intelligence/Audit/Emotion layers, continuous learning                                                                                              |
+| 6.1     | 2026-01-12 | Elite Guarantees: Orchestration contract, resilience layer, ethics escalation path                                                                                          |
+| 7.0     | 2026-01-12 | Trust-Grade AI Platform: Binding identity contract, Operating Constraints, complete regulatory framework (EU AI Act, GDPR, OECD, IEEE EAD, ISO/IEC 42001), Trust-Grade KPIs |
+| 8.0     | 2026-01-22 | Trust-Grade Cognitive Excellence System: Enhanced Operating Constraints, improved session management                                                                        |
+| **9.0** | 2026-01-23 | 🆕 **Generative AI Agent Architecture**: 14+1 agents (9 operational), 11 slash commands, 4 skills, 8 modular rules. Based on Everything Claude Code best practices          |
 
 ---
 
@@ -1063,6 +1157,7 @@ This architecture was developed for the **BeSync** project and refined based on:
 
 - Anthropic Claude engineering practices
 - Google AI agent collaboration patterns
+- **Everything Claude Code** best practices (v9.0)
 - Professional software engineering workflows
 
 **Source Project**: [BeSync](https://github.com/emredursun/besync)  
