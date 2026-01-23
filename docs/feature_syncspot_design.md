@@ -200,17 +200,145 @@ SyncSpot allows users to broadcast their current location (venue) and availabili
 
 ---
 
-## 💎 Premium vs Free Access
+## 💎 Premium vs Free Access (Hybrid Model)
 
-| Feature               |     Free      |   Premium    |
-| :-------------------- | :-----------: | :----------: |
-| Set SyncSpot          |   ✅ 1/day    | ✅ Unlimited |
-| View nearby users     | ✅ 3 profiles | ✅ Unlimited |
-| Send join requests    |      ❌       |      ✅      |
-| Receive requests      |      ✅       |      ✅      |
-| Priority visibility   |      ❌       |      ✅      |
-| Extended radius (5km) |      ❌       |      ✅      |
-| See alignment %       |      ❌       |      ✅      |
+> **Updated**: January 23, 2026 - Hybrid Model with LGBT+ Inclusive Filtering
+
+### Core Features
+
+| Feature                 |  Free   |   Premium    | Premium Advantage |
+| :---------------------- | :-----: | :----------: | :---------------- |
+| **SyncSpot açma**       | 3/hafta | ♾️ Unlimited | Sınırsız yayın    |
+| **Max süre**            | 1 saat  |    4 saat    | 4x uzun           |
+| **Request gönderme**    |  1/gün  |    10/gün    | 10x fazla         |
+| **Görünen profil**      |    5    | ♾️ Unlimited | Herkesi gör       |
+| **Yarıçap**             |  500m   |     5km      | 10x geniş         |
+| **Alignment %**         |   ❌    |      ✅      | Uyumluluk görme   |
+| **Priority visibility** |   ❌    |      ✅      | Listede üstte     |
+
+### 🎯 Comprehensive Filtering System
+
+> **Updated**: January 23, 2026 - Professional 4-Tier Filtering Architecture
+
+---
+
+#### Tier 1: Kritik Filtreler (Core)
+
+| Filtre          | Açıklama                      |       Free       |     Premium      |
+| :-------------- | :---------------------------- | :--------------: | :--------------: |
+| **Cinsiyet**    | Dating'in temeli              | ❌ Herkesi görür | ✅ Tam özgürlük  |
+| **Yaş Aralığı** | Uyumluluk için şart           |        ❌        | ✅ (18-99 arası) |
+| **Mesafe**      | Pratiklik - ne kadar yürürüm? |    500m sabit    |    500m - 5km    |
+| **Purpose**     | Beklenti uyumu                |     1 seçim      |   Multi-select   |
+
+**Purpose Seçenekleri:**
+
+- 💍 **Marriage** - Ciddi ilişki arıyorum
+- ❤️ **Dating** - Flört, tanışma
+- 🤝 **Socializing** - Arkadaşlık, networking
+
+---
+
+#### Tier 2: Mekan & Aktivite Filtreleri
+
+| Filtre         |  Free   |     Premium     |
+| :------------- | :-----: | :-------------: |
+| **Venue Türü** | 2 seçim | 8 seçim (hepsi) |
+| **Aktivite**   | 2 seçim | 8 seçim (hepsi) |
+
+**Venue Türleri:**
+| Venue | Emoji | Açıklama |
+|:------|:-----:|:---------|
+| Cafe | ☕ | Kahve, çay, light sohbet |
+| Bar | 🍺 | Akşam drinks, sosyal |
+| Restaurant | 🍽️ | Yemek, uzun sohbet |
+| Park/Outdoor | 🌳 | Doğa, yürüyüş |
+| Quiet Space | 📚 | Kütüphane, sessiz mekan |
+
+**Aktiviteler:**
+| Aktivite | Emoji | Açıklama |
+|:---------|:-----:|:---------|
+| Kahve/Çay | ☕ | Quick coffee |
+| Drinks | 🍻 | Akşam içeceği |
+| Yemek | 🍽️ | Lunch/Dinner |
+| Yürüyüş | 🚶 | Walk & talk |
+| Sohbet | 💬 | Sadece konuşma |
+
+---
+
+#### Tier 3: Trust & Quality Filtreleri
+
+| Filtre            | Açıklama                        | Free |        Premium        |
+| :---------------- | :------------------------------ | :--: | :-------------------: |
+| **Verified Only** | Sadece doğrulanmış kullanıcılar |  ❌  |          ✅           |
+| **Min Karma**     | Minimum topluluk puanı          |  ❌  | ✅ (50+, 100+, 200+)  |
+| **Min Alignment** | Minimum uyumluluk skoru         |  ❌  | ✅ (50%+, 70%+, 90%+) |
+
+---
+
+#### Tier 4: Bonus Filtreler
+
+| Filtre  | Açıklama              | Free | Premium |
+| :------ | :-------------------- | :--: | :-----: |
+| **Dil** | Konuşulan dil tercihi |  ❌  |   ✅    |
+
+**Dil Seçenekleri:** Türkçe, English, Nederlands, Deutsch, Français, Español, العربية
+
+> **Use Case**: Amsterdam, Berlin gibi uluslararası şehirlerde kritik önem taşır.
+
+---
+
+### 📊 Filter Summary Matrix
+
+| Kategori  | Filtre        | Free | Premium |
+| :-------- | :------------ | :--: | :-----: |
+| **Core**  | Cinsiyet      |  ❌  |   ✅    |
+| **Core**  | Yaş           |  ❌  |   ✅    |
+| **Core**  | Mesafe        | 500m |   5km   |
+| **Core**  | Purpose       |  1   |  Multi  |
+| **Mekan** | Venue türü    |  2   |    8    |
+| **Mekan** | Aktivite      |  2   |    8    |
+| **Trust** | Verified only |  ❌  |   ✅    |
+| **Trust** | Min Karma     |  ❌  |   ✅    |
+| **Trust** | Min Alignment |  ❌  |   ✅    |
+| **Bonus** | Dil           |  ❌  |   ✅    |
+
+---
+
+### ❌ Bilinçli Olarak Eklenmeyenler
+
+| Filtre       | Neden Eklenmedi                    |
+| :----------- | :--------------------------------- |
+| Boy/Kilo     | Yüzeysel, SyncSpot ruhuyla uyumsuz |
+| Eğitim       | Spontan buluşma için gereksiz      |
+| Gelir        | Uygunsuz, discrimination riski     |
+| Etnisite     | Büyük discrimination riski         |
+| Din          | SyncSpot context'i için çok ağır   |
+| Politika     | Tartışmalı, gereksiz               |
+| Sigara/Alkol | Detay fazlası, profilde zaten var  |
+
+---
+
+### Timing Rules
+
+| Kural                 |       Free       |     Premium      |
+| :-------------------- | :--------------: | :--------------: |
+| Max tek oturum        |      1 saat      |      4 saat      |
+| "Ayrılana kadar" modu |        ❌        |        ✅        |
+| Inactivity timeout    |      30 dk       |      30 dk       |
+| GPS drift (200m+)     | Otomatik kapanır | Otomatik kapanır |
+
+### Conversion Triggers
+
+```
+Free kullanıcıya gösterilen mesajlar:
+├── 5. profilden sonra: "3 kişi daha yakında! Premium ile gör"
+├── 1 saat dolduğunda: "Daha uzun kal! Premium ile 4 saat"
+├── Haftalık 3. SyncSpot: "Limitin doldu. Premium ile sınırsız"
+├── Request gönderirken: "Günlük hakkın bitti. Premium ile 10/gün"
+├── Cinsiyet filtresi: "İlgilendiğin kişileri filtrele! Premium ile"
+└── Yaş filtresi: "Yaş aralığı belirle! Premium ile"
+```
 
 ---
 
@@ -232,8 +360,8 @@ interface SyncSpot {
   status: {
     message: string; // Max 100 chars
     openFor: Activity[]; // ['coffee', 'drinks', 'chat']
-    duration: "30min" | "1h" | "2h" | "until_leave";
-    visibility: "all" | "matches" | "verified";
+    duration: '30min' | '1h' | '2h' | 'until_leave';
+    visibility: 'all' | 'matches' | 'verified';
   };
   timing: {
     createdAt: Date;
@@ -248,30 +376,22 @@ interface SyncSpotRequest {
   syncSpotId: string;
   senderId: string;
   message: string;
-  status: "pending" | "accepted" | "declined" | "expired";
+  status: 'pending' | 'accepted' | 'declined' | 'expired';
   sentAt: Date;
   respondedAt?: Date;
 }
 
 type VenueCategory =
-  | "cafe"
-  | "bar"
-  | "restaurant"
-  | "coworking"
-  | "library"
-  | "park"
-  | "museum"
-  | "other";
+  | 'cafe'
+  | 'bar'
+  | 'restaurant'
+  | 'coworking'
+  | 'library'
+  | 'park'
+  | 'museum'
+  | 'other';
 
-type Activity =
-  | "coffee"
-  | "drinks"
-  | "food"
-  | "chat"
-  | "games"
-  | "study"
-  | "music"
-  | "walk";
+type Activity = 'coffee' | 'drinks' | 'food' | 'chat' | 'games' | 'study' | 'music' | 'walk';
 ```
 
 ### API Endpoints
