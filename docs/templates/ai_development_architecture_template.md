@@ -1,7 +1,7 @@
 # Professional AI-Powered Development Architecture Template
 
 > **Purpose**: Reusable template for setting up Trust-Grade Cognitive Excellence System development workflow  
-> **Version**: 10.0 (Industry-Competitive Generative AI Agent Architecture)  
+> **Version**: 11.0 (Full Industry Parity — Event-driven Hooks, Plugin Portability)  
 > **Created**: January 8, 2026  
 > **Updated**: January 23, 2026  
 > **Author**: Emre Dursun  
@@ -37,10 +37,15 @@ This is a **binding system-level contract**, not branding.
 | **Command System**          | 15 slash commands for rapid workflow execution                          |
 | **Skills Framework**        | 6 advanced skills (verification, learning, context, eval, RAG, vision)  |
 | **Modular Rules**           | 8 domain-specific rule modules                                          |
-| **Knowledge Layer**         | 🆕 RAG-based semantic search with vector embeddings                     |
-| **Multi-modal Support**     | 🆕 Vision Agent for image analysis                                      |
-| **Tool Integration**        | 🆕 MCP-compatible external tool framework                               |
-| **Cognitive Layers**        | Intelligence, Audit, Emotion + Knowledge, Tools layers                  |
+| **Knowledge Layer**         | RAG-based semantic search with vector embeddings                        |
+| **Multi-modal Support**     | Vision Agent for image analysis                                         |
+| **Tool Integration**        | MCP-compatible external tool framework                                  |
+| **Hooks System**            | 🆕 Event-driven automation (pre/post tool, session lifecycle)           |
+| **Plugin Portability**      | 🆕 Generic manifest format for framework compatibility                  |
+| **Dynamic Contexts**        | 🆕 Mode-specific agent behavior (dev, review, research, debugging)      |
+| **Cross-platform Scripts**  | 🆕 Portable utilities for automation and hook implementations           |
+| **Streaming Responses**     | 🆕 Token-based real-time output with configurable display               |
+| **Cognitive Layers**        | Intelligence, Audit, Emotion + Knowledge, Tools, Hooks layers           |
 | **Regulatory Framework**    | EU AI Act, GDPR, OECD, IEEE EAD, ISO/IEC 42001 compliance               |
 | **Continuous Learning**     | Self-auditing, reinforcement, and emotional intelligence                |
 | **Resilience Layer**        | 9 failure modes, 5 recovery procedures                                  |
@@ -55,7 +60,7 @@ This is a **binding system-level contract**, not branding.
 your-project/
 ├── .agent/                           # AI Configuration (Trust-Grade Cognitive Excellence)
 │   ├── README.md                     # Trust-Grade Cognitive Excellence System overview
-│   ├── rules.md                      # 🆕 v10.0 Professional Excellence Orchestrator
+│   ├── rules.md                      # v11.0 Professional Excellence Orchestrator
 │   ├── orchestration-contract.md     # Global agent authority & Operating Constraints
 │   ├── orchestration-contract.md     # Global agent authority & Operating Constraints
 │   ├── trust-grade-alignment-report.md  # Official certification document
@@ -143,11 +148,55 @@ your-project/
 │   │   ├── indexing-protocol.md      # When/how to index
 │   │   └── knowledge-sources.md      # What to index
 │   │
-│   ├── tools/                        # 🆕 v10.0 External Tool Integration
+│   ├── tools/                        # v10.0 External Tool Integration
 │   │   ├── README.md                 # Tool framework overview
 │   │   ├── registry.md               # Available tools catalog
 │   │   ├── mcp-connector.md          # MCP protocol compatibility
 │   │   └── api-gateway.md            # External API management
+│   │
+│   ├── hooks/                        # 🆕 v11.0 Event-Driven Automation
+│   │   ├── README.md                 # Hooks system overview
+│   │   ├── hooks.json                # Central hooks configuration
+│   │   ├── pre-tool-use/             # Pre-action hooks
+│   │   │   └── security-check.md     # Validate no secrets in writes
+│   │   ├── post-tool-use/            # Post-action hooks
+│   │   │   └── audit-log.md          # Audit logging
+│   │   ├── session-lifecycle/        # Session events
+│   │   │   ├── session-start.md      # Context loading, state restore
+│   │   │   └── session-end.md        # State saving, progress update
+│   │   ├── memory-persistence/       # State management
+│   │   │   ├── save-state.md         # Atomic state save
+│   │   │   └── load-state.md         # State restore
+│   │   └── strategic-compact/        # Context optimization
+│   │       └── suggest-compact.md    # Suggest compaction when needed
+│   │
+│   ├── contexts/                     # 🆕 v11.0 Dynamic Context Templates
+│   │   ├── README.md                 # Context system overview
+│   │   ├── dev.md                    # Development mode context
+│   │   ├── review.md                 # Code review mode context
+│   │   ├── research.md               # Research mode context
+│   │   ├── planning.md               # Planning mode context
+│   │   └── debugging.md              # Debugging mode context
+│   │
+│   ├── scripts/                      # 🆕 v11.0 Cross-Platform Scripts
+│   │   ├── README.md                 # Scripts overview
+│   │   ├── lib/                      # Utility libraries
+│   │   │   ├── utils.js              # File ops, logging
+│   │   │   ├── package-manager.js    # npm/yarn/pnpm/bun detection
+│   │   │   └── platform.js           # OS-specific handling
+│   │   └── hooks/                    # Hook implementations
+│   │       ├── session-start.js      # Session start automation
+│   │       └── session-end.js        # Session end automation
+│   │
+│   ├── streaming/                    # 🆕 v11.0 Real-time Output
+│   │   ├── README.md                 # Streaming configuration overview
+│   │   └── config.json               # Streaming settings
+│   │
+│   ├── plugin/                       # 🆕 v11.0 Plugin Portability
+│   │   ├── README.md                 # Plugin system overview
+│   │   ├── plugin.json               # Main manifest file
+│   │   └── marketplace.json          # Modular component catalog
+│   │
 │   ├── audits/                       # Audit & Trust Layer
 │   │   ├── weekly-self-audit.md      # Weekly audit schedule (7-day cycle)
 │   │   ├── safety-audit.md           # Safety-specific audits
@@ -557,9 +606,9 @@ git push origin [branch]
 ```markdown
 # Agent Ecosystem
 
-> **Version**: 9.0 (Generative AI Agent Architecture)
+> **Version**: 11.0 (Full Industry Parity)
 > **Identity**: Trust-Grade Cognitive Excellence System — PhD Engineer + Digital Anthropologist + Senior Staff Engineer
-> **Total Agents**: 14+1 (6 Domain + 9 Operational + 1 Orchestrator)
+> **Total Agents**: 17+1 (6 Domain + 11 Operational + 1 Orchestrator)
 
 ---
 
@@ -634,15 +683,20 @@ git push origin [branch]
 | knowledge-indexing  | 🆕 RAG indexing          |
 | image-processing    | 🆕 Vision analysis       |
 
-### Architectural Layers (5) 🆕 v10.0
+### Architectural Layers (10) 🆕 v11.0
 
-| Layer            | Purpose                          | Directory       |
-| ---------------- | -------------------------------- | --------------- |
-| **Intelligence** | Dynamic orchestration, learning  | `intelligence/` |
-| **Audit**        | Self-review, safety audits, bias | `audits/`       |
-| **Emotion**      | Emotional modeling (PANE model)  | `emotion/`      |
-| **Knowledge**    | 🆕 RAG-based semantic retrieval  | `knowledge/`    |
-| **Tools**        | 🆕 MCP-compatible tool framework | `tools/`        |
+| Layer            | Purpose                             | Directory       |
+| ---------------- | ----------------------------------- | --------------- |
+| **Intelligence** | Dynamic orchestration, learning     | `intelligence/` |
+| **Audit**        | Self-review, safety audits, bias    | `audits/`       |
+| **Emotion**      | Emotional modeling (PANE model)     | `emotion/`      |
+| **Knowledge**    | RAG-based semantic retrieval        | `knowledge/`    |
+| **Tools**        | MCP-compatible tool framework       | `tools/`        |
+| **Hooks**        | 🆕 Event-driven automation          | `hooks/`        |
+| **Contexts**     | 🆕 Mode-specific behavior templates | `contexts/`     |
+| **Scripts**      | 🆕 Cross-platform utilities         | `scripts/`      |
+| **Streaming**    | 🆕 Real-time token output           | `streaming/`    |
+| **Plugin**       | 🆕 Portable manifest & marketplace  | `plugin/`       |
 ```
 
 ---
@@ -1190,6 +1244,8 @@ When using this template for a new project:
 | 8.0      | 2026-01-22 | Trust-Grade Cognitive Excellence System: Enhanced Operating Constraints, improved session management                                                                        |
 | **9.0**  | 2026-01-23 | 🆕 **Generative AI Agent Architecture**: 14+1 agents (9 operational), 11 slash commands, 4 skills, 8 modular rules. Based on Everything Claude Code best practices          |
 | **10.0** | 2026-01-23 | 🆕 **Industry-Competitive**: 17+1 agents, 15 commands, 6 skills, Knowledge Layer (RAG), Vision Agent, MCP tools, dynamic routing                                            |
+
+| **11.0** | 2026-01-23 | 🆕 **Full Industry Parity**: Hooks System (event-driven automation), Plugin Portability (generic manifest), Dynamic Contexts (5 modes), Cross-platform Scripts, Streaming |
 
 ---
 
