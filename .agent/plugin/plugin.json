@@ -1,0 +1,85 @@
+{
+  "name": "besync-trust-grade-framework",
+  "version": "11.0.0",
+  "description": "BeSync Trust-Grade Cognitive Excellence System - Industry-Competitive AI Agent Architecture",
+  "author": "Emre Dursun",
+  "repository": "https://github.com/emredursun/besync",
+  "license": "MIT",
+  "identity": "Trust-Grade Cognitive Excellence System — PhD Engineer + Digital Anthropologist + Senior Staff Engineer",
+  "components": {
+    "agents": {
+      "path": "agents/",
+      "count": 17,
+      "categories": {
+        "domain": ["persona-agent", "matchmaking-agent", "safety-agent", "ux-agent", "growth-agent"],
+        "operational": ["planner", "architect", "code-reviewer", "tdd-guide", "build-error-resolver", "security-reviewer", "e2e-runner", "refactor-cleaner", "doc-updater", "knowledge-agent", "vision-agent"],
+        "orchestrator": ["alignment-engine"]
+      }
+    },
+    "commands": {
+      "path": "commands/",
+      "count": 15,
+      "list": ["plan", "tdd", "code-review", "build-fix", "security-scan", "verify", "checkpoint", "learn", "compact", "status", "knowledge", "index", "analyze-image", "eval"]
+    },
+    "skills": {
+      "path": "skills/",
+      "count": 6,
+      "list": ["verification-loop", "continuous-learning", "strategic-compact", "eval-harness", "knowledge-indexing", "image-processing"]
+    },
+    "rules": {
+      "path": "rules/",
+      "count": 8,
+      "list": ["security", "coding-style", "testing", "agent-orchestration", "git-workflow", "performance", "documentation", "auto-reject"]
+    },
+    "hooks": {
+      "path": "hooks/",
+      "count": 11
+    },
+    "contexts": {
+      "path": "contexts/",
+      "count": 5
+    },
+    "knowledge": {
+      "path": "knowledge/"
+    },
+    "intelligence": {
+      "path": "intelligence/"
+    },
+    "tools": {
+      "path": "tools/"
+    },
+    "policies": {
+      "path": "policies/"
+    },
+    "metrics": {
+      "path": "metrics/"
+    }
+  },
+  "features": {
+    "trust-grade-governance": true,
+    "rag-knowledge-layer": true,
+    "multi-modal-vision": true,
+    "dynamic-routing": true,
+    "event-hooks": true,
+    "streaming": true
+  },
+  "dependencies": {
+    "optional": {
+      "chromadb": "^0.4.0",
+      "openai": "^4.0.0"
+    }
+  },
+  "compatibility": {
+    "claude-code": ">=1.0.0",
+    "antigravity": ">=1.0.0",
+    "gemini-cli": ">=1.0.0"
+  },
+  "installation": {
+    "method": "copy",
+    "target": ".agent/",
+    "post_install": [
+      "Run /index to build knowledge base",
+      "Run /status to verify setup"
+    ]
+  }
+}

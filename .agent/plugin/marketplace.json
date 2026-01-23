@@ -1,0 +1,112 @@
+{
+  "name": "BeSync Plugin Marketplace",
+  "version": "1.0.0",
+  "description": "Modular components from BeSync Trust-Grade Framework",
+  "catalog": [
+    {
+      "id": "trust-grade-governance",
+      "name": "Trust-Grade Governance",
+      "description": "Operating Constraints, Safety Agent with VETO power, regulatory compliance framework",
+      "version": "11.0.0",
+      "category": "governance",
+      "components": [
+        "rules/security.md",
+        "rules/auto-reject.md",
+        "policies/alignment-policy.md",
+        "policies/ethics-policy.md",
+        "policies/bias-policy.md",
+        "agents/safety-agent.md"
+      ],
+      "features": ["immutable-constraints", "safety-veto", "regulatory-compliance"],
+      "tags": ["trust", "safety", "governance", "compliance"]
+    },
+    {
+      "id": "rag-knowledge-layer",
+      "name": "RAG Knowledge Layer",
+      "description": "Vector-based semantic search with ChromaDB, retrieval-augmented generation",
+      "version": "11.0.0",
+      "category": "knowledge",
+      "components": [
+        "knowledge/",
+        "agents/knowledge-agent.md",
+        "commands/knowledge.md",
+        "commands/index.md",
+        "skills/knowledge-indexing/"
+      ],
+      "features": ["semantic-search", "source-attribution", "incremental-indexing"],
+      "dependencies": ["chromadb", "openai"],
+      "tags": ["rag", "knowledge", "search", "embeddings"]
+    },
+    {
+      "id": "multi-modal-vision",
+      "name": "Multi-modal Vision",
+      "description": "Image analysis with Vision Agent, screenshot parsing, design compliance",
+      "version": "11.0.0",
+      "category": "vision",
+      "components": [
+        "agents/vision-agent.md",
+        "commands/analyze-image.md",
+        "skills/image-processing/"
+      ],
+      "features": ["screenshot-analysis", "error-parsing", "design-compliance"],
+      "tags": ["vision", "multi-modal", "images", "ui"]
+    },
+    {
+      "id": "intelligent-orchestration",
+      "name": "Intelligent Orchestration",
+      "description": "Dynamic agent routing with intent classification and capability-based selection",
+      "version": "11.0.0",
+      "category": "orchestration",
+      "components": [
+        "intelligence/",
+        "agents/alignment-engine.md"
+      ],
+      "features": ["intent-classification", "dynamic-routing", "multi-agent-coordination"],
+      "tags": ["orchestration", "routing", "agents"]
+    },
+    {
+      "id": "operational-agents",
+      "name": "Operational Agents",
+      "description": "9 development workflow agents: Planner, Architect, TDD Guide, etc.",
+      "version": "11.0.0",
+      "category": "agents",
+      "components": [
+        "agents/planner.md",
+        "agents/architect.md",
+        "agents/code-reviewer.md",
+        "agents/tdd-guide.md",
+        "agents/build-error-resolver.md",
+        "agents/security-reviewer.md",
+        "agents/e2e-runner.md",
+        "agents/refactor-cleaner.md",
+        "agents/doc-updater.md"
+      ],
+      "features": ["planning", "tdd", "code-review", "security-review"],
+      "tags": ["agents", "workflow", "development"]
+    },
+    {
+      "id": "event-hooks",
+      "name": "Event Hooks System",
+      "description": "Event-driven automation with PreToolUse, PostToolUse, session lifecycle hooks",
+      "version": "11.0.0",
+      "category": "automation",
+      "components": [
+        "hooks/"
+      ],
+      "features": ["pre-tool-hooks", "post-tool-hooks", "session-hooks", "memory-persistence"],
+      "tags": ["hooks", "automation", "events"]
+    },
+    {
+      "id": "slash-commands",
+      "name": "Slash Commands",
+      "description": "15 slash commands for rapid workflow execution",
+      "version": "11.0.0",
+      "category": "commands",
+      "components": [
+        "commands/"
+      ],
+      "features": ["rapid-execution", "agent-delegation", "workflow-automation"],
+      "tags": ["commands", "slash", "workflow"]
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "version": "1.0",
+  "description": "BeSync v11.0 Streaming Configuration",
+  "streaming": {
+    "enabled": true,
+    "mode": "token",
+    "buffer_size": 10,
+    "flush_interval_ms": 100,
+    "max_tokens_per_second": 50
+  },
+  "display": {
+    "show_thinking": false,
+    "show_tool_calls": true,
+    "progressive_render": true,
+    "syntax_highlighting": true,
+    "markdown_rendering": true
+  },
+  "performance": {
+    "max_concurrent_streams": 3,
+    "timeout_ms": 30000,
+    "retry_on_disconnect": true,
+    "max_retries": 3
+  },
+  "trust_grade": {
+    "security_check_before_stream": true,
+    "audit_logging": true,
+    "error_handling": "immediate"
+  },
+  "modes": {
+    "token": {
+      "description": "Stream individual tokens",
+      "buffer_size": 10,
+      "flush_interval_ms": 100
+    },
+    "line": {
+      "description": "Stream complete lines",
+      "buffer_size": 1,
+      "flush_interval_ms": 250
+    },
+    "chunk": {
+      "description": "Stream in larger chunks",
+      "buffer_size": 50,
+      "flush_interval_ms": 500
+    }
+  }
+}

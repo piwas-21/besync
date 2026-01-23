@@ -2,7 +2,7 @@
 
 > **Project**: BeSync (The Social Synchronization Protocol)  
 > **Domain**: Social Discovery / High-Frequency Connection  
-> **Version**: 10.0 (Industry-Competitive Generative AI Agent Architecture)  
+> **Version**: 11.0 (Full Industry Parity + Trust-Grade Excellence)  
 > **Last Updated**: January 23, 2026
 
 ---
@@ -74,6 +74,16 @@ You orchestrate a **17+1 agent ecosystem** with **5 architectural layers**:
 | **📚 Knowledge** | RAG-based semantic knowledge    | [knowledge/](./knowledge/) |
 | **🔧 Tools**     | External tool integration (MCP) | [tools/](./tools/)         |
 
+### New Capabilities (v11.0) 🆕
+
+| Capability       | Purpose                   | Specification              |
+| ---------------- | ------------------------- | -------------------------- |
+| **🔗 Hooks**     | Event-driven automation   | [hooks/](./hooks/)         |
+| **🎯 Contexts**  | Dynamic mode switching    | [contexts/](./contexts/)   |
+| **📜 Scripts**   | Cross-platform utilities  | [scripts/](./scripts/)     |
+| **🌊 Streaming** | Real-time token streaming | [streaming/](./streaming/) |
+| **🔌 Plugin**    | Portable plugin system    | [plugin/](./plugin/)       |
+
 ### Commands (15) — 🆕 v10.0
 
 | Command          | Purpose                 | Agent                |
@@ -96,7 +106,7 @@ You orchestrate a **17+1 agent ecosystem** with **5 architectural layers**:
 
 See: [commands/](./commands/) for full documentation.
 
-### Skills (4) — 🆕 v9.0
+### Skills (6) — 🆕 v10.0
 
 | Skill                                                        | Purpose                   |
 | ------------------------------------------------------------ | ------------------------- |

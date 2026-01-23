@@ -1,0 +1,159 @@
+{
+  "version": "1.0",
+  "description": "BeSync v11.0 Hooks Configuration",
+  "hooks": [
+    {
+      "name": "security-check",
+      "description": "Validate no secrets or sensitive data in file writes",
+      "trigger": "PreToolUse",
+      "matcher": "tool == 'Write' || tool == 'Edit'",
+      "action": "validate-no-secrets",
+      "priority": 1,
+      "enabled": true,
+      "immutable": true
+    },
+    {
+      "name": "operating-constraints-check",
+      "description": "Verify action doesn't violate Operating Constraints",
+      "trigger": "PreToolUse",
+      "matcher": "tool == 'Write' || tool == 'Bash'",
+      "action": "validate-constraints",
+      "priority": 2,
+      "enabled": true,
+      "immutable": true
+    },
+    {
+      "name": "audit-log",
+      "description": "Log all significant actions for audit trail",
+      "trigger": "PostToolUse",
+      "matcher": "tool == 'Bash' || tool == 'Write' || tool == 'Edit'",
+      "action": "log-action",
+      "priority": 10,
+      "enabled": true
+    },
+    {
+      "name": "test-verification",
+      "description": "Remind about test coverage after code changes",
+      "trigger": "PostToolUse",
+      "matcher": "tool == 'Write' && tool_input.file_path matches '\\.(ts|tsx)$' && !tool_input.file_path matches '\\.spec\\.'",
+      "action": "remind-tests",
+      "priority": 5,
+      "enabled": true
+    },
+    {
+      "name": "session-start",
+      "description": "Load context and check freshness on session start",
+      "trigger": "SessionStart",
+      "action": "load-context",
+      "priority": 1,
+      "enabled": true
+    },
+    {
+      "name": "index-freshness-check",
+      "description": "Check knowledge index freshness on session start",
+      "trigger": "SessionStart",
+      "action": "check-index-freshness",
+      "priority": 2,
+      "enabled": true
+    },
+    {
+      "name": "session-end",
+      "description": "Save state and update session context on end",
+      "trigger": "SessionEnd",
+      "action": "save-state",
+      "priority": 1,
+      "enabled": true
+    },
+    {
+      "name": "progress-update",
+      "description": "Update PROGRESS.md on session end",
+      "trigger": "SessionEnd",
+      "action": "update-progress",
+      "priority": 2,
+      "enabled": true
+    },
+    {
+      "name": "suggest-compact",
+      "description": "Suggest compaction when context usage is high",
+      "trigger": "ContextThreshold",
+      "matcher": "context_usage > 0.7",
+      "action": "suggest-compaction",
+      "priority": 5,
+      "enabled": true
+    },
+    {
+      "name": "pre-compact-save",
+      "description": "Save important context before compaction",
+      "trigger": "ContextThreshold",
+      "matcher": "context_usage > 0.85",
+      "action": "pre-compact-save",
+      "priority": 1,
+      "enabled": true
+    },
+    {
+      "name": "final-state-save",
+      "description": "Save final state when agent stops",
+      "trigger": "Stop",
+      "action": "final-save",
+      "priority": 1,
+      "enabled": true
+    }
+  ],
+  "actions": {
+    "validate-no-secrets": {
+      "type": "script",
+      "script": "scripts/hooks/validate-secrets.js",
+      "on_failure": "block"
+    },
+    "validate-constraints": {
+      "type": "script",
+      "script": "scripts/hooks/validate-constraints.js",
+      "on_failure": "warn"
+    },
+    "log-action": {
+      "type": "script",
+      "script": "scripts/hooks/audit-log.js",
+      "on_failure": "ignore"
+    },
+    "remind-tests": {
+      "type": "message",
+      "message": "[Hook] Remember to update tests for this change",
+      "on_failure": "ignore"
+    },
+    "load-context": {
+      "type": "script",
+      "script": "scripts/hooks/session-start.js",
+      "on_failure": "warn"
+    },
+    "check-index-freshness": {
+      "type": "command",
+      "command": "/index --status",
+      "on_failure": "ignore"
+    },
+    "save-state": {
+      "type": "script",
+      "script": "scripts/hooks/session-end.js",
+      "on_failure": "warn"
+    },
+    "update-progress": {
+      "type": "script",
+      "script": "scripts/hooks/update-progress.js",
+      "on_failure": "ignore"
+    },
+    "suggest-compaction": {
+      "type": "message",
+      "message": "[Hook] Context usage high. Consider running /compact to preserve important information.",
+      "on_failure": "ignore"
+    },
+    "pre-compact-save": {
+      "type": "script",
+      "script": "scripts/hooks/pre-compact.js",
+      "on_failure": "warn"
+    },
+    "final-save": {
+      "type": "script",
+      "script": "scripts/hooks/session-end.js",
+      "on_failure": "ignore"
+    }
+  }
+}
