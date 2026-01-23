@@ -1,14 +1,14 @@
 {
   "schemaVersion": "1.0",
-  "lastUpdated": "2026-01-22T22:15:00+01:00",
+  "lastUpdated": "2026-01-23T02:10:00+01:00",
   
   "lastSession": {
-    "id": "session-031",
-    "date": "2026-01-22",
-    "duration": "20m",
-    "focus": "Sprint 1 P0 Tasks Verification",
+    "id": "session-032",
+    "date": "2026-01-23",
+    "duration": "3h",
+    "focus": "Sprint 2 Planning + SyncSpot Feature Design",
     "status": "completed",
-    "commit": "pending"
+    "commit": "76e72d8"
   },
   
   "repository": {
@@ -18,9 +18,9 @@
   },
   
   "sprint": {
-    "name": "Sprint 1 - Authentication & User Profile",
-    "status": "in_progress",
-    "startDate": "2026-01-21",
+    "name": "Sprint 2 - Trust & Safety",
+    "status": "planning",
+    "startDate": "2026-01-23",
     "endDate": null
   },
   
@@ -155,28 +155,28 @@
   
   "recentDecisions": [
     {
-      "decision": "Task-016 & Task-017 Verified Complete",
+      "decision": "SyncSpot KILLER Feature Designed",
+      "date": "2026-01-23",
+      "impact": "Spontaneous venue-based meetups - unique differentiator vs competitors"
+    },
+    {
+      "decision": "Gender Filter = Premium Only",
+      "date": "2026-01-23",
+      "impact": "Drives conversion - Free users see all, Premium can filter"
+    },
+    {
+      "decision": "MessageBird for SMS/OTP",
       "date": "2026-01-22",
-      "impact": "Profile and Email services were already implemented; discovered during audit"
+      "impact": "EU-based, GDPR-native, WhatsApp+SMS hybrid approach (ADR-003)"
     },
     {
-      "decision": "Ethereal for Dev Emails",
-      "date": "2026-01-21",
-      "impact": "No SMTP config needed for development, provides preview URLs"
-    },
-    {
-      "decision": "jti in JWT for Blacklist",
-      "date": "2026-01-21",
-      "impact": "Enables token-level revocation without database lookup"
-    },
-    {
-      "decision": "Graceful Redis Fallback",
-      "date": "2026-01-21",
-      "impact": "System continues working if Redis unavailable (fail open)"
+      "decision": "10 Competitive Gap Features",
+      "date": "2026-01-22",
+      "impact": "Sync Signal, Rhythm Match, etc. added to backlog (S3-S7)"
     }
   ],
   
-  "nextPriority": "Sprint 2 Planning (Phone & Photo Verification)",
+  "nextPriority": "Sprint 2 Implementation (Phone Verification with MessageBird)",
   
   "contextFiles": {
     "always": [
