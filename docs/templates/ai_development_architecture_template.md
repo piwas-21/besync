@@ -1,7 +1,7 @@
 # Professional AI-Powered Development Architecture Template
 
 > **Purpose**: Reusable template for setting up Trust-Grade Cognitive Excellence System development workflow  
-> **Version**: 9.0 (Generative AI Agent Architecture)  
+> **Version**: 10.0 (Industry-Competitive Generative AI Agent Architecture)  
 > **Created**: January 8, 2026  
 > **Updated**: January 23, 2026  
 > **Author**: Emre Dursun  
@@ -30,19 +30,22 @@ This is a **binding system-level contract**, not branding.
 
 ## 🎯 What This Architecture Provides
 
-| Capability                  | Benefit                                                                    |
-| --------------------------- | -------------------------------------------------------------------------- |
-| **Trust-Grade Platform**    | 🆕 Binding identity contract, Operating Constraints, regulatory compliance |
-| **Multi-Agent Ecosystem**   | 14+1 agents (6 Domain + 9 Operational + 1 Orchestrator)                    |
-| **Command System**          | 🆕 11 slash commands for rapid workflow execution                          |
-| **Skills Framework**        | 🆕 4 advanced skills (verification, learning, context, evaluation)         |
-| **Modular Rules**           | 🆕 8 domain-specific rule modules                                          |
-| **Cognitive Layers**        | Intelligence, Audit, and Emotion layers for self-improvement               |
-| **Regulatory Framework**    | EU AI Act, GDPR, OECD, IEEE EAD, ISO/IEC 42001 compliance                  |
-| **Continuous Learning**     | Self-auditing, reinforcement, and emotional intelligence                   |
-| **Resilience Layer**        | 9 failure modes, 5 recovery procedures                                     |
-| **Instant Context Loading** | AI starts working in ~1 minute vs ~5 minutes                               |
-| **Decision Memory**         | Never repeat the same architectural discussion                             |
+| Capability                  | Benefit                                                                 |
+| --------------------------- | ----------------------------------------------------------------------- |
+| **Trust-Grade Platform**    | Binding identity contract, Operating Constraints, regulatory compliance |
+| **Multi-Agent Ecosystem**   | 17+1 agents (6 Domain + 11 Operational + 1 Orchestrator)                |
+| **Command System**          | 15 slash commands for rapid workflow execution                          |
+| **Skills Framework**        | 6 advanced skills (verification, learning, context, eval, RAG, vision)  |
+| **Modular Rules**           | 8 domain-specific rule modules                                          |
+| **Knowledge Layer**         | 🆕 RAG-based semantic search with vector embeddings                     |
+| **Multi-modal Support**     | 🆕 Vision Agent for image analysis                                      |
+| **Tool Integration**        | 🆕 MCP-compatible external tool framework                               |
+| **Cognitive Layers**        | Intelligence, Audit, Emotion + Knowledge, Tools layers                  |
+| **Regulatory Framework**    | EU AI Act, GDPR, OECD, IEEE EAD, ISO/IEC 42001 compliance               |
+| **Continuous Learning**     | Self-auditing, reinforcement, and emotional intelligence                |
+| **Resilience Layer**        | 9 failure modes, 5 recovery procedures                                  |
+| **Instant Context Loading** | AI starts working in ~1 minute vs ~5 minutes                            |
+| **Decision Memory**         | Never repeat the same architectural discussion                          |
 
 ---
 
@@ -52,7 +55,8 @@ This is a **binding system-level contract**, not branding.
 your-project/
 ├── .agent/                           # AI Configuration (Trust-Grade Cognitive Excellence)
 │   ├── README.md                     # Trust-Grade Cognitive Excellence System overview
-│   ├── rules.md                      # 🆕 v9.0 Professional Excellence Orchestrator
+│   ├── rules.md                      # 🆕 v10.0 Professional Excellence Orchestrator
+│   ├── orchestration-contract.md     # Global agent authority & Operating Constraints
 │   ├── orchestration-contract.md     # Global agent authority & Operating Constraints
 │   ├── trust-grade-alignment-report.md  # Official certification document
 │   ├── session-context.md            # Human-readable session notes
@@ -76,9 +80,11 @@ your-project/
 │   │   ├── security-reviewer.md      # 🆕 Operational: Vulnerabilities
 │   │   ├── e2e-runner.md             # 🆕 Operational: Playwright E2E
 │   │   ├── refactor-cleaner.md       # 🆕 Operational: Dead code
-│   │   └── doc-updater.md            # 🆕 Operational: Documentation
+│   │   ├── doc-updater.md            # 🆕 Operational: Documentation
+│   │   ├── knowledge-agent.md        # 🆕 v10.0: RAG retrieval
+│   │   └── vision-agent.md           # 🆕 v10.0: Multi-modal analysis
 │   │
-│   ├── commands/                     # 🆕 v9.0 Slash commands
+│   ├── commands/                     # 🆕 v10.0 Slash commands (15)
 │   │   ├── README.md                 # Command index
 │   │   ├── plan.md                   # /plan - Implementation planning
 │   │   ├── tdd.md                    # /tdd - Test-driven development
@@ -89,9 +95,13 @@ your-project/
 │   │   ├── checkpoint.md             # /checkpoint - Save session state
 │   │   ├── learn.md                  # /learn - Extract patterns
 │   │   ├── compact.md                # /compact - Context management
-│   │   └── status.md                 # /status - Session status
+│   │   ├── status.md                 # /status - Session status
+│   │   ├── knowledge.md              # 🆕 /knowledge - Query knowledge base
+│   │   ├── index.md                  # 🆕 /index - Trigger indexing
+│   │   ├── analyze-image.md          # 🆕 /analyze-image - Vision analysis
+│   │   └── eval.md                   # 🆕 /eval - Run benchmarks
 │   │
-│   ├── skills/                       # 🆕 v9.0 Advanced skills
+│   ├── skills/                       # 🆕 v10.0 Advanced skills (6)
 │   │   ├── README.md                 # Skills overview
 │   │   ├── verification-loop/        # Quality gates
 │   │   │   └── SKILL.md
@@ -99,7 +109,11 @@ your-project/
 │   │   │   └── SKILL.md
 │   │   ├── strategic-compact/        # Context window management
 │   │   │   └── SKILL.md
-│   │   └── eval-harness/             # Performance evaluation
+│   │   ├── eval-harness/             # Performance evaluation
+│   │   │   └── SKILL.md
+│   │   ├── knowledge-indexing/       # 🆕 v10.0 RAG indexing
+│   │   │   └── SKILL.md
+│   │   └── image-processing/         # 🆕 v10.0 Vision processing
 │   │       └── SKILL.md
 │   │
 │   ├── rules/                        # 🆕 v9.0 Modular rules
@@ -113,10 +127,27 @@ your-project/
 │   │   ├── documentation.md          # Doc standards (MEDIUM)
 │   │   └── auto-reject.md            # Anti-patterns (CRITICAL)
 │   │
-│   ├── intelligence/                 # Learning & Self-Improvement
+│   ├── intelligence/                 # 🆕 v10.0 Intelligent Orchestration
+│   │   ├── README.md                 # Orchestration overview
+│   │   ├── orchestration-engine.md   # Dynamic agent coordination
+│   │   ├── intent-classifier.md      # User intent detection
+│   │   ├── agent-router.md           # Agent selection logic
 │   │   ├── learning-loops.md         # PAAL continuous learning cycle
 │   │   ├── reinforcement-strategy.md # Agent feedback reinforcement
 │   │   └── self-improvement-protocol.md  # Self-evolution guidelines
+│   │
+│   ├── knowledge/                    # 🆕 v10.0 Knowledge Layer (RAG)
+│   │   ├── README.md                 # Knowledge system overview
+│   │   ├── vector-store.md           # Vector DB configuration
+│   │   ├── retrieval-strategy.md     # RAG retrieval patterns
+│   │   ├── indexing-protocol.md      # When/how to index
+│   │   └── knowledge-sources.md      # What to index
+│   │
+│   ├── tools/                        # 🆕 v10.0 External Tool Integration
+│   │   ├── README.md                 # Tool framework overview
+│   │   ├── registry.md               # Available tools catalog
+│   │   ├── mcp-connector.md          # MCP protocol compatibility
+│   │   └── api-gateway.md            # External API management
 │   ├── audits/                       # Audit & Trust Layer
 │   │   ├── weekly-self-audit.md      # Weekly audit schedule (7-day cycle)
 │   │   ├── safety-audit.md           # Safety-specific audits
@@ -557,7 +588,7 @@ git push origin [branch]
 | **UX Agent**          | Emotional resonance, frustration detection        |
 | **Growth Agent**      | Retention, ethical monetization                   |
 
-### Operational Agents (9) — Development Workflow 🆕 v9.0
+### Operational Agents (11) — Development Workflow 🆕 v10.0
 
 | Agent                    | Responsibility            |
 | ------------------------ | ------------------------- |
@@ -570,8 +601,10 @@ git push origin [branch]
 | **E2E Runner**           | Playwright E2E tests      |
 | **Refactor Cleaner**     | Dead code cleanup         |
 | **Doc Updater**          | Documentation sync        |
+| **Knowledge Agent**      | 🆕 RAG semantic retrieval |
+| **Vision Agent**         | 🆕 Multi-modal analysis   |
 
-### Commands (11) 🆕 v9.0
+### Commands (15) 🆕 v10.0
 
 | Command          | Purpose                 | Agent                |
 | ---------------- | ----------------------- | -------------------- |
@@ -585,8 +618,12 @@ git push origin [branch]
 | `/learn`         | Extract patterns        | Intelligence         |
 | `/compact`       | Context management      | System               |
 | `/status`        | Session status          | System               |
+| `/knowledge`     | 🆕 Query knowledge base | Knowledge Agent      |
+| `/index`         | 🆕 Trigger indexing     | Knowledge Agent      |
+| `/analyze-image` | 🆕 Analyze images       | Vision Agent         |
+| `/eval`          | 🆕 Run benchmarks       | System               |
 
-### Skills (4) 🆕 v9.0
+### Skills (6) 🆕 v10.0
 
 | Skill               | Purpose                  |
 | ------------------- | ------------------------ |
@@ -594,14 +631,18 @@ git push origin [branch]
 | continuous-learning | Pattern extraction       |
 | strategic-compact   | Context management       |
 | eval-harness        | Performance evaluation   |
+| knowledge-indexing  | 🆕 RAG indexing          |
+| image-processing    | 🆕 Vision analysis       |
 
-### Cognitive Layers (3)
+### Architectural Layers (5) 🆕 v10.0
 
 | Layer            | Purpose                          | Directory       |
 | ---------------- | -------------------------------- | --------------- |
-| **Intelligence** | Continuous learning (PAAL cycle) | `intelligence/` |
+| **Intelligence** | Dynamic orchestration, learning  | `intelligence/` |
 | **Audit**        | Self-review, safety audits, bias | `audits/`       |
 | **Emotion**      | Emotional modeling (PANE model)  | `emotion/`      |
+| **Knowledge**    | 🆕 RAG-based semantic retrieval  | `knowledge/`    |
+| **Tools**        | 🆕 MCP-compatible tool framework | `tools/`        |
 ```
 
 ---
@@ -1137,17 +1178,18 @@ When using this template for a new project:
 
 ## 📚 Version History
 
-| Version | Date       | Changes                                                                                                                                                                     |
-| ------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1.0     | 2026-01-08 | Initial template with basic session management                                                                                                                              |
-| 2.0     | 2026-01-10 | Added session-state.json, ADR system, templates, checklists, enhanced workflow                                                                                              |
-| 3.0     | 2026-01-11 | SOTA Agent Configuration: PhD Persona, 3-Role Architecture, Chain of Thought                                                                                                |
-| 5.0     | 2026-01-12 | Core Intelligence System: Multi-agent ecosystem, Governance policies, Metrics framework                                                                                     |
-| 6.0     | 2026-01-12 | Cognitive Intelligence: Intelligence/Audit/Emotion layers, continuous learning                                                                                              |
-| 6.1     | 2026-01-12 | Elite Guarantees: Orchestration contract, resilience layer, ethics escalation path                                                                                          |
-| 7.0     | 2026-01-12 | Trust-Grade AI Platform: Binding identity contract, Operating Constraints, complete regulatory framework (EU AI Act, GDPR, OECD, IEEE EAD, ISO/IEC 42001), Trust-Grade KPIs |
-| 8.0     | 2026-01-22 | Trust-Grade Cognitive Excellence System: Enhanced Operating Constraints, improved session management                                                                        |
-| **9.0** | 2026-01-23 | 🆕 **Generative AI Agent Architecture**: 14+1 agents (9 operational), 11 slash commands, 4 skills, 8 modular rules. Based on Everything Claude Code best practices          |
+| Version  | Date       | Changes                                                                                                                                                                     |
+| -------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1.0      | 2026-01-08 | Initial template with basic session management                                                                                                                              |
+| 2.0      | 2026-01-10 | Added session-state.json, ADR system, templates, checklists, enhanced workflow                                                                                              |
+| 3.0      | 2026-01-11 | SOTA Agent Configuration: PhD Persona, 3-Role Architecture, Chain of Thought                                                                                                |
+| 5.0      | 2026-01-12 | Core Intelligence System: Multi-agent ecosystem, Governance policies, Metrics framework                                                                                     |
+| 6.0      | 2026-01-12 | Cognitive Intelligence: Intelligence/Audit/Emotion layers, continuous learning                                                                                              |
+| 6.1      | 2026-01-12 | Elite Guarantees: Orchestration contract, resilience layer, ethics escalation path                                                                                          |
+| 7.0      | 2026-01-12 | Trust-Grade AI Platform: Binding identity contract, Operating Constraints, complete regulatory framework (EU AI Act, GDPR, OECD, IEEE EAD, ISO/IEC 42001), Trust-Grade KPIs |
+| 8.0      | 2026-01-22 | Trust-Grade Cognitive Excellence System: Enhanced Operating Constraints, improved session management                                                                        |
+| **9.0**  | 2026-01-23 | 🆕 **Generative AI Agent Architecture**: 14+1 agents (9 operational), 11 slash commands, 4 skills, 8 modular rules. Based on Everything Claude Code best practices          |
+| **10.0** | 2026-01-23 | 🆕 **Industry-Competitive**: 17+1 agents, 15 commands, 6 skills, Knowledge Layer (RAG), Vision Agent, MCP tools, dynamic routing                                            |
 
 ---
 
