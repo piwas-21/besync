@@ -45,6 +45,42 @@ Before any feature enters the **sprint backlog**, it must pass the Maturity Gate
 
 ---
 
+## 🚨 Production Readiness Requirements
+
+> **CRITICAL**: These requirements MUST be met before production deployment.
+
+### Test Coverage Targets
+
+| Metric         | Current | Target | Status     |
+| -------------- | ------- | ------ | ---------- |
+| **Statements** | 40.9%   | ≥80%   | 🔴 BLOCKED |
+| **Branches**   | 46.3%   | ≥75%   | 🔴 BLOCKED |
+| **Functions**  | 37.2%   | ≥80%   | 🔴 BLOCKED |
+| **Lines**      | 42.0%   | ≥80%   | 🔴 BLOCKED |
+
+### Coverage Improvement Plan
+
+| Priority | Component            | Current | Work Needed                  |
+| -------- | -------------------- | ------- | ---------------------------- |
+| **P0**   | Controllers          | ~20%    | Add E2E tests with supertest |
+| **P0**   | Gateways (WebSocket) | ~10%    | Add socket.io-client tests   |
+| **P1**   | DTOs                 | ~30%    | Add validation tests         |
+| **P1**   | Guards/Pipes         | ~40%    | Add unit tests               |
+| **P2**   | Edge cases           | N/A     | Fuzz testing, error paths    |
+
+### Pre-Production Sprint (Mandatory)
+
+Before launch, a dedicated **"Quality Sprint"** must be scheduled:
+
+- [ ] Achieve ≥80% line coverage
+- [ ] All critical paths tested (auth, payment, verification)
+- [ ] E2E tests for happy paths
+- [ ] Load testing for 1000+ concurrent users
+- [ ] Security audit (OWASP Top 10)
+- [ ] GDPR compliance verification
+
+---
+
 ## 🔴 MVP Features (Phase 1: Weeks 1-6)
 
 | Feature                                  | Trust | Match | Friction | Score | Gate | Status     |
