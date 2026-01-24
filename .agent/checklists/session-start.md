@@ -1,6 +1,6 @@
 # Session Start Checklist
 
-> **Version**: 5.0 (Core Intelligence System)
+> **Version**: 11.0 (Full Industry Parity)
 > **Mandatory**: Complete this checklist at the beginning of every work session.
 
 ---
@@ -24,6 +24,19 @@ Confirm strict adherence to:
 - [ ] ✅ **Alignment Policy** (Empathy First, Transparency Always)
 - [ ] ✅ **Ethics Policy** (Safety is Non-Negotiable)
 - [ ] ✅ **Core Promises** (No Ads, Opt-In Auto-Renewal, Anti-Dopamine)
+
+---
+
+## BeSync Differentiators Acknowledgment
+
+Confirm awareness of signature features:
+
+- [ ] 🌊 **The Focus Pulse** (Bioluminescent attention visualization)
+- [ ] 📍 **SyncSpot** (Spontaneous venue-based meetups)
+- [ ] 🔮 **Soul ID** (Deep personality profiling)
+- [ ] ⚡ **Sync Signal** (Thoughtful super-like)
+- [ ] 🎰 **Slot System** (Daily connection limit)
+- [ ] 🔒 **The Vault** (Shadow self filtering)
 
 ---
 

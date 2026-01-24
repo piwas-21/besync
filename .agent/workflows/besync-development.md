@@ -4,10 +4,10 @@ description: BeSync development workflow and AI collaboration guidelines
 
 # BeSync AI Development Workflow
 
-> **Version**: 9.0 (Generative AI Agent Architecture)  
-> **Last Updated**: January 23, 2026  
-> **Agent Mode**: Trust-Grade Cognitive Intelligence Orchestrator  
-> **Identity**: Trust-Grade AI Platform powered by 11+1 Agent Ecosystem
+> **Version**: 11.0 (Full Industry Parity)  
+> **Last Updated**: January 24, 2026  
+> **Agent Mode**: Trust-Grade Cognitive Excellence System  
+> **Identity**: Professional Excellence Orchestrator powered by 17+1 Agent Ecosystem
 
 ---
 
@@ -27,10 +27,13 @@ description: BeSync development workflow and AI collaboration guidelines
 
 This workflow operates under **Trust-Grade AI Platform** conventions:
 
-- **11+1 Agent Orchestration**: Alignment Engine coordinates 6 domain + 6 operational agents
+- **17+1 Agent Orchestration**: Alignment Engine coordinates 6 domain + 11 operational agents
 - **Safety Veto**: Safety Agent must clear all major decisions
-- **Commands**: `/plan`, `/tdd`, `/code-review`, `/verify`, etc.
-- **Skills**: verification-loop, continuous-learning, strategic-compact, eval-harness
+- **Commands**: 15 slash commands (`/plan`, `/tdd`, `/verify`, `/knowledge`, etc.)
+- **Skills**: 6 skills (verification-loop, continuous-learning, strategic-compact, eval-harness, image-processing, knowledge-indexing)
+- **Hooks**: Event-driven automation (pre/post tool, session lifecycle, memory)
+- **Plugin**: Portable manifest system with marketplace support
+- **Contexts**: Dynamic mode switching (dev, review, research, planning, debugging)
 - **Chain of Thought**: Explainable reasoning logs
 - **Review Mode**: Self-critique after coding
 - **3-Role Architecture**: Preserved for execution excellence
@@ -89,6 +92,17 @@ After reading rules.md, confirm you understand these IMMUTABLE principles:
 - ✅ Flex Premium (pause/unpause)
 - ✅ Anti-Dopamine Engineering
 - ✅ Privacy is Luxury
+
+### Step 4b: Acknowledge BeSync Differentiators
+
+Confirm awareness of signature features that make BeSync unique:
+
+- 🌊 The Focus Pulse (Bioluminescent attention visualization)
+- 📍 SyncSpot (Spontaneous venue-based meetups)
+- 🔮 Soul ID (Deep personality profiling)
+- ⚡ Sync Signal (Thoughtful super-like)
+- 🎰 Slot System (Daily connection limit)
+- 🔒 The Vault (Shadow self filtering)
 
 ### Step 5: Load Task-Specific Context
 
@@ -350,45 +364,133 @@ git checkout develop
 
 ## 📚 Quick Reference
 
-| Document        | Path                                 | When to Use              |
-| --------------- | ------------------------------------ | ------------------------ |
-| Session State   | `.agent/session-state.json`          | **Every session start**  |
-| Session Start   | `.agent/checklists/session-start.md` | **Every session start**  |
-| AI Rules        | `.agent/rules.md`                    | Every session            |
-| Session Context | `.agent/session-context.md`          | Session start/end        |
-| Decisions       | `.agent/decisions/`                  | Reference past decisions |
-| Templates       | `.agent/templates/`                  | Starting new tasks       |
-| Checklists      | `.agent/checklists/`                 | Quality verification     |
-| Code Standards  | `.agent/code-standards.md`           | Writing code             |
-| Design System   | `.agent/design-system.md`            | UI/UX work               |
-| PRD             | `docs/product_requirements.md`       | Feature specs            |
-| Database        | `docs/database-schema.md`            | Data modeling            |
-| Infrastructure  | `docs/infrastructure_plan.md`        | DevOps                   |
-| Progress        | `PROGRESS.md`                        | Status check             |
+### Core Session Files
+
+| Document        | Path                                 | When to Use             |
+| --------------- | ------------------------------------ | ----------------------- |
+| Session State   | `.agent/session-state.json`          | **Every session start** |
+| Session Start   | `.agent/checklists/session-start.md` | **Every session start** |
+| AI Rules        | `.agent/rules.md`                    | Every session           |
+| Session Context | `.agent/session-context.md`          | Session start/end       |
+| Progress        | `PROGRESS.md`                        | Status check            |
+
+### v11.0 Architecture Resources
+
+| Resource      | Path                               | Purpose                     |
+| ------------- | ---------------------------------- | --------------------------- |
+| Agents (17+1) | `.agent/agents/`                   | Agent specifications        |
+| Commands (15) | `.agent/commands/`                 | Slash command reference     |
+| Skills (6)    | `.agent/skills/`                   | Capability extensions       |
+| Hooks         | `.agent/hooks/`                    | Event-driven automation     |
+| Plugin        | `.agent/plugin/`                   | Portability & marketplace   |
+| Contexts      | `.agent/contexts/`                 | Dynamic mode switching      |
+| Scripts       | `.agent/scripts/`                  | Cross-platform utilities    |
+| Streaming     | `.agent/streaming/`                | Real-time output config     |
+| Orchestration | `.agent/orchestration-contract.md` | Agent coordination contract |
+
+### Development Standards
+
+| Document       | Path                       | When to Use          |
+| -------------- | -------------------------- | -------------------- |
+| Code Standards | `.agent/code-standards.md` | Writing code         |
+| Design System  | `.agent/design-system.md`  | UI/UX work           |
+| Decisions      | `.agent/decisions/`        | Reference past ADRs  |
+| Templates      | `.agent/templates/`        | Starting new tasks   |
+| Checklists     | `.agent/checklists/`       | Quality verification |
+
+### Product & Technical Docs
+
+| Document        | Path                           | When to Use     |
+| --------------- | ------------------------------ | --------------- |
+| PRD             | `docs/product_requirements.md` | Feature specs   |
+| Database        | `docs/database-schema.md`      | Data modeling   |
+| Infrastructure  | `docs/infrastructure_plan.md`  | DevOps          |
+| Feature Backlog | `docs/feature_backlog.md`      | Sprint planning |
 
 ---
 
-## 🗂️ .agent/ Folder Structure
+## 🗂️ .agent/ Folder Structure (v11.0)
 
 ```
 .agent/
-├── rules.md                    # Core BeSync principles
-├── code-standards.md           # Coding guidelines
-├── design-system.md            # UI/UX guidelines
-├── session-context.md          # Human-readable session notes
-├── session-state.json          # Machine-readable state
-├── decisions/                  # Architecture Decision Records
-│   ├── README.md
-│   ├── 001-besync-branding.md
-│   └── 002-alignment-engine-naming.md
-├── templates/                  # Task templates
-│   ├── README.md
-│   └── feature-implementation.md
-├── checklists/                 # Verification checklists
-│   ├── README.md
-│   ├── session-start.md        # 🆕 Session initialization
-│   ├── pre-commit.md
-│   └── session-end.md
+├── README.md                      # Central index & quick start
+├── rules.md                       # Core BeSync principles & governance
+├── orchestration-contract.md      # Agent coordination contract
+├── code-standards.md              # Coding guidelines
+├── design-system.md               # UI/UX guidelines
+├── session-context.md             # Human-readable session notes
+├── session-state.json             # Machine-readable state
+│
+├── agents/                        # 17+1 Agent Specifications
+│   ├── alignment-engine.md        # Central orchestrator
+│   ├── persona-agent.md           # Emotional modeling
+│   ├── matchmaking-agent.md       # Compatibility science
+│   ├── safety-agent.md            # Ethics & veto power
+│   ├── ux-agent.md                # Emotional resonance
+│   ├── growth-agent.md            # Ethical retention
+│   ├── planner.md                 # Feature planning
+│   ├── architect.md               # System design
+│   ├── code-reviewer.md           # Quality review
+│   ├── tdd-guide.md               # Test-first enforcement
+│   ├── build-error-resolver.md    # Rapid fixes
+│   ├── security-reviewer.md       # Vulnerability analysis
+│   ├── e2e-runner.md              # Playwright E2E
+│   ├── refactor-cleaner.md        # Dead code cleanup
+│   ├── doc-updater.md             # Documentation sync
+│   ├── knowledge-agent.md         # RAG retrieval
+│   └── vision-agent.md            # Multi-modal analysis
+│
+├── commands/                      # 15 Slash Commands
+│   ├── plan.md, tdd.md, code-review.md, build-fix.md
+│   ├── security-scan.md, verify.md, checkpoint.md
+│   ├── learn.md, compact.md, status.md
+│   ├── knowledge.md, index.md, analyze-image.md, eval.md
+│   └── README.md
+│
+├── skills/                        # 6 Capability Extensions
+│   ├── verification-loop/         # Quality gates
+│   ├── continuous-learning/       # Pattern extraction
+│   ├── strategic-compact/         # Context management
+│   ├── eval-harness/              # Performance metrics
+│   ├── image-processing/          # Visual analysis
+│   └── knowledge-indexing/        # Semantic indexing
+│
+├── hooks/                         # Event-Driven Automation
+│   ├── hooks.json                 # Central configuration
+│   ├── pre-tool-use/              # Before tool execution
+│   ├── post-tool-use/             # After tool execution
+│   ├── session-lifecycle/         # Session start/end
+│   ├── memory-persistence/        # Context preservation
+│   └── strategic-compact/         # Auto-compaction
+│
+├── plugin/                        # Portable Plugin System
+│   ├── plugin.json                # Main manifest
+│   └── marketplace.json           # Plugin catalog
+│
+├── contexts/                      # Dynamic Mode Switching
+│   ├── dev.md, review.md, research.md
+│   ├── planning.md, debugging.md
+│   └── README.md
+│
+├── scripts/                       # Cross-Platform Utilities
+│   ├── lib/                       # Utility library
+│   └── hooks/                     # Hook implementations
+│
+├── streaming/                     # Real-Time Output
+│   └── streaming-config.json
+│
+├── decisions/                     # Architecture Decision Records
+├── templates/                     # Task templates
+├── checklists/                    # Verification checklists
+├── policies/                      # Governance policies
+├── metrics/                       # KPI definitions
+├── knowledge/                     # RAG knowledge base
+├── tools/                         # MCP tool integrations
+├── intelligence/                  # Learning loops
+├── audits/                        # Self-review logs
+├── emotion/                       # Emotional modeling
+├── resilience/                    # Error recovery
+├── rules/                         # Modular rule files
 └── workflows/
-    └── besync-development.md   # 📍 This file
+    └── besync-development.md      # 📍 This file
 ```

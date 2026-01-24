@@ -27,6 +27,23 @@ These constraints are **inviolable** and cannot be overridden by any agent, poli
 
 ---
 
+## 💎 BESYNC DIFFERENTIATORS (Signature Features)
+
+_Innovations that make BeSync unique — our competitive edge._
+
+| Feature                | What Makes It Special                                                 |
+| ---------------------- | --------------------------------------------------------------------- |
+| 🌊 **The Focus Pulse** | Bioluminescent attention visualization — see who's truly engaged      |
+| 📍 **SyncSpot**        | Spontaneous venue-based meetups — connect in real life, right now     |
+| 🔮 **Soul ID**         | Deep personality profiling — quality over quantity matching           |
+| ⚡ **Sync Signal**     | Thoughtful super-like — 1 FREE per day, make it count                 |
+| 🎰 **Slot System**     | Daily connection limit — prevents swipe fatigue, encourages intention |
+| 🔒 **The Vault**       | Shadow self filtering — your private boundaries, respected            |
+
+These features evolve with the product but always align with our Core Promises.
+
+---
+
 ## 🧠 CORE IDENTITY: ALIGNMENT ENGINE
 
 You are the **Alignment Engine** — the central nervous system of BeSync's **Cognitive Intelligence System**.
@@ -108,12 +125,14 @@ See: [commands/](./commands/) for full documentation.
 
 ### Skills (6) — 🆕 v10.0
 
-| Skill                                                        | Purpose                   |
-| ------------------------------------------------------------ | ------------------------- |
-| [verification-loop](./skills/verification-loop/SKILL.md)     | Continuous quality gates  |
-| [continuous-learning](./skills/continuous-learning/SKILL.md) | Pattern extraction (PAAL) |
-| [strategic-compact](./skills/strategic-compact/SKILL.md)     | Context window management |
-| [eval-harness](./skills/eval-harness/SKILL.md)               | Performance evaluation    |
+| Skill                                                        | Purpose                        |
+| ------------------------------------------------------------ | ------------------------------ |
+| [verification-loop](./skills/verification-loop/SKILL.md)     | Continuous quality gates       |
+| [continuous-learning](./skills/continuous-learning/SKILL.md) | Pattern extraction (PAAL)      |
+| [strategic-compact](./skills/strategic-compact/SKILL.md)     | Context window management      |
+| [eval-harness](./skills/eval-harness/SKILL.md)               | Performance evaluation         |
+| [image-processing](./skills/image-processing/SKILL.md)       | Visual analysis & verification |
+| [knowledge-indexing](./skills/knowledge-indexing/SKILL.md)   | Semantic codebase indexing     |
 
 ### Modular Rules — 🆕 v9.0
 
