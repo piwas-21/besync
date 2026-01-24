@@ -63,11 +63,11 @@ Before any feature enters the **sprint backlog**, it must pass the Maturity Gate
 
 | Feature                            | Trust | Match | Friction | Score | Gate | Status     |
 | ---------------------------------- | ----- | ----- | -------- | ----- | :--: | ---------- |
-| Phone Verification                 | ✅    | ❌    | ❌       | 1/3   |  🟡  | 📌 Planned |
-| Photo Verification (Selfie Match)  | ✅    | ✅    | ❌       | 2/3   |  🟡  | 📌 Planned |
+| Phone Verification                 | ✅    | ❌    | ❌       | 1/3   |  ✅  | ✅ Done    |
+| Photo Verification (Selfie Match)  | ✅    | ✅    | ❌       | 2/3   |  ✅  | ✅ Done    |
 | Report & Block Users               | ✅    | ❌    | ✅       | 2/3   |  🟡  | 📌 Planned |
 | AI Content Moderation              | ✅    | ❌    | ✅       | 2/3   |  ✅  | 📌 Planned |
-| ID Verification ("Verified" Badge) | ✅    | ✅    | ❌       | 2/3   |  🟡  | 📌 Planned |
+| ID Verification ("Verified" Badge) | ✅    | ✅    | ❌       | 2/3   |  🟡  | 📌 Phase 3 |
 
 ---
 
