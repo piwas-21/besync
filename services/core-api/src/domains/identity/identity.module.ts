@@ -16,6 +16,7 @@ import { AuthController } from './controllers/auth.controller';
 import { UserController } from './controllers/user.controller';
 import { ProfileController } from './controllers/profile.controller';
 import { PhoneController } from './controllers/phone.controller';
+import { SoulVerificationController } from './controllers/soul-verification.controller';
 
 import { AuthService } from './services/auth.service';
 import { UserService } from './services/user.service';
@@ -23,6 +24,7 @@ import { ProfileService } from './services/profile.service';
 import { SoulIdService } from './services/soul-id.service';
 import { EmailService } from './services/email.service';
 import { PhoneService } from './services/phone.service';
+import { SoulVerificationService } from './services/soul-verification.service';
 
 import { JwtStrategy } from './strategies/jwt.strategy';
 
@@ -39,7 +41,7 @@ import { JwtStrategy } from './strategies/jwt.strategy';
       }),
     }),
   ],
-  controllers: [AuthController, UserController, ProfileController, PhoneController],
+  controllers: [AuthController, UserController, ProfileController, PhoneController, SoulVerificationController],
   providers: [
     AuthService,
     UserService,
@@ -47,9 +49,10 @@ import { JwtStrategy } from './strategies/jwt.strategy';
     SoulIdService,
     EmailService,
     PhoneService,
+    SoulVerificationService,
     JwtStrategy,
   ],
-  exports: [AuthService, UserService, ProfileService, SoulIdService, EmailService, PhoneService],
+  exports: [AuthService, UserService, ProfileService, SoulIdService, EmailService, PhoneService, SoulVerificationService],
 })
 export class IdentityModule {}
 
