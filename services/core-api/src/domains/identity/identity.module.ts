@@ -15,12 +15,14 @@ import { ConfigService } from '@nestjs/config';
 import { AuthController } from './controllers/auth.controller';
 import { UserController } from './controllers/user.controller';
 import { ProfileController } from './controllers/profile.controller';
+import { PhoneController } from './controllers/phone.controller';
 
 import { AuthService } from './services/auth.service';
 import { UserService } from './services/user.service';
 import { ProfileService } from './services/profile.service';
 import { SoulIdService } from './services/soul-id.service';
 import { EmailService } from './services/email.service';
+import { PhoneService } from './services/phone.service';
 
 import { JwtStrategy } from './strategies/jwt.strategy';
 
@@ -37,16 +39,17 @@ import { JwtStrategy } from './strategies/jwt.strategy';
       }),
     }),
   ],
-  controllers: [AuthController, UserController, ProfileController],
+  controllers: [AuthController, UserController, ProfileController, PhoneController],
   providers: [
     AuthService,
     UserService,
     ProfileService,
     SoulIdService,
     EmailService,
+    PhoneService,
     JwtStrategy,
   ],
-  exports: [AuthService, UserService, ProfileService, SoulIdService, EmailService],
+  exports: [AuthService, UserService, ProfileService, SoulIdService, EmailService, PhoneService],
 })
 export class IdentityModule {}
 
