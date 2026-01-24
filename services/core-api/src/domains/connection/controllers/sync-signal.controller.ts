@@ -1,0 +1,141 @@
+/**
+ * Sync Signal Controller
+ *
+ * REST endpoints for BeSync's enhanced Super Like feature.
+ *
+ * Endpoints:
+ * - POST /sync-signal/send - Send a Sync Signal
+ * - GET /sync-signal/received - Get received signals
+ * - GET /sync-signal/remaining - Get remaining signals for today
+ *
+ * @module SyncSignalController
+ */
+
+import {
+  Controller,
+  Post,
+  Get,
+  Body,
+  UseGuards,
+  Request,
+  HttpStatus,
+} from '@nestjs/common';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
+import { JwtAuthGuard } from '../../identity/guards/jwt-auth.guard';
+import { SyncSignalService } from '../services/sync-signal.service';
+import {
+  SendSignalDto,
+  SignalResponseDto,
+  ReceivedSignalDto,
+  RemainingSignalsDto,
+} from '../dto/sync-signal.dto';
+
+interface AuthenticatedRequest extends Request {
+  user: {
+    sub: string;
+    email: string;
+    isPremium?: boolean;
+  };
+}
+
+@ApiTags('Sync Signal')
+@ApiBearerAuth()
+@UseGuards(JwtAuthGuard)
+@Controller('sync-signal')
+export class SyncSignalController {
+  constructor(private readonly syncSignalService: SyncSignalService) {}
+
+  /**
+   * Send a Sync Signal to another user
+   *
+   * BeSync Differentiators:
+   * - 1 FREE/day for all users (competitors: premium only)
+   * - Mandatory "Why" message (intentionality)
+   * - Karma boost: +0.2 sender, +0.5 receiver
+   */
+  @Post('send')
+  @ApiOperation({
+    summary: 'Send a Sync Signal (Super Like)',
+    description:
+      'Send a Sync Signal to express special interest. Includes mandatory message. ' +
+      'Free users: 1/day. Premium users: 5/day.',
+  })
+  @ApiResponse({
+    status: HttpStatus.CREATED,
+    description: 'Signal sent successfully',
+    type: SignalResponseDto,
+  })
+  @ApiResponse({
+    status: HttpStatus.BAD_REQUEST,
+    description: 'Invalid request or daily limit reached',
+  })
+  async sendSignal(
+    @Request() req: AuthenticatedRequest,
+    @Body() dto: SendSignalDto,
+  ): Promise<SignalResponseDto> {
+    const userId = req.user.sub;
+    const isPremium = req.user.isPremium ?? false;
+
+    return this.syncSignalService.sendSignal(
+      userId,
+      dto.toUserId,
+      dto.message,
+      isPremium,
+    );
+  }
+
+  /**
+   * Get signals received by the authenticated user
+   */
+  @Get('received')
+  @ApiOperation({
+    summary: 'Get received Sync Signals',
+    description: 'Returns all non-expired Sync Signals received by the user',
+  })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: 'List of received signals',
+    type: [ReceivedSignalDto],
+  })
+  async getReceivedSignals(
+    @Request() req: AuthenticatedRequest,
+  ): Promise<ReceivedSignalDto[]> {
+    const userId = req.user.sub;
+    return this.syncSignalService.getReceivedSignals(userId);
+  }
+
+  /**
+   * Get remaining signals for today
+   */
+  @Get('remaining')
+  @ApiOperation({
+    summary: 'Get remaining Sync Signals for today',
+    description: 'Returns count of signals remaining and daily limit based on subscription',
+  })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: 'Remaining signals info',
+    type: RemainingSignalsDto,
+  })
+  async getRemainingSignals(
+    @Request() req: AuthenticatedRequest,
+  ): Promise<RemainingSignalsDto> {
+    const userId = req.user.sub;
+    const isPremium = req.user.isPremium ?? false;
+    const remaining = await this.syncSignalService.getRemainingSignals(
+      userId,
+      isPremium,
+    );
+
+    return {
+      remaining,
+      dailyLimit: isPremium ? 5 : 1,
+      isPremium,
+    };
+  }
+}

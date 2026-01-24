@@ -70,6 +70,8 @@ model User {
   blockedBy          Block[]            @relation("Blocked")
   subscriptions      Subscription[]
   vault              Vault?
+  sentSignals        SyncSignal[]       @relation("SentSignals")
+  receivedSignals    SyncSignal[]       @relation("ReceivedSignals")
 
   @@map("users")
 }
@@ -220,6 +222,31 @@ model Like {
 
   @@unique([fromUserId, toUserId])
   @@map("likes")
+}
+
+// Sync Signal - BeSync's enhanced Super Like
+// Differentiators: 1 FREE/day, mandatory message, Karma boost
+model SyncSignal {
+  id         String   @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  fromUserId String   @map("from_user_id") @db.Uuid
+  toUserId   String   @map("to_user_id") @db.Uuid
+  message    String   @db.Text // Mandatory "Why" message (min 10 chars)
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  // 7-day expiration (urgency without pressure)
+  expiresAt DateTime @map("expires_at")
+
+  // Tracking
+  isRead    Boolean   @default(false) @map("is_read")
+  readAt    DateTime? @map("read_at")
+  responded Boolean   @default(false)
+
+  fromUser User @relation("SentSignals", fields: [fromUserId], references: [id], onDelete: Cascade)
+  toUser   User @relation("ReceivedSignals", fields: [toUserId], references: [id], onDelete: Cascade)
+
+  @@unique([fromUserId, toUserId])
+  @@index([toUserId, createdAt])
+  @@map("sync_signals")
 }
 
 model Match {
