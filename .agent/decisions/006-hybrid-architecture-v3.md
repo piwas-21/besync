@@ -1,10 +1,11 @@
 # ADR-006: BeSync Hybrid Architecture v3.0
 
-> **Status**: ✅ Approved  
+> **Status**: ⏸️ Deferred to Post-MVP (v2.0)  
 > **Date**: January 25, 2026  
 > **Supersedes**: [ADR-005](./005-hybrid-architecture-v2.md)  
+> **Superseded By**: [ADR-007](./007-architecture-versioning-restructure.md)  
 > **Decision Makers**: Emre Dursun (Founder)  
-> **Category**: Platform Architecture — Trust-Grade Excellence
+> **Category**: Platform Architecture — Trust-Grade Excellence (Enterprise)
 
 ---
 

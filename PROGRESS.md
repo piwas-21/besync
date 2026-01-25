@@ -2,18 +2,18 @@
 
 > **Current Sprint**: Pre-Launch Sprint  
 > **Last Updated**: January 25, 2026  
-> **Project Status**: ✅ Sprint 2 Complete → 🚀 Pre-Launch Sprint (Architecture v3.0)  
+> **Project Status**: ✅ Sprint 2 Complete → 🚀 Pre-Launch Sprint (Architecture v1.0 Lite)  
 > **GitHub**: https://github.com/emredursun/besync
 
 ---
 
 ## 🎯 Current Sprint (Pre-Launch Sprint)
 
-| Task                      | Status  | Priority | Notes                         |
-| ------------------------- | ------- | -------- | ----------------------------- |
-| Architecture v3.0 Upgrade | ✅ Done | P0       | Trust-Grade Certified (10/10) |
-| Vercel Landing Deployment | 🔜 Next | P0       | Deploy this week              |
-| Domain Configuration      | Pending | P1       | besync.app                    |
+| Task                        | Status  | Priority | Notes                        |
+| --------------------------- | ------- | -------- | ---------------------------- |
+| Architecture Simplification | ✅ Done | P0       | v1.0 Lite MVP, v2.0 deferred |
+| Vercel Landing Deployment   | 🔜 Next | P0       | Deploy this week             |
+| Domain Configuration        | Pending | P1       | besync.app                   |
 
 ---
 
@@ -69,6 +69,37 @@
 ---
 
 ## 📝 Session Log
+
+### January 25, 2026 - Session #38
+
+**Focus**: Architecture Simplification — v1.0 Trust-Grade Lite (MVP Edition)
+
+**Accomplished**:
+
+- ✅ **Architecture Versioning Restructure**
+  - Created ADR-007: Architecture Versioning Restructure
+  - v1.0 "Trust-Grade Lite" (MVP Edition) — active
+  - v2.0 "Trust-Grade Certified" — deferred to post-MVP
+- ✅ **Documentation Updates**
+  - Created `governance-v1.0-lite.md` (MVP scope)
+  - Renamed `governance-v3-design.md` → `governance-v2.0-design.md`
+  - Updated ADR-006 status to "Deferred"
+- ✅ **Cost Optimization**
+  - MVP monthly cost: ~$30 (vs ~$200 with full governance)
+  - 85% cost reduction for pre-product-market-fit phase
+
+**Files Created/Updated**:
+
+- `.agent/decisions/007-architecture-versioning-restructure.md` (NEW)
+- `.agent/decisions/006-hybrid-architecture-v3.md` (Status: Deferred)
+- `docs/architecture/governance-v1.0-lite.md` (NEW)
+- `docs/architecture/governance-v2.0-design.md` (Renamed)
+- `.agent/session-state.json` (Updated)
+- `.agent/session-context.md` (Updated)
+
+**Next Priority**: Vercel Deployment (Landing Page)
+
+---
 
 ### January 25, 2026 - Session #37
 

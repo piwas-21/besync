@@ -1,21 +1,21 @@
-# BeSync v3.0 Governance Architecture Design
+# BeSync v2.0 Governance Architecture Design (Future)
 
-> **Status**: ✅ Trust-Grade Certified  
+> **Status**: ⏸️ Deferred to Post-MVP  
 > **Date**: January 25, 2026  
-> **Version**: 3.0 (10/10 Maturity)  
-> **ADR**: [ADR-006](../../.agent/decisions/006-hybrid-architecture-v3.md)  
-> **Sprint Target**: Sprint 5-7 (Post-MVP)  
-> **Category**: Trust-Grade Governance
+> **Version**: 2.0 (Trust-Grade Certified)  
+> **Superseded By**: [ADR-007](../../.agent/decisions/007-architecture-versioning-restructure.md)  
+> **Activation Target**: 100K+ users OR EU AI Act enforcement  
+> **Category**: Trust-Grade Governance (Enterprise)
 
 ---
 
 ## Overview
 
-This document defines the **governance layer** that makes BeSync a **Trust-Grade Certified AI Platform**. v3.0 adds three critical refinements: **Model Version Registry**, **Policy Version Control**, and **AI Decision Contracts** — achieving 10/10 architectural maturity.
+This document defines the **governance layer** that makes BeSync a **Trust-Grade Certified AI Platform**. v2.0 adds three critical refinements: **Model Version Registry**, **Policy Version Control**, and **AI Decision Contracts** — achieving 10/10 architectural maturity.
 
 ---
 
-## Architecture Diagram (v3.0 Trust-Grade Certified)
+## Architecture Diagram (v2.0 Trust-Grade Certified)
 
 ```mermaid
 flowchart TB
@@ -45,13 +45,13 @@ flowchart TB
         SAFETY["Safety Agent"]
     end
 
-    subgraph GOV["🛡️ GOVERNANCE LAYER (v3.0)"]
+    subgraph GOV["🛡️ GOVERNANCE LAYER (v2.0)"]
         PUBSUB["Event Bus<br/>GCP Pub/Sub"]
         AUDIT["Audit Store<br/>BigQuery + Contracts"]
         ARCHIVE["Cold Archive<br/>Cloud Storage"]
         POLICY_ENG["Policy Engine<br/>Versioned YAML"]
-        MODEL_REG["Model Registry<br/>v3.0"]
-        CONTRACT["Contract Validator<br/>v3.0"]
+        MODEL_REG["Model Registry<br/>v2.0"]
+        CONTRACT["Contract Validator<br/>v2.0"]
     end
 
     MA --> API
@@ -70,13 +70,13 @@ flowchart TB
     AI_SVC --> PERSONA
     AI_SVC --> SAFETY
 
-    %% v3.0: API-side decision logging with contract validation
+    %% v2.0: API-side decision logging with contract validation
     API --> PUBSUB
     AI_SVC --> PUBSUB
     PUBSUB --> AUDIT
     AUDIT --> ARCHIVE
 
-    %% v3.0: Safety escalation path with audit
+    %% v2.0: Safety escalation path with audit
     SAFETY -.->|escalate| API
 
     POLICY_ENG -.-> API
@@ -85,7 +85,7 @@ flowchart TB
 
 ---
 
-## v3.0 Components (Trust-Grade Certified)
+## v2.0 Components (Trust-Grade Certified)
 
 The following components achieve **10/10 architectural maturity**:
 
@@ -224,7 +224,7 @@ Decouple AI decision events from synchronous request-response flow. Enable async
 ### Message Schema
 
 ```typescript
-// AI Decision Event (v3.0)
+// AI Decision Event (v2.0)
 interface AIDecisionEvent {
   eventId: string; // UUID
   timestamp: string; // ISO 8601
@@ -234,7 +234,7 @@ interface AIDecisionEvent {
   requesterId: string; // User who triggered
   targetId?: string; // Target user (if applicable)
 
-  // v3.0: Model Traceability
+  // v2.0: Model Traceability
   model: {
     modelId: string; // 'alignment-engine-v1'
     modelVersion: string; // 'v1.2.3'
@@ -254,7 +254,7 @@ interface AIDecisionEvent {
     factors: Factor[]; // Detailed breakdown
   };
 
-  // v3.0: Policy Traceability
+  // v2.0: Policy Traceability
   policies: Array<{
     policyName: string;
     policyVersion: string;
@@ -262,7 +262,7 @@ interface AIDecisionEvent {
     rulesTriggered: string[];
   }>;
 
-  // v3.0: Contract Compliance
+  // v2.0: Contract Compliance
   contract: {
     contractType: string; // 'AlignmentDecision'
     contractVersion: string; // '1.0.0'
@@ -300,7 +300,7 @@ Store all AI decisions with full explainability chain for compliance, debugging,
 ### BigQuery Schema
 
 ```sql
--- Table: besync_audit.ai_decisions (v3.0)
+-- Table: besync_audit.ai_decisions (v2.0)
 CREATE TABLE ai_decisions (
   event_id STRING NOT NULL,
   timestamp TIMESTAMP NOT NULL,
@@ -320,15 +320,15 @@ CREATE TABLE ai_decisions (
   human_readable STRING NOT NULL,
   factor_details JSON,
 
-  -- v3.0: Model Traceability
+  -- v2.0: Model Traceability
   model_id STRING NOT NULL,
   model_version STRING NOT NULL,
   model_checksum STRING NOT NULL,
 
-  -- v3.0: Policy Traceability
+  -- v2.0: Policy Traceability
   policy_versions JSON NOT NULL,  -- Array of {name, version, rules_triggered}
 
-  -- v3.0: Contract Compliance
+  -- v2.0: Contract Compliance
   contract_type STRING NOT NULL,
   contract_version STRING NOT NULL,
   contract_valid BOOL NOT NULL,
@@ -376,7 +376,7 @@ Centralized governance rules loaded into Backend API and AI Service at startup. 
 ### Policy Structure
 
 ```yaml
-# policies/alignment-policy.yaml (v3.0)
+# policies/alignment-policy.yaml (v2.0)
 metadata:
   name: 'alignment-policy'
   version: '2.1.0'
@@ -584,15 +584,15 @@ The enhanced architecture now supports all enterprise-grade capabilities:
 | Safety override authority  | ✅     | Safety Escalation Path             |
 | Internal identity control  | ✅     | Identity Mapper                    |
 | API-side audit trail       | ✅     | Decision Logger Service            |
-| **Model version tracking** | ✅     | Model Registry (v3.0)              |
-| **Policy version tagging** | ✅     | Policy Versioning (v3.0)           |
-| **Contract-validated AI**  | ✅     | AI Decision Contracts (v3.0)       |
+| **Model version tracking** | ✅     | Model Registry (v2.0)              |
+| **Policy version tagging** | ✅     | Policy Versioning (v2.0)           |
+| **Contract-validated AI**  | ✅     | AI Decision Contracts (v2.0)       |
 
 **Architectural Maturity**: 🏛️ **Trust-Grade Certified** (10/10 — Ready for regulated industries)
 
 ---
 
-## v3.0 Operational Principles
+## v2.0 Operational Principles
 
 | Principle                      | Description                                                                    |
 | ------------------------------ | ------------------------------------------------------------------------------ |
@@ -606,7 +606,7 @@ The enhanced architecture now supports all enterprise-grade capabilities:
 
 ## References
 
-- [ADR-006: Hybrid Architecture v3.0](../../.agent/decisions/006-hybrid-architecture-v3.md) — Current
-- [ADR-005: Hybrid Architecture v2.0](../../.agent/decisions/005-hybrid-architecture-v2.md) — Superseded
-- [Trust-Grade AI Agent Architecture KI](../../knowledge/)
-- [BeSync Design System KI](../../knowledge/)
+- [ADR-007: Architecture Versioning Restructure](../../.agent/decisions/007-architecture-versioning-restructure.md) — Current
+- [ADR-006: Hybrid Architecture](../../.agent/decisions/006-hybrid-architecture-v3.md) — Deferred (Enterprise)
+- [ADR-005: Hybrid Architecture v2.0](../../.agent/decisions/005-hybrid-architecture-v2.md) — Historical
+- [governance-v1.0-lite.md](./governance-v1.0-lite.md) — MVP Architecture
