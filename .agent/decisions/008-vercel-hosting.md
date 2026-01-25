@@ -64,6 +64,31 @@ Multiple hosting options were evaluated for the frontend landing page.
 
 ---
 
+## Branching Strategy (GitFlow)
+
+**Production-grade deployment pipeline:**
+
+| Branch      | Environment | Domain               | Auto-Deploy |
+| ----------- | ----------- | -------------------- | ----------- |
+| `main`      | Production  | `besync.app`         | ✅ On push  |
+| `develop`   | Staging     | `staging.besync.app` | ✅ On push  |
+| `feature/*` | Preview     | `*.vercel.app`       | ✅ On PR    |
+
+**Workflow:**
+
+```
+feature/xyz → develop (PR + review)
+develop → main (Manual merge when production-ready)
+main → besync.app (Auto-deploy)
+```
+
+**Protection Rules (GitHub):**
+
+- `main`: Require PR, 1 approval, status checks
+- `develop`: Auto-merge allowed for bot PRs
+
+---
+
 ## Implementation
 
 ```bash
