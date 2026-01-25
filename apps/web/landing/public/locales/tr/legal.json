@@ -1,282 +1,282 @@
 {
-  "backToHome": "Back to Home",
-  "allRightsReserved": "All rights reserved.",
+  "backToHome": "Ana Sayfaya Dön",
+  "allRightsReserved": "Tüm hakları saklıdır.",
   "privacy": {
-    "title": "Privacy Policy",
-    "lastUpdated": "Last Updated: January 2026",
+    "title": "Gizlilik Politikası",
+    "lastUpdated": "Son Güncelleme: Ocak 2026",
     "sections": {
       "intro": {
-        "title": "Introduction",
-        "p1": "Welcome to BeSync! Your privacy is our top priority. This Privacy Policy explains how BeSync B.V. (\"BeSync\", \"we\", \"us\", or \"our\") collects, uses, and protects your personal information when you use our dating application and related services.",
-        "p2": "By using BeSync, you agree to the collection and use of information in accordance with this policy. We are committed to transparency and protecting your data under the General Data Protection Regulation (GDPR) and other applicable laws."
+        "title": "Giriş",
+        "p1": "BeSync'e hoş geldiniz! Gizliliğiniz bizim için en önemli önceliktir. Bu Gizlilik Politikası, BeSync B.V. (\"BeSync\", \"biz\", \"bize\" veya \"bizim\") olarak tanışma uygulamamızı ve ilgili hizmetleri kullanırken kişisel bilgilerinizi nasıl topladığımızı, kullandığımızı ve koruduğumuzu açıklamaktadır.",
+        "p2": "BeSync'i kullanarak, bu politikaya uygun olarak bilgilerin toplanmasını ve kullanılmasını kabul etmiş olursunuz. Genel Veri Koruma Yönetmeliği (GDPR) ve diğer geçerli yasalar kapsamında şeffaflığa ve verilerinizin korunmasına bağlıyız."
       },
       "collect": {
-        "title": "Information We Collect",
+        "title": "Topladığımız Bilgiler",
         "provided": {
-          "title": "Information You Provide",
+          "title": "Sağladığınız Bilgiler",
           "account": {
-            "label": "Account Information:",
-            "text": "Email address, phone number, password, date of birth, and gender identity."
+            "label": "Hesap Bilgileri:",
+            "text": "E-posta adresi, telefon numarası, şifre, doğum tarihi ve cinsiyet kimliği."
           },
           "profile": {
-            "label": "Profile Information:",
-            "text": "Name, photos, bio, interests, location, and preferences for matching."
+            "label": "Profil Bilgileri:",
+            "text": "İsim, fotoğraflar, biyografi, ilgi alanları, konum ve eşleşme tercihleri."
           },
           "comms": {
-            "label": "Communications:",
-            "text": "Messages you send and receive through BeSync."
+            "label": "İletişimler:",
+            "text": "BeSync üzerinden gönderdiğiniz ve aldığınız mesajlar."
           },
           "payment": {
-            "label": "Payment Information:",
-            "text": "When you subscribe to premium features, payment is processed securely through third-party providers. We never store full credit card details."
+            "label": "Ödeme Bilgileri:",
+            "text": "Premium özelliklere abone olduğunuzda, ödeme üçüncü taraf sağlayıcılar aracılığıyla güvenli bir şekilde işlenir. Tam kredi kartı bilgilerini asla saklamayız."
           },
           "verification": {
-            "label": "Verification Data:",
-            "text": "Optional verification photos and documents to confirm your identity."
+            "label": "Doğrulama Verileri:",
+            "text": "Kimliğinizi doğrulamak için isteğe bağlı doğrulama fotoğrafları ve belgeler."
           }
         },
         "auto": {
-          "title": "Information Collected Automatically",
-          "device": "Device information (model, operating system, unique identifiers)",
-          "log": "Log data (access times, pages viewed, app crashes)",
-          "location": "Location data (with your permission)",
-          "usage": "Usage patterns and interaction data"
+          "title": "Otomatik Olarak Toplanan Bilgiler",
+          "device": "Cihaz bilgileri (model, işletim sistemi, benzersiz tanımlayıcılar)",
+          "log": "Günlük verileri (erişim süreleri, görüntülenen sayfalar, uygulama çökmeleri)",
+          "location": "Konum verileri (izniniz dahilinde)",
+          "usage": "Kullanım kalıpları ve etkileşim verileri"
         }
       },
       "use": {
-        "title": "How We Use Your Information",
-        "intro": "We use your information to:",
+        "title": "Bilgilerinizi Nasıl Kullanıyoruz",
+        "intro": "Bilgilerinizi şu amaçlarla kullanıyoruz:",
         "items": {
-          "provide": "Provide, maintain, and improve our services",
-          "match": "Create and display your profile to potential matches",
-          "process": "Process payments and manage subscriptions",
-          "communicate": "Send you updates, security alerts, and support messages",
-          "safety": "Detect, prevent, and address fraud, abuse, and safety concerns",
-          "improve": "Analyze usage patterns to improve the BeSync experience",
-          "legal": "Comply with legal obligations"
+          "provide": "Hizmetlerimizi sağlamak, sürdürmek ve geliştirmek",
+          "match": "Profilinizi oluşturmak ve potansiyel eşleşmelere göstermek",
+          "process": "Ödemeleri işlemek ve abonelikleri yönetmek",
+          "communicate": "Size güncellemeler, güvenlik uyarıları ve destek mesajları göndermek",
+          "safety": "Dolandırıcılık, kötüye kullanım ve güvenlik endişelerini tespit etmek, önlemek ve ele almak",
+          "improve": "BeSync deneyimini iyileştirmek için kullanım kalıplarını analiz etmek",
+          "legal": "Yasal yükümlülüklere uymak"
         }
       },
       "sharing": {
-        "title": "How We Share Your Information",
-        "intro": "We do NOT sell your personal information. We share data only in these limited circumstances:",
+        "title": "Bilgilerinizi Nasıl Paylaşıyoruz",
+        "intro": "Kişisel bilgilerinizi SATMIYORUZ. Verileri yalnızca şu sınırlı durumlarda paylaşıyoruz:",
         "users": {
-          "label": "With Other Users:",
-          "text": "Your profile information is visible to other users based on your privacy settings."
+          "label": "Diğer Kullanıcılarla:",
+          "text": "Profil bilgileriniz, gizlilik ayarlarınıza bağlı olarak diğer kullanıcılara görünür."
         },
         "providers": {
-          "label": "Service Providers:",
-          "text": "We work with trusted third parties who help us operate our business (hosting, analytics, payment processing). They are bound by confidentiality agreements."
+          "label": "Hizmet Sağlayıcılar:",
+          "text": "İşletmemizi yürütmemize yardımcı olan güvenilir üçüncü taraflarla çalışıyoruz (barındırma, analitik, ödeme işleme). Gizlilik sözleşmeleriyle bağlıdırlar."
         },
         "legal": {
-          "label": "Legal Requirements:",
-          "text": "We may disclose information if required by law or to protect the rights, safety, or property of BeSync, our users, or others."
+          "label": "Yasal Gereklilikler:",
+          "text": "Yasaların gerektirmesi halinde veya BeSync'in, kullanıcılarımızın veya başkalarının haklarını, güvenliğini veya mülkünü korumak için bilgileri ifşa edebiliriz."
         }
       },
       "rights": {
-        "title": "Your Rights (GDPR)",
-        "intro": "Under GDPR, you have the following rights:",
+        "title": "Haklarınız (GDPR)",
+        "intro": "GDPR kapsamında aşağıdaki haklara sahipsiniz:",
         "access": {
-          "label": "Right to Access:",
-          "text": "Request a copy of your personal data."
+          "label": "Erişim Hakkı:",
+          "text": "Kişisel verilerinizin bir kopyasını talep edin."
         },
         "rectification": {
-          "label": "Right to Rectification:",
-          "text": "Correct inaccurate or incomplete data."
+          "label": "Düzeltme Hakkı:",
+          "text": "Yanlış veya eksik verileri düzeltin."
         },
         "erasure": {
-          "label": "Right to Erasure:",
-          "text": "Request deletion of your personal data (\"right to be forgotten\")."
+          "label": "Silme Hakkı:",
+          "text": "Kişisel verilerinizin silinmesini talep edin (\"unutulma hakkı\")."
         },
         "portability": {
-          "label": "Right to Data Portability:",
-          "text": "Receive your data in a structured, machine-readable format."
+          "label": "Veri Taşınabilirliği Hakkı:",
+          "text": "Verilerinizi yapılandırılmış, makine tarafından okunabilir bir formatta alın."
         },
         "object": {
-          "label": "Right to Object:",
-          "text": "Object to processing of your data for certain purposes."
+          "label": "İtiraz Hakkı:",
+          "text": "Belirli amaçlar için verilerinizin işlenmesine itiraz edin."
         },
         "withdraw": {
-          "label": "Right to Withdraw Consent:",
-          "text": "Withdraw consent for data processing at any time."
+          "label": "Onayı Geri Çekme Hakkı:",
+          "text": "Veri işleme için verilen onayı istediğiniz zaman geri çekin."
         },
-        "contact": "To exercise these rights, contact us at privacy@besync.app. We will respond within 30 days."
+        "contact": "Bu hakları kullanmak için admin@besync.app adresinden bizimle iletişime geçin. 30 gün içinde yanıt vereceğiz."
       },
       "retention": {
-        "title": "Data Retention",
-        "text": "We retain your personal data for as long as your account is active or as needed to provide services. When you delete your account, we delete or anonymize your data within 30 days, except where we need to retain it for legal, regulatory, or security purposes."
+        "title": "Veri Saklama",
+        "text": "Hesabınız aktif olduğu veya hizmet sağlamak için gerekli olduğu sürece kişisel verilerinizi saklıyoruz. Hesabınızı sildiğinizde, yasal, düzenleyici veya güvenlik amaçları için saklamamız gerekenler hariç, verilerinizi 30 gün içinde siliyoruz veya anonimleştiriyoruz."
       },
       "security": {
-        "title": "Data Security",
-        "intro": "We implement industry-standard security measures to protect your data:",
-        "ssl": "SSL/TLS encryption for data in transit",
-        "encryption": "Encryption of sensitive data at rest",
-        "audits": "Regular security audits and penetration testing",
-        "access": "Strict access controls for employee access to user data"
+        "title": "Veri Güvenliği",
+        "intro": "Verilerinizi korumak için endüstri standardı güvenlik önlemleri uyguluyoruz:",
+        "ssl": "Aktarım halindeki veriler için SSL/TLS şifreleme",
+        "encryption": "Durağan hassas verilerin şifrelenmesi",
+        "audits": "Düzenli güvenlik denetimleri ve sızma testleri",
+        "access": "Çalışanların kullanıcı verilerine erişimi için katı erişim kontrolleri"
       },
       "cookies": {
-        "title": "Cookies and Tracking",
-        "text": "We use essential cookies to maintain your session and preferences. We do NOT use advertising or third-party tracking cookies."
+        "title": "Çerezler ve İzleme",
+        "text": "Oturumunuzu ve tercihlerinizi korumak için temel çerezleri kullanıyoruz. Reklam veya üçüncü taraf izleme çerezleri KULLANMIYORUZ."
       },
       "children": {
-        "title": "Children's Privacy",
-        "text": "BeSync is intended for users 18 years and older. We do not knowingly collect data from anyone under 18. If we discover that a child under 18 has provided us with personal information, we will delete it immediately."
+        "title": "Çocukların Gizliliği",
+        "text": "BeSync, 18 yaş ve üzeri kullanıcılar içindir. 18 yaşından küçük herhangi birinden bilerek veri toplamayız. 18 yaşından küçük bir çocuğun bize kişisel bilgi sağladığını tespit edersek, derhal sileriz."
       },
       "changes": {
-        "title": "Changes to This Policy",
-        "text": "We may update this Privacy Policy from time to time. We will notify you of any material changes via email or in-app notification at least 30 days before they take effect."
+        "title": "Bu Politikadaki Değişiklikler",
+        "text": "Bu Gizlilik Politikasını zaman zaman güncelleyebiliriz. Herhangi bir önemli değişikliği, yürürlüğe girmeden en az 30 gün önce e-posta veya uygulama içi bildirim yoluyla size bildireceğiz."
       },
       "contact": {
-        "title": "Contact Us",
-        "intro": "If you have questions about this Privacy Policy or wish to exercise your rights, please contact us:"
+        "title": "Bize Ulaşın",
+        "intro": "Bu Gizlilik Politikası hakkında sorularınız varsa veya haklarınızı kullanmak istiyorsanız, lütfen bizimle iletişime geçin:"
       }
     }
   },
   "terms": {
-    "title": "Terms of Service",
-    "lastUpdated": "Last Updated: January 2026",
+    "title": "Kullanım Koşulları",
+    "lastUpdated": "Son Güncelleme: Ocak 2026",
     "sections": {
       "acceptance": {
-        "title": "Acceptance of Terms",
-        "p1": "Welcome to BeSync! By accessing or using our application and services, you agree to be bound by these Terms of Service (\"Terms\"). If you do not agree to these Terms, you may not use BeSync.",
-        "p2": "We may modify these Terms from time to time. Continued use after changes constitutes acceptance of the modified Terms."
+        "title": "Koşulların Kabulü",
+        "p1": "BeSync'e hoş geldiniz! Uygulamamıza ve hizmetlerimize erişerek veya kullanarak, bu Kullanım Koşullarına (\"Koşullar\") bağlı olmayı kabul etmiş olursunuz. Bu Koşulları kabul etmiyorsanız, BeSync'i kullanamazsınız.",
+        "p2": "Bu Koşulları zaman zaman değiştirebiliriz. Değişikliklerden sonra kullanmaya devam etmeniz, değiştirilmiş Koşulları kabul ettiğiniz anlamına gelir."
       },
       "eligibility": {
-        "title": "Eligibility",
-        "intro": "To use BeSync, you must:",
-        "age": "Be at least 18 years old",
-        "contract": "Be legally capable of entering into a binding contract",
-        "laws": "Not be prohibited from using our services under applicable laws",
-        "banned": "Not have been previously banned from BeSync"
+        "title": "Uygunluk",
+        "intro": "BeSync'i kullanmak için:",
+        "age": "En az 18 yaşında olmalısınız",
+        "contract": "Yasal olarak bağlayıcı bir sözleşme yapabilecek kapasitede olmalısınız",
+        "laws": "Geçerli yasalar kapsamında hizmetlerimizi kullanmanız yasaklanmamış olmalı",
+        "banned": "Daha önce BeSync'ten yasaklanmamış olmalısınız"
       },
       "account": {
-        "title": "Your Account",
-        "intro": "You are responsible for:",
-        "accurate": "Providing accurate and truthful information",
-        "security": "Maintaining the security of your account credentials",
-        "activities": "All activities that occur under your account",
-        "notify": "Notifying us immediately of any unauthorized access",
-        "reserve": "We reserve the right to suspend or terminate accounts that violate these Terms or pose a risk to our community."
+        "title": "Hesabınız",
+        "intro": "Şunlardan sorumlusunuz:",
+        "accurate": "Doğru ve gerçeğe uygun bilgi sağlamak",
+        "security": "Hesap kimlik bilgilerinizin güvenliğini sağlamak",
+        "activities": "Hesabınız altında gerçekleşen tüm faaliyetler",
+        "notify": "Herhangi bir yetkisiz erişimi derhal bize bildirmek",
+        "reserve": "Bu Koşulları ihlal eden veya topluluğumuz için risk oluşturan hesapları askıya alma veya sonlandırma hakkını saklı tutuyoruz."
       },
       "conduct": {
-        "title": "User Conduct",
-        "intro": "You agree NOT to:",
-        "harass": "Harass, bully, stalk, or threaten any other user",
-        "false": "Post false, misleading, or defamatory content",
-        "impersonate": "Impersonate any person or entity",
-        "commercial": "Use BeSync for any commercial purposes without authorization",
-        "malicious": "Upload viruses, malware, or other malicious code",
-        "unauthorized": "Attempt to gain unauthorized access to our systems",
-        "scrape": "Scrape, collect, or harvest user data without consent",
-        "laws": "Violate any applicable laws or regulations"
+        "title": "Kullanıcı Davranışı",
+        "intro": "Aşağıdakileri YAPMAMAYI kabul ediyorsunuz:",
+        "harass": "Herhangi bir kullanıcıyı taciz etmek, zorbalık yapmak veya tehdit etmek",
+        "false": "Yanlış, yanıltıcı veya karalayıcı içerik yayınlamak",
+        "impersonate": "Herhangi bir kişi veya kuruluşu taklit etmek",
+        "commercial": "BeSync'i yetkilendirme olmadan ticari amaçlarla kullanmak",
+        "malicious": "Virüs, kötü amaçlı yazılım veya diğer zararlı kodları yüklemek",
+        "unauthorized": "Sistemlerimize yetkisiz erişim sağlamaya çalışmak",
+        "scrape": "İzinsiz kullanıcı verilerini toplamak veya kazımak",
+        "laws": "Geçerli yasa veya düzenlemeleri ihlal etmek"
       },
       "premium": {
-        "title": "Premium Subscriptions",
+        "title": "Premium Abonelikler",
         "noAutoRenewal": {
-          "title": "The No Auto-Renewal Promise",
-          "text": "Unlike other dating apps, BeSync subscriptions do NOT auto-renew by default. When your subscription period ends, it simply ends. No automatic charges, no cancellation required. If you wish to continue, you choose to purchase again. This is our core promise."
+          "title": "Otomatik Yenileme Yok Sözü",
+          "text": "Diğer tanışma uygulamalarının aksine, BeSync abonelikleri varsayılan olarak otomatik yenilenmez. Abonelik süreniz sona erdiğinde, sadece sona erer. Otomatik ücret yok, iptal gerekmez. Devam etmek isterseniz, tekrar satın almayı siz seçersiniz. Bu bizim temel sözümüzdür."
         },
         "packages": {
-          "title": "Subscription Packages",
-          "note": "All prices include applicable taxes. Prices may vary by region."
+          "title": "Abonelik Paketleri",
+          "note": "Tüm fiyatlar geçerli vergileri içerir. Fiyatlar bölgeye göre farklılık gösterebilir."
         },
         "flex": {
-          "title": "Flex Premium (Pause Feature)",
-          "text": "With our Flex Premium system, you can pause your subscription anytime. Your remaining days are saved and won't expire until you resume. Each package includes a specific number of freeze options."
+          "title": "Esnek Premium (Duraklat Özelliği)",
+          "text": "Esnek Premium sistemimizle aboneliğinizi istediğiniz zaman duraklatabilirsiniz. Kalan günleriniz kaydedilir ve devam edene kadar sona ermez. Her paket belirli sayıda dondurma seçeneği içerir."
         },
         "refunds": {
-          "title": "Refunds",
-          "text": "Due to the nature of digital services, refunds are generally not available once a subscription is purchased. However, if you experience technical issues that prevent you from using the service, please contact us within 14 days of purchase."
+          "title": "İadeler",
+          "text": "Dijital hizmetlerin doğası gereği, bir abonelik satın alındıktan sonra genellikle iade yapılmaz. Ancak hizmeti kullanmanızı engelleyen teknik sorunlar yaşarsanız, lütfen satın alma tarihinden itibaren 14 gün içinde bizimle iletişime geçin."
         }
       },
       "content": {
-        "title": "Content",
+        "title": "İçerik",
         "yours": {
-          "title": "Your Content",
-          "text": "You retain ownership of content you post. By posting content, you grant BeSync a non-exclusive, worldwide, royalty-free license to use, display, and distribute your content in connection with providing our services."
+          "title": "İçeriğiniz",
+          "text": "Yayınladığınız içeriğin mülkiyetini korursunuz. İçerik yayınlayarak, BeSync'e hizmetlerimizi sağlama kapsamında içeriğinizi kullanmak, görüntülemek ve dağıtmak için münhasır olmayan, dünya çapında, telifsiz bir lisans verirsiniz."
         },
         "prohibited": {
-          "title": "Prohibited Content",
-          "intro": "You may not post content that:",
-          "illegal": "Is illegal, harmful, or promotes illegal activities",
-          "ip": "Infringes intellectual property rights",
-          "nudity": "Contains explicit nudity or sexual content",
-          "violence": "Promotes violence, hate, or discrimination",
-          "spam": "Is spam, advertising, or promotional material"
+          "title": "Yasaklı İçerik",
+          "intro": "Şu içerikleri yayınlayamazsınız:",
+          "illegal": "Yasadışı, zararlı veya yasadışı faaliyetleri teşvik eden",
+          "ip": "Fikri mülkiyet haklarını ihlal eden",
+          "nudity": "Açık çıplaklık veya cinsel içerik barındıran",
+          "violence": "Şiddet, nefret veya ayrımcılığı teşvik eden",
+          "spam": "Spam, reklam veya tanıtım materyali olan"
         }
       },
       "safety": {
-        "title": "Safety Guidelines",
-        "intro": "While we take extensive measures to verify users and maintain a safe environment, you should always exercise caution when meeting people from online platforms.",
+        "title": "Güvenlik Kuralları",
+        "intro": "Kullanıcıları doğrulamak ve güvenli bir ortam sağlamak için kapsamlı önlemler alsak da, çevrimiçi platformlardan tanıştığınız kişilerle buluşurken her zaman dikkatli olmalısınız.",
         "tips": {
-          "label": "Safety Tips:",
-          "financial": "Never send money or share financial information with someone you haven't met in person",
-          "public": "Always meet in public places for the first few dates",
-          "tell": "Tell a friend or family member where you're going",
-          "report": "Report any suspicious or abusive behavior immediately"
+          "label": "Güvenlik İpuçları:",
+          "financial": "Şahsen tanışmadığınız birine asla para göndermeyin veya finansal bilgi paylaşmayın",
+          "public": "İlk birkaç buluşma için her zaman halka açık yerlerde buluşun",
+          "tell": "Nereye gittiğinizi bir arkadaşınıza veya aile üyesine söyleyin",
+          "report": "Şüpheli veya taciz edici davranışları derhal bildirin"
         }
       },
       "ip": {
-        "title": "Intellectual Property",
-        "text": "The BeSync name, logo, and all related content, features, and functionality are owned by BeSync B.V. and are protected by international copyright, trademark, and other intellectual property laws. You may not copy, modify, distribute, or create derivative works without our written permission."
+        "title": "Fikri Mülkiyet",
+        "text": "BeSync adı, logosu ve tüm ilgili içerik, özellikler ve işlevsellik BeSync B.V.'ye aittir ve uluslararası telif hakkı, ticari marka ve diğer fikri mülkiyet yasalarıyla korunmaktadır. Yazılı iznimiz olmadan kopyalayamaz, değiştiremez, dağıtamaz veya türev eserler oluşturamazsınız."
       },
       "disclaimers": {
-        "title": "Disclaimers",
-        "intro": "BeSync is provided \"as is\" and \"as available.\" We make no warranties, express or implied, regarding:",
-        "match": "The accuracy or reliability of matches",
-        "accuracy": "The accuracy of user profiles or information",
-        "uninterrupted": "Uninterrupted or error-free service"
+        "title": "Sorumluluk Reddi",
+        "intro": "BeSync \"olduğu gibi\" ve \"mevcut olduğu şekilde\" sağlanmaktadır. Aşağıdakilerle ilgili açık veya zımni hiçbir garanti vermiyoruz:",
+        "match": "Eşleşmelerin doğruluğu veya güvenilirliği",
+        "accuracy": "Kullanıcı profillerinin veya bilgilerinin doğruluğu",
+        "uninterrupted": "Kesintisiz veya hatasız hizmet"
       },
       "liability": {
-        "title": "Limitation of Liability",
-        "text": "To the maximum extent permitted by law, BeSync shall not be liable for any indirect, incidental, special, consequential, or punitive damages, or any loss of profits or revenues, whether incurred directly or indirectly. Our total liability shall not exceed the amount you paid to BeSync in the preceding 12 months."
+        "title": "Sorumluluk Sınırlaması",
+        "text": "Yasaların izin verdiği azami ölçüde, BeSync doğrudan veya dolaylı olarak ortaya çıkan herhangi bir dolaylı, arızi, özel, sonuç olarak ortaya çıkan veya cezai zararlardan veya herhangi bir kâr veya gelir kaybından sorumlu olmayacaktır. Toplam sorumluluğumuz, önceki 12 ay içinde BeSync'e ödediğiniz tutarı aşmayacaktır."
       },
       "law": {
-        "title": "Governing Law",
-        "text": "These Terms shall be governed by and construed in accordance with the laws of the Netherlands, without regard to conflict of law principles. Any disputes arising from these Terms shall be subject to the exclusive jurisdiction of the courts of Amsterdam, Netherlands."
+        "title": "Geçerli Hukuk",
+        "text": "Bu Koşullar, hukuk ihtilafı ilkelerinden bağımsız olarak Hollanda yasalarına göre yönetilecek ve yorumlanacaktır. Bu Koşullardan kaynaklanan herhangi bir anlaşmazlık, Amsterdam, Hollanda mahkemelerinin münhasır yargı yetkisine tabi olacaktır."
       },
       "changes": {
-        "title": "Changes to Terms",
-        "text": "We may update these Terms from time to time. We will notify you of material changes via email or in-app notification at least 30 days before they take effect. Your continued use of BeSync after the changes become effective constitutes your acceptance of the revised Terms."
+        "title": "Koşullardaki Değişiklikler",
+        "text": "Bu Koşulları zaman zaman güncelleyebiliriz. Önemli değişiklikleri, yürürlüğe girmeden en az 30 gün önce e-posta veya uygulama içi bildirim yoluyla size bildireceğiz. Değişiklikler yürürlüğe girdikten sonra BeSync'i kullanmaya devam etmeniz, revize edilmiş Koşulları kabul ettiğiniz anlamına gelir."
       },
       "contact": {
-        "title": "Contact Us",
-        "intro": "If you have questions about these Terms of Service, please contact us:"
+        "title": "Bize Ulaşın",
+        "intro": "Bu Kullanım Koşulları hakkında sorularınız varsa, lütfen bizimle iletişime geçin:"
       }
     }
   },
   "contact": {
-    "title": "Contact Us",
-    "subtitle": "We'd love to hear from you. Choose the best way to reach us.",
+    "title": "Bize Ulaşın",
+    "subtitle": "Sizden haber almak isteriz. Bize ulaşmanın en iyi yolunu seçin.",
     "status": {
-      "active": "Active",
-      "comingSoon": "Coming Soon"
+      "active": "Aktif",
+      "comingSoon": "Yakında"
     },
     "cards": {
       "general": {
-        "title": "General Inquiries",
-        "description": "Questions about BeSync, partnership opportunities, or just want to say hi?"
+        "title": "Genel Sorular",
+        "description": "BeSync hakkında sorular, ortaklık fırsatları veya sadece merhaba demek mi istiyorsunuz?"
       },
       "privacy": {
-        "title": "Privacy & Data",
-        "description": "GDPR requests, data concerns, or privacy questions."
+        "title": "Gizlilik ve Veri",
+        "description": "GDPR talepleri, veri endişeleri veya gizlilik soruları."
       },
       "business": {
-        "title": "Business & Press",
-        "description": "Media inquiries, partnership proposals, or investment discussions."
+        "title": "İş ve Basın",
+        "description": "Medya soruları, ortaklık teklifleri veya yatırım görüşmeleri."
       },
       "safety": {
-        "title": "Safety & Reports",
-        "description": "Report abuse, safety concerns, or violations of our community guidelines."
+        "title": "Güvenlik ve Raporlar",
+        "description": "Kötüye kullanım, güvenlik endişeleri veya topluluk kurallarımızın ihlallerini bildirin."
       }
     },
     "office": {
-      "title": "Our Office",
-      "note": "We're a remote-first team, but our legal entity is based in the Netherlands."
+      "title": "Ofisimiz",
+      "note": "Uzaktan öncelikli bir ekibiz, ancak tüzel kişiliğimiz Hollanda'da bulunmaktadır."
     },
     "social": {
-      "title": "Follow Us",
-      "subtitle": "Stay updated with our latest news and developments."
+      "title": "Bizi Takip Edin",
+      "subtitle": "En son haberlerimiz ve gelişmelerimizden haberdar olun."
     },
-    "responseTime": "We typically respond within 24-48 hours."
+    "responseTime": "Genellikle 24-48 saat içinde yanıt veriyoruz."
   }
 }

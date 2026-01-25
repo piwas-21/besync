@@ -7,12 +7,12 @@
 
 ## 🚀 Project Overview
 
-| | |
-|---|---|
-| **Product** | [https://besync.app](https://besync.app) |
+|               |                                            |
+| ------------- | ------------------------------------------ |
+| **Product**   | [https://besync.app](https://besync.app)   |
 | **Community** | [https://besync.club](https://besync.club) |
-| **Platforms** | Web + iOS + Android |
-| **Status** | Planning Complete - Ready for Development |
+| **Platforms** | Web + iOS + Android                        |
+| **Status**    | Planning Complete - Ready for Development  |
 
 ---
 
@@ -46,13 +46,13 @@ besync/
 
 ## 🛠️ Tech Stack
 
-| Layer | Technology |
-|-------|------------|
-| **Frontend** | React 19, TypeScript, Vite, Zustand |
-| **Mobile** | React Native, Expo |
-| **Backend** | NestJS, Fastify, PostgreSQL, Redis, Prisma |
+| Layer              | Technology                                     |
+| ------------------ | ---------------------------------------------- |
+| **Frontend**       | React 19, TypeScript, Vite, Zustand            |
+| **Mobile**         | React Native, Expo                             |
+| **Backend**        | NestJS, Fastify, PostgreSQL, Redis, Prisma     |
 | **Infrastructure** | Google Cloud (Netherlands), Docker, Kubernetes |
-| **AI/ML** | Python, FastAPI, TensorFlow |
+| **AI/ML**          | Python, FastAPI, TensorFlow                    |
 
 ---
 
@@ -66,12 +66,12 @@ besync/
 
 ## 📚 Documentation
 
-| Document | Purpose |
-|----------|---------|
-| [Product Requirements](./docs/product_requirements.md) | Full PRD with features |
-| [Implementation Plan](./docs/implementation_plan.md) | Technical architecture |
-| [Feature Encyclopedia](./docs/feature-encyclopedia.md) | All feature specs |
-| [Focus Pulse Design](./docs/feature_focus_pulse_design.md) | Killer feature spec |
+| Document                                                   | Purpose                |
+| ---------------------------------------------------------- | ---------------------- |
+| [Product Requirements](./docs/product_requirements.md)     | Full PRD with features |
+| [Implementation Plan](./docs/implementation_plan.md)       | Technical architecture |
+| [Feature Encyclopedia](./docs/feature-encyclopedia.md)     | All feature specs      |
+| [Focus Pulse Design](./docs/feature_focus_pulse_design.md) | Killer feature spec    |
 
 ---
 
@@ -103,7 +103,7 @@ pnpm dev
 
 ## 📞 Contact
 
-- **Support:** info@besync.app
+- **Support:** admin@besync.app
 - **Location:** Netherlands
 - **Hosting:** Google Cloud europe-west4
 

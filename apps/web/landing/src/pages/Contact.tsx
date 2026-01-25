@@ -26,7 +26,7 @@ export default function Contact() {
       status: 'active',
       title: t('contact.cards.general.title'),
       description: t('contact.cards.general.description'),
-      email: 'info@besync.app',
+      email: 'admin@besync.app',
       active: true,
     },
     {

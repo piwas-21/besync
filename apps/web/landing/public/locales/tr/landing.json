@@ -5,6 +5,18 @@
     "titleAccent": "Yeniden Tasarlandı.",
     "description": "Keşke olsaydı dediğimiz tanışma uygulamasını biz yaptık.",
     "descriptionBold": "Şeffaf, adil ve sizi gerçekten önemsiyor.",
+    "typingWords": {
+      "reimagined": "Yeniden Kurgulandı.",
+      "transparent": "Şeffaf.",
+      "fair": "Adil.",
+      "respectful": "Saygılı."
+    },
+    "manifestoPhrases": {
+      "sync": "Eşleştirmiyoruz. Ruhları buluşturuyoruz.",
+      "resonance": "Bağlantı bir alışveriş değil. Bir uyum.",
+      "trust": "Saygı için yapıldı. Güven için tasarlandı.",
+      "first": "Sonunda seni ilk sıraya koyan tanışma uygulaması."
+    },
     "promises": {
       "noAds": "Reklam Yok",
       "noAutoRenewal": "Otomatik Yenileme Yok",

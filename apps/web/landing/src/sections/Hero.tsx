@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useState, type FormEvent, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useTypingEffect } from '../hooks/useTypingEffect'
 import { useFadeQuote } from '../hooks/useFadeQuote'
@@ -7,22 +7,28 @@ import { addToWaitlist } from '../lib/waitlist'
 import Toast from '../components/Toast'
 import styles from './Hero.module.css'
 
-// Words to cycle through with typing animation (title)
-const TYPING_WORDS = ['Reimagined.', 'Transparent.', 'Fair.', 'Respectful.']
-
-// Manifesto phrases for secondary typing effect
-const MANIFESTO_PHRASES = [
-  "We don't match. We synchronize souls.",
-  "Connection isn't a transaction. It's a resonance.",
-  "Built for respect. Designed for trust.",
-  "The dating app that finally puts you first."
-]
-
 export default function Hero() {
   const { t } = useTranslation('landing')
-  const typedText = useTypingEffect({ words: TYPING_WORDS })
+  
+  // Words to cycle through with typing animation (title) - from i18n
+  const typingWords = useMemo(() => [
+    t('hero.typingWords.reimagined'),
+    t('hero.typingWords.transparent'),
+    t('hero.typingWords.fair'),
+    t('hero.typingWords.respectful')
+  ], [t])
+
+  // Manifesto phrases for secondary typing effect - from i18n
+  const manifestoPhrases = useMemo(() => [
+    t('hero.manifestoPhrases.sync'),
+    t('hero.manifestoPhrases.resonance'),
+    t('hero.manifestoPhrases.trust'),
+    t('hero.manifestoPhrases.first')
+  ], [t])
+
+  const typedText = useTypingEffect({ words: typingWords })
   const { currentQuote, isVisible } = useFadeQuote({ 
-    quotes: MANIFESTO_PHRASES,
+    quotes: manifestoPhrases,
     displayTime: 4000,
     fadeTime: 600
   })

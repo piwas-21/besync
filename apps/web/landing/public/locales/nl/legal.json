@@ -1,282 +1,282 @@
 {
-  "backToHome": "Back to Home",
-  "allRightsReserved": "All rights reserved.",
+  "backToHome": "Terug naar Home",
+  "allRightsReserved": "Alle rechten voorbehouden.",
   "privacy": {
-    "title": "Privacy Policy",
-    "lastUpdated": "Last Updated: January 2026",
+    "title": "Privacybeleid",
+    "lastUpdated": "Laatst bijgewerkt: januari 2026",
     "sections": {
       "intro": {
-        "title": "Introduction",
-        "p1": "Welcome to BeSync! Your privacy is our top priority. This Privacy Policy explains how BeSync B.V. (\"BeSync\", \"we\", \"us\", or \"our\") collects, uses, and protects your personal information when you use our dating application and related services.",
-        "p2": "By using BeSync, you agree to the collection and use of information in accordance with this policy. We are committed to transparency and protecting your data under the General Data Protection Regulation (GDPR) and other applicable laws."
+        "title": "Introductie",
+        "p1": "Welkom bij BeSync! Uw privacy is onze topprioriteit. Dit Privacybeleid legt uit hoe BeSync B.V. (\"BeSync\", \"wij\", \"ons\" of \"onze\") uw persoonlijke informatie verzamelt, gebruikt en beschermt wanneer u onze dating-applicatie en gerelateerde diensten gebruikt.",
+        "p2": "Door BeSync te gebruiken, gaat u akkoord met het verzamelen en gebruiken van informatie in overeenstemming met dit beleid. Wij zijn toegewijd aan transparantie en de bescherming van uw gegevens onder de Algemene Verordening Gegevensbescherming (AVG) en andere toepasselijke wetgeving."
       },
       "collect": {
-        "title": "Information We Collect",
+        "title": "Informatie die wij verzamelen",
         "provided": {
-          "title": "Information You Provide",
+          "title": "Informatie die u verstrekt",
           "account": {
-            "label": "Account Information:",
-            "text": "Email address, phone number, password, date of birth, and gender identity."
+            "label": "Accountinformatie:",
+            "text": "E-mailadres, telefoonnummer, wachtwoord, geboortedatum en genderidentiteit."
           },
           "profile": {
-            "label": "Profile Information:",
-            "text": "Name, photos, bio, interests, location, and preferences for matching."
+            "label": "Profielinformatie:",
+            "text": "Naam, foto's, biografie, interesses, locatie en match-voorkeuren."
           },
           "comms": {
-            "label": "Communications:",
-            "text": "Messages you send and receive through BeSync."
+            "label": "Communicatie:",
+            "text": "Berichten die u verzendt en ontvangt via BeSync."
           },
           "payment": {
-            "label": "Payment Information:",
-            "text": "When you subscribe to premium features, payment is processed securely through third-party providers. We never store full credit card details."
+            "label": "Betalingsinformatie:",
+            "text": "Wanneer u zich abonneert op premium functies, wordt de betaling veilig verwerkt via externe aanbieders. Wij slaan nooit volledige creditcardgegevens op."
           },
           "verification": {
-            "label": "Verification Data:",
-            "text": "Optional verification photos and documents to confirm your identity."
+            "label": "Verificatiegegevens:",
+            "text": "Optionele verificatiefoto's en documenten om uw identiteit te bevestigen."
           }
         },
         "auto": {
-          "title": "Information Collected Automatically",
-          "device": "Device information (model, operating system, unique identifiers)",
-          "log": "Log data (access times, pages viewed, app crashes)",
-          "location": "Location data (with your permission)",
-          "usage": "Usage patterns and interaction data"
+          "title": "Automatisch verzamelde informatie",
+          "device": "Apparaatinformatie (model, besturingssysteem, unieke identificatoren)",
+          "log": "Loggegevens (toegangstijden, bekeken pagina's, app-crashes)",
+          "location": "Locatiegegevens (met uw toestemming)",
+          "usage": "Gebruikspatronen en interactiegegevens"
         }
       },
       "use": {
-        "title": "How We Use Your Information",
-        "intro": "We use your information to:",
+        "title": "Hoe wij uw informatie gebruiken",
+        "intro": "Wij gebruiken uw informatie om:",
         "items": {
-          "provide": "Provide, maintain, and improve our services",
-          "match": "Create and display your profile to potential matches",
-          "process": "Process payments and manage subscriptions",
-          "communicate": "Send you updates, security alerts, and support messages",
-          "safety": "Detect, prevent, and address fraud, abuse, and safety concerns",
-          "improve": "Analyze usage patterns to improve the BeSync experience",
-          "legal": "Comply with legal obligations"
+          "provide": "Onze diensten te leveren, te onderhouden en te verbeteren",
+          "match": "Uw profiel aan te maken en te tonen aan potentiële matches",
+          "process": "Betalingen te verwerken en abonnementen te beheren",
+          "communicate": "U updates, beveiligingswaarschuwingen en ondersteuningsberichten te sturen",
+          "safety": "Fraude, misbruik en veiligheidsproblemen te detecteren, voorkomen en aan te pakken",
+          "improve": "Gebruikspatronen te analyseren om de BeSync-ervaring te verbeteren",
+          "legal": "Te voldoen aan wettelijke verplichtingen"
         }
       },
       "sharing": {
-        "title": "How We Share Your Information",
-        "intro": "We do NOT sell your personal information. We share data only in these limited circumstances:",
+        "title": "Hoe wij uw informatie delen",
+        "intro": "Wij verkopen uw persoonlijke informatie NIET. Wij delen gegevens alleen in deze beperkte omstandigheden:",
         "users": {
-          "label": "With Other Users:",
-          "text": "Your profile information is visible to other users based on your privacy settings."
+          "label": "Met andere gebruikers:",
+          "text": "Uw profielinformatie is zichtbaar voor andere gebruikers op basis van uw privacy-instellingen."
         },
         "providers": {
-          "label": "Service Providers:",
-          "text": "We work with trusted third parties who help us operate our business (hosting, analytics, payment processing). They are bound by confidentiality agreements."
+          "label": "Dienstverleners:",
+          "text": "Wij werken samen met vertrouwde derde partijen die ons helpen onze activiteiten uit te voeren (hosting, analytics, betalingsverwerking). Zij zijn gebonden aan geheimhoudingsovereenkomsten."
         },
         "legal": {
-          "label": "Legal Requirements:",
-          "text": "We may disclose information if required by law or to protect the rights, safety, or property of BeSync, our users, or others."
+          "label": "Wettelijke vereisten:",
+          "text": "Wij kunnen informatie openbaar maken indien wettelijk verplicht of om de rechten, veiligheid of eigendom van BeSync, onze gebruikers of anderen te beschermen."
         }
       },
       "rights": {
-        "title": "Your Rights (GDPR)",
-        "intro": "Under GDPR, you have the following rights:",
+        "title": "Uw rechten (AVG)",
+        "intro": "Onder de AVG heeft u de volgende rechten:",
         "access": {
-          "label": "Right to Access:",
-          "text": "Request a copy of your personal data."
+          "label": "Recht op inzage:",
+          "text": "Vraag een kopie van uw persoonsgegevens aan."
         },
         "rectification": {
-          "label": "Right to Rectification:",
-          "text": "Correct inaccurate or incomplete data."
+          "label": "Recht op rectificatie:",
+          "text": "Corrigeer onjuiste of onvolledige gegevens."
         },
         "erasure": {
-          "label": "Right to Erasure:",
-          "text": "Request deletion of your personal data (\"right to be forgotten\")."
+          "label": "Recht op vergetelheid:",
+          "text": "Vraag verwijdering van uw persoonsgegevens aan (\"recht om vergeten te worden\")."
         },
         "portability": {
-          "label": "Right to Data Portability:",
-          "text": "Receive your data in a structured, machine-readable format."
+          "label": "Recht op gegevensoverdraagbaarheid:",
+          "text": "Ontvang uw gegevens in een gestructureerd, machineleesbaar formaat."
         },
         "object": {
-          "label": "Right to Object:",
-          "text": "Object to processing of your data for certain purposes."
+          "label": "Recht van bezwaar:",
+          "text": "Maak bezwaar tegen de verwerking van uw gegevens voor bepaalde doeleinden."
         },
         "withdraw": {
-          "label": "Right to Withdraw Consent:",
-          "text": "Withdraw consent for data processing at any time."
+          "label": "Recht om toestemming in te trekken:",
+          "text": "Trek uw toestemming voor gegevensverwerking op elk moment in."
         },
-        "contact": "To exercise these rights, contact us at privacy@besync.app. We will respond within 30 days."
+        "contact": "Om deze rechten uit te oefenen, neem contact met ons op via admin@besync.app. Wij reageren binnen 30 dagen."
       },
       "retention": {
-        "title": "Data Retention",
-        "text": "We retain your personal data for as long as your account is active or as needed to provide services. When you delete your account, we delete or anonymize your data within 30 days, except where we need to retain it for legal, regulatory, or security purposes."
+        "title": "Gegevensbewaring",
+        "text": "Wij bewaren uw persoonsgegevens zolang uw account actief is of zolang nodig om diensten te leveren. Wanneer u uw account verwijdert, verwijderen of anonimiseren wij uw gegevens binnen 30 dagen, behalve wanneer wij deze moeten bewaren voor juridische, regelgevende of beveiligingsdoeleinden."
       },
       "security": {
-        "title": "Data Security",
-        "intro": "We implement industry-standard security measures to protect your data:",
-        "ssl": "SSL/TLS encryption for data in transit",
-        "encryption": "Encryption of sensitive data at rest",
-        "audits": "Regular security audits and penetration testing",
-        "access": "Strict access controls for employee access to user data"
+        "title": "Gegevensbeveiliging",
+        "intro": "Wij implementeren industriestandaard beveiligingsmaatregelen om uw gegevens te beschermen:",
+        "ssl": "SSL/TLS-versleuteling voor gegevens in transit",
+        "encryption": "Versleuteling van gevoelige gegevens in rust",
+        "audits": "Regelmatige beveiligingsaudits en penetratietests",
+        "access": "Strikte toegangscontroles voor werknemers bij toegang tot gebruikersgegevens"
       },
       "cookies": {
-        "title": "Cookies and Tracking",
-        "text": "We use essential cookies to maintain your session and preferences. We do NOT use advertising or third-party tracking cookies."
+        "title": "Cookies en tracking",
+        "text": "Wij gebruiken essentiële cookies om uw sessie en voorkeuren te behouden. Wij gebruiken GEEN reclame- of tracking-cookies van derden."
       },
       "children": {
-        "title": "Children's Privacy",
-        "text": "BeSync is intended for users 18 years and older. We do not knowingly collect data from anyone under 18. If we discover that a child under 18 has provided us with personal information, we will delete it immediately."
+        "title": "Privacy van kinderen",
+        "text": "BeSync is bedoeld voor gebruikers van 18 jaar en ouder. Wij verzamelen niet bewust gegevens van personen onder de 18 jaar. Als wij ontdekken dat een kind onder de 18 jaar ons persoonlijke informatie heeft verstrekt, verwijderen wij deze onmiddellijk."
       },
       "changes": {
-        "title": "Changes to This Policy",
-        "text": "We may update this Privacy Policy from time to time. We will notify you of any material changes via email or in-app notification at least 30 days before they take effect."
+        "title": "Wijzigingen in dit beleid",
+        "text": "Wij kunnen dit Privacybeleid van tijd tot tijd bijwerken. Wij zullen u minstens 30 dagen van tevoren via e-mail of in-app melding op de hoogte stellen van belangrijke wijzigingen voordat deze van kracht worden."
       },
       "contact": {
-        "title": "Contact Us",
-        "intro": "If you have questions about this Privacy Policy or wish to exercise your rights, please contact us:"
+        "title": "Contact",
+        "intro": "Als u vragen heeft over dit Privacybeleid of uw rechten wilt uitoefenen, neem dan contact met ons op:"
       }
     }
   },
   "terms": {
-    "title": "Terms of Service",
-    "lastUpdated": "Last Updated: January 2026",
+    "title": "Gebruiksvoorwaarden",
+    "lastUpdated": "Laatst bijgewerkt: januari 2026",
     "sections": {
       "acceptance": {
-        "title": "Acceptance of Terms",
-        "p1": "Welcome to BeSync! By accessing or using our application and services, you agree to be bound by these Terms of Service (\"Terms\"). If you do not agree to these Terms, you may not use BeSync.",
-        "p2": "We may modify these Terms from time to time. Continued use after changes constitutes acceptance of the modified Terms."
+        "title": "Aanvaarding van voorwaarden",
+        "p1": "Welkom bij BeSync! Door toegang te krijgen tot of gebruik te maken van onze applicatie en diensten, gaat u ermee akkoord gebonden te zijn aan deze Gebruiksvoorwaarden (\"Voorwaarden\"). Als u niet akkoord gaat met deze Voorwaarden, mag u BeSync niet gebruiken.",
+        "p2": "Wij kunnen deze Voorwaarden van tijd tot tijd wijzigen. Voortgezet gebruik na wijzigingen vormt aanvaarding van de gewijzigde Voorwaarden."
       },
       "eligibility": {
-        "title": "Eligibility",
-        "intro": "To use BeSync, you must:",
-        "age": "Be at least 18 years old",
-        "contract": "Be legally capable of entering into a binding contract",
-        "laws": "Not be prohibited from using our services under applicable laws",
-        "banned": "Not have been previously banned from BeSync"
+        "title": "Geschiktheid",
+        "intro": "Om BeSync te gebruiken, moet u:",
+        "age": "Minimaal 18 jaar oud zijn",
+        "contract": "Juridisch in staat zijn om een bindende overeenkomst aan te gaan",
+        "laws": "Niet verboden zijn om onze diensten te gebruiken onder toepasselijke wetgeving",
+        "banned": "Niet eerder verbannen zijn van BeSync"
       },
       "account": {
-        "title": "Your Account",
-        "intro": "You are responsible for:",
-        "accurate": "Providing accurate and truthful information",
-        "security": "Maintaining the security of your account credentials",
-        "activities": "All activities that occur under your account",
-        "notify": "Notifying us immediately of any unauthorized access",
-        "reserve": "We reserve the right to suspend or terminate accounts that violate these Terms or pose a risk to our community."
+        "title": "Uw account",
+        "intro": "U bent verantwoordelijk voor:",
+        "accurate": "Het verstrekken van nauwkeurige en waarheidsgetrouwe informatie",
+        "security": "Het handhaven van de veiligheid van uw accountgegevens",
+        "activities": "Alle activiteiten die plaatsvinden onder uw account",
+        "notify": "Ons onmiddellijk op de hoogte stellen van ongeautoriseerde toegang",
+        "reserve": "Wij behouden ons het recht voor om accounts die deze Voorwaarden schenden of een risico vormen voor onze gemeenschap, op te schorten of te beëindigen."
       },
       "conduct": {
-        "title": "User Conduct",
-        "intro": "You agree NOT to:",
-        "harass": "Harass, bully, stalk, or threaten any other user",
-        "false": "Post false, misleading, or defamatory content",
-        "impersonate": "Impersonate any person or entity",
-        "commercial": "Use BeSync for any commercial purposes without authorization",
-        "malicious": "Upload viruses, malware, or other malicious code",
-        "unauthorized": "Attempt to gain unauthorized access to our systems",
-        "scrape": "Scrape, collect, or harvest user data without consent",
-        "laws": "Violate any applicable laws or regulations"
+        "title": "Gebruikersgedrag",
+        "intro": "U stemt ermee in om NIET:",
+        "harass": "Andere gebruikers te lastigvallen, pesten, stalken of bedreigen",
+        "false": "Valse, misleidende of lasterlijke inhoud te plaatsen",
+        "impersonate": "Enige persoon of entiteit na te bootsen",
+        "commercial": "BeSync te gebruiken voor commerciële doeleinden zonder toestemming",
+        "malicious": "Virussen, malware of andere kwaadaardige code te uploaden",
+        "unauthorized": "Te proberen ongeautoriseerde toegang te krijgen tot onze systemen",
+        "scrape": "Gebruikersgegevens te scrapen, verzamelen of oogsten zonder toestemming",
+        "laws": "Toepasselijke wetten of regelgeving te overtreden"
       },
       "premium": {
-        "title": "Premium Subscriptions",
+        "title": "Premium abonnementen",
         "noAutoRenewal": {
-          "title": "The No Auto-Renewal Promise",
-          "text": "Unlike other dating apps, BeSync subscriptions do NOT auto-renew by default. When your subscription period ends, it simply ends. No automatic charges, no cancellation required. If you wish to continue, you choose to purchase again. This is our core promise."
+          "title": "De geen automatische verlenging belofte",
+          "text": "In tegenstelling tot andere dating-apps, verlengen BeSync-abonnementen standaard NIET automatisch. Wanneer uw abonnementsperiode eindigt, eindigt deze gewoon. Geen automatische kosten, geen annulering nodig. Als u wilt doorgaan, kiest u ervoor opnieuw aan te kopen. Dit is onze kernbelofte."
         },
         "packages": {
-          "title": "Subscription Packages",
-          "note": "All prices include applicable taxes. Prices may vary by region."
+          "title": "Abonnementspakketten",
+          "note": "Alle prijzen zijn inclusief toepasselijke belastingen. Prijzen kunnen per regio verschillen."
         },
         "flex": {
-          "title": "Flex Premium (Pause Feature)",
-          "text": "With our Flex Premium system, you can pause your subscription anytime. Your remaining days are saved and won't expire until you resume. Each package includes a specific number of freeze options."
+          "title": "Flex Premium (Pauzeerfunctie)",
+          "text": "Met ons Flex Premium-systeem kunt u uw abonnement op elk moment pauzeren. Uw resterende dagen worden opgeslagen en verlopen niet totdat u hervat. Elk pakket bevat een specifiek aantal bevriesopties."
         },
         "refunds": {
-          "title": "Refunds",
-          "text": "Due to the nature of digital services, refunds are generally not available once a subscription is purchased. However, if you experience technical issues that prevent you from using the service, please contact us within 14 days of purchase."
+          "title": "Terugbetalingen",
+          "text": "Vanwege de aard van digitale diensten zijn terugbetalingen over het algemeen niet beschikbaar zodra een abonnement is aangeschaft. Als u echter technische problemen ondervindt die u verhinderen de dienst te gebruiken, neem dan binnen 14 dagen na aankoop contact met ons op."
         }
       },
       "content": {
-        "title": "Content",
+        "title": "Inhoud",
         "yours": {
-          "title": "Your Content",
-          "text": "You retain ownership of content you post. By posting content, you grant BeSync a non-exclusive, worldwide, royalty-free license to use, display, and distribute your content in connection with providing our services."
+          "title": "Uw inhoud",
+          "text": "U behoudt het eigendom van inhoud die u plaatst. Door inhoud te plaatsen, verleent u BeSync een niet-exclusieve, wereldwijde, royaltyvrije licentie om uw inhoud te gebruiken, weer te geven en te distribueren in verband met het leveren van onze diensten."
         },
         "prohibited": {
-          "title": "Prohibited Content",
-          "intro": "You may not post content that:",
-          "illegal": "Is illegal, harmful, or promotes illegal activities",
-          "ip": "Infringes intellectual property rights",
-          "nudity": "Contains explicit nudity or sexual content",
-          "violence": "Promotes violence, hate, or discrimination",
-          "spam": "Is spam, advertising, or promotional material"
+          "title": "Verboden inhoud",
+          "intro": "U mag geen inhoud plaatsen die:",
+          "illegal": "Illegaal of schadelijk is of illegale activiteiten promoot",
+          "ip": "Intellectuele eigendomsrechten schendt",
+          "nudity": "Expliciete naaktheid of seksuele inhoud bevat",
+          "violence": "Geweld, haat of discriminatie promoot",
+          "spam": "Spam, reclame of promotiemateriaal is"
         }
       },
       "safety": {
-        "title": "Safety Guidelines",
-        "intro": "While we take extensive measures to verify users and maintain a safe environment, you should always exercise caution when meeting people from online platforms.",
+        "title": "Veiligheidsrichtlijnen",
+        "intro": "Hoewel wij uitgebreide maatregelen nemen om gebruikers te verifiëren en een veilige omgeving te handhaven, moet u altijd voorzichtig zijn bij het ontmoeten van mensen van online platforms.",
         "tips": {
-          "label": "Safety Tips:",
-          "financial": "Never send money or share financial information with someone you haven't met in person",
-          "public": "Always meet in public places for the first few dates",
-          "tell": "Tell a friend or family member where you're going",
-          "report": "Report any suspicious or abusive behavior immediately"
+          "label": "Veiligheidstips:",
+          "financial": "Stuur nooit geld of deel financiële informatie met iemand die u niet persoonlijk heeft ontmoet",
+          "public": "Ontmoet altijd op openbare plaatsen voor de eerste paar dates",
+          "tell": "Vertel een vriend of familielid waar u naartoe gaat",
+          "report": "Meld verdacht of beledigend gedrag onmiddellijk"
         }
       },
       "ip": {
-        "title": "Intellectual Property",
-        "text": "The BeSync name, logo, and all related content, features, and functionality are owned by BeSync B.V. and are protected by international copyright, trademark, and other intellectual property laws. You may not copy, modify, distribute, or create derivative works without our written permission."
+        "title": "Intellectueel eigendom",
+        "text": "De BeSync-naam, logo en alle gerelateerde inhoud, functies en functionaliteit zijn eigendom van BeSync B.V. en worden beschermd door internationale auteursrecht-, handelsmerk- en andere intellectuele eigendomswetten. U mag niet kopiëren, wijzigen, distribueren of afgeleide werken maken zonder onze schriftelijke toestemming."
       },
       "disclaimers": {
         "title": "Disclaimers",
-        "intro": "BeSync is provided \"as is\" and \"as available.\" We make no warranties, express or implied, regarding:",
-        "match": "The accuracy or reliability of matches",
-        "accuracy": "The accuracy of user profiles or information",
-        "uninterrupted": "Uninterrupted or error-free service"
+        "intro": "BeSync wordt geleverd \"zoals het is\" en \"zoals beschikbaar\". Wij geven geen garanties, expliciet of impliciet, met betrekking tot:",
+        "match": "De nauwkeurigheid of betrouwbaarheid van matches",
+        "accuracy": "De nauwkeurigheid van gebruikersprofielen of informatie",
+        "uninterrupted": "Ononderbroken of foutloze dienstverlening"
       },
       "liability": {
-        "title": "Limitation of Liability",
-        "text": "To the maximum extent permitted by law, BeSync shall not be liable for any indirect, incidental, special, consequential, or punitive damages, or any loss of profits or revenues, whether incurred directly or indirectly. Our total liability shall not exceed the amount you paid to BeSync in the preceding 12 months."
+        "title": "Beperking van aansprakelijkheid",
+        "text": "Voor zover maximaal toegestaan door de wet, is BeSync niet aansprakelijk voor enige indirecte, incidentele, speciale, gevolg- of punitieve schade, of enig verlies van winst of inkomsten, direct of indirect geleden. Onze totale aansprakelijkheid zal niet hoger zijn dan het bedrag dat u in de voorafgaande 12 maanden aan BeSync heeft betaald."
       },
       "law": {
-        "title": "Governing Law",
-        "text": "These Terms shall be governed by and construed in accordance with the laws of the Netherlands, without regard to conflict of law principles. Any disputes arising from these Terms shall be subject to the exclusive jurisdiction of the courts of Amsterdam, Netherlands."
+        "title": "Toepasselijk recht",
+        "text": "Deze Voorwaarden worden beheerst door en geïnterpreteerd in overeenstemming met de wetten van Nederland, zonder rekening te houden met conflicterende rechtsbeginselen. Geschillen die voortvloeien uit deze Voorwaarden zijn onderworpen aan de exclusieve jurisdictie van de rechtbanken van Amsterdam, Nederland."
       },
       "changes": {
-        "title": "Changes to Terms",
-        "text": "We may update these Terms from time to time. We will notify you of material changes via email or in-app notification at least 30 days before they take effect. Your continued use of BeSync after the changes become effective constitutes your acceptance of the revised Terms."
+        "title": "Wijzigingen in voorwaarden",
+        "text": "Wij kunnen deze Voorwaarden van tijd tot tijd bijwerken. Wij zullen u minstens 30 dagen van tevoren via e-mail of in-app melding op de hoogte stellen van belangrijke wijzigingen voordat deze van kracht worden. Uw voortgezet gebruik van BeSync nadat de wijzigingen van kracht worden, vormt uw aanvaarding van de herziene Voorwaarden."
       },
       "contact": {
-        "title": "Contact Us",
-        "intro": "If you have questions about these Terms of Service, please contact us:"
+        "title": "Contact",
+        "intro": "Als u vragen heeft over deze Gebruiksvoorwaarden, neem dan contact met ons op:"
       }
     }
   },
   "contact": {
-    "title": "Contact Us",
-    "subtitle": "We'd love to hear from you. Choose the best way to reach us.",
+    "title": "Contact",
+    "subtitle": "We horen graag van u. Kies de beste manier om ons te bereiken.",
     "status": {
-      "active": "Active",
-      "comingSoon": "Coming Soon"
+      "active": "Actief",
+      "comingSoon": "Binnenkort beschikbaar"
     },
     "cards": {
       "general": {
-        "title": "General Inquiries",
-        "description": "Questions about BeSync, partnership opportunities, or just want to say hi?"
+        "title": "Algemene vragen",
+        "description": "Vragen over BeSync, samenwerkingsmogelijkheden, of gewoon even hallo zeggen?"
       },
       "privacy": {
-        "title": "Privacy & Data",
-        "description": "GDPR requests, data concerns, or privacy questions."
+        "title": "Privacy en gegevens",
+        "description": "AVG-verzoeken, datazorgen of privacyvragen."
       },
       "business": {
-        "title": "Business & Press",
-        "description": "Media inquiries, partnership proposals, or investment discussions."
+        "title": "Zakelijk en pers",
+        "description": "Mediavragen, samenwerkingsvoorstellen of investeringsbesprekingen."
       },
       "safety": {
-        "title": "Safety & Reports",
-        "description": "Report abuse, safety concerns, or violations of our community guidelines."
+        "title": "Veiligheid en meldingen",
+        "description": "Meld misbruik, veiligheidsproblemen of overtredingen van onze communityrichtlijnen."
       }
     },
     "office": {
-      "title": "Our Office",
-      "note": "We're a remote-first team, but our legal entity is based in the Netherlands."
+      "title": "Ons kantoor",
+      "note": "We zijn een remote-first team, maar onze juridische entiteit is gevestigd in Nederland."
     },
     "social": {
-      "title": "Follow Us",
-      "subtitle": "Stay updated with our latest news and developments."
+      "title": "Volg ons",
+      "subtitle": "Blijf op de hoogte van ons laatste nieuws en ontwikkelingen."
     },
-    "responseTime": "We typically respond within 24-48 hours."
+    "responseTime": "We reageren doorgaans binnen 24-48 uur."
   }
 }

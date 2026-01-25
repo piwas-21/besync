@@ -581,7 +581,7 @@ _Part 2: AI Collaboration Optimization_
 
 - Product: https://besync.app
 - Community: https://besync.club
-- Support: info@besync.app
+- Support: admin@besync.app
 
 **Decisions Made**:
 
@@ -670,7 +670,7 @@ _Part 2: AI Collaboration Optimization_
 | **GitHub Repository** | https://github.com/emredursun/besync |
 | **Product Domain**    | https://besync.app                   |
 | **Community Domain**  | https://besync.club                  |
-| **Support Email**     | info@besync.app                      |
+| **Support Email**     | admin@besync.app                     |
 | **Documentation**     | `/docs` folder                       |
 | **AI Guidelines**     | `.agent/rules.md`                    |
 

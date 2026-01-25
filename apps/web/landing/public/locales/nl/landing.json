@@ -1,224 +1,236 @@
 {
   "hero": {
-    "tagline": "Early Access",
+    "tagline": "Vroege Toegang",
     "title": "Dating,",
-    "titleAccent": "Reimagined.",
-    "description": "We built the dating app we wished existed.",
-    "descriptionBold": "Transparent, fair, and actually respects you.",
+    "titleAccent": "Opnieuw Uitgevonden.",
+    "description": "We bouwden de dating-app die we wensten te hebben.",
+    "descriptionBold": "Transparant, eerlijk en respecteert je echt.",
+    "typingWords": {
+      "reimagined": "Opnieuw Bedacht.",
+      "transparent": "Transparant.",
+      "fair": "Eerlijk.",
+      "respectful": "Respectvol."
+    },
+    "manifestoPhrases": {
+      "sync": "Wij matchen niet. Wij brengen zielen samen.",
+      "resonance": "Verbinding is geen transactie. Het is harmonie.",
+      "trust": "Gebouwd op respect. Ontworpen voor vertrouwen.",
+      "first": "De dating-app die jou eindelijk vooropstelt."
+    },
     "promises": {
-      "noAds": "No Ads",
-      "noAutoRenewal": "No Auto-Renewal",
-      "pausePremium": "Pause Premium",
-      "travelMatching": "Travel Matching"
+      "noAds": "Geen Advertenties",
+      "noAutoRenewal": "Geen Auto-Verlenging",
+      "pausePremium": "Pauzeer Premium",
+      "travelMatching": "Reis-matching"
     }
   },
   "problem": {
-    "title": "The Problem",
-    "subtitle": "Dating apps have become exploitative.",
-    "description": "They profit from your loneliness. They trap you in auto-renewals. They interrupt your search for love with ads.",
-    "conclusion": "We said: enough.",
+    "title": "Het Probleem",
+    "subtitle": "Dating-apps zijn uitbuitend geworden.",
+    "description": "Ze profiteren van je eenzaamheid. Ze vangen je in auto-verlengingen. Ze onderbreken je zoektocht naar liefde met advertenties.",
+    "conclusion": "Wij zeiden: genoeg.",
     "issues": {
-      "autoRenewal": "Auto-renewal traps",
-      "constantAds": "Constant advertisements",
-      "expensivePricing": "$30-60/month",
-      "useItOrLose": "Use it or lose it",
-      "hiddenAlgorithms": "Hidden algorithms",
-      "fakeProfiles": "Fake profiles everywhere"
+      "autoRenewal": "Auto-verlenging valkuilen",
+      "constantAds": "Constante advertenties",
+      "expensivePricing": "€30-60/maand",
+      "useItOrLose": "Gebruik het of verlies het",
+      "hiddenAlgorithms": "Verborgen algoritmes",
+      "fakeProfiles": "Overal nepprofielen"
     }
   },
   "manifesto": {
     "sectionNumber": "01",
-    "title": "The Manifesto",
-    "statement": "The Social Synchronization Protocol",
+    "title": "Het Manifest",
+    "statement": "Het Sociale Synchronisatie Protocol",
     "philosophy": {
-      "line1": "We don't \"match\" people.",
-      "line2": "We synchronize souls.",
-      "line3": "Connection isn't a transaction.",
-      "line4": "It's a resonance."
+      "line1": "Wij \"matchen\" mensen niet.",
+      "line2": "Wij synchroniseren zielen.",
+      "line3": "Verbinding is geen transactie.",
+      "line4": "Het is resonantie."
     }
   },
   "promises": {
     "sectionNumber": "02",
-    "title": "Our Promises",
-    "subtitle": "Three immutable commitments we'll never break.",
+    "title": "Onze Beloften",
+    "subtitle": "Drie onveranderlijke toezeggingen die we nooit zullen breken.",
     "items": {
       "noAds": {
         "icon": "🚫",
-        "title": "Zero Advertisements",
-        "subtitle": "Forever",
-        "description": "Your love life deserves your full attention. We'll never interrupt it with ads. Not now, not ever."
+        "title": "Nul Advertenties",
+        "subtitle": "Voor Altijd",
+        "description": "Je liefdesleven verdient je volledige aandacht. We zullen het nooit onderbreken met advertenties. Nu niet, nooit."
       },
       "noAutoRenewal": {
         "icon": "💳",
-        "title": "No Auto-Renewal",
-        "subtitle": "Default OFF",
-        "description": "When your subscription ends, it ends. No sneaky charges. No cancellation maze. You decide when to pay."
+        "title": "Geen Auto-Verlenging",
+        "subtitle": "Standaard UIT",
+        "description": "Als je abonnement eindigt, eindigt het. Geen stiekeme kosten. Geen opzeggingsdoolhof. Jij beslist wanneer je betaalt."
       },
       "flexPremium": {
         "icon": "⏸️",
         "title": "Flex Premium",
-        "subtitle": "Pause Anytime",
-        "description": "Going on vacation? Busy with life? Freeze your subscription. Your days wait for you."
+        "subtitle": "Pauzeer Wanneer Dan Ook",
+        "description": "Op vakantie? Druk met het leven? Bevries je abonnement. Je dagen wachten op je."
       }
     }
   },
   "features": {
     "sectionNumber": "03",
-    "title": "Built Different",
-    "subtitle": "Features designed for real connections, not endless swiping.",
+    "title": "Anders Gebouwd",
+    "subtitle": "Functies ontworpen voor echte connecties, niet eindeloos swipen.",
     "items": {
       "syncMode": {
         "title": "Sync Mode",
-        "description": "Real-time shared activities: music, games, movies together."
+        "description": "Realtime gedeelde activiteiten: muziek, games, films samen."
       },
       "theVault": {
-        "title": "The Vault",
-        "description": "Private dealbreakers that filter incompatible matches."
+        "title": "De Kluis",
+        "description": "Privé dealbreakers die onverenigbare matches filteren."
       },
       "slotSystem": {
-        "title": "5 Max Chats",
-        "description": "Forces intentional focus. Quality over quantity."
+        "title": "Max. 5 Chats",
+        "description": "Dwingt intentionele focus af. Kwaliteit boven kwantiteit."
       },
       "serendipity": {
         "title": "Serendipity Engine",
-        "description": "Life rhythm matching via routine overlap."
+        "description": "Levensritme-matching via routine-overlap."
       },
       "photoPrivacy": {
-        "title": "Photo Privacy",
-        "description": "Progressive blur reveal with mutual consent."
+        "title": "Foto Privacy",
+        "description": "Progressieve onthulling met wederzijdse toestemming."
       }
     }
   },
   "comparison": {
     "sectionNumber": "04",
-    "title": "The Difference",
+    "title": "Het Verschil",
     "others": {
-      "label": "Other Apps",
+      "label": "Andere Apps",
       "items": [
-        "Auto-renewal traps",
-        "Constant advertisements",
-        "$30-60/month",
-        "Use it or lose it",
-        "Hidden algorithms",
-        "Fake profiles everywhere"
+        "Auto-verlenging valkuilen",
+        "Constante advertenties",
+        "€30-60/maand",
+        "Gebruik het of verlies het",
+        "Verborgen algoritmes",
+        "Overal nepprofielen"
       ]
     },
     "besync": {
       "label": "BeSync",
       "items": [
-        "Manual renewal only",
-        "Zero ads — ever",
-        "From €4.99/week",
-        "Pause anytime",
-        "Transparent matching",
-        "Verified profiles"
+        "Alleen handmatige verlenging",
+        "Nul advertenties — altijd",
+        "Vanaf €4,99/week",
+        "Pauzeer wanneer je wilt",
+        "Transparante matching",
+        "Geverifieerde profielen"
       ]
     }
   },
   "pricing": {
     "sectionNumber": "05",
-    "title": "Fair Pricing",
-    "subtitle": "Premium features without premium exploitation.",
-    "note": "Remember: No auto-renewal. When it ends, it ends. You choose to renew.",
+    "title": "Eerlijke Prijzen",
+    "subtitle": "Premium functies zonder premium uitbuiting.",
+    "note": "Onthoud: Geen auto-verlenging. Als het eindigt, eindigt het. Jij kiest om te verlengen.",
     "packages": {
       "weekly": {
-        "badge": "Try it",
-        "name": "Weekly",
-        "price": "4.99",
+        "badge": "Probeer het",
+        "name": "Wekelijks",
+        "price": "4,99",
         "unit": "per week",
-        "features": ["All premium features", "3 freeze options", "30-day validity window"]
+        "features": ["Alle premium functies", "3 bevriesopties", "30 dagen geldigheid"]
       },
       "monthly": {
-        "badge": "Popular",
-        "name": "Monthly",
-        "price": "14.99",
-        "unit": "per month",
-        "features": ["All premium features", "5 freeze options", "90-day validity window"]
+        "badge": "Populair",
+        "name": "Maandelijks",
+        "price": "14,99",
+        "unit": "per maand",
+        "features": ["Alle premium functies", "5 bevriesopties", "90 dagen geldigheid"]
       },
       "quarterly": {
-        "badge": "Best value",
-        "name": "Quarterly",
-        "price": "34.99",
-        "unit": "per 3 months",
-        "features": ["All premium features", "8 freeze options", "180-day validity window", "Loyalty bonuses"]
+        "badge": "Beste waarde",
+        "name": "Per Kwartaal",
+        "price": "34,99",
+        "unit": "per 3 maanden",
+        "features": ["Alle premium functies", "8 bevriesopties", "180 dagen geldigheid", "Loyaliteitsbonussen"]
       },
       "sixMonth": {
-        "badge": "Save 20%",
-        "name": "6-Month",
-        "price": "59.99",
-        "unit": "per 6 months",
-        "features": ["All premium features", "12 freeze options", "240-day validity window", "Loyalty bonuses", "Priority support"]
+        "badge": "Bespaar 20%",
+        "name": "6 Maanden",
+        "price": "59,99",
+        "unit": "per 6 maanden",
+        "features": ["Alle premium functies", "12 bevriesopties", "240 dagen geldigheid", "Loyaliteitsbonussen", "Prioriteitsondersteuning"]
       },
       "yearly": {
-        "badge": "Save 30%",
-        "name": "Yearly",
-        "price": "99.99",
-        "unit": "per year",
-        "features": ["All premium features", "Unlimited freezes", "400-day validity window", "Loyalty bonuses", "Priority support", "Profile verification badge"]
+        "badge": "Bespaar 30%",
+        "name": "Jaarlijks",
+        "price": "99,99",
+        "unit": "per jaar",
+        "features": ["Alle premium functies", "Onbeperkt bevriezen", "400 dagen geldigheid", "Loyaliteitsbonussen", "Prioriteitsondersteuning", "Profielverificatie badge"]
       }
     }
   },
   "trust": {
     "sectionNumber": "06",
-    "title": "Trust-Grade Certified",
-    "subtitle": "BeSync is a Trust-Grade AI Platform powered by Cognitive Intelligence System.",
+    "title": "Trust-Grade Gecertificeerd",
+    "subtitle": "BeSync is een Trust-Grade AI Platform aangedreven door Cognitive Intelligence System.",
     "features": {
-      "agents": "5 Specialized Agents",
-      "layers": "3 Cognitive Layers",
-      "standards": "5 Regulatory Standards",
-      "constraints": "Operating Constraints Verified"
+      "agents": "5 Gespecialiseerde Agents",
+      "layers": "3 Cognitieve Lagen",
+      "standards": "5 Regelgevende Standaarden",
+      "constraints": "Operationele Beperkingen Geverifieerd"
     }
   },
   "faq": {
     "sectionNumber": "07",
-    "title": "Questions & Answers",
-    "subtitle": "Everything you need to know about BeSync.",
+    "title": "Vragen & Antwoorden",
+    "subtitle": "Alles wat je moet weten over BeSync.",
     "items": {
       "launch": {
-        "question": "When will BeSync launch?",
-        "answer": "We're targeting a 2026 launch. Join the waitlist to be notified first and get exclusive early access pricing!"
+        "question": "Wanneer lanceert BeSync?",
+        "answer": "We richten ons op een lancering in 2026. Meld je aan voor de wachtlijst om als eerste op de hoogte te zijn en exclusieve vroege toegangsprijzen te krijgen!"
       },
       "adFree": {
-        "question": "Is it really ad-free? Forever?",
-        "answer": "Yes, 100%. We will never show advertisements to any user — free or premium. Our business model is built on happy premium users, not ad revenue."
+        "question": "Is het echt advertentievrij? Voor altijd?",
+        "answer": "Ja, 100%. We zullen nooit advertenties tonen aan welke gebruiker dan ook — gratis of premium. Ons bedrijfsmodel is gebouwd op tevreden premium-gebruikers, niet op advertentie-inkomsten."
       },
       "noAutoRenewal": {
-        "question": "How does \"no auto-renewal\" work?",
-        "answer": "Simple: when your premium period ends, it just ends. No automatic charges, no cancellation needed. You decide when to renew — we never assume."
+        "question": "Hoe werkt \"geen auto-verlenging\"?",
+        "answer": "Eenvoudig: wanneer je premium-periode eindigt, eindigt het gewoon. Geen automatische kosten, geen opzegging nodig. Jij beslist wanneer je verlengt — wij nemen nooit aan."
       },
       "pausePremium": {
-        "question": "What does \"pause premium\" mean?",
-        "answer": "Life gets busy! With our Flex Premium system, you can pause your subscription anytime. Your remaining days are saved, and you can resume whenever you're ready to date again."
+        "question": "Wat betekent \"pauzeer premium\"?",
+        "answer": "Het leven wordt druk! Met ons Flex Premium-systeem kun je je abonnement op elk moment pauzeren. Je resterende dagen worden opgeslagen en je kunt hervatten wanneer je weer klaar bent om te daten."
       },
       "platforms": {
-        "question": "Which platforms will be supported?",
-        "answer": "We're building for iOS, Android, and Web. Your account syncs seamlessly across all platforms."
+        "question": "Welke platforms worden ondersteund?",
+        "answer": "We bouwen voor iOS, Android en Web. Je account synchroniseert naadloos over alle platforms."
       },
       "inclusive": {
-        "question": "Is BeSync inclusive?",
-        "answer": "Absolutely! BeSync welcomes everyone regardless of gender identity, sexual orientation, ethnicity, or background. We believe love is love."
+        "question": "Is BeSync inclusief?",
+        "answer": "Absoluut! BeSync verwelkomt iedereen ongeacht genderidentiteit, seksuele oriëntatie, etniciteit of achtergrond. Wij geloven dat liefde liefde is."
       }
     }
   },
   "cta": {
-    "title": "Ready for dating that respects you?",
-    "subtitle": "Join thousands who are tired of the status quo.",
-    "emailPlaceholder": "your@email.com",
-    "button": "Join the Revolution",
+    "title": "Klaar voor dating die je respecteert?",
+    "subtitle": "Sluit je aan bij duizenden die de status quo beu zijn.",
+    "emailPlaceholder": "jouw@email.nl",
+    "button": "Doe Mee aan de Revolutie",
     "trust": {
-      "gdpr": "GDPR Compliant",
-      "madeIn": "Made in Netherlands",
-      "noSpam": "No spam ever"
+      "gdpr": "AVG Conform",
+      "madeIn": "Gemaakt in Nederland",
+      "noSpam": "Nooit spam"
     }
   },
   "footer": {
-    "tagline": "Dating, reimagined.",
+    "tagline": "Dating, opnieuw uitgevonden.",
     "links": {
       "privacy": "Privacy",
-      "terms": "Terms",
+      "terms": "Voorwaarden",
       "faq": "FAQ",
       "contact": "Contact"
     },
-    "copyright": "© {{year}} BeSync. All rights reserved."
+    "copyright": "© {{year}} BeSync. Alle rechten voorbehouden."
   }
 }

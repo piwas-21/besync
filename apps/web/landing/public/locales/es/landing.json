@@ -1,224 +1,236 @@
 {
   "hero": {
-    "tagline": "Early Access",
-    "title": "Dating,",
-    "titleAccent": "Reimagined.",
-    "description": "We built the dating app we wished existed.",
-    "descriptionBold": "Transparent, fair, and actually respects you.",
+    "tagline": "Acceso Anticipado",
+    "title": "Citas,",
+    "titleAccent": "Reinventadas.",
+    "description": "Creamos la app de citas que deseábamos tener.",
+    "descriptionBold": "Transparente, justa y te respeta de verdad.",
+    "typingWords": {
+      "reimagined": "Reinventadas.",
+      "transparent": "Transparente.",
+      "fair": "Justa.",
+      "respectful": "Respetuosa."
+    },
+    "manifestoPhrases": {
+      "sync": "No emparejamos. Conectamos almas.",
+      "resonance": "Conectar no es un intercambio. Es armonía.",
+      "trust": "Hecho con respeto. Diseñado para la confianza.",
+      "first": "La app de citas que finalmente te pone primero."
+    },
     "promises": {
-      "noAds": "No Ads",
-      "noAutoRenewal": "No Auto-Renewal",
-      "pausePremium": "Pause Premium",
-      "travelMatching": "Travel Matching"
+      "noAds": "Sin Anuncios",
+      "noAutoRenewal": "Sin Auto-Renovación",
+      "pausePremium": "Pausar Premium",
+      "travelMatching": "Matching de Viaje"
     }
   },
   "problem": {
-    "title": "The Problem",
-    "subtitle": "Dating apps have become exploitative.",
-    "description": "They profit from your loneliness. They trap you in auto-renewals. They interrupt your search for love with ads.",
-    "conclusion": "We said: enough.",
+    "title": "El Problema",
+    "subtitle": "Las apps de citas se han vuelto explotadoras.",
+    "description": "Se aprovechan de tu soledad. Te atrapan en renovaciones automáticas. Interrumpen tu búsqueda del amor con anuncios.",
+    "conclusion": "Nosotros dijimos: basta.",
     "issues": {
-      "autoRenewal": "Auto-renewal traps",
-      "constantAds": "Constant advertisements",
-      "expensivePricing": "$30-60/month",
-      "useItOrLose": "Use it or lose it",
-      "hiddenAlgorithms": "Hidden algorithms",
-      "fakeProfiles": "Fake profiles everywhere"
+      "autoRenewal": "Trampas de auto-renovación",
+      "constantAds": "Anuncios constantes",
+      "expensivePricing": "30-60€/mes",
+      "useItOrLose": "Úsalo o piérdelo",
+      "hiddenAlgorithms": "Algoritmos ocultos",
+      "fakeProfiles": "Perfiles falsos por todas partes"
     }
   },
   "manifesto": {
     "sectionNumber": "01",
-    "title": "The Manifesto",
-    "statement": "The Social Synchronization Protocol",
+    "title": "El Manifiesto",
+    "statement": "El Protocolo de Sincronización Social",
     "philosophy": {
-      "line1": "We don't \"match\" people.",
-      "line2": "We synchronize souls.",
-      "line3": "Connection isn't a transaction.",
-      "line4": "It's a resonance."
+      "line1": "No \"emparejamos\" personas.",
+      "line2": "Sincronizamos almas.",
+      "line3": "La conexión no es una transacción.",
+      "line4": "Es resonancia."
     }
   },
   "promises": {
     "sectionNumber": "02",
-    "title": "Our Promises",
-    "subtitle": "Three immutable commitments we'll never break.",
+    "title": "Nuestras Promesas",
+    "subtitle": "Tres compromisos inmutables que nunca romperemos.",
     "items": {
       "noAds": {
         "icon": "🚫",
-        "title": "Zero Advertisements",
-        "subtitle": "Forever",
-        "description": "Your love life deserves your full attention. We'll never interrupt it with ads. Not now, not ever."
+        "title": "Cero Anuncios",
+        "subtitle": "Para Siempre",
+        "description": "Tu vida amorosa merece toda tu atención. Nunca la interrumpiremos con anuncios. Ni ahora, ni nunca."
       },
       "noAutoRenewal": {
         "icon": "💳",
-        "title": "No Auto-Renewal",
-        "subtitle": "Default OFF",
-        "description": "When your subscription ends, it ends. No sneaky charges. No cancellation maze. You decide when to pay."
+        "title": "Sin Auto-Renovación",
+        "subtitle": "Desactivado por Defecto",
+        "description": "Cuando tu suscripción termina, termina. Sin cargos ocultos. Sin laberinto de cancelación. Tú decides cuándo pagar."
       },
       "flexPremium": {
         "icon": "⏸️",
         "title": "Flex Premium",
-        "subtitle": "Pause Anytime",
-        "description": "Going on vacation? Busy with life? Freeze your subscription. Your days wait for you."
+        "subtitle": "Pausa Cuando Quieras",
+        "description": "¿De vacaciones? ¿Ocupado/a con la vida? Congela tu suscripción. Tus días te esperan."
       }
     }
   },
   "features": {
     "sectionNumber": "03",
-    "title": "Built Different",
-    "subtitle": "Features designed for real connections, not endless swiping.",
+    "title": "Construido Diferente",
+    "subtitle": "Funciones diseñadas para conexiones reales, no deslizar sin fin.",
     "items": {
       "syncMode": {
-        "title": "Sync Mode",
-        "description": "Real-time shared activities: music, games, movies together."
+        "title": "Modo Sync",
+        "description": "Actividades compartidas en tiempo real: música, juegos, películas juntos."
       },
       "theVault": {
-        "title": "The Vault",
-        "description": "Private dealbreakers that filter incompatible matches."
+        "title": "La Bóveda",
+        "description": "Dealbreakers privados que filtran matches incompatibles."
       },
       "slotSystem": {
-        "title": "5 Max Chats",
-        "description": "Forces intentional focus. Quality over quantity."
+        "title": "Máx. 5 Chats",
+        "description": "Fuerza el enfoque intencional. Calidad sobre cantidad."
       },
       "serendipity": {
-        "title": "Serendipity Engine",
-        "description": "Life rhythm matching via routine overlap."
+        "title": "Motor Serendipity",
+        "description": "Matching de ritmos de vida a través de rutinas compartidas."
       },
       "photoPrivacy": {
-        "title": "Photo Privacy",
-        "description": "Progressive blur reveal with mutual consent."
+        "title": "Privacidad de Fotos",
+        "description": "Revelación progresiva con consentimiento mutuo."
       }
     }
   },
   "comparison": {
     "sectionNumber": "04",
-    "title": "The Difference",
+    "title": "La Diferencia",
     "others": {
-      "label": "Other Apps",
+      "label": "Otras Apps",
       "items": [
-        "Auto-renewal traps",
-        "Constant advertisements",
-        "$30-60/month",
-        "Use it or lose it",
-        "Hidden algorithms",
-        "Fake profiles everywhere"
+        "Trampas de auto-renovación",
+        "Anuncios constantes",
+        "30-60€/mes",
+        "Úsalo o piérdelo",
+        "Algoritmos ocultos",
+        "Perfiles falsos por todas partes"
       ]
     },
     "besync": {
       "label": "BeSync",
       "items": [
-        "Manual renewal only",
-        "Zero ads — ever",
-        "From €4.99/week",
-        "Pause anytime",
-        "Transparent matching",
-        "Verified profiles"
+        "Solo renovación manual",
+        "Cero anuncios — siempre",
+        "Desde 4,99€/semana",
+        "Pausa cuando quieras",
+        "Matching transparente",
+        "Perfiles verificados"
       ]
     }
   },
   "pricing": {
     "sectionNumber": "05",
-    "title": "Fair Pricing",
-    "subtitle": "Premium features without premium exploitation.",
-    "note": "Remember: No auto-renewal. When it ends, it ends. You choose to renew.",
+    "title": "Precios Justos",
+    "subtitle": "Funciones premium sin explotación premium.",
+    "note": "Recuerda: Sin auto-renovación. Cuando termina, termina. Tú eliges renovar.",
     "packages": {
       "weekly": {
-        "badge": "Try it",
-        "name": "Weekly",
-        "price": "4.99",
-        "unit": "per week",
-        "features": ["All premium features", "3 freeze options", "30-day validity window"]
+        "badge": "Pruébalo",
+        "name": "Semanal",
+        "price": "4,99",
+        "unit": "por semana",
+        "features": ["Todas las funciones premium", "3 opciones de congelación", "Validez 30 días"]
       },
       "monthly": {
         "badge": "Popular",
-        "name": "Monthly",
-        "price": "14.99",
-        "unit": "per month",
-        "features": ["All premium features", "5 freeze options", "90-day validity window"]
+        "name": "Mensual",
+        "price": "14,99",
+        "unit": "por mes",
+        "features": ["Todas las funciones premium", "5 opciones de congelación", "Validez 90 días"]
       },
       "quarterly": {
-        "badge": "Best value",
-        "name": "Quarterly",
-        "price": "34.99",
-        "unit": "per 3 months",
-        "features": ["All premium features", "8 freeze options", "180-day validity window", "Loyalty bonuses"]
+        "badge": "Mejor valor",
+        "name": "Trimestral",
+        "price": "34,99",
+        "unit": "por 3 meses",
+        "features": ["Todas las funciones premium", "8 opciones de congelación", "Validez 180 días", "Bonos de fidelidad"]
       },
       "sixMonth": {
-        "badge": "Save 20%",
-        "name": "6-Month",
-        "price": "59.99",
-        "unit": "per 6 months",
-        "features": ["All premium features", "12 freeze options", "240-day validity window", "Loyalty bonuses", "Priority support"]
+        "badge": "Ahorra 20%",
+        "name": "6 Meses",
+        "price": "59,99",
+        "unit": "por 6 meses",
+        "features": ["Todas las funciones premium", "12 opciones de congelación", "Validez 240 días", "Bonos de fidelidad", "Soporte prioritario"]
       },
       "yearly": {
-        "badge": "Save 30%",
-        "name": "Yearly",
-        "price": "99.99",
-        "unit": "per year",
-        "features": ["All premium features", "Unlimited freezes", "400-day validity window", "Loyalty bonuses", "Priority support", "Profile verification badge"]
+        "badge": "Ahorra 30%",
+        "name": "Anual",
+        "price": "99,99",
+        "unit": "por año",
+        "features": ["Todas las funciones premium", "Congelación ilimitada", "Validez 400 días", "Bonos de fidelidad", "Soporte prioritario", "Insignia de verificación"]
       }
     }
   },
   "trust": {
     "sectionNumber": "06",
-    "title": "Trust-Grade Certified",
-    "subtitle": "BeSync is a Trust-Grade AI Platform powered by Cognitive Intelligence System.",
+    "title": "Certificado Trust-Grade",
+    "subtitle": "BeSync es una plataforma IA Trust-Grade impulsada por el Sistema de Inteligencia Cognitiva.",
     "features": {
-      "agents": "5 Specialized Agents",
-      "layers": "3 Cognitive Layers",
-      "standards": "5 Regulatory Standards",
-      "constraints": "Operating Constraints Verified"
+      "agents": "5 Agentes Especializados",
+      "layers": "3 Capas Cognitivas",
+      "standards": "5 Estándares Regulatorios",
+      "constraints": "Restricciones Operativas Verificadas"
     }
   },
   "faq": {
     "sectionNumber": "07",
-    "title": "Questions & Answers",
-    "subtitle": "Everything you need to know about BeSync.",
+    "title": "Preguntas y Respuestas",
+    "subtitle": "Todo lo que necesitas saber sobre BeSync.",
     "items": {
       "launch": {
-        "question": "When will BeSync launch?",
-        "answer": "We're targeting a 2026 launch. Join the waitlist to be notified first and get exclusive early access pricing!"
+        "question": "¿Cuándo se lanzará BeSync?",
+        "answer": "Nuestro objetivo es lanzar en 2026. ¡Únete a la lista de espera para ser el primero en enterarte y obtener precios exclusivos de acceso anticipado!"
       },
       "adFree": {
-        "question": "Is it really ad-free? Forever?",
-        "answer": "Yes, 100%. We will never show advertisements to any user — free or premium. Our business model is built on happy premium users, not ad revenue."
+        "question": "¿Es realmente sin anuncios? ¿Para siempre?",
+        "answer": "Sí, 100%. Nunca mostraremos anuncios a ningún usuario — gratuito o premium. Nuestro modelo de negocio se basa en usuarios premium satisfechos, no en ingresos publicitarios."
       },
       "noAutoRenewal": {
-        "question": "How does \"no auto-renewal\" work?",
-        "answer": "Simple: when your premium period ends, it just ends. No automatic charges, no cancellation needed. You decide when to renew — we never assume."
+        "question": "¿Cómo funciona \"sin auto-renovación\"?",
+        "answer": "Simple: cuando tu período premium termina, simplemente termina. Sin cargos automáticos, sin necesidad de cancelar. Tú decides cuándo renovar — nunca asumimos."
       },
       "pausePremium": {
-        "question": "What does \"pause premium\" mean?",
-        "answer": "Life gets busy! With our Flex Premium system, you can pause your subscription anytime. Your remaining days are saved, and you can resume whenever you're ready to date again."
+        "question": "¿Qué significa \"pausar premium\"?",
+        "answer": "¡La vida a veces es muy ocupada! Con nuestro sistema Flex Premium, puedes pausar tu suscripción en cualquier momento. Tus días restantes se guardan y puedes reanudar cuando estés listo/a para citas de nuevo."
       },
       "platforms": {
-        "question": "Which platforms will be supported?",
-        "answer": "We're building for iOS, Android, and Web. Your account syncs seamlessly across all platforms."
+        "question": "¿Qué plataformas serán soportadas?",
+        "answer": "Estamos desarrollando para iOS, Android y Web. Tu cuenta se sincroniza perfectamente en todas las plataformas."
       },
       "inclusive": {
-        "question": "Is BeSync inclusive?",
-        "answer": "Absolutely! BeSync welcomes everyone regardless of gender identity, sexual orientation, ethnicity, or background. We believe love is love."
+        "question": "¿Es BeSync inclusivo?",
+        "answer": "¡Absolutamente! BeSync da la bienvenida a todos sin importar identidad de género, orientación sexual, etnia u origen. Creemos que el amor es amor."
       }
     }
   },
   "cta": {
-    "title": "Ready for dating that respects you?",
-    "subtitle": "Join thousands who are tired of the status quo.",
-    "emailPlaceholder": "your@email.com",
-    "button": "Join the Revolution",
+    "title": "¿Listo/a para citas que te respetan?",
+    "subtitle": "Únete a miles que están cansados del status quo.",
+    "emailPlaceholder": "tu@email.es",
+    "button": "Únete a la Revolución",
     "trust": {
-      "gdpr": "GDPR Compliant",
-      "madeIn": "Made in Netherlands",
-      "noSpam": "No spam ever"
+      "gdpr": "Conforme RGPD",
+      "madeIn": "Hecho en Países Bajos",
+      "noSpam": "Nunca spam"
     }
   },
   "footer": {
-    "tagline": "Dating, reimagined.",
+    "tagline": "Citas, reinventadas.",
     "links": {
-      "privacy": "Privacy",
-      "terms": "Terms",
-      "faq": "FAQ",
-      "contact": "Contact"
+      "privacy": "Privacidad",
+      "terms": "Términos",
+      "faq": "Preguntas",
+      "contact": "Contacto"
     },
-    "copyright": "© {{year}} BeSync. All rights reserved."
+    "copyright": "© {{year}} BeSync. Todos los derechos reservados."
   }
 }

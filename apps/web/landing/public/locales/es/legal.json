@@ -1,282 +1,282 @@
 {
-  "backToHome": "Back to Home",
-  "allRightsReserved": "All rights reserved.",
+  "backToHome": "Volver al inicio",
+  "allRightsReserved": "Todos los derechos reservados.",
   "privacy": {
-    "title": "Privacy Policy",
-    "lastUpdated": "Last Updated: January 2026",
+    "title": "Política de privacidad",
+    "lastUpdated": "Última actualización: enero de 2026",
     "sections": {
       "intro": {
-        "title": "Introduction",
-        "p1": "Welcome to BeSync! Your privacy is our top priority. This Privacy Policy explains how BeSync B.V. (\"BeSync\", \"we\", \"us\", or \"our\") collects, uses, and protects your personal information when you use our dating application and related services.",
-        "p2": "By using BeSync, you agree to the collection and use of information in accordance with this policy. We are committed to transparency and protecting your data under the General Data Protection Regulation (GDPR) and other applicable laws."
+        "title": "Introducción",
+        "p1": "¡Bienvenido a BeSync! Tu privacidad es nuestra máxima prioridad. Esta Política de privacidad explica cómo BeSync B.V. (\"BeSync\", \"nosotros\", \"nos\" o \"nuestro\") recopila, utiliza y protege tu información personal cuando utilizas nuestra aplicación de citas y servicios relacionados.",
+        "p2": "Al usar BeSync, aceptas la recopilación y el uso de información de acuerdo con esta política. Estamos comprometidos con la transparencia y la protección de tus datos bajo el Reglamento General de Protección de Datos (RGPD) y otras leyes aplicables."
       },
       "collect": {
-        "title": "Information We Collect",
+        "title": "Información que recopilamos",
         "provided": {
-          "title": "Information You Provide",
+          "title": "Información que proporcionas",
           "account": {
-            "label": "Account Information:",
-            "text": "Email address, phone number, password, date of birth, and gender identity."
+            "label": "Información de cuenta:",
+            "text": "Dirección de correo electrónico, número de teléfono, contraseña, fecha de nacimiento e identidad de género."
           },
           "profile": {
-            "label": "Profile Information:",
-            "text": "Name, photos, bio, interests, location, and preferences for matching."
+            "label": "Información de perfil:",
+            "text": "Nombre, fotos, biografía, intereses, ubicación y preferencias de emparejamiento."
           },
           "comms": {
-            "label": "Communications:",
-            "text": "Messages you send and receive through BeSync."
+            "label": "Comunicaciones:",
+            "text": "Mensajes que envías y recibes a través de BeSync."
           },
           "payment": {
-            "label": "Payment Information:",
-            "text": "When you subscribe to premium features, payment is processed securely through third-party providers. We never store full credit card details."
+            "label": "Información de pago:",
+            "text": "Cuando te suscribes a funciones premium, el pago se procesa de forma segura a través de proveedores externos. Nunca almacenamos los datos completos de tarjetas de crédito."
           },
           "verification": {
-            "label": "Verification Data:",
-            "text": "Optional verification photos and documents to confirm your identity."
+            "label": "Datos de verificación:",
+            "text": "Fotos y documentos de verificación opcionales para confirmar tu identidad."
           }
         },
         "auto": {
-          "title": "Information Collected Automatically",
-          "device": "Device information (model, operating system, unique identifiers)",
-          "log": "Log data (access times, pages viewed, app crashes)",
-          "location": "Location data (with your permission)",
-          "usage": "Usage patterns and interaction data"
+          "title": "Información recopilada automáticamente",
+          "device": "Información del dispositivo (modelo, sistema operativo, identificadores únicos)",
+          "log": "Datos de registro (tiempos de acceso, páginas vistas, fallos de la aplicación)",
+          "location": "Datos de ubicación (con tu permiso)",
+          "usage": "Patrones de uso y datos de interacción"
         }
       },
       "use": {
-        "title": "How We Use Your Information",
-        "intro": "We use your information to:",
+        "title": "Cómo usamos tu información",
+        "intro": "Usamos tu información para:",
         "items": {
-          "provide": "Provide, maintain, and improve our services",
-          "match": "Create and display your profile to potential matches",
-          "process": "Process payments and manage subscriptions",
-          "communicate": "Send you updates, security alerts, and support messages",
-          "safety": "Detect, prevent, and address fraud, abuse, and safety concerns",
-          "improve": "Analyze usage patterns to improve the BeSync experience",
-          "legal": "Comply with legal obligations"
+          "provide": "Proporcionar, mantener y mejorar nuestros servicios",
+          "match": "Crear y mostrar tu perfil a posibles coincidencias",
+          "process": "Procesar pagos y gestionar suscripciones",
+          "communicate": "Enviarte actualizaciones, alertas de seguridad y mensajes de soporte",
+          "safety": "Detectar, prevenir y abordar fraudes, abusos y problemas de seguridad",
+          "improve": "Analizar patrones de uso para mejorar la experiencia de BeSync",
+          "legal": "Cumplir con obligaciones legales"
         }
       },
       "sharing": {
-        "title": "How We Share Your Information",
-        "intro": "We do NOT sell your personal information. We share data only in these limited circumstances:",
+        "title": "Cómo compartimos tu información",
+        "intro": "NO VENDEMOS tu información personal. Solo compartimos datos en estas circunstancias limitadas:",
         "users": {
-          "label": "With Other Users:",
-          "text": "Your profile information is visible to other users based on your privacy settings."
+          "label": "Con otros usuarios:",
+          "text": "Tu información de perfil es visible para otros usuarios según tu configuración de privacidad."
         },
         "providers": {
-          "label": "Service Providers:",
-          "text": "We work with trusted third parties who help us operate our business (hosting, analytics, payment processing). They are bound by confidentiality agreements."
+          "label": "Proveedores de servicios:",
+          "text": "Trabajamos con terceros de confianza que nos ayudan a operar nuestro negocio (alojamiento, análisis, procesamiento de pagos). Están vinculados por acuerdos de confidencialidad."
         },
         "legal": {
-          "label": "Legal Requirements:",
-          "text": "We may disclose information if required by law or to protect the rights, safety, or property of BeSync, our users, or others."
+          "label": "Requisitos legales:",
+          "text": "Podemos divulgar información si la ley lo requiere o para proteger los derechos, la seguridad o la propiedad de BeSync, nuestros usuarios u otros."
         }
       },
       "rights": {
-        "title": "Your Rights (GDPR)",
-        "intro": "Under GDPR, you have the following rights:",
+        "title": "Tus derechos (RGPD)",
+        "intro": "Bajo el RGPD, tienes los siguientes derechos:",
         "access": {
-          "label": "Right to Access:",
-          "text": "Request a copy of your personal data."
+          "label": "Derecho de acceso:",
+          "text": "Solicitar una copia de tus datos personales."
         },
         "rectification": {
-          "label": "Right to Rectification:",
-          "text": "Correct inaccurate or incomplete data."
+          "label": "Derecho de rectificación:",
+          "text": "Corregir datos inexactos o incompletos."
         },
         "erasure": {
-          "label": "Right to Erasure:",
-          "text": "Request deletion of your personal data (\"right to be forgotten\")."
+          "label": "Derecho de supresión:",
+          "text": "Solicitar la eliminación de tus datos personales (\"derecho al olvido\")."
         },
         "portability": {
-          "label": "Right to Data Portability:",
-          "text": "Receive your data in a structured, machine-readable format."
+          "label": "Derecho a la portabilidad de datos:",
+          "text": "Recibir tus datos en un formato estructurado y legible por máquina."
         },
         "object": {
-          "label": "Right to Object:",
-          "text": "Object to processing of your data for certain purposes."
+          "label": "Derecho de oposición:",
+          "text": "Oponerte al procesamiento de tus datos para ciertos fines."
         },
         "withdraw": {
-          "label": "Right to Withdraw Consent:",
-          "text": "Withdraw consent for data processing at any time."
+          "label": "Derecho a retirar el consentimiento:",
+          "text": "Retirar tu consentimiento para el procesamiento de datos en cualquier momento."
         },
-        "contact": "To exercise these rights, contact us at privacy@besync.app. We will respond within 30 days."
+        "contact": "Para ejercer estos derechos, contáctanos en admin@besync.app. Responderemos dentro de 30 días."
       },
       "retention": {
-        "title": "Data Retention",
-        "text": "We retain your personal data for as long as your account is active or as needed to provide services. When you delete your account, we delete or anonymize your data within 30 days, except where we need to retain it for legal, regulatory, or security purposes."
+        "title": "Retención de datos",
+        "text": "Conservamos tus datos personales mientras tu cuenta esté activa o según sea necesario para proporcionar servicios. Cuando eliminas tu cuenta, eliminamos o anonimizamos tus datos dentro de 30 días, excepto cuando necesitemos retenerlos por motivos legales, regulatorios o de seguridad."
       },
       "security": {
-        "title": "Data Security",
-        "intro": "We implement industry-standard security measures to protect your data:",
-        "ssl": "SSL/TLS encryption for data in transit",
-        "encryption": "Encryption of sensitive data at rest",
-        "audits": "Regular security audits and penetration testing",
-        "access": "Strict access controls for employee access to user data"
+        "title": "Seguridad de datos",
+        "intro": "Implementamos medidas de seguridad estándar de la industria para proteger tus datos:",
+        "ssl": "Cifrado SSL/TLS para datos en tránsito",
+        "encryption": "Cifrado de datos sensibles en reposo",
+        "audits": "Auditorías de seguridad regulares y pruebas de penetración",
+        "access": "Controles de acceso estrictos para el acceso de empleados a datos de usuarios"
       },
       "cookies": {
-        "title": "Cookies and Tracking",
-        "text": "We use essential cookies to maintain your session and preferences. We do NOT use advertising or third-party tracking cookies."
+        "title": "Cookies y seguimiento",
+        "text": "Usamos cookies esenciales para mantener tu sesión y preferencias. NO usamos cookies de publicidad ni de seguimiento de terceros."
       },
       "children": {
-        "title": "Children's Privacy",
-        "text": "BeSync is intended for users 18 years and older. We do not knowingly collect data from anyone under 18. If we discover that a child under 18 has provided us with personal information, we will delete it immediately."
+        "title": "Privacidad de los niños",
+        "text": "BeSync está destinado a usuarios de 18 años o más. No recopilamos intencionalmente datos de menores de 18 años. Si descubrimos que un niño menor de 18 años nos ha proporcionado información personal, la eliminaremos inmediatamente."
       },
       "changes": {
-        "title": "Changes to This Policy",
-        "text": "We may update this Privacy Policy from time to time. We will notify you of any material changes via email or in-app notification at least 30 days before they take effect."
+        "title": "Cambios en esta política",
+        "text": "Podemos actualizar esta Política de privacidad de vez en cuando. Te notificaremos sobre cualquier cambio importante por correo electrónico o notificación en la aplicación al menos 30 días antes de que entren en vigor."
       },
       "contact": {
-        "title": "Contact Us",
-        "intro": "If you have questions about this Privacy Policy or wish to exercise your rights, please contact us:"
+        "title": "Contáctanos",
+        "intro": "Si tienes preguntas sobre esta Política de privacidad o deseas ejercer tus derechos, contáctanos:"
       }
     }
   },
   "terms": {
-    "title": "Terms of Service",
-    "lastUpdated": "Last Updated: January 2026",
+    "title": "Términos de servicio",
+    "lastUpdated": "Última actualización: enero de 2026",
     "sections": {
       "acceptance": {
-        "title": "Acceptance of Terms",
-        "p1": "Welcome to BeSync! By accessing or using our application and services, you agree to be bound by these Terms of Service (\"Terms\"). If you do not agree to these Terms, you may not use BeSync.",
-        "p2": "We may modify these Terms from time to time. Continued use after changes constitutes acceptance of the modified Terms."
+        "title": "Aceptación de términos",
+        "p1": "¡Bienvenido a BeSync! Al acceder o usar nuestra aplicación y servicios, aceptas estar vinculado por estos Términos de servicio (\"Términos\"). Si no aceptas estos Términos, no puedes usar BeSync.",
+        "p2": "Podemos modificar estos Términos de vez en cuando. El uso continuado después de los cambios constituye la aceptación de los Términos modificados."
       },
       "eligibility": {
-        "title": "Eligibility",
-        "intro": "To use BeSync, you must:",
-        "age": "Be at least 18 years old",
-        "contract": "Be legally capable of entering into a binding contract",
-        "laws": "Not be prohibited from using our services under applicable laws",
-        "banned": "Not have been previously banned from BeSync"
+        "title": "Elegibilidad",
+        "intro": "Para usar BeSync, debes:",
+        "age": "Tener al menos 18 años",
+        "contract": "Ser legalmente capaz de celebrar un contrato vinculante",
+        "laws": "No estar prohibido de usar nuestros servicios bajo las leyes aplicables",
+        "banned": "No haber sido previamente prohibido de BeSync"
       },
       "account": {
-        "title": "Your Account",
-        "intro": "You are responsible for:",
-        "accurate": "Providing accurate and truthful information",
-        "security": "Maintaining the security of your account credentials",
-        "activities": "All activities that occur under your account",
-        "notify": "Notifying us immediately of any unauthorized access",
-        "reserve": "We reserve the right to suspend or terminate accounts that violate these Terms or pose a risk to our community."
+        "title": "Tu cuenta",
+        "intro": "Eres responsable de:",
+        "accurate": "Proporcionar información precisa y veraz",
+        "security": "Mantener la seguridad de tus credenciales de cuenta",
+        "activities": "Todas las actividades que ocurran bajo tu cuenta",
+        "notify": "Notificarnos inmediatamente sobre cualquier acceso no autorizado",
+        "reserve": "Nos reservamos el derecho de suspender o terminar cuentas que violen estos Términos o representen un riesgo para nuestra comunidad."
       },
       "conduct": {
-        "title": "User Conduct",
-        "intro": "You agree NOT to:",
-        "harass": "Harass, bully, stalk, or threaten any other user",
-        "false": "Post false, misleading, or defamatory content",
-        "impersonate": "Impersonate any person or entity",
-        "commercial": "Use BeSync for any commercial purposes without authorization",
-        "malicious": "Upload viruses, malware, or other malicious code",
-        "unauthorized": "Attempt to gain unauthorized access to our systems",
-        "scrape": "Scrape, collect, or harvest user data without consent",
-        "laws": "Violate any applicable laws or regulations"
+        "title": "Conducta del usuario",
+        "intro": "Aceptas NO:",
+        "harass": "Acosar, intimidar, acechar o amenazar a cualquier otro usuario",
+        "false": "Publicar contenido falso, engañoso o difamatorio",
+        "impersonate": "Hacerte pasar por cualquier persona o entidad",
+        "commercial": "Usar BeSync para cualquier propósito comercial sin autorización",
+        "malicious": "Subir virus, malware u otro código malicioso",
+        "unauthorized": "Intentar obtener acceso no autorizado a nuestros sistemas",
+        "scrape": "Raspar, recopilar o cosechar datos de usuarios sin consentimiento",
+        "laws": "Violar cualquier ley o regulación aplicable"
       },
       "premium": {
-        "title": "Premium Subscriptions",
+        "title": "Suscripciones Premium",
         "noAutoRenewal": {
-          "title": "The No Auto-Renewal Promise",
-          "text": "Unlike other dating apps, BeSync subscriptions do NOT auto-renew by default. When your subscription period ends, it simply ends. No automatic charges, no cancellation required. If you wish to continue, you choose to purchase again. This is our core promise."
+          "title": "La promesa de no renovación automática",
+          "text": "A diferencia de otras aplicaciones de citas, las suscripciones de BeSync NO se renuevan automáticamente por defecto. Cuando termina tu período de suscripción, simplemente termina. Sin cargos automáticos, sin necesidad de cancelación. Si deseas continuar, eliges comprar de nuevo. Esta es nuestra promesa fundamental."
         },
         "packages": {
-          "title": "Subscription Packages",
-          "note": "All prices include applicable taxes. Prices may vary by region."
+          "title": "Paquetes de suscripción",
+          "note": "Todos los precios incluyen los impuestos aplicables. Los precios pueden variar según la región."
         },
         "flex": {
-          "title": "Flex Premium (Pause Feature)",
-          "text": "With our Flex Premium system, you can pause your subscription anytime. Your remaining days are saved and won't expire until you resume. Each package includes a specific number of freeze options."
+          "title": "Flex Premium (Función de pausa)",
+          "text": "Con nuestro sistema Flex Premium, puedes pausar tu suscripción en cualquier momento. Tus días restantes se guardan y no caducarán hasta que reanudes. Cada paquete incluye un número específico de opciones de congelación."
         },
         "refunds": {
-          "title": "Refunds",
-          "text": "Due to the nature of digital services, refunds are generally not available once a subscription is purchased. However, if you experience technical issues that prevent you from using the service, please contact us within 14 days of purchase."
+          "title": "Reembolsos",
+          "text": "Debido a la naturaleza de los servicios digitales, los reembolsos generalmente no están disponibles una vez que se ha comprado una suscripción. Sin embargo, si experimentas problemas técnicos que te impiden usar el servicio, contáctanos dentro de los 14 días posteriores a la compra."
         }
       },
       "content": {
-        "title": "Content",
+        "title": "Contenido",
         "yours": {
-          "title": "Your Content",
-          "text": "You retain ownership of content you post. By posting content, you grant BeSync a non-exclusive, worldwide, royalty-free license to use, display, and distribute your content in connection with providing our services."
+          "title": "Tu contenido",
+          "text": "Conservas la propiedad del contenido que publicas. Al publicar contenido, otorgas a BeSync una licencia no exclusiva, mundial y libre de regalías para usar, mostrar y distribuir tu contenido en relación con la prestación de nuestros servicios."
         },
         "prohibited": {
-          "title": "Prohibited Content",
-          "intro": "You may not post content that:",
-          "illegal": "Is illegal, harmful, or promotes illegal activities",
-          "ip": "Infringes intellectual property rights",
-          "nudity": "Contains explicit nudity or sexual content",
-          "violence": "Promotes violence, hate, or discrimination",
-          "spam": "Is spam, advertising, or promotional material"
+          "title": "Contenido prohibido",
+          "intro": "No puedes publicar contenido que:",
+          "illegal": "Sea ilegal, dañino o promueva actividades ilegales",
+          "ip": "Infrinja derechos de propiedad intelectual",
+          "nudity": "Contenga desnudez explícita o contenido sexual",
+          "violence": "Promueva la violencia, el odio o la discriminación",
+          "spam": "Sea spam, publicidad o material promocional"
         }
       },
       "safety": {
-        "title": "Safety Guidelines",
-        "intro": "While we take extensive measures to verify users and maintain a safe environment, you should always exercise caution when meeting people from online platforms.",
+        "title": "Directrices de seguridad",
+        "intro": "Aunque tomamos medidas extensas para verificar usuarios y mantener un entorno seguro, siempre debes tener precaución al conocer personas de plataformas en línea.",
         "tips": {
-          "label": "Safety Tips:",
-          "financial": "Never send money or share financial information with someone you haven't met in person",
-          "public": "Always meet in public places for the first few dates",
-          "tell": "Tell a friend or family member where you're going",
-          "report": "Report any suspicious or abusive behavior immediately"
+          "label": "Consejos de seguridad:",
+          "financial": "Nunca envíes dinero ni compartas información financiera con alguien que no hayas conocido en persona",
+          "public": "Siempre reúnete en lugares públicos para las primeras citas",
+          "tell": "Dile a un amigo o familiar adónde vas",
+          "report": "Reporta cualquier comportamiento sospechoso o abusivo inmediatamente"
         }
       },
       "ip": {
-        "title": "Intellectual Property",
-        "text": "The BeSync name, logo, and all related content, features, and functionality are owned by BeSync B.V. and are protected by international copyright, trademark, and other intellectual property laws. You may not copy, modify, distribute, or create derivative works without our written permission."
+        "title": "Propiedad intelectual",
+        "text": "El nombre BeSync, el logotipo y todo el contenido, características y funcionalidad relacionados son propiedad de BeSync B.V. y están protegidos por leyes internacionales de derechos de autor, marcas comerciales y otras propiedades intelectuales. No puedes copiar, modificar, distribuir o crear obras derivadas sin nuestro permiso escrito."
       },
       "disclaimers": {
-        "title": "Disclaimers",
-        "intro": "BeSync is provided \"as is\" and \"as available.\" We make no warranties, express or implied, regarding:",
-        "match": "The accuracy or reliability of matches",
-        "accuracy": "The accuracy of user profiles or information",
-        "uninterrupted": "Uninterrupted or error-free service"
+        "title": "Descargos de responsabilidad",
+        "intro": "BeSync se proporciona \"tal cual\" y \"según disponibilidad\". No hacemos garantías, expresas o implícitas, con respecto a:",
+        "match": "La precisión o fiabilidad de las coincidencias",
+        "accuracy": "La precisión de los perfiles de usuario o la información",
+        "uninterrupted": "Servicio ininterrumpido o libre de errores"
       },
       "liability": {
-        "title": "Limitation of Liability",
-        "text": "To the maximum extent permitted by law, BeSync shall not be liable for any indirect, incidental, special, consequential, or punitive damages, or any loss of profits or revenues, whether incurred directly or indirectly. Our total liability shall not exceed the amount you paid to BeSync in the preceding 12 months."
+        "title": "Limitación de responsabilidad",
+        "text": "En la máxima medida permitida por la ley, BeSync no será responsable de ningún daño indirecto, incidental, especial, consecuente o punitivo, ni de ninguna pérdida de ganancias o ingresos, ya sea incurrida directa o indirectamente. Nuestra responsabilidad total no excederá la cantidad que hayas pagado a BeSync en los 12 meses anteriores."
       },
       "law": {
-        "title": "Governing Law",
-        "text": "These Terms shall be governed by and construed in accordance with the laws of the Netherlands, without regard to conflict of law principles. Any disputes arising from these Terms shall be subject to the exclusive jurisdiction of the courts of Amsterdam, Netherlands."
+        "title": "Ley aplicable",
+        "text": "Estos Términos se regirán e interpretarán de acuerdo con las leyes de los Países Bajos, sin tener en cuenta los principios de conflicto de leyes. Cualquier disputa que surja de estos Términos estará sujeta a la jurisdicción exclusiva de los tribunales de Ámsterdam, Países Bajos."
       },
       "changes": {
-        "title": "Changes to Terms",
-        "text": "We may update these Terms from time to time. We will notify you of material changes via email or in-app notification at least 30 days before they take effect. Your continued use of BeSync after the changes become effective constitutes your acceptance of the revised Terms."
+        "title": "Cambios en los términos",
+        "text": "Podemos actualizar estos Términos de vez en cuando. Te notificaremos sobre cambios importantes por correo electrónico o notificación en la aplicación al menos 30 días antes de que entren en vigor. Tu uso continuado de BeSync después de que los cambios entren en vigor constituye tu aceptación de los Términos revisados."
       },
       "contact": {
-        "title": "Contact Us",
-        "intro": "If you have questions about these Terms of Service, please contact us:"
+        "title": "Contáctanos",
+        "intro": "Si tienes preguntas sobre estos Términos de servicio, contáctanos:"
       }
     }
   },
   "contact": {
-    "title": "Contact Us",
-    "subtitle": "We'd love to hear from you. Choose the best way to reach us.",
+    "title": "Contáctanos",
+    "subtitle": "Nos encantaría saber de ti. Elige la mejor manera de contactarnos.",
     "status": {
-      "active": "Active",
-      "comingSoon": "Coming Soon"
+      "active": "Activo",
+      "comingSoon": "Próximamente"
     },
     "cards": {
       "general": {
-        "title": "General Inquiries",
-        "description": "Questions about BeSync, partnership opportunities, or just want to say hi?"
+        "title": "Consultas generales",
+        "description": "¿Preguntas sobre BeSync, oportunidades de colaboración o simplemente quieres saludar?"
       },
       "privacy": {
-        "title": "Privacy & Data",
-        "description": "GDPR requests, data concerns, or privacy questions."
+        "title": "Privacidad y datos",
+        "description": "Solicitudes RGPD, preocupaciones sobre datos o preguntas de privacidad."
       },
       "business": {
-        "title": "Business & Press",
-        "description": "Media inquiries, partnership proposals, or investment discussions."
+        "title": "Negocios y prensa",
+        "description": "Consultas de medios, propuestas de colaboración o discusiones de inversión."
       },
       "safety": {
-        "title": "Safety & Reports",
-        "description": "Report abuse, safety concerns, or violations of our community guidelines."
+        "title": "Seguridad y reportes",
+        "description": "Reportar abusos, preocupaciones de seguridad o violaciones de nuestras normas comunitarias."
       }
     },
     "office": {
-      "title": "Our Office",
-      "note": "We're a remote-first team, but our legal entity is based in the Netherlands."
+      "title": "Nuestra oficina",
+      "note": "Somos un equipo remoto primero, pero nuestra entidad legal está basada en los Países Bajos."
     },
     "social": {
-      "title": "Follow Us",
-      "subtitle": "Stay updated with our latest news and developments."
+      "title": "Síguenos",
+      "subtitle": "Mantente al día con nuestras últimas noticias y desarrollos."
     },
-    "responseTime": "We typically respond within 24-48 hours."
+    "responseTime": "Normalmente respondemos en 24-48 horas."
   }
 }
