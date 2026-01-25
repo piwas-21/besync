@@ -85,6 +85,30 @@
 4. Create og-image.png
 5. Verify SEO elements
 
+---
+
+## ⚠️ REMINDER: Firestore Security Rules
+
+**Deadline**: Before February 24, 2026 (30 days from test mode start)
+
+**Action Required**: Add production security rules to Firebase Console → Firestore → Rules:
+
+```javascript
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /waitlist/{document} {
+      allow create: if true;  // Anyone can join waitlist
+      allow read, update, delete: if false;  // Admin-only via Console
+    }
+  }
+}
+```
+
+**Why**: Test mode expires after 30 days. Without rules, waitlist will stop working.
+
+---
+
 **Run backend:**
 
 ```bash

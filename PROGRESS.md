@@ -65,6 +65,7 @@
 - [ ] Load testing for 1000+ concurrent users
 - [ ] Security audit (OWASP Top 10)
 - [ ] GDPR compliance verification
+- [ ] **⚠️ Firestore Security Rules** - Before Feb 24, 2026 (test mode expires)
 
 ---
 
