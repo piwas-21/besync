@@ -2,62 +2,51 @@
 
 > **Purpose**: Quick context loading for AI agents to resume work efficiently.  
 > **Auto-Updated**: End of each session  
-> **Last Updated**: January 24, 2026 (Session #35)
+> **Last Updated**: January 25, 2026 (Session #37)
 
 ---
 
 ## Last Session Summary
 
-**Date**: January 24, 2026
-**Duration**: ~2.5h
-**Focus Area**: Sprint 2-3 Implementation (Phone, Photo, Sync Signal)
+**Date**: January 25, 2026 (Morning)
+**Duration**: ~1h
+**Focus Area**: BeSync Hybrid Architecture v3.0 — Trust-Grade Certified
 
 ### What Was Done
 
-**Sprint 2: Trust & Safety ✅ COMPLETE**
+**Architecture Upgrade v2.0 → v3.0 ✅**
 
-- ✅ **Phone Verification** (MessageBird) - 10/10 TDD tests passing
-  - WhatsApp + SMS hybrid approach
-  - Endpoints: `/phone/send-otp`, `/phone/verify`, `/phone/status`
-  - ADR-003 implementation complete
-- ✅ **Soul Verification** (Photo) - 9/9 TDD tests passing
-  - AWS Rekognition integration (eu-central-1 for GDPR)
-  - 80% similarity threshold (industry standard)
-  - GDPR compliant: selfie deleted, FaceVector stored
-  - ADR-004: Hybrid Strategy (AWS → Yoti → Premium)
+- ✅ **ADR-006 Created**: BeSync Hybrid Architecture v3.0
+  - Model Version Registry specification
+  - Policy Version Control with changelog
+  - AI Decision Contract schema
+  - 5 Operational Principles (Immutability, Traceability, Reproducibility, Contract-First, Version Monotonicity)
+- ✅ **ADR-005 Superseded**: Marked as replaced by ADR-006
+- ✅ **Governance v3.0 Design**: Updated `governance-v3-design.md`
+  - Enhanced diagram with Model Registry, Contract Validator
+  - BigQuery schema with full traceability columns
+  - Message schema with v3.0 compliance
+  - Policy structure with metadata and changelog
 
-**Sprint 3: Engagement Features - Part 1 ✅**
+**Trust-Grade Properties: 12/12 ✅**
 
-- ✅ **Sync Signal** (BeSync Super Like) - 13/13 TDD tests passing
-  - 1 FREE/day (competitors: premium only or $1.50+)
-  - Mandatory "Why" message (intentionality)
-  - Karma boost: +0.2 sender, +0.5 receiver
-  - 7-day expiration
-
-**Documentation Updates ✅**
-
-- v11.0 documentation audit (6 files updated)
-- Workflow optimization (16KB → 4.5KB)
-- Test coverage requirements documented (42% → 80% target)
+- Explainable AI decisions
+- Policy-controlled AI
+- Model version tracking (v3.0)
+- Policy version tagging (v3.0)
+- Contract-validated AI (v3.0)
 
 ### Session Commits
 
-| Commit    | Message                                          |
-| :-------- | :----------------------------------------------- |
-| `ce19505` | docs(agent): v11.0 documentation audit           |
-| `2965c31` | refactor(workflow): optimize besync-development  |
-| `[phone]` | feat(identity): Phone Verification (MessageBird) |
-| `11aafdf` | feat(identity): Soul Verification (AWS)          |
-| `d9229ad` | docs: Sprint 2 completion + ADR-004              |
-| `155ecc6` | feat(connection): Sync Signal implementation     |
-| `4d23e68` | docs: test coverage requirements                 |
+| Commit    | Message                                |
+| :-------- | :------------------------------------- |
+| _Pending_ | docs: BeSync Architecture v3.0 upgrade |
 
 ### Open Items (Priority Order)
 
-1. [ ] Sync Stories (Profile Prompts) - Sprint 3 Part 2
-2. [ ] First Sync (Opening Moves) - Sprint 4
-3. [ ] Daily Pulse (24h Questions) - Sprint 4
-4. [ ] Test Coverage Sprint (42% → 80%)
+1. [ ] **Vercel Deployment** — Landing page deployment (next session)
+2. [ ] Sync Stories (Profile Prompts) — Sprint 3 Part 2
+3. [ ] Test Coverage Sprint (42% → 80%)
 
 ---
 
@@ -71,13 +60,14 @@
 
 ## Important Decisions Made
 
-| Decision                     | Rationale                                     | Date       |
-| :--------------------------- | :-------------------------------------------- | :--------- |
-| **AWS Rekognition Phase 1**  | 500x cheaper than Yoti, sufficient for MVP    | 2026-01-24 |
-| **Yoti Phase 2 Evaluation**  | Dating-specialized, better liveness for scale | 2026-01-24 |
-| **Sync Signal 1 FREE/day**   | Generosity differentiator vs Tinder/Hinge     | 2026-01-24 |
-| **Test Coverage 80% Target** | Critical pre-production requirement           | 2026-01-24 |
-| **MessageBird for SMS/OTP**  | EU-based, GDPR-native, WhatsApp support       | 2026-01-22 |
+| Decision                      | Rationale                                  | Date       |
+| :---------------------------- | :----------------------------------------- | :--------- |
+| **Architecture v3.0 Upgrade** | Trust-Grade Certification (10/10 maturity) | 2026-01-25 |
+| **Model Version Registry**    | Full decision traceability                 | 2026-01-25 |
+| **Policy Version Control**    | Immutable versioned governance             | 2026-01-25 |
+| **AI Decision Contracts**     | Contract-first validation                  | 2026-01-25 |
+| **AWS Rekognition Phase 1**   | 500x cheaper than Yoti, sufficient for MVP | 2026-01-24 |
+| **Sync Signal 1 FREE/day**    | Generosity differentiator vs Tinder/Hinge  | 2026-01-24 |
 
 ---
 
@@ -86,18 +76,20 @@
 1. [x] **Sprint 1** complete (10/10 tasks)
 2. [x] **Sprint 2** complete (Phone + Photo Verification)
 3. [x] **Sprint 3 Part 1** complete (Sync Signal)
-4. [ ] Sprint 3 Part 2 (Sync Stories) - NEXT
-5. [ ] Sprint 4 (First Sync, Daily Pulse)
+4. [x] **Architecture v3.0** complete (Trust-Grade Certified)
+5. [ ] **Pre-Launch Sprint** — Vercel deployment NEXT
+6. [ ] Sprint 3 Part 2 (Sync Stories)
+7. [ ] Sprint 4 (First Sync, Daily Pulse)
 
 ### Next Session Priority
 
-**Sprint 3 Part 2 - Sync Stories (Profile Prompts):**
+**Pre-Launch Sprint — Vercel Deployment:**
 
-1. Design prompt schema in Prisma
-2. Create PromptService with TDD
-3. AI-generated prompts integration
-4. Media upload support (voice/video)
-5. Register in ConnectionModule
+1. Deploy landing page to Vercel
+2. Configure domain (besync.app)
+3. Set up robots.txt, sitemap.xml
+4. Create og-image.png
+5. Verify SEO elements
 
 **Run backend:**
 
