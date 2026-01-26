@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useRef, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import SectionBadge from '../components/SectionBadge'
 import styles from './Pricing.module.css'
@@ -14,6 +14,29 @@ export default function Pricing() {
     { key: 'sixMonth', popular: false },
     { key: 'yearly', popular: false },
   ]
+
+  // Find Best Value card index
+  const bestValueIndex = packages.findIndex(pkg => pkg.popular)
+
+  // Scroll to Best Value card on mobile on initial render
+  useEffect(() => {
+    if (!gridRef.current) return
+    
+    // Only scroll on mobile (when carousel is active)
+    const isMobile = window.innerWidth <= 768
+    if (!isMobile) return
+    
+    // Wait for cards to render
+    const timer = setTimeout(() => {
+      if (!gridRef.current) return
+      const cardWidth = 300 // Card width + gap
+      const containerWidth = gridRef.current.offsetWidth
+      const scrollPosition = (bestValueIndex * cardWidth) - (containerWidth / 2) + (cardWidth / 2)
+      gridRef.current.scrollTo({ left: scrollPosition, behavior: 'auto' })
+    }, 100)
+    
+    return () => clearTimeout(timer)
+  }, [bestValueIndex])
 
   // Scroll carousel by one card width
   const scroll = (direction: 'left' | 'right') => {
