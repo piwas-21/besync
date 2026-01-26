@@ -71,6 +71,73 @@
   line-height: 1.6;
 }
 
+/* ============================================
+   Carousel Container & Navigation Arrows
+   ============================================ */
+.carouselContainer {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.carouselArrow {
+  /* Hidden on desktop, shown on mobile */
+  display: none;
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 10;
+  
+  /* Glassmorphism - Bi-Modal Theme */
+  width: 44px;
+  height: 44px;
+  background: var(--glass-surface);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--glass-border);
+  border-radius: 50%;
+  
+  /* Icon styling */
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  
+  /* Touch-friendly */
+  padding: 10px;
+  box-shadow: var(--glass-shadow);
+}
+
+.carouselArrow svg {
+  width: 100%;
+  height: 100%;
+}
+
+.carouselArrow:hover {
+  background: var(--glass-highlight);
+  border-color: var(--bio-cyan);
+  color: var(--text-primary);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+}
+
+.carouselArrow:focus {
+  outline: none;
+  border-color: var(--bio-cyan);
+  box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.3);
+}
+
+.carouselArrow:active {
+  transform: translateY(-50%) scale(0.95);
+}
+
+.arrowLeft {
+  left: 0;
+}
+
+.arrowRight {
+  right: 0;
+}
+
 /* Bento Grid Layout */
 .grid {
   display: grid;
@@ -79,6 +146,7 @@
   gap: var(--space-5);
   position: relative;
   z-index: 2;
+  flex: 1;
 }
 
 /* Card Base Styles */
@@ -204,10 +272,12 @@
   align-items: flex-end; 
 }
 
-/* Responsive */
+/* ============================================
+   Responsive Design
+   ============================================ */
 @media (max-width: 900px) {
   .grid {
-  grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, 1fr);
     grid-template-rows: auto;
   }
   
@@ -228,15 +298,60 @@
   }
 }
 
+/* Mobile: Horizontal scroll carousel */
 @media (max-width: 600px) {
+  .container {
+    padding: 0;
+  }
+  
+  .header {
+    padding: 0 var(--space-4);
+  }
+
+  /* Show carousel arrows on mobile */
+  .carouselArrow {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .arrowLeft {
+    left: 8px;
+  }
+
+  .arrowRight {
+    right: 8px;
+  }
+
   .grid {
-    grid-template-columns: 1fr;
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    gap: var(--space-4);
+    padding: 0 var(--space-4) var(--space-4);
+    
+    /* Hide scrollbar but keep functionality */
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  
+  .grid::-webkit-scrollbar {
+    display: none;
   }
   
   .cardLarge, .cardMedium {
+    flex: 0 0 300px;
+    min-width: 300px;
+    scroll-snap-align: center;
     grid-column: span 1;
     height: auto;
-    min-height: 300px;
+    min-height: 320px;
+  }
+  
+  /* Remove hover transform on touch devices */
+  .card:hover {
+    transform: none;
   }
   
   /* Reset last child override for mobile */
@@ -245,6 +360,7 @@
   }
   
   .title {
-    font-size: 2.5rem;
+    font-size: 2rem;
   }
 }
+

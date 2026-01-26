@@ -32,6 +32,14 @@ export default function Features() {
     return () => window.removeEventListener('mousemove', handleMouseMove)
   }, [])
 
+  // Scroll carousel by one card width
+  const scroll = (direction: 'left' | 'right') => {
+    if (!gridRef.current) return
+    const cardWidth = 320 // Approximate card width + gap
+    const scrollAmount = direction === 'left' ? -cardWidth : cardWidth
+    gridRef.current.scrollBy({ left: scrollAmount, behavior: 'smooth' })
+  }
+
   return (
     <section className={styles.section} id="features">
       {/* Background Kinetic Mesh */}
@@ -45,54 +53,79 @@ export default function Features() {
           <p className={styles.subtitle}>{t('features.subtitle')}</p>
         </header>
 
-        {/* Neural Dashboard Grid */}
-        <div className={styles.grid} ref={gridRef}>
-          
-          {/* 1. HERO: Anti-Dopamine (Live Graph) */}
-          <article className={`${styles.card} ${styles.cardLarge}`}>
-            <div className={styles.visualContainer}>
-              <DopamineGraph />
-            </div>
-            <h3 className={styles.cardTitle}>{t('features.items.antiDopamine.title')}</h3>
-            <p className={styles.cardDescription}>{t('features.items.antiDopamine.description')}</p>
-          </article>
+        {/* Carousel Container with Navigation */}
+        <div className={styles.carouselContainer}>
+          {/* Left Arrow */}
+          <button 
+            className={`${styles.carouselArrow} ${styles.arrowLeft}`}
+            onClick={() => scroll('left')}
+            aria-label={t('carousel.previous', { ns: 'common', defaultValue: 'Previous' })}
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <polyline points="15 18 9 12 15 6" />
+            </svg>
+          </button>
 
-          {/* 2. No Auto-Renewal (Receipt Shredder) */}
-          <article className={`${styles.card} ${styles.cardMedium}`}>
-            <div className={styles.visualContainer}>
-              <ReceiptShredder />
-            </div>
-            <h3 className={styles.cardTitle}>{t('features.items.noAutoRenewal.title')}</h3>
-            <p className={styles.cardDescription}>{t('features.items.noAutoRenewal.description')}</p>
-          </article>
+          {/* Neural Dashboard Grid */}
+          <div className={styles.grid} ref={gridRef}>
+            
+            {/* 1. HERO: Anti-Dopamine (Live Graph) */}
+            <article className={`${styles.card} ${styles.cardLarge}`}>
+              <div className={styles.visualContainer}>
+                <DopamineGraph />
+              </div>
+              <h3 className={styles.cardTitle}>{t('features.items.antiDopamine.title')}</h3>
+              <p className={styles.cardDescription}>{t('features.items.antiDopamine.description')}</p>
+            </article>
 
-          {/* 3. The Focus Pulse (Radar) - NEW 5th Element */}
-          <article className={`${styles.card} ${styles.cardMedium}`}>
-            <div className={styles.visualContainer}>
-              <FocusPulse />
-            </div>
-            <h3 className={styles.cardTitle}>{t('features.items.focusPulse.title')}</h3>
-            <p className={styles.cardDescription}>{t('features.items.focusPulse.description')}</p>
-          </article>
+            {/* 2. No Auto-Renewal (Receipt Shredder) */}
+            <article className={`${styles.card} ${styles.cardMedium}`}>
+              <div className={styles.visualContainer}>
+                <ReceiptShredder />
+              </div>
+              <h3 className={styles.cardTitle}>{t('features.items.noAutoRenewal.title')}</h3>
+              <p className={styles.cardDescription}>{t('features.items.noAutoRenewal.description')}</p>
+            </article>
 
-          {/* 4. Flex Premium (Interactive Switch) */}
-          <article className={`${styles.card} ${styles.cardMedium}`}>
-            <div className={styles.visualContainer}>
-              <PremiumSwitch />
-            </div>
-            <h3 className={styles.cardTitle}>{t('features.items.flexPremium.title')}</h3>
-            <p className={styles.cardDescription}>{t('features.items.flexPremium.description')}</p>
-          </article>
+            {/* 3. The Focus Pulse (Radar) - NEW 5th Element */}
+            <article className={`${styles.card} ${styles.cardMedium}`}>
+              <div className={styles.visualContainer}>
+                <FocusPulse />
+              </div>
+              <h3 className={styles.cardTitle}>{t('features.items.focusPulse.title')}</h3>
+              <p className={styles.cardDescription}>{t('features.items.focusPulse.description')}</p>
+            </article>
 
-          {/* 5. The Vault (Rotating Lock) */}
-          <article className={`${styles.card} ${styles.cardMedium}`}>
-             <div className={styles.visualContainer}>
-              <VaultLock />
-            </div>
-            <h3 className={styles.cardTitle}>{t('features.items.privacyVault.title')}</h3>
-            <p className={styles.cardDescription}>{t('features.items.privacyVault.description')}</p>
-          </article>
+            {/* 4. Flex Premium (Interactive Switch) */}
+            <article className={`${styles.card} ${styles.cardMedium}`}>
+              <div className={styles.visualContainer}>
+                <PremiumSwitch />
+              </div>
+              <h3 className={styles.cardTitle}>{t('features.items.flexPremium.title')}</h3>
+              <p className={styles.cardDescription}>{t('features.items.flexPremium.description')}</p>
+            </article>
 
+            {/* 5. The Vault (Rotating Lock) */}
+            <article className={`${styles.card} ${styles.cardMedium}`}>
+               <div className={styles.visualContainer}>
+                <VaultLock />
+              </div>
+              <h3 className={styles.cardTitle}>{t('features.items.privacyVault.title')}</h3>
+              <p className={styles.cardDescription}>{t('features.items.privacyVault.description')}</p>
+            </article>
+
+          </div>
+
+          {/* Right Arrow */}
+          <button 
+            className={`${styles.carouselArrow} ${styles.arrowRight}`}
+            onClick={() => scroll('right')}
+            aria-label={t('carousel.next', { ns: 'common', defaultValue: 'Next' })}
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <polyline points="9 18 15 12 9 6" />
+            </svg>
+          </button>
         </div>
       </div>
     </section>
