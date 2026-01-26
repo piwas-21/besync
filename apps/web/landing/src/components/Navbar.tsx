@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { supportedLanguages, languageNames, type SupportedLanguage } from '../i18n/config'
 import styles from './Navbar.module.css'
 
@@ -8,30 +9,52 @@ interface NavbarProps {
   onThemeToggle: () => void
 }
 
+// Legal page paths that should show close button
+const LEGAL_PAGES = ['/privacy', '/terms', '/contact']
+
 export default function Navbar({ theme, onThemeToggle }: NavbarProps) {
   const { t, i18n } = useTranslation('common')
   const [isMenuOpen, setIsMenuOpen] = useState(false)
+  const location = useLocation()
+  const navigate = useNavigate()
+  
+  // Check if current page is a legal page
+  const isLegalPage = LEGAL_PAGES.includes(location.pathname)
   
   const changeLanguage = (lang: SupportedLanguage) => {
     i18n.changeLanguage(lang)
     localStorage.setItem('besync-language', lang)
   }
 
-  // Close menu on escape key
+  // Handle close/back for legal pages
+  const handleCloseLegalPage = useCallback(() => {
+    // Set flag to tell App.tsx to restore scroll position
+    sessionStorage.setItem('besync-restore-scroll', 'true')
+    
+    // Navigate to home - App.tsx will handle scroll restoration
+    navigate('/')
+  }, [navigate])
+
+  // Close menu on escape key (or close legal page)
   const handleEscapeKey = useCallback((e: KeyboardEvent) => {
-    if (e.key === 'Escape' && isMenuOpen) {
-      setIsMenuOpen(false)
+    if (e.key === 'Escape') {
+      if (isLegalPage) {
+        handleCloseLegalPage()
+      } else if (isMenuOpen) {
+        setIsMenuOpen(false)
+      }
     }
-  }, [isMenuOpen])
+  }, [isMenuOpen, isLegalPage, handleCloseLegalPage])
 
   // Body scroll lock when drawer is open
   useEffect(() => {
     if (isMenuOpen) {
       document.body.style.overflow = 'hidden'
-      document.addEventListener('keydown', handleEscapeKey)
     } else {
       document.body.style.overflow = ''
     }
+    
+    document.addEventListener('keydown', handleEscapeKey)
     return () => {
       document.body.style.overflow = ''
       document.removeEventListener('keydown', handleEscapeKey)
@@ -40,14 +63,26 @@ export default function Navbar({ theme, onThemeToggle }: NavbarProps) {
 
   // Close drawer and scroll to section
   const handleNavClick = (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
-    if (href.startsWith('#')) {
+    if (href.startsWith('#') || href.startsWith('/#')) {
       e.preventDefault()
       setIsMenuOpen(false)
-      // Wait for drawer close animation, then scroll
-      setTimeout(() => {
-        const element = document.querySelector(href)
-        element?.scrollIntoView({ behavior: 'smooth' })
-      }, 150)
+      
+      const hash = href.includes('#') ? href.split('#')[1] : ''
+      
+      // If on legal page, navigate home first
+      if (isLegalPage) {
+        navigate('/')
+        setTimeout(() => {
+          const element = document.querySelector(`#${hash}`)
+          element?.scrollIntoView({ behavior: 'smooth' })
+        }, 100)
+      } else {
+        // Wait for drawer close animation, then scroll
+        setTimeout(() => {
+          const element = document.querySelector(`#${hash}`)
+          element?.scrollIntoView({ behavior: 'smooth' })
+        }, 150)
+      }
     } else {
       setIsMenuOpen(false)
     }
@@ -88,10 +123,10 @@ export default function Navbar({ theme, onThemeToggle }: NavbarProps) {
   ]
 
   const navItems = [
-    { href: '#manifesto', label: t('nav.manifesto') },
-    { href: '#features', label: t('nav.features') },
-    { href: '#pricing', label: t('nav.pricing') },
-    { href: '#faq', label: t('nav.faq') },
+    { href: '/#manifesto', label: t('nav.manifesto') },
+    { href: '/#features', label: t('nav.features') },
+    { href: '/#pricing', label: t('nav.pricing') },
+    { href: '/#faq', label: t('nav.faq') },
   ]
 
   return (
@@ -108,12 +143,13 @@ export default function Navbar({ theme, onThemeToggle }: NavbarProps) {
             <span className={styles.logoText}>BeSync</span>
           </a>
           
+          
           {/* Desktop Navigation Links */}
           <ul className={styles.navLinks}>
-            <li><a href="#manifesto">{t('nav.manifesto')}</a></li>
-            <li><a href="#features">{t('nav.features')}</a></li>
-            <li><a href="#pricing">{t('nav.pricing')}</a></li>
-            <li><a href="#faq">{t('nav.faq')}</a></li>
+            <li><a href="/#manifesto">{t('nav.manifesto')}</a></li>
+            <li><a href="/#features">{t('nav.features')}</a></li>
+            <li><a href="/#pricing">{t('nav.pricing')}</a></li>
+            <li><a href="/#faq">{t('nav.faq')}</a></li>
           </ul>
           
           {/* Desktop Controls - Unified Cluster */}
@@ -171,13 +207,26 @@ export default function Navbar({ theme, onThemeToggle }: NavbarProps) {
               )}
             </button>
             
-            {/* CTA Button - Desktop Only */}
-            <a href="#cta" className={styles.ctaButton}>
-              {t('nav.joinWaitlist')}
-            </a>
+            {/* Close Button for Legal Pages OR CTA Button */}
+            {isLegalPage ? (
+              <button 
+                onClick={handleCloseLegalPage}
+                className={styles.closePageButton}
+                aria-label="Close page"
+              >
+                <svg viewBox="0 0 24 24" className={styles.closePageIcon}>
+                  <line x1="18" y1="6" x2="6" y2="18" />
+                  <line x1="6" y1="6" x2="18" y2="18" />
+                </svg>
+              </button>
+            ) : (
+              <a href="/#cta" className={styles.ctaButton}>
+                {t('nav.joinWaitlist')}
+              </a>
+            )}
           </div>
 
-          {/* Mobile Controls - Language, Theme, Hamburger */}
+          {/* Mobile Controls - Language, Theme, Hamburger/Close */}
           <div className={styles.mobileControls}>
             {/* Language Selector (Mobile) */}
             <div className={styles.mobileLanguageWrapper}>
@@ -229,147 +278,162 @@ export default function Navbar({ theme, onThemeToggle }: NavbarProps) {
               )}
             </button>
 
-            {/* Hamburger Button */}
-            <button
-              className={`${styles.hamburgerButton} ${isMenuOpen ? styles.hamburgerOpen : ''}`}
-              onClick={() => setIsMenuOpen(!isMenuOpen)}
-              aria-label={isMenuOpen ? 'Close menu' : 'Open menu'}
-              aria-expanded={isMenuOpen}
-            >
-              <span className={styles.hamburgerLine} />
-              <span className={styles.hamburgerLine} />
-              <span className={styles.hamburgerLine} />
-            </button>
+            {/* Close Button (Legal Pages) OR Hamburger Button (Other Pages) */}
+            {isLegalPage ? (
+              <button
+                className={styles.mobileCloseButton}
+                onClick={handleCloseLegalPage}
+                aria-label="Close page"
+              >
+                <svg viewBox="0 0 24 24" className={styles.mobileCloseIcon}>
+                  <line x1="18" y1="6" x2="6" y2="18" />
+                  <line x1="6" y1="6" x2="18" y2="18" />
+                </svg>
+              </button>
+            ) : (
+              <button
+                className={`${styles.hamburgerButton} ${isMenuOpen ? styles.hamburgerOpen : ''}`}
+                onClick={() => setIsMenuOpen(!isMenuOpen)}
+                aria-label={isMenuOpen ? 'Close menu' : 'Open menu'}
+                aria-expanded={isMenuOpen}
+              >
+                <span className={styles.hamburgerLine} />
+                <span className={styles.hamburgerLine} />
+                <span className={styles.hamburgerLine} />
+              </button>
+            )}
           </div>
         </div>
       </nav>
 
-      {/* Mobile Drawer Overlay */}
-      <div 
-        className={`${styles.mobileDrawer} ${isMenuOpen ? styles.drawerOpen : ''}`}
-        aria-hidden={!isMenuOpen}
-      >
-        {/* Backdrop */}
+      {/* Mobile Drawer Overlay - Only shown on non-legal pages */}
+      {!isLegalPage && (
         <div 
-          className={styles.drawerBackdrop} 
-          onClick={() => setIsMenuOpen(false)}
-          aria-hidden="true"
-        />
-        
-        {/* Drawer Content */}
-        <div className={styles.drawerContent}>
-          {/* Drawer Header */}
-          <div className={styles.drawerHeader}>
-            <button
-              className={styles.closeButton}
-              onClick={() => setIsMenuOpen(false)}
-              aria-label="Close menu"
-            >
-              <svg viewBox="0 0 24 24" className={styles.closeIcon}>
-                <line x1="18" y1="6" x2="6" y2="18" />
-                <line x1="6" y1="6" x2="18" y2="18" />
-              </svg>
-            </button>
-            
-            <a href="/" className={styles.drawerLogo} onClick={() => setIsMenuOpen(false)}>
-              <img 
-                src={theme === 'dark' ? '/logo-dark.png' : '/logo-light.png'} 
-                alt="BeSync" 
-                className={styles.drawerLogoIcon}
-              />
-              <span>BeSync</span>
-            </a>
-
-            {/* Theme Toggle in Header */}
-            <button 
-              onClick={onThemeToggle}
-              className={styles.drawerThemeToggle}
-              aria-label={theme === 'dark' ? t('theme.light') : t('theme.dark')}
-            >
-              {theme === 'dark' ? (
-                <svg className={styles.icon} viewBox="0 0 24 24">
-                  <circle cx="12" cy="12" r="5" />
-                  <line x1="12" y1="1" x2="12" y2="3" />
-                  <line x1="12" y1="21" x2="12" y2="23" />
-                  <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" />
-                  <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
-                  <line x1="1" y1="12" x2="3" y2="12" />
-                  <line x1="21" y1="12" x2="23" y2="12" />
-                  <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" />
-                  <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
-                </svg>
-              ) : (
-                <svg className={styles.icon} viewBox="0 0 24 24">
-                  <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
-                </svg>
-              )}
-            </button>
-          </div>
-
-          {/* Navigation Links */}
-          <nav className={styles.drawerNav}>
-            {navItems.map((item, index) => (
-              <a
-                key={item.href}
-                href={item.href}
-                className={styles.drawerNavItem}
-                onClick={(e) => handleNavClick(e, item.href)}
-                style={{ transitionDelay: `${100 + index * 50}ms` }}
+          className={`${styles.mobileDrawer} ${isMenuOpen ? styles.drawerOpen : ''}`}
+          aria-hidden={!isMenuOpen}
+        >
+          {/* Backdrop */}
+          <div 
+            className={styles.drawerBackdrop} 
+            onClick={() => setIsMenuOpen(false)}
+            aria-hidden="true"
+          />
+          
+          {/* Drawer Content */}
+          <div className={styles.drawerContent}>
+            {/* Drawer Header */}
+            <div className={styles.drawerHeader}>
+              <button
+                className={styles.closeButton}
+                onClick={() => setIsMenuOpen(false)}
+                aria-label="Close menu"
               >
-                {item.label}
+                <svg viewBox="0 0 24 24" className={styles.closeIcon}>
+                  <line x1="18" y1="6" x2="6" y2="18" />
+                  <line x1="6" y1="6" x2="18" y2="18" />
+                </svg>
+              </button>
+              
+              <a href="/" className={styles.drawerLogo} onClick={() => setIsMenuOpen(false)}>
+                <img 
+                  src={theme === 'dark' ? '/logo-dark.png' : '/logo-light.png'} 
+                  alt="BeSync" 
+                  className={styles.drawerLogoIcon}
+                />
+                <span>BeSync</span>
               </a>
-            ))}
-          </nav>
 
-          {/* Language Selector in Drawer */}
-          <div className={styles.drawerLanguage}>
-            <div className={styles.drawerLanguageWrapper}>
-              <svg className={styles.icon} viewBox="0 0 24 24">
-                <circle cx="12" cy="12" r="10" />
-                <line x1="2" y1="12" x2="22" y2="12" />
-                <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
-              </svg>
-              <select 
-                value={i18n.language}
-                onChange={(e) => changeLanguage(e.target.value as SupportedLanguage)}
-                className={styles.drawerLanguageSelect}
-                aria-label={t('language.select')}
+              {/* Theme Toggle in Header */}
+              <button 
+                onClick={onThemeToggle}
+                className={styles.drawerThemeToggle}
+                aria-label={theme === 'dark' ? t('theme.light') : t('theme.dark')}
               >
-                {supportedLanguages.map((lang) => (
-                  <option key={lang} value={lang}>
-                    {languageNames[lang]}
-                  </option>
-                ))}
-              </select>
+                {theme === 'dark' ? (
+                  <svg className={styles.icon} viewBox="0 0 24 24">
+                    <circle cx="12" cy="12" r="5" />
+                    <line x1="12" y1="1" x2="12" y2="3" />
+                    <line x1="12" y1="21" x2="12" y2="23" />
+                    <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" />
+                    <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
+                    <line x1="1" y1="12" x2="3" y2="12" />
+                    <line x1="21" y1="12" x2="23" y2="12" />
+                    <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" />
+                    <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
+                  </svg>
+                ) : (
+                  <svg className={styles.icon} viewBox="0 0 24 24">
+                    <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+                  </svg>
+                )}
+              </button>
             </div>
-          </div>
 
-          {/* Drawer Footer */}
-          <div className={styles.drawerFooter}>
-            <a 
-              href="/contact" 
-              className={styles.drawerContactLink}
-              onClick={() => setIsMenuOpen(false)}
-            >
-              Contact
-            </a>
-            <div className={styles.drawerSocial}>
-              {socialLinks.map((link) => (
+            {/* Navigation Links */}
+            <nav className={styles.drawerNav}>
+              {navItems.map((item, index) => (
                 <a
-                  key={link.name}
-                  href={link.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={link.name}
-                  className={styles.drawerSocialLink}
+                  key={item.href}
+                  href={item.href}
+                  className={styles.drawerNavItem}
+                  onClick={(e) => handleNavClick(e, item.href)}
+                  style={{ transitionDelay: `${100 + index * 50}ms` }}
                 >
-                  {link.icon}
+                  {item.label}
                 </a>
               ))}
+            </nav>
+
+            {/* Language Selector in Drawer */}
+            <div className={styles.drawerLanguage}>
+              <div className={styles.drawerLanguageWrapper}>
+                <svg className={styles.icon} viewBox="0 0 24 24">
+                  <circle cx="12" cy="12" r="10" />
+                  <line x1="2" y1="12" x2="22" y2="12" />
+                  <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+                </svg>
+                <select 
+                  value={i18n.language}
+                  onChange={(e) => changeLanguage(e.target.value as SupportedLanguage)}
+                  className={styles.drawerLanguageSelect}
+                  aria-label={t('language.select')}
+                >
+                  {supportedLanguages.map((lang) => (
+                    <option key={lang} value={lang}>
+                      {languageNames[lang]}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            {/* Drawer Footer */}
+            <div className={styles.drawerFooter}>
+              <a 
+                href="/contact" 
+                className={styles.drawerContactLink}
+                onClick={() => setIsMenuOpen(false)}
+              >
+                Contact
+              </a>
+              <div className={styles.drawerSocial}>
+                {socialLinks.map((link) => (
+                  <a
+                    key={link.name}
+                    href={link.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={link.name}
+                    className={styles.drawerSocialLink}
+                  >
+                    {link.icon}
+                  </a>
+                ))}
+              </div>
             </div>
           </div>
         </div>
-      </div>
+      )}
     </>
   )
 }

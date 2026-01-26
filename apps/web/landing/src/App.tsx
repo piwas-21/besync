@@ -27,21 +27,44 @@ function App() {
     localStorage.setItem('besync-theme', theme)
   }, [theme])
 
-  // Scroll to top on route change
+  // Scroll behavior on route change
   useEffect(() => {
-    window.scrollTo(0, 0)
+    const shouldRestoreScroll = sessionStorage.getItem('besync-restore-scroll')
+    
+    if (shouldRestoreScroll === 'true') {
+      // Restore scroll position when returning from legal page via X button
+      sessionStorage.removeItem('besync-restore-scroll')
+      const savedPosition = sessionStorage.getItem('besync-scroll-position')
+      
+      if (savedPosition) {
+        // Use multiple requestAnimationFrame calls for reliable scroll after full render
+        const scrollToPosition = () => {
+          window.scrollTo({
+            top: parseInt(savedPosition, 10),
+            behavior: 'instant'
+          })
+        }
+        
+        // Wait for content to be fully rendered
+        requestAnimationFrame(() => {
+          requestAnimationFrame(() => {
+            scrollToPosition()
+          })
+        })
+      }
+    } else {
+      // Normal navigation - scroll to top
+      window.scrollTo(0, 0)
+    }
   }, [location.pathname])
   
   const toggleTheme = () => {
     setTheme(prev => prev === 'dark' ? 'light' : 'dark')
   }
 
-  // Legal pages have their own nav/footer
-  const isLegalPage = ['/privacy', '/terms', '/contact'].includes(location.pathname)
-
   return (
     <div className="app">
-      {!isLegalPage && <Navbar theme={theme} onThemeToggle={toggleTheme} />}
+      <Navbar theme={theme} onThemeToggle={toggleTheme} />
       <main>
         <Routes>
           <Route path="/" element={<Landing />} />
@@ -50,7 +73,7 @@ function App() {
           <Route path="/contact" element={<Contact />} />
         </Routes>
       </main>
-      {!isLegalPage && <Footer />}
+      <Footer />
       <ScrollToTop />
     </div>
   )

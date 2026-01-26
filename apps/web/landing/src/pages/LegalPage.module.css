@@ -1,69 +1,31 @@
+/* Legal Pages - Shared Styles */
+/* Now using global Navbar + Footer from App.tsx */
+
 .page {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
   background: var(--section-bg);
-}
-
-/* Navigation */
-.nav {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  z-index: 100;
-  padding: var(--space-4);
-  background: var(--glass-surface);
-  backdrop-filter: blur(12px);
-  border-bottom: 1px solid var(--glass-border);
-}
-
-.navInner {
-  max-width: 1000px;
-  margin: 0 auto;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.logo {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.logoIcon {
-  width: 28px;
-  height: 28px;
-  object-fit: contain;
-}
-
-.logoText {
-  font-family: var(--font-display);
-  font-size: 1.25rem;
-  font-weight: 700;
-  color: var(--text-primary);
-}
-
-.backButton {
-  font-size: 0.875rem;
-  color: var(--text-secondary);
-  padding: var(--space-2) var(--space-4);
-  background: var(--ocean-subtle);
-  border: 1px solid var(--ocean-border);
-  border-radius: var(--radius-human);
-  transition: all var(--duration-normal) var(--ease-breathe);
-}
-
-.backButton:hover {
-  color: var(--bio-cyan);
-  border-color: var(--bio-cyan);
+  /* Spacing for fixed global navbar */
+  padding-top: 80px;
 }
 
 /* Main Content */
 .main {
   flex: 1;
-  padding: calc(80px + var(--space-10)) var(--space-4) var(--space-16);
+  padding: var(--space-10) var(--space-4) var(--space-16);
+  animation: fadeIn 0.5s ease-out;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .container {
@@ -198,6 +160,7 @@
 .contactCard.active:hover {
   border-color: var(--bio-cyan);
   transform: translateY(-4px);
+  box-shadow: 0 8px 24px rgba(34, 211, 238, 0.15);
 }
 
 .contactCard.inactive {
@@ -330,6 +293,7 @@
 .socialLinkLarge:hover {
   border-color: var(--bio-cyan);
   transform: translateY(-4px);
+  box-shadow: 0 8px 24px rgba(34, 211, 238, 0.15);
 }
 
 .socialIcon {
@@ -356,20 +320,16 @@
   color: var(--text-secondary);
 }
 
-/* Footer */
-.footer {
-  padding: var(--space-6) var(--space-4);
-  text-align: center;
-  border-top: 1px solid var(--ocean-border);
-}
-
-.footer p {
-  font-size: 0.875rem;
-  color: var(--text-muted);
-}
-
 /* Responsive */
 @media (max-width: 768px) {
+  .page {
+    padding-top: 70px;
+  }
+
+  .main {
+    padding: var(--space-6) var(--space-4) var(--space-12);
+  }
+
   .contactGrid {
     grid-template-columns: 1fr;
   }

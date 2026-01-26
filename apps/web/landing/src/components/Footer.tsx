@@ -2,6 +2,11 @@ import { useState, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import styles from './Footer.module.css'
 
+// Helper to save scroll position before navigating to legal pages
+const saveScrollPosition = () => {
+  sessionStorage.setItem('besync-scroll-position', String(window.scrollY))
+}
+
 export default function Footer() {
   const { t } = useTranslation('landing')
   const [theme, setTheme] = useState<'dark' | 'light'>('dark')
@@ -43,12 +48,11 @@ export default function Footer() {
             <p className={styles.tagline}>{t('footer.tagline')}</p>
           </div>
 
-          {/* Links */}
+          {/* Links - onClick saves scroll position before navigation */}
           <nav className={styles.links} aria-label="Footer navigation">
-            <a href="/privacy">{t('footer.links.privacy')}</a>
-            <a href="/terms">{t('footer.links.terms')}</a>
-            <a href="#faq">{t('footer.links.faq')}</a>
-            <a href="/contact">{t('footer.links.contact')}</a>
+            <a href="/privacy" onClick={saveScrollPosition}>{t('footer.links.privacy')}</a>
+            <a href="/terms" onClick={saveScrollPosition}>{t('footer.links.terms')}</a>
+            <a href="/contact" onClick={saveScrollPosition}>{t('footer.links.contact')}</a>
           </nav>
 
           {/* Social */}

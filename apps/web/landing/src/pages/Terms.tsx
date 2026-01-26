@@ -1,44 +1,11 @@
-import { useState, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
-import { Link } from 'react-router-dom'
 import styles from './LegalPage.module.css'
 
 export default function Terms() {
   const { t } = useTranslation('legal')
-  const [theme, setTheme] = useState<'dark' | 'light'>('dark')
-
-  // Sync theme with document
-  useEffect(() => {
-    const updateTheme = () => {
-      const currentTheme = document.documentElement.getAttribute('data-theme') as 'dark' | 'light'
-      setTheme(currentTheme || 'dark')
-    }
-    updateTheme()
-    
-    const observer = new MutationObserver(updateTheme)
-    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
-    return () => observer.disconnect()
-  }, [])
 
   return (
     <div className={styles.page}>
-      {/* Navigation */}
-      <nav className={styles.nav}>
-        <div className={styles.navInner}>
-          <Link to="/" className={styles.logo}>
-            <img 
-              src={theme === 'dark' ? '/logo-dark.png' : '/logo-light.png'} 
-              alt="BeSync" 
-              className={styles.logoIcon} 
-            />
-            <span className={styles.logoText}>BeSync</span>
-          </Link>
-          <Link to="/" className={styles.backButton}>
-            ← {t('backToHome')}
-          </Link>
-        </div>
-      </nav>
-
       {/* Content */}
       <main className={styles.main}>
         <div className={styles.container}>
@@ -194,18 +161,13 @@ export default function Terms() {
               <p>{t('terms.sections.contact.intro')}</p>
               <div className={styles.contactInfo}>
                 <p><strong>BeSync B.V.</strong></p>
-                <p>Email: <a href="mailto:legal@besync.app">legal@besync.app</a></p>
+                <p>Email: <a href="mailto:admin@besync.app">admin@besync.app</a></p>
                 <p>Address: Amsterdam, Netherlands</p>
               </div>
             </section>
           </div>
         </div>
       </main>
-
-      {/* Footer */}
-      <footer className={styles.footer}>
-        <p>© {new Date().getFullYear()} BeSync. {t('allRightsReserved')}</p>
-      </footer>
     </div>
   )
 }
