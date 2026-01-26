@@ -120,7 +120,7 @@
       "items": [
         "Nur manuelle Verlängerung",
         "Null Werbung — immer",
-        "Ab 4,99€/Woche",
+        "Ab 9,99€/Woche",
         "Jederzeit pausieren",
         "Transparentes Matching",
         "Verifizierte Profile"
@@ -136,28 +136,28 @@
       "weekly": {
         "badge": "Probieren",
         "name": "Wöchentlich",
-        "price": "4,99",
+        "price": "9,99",
         "unit": "pro Woche",
         "features": ["Alle Premium-Funktionen", "3 Einfrier-Optionen", "30 Tage Gültigkeit"]
       },
       "monthly": {
         "badge": "Beliebt",
         "name": "Monatlich",
-        "price": "14,99",
+        "price": "19,99",
         "unit": "pro Monat",
         "features": ["Alle Premium-Funktionen", "5 Einfrier-Optionen", "90 Tage Gültigkeit"]
       },
       "quarterly": {
         "badge": "Bester Wert",
         "name": "Vierteljährlich",
-        "price": "34,99",
+        "price": "49,99",
         "unit": "pro 3 Monate",
         "features": ["Alle Premium-Funktionen", "8 Einfrier-Optionen", "180 Tage Gültigkeit", "Treue-Boni"]
       },
       "sixMonth": {
         "badge": "Spare 20%",
         "name": "6 Monate",
-        "price": "59,99",
+        "price": "69,99",
         "unit": "pro 6 Monate",
         "features": ["Alle Premium-Funktionen", "12 Einfrier-Optionen", "240 Tage Gültigkeit", "Treue-Boni", "Prioritäts-Support"]
       },

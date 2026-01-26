@@ -105,7 +105,7 @@
       "items": [
         "Sadece manuel yenileme",
         "Sıfır reklam — sonsuza dek",
-        "Haftalık 4.99€'dan başlayan",
+        "Haftalık 9.99€'dan başlayan",
         "İstediğin zaman duraklat",
         "Şeffaf eşleştirme",
         "Doğrulanmış profiller"
@@ -150,28 +150,28 @@
       "weekly": {
         "badge": "Dene",
         "name": "Haftalık",
-        "price": "4.99",
+        "price": "9.99",
         "unit": "haftalık",
         "features": ["Tüm premium özellikler", "3 dondurma hakkı", "30 günlük geçerlilik"]
       },
       "monthly": {
         "badge": "Popüler",
         "name": "Aylık",
-        "price": "14.99",
+        "price": "19.99",
         "unit": "aylık",
         "features": ["Tüm premium özellikler", "5 dondurma hakkı", "90 günlük geçerlilik"]
       },
       "quarterly": {
         "badge": "En iyi değer",
         "name": "3 Aylık",
-        "price": "34.99",
+        "price": "49.99",
         "unit": "3 aylık",
         "features": ["Tüm premium özellikler", "8 dondurma hakkı", "180 günlük geçerlilik", "Sadakat bonusları"]
       },
       "sixMonth": {
         "badge": "%20 Tasarruf",
         "name": "6 Aylık",
-        "price": "59.99",
+        "price": "69.99",
         "unit": "6 aylık",
         "features": ["Tüm premium özellikler", "12 dondurma hakkı", "240 günlük geçerlilik", "Sadakat bonusları", "Öncelikli destek"]
       },

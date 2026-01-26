@@ -120,7 +120,7 @@
       "items": [
         "Renouvellement manuel uniquement",
         "Zéro pub — toujours",
-        "À partir de 4,99€/semaine",
+        "À partir de 9,99€/semaine",
         "Pause quand vous voulez",
         "Matching transparent",
         "Profils vérifiés"
@@ -136,28 +136,28 @@
       "weekly": {
         "badge": "Essayez",
         "name": "Hebdomadaire",
-        "price": "4,99",
+        "price": "9,99",
         "unit": "par semaine",
         "features": ["Toutes les fonctionnalités premium", "3 options de gel", "Validité 30 jours"]
       },
       "monthly": {
         "badge": "Populaire",
         "name": "Mensuel",
-        "price": "14,99",
+        "price": "19,99",
         "unit": "par mois",
         "features": ["Toutes les fonctionnalités premium", "5 options de gel", "Validité 90 jours"]
       },
       "quarterly": {
         "badge": "Meilleur rapport",
         "name": "Trimestriel",
-        "price": "34,99",
+        "price": "49,99",
         "unit": "par 3 mois",
         "features": ["Toutes les fonctionnalités premium", "8 options de gel", "Validité 180 jours", "Bonus fidélité"]
       },
       "sixMonth": {
         "badge": "Économisez 20%",
         "name": "6 Mois",
-        "price": "59,99",
+        "price": "69,99",
         "unit": "par 6 mois",
         "features": ["Toutes les fonctionnalités premium", "12 options de gel", "Validité 240 jours", "Bonus fidélité", "Support prioritaire"]
       },

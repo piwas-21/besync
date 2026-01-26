@@ -120,7 +120,7 @@
       "items": [
         "Alleen handmatige verlenging",
         "Nul advertenties — altijd",
-        "Vanaf €4,99/week",
+        "Vanaf €9,99/week",
         "Pauzeer wanneer je wilt",
         "Transparante matching",
         "Geverifieerde profielen"
@@ -136,28 +136,28 @@
       "weekly": {
         "badge": "Probeer het",
         "name": "Wekelijks",
-        "price": "4,99",
+        "price": "9,99",
         "unit": "per week",
         "features": ["Alle premium functies", "3 bevriesopties", "30 dagen geldigheid"]
       },
       "monthly": {
         "badge": "Populair",
         "name": "Maandelijks",
-        "price": "14,99",
+        "price": "19,99",
         "unit": "per maand",
         "features": ["Alle premium functies", "5 bevriesopties", "90 dagen geldigheid"]
       },
       "quarterly": {
         "badge": "Beste waarde",
         "name": "Per Kwartaal",
-        "price": "34,99",
+        "price": "49,99",
         "unit": "per 3 maanden",
         "features": ["Alle premium functies", "8 bevriesopties", "180 dagen geldigheid", "Loyaliteitsbonussen"]
       },
       "sixMonth": {
         "badge": "Bespaar 20%",
         "name": "6 Maanden",
-        "price": "59,99",
+        "price": "69,99",
         "unit": "per 6 maanden",
         "features": ["Alle premium functies", "12 bevriesopties", "240 dagen geldigheid", "Loyaliteitsbonussen", "Prioriteitsondersteuning"]
       },

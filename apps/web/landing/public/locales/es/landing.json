@@ -120,7 +120,7 @@
       "items": [
         "Solo renovación manual",
         "Cero anuncios — siempre",
-        "Desde 4,99€/semana",
+        "Desde 9,99€/semana",
         "Pausa cuando quieras",
         "Matching transparente",
         "Perfiles verificados"
@@ -136,28 +136,28 @@
       "weekly": {
         "badge": "Pruébalo",
         "name": "Semanal",
-        "price": "4,99",
+        "price": "9,99",
         "unit": "por semana",
         "features": ["Todas las funciones premium", "3 opciones de congelación", "Validez 30 días"]
       },
       "monthly": {
         "badge": "Popular",
         "name": "Mensual",
-        "price": "14,99",
+        "price": "19,99",
         "unit": "por mes",
         "features": ["Todas las funciones premium", "5 opciones de congelación", "Validez 90 días"]
       },
       "quarterly": {
         "badge": "Mejor valor",
         "name": "Trimestral",
-        "price": "34,99",
+        "price": "49,99",
         "unit": "por 3 meses",
         "features": ["Todas las funciones premium", "8 opciones de congelación", "Validez 180 días", "Bonos de fidelidad"]
       },
       "sixMonth": {
         "badge": "Ahorra 20%",
         "name": "6 Meses",
-        "price": "59,99",
+        "price": "69,99",
         "unit": "por 6 meses",
         "features": ["Todas las funciones premium", "12 opciones de congelación", "Validez 240 días", "Bonos de fidelidad", "Soporte prioritario"]
       },

@@ -72,10 +72,10 @@ export default function Terms() {
 
               <h3>5.2 {t('terms.sections.premium.packages.title')}</h3>
               <ul>
-                <li><strong>Weekly:</strong> €4.99 for 7 days</li>
-                <li><strong>Monthly:</strong> €14.99 for 30 days</li>
-                <li><strong>Quarterly:</strong> €34.99 for 90 days</li>
-                <li><strong>6-Month:</strong> €59.99 for 180 days</li>
+                <li><strong>Weekly:</strong> €9.99 for 7 days</li>
+                <li><strong>Monthly:</strong> €19.99 for 30 days</li>
+                <li><strong>Quarterly:</strong> €49.99 for 90 days</li>
+                <li><strong>6-Month:</strong> €69.99 for 180 days</li>
                 <li><strong>Yearly:</strong> €99.99 for 365 days</li>
               </ul>
               <p>{t('terms.sections.premium.packages.note')}</p>
