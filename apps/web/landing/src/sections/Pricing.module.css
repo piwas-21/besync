@@ -332,8 +332,6 @@
   .cardPopular {
     flex: 0 0 300px;
     min-width: 300px;
-    /* Display Best Value first on mobile */
-    order: -1;
   }
 
   /* Remove hover transform on touch devices */

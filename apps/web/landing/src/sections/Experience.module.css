@@ -603,25 +603,27 @@
 
 @media (max-width: 600px) {
   .section {
-    padding: 60px 0 40px;
+    padding: 80px 0 40px;
   }
   
   .container {
     padding: 0 var(--space-4);
   }
   
-  /* Header spacing fix */
+  /* Header spacing fix - ensure visibility */
   .header {
-    margin-bottom: var(--space-8);
+    margin-bottom: var(--space-6);
+    padding-top: 0;
   }
   
   .title {
-    font-size: clamp(1.75rem, 6vw, 2.5rem);
-    margin-bottom: 12px;
+    font-size: clamp(1.5rem, 5vw, 2rem);
+    margin-bottom: 8px;
+    line-height: 1.2;
   }
   
   .subtitle {
-    font-size: 1rem;
+    font-size: 0.95rem;
     margin-bottom: 16px;
   }
   
@@ -691,14 +693,32 @@
     font-size: 0.8rem;
   }
   
-  /* Screen header adjustments */
+  /* Screen header adjustments - fix spacing */
   .screenHeader {
-    padding: 32px 16px 12px;
+    padding: 28px 14px 10px;
+    justify-content: center;
+    gap: 12px;
+  }
+  
+  .screenLogo {
+    font-size: 0.9rem;
+    gap: 5px;
+  }
+  
+  .screenLogoIcon {
+    width: 18px;
+    height: 18px;
   }
   
   .premiumBadge {
-    padding: 4px 10px;
-    font-size: 0.6rem;
+    padding: 3px 8px;
+    font-size: 0.55rem;
+    gap: 4px;
+  }
+  
+  .badgeDot {
+    width: 5px;
+    height: 5px;
   }
 }
 
