@@ -1,9 +1,11 @@
+import { useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import SectionBadge from '../components/SectionBadge'
 import styles from './Pricing.module.css'
 
 export default function Pricing() {
   const { t } = useTranslation('landing')
+  const gridRef = useRef<HTMLDivElement>(null)
 
   const packages = [
     { key: 'weekly', popular: false },
@@ -12,6 +14,14 @@ export default function Pricing() {
     { key: 'sixMonth', popular: false },
     { key: 'yearly', popular: false },
   ]
+
+  // Scroll carousel by one card width
+  const scroll = (direction: 'left' | 'right') => {
+    if (!gridRef.current) return
+    const cardWidth = 300 // Approximate card width + gap
+    const scrollAmount = direction === 'left' ? -cardWidth : cardWidth
+    gridRef.current.scrollBy({ left: scrollAmount, behavior: 'smooth' })
+  }
 
   return (
     <section className={styles.section} id="pricing">
@@ -24,42 +34,68 @@ export default function Pricing() {
           <p className={styles.note}>{t('pricing.note')}</p>
         </header>
 
-        {/* Pricing Cards Grid */}
-        <div className={styles.grid}>
-          {packages.map((pkg) => (
-            <article 
-              key={pkg.key} 
-              className={`${styles.card} ${pkg.popular ? styles.cardPopular : ''}`}
-            >
-              <span className={styles.badge}>
-                {t(`pricing.packages.${pkg.key}.badge`)}
-              </span>
-              <h3 className={styles.cardName}>
-                {t(`pricing.packages.${pkg.key}.name`)}
-              </h3>
-              <div className={styles.priceWrapper}>
-                <span className={styles.currency}>€</span>
-                <span className={styles.price}>
-                  {t(`pricing.packages.${pkg.key}.price`)}
+        {/* Carousel Container with Navigation */}
+        <div className={styles.carouselContainer}>
+          {/* Left Arrow */}
+          <button 
+            className={`${styles.carouselArrow} ${styles.arrowLeft}`}
+            onClick={() => scroll('left')}
+            aria-label={t('carousel.previous', { ns: 'common', defaultValue: 'Previous' })}
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <polyline points="15 18 9 12 15 6" />
+            </svg>
+          </button>
+
+          {/* Pricing Cards Grid */}
+          <div className={styles.grid} ref={gridRef}>
+            {packages.map((pkg) => (
+              <article 
+                key={pkg.key} 
+                className={`${styles.card} ${pkg.popular ? styles.cardPopular : ''}`}
+              >
+                <span className={styles.badge}>
+                  {t(`pricing.packages.${pkg.key}.badge`)}
                 </span>
-                <span className={styles.unit}>
-                  {t(`pricing.packages.${pkg.key}.unit`)}
-                </span>
-              </div>
-              <ul className={styles.featuresList}>
-                {(t(`pricing.packages.${pkg.key}.features`, { returnObjects: true }) as string[]).map((feature, index) => (
-                  <li key={index} className={styles.featureItem}>
-                    {feature}
-                  </li>
-                ))}
-              </ul>
-              <button className={styles.ctaButton}>
-                {t('buttons.getEarlyAccess', { ns: 'common' })}
-              </button>
-            </article>
-          ))}
+                <h3 className={styles.cardName}>
+                  {t(`pricing.packages.${pkg.key}.name`)}
+                </h3>
+                <div className={styles.priceWrapper}>
+                  <span className={styles.currency}>€</span>
+                  <span className={styles.price}>
+                    {t(`pricing.packages.${pkg.key}.price`)}
+                  </span>
+                  <span className={styles.unit}>
+                    {t(`pricing.packages.${pkg.key}.unit`)}
+                  </span>
+                </div>
+                <ul className={styles.featuresList}>
+                  {(t(`pricing.packages.${pkg.key}.features`, { returnObjects: true }) as string[]).map((feature, index) => (
+                    <li key={index} className={styles.featureItem}>
+                      {feature}
+                    </li>
+                  ))}
+                </ul>
+                <button className={styles.ctaButton}>
+                  {t('buttons.getEarlyAccess', { ns: 'common' })}
+                </button>
+              </article>
+            ))}
+          </div>
+
+          {/* Right Arrow */}
+          <button 
+            className={`${styles.carouselArrow} ${styles.arrowRight}`}
+            onClick={() => scroll('right')}
+            aria-label={t('carousel.next', { ns: 'common', defaultValue: 'Next' })}
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <polyline points="9 18 15 12 9 6" />
+            </svg>
+          </button>
         </div>
       </div>
     </section>
   )
 }
+
