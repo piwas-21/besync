@@ -9,8 +9,8 @@ interface NavbarProps {
   onThemeToggle: () => void
 }
 
-// Legal page paths that should show close button
-const LEGAL_PAGES = ['/privacy', '/terms', '/contact']
+// Pages that should show close button (X) instead of CTA
+const CLOSEABLE_PAGES = ['/privacy', '/terms', '/contact', '/about', '/careers', '/cookies']
 
 export default function Navbar({ theme, onThemeToggle }: NavbarProps) {
   const { t, i18n } = useTranslation('common')
@@ -18,8 +18,8 @@ export default function Navbar({ theme, onThemeToggle }: NavbarProps) {
   const location = useLocation()
   const navigate = useNavigate()
   
-  // Check if current page is a legal page
-  const isLegalPage = LEGAL_PAGES.includes(location.pathname)
+  // Check if current page is a closeable page (shows X button)
+  const isLegalPage = CLOSEABLE_PAGES.includes(location.pathname)
   
   const changeLanguage = (lang: SupportedLanguage) => {
     i18n.changeLanguage(lang)
