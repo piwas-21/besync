@@ -73,15 +73,29 @@
 .content {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 80px;
-  align-items: center;
+  grid-template-areas:
+    "subtitle phone"
+    "features phone"
+    "store phone";
+  gap: 24px 80px;
+  align-items: start;
 }
 
-/* ============================================
-   Text Content - Left Column
-   ============================================ */
-.textContent {
-  text-align: left;
+.subtitle {
+  grid-area: subtitle;
+}
+
+.featuresGrid {
+  grid-area: features;
+}
+
+.phoneContainer {
+  grid-area: phone;
+  grid-row: 1 / -1; /* Span all rows */
+}
+
+.storeButtons {
+  grid-area: store;
 }
 
 .title {
@@ -536,27 +550,29 @@
 }
 
 /* ============================================
-   Responsive Design - EXACT LEGACY
+   Responsive Design
    ============================================ */
 @media (max-width: 1024px) {
   .content {
     grid-template-columns: 1fr;
-    gap: 60px;
+    grid-template-areas:
+      "subtitle"
+      "features"
+      "phone"
+      "store";
+    gap: 32px;
     text-align: center;
-  }
-  
-  .textContent {
-    text-align: center;
-    order: 1;
   }
   
   .phoneContainer {
-    order: 2;
+    grid-row: auto; /* Reset row span */
+    justify-self: center;
   }
   
   .featuresGrid {
     max-width: 400px;
-    margin: 0 auto 48px;
+    margin: 0 auto;
+    justify-self: center;
   }
   
   .featureItem:hover {
@@ -565,6 +581,7 @@
   
   .storeButtons {
     justify-content: center;
+    justify-self: center;
   }
   
   .floatCard {
@@ -586,11 +603,102 @@
 
 @media (max-width: 600px) {
   .section {
-    padding: 80px 0;
+    padding: 60px 0 40px;
   }
   
+  .container {
+    padding: 0 var(--space-4);
+  }
+  
+  /* Header spacing fix */
+  .header {
+    margin-bottom: var(--space-8);
+  }
+  
+  .title {
+    font-size: clamp(1.75rem, 6vw, 2.5rem);
+    margin-bottom: 12px;
+  }
+  
+  .subtitle {
+    font-size: 1rem;
+    margin-bottom: 16px;
+  }
+  
+  /* Content gap adjustment */
+  .content {
+    gap: 24px;
+  }
+  
+  /* Features: Vertical display */
+  .featuresGrid {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    max-width: 100%;
+  }
+  
+  .featureItem {
+    padding: 12px 16px;
+  }
+  
+  /* Store buttons: Vertical stack */
+  .storeButtons {
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+  }
+  
+  .storeButton {
+    width: 100%;
+    max-width: 280px;
+    justify-content: center;
+  }
+  
+  /* Phone mockup adjustments */
   .phoneFrame {
-    width: 260px;
-    height: 540px;
+    width: 240px;
+    height: 500px;
+  }
+  
+  .phoneScreen {
+    border-radius: 24px;
+  }
+  
+  /* Action buttons: Proper bottom padding */
+  .actionButtons {
+    padding: 12px 16px 20px;
+    gap: 16px;
+  }
+  
+  .actionBtn {
+    width: 48px;
+    height: 48px;
+    font-size: 1.1rem;
+  }
+  
+  /* Profile card adjustments */
+  .profileImage {
+    min-height: 180px;
+  }
+  
+  .profileInfo h4 {
+    font-size: 1.2rem;
+  }
+  
+  .profileInfo p {
+    font-size: 0.8rem;
+  }
+  
+  /* Screen header adjustments */
+  .screenHeader {
+    padding: 32px 16px 12px;
+  }
+  
+  .premiumBadge {
+    padding: 4px 10px;
+    font-size: 0.6rem;
   }
 }
+
