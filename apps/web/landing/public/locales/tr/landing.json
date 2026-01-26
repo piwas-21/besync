@@ -230,7 +230,14 @@
     "title": "Sizi önemseyen bir tanışma için hazır mısınız?",
     "subtitle": "Mevcut durumdan bıkmış binlerce kişiye katılın.",
     "emailPlaceholder": "email@adresiniz.com",
-    "button": "Devrime Katıl",
+    "button": "Bekleme Listesine Katıl",
+    "joining": "Katılınıyor...",
+    "socialProof": {
+      "join": "",
+      "others": "kişiye katıl",
+      "separator": "•",
+      "noSpam": "Asla spam yok"
+    },
     "trust": {
       "gdpr": "GDPR Uyumlu",
       "madeIn": "Hollanda'da Yapıldı",

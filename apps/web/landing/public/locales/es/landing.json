@@ -216,7 +216,14 @@
     "title": "¿Listo/a para citas que te respetan?",
     "subtitle": "Únete a miles que están cansados del status quo.",
     "emailPlaceholder": "tu@email.es",
-    "button": "Únete a la Revolución",
+    "button": "Unirse a Lista",
+    "joining": "Registrando...",
+    "socialProof": {
+      "join": "Únete a",
+      "others": "otros",
+      "separator": "•",
+      "noSpam": "Nunca spam"
+    },
     "trust": {
       "gdpr": "Conforme RGPD",
       "madeIn": "Hecho en Países Bajos",

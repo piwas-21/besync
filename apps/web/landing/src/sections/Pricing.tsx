@@ -99,9 +99,9 @@ export default function Pricing() {
                     </li>
                   ))}
                 </ul>
-                <button className={styles.ctaButton}>
+                <a href="#cta" className={styles.ctaButton}>
                   {t('buttons.getEarlyAccess', { ns: 'common' })}
-                </button>
+                </a>
               </article>
             ))}
           </div>

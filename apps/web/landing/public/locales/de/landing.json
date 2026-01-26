@@ -216,7 +216,14 @@
     "title": "Bereit für Dating, das dich respektiert?",
     "subtitle": "Schließe dich Tausenden an, die den Status quo satt haben.",
     "emailPlaceholder": "deine@email.de",
-    "button": "Schließe dich der Revolution an",
+    "button": "Warteliste Beitreten",
+    "joining": "Registriere...",
+    "socialProof": {
+      "join": "Schließe dich",
+      "others": "anderen an",
+      "separator": "•",
+      "noSpam": "Niemals Spam"
+    },
     "trust": {
       "gdpr": "DSGVO-konform",
       "madeIn": "Made in Niederlande",

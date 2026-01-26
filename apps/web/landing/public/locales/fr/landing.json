@@ -216,7 +216,14 @@
     "title": "Prêt(e) pour des rencontres qui vous respectent ?",
     "subtitle": "Rejoignez des milliers de personnes fatiguées du statu quo.",
     "emailPlaceholder": "votre@email.fr",
-    "button": "Rejoindre la Révolution",
+    "button": "Rejoindre la Liste",
+    "joining": "Inscription...",
+    "socialProof": {
+      "join": "Rejoignez",
+      "others": "autres",
+      "separator": "•",
+      "noSpam": "Jamais de spam"
+    },
     "trust": {
       "gdpr": "Conforme RGPD",
       "madeIn": "Fait aux Pays-Bas",

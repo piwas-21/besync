@@ -228,7 +228,14 @@
     "title": "Ready for dating that respects you?",
     "subtitle": "Join thousands who are tired of the status quo.",
     "emailPlaceholder": "your@email.com",
-    "button": "Join the Revolution",
+    "button": "Join Waitlist",
+    "joining": "Joining...",
+    "socialProof": {
+      "join": "Join",
+      "others": "others",
+      "separator": "•",
+      "noSpam": "No spam, ever"
+    },
     "trust": {
       "gdpr": "GDPR Compliant",
       "madeIn": "Made in Netherlands",

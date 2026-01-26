@@ -227,18 +227,24 @@
   font-weight: 700;
 }
 
-/* CTA Button */
+/* CTA Button - Works for both button and anchor tags */
 .ctaButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   width: 100%;
   padding: var(--space-3) var(--space-6);
   font-size: 1rem;
   font-weight: 600;
+  font-family: var(--font-body);
   color: var(--deep-ocean);
   background: linear-gradient(135deg, var(--bio-cyan), var(--electric-violet));
   border: none;
   border-radius: var(--radius-human);
   cursor: pointer;
   transition: all var(--duration-normal) var(--ease-breathe);
+  text-decoration: none;
+  text-align: center;
 }
 
 .ctaButton:hover {

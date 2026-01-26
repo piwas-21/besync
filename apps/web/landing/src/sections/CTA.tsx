@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import { addToWaitlist } from '../lib/waitlist'
+import { useWaitlistCount } from '../hooks/useWaitlistCount'
 import Toast from '../components/Toast'
 import styles from './CTA.module.css'
 
@@ -10,6 +11,9 @@ export default function CTA() {
   // Form state
   const [email, setEmail] = useState('')
   const [isLoading, setIsLoading] = useState(false)
+  
+  // Shared waitlist count (same as Hero, default 1451)
+  const { count: waitlistCount, increment: incrementWaitlist } = useWaitlistCount(1451)
   
   // Toast state
   const [toast, setToast] = useState<{
@@ -33,6 +37,7 @@ export default function CTA() {
         isVisible: true
       })
       setEmail('')
+      incrementWaitlist() // Update shared count
     } else {
       setToast({
         message: result.error || 'Something went wrong',
@@ -42,6 +47,11 @@ export default function CTA() {
     }
     
     setIsLoading(false)
+  }
+
+  // Format number with locale-aware separators
+  const formatCount = (count: number): string => {
+    return count.toLocaleString()
   }
 
   return (
@@ -66,10 +76,22 @@ export default function CTA() {
             className={styles.ctaButton}
             disabled={isLoading}
           >
-            {isLoading ? 'Joining...' : t('cta.button')}
+            {isLoading ? t('cta.joining', 'Joining...') : t('cta.button')}
           </button>
         </form>
 
+        {/* Social Proof Counter */}
+        {waitlistCount > 0 && (
+          <p className={styles.socialProof}>
+            {t('cta.socialProof.join', 'Join')}{' '}
+            <strong>{formatCount(waitlistCount)}</strong>{' '}
+            {t('cta.socialProof.others', 'others')}{' '}
+            {t('cta.socialProof.separator', '•')}{' '}
+            {t('cta.socialProof.noSpam', 'No spam, ever')}
+          </p>
+        )}
+
+        {/* Trust Indicators (without No spam - already in social proof) */}
         <div className={styles.trustRow}>
           <div className={styles.trustItem}>
             <span className={styles.iconGold}>
@@ -86,15 +108,6 @@ export default function CTA() {
               NL
             </span>
             <span>{t('cta.trust.madeIn')}</span>
-          </div>
-          
-          <div className={styles.trustItem}>
-            <span className={styles.iconCyan}>
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <polyline points="20 6 9 17 4 12"></polyline>
-              </svg>
-            </span>
-            <span>{t('cta.trust.noSpam')}</span>
           </div>
         </div>
       </div>

@@ -28,12 +28,12 @@
 
 @keyframes breathePulse {
   0%, 100% {
-    opacity: 0.3; /* Reduced: L3 ambient, not L4 */
+    opacity: 0.3;
     transform: translate(-50%, -50%) scale(1);
   }
   50% {
-    opacity: 0.5; /* Reduced from 0.8 for decision-focus */
-    transform: translate(-50%, -50%) scale(1.05); /* Subtler scale */
+    opacity: 0.5;
+    transform: translate(-50%, -50%) scale(1.05);
   }
 }
 
@@ -53,11 +53,11 @@
   color: var(--text-primary);
   margin-bottom: var(--space-4);
   line-height: 1.2;
-  background: var(--text-gradient-primary); /* Semantic Gradient */
+  background: var(--text-gradient-primary);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
-  padding-bottom: 0.1em; /* Extra space for descenders (g, y, p, etc.) */
+  padding-bottom: 0.1em;
 }
 
 .subtitle {
@@ -66,68 +66,109 @@
   margin-bottom: var(--space-8);
 }
 
-/* CTA Button - Large pill with hover-only glow (L1/L2 Motion) */
-.ctaButton {
-  display: inline-flex;
+/* ============================================
+   Form - Pill Group Design (matches Hero)
+   ============================================ */
+.form {
+  display: flex;
   align-items: center;
-  justify-content: center;
-  padding: var(--space-4) var(--space-8);
-  font-size: 1.125rem;
-  font-weight: 700;
-  color: var(--deep-ocean);
+  width: 100%;
+  max-width: 480px;
+  /* Glass System - Bi-Modal */
+  background: var(--glass-surface);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--glass-border);
+  border-radius: 9999px; /* Full Pill */
+  padding: 6px;
+  margin: 0 auto var(--space-4);
+  transition: all 0.3s ease;
+  box-shadow: var(--glass-shadow);
+}
+
+.form:focus-within {
+  border-color: rgba(34, 211, 238, 0.4);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.3), 0 0 0 2px rgba(34, 211, 238, 0.1);
+  transform: translateY(-2px);
+}
+
+.input {
+  flex: 1;
+  padding: 12px 24px;
+  background: transparent;
+  border: none;
+  color: var(--text-primary);
+  font-size: 1rem;
+  font-family: var(--font-body);
+  outline: none;
+  width: 100%;
+}
+
+.input::placeholder {
+  color: var(--input-placeholder);
+}
+
+/* CTA Button - Nested Pill with Gradient */
+.ctaButton {
+  padding: 12px 32px;
   background: linear-gradient(135deg, var(--bio-cyan), var(--electric-violet));
   border: none;
-  border-radius: var(--radius-human);
+  border-radius: 9999px; /* Nested Pill */
+  color: white;
+  font-size: 1rem;
+  font-weight: 600;
   cursor: pointer;
-  white-space: nowrap;
   transition: all var(--duration-normal) var(--ease-breathe);
-  /* Removed L4 continuous glow - Trust-Grade: decision-heavy screen */
-  box-shadow: 0 4px 15px rgba(34, 211, 238, 0.2);
+  white-space: nowrap;
+  position: relative;
+  box-shadow: 0 4px 15px rgba(167, 139, 250, 0.3);
+}
+
+/* Breathing glow effect for CTA */
+.ctaButton::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(135deg, var(--bio-cyan), var(--electric-violet));
+  filter: blur(12px);
+  opacity: 0.5;
+  z-index: -1;
+  animation: breathe var(--duration-breathe) infinite var(--ease-breathe);
+  transition: opacity 0.3s ease;
 }
 
 .ctaButton:hover {
-  transform: translateY(-3px) scale(1.02);
-  /* L1/L2: Glow increases on hover only */
-  box-shadow: 0 10px 30px rgba(34, 211, 238, 0.4), 0 0 40px rgba(167, 139, 250, 0.2);
+  transform: scale(1.05);
+  box-shadow: 0 6px 20px rgba(167, 139, 250, 0.4);
+}
+
+.ctaButton:hover::before {
+  opacity: 0.8;
+  filter: blur(16px);
 }
 
 .ctaButton:focus-visible {
   outline: 2px solid var(--bio-cyan);
   outline-offset: 2px;
-  box-shadow: 0 10px 30px rgba(34, 211, 238, 0.4);
 }
 
-/* Form Layout */
-.form {
-  display: flex;
-  gap: var(--space-3);
-  max-width: 500px;
-  margin: 0 auto var(--space-10);
+.ctaButton:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
 }
 
-.input {
-  flex: 1;
-  padding: var(--space-4) var(--space-6);
-  font-family: var(--font-body);
-  font-size: 1rem;
-  color: var(--input-text); /* Semantic Text */
-  background: var(--input-bg); /* Semantic Background */
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  border: 1px solid var(--input-border); /* Semantic Border */
-  border-radius: var(--radius-human);
-  outline: none;
-  transition: all var(--duration-fast) ease;
+/* Social Proof Counter */
+.socialProof {
+  font-size: 0.875rem;
+  color: var(--text-muted);
+  margin-bottom: var(--space-8);
 }
 
-.input::placeholder {
-  color: var(--input-placeholder); /* Semantic Placeholder */
-}
-
-.input:focus {
-  border-color: var(--bio-cyan);
-  box-shadow: 0 0 0 2px rgba(34, 211, 238, 0.1);
-  background: var(--input-focus-bg); /* Semantic Focus Background */
+.socialProof strong {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  color: var(--bio-cyan);
 }
 
 /* Trust Indicators Row */
@@ -164,7 +205,9 @@
   letter-spacing: 0.05em;
 }
 
-/* Responsive */
+/* ============================================
+   Responsive Design
+   ============================================ */
 @media (max-width: 640px) {
   .section {
     padding: var(--space-12) 0;
@@ -175,17 +218,28 @@
     height: 200px;
   }
 
+  /* Form: Stacked layout with full-width elements */
   .form {
     flex-direction: column;
+    gap: var(--space-2);
+    padding: var(--space-3);
+    border-radius: 24px;
     max-width: 100%;
   }
 
   .input {
+    padding: 14px 20px;
+    text-align: center;
     width: 100%;
   }
 
   .ctaButton {
     width: 100%;
+    padding: 14px 24px;
+  }
+
+  .socialProof {
+    font-size: 0.8rem;
   }
 
   .trustRow {

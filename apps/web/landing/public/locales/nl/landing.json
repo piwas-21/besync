@@ -216,7 +216,14 @@
     "title": "Klaar voor dating die je respecteert?",
     "subtitle": "Sluit je aan bij duizenden die de status quo beu zijn.",
     "emailPlaceholder": "jouw@email.nl",
-    "button": "Doe Mee aan de Revolutie",
+    "button": "Schrijf In",
+    "joining": "Bezig...",
+    "socialProof": {
+      "join": "Sluit je aan bij",
+      "others": "anderen",
+      "separator": "•",
+      "noSpam": "Nooit spam"
+    },
     "trust": {
       "gdpr": "AVG Conform",
       "madeIn": "Gemaakt in Nederland",
