@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { useTypingEffect } from '../hooks/useTypingEffect'
 import { useFadeQuote } from '../hooks/useFadeQuote'
 import { useCountUp } from '../hooks/useCountUp'
+import { useWaitlistCount } from '../hooks/useWaitlistCount'
 import { addToWaitlist } from '../lib/waitlist'
 import Toast from '../components/Toast'
 import styles from './Hero.module.css'
@@ -37,8 +38,11 @@ export default function Hero() {
   const [email, setEmail] = useState('')
   const [isLoading, setIsLoading] = useState(false)
   
-  // Animated waitlist counter
-  const { formattedCount, increment } = useCountUp({ end: 3247, duration: 2500, delay: 500 })
+  // Dynamic waitlist count from Firebase
+  const { count: waitlistCount, increment: incrementWaitlist } = useWaitlistCount(1451)
+  
+  // Animated waitlist counter (uses dynamic count from Firebase)
+  const { formattedCount, increment } = useCountUp({ end: waitlistCount, duration: 2500, delay: 500 })
   
   // Toast state
   const [toast, setToast] = useState<{
@@ -63,6 +67,7 @@ export default function Hero() {
       })
       setEmail('')
       increment() // Animate counter +1
+      incrementWaitlist() // Update cached count
     } else {
       setToast({
         message: result.error || 'Something went wrong',

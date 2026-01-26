@@ -1,0 +1,103 @@
+/* ScrollToTop Button - Glassmorphism Bi-Modal */
+
+.button {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  z-index: 100;
+  
+  /* Size */
+  width: 48px;
+  height: 48px;
+  padding: 12px;
+  
+  /* Glassmorphism */
+  background: var(--glass-surface);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--glass-border);
+  border-radius: 50%;
+  box-shadow: var(--glass-shadow);
+  
+  /* Icon */
+  color: var(--text-secondary);
+  cursor: pointer;
+  
+  /* Animation */
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(20px);
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.button svg {
+  width: 100%;
+  height: 100%;
+  transition: transform 0.2s ease;
+}
+
+/* Visible state */
+.visible {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+}
+
+/* Hover state */
+.button:hover {
+  background: var(--glass-highlight);
+  border-color: var(--bio-cyan);
+  color: var(--text-primary);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+}
+
+.button:hover svg {
+  transform: translateY(-2px);
+}
+
+/* Focus state - Accessibility */
+.button:focus {
+  outline: none;
+  border-color: var(--bio-cyan);
+  box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.3);
+}
+
+.button:focus-visible {
+  border-color: var(--bio-cyan);
+  box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.4);
+}
+
+/* Active state */
+.button:active {
+  transform: scale(0.95);
+}
+
+.visible.button:active {
+  transform: translateY(0) scale(0.95);
+}
+
+/* ============================================
+   Responsive Design
+   ============================================ */
+
+/* Tablet */
+@media (max-width: 768px) {
+  .button {
+    bottom: 20px;
+    right: 20px;
+    width: 44px;
+    height: 44px;
+    padding: 10px;
+  }
+}
+
+/* Mobile */
+@media (max-width: 480px) {
+  .button {
+    bottom: 16px;
+    right: 16px;
+    width: 40px;
+    height: 40px;
+    padding: 8px;
+  }
+}

@@ -362,5 +362,17 @@
   .title {
     font-size: 2rem;
   }
+  
+  /* Featured card (Focus Pulse) - highlighted state on mobile */
+  .cardFeatured {
+    border-color: var(--bio-cyan);
+    box-shadow: 
+      0 0 20px rgba(34, 211, 238, 0.25),
+      0 8px 32px rgba(0, 0, 0, 0.3);
+  }
+  
+  .cardFeatured .cardTitle {
+    color: var(--bio-cyan);
+  }
 }
 

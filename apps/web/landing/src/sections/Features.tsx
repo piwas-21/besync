@@ -9,6 +9,9 @@ import ReceiptShredder from '../components/features/ReceiptShredder'
 import FocusPulse from '../components/features/FocusPulse'
 import styles from './Features.module.css'
 
+// Focus Pulse card index (0-based)
+const FOCUS_PULSE_INDEX = 2
+
 export default function Features() {
   const { t } = useTranslation('landing')
   const gridRef = useRef<HTMLDivElement>(null)
@@ -30,6 +33,26 @@ export default function Features() {
 
     window.addEventListener('mousemove', handleMouseMove)
     return () => window.removeEventListener('mousemove', handleMouseMove)
+  }, [])
+
+  // Auto-scroll to Focus Pulse card on mobile (same as Pricing Best Value)
+  useEffect(() => {
+    if (!gridRef.current) return
+    
+    // Only scroll on mobile (when carousel is active)
+    const isMobile = window.innerWidth <= 600
+    if (!isMobile) return
+    
+    // Wait for cards to render
+    const timer = setTimeout(() => {
+      if (!gridRef.current) return
+      const cardWidth = 320 // Card width + gap
+      const containerWidth = gridRef.current.offsetWidth
+      const scrollPosition = (FOCUS_PULSE_INDEX * cardWidth) - (containerWidth / 2) + (cardWidth / 2)
+      gridRef.current.scrollTo({ left: scrollPosition, behavior: 'auto' })
+    }, 100)
+    
+    return () => clearTimeout(timer)
   }, [])
 
   // Scroll carousel by one card width
@@ -87,8 +110,8 @@ export default function Features() {
               <p className={styles.cardDescription}>{t('features.items.noAutoRenewal.description')}</p>
             </article>
 
-            {/* 3. The Focus Pulse (Radar) - NEW 5th Element */}
-            <article className={`${styles.card} ${styles.cardMedium}`}>
+            {/* 3. The Focus Pulse (Radar) - Highlighted card */}
+            <article className={`${styles.card} ${styles.cardMedium} ${styles.cardFeatured}`}>
               <div className={styles.visualContainer}>
                 <FocusPulse />
               </div>

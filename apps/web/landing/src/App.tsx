@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react'
 import { Routes, Route, useLocation } from 'react-router-dom'
 import Navbar from './components/Navbar'
 import Footer from './components/Footer'
+import ScrollToTop from './components/ScrollToTop'
 import Landing from './pages/Landing'
 import Privacy from './pages/Privacy'
 import Terms from './pages/Terms'
@@ -50,6 +51,7 @@ function App() {
         </Routes>
       </main>
       {!isLegalPage && <Footer />}
+      <ScrollToTop />
     </div>
   )
 }
