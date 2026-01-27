@@ -1,8 +1,9 @@
 {
   "hero": {
-    "tagline": "Acceso Anticipado",
+    "tagline": "Creado para Conexiones Reales",
     "title": "Citas,",
     "titleAccent": "Reinventadas.",
+    "subtitle": "Diseño respeto-first. IA que te sirve.",
     "description": "Creamos la app de citas que deseábamos tener.",
     "descriptionBold": "Transparente, justa y te respeta de verdad.",
     "typingWords": {
@@ -22,6 +23,13 @@
       "noAutoRenewal": "Sin Auto-Renovación",
       "pausePremium": "Pausar Premium",
       "travelMatching": "Matching de Viaje"
+    },
+    "valueBlock": {
+      "explainable": "IA Explicable",
+      "privacy": "Privacy-First",
+      "ethical": "Matching Ético",
+      "noScroll": "Sin Scroll Infinito",
+      "intent": "Intención Real"
     }
   },
   "problem": {

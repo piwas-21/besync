@@ -1,8 +1,9 @@
 {
   "hero": {
-    "tagline": "Erken Erişim",
+    "tagline": "Gerçek Bağlantı İçin Yapıldı",
     "title": "Tanışma,",
     "titleAccent": "Yeniden Tasarlandı.",
+    "subtitle": "Saygı odaklı tasarım. Size hizmet eden yapay zeka.",
     "description": "Keşke olsaydı dediğimiz tanışma uygulamasını biz yaptık.",
     "descriptionBold": "Şeffaf, adil ve sizi gerçekten önemsiyor.",
     "typingWords": {
@@ -22,6 +23,13 @@
       "noAutoRenewal": "Otomatik Yenileme Yok",
       "pausePremium": "Premium'u Duraklat",
       "travelMatching": "Seyahat Eşleşmesi"
+    },
+    "valueBlock": {
+      "explainable": "Açıklanabilir YZ",
+      "privacy": "Gizlilik Öncelikli",
+      "ethical": "Etik Eşleştirme",
+      "noScroll": "Sonsuz Kaydırma Yok",
+      "intent": "Gerçek Niyet"
     }
   },
   "manifesto": {

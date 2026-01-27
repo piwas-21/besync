@@ -1,8 +1,9 @@
 {
   "hero": {
-    "tagline": "Early Access",
+    "tagline": "Built for Real Connection",
     "title": "Dating,",
     "titleAccent": "Reimagined.",
+    "subtitle": "Respect-first design. AI that serves you.",
     "description": "We built the dating app we wished existed.",
     "descriptionBold": "Transparent, fair, and actually respects you.",
     "typingWords": {
@@ -22,6 +23,13 @@
       "noAutoRenewal": "No Auto-Renewal",
       "pausePremium": "Pause Premium",
       "travelMatching": "Travel Matching"
+    },
+    "valueBlock": {
+      "explainable": "Explainable AI",
+      "privacy": "Privacy-First",
+      "ethical": "Ethical Matching",
+      "noScroll": "No Infinite Scroll",
+      "intent": "Real Intent"
     }
   },
   "manifesto": {

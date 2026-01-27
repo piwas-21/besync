@@ -1,8 +1,9 @@
 {
   "hero": {
-    "tagline": "Vroege Toegang",
+    "tagline": "Gebouwd voor Echte Connectie",
     "title": "Dating,",
     "titleAccent": "Opnieuw Uitgevonden.",
+    "subtitle": "Respect-first design. AI die jou dient.",
     "description": "We bouwden de dating-app die we wensten te hebben.",
     "descriptionBold": "Transparant, eerlijk en respecteert je echt.",
     "typingWords": {
@@ -22,6 +23,13 @@
       "noAutoRenewal": "Geen Auto-Verlenging",
       "pausePremium": "Pauzeer Premium",
       "travelMatching": "Reis-matching"
+    },
+    "valueBlock": {
+      "explainable": "Uitlegbare AI",
+      "privacy": "Privacy-First",
+      "ethical": "Ethische Matching",
+      "noScroll": "Geen Eindeloos Scrollen",
+      "intent": "Echte Intentie"
     }
   },
   "problem": {

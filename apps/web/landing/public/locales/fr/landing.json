@@ -1,8 +1,9 @@
 {
   "hero": {
-    "tagline": "Accès Anticipé",
+    "tagline": "Conçu pour la Vraie Connexion",
     "title": "Rencontres,",
     "titleAccent": "Réinventées.",
+    "subtitle": "Design respect-first. IA qui vous sert.",
     "description": "Nous avons créé l'application de rencontres que nous aurions aimé avoir.",
     "descriptionBold": "Transparente, équitable et qui vous respecte vraiment.",
     "typingWords": {
@@ -22,6 +23,13 @@
       "noAutoRenewal": "Sans Renouvellement Auto",
       "pausePremium": "Pause Premium",
       "travelMatching": "Matching Voyage"
+    },
+    "valueBlock": {
+      "explainable": "IA Explicable",
+      "privacy": "Privacy-First",
+      "ethical": "Matching Éthique",
+      "noScroll": "Pas de Scroll Infini",
+      "intent": "Vraie Intention"
     }
   },
   "problem": {

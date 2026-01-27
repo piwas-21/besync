@@ -277,6 +277,40 @@
   transition: transform 0.3s var(--ease-breathe);
 }
 
+/* Value Block - Trust Pillars */
+.valueBlock {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+  margin-top: var(--space-6);
+  padding-top: var(--space-6);
+  border-top: 1px solid var(--ocean-border);
+  max-width: 600px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.valuePill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  background: var(--glass-surface);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-full);
+  padding: var(--space-1) var(--space-3);
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  transition: all var(--duration-normal) var(--ease-breathe);
+}
+
+.valuePill:hover {
+  border-color: var(--bio-cyan);
+  color: var(--text-primary);
+}
+
 /* ============================================
    Responsive Design - Professional Mobile-First
    ============================================ */

@@ -148,6 +148,15 @@ export default function Hero() {
         <p className={styles.socialProof}>
           Join <span className={styles.counter}>{formattedCount}</span> others • No spam, ever
         </p>
+
+        {/* Trust Pillars Value Block */}
+        <div className={styles.valueBlock}>
+          <span className={styles.valuePill}>🔮 {t('hero.valueBlock.explainable')}</span>
+          <span className={styles.valuePill}>🔒 {t('hero.valueBlock.privacy')}</span>
+          <span className={styles.valuePill}>⚖️ {t('hero.valueBlock.ethical')}</span>
+          <span className={styles.valuePill}>🚫 {t('hero.valueBlock.noScroll')}</span>
+          <span className={styles.valuePill}>💎 {t('hero.valueBlock.intent')}</span>
+        </div>
       </div>
 
       {/* Scroll Cue */}

@@ -1,8 +1,9 @@
 {
   "hero": {
-    "tagline": "Früher Zugang",
+    "tagline": "Für Echte Verbindung Gebaut",
     "title": "Dating,",
     "titleAccent": "Neu Gedacht.",
+    "subtitle": "Respekt-first Design. KI die dir dient.",
     "description": "Wir haben die Dating-App gebaut, die wir uns gewünscht haben.",
     "descriptionBold": "Transparent, fair und respektiert dich wirklich.",
     "typingWords": {
@@ -22,6 +23,13 @@
       "noAutoRenewal": "Keine Auto-Verlängerung",
       "pausePremium": "Premium Pausieren",
       "travelMatching": "Reise-Matching"
+    },
+    "valueBlock": {
+      "explainable": "Erklärbare KI",
+      "privacy": "Privacy-First",
+      "ethical": "Ethisches Matching",
+      "noScroll": "Kein Endloses Scrollen",
+      "intent": "Echte Absicht"
     }
   },
   "problem": {
