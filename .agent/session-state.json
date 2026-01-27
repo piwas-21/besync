@@ -1,20 +1,20 @@
 {
   "schemaVersion": "1.0",
-  "lastUpdated": "2026-01-26T00:45:00+01:00",
+  "lastUpdated": "2026-01-27T16:34:00+01:00",
   
   "lastSession": {
-    "id": "session-040",
-    "date": "2026-01-26",
-    "duration": "ongoing",
-    "focus": "Multilingual SEO - hreflang tags",
-    "status": "in-progress",
-    "commits": ["ab0c435"]
+    "id": "session-041",
+    "date": "2026-01-27",
+    "duration": "~1h",
+    "focus": "Section Template Architecture (ADR-012)",
+    "status": "completed",
+    "commits": ["5f894dc"]
   },
   
   "repository": {
     "currentBranch": "develop",
-    "lastCommit": "ab0c435",
-    "remoteSynced": false
+    "lastCommit": "5f894dc",
+    "remoteSynced": true
   },
   
   "sprint": {
@@ -67,6 +67,14 @@
   
   "openTasks": [
     {
+      "id": "task-030",
+      "title": "Complete Section Migration to SectionWrapper",
+      "priority": "P1",
+      "sprint": "Pre-Launch",
+      "status": "ready",
+      "note": "Experience, Trust, FAQ, Pricing, Manifesto remaining"
+    },
+    {
       "id": "task-027",
       "title": "Multilingual SEO (hreflang + Google indexing)",
       "priority": "P0",
@@ -93,27 +101,30 @@
   
   "completedTasks": [
     {
+      "id": "task-031",
+      "title": "Section Template Architecture (ADR-012)",
+      "completedDate": "2026-01-27",
+      "commits": ["5f894dc"],
+      "items": [
+        "SectionWrapper component with primary/secondary variants",
+        "CSS variable typo fix (ocean-deep → deep-ocean)",
+        "WhyBeSyncIsSafer section with 4 safety pillars",
+        "Comparison and WhyBeSyncIsSafer migrated to SectionWrapper",
+        "Background alternation pattern fixed across all sections",
+        "Section numbering updated (04-08) in 6 locales"
+      ]
+    },
+    {
       "id": "task-028",
       "title": "i18n Completion (6 languages × 3 namespaces)",
       "completedDate": "2026-01-26",
-      "commits": ["1eff224"],
-      "items": [
-        "landing.json: NL, FR, DE, ES translations",
-        "legal.json: TR, NL, FR, DE, ES translations",
-        "Hero.tsx dynamic text i18n integration",
-        "typingWords + manifestoPhrases in all languages",
-        "Native quality improvements"
-      ]
+      "commits": ["1eff224"]
     },
     {
       "id": "task-029",
       "title": "Email Consolidation + Vercel Config",
       "completedDate": "2026-01-26",
-      "commits": ["1eff224", "4383705"],
-      "items": [
-        "info@besync.app → admin@besync.app (8 files)",
-        "Vercel develop branch deployments disabled"
-      ]
+      "commits": ["1eff224", "4383705"]
     }
   ],
   
@@ -129,6 +140,11 @@
   
   "recentDecisions": [
     {
+      "decision": "SectionWrapper component architecture",
+      "date": "2026-01-27",
+      "impact": "Consistent section styling, no background conflicts, DRY principle"
+    },
+    {
       "decision": "Disable develop branch Vercel deployments",
       "date": "2026-01-26",
       "impact": "Credit savings, only main deploys to production"
@@ -140,7 +156,19 @@
     }
   ],
   
-  "nextPriority": "Google Search Console setup (manual) OR Sync Stories (Sprint 3 Part 2)",
+  "architecturePatterns": {
+    "SectionWrapper": {
+      "file": "apps/web/landing/src/components/SectionWrapper.tsx",
+      "variants": {
+        "primary": "--deep-ocean (#020617)",
+        "secondary": "--ocean-mid (#0f172a)"
+      },
+      "migratedSections": ["Comparison", "WhyBeSyncIsSafer"],
+      "pendingSections": ["Experience", "Trust", "FAQ", "Pricing", "Manifesto", "Features"]
+    }
+  },
+  
+  "nextPriority": "Complete section migration OR Multilingual SEO (manual Google Search Console setup)",
   
   "contextFiles": {
     "always": [
@@ -148,12 +176,15 @@
       ".agent/session-context.md",
       ".agent/session-state.json"
     ],
+    "sections": [
+      "apps/web/landing/src/components/SectionWrapper.tsx",
+      "apps/web/landing/src/index.css"
+    ],
     "i18n": [
       "apps/web/landing/public/locales/",
       "apps/web/landing/src/sections/Hero.tsx"
     ],
     "seo": [
-      "implementation_plan.md (artifact)",
       "apps/web/landing/index.html",
       "apps/web/landing/public/sitemap.xml"
     ]
