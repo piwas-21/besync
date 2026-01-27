@@ -148,7 +148,7 @@
     }
   },
   "pricing": {
-    "sectionNumber": "05",
+    "sectionNumber": "06",
     "title": "Fair Pricing",
     "subtitle": "Premium features without premium exploitation.",
     "note": "Remember: No auto-renewal. When it ends, it ends. You choose to renew.",
@@ -191,7 +191,7 @@
     }
   },
   "trust": {
-    "sectionNumber": "06",
+    "sectionNumber": "07",
     "title": "Trust-Grade Certified",
     "subtitle": "BeSync is a Trust-Grade AI Platform powered by Cognitive Intelligence System.",
     "features": {
@@ -202,7 +202,7 @@
     }
   },
   "faq": {
-    "sectionNumber": "07",
+    "sectionNumber": "08",
     "title": "Questions & Answers",
     "subtitle": "Everything you need to know about BeSync.",
     "items": {
@@ -259,5 +259,29 @@
       "contact": "Contact"
     },
     "copyright": "© {{year}} BeSync. All rights reserved."
+  },
+  "whySafer": {
+    "sectionNumber": "04",
+    "title": "Why BeSync is Safer",
+    "subtitle": "Four pillars of trust that set us apart from the industry.",
+    "pillars": {
+      "explainability": {
+        "title": "AI Explainability",
+        "description": "Every match comes with transparent reasoning. No black-box algorithms—you understand why."
+      },
+      "respectBased": {
+        "title": "Respect-Based Logic",
+        "description": "Our AI prioritizes your boundaries and preferences, never pushing you toward engagement."
+      },
+      "noManipulation": {
+        "title": "No Manipulation",
+        "description": "Zero dark patterns. No fake urgency, no hidden fees, no psychological tricks."
+      },
+      "governance": {
+        "title": "EU AI Act Ready",
+        "description": "Built with governance frameworks that exceed regulatory requirements."
+      }
+    },
+    "cta": "Join the Waitlist"
   }
 }

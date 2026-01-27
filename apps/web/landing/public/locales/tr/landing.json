@@ -150,7 +150,7 @@
     }
   },
   "pricing": {
-    "sectionNumber": "05",
+    "sectionNumber": "06",
     "title": "Adil Fiyatlandırma",
     "subtitle": "Sömürü olmadan premium özellikler.",
     "note": "Unutmayın: Otomatik yenileme yok. Bittiğinde, biter. Yenilemeye siz karar verirsiniz.",
@@ -193,7 +193,7 @@
     }
   },
   "trust": {
-    "sectionNumber": "06",
+    "sectionNumber": "07",
     "title": "Trust-Grade Sertifikalı",
     "subtitle": "BeSync, Bilişsel Zeka Sistemi tarafından desteklenen bir Trust-Grade AI Platformudur.",
     "features": {
@@ -204,7 +204,7 @@
     }
   },
   "faq": {
-    "sectionNumber": "07",
+    "sectionNumber": "08",
     "title": "Sorular & Cevaplar",
     "subtitle": "BeSync hakkında bilmeniz gereken her şey.",
     "items": {
@@ -261,5 +261,29 @@
       "contact": "İletişim"
     },
     "copyright": "© {{year}} BeSync. Tüm hakları saklıdır."
+  },
+  "whySafer": {
+    "sectionNumber": "04",
+    "title": "BeSync Neden Daha Güvenli",
+    "subtitle": "Bizi sektörden ayıran dört güven sütunu.",
+    "pillars": {
+      "explainability": {
+        "title": "YZ Açıklanabilirliği",
+        "description": "Her eşleşme şeffaf bir gerekçeyle gelir. Kara kutu algoritma yok—nedenini anlarsınız."
+      },
+      "respectBased": {
+        "title": "Saygı Odaklı Mantık",
+        "description": "YZ'miz sınırlarınıza ve tercihlerinize öncelik verir, sizi asla etkileşime zorlamaz."
+      },
+      "noManipulation": {
+        "title": "Manipülasyon Yok",
+        "description": "Karanlık desen yok. Sahte aciliyet, gizli ücret veya psikolojik hile yok."
+      },
+      "governance": {
+        "title": "AB YZ Yasası Hazır",
+        "description": "Düzenleyici gereksinimleri aşan yönetişim çerçeveleriyle inşa edildi."
+      }
+    },
+    "cta": "Bekleme Listesine Katıl"
   }
 }

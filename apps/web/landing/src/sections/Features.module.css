@@ -1,9 +1,10 @@
 /* Features Section - Glass Monoliths Bento Grid */
+/* Background: PRIMARY variant (deep-ocean) - Position 02 in alternation */
 
 .section {
   position: relative;
   padding: var(--space-24) 0;
-  background: var(--ocean-mid);
+  background: var(--deep-ocean);
   overflow: hidden;
 }
 

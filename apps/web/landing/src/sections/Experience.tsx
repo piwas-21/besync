@@ -25,7 +25,7 @@ export default function Experience() {
       <div className={styles.container}>
         {/* Centered Header */}
         <div className={styles.header}>
-          <SectionBadge number="04" />
+          <SectionBadge number="05" />
           <h2 className={styles.title}>
             {t('experience.title.before')}{' '}
             <span className={styles.gradient}>{t('experience.title.brand')}</span>{' '}

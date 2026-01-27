@@ -136,7 +136,7 @@
     }
   },
   "pricing": {
-    "sectionNumber": "05",
+    "sectionNumber": "06",
     "title": "Tarifs Équitables",
     "subtitle": "Fonctionnalités premium sans exploitation premium.",
     "note": "Rappel : Pas de renouvellement auto. Quand ça se termine, ça se termine. Vous choisissez de renouveler.",
@@ -179,7 +179,7 @@
     }
   },
   "trust": {
-    "sectionNumber": "06",
+    "sectionNumber": "07",
     "title": "Certifié Trust-Grade",
     "subtitle": "BeSync est une plateforme IA Trust-Grade propulsée par le Système d'Intelligence Cognitive.",
     "features": {
@@ -190,7 +190,7 @@
     }
   },
   "faq": {
-    "sectionNumber": "07",
+    "sectionNumber": "08",
     "title": "Questions & Réponses",
     "subtitle": "Tout ce que vous devez savoir sur BeSync.",
     "items": {
@@ -247,5 +247,29 @@
       "contact": "Contact"
     },
     "copyright": "© {{year}} BeSync. Tous droits réservés."
+  },
+  "whySafer": {
+    "sectionNumber": "04",
+    "title": "Pourquoi BeSync est Plus Sûr",
+    "subtitle": "Quatre piliers de confiance qui nous distinguent.",
+    "pillars": {
+      "explainability": {
+        "title": "IA Explicable",
+        "description": "Chaque match vient avec un raisonnement transparent. Pas d'algorithmes boîte noire—vous comprenez pourquoi."
+      },
+      "respectBased": {
+        "title": "Logique Basée sur le Respect",
+        "description": "Notre IA priorise vos limites et préférences, sans jamais vous pousser."
+      },
+      "noManipulation": {
+        "title": "Zéro Manipulation",
+        "description": "Aucun dark pattern. Pas de fausse urgence, frais cachés ou astuces psychologiques."
+      },
+      "governance": {
+        "title": "Conforme EU AI Act",
+        "description": "Construit avec des cadres de gouvernance dépassant les exigences réglementaires."
+      }
+    },
+    "cta": "Rejoindre la Liste d'Attente"
   }
 }

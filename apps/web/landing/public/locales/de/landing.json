@@ -136,7 +136,7 @@
     }
   },
   "pricing": {
-    "sectionNumber": "05",
+    "sectionNumber": "06",
     "title": "Faire Preise",
     "subtitle": "Premium-Funktionen ohne Premium-Ausbeutung.",
     "note": "Denk dran: Keine Auto-Verlängerung. Wenn es endet, endet es. Du wählst zu verlängern.",
@@ -179,7 +179,7 @@
     }
   },
   "trust": {
-    "sectionNumber": "06",
+    "sectionNumber": "07",
     "title": "Trust-Grade Zertifiziert",
     "subtitle": "BeSync ist eine Trust-Grade KI-Plattform, angetrieben vom Cognitive Intelligence System.",
     "features": {
@@ -190,7 +190,7 @@
     }
   },
   "faq": {
-    "sectionNumber": "07",
+    "sectionNumber": "08",
     "title": "Fragen & Antworten",
     "subtitle": "Alles, was du über BeSync wissen musst.",
     "items": {
@@ -247,5 +247,29 @@
       "contact": "Kontakt"
     },
     "copyright": "© {{year}} BeSync. Alle Rechte vorbehalten."
+  },
+  "whySafer": {
+    "sectionNumber": "04",
+    "title": "Warum BeSync Sicherer Ist",
+    "subtitle": "Vier Säulen des Vertrauens, die uns unterscheiden.",
+    "pillars": {
+      "explainability": {
+        "title": "KI Erklärbarkeit",
+        "description": "Jedes Match kommt mit transparenter Begründung. Keine Black-Box-Algorithmen—du verstehst warum."
+      },
+      "respectBased": {
+        "title": "Respekt-Basierte Logik",
+        "description": "Unsere KI priorisiert deine Grenzen und Präferenzen, ohne dich zu drängen."
+      },
+      "noManipulation": {
+        "title": "Keine Manipulation",
+        "description": "Keine Dark Patterns. Keine falsche Dringlichkeit, versteckte Gebühren oder psychologische Tricks."
+      },
+      "governance": {
+        "title": "EU AI Act Bereit",
+        "description": "Gebaut mit Governance-Rahmenwerken, die regulatorische Anforderungen übertreffen."
+      }
+    },
+    "cta": "Warteliste beitreten"
   }
 }

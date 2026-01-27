@@ -1,7 +1,8 @@
 /* Manifesto Section - Problem + Promises Combined */
+/* Background: SECONDARY variant (ocean-mid) - Position 01 in alternation */
 .section {
   padding: var(--space-20) var(--space-6);
-  background: var(--bg-primary);
+  background: var(--ocean-mid);
   position: relative;
 }
 

@@ -136,7 +136,7 @@
     }
   },
   "pricing": {
-    "sectionNumber": "05",
+    "sectionNumber": "06",
     "title": "Eerlijke Prijzen",
     "subtitle": "Premium functies zonder premium uitbuiting.",
     "note": "Onthoud: Geen auto-verlenging. Als het eindigt, eindigt het. Jij kiest om te verlengen.",
@@ -179,7 +179,7 @@
     }
   },
   "trust": {
-    "sectionNumber": "06",
+    "sectionNumber": "07",
     "title": "Trust-Grade Gecertificeerd",
     "subtitle": "BeSync is een Trust-Grade AI Platform aangedreven door Cognitive Intelligence System.",
     "features": {
@@ -190,7 +190,7 @@
     }
   },
   "faq": {
-    "sectionNumber": "07",
+    "sectionNumber": "08",
     "title": "Vragen & Antwoorden",
     "subtitle": "Alles wat je moet weten over BeSync.",
     "items": {
@@ -247,5 +247,29 @@
       "contact": "Contact"
     },
     "copyright": "© {{year}} BeSync. Alle rechten voorbehouden."
+  },
+  "whySafer": {
+    "sectionNumber": "04",
+    "title": "Waarom BeSync Veiliger Is",
+    "subtitle": "Vier pijlers van vertrouwen die ons onderscheiden.",
+    "pillars": {
+      "explainability": {
+        "title": "AI Uitlegbaarheid",
+        "description": "Elke match komt met transparante redenering. Geen black-box algoritmes—je begrijpt waarom."
+      },
+      "respectBased": {
+        "title": "Respect-Gebaseerde Logica",
+        "description": "Onze AI geeft prioriteit aan jouw grenzen en voorkeuren, zonder je te pushen."
+      },
+      "noManipulation": {
+        "title": "Geen Manipulatie",
+        "description": "Geen dark patterns. Geen neppe urgentie, verborgen kosten of psychologische trucs."
+      },
+      "governance": {
+        "title": "EU AI Act Klaar",
+        "description": "Gebouwd met governance-kaders die regelgevende eisen overtreffen."
+      }
+    },
+    "cta": "Schrijf je in voor de Wachtlijst"
   }
 }
