@@ -49,25 +49,23 @@
 
 .title {
   font-family: var(--font-display);
-  font-size: clamp(2.5rem, 5vw, 4rem);
-  font-weight: 800;
+  font-size: var(--text-display-xl);      /* 60px systematic (was clamp 2.5-4rem) */
+  font-weight: var(--font-extrabold);     /* 800 */
   color: var(--text-primary);
   margin-top: var(--space-6);
   margin-bottom: var(--space-4);
-  background: var(--text-gradient-primary);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-  line-height: 1.2; /* Adequate line-height for descenders */
-  padding-bottom: 0.1em; /* Extra space for descenders (g, y, p, etc.) */
+  line-height: var(--leading-tight);      /* 1.15 */
+  letter-spacing: var(--tracking-tight);  /* -0.03em */
+  /* Remove gradient - section title should be solid */
 }
 
 .subtitle {
-  font-size: clamp(1.125rem, 2vw, 1.25rem);
+  font-size: var(--text-body-lg);         /* 18px systematic (was clamp) */
+  font-weight: var(--font-normal);
+  line-height: var(--leading-relaxed);    /* 1.625 */
   color: var(--text-secondary);
   max-width: 600px;
   margin: 0 auto;
-  line-height: 1.6;
 }
 
 /* ============================================
@@ -165,13 +163,11 @@
   box-shadow: var(--glass-shadow);
 }
 
-/* Hover Effect: Glow Border + Lift */
+/* Hover Effect: Glow Border + Lift (Token-based) */
 .card:hover {
   transform: translateY(-4px);
-  border-color: var(--bio-cyan);
-  box-shadow: 
-    0 10px 40px -10px rgba(0, 0, 0, 0.15),
-    0 0 0 1px rgba(34, 211, 238, 0.1);
+  border-color: var(--border-interactive); /* Token */
+  box-shadow: var(--elevation-3), var(--glow-cyan); /* Elevation + brand glow */
 }
 
 /* Inner highlight for glossiness */
@@ -231,21 +227,22 @@
   grid-column: span 1;
 }
 
-/* Typography */
+/* Typography (Token-based) */
 .cardTitle {
   font-family: var(--font-display);
-  font-size: 1.25rem;
-  font-weight: 700;
+  font-size: var(--text-title-lg);        /* 20px systematic (was 1.25rem) */
+  font-weight: var(--font-bold);          /* 700 */
+  line-height: var(--leading-snug);       /* 1.375 */
+  letter-spacing: var(--tracking-normal);
   color: var(--text-primary);
   margin-bottom: var(--space-2);
-  letter-spacing: -0.01em;
 }
 
 .cardDescription {
-  font-size: 0.9375rem; /* Smaller description text */
+  font-size: var(--text-body-sm);         /* 14px systematic (was 0.9375rem) */
+  font-weight: var(--font-normal);
+  line-height: var(--leading-relaxed);    /* 1.625 */
   color: var(--text-secondary);
-  line-height: 1.5;
-  font-weight: 400;
 }
 
 /* Visual Container for Kinetic Components */

@@ -15,14 +15,17 @@
 
 .title {
   font-family: var(--font-display);
-  font-size: clamp(2rem, 4vw, 3rem);
-  font-weight: 800;
+  font-size: var(--text-heading-xl);      /* 36px systematic (was clamp 2-3rem) */
+  font-weight: var(--font-extrabold);     /* 800 */
+  line-height: var(--leading-tight);      /* 1.15 */
   color: var(--text-primary);
   margin-bottom: var(--space-4);
 }
 
 .subtitle {
-  font-size: 1.125rem;
+  font-size: var(--text-body-lg);         /* 18px systematic */
+  font-weight: var(--font-normal);
+  line-height: var(--leading-relaxed);    /* 1.625 */
   color: var(--text-secondary);
   max-width: 500px;
   margin: 0 auto var(--space-6);
@@ -125,11 +128,12 @@
   box-shadow: var(--glass-shadow);
 }
 
+/* Hover Effect (Token-based elevation for light theme visibility) */
 .card:hover {
   background: var(--glass-highlight);
-  border-color: var(--bio-cyan);
+  border-color: var(--border-interactive);
   transform: translateY(-4px);
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15); /* Softer shadow */
+  box-shadow: var(--elevation-4), var(--glow-gradient); /* Stronger elevation + brand glow */
 }
 
 /* Popular card highlight - Bi-Modal Theming */
@@ -171,8 +175,9 @@
 /* Card content */
 .cardName {
   font-family: var(--font-display);
-  font-size: 1.5rem;
-  font-weight: 700;
+  font-size: var(--text-heading-md);      /* 24px systematic (was 1.5rem) */
+  font-weight: var(--font-bold);          /* 700 */
+  line-height: var(--leading-snug);       /* 1.375 */
   color: var(--text-primary);
   margin-bottom: var(--space-2);
 }
@@ -208,10 +213,12 @@
 .featureItem {
   display: flex;
   align-items: center;
-  justify-content: flex-start; /* Left-aligned per user request */
+  justify-content: flex-start;
   gap: var(--space-2);
   padding: var(--space-2) 0;
-  font-size: 0.9rem;
+  font-size: var(--text-body-sm);         /* 14px systematic (was 0.9rem) */
+  font-weight: var(--font-normal);
+  line-height: var(--leading-normal);     /* 1.5 */
   color: var(--text-secondary);
   text-align: left;
 }
