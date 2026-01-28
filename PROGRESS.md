@@ -73,6 +73,36 @@
 
 ## 📝 Session Log
 
+### January 28, 2026 - Session #44
+
+**Focus**: Promise Pills Styling & Design System P2 Completion
+
+**Accomplished**:
+
+- ✅ **Promise Pills Styling Fix**
+  - Fixed missing `.promises` container CSS (spacing regression)
+  - Added semantic icon background tokens (danger/info/warning/brand)
+  - Restructured HTML with icon wrappers for systematic styling
+  - Fixed responsive class names (.pill → .promisePill)
+  - Restored meaningful icons: 💳 (No Auto-Renewal), ⏸️ (Flex Premium)
+
+- ✅ **Brand Consistency**
+  - Updated all 6 locales: "Pause Premium" → "Flex Premium"
+  - Aligned with official brand manifesto and glossary
+
+- ✅ **Design System P2 Completion**
+  - Migrated FAQ section typography to design tokens
+  - Migrated Comparison section typography to design tokens
+  - Migrated Features section typography to design tokens
+  - Migrated Pricing section typography to design tokens
+  - Tokenized background orb opacity
+
+**Commits**: `13c471b`, `acbff22`
+
+**Next Priority**: Test Coverage Sprint (P0-BLOCKER) or Section Migration
+
+---
+
 ### January 26, 2026 - Session #39
 
 **Focus**: i18n Completion + Email Consolidation + Vercel Git Flow
