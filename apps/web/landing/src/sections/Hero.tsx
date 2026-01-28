@@ -116,10 +116,22 @@ export default function Hero() {
         
         {/* Promise Pills */}
         <div className={styles.promises}>
-          <span className={styles.pill}>🚫 {t('hero.promises.noAds')}</span>
-          <span className={styles.pill}>💳 {t('hero.promises.noAutoRenewal')}</span>
-          <span className={styles.pill}>⏸️ {t('hero.promises.pausePremium')}</span>
-          <span className={styles.pill}>✈️ {t('hero.promises.travelMatching')}</span>
+          <span className={styles.promisePill} data-type="danger">
+            <span className="icon">🚫</span>
+            {t('hero.promises.noAds')}
+          </span>
+          <span className={styles.promisePill} data-type="info">
+            <span className="icon">💳</span>
+            {t('hero.promises.noAutoRenewal')}
+          </span>
+          <span className={styles.promisePill} data-type="warning">
+            <span className="icon">⏸️</span>
+            {t('hero.promises.pausePremium')}
+          </span>
+          <span className={styles.promisePill} data-type="brand">
+            <span className="icon">✈️</span>
+            {t('hero.promises.travelMatching')}
+          </span>
         </div>
         
         {/* Waitlist Form */}
