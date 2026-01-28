@@ -10,6 +10,10 @@
   --ocean-mid: #0f172a;
   --ocean-subtle: #1e293b;
   --ocean-border: #334155;
+  
+  /* Footer Frame - Darker than content for visual separation */
+  --footer-abyss: #010410; /* Near-black, creates visual frame */
+  --footer-separator: linear-gradient(90deg, transparent 0%, rgba(34, 211, 238, 0.5) 25%, rgba(167, 139, 250, 0.5) 75%, transparent 100%);
 
   /* Bioluminescent Accents (Aligned with Strategy) */
   --bio-cyan: #22d3ee; /* Cyan Emitter - Cognitive Activity */
@@ -131,6 +135,10 @@
   --ocean-mid: #f1f5f9; /* Slate-100 */
   --ocean-subtle: #e2e8f0; /* Slate-200 */
   --ocean-border: #cbd5e1; /* Slate-300 */
+  
+  /* Footer Frame - Light Mode */
+  --footer-abyss: #e2e8f0; /* Slightly darker than content */
+  --footer-separator: linear-gradient(90deg, transparent 0%, rgba(34, 211, 238, 0.4) 25%, rgba(167, 139, 250, 0.4) 75%, transparent 100%);
 
   --section-bg: #f8fafc;
 

@@ -1,30 +1,24 @@
 /* Footer - Premium Design
    Inspired by Linear, Vercel, Stripe
+   Uses darker background for visual "frame" effect
    ============================================ */
 
 .footer {
   position: relative;
-  background: var(--deep-ocean);
-  border-top: 1px solid var(--ocean-border);
+  background: var(--footer-abyss);
   overflow: hidden;
 }
 
-/* Subtle gradient background */
+/* Premium gradient separator line */
 .footer::before {
   content: '';
   position: absolute;
   top: 0;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 100%;
-  max-width: 1200px;
-  height: 1px;
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(34, 211, 238, 0.4) 50%,
-    transparent 100%
-  );
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--footer-separator);
+  opacity: 0.8;
 }
 
 .container {
