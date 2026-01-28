@@ -1,12 +1,10 @@
 /* ============================================
    Experience Section - Exact Legacy Port
+   Uses SectionWrapper with secondary variant
    ============================================ */
 
-.section {
+.sectionContent {
   position: relative;
-  padding: var(--space-24) 0;
-  background: var(--ocean-mid);
-  overflow: hidden;
 }
 
 /* Background Orbs - Exact Legacy Style */

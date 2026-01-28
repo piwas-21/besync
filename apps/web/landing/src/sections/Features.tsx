@@ -1,5 +1,6 @@
 import { useRef, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
+import SectionWrapper from '../components/SectionWrapper'
 import SectionBadge from '../components/SectionBadge'
 import ParticleMesh from '../components/features/ParticleMesh'
 import DopamineGraph from '../components/features/DopamineGraph'
@@ -64,12 +65,17 @@ export default function Features() {
   }
 
   return (
-    <section className={styles.section} id="features">
+    <SectionWrapper
+      id="features"
+      variant="primary"
+      showHeader={false}
+      className={styles.sectionContent}
+    >
       {/* Background Kinetic Mesh */}
       <ParticleMesh />
 
       <div className={styles.container}>
-        {/* Header */}
+        {/* Custom Header with Gradient Title */}
         <header className={styles.header}>
           <SectionBadge number={t('features.sectionNumber')} />
           <h2 className={styles.title}>{t('features.title')}</h2>
@@ -151,6 +157,6 @@ export default function Features() {
           </button>
         </div>
       </div>
-    </section>
+    </SectionWrapper>
   )
 }

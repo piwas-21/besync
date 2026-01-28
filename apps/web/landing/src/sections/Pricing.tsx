@@ -1,5 +1,6 @@
 import { useRef, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
+import SectionWrapper from '../components/SectionWrapper'
 import SectionBadge from '../components/SectionBadge'
 import styles from './Pricing.module.css'
 
@@ -47,7 +48,11 @@ export default function Pricing() {
   }
 
   return (
-    <section className={styles.section} id="pricing">
+    <SectionWrapper
+      id="pricing"
+      variant="primary"
+      showHeader={false}
+    >
       <div className={styles.container}>
         {/* Header */}
         <header className={styles.header}>
@@ -118,7 +123,7 @@ export default function Pricing() {
           </button>
         </div>
       </div>
-    </section>
+    </SectionWrapper>
   )
 }
 

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import SectionWrapper from '../components/SectionWrapper'
 import SectionBadge from '../components/SectionBadge'
 import styles from './FAQ.module.css'
 
@@ -21,7 +22,11 @@ export default function FAQ() {
   }
 
   return (
-    <section className={styles.section} id="faq">
+    <SectionWrapper
+      id="faq"
+      variant="primary"
+      showHeader={false}
+    >
       <div className={styles.container}>
         {/* Header */}
         <header className={styles.header}>
@@ -55,6 +60,6 @@ export default function FAQ() {
           ))}
         </div>
       </div>
-    </section>
+    </SectionWrapper>
   )
 }

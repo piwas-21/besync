@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next'
+import SectionWrapper from '../components/SectionWrapper'
 import SectionBadge from '../components/SectionBadge'
 import styles from './Trust.module.css'
 
@@ -13,7 +14,12 @@ export default function Trust() {
   ]
 
   return (
-    <section className={styles.section} id="trust">
+    <SectionWrapper
+      id="trust"
+      variant="secondary"
+      showHeader={false}
+      className={styles.sectionContent}
+    >
       <div className={styles.container}>
         {/* Background Orb */}
         <div className={styles.orb} aria-hidden="true" />
@@ -52,6 +58,6 @@ export default function Trust() {
           ))}
         </div>
       </div>
-    </section>
+    </SectionWrapper>
   )
 }

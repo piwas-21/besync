@@ -1,8 +1,6 @@
-.section {
+/* Uses SectionWrapper with secondary variant */
+.sectionContent {
   position: relative;
-  padding: var(--space-24) var(--space-4);
-  background: var(--ocean-mid);
-  overflow: hidden;
 }
 
 .container {
@@ -136,9 +134,7 @@
 
 /* Tablet: 2x2 grid */
 @media (max-width: 768px) {
-  .section {
-    padding: var(--space-16) var(--space-4);
-  }
+
 
   .header {
     margin-bottom: var(--space-6);
@@ -196,9 +192,7 @@
 
 /* Mobile: Compact 2x2 Grid with Horizontal Layout */
 @media (max-width: 480px) {
-  .section {
-    padding: var(--space-12) var(--space-3);
-  }
+
 
   .header {
     margin-bottom: var(--space-5);

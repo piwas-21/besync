@@ -1,44 +1,9 @@
 /* Manifesto Section - Problem + Promises Combined */
-/* Background: SECONDARY variant (ocean-mid) - Position 01 in alternation */
-.section {
-  padding: var(--space-20) var(--space-6);
-  background: var(--ocean-mid);
-  position: relative;
-}
+/* Uses SectionWrapper with secondary variant */
 
-.container {
-  max-width: 1200px;
-  margin: 0 auto;
+/* Header centering for statement/description */
+.header {
   text-align: center;
-}
-
-/* Section Number */
-.sectionNumber {
-  display: inline-block;
-  padding: 0.375rem 0.75rem;
-  background: rgba(0, 212, 255, 0.1);
-  border: 1px solid rgba(0, 212, 255, 0.3);
-  border-radius: 9999px;
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: var(--bio-cyan);
-  letter-spacing: 0.1em;
-  margin-bottom: var(--space-6);
-}
-
-/* Title */
-.title {
-  font-family: var(--font-display);
-  font-size: clamp(2.5rem, 5vw, 3.5rem);
-  font-weight: 700;
-  color: var(--text-primary);
-  margin-bottom: var(--space-8);
-  background: var(--text-gradient-primary); /* Semantic Gradient */
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-  line-height: 1.2; /* Adequate line-height for descenders */
-  padding-bottom: 0.1em; /* Extra space for descenders (g, y, p, etc.) */
 }
 
 /* Problem Statement with Strikethrough */
@@ -85,14 +50,14 @@
 .card {
   position: relative;
   /* Glass System Background */
-  background: var(--glass-surface); 
+  background: var(--glass-surface);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  
+
   /* Glass System Border */
   border: 1px solid var(--glass-border);
-  border-radius: 24px; 
-  
+  border-radius: 24px;
+
   padding: 32px 28px;
   text-align: left;
   overflow: hidden;
@@ -117,7 +82,7 @@
   line-height: 1;
   pointer-events: none;
   user-select: none;
-  
+
   /* Outline / Watermark Style */
   color: var(--watermark-color);
   -webkit-text-stroke: 1px var(--watermark-stroke);
@@ -129,7 +94,7 @@
   display: block;
   font-size: 2.25rem;
   margin-bottom: 30px; /* More space below icon */
-  filter: drop-shadow(0 4px 12px rgba(0,0,0,0.3)); /* Icon pop */
+  filter: drop-shadow(0 4px 12px rgba(0, 0, 0, 0.3)); /* Icon pop */
 }
 
 /* Card Title */
@@ -159,11 +124,11 @@
   .grid {
     grid-template-columns: 1fr;
   }
-  
+
   .card {
     padding: var(--space-6) var(--space-5);
   }
-  
+
   .cardNumber {
     font-size: 2.5rem;
   }

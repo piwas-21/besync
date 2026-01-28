@@ -1,4 +1,5 @@
 import { useTranslation } from 'react-i18next'
+import SectionWrapper from '../components/SectionWrapper'
 import SectionBadge from '../components/SectionBadge'
 import styles from './Experience.module.css'
 
@@ -14,7 +15,12 @@ export default function Experience() {
   const { t } = useTranslation('landing')
 
   return (
-    <section className={styles.section} id="experience">
+    <SectionWrapper
+      id="experience"
+      variant="secondary"
+      showHeader={false}
+      className={styles.sectionContent}
+    >
       {/* Background Orbs */}
       <div className={styles.background}>
         <div className={styles.orb1} aria-hidden="true" />
@@ -136,6 +142,6 @@ export default function Experience() {
           </div>
         </div>
       </div>
-    </section>
+    </SectionWrapper>
   )
 }

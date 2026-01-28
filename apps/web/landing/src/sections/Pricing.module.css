@@ -1,10 +1,5 @@
 /* Pricing Section - Fair Pricing Cards */
-
-.section {
-  position: relative;
-  padding: var(--space-24) 0;
-  background: var(--deep-ocean);
-}
+/* Uses SectionWrapper with primary variant */
 
 .container {
   max-width: 1300px;
@@ -274,9 +269,7 @@
 
 /* Mobile: Horizontal scroll carousel */
 @media (max-width: 768px) {
-  .section {
-    padding: var(--space-16) 0;
-  }
+
 
   .container {
     padding: 0;
