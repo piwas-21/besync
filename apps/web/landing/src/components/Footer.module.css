@@ -1,5 +1,5 @@
 /* Footer - Premium Design
-   Inspired by Linear, Vercel, Stripe
+   Inspired by Linear, Vercel, Stripe, Happn, Bumble
    Uses darker background for visual "frame" effect
    ============================================ */
 
@@ -39,90 +39,128 @@
 .brandColumn {
   display: flex;
   flex-direction: column;
-  gap: var(--space-6);
+  gap: var(--space-4);
 }
 
-.logo {
+/* Brand Name - Gradient matching Navbar */
+.brandName {
+  font-family: var(--font-display);
+  font-size: 2.25rem;
+  font-weight: 800;
+  background: linear-gradient(135deg, var(--bio-cyan), var(--electric-violet));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  letter-spacing: -0.02em;
+}
+
+/* Status Badge - Under BeSync, gradient text matching brand */
+.statusBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: fit-content;
+}
+
+/* Status Dot Wrapper - For pulse wave animation */
+.statusDotWrapper {
+  position: relative;
+  width: 12px;
+  height: 12px;
   display: flex;
   align-items: center;
-  gap: var(--space-3);
-  font-family: var(--font-display);
-  font-size: 1.5rem;
-  font-weight: 800;
-  color: var(--text-primary);
+  justify-content: center;
 }
 
-.logoIcon {
-  width: 32px;
-  height: 32px;
-  object-fit: contain;
+/* Green Dot - Core */
+.statusDot {
+  width: 10px;
+  height: 10px;
+  background: #22c55e;
+  border-radius: 50%;
+  position: relative;
+  z-index: 2;
 }
 
-.tagline {
-  font-size: 1rem;
-  color: var(--text-secondary);
-  max-width: 280px;
-  line-height: 1.6;
+/* Pulse Wave Animation - Radiating waves every 3 seconds */
+.statusWave,
+.statusWave2 {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  background: transparent;
+  border: 2px solid #22c55e;
+  border-radius: 50%;
+  animation: pulseWave 3s ease-out infinite;
+  z-index: 1;
 }
 
-/* Newsletter Section */
-.newsletter {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
+.statusWave2 {
+  animation-delay: 0.75s;
 }
 
-.newsletterLabel {
-  font-size: 0.75rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  color: var(--text-muted);
+@keyframes pulseWave {
+  0% {
+    transform: scale(1);
+    opacity: 0.8;
+  }
+  100% {
+    transform: scale(3);
+    opacity: 0;
+  }
 }
 
-.newsletterForm {
-  display: flex;
-  gap: var(--space-2);
-}
-
-.newsletterInput {
-  flex: 1;
-  padding: var(--space-3) var(--space-4);
-  font-size: 0.9rem;
-  color: var(--text-primary);
-  background: var(--ocean-subtle);
-  border: 1px solid var(--ocean-border);
-  border-radius: var(--radius-md);
-  outline: none;
-  transition: all 0.2s ease;
-}
-
-.newsletterInput::placeholder {
-  color: var(--text-muted);
-}
-
-.newsletterInput:focus {
-  border-color: var(--bio-cyan);
-  box-shadow: 0 0 0 2px rgba(34, 211, 238, 0.1);
-}
-
-.newsletterButton {
-  padding: var(--space-3) var(--space-4);
+/* Status Text - Gradient matching BeSync brand */
+.statusText {
   font-size: 0.9rem;
   font-weight: 600;
-  color: var(--deep-ocean);
-  background: var(--bio-cyan);
-  border: none;
-  border-radius: var(--radius-md);
-  cursor: pointer;
-  transition: all 0.2s ease;
-  white-space: nowrap;
+  background: linear-gradient(135deg, var(--bio-cyan), var(--electric-violet));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  letter-spacing: 0.02em;
 }
 
-.newsletterButton:hover {
-  background: var(--electric-violet);
+/* QR Code Section - Bumble-style large card */
+.qrSection {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  padding: var(--space-5);
+  background: linear-gradient(135deg, var(--bio-cyan), var(--electric-violet));
+  border-radius: var(--radius-xl);
+  max-width: 272px;
+  margin-top: var(--space-4);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.qrSection:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 32px rgba(34, 211, 238, 0.25);
+}
+
+/* QR Code - Large for scanning */
+.qrCode {
+  flex-shrink: 0;
+  width: 100px;
+  height: 100px;
+  background: white;
+  border-radius: var(--radius-lg);
+  padding: 6px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.qrCodeSvg {
+  width: 100%;
+  height: 100%;
+}
+
+.qrLabel {
+  font-size: 0.95rem;
+  font-weight: 600;
   color: white;
-  transform: translateY(-1px);
+  line-height: 1.35;
+  max-width: 110px;
 }
 
 /* Link Columns */
@@ -133,7 +171,7 @@
 }
 
 .linkColumnTitle {
-  font-size: 0.75rem;
+  font-size: 0.8rem;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.1em;
@@ -148,13 +186,30 @@
 }
 
 .linkItem {
-  font-size: 0.9rem;
+  font-size: 0.95rem;
   color: var(--text-secondary);
   transition: color 0.2s ease;
+  position: relative;
+  width: fit-content;
+}
+
+.linkItem::after {
+  content: '';
+  position: absolute;
+  bottom: -2px;
+  left: 0;
+  width: 0;
+  height: 1px;
+  background: var(--bio-cyan);
+  transition: width 0.2s ease;
 }
 
 .linkItem:hover {
   color: var(--bio-cyan);
+}
+
+.linkItem:hover::after {
+  width: 100%;
 }
 
 .linkItemBadge {
@@ -173,74 +228,117 @@
   border-radius: 4px;
 }
 
-/* Social Icons */
-.socialRow {
-  display: flex;
-  gap: var(--space-2);
-  margin-top: var(--space-4);
-}
-
-.socialLink {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  background: transparent;
-  border: 1px solid var(--ocean-border);
-  border-radius: var(--radius-md);
-  font-size: 0.875rem;
-  font-weight: 600;
-  color: var(--text-secondary);
-  transition: all 0.2s ease;
-}
-
-.socialLink:hover {
-  color: var(--bio-cyan);
-  border-color: var(--bio-cyan);
-  transform: translateY(-2px);
-}
-
-/* Bottom Bar */
+/* Bottom Bar - Social Icons | Copyright | Language */
 .bottomBar {
   display: flex;
   justify-content: space-between;
   align-items: center;
   padding-top: var(--space-8);
   border-top: 1px solid var(--ocean-border);
-}
-
-.copyright {
-  font-size: 0.875rem;
-  color: var(--text-muted);
-}
-
-.bottomLinks {
-  display: flex;
   gap: var(--space-6);
 }
 
-.bottomLink {
-  font-size: 0.875rem;
+/* Bottom Social Icons - Left aligned */
+.bottomSocialRow {
+  display: flex;
+  gap: var(--space-3);
+}
+
+.bottomSocialLink {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  background: transparent;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-md);
+  transition: all 0.2s ease;
+}
+
+.bottomSocialLink:hover {
+  border-color: var(--bio-cyan);
+  background: var(--glass-surface);
+  transform: translateY(-2px);
+}
+
+.bottomSocialLink .socialIcon {
+  width: 16px;
+  height: 16px;
+  fill: var(--text-secondary);
+  transition: fill 0.2s ease;
+}
+
+.bottomSocialLink:hover .socialIcon {
+  fill: var(--bio-cyan);
+}
+
+/* Social Icon base style */
+.socialIcon {
+  width: 18px;
+  height: 18px;
+  fill: var(--text-secondary);
+  stroke: none;
+  transition: fill 0.2s ease;
+}
+
+/* Copyright - Center */
+.copyright {
+  font-size: 0.85rem;
   color: var(--text-muted);
-  transition: color 0.2s ease;
+  letter-spacing: 0.01em;
+  text-align: center;
 }
 
-.bottomLink:hover {
-  color: var(--text-secondary);
+/* Language Selector - Right aligned, 20% larger */
+.languageWrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
 }
 
-/* Trust Badge */
-.trustBadge {
+.languageSelect {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  font-size: 16px;
+  z-index: 10;
+}
+
+/* Language Button */
+.languageButton {
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  font-size: 0.75rem;
-  color: var(--text-muted);
+  padding: var(--space-2) var(--space-3);
+  background: transparent;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-md);
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  transition: all 0.2s ease;
+  pointer-events: none;
 }
 
-.trustBadge::before {
-  content: '🇳🇱';
+.languageWrapper:hover .languageButton {
+  border-color: var(--bio-cyan);
+  color: var(--bio-cyan);
+}
+
+/* Language Icon */
+.languageIcon {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 /* ============================================
@@ -273,22 +371,19 @@
     text-align: center;
   }
 
-  .tagline {
+  .brandName {
+    font-size: 1.75rem;
+  }
+
+  .statusBadge {
+    justify-content: center;
+  }
+
+  .qrSection {
     max-width: 100%;
-  }
-
-  .newsletter {
-    align-items: center;
-  }
-
-  .newsletterForm {
     flex-direction: column;
-    width: 100%;
-    max-width: 320px;
-  }
-
-  .newsletterButton {
-    width: 100%;
+    text-align: center;
+    gap: var(--space-4);
   }
 
   .linkColumn {
@@ -296,12 +391,13 @@
     text-align: center;
   }
 
-  .linkColumnList {
-    align-items: center;
+  .linkItem::after {
+    left: 50%;
+    transform: translateX(-50%);
   }
 
-  .socialRow {
-    justify-content: center;
+  .linkColumnList {
+    align-items: center;
   }
 
   .bottomBar {
@@ -310,9 +406,16 @@
     text-align: center;
   }
 
-  .bottomLinks {
-    flex-wrap: wrap;
-    justify-content: center;
+  .bottomSocialRow {
+    order: 2;
+  }
+
+  .copyright {
+    order: 1;
+  }
+
+  .languageWrapper {
+    order: 3;
   }
 }
 
@@ -321,16 +424,26 @@
     padding: var(--space-10) var(--space-3);
   }
 
-  .logo {
-    font-size: 1.25rem;
+  .brandName {
+    font-size: 1.5rem;
   }
 
-  .logoIcon {
-    width: 28px;
-    height: 28px;
+  .qrCode {
+    width: 80px;
+    height: 80px;
   }
 
-  .tagline {
+  .qrLabel {
     font-size: 0.9rem;
+  }
+
+  .bottomSocialLink {
+    width: 32px;
+    height: 32px;
+  }
+
+  .bottomSocialLink .socialIcon {
+    width: 14px;
+    height: 14px;
   }
 }

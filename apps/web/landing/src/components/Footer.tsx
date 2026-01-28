@@ -1,6 +1,6 @@
-import { useState, useEffect, type FormEvent } from 'react'
+import { useState, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
-import { addToWaitlist } from '../lib/waitlist'
+import { supportedLanguages, languageNames, type SupportedLanguage } from '../i18n/config'
 import styles from './Footer.module.css'
 
 // Helper to save scroll position before navigating to legal pages
@@ -9,12 +9,8 @@ const saveScrollPosition = () => {
 }
 
 export default function Footer() {
-  const { t } = useTranslation('landing')
-  const [theme, setTheme] = useState<'dark' | 'light'>('dark')
-  const [email, setEmail] = useState('')
-  const [isSubmitting, setIsSubmitting] = useState(false)
-  const [subscribed, setSubscribed] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const { t, i18n } = useTranslation(['landing', 'common'])
+  const [, setTheme] = useState<'dark' | 'light'>('dark')
 
   // Sync theme with document
   useEffect(() => {
@@ -29,28 +25,55 @@ export default function Footer() {
     return () => observer.disconnect()
   }, [])
 
-  const handleNewsletterSubmit = async (e: FormEvent) => {
-    e.preventDefault()
-    if (isSubmitting || !email) return
-
-    setIsSubmitting(true)
-    setError(null)
-    
-    const result = await addToWaitlist(email, 'footer')
-    
-    if (result.success) {
-      setSubscribed(true)
-      setEmail('')
-    } else {
-      setError(result.error || t('footer.newsletter.error', 'Something went wrong. Please try again.'))
-    }
-    setIsSubmitting(false)
+  // Language change handler
+  const handleLanguageChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
+    const newLang = e.target.value as SupportedLanguage
+    i18n.changeLanguage(newLang)
+    localStorage.setItem('besync-language', newLang)
   }
 
+  // Social links with SVG icons
   const socialLinks = [
-    { name: 'Instagram', url: 'https://instagram.com/BeSyncdating', label: 'IG' },
-    { name: 'X (Twitter)', url: 'https://twitter.com/BeSyncdating', label: 'X' },
-    { name: 'LinkedIn', url: 'https://linkedin.com/company/BeSyncdating', label: 'LI' },
+    { 
+      name: 'Instagram', 
+      url: 'https://instagram.com/BeSyncdating',
+      icon: (
+        <svg viewBox="0 0 24 24" className={styles.socialIcon}>
+          <rect x="2" y="2" width="20" height="20" rx="5" ry="5" />
+          <circle cx="12" cy="12" r="4" />
+          <circle cx="17.5" cy="6.5" r="1.5" />
+        </svg>
+      )
+    },
+    { 
+      name: 'X', 
+      url: 'https://twitter.com/BeSyncdating',
+      icon: (
+        <svg viewBox="0 0 24 24" className={styles.socialIcon}>
+          <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+        </svg>
+      )
+    },
+    { 
+      name: 'TikTok', 
+      url: 'https://tiktok.com/@BeSyncdating',
+      icon: (
+        <svg viewBox="0 0 24 24" className={styles.socialIcon}>
+          <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z" />
+        </svg>
+      )
+    },
+    { 
+      name: 'LinkedIn', 
+      url: 'https://linkedin.com/company/BeSyncdating',
+      icon: (
+        <svg viewBox="0 0 24 24" className={styles.socialIcon}>
+          <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z" />
+          <rect x="2" y="9" width="4" height="12" />
+          <circle cx="4" cy="4" r="2" />
+        </svg>
+      )
+    },
   ]
 
   const productLinks = [
@@ -78,70 +101,38 @@ export default function Footer() {
         <div className={styles.mainGrid}>
           {/* Brand Column */}
           <div className={styles.brandColumn}>
-            <span className={styles.logo}>
-              <img 
-                src={theme === 'dark' ? '/logo-dark.png' : '/logo-light.png'} 
-                alt="BeSync" 
-                className={styles.logoIcon} 
-              />
-              <span>BeSync</span>
-            </span>
-            <p className={styles.tagline}>
-              {t('footer.tagline', 'Dating, reimagined. Where authentic connections meet intelligent matching.')}
-            </p>
+            {/* Brand Name - Gradient */}
+            <span className={styles.brandName}>BeSync</span>
             
-            {/* Newsletter */}
-            <div className={styles.newsletter}>
-              <span className={styles.newsletterLabel}>
-                {t('footer.newsletter.label', 'Stay Updated')}
+            {/* Status Badge - Under BeSync, gradient text, pulse wave dot */}
+            <div className={styles.statusBadge}>
+              <span className={styles.statusDotWrapper}>
+                <span className={styles.statusDot} />
+                <span className={styles.statusWave} />
+                <span className={styles.statusWave2} />
               </span>
-              {subscribed ? (
-                <p style={{ color: 'var(--bio-cyan)', fontSize: '0.9rem' }}>
-                  ✓ {t('footer.newsletter.success', 'Thanks for subscribing!')}
-                </p>
-              ) : (
-                <>
-                  <form className={styles.newsletterForm} onSubmit={handleNewsletterSubmit}>
-                    <input
-                      type="email"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      placeholder={t('footer.newsletter.placeholder', 'Enter your email')}
-                      className={styles.newsletterInput}
-                      required
-                      disabled={isSubmitting}
-                    />
-                    <button 
-                      type="submit" 
-                      className={styles.newsletterButton}
-                      disabled={isSubmitting}
-                    >
-                      {isSubmitting ? '...' : t('footer.newsletter.button', 'Subscribe')}
-                    </button>
-                  </form>
-                  {error && (
-                    <p style={{ color: 'var(--electric-violet)', fontSize: '0.8rem', marginTop: '0.5rem' }}>
-                      {error}
-                    </p>
-                  )}
-                </>
-              )}
+              <span className={styles.statusText}>
+                {t('footer.status', 'Launching Soon')}
+              </span>
             </div>
 
-            {/* Social Links */}
-            <div className={styles.socialRow}>
-              {socialLinks.map((link) => (
-                <a
-                  key={link.name}
-                  href={link.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={link.name}
-                  className={styles.socialLink}
-                >
-                  {link.label}
-                </a>
-              ))}
+            {/* QR Code Section - Bumble style large card */}
+            <div className={styles.qrSection}>
+              <div className={styles.qrCode}>
+                <svg viewBox="0 0 100 100" className={styles.qrCodeSvg}>
+                  <rect fill="white" width="100" height="100" rx="4" />
+                  <path fill="black" d="M10,10h30v30h-30zM15,15h20v20h-20zM20,20h10v10h-10z" />
+                  <path fill="black" d="M60,10h30v30h-30zM65,15h20v20h-20zM70,20h10v10h-10z" />
+                  <path fill="black" d="M10,60h30v30h-30zM15,65h20v20h-20zM20,70h10v10h-10z" />
+                  <path fill="black" d="M45,10h5v5h-5zM50,15h5v5h-5zM45,20h5v5h-5zM55,10h5v5h-5z" />
+                  <path fill="black" d="M45,45h10v10h-10zM60,45h10v10h-10zM75,45h10v10h-10z" />
+                  <path fill="black" d="M45,60h5v5h-5zM55,65h5v5h-5zM65,60h5v10h-5zM75,70h15v5h-15z" />
+                  <path fill="black" d="M60,80h10v10h-10zM75,75h15v5h-15zM80,85h10v5h-10z" />
+                </svg>
+              </div>
+              <span className={styles.qrLabel}>
+                {t('footer.qr.label', 'Scan the QR code to get the BeSync app')}
+              </span>
             </div>
           </div>
 
@@ -210,23 +201,51 @@ export default function Footer() {
           </div>
         </div>
 
-        {/* Bottom Bar */}
+        {/* Bottom Bar - Social Icons | Copyright | Language */}
         <div className={styles.bottomBar}>
-          <p className={styles.copyright}>
-            {t('footer.copyright', { year: new Date().getFullYear() })}
-          </p>
-          
-          <span className={styles.trustBadge}>
-            {t('footer.madeIn', 'Made in Netherlands')}
-          </span>
+          {/* Social Icons - Left */}
+          <div className={styles.bottomSocialRow}>
+            {socialLinks.map((link) => (
+              <a
+                key={link.name}
+                href={link.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={link.name}
+                className={styles.bottomSocialLink}
+              >
+                {link.icon}
+              </a>
+            ))}
+          </div>
 
-          <div className={styles.bottomLinks}>
-            <a href="/privacy" className={styles.bottomLink} onClick={saveScrollPosition}>
-              {t('footer.links.privacy', 'Privacy')}
-            </a>
-            <a href="/terms" className={styles.bottomLink} onClick={saveScrollPosition}>
-              {t('footer.links.terms', 'Terms')}
-            </a>
+          {/* Copyright - Center */}
+          <p className={styles.copyright}>
+            © {new Date().getFullYear()} BeSync. All rights reserved.
+          </p>
+
+          {/* Language Selector - Right */}
+          <div className={styles.languageWrapper}>
+            <select 
+              value={i18n.language}
+              onChange={handleLanguageChange}
+              className={styles.languageSelect}
+              aria-label="Select language"
+            >
+              {supportedLanguages.map((lang) => (
+                <option key={lang} value={lang}>
+                  {languageNames[lang]}
+                </option>
+              ))}
+            </select>
+            <div className={styles.languageButton} aria-hidden="true">
+              <svg className={styles.languageIcon} viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="10" />
+                <line x1="2" y1="12" x2="22" y2="12" />
+                <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+              </svg>
+              <span>{i18n.language.toUpperCase()}</span>
+            </div>
           </div>
         </div>
       </div>
