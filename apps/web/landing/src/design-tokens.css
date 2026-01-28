@@ -12,18 +12,23 @@
      TYPOGRAPHY SCALE
      ============================================ */
 
-  /* Display Scale (Hero, Landing Pages) */
-  --text-display-2xl: 4.5rem; /* 72px — Hero headlines */
-  --text-display-xl: 3.75rem; /* 60px */
-  --text-display-lg: 3rem; /* 48px */
+  /* MIGRATED TO design-tokens-responsive.css (FLUID TYPOGRAPHY)
+     The following tokens now use clamp() for smooth responsive scaling.
+     See design-tokens-responsive.css for the active fluid definitions.
+     
+     Display Scale (Hero, Landing Pages):
+     --text-display-2xl: 4.5rem - 72px — Hero headlines
+     --text-display-xl: 3.75rem - 60px
+     --text-display-lg: 3rem - 48px
 
-  /* Heading Scale (Section Titles) */
-  --text-heading-xl: 2.25rem; /* 36px — Section h2 */
-  --text-heading-lg: 1.875rem; /* 30px */
-  --text-heading-md: 1.5rem; /* 24px — Subsections */
-  --text-heading-sm: 1.25rem; /* 20px */
+     Heading Scale (Section Titles):
+     --text-heading-xl: 2.25rem - 36px — Section h2
+     --text-heading-lg: 1.875rem - 30px
+     --text-heading-md: 1.5rem - 24px — Subsections
+     --text-heading-sm: 1.25rem - 20px
+  */
 
-  /* Title Scale (Card Titles, UI Headers) */
+  /* Title Scale (Card Titles, UI Headers) — STILL FIXED (Not responsive) */
   --text-title-lg: 1.25rem; /* 20px */
   --text-title-md: 1.125rem; /* 18px */
   --text-title-sm: 1rem; /* 16px */

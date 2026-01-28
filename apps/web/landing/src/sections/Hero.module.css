@@ -81,7 +81,7 @@
 
 /* Title - Crystalline Organic Typography (Token-based) */
 .title {
-  font-size: var(--text-display-2xl);     /* 72px systematic scale */
+  font-size: var(--text-display-2xl);     /* Fluid: clamp(2.25rem, 5vw + 1rem, 4.5rem) — 36px → 72px */
   font-weight: var(--font-black);         /* 900 */
   line-height: var(--leading-tight);      /* 1.15 */
   margin-bottom: var(--space-6);
@@ -154,6 +154,13 @@
   text-align: center;
   max-width: 600px;
   transition: opacity 0.6s ease-in-out, transform 0.6s ease-in-out;
+  
+  /* Fixed 2-line height to prevent layout shifts */
+  line-height: 1.5;
+  min-height: 3em; /* 2 lines × 1.5 line-height = 3em */
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 /* Fade animations */
@@ -358,103 +365,120 @@
    Responsive Design - Professional Mobile-First
    ============================================ */
 
-/* Tablet */
-@media (max-width: 768px) {
-  .hero {
-    padding: calc(80px + var(--space-6)) var(--space-4) var(--space-12);
-  }
-  
-  .title {
-    font-size: clamp(2.25rem, 6vw, 3.5rem);
-  }
-  
-  .description {
-    font-size: 1.1rem;
-  }
-  
-  .manifestoText {
-    font-size: 20px;
-  }
+/* ============================================
+   MOBILE-FIRST RESPONSIVE DESIGN
+   Base styles above are for mobile (320px+)
+   Each breakpoint ADDS complexity for larger screens
+   ============================================ */
+
+/* Mobile: Base styles (320px - 479px) */
+/* Compact layout, stacked form */
+/* Base .hero styles defined above are mobile-optimized */
+
+.tagline {
+  font-size: 0.8rem;
+  padding: var(--space-1) var(--space-3);
 }
 
-/* Mobile */
-@media (max-width: 640px) {
+/* Promise pills keep flex-wrap on mobile (3+1 layout) */
+.promises {
+  gap: var(--space-2); /* Tighter gap on mobile */
+  margin-bottom: var(--space-8);
+}
+
+.promisePill {
+  font-size: 0.75rem;
+  padding: var(--space-1) var(--space-3);
+}
+
+/* Stacked form for mobile */
+.waitlistForm {
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: 24px;
+}
+
+.emailInput {
+  padding: 14px 20px;
+  text-align: center;
+}
+
+.submitButton {
+  width: 100%;
+  padding: 14px 24px;
+}
+
+.socialProof {
+  font-size: 0.8rem;
+}
+
+/* ============================================
+   Large Mobile: 480px+ (--bp-sm)
+   Intent: More breathing room, standard gap for promises
+   ============================================ */
+@media (min-width: 30rem) { /* 480px */
   .hero {
-    padding: calc(70px + var(--space-4)) var(--space-3) var(--space-10);
+    padding: calc(70px + var(--space-6)) var(--container-padding) var(--space-12);
   }
   
   .tagline {
-    font-size: 0.8rem;
-    padding: var(--space-1) var(--space-3);
-  }
-  
-  .title {
-    font-size: 2rem;
-    margin-bottom: var(--space-4);
-  }
-  
-  .description {
-    font-size: 1rem;
-    margin-bottom: var(--space-6);
-  }
-  
-  .manifestoText {
-    font-size: 18px;
-  }
-  
-  .manifesto {
-    margin-bottom: var(--space-6);
-  }
-  
-  .promises {
-    gap: var(--space-2);
-    margin-bottom: var(--space-8);
+    font-size: 0.875rem; /* Standard label size */
+    padding: var(--space-2) var(--space-4);
   }
 
+  /* Increase gap for better spacing */
+  .promises {
+    gap: var(--space-3);
+  }
+  
   .promisePill {
-    font-size: 0.75rem;
-    padding: var(--space-1) var(--space-3);
+    font-size: var(--text-label-lg); /* 14px systematic */
   }
-  
-  /* Form: Stacked layout with full-width elements */
-  .waitlistForm {
-    flex-direction: column;
-    gap: var(--space-2);
-    padding: var(--space-3);
-    border-radius: 24px;
-  }
-  
-  .emailInput {
-    padding: 14px 20px;
-    text-align: center;
-  }
-  
-  .submitButton {
-    width: 100%;
-    padding: 14px 24px;
-  }
-  
+
   .socialProof {
-    font-size: 0.8rem;
+    font-size: 0.875rem;
   }
 }
 
-/* Small mobile */
-@media (max-width: 400px) {
-  .title {
-    font-size: 1.75rem;
+/* ============================================
+   Tablet: 768px+ (--bp-md)
+   Intent: Side-by-side form, larger touch targets
+   ============================================ */
+@media (min-width: 48rem) { /* 768px */
+  .hero {
+    padding: calc(80px + var(--space-8)) var(--container-padding) var(--space-16);
   }
   
-  .promisePill {
-    font-size: 0.7rem;
-    padding: 4px 10px;
+  /* Restore horizontal form layout */
+  .waitlistForm {
+    flex-direction: row;
+    padding: 6px;
+    border-radius: 9999px; /* Full pill */
   }
   
-  /* 2x2 grid for pills */
+  .emailInput {
+    text-align: left;
+    padding: 12px 24px;
+  }
+  
+  .submitButton {
+    width: auto; /* Shrink to content */
+    padding: 12px 32px;
+  }
+  
   .promises {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: var(--space-2);
+    gap: var(--space-4);
+  }
+}
+
+/* ============================================
+   Desktop: 1024px+ (--bp-lg)
+   Intent: Full spacing, generous layout
+   ============================================ */
+@media (min-width: 64rem) { /* 1024px */
+  .hero {
+    padding: calc(100px + var(--space-12)) var(--container-padding) var(--space-20);
   }
 }
 

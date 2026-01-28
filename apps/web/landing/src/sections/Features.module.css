@@ -269,106 +269,156 @@
 }
 
 /* ============================================
-   Responsive Design
+   MOBILE-FIRST RESPONSIVE DESIGN
+   Base styles: Mobile carousel (320px+)
    ============================================ */
-@media (max-width: 900px) {
+
+/* Mobile: Horizontal scroll carousel (320px - 599px) */
+.container {
+  padding: 0;
+}
+
+.header {
+  padding: 0 var(--space-4);
+}
+
+/* Show carousel arrows on mobile */
+.carouselArrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.arrowLeft {
+  left: 8px;
+}
+
+.arrowRight {
+  right: 8px;
+}
+
+.grid {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+  gap: var(--space-4);
+  padding: 0 var(--space-4) var(--space-4);
+  
+  /* Hide scrollbar but keep functionality */
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.grid::-webkit-scrollbar {
+  display: none;
+}
+
+.cardLarge, .cardMedium {
+  flex: 0 0 300px;
+  min-width: 300px;
+  scroll-snap-align: center;
+  grid-column: span 1;
+  height: auto;
+  min-height: 320px;
+}
+
+/* Remove hover transform on touch devices */
+.card:hover {
+  transform: none;
+}
+
+/* Reset last child override for mobile */
+.cardMedium:last-child {
+  grid-column: span 1;
+}
+
+/* Featured card (Focus Pulse) - highlighted state on mobile */
+.cardFeatured {
+  border-color: var(--bio-cyan);
+  box-shadow: 
+    0 0 20px rgba(34, 211, 238, 0.25),
+    0 8px 32px rgba(0, 0, 0, 0.3);
+}
+
+.cardFeatured .cardTitle {
+  color: var(--bio-cyan);
+}
+
+/* ============================================
+   Large Mobile: 600px+ (--bp-sm+)
+   Intent: 2-column grid, remove carousel
+   ============================================ */
+@media (min-width: 37.5rem) { /* 600px */
+  .container {
+    padding: var(--container-padding);
+  }
+  
+  .header {
+    padding: 0;
+  }
+
+  /* Hide carousel arrows on tablet+ */
+  .carouselArrow {
+    display: none;
+  }
+
   .grid {
+    display: grid;
     grid-template-columns: repeat(2, 1fr);
     grid-template-rows: auto;
+    overflow-x: visible;
+    scroll-snap-type: none;
+    padding: 0;
   }
   
   .cardLarge {
     grid-column: span 2;
     grid-row: span 1;
-    min-height: 240px; /* Reduced min-height */
+    min-height: 240px;
+    flex: none;
+    min-width: unset;
   }
   
   .cardMedium {
     grid-column: span 1;
     min-height: 240px;
+    flex: none;
+    min-width: unset;
   }
   
   /* Make 5th item full width on tablet if we have an odd number */
   .cardMedium:last-child {
     grid-column: span 2; 
   }
+
+  /* Restore hover transform */
+  .card:hover {
+    transform: translateY(-4px);
+  }
 }
 
-/* Mobile: Horizontal scroll carousel */
-@media (max-width: 600px) {
-  .container {
-    padding: 0;
-  }
-  
-  .header {
-    padding: 0 var(--space-4);
-  }
-
-  /* Show carousel arrows on mobile */
-  .carouselArrow {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  .arrowLeft {
-    left: 8px;
-  }
-
-  .arrowRight {
-    right: 8px;
-  }
-
+/* ============================================
+   Tablet: 900px+ (--bp-md+)
+   Intent: 3-column desktop grid
+   ============================================ */
+@media (min-width: 56.25rem) { /* 900px */
   .grid {
-    display: flex;
-    overflow-x: auto;
-    scroll-snap-type: x mandatory;
-    -webkit-overflow-scrolling: touch;
-    gap: var(--space-4);
-    padding: 0 var(--space-4) var(--space-4);
-    
-    /* Hide scrollbar but keep functionality */
-    scrollbar-width: none;
-    -ms-overflow-style: none;
+    grid-template-columns: repeat(3, 1fr);
   }
   
-  .grid::-webkit-scrollbar {
-    display: none;
+  .cardLarge {
+    grid-column: span 2;
   }
-  
-  .cardLarge, .cardMedium {
-    flex: 0 0 300px;
-    min-width: 300px;
-    scroll-snap-align: center;
+
+  .cardMedium {
     grid-column: span 1;
-    height: auto;
-    min-height: 320px;
   }
-  
-  /* Remove hover transform on touch devices */
-  .card:hover {
-    transform: none;
-  }
-  
-  /* Reset last child override for mobile */
+
+  /* Reset last child to normal span */
   .cardMedium:last-child {
     grid-column: span 1;
   }
-  
-  .title {
-    font-size: 2rem;
-  }
-  
-  /* Featured card (Focus Pulse) - highlighted state on mobile */
-  .cardFeatured {
-    border-color: var(--bio-cyan);
-    box-shadow: 
-      0 0 20px rgba(34, 211, 238, 0.25),
-      0 8px 32px rgba(0, 0, 0, 0.3);
-  }
-  
-  .cardFeatured .cardTitle {
-    color: var(--bio-cyan);
-  }
 }
+
 

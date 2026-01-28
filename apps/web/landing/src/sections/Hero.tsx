@@ -103,8 +103,7 @@ export default function Hero() {
         
         {/* Description */}
         <p className={styles.description}>
-          {t('hero.description')}{' '}
-          <strong>{t('hero.descriptionBold')}</strong>
+          {t('hero.description')}
         </p>
         
         {/* Manifesto Fade Quote */}
@@ -163,7 +162,6 @@ export default function Hero() {
 
         {/* Trust Pillars Value Block */}
         <div className={styles.valueBlock}>
-          <span className={styles.valuePill}>🔮 {t('hero.valueBlock.explainable')}</span>
           <span className={styles.valuePill}>🔒 {t('hero.valueBlock.privacy')}</span>
           <span className={styles.valuePill}>⚖️ {t('hero.valueBlock.ethical')}</span>
           <span className={styles.valuePill}>🚫 {t('hero.valueBlock.noScroll')}</span>
