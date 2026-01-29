@@ -3,12 +3,12 @@
  * Tracks Core Web Vitals and sends to Google Analytics 4
  */
 
-import { onCLS, onFCP, onFID, onLCP, onTTFB } from 'web-vitals';
+import { onCLS, onFCP, onINP, onLCP, onTTFB } from 'web-vitals';
 import type { Metric } from 'web-vitals';
 
 /**
  * Send vital metrics to Google Analytics 4
- * @param metric - Web Vital metric (CLS, FCP, FID, LCP, TTFB)
+ * @param metric - Web Vital metric (CLS, FCP, INP, LCP, TTFB)
  */
 function sendToAnalytics(metric: Metric) {
   // Get GA4 measurement ID from environment
@@ -46,7 +46,7 @@ function sendToAnalytics(metric: Metric) {
 export function initWebVitals() {
   onCLS(sendToAnalytics);
   onFCP(sendToAnalytics);
-  onFID(sendToAnalytics);
+  onINP(sendToAnalytics);  // Replaced onFID (deprecated) with onINP
   onLCP(sendToAnalytics);
   onTTFB(sendToAnalytics);
 }
