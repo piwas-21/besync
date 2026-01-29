@@ -342,9 +342,156 @@
 }
 
 /* ============================================
-   Responsive Design
+   Responsive Design - Mobile-First Strategy
    ============================================ */
-@media (max-width: 1024px) {
+
+/* BASE: Mobile (320px-480px) - Compact centered layout */
+
+.container {
+  padding: var(--space-10) var(--space-3);
+}
+
+.mainGrid {
+  grid-template-columns: 1fr;
+  gap: var(--space-8);
+}
+
+.brandColumn {
+  grid-column: span 1;
+  align-items: center;
+  text-align: center;
+}
+
+.brandName {
+  font-size: 1.5rem;
+}
+
+.statusBadge {
+  justify-content: center;
+}
+
+.qrSection {
+  max-width: 100%;
+  flex-direction: column;
+  text-align: center;
+  gap: var(--space-4);
+}
+
+.qrCode {
+  width: 80px;
+  height: 80px;
+}
+
+.qrLabel {
+  font-size: 0.9rem;
+}
+
+.linkColumn {
+  align-items: center;
+  text-align: center;
+}
+
+.linkItem::after {
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.linkColumnList {
+  align-items: center;
+}
+
+.bottomBar {
+  flex-direction: column;
+  gap: var(--space-4);
+  text-align: center;
+}
+
+.bottomSocialRow {
+  order: 2;
+}
+
+.copyright {
+  order: 1;
+}
+
+.languageWrapper {
+  order: 3;
+}
+
+.bottomSocialLink {
+  width: 32px;
+  height: 32px;
+}
+
+.bottomSocialLink .socialIcon {
+  width: 14px;
+  height: 14px;
+}
+
+/* ============================================
+   LARGE MOBILE: 480px+
+   ============================================ */
+@media (min-width: 30rem) { /* 480px */
+  
+  .container {
+    padding: var(--space-12) var(--space-4);
+  }
+
+  .brandName {
+    font-size: 1.75rem;
+  }
+
+  .qrCode {
+    width: 100px;
+    height: 100px;
+  }
+
+  .qrLabel {
+    font-size: 0.95rem;
+  }
+
+  .bottomSocialLink {
+    width: 36px;
+    height: 36px;
+  }
+
+  .bottomSocialLink .socialIcon {
+    width: 16px;
+    height: 16px;
+  }
+}
+
+/* ============================================
+   TABLET: 768px+ - Still centered single column
+   ============================================ */
+@media (min-width: 48rem) { /* 768px */
+  
+  .container {
+    padding: var(--space-16) var(--space-6);
+  }
+
+  /* Keep centered single column on tablet for now */
+  .mainGrid {
+    grid-template-columns: 1fr;
+    gap: var(--space-8);
+  }
+
+  .brandName {
+    font-size: 2.25rem;
+  }
+
+  /* Re-align items to default on larger screens */
+  .linkItem::after {
+    left: 0;
+    transform: none;
+  }
+}
+
+/* ============================================
+   LARGE TABLET: 1024px+ - 2-column grid
+   ============================================ */
+@media (min-width: 64rem) { /* 1024px */
+  
   .mainGrid {
     grid-template-columns: 1fr 1fr;
     gap: var(--space-10);
@@ -352,98 +499,62 @@
 
   .brandColumn {
     grid-column: span 2;
+    align-items: flex-start;
+    text-align: left;
+  }
+
+  .statusBadge {
+    justify-content: flex-start;
+  }
+
+  .qrSection {
+    max-width: 272px;
+    flex-direction: row;
+    text-align: left;
+    gap: var(--space-5);
+  }
+
+  .linkColumn {
+    align-items: flex-start;
+    text-align: left;
+  }
+
+  .linkColumnList {
+    align-items: flex-start;
+  }
+
+  .bottomBar {
+    flex-direction: row;
+    justify-content: space-between;
+    gap: var(--space-6);
+    text-align: left;
+  }
+
+  .bottomSocialRow {
+    order: 0;
+  }
+
+  .copyright {
+    order: 0;
+    text-align: center;
+  }
+
+  .languageWrapper {
+    order: 0;
   }
 }
 
-@media (max-width: 768px) {
-  .container {
-    padding: var(--space-12) var(--space-4);
-  }
-
+/* ============================================
+   DESKTOP: 1200px+ - 4-column grid
+   ============================================ */
+@media (min-width: 75rem) { /* 1200px */
+  
   .mainGrid {
-    grid-template-columns: 1fr;
-    gap: var(--space-8);
+    grid-template-columns: 1.5fr repeat(3, 1fr);
+    gap: var(--space-12);
   }
 
   .brandColumn {
     grid-column: span 1;
-    align-items: center;
-    text-align: center;
-  }
-
-  .brandName {
-    font-size: 1.75rem;
-  }
-
-  .statusBadge {
-    justify-content: center;
-  }
-
-  .qrSection {
-    max-width: 100%;
-    flex-direction: column;
-    text-align: center;
-    gap: var(--space-4);
-  }
-
-  .linkColumn {
-    align-items: center;
-    text-align: center;
-  }
-
-  .linkItem::after {
-    left: 50%;
-    transform: translateX(-50%);
-  }
-
-  .linkColumnList {
-    align-items: center;
-  }
-
-  .bottomBar {
-    flex-direction: column;
-    gap: var(--space-4);
-    text-align: center;
-  }
-
-  .bottomSocialRow {
-    order: 2;
-  }
-
-  .copyright {
-    order: 1;
-  }
-
-  .languageWrapper {
-    order: 3;
-  }
-}
-
-@media (max-width: 480px) {
-  .container {
-    padding: var(--space-10) var(--space-3);
-  }
-
-  .brandName {
-    font-size: 1.5rem;
-  }
-
-  .qrCode {
-    width: 80px;
-    height: 80px;
-  }
-
-  .qrLabel {
-    font-size: 0.9rem;
-  }
-
-  .bottomSocialLink {
-    width: 32px;
-    height: 32px;
-  }
-
-  .bottomSocialLink .socialIcon {
-    width: 14px;
-    height: 14px;
   }
 }
