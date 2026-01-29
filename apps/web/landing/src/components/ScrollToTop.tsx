@@ -1,6 +1,10 @@
 import { useState, useEffect } from 'react'
 import styles from './ScrollToTop.module.css'
 
+interface ScrollToTopProps {
+  hideWhenDrawerOpen?: boolean
+}
+
 /**
  * ScrollToTop - Floating button to scroll back to top
  * 
@@ -9,8 +13,9 @@ import styles from './ScrollToTop.module.css'
  * - Smooth scroll animation
  * - Accessible (keyboard, screen readers)
  * - Glassmorphism bi-modal theming
+ * - Hides when mobile drawer is open (prevents overlap)
  */
-export default function ScrollToTop() {
+export default function ScrollToTop({ hideWhenDrawerOpen = false }: ScrollToTopProps) {
   const [isVisible, setIsVisible] = useState(false)
 
   useEffect(() => {
@@ -41,14 +46,17 @@ export default function ScrollToTop() {
     }
   }
 
+  // Hide button if mobile drawer is open
+  const shouldHide = hideWhenDrawerOpen || !isVisible
+
   return (
     <button
-      className={`${styles.button} ${isVisible ? styles.visible : ''}`}
+      className={`${styles.button} ${!shouldHide ? styles.visible : ''}`}
       onClick={scrollToTop}
       onKeyDown={handleKeyDown}
       aria-label="Scroll to top"
       title="Back to top"
-      tabIndex={isVisible ? 0 : -1}
+      tabIndex={!shouldHide ? 0 : -1}
     >
       <svg 
         viewBox="0 0 24 24" 

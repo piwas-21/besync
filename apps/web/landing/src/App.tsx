@@ -22,6 +22,10 @@ function App() {
     const saved = localStorage.getItem('besync-theme')
     return (saved === 'light' || saved === 'dark') ? saved : 'dark'
   })
+  
+  // Track mobile drawer state for scroll-to-top visibility
+  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
+  
   const location = useLocation()
   
   // Apply theme to document and persist to localStorage
@@ -67,7 +71,11 @@ function App() {
 
   return (
     <div className="app">
-      <Navbar theme={theme} onThemeToggle={toggleTheme} />
+      <Navbar 
+        theme={theme} 
+        onThemeToggle={toggleTheme}
+        onMobileMenuChange={setIsMobileMenuOpen}
+      />
       <main>
         <Routes>
           <Route path="/" element={<Landing />} />
@@ -80,7 +88,7 @@ function App() {
         </Routes>
       </main>
       <Footer />
-      <ScrollToTop />
+      <ScrollToTop hideWhenDrawerOpen={isMobileMenuOpen} />
     </div>
   )
 }

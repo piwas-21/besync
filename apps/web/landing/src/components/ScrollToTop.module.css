@@ -111,3 +111,22 @@
     padding: 12px;
   }
 }
+
+/* ULTRA-WIDE: 1440px+ (34", 40", 49" monitors) */
+@media (min-width: 90rem) { /* 1440px */
+  .button {
+    /* Align with content container instead of viewport edge */
+    /* Prevents button from flying off to far right on ultra-wide screens */
+    right: max(24px, calc((100vw - 1200px) / 2 + 24px));
+    /* 
+     * Logic: 
+     * - Center content max-width is 1200px
+     * - (100vw - 1200px) / 2 = distance from viewport edge to content edge
+     * - Add 24px margin from content edge
+     * - max(24px, ...) ensures minimum 24px on smaller screens
+     * 
+     * Result: Button stays aligned with content on ALL screen sizes
+     */
+  }
+}
+

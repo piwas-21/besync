@@ -7,12 +7,13 @@ import styles from './Navbar.module.css'
 interface NavbarProps {
   theme: 'dark' | 'light'
   onThemeToggle: () => void
+  onMobileMenuChange?: (isOpen: boolean) => void
 }
 
 // Pages that should show close button (X) instead of CTA
 const CLOSEABLE_PAGES = ['/privacy', '/terms', '/contact', '/about', '/careers', '/cookies']
 
-export default function Navbar({ theme, onThemeToggle }: NavbarProps) {
+export default function Navbar({ theme, onThemeToggle, onMobileMenuChange }: NavbarProps) {
   const { t, i18n } = useTranslation('common')
   const [isMenuOpen, setIsMenuOpen] = useState(false)
   const location = useLocation()
@@ -20,6 +21,11 @@ export default function Navbar({ theme, onThemeToggle }: NavbarProps) {
   
   // Check if current page is a closeable page (shows X button)
   const isLegalPage = CLOSEABLE_PAGES.includes(location.pathname)
+  
+  // Notify parent component when mobile menu state changes
+  useEffect(() => {
+    onMobileMenuChange?.(isMenuOpen)
+  }, [isMenuOpen, onMobileMenuChange])
   
   const changeLanguage = (lang: SupportedLanguage) => {
     i18n.changeLanguage(lang)
@@ -110,6 +116,15 @@ export default function Navbar({ theme, onThemeToggle }: NavbarProps) {
       )
     },
     { 
+      name: 'TikTok', 
+      url: 'https://tiktok.com/@BeSyncdating',
+      icon: (
+        <svg viewBox="0 0 24 24" className={styles.socialIcon}>
+          <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z" />
+        </svg>
+      )
+    },
+    { 
       name: 'LinkedIn', 
       url: 'https://linkedin.com/company/BeSyncdating',
       icon: (
@@ -124,6 +139,7 @@ export default function Navbar({ theme, onThemeToggle }: NavbarProps) {
 
   const navItems = [
     { href: '/#manifesto', label: t('nav.manifesto') },
+    { href: '/about', label: t('nav.about') },
     { href: '/#features', label: t('nav.features') },
     { href: '/#pricing', label: t('nav.pricing') },
     { href: '/#faq', label: t('nav.faq') },
@@ -147,6 +163,7 @@ export default function Navbar({ theme, onThemeToggle }: NavbarProps) {
           {/* Desktop Navigation Links */}
           <ul className={styles.navLinks}>
             <li><a href="/#manifesto">{t('nav.manifesto')}</a></li>
+            <li><a href="/about">{t('nav.about')}</a></li>
             <li><a href="/#features">{t('nav.features')}</a></li>
             <li><a href="/#pricing">{t('nav.pricing')}</a></li>
             <li><a href="/#faq">{t('nav.faq')}</a></li>
