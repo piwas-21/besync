@@ -3,7 +3,8 @@
  * Tracks Core Web Vitals and sends to Google Analytics 4
  */
 
-import { onCLS, onFCP, onFID, onLCP, onTTFB, Metric } from 'web-vitals';
+import { onCLS, onFCP, onFID, onLCP, onTTFB } from 'web-vitals';
+import type { Metric } from 'web-vitals';
 
 /**
  * Send vital metrics to Google Analytics 4

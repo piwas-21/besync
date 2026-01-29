@@ -705,13 +705,14 @@
   background: white;
 }
 
-/* Mobile Close Button (Legal Pages) */
+/* Mobile Close Button (Legal Pages) - Standardized with Hamburger */
 .mobileCloseButton {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  width: 44px;  /* Matched with hamburger button */
+  height: 44px; /* Matched with hamburger button */
+  padding: 10px; /* Consistent padding for icon centering */
   background: linear-gradient(135deg, var(--bio-cyan), var(--electric-violet));
   border: none;
   border-radius: 50%;

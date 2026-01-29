@@ -116,6 +116,22 @@ export default function Footer() {
               </span>
             </div>
 
+            {/* Social Icons - Below Launching Soon */}
+            <div className={styles.brandSocialRow}>
+              {socialLinks.map((link) => (
+                <a
+                  key={link.name}
+                  href={link.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={link.name}
+                  className={styles.brandSocialLink}
+                >
+                  {link.icon}
+                </a>
+              ))}
+            </div>
+
             {/* QR Code Section - Bumble style large card */}
             <div className={styles.qrSection}>
               <div className={styles.qrCode}>
@@ -201,22 +217,12 @@ export default function Footer() {
           </div>
         </div>
 
-        {/* Bottom Bar - Social Icons | Copyright | Language */}
+        {/* Bottom Bar - Made in NL | Copyright | Language */}
         <div className={styles.bottomBar}>
-          {/* Social Icons - Left */}
-          <div className={styles.bottomSocialRow}>
-            {socialLinks.map((link) => (
-              <a
-                key={link.name}
-                href={link.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={link.name}
-                className={styles.bottomSocialLink}
-              >
-                {link.icon}
-              </a>
-            ))}
+          {/* Made in Netherlands Badge - Left */}
+          <div className={styles.madeInBadge}>
+            <span className={styles.nlFlag}>🇳🇱</span>
+            <span className={styles.madeInText}>Made in Netherlands</span>
           </div>
 
           {/* Copyright - Center */}

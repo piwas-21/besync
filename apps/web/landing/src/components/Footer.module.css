@@ -27,19 +27,27 @@
   padding: var(--space-16) var(--space-6);
 }
 
-/* Main Grid Layout */
+/* Main Grid Layout - Mobile-First Responsive Design 
+ * 
+ * MOBILE (<768px): Single column vertical stack
+ * TABLET (768-1023px): 2 rows - Brand full width, then 3 columns for links
+ * DESKTOP (≥1024px): 4 columns - Brand + Product + Company + Legal
+ */
 .mainGrid {
   display: grid;
-  grid-template-columns: 1.5fr repeat(3, 1fr);
-  gap: var(--space-12);
+  grid-template-columns: 1fr; /* Mobile: single column */
+  gap: var(--space-10);
   margin-bottom: var(--space-12);
+  align-items: start;
 }
 
-/* Brand Column */
 .brandColumn {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
+  /* Mobile: centered */
+  align-items: center;
+  text-align: center;
 }
 
 /* Brand Name - Gradient matching Navbar */
@@ -282,6 +290,87 @@
   transition: fill 0.2s ease;
 }
 
+/* ============================================
+   BRAND COLUMN: Social Icons Row
+   ============================================ */
+.brandSocialRow {
+  display: flex;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+  justify-content: center;
+}
+
+.brandSocialLink {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  color: var(--text-secondary);
+  transition: all 0.2s ease;
+  border-radius: 8px;
+}
+
+.brandSocialLink:hover {
+  color: var(--bio-cyan);
+  background: var(--nav-hover-bg);
+  transform: translateY(-2px);
+}
+
+/* Social icon SVGs inside brand social links */
+.brandSocialLink .socialIcon {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* X (Twitter) uses fill */
+.brandSocialLink:nth-child(2) .socialIcon {
+  fill: currentColor;
+  stroke: none;
+}
+
+/* TikTok uses fill */
+.brandSocialLink:nth-child(3) .socialIcon {
+  fill: currentColor;
+  stroke: none;
+}
+
+/* ============================================
+   BOTTOM BAR: Made in Netherlands Badge
+   ============================================ */
+.madeInBadge {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  background: var(--glass-surface);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-lg);
+  transition: all 0.2s ease;
+}
+
+.madeInBadge:hover {
+  border-color: var(--bio-cyan);
+  background: var(--glass-highlight);
+}
+
+.nlFlag {
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+.madeInText {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  letter-spacing: 0.01em;
+}
+
 /* Copyright - Center */
 .copyright {
   font-size: 0.85rem;
@@ -471,35 +560,37 @@
     padding: var(--space-16) var(--space-6);
   }
 
-  /* Keep centered single column on tablet for now */
   .mainGrid {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(3, 1fr); /* 3 columns */
     gap: var(--space-8);
   }
-
-  .brandName {
-    font-size: 2.25rem;
+  
+  .brandColumn {
+    grid-column: 1 / -1; /* Span all 3 columns = full width row */
+    margin-bottom: var(--space-6);
+    align-items: center;
+    text-align: center;
   }
-
-  /* Re-align items to default on larger screens */
-  .linkItem::after {
-    left: 0;
-    transform: none;
+  
+  /* Link columns appear in row 2, each taking 1 column */
+  .linkColumn {
+    align-items: center;
+    text-align: center;
   }
 }
 
 /* ============================================
-   LARGE TABLET: 1024px+ - 2-column grid
+   LARGE TABLET / DESKTOP: 1024px+ - 4-column grid
    ============================================ */
 @media (min-width: 64rem) { /* 1024px */
   
   .mainGrid {
-    grid-template-columns: 1fr 1fr;
-    gap: var(--space-10);
+    grid-template-columns: 1fr 1fr 1fr 1fr;
+    gap: var(--space-8); /* 32px - consistent with desktop */
   }
 
   .brandColumn {
-    grid-column: span 2;
+    grid-column: span 1;
     align-items: flex-start;
     text-align: left;
   }
@@ -551,8 +642,8 @@
 @media (min-width: 75rem) { /* 1200px */
   
   .mainGrid {
-    grid-template-columns: 1.5fr repeat(3, 1fr);
-    gap: var(--space-12);
+    grid-template-columns: 1fr 1fr 1fr 1fr;
+    gap: var(--space-8); /* 32px - balanced spacing */
   }
 
   .brandColumn {
