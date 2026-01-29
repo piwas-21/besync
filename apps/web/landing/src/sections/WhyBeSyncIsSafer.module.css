@@ -112,23 +112,38 @@
   color: var(--bio-cyan);
 }
 
-/* Responsive */
-@media (max-width: 768px) {
-  .grid {
-    gap: var(--space-4);
-  }
+/* ============================================
+   Responsive - Mobile-First
+   ============================================ */
 
-  .card {
-    padding: var(--space-5);
-  }
+/* BASE: Mobile (320px-480px) */
+
+.cardTitle {
+  font-size: 1.1rem;
 }
 
-@media (max-width: 480px) {
+.cardDescription {
+  font-size: 0.9rem;
+}
+
+/* LARGE MOBILE: 480px+ */
+@media (min-width: 30rem) { /* 480px */
   .cardTitle {
-    font-size: 1.1rem;
+    font-size: 1.25rem;
   }
 
   .cardDescription {
-    font-size: 0.9rem;
+    font-size: 0.95rem;
+  }
+}
+
+/* TABLET: 768px+ */
+@media (min-width: 48rem) { /* 768px */
+  .grid {
+    gap: var(--space-6);
+  }
+
+  .card {
+    padding: var(--space-6);
   }
 }

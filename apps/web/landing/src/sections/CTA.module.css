@@ -206,44 +206,85 @@
 }
 
 /* ============================================
-   Responsive Design
+   Responsive Design - Mobile-First
    ============================================ */
-@media (max-width: 640px) {
+
+/* BASE: Mobile (320px-640px) - Stacked form */
+
+.section {
+  padding: var(--space-12) 0;
+}
+
+.section::before {
+  width: 400px;
+  height: 200px;
+}
+
+/* Form: Stacked layout with full-width elements */
+.form {
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: 24px;
+  max-width: 100%;
+}
+
+.input {
+  padding: 14px 20px;
+  text-align: center;
+  width: 100%;
+}
+
+.ctaButton {
+  width: 100%;
+  padding: 14px 24px;
+}
+
+.socialProof {
+  font-size: 0.8rem;
+}
+
+.trustRow {
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+/* TABLET: 640px+ - Horizontal form */
+@media (min-width: 40rem) { /* 640px */
+  
   .section {
-    padding: var(--space-12) 0;
+    padding: var(--space-16) 0;
   }
 
   .section::before {
-    width: 400px;
-    height: 200px;
+    width: 800px;
+    height: 400px;
   }
 
-  /* Form: Stacked layout with full-width elements */
   .form {
-    flex-direction: column;
-    gap: var(--space-2);
-    padding: var(--space-3);
-    border-radius: 24px;
-    max-width: 100%;
+    flex-direction: row;
+    gap: 0;
+    padding: 6px;
+    border-radius: 9999px;
+    max-width: 480px;
   }
 
   .input {
-    padding: 14px 20px;
-    text-align: center;
-    width: 100%;
+    padding: 12px 24px;
+    text-align: left;
   }
 
   .ctaButton {
-    width: 100%;
-    padding: 14px 24px;
+    width: auto;
+    padding: 12px 32px;
   }
 
   .socialProof {
-    font-size: 0.8rem;
+    font-size: 0.875rem;
   }
 
   .trustRow {
-    flex-direction: column;
-    gap: var(--space-3);
+    flex-direction: row;
+    gap: var(--space-8);
   }
 }

@@ -125,11 +125,22 @@
   line-height: 1.7;
 }
 
-/* Responsive */
-@media (max-width: 900px) {
+/* ============================================
+   Responsive - Mobile-First
+   ============================================ */
+
+/* BASE: Mobile (320px-900px) - Single column */
+
+.grid {
+  grid-template-columns: 1fr;
+  max-width: 500px;
+  margin: 0 auto;
+}
+
+/* DESKTOP: 900px+ - 3-column grid */
+@media (min-width: 56.25rem) { /* 900px */
   .grid {
-    grid-template-columns: 1fr;
-    max-width: 500px;
-    margin: 0 auto;
+    grid-template-columns: repeat(3, 1fr);
+    max-width: 1100px;
   }
 }

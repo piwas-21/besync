@@ -110,13 +110,27 @@
 .issuePill:nth-child(5) { animation-delay: 0.5s; }
 .issuePill:nth-child(6) { animation-delay: 0.6s; }
 
-/* Responsive */
-@media (max-width: 640px) {
+/* ============================================
+   Responsive - Mobile-First
+   ============================================ */
+
+/* BASE: Mobile (320px-640px) */
+
+.section {
+  padding: var(--space-12) 0;
+}
+
+.issuesGrid {
+  grid-template-columns: 1fr 1fr;
+}
+
+/* TABLET: 640px+ */
+@media (min-width: 40rem) { /* 640px */
   .section {
-    padding: var(--space-12) 0;
+    padding: var(--space-16) 0;
   }
 
   .issuesGrid {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
   }
 }
