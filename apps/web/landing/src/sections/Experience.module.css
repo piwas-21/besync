@@ -501,7 +501,7 @@
 
 .floatCard {
   position: absolute;
-  display: flex;
+  display: none; /* Mobile-first: Hidden by default */
   align-items: center;
   gap: 10px;
   /* Bi-Modal: White in light theme, dark in dark theme */
@@ -526,19 +526,19 @@
 
 .float1 {
   top: 80px;
-  right: -20px;
+  right: -150px; /* Card width approximation - touches edge from outside */
   animation-delay: 0s;
 }
 
 .float2 {
   top: 45%;
-  right: -40px;
+  right: -182px; /* Card width approximation - touches edge from outside */
   animation-delay: 2s;
 }
 
 .float3 {
   bottom: 150px;
-  left: -30px;
+  left: -150px; /* Card width approximation - touches edge from outside */
   animation-delay: 1s;
 }
 
@@ -548,175 +548,331 @@
 }
 
 /* ============================================
-   Responsive Design
+   Responsive Design - Mobile-First
    ============================================ */
-@media (max-width: 1024px) {
-  .content {
-    grid-template-columns: 1fr;
-    grid-template-areas:
-      "subtitle"
-      "features"
-      "phone"
-      "store";
-    gap: 32px;
-    text-align: center;
-  }
-  
-  .phoneContainer {
-    grid-row: auto; /* Reset row span */
-    justify-self: center;
-  }
-  
-  .featuresGrid {
-    max-width: 400px;
-    margin: 0 auto;
-    justify-self: center;
-  }
-  
-  .featureItem:hover {
-    transform: translateY(-4px);
-  }
-  
-  .storeButtons {
-    justify-content: center;
-    justify-self: center;
-  }
-  
-  .floatCard {
-    display: none;
-  }
+
+/* BASE: Mobile (320px-600px) */
+.section {
+  padding: 80px 0 40px;
 }
 
-@media (max-width: 768px) {
-  .featuresGrid {
-    grid-template-columns: 1fr;
-    max-width: 100%;
-    gap: 12px;
-  }
-  
-  .featureItem {
-    text-align: left;
-  }
+.container {
+  padding: 0 var(--space-4);
 }
 
-@media (max-width: 600px) {
+.header {
+  margin-bottom: var(--space-6);
+  padding-top: 0;
+}
+
+.title {
+  font-size: clamp(1.5rem, 5vw, 2rem);
+  margin-bottom: 8px;
+  line-height: 1.2;
+}
+
+.subtitle {
+  font-size: 0.95rem;
+  margin-bottom: 16px;
+}
+
+.content {
+  grid-template-columns: 1fr;
+  grid-template-areas:
+    "subtitle"
+    "features"
+    "phone"
+    "store";
+  gap: 24px;
+  text-align: center;
+}
+
+.phoneContainer {
+  grid-row: auto;
+  justify-self: center;
+}
+
+.featuresGrid {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 100%;
+  margin: 0 auto;
+  justify-self: center;
+}
+
+.featureItem {
+  padding: 12px 16px;
+  text-align: left;
+}
+
+.featureItem:hover {
+  transform: translateY(-4px);
+}
+
+.storeButtons {
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  justify-content: center;
+  justify-self: center;
+}
+
+.storeButton {
+  width: 100%;
+  max-width: 280px;
+  justify-content: center;
+}
+
+.phoneFrame {
+  width: 240px;
+  height: 500px;
+}
+
+.phoneScreen {
+  border-radius: 24px;
+}
+
+.actionButtons {
+  padding: 12px 16px 20px;
+  gap: 16px;
+}
+
+.actionBtn {
+  width: 48px;
+  height: 48px;
+  font-size: 1.1rem;
+}
+
+.profileImage {
+  min-height: 180px;
+}
+
+.profileInfo h4 {
+  font-size: 1.2rem;
+}
+
+.profileInfo p {
+  font-size: 0.8rem;
+}
+
+.screenHeader {
+  padding: 28px 14px 10px;
+  justify-content: center;
+  gap: 12px;
+}
+
+.screenLogo {
+  font-size: 0.9rem;
+  gap: 5px;
+}
+
+.screenLogoIcon {
+  width: 18px;
+  height: 18px;
+}
+
+.premiumBadge {
+  padding: 3px 8px;
+  font-size: 0.55rem;
+  gap: 4px;
+}
+
+.badgeDot {
+  width: 5px;
+  height: 5px;
+}
+
+/* LARGE MOBILE: 600px+ */
+@media (min-width: 37.5rem) { /* 600px */
   .section {
-    padding: 80px 0 40px;
+    padding: 100px 0 60px;
   }
-  
-  .container {
-    padding: 0 var(--space-4);
-  }
-  
-  /* Header spacing fix - ensure visibility */
+
   .header {
-    margin-bottom: var(--space-6);
-    padding-top: 0;
+    margin-bottom: var(--space-12);
   }
-  
+
   .title {
-    font-size: clamp(1.5rem, 5vw, 2rem);
-    margin-bottom: 8px;
-    line-height: 1.2;
+    font-size: clamp(2rem, 5vw, 2.5rem);
+    margin-bottom: 12px;
   }
-  
+
   .subtitle {
-    font-size: 0.95rem;
-    margin-bottom: 16px;
+    font-size: 1.05rem;
+    margin-bottom: 24px;
   }
-  
-  /* Content gap adjustment */
+
   .content {
-    gap: 24px;
+    gap: 32px;
   }
-  
-  /* Features: Vertical display */
-  .featuresGrid {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    max-width: 100%;
+
+  .container {
+    padding: 0 24px;
   }
-  
-  .featureItem {
-    padding: 12px 16px;
-  }
-  
-  /* Store buttons: Vertical stack */
-  .storeButtons {
-    flex-direction: column;
-    align-items: center;
-    gap: 12px;
-    width: 100%;
-  }
-  
-  .storeButton {
-    width: 100%;
-    max-width: 280px;
-    justify-content: center;
-  }
-  
-  /* Phone mockup adjustments */
+
   .phoneFrame {
-    width: 240px;
-    height: 500px;
+    width: 260px;
+    height: 540px;
   }
-  
+
   .phoneScreen {
-    border-radius: 24px;
+    border-radius: 28px;
   }
-  
-  /* Action buttons: Proper bottom padding */
-  .actionButtons {
-    padding: 12px 16px 20px;
-    gap: 16px;
-  }
-  
-  .actionBtn {
-    width: 48px;
-    height: 48px;
-    font-size: 1.1rem;
-  }
-  
-  /* Profile card adjustments */
+
   .profileImage {
-    min-height: 180px;
+    min-height: 210px;
   }
-  
+
   .profileInfo h4 {
+    font-size: 1.3rem;
+  }
+
+  .profileInfo p {
+    font-size: 0.825rem;
+  }
+
+  .actionBtn {
+    width: 52px;
+    height: 52px;
     font-size: 1.2rem;
   }
-  
-  .profileInfo p {
-    font-size: 0.8rem;
-  }
-  
-  /* Screen header adjustments - fix spacing */
+
   .screenHeader {
-    padding: 28px 14px 10px;
-    justify-content: center;
+    padding: 32px 16px 12px;
+  }
+}
+
+/* TABLET: 768px+ */
+@media (min-width: 48rem) { /* 768px */
+  .featuresGrid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    max-width: 100%;
     gap: 12px;
   }
-  
+}
+
+/* DESKTOP: 1024px+ - Full two-column layout with floating cards */
+@media (min-width: 64rem) { /* 1024px */
+  .section {
+    padding: 120px 0;
+  }
+
+  .title {
+    font-size: clamp(2.5rem, 5vw, 3.5rem);
+    margin-bottom: 20px;
+  }
+
+  .subtitle {
+    font-size: 1.15rem;
+    margin-bottom: 40px;
+  }
+
+  .content {
+    grid-template-columns: 1fr 1fr;
+    grid-template-areas:
+      "subtitle phone"
+      "features phone"
+      "store phone";
+    gap: 24px 80px;
+    text-align: left;
+  }
+
+  .phoneContainer {
+    grid-row: 1 / -1; /* Span all rows */
+  }
+
+  .featuresGrid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+    margin-bottom: 48px;
+    max-width: none;
+  }
+
+  .featureItem {
+    padding: 16px 20px;
+  }
+
+  .featureItem:hover {
+    transform: translateX(8px);
+  }
+
+  .storeButtons {
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 16px;
+    width: auto;
+    justify-content: flex-start;
+    justify-self: start;
+  }
+
+  .storeButton {
+    width: auto;
+  }
+
+  .phoneFrame {
+    width: 280px;
+    height: 580px;
+  }
+
+  .phoneScreen {
+    border-radius: 30px;
+  }
+
+  .actionButtons {
+    padding: 16px;
+    gap: 20px;
+  }
+
+  .actionBtn {
+    width: 56px;
+    height: 56px;
+    font-size: 1.3rem;
+  }
+
+  .profileImage {
+    min-height: 240px;
+  }
+
+  .profileInfo h4 {
+    font-size: 1.4rem;
+  }
+
+  .profileInfo p {
+    font-size: 0.85rem;
+  }
+
+  .screenHeader {
+    padding: 40px 20px 16px;
+    justify-content: space-between;
+  }
+
   .screenLogo {
-    font-size: 0.9rem;
-    gap: 5px;
+    font-size: 1rem;
+    gap: 6px;
   }
-  
+
   .screenLogoIcon {
-    width: 18px;
-    height: 18px;
+    width: 20px;
+    height: 20px;
   }
-  
+
   .premiumBadge {
-    padding: 3px 8px;
-    font-size: 0.55rem;
-    gap: 4px;
+    padding: 6px 12px;
+    font-size: 0.65rem;
+    gap: 6px;
   }
-  
+
   .badgeDot {
-    width: 5px;
-    height: 5px;
+    width: 6px;
+    height: 6px;
+  }
+
+  /* CRITICAL: Show floating cards only on desktop */
+  .floatCard {
+    display: flex;
   }
 }
 

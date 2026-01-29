@@ -504,79 +504,135 @@
 }
 
 /* ============================================
-   Responsive Design
+   Responsive Design - Mobile-First
    ============================================ */
-@media (max-width: 1024px) {
-  .splitLayout {
-    grid-template-columns: 1fr;
-  }
-  
-  .infoSidebar {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: var(--space-4);
-  }
+
+/* BASE: Mobile (320px-480px) */
+.page {
+  padding-top: 70px;
 }
 
-@media (max-width: 768px) {
-  .page {
-    padding-top: 70px;
-  }
+.hero {
+  padding: var(--space-8) var(--space-3) var(--space-6);
+}
 
+.heroTitle {
+  font-size: 2rem;
+}
+
+.heroSubtitle {
+  font-size: 1rem;
+}
+
+.main {
+  padding: 0 var(--space-3) var(--space-12);
+}
+
+.splitLayout {
+  grid-template-columns: 1fr;
+}
+
+.formCard {
+  padding: var(--space-5);
+}
+
+.formTitle {
+  font-size: 1.5rem;
+}
+
+.formRow {
+  grid-template-columns: 1fr;
+}
+
+.infoSidebar {
+  grid-template-columns: 1fr;
+}
+
+.socialGrid {
+  flex-direction: column;
+  align-items: center;
+}
+
+.socialCard {
+  width: 100%;
+  max-width: 280px;
+  justify-content: center;
+}
+
+.faqGrid {
+  grid-template-columns: 1fr;
+}
+
+/* LARGE MOBILE: 480px+ */
+@media (min-width: 30rem) { /* 480px */
   .hero {
     padding: var(--space-10) var(--space-4) var(--space-8);
   }
 
-  .heroTitle {
-    font-size: 2rem;
+  .main {
+    padding: 0 var(--space-4) var(--space-16);
   }
 
-  .heroSubtitle {
-    font-size: 1rem;
-  }
-
-  .formCard {
+ .formCard {
     padding: var(--space-6);
   }
 
-  .formRow {
-    grid-template-columns: 1fr;
-  }
-
-  .infoSidebar {
-    grid-template-columns: 1fr;
-  }
-
-  .socialGrid {
-    flex-direction: column;
-    align-items: center;
-  }
-
-  .socialCard {
-    width: 100%;
-    max-width: 280px;
-    justify-content: center;
-  }
-
-  .faqGrid {
-    grid-template-columns: 1fr;
+  .formTitle {
+    font-size: 1.75rem;
   }
 }
 
-@media (max-width: 480px) {
-  .hero {
-    padding: var(--space-8) var(--space-3) var(--space-6);
+/* TABLET: 768px+ */
+@media (min-width: 48rem) { /* 768px */
+  .page {
+    padding-top: 80px;
   }
 
-  .main {
-    padding: 0 var(--space-3) var(--space-12);
+  .hero {
+    padding: var(--space-16) var(--space-4) var(--space-12);
+  }
+
+  .heroTitle {
+    font-size: clamp(2.5rem, 6vw, 4rem);
+  }
+
+  .heroSubtitle {
+    font-size: 1.25rem;
   }
 
   .formCard {
-    padding: var(--space-5);
+    padding: var(--space-10);
   }
 
-  .formTitle {
-    font-size: 1.5rem;
+  .formRow {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .socialGrid {
+    flex-direction: row;
+    align-items: flex-start;
+  }
+
+  .socialCard {
+    width: auto;
+    max-width: none;
+    justify-content: flex-start;
+  }
+
+  .faqGrid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* DESKTOP: 1024px+ */
+@media (min-width: 64rem) { /* 1024px */
+  .splitLayout {
+    grid-template-columns: 1fr 400px;
+  }
+
+  .infoSidebar {
+    display: flex;
+    flex-direction: column;
+    grid-template-columns: none;
   }
 }

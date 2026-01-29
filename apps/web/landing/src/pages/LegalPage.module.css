@@ -465,35 +465,67 @@
   text-align: center;
 }
 
-/* Responsive */
-@media (max-width: 768px) {
+/* Responsive - Mobile-First */
+
+/* BASE: Mobile (320px-768px) */
+.page {
+  padding-top: 70px;
+}
+
+.main {
+  padding: var(--space-6) var(--space-4) var(--space-12);
+}
+
+.contactGrid {
+  grid-template-columns: 1fr;
+}
+
+.socialLinks {
+  flex-direction: column;
+  align-items: center;
+}
+
+.socialLinkLarge {
+  width: 100%;
+  max-width: 200px;
+}
+
+.formRow {
+  grid-template-columns: 1fr;
+}
+
+.contactForm {
+  padding: var(--space-6);
+}
+
+/* TABLET: 768px+ */
+@media (min-width: 48rem) { /* 768px */
   .page {
-    padding-top: 70px;
+    padding-top: 80px;
   }
 
   .main {
-    padding: var(--space-6) var(--space-4) var(--space-12);
+    padding: var(--space-10) var(--space-4) var(--space-16);
   }
 
   .contactGrid {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, 1fr);
   }
 
   .socialLinks {
-    flex-direction: column;
-    align-items: center;
+    flex-direction: row;
+    align-items: flex-start;
   }
 
   .socialLinkLarge {
-    width: 100%;
-    max-width: 200px;
+    width: auto;
   }
 
   .formRow {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, 1fr);
   }
 
   .contactForm {
-    padding: var(--space-6);
+    padding: var(--space-8);
   }
 }
