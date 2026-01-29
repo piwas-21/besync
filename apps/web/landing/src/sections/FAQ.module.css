@@ -114,10 +114,18 @@
   color: var(--text-secondary);           /* FIXED: was --text-muted (audit finding) */
 }
 
-/* Responsive */
-@media (max-width: 640px) {
+/* ============================================
+   Responsive Design - Mobile-First
+   ============================================ */
 
+/* BASE: Mobile (320px+) */
+.questionText {
+  font-size: 1rem;
+}
+
+/* TABLET: 640px+ */
+@media (min-width: 40rem) { /* 640px */
   .questionText {
-    font-size: 1rem;
+    font-size: var(--text-title-md); /* 18px */
   }
 }

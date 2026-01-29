@@ -129,19 +129,105 @@
 }
 
 /* ============================================
-   Responsive Design - Premium Mobile Experience
+   Responsive Design - Mobile-First Strategy
    ============================================ */
 
-/* Tablet: 2x2 grid */
-@media (max-width: 768px) {
+/* BASE: Mobile styles (320px-480px) */
 
+.header {
+  margin-bottom: var(--space-5);
+}
 
+.title {
+  font-size: 1.5rem;
+  margin-bottom: var(--space-2);
+}
+
+.subtitle {
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.certificate {
+  margin-bottom: var(--space-5);
+}
+
+.certificateInner {
+  flex-direction: row;
+  padding: var(--space-2) var(--space-4);
+  gap: var(--space-3);
+  border-radius: var(--radius-human);
+}
+
+.certificateIcon svg {
+  width: 28px;
+  height: 28px;
+}
+
+.certificateLabel {
+  font-size: 0.65rem;
+}
+
+.certificateName {
+  font-size: 0.95rem;
+}
+
+/* 2x2 Ultra-Compact Grid */
+.grid {
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--space-2);
+}
+
+/* Premium Compact Badge Design (Horizontal) */
+.badge {
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  text-align: left;
+  border-radius: var(--radius-md);
+  min-height: auto;
+}
+
+.badge:hover {
+  transform: none;
+}
+
+.badgeIcon {
+  font-size: 1.25rem;
+  flex-shrink: 0;
+}
+
+/* Stack value and label in compact space */
+.badge > .badgeValue {
+  font-size: 0.8rem;
+  line-height: 1.3;
+}
+
+.badge > .badgeLabel {
+  display: none; /* Hide labels on smallest mobile for cleaner look */
+}
+
+/* Orb smaller on mobile */
+.orb {
+  width: 250px;
+  height: 250px;
+  filter: blur(80px);
+}
+
+/* ============================================
+   LARGE MOBILE / SMALL TABLET: 480px+
+   ============================================ */
+@media (min-width: 30rem) { /* 480px */
+  
   .header {
     margin-bottom: var(--space-6);
   }
 
   .title {
     font-size: 1.75rem;
+    margin-bottom: var(--space-4);
   }
 
   .subtitle {
@@ -154,7 +240,6 @@
 
   .certificateInner {
     padding: var(--space-3) var(--space-4);
-    gap: var(--space-3);
   }
 
   .certificateIcon svg {
@@ -162,19 +247,29 @@
     height: 36px;
   }
 
+  .certificateLabel {
+    font-size: 0.75rem;
+  }
+
   .certificateName {
     font-size: 1.1rem;
   }
 
-  /* 2x2 Compact Grid */
+  /* Still 2x2 but slightly less compact */
   .grid {
-    grid-template-columns: repeat(2, 1fr);
     gap: var(--space-3);
   }
 
   .badge {
     padding: var(--space-4) var(--space-3);
     gap: var(--space-1);
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+
+  .badge:hover {
+    transform: translateY(-4px);
   }
 
   .badgeIcon {
@@ -186,93 +281,76 @@
   }
 
   .badgeLabel {
+    display: block;
     font-size: 0.7rem;
   }
 }
 
-/* Mobile: Compact 2x2 Grid with Horizontal Layout */
-@media (max-width: 480px) {
-
+/* ============================================
+   TABLET: 768px+ (2x2 → 4-column transition)
+   ============================================ */
+@media (min-width: 48rem) { /* 768px */
 
   .header {
-    margin-bottom: var(--space-5);
+    margin-bottom: var(--space-10);
   }
 
   .title {
-    font-size: 1.5rem;
-    margin-bottom: var(--space-2);
+    font-size: clamp(2rem, 4vw, 3rem);
+    margin-bottom: var(--space-4);
   }
 
   .subtitle {
-    font-size: 0.9rem;
-    line-height: 1.5;
+    font-size: 1.1rem;
   }
 
   .certificate {
-    margin-bottom: var(--space-5);
+    margin-bottom: var(--space-10);
   }
 
   .certificateInner {
-    flex-direction: row;
-    padding: var(--space-2) var(--space-4);
-    gap: var(--space-3);
-    border-radius: var(--radius-human);
+    padding: var(--space-4) var(--space-6);
+    gap: var(--space-4);
   }
 
   .certificateIcon svg {
-    width: 28px;
-    height: 28px;
-  }
-
-  .certificateLabel {
-    font-size: 0.65rem;
+    width: 48px;
+    height: 48px;
   }
 
   .certificateName {
-    font-size: 0.95rem;
+    font-size: 1.25rem;
   }
 
-  /* 2x2 Ultra-Compact Grid */
+  /* 4-column desktop grid */
   .grid {
-    grid-template-columns: repeat(2, 1fr);
-    gap: var(--space-2);
+    grid-template-columns: repeat(4, 1fr);
+    gap: var(--space-4);
   }
 
-  /* Premium Compact Badge Design */
   .badge {
-    flex-direction: row;
-    align-items: center;
-    justify-content: flex-start;
+    flex-direction: column;
+    padding: var(--space-6) var(--space-4);
     gap: var(--space-2);
-    padding: var(--space-3);
-    text-align: left;
-    border-radius: var(--radius-md);
-    min-height: auto;
-  }
-
-  .badge:hover {
-    transform: none;
+    text-align: center;
   }
 
   .badgeIcon {
-    font-size: 1.25rem;
-    flex-shrink: 0;
+    font-size: 2rem;
   }
 
-  /* Stack value and label in compact space */
-  .badge > .badgeValue {
+  .badgeValue {
+    font-size: 1.1rem;
+  }
+
+  .badgeLabel {
     font-size: 0.8rem;
-    line-height: 1.3;
   }
 
-  .badge > .badgeLabel {
-    display: none; /* Hide labels on smallest mobile for cleaner look */
-  }
-
-  /* Orb smaller on mobile */
+  /* Orb full size */
   .orb {
-    width: 250px;
-    height: 250px;
-    filter: blur(80px);
+    width: 500px;
+    height: 500px;
+    filter: blur(150px);
   }
 }

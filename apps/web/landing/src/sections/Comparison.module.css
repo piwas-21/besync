@@ -161,25 +161,47 @@
   50% { transform: translateY(-10px); }
 }
 
-/* --- RESPONSIVE --- */
-@media (max-width: 768px) {
+/* ============================================
+   Responsive Design - Mobile-First
+   ============================================ */
+
+/* BASE: Mobile (320px-768px) - Stacked layout */
+.table {
+  grid-template-columns: 1fr;
+  gap: 0;
+}
+
+.others {
+  border-right: none;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  padding: var(--space-8) var(--space-6);
+}
+
+.besync {
+  padding: var(--space-8) var(--space-6);
+}
+
+.table:hover .besync {
+  transform: none; /* Disable scale on mobile */
+}
+
+/* TABLET: 768px+ - Side-by-side layout */
+@media (min-width: 48rem) { /* 768px */
   .table {
-    grid-template-columns: 1fr;
-    gap: 0;
+    grid-template-columns: 1fr 1fr;
   }
   
   .others {
-    border-right: none;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-    padding: var(--space-8) var(--space-6);
+    border-right: 1px solid var(--panel-border);
+    border-bottom: none;
+    padding: var(--space-12) var(--space-10);
   }
   
   .besync {
-    padding: var(--space-8) var(--space-6);
+    padding: var(--space-12) var(--space-10);
   }
   
   .table:hover .besync {
-    transform: none; /* Disable scale on mobile */
+    transform: scale(1.02); /* Re-enable scale */
   }
 }
-
