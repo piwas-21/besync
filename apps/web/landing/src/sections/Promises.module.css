@@ -60,6 +60,7 @@
   padding: var(--space-8);
   background: rgba(15, 23, 42, 0.6);
   backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
   border: 1px solid rgba(148, 163, 184, 0.1);
   border-radius: var(--radius-trust);
   transition: all var(--duration-normal) var(--ease-breathe);

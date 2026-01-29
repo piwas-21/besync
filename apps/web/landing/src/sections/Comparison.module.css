@@ -9,6 +9,7 @@
   grid-template-columns: 1fr 1fr;
   background: var(--panel-bg); /* Semantic Panel BG */
   backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   border: 1px solid var(--panel-border);
   border-radius: var(--radius-2xl); /* Larger radius */
   overflow: hidden;
