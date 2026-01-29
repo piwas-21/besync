@@ -21,6 +21,7 @@ export default function Hero() {
 
   // Manifesto phrases for secondary typing effect - from i18n
   const manifestoPhrases = useMemo(() => [
+    t('hero.manifestoPhrases.wished'),
     t('hero.manifestoPhrases.sync'),
     t('hero.manifestoPhrases.resonance'),
     t('hero.manifestoPhrases.trust'),
@@ -100,11 +101,6 @@ export default function Hero() {
             <span className={styles.cursor} aria-hidden="true">|</span>
           </span>
         </h1>
-        
-        {/* Description */}
-        <p className={styles.description}>
-          {t('hero.description')}
-        </p>
         
         {/* Manifesto Fade Quote */}
         <div className={styles.manifesto}>

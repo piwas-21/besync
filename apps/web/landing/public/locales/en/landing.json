@@ -4,7 +4,6 @@
     "title": "Dating,",
     "titleAccent": "Reimagined.",
     "subtitle": "Respect-first design. AI that serves you.",
-    "description": "We built the dating app we wished existed.",
     "typingWords": {
       "reimagined": "Reimagined.",
       "transparent": "Transparent.",
@@ -12,6 +11,7 @@
       "respectful": "Respectful."
     },
     "manifestoPhrases": {
+      "wished": "We built the dating app we wished existed.",
       "sync": "We don't match. We synchronize souls.",
       "resonance": "Connection isn't a transaction. It's a resonance.",
       "trust": "Built for respect. Designed for trust.",
