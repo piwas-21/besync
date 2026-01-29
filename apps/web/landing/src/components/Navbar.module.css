@@ -147,8 +147,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   color: var(--text-secondary);
   background: transparent;
   border: none;
@@ -293,7 +293,9 @@
   z-index: 99;
   opacity: 0;
   visibility: hidden;
-  transition: opacity 0.3s ease, visibility 0.3s;
+  transition:
+    opacity 0.3s ease,
+    visibility 0.3s;
 }
 
 .drawerOpen {
@@ -340,8 +342,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   background: transparent;
   border: none;
   color: var(--text-secondary);
@@ -388,8 +390,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   background: var(--glass-surface);
   border: 1px solid var(--glass-border);
   border-radius: 10px;
@@ -574,8 +576,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   color: var(--text-secondary);
   border-radius: 50%;
   transition: all 0.2s ease;
@@ -603,8 +605,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  width: 44px;
+  height: 44px;
   color: var(--text-secondary);
   background: transparent;
   border: none;
@@ -625,9 +627,9 @@
 /* Hamburger inside mobile controls */
 .mobileControls .hamburgerButton {
   display: flex;
-  width: 36px;
-  height: 36px;
-  padding: 8px;
+  width: 44px;
+  height: 44px;
+  padding: 10px;
   background: linear-gradient(135deg, var(--bio-cyan), var(--electric-violet));
   border: none;
   border-radius: 50%;
@@ -707,7 +709,8 @@
 /* ============================================
    LARGE MOBILE: 480px+ - Narrower drawer
    ============================================ */
-@media (min-width: 30rem) { /* 480px */
+@media (min-width: 30rem) {
+  /* 480px */
   .drawerContent {
     max-width: 340px;
   }
@@ -716,8 +719,9 @@
 /* ============================================
    TABLET: 768px+ - Show desktop nav, hide mobile
    ============================================ */
-@media (min-width: 48rem) { /* 768px */
-  
+@media (min-width: 48rem) {
+  /* 768px */
+
   .navLinks {
     display: flex;
   }
