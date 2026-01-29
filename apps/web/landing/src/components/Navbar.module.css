@@ -678,47 +678,63 @@
 }
 
 /* ================================================
-   RESPONSIVE
+   RESPONSIVE - MOBILE-FIRST STRATEGY
    ================================================ */
 
-@media (max-width: 768px) {
-  .navLinks {
-    display: none;
-  }
+/* BASE: Mobile (320px-768px) - Show mobile controls, hide desktop nav */
 
-  .controlCluster {
-    display: none;
-  }
-
-  .mobileControls {
-    display: flex;
-  }
-
-  .container {
-    padding: var(--space-3);
-  }
-
-  /* Drawer goes full width on small screens */
-  .drawerContent {
-    max-width: 100%;
-  }
+.navLinks {
+  display: none;
 }
 
-/* Large mobile / small tablet: drawer partial width */
-@media (min-width: 480px) and (max-width: 768px) {
+.controlCluster {
+  display: none;
+}
+
+.mobileControls {
+  display: flex;
+}
+
+.container {
+  padding: var(--space-3);
+}
+
+/* Drawer goes full width on smallest screens */
+.drawerContent {
+  max-width: 100%;
+}
+
+/* ============================================
+   LARGE MOBILE: 480px+ - Narrower drawer
+   ============================================ */
+@media (min-width: 30rem) { /* 480px */
   .drawerContent {
     max-width: 340px;
   }
 }
 
-/* Tablet breakpoint - show desktop nav */
-@media (min-width: 769px) {
-  .mobileDrawer {
-    display: none;
+/* ============================================
+   TABLET: 768px+ - Show desktop nav, hide mobile
+   ============================================ */
+@media (min-width: 48rem) { /* 768px */
+  
+  .navLinks {
+    display: flex;
+  }
+
+  .controlCluster {
+    display: flex;
   }
 
   .mobileControls {
     display: none;
   }
-}
 
+  .mobileDrawer {
+    display: none;
+  }
+
+  .container {
+    padding: var(--space-4);
+  }
+}
