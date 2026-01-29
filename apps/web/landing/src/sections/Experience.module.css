@@ -752,6 +752,11 @@
     max-width: 100%;
     gap: 12px;
   }
+
+  /* Move action buttons up on tablet */
+  .actionButtons {
+    padding: 8px 16px 16px;
+  }
 }
 
 /* DESKTOP: 1024px+ - Full two-column layout with floating cards */
@@ -822,7 +827,7 @@
   }
 
   .actionButtons {
-    padding: 16px;
+    padding: 8px 16px 16px; /* Reduced top padding to move buttons up */
     gap: 20px;
   }
 

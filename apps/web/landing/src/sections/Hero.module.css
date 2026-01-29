@@ -27,7 +27,7 @@
   background: var(--bio-cyan);
   top: -100px;
   right: -100px;
-  opacity: var(--orb-opacity-dark-primary);  /* 0.18 via token */
+  opacity: var(--orb-opacity-dark-primary); /* 0.18 via token */
 }
 
 .orb2 {
@@ -42,13 +42,12 @@
 
 /* Adjust orbs for light theme - subtler but still visible */
 [data-theme='light'] .orb1 {
-  opacity: var(--orb-opacity-light-primary);  /* 0.12 - subtle in light */
+  opacity: var(--orb-opacity-light-primary); /* 0.12 - subtle in light */
 }
 
 [data-theme='light'] .orb2 {
   opacity: var(--orb-opacity-light-secondary); /* 0.10 - subtle in light */
 }
-
 
 .container {
   max-width: 800px;
@@ -81,11 +80,11 @@
 
 /* Title - Crystalline Organic Typography (Token-based) */
 .title {
-  font-size: var(--text-display-2xl);     /* Fluid: clamp(2.25rem, 5vw + 1rem, 4.5rem) — 36px → 72px */
-  font-weight: var(--font-black);         /* 900 */
-  line-height: var(--leading-tight);      /* 1.15 */
+  font-size: var(--text-display-2xl); /* Fluid: clamp(2.25rem, 5vw + 1rem, 4.5rem) — 36px → 72px */
+  font-weight: var(--font-black); /* 900 */
+  line-height: var(--leading-tight); /* 1.15 */
   margin-bottom: var(--space-6);
-  letter-spacing: var(--tracking-tight);  /* -0.03em */
+  letter-spacing: var(--tracking-tight); /* -0.03em */
   /* Reserve space to prevent layout shift during render (2 lines × 1.15 line-height) */
   min-height: 2.5em;
 }
@@ -124,9 +123,9 @@
 
 /* Description */
 .description {
-  font-size: var(--text-body-lg);         /* 18px (1.125rem) systematic */
+  font-size: var(--text-body-lg); /* 18px (1.125rem) systematic */
   font-weight: var(--font-normal);
-  line-height: var(--leading-relaxed);    /* 1.625 */
+  line-height: var(--leading-relaxed); /* 1.625 */
   color: var(--text-secondary);
   margin-bottom: var(--space-8);
   max-width: 600px;
@@ -148,15 +147,17 @@
 }
 
 .manifestoText {
-  font-size: var(--text-heading-sm);  /* 20px systematic scale (was 24px hardcoded) */
+  font-size: var(--text-heading-sm); /* 20px systematic scale (was 24px hardcoded) */
   font-style: italic;
   font-weight: var(--font-light);
-  color: var(--brand-primary);        /* Solid color — gradient removed (function first) */
+  color: var(--brand-primary); /* Solid color — gradient removed (function first) */
   letter-spacing: 0.02em;
   text-align: center;
   max-width: 600px;
-  transition: opacity 0.6s ease-in-out, transform 0.6s ease-in-out;
-  
+  transition:
+    opacity 0.6s ease-in-out,
+    transform 0.6s ease-in-out;
+
   /* Fixed 2-line height to prevent layout shifts */
   line-height: 1.5;
   min-height: 3em; /* 2 lines × 1.5 line-height = 3em */
@@ -181,8 +182,8 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: var(--space-4);              /* 16px - generous space between pills */
-  margin-bottom: var(--space-8);    /* 32px - tighter space before email form */
+  gap: var(--space-4); /* 16px - generous space between pills */
+  margin-bottom: var(--space-8); /* 32px - tighter space before email form */
 }
 
 /* Promise Pills (Value Proposition Pills) */
@@ -191,17 +192,17 @@
   align-items: center;
   gap: var(--space-2);
   padding: var(--space-2) var(--space-3);
-  background: var(--surface-elevated-1);  /* Token-based surface */
+  background: var(--surface-elevated-1); /* Token-based surface */
   border: 1px solid var(--border-default); /* Token-based border */
-  border-radius: var(--radius-human);     /* Human Core radius */
-  font-size: var(--text-label-lg);        /* 14px systematic */
-  font-weight: var(--font-medium);        /* 500 */
+  border-radius: var(--radius-human); /* Human Core radius */
+  font-size: var(--text-label-lg); /* 14px systematic */
+  font-weight: var(--font-medium); /* 500 */
   color: var(--text-secondary);
   transition: all var(--duration-normal) var(--ease-breathe);
 }
 
 .promisePill:hover {
-  background: var(--state-hover);         /* Interaction state token */
+  background: var(--state-hover); /* Interaction state token */
   border-color: var(--border-interactive);
   transform: translateY(-1px);
 }
@@ -218,20 +219,20 @@
 }
 
 /* Semantic Icon Backgrounds (Using Design Tokens) */
-.promisePill[data-type="danger"] .icon {
-  background: var(--icon-bg-danger);  /* Red — No Ads */
+.promisePill[data-type='danger'] .icon {
+  background: var(--icon-bg-danger); /* Red — No Ads */
 }
 
-.promisePill[data-type="info"] .icon {
-  background: var(--icon-bg-info);    /* Blue — No Auto-Renewal */
+.promisePill[data-type='info'] .icon {
+  background: var(--icon-bg-info); /* Blue — No Auto-Renewal */
 }
 
-.promisePill[data-type="warning"] .icon {
+.promisePill[data-type='warning'] .icon {
   background: var(--icon-bg-warning); /* Amber — Flex Premium */
 }
 
-.promisePill[data-type="brand"] .icon {
-  background: var(--icon-bg-brand);   /* Violet — Travel Matching */
+.promisePill[data-type='brand'] .icon {
+  background: var(--icon-bg-brand); /* Violet — Travel Matching */
 }
 
 /* Waitlist Form - Pill Group Design */
@@ -256,7 +257,9 @@
 
 .waitlistForm:focus-within {
   border-color: rgba(34, 211, 238, 0.4);
-  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.3), 0 0 0 2px rgba(34, 211, 238, 0.1);
+  box-shadow:
+    0 8px 30px rgba(0, 0, 0, 0.3),
+    0 0 0 2px rgba(34, 211, 238, 0.1);
   transform: translateY(-2px);
 }
 
@@ -363,6 +366,42 @@
   color: var(--text-primary);
 }
 
+/* Scroll Cue - Hidden on mobile (industry best practice: saves space, users expect to scroll) */
+.scrollCue {
+  display: none; /* Mobile-first: hidden to prevent overlap with Value Pills */
+  position: absolute;
+  bottom: var(--space-8);
+  left: 50%;
+  transform: translateX(-50%);
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  z-index: 10;
+}
+
+.scrollLine {
+  width: 1px;
+  height: 40px;
+  background: linear-gradient(to bottom, var(--bio-cyan), transparent);
+  animation: scrollPulse 2s ease-in-out infinite;
+}
+
+@keyframes scrollPulse {
+  0%,
+  100% {
+    opacity: 0.3;
+    height: 30px;
+  }
+  50% {
+    opacity: 1;
+    height: 50px;
+  }
+}
+
 /* ============================================
    Responsive Design - Professional Mobile-First
    ============================================ */
@@ -419,11 +458,12 @@
    Large Mobile: 480px+ (--bp-sm)
    Intent: More breathing room, standard gap for promises
    ============================================ */
-@media (min-width: 30rem) { /* 480px */
+@media (min-width: 30rem) {
+  /* 480px */
   .hero {
     padding: calc(70px + var(--space-6)) var(--container-padding) var(--space-12);
   }
-  
+
   .tagline {
     font-size: 0.875rem; /* Standard label size */
     padding: var(--space-2) var(--space-4);
@@ -433,7 +473,7 @@
   .promises {
     gap: var(--space-3);
   }
-  
+
   .promisePill {
     font-size: var(--text-label-lg); /* 14px systematic */
   }
@@ -447,30 +487,36 @@
    Tablet: 768px+ (--bp-md)
    Intent: Side-by-side form, larger touch targets
    ============================================ */
-@media (min-width: 48rem) { /* 768px */
+@media (min-width: 48rem) {
+  /* 768px */
   .hero {
     padding: calc(80px + var(--space-8)) var(--container-padding) var(--space-16);
   }
-  
+
   /* Restore horizontal form layout */
   .waitlistForm {
     flex-direction: row;
     padding: 6px;
     border-radius: 9999px; /* Full pill */
   }
-  
+
   .emailInput {
     text-align: left;
     padding: 12px 24px;
   }
-  
+
   .submitButton {
     width: auto; /* Shrink to content */
     padding: 12px 32px;
   }
-  
+
   .promises {
     gap: var(--space-4);
+  }
+
+  /* Show Scroll Cue on tablet+ (sufficient viewport height) */
+  .scrollCue {
+    display: flex;
   }
 }
 
@@ -478,44 +524,10 @@
    Desktop: 1024px+ (--bp-lg)
    Intent: Full spacing, generous layout
    ============================================ */
-@media (min-width: 64rem) { /* 1024px */
+@media (min-width: 64rem) {
+  /* 1024px */
   .hero {
     padding: calc(100px + var(--space-12)) var(--container-padding) var(--space-20);
   }
 }
 
-/* Scroll Cue */
-.scrollCue {
-  position: absolute;
-  bottom: var(--space-8);
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-2);
-  color: var(--text-muted);
-  font-size: 0.75rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  z-index: 10;
-}
-
-.scrollLine {
-  width: 1px;
-  height: 40px;
-  background: linear-gradient(to bottom, var(--bio-cyan), transparent);
-  animation: scrollPulse 2s ease-in-out infinite;
-}
-
-@keyframes scrollPulse {
-  0%,
-  100% {
-    opacity: 0.3;
-    height: 30px;
-  }
-  50% {
-    opacity: 1;
-    height: 50px;
-  }
-}

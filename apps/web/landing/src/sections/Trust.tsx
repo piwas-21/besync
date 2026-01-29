@@ -7,8 +7,8 @@ export default function Trust() {
   const { t } = useTranslation('landing')
 
   const badges = [
-    { icon: '🧠', value: t('trust.features.agents'), label: 'Specialized AI' },
-    { icon: '🔬', value: t('trust.features.layers'), label: 'Intelligence' },
+    { icon: '🧠', value: t('trust.features.agents'), label: 'Multi-Agent' },
+    { icon: '🔬', value: t('trust.features.layers'), label: 'Architecture' },
     { icon: '🛡️', value: t('trust.features.standards'), label: 'Compliance' },
     { icon: '⚖️', value: t('trust.features.constraints'), label: 'Governance' },
   ]

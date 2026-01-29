@@ -776,10 +776,11 @@
 }
 
 /* ============================================
-   TABLET: 768px+ - Show desktop nav, hide mobile
+   DESKTOP: 1024px+ - Show desktop nav, hide mobile
+   (Industry best practice: avoids navbar overflow on tablets)
    ============================================ */
-@media (min-width: 48rem) {
-  /* 768px */
+@media (min-width: 64rem) {
+  /* 1024px */
 
   .navLinks {
     display: flex;
