@@ -86,6 +86,8 @@
   line-height: var(--leading-tight);      /* 1.15 */
   margin-bottom: var(--space-6);
   letter-spacing: var(--tracking-tight);  /* -0.03em */
+  /* Reserve space to prevent layout shift during render */
+  min-height: 4.1em; /* Accommodate 2 lines of title text at various breakpoints */
 }
 
 .accent {
