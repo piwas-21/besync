@@ -14,6 +14,7 @@ import {
   type SupportedLocale,
   getWaitlistEmailHtml,
   getWaitlistEmailSubject,
+  getListUnsubscribeHeaders,
 } from './email-templates'
 
 /**
@@ -46,8 +47,10 @@ export async function triggerWaitlistEmail(
       to: email,
       message: {
         subject: getWaitlistEmailSubject(safeLocale),
-        html: getWaitlistEmailHtml(safeLocale),
+        html: getWaitlistEmailHtml(safeLocale, email),
       },
+      // List-Unsubscribe headers for Gmail/Outlook one-click unsubscribe
+      headers: getListUnsubscribeHeaders(email),
       // Custom metadata (prefixed with _ to avoid extension conflicts)
       _metadata: {
         type: 'waitlist_confirmation',

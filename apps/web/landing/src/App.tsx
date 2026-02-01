@@ -11,6 +11,7 @@ import Contact from './pages/Contact'
 import About from './pages/About'
 import Careers from './pages/Careers'
 import Cookies from './pages/Cookies'
+import Unsubscribe from './pages/Unsubscribe'
 import './App.css'
 
 function App() {
@@ -85,6 +86,7 @@ function App() {
           <Route path="/about" element={<About />} />
           <Route path="/careers" element={<Careers />} />
           <Route path="/cookies" element={<Cookies />} />
+          <Route path="/unsubscribe" element={<Unsubscribe />} />
         </Routes>
       </main>
       <Footer />

@@ -14,6 +14,7 @@ import {
   type SupportedLocale,
   getAlreadyRegisteredEmailHtml,
   getAlreadyRegisteredEmailSubject,
+  getListUnsubscribeHeaders,
 } from './email-templates'
 
 /**
@@ -41,8 +42,10 @@ export async function triggerAlreadyRegisteredEmail(
       to: email,
       message: {
         subject: getAlreadyRegisteredEmailSubject(safeLocale),
-        html: getAlreadyRegisteredEmailHtml(safeLocale),
+        html: getAlreadyRegisteredEmailHtml(safeLocale, email),
       },
+      // List-Unsubscribe headers for Gmail/Outlook one-click unsubscribe
+      headers: getListUnsubscribeHeaders(email),
       // Custom metadata (prefixed with _ to avoid extension conflicts)
       _metadata: {
         type: 'already_registered_reminder',

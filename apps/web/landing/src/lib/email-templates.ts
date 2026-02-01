@@ -1,10 +1,10 @@
 /**
- * BeSync Email Templates
- * Professional, multilingual email templates for waitlist and contact notifications
+ * BeSync Email Templates — Phase 3 Premium
+ * Enterprise-grade, multilingual email templates with compliance features
  */
 
 // ============================================================================
-// TYPES
+// TYPES & CONFIGURATION
 // ============================================================================
 
 export type SupportedLocale = 'en' | 'nl' | 'tr' | 'fr' | 'de' | 'es'
@@ -17,6 +17,14 @@ export interface ContactNotificationData {
   timestamp: string
 }
 
+export interface EmailConfig {
+  email: string
+  locale: SupportedLocale
+}
+
+// Email assets base URL (hosted on besync.app)
+const ASSETS_BASE = 'https://besync.app/email-assets'
+
 // ============================================================================
 // BRAND COLORS & STYLES
 // ============================================================================
@@ -28,7 +36,23 @@ const BRAND_COLORS = {
   cardBg: '#0f172a',
   textPrimary: '#f8fafc',
   textSecondary: '#94a3b8',
+  // Light mode alternatives for dark mode support
+  lightBg: '#ffffff',
+  lightCardBg: '#f8fafc',
+  lightTextPrimary: '#020617',
+  lightTextSecondary: '#475569',
 }
+
+// Social media links
+const SOCIAL_LINKS = {
+  instagram: 'https://instagram.com/besync.app',
+  twitter: 'https://twitter.com/besyncapp',
+  tiktok: 'https://tiktok.com/@besync.app',
+}
+
+// ============================================================================
+// COMMON STYLES
+// ============================================================================
 
 const baseStyles = `
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
@@ -47,6 +71,18 @@ const buttonStyle = `
   font-size: 16px;
 `
 
+const secondaryButtonStyle = `
+  display: inline-block;
+  padding: 10px 20px;
+  background: transparent;
+  color: ${BRAND_COLORS.textSecondary};
+  text-decoration: none;
+  border: 1px solid ${BRAND_COLORS.textSecondary};
+  border-radius: 6px;
+  font-weight: 500;
+  font-size: 14px;
+`
+
 const footerStyle = `
   margin-top: 40px;
   padding-top: 24px;
@@ -55,6 +91,188 @@ const footerStyle = `
   color: ${BRAND_COLORS.textSecondary};
   font-size: 12px;
 `
+
+const socialIconStyle = `
+  display: inline-block;
+  width: 32px;
+  height: 32px;
+  margin: 0 8px;
+  opacity: 0.7;
+`
+
+// ============================================================================
+// PREHEADER TEXT (Email Preview Optimization)
+// ============================================================================
+
+interface PreheaderContent {
+  waitlist: Record<SupportedLocale, string>
+  alreadyRegistered: Record<SupportedLocale, string>
+  contact: string
+}
+
+const preheaderTexts: PreheaderContent = {
+  waitlist: {
+    en: "You're officially on the BeSync waitlist! We'll notify you when we launch.",
+    nl: "Je staat officieel op de BeSync wachtlijst! We laten je weten wanneer we lanceren.",
+    tr: "BeSync bekleme listesine resmi olarak katıldınız! Lansman olduğunda size haber vereceğiz.",
+    fr: "Vous êtes officiellement sur la liste d'attente BeSync ! Nous vous préviendrons au lancement.",
+    de: "Du bist offiziell auf der BeSync Warteliste! Wir benachrichtigen dich beim Launch.",
+    es: "¡Estás oficialmente en la lista de espera de BeSync! Te avisaremos cuando lancemos.",
+  },
+  alreadyRegistered: {
+    en: "Good news — you're already on our waitlist! No action needed.",
+    nl: "Goed nieuws — je staat al op onze wachtlijst! Geen actie nodig.",
+    tr: "İyi haber — zaten bekleme listemizdesiniz! Herhangi bir işlem gerekmez.",
+    fr: "Bonne nouvelle — vous êtes déjà sur notre liste ! Aucune action requise.",
+    de: "Gute Nachrichten — du bist bereits auf unserer Warteliste! Keine Aktion erforderlich.",
+    es: "¡Buenas noticias — ya estás en nuestra lista! No se requiere acción.",
+  },
+  contact: "New contact form submission received — check details inside.",
+}
+
+// ============================================================================
+// UNSUBSCRIBE CONTENT (GDPR/CAN-SPAM Compliance)
+// ============================================================================
+
+interface UnsubscribeContent {
+  text: Record<SupportedLocale, string>
+  linkText: Record<SupportedLocale, string>
+}
+
+const unsubscribeContent: UnsubscribeContent = {
+  text: {
+    en: "Don't want to receive these emails?",
+    nl: "Wil je deze e-mails niet meer ontvangen?",
+    tr: "Bu e-postaları almak istemiyor musunuz?",
+    fr: "Vous ne voulez plus recevoir ces emails ?",
+    de: "Möchtest du diese E-Mails nicht mehr erhalten?",
+    es: "¿No quieres recibir estos correos?",
+  },
+  linkText: {
+    en: "Unsubscribe",
+    nl: "Uitschrijven",
+    tr: "Abonelikten çık",
+    fr: "Se désabonner",
+    de: "Abmelden",
+    es: "Cancelar suscripción",
+  },
+}
+
+// ============================================================================
+// HELPER FUNCTIONS
+// ============================================================================
+
+/**
+ * Generate invisible preheader text for email clients
+ * This shows in the preview pane next to the subject line
+ */
+function getPreheaderHtml(text: string): string {
+  return `
+    <!-- Preheader Text (shows in email preview) -->
+    <div style="display: none; max-height: 0; overflow: hidden; mso-hide: all;">
+      ${text}
+    </div>
+    <!-- End Preheader -->
+    <!-- Preheader spacer for Outlook -->
+    <div style="display: none; max-height: 0; overflow: hidden; mso-hide: all;">
+      &nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;&nbsp;&zwnj;
+    </div>
+  `
+}
+
+/**
+ * Generate simple hash for unsubscribe token
+ * In production, use proper cryptographic signing
+ */
+function generateUnsubscribeToken(email: string): string {
+  // Simple hash - in production use HMAC with secret
+  const hash = email.split('').reduce((a, b) => {
+    a = ((a << 5) - a) + b.charCodeAt(0)
+    return a & a
+  }, 0)
+  return Math.abs(hash).toString(36)
+}
+
+/**
+ * Generate unsubscribe URL
+ */
+function getUnsubscribeUrl(email: string): string {
+  const token = generateUnsubscribeToken(email)
+  return `https://besync.app/unsubscribe?email=${encodeURIComponent(email)}&token=${token}`
+}
+
+/**
+ * Generate unsubscribe footer HTML
+ */
+function getUnsubscribeHtml(email: string, locale: SupportedLocale): string {
+  const unsubscribeUrl = getUnsubscribeUrl(email)
+  return `
+    <p style="margin: 16px 0 0 0; font-size: 11px; color: #475569;">
+      ${unsubscribeContent.text[locale] ?? unsubscribeContent.text.en}
+      <a href="${unsubscribeUrl}" style="color: #64748b; text-decoration: underline;">
+        ${unsubscribeContent.linkText[locale] ?? unsubscribeContent.linkText.en}
+      </a>
+    </p>
+  `
+}
+
+/**
+ * Generate social media icons footer
+ */
+function getSocialIconsHtml(): string {
+  return `
+    <div style="margin: 24px 0;">
+      <a href="${SOCIAL_LINKS.instagram}" style="${socialIconStyle}" title="Instagram">
+        <img src="${ASSETS_BASE}/social-instagram.png" alt="Instagram" width="32" height="32" style="display: block; border: 0;" />
+      </a>
+      <a href="${SOCIAL_LINKS.twitter}" style="${socialIconStyle}" title="Twitter">
+        <img src="${ASSETS_BASE}/social-twitter.png" alt="Twitter" width="32" height="32" style="display: block; border: 0;" />
+      </a>
+      <a href="${SOCIAL_LINKS.tiktok}" style="${socialIconStyle}" title="TikTok">
+        <img src="${ASSETS_BASE}/social-tiktok.png" alt="TikTok" width="32" height="32" style="display: block; border: 0;" />
+      </a>
+    </div>
+  `
+}
+
+/**
+ * Generate logo HTML (uses hosted image with fallback)
+ */
+function getLogoHtml(): string {
+  return `
+    <div style="text-align: center; margin-bottom: 32px;">
+      <!--[if mso]>
+      <table role="presentation" align="center"><tr><td>
+      <![endif]-->
+      <img src="${ASSETS_BASE}/logo.png" alt="BeSync" width="120" height="32" style="display: block; margin: 0 auto; max-width: 120px; height: auto;" />
+      <!--[if mso]>
+      </td></tr></table>
+      <![endif]-->
+      <!-- Fallback for image-blocked clients -->
+      <div style="display: none; mso-hide: all;">
+        <span style="font-size: 28px; font-weight: 700; background: linear-gradient(135deg, ${BRAND_COLORS.bioCyan}, ${BRAND_COLORS.electricViolet}); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;">BeSync</span>
+      </div>
+    </div>
+  `
+}
+
+/**
+ * Generate dark mode support styles
+ */
+function getDarkModeStyles(): string {
+  return `
+    <style>
+      @media (prefers-color-scheme: light) {
+        .email-body { background-color: ${BRAND_COLORS.lightBg} !important; }
+        .email-card { background: linear-gradient(135deg, rgba(34, 211, 238, 0.05), rgba(167, 139, 250, 0.05)) !important; border-color: rgba(148, 163, 184, 0.3) !important; }
+        .email-heading { color: ${BRAND_COLORS.lightTextPrimary} !important; }
+        .email-text { color: ${BRAND_COLORS.lightTextSecondary} !important; }
+      }
+      /* MSO (Outlook) specific */
+      [data-ogsc] .email-body { background-color: ${BRAND_COLORS.darkBg} !important; }
+    </style>
+  `
+}
 
 // ============================================================================
 // WAITLIST CONFIRMATION TEMPLATES
@@ -120,34 +338,50 @@ const waitlistTemplates: Record<SupportedLocale, WaitlistTemplateContent> = {
 }
 
 /**
- * Generate waitlist confirmation email HTML
+ * Generate waitlist confirmation email HTML — Premium Version
  */
-export function getWaitlistEmailHtml(locale: SupportedLocale): string {
+export function getWaitlistEmailHtml(locale: SupportedLocale, email?: string): string {
   const content = waitlistTemplates[locale] ?? waitlistTemplates.en
+  const preheader = preheaderTexts.waitlist[locale] ?? preheaderTexts.waitlist.en
+  const safeEmail = email ?? ''
 
   return `
 <!DOCTYPE html>
-<html lang="${locale}">
+<html lang="${locale}" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="x-apple-disable-message-reformatting">
+  <meta name="color-scheme" content="light dark">
+  <meta name="supported-color-schemes" content="light dark">
   <title>${content.subject}</title>
+  ${getDarkModeStyles()}
+  <!--[if mso]>
+  <noscript>
+    <xml>
+      <o:OfficeDocumentSettings>
+        <o:PixelsPerInch>96</o:PixelsPerInch>
+      </o:OfficeDocumentSettings>
+    </xml>
+  </noscript>
+  <![endif]-->
 </head>
-<body style="${baseStyles} margin: 0; padding: 0;">
+<body class="email-body" style="${baseStyles} margin: 0; padding: 0;">
+  ${getPreheaderHtml(preheader)}
+  
   <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width: 600px; margin: 0 auto; padding: 40px 20px;">
     <tr>
       <td>
         <!-- Logo -->
-        <div style="text-align: center; margin-bottom: 32px;">
-          <span style="font-size: 28px; font-weight: 700; background: linear-gradient(135deg, ${BRAND_COLORS.bioCyan}, ${BRAND_COLORS.electricViolet}); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;">BeSync</span>
-        </div>
+        ${getLogoHtml()}
 
         <!-- Main Content -->
-        <div style="background: linear-gradient(135deg, rgba(34, 211, 238, 0.1), rgba(167, 139, 250, 0.1)); border: 1px solid rgba(148, 163, 184, 0.2); border-radius: 16px; padding: 40px; text-align: center;">
-          <h1 style="font-size: 32px; font-weight: 700; margin: 0 0 16px 0; color: ${BRAND_COLORS.textPrimary};">
+        <div class="email-card" style="background: linear-gradient(135deg, rgba(34, 211, 238, 0.1), rgba(167, 139, 250, 0.1)); border: 1px solid rgba(148, 163, 184, 0.2); border-radius: 16px; padding: 40px; text-align: center;">
+          <h1 class="email-heading" style="font-size: 32px; font-weight: 700; margin: 0 0 16px 0; color: ${BRAND_COLORS.textPrimary};">
             ${content.heading}
           </h1>
-          <p style="font-size: 16px; line-height: 1.6; color: ${BRAND_COLORS.textSecondary}; margin: 0 0 32px 0;">
+          <p class="email-text" style="font-size: 16px; line-height: 1.6; color: ${BRAND_COLORS.textSecondary}; margin: 0 0 32px 0;">
             ${content.body}
           </p>
           <a href="https://besync.app" style="${buttonStyle}">
@@ -157,11 +391,18 @@ export function getWaitlistEmailHtml(locale: SupportedLocale): string {
 
         <!-- Footer -->
         <div style="${footerStyle}">
-          <p style="margin: 0 0 8px 0;">${content.footer}</p>
+          <!-- Social Icons -->
+          ${getSocialIconsHtml()}
+          
+          <p class="email-text" style="margin: 0 0 8px 0;">${content.footer}</p>
           <p style="margin: 0;">
             <a href="https://besync.app/privacy" style="color: ${BRAND_COLORS.textSecondary};">Privacy</a> ·
             <a href="https://besync.app" style="color: ${BRAND_COLORS.textSecondary};">besync.app</a>
           </p>
+          
+          <!-- Unsubscribe Link (GDPR/CAN-SPAM) -->
+          ${safeEmail ? getUnsubscribeHtml(safeEmail, locale) : ''}
+          
           <p style="margin: 16px 0 0 0; color: #475569;">© ${new Date().getFullYear()} BeSync. All rights reserved.</p>
         </div>
       </td>
@@ -179,36 +420,51 @@ export function getWaitlistEmailSubject(locale: SupportedLocale): string {
   return waitlistTemplates[locale]?.subject ?? waitlistTemplates.en.subject
 }
 
+/**
+ * Get List-Unsubscribe headers for email
+ * These enable Gmail/Outlook one-click unsubscribe buttons
+ */
+export function getListUnsubscribeHeaders(email: string): Record<string, string> {
+  const unsubscribeUrl = getUnsubscribeUrl(email)
+  return {
+    'List-Unsubscribe': `<${unsubscribeUrl}>`,
+    'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
+  }
+}
+
 // ============================================================================
 // CONTACT NOTIFICATION TEMPLATES
 // ============================================================================
 
 /**
- * Generate contact form notification email HTML for admin
+ * Generate contact form notification email HTML for admin — Premium Version
  */
 export function getContactNotificationHtml(
   data: ContactNotificationData
 ): string {
   return `
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="x-apple-disable-message-reformatting">
   <title>New Contact Form Submission</title>
+  ${getDarkModeStyles()}
 </head>
-<body style="${baseStyles} margin: 0; padding: 0;">
+<body class="email-body" style="${baseStyles} margin: 0; padding: 0;">
+  ${getPreheaderHtml(preheaderTexts.contact)}
+  
   <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width: 600px; margin: 0 auto; padding: 40px 20px;">
     <tr>
       <td>
         <!-- Logo -->
-        <div style="text-align: center; margin-bottom: 32px;">
-          <span style="font-size: 28px; font-weight: 700; background: linear-gradient(135deg, ${BRAND_COLORS.bioCyan}, ${BRAND_COLORS.electricViolet}); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;">BeSync</span>
-        </div>
+        ${getLogoHtml()}
 
         <!-- Header -->
         <div style="text-align: center; margin-bottom: 24px;">
-          <span style="font-size: 24px; font-weight: 700; color: ${BRAND_COLORS.textPrimary};">📬 New Contact Form Submission</span>
+          <span class="email-heading" style="font-size: 24px; font-weight: 700; color: ${BRAND_COLORS.textPrimary};">📬 New Contact Form Submission</span>
           <div style="margin-bottom: 20px;"></div>
           <span style="display: inline-block; padding: 6px 12px; background: linear-gradient(135deg, ${BRAND_COLORS.bioCyan}, ${BRAND_COLORS.electricViolet}); border-radius: 6px; font-size: 12px; font-weight: 600; text-transform: uppercase; color: ${BRAND_COLORS.darkBg};">
             ${data.subject}
@@ -216,13 +472,13 @@ export function getContactNotificationHtml(
         </div>
 
         <!-- Content Card -->
-        <div style="background: ${BRAND_COLORS.cardBg}; border: 1px solid #1e293b; border-radius: 12px; padding: 24px;">
+        <div class="email-card" style="background: ${BRAND_COLORS.cardBg}; border: 1px solid #1e293b; border-radius: 12px; padding: 24px;">
           <!-- Sender Info -->
           <table style="width: 100%; border-collapse: collapse; margin-bottom: 12px;">
             <tr>
               <td style="padding: 12px 0; border-bottom: 1px solid #1e293b;">
                 <span style="color: ${BRAND_COLORS.textSecondary}; font-size: 12px; text-transform: uppercase;">From</span><br>
-                <span style="color: ${BRAND_COLORS.textPrimary}; font-weight: 500;">${data.name}</span>
+                <span class="email-heading" style="color: ${BRAND_COLORS.textPrimary}; font-weight: 500;">${data.name}</span>
               </td>
             </tr>
             <tr>
@@ -234,7 +490,7 @@ export function getContactNotificationHtml(
             <tr>
               <td style="padding: 12px 0; border-bottom: 1px solid #1e293b;">
                 <span style="color: ${BRAND_COLORS.textSecondary}; font-size: 12px; text-transform: uppercase;">Time</span><br>
-                <span style="color: ${BRAND_COLORS.textPrimary}; font-size: 14px;">${data.timestamp}</span>
+                <span class="email-heading" style="color: ${BRAND_COLORS.textPrimary}; font-size: 14px;">${data.timestamp}</span>
               </td>
             </tr>
           </table>
@@ -248,15 +504,20 @@ export function getContactNotificationHtml(
 
         <!-- Quick Actions -->
         <div style="margin-top: 24px; text-align: center;">
-          <a href="mailto:${data.email}?subject=Re: General Inquiry" style="${buttonStyle}">
+          <a href="mailto:${data.email}?subject=Re: ${encodeURIComponent(data.subject)}" style="${buttonStyle}">
             ↩ Reply to ${data.name}
           </a>
+          <div style="margin-top: 12px;">
+            <a href="https://console.firebase.google.com" style="${secondaryButtonStyle}">
+              View in Firebase
+            </a>
+          </div>
         </div>
 
         <!-- Footer -->
         <div style="${footerStyle}">
           <p style="margin: 0;">BeSync Admin Notification</p>
-          <a href="https://console.firebase.google.com" style="color: ${BRAND_COLORS.textSecondary};">View in Firebase</a>
+          <p style="margin: 8px 0 0 0; color: #475569;">© ${new Date().getFullYear()} BeSync</p>
         </div>
       </td>
     </tr>
@@ -339,34 +600,41 @@ const alreadyRegisteredTemplates: Record<SupportedLocale, AlreadyRegisteredTempl
 }
 
 /**
- * Generate already-registered reminder email HTML
+ * Generate already-registered reminder email HTML — Premium Version
  */
-export function getAlreadyRegisteredEmailHtml(locale: SupportedLocale): string {
+export function getAlreadyRegisteredEmailHtml(locale: SupportedLocale, email?: string): string {
   const content = alreadyRegisteredTemplates[locale] ?? alreadyRegisteredTemplates.en
+  const preheader = preheaderTexts.alreadyRegistered[locale] ?? preheaderTexts.alreadyRegistered.en
+  const safeEmail = email ?? ''
 
   return `
 <!DOCTYPE html>
-<html lang="${locale}">
+<html lang="${locale}" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="x-apple-disable-message-reformatting">
+  <meta name="color-scheme" content="light dark">
+  <meta name="supported-color-schemes" content="light dark">
   <title>${content.subject}</title>
+  ${getDarkModeStyles()}
 </head>
-<body style="${baseStyles} margin: 0; padding: 0;">
+<body class="email-body" style="${baseStyles} margin: 0; padding: 0;">
+  ${getPreheaderHtml(preheader)}
+  
   <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width: 600px; margin: 0 auto; padding: 40px 20px;">
     <tr>
       <td>
         <!-- Logo -->
-        <div style="text-align: center; margin-bottom: 32px;">
-          <span style="font-size: 28px; font-weight: 700; background: linear-gradient(135deg, ${BRAND_COLORS.bioCyan}, ${BRAND_COLORS.electricViolet}); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;">BeSync</span>
-        </div>
+        ${getLogoHtml()}
 
         <!-- Main Content -->
-        <div style="background: linear-gradient(135deg, rgba(34, 211, 238, 0.1), rgba(167, 139, 250, 0.1)); border: 1px solid rgba(148, 163, 184, 0.2); border-radius: 16px; padding: 40px; text-align: center;">
-          <h1 style="font-size: 32px; font-weight: 700; margin: 0 0 16px 0; color: ${BRAND_COLORS.textPrimary};">
+        <div class="email-card" style="background: linear-gradient(135deg, rgba(34, 211, 238, 0.1), rgba(167, 139, 250, 0.1)); border: 1px solid rgba(148, 163, 184, 0.2); border-radius: 16px; padding: 40px; text-align: center;">
+          <h1 class="email-heading" style="font-size: 32px; font-weight: 700; margin: 0 0 16px 0; color: ${BRAND_COLORS.textPrimary};">
             ${content.heading}
           </h1>
-          <p style="font-size: 16px; line-height: 1.6; color: ${BRAND_COLORS.textSecondary}; margin: 0 0 32px 0;">
+          <p class="email-text" style="font-size: 16px; line-height: 1.6; color: ${BRAND_COLORS.textSecondary}; margin: 0 0 32px 0;">
             ${content.body}
           </p>
           <a href="https://besync.app" style="${buttonStyle}">
@@ -376,11 +644,18 @@ export function getAlreadyRegisteredEmailHtml(locale: SupportedLocale): string {
 
         <!-- Footer -->
         <div style="${footerStyle}">
-          <p style="margin: 0 0 8px 0;">${content.footer}</p>
+          <!-- Social Icons -->
+          ${getSocialIconsHtml()}
+          
+          <p class="email-text" style="margin: 0 0 8px 0;">${content.footer}</p>
           <p style="margin: 0;">
             <a href="https://besync.app/privacy" style="color: ${BRAND_COLORS.textSecondary};">Privacy</a> ·
             <a href="https://besync.app" style="color: ${BRAND_COLORS.textSecondary};">besync.app</a>
           </p>
+          
+          <!-- Unsubscribe Link (GDPR/CAN-SPAM) -->
+          ${safeEmail ? getUnsubscribeHtml(safeEmail, locale) : ''}
+          
           <p style="margin: 16px 0 0 0; color: #475569;">© ${new Date().getFullYear()} BeSync. All rights reserved.</p>
         </div>
       </td>
