@@ -1,19 +1,39 @@
+/* ============================================================================
+   Premium Toast Component - BeSync Trust-Grade AI Platform
+   
+   Large, prominent notification popup with premium glassmorphism design.
+   Designed to be noticed and match the BeSync brand identity.
+   ============================================================================ */
+
 .toast {
   position: fixed;
-  bottom: var(--space-6);
+  bottom: var(--space-8);
   left: 50%;
   transform: translateX(-50%) translateY(100px);
   display: flex;
   align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-4) var(--space-6);
-  background: var(--ocean-card);
+  gap: var(--space-4);
+
+  /* Premium size - larger and more prominent */
+  min-width: 360px;
+  max-width: 90vw;
+  padding: var(--space-6) var(--space-8);
+
+  /* Glassmorphism effect */
+  background: rgba(2, 6, 23, 0.95);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
   border: 1px solid var(--ocean-border);
   border-radius: var(--radius-trust);
-  box-shadow: var(--shadow-elevated);
+
+  /* Premium shadow */
+  box-shadow:
+    0 25px 50px -12px rgba(0, 0, 0, 0.5),
+    0 0 0 1px rgba(255, 255, 255, 0.05);
+
   z-index: 9999;
   opacity: 0;
-  transition: all 0.3s var(--ease-breathe);
+  transition: all 0.4s var(--ease-breathe);
 }
 
 .toast.visible {
@@ -21,36 +41,85 @@
   opacity: 1;
 }
 
+/* Success state - cyan glow */
 .toast.success {
   border-color: var(--bio-cyan);
-  box-shadow: 0 0 20px var(--bio-cyan-glow);
+  box-shadow:
+    0 25px 50px -12px rgba(0, 0, 0, 0.5),
+    0 0 40px var(--bio-cyan-glow),
+    0 0 0 1px rgba(34, 211, 238, 0.3);
 }
 
+/* Error state - red glow */
 .toast.error {
   border-color: #ef4444;
-  box-shadow: 0 0 20px rgba(239, 68, 68, 0.3);
+  box-shadow:
+    0 25px 50px -12px rgba(0, 0, 0, 0.5),
+    0 0 40px rgba(239, 68, 68, 0.4),
+    0 0 0 1px rgba(239, 68, 68, 0.3);
 }
 
+/* Icon - larger and more prominent */
 .icon {
-  font-size: 1.25rem;
+  flex-shrink: 0;
+  font-size: 2rem;
+  line-height: 1;
+  filter: drop-shadow(0 0 8px currentColor);
 }
 
+/* Message - larger, bolder text */
 .message {
+  flex: 1;
   color: var(--text-primary);
-  font-size: 0.9375rem;
-  font-weight: 500;
+  font-size: 1.125rem;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: -0.01em;
 }
 
+/* Close button - larger hit target */
 .closeButton {
-  background: none;
-  border: none;
+  flex-shrink: 0;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 50%;
   color: var(--text-muted);
   font-size: 1.25rem;
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   cursor: pointer;
-  padding: 0 var(--space-2);
-  transition: color 0.2s;
+  transition: all 0.2s ease;
 }
 
 .closeButton:hover {
+  background: rgba(255, 255, 255, 0.15);
   color: var(--text-primary);
+  transform: scale(1.05);
+}
+
+/* Responsive - even more prominent on mobile */
+@media (max-width: 480px) {
+  .toast {
+    min-width: auto;
+    width: calc(100% - var(--space-8));
+    left: var(--space-4);
+    right: var(--space-4);
+    transform: translateX(0) translateY(100px);
+    padding: var(--space-5) var(--space-6);
+  }
+
+  .toast.visible {
+    transform: translateX(0) translateY(0);
+  }
+
+  .icon {
+    font-size: 1.75rem;
+  }
+
+  .message {
+    font-size: 1rem;
+  }
 }

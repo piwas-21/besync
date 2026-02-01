@@ -9,7 +9,7 @@ import Toast from '../components/Toast'
 import styles from './Hero.module.css'
 
 export default function Hero() {
-  const { t } = useTranslation('landing')
+  const { t, i18n } = useTranslation('landing')
   
   // Words to cycle through with typing animation (title) - from i18n
   const typingWords = useMemo(() => [
@@ -58,17 +58,24 @@ export default function Hero() {
     
     setIsLoading(true)
     
-    const result = await addToWaitlist(email, 'hero')
+    const result = await addToWaitlist(email, 'hero', i18n.language as 'en' | 'nl' | 'tr' | 'fr' | 'de' | 'es')
     
     if (result.success) {
+      // Different message for already-registered vs new signup
+      const message = result.isExisting 
+        ? "✅ You're already on the list! Check your email for confirmation."
+        : "🎉 You're on the list! Check your inbox for confirmation."
+      
       setToast({
-        message: "🎉 You're on the list!",
+        message,
         type: 'success',
         isVisible: true
       })
       setEmail('')
-      increment() // Animate counter +1
-      incrementWaitlist() // Update cached count
+      if (!result.isExisting) {
+        increment() // Animate counter +1 only for new signups
+        incrementWaitlist() // Update cached count
+      }
     } else {
       setToast({
         message: result.error || 'Something went wrong',

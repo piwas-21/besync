@@ -6,6 +6,7 @@
 
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore'
 import { db } from './firebase-config'
+import { triggerContactNotification } from './contact-email-trigger'
 
 export interface ContactFormData {
   name: string
@@ -52,6 +53,9 @@ export async function submitContactForm(data: ContactFormData): Promise<ContactF
       status: 'new'
     })
 
+    // Trigger admin notification email (non-blocking)
+    triggerContactNotification(data)
+    
     console.log('[BeSync] Contact form submitted:', data.email)
     return { success: true }
   } catch (error) {

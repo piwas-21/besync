@@ -6,7 +6,7 @@ import Toast from '../components/Toast'
 import styles from './CTA.module.css'
 
 export default function CTA() {
-  const { t } = useTranslation('landing')
+  const { t, i18n } = useTranslation('landing')
   
   // Form state
   const [email, setEmail] = useState('')
@@ -28,16 +28,23 @@ export default function CTA() {
     
     setIsLoading(true)
     
-    const result = await addToWaitlist(email, 'cta')
+    const result = await addToWaitlist(email, 'cta', i18n.language as 'en' | 'nl' | 'tr' | 'fr' | 'de' | 'es')
     
     if (result.success) {
+      // Different message for already-registered vs new signup
+      const message = result.isExisting 
+        ? "✅ You're already on the list! Check your email for confirmation."
+        : "🎉 You're on the list! Check your inbox for confirmation."
+      
       setToast({
-        message: "🎉 You're on the list!",
+        message,
         type: 'success',
         isVisible: true
       })
       setEmail('')
-      incrementWaitlist() // Update shared count
+      if (!result.isExisting) {
+        incrementWaitlist() // Update shared count only for new signups
+      }
     } else {
       setToast({
         message: result.error || 'Something went wrong',

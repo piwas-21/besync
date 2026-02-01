@@ -5,8 +5,11 @@
  * Stores submissions in Firestore with source tracking.
  */
 
-import { collection, addDoc, serverTimestamp, getCountFromServer } from 'firebase/firestore'
+import { collection, addDoc, serverTimestamp, getCountFromServer, query, where, getDocs } from 'firebase/firestore'
 import { db } from './firebase-config'
+import { triggerWaitlistEmail } from './waitlist-email-trigger'
+import { triggerAlreadyRegisteredEmail } from './already-registered-trigger'
+import type { SupportedLocale } from './email-templates'
 
 export interface WaitlistEntry {
   email: string
@@ -18,6 +21,7 @@ export interface WaitlistEntry {
 export interface WaitlistResult {
   success: boolean
   error?: string
+  isExisting?: boolean // True if email was already registered
 }
 
 // Cache for waitlist count (avoid excessive reads)
@@ -60,7 +64,8 @@ export async function getWaitlistCount(): Promise<number> {
  */
 export async function addToWaitlist(
   email: string, 
-  source: WaitlistEntry['source']
+  source: WaitlistEntry['source'],
+  locale: SupportedLocale = 'en'
 ): Promise<WaitlistResult> {
   try {
     // Basic email validation
@@ -69,9 +74,23 @@ export async function addToWaitlist(
       return { success: false, error: 'Invalid email address' }
     }
 
-    // Add to Firestore
-    await addDoc(collection(db, 'waitlist'), {
-      email: email.toLowerCase().trim(),
+    const normalizedEmail = email.toLowerCase().trim()
+    
+    // Check if email already exists (deduplication)
+    const waitlistRef = collection(db, 'waitlist')
+    const existingQuery = query(waitlistRef, where('email', '==', normalizedEmail))
+    const existingDocs = await getDocs(existingQuery)
+    
+    if (!existingDocs.empty) {
+      // Email already registered - send reminder email instead
+      console.log('[BeSync] Email already on waitlist:', normalizedEmail)
+      triggerAlreadyRegisteredEmail(normalizedEmail, locale)
+      return { success: true, isExisting: true }
+    }
+
+    // Add to Firestore (new signup)
+    await addDoc(waitlistRef, {
+      email: normalizedEmail,
       source,
       timestamp: serverTimestamp(),
       userAgent: navigator.userAgent
@@ -80,7 +99,10 @@ export async function addToWaitlist(
     // Invalidate cache on successful add
     cachedCount = cachedCount !== null ? cachedCount + 1 : null
     
-    console.log('[BeSync] Waitlist signup:', email, 'from', source)
+    // Trigger confirmation email (non-blocking)
+    triggerWaitlistEmail(normalizedEmail, locale)
+    
+    console.log('[BeSync] Waitlist signup:', normalizedEmail, 'from', source)
     return { success: true }
   } catch (error) {
     console.error('[BeSync] Waitlist error:', error)
