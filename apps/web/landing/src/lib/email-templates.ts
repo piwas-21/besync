@@ -22,8 +22,7 @@ export interface EmailConfig {
   locale: SupportedLocale
 }
 
-// Email assets base URL (hosted on besync.app)
-const ASSETS_BASE = 'https://besync.app/email-assets'
+// Note: Email assets hosted at /email-assets/ for future image support if needed
 
 // ============================================================================
 // BRAND COLORS & STYLES
@@ -43,10 +42,10 @@ const BRAND_COLORS = {
   lightTextSecondary: '#475569',
 }
 
-// Social media links
+// Social media links - using "besync.app" as username across all platforms
 const SOCIAL_LINKS = {
   instagram: 'https://instagram.com/besync.app',
-  twitter: 'https://twitter.com/besyncapp',
+  twitter: 'https://x.com/besync.app',
   tiktok: 'https://tiktok.com/@besync.app',
 }
 
@@ -92,13 +91,7 @@ const footerStyle = `
   font-size: 12px;
 `
 
-const socialIconStyle = `
-  display: inline-block;
-  width: 32px;
-  height: 32px;
-  margin: 0 8px;
-  opacity: 0.7;
-`
+
 
 // ============================================================================
 // PREHEADER TEXT (Email Preview Optimization)
@@ -217,41 +210,31 @@ function getUnsubscribeHtml(email: string, locale: SupportedLocale): string {
 }
 
 /**
- * Generate social media icons footer
+ * Generate social media text links footer (no images for email compatibility)
  */
 function getSocialIconsHtml(): string {
   return `
     <div style="margin: 24px 0;">
-      <a href="${SOCIAL_LINKS.instagram}" style="${socialIconStyle}" title="Instagram">
-        <img src="${ASSETS_BASE}/social-instagram.png" alt="Instagram" width="32" height="32" style="display: block; border: 0;" />
+      <a href="${SOCIAL_LINKS.instagram}" style="display: inline-block; padding: 8px 16px; margin: 0 4px; color: ${BRAND_COLORS.textSecondary}; text-decoration: none; font-size: 13px; border: 1px solid #334155; border-radius: 20px;" title="Instagram">
+        📷 Instagram
       </a>
-      <a href="${SOCIAL_LINKS.twitter}" style="${socialIconStyle}" title="Twitter">
-        <img src="${ASSETS_BASE}/social-twitter.png" alt="Twitter" width="32" height="32" style="display: block; border: 0;" />
+      <a href="${SOCIAL_LINKS.twitter}" style="display: inline-block; padding: 8px 16px; margin: 0 4px; color: ${BRAND_COLORS.textSecondary}; text-decoration: none; font-size: 13px; border: 1px solid #334155; border-radius: 20px;" title="X">
+        𝕏 Twitter
       </a>
-      <a href="${SOCIAL_LINKS.tiktok}" style="${socialIconStyle}" title="TikTok">
-        <img src="${ASSETS_BASE}/social-tiktok.png" alt="TikTok" width="32" height="32" style="display: block; border: 0;" />
+      <a href="${SOCIAL_LINKS.tiktok}" style="display: inline-block; padding: 8px 16px; margin: 0 4px; color: ${BRAND_COLORS.textSecondary}; text-decoration: none; font-size: 13px; border: 1px solid #334155; border-radius: 20px;" title="TikTok">
+        🎵 TikTok
       </a>
     </div>
   `
 }
 
 /**
- * Generate logo HTML (uses hosted image with fallback)
+ * Generate logo HTML (text-based for email compatibility)
  */
 function getLogoHtml(): string {
   return `
     <div style="text-align: center; margin-bottom: 32px;">
-      <!--[if mso]>
-      <table role="presentation" align="center"><tr><td>
-      <![endif]-->
-      <img src="${ASSETS_BASE}/logo.png" alt="BeSync" width="120" height="32" style="display: block; margin: 0 auto; max-width: 120px; height: auto;" />
-      <!--[if mso]>
-      </td></tr></table>
-      <![endif]-->
-      <!-- Fallback for image-blocked clients -->
-      <div style="display: none; mso-hide: all;">
-        <span style="font-size: 28px; font-weight: 700; background: linear-gradient(135deg, ${BRAND_COLORS.bioCyan}, ${BRAND_COLORS.electricViolet}); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;">BeSync</span>
-      </div>
+      <span style="font-size: 28px; font-weight: 700; color: ${BRAND_COLORS.bioCyan};">BeSync</span>
     </div>
   `
 }
