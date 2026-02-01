@@ -2,53 +2,47 @@
 
 > **Purpose**: Quick context loading for AI agents to resume work efficiently.  
 > **Auto-Updated**: End of each session  
-> **Last Updated**: January 30, 2026 (Session #48)
+> **Last Updated**: February 1, 2026 (Session #49)
 
 ---
 
 ## Last Session Summary
 
-**Date**: January 30, 2026 (Evening)
-**Duration**: ~60m
-**Focus Area**: Email Infrastructure Setup — Phase 1 (Manual Setup)
+**Date**: February 1, 2026 (Evening)
+**Duration**: ~4h
+**Focus Area**: Email Infrastructure Phase 2-3 + SEO Setup
 
 ### What Was Done
 
-**Email Provider Selection ✅**
+**Email Infrastructure ✅ COMPLETE**
 
-- ✅ **Compared email providers** — SendGrid (60-day trial), Brevo, MailerSend
-- ✅ **Selected Brevo** — 300/day free (9,000/month), SMTP compatible
-- ✅ **Created ADR-013** — Email Service Provider Selection documented
+- ✅ **Phase 2 Core System** — Multilingual emails (6 languages), triggers, deduplication
+- ✅ **Phase 3 Premium Features** — Preheader, unsubscribe, dark mode, social links
+- ✅ **Text-based elements** — Logo (bio-cyan) + social pills for email compatibility
+- ✅ **Unsubscribe page** — `/unsubscribe` with token verification
+- ✅ **Production deployed** — Merged develop → main, pushed to Vercel
 
-**Brevo Account Setup ✅**
+**SEO Setup ✅ PARTIAL**
 
-- ✅ **Created Brevo account** — `admin@besync.app` with Free plan
-- ✅ **Verified senders** — `hello@besync.app` and `admin@besync.app`
-- ✅ **DKIM/DMARC configured** — Domain authentication complete
-- ✅ **Generated SMTP key** — `BeSync-Firebase`
-
-**Firebase Extension Setup ✅**
-
-- ✅ **Upgraded to Blaze plan** — Pay-as-you-go (€5 budget alert)
-- ✅ **Installed Extension** — `Trigger Email from Firestore`
-- ✅ **Fixed region mismatch** — Changed from europe-west4 to eur3
-- ✅ **Configured SMTP** — `smtps://admin%40besync.app@smtp-relay.brevo.com:465`
+- ✅ **Google Search Console** — Domain verified (auto DNS), sitemap submitted
+- 🔄 **Google Analytics 4** — Account created, property setup interrupted (Google error)
+- ✅ **Sitemap updated** — Added `/unsubscribe` page (5 pages total)
 
 ### Session Commits
 
-| Commit    | Message                                      | Branch  |
-| :-------- | :------------------------------------------- | :------ |
-| (pending) | docs(adr): add ADR-013 email provider choice | develop |
+| Commit  | Message                                         | Branch  |
+| :------ | :---------------------------------------------- | :------ |
+| b33e59a | feat(landing): implement email infrastructure   | develop |
+| 579f21f | feat(landing): Phase 3 premium email features   | develop |
+| ff980a1 | feat(landing): add email assets (logo + social) | develop |
+| a4f772b | fix(email): text-based logo and social links    | develop |
 
 ### Open Items (Priority Order)
 
-1. [ ] **Email Infrastructure Phase 2** — Code preparation (NEXT)
-   - Create email templates (multilingual)
-   - Waitlist email trigger
-   - Contact form notification trigger
-2. [ ] **Test Coverage Sprint** (42% → 80%) — P0-BLOCKER
-3. [ ] Complete Section Migration to SectionWrapper
-4. [ ] Sync Stories (Profile Prompts) — Sprint 3 Part 2
+1. [ ] **Google Analytics 4** — Retry property creation (Google internal error)
+2. [ ] **Structured Data** — Add Organization + WebSite schema
+3. [ ] **Test Coverage Sprint** (42% → 80%) — P0-BLOCKER
+4. [ ] Complete Section Migration to SectionWrapper
 
 ---
 
@@ -64,12 +58,12 @@
 
 ## Important Decisions Made
 
-| Decision                         | Rationale                                   | Date       |
-| :------------------------------- | :------------------------------------------ | :--------- |
-| **Brevo over SendGrid**          | 18x more free emails, no 60-day trial limit | 2026-01-30 |
-| **hello@besync.app for users**   | Friendly sender for waitlist emails         | 2026-01-30 |
-| **admin@besync.app for replies** | Admin receives contact form notifications   | 2026-01-30 |
-| **eur3 region for Firestore**    | Matches existing database location          | 2026-01-30 |
+| Decision                         | Rationale                                 | Date       |
+| :------------------------------- | :---------------------------------------- | :--------- |
+| **Text-based email elements**    | Better compatibility across email clients | 2026-02-01 |
+| **Single cyan color for logo**   | CSS gradients don't work in email         | 2026-02-01 |
+| **besync.app social username**   | Consistent branding across platforms      | 2026-02-01 |
+| **BeSync Landing property name** | Separate GA4 properties per platform      | 2026-02-01 |
 
 ---
 
@@ -79,21 +73,18 @@
 2. [x] **Sprint 2** complete (Phone + Photo Verification)
 3. [x] **Sprint 3 Part 1** complete (Sync Signal)
 4. [x] **i18n Complete** (6 languages × 3 namespaces)
-5. [x] **Landing Pages** — About, Careers, Cookies, Contact, Footer redesigned
-6. [x] **Section Architecture** — SectionWrapper component established
-7. [x] **Premium Footer** — Bumble/Happn inspired design complete
-8. [x] **UX Polish** — Navbar, Footer, Mobile optimizations
-9. [/] **Email Infrastructure** — Phase 1 ✅, Phase 2 pending
-10. [ ] Sprint 3 Part 2 (Sync Stories)
+5. [x] **Email Infrastructure** — Phase 1-3 ✅ COMPLETE
+6. [x] **Google Search Console** — Verified + sitemap submitted
+7. [/] **Google Analytics 4** — Account created, property pending
+8. [ ] Sprint 3 Part 2 (Sync Stories)
 
 ### Next Session Priority
 
-**Email Infrastructure Phase 2 — Code Preparation:**
+**SEO Completion:**
 
-1. Create `email-templates.ts` with multilingual support (EN, NL, TR, FR, DE, ES)
-2. Create `waitlist-email-trigger.ts` — Firestore trigger for waitlist signups
-3. Create `contact-email-trigger.ts` — Firestore trigger for contact form
-4. Test email sending via Firestore `mail` collection
+1. Retry GA4 property creation (Google error resolved)
+2. Add tracking code to landing page
+3. Add structured data (Organization + WebSite schema)
 
 ---
 
@@ -105,38 +96,40 @@
 
 ---
 
-## Email Infrastructure Configuration
+## Email Infrastructure Summary
 
-### Brevo SMTP Settings
+### Commits
 
-```
-Server: smtp-relay.brevo.com
-Port: 465 (SSL) or 587 (TLS)
-Username: admin@besync.app
-Password: [SMTP Key in Secret Manager]
-```
+| Commit  | Description                |
+| ------- | -------------------------- |
+| b33e59a | Phase 2 core (9 files)     |
+| 579f21f | Phase 3 premium (5 files)  |
+| ff980a1 | Email assets               |
+| a4f772b | Text-based logo/social fix |
 
-### Firebase Extension Config
+### Email Templates
 
-```
-Collection: mail
-FROM: BeSync <hello@besync.app>
-REPLY-TO: admin@besync.app
-Region: eur3 (Europe multi-region)
-```
+- Waitlist confirmation (6 languages)
+- Contact form admin notification
+- Already-registered reminder
 
-### Verified Senders
+### Features
 
-| Email            | Purpose             | Status      |
-| :--------------- | :------------------ | :---------- |
-| hello@besync.app | User-facing emails  | ✅ Verified |
-| admin@besync.app | Admin notifications | ✅ Verified |
+- Preheader text (+15% open rate)
+- List-Unsubscribe headers (Gmail one-click)
+- Dark mode CSS support
+- Unsubscribe page with token verification
 
 ---
 
 ## Files Modified This Session
 
 ```
+apps/web/landing/src/lib/email-templates.ts (NEW)
+apps/web/landing/src/lib/waitlist-email-trigger.ts (NEW)
+apps/web/landing/src/lib/contact-email-trigger.ts (NEW)
+apps/web/landing/src/lib/already-registered-trigger.ts (NEW)
+apps/web/landing/src/pages/Unsubscribe.tsx (NEW)
+apps/web/landing/public/sitemap.xml (MODIFIED - added /unsubscribe)
 docs/architecture/adr-013-email-service-provider.md (NEW)
-services/core-api/.env (SMTP key added)
 ```

@@ -1,19 +1,19 @@
 {
   "schemaVersion": "1.0",
-  "lastUpdated": "2026-01-30T01:40:00+01:00",
+  "lastUpdated": "2026-02-01T22:00:00+01:00",
   
   "lastSession": {
-    "id": "session-047",
-    "date": "2026-01-30",
-    "duration": "~45m",
-    "focus": "Navbar Height Optimization + Email Infrastructure Planning",
+    "id": "session-049",
+    "date": "2026-02-01",
+    "duration": "~4h",
+    "focus": "Email Infrastructure Phase 2-3 + SEO Setup",
     "status": "completed",
-    "commits": ["83d09fb"]
+    "commits": ["b33e59a", "579f21f", "ff980a1", "a4f772b"]
   },
   
   "repository": {
     "currentBranch": "develop",
-    "lastCommit": "83d09fb",
+    "lastCommit": "a4f772b",
     "remoteSynced": true,
     "commitsAhead": 0
   },
@@ -46,6 +46,45 @@
     "status": "complete"
   },
   
+  "emailInfrastructure": {
+    "provider": "Brevo",
+    "firebaseExtension": "Trigger Email from Firestore",
+    "status": "complete",
+    "phases": {
+      "phase1": "complete",
+      "phase2": "complete",
+      "phase3": "complete"
+    },
+    "features": [
+      "Multilingual templates (6 languages)",
+      "Waitlist confirmation emails",
+      "Contact form notifications",
+      "Already-registered reminders",
+      "Preheader text",
+      "List-Unsubscribe headers",
+      "Dark mode CSS",
+      "Text-based logo and social links",
+      "Unsubscribe page"
+    ]
+  },
+  
+  "seo": {
+    "googleSearchConsole": {
+      "status": "verified",
+      "sitemapSubmitted": true,
+      "pages": 5
+    },
+    "googleAnalytics4": {
+      "status": "pending",
+      "accountCreated": true,
+      "propertyPending": true,
+      "note": "Google internal error during property creation"
+    },
+    "structuredData": {
+      "status": "pending"
+    }
+  },
+  
   "operatingConstraints": {
     "immutable": true,
     "constraints": [
@@ -69,28 +108,27 @@
   
   "openTasks": [
     {
+      "id": "task-034",
+      "title": "Google Analytics 4 Setup",
+      "priority": "P0",
+      "sprint": "Pre-Launch",
+      "status": "blocked",
+      "note": "Google internal error, retry next session"
+    },
+    {
+      "id": "task-033",
+      "title": "Structured Data (Schema.org)",
+      "priority": "P1",
+      "sprint": "Pre-Launch",
+      "status": "ready"
+    },
+    {
       "id": "task-030",
       "title": "Complete Section Migration to SectionWrapper",
       "priority": "P1",
       "sprint": "Pre-Launch",
       "status": "ready",
       "note": "Experience, Trust, FAQ, Pricing, Manifesto remaining"
-    },
-    {
-      "id": "task-027",
-      "title": "Multilingual SEO (hreflang + Google indexing)",
-      "priority": "P0",
-      "sprint": "Pre-Launch",
-      "status": "hreflang-complete",
-      "planFile": "implementation_plan.md",
-      "note": "Google Search Console setup pending (manual)"
-    },
-    {
-      "id": "task-022",
-      "title": "Sync Stories (Profile Prompts)",
-      "priority": "P0",
-      "sprint": "Sprint 3",
-      "status": "ready"
     },
     {
       "id": "task-024",
@@ -103,45 +141,31 @@
   
   "completedTasks": [
     {
-      "id": "task-032",
-      "title": "Premium Footer Redesign",
-      "completedDate": "2026-01-28",
-      "commits": ["690d8d1"],
+      "id": "task-035",
+      "title": "Email Infrastructure Phase 2-3",
+      "completedDate": "2026-02-01",
+      "commits": ["b33e59a", "579f21f", "ff980a1", "a4f772b"],
       "items": [
-        "Bumble-style large QR card with gradient background",
-        "Happn-style pulse wave animation for status indicator",
-        "Gradient status text matching BeSync brand",
-        "Bottom bar layout: Social left, Copyright center, Language right",
-        "Removed BeSync logo (text-only with gradient)",
-        "Language selector fixed and enlarged 20%",
-        "QR card 20% narrower with 3-line text layout"
+        "Multilingual email templates (6 languages)",
+        "Waitlist email trigger",
+        "Contact form email trigger",
+        "Already-registered trigger",
+        "Preheader text",
+        "Unsubscribe links and headers",
+        "Dark mode CSS support",
+        "Text-based logo and social links",
+        "Unsubscribe page with token verification"
       ]
     },
     {
-      "id": "task-031",
-      "title": "Section Template Architecture (ADR-012)",
-      "completedDate": "2026-01-27",
-      "commits": ["5f894dc"],
+      "id": "task-036",
+      "title": "Google Search Console Setup",
+      "completedDate": "2026-02-01",
       "items": [
-        "SectionWrapper component with primary/secondary variants",
-        "CSS variable typo fix (ocean-deep → deep-ocean)",
-        "WhyBeSyncIsSafer section with 4 safety pillars",
-        "Comparison and WhyBeSyncIsSafer migrated to SectionWrapper",
-        "Background alternation pattern fixed across all sections",
-        "Section numbering updated (04-08) in 6 locales"
+        "Domain verified (auto DNS)",
+        "Sitemap submitted (5 pages)",
+        "Sitemap updated with /unsubscribe"
       ]
-    },
-    {
-      "id": "task-028",
-      "title": "i18n Completion (6 languages × 3 namespaces)",
-      "completedDate": "2026-01-26",
-      "commits": ["1eff224"]
-    },
-    {
-      "id": "task-029",
-      "title": "Email Consolidation + Vercel Config",
-      "completedDate": "2026-01-26",
-      "commits": ["1eff224", "4383705"]
     }
   ],
   
@@ -157,45 +181,28 @@
   
   "recentDecisions": [
     {
-      "decision": "Bumble-style QR Card for app download",
-      "date": "2026-01-28",
-      "impact": "Premium app download experience, brand gradient consistency"
+      "decision": "Text-based email elements",
+      "date": "2026-02-01",
+      "impact": "Better compatibility across email clients"
     },
     {
-      "decision": "Happn-style pulse animation for status indicator",
-      "date": "2026-01-28",
-      "impact": "Professional, animated status with green radiating waves"
+      "decision": "Single cyan color for logo in emails",
+      "date": "2026-02-01",
+      "impact": "CSS gradients don't work in email clients"
     },
     {
-      "decision": "Bottom bar layout redesign",
-      "date": "2026-01-28",
-      "impact": "Social left, Copyright center, Language right - cleaner layout"
+      "decision": "besync.app as social media username",
+      "date": "2026-02-01",
+      "impact": "Consistent branding across Instagram, X, TikTok"
     },
     {
-      "decision": "SectionWrapper component architecture",
-      "date": "2026-01-27",
-      "impact": "Consistent section styling, no background conflicts, DRY principle"
+      "decision": "BeSync Landing as GA4 property name",
+      "date": "2026-02-01",
+      "impact": "Separate properties per platform for clean analytics"
     }
   ],
   
-  "footerDesign": {
-    "qrCard": {
-      "maxWidth": "272px",
-      "qrSize": "100px",
-      "background": "linear-gradient(135deg, var(--bio-cyan), var(--electric-violet))",
-      "labelMaxWidth": "110px"
-    },
-    "statusIndicator": {
-      "dotColor": "#22c55e",
-      "animation": "pulseWave 3s infinite",
-      "textStyle": "gradient matching brand"
-    },
-    "bottomBar": {
-      "layout": "social-left, copyright-center, language-right"
-    }
-  },
-  
-  "nextPriority": "Push 3 pending commits, then continue section migration or Multilingual SEO",
+  "nextPriority": "Complete GA4 setup, add structured data, then section migration or test coverage",
   
   "contextFiles": {
     "always": [
@@ -203,21 +210,14 @@
       ".agent/session-context.md",
       ".agent/session-state.json"
     ],
-    "sections": [
-      "apps/web/landing/src/components/SectionWrapper.tsx",
-      "apps/web/landing/src/index.css"
-    ],
-    "footer": [
-      "apps/web/landing/src/components/Footer.tsx",
-      "apps/web/landing/src/components/Footer.module.css"
-    ],
-    "i18n": [
-      "apps/web/landing/public/locales/",
-      "apps/web/landing/src/sections/Hero.tsx"
+    "email": [
+      "apps/web/landing/src/lib/email-templates.ts",
+      "apps/web/landing/src/lib/waitlist-email-trigger.ts"
     ],
     "seo": [
       "apps/web/landing/index.html",
-      "apps/web/landing/public/sitemap.xml"
+      "apps/web/landing/public/sitemap.xml",
+      "docs/seo_prelaunch_strategy.md"
     ]
   }
 }
