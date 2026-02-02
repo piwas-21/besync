@@ -14,7 +14,7 @@ rules_version = '2';
  * 
  * @version 1.0.0
  * @date 2026-02-03
- * @author BeSync Trust-Grade AI Platform
+ * @author Emre Dursun
  */
 
 service cloud.firestore {
