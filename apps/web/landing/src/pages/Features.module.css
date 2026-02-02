@@ -332,24 +332,6 @@
   margin-bottom: var(--space-8);
 }
 
-.ctaButton {
-  display: inline-block;
-  padding: 16px 40px;
-  background: linear-gradient(135deg, #22d3ee, #a78bfa);
-  color: #0f172a;
-  text-decoration: none;
-  border-radius: 12px;
-  font-weight: 600;
-  font-size: 1.1rem;
-  box-shadow: 0 4px 20px rgba(34, 211, 238, 0.3);
-  transition: all 0.3s ease;
-}
-
-.ctaButton:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 8px 30px rgba(34, 211, 238, 0.4);
-}
-
 /* ============================================
    Responsive Design
    ============================================ */

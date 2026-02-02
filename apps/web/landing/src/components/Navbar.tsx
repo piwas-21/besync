@@ -140,7 +140,7 @@ export default function Navbar({ theme, onThemeToggle, onMobileMenuChange }: Nav
   const navItems = [
     { href: '/#manifesto', label: t('nav.manifesto') },
     { href: '/about', label: t('nav.about') },
-    { href: '/#features', label: t('nav.features') },
+    { href: '/features', label: t('nav.features') },
     { href: '/#pricing', label: t('nav.pricing') },
     { href: '/#faq', label: t('nav.faq') },
   ]
@@ -164,7 +164,7 @@ export default function Navbar({ theme, onThemeToggle, onMobileMenuChange }: Nav
           <ul className={styles.navLinks}>
             <li><a href="/#manifesto">{t('nav.manifesto')}</a></li>
             <li><a href="/about">{t('nav.about')}</a></li>
-            <li><a href="/#features">{t('nav.features')}</a></li>
+            <li><a href="/features">{t('nav.features')}</a></li>
             <li><a href="/#pricing">{t('nav.pricing')}</a></li>
             <li><a href="/#faq">{t('nav.faq')}</a></li>
           </ul>

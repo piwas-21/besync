@@ -137,29 +137,7 @@ export default function Unsubscribe() {
         )}
 
         <div className={styles.section} style={{ textAlign: 'center', borderBottom: 'none' }}>
-          <a 
-            href="/" 
-            style={{
-              display: 'inline-block',
-              padding: '14px 32px',
-              background: 'linear-gradient(135deg, #22d3ee, #a78bfa)',
-              color: '#0f172a',
-              textDecoration: 'none',
-              borderRadius: '12px',
-              fontWeight: 600,
-              fontSize: '1rem',
-              boxShadow: '0 4px 20px rgba(34, 211, 238, 0.3)',
-              transition: 'all 0.3s ease',
-            }}
-            onMouseOver={(e) => {
-              e.currentTarget.style.transform = 'translateY(-2px)'
-              e.currentTarget.style.boxShadow = '0 8px 30px rgba(34, 211, 238, 0.4)'
-            }}
-            onMouseOut={(e) => {
-              e.currentTarget.style.transform = 'translateY(0)'
-              e.currentTarget.style.boxShadow = '0 4px 20px rgba(34, 211, 238, 0.3)'
-            }}
-          >
+          <a href="/" className="btn btn-primary">
             Return to BeSync
           </a>
         </div>

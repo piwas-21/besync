@@ -168,7 +168,7 @@ export default function Features() {
           <p className={styles.ctaSubtitle}>
             Join thousands who are waiting for dating done right.
           </p>
-          <a href="/#waitlist" className={styles.ctaButton}>
+          <a href="/#waitlist" className="btn btn-primary btn-lg">
             Join the Waitlist
           </a>
         </section>
