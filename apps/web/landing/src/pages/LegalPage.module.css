@@ -31,6 +31,10 @@
 .container {
   max-width: 800px;
   margin: 0 auto;
+  /* Spacing for fixed global navbar */
+  padding-top: 100px;
+  padding-bottom: 60px;
+  min-height: 100vh;
 }
 
 /* Header */
@@ -499,9 +503,14 @@
 }
 
 /* TABLET: 768px+ */
-@media (min-width: 48rem) { /* 768px */
+@media (min-width: 48rem) {
+  /* 768px */
   .page {
     padding-top: 80px;
+  }
+
+  .container {
+    padding-top: 120px;
   }
 
   .main {

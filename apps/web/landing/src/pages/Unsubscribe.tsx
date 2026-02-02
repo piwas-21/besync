@@ -12,7 +12,7 @@ import styles from './LegalPage.module.css'
  */
 export default function Unsubscribe() {
   const [searchParams] = useSearchParams()
-  const [status, setStatus] = useState<'loading' | 'success' | 'error' | 'invalid'>('loading')
+  const [status, setStatus] = useState<'loading' | 'success' | 'error' | 'invalid' | 'no-token'>('loading')
   const [email, setEmail] = useState<string>('')
 
   // Token generation (must match email-templates.ts)
@@ -63,7 +63,7 @@ export default function Unsubscribe() {
     const tokenParam = searchParams.get('token')
 
     if (!emailParam || !tokenParam) {
-      setStatus('invalid')
+      setStatus('no-token')
       return
     }
 
@@ -120,17 +120,44 @@ export default function Unsubscribe() {
           </div>
         )}
 
-        <div style={{ marginTop: '40px', textAlign: 'center' }}>
+        {status === 'no-token' && (
+          <div className={styles.section}>
+            <div style={{ fontSize: '48px', marginBottom: '24px' }}>📧</div>
+            <h2 className={styles.subtitle}>Manage Your Subscriptions</h2>
+            <p className={styles.text}>
+              To unsubscribe from BeSync emails, please use the unsubscribe link 
+              at the bottom of any email you've received from us.
+            </p>
+            <p className={styles.text} style={{ marginTop: '16px', color: 'var(--text-secondary)' }}>
+              Can't find the email? No problem! Contact us at{' '}
+              <a href="mailto:admin@besync.app" style={{ color: 'var(--bio-cyan)' }}>admin@besync.app</a>{' '}
+              and we'll help you manage your preferences.
+            </p>
+          </div>
+        )}
+
+        <div className={styles.section} style={{ textAlign: 'center', borderBottom: 'none' }}>
           <a 
             href="/" 
             style={{
               display: 'inline-block',
-              padding: '12px 24px',
-              background: 'linear-gradient(135deg, var(--bio-cyan), var(--electric-violet))',
-              color: 'var(--dark-bg)',
+              padding: '14px 32px',
+              background: 'linear-gradient(135deg, #22d3ee, #a78bfa)',
+              color: '#0f172a',
               textDecoration: 'none',
-              borderRadius: '8px',
+              borderRadius: '12px',
               fontWeight: 600,
+              fontSize: '1rem',
+              boxShadow: '0 4px 20px rgba(34, 211, 238, 0.3)',
+              transition: 'all 0.3s ease',
+            }}
+            onMouseOver={(e) => {
+              e.currentTarget.style.transform = 'translateY(-2px)'
+              e.currentTarget.style.boxShadow = '0 8px 30px rgba(34, 211, 238, 0.4)'
+            }}
+            onMouseOut={(e) => {
+              e.currentTarget.style.transform = 'translateY(0)'
+              e.currentTarget.style.boxShadow = '0 4px 20px rgba(34, 211, 238, 0.3)'
             }}
           >
             Return to BeSync
@@ -140,3 +167,4 @@ export default function Unsubscribe() {
     </div>
   )
 }
+
