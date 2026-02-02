@@ -1,9 +1,17 @@
 import { StrictMode, Suspense } from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
+import { inject } from '@vercel/analytics'
+import { injectSpeedInsights } from '@vercel/speed-insights'
 import './i18n/config'
 import './index.css'
 import App from './App'
+
+// ============================================
+// Vercel Analytics & Speed Insights
+// ============================================
+inject() // Vercel Analytics - visitor tracking
+injectSpeedInsights() // Speed Insights - Core Web Vitals (LCP, CLS, INP)
 
 // ============================================
 // Service Worker Registration

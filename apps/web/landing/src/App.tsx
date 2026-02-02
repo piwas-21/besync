@@ -12,6 +12,8 @@ import About from './pages/About'
 import Careers from './pages/Careers'
 import Cookies from './pages/Cookies'
 import Unsubscribe from './pages/Unsubscribe'
+import Features from './pages/Features'
+import { Blog, BlogPost } from './pages/Blog'
 import './App.css'
 
 function App() {
@@ -87,6 +89,9 @@ function App() {
           <Route path="/careers" element={<Careers />} />
           <Route path="/cookies" element={<Cookies />} />
           <Route path="/unsubscribe" element={<Unsubscribe />} />
+          <Route path="/features" element={<Features />} />
+          <Route path="/blog" element={<Blog />} />
+          <Route path="/blog/:slug" element={<BlogPost />} />
         </Routes>
       </main>
       <Footer />

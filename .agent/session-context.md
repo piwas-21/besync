@@ -2,47 +2,51 @@
 
 > **Purpose**: Quick context loading for AI agents to resume work efficiently.  
 > **Auto-Updated**: End of each session  
-> **Last Updated**: February 1, 2026 (Session #49)
+> **Last Updated**: February 2, 2026 (Session #50)
 
 ---
 
 ## Last Session Summary
 
-**Date**: February 1, 2026 (Evening)
-**Duration**: ~4h
-**Focus Area**: Email Infrastructure Phase 2-3 + SEO Setup
+**Date**: February 2, 2026 (Afternoon)
+**Duration**: ~2h
+**Focus Area**: Phase 2 Content Strategy — Blog Infrastructure + Navigation UX
 
 ### What Was Done
 
-**Email Infrastructure ✅ COMPLETE**
+**Blog Infrastructure ✅ COMPLETE**
 
-- ✅ **Phase 2 Core System** — Multilingual emails (6 languages), triggers, deduplication
-- ✅ **Phase 3 Premium Features** — Preheader, unsubscribe, dark mode, social links
-- ✅ **Text-based elements** — Logo (bio-cyan) + social pills for email compatibility
-- ✅ **Unsubscribe page** — `/unsubscribe` with token verification
-- ✅ **Production deployed** — Merged develop → main, pushed to Vercel
+- ✅ **Blog List Page** — `/blog` with featured section and card grid
+- ✅ **Blog Post View** — `/blog/:slug` with markdown rendering
+- ✅ **3 SEO Articles** — Transparency, ethics, ad-free positioning
+- ✅ **Sitemap Updated** — Added 4 blog URLs (13 pages total)
+- ✅ **Markdown Bold Fix** — `**text**` renders correctly in lists
 
-**SEO Setup ✅ PARTIAL**
+**Navigation UX ✅ COMPLETE**
 
-- ✅ **Google Search Console** — Domain verified (auto DNS), sitemap submitted
-- 🔄 **Google Analytics 4** — Account created, property setup interrupted (Google error)
-- ✅ **Sitemap updated** — Added `/unsubscribe` page (5 pages total)
+- ✅ **Navbar Reorganized** — Manifesto → Features → Pricing → Blog → About
+- ✅ **FAQ Replaced** — Blog link added to navbar
+- ✅ **Footer Updated** — Blog added to Product links
+- ✅ **X Close Button Extended** — Works on /features, /blog, /blog/:slug, /unsubscribe
+
+**Global Button System ✅ COMPLETE**
+
+- ✅ **Design Tokens** — CSS custom properties for button styling
+- ✅ **Theme Support** — Dark/light mode token overrides
 
 ### Session Commits
 
-| Commit  | Message                                         | Branch  |
-| :------ | :---------------------------------------------- | :------ |
-| b33e59a | feat(landing): implement email infrastructure   | develop |
-| 579f21f | feat(landing): Phase 3 premium email features   | develop |
-| ff980a1 | feat(landing): add email assets (logo + social) | develop |
-| a4f772b | fix(email): text-based logo and social links    | develop |
+| Commit  | Message                                            | Branch  |
+| :------ | :------------------------------------------------- | :------ |
+| d5991a2 | refactor(ui): implement global button design token | develop |
+| 76318e4 | feat(blog): add blog infrastructure with 3 SEO     | develop |
+| d799a0e | feat(nav): improve navigation UX with Blog link    | develop |
 
 ### Open Items (Priority Order)
 
-1. [ ] **Google Analytics 4** — Retry property creation (Google internal error)
-2. [ ] **Structured Data** — Add Organization + WebSite schema
-3. [ ] **Test Coverage Sprint** (42% → 80%) — P0-BLOCKER
-4. [ ] Complete Section Migration to SectionWrapper
+1. [ ] **Main Branch Deploy** — Merge develop → main (user will do manually)
+2. [ ] **Test Coverage Sprint** (42% → 80%) — P0-BLOCKER
+3. [ ] **Social Media Profiles** — Create Instagram/X/TikTok accounts
 
 ---
 
@@ -58,12 +62,12 @@
 
 ## Important Decisions Made
 
-| Decision                         | Rationale                                 | Date       |
-| :------------------------------- | :---------------------------------------- | :--------- |
-| **Text-based email elements**    | Better compatibility across email clients | 2026-02-01 |
-| **Single cyan color for logo**   | CSS gradients don't work in email         | 2026-02-01 |
-| **besync.app social username**   | Consistent branding across platforms      | 2026-02-01 |
-| **BeSync Landing property name** | Separate GA4 properties per platform      | 2026-02-01 |
+| Decision                         | Rationale                             | Date       |
+| :------------------------------- | :------------------------------------ | :--------- |
+| **Static blog (no MDX runtime)** | Simpler, faster, no extra deps        | 2026-02-02 |
+| **Nav order by user journey**    | Best practices: hook → product → info | 2026-02-02 |
+| **X button on all subpages**     | Consistent UX for return to home      | 2026-02-02 |
+| **Blog replaces FAQ in nav**     | Blog has higher SEO/engagement value  | 2026-02-02 |
 
 ---
 
@@ -75,16 +79,18 @@
 4. [x] **i18n Complete** (6 languages × 3 namespaces)
 5. [x] **Email Infrastructure** — Phase 1-3 ✅ COMPLETE
 6. [x] **Google Search Console** — Verified + sitemap submitted
-7. [/] **Google Analytics 4** — Account created, property pending
-8. [ ] Sprint 3 Part 2 (Sync Stories)
+7. [x] **Google Analytics 4** — Active, ID: G-2Z3ZLMFK6M
+8. [x] **Blog Infrastructure** — 3 articles, routing, sitemap
+9. [x] **Navigation UX** — Blog added, X button extended
+10. [ ] Sprint 3 Part 2 (Sync Stories)
 
 ### Next Session Priority
 
-**SEO Completion:**
+**Production Deploy + Social Media:**
 
-1. Retry GA4 property creation (Google error resolved)
-2. Add tracking code to landing page
-3. Add structured data (Organization + WebSite schema)
+1. Merge develop → main (user action)
+2. Create social media profiles (@besync.app)
+3. Consider test coverage sprint
 
 ---
 
@@ -96,40 +102,17 @@
 
 ---
 
-## Email Infrastructure Summary
-
-### Commits
-
-| Commit  | Description                |
-| ------- | -------------------------- |
-| b33e59a | Phase 2 core (9 files)     |
-| 579f21f | Phase 3 premium (5 files)  |
-| ff980a1 | Email assets               |
-| a4f772b | Text-based logo/social fix |
-
-### Email Templates
-
-- Waitlist confirmation (6 languages)
-- Contact form admin notification
-- Already-registered reminder
-
-### Features
-
-- Preheader text (+15% open rate)
-- List-Unsubscribe headers (Gmail one-click)
-- Dark mode CSS support
-- Unsubscribe page with token verification
-
----
-
 ## Files Modified This Session
 
 ```
-apps/web/landing/src/lib/email-templates.ts (NEW)
-apps/web/landing/src/lib/waitlist-email-trigger.ts (NEW)
-apps/web/landing/src/lib/contact-email-trigger.ts (NEW)
-apps/web/landing/src/lib/already-registered-trigger.ts (NEW)
-apps/web/landing/src/pages/Unsubscribe.tsx (NEW)
-apps/web/landing/public/sitemap.xml (MODIFIED - added /unsubscribe)
-docs/architecture/adr-013-email-service-provider.md (NEW)
+apps/web/landing/src/content/blogPosts.ts (NEW)
+apps/web/landing/src/pages/Blog/Blog.tsx (NEW)
+apps/web/landing/src/pages/Blog/BlogPost.tsx (NEW)
+apps/web/landing/src/pages/Blog/Blog.module.css (NEW)
+apps/web/landing/src/pages/Blog/index.ts (NEW)
+apps/web/landing/src/App.tsx (MODIFIED - added blog routes)
+apps/web/landing/src/components/Navbar.tsx (MODIFIED - nav order, X button)
+apps/web/landing/src/components/Footer.tsx (MODIFIED - Blog link)
+apps/web/landing/src/index.css (MODIFIED - button design tokens)
+apps/web/landing/public/sitemap.xml (MODIFIED - 4 new blog URLs)
 ```

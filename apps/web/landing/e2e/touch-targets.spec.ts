@@ -13,7 +13,7 @@ test.describe('Touch Target Accessibility (@mobile)', () => {
   });
 
   test('Hamburger menu button meets 44px minimum', async ({ page }) => {
-    const hamburger = page.locator('button[aria-label*="menu" i], button:has-text("menu")')first();
+    const hamburger = page.locator('button[aria-label*="menu" i], button:has-text("menu")').first();
     const box = await hamburger.boundingBox();
     
     expect(box).toBeTruthy();

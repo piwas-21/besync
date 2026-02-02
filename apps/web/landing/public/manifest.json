@@ -1,0 +1,40 @@
+{
+  "name": "BeSync",
+  "short_name": "BeSync",
+  "description": "Dating, Reimagined. No Ads. No Auto-Renewal. Just True Connections.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#020617",
+  "theme_color": "#020617",
+  "orientation": "portrait-primary",
+  "scope": "/",
+  "lang": "en",
+  "categories": ["social", "lifestyle"],
+  "icons": [
+    {
+      "src": "/favicon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/logo-dark.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "screenshots": [],
+  "prefer_related_applications": false,
+  "related_applications": [
+    {
+      "platform": "play",
+      "url": "https://play.google.com/store/apps/details?id=app.besync",
+      "id": "app.besync"
+    },
+    {
+      "platform": "itunes",
+      "url": "https://apps.apple.com/app/besync/id0000000000"
+    }
+  ]
+}

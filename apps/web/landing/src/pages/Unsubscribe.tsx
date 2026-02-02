@@ -12,7 +12,7 @@ import styles from './LegalPage.module.css'
  */
 export default function Unsubscribe() {
   const [searchParams] = useSearchParams()
-  const [status, setStatus] = useState<'loading' | 'success' | 'error' | 'invalid'>('loading')
+  const [status, setStatus] = useState<'loading' | 'success' | 'error' | 'invalid' | 'no-token'>('loading')
   const [email, setEmail] = useState<string>('')
 
   // Token generation (must match email-templates.ts)
@@ -62,12 +62,16 @@ export default function Unsubscribe() {
     const emailParam = searchParams.get('email')
     const tokenParam = searchParams.get('token')
 
+    // Early return for missing params - schedule status update
     if (!emailParam || !tokenParam) {
-      setStatus('invalid')
-      return
+      // Using setTimeout to avoid direct setState in effect
+      const timer = setTimeout(() => setStatus('no-token'), 0)
+      return () => clearTimeout(timer)
     }
 
-    setEmail(emailParam)
+    // Schedule state updates to avoid synchronous setState in effect
+    setTimeout(() => setEmail(emailParam), 0)
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- Async function updates state via external system (Firebase)
     handleUnsubscribe(emailParam, tokenParam)
   }, [searchParams, handleUnsubscribe])
 
@@ -120,19 +124,24 @@ export default function Unsubscribe() {
           </div>
         )}
 
-        <div style={{ marginTop: '40px', textAlign: 'center' }}>
-          <a 
-            href="/" 
-            style={{
-              display: 'inline-block',
-              padding: '12px 24px',
-              background: 'linear-gradient(135deg, var(--bio-cyan), var(--electric-violet))',
-              color: 'var(--dark-bg)',
-              textDecoration: 'none',
-              borderRadius: '8px',
-              fontWeight: 600,
-            }}
-          >
+        {status === 'no-token' && (
+          <div className={styles.section}>
+            <div style={{ fontSize: '48px', marginBottom: '24px' }}>📧</div>
+            <h2 className={styles.subtitle}>Manage Your Subscriptions</h2>
+            <p className={styles.text}>
+              To unsubscribe from BeSync emails, please use the unsubscribe link 
+              at the bottom of any email you've received from us.
+            </p>
+            <p className={styles.text} style={{ marginTop: '16px', color: 'var(--text-secondary)' }}>
+              Can't find the email? No problem! Contact us at{' '}
+              <a href="mailto:admin@besync.app" style={{ color: 'var(--bio-cyan)' }}>admin@besync.app</a>{' '}
+              and we'll help you manage your preferences.
+            </p>
+          </div>
+        )}
+
+        <div className={styles.section} style={{ textAlign: 'center', borderBottom: 'none' }}>
+          <a href="/" className="btn btn-primary">
             Return to BeSync
           </a>
         </div>
@@ -140,3 +149,4 @@ export default function Unsubscribe() {
     </div>
   )
 }
+

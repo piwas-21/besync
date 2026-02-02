@@ -1,0 +1,27 @@
+/* TEAM */
+Founder & Lead Engineer: Emre Dursun
+Site: https://emredursun.nl
+Location: Netherlands
+LinkedIn: https://www.linkedin.com/in/emre-dursun-nl
+GitHub: https://github.com/emredursun
+X: https://x.com/info_emredursun
+
+/* THANKS */
+AI Development Partner: Professional Excellence Orchestrator v11.0
+Classification: Trust-Grade Cognitive Excellence System
+
+/* SITE */
+Last update: 2026-02-02
+Language: English, Dutch, Turkish, German, French, Spanish
+Standards: HTML5, CSS3, ES2024
+Components: React 19, Vite 7, TypeScript 5.9
+Doctype: HTML5
+IDE: VS Code with Antigravity
+Deployment: Vercel (Edge Network)
+Analytics: Google Analytics 4, Vercel Analytics
+Fonts: Playfair Display, Inter (Google Fonts)
+
+/* NOTE */
+No Ads. No Auto-Renewal. No Dark Patterns.
+Just True Connections.
+BeSync — Dating, Reimagined.

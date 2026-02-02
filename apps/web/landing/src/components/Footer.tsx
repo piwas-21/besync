@@ -77,7 +77,8 @@ export default function Footer() {
   ]
 
   const productLinks = [
-    { label: t('footer.links.features', 'Features'), href: '/#features' },
+    { label: t('footer.links.features', 'Features'), href: '/features' },
+    { label: t('footer.links.blog', 'Blog'), href: '/blog' },
     { label: t('footer.links.pricing', 'Pricing'), href: '/#pricing' },
     { label: t('footer.links.waitlist', 'Waitlist'), href: '/#cta', isNew: true },
   ]
