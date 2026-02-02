@@ -1,0 +1,388 @@
+/* Blog Pages - Crystalline Organic Design */
+
+.blogPage {
+  min-height: 100vh;
+  background: var(--section-bg);
+}
+
+/* ============================================
+   Hero Section
+   ============================================ */
+.hero {
+  padding: 140px var(--space-4) 60px;
+  text-align: center;
+  background: 
+    radial-gradient(ellipse at 30% 20%, rgba(34, 211, 238, 0.06) 0%, transparent 50%),
+    radial-gradient(ellipse at 70% 80%, rgba(167, 139, 250, 0.04) 0%, transparent 50%),
+    var(--dark-bg);
+}
+
+.heroTitle {
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 5vw, 3rem);
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: var(--space-4);
+}
+
+.heroDescription {
+  font-size: 1.125rem;
+  color: var(--text-secondary);
+  max-width: 600px;
+  margin: 0 auto;
+  line-height: 1.7;
+}
+
+/* ============================================
+   Blog Grid
+   ============================================ */
+.main {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: var(--space-12) var(--space-4);
+}
+
+.featuredSection {
+  margin-bottom: var(--space-16);
+}
+
+.sectionTitle {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  color: var(--text-primary);
+  margin-bottom: var(--space-6);
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.sectionTitle::before {
+  content: '';
+  width: 4px;
+  height: 24px;
+  background: linear-gradient(180deg, var(--bio-cyan), var(--electric-violet));
+  border-radius: 2px;
+}
+
+.postsGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+  gap: var(--space-6);
+}
+
+/* ============================================
+   Blog Card
+   ============================================ */
+.card {
+  background: var(--glass-surface);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  transition: all var(--duration-normal) var(--ease-breathe);
+  display: flex;
+  flex-direction: column;
+}
+
+.card:hover {
+  border-color: rgba(34, 211, 238, 0.3);
+  transform: translateY(-4px);
+  box-shadow: 0 12px 40px rgba(34, 211, 238, 0.1);
+}
+
+.cardLink {
+  text-decoration: none;
+  color: inherit;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.cardContent {
+  padding: var(--space-6);
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.cardMeta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+}
+
+.category {
+  padding: 4px 10px;
+  background: rgba(34, 211, 238, 0.1);
+  border: 1px solid rgba(34, 211, 238, 0.2);
+  border-radius: 100px;
+  color: var(--bio-cyan);
+  font-weight: 500;
+  text-transform: capitalize;
+}
+
+.cardTitle {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: var(--space-3);
+  line-height: 1.4;
+}
+
+.cardExcerpt {
+  font-size: 0.95rem;
+  color: var(--text-secondary);
+  line-height: 1.7;
+  flex: 1;
+}
+
+.cardFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--glass-border);
+}
+
+.readMore {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--bio-cyan);
+  font-weight: 500;
+  font-size: 0.9rem;
+}
+
+.readMore::after {
+  content: '→';
+  transition: transform var(--duration-fast) var(--ease-breathe);
+}
+
+.card:hover .readMore::after {
+  transform: translateX(4px);
+}
+
+.featuredBadge {
+  padding: 4px 10px;
+  background: linear-gradient(135deg, var(--bio-cyan), var(--electric-violet));
+  color: var(--deep-ocean);
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  border-radius: 100px;
+}
+
+/* ============================================
+   Single Post Page
+   ============================================ */
+.postPage {
+  min-height: 100vh;
+  background: var(--section-bg);
+}
+
+.postHeader {
+  padding: 140px var(--space-4) 60px;
+  text-align: center;
+  background: 
+    radial-gradient(ellipse at 50% 30%, rgba(34, 211, 238, 0.06) 0%, transparent 50%),
+    var(--dark-bg);
+}
+
+.postHeaderContent {
+  max-width: 800px;
+  margin: 0 auto;
+}
+
+.backLink {
+  display: block;
+  color: var(--text-secondary);
+  text-decoration: none;
+  font-size: 0.9rem;
+  margin-bottom: var(--space-6);
+  transition: color var(--duration-fast) var(--ease-breathe);
+}
+
+.backLink:hover {
+  color: var(--bio-cyan);
+}
+
+.postCategory {
+  display: inline-block;
+  padding: 6px 14px;
+  background: rgba(34, 211, 238, 0.1);
+  border: 1px solid rgba(34, 211, 238, 0.3);
+  border-radius: 100px;
+  color: var(--bio-cyan);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-transform: capitalize;
+  margin-bottom: var(--space-4);
+}
+
+.postTitle {
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 5vw, 3rem);
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.2;
+  margin-bottom: var(--space-6);
+}
+
+.postMeta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
+  color: var(--text-secondary);
+  font-size: 0.95rem;
+}
+
+.postMeta span {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* ============================================
+   Post Content (Markdown Rendering)
+   ============================================ */
+.postContent {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: var(--space-12) var(--space-4);
+}
+
+.postContent h1 {
+  font-family: var(--font-display);
+  font-size: 2rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin: var(--space-10) 0 var(--space-4);
+  line-height: 1.3;
+}
+
+.postContent h2 {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin: var(--space-8) 0 var(--space-4);
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--glass-border);
+}
+
+.postContent h3 {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin: var(--space-6) 0 var(--space-3);
+}
+
+.postContent p {
+  font-size: 1.1rem;
+  line-height: 1.8;
+  color: var(--text-secondary);
+  margin-bottom: var(--space-5);
+}
+
+.postContent ul,
+.postContent ol {
+  margin: var(--space-4) 0;
+  padding-left: var(--space-6);
+}
+
+.postContent li {
+  font-size: 1.05rem;
+  line-height: 1.7;
+  color: var(--text-secondary);
+  margin-bottom: var(--space-2);
+}
+
+.postContent strong {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.postContent em {
+  font-style: italic;
+  color: var(--text-secondary);
+}
+
+.postContent blockquote {
+  margin: var(--space-6) 0;
+  padding: var(--space-4) var(--space-6);
+  border-left: 4px solid var(--bio-cyan);
+  background: var(--glass-surface);
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+}
+
+.postContent blockquote p {
+  margin: 0;
+  font-style: italic;
+}
+
+.postContent hr {
+  border: none;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--glass-border), transparent);
+  margin: var(--space-10) 0;
+}
+
+.postContent a {
+  color: var(--bio-cyan);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.postContent a:hover {
+  text-decoration-color: var(--electric-violet);
+}
+
+/* ============================================
+   Post Footer CTA
+   ============================================ */
+.postCta {
+  max-width: 720px;
+  margin: 0 auto var(--space-16);
+  padding: var(--space-8);
+  background: var(--glass-surface);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-lg);
+  text-align: center;
+}
+
+.postCta h3 {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  color: var(--text-primary);
+  margin-bottom: var(--space-3);
+}
+
+.postCta p {
+  color: var(--text-secondary);
+  margin-bottom: var(--space-6);
+}
+
+/* ============================================
+   Responsive
+   ============================================ */
+@media (max-width: 600px) {
+  .postsGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .postMeta {
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+}
