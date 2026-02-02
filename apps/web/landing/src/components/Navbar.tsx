@@ -11,7 +11,16 @@ interface NavbarProps {
 }
 
 // Pages that should show close button (X) instead of CTA
-const CLOSEABLE_PAGES = ['/privacy', '/terms', '/contact', '/about', '/careers', '/cookies']
+// Includes all dedicated pages that aren't the main landing page
+const CLOSEABLE_PAGES = [
+  '/privacy', '/terms', '/contact', '/about', '/careers', '/cookies',
+  '/features', '/blog', '/unsubscribe'
+]
+
+// Check if path starts with /blog (for individual posts)
+const isCloseablePage = (pathname: string) => {
+  return CLOSEABLE_PAGES.includes(pathname) || pathname.startsWith('/blog/')
+}
 
 export default function Navbar({ theme, onThemeToggle, onMobileMenuChange }: NavbarProps) {
   const { t, i18n } = useTranslation('common')
@@ -20,7 +29,7 @@ export default function Navbar({ theme, onThemeToggle, onMobileMenuChange }: Nav
   const navigate = useNavigate()
   
   // Check if current page is a closeable page (shows X button)
-  const isLegalPage = CLOSEABLE_PAGES.includes(location.pathname)
+  const isLegalPage = isCloseablePage(location.pathname)
   
   // Notify parent component when mobile menu state changes
   useEffect(() => {
@@ -137,12 +146,18 @@ export default function Navbar({ theme, onThemeToggle, onMobileMenuChange }: Nav
     },
   ]
 
+  // Navigation items ordered by user journey priority:
+  // 1. Manifesto - Brand story & values (emotional hook)
+  // 2. Features - What the product offers
+  // 3. Pricing - Cost information
+  // 4. Blog - Content & thought leadership
+  // 5. About - Company info (secondary)
   const navItems = [
     { href: '/#manifesto', label: t('nav.manifesto') },
-    { href: '/about', label: t('nav.about') },
     { href: '/features', label: t('nav.features') },
     { href: '/#pricing', label: t('nav.pricing') },
-    { href: '/#faq', label: t('nav.faq') },
+    { href: '/blog', label: t('nav.blog', 'Blog') },
+    { href: '/about', label: t('nav.about') },
   ]
 
   return (
@@ -163,10 +178,10 @@ export default function Navbar({ theme, onThemeToggle, onMobileMenuChange }: Nav
           {/* Desktop Navigation Links */}
           <ul className={styles.navLinks}>
             <li><a href="/#manifesto">{t('nav.manifesto')}</a></li>
-            <li><a href="/about">{t('nav.about')}</a></li>
             <li><a href="/features">{t('nav.features')}</a></li>
             <li><a href="/#pricing">{t('nav.pricing')}</a></li>
-            <li><a href="/#faq">{t('nav.faq')}</a></li>
+            <li><a href="/blog">{t('nav.blog', 'Blog')}</a></li>
+            <li><a href="/about">{t('nav.about')}</a></li>
           </ul>
           
           {/* Desktop Controls - Unified Cluster */}
