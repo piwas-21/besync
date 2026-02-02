@@ -1,0 +1,18 @@
+# BeSync Security Policy
+# RFC 9116 Compliant
+
+Contact: mailto:security@besync.app
+Contact: mailto:admin@besync.app
+Expires: 2027-02-02T23:59:59.000Z
+Preferred-Languages: en, nl, tr, de, fr, es
+Canonical: https://besync.app/.well-known/security.txt
+Policy: https://besync.app/privacy
+Acknowledgments: https://besync.app/security-acknowledgments
+
+# We take security seriously at BeSync.
+# If you discover a vulnerability, please report it responsibly.
+# We commit to:
+# - Acknowledging receipt within 48 hours
+# - Providing a detailed response within 7 days
+# - Keeping you informed of remediation progress
+# - Crediting researchers (with permission) in our acknowledgments

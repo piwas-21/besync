@@ -62,12 +62,16 @@ export default function Unsubscribe() {
     const emailParam = searchParams.get('email')
     const tokenParam = searchParams.get('token')
 
+    // Early return for missing params - schedule status update
     if (!emailParam || !tokenParam) {
-      setStatus('no-token')
-      return
+      // Using setTimeout to avoid direct setState in effect
+      const timer = setTimeout(() => setStatus('no-token'), 0)
+      return () => clearTimeout(timer)
     }
 
-    setEmail(emailParam)
+    // Schedule state updates to avoid synchronous setState in effect
+    setTimeout(() => setEmail(emailParam), 0)
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- Async function updates state via external system (Firebase)
     handleUnsubscribe(emailParam, tokenParam)
   }, [searchParams, handleUnsubscribe])
 

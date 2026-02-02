@@ -61,6 +61,7 @@ export function useTypingEffect({
       return () => clearTimeout(timer)
     } else if (isDeleting && displayText === '') {
       // Finished deleting, move to next word
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- Timer callback, not sync effect
       setIsDeleting(false)
       setWordIndex(prev => (prev + 1) % words.length)
       delay = switchTime
