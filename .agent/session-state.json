@@ -1,19 +1,19 @@
 {
   "schemaVersion": "1.0",
-  "lastUpdated": "2026-02-01T22:00:00+01:00",
+  "lastUpdated": "2026-02-02T18:25:00+01:00",
   
   "lastSession": {
-    "id": "session-049",
-    "date": "2026-02-01",
-    "duration": "~4h",
-    "focus": "Email Infrastructure Phase 2-3 + SEO Setup",
+    "id": "session-050",
+    "date": "2026-02-02",
+    "duration": "~2h",
+    "focus": "Phase 2 Content Strategy — Blog + Navigation UX",
     "status": "completed",
-    "commits": ["b33e59a", "579f21f", "ff980a1", "a4f772b"]
+    "commits": ["d5991a2", "76318e4", "d799a0e"]
   },
   
   "repository": {
     "currentBranch": "develop",
-    "lastCommit": "a4f772b",
+    "lastCommit": "d799a0e",
     "remoteSynced": true,
     "commitsAhead": 0
   },
@@ -46,6 +46,30 @@
     "status": "complete"
   },
   
+  "blogInfrastructure": {
+    "status": "complete",
+    "routes": ["/blog", "/blog/:slug"],
+    "articles": 3,
+    "sitemapPages": 13,
+    "features": [
+      "Blog list with featured section",
+      "Individual post view",
+      "Markdown rendering with bold support",
+      "Category badges",
+      "Reading time display",
+      "CTA section on posts"
+    ]
+  },
+  
+  "navigationUX": {
+    "navbarOrder": ["Manifesto", "Features", "Pricing", "Blog", "About"],
+    "closeablePages": [
+      "/privacy", "/terms", "/contact", "/about", "/careers", "/cookies",
+      "/features", "/blog", "/blog/*", "/unsubscribe"
+    ],
+    "xButtonExtended": true
+  },
+  
   "emailInfrastructure": {
     "provider": "Brevo",
     "firebaseExtension": "Trigger Email from Firestore",
@@ -54,34 +78,36 @@
       "phase1": "complete",
       "phase2": "complete",
       "phase3": "complete"
-    },
-    "features": [
-      "Multilingual templates (6 languages)",
-      "Waitlist confirmation emails",
-      "Contact form notifications",
-      "Already-registered reminders",
-      "Preheader text",
-      "List-Unsubscribe headers",
-      "Dark mode CSS",
-      "Text-based logo and social links",
-      "Unsubscribe page"
-    ]
+    }
   },
   
   "seo": {
     "googleSearchConsole": {
       "status": "verified",
       "sitemapSubmitted": true,
-      "pages": 5
+      "pages": 13
     },
     "googleAnalytics4": {
-      "status": "pending",
-      "accountCreated": true,
-      "propertyPending": true,
-      "note": "Google internal error during property creation"
+      "status": "active",
+      "measurementId": "G-2Z3ZLMFK6M",
+      "propertyName": "BeSync Landing"
     },
     "structuredData": {
-      "status": "pending"
+      "status": "complete",
+      "schemas": ["Organization", "WebSite", "SoftwareApplication"]
+    }
+  },
+  
+  "designSystem": {
+    "buttonTokens": {
+      "status": "complete",
+      "tokens": [
+        "--btn-primary-bg",
+        "--btn-primary-text",
+        "--btn-primary-shadow",
+        "--btn-secondary-*",
+        "--btn-ghost-*"
+      ]
     }
   },
   
@@ -108,27 +134,20 @@
   
   "openTasks": [
     {
-      "id": "task-034",
-      "title": "Google Analytics 4 Setup",
+      "id": "task-037",
+      "title": "Production Deploy (develop → main)",
       "priority": "P0",
       "sprint": "Pre-Launch",
-      "status": "blocked",
-      "note": "Google internal error, retry next session"
+      "status": "ready",
+      "note": "User will do manually"
     },
     {
-      "id": "task-033",
-      "title": "Structured Data (Schema.org)",
-      "priority": "P1",
-      "sprint": "Pre-Launch",
-      "status": "ready"
-    },
-    {
-      "id": "task-030",
-      "title": "Complete Section Migration to SectionWrapper",
+      "id": "task-038",
+      "title": "Social Media Profiles",
       "priority": "P1",
       "sprint": "Pre-Launch",
       "status": "ready",
-      "note": "Experience, Trust, FAQ, Pricing, Manifesto remaining"
+      "note": "Create @besync.app on Instagram, X, TikTok"
     },
     {
       "id": "task-024",
@@ -141,30 +160,39 @@
   
   "completedTasks": [
     {
-      "id": "task-035",
-      "title": "Email Infrastructure Phase 2-3",
-      "completedDate": "2026-02-01",
-      "commits": ["b33e59a", "579f21f", "ff980a1", "a4f772b"],
+      "id": "task-039",
+      "title": "Blog Infrastructure",
+      "completedDate": "2026-02-02",
+      "commits": ["76318e4"],
       "items": [
-        "Multilingual email templates (6 languages)",
-        "Waitlist email trigger",
-        "Contact form email trigger",
-        "Already-registered trigger",
-        "Preheader text",
-        "Unsubscribe links and headers",
-        "Dark mode CSS support",
-        "Text-based logo and social links",
-        "Unsubscribe page with token verification"
+        "Blog list page with featured section",
+        "BlogPost view with markdown rendering",
+        "3 SEO-focused articles",
+        "Sitemap updated (13 pages)",
+        "Bold text fix for list items"
       ]
     },
     {
-      "id": "task-036",
-      "title": "Google Search Console Setup",
-      "completedDate": "2026-02-01",
+      "id": "task-040",
+      "title": "Navigation UX Improvements",
+      "completedDate": "2026-02-02",
+      "commits": ["d799a0e"],
       "items": [
-        "Domain verified (auto DNS)",
-        "Sitemap submitted (5 pages)",
-        "Sitemap updated with /unsubscribe"
+        "Navbar reorganized (best practices order)",
+        "Blog added to navbar (replaced FAQ)",
+        "Blog added to Footer Product links",
+        "X close button extended to new pages"
+      ]
+    },
+    {
+      "id": "task-041",
+      "title": "Global Button Design Token System",
+      "completedDate": "2026-02-02",
+      "commits": ["d5991a2"],
+      "items": [
+        "Button CSS custom properties",
+        "Theme token overrides",
+        "Features/Unsubscribe button fixes"
       ]
     }
   ],
@@ -181,28 +209,28 @@
   
   "recentDecisions": [
     {
-      "decision": "Text-based email elements",
-      "date": "2026-02-01",
-      "impact": "Better compatibility across email clients"
+      "decision": "Static blog (no MDX runtime)",
+      "date": "2026-02-02",
+      "impact": "Simpler architecture, faster loads, no extra dependencies"
     },
     {
-      "decision": "Single cyan color for logo in emails",
-      "date": "2026-02-01",
-      "impact": "CSS gradients don't work in email clients"
+      "decision": "Navbar order by user journey",
+      "date": "2026-02-02",
+      "impact": "Best practices: emotional hook → product → info"
     },
     {
-      "decision": "besync.app as social media username",
-      "date": "2026-02-01",
-      "impact": "Consistent branding across Instagram, X, TikTok"
+      "decision": "Blog replaces FAQ in navbar",
+      "date": "2026-02-02",
+      "impact": "Higher SEO and engagement value"
     },
     {
-      "decision": "BeSync Landing as GA4 property name",
-      "date": "2026-02-01",
-      "impact": "Separate properties per platform for clean analytics"
+      "decision": "X button on all subpages",
+      "date": "2026-02-02",
+      "impact": "Consistent UX for return to home"
     }
   ],
   
-  "nextPriority": "Complete GA4 setup, add structured data, then section migration or test coverage",
+  "nextPriority": "Merge develop → main (user action), then social media profiles or test coverage",
   
   "contextFiles": {
     "always": [
@@ -210,14 +238,13 @@
       ".agent/session-context.md",
       ".agent/session-state.json"
     ],
-    "email": [
-      "apps/web/landing/src/lib/email-templates.ts",
-      "apps/web/landing/src/lib/waitlist-email-trigger.ts"
+    "blog": [
+      "apps/web/landing/src/content/blogPosts.ts",
+      "apps/web/landing/src/pages/Blog/"
     ],
-    "seo": [
-      "apps/web/landing/index.html",
-      "apps/web/landing/public/sitemap.xml",
-      "docs/seo_prelaunch_strategy.md"
+    "navigation": [
+      "apps/web/landing/src/components/Navbar.tsx",
+      "apps/web/landing/src/components/Footer.tsx"
     ]
   }
 }
