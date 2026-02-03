@@ -149,10 +149,10 @@ Join the waitlist → besync.app
 
 ### Checklist
 
-- [ ] Create @besync.app on Instagram
+- [x] Create @besync.app on Instagram ✅ (admin@besync.app)
 - [ ] Create @besync.app on TikTok
 - [ ] Create @BeSyncApp on X (Twitter)
-- [ ] Upload profile pictures
-- [ ] Add bios with besync.app link
+- [x] Upload profile pictures
+- [x] Add bios with besync.app link
 - [ ] Publish first pinned post
 - [ ] Follow relevant dating/tech accounts

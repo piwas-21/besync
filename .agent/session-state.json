@@ -65,14 +65,19 @@
   },
   
   "socialMedia": {
-    "status": "guidelines-complete",
+    "status": "instagram-created",
     "guidelinesFile": ".agent/contexts/social-media-guidelines.md",
     "handles": {
       "instagram": "@besync.app",
       "tiktok": "@besync.app",
       "twitter": "@BeSyncApp"
     },
-    "accountsCreated": false
+    "accountsCreated": {
+      "instagram": true,
+      "tiktok": false,
+      "twitter": false
+    },
+    "email": "admin@besync.app"
   },
   
   "openTasks": [
