@@ -1,21 +1,21 @@
 {
   "schemaVersion": "1.0",
-  "lastUpdated": "2026-02-02T18:25:00+01:00",
+  "lastUpdated": "2026-02-03T01:17:00+01:00",
   
   "lastSession": {
-    "id": "session-050",
-    "date": "2026-02-02",
-    "duration": "~2h",
-    "focus": "Phase 2 Content Strategy — Blog + Navigation UX",
+    "id": "session-051",
+    "date": "2026-02-03",
+    "duration": "~2.5h",
+    "focus": "Test Infrastructure + Firestore Security + Social Media",
     "status": "completed",
-    "commits": ["d5991a2", "76318e4", "d799a0e"]
+    "commits": ["6018c7c", "6d0257e", "42c2fcb", "4ace4e9", "e7cb0e3", "05837d3", "d5c14a9"]
   },
   
   "repository": {
     "currentBranch": "develop",
-    "lastCommit": "d799a0e",
-    "remoteSynced": true,
-    "commitsAhead": 0
+    "lastCommit": "d5c14a9",
+    "remoteSynced": false,
+    "commitsAhead": 1
   },
 
   
@@ -40,86 +40,12 @@
     "certification": "Trust-Grade Lite (MVP Edition)"
   },
   
-  "i18n": {
-    "languages": ["en", "tr", "nl", "fr", "de", "es"],
-    "namespaces": ["common", "landing", "legal"],
-    "status": "complete"
-  },
-  
-  "blogInfrastructure": {
-    "status": "complete",
-    "routes": ["/blog", "/blog/:slug"],
-    "articles": 3,
-    "sitemapPages": 13,
-    "features": [
-      "Blog list with featured section",
-      "Individual post view",
-      "Markdown rendering with bold support",
-      "Category badges",
-      "Reading time display",
-      "CTA section on posts"
-    ]
-  },
-  
-  "navigationUX": {
-    "navbarOrder": ["Manifesto", "Features", "Pricing", "Blog", "About"],
-    "closeablePages": [
-      "/privacy", "/terms", "/contact", "/about", "/careers", "/cookies",
-      "/features", "/blog", "/blog/*", "/unsubscribe"
-    ],
-    "xButtonExtended": true
-  },
-  
-  "emailInfrastructure": {
-    "provider": "Brevo",
-    "firebaseExtension": "Trigger Email from Firestore",
-    "status": "complete",
-    "phases": {
-      "phase1": "complete",
-      "phase2": "complete",
-      "phase3": "complete"
-    }
-  },
-  
-  "seo": {
-    "googleSearchConsole": {
-      "status": "verified",
-      "sitemapSubmitted": true,
-      "pages": 13
-    },
-    "googleAnalytics4": {
-      "status": "active",
-      "measurementId": "G-2Z3ZLMFK6M",
-      "propertyName": "BeSync Landing"
-    },
-    "structuredData": {
-      "status": "complete",
-      "schemas": ["Organization", "WebSite", "SoftwareApplication"]
-    }
-  },
-  
-  "designSystem": {
-    "buttonTokens": {
-      "status": "complete",
-      "tokens": [
-        "--btn-primary-bg",
-        "--btn-primary-text",
-        "--btn-primary-shadow",
-        "--btn-secondary-*",
-        "--btn-ghost-*"
-      ]
-    }
-  },
-  
-  "operatingConstraints": {
-    "immutable": true,
-    "constraints": [
-      "Trust > Optimization",
-      "Safety > Growth",
-      "Explainability > Performance",
-      "Completion > Suggestion",
-      "Consistency > Speed"
-    ]
+  "firestoreSecurityRules": {
+    "status": "published",
+    "version": "1.0.0",
+    "collections": ["waitlist", "mail", "contact_messages"],
+    "validatedInPlayground": true,
+    "commit": "6d0257e"
   },
   
   "testCoverage": {
@@ -133,116 +59,112 @@
     "testFiles": 10,
     "status": "INFRASTRUCTURE_COMPLETE",
     "framework": "Vitest 4.0.18 + RTL + jsdom",
-    "lastCommit": "6018c7c",
+    "lastCommit": "e7cb0e3",
     "hooksCoverage": "83.78%",
-    "notes": "Phase 1 infrastructure complete. Remaining coverage is backlog item."
+    "notes": "Phase 1 infrastructure complete. Build errors fixed."
+  },
+  
+  "socialMedia": {
+    "status": "guidelines-complete",
+    "guidelinesFile": ".agent/contexts/social-media-guidelines.md",
+    "handles": {
+      "instagram": "@besync.app",
+      "tiktok": "@besync.app",
+      "twitter": "@BeSyncApp"
+    },
+    "accountsCreated": false
   },
   
   "openTasks": [
     {
-      "id": "task-037",
-      "title": "Production Deploy (develop → main)",
-      "priority": "P0",
-      "sprint": "Pre-Launch",
-      "status": "ready",
-      "note": "User will do manually"
-    },
-    {
       "id": "task-038",
-      "title": "Social Media Profiles",
+      "title": "Social Media Account Creation",
       "priority": "P1",
       "sprint": "Pre-Launch",
       "status": "ready",
-      "note": "Create @besync.app on Instagram, X, TikTok"
+      "note": "Guidelines complete, manual account creation pending"
     },
     {
       "id": "task-024",
       "title": "Test Coverage Sprint",
-      "priority": "P0-BLOCKER",
+      "priority": "P2",
       "sprint": "Pre-Production",
-      "status": "mandatory"
+      "status": "backlog",
+      "note": "Deferred - infrastructure complete"
     }
   ],
   
   "completedTasks": [
     {
-      "id": "task-039",
-      "title": "Blog Infrastructure",
-      "completedDate": "2026-02-02",
-      "commits": ["76318e4"],
+      "id": "task-042",
+      "title": "Vitest Test Infrastructure",
+      "completedDate": "2026-02-03",
+      "commits": ["6018c7c", "e7cb0e3"],
       "items": [
-        "Blog list page with featured section",
-        "BlogPost view with markdown rendering",
-        "3 SEO-focused articles",
-        "Sitemap updated (13 pages)",
-        "Bold text fix for list items"
+        "Vitest 4.0.18 + RTL + jsdom setup",
+        "75 passing tests across 10 files",
+        "Coverage reporting configured",
+        "Build error fixes (unused variables)"
       ]
     },
     {
-      "id": "task-040",
-      "title": "Navigation UX Improvements",
-      "completedDate": "2026-02-02",
-      "commits": ["d799a0e"],
+      "id": "task-043",
+      "title": "Firestore Security Rules",
+      "completedDate": "2026-02-03",
+      "commits": ["6d0257e", "42c2fcb"],
       "items": [
-        "Navbar reorganized (best practices order)",
-        "Blog added to navbar (replaced FAQ)",
-        "Blog added to Footer Product links",
-        "X close button extended to new pages"
+        "Production-ready security rules",
+        "Waitlist, mail, contact_messages collections",
+        "Validation functions",
+        "Published and tested in Firebase Console"
       ]
     },
     {
-      "id": "task-041",
-      "title": "Global Button Design Token System",
-      "completedDate": "2026-02-02",
-      "commits": ["d5991a2"],
+      "id": "task-044",
+      "title": "Social Media Brand Guidelines",
+      "completedDate": "2026-02-03",
+      "commits": ["4ace4e9", "d5c14a9"],
       "items": [
-        "Button CSS custom properties",
-        "Theme token overrides",
-        "Features/Unsubscribe button fixes"
+        "Bio templates for all platforms",
+        "Content pillars defined",
+        "Step-by-step setup guide",
+        "First post template"
+      ]
+    },
+    {
+      "id": "task-045",
+      "title": "Production Deploy",
+      "completedDate": "2026-02-03",
+      "commits": ["e85d163", "05837d3"],
+      "items": [
+        "Merged develop to main",
+        "Vercel auto-deploy triggered",
+        "Build fix applied"
       ]
     }
   ],
   
   "blockers": [],
   
-  "backlog": [
-    {
-      "id": "backlog-001",
-      "title": "Test Coverage Expansion (14% → 80%)",
-      "description": "Expand unit test coverage from 14.36% to 80% target. Infrastructure complete with 75 tests. Remaining: pages, sections, utilities.",
-      "priority": "P2",
-      "category": "quality",
-      "estimatedEffort": "4-6 hours",
-      "status": "deferred",
-      "createdDate": "2026-02-03",
-      "prerequisiteComplete": "Vitest infrastructure with 75 passing tests"
-    }
-  ],
-  
   "recentDecisions": [
     {
-      "decision": "Static blog (no MDX runtime)",
-      "date": "2026-02-02",
-      "impact": "Simpler architecture, faster loads, no extra dependencies"
+      "decision": "Phased test coverage approach",
+      "date": "2026-02-03",
+      "impact": "50% Phase 1 threshold, 80% Phase 2 target"
     },
     {
-      "decision": "Navbar order by user journey",
-      "date": "2026-02-02",
-      "impact": "Best practices: emotional hook → product → info"
+      "decision": "Firestore rules: least privilege",
+      "date": "2026-02-03",
+      "impact": "Waitlist read+create, mail/contact write-only"
     },
     {
-      "decision": "Blog replaces FAQ in navbar",
-      "date": "2026-02-02",
-      "impact": "Higher SEO and engagement value"
-    },
-    {
-      "decision": "X button on all subpages",
-      "date": "2026-02-02",
-      "impact": "Consistent UX for return to home"
+      "decision": "Social media: social@besync.app email",
+      "date": "2026-02-03",
+      "impact": "Dedicated email for social accounts"
     }
   ],
   
-  "nextPriority": "Merge develop → main (user action), then social media profiles or test coverage",
+  "nextPriority": "Create social media accounts (@besync.app on Instagram, TikTok; @BeSyncApp on X)",
   
   "contextFiles": {
     "always": [
@@ -250,13 +172,15 @@
       ".agent/session-context.md",
       ".agent/session-state.json"
     ],
-    "blog": [
-      "apps/web/landing/src/content/blogPosts.ts",
-      "apps/web/landing/src/pages/Blog/"
+    "socialMedia": [
+      ".agent/contexts/social-media-guidelines.md"
     ],
-    "navigation": [
-      "apps/web/landing/src/components/Navbar.tsx",
-      "apps/web/landing/src/components/Footer.tsx"
+    "firebase": [
+      "firebase/firestore.rules"
+    ],
+    "testing": [
+      "apps/web/landing/vitest.config.ts",
+      "apps/web/landing/src/test/setup.ts"
     ]
   }
 }
