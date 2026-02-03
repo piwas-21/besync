@@ -94,8 +94,6 @@ describe('useFadeQuote', () => {
         fadeTime: 25
       }))
       
-      const initialIndex = result.current.quoteIndex
-      
       // Advance through multiple cycles
       await act(async () => {
         for (let i = 0; i < 10; i++) {
