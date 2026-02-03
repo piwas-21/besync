@@ -1,20 +1,38 @@
 # BeSync Development Progress
 
-> **Current Sprint**: MVP Sprint 3 (Features)  
+> **Current Sprint**: Sprint 3: Full-Stack Auth Vertical  
 > **Last Updated**: February 3, 2026  
-> **Project Status**: ✅ Pre-Launch Complete → 🚀 MVP Sprint 3  
+> **Project Status**: ✅ Pre-Launch Complete → 🚀 Sprint 3 (Mobile App Shell)  
+> **Development Approach**: Full-Stack Vertical (UI + Backend + Integration per feature)  
 > **GitHub**: https://github.com/emredursun/besync
 
 ---
 
-## 🎯 Current Sprint (MVP Sprint 3)
+## 🎯 Current Sprint (Sprint 3: Full-Stack Auth Vertical)
 
-| Task                       | Status  | Priority | Notes                      |
-| -------------------------- | ------- | -------- | -------------------------- |
-| Sync Stories (Prompts)     | 📌 Next | P1       | 3 required profile prompts |
-| First Sync (Opening Moves) | Pending | P1       | Pre-set message templates  |
-| Report & Block Users       | Pending | P1       | Trust & Safety critical    |
-| Premium Subscription       | Pending | P2       | Stripe integration         |
+| Day | Task                      | Status  | Priority | Notes                         |
+| --- | ------------------------- | ------- | -------- | ----------------------------- |
+| 1   | React Native + Expo Setup | 📌 Next | P0       | Initialize `apps/mobile`      |
+| 2-3 | Login/Register Screens    | Pending | P0       | Email/password + social login |
+| 3-4 | API Integration Layer     | Pending | P0       | Connect to existing backend   |
+| 4-5 | Navigation Shell          | Pending | P0       | Auth stack + main tabs        |
+
+### Sprint Goal
+
+Working mobile app shell with complete authentication flow connected to existing backend APIs.
+
+---
+
+## ✅ Completed Sprints
+
+### Pre-Launch Sprint (Completed Feb 3, 2026)
+
+- [x] Vercel Landing Deployment (besync.app live)
+- [x] Domain Configuration
+- [x] Firestore Security Rules (ADR-016)
+- [x] Social Media Accounts (Instagram, TikTok, X)
+- [x] First Post Published
+- [x] Content Management System (weekly schedule)
 
 ---
 
