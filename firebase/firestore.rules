@@ -1,0 +1,141 @@
+rules_version = '2';
+
+/**
+ * BeSync Firestore Security Rules
+ * 
+ * Production-ready security rules for the BeSync landing page.
+ * These rules protect against unauthorized access while allowing
+ * the necessary operations for waitlist signups and contact forms.
+ * 
+ * Collections:
+ * - waitlist: Email signup collection (read + write)
+ * - mail: Firebase Extension email trigger (write-only)
+ * - contact_messages: Contact form submissions (write-only)
+ * 
+ * @version 1.0.0
+ * @date 2026-02-03
+ * @author Emre Dursun
+ */
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // ============================================
+    // WAITLIST COLLECTION
+    // ============================================
+    // Purpose: Store email signups for early access
+    // Operations: Read count, check duplicates, write new entries
+    // ============================================
+    match /waitlist/{document=**} {
+      // ALLOW: Read for duplicate checking and count aggregation
+      // This enables the deduplication query and getCountFromServer
+      allow read: if true;
+      
+      // ALLOW: Create new entries only (no update/delete)
+      // Validates required fields and proper data types
+      allow create: if isValidWaitlistEntry(request.resource.data);
+      
+      // DENY: Updates and deletes (immutable records)
+      allow update, delete: if false;
+    }
+    
+    // ============================================
+    // MAIL COLLECTION
+    // ============================================
+    // Purpose: Trigger emails via Firebase Extension
+    // Operations: Write-only (extension handles processing)
+    // ============================================
+    match /mail/{document=**} {
+      // DENY: Reading mail documents (sensitive)
+      allow read: if false;
+      
+      // ALLOW: Create mail documents with valid structure
+      // Extension requires 'to' and 'message' fields
+      allow create: if isValidMailDocument(request.resource.data);
+      
+      // DENY: Updates and deletes (let extension handle)
+      allow update, delete: if false;
+    }
+    
+    // ============================================
+    // CONTACT MESSAGES COLLECTION
+    // ============================================
+    // Purpose: Store contact form submissions
+    // Operations: Write-only (admin reads via console)
+    // ============================================
+    match /contact_messages/{document=**} {
+      // DENY: Reading contact messages (admin-only)
+      allow read: if false;
+      
+      // ALLOW: Create new contact messages with validation
+      allow create: if isValidContactMessage(request.resource.data);
+      
+      // DENY: Updates and deletes (immutable records)
+      allow update, delete: if false;
+    }
+    
+    // ============================================
+    // DEFAULT: DENY ALL OTHER COLLECTIONS
+    // ============================================
+    match /{document=**} {
+      allow read, write: if false;
+    }
+    
+    // ============================================
+    // VALIDATION FUNCTIONS
+    // ============================================
+    
+    /**
+     * Validate waitlist entry structure
+     * Required: email (string), source (enum), timestamp, userAgent
+     */
+    function isValidWaitlistEntry(data) {
+      return data.keys().hasAll(['email', 'source', 'timestamp', 'userAgent'])
+        && data.email is string
+        && data.email.size() > 5
+        && data.email.size() < 255
+        && data.email.matches('.*@.*\\..*')
+        && data.source in ['hero', 'cta', 'footer']
+        && data.userAgent is string
+        && data.userAgent.size() < 1000;
+    }
+    
+    /**
+     * Validate mail document for Firebase Extension
+     * Required: to (email), message (with subject + html)
+     */
+    function isValidMailDocument(data) {
+      return data.keys().hasAll(['to', 'message'])
+        && data.to is string
+        && data.to.size() > 5
+        && data.to.size() < 255
+        && data.to.matches('.*@.*\\..*')
+        && data.message is map
+        && data.message.keys().hasAll(['subject', 'html'])
+        && data.message.subject is string
+        && data.message.subject.size() < 200
+        && data.message.html is string
+        && data.message.html.size() < 50000;
+    }
+    
+    /**
+     * Validate contact form submission
+     * Required: name, email, subject, message, timestamp, status
+     */
+    function isValidContactMessage(data) {
+      return data.keys().hasAll(['name', 'email', 'subject', 'message', 'timestamp', 'status'])
+        && data.name is string
+        && data.name.size() >= 2
+        && data.name.size() < 100
+        && data.email is string
+        && data.email.size() > 5
+        && data.email.size() < 255
+        && data.email.matches('.*@.*\\..*')
+        && data.subject in ['general', 'privacy', 'business', 'safety', 'other']
+        && data.message is string
+        && data.message.size() >= 10
+        && data.message.size() < 5000
+        && data.status == 'new';
+    }
+  }
+}
