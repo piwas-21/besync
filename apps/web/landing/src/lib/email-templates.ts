@@ -45,7 +45,7 @@ const BRAND_COLORS = {
 // Social media links - using "besync.app" as username across all platforms
 const SOCIAL_LINKS = {
   instagram: 'https://instagram.com/besync.app',
-  twitter: 'https://x.com/besync.app',
+  twitter: 'https://x.com/BeSyncApp',
   tiktok: 'https://tiktok.com/@besync.app',
 }
 
