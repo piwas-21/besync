@@ -1,19 +1,20 @@
 # BeSync Development Progress
 
-> **Current Sprint**: Pre-Launch Sprint  
-> **Last Updated**: January 25, 2026  
-> **Project Status**: ✅ Sprint 2 Complete → 🚀 Pre-Launch Sprint (Architecture v1.0 Lite)  
+> **Current Sprint**: MVP Sprint 3 (Features)  
+> **Last Updated**: February 3, 2026  
+> **Project Status**: ✅ Pre-Launch Complete → 🚀 MVP Sprint 3  
 > **GitHub**: https://github.com/emredursun/besync
 
 ---
 
-## 🎯 Current Sprint (Pre-Launch Sprint)
+## 🎯 Current Sprint (MVP Sprint 3)
 
-| Task                        | Status  | Priority | Notes                        |
-| --------------------------- | ------- | -------- | ---------------------------- |
-| Architecture Simplification | ✅ Done | P0       | v1.0 Lite MVP, v2.0 deferred |
-| Vercel Landing Deployment   | 🔜 Next | P0       | Deploy this week             |
-| Domain Configuration        | Pending | P1       | besync.app                   |
+| Task                       | Status  | Priority | Notes                      |
+| -------------------------- | ------- | -------- | -------------------------- |
+| Sync Stories (Prompts)     | 📌 Next | P1       | 3 required profile prompts |
+| First Sync (Opening Moves) | Pending | P1       | Pre-set message templates  |
+| Report & Block Users       | Pending | P1       | Trust & Safety critical    |
+| Premium Subscription       | Pending | P2       | Stripe integration         |
 
 ---
 
@@ -65,7 +66,7 @@
 - [ ] Load testing for 1000+ concurrent users
 - [ ] Security audit (OWASP Top 10)
 - [ ] GDPR compliance verification
-- [ ] **⚠️ Firestore Security Rules** - Before Feb 24, 2026 (test mode expires)
+- [x] **✅ Firestore Security Rules** - Completed Feb 3, 2026 (ADR-016)
 - [ ] **Vercel Analytics SDK** - Install `@vercel/analytics` for full tracking
 - [ ] **Vercel Speed Insights SDK** - Install `@vercel/speed-insights` for Core Web Vitals
 
