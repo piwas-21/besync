@@ -65,7 +65,7 @@
   },
   
   "socialMedia": {
-    "status": "instagram-created",
+    "status": "all-accounts-active",
     "guidelinesFile": ".agent/contexts/social-media-guidelines.md",
     "handles": {
       "instagram": "@besync.app",
@@ -74,9 +74,10 @@
     },
     "accountsCreated": {
       "instagram": true,
-      "tiktok": false,
-      "twitter": false
+      "tiktok": true,
+      "twitter": true
     },
+    "firstPostPublished": "2026-02-03T15:57:00+01:00",
     "email": "admin@besync.app"
   },
   

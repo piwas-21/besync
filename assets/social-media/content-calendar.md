@@ -8,13 +8,13 @@
 
 ## 📅 Content Schedule
 
-| Week | Date       | Visual                       | Status         | Theme                       |
-| ---- | ---------- | ---------------------------- | -------------- | --------------------------- |
-| W06  | 2026-02-03 | 002_rooftop_sunset.png       | ✅ PUBLISHED   | Human Connection - Aligned  |
-| W07  | 2026-02-09 | 001_abstract_crystalline.png | ⏳ SCHEDULED   | Brand Authority             |
-| W08  | 2026-02-16 | 003_cafe_morning.png         | 📝 PLANNED     | Human Connection - Intimacy |
-| W09  | 2026-02-23 | 004_night_walk.png           | 📝 PLANNED     | Human Connection - Joy      |
-| W10  | 2026-03-02 | TBD                          | 🆕 NEEDS ASSET | -                           |
+| Week | Date       | Visual                       | Status                   | Theme                       |
+| ---- | ---------- | ---------------------------- | ------------------------ | --------------------------- |
+| W06  | 2026-02-03 | 002_rooftop_sunset.png       | ✅ PUBLISHED (15:57 CET) | Human Connection - Aligned  |
+| W07  | 2026-02-09 | 001_abstract_crystalline.png | ⏳ SCHEDULED             | Brand Authority             |
+| W08  | 2026-02-16 | 003_cafe_morning.png         | 📝 PLANNED               | Human Connection - Intimacy |
+| W09  | 2026-02-23 | 004_night_walk.png           | 📝 PLANNED               | Human Connection - Joy      |
+| W10  | 2026-03-02 | TBD                          | 🆕 NEEDS ASSET           | -                           |
 
 ---
 
