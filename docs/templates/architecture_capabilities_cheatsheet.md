@@ -1,8 +1,9 @@
-# 🏗️ BeSync v11.0 Architecture Capabilities Cheatsheet
+# 🏗️ Antigravity AI Kit — Capabilities Cheatsheet
 
-> **Purpose**: Practical guide to using the Trust-Grade AI Platform effectively  
-> **Version**: 11.0 (Full Industry Parity)  
-> **Last Updated**: February 4, 2026
+> **Platform**: Antigravity AI Kit  
+> **Origin**: BeSync Trust-Grade AI Governance  
+> **Purpose**: Practical guide to using the Trust-Grade AI Platform  
+> **Updated**: February 4, 2026
 
 ---
 

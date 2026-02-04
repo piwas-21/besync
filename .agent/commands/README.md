@@ -1,9 +1,9 @@
-# BeSync Commands Reference
+# Antigravity AI Kit — Commands Reference
 
-> **Version**: 11.0 (Full Industry Parity)  
-> **Purpose**: Slash commands for rapid workflow execution  
-> **Total Commands**: 19  
-> **Last Updated**: February 4, 2026
+> **Platform**: Antigravity AI Kit  
+> **Origin**: BeSync Trust-Grade AI Governance  
+> **Purpose**: Slash commands for rapid workflow execution (19 commands)  
+> **Updated**: February 4, 2026
 
 ---
 

@@ -1,14 +1,15 @@
-# BeSync Agent Ecosystem
+# Antigravity AI Kit — Agent Ecosystem
 
-> **Version**: 9.0 (Generative AI Agent Architecture)  
-> **Purpose**: Trust-Grade multi-agent architecture for Decacorn-scale platform  
-> **Total Agents**: 14+1 (6 Domain + 9 Operational + 1 Orchestrator)
+> **Platform**: Antigravity AI Kit  
+> **Origin**: BeSync Trust-Grade AI Governance  
+> **Purpose**: Trust-Grade multi-agent architecture (17+1 agents)  
+> **Updated**: February 4, 2026
 
 ---
 
 ## 🏗️ Architecture Overview
 
-BeSync uses a **14+1 agent architecture** with Domain Agents for business logic and Operational Agents for development workflow, all coordinated by the Alignment Engine:
+BeSync uses a **17+1 agent architecture** with Domain Agents for business logic and Operational Agents for development workflow, all coordinated by the Alignment Engine:
 
 ```
                     ┌─────────────────────────────────────┐

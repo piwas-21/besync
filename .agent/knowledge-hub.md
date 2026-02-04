@@ -1,8 +1,10 @@
 # BeSync Knowledge Hub
 
-> **Version**: 11.0 (Full Industry Parity)  
+> **Platform**: Antigravity AI Kit  
+> **Origin**: BeSync Trust-Grade AI Governance  
 > **Purpose**: Intelligent routing system for knowledge discovery  
-> **Last Updated**: February 4, 2026  
+> **Updated**: February 4, 2026
+
 > **Philosophy**: Dynamic information ecosystem — continuously delivering relevant insights
 
 ---

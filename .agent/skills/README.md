@@ -1,19 +1,22 @@
-# BeSync Skills Reference
+# Antigravity AI Kit — Skills Reference
 
-> **Version**: 9.0 (Generative AI Agent Architecture)  
-> **Purpose**: Workflow definitions and domain knowledge for advanced automation  
-> **Total Skills**: 4
+> **Platform**: Antigravity AI Kit  
+> **Origin**: BeSync Trust-Grade AI Governance  
+> **Purpose**: Workflow definitions and domain knowledge (6 skills)  
+> **Updated**: February 4, 2026
 
 ---
 
 ## 📋 Skills Index
 
-| Skill                                                 | Purpose                      | Trigger                       |
-| ----------------------------------------------------- | ---------------------------- | ----------------------------- |
-| [verification-loop](./verification-loop/SKILL.md)     | Continuous quality gates     | `/verify` command             |
-| [continuous-learning](./continuous-learning/SKILL.md) | Pattern extraction           | `/learn` command, session end |
-| [strategic-compact](./strategic-compact/SKILL.md)     | Context window management    | `/compact` command            |
-| [eval-harness](./eval-harness/SKILL.md)               | Agent performance evaluation | Periodic assessment           |
+| Skill                                                 | Purpose                        | Trigger                       |
+| ----------------------------------------------------- | ------------------------------ | ----------------------------- |
+| [verification-loop](./verification-loop/SKILL.md)     | Continuous quality gates       | `/verify` command             |
+| [continuous-learning](./continuous-learning/SKILL.md) | Pattern extraction             | `/learn` command, session end |
+| [strategic-compact](./strategic-compact/SKILL.md)     | Context window management      | `/compact` command            |
+| [eval-harness](./eval-harness/SKILL.md)               | Agent performance evaluation   | Periodic assessment           |
+| [image-processing](./image-processing/SKILL.md)       | Screenshot and visual analysis | Visual verification           |
+| [knowledge-indexing](./knowledge-indexing/SKILL.md)   | RAG and semantic retrieval     | `/index` command              |
 
 ---
 

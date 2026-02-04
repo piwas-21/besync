@@ -1,9 +1,9 @@
-# Hooks System
+# Antigravity AI Kit — Hooks System
 
-> **Version**: 11.0 (Full Industry Parity)  
-> **Purpose**: Event-driven automation for BeSync agent ecosystem  
-> **Source**: Inspired by Everything Claude Code hooks architecture  
-> **Status**: Active
+> **Platform**: Antigravity AI Kit  
+> **Origin**: BeSync Trust-Grade AI Governance  
+> **Purpose**: Event-driven automation for agent ecosystem  
+> **Updated**: February 4, 2026
 
 ---
 

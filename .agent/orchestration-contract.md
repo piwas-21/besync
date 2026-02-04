@@ -1,16 +1,18 @@
 # Global Orchestration Contract
 
-> **Version**: 2.0 (Trust-Grade)  
-> **Purpose**: Define authority, conflict resolution, and decision ownership between agents  
+> **Platform**: Antigravity AI Kit  
+> **Origin**: BeSync Trust-Grade AI Governance  
+> **Purpose**: Authority, conflict resolution, and decision ownership  
+> **Updated**: February 4, 2026
+
 > **Enforced By**: Alignment Engine  
-> **Authority Level**: Highest Governance Document  
-> **Identity**: Trust-Grade AI Platform powered by Cognitive Intelligence System
+> **Authority Level**: Highest Governance Document
 
 ---
 
 ## Preamble
 
-This contract establishes the binding agreements between all agents in BeSync's **Trust-Grade AI Platform powered by a Cognitive Intelligence System**. All agents MUST adhere to this contract. Violations trigger immediate escalation.
+This contract establishes the binding agreements between all agents in the **Antigravity AI Kit Trust-Grade Platform**. All agents MUST adhere to this contract. Violations trigger immediate escalation.
 
 ### Operating Constraints (BINDING)
 
