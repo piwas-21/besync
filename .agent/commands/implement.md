@@ -1,9 +1,9 @@
-# /implement Command
+# Antigravity AI Kit — /implement Command
 
-> **Version**: 11.0 (Full Industry Parity)  
+> **Platform**: Antigravity AI Kit  
+> **Origin**: BeSync Trust-Grade AI Governance  
 > **Purpose**: Automated implementation with task tracking  
-> **Agent**: System + All Operational Agents  
-> **Inspired By**: Google Conductor's `/conductor:implement`
+> **Updated**: February 4, 2026
 
 ---
 

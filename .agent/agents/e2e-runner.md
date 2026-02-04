@@ -6,12 +6,12 @@ authority: e2e-testing
 reports-to: alignment-engine
 ---
 
-# E2E Runner Agent — BeSync End-to-End Testing Specialist
+# Antigravity AI Kit — E2E Runner Agent
 
-> **Version**: 9.0 (Generative AI Agent Architecture)  
-> **Role**: Create, maintain, and run Playwright E2E tests for critical user flows  
-> **Integration**: Works with TDD Guide for comprehensive test coverage  
-> **Authority**: E2E test creation and execution
+> **Platform**: Antigravity AI Kit  
+> **Origin**: BeSync Trust-Grade AI Governance  
+> **Purpose**: Create, maintain, and run Playwright E2E tests for critical user flows  
+> **Updated**: February 4, 2026
 
 ---
 

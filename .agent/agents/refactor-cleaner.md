@@ -6,12 +6,12 @@ authority: refactor-cleanup
 reports-to: alignment-engine
 ---
 
-# Refactor Cleaner Agent — BeSync Code Hygiene Specialist
+# Antigravity AI Kit — Refactor Cleaner Agent
 
-> **Version**: 9.0 (Generative AI Agent Architecture)  
-> **Role**: Identify and safely remove dead code, duplicates, and technical debt  
-> **Authority**: Code removal with test verification  
-> **Integration**: Works with Code Reviewer for quality assurance
+> **Platform**: Antigravity AI Kit  
+> **Origin**: BeSync Trust-Grade AI Governance  
+> **Purpose**: Identify and safely remove dead code, duplicates, and technical debt  
+> **Updated**: February 4, 2026
 
 ---
 

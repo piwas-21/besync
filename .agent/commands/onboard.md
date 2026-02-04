@@ -1,9 +1,9 @@
-# /onboard Command
+# Antigravity AI Kit — /onboard Command
 
-> **Version**: 11.0 (Full Industry Parity)  
+> **Platform**: Antigravity AI Kit  
+> **Origin**: BeSync Trust-Grade AI Governance  
 > **Purpose**: New team member onboarding workflow  
-> **Agent**: System + Knowledge Agent  
-> **Goal**: Rapid context acquisition for new contributors
+> **Updated**: February 4, 2026
 
 ---
 

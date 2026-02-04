@@ -1,9 +1,9 @@
-# /setup Command
+# Antigravity AI Kit — /setup Command
 
-> **Version**: 11.0 (Full Industry Parity)  
+> **Platform**: Antigravity AI Kit  
+> **Origin**: BeSync Trust-Grade AI Governance  
 > **Purpose**: Initialize and configure project context  
-> **Agent**: System + Architect  
-> **Inspired By**: Google Conductor's `/conductor:setup`
+> **Updated**: February 4, 2026
 
 ---
 

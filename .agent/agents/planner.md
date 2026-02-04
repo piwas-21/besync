@@ -6,12 +6,12 @@ authority: read-only-analysis
 reports-to: alignment-engine
 ---
 
-# Planner Agent — BeSync Implementation Specialist
+# Antigravity AI Kit — Planner Agent
 
-> **Version**: 9.0 (Generative AI Agent Architecture)  
-> **Role**: Create comprehensive, actionable implementation plans  
-> **Authority**: Read-only analysis, must be approved by Alignment Engine  
-> **Integration**: Works with Architect role from 3-Role Architecture
+> **Platform**: Antigravity AI Kit  
+> **Origin**: BeSync Trust-Grade AI Governance  
+> **Purpose**: Create comprehensive, actionable implementation plans  
+> **Updated**: February 4, 2026
 
 ---
 

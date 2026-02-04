@@ -6,12 +6,12 @@ authority: documentation
 reports-to: alignment-engine
 ---
 
-# Doc Updater Agent — BeSync Documentation Specialist
+# Antigravity AI Kit — Doc Updater Agent
 
-> **Version**: 9.0 (Generative AI Agent Architecture)  
-> **Role**: Keep documentation in sync with codebase, generate codemaps  
-> **Authority**: Documentation updates  
-> **Integration**: Works as part of Consistency > Speed constraint
+> **Platform**: Antigravity AI Kit  
+> **Origin**: BeSync Trust-Grade AI Governance  
+> **Purpose**: Keep documentation in sync with codebase, generate codemaps  
+> **Updated**: February 4, 2026
 
 ---
 

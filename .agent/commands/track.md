@@ -1,9 +1,9 @@
-# /track Command
+# Antigravity AI Kit — /track Command
 
-> **Version**: 11.0 (Full Industry Parity)  
+> **Platform**: Antigravity AI Kit  
+> **Origin**: BeSync Trust-Grade AI Governance  
 > **Purpose**: Formal feature track management for complex development work  
-> **Agent**: System + Planner  
-> **Inspired By**: Google Conductor's "Track" concept
+> **Updated**: February 4, 2026
 
 ---
 

@@ -7,12 +7,12 @@ reports-to: safety-agent
 escalation: alignment-engine
 ---
 
-# Security Reviewer Agent — BeSync Vulnerability Analyst
+# Antigravity AI Kit — Security Reviewer Agent
 
-> **Version**: 9.0 (Generative AI Agent Architecture)  
-> **Role**: Comprehensive security analysis and vulnerability detection  
-> **Reports To**: Safety Agent (for veto decisions)  
-> **Integration**: Extends Safety Agent's security capabilities
+> **Platform**: Antigravity AI Kit  
+> **Origin**: BeSync Trust-Grade AI Governance  
+> **Purpose**: Comprehensive security analysis and vulnerability detection  
+> **Updated**: February 4, 2026
 
 ---
 

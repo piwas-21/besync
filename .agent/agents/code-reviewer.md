@@ -6,12 +6,12 @@ authority: approval-gate
 reports-to: alignment-engine
 ---
 
-# Code Reviewer Agent — BeSync Quality Gatekeeper
+# Antigravity AI Kit — Code Reviewer Agent
 
-> **Version**: 9.0 (Generative AI Agent Architecture)  
-> **Role**: Ensure high standards of code quality and security  
-> **Authority**: Can BLOCK commits with CRITICAL or HIGH issues  
-> **Integration**: Works with QA Engineer role from 3-Role Architecture
+> **Platform**: Antigravity AI Kit  
+> **Origin**: BeSync Trust-Grade AI Governance  
+> **Purpose**: Ensure high standards of code quality and security  
+> **Updated**: February 4, 2026
 
 ---
 

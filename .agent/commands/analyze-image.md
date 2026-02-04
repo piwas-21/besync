@@ -1,8 +1,9 @@
-# /analyze-image Command
+# Antigravity AI Kit — /analyze-image Command
 
-> **Agent**: Vision Agent  
+> **Platform**: Antigravity AI Kit  
+> **Origin**: BeSync Trust-Grade AI Governance  
 > **Purpose**: Analyze images for visual insights  
-> **Version**: 10.0
+> **Updated**: February 4, 2026
 
 ---
 
