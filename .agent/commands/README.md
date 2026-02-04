@@ -2,7 +2,7 @@
 
 > **Platform**: Antigravity AI Kit  
 > **Origin**: BeSync Trust-Grade AI Governance  
-> **Purpose**: Slash commands for rapid workflow execution (19 commands)  
+> **Purpose**: Slash commands for rapid workflow execution (27 commands)  
 > **Updated**: February 4, 2026
 
 ---
@@ -36,6 +36,29 @@
 | `/code-review`   | Review code for quality and security | Code Reviewer     |
 | `/security-scan` | Run comprehensive security audit     | Security Reviewer |
 | `/verify`        | Run full verification loop           | All Agents        |
+
+### Git & Pull Requests
+
+| Command      | Description                     | Agent Used    |
+| :----------- | :------------------------------ | :------------ |
+| `/pr`        | Create PR with auto-description | System        |
+| `/git`       | Smart git with semantic commits | System        |
+| `/review-pr` | Review existing pull request    | Code Reviewer |
+
+### Research & Exploration
+
+| Command       | Description                        | Agent Used      |
+| :------------ | :--------------------------------- | :-------------- |
+| `/research`   | Structured web research            | Knowledge Agent |
+| `/brainstorm` | Multi-perspective ideation         | Planner         |
+| `/scout`      | Codebase exploration and discovery | Architect       |
+
+### Database & Integration
+
+| Command      | Description                     | Agent Used |
+| :----------- | :------------------------------ | :--------- |
+| `/db`        | Database schema design          | Architect  |
+| `/integrate` | Third-party service integration | Architect  |
 
 ### Session Management
 
