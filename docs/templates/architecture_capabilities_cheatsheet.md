@@ -50,7 +50,7 @@ This cheatsheet provides **real-world examples** for every capability. Each sect
 
 ---
 
-## 3️⃣ Command System (19 Commands) — Real Examples
+## 3️⃣ Command System (33 Commands) — Real Examples
 
 ### Planning & Management Commands (7)
 
@@ -216,6 +216,144 @@ Tasks: 12/20 complete
 - SQL Injection: ✅ Protected
 - XSS: ✅ Protected
 - Recommendations provided
+
+---
+
+### Git & Pull Request Commands (3) 🆕
+
+#### `/pr` — Create Pull Request
+
+```
+/pr
+```
+
+**Result**: Creates PR with auto-generated description from commits and plan.md
+
+---
+
+#### `/git` — Smart Git Operations
+
+```
+/git commit "Add phone verification"
+```
+
+**Result**: Semantic commit with conventional format, auto-staging
+
+---
+
+#### `/review-pr` — Review Existing PR
+
+```
+/review-pr 42
+```
+
+**Result**: Reviews PR #42 against BeSync standards, security checks, code quality
+
+---
+
+### Research & Exploration Commands (3) 🆕
+
+#### `/research` — Structured Web Research
+
+```
+/research What are best practices for phone verification UX?
+```
+
+**Result**: Creates research report with sources, recommendations, and trade-offs
+
+---
+
+#### `/brainstorm` — Multi-Perspective Ideation
+
+```
+/brainstorm How should we handle profile photo moderation?
+```
+
+**Result**: Ideas from multiple agent perspectives (Safety, UX, Growth, Security)
+
+---
+
+#### `/scout` — Codebase Exploration
+
+```
+/scout How does auth flow work in this codebase?
+```
+
+**Result**: Navigates codebase, maps dependencies, explains architecture
+
+---
+
+### Database & Integration Commands (2) 🆕
+
+#### `/db` — Database Schema Design
+
+```
+/db Design schema for user preferences with Prisma
+```
+
+**Result**: Prisma schema proposal with migrations, indexes, and relations
+
+---
+
+#### `/integrate` — Third-Party Integration
+
+```
+/integrate Set up MessageBird for SMS verification
+```
+
+**Result**: Integration plan with env vars, service setup, error handling
+
+---
+
+### Operations & DevOps Commands (4) 🆕
+
+#### `/deploy` — Deployment Orchestration
+
+```
+/deploy staging
+```
+
+**Result**: Pre-flight checks, deployment steps, rollback plan
+
+---
+
+#### `/rollback` — Safe Rollback
+
+```
+/rollback to v2.3.1
+```
+
+**Result**: Rollback procedure with data migration verification
+
+---
+
+#### `/notify` — Multi-Platform Notifications
+
+```
+/notify "Deployment complete" --slack --email
+```
+
+**Result**: Sends notifications to configured channels
+
+---
+
+#### `/metrics` — Performance Dashboard
+
+```
+/metrics
+```
+
+**Result**: Session metrics, code quality trends, coverage reports
+
+---
+
+#### `/insights` — Pattern Recognition
+
+```
+/insights
+```
+
+**Result**: AI-detected patterns, recurring issues, optimization suggestions
 
 ---
 
@@ -427,14 +565,14 @@ Next Task: Backend Integration Test (P0)
 | Session context (human)  | `.agent/session-context.md`  |
 | Past decisions           | `.agent/decisions/`          |
 | Agent specifications     | `.agent/agents/`             |
-| Command docs (19)        | `.agent/commands/`           |
+| Command docs (33)        | `.agent/commands/`           |
 | Skill workflows          | `.agent/skills/`             |
 | Hook configs             | `.agent/hooks/`              |
 | Governance policies      | `.agent/policies/`           |
 
 ---
 
-## ⚡ Quick Command Reference (19 Commands)
+## ⚡ Quick Command Reference (33 Commands)
 
 ### Planning & Management
 
@@ -461,6 +599,39 @@ Next Task: Backend Integration Test (P0)
 /verify             → "Check everything works"
 /code-review        → "Review my code quality"
 /security-scan      → "Check for vulnerabilities"
+```
+
+### Git & PRs 🆕
+
+```
+/pr                 → "Create PR with auto-description"
+/git [action]       → "Smart git with semantic commits"
+/review-pr [#]      → "Review existing PR"
+```
+
+### Research & Exploration 🆕
+
+```
+/research [topic]   → "Structured web research"
+/brainstorm [idea]  → "Multi-perspective ideation"
+/scout [question]   → "Codebase exploration"
+```
+
+### Database & Integration 🆕
+
+```
+/db [schema]        → "Database schema design"
+/integrate [svc]    → "Third-party integration"
+```
+
+### Operations & DevOps 🆕
+
+```
+/deploy [env]       → "Deployment orchestration"
+/rollback [ver]     → "Safe rollback procedures"
+/notify [msg]       → "Multi-platform notifications"
+/metrics            → "Performance dashboard"
+/insights           → "Pattern recognition"
 ```
 
 ### Session

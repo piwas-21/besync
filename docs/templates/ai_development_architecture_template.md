@@ -32,7 +32,7 @@ This is a **binding system-level contract**, not branding.
 | --------------------------- | ----------------------------------------------------------------------- |
 | **Trust-Grade Platform**    | Binding identity contract, Operating Constraints, regulatory compliance |
 | **Multi-Agent Ecosystem**   | 17+1 agents (6 Domain + 11 Operational + 1 Orchestrator)                |
-| **Command System**          | 19 slash commands for rapid workflow execution                          |
+| **Command System**          | 33 slash commands for rapid workflow execution                          |
 | **Skills Framework**        | 6 advanced skills (verification, learning, context, eval, RAG, vision)  |
 | **Modular Rules**           | 8 domain-specific rule modules                                          |
 | **Knowledge Layer**         | RAG-based semantic search with vector embeddings                        |
@@ -67,8 +67,8 @@ your-project/
 │   ├── code-standards.md             # Coding standards
 │   ├── design-system.md              # UI/UX guidelines
 │   │
-│   ├── agents/                       # 🆕 Multi-agent specifications (14+1)
-│   │   ├── README.md                 # Ecosystem overview (v9.0)
+│   ├── agents/                       # Multi-agent specifications (17+1)
+│   │   ├── README.md                 # Ecosystem overview
 │   │   ├── alignment-engine.md       # Trust-Grade Orchestrator
 │   │   ├── persona-agent.md          # Domain: Emotional modeling
 │   │   ├── matchmaking-agent.md      # Domain: Compatibility
@@ -84,10 +84,10 @@ your-project/
 │   │   ├── e2e-runner.md             # 🆕 Operational: Playwright E2E
 │   │   ├── refactor-cleaner.md       # 🆕 Operational: Dead code
 │   │   ├── doc-updater.md            # 🆕 Operational: Documentation
-│   │   ├── knowledge-agent.md        # 🆕 v10.0: RAG retrieval
-│   │   └── vision-agent.md           # 🆕 v10.0: Multi-modal analysis
+│   │   ├── knowledge-agent.md        # Operational: RAG retrieval
+│   │   └── vision-agent.md           # Operational: Multi-modal analysis
 │   │
-│   ├── commands/                     # v11.0 Slash commands (19)
+│   ├── commands/                     # Slash commands (33)
 │   │   ├── README.md                 # Command index
 │   │   ├── plan.md                   # /plan - Implementation planning
 │   │   ├── tdd.md                    # /tdd - Test-driven development
@@ -103,12 +103,25 @@ your-project/
 │   │   ├── index.md                  # /index - Trigger indexing
 │   │   ├── analyze-image.md          # /analyze-image - Vision analysis
 │   │   ├── eval.md                   # /eval - Run benchmarks
-│   │   ├── track.md                  # 🆕 v11.0 /track - Feature lifecycle
-│   │   ├── implement.md              # 🆕 v11.0 /implement - Execute plan
-│   │   ├── onboard.md                # 🆕 v11.0 /onboard - Team onboarding
-│   │   └── setup.md                  # 🆕 v11.0 /setup - Configure context
+│   │   ├── track.md                  # /track - Feature lifecycle
+│   │   ├── implement.md              # /implement - Execute plan
+│   │   ├── onboard.md                # /onboard - Team onboarding
+│   │   ├── setup.md                  # /setup - Configure context
+│   │   ├── pr.md                     # /pr - Create pull request
+│   │   ├── git.md                    # /git - Smart git operations
+│   │   ├── review-pr.md              # /review-pr - Review existing PR
+│   │   ├── research.md               # /research - Structured research
+│   │   ├── brainstorm.md             # /brainstorm - Multi-perspective ideation
+│   │   ├── scout.md                  # /scout - Codebase exploration
+│   │   ├── db.md                     # /db - Database schema design
+│   │   ├── integrate.md              # /integrate - Third-party integration
+│   │   ├── deploy.md                 # /deploy - Deployment orchestration
+│   │   ├── rollback.md               # /rollback - Safe rollback
+│   │   ├── notify.md                 # /notify - Multi-platform notifications
+│   │   ├── metrics.md                # /metrics - Performance dashboard
+│   │   └── insights.md               # /insights - Pattern recognition
 │   │
-│   ├── skills/                       # 🆕 v10.0 Advanced skills (6)
+│   ├── skills/                       # Advanced skills (6)
 │   │   ├── README.md                 # Skills overview
 │   │   ├── verification-loop/        # Quality gates
 │   │   │   └── SKILL.md
@@ -118,12 +131,12 @@ your-project/
 │   │   │   └── SKILL.md
 │   │   ├── eval-harness/             # Performance evaluation
 │   │   │   └── SKILL.md
-│   │   ├── knowledge-indexing/       # 🆕 v10.0 RAG indexing
+│   │   ├── knowledge-indexing/       # RAG indexing
 │   │   │   └── SKILL.md
-│   │   └── image-processing/         # 🆕 v10.0 Vision processing
+│   │   └── image-processing/         # Vision processing
 │   │       └── SKILL.md
 │   │
-│   ├── rules/                        # 🆕 v9.0 Modular rules
+│   ├── rules/                        # Modular rules (8)
 │   │   ├── README.md                 # Rules index
 │   │   ├── security.md               # Security guidelines (CRITICAL)
 │   │   ├── coding-style.md           # Code quality (HIGH)
@@ -134,7 +147,7 @@ your-project/
 │   │   ├── documentation.md          # Doc standards (MEDIUM)
 │   │   └── auto-reject.md            # Anti-patterns (CRITICAL)
 │   │
-│   ├── intelligence/                 # 🆕 v10.0 Intelligent Orchestration
+│   ├── intelligence/                 # Intelligent Orchestration
 │   │   ├── README.md                 # Orchestration overview
 │   │   ├── orchestration-engine.md   # Dynamic agent coordination
 │   │   ├── intent-classifier.md      # User intent detection
@@ -143,20 +156,20 @@ your-project/
 │   │   ├── reinforcement-strategy.md # Agent feedback reinforcement
 │   │   └── self-improvement-protocol.md  # Self-evolution guidelines
 │   │
-│   ├── knowledge/                    # 🆕 v10.0 Knowledge Layer (RAG)
+│   ├── knowledge/                    # Knowledge Layer (RAG)
 │   │   ├── README.md                 # Knowledge system overview
 │   │   ├── vector-store.md           # Vector DB configuration
 │   │   ├── retrieval-strategy.md     # RAG retrieval patterns
 │   │   ├── indexing-protocol.md      # When/how to index
 │   │   └── knowledge-sources.md      # What to index
 │   │
-│   ├── tools/                        # v10.0 External Tool Integration
+│   ├── tools/                        # External Tool Integration
 │   │   ├── README.md                 # Tool framework overview
 │   │   ├── registry.md               # Available tools catalog
 │   │   ├── mcp-connector.md          # MCP protocol compatibility
 │   │   └── api-gateway.md            # External API management
 │   │
-│   ├── hooks/                        # 🆕 v11.0 Event-Driven Automation
+│   ├── hooks/                        # Event-Driven Automation
 │   │   ├── README.md                 # Hooks system overview
 │   │   ├── hooks.json                # Central hooks configuration
 │   │   ├── pre-tool-use/             # Pre-action hooks
@@ -172,7 +185,7 @@ your-project/
 │   │   └── strategic-compact/        # Context optimization
 │   │       └── suggest-compact.md    # Suggest compaction when needed
 │   │
-│   ├── contexts/                     # 🆕 v11.0 Dynamic Context Templates
+│   ├── contexts/                     # Dynamic Context Templates
 │   │   ├── README.md                 # Context system overview
 │   │   ├── dev.md                    # Development mode context
 │   │   ├── review.md                 # Code review mode context
@@ -180,7 +193,7 @@ your-project/
 │   │   ├── planning.md               # Planning mode context
 │   │   └── debugging.md              # Debugging mode context
 │   │
-│   ├── scripts/                      # 🆕 v11.0 Cross-Platform Scripts
+│   ├── scripts/                      # Cross-Platform Scripts
 │   │   ├── README.md                 # Scripts overview
 │   │   ├── lib/                      # Utility libraries
 │   │   │   ├── utils.js              # File ops, logging
@@ -190,11 +203,11 @@ your-project/
 │   │       ├── session-start.js      # Session start automation
 │   │       └── session-end.js        # Session end automation
 │   │
-│   ├── streaming/                    # 🆕 v11.0 Real-time Output
+│   ├── streaming/                    # Real-time Output
 │   │   ├── README.md                 # Streaming configuration overview
 │   │   └── config.json               # Streaming settings
 │   │
-│   ├── plugin/                       # 🆕 v11.0 Plugin Portability
+│   ├── plugin/                       # Plugin Portability
 │   │   ├── README.md                 # Plugin system overview
 │   │   ├── plugin.json               # Main manifest file
 │   │   └── marketplace.json          # Modular component catalog
