@@ -1,9 +1,9 @@
-# Cross-Platform Scripts
+# Antigravity AI Kit — Cross-Platform Scripts
 
-> **Version**: 11.0 (Full Industry Parity)  
+> **Platform**: Antigravity AI Kit  
+> **Origin**: BeSync Trust-Grade AI Governance  
 > **Purpose**: Cross-platform Node.js utilities for hooks and automation  
-> **Source**: Inspired by Everything Claude Code scripts  
-> **Status**: Active
+> **Updated**: February 4, 2026
 
 ---
 

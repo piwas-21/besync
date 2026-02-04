@@ -3,11 +3,12 @@ name: image-processing
 description: Skill for processing and analyzing images. Handles screenshot analysis, visual regression detection, and BeSync-specific photo verification.
 ---
 
-# Image Processing Skill
+# Antigravity AI Kit — Image Processing Skill
 
-> **Version**: 10.0  
+> **Platform**: Antigravity AI Kit  
+> **Origin**: BeSync Trust-Grade AI Governance  
 > **Purpose**: Multi-modal image processing capabilities  
-> **Agent**: Vision Agent
+> **Updated**: February 4, 2026
 
 ---
 

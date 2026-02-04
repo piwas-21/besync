@@ -1,8 +1,9 @@
-# BeSync Plugin System
+# Antigravity AI Kit — Plugin System
 
-> **Version**: 11.0  
+> **Platform**: Antigravity AI Kit  
+> **Origin**: BeSync Trust-Grade AI Governance  
 > **Purpose**: Portable, modular framework for AI agent configuration  
-> **Status**: Active
+> **Updated**: February 4, 2026
 
 ---
 

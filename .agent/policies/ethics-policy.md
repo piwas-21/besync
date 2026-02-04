@@ -1,10 +1,9 @@
-# BeSync Ethics Policy
+# Antigravity AI Kit — Ethics Policy
 
-> **Version**: 3.0 (Trust-Grade)  
-> **Scope**: Regulatory compliance and ethical AI standards  
-> **Enforced By**: Safety Agent  
-> **Escalation Authority**: Alignment Engine → Human Review  
-> **Identity**: Trust-Grade AI Platform powered by Cognitive Intelligence System
+> **Platform**: Antigravity AI Kit  
+> **Origin**: BeSync Trust-Grade AI Governance  
+> **Purpose**: Regulatory compliance and ethical AI standards  
+> **Updated**: February 4, 2026
 
 ---
 

@@ -1,8 +1,9 @@
-# BeSync Knowledge Layer
+# Antigravity AI Kit — Knowledge Layer
 
-> **Version**: 10.0 (Industry-Competitive Architecture)  
+> **Platform**: Antigravity AI Kit  
+> **Origin**: BeSync Trust-Grade AI Governance  
 > **Purpose**: RAG-based knowledge retrieval for enhanced context awareness  
-> **Status**: Active
+> **Updated**: February 4, 2026
 
 ---
 

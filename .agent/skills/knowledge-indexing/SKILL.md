@@ -3,11 +3,12 @@ name: knowledge-indexing
 description: Skill for indexing BeSync codebase and documentation into the knowledge base vector store. Handles chunking, embedding, and storage.
 ---
 
-# Knowledge Indexing Skill
+# Antigravity AI Kit — Knowledge Indexing Skill
 
-> **Version**: 10.0  
+> **Platform**: Antigravity AI Kit  
+> **Origin**: BeSync Trust-Grade AI Governance  
 > **Purpose**: Index codebase and documentation for RAG retrieval  
-> **Agent**: Knowledge Agent
+> **Updated**: February 4, 2026
 
 ---
 
