@@ -5,7 +5,7 @@ description: BeSync development workflow and AI collaboration guidelines
 # BeSync AI Development Workflow
 
 > **Version**: 11.0 (Full Industry Parity)  
-> **Last Updated**: January 24, 2026  
+> **Last Updated**: February 4, 2026  
 > **Identity**: Professional Excellence Orchestrator — 17+1 Agent Ecosystem
 
 ---
@@ -25,7 +25,7 @@ description: BeSync development workflow and AI collaboration guidelines
 ## 🧠 Trust-Grade Intelligence Protocols
 
 - **17+1 Agents**: 6 domain + 11 operational (see `.agent/agents/`)
-- **Commands**: 15 slash commands (`/plan`, `/tdd`, `/verify`, etc. — see `.agent/commands/`)
+- **Commands**: 19 slash commands (see `.agent/commands/`)
 - **Skills**: 6 skills (see `.agent/skills/`)
 - **Hooks**: Event-driven automation (see `.agent/hooks/`)
 - **Plugin/Contexts/Streaming**: See respective folders
@@ -47,6 +47,7 @@ description: BeSync development workflow and AI collaboration guidelines
 ```
 .agent/session-state.json
 .agent/rules.md
+.agent/product.md
 .agent/session-context.md
 ```
 
@@ -90,7 +91,7 @@ description: BeSync development workflow and AI collaboration guidelines
 // turbo-all
 
 ```bash
-npm run lint && npm run typecheck && npm run test
+pnpm lint && pnpm typecheck && pnpm test
 ```
 
 ### Git Workflow
@@ -115,6 +116,44 @@ main (production) ← develop (integration) ← feature/[name]
 | Business Logic            | Test-First ✅ |
 | UI Components             | Test-After    |
 | E2E Flows                 | Per Sprint ✅ |
+
+---
+
+## 🎯 Key Commands (v11.0)
+
+### Planning & Management
+
+| Command         | Purpose                    |
+| :-------------- | :------------------------- |
+| `/plan`         | Create implementation plan |
+| `/track:new`    | Start formal feature track |
+| `/track:status` | View track progress        |
+| `/setup`        | Configure project context  |
+| `/onboard`      | New team member setup      |
+
+### Development
+
+| Command      | Purpose                    |
+| :----------- | :------------------------- |
+| `/tdd`       | Test-driven development    |
+| `/implement` | Execute plan with tracking |
+| `/build-fix` | Fix build errors           |
+
+### Quality
+
+| Command          | Purpose                |
+| :--------------- | :--------------------- |
+| `/code-review`   | Quality review         |
+| `/security-scan` | Security audit         |
+| `/verify`        | Full verification loop |
+
+### Session
+
+| Command       | Purpose                |
+| :------------ | :--------------------- |
+| `/status`     | Current session status |
+| `/checkpoint` | Save session state     |
+| `/knowledge`  | Query knowledge base   |
 
 ---
 
@@ -159,18 +198,20 @@ NEVER implement: Infinite scroll • Default-ON auto-renewal • Gamification �
 | -------- | --------------------------- |
 | State    | `.agent/session-state.json` |
 | Rules    | `.agent/rules.md`           |
+| Product  | `.agent/product.md`         |
 | Context  | `.agent/session-context.md` |
 | Progress | `PROGRESS.md`               |
 
 ### v11.0 Resources
 
-| Resource      | Path               |
-| ------------- | ------------------ |
-| Agents (17+1) | `.agent/agents/`   |
-| Commands (15) | `.agent/commands/` |
-| Skills (6)    | `.agent/skills/`   |
-| Hooks         | `.agent/hooks/`    |
-| Plugin        | `.agent/plugin/`   |
+| Resource      | Path                      |
+| ------------- | ------------------------- |
+| Agents (17+1) | `.agent/agents/`          |
+| Commands (19) | `.agent/commands/`        |
+| Skills (6)    | `.agent/skills/`          |
+| Hooks         | `.agent/hooks/`           |
+| Plugin        | `.agent/plugin/`          |
+| Knowledge Hub | `.agent/knowledge-hub.md` |
 
 ### Development
 
@@ -186,8 +227,9 @@ NEVER implement: Infinite scroll • Default-ON auto-renewal • Gamification �
 
 ```
 .agent/
-├── README.md, rules.md, session-*.md/json
-├── agents/ (17+1)    ├── commands/ (15)
+├── README.md, rules.md, product.md, knowledge-hub.md
+├── session-*.md/json, orchestration-contract.md
+├── agents/ (17+1)    ├── commands/ (19)
 ├── skills/ (6)       ├── hooks/
 ├── plugin/           ├── contexts/
 ├── scripts/          ├── streaming/
