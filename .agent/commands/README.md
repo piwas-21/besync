@@ -2,7 +2,7 @@
 
 > **Platform**: Antigravity AI Kit  
 > **Origin**: BeSync Trust-Grade AI Governance  
-> **Purpose**: Slash commands for rapid workflow execution (27 commands)  
+> **Purpose**: Slash commands for rapid workflow execution (33 commands)  
 > **Updated**: February 4, 2026
 
 ---
@@ -60,6 +60,15 @@
 | `/db`        | Database schema design          | Architect  |
 | `/integrate` | Third-party service integration | Architect  |
 
+### Operations & DevOps
+
+| Command     | Description                   | Agent Used |
+| :---------- | :---------------------------- | :--------- |
+| `/notify`   | Multi-platform notifications  | System     |
+| `/metrics`  | Performance metrics dashboard | System     |
+| `/deploy`   | Deployment orchestration      | System     |
+| `/rollback` | Safe rollback procedures      | System     |
+
 ### Session Management
 
 | Command    | Description                           | Agent Used         |
@@ -70,12 +79,13 @@
 
 ### Knowledge & Analysis
 
-| Command          | Description                | Agent Used      |
-| :--------------- | :------------------------- | :-------------- |
-| `/knowledge`     | Query knowledge base       | Knowledge Agent |
-| `/index`         | Trigger codebase indexing  | Knowledge Agent |
-| `/analyze-image` | Analyze images             | Vision Agent    |
-| `/eval`          | Run performance benchmarks | System          |
+| Command          | Description                 | Agent Used         |
+| :--------------- | :-------------------------- | :----------------- |
+| `/knowledge`     | Query knowledge base        | Knowledge Agent    |
+| `/index`         | Trigger codebase indexing   | Knowledge Agent    |
+| `/analyze-image` | Analyze images              | Vision Agent       |
+| `/eval`          | Run performance benchmarks  | System             |
+| `/insights`      | Pattern recognition reports | Intelligence Layer |
 
 ---
 
