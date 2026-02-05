@@ -1,0 +1,93 @@
+{
+  "name": "antigravity-ai-kit",
+  "version": "1.0.0",
+  "description": "Trust-Grade AI Development Framework for BeSync",
+  "updated": "2026-02-05",
+  
+  "statistics": {
+    "agents": 17,
+    "commands": 32,
+    "skills": 14,
+    "workflows": 6,
+    "policies": 4
+  },
+  
+  "skills": {
+    "operational": [
+      "verification-loop",
+      "continuous-learning",
+      "strategic-compact",
+      "eval-harness",
+      "image-processing",
+      "knowledge-indexing"
+    ],
+    "domain": [
+      "api-patterns",
+      "nodejs-best-practices",
+      "testing-patterns",
+      "systematic-debugging",
+      "architecture",
+      "database-design",
+      "clean-code",
+      "frontend-design"
+    ]
+  },
+  
+  "workflows": [
+    "besync-development",
+    "debug",
+    "enhance",
+    "orchestrate",
+    "preview",
+    "ui-ux-pro-max"
+  ],
+  
+  "agents": {
+    "core": [
+      "alignment-engine",
+      "architect",
+      "planner",
+      "code-reviewer"
+    ],
+    "specialists": [
+      "backend",
+      "ux-agent",
+      "tdd-guide",
+      "security-reviewer",
+      "devops",
+      "debugger"
+    ],
+    "governance": [
+      "ethics-validator",
+      "policy-auditor"
+    ]
+  },
+  
+  "validation": {
+    "scripts": [
+      ".agent/scripts/validate-skills.mjs",
+      ".agent/scripts/validate-workflows.mjs"
+    ],
+    "commands": {
+      "validateSkills": "node .agent/scripts/validate-skills.mjs",
+      "validateWorkflows": "node .agent/scripts/validate-workflows.mjs",
+      "validateAll": "node .agent/scripts/validate-skills.mjs && node .agent/scripts/validate-workflows.mjs"
+    }
+  },
+  
+  "routing": {
+    "file": ".agent/routing.md",
+    "enabled": true
+  },
+  
+  "trustGrade": {
+    "governance": "enabled",
+    "policies": [
+      "ethics",
+      "alignment", 
+      "bias",
+      "security"
+    ],
+    "metaDirectives": 13
+  }
+}
