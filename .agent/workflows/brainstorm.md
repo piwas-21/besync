@@ -182,3 +182,15 @@ When generating ideas for BeSync, ensure alignment with:
 - **Quality over Quantity**: Does this emphasize meaningful connections?
 - **Trust-Grade**: Does this maintain security and privacy?
 - **Slow Dating**: Does this encourage intentional interactions?
+
+---
+
+## Brainstorm Checklist
+
+- [ ] Problem clearly defined
+- [ ] Context gathered
+- [ ] 3+ options generated
+- [ ] Evaluation matrix completed
+- [ ] Recommendation documented
+- [ ] Next steps identified
+- [ ] User questions prepared
