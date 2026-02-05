@@ -2,105 +2,85 @@
 
 > **Purpose**: Quick context loading for AI agents to resume work efficiently.  
 > **Auto-Updated**: End of each session  
-> **Last Updated**: February 5, 2026 (Session #057)
+> **Last Updated**: February 5, 2026 (Session #058)
 
 ---
 
 ## Last Session Summary
 
 **Date**: February 5, 2026 (Afternoon)
-**Duration**: ~30m
-**Focus Area**: Mobile API Integration - Platform-aware URLs & DTO Alignment
+**Duration**: ~50m
+**Focus Area**: Auth Flow Completion & Platform-Aware Storage
 
 ### What Was Done
 
-**Mobile API Integration ✅ COMPLETE**
+**P0 Auth Flow Completion ✅ COMPLETE**
 
-- ✅ **Platform-aware API URLs** — Android emulator uses 10.0.2.2, iOS/Web use localhost
-- ✅ **RegisterData DTO** — Aligned with backend (email+password only)
-- ✅ **RegisterScreen** — Removed firstName/lastName fields from UI
-- ✅ **Validation Schema** — Removed name fields from Zod schema
-- ✅ **TypeScript** — Compilation passes (0 errors)
+- ✅ **CORS Fix** — Added localhost:8081, 8082 to backend CORS origins
+- ✅ **AuthResponse Alignment** — Changed from `{accessToken, refreshToken}` to `{token, user}`
+- ✅ **User Interface Update** — `emailVerified` instead of `isVerified`
+- ✅ **Platform Storage** — Created `storage.ts` with SecureStore (native) / localStorage (web) fallback
+- ✅ **ProfileScreen Fix** — Uses email-based display instead of firstName/lastName
+- ✅ **End-to-End Test** — Register → Home Screen → Profile Tab verified on web
 
 **Technical Changes**
 
-| File                              | Change                                   |
-| :-------------------------------- | :--------------------------------------- |
-| `constants/index.ts`              | Platform-aware `getDevApiUrl()` function |
-| `api/auth.ts`                     | RegisterData → email+password only       |
-| `screens/auth/RegisterScreen.tsx` | Removed firstName/lastName UI            |
-| `utils/validation.ts`             | Removed name validation rules            |
+| File                             | Change                                  |
+| :------------------------------- | :-------------------------------------- |
+| `utils/storage.ts`               | **NEW** Platform-aware storage utility  |
+| `api/auth.ts`                    | AuthResponse aligned with backend       |
+| `api/client.ts`                  | Uses storage utility                    |
+| `screens/main/ProfileScreen.tsx` | Uses emailVerified, email-based display |
+| `services/core-api/src/main.ts`  | CORS for 8081, 8082                     |
 
 ### Session Commits
 
-| Commit  | Message                                                                     | Branch  |
-| :------ | :-------------------------------------------------------------------------- | :------ |
-| 9c4d1dc | feat(mobile): integrate API with platform-aware URLs and align register DTO | develop |
+| Commit  | Message                                                      | Branch  |
+| :------ | :----------------------------------------------------------- | :------ |
+| b2cbb7c | fix: enable CORS for Expo web dev server (localhost:8081)    | develop |
+| 30b72b7 | feat(mobile): complete auth flow with platform-aware storage | develop |
 
 ### Open Items (Priority Order)
 
-1. [ ] **Test Auth Flow on Mobile** — Run Expo app and verify register/login
-2. [ ] **Re-enable CommunicationModule** — P1 (requires JwtAuthGuard DI fix)
-3. [ ] **End-to-end Mobile Testing** — Full auth flow verification
+1. [ ] **Re-enable CommunicationModule** — P1 (requires JwtAuthGuard DI fix)
+2. [ ] **Push Notifications Setup** — P2
+3. [ ] **TheVault Feature** — P2
 
 ---
 
 ## Current Working Context
 
 **Branch**: `develop` (synced with origin)  
-**Repository**: `https://github.com/emredursun/besync.git`  
-**System Identity**: Antigravity AI Kit v11.5  
-**Ecosystem**: 33 commands, 17+1 agents, 6 skills, 9 hooks  
-**Architecture**: v1.0 Trust-Grade Lite (MVP Edition)  
-**Production**: https://besync.app (Vercel deployed ✅)
-**Backend**: http://localhost:3000 (Docker + NestJS ✅)
+**Repository**: `besync` (monorepo)  
+**System Identity**: Antigravity AI Kit v11.5
+
+### Key File Locations
+
+| Purpose         | Path                               |
+| :-------------- | :--------------------------------- |
+| Mobile App      | `apps/mobile/`                     |
+| Backend API     | `services/core-api/`               |
+| Storage Utility | `apps/mobile/src/utils/storage.ts` |
+| Auth API        | `apps/mobile/src/api/auth.ts`      |
 
 ---
 
-## Important Decisions Made
+## Quick Resume
 
-| Decision                      | Rationale                                                      | Date       |
-| :---------------------------- | :------------------------------------------------------------- | :--------- |
-| **PostGIS Docker image**      | Prisma schema requires PostGIS extension for location features | 2026-02-05 |
-| **URL parsing for PrismaPg**  | Fixed SASL password parsing issue with explicit params         | 2026-02-05 |
-| **Graceful MessageBird init** | API key optional for dev, null client fallback                 | 2026-02-05 |
+```bash
+# Start backend
+cd services/core-api && pnpm run start:dev
 
----
+# Start mobile (web)
+cd apps/mobile && pnpm start
 
-## Quick Resume Checklist
-
-1. [x] **Sprint 1** complete (10/10 tasks)
-2. [x] **Sprint 2** complete (Phone + Photo Verification)
-3. [x] **Sprint 3 Part 1** complete (Sync Signal)
-4. [x] **Sprint 3 Part 2** — Backend working locally ✅
-5. [ ] Sprint 3 Part 3 (Mobile API Integration)
-
-### Backend Status
-
-| Endpoint                     | Status                        |
-| :--------------------------- | :---------------------------- |
-| `GET /api/v1/health`         | ✅ 200 OK                     |
-| `POST /api/v1/auth/register` | ✅ 201 Created                |
-| `POST /api/v1/auth/login`    | ✅ 200 OK                     |
-| Swagger Docs                 | ✅ http://localhost:3000/docs |
-
-### Next Session Priority
-
-**Complete Mobile API Integration:**
-
-1. Fix CommunicationModule JwtAuthGuard dependency
-2. Test auth flow from Expo mobile app
-3. Verify token storage and refresh
-
----
-
-## Files Modified This Session
-
+# Test in browser
+open http://localhost:8081
 ```
-infrastructure/docker/docker-compose.yml (PostGIS image)
-services/core-api/src/common/prisma/prisma.service.ts (URL parsing)
-services/core-api/src/domains/identity/services/phone.service.ts (MessageBird fix)
-services/core-api/src/domains/connection/alignment/alignment.controller.ts (import fix)
-services/core-api/src/domains/communication/gateways/chat.gateway.ts (import fix)
-services/core-api/src/app.module.ts (CommunicationModule temp disabled)
-```
+
+### Verified Test Accounts
+
+| Email                 | Password       | Status   |
+| :-------------------- | :------------- | :------- |
+| webuser@besync.test   | WebPass123!    | Verified |
+| finaluser@besync.test | SecurePass123! | Verified |

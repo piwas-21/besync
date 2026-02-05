@@ -17,7 +17,7 @@
 | 3-4 | API Integration Layer     | ✅ Done | P0       | Axios + AuthContext + SecureStore    |
 | 4-5 | Navigation Shell          | ✅ Done | P0       | RootNavigator + AuthStack + MainTabs |
 | 5   | Backend Integration Test  | ✅ Done | P0       | Docker + NestJS working locally      |
-| 6   | Mobile API Integration    | 📌 Next | P0       | Connect Expo app to local backend    |
+| 6   | Mobile API Integration    | ✅ Done | P0       | Auth flow complete, web verified     |
 
 ### Sprint Goal
 
@@ -25,6 +25,8 @@ Working mobile app shell with complete authentication flow connected to existing
 
 ### Session Log
 
+- **Session 058 (Feb 5, 2026)**: Auth Flow Completion. Fixed AuthResponse alignment (token vs accessToken), created platform-aware storage.ts utility (SecureStore/localStorage), updated ProfileScreen, CORS for Expo ports. End-to-end auth verified on web.
+- **Session 057 (Feb 5, 2026)**: Mobile API Integration. Platform-aware URLs, RegisterData DTO alignment, removed name fields from UI.
 - **Session 056 (Feb 5, 2026)**: Backend Integration Test. Fixed Docker PostGIS image, PrismaPg adapter SASL password issue, MessageBird import. Auth endpoints tested (register 201, login 200). Backend fully operational at localhost:3000.
 - **Session 055 (Feb 4, 2026)**: Documentation Template Upgrade. Updated commands from 19→33 with 5 new sections (Git, Research, Database, Operations). Removed version annotations for cleaner maintenance.
 - **Session 054 (Feb 4, 2026)**: Architecture Enhancement & Documentation Audit. Created 4 new commands (/track, /implement, /onboard, /setup), product.md, knowledge-hub.md. Updated commands to 19, upgraded session-state schema to v2.0.
