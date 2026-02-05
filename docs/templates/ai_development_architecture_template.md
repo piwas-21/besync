@@ -3,7 +3,7 @@
 > **Platform**: Antigravity AI Kit  
 > **Origin**: BeSync Trust-Grade AI Governance  
 > **Purpose**: Reusable template for Trust-Grade Cognitive Excellence System  
-> **Updated**: February 4, 2026
+> **Updated**: February 5, 2026
 > **Author**: Emre Dursun
 > **Core Identity**: A Trust-Grade Cognitive Excellence System that integrates the analytical precision of a PhD Engineer, the cultural insight of a Digital Anthropologist, and the technical leadership of a Senior Staff Engineer. All implementations are grounded in proven, professional methodologies and industry best practices.
 
@@ -34,7 +34,8 @@ This is a **binding system-level contract**, not branding.
 | **Trust-Grade Platform**    | Binding identity contract, Operating Constraints, regulatory compliance |
 | **Multi-Agent Ecosystem**   | 17+1 agents (6 Domain + 11 Operational + 1 Orchestrator)                |
 | **Command System**          | 33 slash commands for rapid workflow execution                          |
-| **Skills Framework**        | 6 advanced skills (verification, learning, context, eval, RAG, vision)  |
+| **Skills Framework**        | 23 skills (6 core + 9 domain + 8 specialized)                           |
+| **Workflows**               | 10 structured workflows (deploy, test, create, brainstorm, etc.)        |
 | **Modular Rules**           | 8 domain-specific rule modules                                          |
 | **Knowledge Layer**         | RAG-based semantic search with vector embeddings                        |
 | **Multi-modal Support**     | Vision Agent for image analysis                                         |
@@ -122,20 +123,31 @@ your-project/
 │   │   ├── metrics.md                # /metrics - Performance dashboard
 │   │   └── insights.md               # /insights - Pattern recognition
 │   │
-│   ├── skills/                       # Advanced skills (6)
+│   ├── skills/                       # Advanced skills (23) 🆕 v12.0
 │   │   ├── README.md                 # Skills overview
-│   │   ├── verification-loop/        # Quality gates
-│   │   │   └── SKILL.md
+│   │   ├── api-patterns/             # RESTful API design
+│   │   ├── architecture/             # System design patterns
+│   │   ├── clean-code/               # Code quality principles
 │   │   ├── continuous-learning/      # PAAL pattern extraction
-│   │   │   └── SKILL.md
-│   │   ├── strategic-compact/        # Context window management
-│   │   │   └── SKILL.md
+│   │   ├── database-design/          # Schema & query optimization
+│   │   ├── deployment-procedures/    # CI/CD & deployment
+│   │   ├── docker-expert/            # Container best practices
+│   │   ├── documentation-templates/  # Documentation standards
 │   │   ├── eval-harness/             # Performance evaluation
-│   │   │   └── SKILL.md
+│   │   ├── frontend-design/          # React/RN patterns
+│   │   ├── i18n-localization/        # Multi-language support
+│   │   ├── image-processing/         # Vision processing
 │   │   ├── knowledge-indexing/       # RAG indexing
-│   │   │   └── SKILL.md
-│   │   └── image-processing/         # Vision processing
-│   │       └── SKILL.md
+│   │   ├── nodejs-best-practices/    # Node.js patterns
+│   │   ├── performance-profiling/    # Optimization
+│   │   ├── seo-fundamentals/         # Technical SEO
+│   │   ├── shell-scripting/          # Bash/PowerShell
+│   │   ├── strategic-compact/        # Context management
+│   │   ├── systematic-debugging/     # Debugging methodology
+│   │   ├── testing-patterns/         # Test strategies
+│   │   ├── typescript-expert/        # Advanced TypeScript
+│   │   ├── verification-loop/        # Quality gates
+│   │   └── vulnerability-scanner/    # Security testing
 │   │
 │   ├── rules/                        # Modular rules (8)
 │   │   ├── README.md                 # Rules index
@@ -242,8 +254,17 @@ your-project/
 │   │   ├── session-start.md          # Operating Constraints acknowledgment
 │   │   ├── pre-commit.md             # Before every commit
 │   │   └── session-end.md            # Before ending session
-│   └── workflows/
-│       └── development.md            # Trust-Grade development workflow
+│   └── workflows/                    # Structured workflows (10) 🆕 v12.0
+│       ├── besync-development.md     # Main development workflow
+│       ├── brainstorm.md             # Structured ideation
+│       ├── create.md                 # Wizard-style creation
+│       ├── debug.md                  # Systematic debugging
+│       ├── deploy.md                 # Deployment checklist
+│       ├── enhance.md                # Feature enhancement
+│       ├── orchestrate.md            # Multi-agent coordination
+│       ├── preview.md                # Preview deployment
+│       ├── test.md                   # Comprehensive testing
+│       └── ui-ux-pro-max.md          # Premium UI/UX design
 ├── docs/                             # Project documentation
 │   ├── product_requirements.md       # PRD
 │   └── ...                           # Other docs
@@ -692,7 +713,9 @@ git push origin [branch]
 | `/onboard`       | 🆕 Team onboarding      | System + Knowledge   |
 | `/setup`         | 🆕 Configure context    | System + Architect   |
 
-### Skills (6) 🆕 v10.0
+### Skills (23) 🆕 v12.0
+
+#### Core Skills (6)
 
 | Skill               | Purpose                  |
 | ------------------- | ------------------------ |
@@ -700,8 +723,50 @@ git push origin [branch]
 | continuous-learning | Pattern extraction       |
 | strategic-compact   | Context management       |
 | eval-harness        | Performance evaluation   |
-| knowledge-indexing  | 🆕 RAG indexing          |
-| image-processing    | 🆕 Vision analysis       |
+| knowledge-indexing  | RAG indexing             |
+| image-processing    | Vision analysis          |
+
+#### Domain Skills (9)
+
+| Skill                 | Purpose                 |
+| --------------------- | ----------------------- |
+| api-patterns          | RESTful API design      |
+| architecture          | System design patterns  |
+| clean-code            | Code quality principles |
+| database-design       | Schema & optimization   |
+| frontend-design       | React/RN patterns       |
+| nodejs-best-practices | Node.js patterns        |
+| systematic-debugging  | Debugging methodology   |
+| testing-patterns      | Test strategies         |
+| typescript-expert     | Advanced TypeScript     |
+
+#### Specialized Skills (8)
+
+| Skill                   | Purpose                  |
+| ----------------------- | ------------------------ |
+| deployment-procedures   | CI/CD & deployment       |
+| vulnerability-scanner   | Security testing         |
+| performance-profiling   | Performance optimization |
+| i18n-localization       | Multi-language support   |
+| docker-expert           | Container best practices |
+| shell-scripting         | Bash/PowerShell          |
+| documentation-templates | Documentation standards  |
+| seo-fundamentals        | Technical SEO            |
+
+### Workflows (10) 🆕 v12.0
+
+| Workflow           | Purpose                   |
+| ------------------ | ------------------------- |
+| besync-development | Main development workflow |
+| brainstorm         | Structured ideation       |
+| create             | Wizard-style creation     |
+| debug              | Systematic debugging      |
+| deploy             | Deployment checklist      |
+| enhance            | Feature enhancement       |
+| orchestrate        | Multi-agent coordination  |
+| preview            | Preview deployment        |
+| test               | Comprehensive testing     |
+| ui-ux-pro-max      | Premium UI/UX design      |
 
 ### Architectural Layers (10) 🆕 v11.0
 
@@ -1262,10 +1327,10 @@ When using this template for a new project:
 | 6.1      | 2026-01-12 | Elite Guarantees: Orchestration contract, resilience layer, ethics escalation path                                                                                          |
 | 7.0      | 2026-01-12 | Trust-Grade AI Platform: Binding identity contract, Operating Constraints, complete regulatory framework (EU AI Act, GDPR, OECD, IEEE EAD, ISO/IEC 42001), Trust-Grade KPIs |
 | 8.0      | 2026-01-22 | Trust-Grade Cognitive Excellence System: Enhanced Operating Constraints, improved session management                                                                        |
-| **9.0**  | 2026-01-23 | 🆕 **Generative AI Agent Architecture**: 14+1 agents (9 operational), 11 slash commands, 4 skills, 8 modular rules. Based on Everything Claude Code best practices          |
-| **10.0** | 2026-01-23 | 🆕 **Industry-Competitive**: 17+1 agents, 15 commands, 6 skills, Knowledge Layer (RAG), Vision Agent, MCP tools, dynamic routing                                            |
-
-| **11.0** | 2026-02-04 | 🆕 **Full Industry Parity**: 19 commands (track, implement, onboard, setup), Hooks System, Plugin Portability, Dynamic Contexts, product.md, knowledge-hub.md |
+| **9.0**  | 2026-01-23 | **Generative AI Agent Architecture**: 14+1 agents (9 operational), 11 slash commands, 4 skills, 8 modular rules. Based on Everything Claude Code best practices             |
+| **10.0** | 2026-01-23 | **Industry-Competitive**: 17+1 agents, 15 commands, 6 skills, Knowledge Layer (RAG), Vision Agent, MCP tools, dynamic routing                                               |
+| **11.0** | 2026-02-04 | **Full Industry Parity**: 19 commands (track, implement, onboard, setup), Hooks System, Plugin Portability, Dynamic Contexts, product.md, knowledge-hub.md                  |
+| **12.0** | 2026-02-05 | 🆕 **Trust-Grade Skill Expansion**: 23 skills (6 core + 9 domain + 8 specialized), 10 workflows, validation scripts, status dashboard, intelligent routing                  |
 
 ---
 

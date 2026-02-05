@@ -3,7 +3,7 @@
 > **Platform**: Antigravity AI Kit  
 > **Origin**: BeSync Trust-Grade AI Governance  
 > **Purpose**: Practical guide to using the Trust-Grade AI Platform  
-> **Updated**: February 4, 2026
+> **Updated**: February 5, 2026
 
 ---
 
@@ -438,7 +438,9 @@ Next Task: Backend Integration Test (P0)
 
 ---
 
-## 4️⃣ Skills Framework — When They Activate
+## 4️⃣ Skills Framework (23 Skills) — When They Activate
+
+### Core Skills (6)
 
 | Skill                   | Triggered By                     | Real Example                               |
 | ----------------------- | -------------------------------- | ------------------------------------------ |
@@ -449,9 +451,53 @@ Next Task: Backend Integration Test (P0)
 | **image-processing**    | `/analyze-image`                 | Reviewing UI screenshots                   |
 | **knowledge-indexing**  | `/index`                         | After adding new domain module             |
 
+### Domain Skills (9) 🆕 v12.0
+
+| Skill                     | Purpose                     | Real Example                |
+| ------------------------- | --------------------------- | --------------------------- |
+| **api-patterns**          | RESTful API design          | Designing endpoints         |
+| **architecture**          | System design patterns      | DDD, hexagonal architecture |
+| **clean-code**            | Code quality principles     | Refactoring legacy code     |
+| **database-design**       | Schema & query optimization | Prisma migrations           |
+| **frontend-design**       | React/RN component patterns | Building UI components      |
+| **nodejs-best-practices** | Node.js patterns            | NestJS services             |
+| **systematic-debugging**  | Debugging methodology       | Investigating bugs          |
+| **testing-patterns**      | Test strategies             | TDD, integration tests      |
+| **typescript-expert**     | Advanced TypeScript         | Generics, utility types     |
+
+### Specialized Skills (8) 🆕 v12.0
+
+| Skill                       | Purpose                    | Real Example                 |
+| --------------------------- | -------------------------- | ---------------------------- |
+| **deployment-procedures**   | CI/CD & deployment         | Vercel, GitHub Actions       |
+| **vulnerability-scanner**   | Security testing           | OWASP Top 10 checks          |
+| **performance-profiling**   | Performance optimization   | Profiling API response times |
+| **i18n-localization**       | Multi-language support     | Adding Turkish translations  |
+| **docker-expert**           | Container best practices   | Multi-stage builds           |
+| **shell-scripting**         | Bash/PowerShell automation | Build scripts                |
+| **documentation-templates** | Documentation standards    | README, API docs             |
+| **seo-fundamentals**        | Technical SEO              | Meta tags, sitemap           |
+
 ---
 
-## 5️⃣ Hooks System — Automatic Actions
+## 5️⃣ Workflows (10) — Structured Procedures 🆕 v12.0
+
+| Workflow               | Trigger               | Purpose                         |
+| ---------------------- | --------------------- | ------------------------------- |
+| **besync-development** | `/besync-development` | Main development workflow       |
+| **debug**              | `/debug`              | Systematic debugging procedure  |
+| **enhance**            | `/enhance`            | Feature enhancement workflow    |
+| **orchestrate**        | `/orchestrate`        | Multi-agent task coordination   |
+| **preview**            | `/preview`            | Preview deployment workflow     |
+| **ui-ux-pro-max**      | `/ui-ux-pro-max`      | Premium UI/UX design workflow   |
+| **deploy** 🆕          | `/deploy`             | Deployment checklist & rollback |
+| **brainstorm** 🆕      | `/brainstorm`         | Structured ideation sessions    |
+| **create** 🆕          | `/create`             | Wizard-style feature creation   |
+| **test** 🆕            | `/test`               | Comprehensive testing workflow  |
+
+---
+
+## 6️⃣ Hooks System — Automatic Actions
 
 | Event                 | What Happens Automatically                           |
 | --------------------- | ---------------------------------------------------- |
@@ -566,7 +612,8 @@ Next Task: Backend Integration Test (P0)
 | Past decisions           | `.agent/decisions/`          |
 | Agent specifications     | `.agent/agents/`             |
 | Command docs (33)        | `.agent/commands/`           |
-| Skill workflows          | `.agent/skills/`             |
+| Skills (23)              | `.agent/skills/`             |
+| Workflows (10)           | `.agent/workflows/`          |
 | Hook configs             | `.agent/hooks/`              |
 | Governance policies      | `.agent/policies/`           |
 
