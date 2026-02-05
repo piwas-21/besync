@@ -43,8 +43,11 @@ async function bootstrap() {
   );
 
   // CORS configuration
+  const isDev = process.env.NODE_ENV !== 'production';
   app.enableCors({
-    origin: process.env.CORS_ORIGINS?.split(',') || ['http://localhost:3001'],
+    origin: isDev 
+      ? ['http://localhost:3001', 'http://localhost:8081', 'http://localhost:19006', 'http://10.0.2.2:8081']
+      : (process.env.CORS_ORIGINS?.split(',') || ['https://besync.app']),
     credentials: true,
   });
 
