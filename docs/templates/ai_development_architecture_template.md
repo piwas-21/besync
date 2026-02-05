@@ -123,7 +123,7 @@ your-project/
 │   │   ├── metrics.md                # /metrics - Performance dashboard
 │   │   └── insights.md               # /insights - Pattern recognition
 │   │
-│   ├── skills/                       # Advanced skills (23) 🆕 v12.0
+│   ├── skills/                       # Advanced skills (23) 🆕 v1.1.0
 │   │   ├── README.md                 # Skills overview
 │   │   ├── api-patterns/             # RESTful API design
 │   │   ├── architecture/             # System design patterns
@@ -254,7 +254,7 @@ your-project/
 │   │   ├── session-start.md          # Operating Constraints acknowledgment
 │   │   ├── pre-commit.md             # Before every commit
 │   │   └── session-end.md            # Before ending session
-│   └── workflows/                    # Structured workflows (10) 🆕 v12.0
+│   └── workflows/                    # Structured workflows (10) 🆕 v1.1.0
 │       ├── besync-development.md     # Main development workflow
 │       ├── brainstorm.md             # Structured ideation
 │       ├── create.md                 # Wizard-style creation
@@ -713,7 +713,7 @@ git push origin [branch]
 | `/onboard`       | 🆕 Team onboarding      | System + Knowledge   |
 | `/setup`         | 🆕 Configure context    | System + Architect   |
 
-### Skills (23) 🆕 v12.0
+### Skills (23) 🆕 v1.1.0
 
 #### Core Skills (6)
 
@@ -753,7 +753,7 @@ git push origin [branch]
 | documentation-templates | Documentation standards  |
 | seo-fundamentals        | Technical SEO            |
 
-### Workflows (10) 🆕 v12.0
+### Workflows (10) 🆕 v1.1.0
 
 | Workflow           | Purpose                   |
 | ------------------ | ------------------------- |

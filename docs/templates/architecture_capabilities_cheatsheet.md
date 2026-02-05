@@ -451,7 +451,7 @@ Next Task: Backend Integration Test (P0)
 | **image-processing**    | `/analyze-image`                 | Reviewing UI screenshots                   |
 | **knowledge-indexing**  | `/index`                         | After adding new domain module             |
 
-### Domain Skills (9) 🆕 v12.0
+### Domain Skills (9) 🆕 v1.1.0
 
 | Skill                     | Purpose                     | Real Example                |
 | ------------------------- | --------------------------- | --------------------------- |
@@ -465,7 +465,7 @@ Next Task: Backend Integration Test (P0)
 | **testing-patterns**      | Test strategies             | TDD, integration tests      |
 | **typescript-expert**     | Advanced TypeScript         | Generics, utility types     |
 
-### Specialized Skills (8) 🆕 v12.0
+### Specialized Skills (8) 🆕 v1.1.0
 
 | Skill                       | Purpose                    | Real Example                 |
 | --------------------------- | -------------------------- | ---------------------------- |
@@ -480,7 +480,7 @@ Next Task: Backend Integration Test (P0)
 
 ---
 
-## 5️⃣ Workflows (10) — Structured Procedures 🆕 v12.0
+## 5️⃣ Workflows (10) — Structured Procedures 🆕 v1.1.0
 
 | Workflow               | Trigger               | Purpose                         |
 | ---------------------- | --------------------- | ------------------------------- |

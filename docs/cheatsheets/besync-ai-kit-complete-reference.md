@@ -250,7 +250,7 @@ When: Web projects
 Includes: Meta tags, sitemap, structured data
 
 ════════════════════════════════════════════════════════════════════════════════
-WORKFLOWS (10) 🆕 v12.0
+WORKFLOWS (10) 🆕 v1.1.0
 ════════════════════════════════════════════════════════════════════════════════
 
 /besync-development Main development workflow
