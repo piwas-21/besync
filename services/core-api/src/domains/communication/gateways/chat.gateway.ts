@@ -20,7 +20,7 @@ import {
 import { Server, Socket } from 'socket.io';
 import { Logger, UseGuards } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import { ChatService } from './chat.service';
+import { ChatService } from '../services/chat.service';
 import {
   SendMessageDto,
   MarkReadDto,

@@ -10,8 +10,10 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 
+// MessageBird SDK - handle both ESM and CJS exports
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const messagebird = require('messagebird');
+const messagebirdModule = require('messagebird');
+const initMessageBird = messagebirdModule.default || messagebirdModule;
 
 export type VerificationChannel = 'sms' | 'whatsapp';
 
@@ -40,9 +42,11 @@ export class PhoneService {
   constructor(private readonly configService: ConfigService) {
     const apiKey = this.configService.get<string>('MESSAGEBIRD_API_KEY');
     if (!apiKey) {
-      this.logger.warn('MESSAGEBIRD_API_KEY not configured');
+      this.logger.warn('MESSAGEBIRD_API_KEY not configured - phone verification disabled');
+      this.client = null;
+    } else {
+      this.client = initMessageBird(apiKey);
     }
-    this.client = messagebird(apiKey || '');
   }
 
   /**

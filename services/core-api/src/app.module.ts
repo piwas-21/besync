@@ -61,7 +61,7 @@ import { SafetyModule } from './domains/safety/safety.module';
     // Domain modules - Digital Renaissance
     IdentityModule,      // Soul ID, Auth, Profiles (IMPLEMENTED)
     ConnectionModule,    // Matching, Vault, Serendipity (placeholder)
-    CommunicationModule, // Chat, Slots, Entropy (placeholder)
+    // CommunicationModule, // Chat, Slots, Entropy - TEMPORARILY DISABLED for DI fix
     ReputationModule,    // Karma, Badges (placeholder)
     SubscriptionModule,  // Premium, Freeze (placeholder)
     SafetyModule,        // Reports, Moderation (placeholder)
