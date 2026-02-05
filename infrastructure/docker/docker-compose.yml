@@ -5,9 +5,9 @@ services:
   # ============================================
   # DATABASE SERVICES
   # ============================================
-  
+
   postgres:
-    image: postgres:16-alpine
+    image: postgis/postgis:16-3.4-alpine
     container_name: besync-postgres
     restart: unless-stopped
     environment:
@@ -18,9 +18,9 @@ services:
       - postgres_data:/var/lib/postgresql/data
       - ./init-scripts/postgres:/docker-entrypoint-initdb.d:ro
     ports:
-      - "5432:5432"
+      - '5432:5432'
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-besync}"]
+      test: ['CMD-SHELL', 'pg_isready -U ${POSTGRES_USER:-besync}']
       interval: 10s
       timeout: 5s
       retries: 5
@@ -40,10 +40,19 @@ services:
       - neo4j_data:/data
       - neo4j_logs:/logs
     ports:
-      - "7474:7474"  # HTTP Browser
-      - "7687:7687"  # Bolt Protocol
+      - '7474:7474' # HTTP Browser
+      - '7687:7687' # Bolt Protocol
     healthcheck:
-      test: ["CMD", "cypher-shell", "-u", "${NEO4J_USER:-neo4j}", "-p", "${NEO4J_PASSWORD:-besync_dev}", "RETURN 1"]
+      test:
+        [
+          'CMD',
+          'cypher-shell',
+          '-u',
+          '${NEO4J_USER:-neo4j}',
+          '-p',
+          '${NEO4J_PASSWORD:-besync_dev}',
+          'RETURN 1',
+        ]
       interval: 10s
       timeout: 10s
       retries: 5
@@ -59,9 +68,9 @@ services:
     volumes:
       - redis_data:/data
     ports:
-      - "6379:6379"
+      - '6379:6379'
     healthcheck:
-      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD:-besync_dev}", "ping"]
+      test: ['CMD', 'redis-cli', '-a', '${REDIS_PASSWORD:-besync_dev}', 'ping']
       interval: 10s
       timeout: 5s
       retries: 5
@@ -92,8 +101,8 @@ services:
       - ../../services/core-api:/app
       - /app/node_modules
     ports:
-      - "3000:3000"
-      - "9229:9229"  # Node.js debugger
+      - '3000:3000'
+      - '9229:9229' # Node.js debugger
     depends_on:
       postgres:
         condition: service_healthy
@@ -124,7 +133,7 @@ services:
     volumes:
       - ../../services/ai-service:/app
     ports:
-      - "8001:8001"
+      - '8001:8001'
     depends_on:
       postgres:
         condition: service_healthy

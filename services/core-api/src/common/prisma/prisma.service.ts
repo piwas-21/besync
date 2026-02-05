@@ -5,14 +5,35 @@
  * Uses composition pattern as Prisma 7 PrismaClient is a factory.
  */
 
-import { Injectable, OnModuleInit, OnModuleDestroy } from '@nestjs/common';
+import { Injectable, OnModuleInit, OnModuleDestroy, Logger } from '@nestjs/common';
 // Import from generated Prisma client (Prisma 7 output path)
 import { PrismaClient } from '../../../prisma/generated/prisma/client';
 import { PrismaPg } from '@prisma/adapter-pg';
 
-// Create singleton adapter with connection string
+// Parse DATABASE_URL for explicit connection parameters
+const parseDbUrl = (url: string | undefined) => {
+  if (!url) {
+    return { host: 'localhost', port: 5432, user: 'besync', password: 'besync_dev', database: 'besync' };
+  }
+  try {
+    const parsed = new URL(url);
+    return {
+      host: parsed.hostname || 'localhost',
+      port: parseInt(parsed.port) || 5432,
+      user: parsed.username || 'besync',
+      password: parsed.password || 'besync_dev',
+      database: parsed.pathname.replace('/', '') || 'besync',
+    };
+  } catch {
+    return { host: 'localhost', port: 5432, user: 'besync', password: 'besync_dev', database: 'besync' };
+  }
+};
+
+const dbParams = parseDbUrl(process.env.DATABASE_URL);
+
+// Create singleton adapter with explicit connection parameters
 const adapter = new PrismaPg({ 
-  connectionString: process.env.DATABASE_URL 
+  connectionString: `postgresql://${dbParams.user}:${dbParams.password}@${dbParams.host}:${dbParams.port}/${dbParams.database}`
 });
 
 // Create the Prisma client instance
