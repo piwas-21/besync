@@ -4,11 +4,31 @@
  */
 
 import Constants from 'expo-constants';
+import { Platform } from 'react-native';
+
+/**
+ * Get the appropriate API base URL for the current environment
+ * - Web: localhost works directly
+ * - Android Emulator: 10.0.2.2 maps to host localhost
+ * - iOS Simulator: localhost works
+ * - Physical Device: Use your machine's local IP
+ */
+const getDevApiUrl = (): string => {
+  if (Platform.OS === 'web') {
+    return 'http://localhost:3000/api/v1';
+  }
+  if (Platform.OS === 'android') {
+    // Android emulator uses 10.0.2.2 to access host machine's localhost
+    return 'http://10.0.2.2:3000/api/v1';
+  }
+  // iOS simulator can use localhost
+  return 'http://localhost:3000/api/v1';
+};
 
 // API Configuration
 export const API_BASE_URL = __DEV__ 
-  ? 'http://localhost:3000/api' 
-  : 'https://api.besync.app';
+  ? getDevApiUrl()
+  : 'https://api.besync.app/api/v1';
 
 // App Info from Expo Constants
 export const APP_NAME = Constants.expoConfig?.name ?? 'BeSync';

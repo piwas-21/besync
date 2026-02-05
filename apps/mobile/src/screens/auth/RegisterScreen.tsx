@@ -38,8 +38,6 @@ export const RegisterScreen: React.FC<Props> = ({ navigation }) => {
       email: '',
       password: '',
       confirmPassword: '',
-      firstName: '',
-      lastName: '',
     },
   });
 
@@ -49,8 +47,6 @@ export const RegisterScreen: React.FC<Props> = ({ navigation }) => {
       await register({
         email: data.email,
         password: data.password,
-        firstName: data.firstName,
-        lastName: data.lastName,
       });
     } catch (err: unknown) {
       const errorMessage = err instanceof Error ? err.message : 'Registration failed. Please try again.';
@@ -82,53 +78,6 @@ export const RegisterScreen: React.FC<Props> = ({ navigation }) => {
               <Text style={styles.errorText}>{error}</Text>
             </View>
           )}
-
-          {/* Name Row */}
-          <View style={styles.row}>
-            <View style={[styles.inputGroup, styles.halfWidth]}>
-              <Text style={styles.label}>First Name</Text>
-              <Controller
-                control={control}
-                name="firstName"
-                render={({ field: { onChange, onBlur, value } }) => (
-                  <TextInput
-                    style={[styles.input, errors.firstName && styles.inputError]}
-                    placeholder="John"
-                    placeholderTextColor={COLORS.textMuted}
-                    autoCapitalize="words"
-                    onBlur={onBlur}
-                    onChangeText={onChange}
-                    value={value}
-                  />
-                )}
-              />
-              {errors.firstName && (
-                <Text style={styles.fieldError}>{errors.firstName.message}</Text>
-              )}
-            </View>
-
-            <View style={[styles.inputGroup, styles.halfWidth]}>
-              <Text style={styles.label}>Last Name</Text>
-              <Controller
-                control={control}
-                name="lastName"
-                render={({ field: { onChange, onBlur, value } }) => (
-                  <TextInput
-                    style={[styles.input, errors.lastName && styles.inputError]}
-                    placeholder="Doe"
-                    placeholderTextColor={COLORS.textMuted}
-                    autoCapitalize="words"
-                    onBlur={onBlur}
-                    onChangeText={onChange}
-                    value={value}
-                  />
-                )}
-              />
-              {errors.lastName && (
-                <Text style={styles.fieldError}>{errors.lastName.message}</Text>
-              )}
-            </View>
-          </View>
 
           {/* Email Input */}
           <View style={styles.inputGroup}>
@@ -274,13 +223,6 @@ const styles = StyleSheet.create({
   errorText: {
     color: COLORS.error,
     fontSize: FONT_SIZES.sm,
-  },
-  row: {
-    flexDirection: 'row',
-    gap: SPACING.md,
-  },
-  halfWidth: {
-    flex: 1,
   },
   inputGroup: {
     marginBottom: SPACING.md,

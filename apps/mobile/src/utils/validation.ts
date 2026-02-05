@@ -34,14 +34,6 @@ export const registerSchema = z.object({
       'Password must contain uppercase, lowercase, and number'
     ),
   confirmPassword: z.string().min(1, 'Please confirm your password'),
-  firstName: z
-    .string()
-    .min(1, 'First name is required')
-    .min(2, 'First name must be at least 2 characters'),
-  lastName: z
-    .string()
-    .min(1, 'Last name is required')
-    .min(2, 'Last name must be at least 2 characters'),
 }).refine((data) => data.password === data.confirmPassword, {
   message: 'Passwords do not match',
   path: ['confirmPassword'],
