@@ -406,3 +406,24 @@ services:
 - Connection quality over quantity
 - Mindful notification frequency
 - Session boundaries enforced
+
+---
+
+## Quick Reference
+
+| Pattern | Example |
+|:--------|:--------|
+| DDD Module | `@Module()` with domain folder structure |
+| Hexagonal | Adapters  Ports  Core |
+| CQRS | Command/Query separation |
+| Event Sourcing | Events as source of truth |
+| Repository | Data access abstraction |
+
+### File Structure
+```
+src/modules/{module}/
+ domain/          # Entities, value objects
+ application/     # Use cases, DTOs
+ infrastructure/  # Repositories, adapters
+ presentation/    # Controllers, resolvers
+```

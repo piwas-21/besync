@@ -455,3 +455,21 @@ model Match {
   @@map("matches")
 }
 ```
+
+---
+
+## Quick Reference
+
+| Command | Purpose |
+|:--------|:--------|
+| `pnpm prisma migrate dev` | Create/apply migration |
+| `pnpm prisma generate` | Regenerate client |
+| `pnpm prisma db push` | Push schema (dev only) |
+| `pnpm prisma studio` | Visual database browser |
+
+### Index Patterns
+```prisma
+@@index([field1])                    // Single field
+@@index([field1, field2])            // Composite
+@@index([location], type: Gist)      // Geospatial
+```

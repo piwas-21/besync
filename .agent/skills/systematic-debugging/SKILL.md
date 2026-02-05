@@ -371,3 +371,22 @@ git bisect reset
 | Matching fails       | User visibility settings, distance filters  |
 | Messages not sending | Rate limits, user block status              |
 | Photos not loading   | S3 permissions, CDN cache                   |
+
+---
+
+## Quick Reference
+
+| Step | Action |
+|:-----|:-------|
+| 1 | Reproduce the issue |
+| 2 | Isolate the problem |
+| 3 | Form hypothesis |
+| 4 | Test hypothesis |
+| 5 | Apply fix & verify |
+
+### Debugging Commands
+```bash
+node --inspect src/main.js     # Debug mode
+console.log(JSON.stringify(x)) # Deep inspect
+git bisect start               # Find bad commit
+```

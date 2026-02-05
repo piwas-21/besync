@@ -467,3 +467,23 @@ function AnimatedCard() {
   --besync-text-secondary: #666666;
 }
 ```
+
+---
+
+## Quick Reference
+
+| Pattern | Usage |
+|:--------|:------|
+| Atomic Design | Atoms  Molecules  Organisms |
+| Custom Hooks | `use` prefix for logic extraction |
+| Context | Global state (auth, theme) |
+| Error Boundary | Graceful error handling |
+
+### Component Structure
+```tsx
+// ComponentName.tsx
+export function ComponentName({ prop1, prop2 }: Props) {
+  const [state, setState] = useState();
+  return <View style={styles.container}>...</View>;
+}
+```

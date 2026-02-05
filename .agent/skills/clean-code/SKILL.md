@@ -444,3 +444,22 @@ function getMatches(userId: string, page: number, limit: number = 20) {
   // ...
 }
 ```
+
+---
+
+## Quick Reference
+
+| Principle | Apply |
+|:----------|:------|
+| Naming | Descriptive, intention-revealing |
+| Functions | Single responsibility, < 20 lines |
+| Comments | Why, not what |
+| DRY | Extract common patterns |
+| KISS | Simplest solution first |
+
+### Code Smells to Avoid
+- Magic numbers/strings
+- Deep nesting (> 3 levels)
+- Long parameter lists (> 3)
+- God classes
+- Premature optimization

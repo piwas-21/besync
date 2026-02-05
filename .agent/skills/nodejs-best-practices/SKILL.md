@@ -417,3 +417,25 @@ export class HealthController {
   }
 }
 ```
+
+---
+
+## Quick Reference
+
+| Pattern | Usage |
+|:--------|:------|
+| `async/await` | All async operations |
+| `try/catch` | Error handling |
+| `Injectable()` | NestJS services |
+| `ConfigService` | Environment variables |
+
+### NestJS Module Template
+```typescript
+@Module({
+  imports: [PrismaModule],
+  controllers: [FeatureController],
+  providers: [FeatureService],
+  exports: [FeatureService],
+})
+export class FeatureModule {}
+```
