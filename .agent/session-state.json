@@ -1,19 +1,19 @@
 {
   "schemaVersion": "2.0",
-  "lastUpdated": "2026-02-04T17:25:00+01:00",
+  "lastUpdated": "2026-02-05T04:00:00+01:00",
   
   "lastSession": {
-    "id": "session-055",
-    "date": "2026-02-04",
-    "duration": "~45min",
-    "focus": "Documentation Template Upgrade — 33 Commands",
+    "id": "session-056",
+    "date": "2026-02-05",
+    "duration": "~2h",
+    "focus": "Backend Integration Test — Docker & NestJS Startup Fixes",
     "status": "complete",
-    "commits": ["62c0923"]
+    "commits": ["ac68576", "27c8314", "fb113f8"]
   },
   
   "repository": {
     "currentBranch": "develop",
-    "lastCommit": "62c0923",
+    "lastCommit": "fb113f8",
     "remoteSynced": true,
     "commitsAhead": 0
   },
@@ -25,7 +25,7 @@
     "startDate": "2026-02-03",
     "plannedEndDate": "2026-02-10",
     "description": "Complete mobile auth flow with React Native + Expo",
-    "progress": "Day 2 - Architecture enhancement complete, API testing next"
+    "progress": "Day 3 - Backend working locally, ready for mobile integration"
   },
   
   "currentTrack": null,
@@ -52,8 +52,8 @@
     "name": "Antigravity AI Kit",
     "version": "11.5",
     "classification": "Trust-Grade Cognitive Excellence System",
-    "certificateId": "BESYNC-TGCES-20260204-003",
-    "lastAudit": "2026-02-04"
+    "certificateId": "BESYNC-TGCES-20260205-001",
+    "lastAudit": "2026-02-05"
   },
   
   "ecosystemVersion": {
@@ -89,41 +89,29 @@
     "testedOn": ["Expo Go (phone)", "Android Emulator (Pixel 7)", "Web browser"]
   },
   
-  "firestoreSecurityRules": {
-    "status": "published",
-    "version": "1.0.0",
-    "collections": ["waitlist", "mail", "contact_messages"],
-    "validatedInPlayground": true,
-    "completedDate": "2026-02-03"
-  },
-  
-  "socialMedia": {
-    "status": "all-accounts-active",
-    "guidelinesFile": ".agent/contexts/social-media-guidelines.md",
-    "handles": {
-      "instagram": "@besync.app",
-      "tiktok": "@besync.app",
-      "twitter": "@BeSyncApp"
+  "backendStatus": {
+    "status": "running",
+    "dockerServices": {
+      "postgres": { "image": "postgis/postgis:16-3.4-alpine", "status": "healthy" },
+      "redis": { "image": "redis:7-alpine", "status": "healthy" },
+      "neo4j": { "image": "neo4j:5-community", "status": "healthy" }
     },
-    "accountsCreated": {
-      "instagram": true,
-      "tiktok": true,
-      "twitter": true
+    "api": {
+      "url": "http://localhost:3000",
+      "docsUrl": "http://localhost:3000/docs",
+      "healthUrl": "http://localhost:3000/api/v1/health"
     },
-    "firstPostPublished": "2026-02-03T15:57:00+01:00",
-    "contentCalendar": "assets/social-media/content-calendar.md",
-    "nextScheduledPost": {
-      "date": "2026-02-09",
-      "asset": "001_abstract_crystalline.png",
-      "platform": "all"
-    },
-    "email": "admin@besync.app"
+    "testedEndpoints": {
+      "health": { "method": "GET", "status": 200 },
+      "register": { "method": "POST", "status": 201 },
+      "login": { "method": "POST", "status": 200 }
+    }
   },
   
   "backendReadiness": {
-    "auth": { "status": "complete", "sprint": "S1" },
+    "auth": { "status": "complete", "sprint": "S1", "tested": true },
     "profile": { "status": "complete", "sprint": "S1" },
-    "chat": { "status": "complete", "sprint": "S1" },
+    "chat": { "status": "disabled-temp", "sprint": "S1", "note": "CommunicationModule commented" },
     "phoneVerification": { "status": "complete", "sprint": "S2" },
     "photoVerification": { "status": "complete", "sprint": "S2" },
     "syncSignal": { "status": "complete", "sprint": "S3" }
@@ -139,45 +127,33 @@
   
   "openTasks": [
     {
-      "id": "task-054",
-      "title": "Test API Calls Against NestJS Backend",
-      "priority": "P0",
+      "id": "task-056",
+      "title": "Re-enable CommunicationModule with JwtAuthGuard fix",
+      "priority": "P1",
       "sprint": "S3",
-      "status": "next"
+      "status": "pending"
     },
     {
       "id": "task-055",
-      "title": "Verification & Polish",
+      "title": "Mobile App Integration Test",
       "priority": "P0",
       "sprint": "S3",
-      "status": "pending"
+      "status": "next"
     }
   ],
   
   "completedTasks": [
     {
-      "id": "task-050",
-      "title": "React Native + Expo Setup",
-      "completedDate": "2026-02-03",
-      "items": ["Expo project initialized", "All dependencies installed", "Folder structure created"]
-    },
-    {
-      "id": "task-051",
-      "title": "Login/Register Screens",
-      "completedDate": "2026-02-03",
-      "items": ["LoginScreen", "RegisterScreen", "ForgotPasswordScreen", "Form validation with zod"]
-    },
-    {
-      "id": "task-052",
-      "title": "API Integration Layer",
-      "completedDate": "2026-02-03",
-      "items": ["Axios client with interceptors", "Auth API service", "AuthContext", "SecureStore tokens"]
-    },
-    {
-      "id": "task-053",
-      "title": "Navigation Shell",
-      "completedDate": "2026-02-03",
-      "items": ["RootNavigator", "AuthStack", "MainTabs", "Conditional navigation"]
+      "id": "task-054",
+      "title": "Backend Integration Test",
+      "completedDate": "2026-02-05",
+      "items": [
+        "Docker services started (PostgreSQL, Redis, Neo4j)",
+        "PostGIS image upgrade for Prisma schema",
+        "PrismaPg adapter SASL password fix",
+        "MessageBird import/init fix",
+        "Auth endpoints tested (register, login)"
+      ]
     },
     {
       "id": "task-054-arch",
@@ -186,51 +162,39 @@
       "items": [
         "Created /track command",
         "Created /implement command",
-        "Created /onboard command",
-        "Created /setup command",
-        "Created product.md",
-        "Created knowledge-hub.md",
-        "Updated commands README (19 commands)",
-        "Updated main .agent/README.md",
-        "Updated DOCUMENTATION_INDEX.md",
+        "Updated commands README (33 commands)",
         "Upgraded session-state schema to v2.0"
       ]
     }
   ],
   
-  "weeklyReminders": [
+  "blockers": [
     {
-      "type": "social-media-post",
-      "day": "Sunday",
-      "time": "18:00 CET",
-      "description": "Weekly social media post on all platforms"
+      "id": "blocker-001",
+      "description": "CommunicationModule disabled due to JwtAuthGuard DI issue",
+      "severity": "low",
+      "workaround": "Chat functionality temporarily disabled",
+      "resolution": "Export JwtAuthGuard from IdentityModule or use global guard"
     }
   ],
   
-  "blockers": [],
-  
   "recentDecisions": [
     {
-      "decision": "Conductor-inspired architecture enhancements",
-      "date": "2026-02-04",
-      "impact": "Added formal track management, product context, knowledge routing"
+      "decision": "PostGIS Docker image",
+      "date": "2026-02-05",
+      "impact": "Enabled PostGIS extension for location-based features"
+    },
+    {
+      "decision": "URL parsing for PrismaPg",
+      "date": "2026-02-05",
+      "impact": "Fixed SASL password authentication issue"
     },
     {
       "decision": "Full-Stack Vertical development approach",
       "date": "2026-02-03",
       "impact": "Each feature developed end-to-end (UI + Backend + Integration)"
-    },
-    {
-      "decision": "React Native + Expo for mobile",
-      "date": "2026-02-03",
-      "impact": "Single codebase for iOS + Android, faster iteration"
-    },
-    {
-      "decision": "Android Studio + Emulator setup for PC testing",
-      "date": "2026-02-03",
-      "impact": "Local Android testing without physical device"
     }
   ],
   
-  "nextPriority": "Test auth flow with NestJS backend, then continue to profile features"
+  "nextPriority": "Complete mobile API integration with working backend, then re-enable CommunicationModule"
 }
