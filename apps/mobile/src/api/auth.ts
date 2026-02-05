@@ -4,8 +4,8 @@
  */
 
 import apiClient from './client';
-import * as SecureStore from 'expo-secure-store';
-import { AUTH_TOKEN_KEY, REFRESH_TOKEN_KEY } from '../constants';
+import { storage } from '../utils/storage';
+import { AUTH_TOKEN_KEY } from '../constants';
 
 // Types
 export interface LoginCredentials {
@@ -20,18 +20,18 @@ export interface RegisterData {
 }
 
 export interface AuthResponse {
-  accessToken: string;
-  refreshToken: string;
+  token: string;
   user: User;
+  emailVerificationSent?: boolean;
 }
 
 export interface User {
   id: string;
   email: string;
-  firstName: string;
-  lastName: string;
-  isVerified: boolean;
-  profileComplete?: boolean;
+  phoneNumber?: string;
+  emailVerified: boolean;
+  createdAt?: string;
+  lastLoginAt?: string;
 }
 
 // Auth API Functions
@@ -42,9 +42,8 @@ export const authApi = {
   login: async (credentials: LoginCredentials): Promise<AuthResponse> => {
     const response = await apiClient.post<AuthResponse>('/auth/login', credentials);
     
-    // Store tokens
-    await SecureStore.setItemAsync(AUTH_TOKEN_KEY, response.data.accessToken);
-    await SecureStore.setItemAsync(REFRESH_TOKEN_KEY, response.data.refreshToken);
+    // Store token (backend uses single JWT)
+    await storage.setItem(AUTH_TOKEN_KEY, response.data.token);
     
     return response.data;
   },
@@ -55,9 +54,8 @@ export const authApi = {
   register: async (data: RegisterData): Promise<AuthResponse> => {
     const response = await apiClient.post<AuthResponse>('/auth/register', data);
     
-    // Store tokens
-    await SecureStore.setItemAsync(AUTH_TOKEN_KEY, response.data.accessToken);
-    await SecureStore.setItemAsync(REFRESH_TOKEN_KEY, response.data.refreshToken);
+    // Store token (backend uses single JWT)
+    await storage.setItem(AUTH_TOKEN_KEY, response.data.token);
     
     return response.data;
   },
@@ -71,8 +69,7 @@ export const authApi = {
     } catch {
       // Ignore logout errors
     } finally {
-      await SecureStore.deleteItemAsync(AUTH_TOKEN_KEY);
-      await SecureStore.deleteItemAsync(REFRESH_TOKEN_KEY);
+      await storage.deleteItem(AUTH_TOKEN_KEY);
     }
   },
 
@@ -95,7 +92,7 @@ export const authApi = {
    * Check if user has valid token stored
    */
   hasStoredToken: async (): Promise<boolean> => {
-    const token = await SecureStore.getItemAsync(AUTH_TOKEN_KEY);
+    const token = await storage.getItem(AUTH_TOKEN_KEY);
     return !!token;
   },
 };

@@ -20,11 +20,11 @@ export const ProfileScreen: React.FC = () => {
       <View style={styles.header}>
         <View style={styles.avatar}>
           <Text style={styles.avatarText}>
-            {user?.firstName?.[0]?.toUpperCase() ?? 'U'}
+            {user?.email?.[0]?.toUpperCase() ?? 'U'}
           </Text>
         </View>
         <Text style={styles.name}>
-          {user?.firstName} {user?.lastName}
+          {user?.email?.split('@')[0] ?? 'User'}
         </Text>
         <Text style={styles.email}>{user?.email}</Text>
       </View>
@@ -33,8 +33,8 @@ export const ProfileScreen: React.FC = () => {
       <View style={styles.infoCard}>
         <View style={styles.infoRow}>
           <Text style={styles.infoLabel}>Email Verified</Text>
-          <Text style={[styles.infoValue, user?.isVerified ? styles.verified : styles.notVerified]}>
-            {user?.isVerified ? '✓ Verified' : '✗ Not Verified'}
+          <Text style={[styles.infoValue, user?.emailVerified ? styles.verified : styles.notVerified]}>
+            {user?.emailVerified ? '✓ Verified' : '✗ Not Verified'}
           </Text>
         </View>
       </View>
