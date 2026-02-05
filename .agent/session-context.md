@@ -2,51 +2,46 @@
 
 > **Purpose**: Quick context loading for AI agents to resume work efficiently.  
 > **Auto-Updated**: End of each session  
-> **Last Updated**: February 5, 2026 (Session #056)
+> **Last Updated**: February 5, 2026 (Session #057)
 
 ---
 
 ## Last Session Summary
 
-**Date**: February 5, 2026 (Night)
-**Duration**: ~2h
-**Focus Area**: Backend Integration Test — Docker & NestJS Startup Fixes
+**Date**: February 5, 2026 (Afternoon)
+**Duration**: ~30m
+**Focus Area**: Mobile API Integration - Platform-aware URLs & DTO Alignment
 
 ### What Was Done
 
-**Backend Startup Fixes ✅ COMPLETE**
+**Mobile API Integration ✅ COMPLETE**
 
-- ✅ **Docker PostgreSQL** — Upgraded to `postgis/postgis:16-3.4-alpine` for PostGIS extension
-- ✅ **MessageBird Import** — Fixed ESM/CJS dual export handling in `phone.service.ts`
-- ✅ **PrismaPg Adapter** — Fixed SASL password parsing with URL decomposition
-- ✅ **.env Credentials** — Updated to match docker-compose defaults
-- ✅ **Auth API Tested** — Register (201) and Login (200) working
-- ✅ **Email Verification** — Ethereal email integration working
+- ✅ **Platform-aware API URLs** — Android emulator uses 10.0.2.2, iOS/Web use localhost
+- ✅ **RegisterData DTO** — Aligned with backend (email+password only)
+- ✅ **RegisterScreen** — Removed firstName/lastName fields from UI
+- ✅ **Validation Schema** — Removed name fields from Zod schema
+- ✅ **TypeScript** — Compilation passes (0 errors)
 
-**Technical Fixes Applied**
+**Technical Changes**
 
-| File                      | Fix                                                    |
-| :------------------------ | :----------------------------------------------------- |
-| `docker-compose.yml`      | `postgres:16-alpine` → `postgis/postgis:16-3.4-alpine` |
-| `prisma.service.ts`       | Added URL parsing for explicit connection params       |
-| `phone.service.ts`        | ESM/CJS dual export handling + null client fallback    |
-| `alignment.controller.ts` | Import path fixes + TODO for JwtAuthGuard              |
-| `chat.gateway.ts`         | ChatService import path fixed                          |
-| `app.module.ts`           | CommunicationModule temporarily commented              |
+| File                              | Change                                   |
+| :-------------------------------- | :--------------------------------------- |
+| `constants/index.ts`              | Platform-aware `getDevApiUrl()` function |
+| `api/auth.ts`                     | RegisterData → email+password only       |
+| `screens/auth/RegisterScreen.tsx` | Removed firstName/lastName UI            |
+| `utils/validation.ts`             | Removed name validation rules            |
 
 ### Session Commits
 
-| Commit  | Message                                                            | Branch  |
-| :------ | :----------------------------------------------------------------- | :------ |
-| ac68576 | docs: minor template update                                        | develop |
-| 27c8314 | fix: resolve backend startup issues (messagebird, credentials, DI) | develop |
-| fb113f8 | fix: upgrade to PostGIS image and fix PrismaPg adapter connection  | develop |
+| Commit  | Message                                                                     | Branch  |
+| :------ | :-------------------------------------------------------------------------- | :------ |
+| 9c4d1dc | feat(mobile): integrate API with platform-aware URLs and align register DTO | develop |
 
 ### Open Items (Priority Order)
 
-1. [ ] **Re-enable CommunicationModule** — P1 (requires JwtAuthGuard DI fix)
-2. [ ] **Mobile App Integration Test** — P0 (Sprint 3)
-3. [ ] **End-to-end Auth Flow Verification** — P0 (Sprint 3)
+1. [ ] **Test Auth Flow on Mobile** — Run Expo app and verify register/login
+2. [ ] **Re-enable CommunicationModule** — P1 (requires JwtAuthGuard DI fix)
+3. [ ] **End-to-end Mobile Testing** — Full auth flow verification
 
 ---
 
