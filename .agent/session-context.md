@@ -2,46 +2,45 @@
 
 > **Purpose**: Quick context loading for AI agents to resume work efficiently.  
 > **Auto-Updated**: End of each session  
-> **Last Updated**: February 5, 2026 (Session #059)
+> **Last Updated**: February 6, 2026 (Session #060)
 
 ---
 
 ## Last Session Summary
 
-**Date**: February 5, 2026 (Evening)
-**Duration**: ~60m
-**Focus Area**: Antigravity AI Kit v1.1.0 Enhancement & Documentation
+**Date**: February 6, 2026 (Night)
+**Duration**: ~90m
+**Focus Area**: Antigravity AI Kit v2.0.0 Upgrade & BeSync Sync
 
 ### What Was Done
 
-**Antigravity AI Kit v1.1.0 Documentation ✅ COMPLETE**
+**Antigravity AI Kit v2.0.0 Upgrade ✅ COMPLETE**
 
-- ✅ **Skill Validation** — All 23 skills pass validation (0 errors, 0 warnings)
-- ✅ **Workflow Validation** — All 10 workflows pass validation (added checklist to brainstorm.md)
-- ✅ **Architecture Templates** — Updated to v1.1.0 with 23 skills, 10 workflows
-- ✅ **Capabilities Cheatsheet** — Updated with full skill/workflow breakdown
-- ✅ **Complete Reference Guide** — Created `besync-ai-kit-complete-reference.md`
-- ✅ **Version Standardization** — All docs now use v1.1.0 (not v12.0)
+- ✅ **Skill Expansion** — 23 → 26 skills (added 3 orchestration skills)
+- ✅ **Workflow Expansion** — 10 → 11 workflows (added status workflow)
+- ✅ **Orchestration Skills** — behavioral-modes, intelligent-routing, parallel-agents
+- ✅ **Manifest Update** — v2.0.0 with orchestration category
+- ✅ **Skills README** — Added orchestration skills section
+- ✅ **Version Standardization** — All docs now use v2.0.0
 
 **Technical Changes**
 
-| File                                                     | Change                                    |
-| :------------------------------------------------------- | :---------------------------------------- |
-| `docs/cheatsheets/besync-ai-kit-complete-reference.md`   | **NEW** Complete 66-capability reference  |
-| `docs/templates/architecture_capabilities_cheatsheet.md` | Updated to v1.1.0, added skills/workflows |
-| `docs/templates/ai_development_architecture_template.md` | Updated to v1.1.0, added skills/workflows |
-| `.agent/workflows/brainstorm.md`                         | Added checklist section                   |
-| `.agent/skills/*` (20+)                                  | Added Quick Reference + Code Examples     |
+| File                                 | Change                                  |
+| :----------------------------------- | :-------------------------------------- |
+| `.agent/manifest.json`               | v2.0.0, 26 skills, 11 workflows         |
+| `.agent/skills/behavioral-modes/`    | **NEW** Adaptive AI modes skill         |
+| `.agent/skills/intelligent-routing/` | **NEW** Auto agent selection skill      |
+| `.agent/skills/parallel-agents/`     | **NEW** Multi-agent orchestration skill |
+| `.agent/workflows/status.md`         | **NEW** Status workflow                 |
+| `.agent/skills/README.md`            | Added orchestration category            |
+| `.agent/skills/image-processing/`    | Fixed version and TypeScript interface  |
+| `.agent/scripts/status.mjs`          | Updated skill breakdown display         |
 
 ### Session Commits
 
-| Commit  | Message                                                                      | Branch  |
-| :------ | :--------------------------------------------------------------------------- | :------ |
-| 34da465 | feat(agent): expand Antigravity AI Kit with skills and workflows             | develop |
-| d62f3bc | fix(agent): add checklist to brainstorm workflow                             | develop |
-| 58b16be | docs: update architecture templates to v12.0 with 23 skills and 10 workflows | develop |
-| 8fb6f99 | docs: add comprehensive AI Kit cheatsheet v1.1.0                             | develop |
-| 70dc2bb | fix: standardize Antigravity AI Kit version to v1.1.0                        | develop |
+| Commit  | Message                                                                    | Branch  |
+| :------ | :------------------------------------------------------------------------- | :------ |
+| pending | feat(skills): sync orchestration skills from AI Kit + fix image-processing | develop |
 
 ### Open Items (Priority Order)
 
@@ -53,9 +52,9 @@
 
 ## Current Working Context
 
-**Branch**: `develop` (synced with origin)  
+**Branch**: `develop`  
 **Repository**: `besync` (monorepo)  
-**System Identity**: Antigravity AI Kit v1.1.0
+**System Identity**: Antigravity AI Kit v2.0.0
 
 ### Key File Locations
 
@@ -64,8 +63,8 @@
 | Mobile App       | `apps/mobile/`                                         |
 | Backend API      | `services/core-api/`                                   |
 | AI Kit Reference | `docs/cheatsheets/besync-ai-kit-complete-reference.md` |
-| Skills (23)      | `.agent/skills/`                                       |
-| Workflows (10)   | `.agent/workflows/`                                    |
+| Skills (26)      | `.agent/skills/`                                       |
+| Workflows (11)   | `.agent/workflows/`                                    |
 
 ---
 

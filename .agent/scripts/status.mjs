@@ -66,7 +66,7 @@ async function main() {
   console.log('│ Component Inventory                                 │');
   console.log('├─────────────────────────────────────────────────────┤');
   console.log(formatTable([
-    ['Skills', `${skillCount} (6 operational + 8 domain)`],
+    ['Skills', `${skillCount} (6 operational + 3 orchestration + 17 domain)`],
     ['Workflows', `${workflowCount}`],
     ['Agents', `${agentCount || 'embedded'}`],
     ['Commands', `${commandCount || '32 (in rules.md)'}`],
@@ -82,6 +82,10 @@ async function main() {
   if (manifest?.skills) {
     console.log('  Operational:');
     manifest.skills.operational.forEach(s => console.log(`    • ${s}`));
+    if (manifest.skills.orchestration) {
+      console.log('  Orchestration:');
+      manifest.skills.orchestration.forEach(s => console.log(`    • ${s}`));
+    }
     console.log('  Domain:');
     manifest.skills.domain.forEach(s => console.log(`    • ${s}`));
   } else {

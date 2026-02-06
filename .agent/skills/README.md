@@ -2,8 +2,8 @@
 
 > **Platform**: Antigravity AI Kit  
 > **Origin**: BeSync Trust-Grade AI Governance  
-> **Purpose**: Workflow definitions and domain knowledge (14 skills)  
-> **Updated**: February 5, 2026
+> **Purpose**: Workflow definitions and domain knowledge (26 skills)  
+> **Updated**: February 6, 2026
 
 ---
 
@@ -19,6 +19,14 @@
 | [eval-harness](./eval-harness/SKILL.md)               | Agent performance evaluation   | Periodic assessment |
 | [image-processing](./image-processing/SKILL.md)       | Screenshot and visual analysis | Visual verification |
 | [knowledge-indexing](./knowledge-indexing/SKILL.md)   | RAG and semantic retrieval     | `/index` command    |
+
+### Orchestration Skills (Agent Coordination)
+
+| Skill                                                 | Purpose                     | Trigger           |
+| :---------------------------------------------------- | :-------------------------- | :---------------- |
+| [behavioral-modes](./behavioral-modes/SKILL.md)       | Adaptive AI operation modes | Context detection |
+| [intelligent-routing](./intelligent-routing/SKILL.md) | Auto agent selection        | Request analysis  |
+| [parallel-agents](./parallel-agents/SKILL.md)         | Multi-agent orchestration   | Complex tasks     |
 
 ### Domain Skills (Development Knowledge)
 

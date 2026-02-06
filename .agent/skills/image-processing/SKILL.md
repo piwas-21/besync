@@ -1,6 +1,7 @@
 ---
 name: image-processing
 description: Skill for processing and analyzing images. Handles screenshot analysis, visual regression detection, and BeSync-specific photo verification.
+version: 1.0.0
 ---
 
 # Image Processing Skill
@@ -225,14 +226,15 @@ def verify_photo(image: ProcessedImage, context: ImageContext):
 
 ## Quick Reference
 
-| Context | Analysis Type |
-|:--------|:--------------|
-| Screenshot | UI element detection |
-| Error | Stack trace parsing |
-| Photo | Quality verification |
-| Diagram | Architecture analysis |
+| Context    | Analysis Type         |
+| :--------- | :-------------------- |
+| Screenshot | UI element detection  |
+| Error      | Stack trace parsing   |
+| Photo      | Quality verification  |
+| Diagram    | Architecture analysis |
 
 ### Output Format
+
 ```json
 {
   "type": "screenshot|error|photo",
@@ -242,11 +244,12 @@ def verify_photo(image: ProcessedImage, context: ImageContext):
 ```
 
 ### Code Example
+
 ```typescript
 // Image analysis response type
 interface ImageAnalysisResult {
-  type: 'screenshot' | 'error' | 'photo';
-  result: 'PASS' | 'FAIL';
+  type: 'screenshot' | 'error' | 'photo' | 'diagram' | 'mockup';
+  result: 'PASS' | 'FAIL' | 'APPROVED' | 'REJECTED';
   details: Record<string, unknown>;
 }
 ```
