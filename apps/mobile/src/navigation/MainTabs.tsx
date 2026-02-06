@@ -7,6 +7,7 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { MainTabParamList } from './types';
 import { HomeScreen } from '../screens/main/HomeScreen';
 import { ProfileScreen } from '../screens/main/ProfileScreen';
+import { ChatScreen } from '../screens/main/ChatScreen';
 import { COLORS, FONT_SIZES } from '../constants';
 import { Text, View, StyleSheet } from 'react-native';
 
@@ -28,13 +29,7 @@ const DiscoverScreen = () => (
   </View>
 );
 
-const ChatScreen = () => (
-  <View style={styles.placeholder}>
-    <Text style={styles.placeholderEmoji}>💬</Text>
-    <Text style={styles.placeholderTitle}>Chat</Text>
-    <Text style={styles.placeholderSubtitle}>Messages coming soon</Text>
-  </View>
-);
+// ChatScreen imported from screens/main/ChatScreen
 
 export const MainTabs: React.FC = () => {
   return (
