@@ -206,7 +206,7 @@ export function VaultScreen() {
               maximumValue={80}
               step={1}
               value={dealbreakers.physical?.minAge ?? 18}
-              onValueChange={(v) => updatePhysical('minAge', Math.round(v))}
+              onValueChange={(v: number) => updatePhysical('minAge', Math.round(v))}
               minimumTrackTintColor={COLORS.primary}
               maximumTrackTintColor={COLORS.border}
               thumbTintColor={COLORS.primary}
@@ -223,7 +223,7 @@ export function VaultScreen() {
               maximumValue={80}
               step={1}
               value={dealbreakers.physical?.maxAge ?? 50}
-              onValueChange={(v) => updatePhysical('maxAge', Math.round(v))}
+              onValueChange={(v: number) => updatePhysical('maxAge', Math.round(v))}
               minimumTrackTintColor={COLORS.primary}
               maximumTrackTintColor={COLORS.border}
               thumbTintColor={COLORS.primary}
@@ -245,7 +245,7 @@ export function VaultScreen() {
               maximumValue={220}
               step={5}
               value={dealbreakers.physical?.minHeight ?? 150}
-              onValueChange={(v) => updatePhysical('minHeight', Math.round(v))}
+              onValueChange={(v: number) => updatePhysical('minHeight', Math.round(v))}
               minimumTrackTintColor={COLORS.primary}
               maximumTrackTintColor={COLORS.border}
               thumbTintColor={COLORS.primary}
@@ -262,7 +262,7 @@ export function VaultScreen() {
               maximumValue={220}
               step={5}
               value={dealbreakers.physical?.maxHeight ?? 200}
-              onValueChange={(v) => updatePhysical('maxHeight', Math.round(v))}
+              onValueChange={(v: number) => updatePhysical('maxHeight', Math.round(v))}
               minimumTrackTintColor={COLORS.primary}
               maximumTrackTintColor={COLORS.border}
               thumbTintColor={COLORS.primary}
