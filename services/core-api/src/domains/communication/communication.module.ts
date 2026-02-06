@@ -11,10 +11,9 @@
  */
 
 import { Module } from '@nestjs/common';
-import { JwtModule } from '@nestjs/jwt';
-import { ConfigModule, ConfigService } from '@nestjs/config';
 
 import { PrismaModule } from '../../common/prisma/prisma.module';
+import { IdentityModule } from '../identity/identity.module';
 import { ChatService } from './services/chat.service';
 import { ChatController } from './controllers/chat.controller';
 import { ChatGateway } from './gateways/chat.gateway';
@@ -22,13 +21,7 @@ import { ChatGateway } from './gateways/chat.gateway';
 @Module({
   imports: [
     PrismaModule,
-    JwtModule.registerAsync({
-      imports: [ConfigModule],
-      useFactory: (configService: ConfigService) => ({
-        secret: configService.get<string>('JWT_SECRET'),
-      }),
-      inject: [ConfigService],
-    }),
+    IdentityModule,
   ],
   controllers: [ChatController],
   providers: [ChatService, ChatGateway],

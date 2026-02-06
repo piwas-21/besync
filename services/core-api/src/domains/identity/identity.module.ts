@@ -27,6 +27,7 @@ import { PhoneService } from './services/phone.service';
 import { SoulVerificationService } from './services/soul-verification.service';
 
 import { JwtStrategy } from './strategies/jwt.strategy';
+import { JwtAuthGuard } from './guards/jwt-auth.guard';
 
 @Module({
   imports: [
@@ -51,8 +52,20 @@ import { JwtStrategy } from './strategies/jwt.strategy';
     PhoneService,
     SoulVerificationService,
     JwtStrategy,
+    JwtAuthGuard,
   ],
-  exports: [AuthService, UserService, ProfileService, SoulIdService, EmailService, PhoneService, SoulVerificationService],
+  exports: [
+    AuthService,
+    UserService,
+    ProfileService,
+    SoulIdService,
+    EmailService,
+    PhoneService,
+    SoulVerificationService,
+    PassportModule,
+    JwtModule,
+    JwtAuthGuard,
+  ],
 })
 export class IdentityModule {}
 
