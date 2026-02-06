@@ -5,15 +5,20 @@
  */
 
 import { Module } from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
 import { AlignmentModule } from './alignment';
 import { PrismaModule } from '../../common/prisma/prisma.module';
+import { IdentityModule } from '../identity/identity.module';
 import { SyncSignalService } from './services/sync-signal.service';
 import { SyncSignalController } from './controllers/sync-signal.controller';
+import { VaultService } from './services/vault.service';
+import { VaultController } from './controllers/vault.controller';
 
 @Module({
-  imports: [AlignmentModule, PrismaModule],
-  controllers: [SyncSignalController],
-  providers: [SyncSignalService],
-  exports: [AlignmentModule, SyncSignalService],
+  imports: [AlignmentModule, PrismaModule, ConfigModule, IdentityModule],
+  controllers: [SyncSignalController, VaultController],
+  providers: [SyncSignalService, VaultService],
+  exports: [AlignmentModule, SyncSignalService, VaultService],
 })
 export class ConnectionModule {}
+

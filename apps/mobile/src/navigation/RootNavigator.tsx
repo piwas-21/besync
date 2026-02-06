@@ -10,6 +10,7 @@ import { View, ActivityIndicator, StyleSheet } from 'react-native';
 import { useAuth } from '../contexts/AuthContext';
 import { AuthStack } from './AuthStack';
 import { MainTabs } from './MainTabs';
+import { VaultScreen } from '../screens/main/VaultScreen';
 import { RootStackParamList } from './types';
 import { COLORS } from '../constants';
 
@@ -31,7 +32,20 @@ export const RootNavigator: React.FC = () => {
     <NavigationContainer>
       <Stack.Navigator screenOptions={{ headerShown: false }}>
         {isAuthenticated ? (
-          <Stack.Screen name="Main" component={MainTabs} />
+          <>
+            <Stack.Screen name="Main" component={MainTabs} />
+            <Stack.Screen 
+              name="Vault" 
+              component={VaultScreen}
+              options={{
+                headerShown: true,
+                headerTitle: 'The Vault',
+                headerStyle: { backgroundColor: COLORS.background },
+                headerTintColor: COLORS.textPrimary,
+                presentation: 'modal',
+              }}
+            />
+          </>
         ) : (
           <Stack.Screen name="Auth" component={AuthStack} />
         )}
@@ -50,3 +64,4 @@ const styles = StyleSheet.create({
 });
 
 export default RootNavigator;
+

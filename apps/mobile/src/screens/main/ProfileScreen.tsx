@@ -3,19 +3,25 @@
  */
 
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator, ScrollView } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
+import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useAuth } from '../../contexts/AuthContext';
 import { COLORS, SPACING, FONT_SIZES } from '../../constants';
+import { RootStackParamList } from '../../navigation/types';
+
+type ProfileNavigationProp = NativeStackNavigationProp<RootStackParamList>;
 
 export const ProfileScreen: React.FC = () => {
   const { user, logout, isLoading } = useAuth();
+  const navigation = useNavigation<ProfileNavigationProp>();
 
   const handleLogout = async () => {
     await logout();
   };
 
   return (
-    <View style={styles.container}>
+    <ScrollView style={styles.container}>
       {/* Profile Header */}
       <View style={styles.header}>
         <View style={styles.avatar}>
@@ -39,6 +45,23 @@ export const ProfileScreen: React.FC = () => {
         </View>
       </View>
 
+      {/* Settings Section */}
+      <View style={styles.settingsSection}>
+        <Text style={styles.sectionTitle}>Settings</Text>
+        
+        <TouchableOpacity 
+          style={styles.settingsItem}
+          onPress={() => navigation.navigate('Vault')}
+        >
+          <Text style={styles.settingsIcon}>🔐</Text>
+          <View style={styles.settingsContent}>
+            <Text style={styles.settingsLabel}>The Vault</Text>
+            <Text style={styles.settingsHint}>Manage your dealbreakers</Text>
+          </View>
+          <Text style={styles.settingsArrow}>›</Text>
+        </TouchableOpacity>
+      </View>
+
       {/* Logout Button */}
       <TouchableOpacity
         style={styles.logoutButton}
@@ -51,7 +74,7 @@ export const ProfileScreen: React.FC = () => {
           <Text style={styles.logoutText}>Sign Out</Text>
         )}
       </TouchableOpacity>
-    </View>
+    </ScrollView>
   );
 };
 
@@ -114,6 +137,43 @@ const styles = StyleSheet.create({
   notVerified: {
     color: COLORS.warning,
   },
+  settingsSection: {
+    marginBottom: SPACING.lg,
+  },
+  sectionTitle: {
+    fontSize: FONT_SIZES.lg,
+    fontWeight: '600',
+    color: COLORS.textPrimary,
+    marginBottom: SPACING.md,
+  },
+  settingsItem: {
+    backgroundColor: COLORS.surface,
+    borderRadius: 12,
+    padding: SPACING.lg,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  settingsIcon: {
+    fontSize: 24,
+    marginRight: SPACING.md,
+  },
+  settingsContent: {
+    flex: 1,
+  },
+  settingsLabel: {
+    fontSize: FONT_SIZES.md,
+    fontWeight: '500',
+    color: COLORS.textPrimary,
+  },
+  settingsHint: {
+    fontSize: FONT_SIZES.sm,
+    color: COLORS.textSecondary,
+    marginTop: 2,
+  },
+  settingsArrow: {
+    fontSize: 24,
+    color: COLORS.textMuted,
+  },
   logoutButton: {
     backgroundColor: COLORS.surface,
     borderRadius: 8,
@@ -121,6 +181,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     borderWidth: 1,
     borderColor: COLORS.error,
+    marginBottom: SPACING.xl,
   },
   logoutText: {
     color: COLORS.error,
@@ -130,3 +191,4 @@ const styles = StyleSheet.create({
 });
 
 export default ProfileScreen;
+
