@@ -1,7 +1,7 @@
 /**
  * Connection Domain Module
  *
- * Handles: Alignment scoring, Matching, Vault, Serendipity Engine, Sync Signal
+ * Handles: Alignment scoring, Matching, Vault, Serendipity Engine, Sync Signal, Discovery
  */
 
 import { Module } from '@nestjs/common';
@@ -13,12 +13,15 @@ import { SyncSignalService } from './services/sync-signal.service';
 import { SyncSignalController } from './controllers/sync-signal.controller';
 import { VaultService } from './services/vault.service';
 import { VaultController } from './controllers/vault.controller';
+import { DiscoveryService } from './services/discovery.service';
+import { DiscoveryController } from './controllers/discovery.controller';
 
 @Module({
   imports: [AlignmentModule, PrismaModule, ConfigModule, IdentityModule],
-  controllers: [SyncSignalController, VaultController],
-  providers: [SyncSignalService, VaultService],
-  exports: [AlignmentModule, SyncSignalService, VaultService],
+  controllers: [SyncSignalController, VaultController, DiscoveryController],
+  providers: [SyncSignalService, VaultService, DiscoveryService],
+  exports: [AlignmentModule, SyncSignalService, VaultService, DiscoveryService],
 })
 export class ConnectionModule {}
+
 

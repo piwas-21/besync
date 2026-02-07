@@ -1,5 +1,6 @@
 /**
  * BeSync Main Tab Navigator
+ * Updated for R2: Core Mobile Features
  */
 
 import React from 'react';
@@ -8,6 +9,7 @@ import { MainTabParamList } from './types';
 import { HomeScreen } from '../screens/main/HomeScreen';
 import { ProfileScreen } from '../screens/main/ProfileScreen';
 import { ChatScreen } from '../screens/main/ChatScreen';
+import { DiscoverScreen } from '../screens/main/DiscoverScreen';
 import { COLORS, FONT_SIZES } from '../constants';
 import { Text, View, StyleSheet } from 'react-native';
 
@@ -19,17 +21,6 @@ const TabIcon: React.FC<{ icon: string; focused: boolean }> = ({ icon, focused }
     <Text style={[styles.icon, focused && styles.iconFocused]}>{icon}</Text>
   </View>
 );
-
-// Placeholder screens
-const DiscoverScreen = () => (
-  <View style={styles.placeholder}>
-    <Text style={styles.placeholderEmoji}>💫</Text>
-    <Text style={styles.placeholderTitle}>Discover</Text>
-    <Text style={styles.placeholderSubtitle}>Find your match</Text>
-  </View>
-);
-
-// ChatScreen imported from screens/main/ChatScreen
 
 export const MainTabs: React.FC = () => {
   return (
@@ -95,26 +86,7 @@ const styles = StyleSheet.create({
   iconFocused: {
     opacity: 1,
   },
-  placeholder: {
-    flex: 1,
-    backgroundColor: COLORS.background,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  placeholderEmoji: {
-    fontSize: 64,
-    marginBottom: 16,
-  },
-  placeholderTitle: {
-    fontSize: FONT_SIZES.xxl,
-    fontWeight: '600',
-    color: COLORS.textPrimary,
-    marginBottom: 8,
-  },
-  placeholderSubtitle: {
-    fontSize: FONT_SIZES.md,
-    color: COLORS.textSecondary,
-  },
 });
 
 export default MainTabs;
+

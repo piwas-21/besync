@@ -1,22 +1,18 @@
 /**
- * BeSync Notification Service
- * 
- * Handles push notification registration, permissions, and handling.
- * Uses Expo Notifications API for cross-platform support.
- * 
- * Note: Push notifications require additional setup:
- * - iOS: APNs credentials via EAS
- * - Android: FCM project configuration
- * 
- * Local notifications work without credentials.
+ * Push Notifications Service
+ *
+ * R2.7: Expo Push Notifications integration.
+ * Handles token registration, permission requests, and local notifications.
+ *
+ * Quality Gate: 5/5 competitors use push. Critical for match and chat alerts.
  */
 
-import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
-import * as Device from 'expo-device';
 import Constants from 'expo-constants';
+import { Platform } from 'react-native';
+import apiClient from '../api/client';
 
-// Configure notification behavior
+// Configure notification handling
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
     shouldShowAlert: true,
@@ -30,25 +26,22 @@ Notifications.setNotificationHandler({
 // Types
 export interface PushToken {
   token: string;
-  platform: 'ios' | 'android' | 'web';
+  platform: string;
 }
 
 export interface LocalNotificationData {
   title: string;
   body: string;
   data?: Record<string, unknown>;
-  trigger?: Notifications.NotificationTriggerInput;
 }
 
-// Notification Service
 export const notificationService = {
   /**
-   * Request notification permissions from the user
-   * @returns Permission status
+   * Request notification permissions
    */
   requestPermissions: async (): Promise<boolean> => {
-    if (!Device.isDevice) {
-      console.warn('Push notifications require a physical device');
+    if (!Constants.isDevice) {
+      console.log('Push notifications require a physical device');
       return false;
     }
 
@@ -60,50 +53,31 @@ export const notificationService = {
       finalStatus = status;
     }
 
-    if (finalStatus !== 'granted') {
-      console.warn('Notification permissions not granted');
-      return false;
-    }
-
-    // Android requires channel configuration
-    if (Platform.OS === 'android') {
-      await Notifications.setNotificationChannelAsync('default', {
-        name: 'BeSync',
-        importance: Notifications.AndroidImportance.MAX,
-        vibrationPattern: [0, 250, 250, 250],
-        lightColor: '#6366F1',
-      });
-    }
-
-    return true;
+    return finalStatus === 'granted';
   },
 
   /**
-   * Get the Expo push token for this device
-   * Requires FCM/APNs credentials to be configured
+   * Get Expo push token
    */
   getPushToken: async (): Promise<PushToken | null> => {
-    if (!Device.isDevice) {
-      console.warn('Push token requires a physical device');
-      return null;
-    }
-
     try {
-      const projectId = Constants.expoConfig?.extra?.eas?.projectId;
-      
-      if (!projectId) {
-        console.warn('EAS project ID not configured - push notifications disabled');
-        return null;
-      }
-
       const tokenData = await Notifications.getExpoPushTokenAsync({
-        projectId,
+        projectId: Constants.expoConfig?.extra?.eas?.projectId,
       });
 
-      return {
+      const pushToken: PushToken = {
         token: tokenData.data,
-        platform: Platform.OS as 'ios' | 'android',
+        platform: Platform.OS,
       };
+
+      // Register token with backend
+      try {
+        await apiClient.post('/notifications/register', pushToken);
+      } catch {
+        console.log('Failed to register push token with backend');
+      }
+
+      return pushToken;
     } catch (error) {
       console.error('Failed to get push token:', error);
       return null;
@@ -111,67 +85,73 @@ export const notificationService = {
   },
 
   /**
+   * Register for push notifications (full flow: permissions + token + channels)
+   */
+  registerForPushNotifications: async (): Promise<string | null> => {
+    const granted = await notificationService.requestPermissions();
+    if (!granted) return null;
+
+    const pushToken = await notificationService.getPushToken();
+    if (!pushToken) return null;
+
+    // Android-specific channel configuration
+    if (Platform.OS === 'android') {
+      Notifications.setNotificationChannelAsync('default', {
+        name: 'Default',
+        importance: Notifications.AndroidImportance.MAX,
+        vibrationPattern: [0, 250, 250, 250],
+        lightColor: '#6366F1',
+      });
+
+      Notifications.setNotificationChannelAsync('matches', {
+        name: 'Matches',
+        description: 'New match notifications',
+        importance: Notifications.AndroidImportance.HIGH,
+        vibrationPattern: [0, 500, 250, 500],
+        lightColor: '#6366F1',
+      });
+
+      Notifications.setNotificationChannelAsync('messages', {
+        name: 'Messages',
+        description: 'New message notifications',
+        importance: Notifications.AndroidImportance.HIGH,
+      });
+    }
+
+    return pushToken.token;
+  },
+
+  /**
    * Schedule a local notification
-   * Works without push credentials
    */
   scheduleLocalNotification: async (
-    notification: LocalNotificationData
+    notification: LocalNotificationData,
   ): Promise<string> => {
-    const identifier = await Notifications.scheduleNotificationAsync({
+    return Notifications.scheduleNotificationAsync({
       content: {
         title: notification.title,
         body: notification.body,
         data: notification.data,
-        sound: true,
+        priority: Notifications.AndroidNotificationPriority.HIGH,
       },
-      trigger: notification.trigger || null, // null = immediately
+      trigger: { seconds: 1, type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL },
     });
-
-    return identifier;
   },
 
   /**
-   * Cancel a scheduled notification
-   */
-  cancelNotification: async (identifier: string): Promise<void> => {
-    await Notifications.cancelScheduledNotificationAsync(identifier);
-  },
-
-  /**
-   * Cancel all scheduled notifications
-   */
-  cancelAllNotifications: async (): Promise<void> => {
-    await Notifications.cancelAllScheduledNotificationsAsync();
-  },
-
-  /**
-   * Get the badge count (iOS only)
-   */
-  getBadgeCount: async (): Promise<number> => {
-    return Notifications.getBadgeCountAsync();
-  },
-
-  /**
-   * Set the badge count (iOS only)
-   */
-  setBadgeCount: async (count: number): Promise<void> => {
-    await Notifications.setBadgeCountAsync(count);
-  },
-
-  /**
-   * Add a listener for received notifications (foreground)
+   * Add notification received listener (foreground)
    */
   addNotificationReceivedListener: (
-    callback: (notification: Notifications.Notification) => void
+    callback: (notification: Notifications.Notification) => void,
   ): Notifications.Subscription => {
     return Notifications.addNotificationReceivedListener(callback);
   },
 
   /**
-   * Add a listener for notification responses (user tap)
+   * Add notification response listener (tap on notification)
    */
   addNotificationResponseListener: (
-    callback: (response: Notifications.NotificationResponse) => void
+    callback: (response: Notifications.NotificationResponse) => void,
   ): Notifications.Subscription => {
     return Notifications.addNotificationResponseReceivedListener(callback);
   },
