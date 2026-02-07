@@ -1,6 +1,6 @@
 # BeSync — Feature Backlog
 
-> **Last Updated**: January 23, 2026  
+> **Last Updated**: February 7, 2026  
 > **Purpose**: Central repository for ALL feature ideas — evaluated before implementation  
 > **Rule**: ALL new ideas go here FIRST, never directly into code!
 
@@ -239,13 +239,13 @@ Before launch, a dedicated **"Quality Sprint"** must be scheduled:
 
 ### ⭐ Killer Features (3/3 Score) — Immediate Priority
 
-| Feature                       | Trust | Match | Friction | Score | Gate | Status     | Description                                   |
-| ----------------------------- | ----- | ----- | -------- | ----- | :--: | ---------- | --------------------------------------------- |
-| **Sync Mode** ⭐              | ✅    | ✅    | ✅       | 3/3   |  🟡  | 📌 Planned | Real-time shared activity architecture needed |
-| **The Vault**                 | ✅    | ✅    | ✅       | 3/3   |  ✅  | 📌 Planned | See `feature-encyclopedia.md#1.3`             |
-| **Slot System** (5 Max Chats) | ✅    | ✅    | ✅       | 3/3   |  ✅  | ✅ Done    | Implemented in chat foundation                |
-| **Serendipity Engine**        | ✅    | ✅    | ✅       | 3/3   |  ✅  | 📌 Planned | See `feature-encyclopedia.md#2.2`             |
-| **Photo Privacy Control**     | ✅    | ✅    | ✅       | 3/3   |  🟡  | 📌 Planned | Blur algorithm, reveal logic needed           |
+| Feature                       | Trust | Match | Friction | Score | Gate | Status     | Description                                       |
+| ----------------------------- | ----- | ----- | -------- | ----- | :--: | ---------- | ------------------------------------------------- |
+| **Sync Mode** ⭐              | ✅    | ✅    | ✅       | 3/3   |  🟡  | 📌 Planned | Real-time shared activity architecture needed     |
+| **The Vault**                 | ✅    | ✅    | ✅       | 3/3   |  ✅  | ✅ Done    | Backend + Mobile UI (AES-256-GCM, sliders, chips) |
+| **Slot System** (5 Max Chats) | ✅    | ✅    | ✅       | 3/3   |  ✅  | ✅ Done    | Implemented in chat foundation                    |
+| **Serendipity Engine**        | ✅    | ✅    | ✅       | 3/3   |  ✅  | 📌 Planned | See `feature-encyclopedia.md#2.2`                 |
+| **Photo Privacy Control**     | ✅    | ✅    | ✅       | 3/3   |  🟡  | 📌 Planned | Blur algorithm, reveal logic needed               |
 
 ### 🟢 High Priority (2/3 Score) — Phase 3-4
 
@@ -326,21 +326,23 @@ Before launch, a dedicated **"Quality Sprint"** must be scheduled:
 
 ## Version History
 
-| Date       | Changes                                                                                                                                                       |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 2026-01-03 | Initial document created with 44+ features                                                                                                                    |
-| 2026-01-03 | Added Premium Freeze as revolutionary feature                                                                                                                 |
-| 2026-01-03 | Added TripSync travel mode with 6 sub-features                                                                                                                |
-| 2026-01-08 | Added **The Focus Pulse** as Killer Feature ⭐                                                                                                                |
-| 2026-01-10 | Added 4 AI brainstormed features: Resonance Score, Intentional Friction, Connection Health, Ghost-Free Guarantee                                              |
-| 2026-01-10 | Master List analysis: +5 features (The Vault, Slot System, Fading Connections, Conversation CPR, Karma Unpurchasable), +2 rejected                            |
-| 2026-01-10 | Strategic Vision: +6 features (Attachment Theory, Voice Frequency, Waitlist Launch, City-by-City, Ghosting Museum, Edge AI)                                   |
-| 2026-01-10 | Anthropology Session: +8 features (Shadow Self, Serendipity Engine, Message Entropy, Blind Voice Lounge, Badges, Silence Penalty, Pay-to-Donate, Couple Mode) |
-| 2026-01-10 | Market Research: +1 feature (Sync Mode ⭐) - brand-aligned real-time shared activity experience                                                               |
-| 2026-01-10 | Muzz Research: +4 features (Guardian Mode, Photo Privacy Control, Screenshot Prevention, Values Filters)                                                      |
-| 2026-01-13 | **SCORED 28 features** using 3-Question Test: 5 Killer (3/3), 15 High Priority (2/3), 4 Deferred (1/3), 4 moved to non-product                                |
-| 2026-01-22 | **META-DIRECTIVE G INTEGRATION**: Added Gate column to all tables, created feature request template, marked 14 features as gate-passed, 18 partial, 21 failed |
-| 2026-01-22 | **FEATURE CONSOLIDATION**: Merged 8 overlapping features into 4 umbrella features (Focus Pulse, Ghost-Free Guarantee, AI Concierge, Sensory Profile)          |
+| Date       | Changes                                                                                                                                                          |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-01-03 | Initial document created with 44+ features                                                                                                                       |
+| 2026-01-03 | Added Premium Freeze as revolutionary feature                                                                                                                    |
+| 2026-01-03 | Added TripSync travel mode with 6 sub-features                                                                                                                   |
+| 2026-01-08 | Added **The Focus Pulse** as Killer Feature ⭐                                                                                                                   |
+| 2026-01-10 | Added 4 AI brainstormed features: Resonance Score, Intentional Friction, Connection Health, Ghost-Free Guarantee                                                 |
+| 2026-01-10 | Master List analysis: +5 features (The Vault, Slot System, Fading Connections, Conversation CPR, Karma Unpurchasable), +2 rejected                               |
+| 2026-01-10 | Strategic Vision: +6 features (Attachment Theory, Voice Frequency, Waitlist Launch, City-by-City, Ghosting Museum, Edge AI)                                      |
+| 2026-01-10 | Anthropology Session: +8 features (Shadow Self, Serendipity Engine, Message Entropy, Blind Voice Lounge, Badges, Silence Penalty, Pay-to-Donate, Couple Mode)    |
+| 2026-01-10 | Market Research: +1 feature (Sync Mode ⭐) - brand-aligned real-time shared activity experience                                                                  |
+| 2026-01-10 | Muzz Research: +4 features (Guardian Mode, Photo Privacy Control, Screenshot Prevention, Values Filters)                                                         |
+| 2026-01-13 | **SCORED 28 features** using 3-Question Test: 5 Killer (3/3), 15 High Priority (2/3), 4 Deferred (1/3), 4 moved to non-product                                   |
+| 2026-01-22 | **META-DIRECTIVE G INTEGRATION**: Added Gate column to all tables, created feature request template, marked 14 features as gate-passed, 18 partial, 21 failed    |
+| 2026-01-22 | **FEATURE CONSOLIDATION**: Merged 8 overlapping features into 4 umbrella features (Focus Pulse, Ghost-Free Guarantee, AI Concierge, Sensory Profile)             |
+| 2026-02-07 | **PROFILE COMPLETION**: Mobile UI connected to backend API (create/edit/view). Fixed pre-existing JWT bug (`req.user.sub` vs `req.user.id`). The Vault → ✅ Done |
+| 2026-02-07 | Commit `1ede2b4`: 8 files changed (2 new, 6 modified), 114/114 backend tests, browser E2E verified                                                               |
 
 ---
 
