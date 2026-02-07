@@ -19,6 +19,19 @@ export interface RegisterData {
   phoneNumber?: string;
 }
 
+export interface SocialLoginData {
+  provider: 'google' | 'apple';
+  idToken: string;
+  displayName?: string;
+}
+
+export interface SocialAuthResponse {
+  token: string;
+  user: User;
+  isNewUser: boolean;
+  provider: string;
+}
+
 export interface AuthResponse {
   token: string;
   user: User;
@@ -55,6 +68,19 @@ export const authApi = {
     const response = await apiClient.post<AuthResponse>('/auth/register', data);
     
     // Store token (backend uses single JWT)
+    await storage.setItem(AUTH_TOKEN_KEY, response.data.token);
+    
+    return response.data;
+  },
+
+  /**
+   * Social Login (Google / Apple)
+   * Quality Gate: 5/5 competitors support this
+   */
+  socialLogin: async (data: SocialLoginData): Promise<SocialAuthResponse> => {
+    const response = await apiClient.post<SocialAuthResponse>('/auth/social', data);
+    
+    // Store token
     await storage.setItem(AUTH_TOKEN_KEY, response.data.token);
     
     return response.data;

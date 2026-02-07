@@ -23,6 +23,7 @@ import { RegisterDto } from '../dto/register.dto';
 import { LoginDto } from '../dto/login.dto';
 import { VerifyEmailDto, ResendVerificationDto } from '../dto/verify-email.dto';
 import { RequestPasswordResetDto, ResetPasswordDto } from '../dto/password-reset.dto';
+import { SocialLoginDto } from '../dto/social-login.dto';
 
 @ApiTags('Identity')
 @Controller('auth')
@@ -44,6 +45,15 @@ export class AuthController {
   @ApiResponse({ status: 401, description: 'Invalid credentials' })
   async login(@Body() dto: LoginDto) {
     return this.authService.login(dto);
+  }
+
+  @Post('social')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Login/register via social provider (Google, Apple)' })
+  @ApiResponse({ status: 200, description: 'Social login successful' })
+  @ApiResponse({ status: 401, description: 'Invalid social token' })
+  async socialLogin(@Body() dto: SocialLoginDto) {
+    return this.authService.socialLogin(dto);
   }
 
   @Post('verify-email')

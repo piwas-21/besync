@@ -1,11 +1,24 @@
 /**
  * Navigation Type Definitions
+ * Updated for R1: Auth Overhaul + Progressive Onboarding
  */
 
 export type AuthStackParamList = {
+  Welcome: undefined;
   Login: undefined;
   Register: undefined;
   ForgotPassword: undefined;
+  Onboarding: undefined;
+};
+
+export type OnboardingStepParamList = {
+  NameStep: undefined;
+  BirthdayStep: undefined;
+  GenderStep: undefined;
+  IntentionStep: undefined;
+  BioStep: undefined;
+  PhotoStep: undefined;
+  CompletionStep: undefined;
 };
 
 export type MainTabParamList = {
@@ -20,5 +33,5 @@ export type RootStackParamList = {
   Main: undefined;
   Vault: undefined;
   EditProfile: { mode?: 'create' | 'edit' } | undefined;
+  Settings: undefined;
 };
-
