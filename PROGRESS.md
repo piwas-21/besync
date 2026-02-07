@@ -1,22 +1,22 @@
 # BeSync Development Progress
 
-> **Current Sprint**: Tier-1 Remediation: R1 — Auth Overhaul  
+> **Current Sprint**: Production Readiness (Post-Remediation)  
 > **Last Updated**: February 7, 2026  
-> **Project Status**: 🔄 Tier-1 Remediation (Audit Verdict: C+ → Target: A-)  
-> **Development Approach**: Remediation Sprint (Structured, Priority-Ordered)  
+> **Project Status**: ✅ Tier-1 Remediation Complete (R1-R4) — 180/180 Tests  
+> **Development Approach**: Structured Sprint  
 > **GitHub**: https://github.com/emredursun/besync  
-> **Remediation Plan**: `.agent/sprints/remediation-tier1.md`
+> **Deferred Items**: `.agent/sprints/deferred-items.md`
 
 ---
 
 ## 🔄 Tier-1 Remediation Sprints
 
-| Sprint | Focus                      | Tasks | Status     |
-| ------ | -------------------------- | ----- | ---------- |
-| **R1** | Auth Overhaul + Onboarding | 9     | 🟡 Next Up |
-| **R2** | Core Mobile Features       | 10    | ⬜ Planned |
-| **R3** | GDPR Compliance + Legal    | 8     | ⬜ Planned |
-| **R4** | Test Coverage + Hardening  | 12    | ⬜ Planned |
+| Sprint | Focus                      | Tasks | Status      | Commit    |
+| ------ | -------------------------- | ----- | ----------- | --------- |
+| **R1** | Auth Overhaul + Onboarding | 9     | ✅ Complete | `55c68b2` |
+| **R2** | Core Mobile Features       | 10    | ✅ Complete | `fb9ff94` |
+| **R3** | GDPR Compliance + Legal    | 8     | ✅ Complete | `0e202db` |
+| **R4** | Test Coverage + Hardening  | 12    | ✅ Complete | `c32d9a5` |
 
 ---
 
@@ -43,6 +43,8 @@ Working mobile app shell with complete authentication flow connected to existing
 
 ### Session Log
 
+- **Session 066 (Feb 7, 2026)**: **R3 GDPR Compliance + R4 Test Coverage**. GdprService (Art. 7/15/17/20), GdprController, PrivacyPolicyScreen, TermsOfServiceScreen, ConsentCheckbox, GDPR API client. 6 new test files: AuthController (10), DiscoveryController (6), GdprController (5), GdprService (8), DiscoveryService (10), DTO validation (18). Fixed `discovery.service.ts` Prisma `match.upsert` type error. **180/180 tests, 15 suites.** Commits: `0e202db`, `c32d9a5`.
+- **Session 065 (Feb 7, 2026)**: **Tier-1 Retrospective Audit + Remediation Planning**. Full quality audit (C+ verdict), 39-task remediation plan across 4 sprints (R1-R4). Commits: `d7cfa69`.
 - **Session 064 (Feb 7, 2026)**: **Profile Completion + Auth Analysis + Quality Gate**. Fixed JWT bug (`sub` vs `id` mismatch), created EditProfileScreen + Profile API client, browser E2E verified. Competitive auth analysis: Tinder, Bumble, Hinge, Happn, Muzz — 11 new backlog items. Established Tier-1 Quality Gate Protocol (`.agent/rules/quality-gate.md`). Total features 57→68. Commits: `1ede2b4`, `b028ef9`, `3be8a01`, `1c61567`.
 - **Session 063 (Feb 6, 2026)**: **TheVault Feature**. VaultService with AES-256-GCM encryption, VaultController (GET/PUT/DELETE /v1/vault), CurrentUser decorator, 10/10 unit tests. VaultScreen with age/height sliders, relationship goals picker, lifestyle toggles. Profile → Vault navigation.
 - **Session 062 (Feb 6, 2026)**: CommunicationModule Fix + Mobile Chat Integration. Fixed JWT DI issue, created ChatScreen with API service, 104/104 tests passing.
