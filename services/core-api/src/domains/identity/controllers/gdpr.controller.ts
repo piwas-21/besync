@@ -1,0 +1,125 @@
+/**
+ * GDPR Controller
+ *
+ * R3: GDPR Compliance Endpoints
+ *
+ * Endpoints:
+ * - GET  /gdpr/data          → Get all personal data (Art. 15)
+ * - POST /gdpr/export        → Request data export package (Art. 20)
+ * - POST /gdpr/consent       → Record user consent (Art. 7)
+ * - POST /gdpr/delete        → Request account deletion (Art. 17)
+ */
+
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Request,
+  UseGuards,
+  HttpStatus,
+  Ip,
+} from '@nestjs/common';
+import {
+  ApiTags,
+  ApiOperation,
+  ApiResponse,
+  ApiBearerAuth,
+} from '@nestjs/swagger';
+import { JwtAuthGuard } from '../guards/jwt-auth.guard';
+import { GdprService } from '../services/gdpr.service';
+import { RecordConsentDto } from '../dto/gdpr.dto';
+
+interface AuthenticatedRequest extends Request {
+  user: {
+    sub: string;
+    email: string;
+    isPremium?: boolean;
+  };
+}
+
+@ApiTags('GDPR')
+@Controller('gdpr')
+@UseGuards(JwtAuthGuard)
+@ApiBearerAuth()
+export class GdprController {
+  constructor(private readonly gdprService: GdprService) {}
+
+  /**
+   * GDPR Art. 15: Right of Access
+   * Returns all personal data as a JSON object.
+   */
+  @Get('data')
+  @ApiOperation({
+    summary: 'Get all personal data',
+    description:
+      'GDPR Art. 15 — Returns all personal data associated with your account ' +
+      'in a structured, portable JSON format.',
+  })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: 'Personal data returned',
+  })
+  async getPersonalData(@Request() req: AuthenticatedRequest) {
+    return this.gdprService.getUserData(req.user.sub);
+  }
+
+  /**
+   * GDPR Art. 20: Data Portability
+   * Queues an export and sends download link via email.
+   */
+  @Post('export')
+  @ApiOperation({
+    summary: 'Request data export',
+    description:
+      'GDPR Art. 20 — Queues a full data export. You will receive an email ' +
+      'with a download link within 48 hours.',
+  })
+  @ApiResponse({
+    status: HttpStatus.ACCEPTED,
+    description: 'Data export queued',
+  })
+  async requestExport(@Request() req: AuthenticatedRequest) {
+    return this.gdprService.requestDataExport(req.user.sub);
+  }
+
+  /**
+   * GDPR Art. 7: Consent Management
+   */
+  @Post('consent')
+  @ApiOperation({
+    summary: 'Record consent',
+    description:
+      'GDPR Art. 7 — Records explicit consent for privacy policy, terms of service, ' +
+      'data processing, and optional marketing communications.',
+  })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: 'Consent recorded',
+  })
+  async recordConsent(
+    @Request() req: AuthenticatedRequest,
+    @Body() dto: RecordConsentDto,
+    @Ip() ip: string,
+  ) {
+    return this.gdprService.recordConsent(req.user.sub, dto, ip);
+  }
+
+  /**
+   * GDPR Art. 17: Right to Erasure
+   */
+  @Post('delete')
+  @ApiOperation({
+    summary: 'Request account deletion',
+    description:
+      'GDPR Art. 17 — Your account will be deactivated immediately and all personal data ' +
+      'permanently deleted within 30 days. You can reactivate by contacting support within this period.',
+  })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: 'Account deletion scheduled',
+  })
+  async requestDeletion(@Request() req: AuthenticatedRequest) {
+    return this.gdprService.requestAccountDeletion(req.user.sub);
+  }
+}
