@@ -175,7 +175,9 @@ export class DiscoveryService {
 
     if (mutualLike) {
       // Create match with ordered user IDs
-      const [user1Id, user2Id] = [fromUserId, toUserId].sort();
+      const sorted = [fromUserId, toUserId].sort();
+      const user1Id = sorted[0]!;
+      const user2Id = sorted[1]!;
 
       const match = await this.prisma.match.upsert({
         where: {
@@ -183,8 +185,8 @@ export class DiscoveryService {
         },
         update: {},
         create: {
-          user1Id,
-          user2Id,
+          user1: { connect: { id: user1Id } },
+          user2: { connect: { id: user2Id } },
         },
       });
 

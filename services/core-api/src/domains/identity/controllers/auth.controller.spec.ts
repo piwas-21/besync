@@ -1,0 +1,172 @@
+/**
+ * Auth Controller - Unit Tests
+ *
+ * R4: Controller layer tests ensuring proper routing and service delegation.
+ */
+
+import { Test, TestingModule } from '@nestjs/testing';
+import { AuthController } from './auth.controller';
+import { AuthService } from '../services/auth.service';
+import { JwtAuthGuard } from '../guards/jwt-auth.guard';
+
+const mockAuthService = {
+  register: jest.fn(),
+  login: jest.fn(),
+  socialLogin: jest.fn(),
+  verifyEmail: jest.fn(),
+  resendVerificationEmail: jest.fn(),
+  requestPasswordReset: jest.fn(),
+  resetPassword: jest.fn(),
+  refreshToken: jest.fn(),
+  getCurrentUser: jest.fn(),
+  logout: jest.fn(),
+};
+
+const mockUser = {
+  id: '123e4567-e89b-12d3-a456-426614174000',
+  email: 'test@besync.app',
+};
+
+const mockReq = {
+  user: { sub: mockUser.id, email: mockUser.email, jti: 'token-jti-123' },
+};
+
+describe('AuthController', () => {
+  let controller: AuthController;
+
+  beforeEach(async () => {
+    jest.clearAllMocks();
+
+    const module: TestingModule = await Test.createTestingModule({
+      controllers: [AuthController],
+      providers: [
+        { provide: AuthService, useValue: mockAuthService },
+      ],
+    })
+      .overrideGuard(JwtAuthGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
+
+    controller = module.get<AuthController>(AuthController);
+  });
+
+  it('should be defined', () => {
+    expect(controller).toBeDefined();
+  });
+
+  describe('register', () => {
+    const dto = { email: 'new@besync.app', password: 'SecureP@ss123' };
+
+    it('should delegate to authService.register', async () => {
+      const expected = { user: mockUser, token: 'jwt-token' };
+      mockAuthService.register.mockResolvedValue(expected);
+
+      const result = await controller.register(dto as any);
+
+      expect(mockAuthService.register).toHaveBeenCalledWith(dto);
+      expect(result).toEqual(expected);
+    });
+  });
+
+  describe('login', () => {
+    const dto = { email: 'test@besync.app', password: 'SecureP@ss123' };
+
+    it('should delegate to authService.login', async () => {
+      const expected = { user: mockUser, token: 'jwt-token' };
+      mockAuthService.login.mockResolvedValue(expected);
+
+      const result = await controller.login(dto as any);
+
+      expect(mockAuthService.login).toHaveBeenCalledWith(dto);
+      expect(result).toEqual(expected);
+    });
+  });
+
+  describe('socialLogin', () => {
+    const dto = { provider: 'GOOGLE', token: 'google-id-token' };
+
+    it('should delegate to authService.socialLogin', async () => {
+      const expected = { user: mockUser, token: 'jwt-token', isNewUser: false };
+      mockAuthService.socialLogin.mockResolvedValue(expected);
+
+      const result = await controller.socialLogin(dto as any);
+
+      expect(mockAuthService.socialLogin).toHaveBeenCalledWith(dto);
+      expect(result).toEqual(expected);
+    });
+  });
+
+  describe('verifyEmail', () => {
+    it('should delegate to authService.verifyEmail with token', async () => {
+      mockAuthService.verifyEmail.mockResolvedValue({ success: true });
+
+      await controller.verifyEmail({ token: 'verify-token' } as any);
+
+      expect(mockAuthService.verifyEmail).toHaveBeenCalledWith('verify-token');
+    });
+  });
+
+  describe('resendVerification', () => {
+    it('should delegate to authService.resendVerificationEmail', async () => {
+      mockAuthService.resendVerificationEmail.mockResolvedValue({ success: true });
+
+      await controller.resendVerification({ email: 'test@besync.app' } as any);
+
+      expect(mockAuthService.resendVerificationEmail).toHaveBeenCalledWith('test@besync.app');
+    });
+  });
+
+  describe('forgotPassword', () => {
+    it('should delegate to authService.requestPasswordReset', async () => {
+      mockAuthService.requestPasswordReset.mockResolvedValue({ success: true });
+
+      await controller.forgotPassword({ email: 'test@besync.app' } as any);
+
+      expect(mockAuthService.requestPasswordReset).toHaveBeenCalledWith('test@besync.app');
+    });
+  });
+
+  describe('resetPassword', () => {
+    it('should delegate to authService.resetPassword', async () => {
+      mockAuthService.resetPassword.mockResolvedValue({ success: true });
+
+      await controller.resetPassword({ token: 'reset-token', newPassword: 'NewP@ss123' } as any);
+
+      expect(mockAuthService.resetPassword).toHaveBeenCalledWith('reset-token', 'NewP@ss123');
+    });
+  });
+
+  describe('refresh', () => {
+    it('should delegate to authService.refreshToken with user ID', async () => {
+      mockAuthService.refreshToken.mockResolvedValue({ token: 'new-jwt-token' });
+
+      const result = await controller.refresh(mockReq);
+
+      expect(mockAuthService.refreshToken).toHaveBeenCalledWith(mockUser.id);
+      expect(result).toEqual({ token: 'new-jwt-token' });
+    });
+  });
+
+  describe('me', () => {
+    it('should delegate to authService.getCurrentUser', async () => {
+      const expected = { ...mockUser, profile: { displayName: 'Test' } };
+      mockAuthService.getCurrentUser.mockResolvedValue(expected);
+
+      const result = await controller.me(mockReq);
+
+      expect(mockAuthService.getCurrentUser).toHaveBeenCalledWith(mockUser.id);
+      expect(result).toEqual(expected);
+    });
+  });
+
+  describe('logout', () => {
+    it('should delegate to authService.logout with user ID and JTI', async () => {
+      mockAuthService.logout.mockResolvedValue({ success: true, message: 'Logged out successfully' });
+
+      const result = await controller.logout(mockReq);
+
+      expect(mockAuthService.logout).toHaveBeenCalledWith(mockUser.id, 'token-jti-123');
+      expect(result).toEqual({ success: true, message: 'Logged out successfully' });
+    });
+  });
+});

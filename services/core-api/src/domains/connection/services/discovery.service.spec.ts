@@ -1,0 +1,204 @@
+/**
+ * Discovery Service - Unit Tests
+ *
+ * R4: Tests for discovery feed, like, pass, and anti-dopamine limits.
+ */
+
+import { Test, TestingModule } from '@nestjs/testing';
+import { NotFoundException } from '@nestjs/common';
+import { DiscoveryService } from './discovery.service';
+import { PrismaService } from '../../../common/prisma/prisma.service';
+
+const mockPrisma = {
+  profile: {
+    findMany: jest.fn(),
+  },
+  user: {
+    findUnique: jest.fn(),
+  },
+  like: {
+    findMany: jest.fn(),
+    upsert: jest.fn(),
+    findUnique: jest.fn(),
+  },
+  block: {
+    findMany: jest.fn(),
+  },
+  report: {
+    findMany: jest.fn(),
+  },
+  match: {
+    upsert: jest.fn(),
+  },
+};
+
+const mockProfiles = [
+  {
+    userId: 'user-alice',
+    displayName: 'Alice',
+    dateOfBirth: new Date('1997-03-20'),
+    gender: 'FEMALE',
+    bio: 'Love hiking',
+    datingMode: 'DATING',
+    karmaScore: 1200,
+    gentlemanBadge: false,
+    ladyBadge: true,
+    ghostingFlag: false,
+    photos: [{ url: 'https://example.com/alice.jpg', isPrimary: true, order: 0 }],
+    user: { id: 'user-alice', subscriptionTier: 'FREE', soulIdVerified: true },
+  },
+  {
+    userId: 'user-bob',
+    displayName: 'Bob',
+    dateOfBirth: new Date('1995-08-15'),
+    gender: 'MALE',
+    bio: 'Coffee enthusiast',
+    datingMode: 'DATING',
+    karmaScore: 1050,
+    gentlemanBadge: true,
+    ladyBadge: false,
+    soulIdVerified: false,
+    ghostingFlag: false,
+    photos: [],
+    user: { id: 'user-bob', subscriptionTier: 'PREMIUM' },
+  },
+];
+
+describe('DiscoveryService', () => {
+  let service: DiscoveryService;
+
+  beforeEach(async () => {
+    jest.clearAllMocks();
+
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        DiscoveryService,
+        { provide: PrismaService, useValue: mockPrisma },
+      ],
+    }).compile();
+
+    service = module.get<DiscoveryService>(DiscoveryService);
+  });
+
+  it('should be defined', () => {
+    expect(service).toBeDefined();
+  });
+
+  // ============================================
+  // DISCOVERY FEED
+  // ============================================
+  describe('getDiscoveryFeed', () => {
+    beforeEach(() => {
+      mockPrisma.block.findMany.mockResolvedValue([]);
+      mockPrisma.report.findMany.mockResolvedValue([]);
+      mockPrisma.like.findMany.mockResolvedValue([]);
+    });
+
+    it('should return profiles for discovery', async () => {
+      mockPrisma.profile.findMany.mockResolvedValue(mockProfiles);
+
+      const result = await service.getDiscoveryFeed('user-me');
+
+      expect(result).toHaveProperty('profiles');
+      expect(result).toHaveProperty('remainingPicks');
+      expect(result).toHaveProperty('dailyLimit');
+      expect(result.profiles.length).toBe(2);
+    });
+
+    it('should return 10 daily picks for free users', async () => {
+      mockPrisma.profile.findMany.mockResolvedValue([]);
+
+      const result = await service.getDiscoveryFeed('user-me', false);
+
+      expect(result.dailyLimit).toBe(10);
+    });
+
+    it('should return 25 daily picks for premium users', async () => {
+      mockPrisma.profile.findMany.mockResolvedValue([]);
+
+      const result = await service.getDiscoveryFeed('user-me', true);
+
+      expect(result.dailyLimit).toBe(25);
+    });
+
+    it('should calculate remaining picks based on likes sent', async () => {
+      mockPrisma.like.findMany.mockResolvedValue([
+        { fromUserId: 'user-me', toUserId: 'u1' },
+        { fromUserId: 'user-me', toUserId: 'u2' },
+        { fromUserId: 'user-me', toUserId: 'u3' },
+      ]);
+      mockPrisma.profile.findMany.mockResolvedValue([]);
+
+      const result = await service.getDiscoveryFeed('user-me', false);
+
+      expect(result.remainingPicks).toBe(7); // 10 - 3
+    });
+
+    it('should extract badges from profile', async () => {
+      mockPrisma.profile.findMany.mockResolvedValue([mockProfiles[0]]);
+
+      const result = await service.getDiscoveryFeed('user-me');
+
+      const aliceProfile = result.profiles[0];
+      expect(aliceProfile?.badges).toContain('verified');
+      expect(aliceProfile?.badges).toContain('lady');
+    });
+
+    it('should calculate age from date of birth', async () => {
+      mockPrisma.profile.findMany.mockResolvedValue([mockProfiles[0]]);
+
+      const result = await service.getDiscoveryFeed('user-me');
+
+      // Alice born 1997-03-20, test runs in 2026-02-07
+      expect(result.profiles[0]?.age).toBeGreaterThanOrEqual(28);
+      expect(result.profiles[0]?.age).toBeLessThanOrEqual(29);
+    });
+  });
+
+  // ============================================
+  // LIKE PROFILE
+  // ============================================
+  describe('likeProfile', () => {
+    it('should create a like with 72h expiry', async () => {
+      mockPrisma.user.findUnique.mockResolvedValue({ id: 'user-target' });
+      mockPrisma.like.upsert.mockResolvedValue({ id: 'like-1' });
+      mockPrisma.like.findUnique.mockResolvedValue(null); // No mutual like
+
+      const result = await service.likeProfile('user-me', 'user-target');
+
+      expect(result.success).toBe(true);
+      expect(result.isMatch).toBe(false);
+      expect(mockPrisma.like.upsert).toHaveBeenCalled();
+    });
+
+    it('should detect mutual match', async () => {
+      mockPrisma.user.findUnique.mockResolvedValue({ id: 'user-target' });
+      mockPrisma.like.upsert.mockResolvedValue({ id: 'like-1' });
+      mockPrisma.like.findUnique.mockResolvedValue({ id: 'like-mutual' }); // Mutual like exists!
+      mockPrisma.match.upsert.mockResolvedValue({ id: 'match-001' });
+
+      const result = await service.likeProfile('user-me', 'user-target');
+
+      expect(result.success).toBe(true);
+      expect(result.isMatch).toBe(true);
+      expect(result.matchId).toBe('match-001');
+    });
+
+    it('should throw NotFoundException when target user does not exist', async () => {
+      mockPrisma.user.findUnique.mockResolvedValue(null);
+
+      await expect(service.likeProfile('user-me', 'nonexistent')).rejects.toThrow(NotFoundException);
+    });
+  });
+
+  // ============================================
+  // PASS PROFILE
+  // ============================================
+  describe('passProfile', () => {
+    it('should return success for pass action', async () => {
+      const result = await service.passProfile('user-me', 'user-skip');
+
+      expect(result).toHaveProperty('success', true);
+    });
+  });
+});

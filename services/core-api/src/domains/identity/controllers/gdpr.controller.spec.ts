@@ -1,0 +1,128 @@
+/**
+ * GDPR Controller - Unit Tests
+ *
+ * R4: Tests for GDPR compliance endpoints (Art. 7, 15, 17, 20).
+ */
+
+import { Test, TestingModule } from '@nestjs/testing';
+import { GdprController } from './gdpr.controller';
+import { GdprService } from '../services/gdpr.service';
+import { JwtAuthGuard } from '../guards/jwt-auth.guard';
+
+const mockGdprService = {
+  getUserData: jest.fn(),
+  requestDataExport: jest.fn(),
+  recordConsent: jest.fn(),
+  requestAccountDeletion: jest.fn(),
+};
+
+const mockReq = {
+  user: { sub: 'user-123', email: 'test@besync.app' },
+};
+
+describe('GdprController', () => {
+  let controller: GdprController;
+
+  beforeEach(async () => {
+    jest.clearAllMocks();
+
+    const module: TestingModule = await Test.createTestingModule({
+      controllers: [GdprController],
+      providers: [
+        { provide: GdprService, useValue: mockGdprService },
+      ],
+    })
+      .overrideGuard(JwtAuthGuard)
+      .useValue({ canActivate: () => true })
+      .compile();
+
+    controller = module.get<GdprController>(GdprController);
+  });
+
+  it('should be defined', () => {
+    expect(controller).toBeDefined();
+  });
+
+  describe('getPersonalData (Art. 15)', () => {
+    it('should return all user data', async () => {
+      const expected = {
+        exportedAt: '2026-02-07',
+        user: { id: 'user-123', email: 'test@besync.app' },
+        profile: { displayName: 'Test User' },
+        interactions: { sentLikes: [], receivedLikes: [], blockedUsers: [] },
+        photos: [],
+      };
+      mockGdprService.getUserData.mockResolvedValue(expected);
+
+      const result = await controller.getPersonalData(mockReq as any);
+
+      expect(mockGdprService.getUserData).toHaveBeenCalledWith('user-123');
+      expect(result).toEqual(expected);
+    });
+  });
+
+  describe('requestExport (Art. 20)', () => {
+    it('should queue a data export', async () => {
+      const expected = {
+        requestId: 'export_user-123_1234567890',
+        status: 'QUEUED',
+        estimatedReadyAt: new Date(),
+      };
+      mockGdprService.requestDataExport.mockResolvedValue(expected);
+
+      const result = await controller.requestExport(mockReq as any);
+
+      expect(mockGdprService.requestDataExport).toHaveBeenCalledWith('user-123');
+      expect(result.status).toBe('QUEUED');
+    });
+  });
+
+  describe('recordConsent (Art. 7)', () => {
+    const consentDto = {
+      privacyPolicy: true,
+      termsOfService: true,
+      dataProcessing: true,
+      marketingEmails: false,
+    };
+
+    it('should record consent with IP address', async () => {
+      const expected = { success: true, consentedAt: new Date() };
+      mockGdprService.recordConsent.mockResolvedValue(expected);
+
+      const result = await controller.recordConsent(mockReq as any, consentDto as any, '192.168.1.1');
+
+      expect(mockGdprService.recordConsent).toHaveBeenCalledWith('user-123', consentDto, '192.168.1.1');
+      expect(result.success).toBe(true);
+    });
+
+    it('should handle missing marketing consent', async () => {
+      const minimalConsent = {
+        privacyPolicy: true,
+        termsOfService: true,
+        dataProcessing: true,
+      };
+      mockGdprService.recordConsent.mockResolvedValue({ success: true, consentedAt: new Date() });
+
+      await controller.recordConsent(mockReq as any, minimalConsent as any, '10.0.0.1');
+
+      expect(mockGdprService.recordConsent).toHaveBeenCalledWith('user-123', minimalConsent, '10.0.0.1');
+    });
+  });
+
+  describe('requestDeletion (Art. 17)', () => {
+    it('should schedule account deletion', async () => {
+      const expected = {
+        success: true,
+        scheduledAt: new Date(),
+        completionDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+        message: 'Your account has been deactivated',
+      };
+      mockGdprService.requestAccountDeletion.mockResolvedValue(expected);
+
+      const result = await controller.requestDeletion(mockReq as any);
+
+      expect(mockGdprService.requestAccountDeletion).toHaveBeenCalledWith('user-123');
+      expect(result.success).toBe(true);
+    });
+  });
+});
