@@ -1,14 +1,14 @@
 {
   "schemaVersion": "2.0",
-  "lastUpdated": "2026-02-07T20:46:00+01:00",
+  "lastUpdated": "2026-02-07T22:00:00+01:00",
   
   "lastSession": {
-    "id": "session-064",
+    "id": "session-065",
     "date": "2026-02-07",
-    "duration": "~6h40m",
-    "focus": "Profile Completion + JWT Fix + Auth Competitive Analysis + Quality Gate",
-    "status": "complete",
-    "commits": ["1ede2b4", "b028ef9", "3be8a01", "1c61567"]
+    "duration": "~8h",
+    "focus": "Tier-1 Retrospective Audit + Remediation Planning",
+    "status": "in-progress",
+    "commits": ["d7cfa69"]
   },
   
   "repository": {
@@ -19,13 +19,14 @@
   },
   
   "sprint": {
-    "name": "Sprint 3: Full-Stack Auth Vertical",
-    "approach": "Full-Stack Vertical",
-    "status": "in-progress",
-    "startDate": "2026-02-03",
-    "plannedEndDate": "2026-02-10",
-    "description": "Complete mobile auth flow with React Native + Expo",
-    "progress": "Day 5 - Profile complete, Auth competitive analysis done, Quality Gate established"
+    "name": "Tier-1 Remediation: R1 — Auth Overhaul + Progressive Onboarding",
+    "approach": "Remediation Sprint",
+    "status": "planning",
+    "startDate": "2026-02-07",
+    "plannedEndDate": "2026-02-14",
+    "description": "Upgrade auth to Phone+OTP, Google/Apple OAuth, progressive onboarding",
+    "progress": "Task breakdown complete. Awaiting execution start.",
+    "parentPlan": ".agent/sprints/remediation-tier1.md"
   },
   
   "currentTrack": null,
@@ -110,28 +111,36 @@
   
   "openTasks": [
     {
-      "id": "task-065",
-      "title": "Discover Screen (Full-Stack Vertical)",
-      "priority": "P1",
-      "sprint": "S3",
+      "id": "R1",
+      "title": "Auth Overhaul + Progressive Onboarding (9 tasks)",
+      "priority": "P0",
+      "sprint": "Remediation",
       "status": "planned",
-      "note": "Plan approved, not started. Backend: discovery endpoints. Mobile: card-stack UI."
+      "note": "Welcome Screen, Onboarding Flow, Phone OTP, Google/Apple OAuth, AuthStack update"
     },
     {
-      "id": "task-066",
-      "title": "Auth Quick Wins (P1 from Competitive Analysis)",
-      "priority": "P1",
-      "sprint": "S3",
+      "id": "R2",
+      "title": "Core Mobile Features (10 tasks)",
+      "priority": "P0",
+      "sprint": "Remediation",
       "status": "planned",
-      "note": "Welcome Screen, Progressive Profile, Progress Indicators, Microcopy"
+      "note": "Discover, Photos, Push, Settings, Report/Block"
     },
     {
-      "id": "task-057",
-      "title": "Push Notifications Setup",
-      "priority": "P2",
-      "sprint": "S3",
-      "status": "pending",
-      "note": "Infrastructure created, push credentials deferred"
+      "id": "R3",
+      "title": "GDPR Compliance + Legal (8 tasks)",
+      "priority": "P0",
+      "sprint": "Remediation",
+      "status": "planned",
+      "note": "Privacy Policy, Terms, Cookie Consent, Data Export, Account Deletion"
+    },
+    {
+      "id": "R4",
+      "title": "Test Coverage + Production Hardening (12 tasks)",
+      "priority": "P1",
+      "sprint": "Remediation",
+      "status": "planned",
+      "note": "Controller tests, E2E tests, DTO tests, Coverage ≥75%, OWASP review"
     }
   ],
   
@@ -183,21 +192,21 @@
   
   "recentDecisions": [
     {
-      "decision": "Tier-1 Quality Gate Protocol",
+      "decision": "Tier-1 Retrospective Audit — C+ Verdict",
       "date": "2026-02-07",
-      "impact": "Mandatory market research before any implementation. No exceptions."
+      "impact": "Full product audit. 6 critical gaps identified. 4-sprint remediation mandated."
+    },
+    {
+      "decision": "Tier-1 Remediation Mandate",
+      "date": "2026-02-07",
+      "impact": "All open tasks suspended. R1-R4 remediation sprints take priority over new features."
     },
     {
       "decision": "Auth expansion needed (competitive analysis)",
       "date": "2026-02-07",
       "impact": "Phone+OTP primary auth, Google/Apple social login, progressive onboarding"
-    },
-    {
-      "decision": "JWT strategy fix (sub vs id)",
-      "date": "2026-02-07",
-      "impact": "Fixed pre-existing bug affecting all authenticated endpoints"
     }
   ],
   
-  "nextPriority": "Discover Screen OR Auth Quick Wins (Quality Gate Protocol applies to chosen task)"
+  "nextPriority": "R1: Auth Overhaul — Welcome Screen + Progressive Onboarding + Social Auth"
 }

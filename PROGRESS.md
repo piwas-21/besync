@@ -1,28 +1,41 @@
 # BeSync Development Progress
 
-> **Current Sprint**: Sprint 3: Full-Stack Auth Vertical  
+> **Current Sprint**: Tier-1 Remediation: R1 — Auth Overhaul  
 > **Last Updated**: February 7, 2026  
-> **Project Status**: ✅ Pre-Launch Complete → 🚀 Sprint 3 (Mobile App Shell)  
-> **Development Approach**: Full-Stack Vertical (UI + Backend + Integration per feature)  
-> **GitHub**: https://github.com/emredursun/besync
+> **Project Status**: 🔄 Tier-1 Remediation (Audit Verdict: C+ → Target: A-)  
+> **Development Approach**: Remediation Sprint (Structured, Priority-Ordered)  
+> **GitHub**: https://github.com/emredursun/besync  
+> **Remediation Plan**: `.agent/sprints/remediation-tier1.md`
 
 ---
 
-## 🎯 Current Sprint (Sprint 3: Full-Stack Auth Vertical)
+## 🔄 Tier-1 Remediation Sprints
 
-| Day | Task                      | Status  | Priority | Notes                                |
-| --- | ------------------------- | ------- | -------- | ------------------------------------ |
-| 1   | React Native + Expo Setup | ✅ Done | P0       | 28 files, Expo initialized           |
-| 2-3 | Login/Register Screens    | ✅ Done | P0       | All auth screens + validation        |
-| 3-4 | API Integration Layer     | ✅ Done | P0       | Axios + AuthContext + SecureStore    |
-| 4-5 | Navigation Shell          | ✅ Done | P0       | RootNavigator + AuthStack + MainTabs |
-| 5   | Backend Integration Test  | ✅ Done | P0       | Docker + NestJS working locally      |
-| 6   | Mobile API Integration    | ✅ Done | P0       | Auth flow complete, web verified     |
-| 6   | Chat Integration          | ✅ Done | P1       | ChatScreen + API service             |
-| 6   | TheVault Feature          | ✅ Done | P2       | Encrypted dealbreakers (full-stack)  |
-| 7   | Profile Completion        | ✅ Done | P0       | Full-stack + JWT bug fix             |
-| 7   | Auth Competitive Analysis | ✅ Done | P1       | 5 competitors, 11 backlog items      |
-| 7   | Quality Gate Protocol     | ✅ Done | P0       | Tier-1 mandatory governance          |
+| Sprint | Focus                      | Tasks | Status     |
+| ------ | -------------------------- | ----- | ---------- |
+| **R1** | Auth Overhaul + Onboarding | 9     | 🟡 Next Up |
+| **R2** | Core Mobile Features       | 10    | ⬜ Planned |
+| **R3** | GDPR Compliance + Legal    | 8     | ⬜ Planned |
+| **R4** | Test Coverage + Hardening  | 12    | ⬜ Planned |
+
+---
+
+## 🎯 Sprint 3: Full-Stack Auth Vertical (COMPLETE)
+
+| Day | Task                       | Status  | Priority | Notes                                |
+| --- | -------------------------- | ------- | -------- | ------------------------------------ |
+| 1   | React Native + Expo Setup  | ✅ Done | P0       | 28 files, Expo initialized           |
+| 2-3 | Login/Register Screens     | ✅ Done | P0       | All auth screens + validation        |
+| 3-4 | API Integration Layer      | ✅ Done | P0       | Axios + AuthContext + SecureStore    |
+| 4-5 | Navigation Shell           | ✅ Done | P0       | RootNavigator + AuthStack + MainTabs |
+| 5   | Backend Integration Test   | ✅ Done | P0       | Docker + NestJS working locally      |
+| 6   | Mobile API Integration     | ✅ Done | P0       | Auth flow complete, web verified     |
+| 6   | Chat Integration           | ✅ Done | P1       | ChatScreen + API service             |
+| 6   | TheVault Feature           | ✅ Done | P2       | Encrypted dealbreakers (full-stack)  |
+| 7   | Profile Completion         | ✅ Done | P0       | Full-stack + JWT bug fix             |
+| 7   | Auth Competitive Analysis  | ✅ Done | P1       | 5 competitors, 11 backlog items      |
+| 7   | Quality Gate Protocol      | ✅ Done | P0       | Tier-1 mandatory governance          |
+| 8   | Tier-1 Retrospective Audit | ✅ Done | P0       | C+ verdict, 39-task remediation plan |
 
 ### Sprint Goal
 
