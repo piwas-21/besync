@@ -11,6 +11,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { AuthStack } from './AuthStack';
 import { MainTabs } from './MainTabs';
 import { VaultScreen } from '../screens/main/VaultScreen';
+import { EditProfileScreen } from '../screens/main/EditProfileScreen';
 import { RootStackParamList } from './types';
 import { COLORS } from '../constants';
 
@@ -42,6 +43,14 @@ export const RootNavigator: React.FC = () => {
                 headerTitle: 'The Vault',
                 headerStyle: { backgroundColor: COLORS.background },
                 headerTintColor: COLORS.textPrimary,
+                presentation: 'modal',
+              }}
+            />
+            <Stack.Screen 
+              name="EditProfile" 
+              component={EditProfileScreen}
+              options={{
+                headerShown: false,
                 presentation: 'modal',
               }}
             />

@@ -19,5 +19,6 @@ export type RootStackParamList = {
   Auth: undefined;
   Main: undefined;
   Vault: undefined;
+  EditProfile: { mode?: 'create' | 'edit' } | undefined;
 };
 

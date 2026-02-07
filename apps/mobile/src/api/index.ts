@@ -12,3 +12,6 @@ export type { Conversation, Message, SendMessageData } from './chat';
 
 export { vaultApi } from './vault';
 export type { Dealbreakers, VaultResponse, PhysicalPreferences, LifestylePreferences, ValuesPreferences } from './vault';
+
+export { profileApi } from './profile';
+export type { Profile, ProfilePhoto, CreateProfileData, UpdateProfileData } from './profile';

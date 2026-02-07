@@ -87,7 +87,7 @@ export class AuthController {
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Refresh access token' })
   async refresh(@Request() req: any) {
-    return this.authService.refreshToken(req.user.id);
+    return this.authService.refreshToken(req.user.sub);
   }
 
   @Get('me')
@@ -95,7 +95,7 @@ export class AuthController {
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Get current user' })
   async me(@Request() req: any) {
-    return this.authService.getCurrentUser(req.user.id);
+    return this.authService.getCurrentUser(req.user.sub);
   }
 
   @Post('logout')
@@ -104,7 +104,7 @@ export class AuthController {
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Logout and invalidate token' })
   async logout(@Request() req: any) {
-    return this.authService.logout(req.user.id, req.user.jti);
+    return this.authService.logout(req.user.sub, req.user.jti);
   }
 }
 
