@@ -1,0 +1,257 @@
+/**
+ * Storage Service — Cloudflare R2 (S3-Compatible)
+ *
+ * Provides presigned URL generation, direct upload/download, and object
+ * lifecycle management for Cloudflare R2 buckets using the AWS S3 SDK.
+ *
+ * Architecture:
+ * - Mobile → presigned PUT URL → R2 (direct upload, no server bottleneck)
+ * - R2 → Cloudflare CDN → Mobile (zero-egress delivery)
+ * - NestJS only orchestrates: URL generation, DB updates, moderation
+ *
+ * @module Common/Storage
+ */
+
+import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import {
+  S3Client,
+  PutObjectCommand,
+  GetObjectCommand,
+  DeleteObjectCommand,
+  HeadObjectCommand,
+  ListObjectsV2Command,
+} from '@aws-sdk/client-s3';
+import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
+
+export interface PresignedUrlResult {
+  /** The presigned URL for the client to use */
+  url: string;
+  /** The object key in R2 */
+  key: string;
+  /** URL expiration time in seconds */
+  expiresIn: number;
+}
+
+export interface StorageObject {
+  key: string;
+  size: number;
+  lastModified: Date;
+}
+
+@Injectable()
+export class StorageService implements OnModuleInit {
+  private readonly logger = new Logger(StorageService.name);
+  private client!: S3Client;
+  private bucket!: string;
+  private publicUrl!: string;
+
+  constructor(private readonly config: ConfigService) {}
+
+  onModuleInit(): void {
+    const accountId = this.config.get<string>('R2_ACCOUNT_ID');
+    const accessKeyId = this.config.get<string>('R2_ACCESS_KEY_ID');
+    const secretAccessKey = this.config.get<string>('R2_SECRET_ACCESS_KEY');
+    this.bucket = this.config.get<string>('R2_BUCKET_NAME', 'besync-photos');
+    this.publicUrl = this.config.get<string>(
+      'R2_PUBLIC_URL',
+      'https://storage.besync.app',
+    );
+
+    if (!accountId || !accessKeyId || !secretAccessKey) {
+      this.logger.warn(
+        'R2 credentials not configured — storage operations will fail. ' +
+          'Set R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY in .env',
+      );
+      // Create a dummy client to avoid null checks everywhere
+      // Operations will fail gracefully with descriptive errors
+      this.client = new S3Client({
+        region: 'auto',
+        endpoint: 'https://dummy.r2.cloudflarestorage.com',
+      });
+      return;
+    }
+
+    this.client = new S3Client({
+      region: 'auto',
+      endpoint: `https://${accountId}.r2.cloudflarestorage.com`,
+      credentials: {
+        accessKeyId,
+        secretAccessKey,
+      },
+    });
+
+    this.logger.log(
+      `R2 Storage initialized — bucket: ${this.bucket}, CDN: ${this.publicUrl}`,
+    );
+  }
+
+  // ============================================================
+  // PRESIGNED URLs (Client-side upload/download)
+  // ============================================================
+
+  /**
+   * Generate a presigned PUT URL for client-side upload.
+   *
+   * Flow: NestJS generates URL → mobile uploads directly to R2
+   * This avoids routing large files through the API server.
+   *
+   * @param key - Object key (e.g., "photos/{userId}/{photoId}.jpg")
+   * @param contentType - MIME type (e.g., "image/jpeg")
+   * @param expiresIn - URL validity in seconds (default: 300 = 5 min)
+   */
+  async getPresignedUploadUrl(
+    key: string,
+    contentType: string,
+    expiresIn = 300,
+  ): Promise<PresignedUrlResult> {
+    const command = new PutObjectCommand({
+      Bucket: this.bucket,
+      Key: key,
+      ContentType: contentType,
+    });
+
+    const url = await getSignedUrl(this.client, command, { expiresIn });
+
+    return { url, key, expiresIn };
+  }
+
+  /**
+   * Generate a presigned GET URL for private content access.
+   *
+   * Use for: private photos, vault content, moderation review.
+   * Public photos should use getPublicUrl() via CDN.
+   *
+   * @param key - Object key
+   * @param expiresIn - URL validity in seconds (default: 3600 = 1 hour)
+   */
+  async getPresignedDownloadUrl(
+    key: string,
+    expiresIn = 3600,
+  ): Promise<string> {
+    const command = new GetObjectCommand({
+      Bucket: this.bucket,
+      Key: key,
+    });
+
+    return getSignedUrl(this.client, command, { expiresIn });
+  }
+
+  // ============================================================
+  // PUBLIC URL (CDN delivery)
+  // ============================================================
+
+  /**
+   * Get the public CDN URL for an object.
+   *
+   * R2 + Cloudflare CDN delivers with zero egress costs.
+   * Use for: profile photos, discovery cards, chat media.
+   */
+  getPublicUrl(key: string): string {
+    return `${this.publicUrl}/${key}`;
+  }
+
+  // ============================================================
+  // OBJECT OPERATIONS
+  // ============================================================
+
+  /**
+   * Delete an object from R2.
+   *
+   * Used by: GDPR deletion, photo removal, account cleanup.
+   */
+  async deleteObject(key: string): Promise<void> {
+    const command = new DeleteObjectCommand({
+      Bucket: this.bucket,
+      Key: key,
+    });
+
+    await this.client.send(command);
+    this.logger.debug(`Deleted object: ${key}`);
+  }
+
+  /**
+   * Delete multiple objects by prefix.
+   *
+   * Used by: GDPR "right to erasure" — delete all photos for a user.
+   */
+  async deleteByPrefix(prefix: string): Promise<number> {
+    const objects = await this.listObjects(prefix);
+
+    if (objects.length === 0) return 0;
+
+    await Promise.all(objects.map((obj) => this.deleteObject(obj.key)));
+
+    this.logger.log(
+      `Bulk deleted ${objects.length} objects with prefix: ${prefix}`,
+    );
+    return objects.length;
+  }
+
+  /**
+   * Check if an object exists.
+   */
+  async objectExists(key: string): Promise<boolean> {
+    try {
+      const command = new HeadObjectCommand({
+        Bucket: this.bucket,
+        Key: key,
+      });
+      await this.client.send(command);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  /**
+   * List objects with a given prefix.
+   *
+   * Used by: listing user photos, GDPR data export.
+   */
+  async listObjects(
+    prefix: string,
+    maxKeys = 100,
+  ): Promise<StorageObject[]> {
+    const command = new ListObjectsV2Command({
+      Bucket: this.bucket,
+      Prefix: prefix,
+      MaxKeys: maxKeys,
+    });
+
+    const response = await this.client.send(command);
+
+    return (response.Contents || []).map((obj) => ({
+      key: obj.Key!,
+      size: obj.Size || 0,
+      lastModified: obj.LastModified || new Date(),
+    }));
+  }
+
+  // ============================================================
+  // UTILITY
+  // ============================================================
+
+  /**
+   * Generate a standardized object key for user photos.
+   *
+   * Pattern: photos/{userId}/{photoId}.{ext}
+   */
+  generatePhotoKey(
+    userId: string,
+    photoId: string,
+    extension = 'jpg',
+  ): string {
+    return `photos/${userId}/${photoId}.${extension}`;
+  }
+
+  /**
+   * Generate a standardized object key for selfie verification.
+   *
+   * Pattern: verification/{userId}/{timestamp}.jpg
+   * These are temporary — auto-deleted after verification.
+   */
+  generateVerificationKey(userId: string): string {
+    return `verification/${userId}/${Date.now()}.jpg`;
+  }
+}

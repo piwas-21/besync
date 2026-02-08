@@ -14,6 +14,7 @@ import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
 import { PrismaModule } from './common/prisma/prisma.module';
 import { RedisModule } from './common/redis/redis.module';
 import { HealthModule } from './common/health/health.module';
+import { StorageModule } from './common/storage/storage.module';
 
 // Domain modules
 import { IdentityModule } from './domains/identity/identity.module';
@@ -55,6 +56,9 @@ import { SafetyModule } from './domains/safety/safety.module';
 
     // Health check
     HealthModule,
+
+    // Cloud storage (Cloudflare R2) — @Global
+    StorageModule,
 
     // Domain modules - Digital Renaissance
     IdentityModule,      // Soul ID, Auth, Profiles (IMPLEMENTED)

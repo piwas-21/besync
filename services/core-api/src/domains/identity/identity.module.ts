@@ -18,6 +18,7 @@ import { ProfileController } from './controllers/profile.controller';
 import { PhoneController } from './controllers/phone.controller';
 import { SoulVerificationController } from './controllers/soul-verification.controller';
 import { GdprController } from './controllers/gdpr.controller';
+import { PhotoController } from './controllers/photo.controller';
 
 import { AuthService } from './services/auth.service';
 import { UserService } from './services/user.service';
@@ -27,6 +28,7 @@ import { EmailService } from './services/email.service';
 import { PhoneService } from './services/phone.service';
 import { SoulVerificationService } from './services/soul-verification.service';
 import { GdprService } from './services/gdpr.service';
+import { PhotoService } from './services/photo.service';
 
 import { JwtStrategy } from './strategies/jwt.strategy';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
@@ -44,7 +46,7 @@ import { JwtAuthGuard } from './guards/jwt-auth.guard';
       }),
     }),
   ],
-  controllers: [AuthController, UserController, ProfileController, PhoneController, SoulVerificationController, GdprController],
+  controllers: [AuthController, UserController, ProfileController, PhoneController, SoulVerificationController, GdprController, PhotoController],
   providers: [
     AuthService,
     UserService,
@@ -54,6 +56,7 @@ import { JwtAuthGuard } from './guards/jwt-auth.guard';
     PhoneService,
     SoulVerificationService,
     GdprService,
+    PhotoService,
     JwtStrategy,
     JwtAuthGuard,
   ],
@@ -66,6 +69,7 @@ import { JwtAuthGuard } from './guards/jwt-auth.guard';
     PhoneService,
     SoulVerificationService,
     GdprService,
+    PhotoService,
     PassportModule,
     JwtModule,
     JwtAuthGuard,
