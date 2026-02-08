@@ -51,7 +51,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       throw new UnauthorizedException('User not found or inactive');
     }
 
-    return { sub: user.id, email: user.email, jti: payload.jti };
+    return { id: user.id, sub: user.id, email: user.email, jti: payload.jti };
   }
 }
 
