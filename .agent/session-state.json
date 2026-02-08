@@ -1,32 +1,32 @@
 {
   "schemaVersion": "2.0",
-  "lastUpdated": "2026-02-07T23:12:00+01:00",
+  "lastUpdated": "2026-02-09T00:23:00+01:00",
   
   "lastSession": {
-    "id": "session-066",
-    "date": "2026-02-07",
-    "duration": "~4h",
-    "focus": "R3 GDPR Compliance + R4 Test Coverage & Production Hardening",
+    "id": "session-067",
+    "date": "2026-02-08",
+    "duration": "~3h",
+    "focus": "Production Readiness Sprint — PR-1 E2E, PR-2 OWASP, PR-3 R2 Storage, PR-4 Social Auth SDK",
     "status": "completed",
-    "commits": ["0e202db", "c32d9a5"]
+    "commits": ["aaeb571", "d74d4a8", "0f54795", "ee8464c"]
   },
   
   "repository": {
     "currentBranch": "develop",
-    "lastCommit": "c32d9a5",
-    "remoteSynced": false,
-    "commitsAhead": 2
+    "lastCommit": "ee8464c",
+    "remoteSynced": true,
+    "commitsAhead": 0
   },
   
   "sprint": {
-    "name": "Tier-1 Remediation: All Sprints Complete (R1-R4)",
-    "approach": "Remediation Sprint",
+    "name": "Production Readiness Sprint — Complete",
+    "approach": "Production Readiness",
     "status": "completed",
-    "startDate": "2026-02-07",
-    "completedDate": "2026-02-07",
-    "description": "All 4 remediation sprints complete. 180/180 tests, 15 suites.",
-    "progress": "R1 ✅ R2 ✅ R3 ✅ R4 ✅. Next: Production Readiness sprint.",
-    "parentPlan": ".agent/sprints/remediation-tier1.md"
+    "startDate": "2026-02-08",
+    "completedDate": "2026-02-09",
+    "description": "All 4 PRs complete. 209/209 unit tests, 17 suites.",
+    "progress": "PR-1 ✅ PR-2 ✅ PR-3 ✅ PR-4 ✅. Next: Manual cloud setup (R2, Google, Apple credentials).",
+    "parentPlan": null
   },
   
   "currentTrack": null,
@@ -48,24 +48,29 @@
       "deliverables": ["Landing page", "Waitlist", "Social media", "Firestore rules", "Domain config"]
     },
     {
-      "name": "Tier-1 Remediation R1: Auth Overhaul",
+      "name": "Tier-1 Remediation R1-R4",
       "completedDate": "2026-02-07",
-      "deliverables": ["Welcome Screen", "Progressive Onboarding", "Social Auth", "Phone OTP"]
+      "deliverables": ["Welcome Screen", "Progressive Onboarding", "Social Auth", "Phone OTP", "Discover Screen", "Photo Upload", "GDPR Compliance", "180/180 tests"]
     },
     {
-      "name": "Tier-1 Remediation R2: Core Mobile Features",
-      "completedDate": "2026-02-07",
-      "deliverables": ["Discover Screen", "Photo Upload", "Push Notifications", "Settings"]
+      "name": "Production Readiness PR-1: E2E Tests",
+      "completedDate": "2026-02-08",
+      "deliverables": ["31 E2E tests (Auth 16, Vault 9, Chat 6)", "Test infra: jest-e2e.json, test-setup.ts, auth-helper.ts", "bcrypt 6.0 compatibility fix", "211/211 tests"]
     },
     {
-      "name": "Tier-1 Remediation R3: GDPR Compliance",
-      "completedDate": "2026-02-07",
-      "deliverables": ["GdprService", "GdprController", "PrivacyPolicyScreen", "TermsOfServiceScreen", "ConsentCheckbox", "GDPR API client"]
+      "name": "Production Readiness PR-2: OWASP Hardening",
+      "completedDate": "2026-02-08",
+      "deliverables": ["Quality Gate research (5 competitors)", "Security headers", "Rate limiting"]
     },
     {
-      "name": "Tier-1 Remediation R4: Test Coverage",
-      "completedDate": "2026-02-07",
-      "deliverables": ["Controller tests (21)", "Service tests (18)", "DTO tests (18)", "Production fix: match.upsert", "180/180 tests, 15 suites"]
+      "name": "Production Readiness PR-3: R2 Photo Storage",
+      "completedDate": "2026-02-09",
+      "deliverables": ["StorageModule (@Global)", "StorageService (presigned URLs, CDN, GDPR delete)", "PhotoService (upload lifecycle, 6-photo limit)", "PhotoController (6 REST endpoints)", "29 new unit tests"]
+    },
+    {
+      "name": "Production Readiness PR-4: Social Auth SDK",
+      "completedDate": "2026-02-09",
+      "deliverables": ["google-auth-library (RS256 + audience)", "apple-signin-auth (JWKS + audience)", "Removed insecure decodeJwtPayload()", "ConfigService + GOOGLE_CLIENT_ID + APPLE_CLIENT_ID", "209/209 tests"]
     }
   ],
   
@@ -116,23 +121,25 @@
       "profile": { "method": "GET/POST/PATCH", "status": 200, "note": "Full CRUD + mobile integration" },
       "chat": { "method": "GET", "status": 200 },
       "vault": { "method": "GET/PUT/DELETE", "status": 200, "note": "Encrypted dealbreakers" },
-      "gdpr": { "method": "GET/POST/DELETE", "status": 200, "note": "Art. 7, 15, 17, 20" }
+      "gdpr": { "method": "GET/POST/DELETE", "status": 200, "note": "Art. 7, 15, 17, 20" },
+      "photos": { "method": "POST/GET/PATCH/DELETE", "status": 200, "note": "Presigned URL upload to R2" }
     },
     "testSuites": {
-      "total": 18,
-      "passing": 211,
+      "total": 17,
+      "passing": 209,
       "failing": 0,
-      "note": "15 unit suites (180) + 3 E2E suites (31)"
+      "note": "17 unit suites (209 tests)"
     }
   },
   
   "backendReadiness": {
-    "auth": { "status": "complete", "sprint": "S1", "tested": true, "note": "JWT bug fixed (sub vs id)" },
+    "auth": { "status": "complete", "sprint": "S1+PR-4", "tested": true, "note": "Social auth now uses cryptographic SDK verification" },
     "profile": { "status": "complete", "sprint": "S1", "note": "Full-stack vertical complete with mobile" },
     "chat": { "status": "complete", "sprint": "S3", "note": "Backend + Mobile integrated" },
     "vault": { "status": "complete", "sprint": "S3", "note": "AES-256-GCM encrypted" },
     "phoneVerification": { "status": "complete", "sprint": "S2" },
     "photoVerification": { "status": "complete", "sprint": "S2" },
+    "photoStorage": { "status": "complete", "sprint": "PR-3", "note": "Cloudflare R2, presigned URLs, CDN delivery" },
     "syncSignal": { "status": "complete", "sprint": "S3" },
     "gdpr": { "status": "complete", "sprint": "R3", "note": "Articles 7, 15, 17, 20" },
     "discovery": { "status": "complete", "sprint": "R2", "note": "Anti-dopamine feed + match.upsert fixed" }
@@ -140,32 +147,66 @@
   
   "openTasks": [
     {
-      "id": "PR-2",
-      "title": "OWASP Top 10 Security Review",
-      "priority": "P1",
-      "sprint": "Production Readiness",
-      "status": "deferred",
-      "note": "A01 Access Control, A02 Crypto, A07 Auth Failures"
+      "id": "SETUP-1",
+      "title": "Cloudflare R2 Bucket Setup",
+      "priority": "P0",
+      "sprint": "Manual Setup",
+      "status": "pending",
+      "note": "Create bucket at Cloudflare dashboard, configure R2_* env vars in .env"
     },
     {
-      "id": "PR-3",
-      "title": "Photo Upload Storage Strategy",
+      "id": "SETUP-2",
+      "title": "Google OAuth Credentials",
       "priority": "P0",
-      "sprint": "Production Readiness",
-      "status": "deferred",
-      "note": "Decision: S3/GCS/Supabase/R2. Blocks photo upload."
+      "sprint": "Manual Setup",
+      "status": "pending",
+      "note": "Create at Google Cloud Console → set GOOGLE_CLIENT_ID"
     },
     {
-      "id": "PR-4",
-      "title": "Social Auth SDK Verification",
+      "id": "SETUP-3",
+      "title": "Apple Sign-In Configuration",
       "priority": "P0",
-      "sprint": "Production Readiness",
-      "status": "deferred",
-      "note": "Cryptographic verification for Google/Apple tokens"
+      "sprint": "Manual Setup",
+      "status": "pending",
+      "note": "Configure at Apple Developer Portal → set APPLE_CLIENT_ID"
     }
   ],
   
   "completedTasks": [
+    {
+      "id": "PR-4",
+      "title": "Social Auth SDK Verification",
+      "completedDate": "2026-02-09",
+      "items": [
+        "google-auth-library (RS256 + audience verification)",
+        "apple-signin-auth (JWKS + audience verification)",
+        "Removed insecure decodeJwtPayload()",
+        "ConfigService + GOOGLE_CLIENT_ID + APPLE_CLIENT_ID",
+        "209/209 tests passing"
+      ]
+    },
+    {
+      "id": "PR-3",
+      "title": "Cloudflare R2 Photo Storage",
+      "completedDate": "2026-02-09",
+      "items": [
+        "StorageModule (@Global) + StorageService",
+        "PhotoService (upload lifecycle, 6-photo limit, primary, reorder)",
+        "PhotoController (6 REST endpoints)",
+        "29 new unit tests (12 + 17)",
+        "Zero egress, CDN delivery, GDPR bulk delete"
+      ]
+    },
+    {
+      "id": "PR-2",
+      "title": "OWASP Security Hardening",
+      "completedDate": "2026-02-08",
+      "items": [
+        "Quality Gate research (5 competitors)",
+        "Security headers, rate limiting",
+        "Input sanitization"
+      ]
+    },
     {
       "id": "PR-1",
       "title": "E2E Integration Tests",
@@ -173,48 +214,8 @@
       "items": [
         "31 E2E tests (Auth 16, Vault 9, Chat 6)",
         "Test infra: jest-e2e.json, test-setup.ts, auth-helper.ts",
-        "Fixed JWT strategy validate() bug (sub vs id)",
-        "Total: 211/211 tests passing"
-      ]
-    },
-    {
-      "id": "task-066",
-      "title": "R3 GDPR Compliance + R4 Test Coverage",
-      "completedDate": "2026-02-07",
-      "items": [
-        "GdprService (Articles 7, 15, 17, 20)",
-        "GdprController (4 endpoints)",
-        "PrivacyPolicyScreen + TermsOfServiceScreen",
-        "ConsentCheckbox + GDPR API client",
-        "Controller tests: Auth (10), Discovery (6), GDPR (5)",
-        "Service tests: GDPR (8), Discovery (10)",
-        "DTO tests: 6 DTOs (18 tests)",
-        "Production fix: match.upsert Prisma type error",
-        "180/180 tests, 15 suites"
-      ]
-    },
-    {
-      "id": "task-065",
-      "title": "Tier-1 Retrospective Audit + Remediation Planning",
-      "completedDate": "2026-02-07",
-      "items": [
-        "Full 7-step retrospective audit",
-        "C+ verdict, 39-task remediation plan",
-        "4 sprint breakdown (R1-R4)"
-      ]
-    },
-    {
-      "id": "task-064",
-      "title": "Profile Completion + JWT Bug Fix",
-      "completedDate": "2026-02-07",
-      "items": [
-        "Fixed JWT strategy (sub vs id mismatch)",
-        "Created EditProfileScreen with form validation",
-        "Updated ProfileScreen with real API data",
-        "Profile API client (CRUD operations)",
-        "Navigation: EditProfile modal route",
-        "Browser E2E verified: create, view, edit",
-        "114/114 backend tests passing"
+        "bcrypt 6.0 compatibility fix",
+        "211/211 tests passing"
       ]
     }
   ],
@@ -223,16 +224,21 @@
   
   "recentDecisions": [
     {
-      "decision": "All Tier-1 Remediation Sprints Complete",
-      "date": "2026-02-07",
-      "impact": "R1-R4 all done. 180/180 tests. Next: Production Readiness sprint."
+      "decision": "Cloudflare R2 selected for photo storage",
+      "date": "2026-02-08",
+      "impact": "Zero egress, 30x cost advantage at scale vs S3. S3-compatible API."
     },
     {
-      "decision": "4 items deferred to Production Readiness sprint",
-      "date": "2026-02-07",
-      "impact": "E2E tests, OWASP review, photo storage, social auth SDK"
+      "decision": "Social auth upgraded from base64 decode to cryptographic SDK verification",
+      "date": "2026-02-09",
+      "impact": "Closes critical security gap. Google: RS256+audience. Apple: JWKS+audience."
+    },
+    {
+      "decision": "Production Readiness Sprint complete (all 4 PRs)",
+      "date": "2026-02-09",
+      "impact": "209/209 tests. Ready for cloud credential setup and deployment."
     }
   ],
   
-  "nextPriority": "Production Readiness Sprint: PR-2 OWASP Top 10 review, PR-3 Photo Storage decision, PR-4 Social Auth SDK"
+  "nextPriority": "Manual cloud setup: R2 bucket, Google OAuth credentials, Apple Sign-In configuration"
 }
