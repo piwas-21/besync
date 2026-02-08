@@ -9,12 +9,34 @@
 
 import { Test, TestingModule } from '@nestjs/testing';
 import { JwtService } from '@nestjs/jwt';
+import { ConfigService } from '@nestjs/config';
 import { ConflictException, UnauthorizedException } from '@nestjs/common';
 import * as bcrypt from 'bcrypt';
 import { AuthService } from '../services/auth.service';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 import { EmailService } from '../services/email.service';
 import { TokenBlacklistService } from '../../../common/redis/token-blacklist.service';
+
+// Mock google-auth-library
+jest.mock('google-auth-library', () => ({
+  OAuth2Client: jest.fn().mockImplementation(() => ({
+    verifyIdToken: jest.fn().mockResolvedValue({
+      getPayload: () => ({
+        email: 'google@example.com',
+        name: 'Google User',
+        given_name: 'Google',
+      }),
+    }),
+  })),
+}));
+
+// Mock apple-signin-auth
+jest.mock('apple-signin-auth', () => ({
+  verifyIdToken: jest.fn().mockResolvedValue({
+    email: 'apple@example.com',
+    sub: 'apple-user-id-123',
+  }),
+}));
 
 // Mock data - matches Prisma User model
 const mockUser = {
@@ -95,6 +117,18 @@ describe('AuthService', () => {
           useValue: {
             blacklistToken: jest.fn().mockResolvedValue(undefined),
             isBlacklisted: jest.fn().mockResolvedValue(false),
+          },
+        },
+        {
+          provide: ConfigService,
+          useValue: {
+            get: jest.fn((key: string, defaultValue?: string) => {
+              const config: Record<string, string> = {
+                GOOGLE_CLIENT_ID: 'test-google-client-id',
+                APPLE_CLIENT_ID: 'test-apple-client-id',
+              };
+              return config[key] || defaultValue || '';
+            }),
           },
         },
       ],
