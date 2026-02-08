@@ -6,8 +6,9 @@
  */
 
 import { Module } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
 import { ConfigModule } from '@nestjs/config';
-import { ThrottlerModule } from '@nestjs/throttler';
+import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
 
 // Common modules
 import { PrismaModule } from './common/prisma/prisma.module';
@@ -30,24 +31,21 @@ import { SafetyModule } from './domains/safety/safety.module';
       envFilePath: ['.env.local', '.env'],
     }),
 
-    // Rate limiting (Anti-Dopamine: prevent abuse)
-    ThrottlerModule.forRoot([
-      {
-        name: 'short',
-        ttl: 1000, // 1 second
-        limit: 3, // 3 requests per second
+    // Rate limiting — OWASP A07 brute force protection
+    // Uses process.env directly (not ConfigService) so test-setup.ts can set NODE_ENV=test
+    ThrottlerModule.forRootAsync({
+      useFactory: () => {
+        const isTest = process.env.NODE_ENV === 'test';
+        if (isTest) {
+          return [{ ttl: 1000, limit: 10000 }]; // Permissive for E2E tests
+        }
+        return [
+          { name: 'short', ttl: 1000, limit: 3 },     // 3 req/sec
+          { name: 'medium', ttl: 10000, limit: 20 },   // 20 req/10s
+          { name: 'long', ttl: 60000, limit: 100 },    // 100 req/min
+        ];
       },
-      {
-        name: 'medium',
-        ttl: 10000, // 10 seconds
-        limit: 20, // 20 requests per 10 seconds
-      },
-      {
-        name: 'long',
-        ttl: 60000, // 1 minute
-        limit: 100, // 100 requests per minute
-      },
-    ]),
+    }),
 
     // Database
     PrismaModule,
@@ -65,6 +63,13 @@ import { SafetyModule } from './domains/safety/safety.module';
     ReputationModule,    // Karma, Badges (placeholder)
     SubscriptionModule,  // Premium, Freeze (placeholder)
     SafetyModule,        // Reports, Moderation (placeholder)
+  ],
+  providers: [
+    // Global rate limiting — OWASP A07 brute force protection
+    {
+      provide: APP_GUARD,
+      useClass: ThrottlerGuard,
+    },
   ],
 })
 export class AppModule {}

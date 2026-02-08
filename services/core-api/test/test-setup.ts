@@ -10,6 +10,9 @@
  * @module Test/Setup
  */
 
+// Set test environment before any NestJS imports (enables permissive throttle limits)
+process.env.NODE_ENV = 'test';
+
 import { Test, TestingModule } from '@nestjs/testing';
 import {
   FastifyAdapter,
@@ -22,6 +25,7 @@ import { PrismaService } from '../src/common/prisma/prisma.service';
 /**
  * Create a fully configured NestJS test application with Fastify adapter.
  * Mirrors main.ts configuration: global prefix, versioning, validation pipe.
+ * Rate limiting is automatically permissive when NODE_ENV=test (see AppModule).
  *
  * @returns Object with app instance and prisma service reference
  */

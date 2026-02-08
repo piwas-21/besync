@@ -26,9 +26,14 @@ export class VaultService {
     private readonly prisma: PrismaService,
     private readonly configService: ConfigService,
   ) {
-    // Derive 32-byte key from secret
-    const secret = this.configService.get<string>('VAULT_ENCRYPTION_SECRET', 'default-dev-secret-change-in-prod');
-    this.encryptionKey = crypto.scryptSync(secret, 'besync-vault-salt', 32);
+    // Fail fast if encryption secret is missing (OWASP A02)
+    const secret = this.configService.get<string>('VAULT_ENCRYPTION_SECRET');
+    if (!secret) {
+      this.logger.error('VAULT_ENCRYPTION_SECRET is not set — vault encryption will fail');
+      throw new Error('VAULT_ENCRYPTION_SECRET environment variable is required');
+    }
+    const salt = this.configService.get<string>('VAULT_ENCRYPTION_SALT', 'besync-vault-salt');
+    this.encryptionKey = crypto.scryptSync(secret, salt, 32);
   }
 
   /**

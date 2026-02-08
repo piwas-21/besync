@@ -119,9 +119,10 @@
       "gdpr": { "method": "GET/POST/DELETE", "status": 200, "note": "Art. 7, 15, 17, 20" }
     },
     "testSuites": {
-      "total": 15,
-      "passing": 180,
-      "failing": 0
+      "total": 18,
+      "passing": 211,
+      "failing": 0,
+      "note": "15 unit suites (180) + 3 E2E suites (31)"
     }
   },
   
@@ -138,14 +139,6 @@
   },
   
   "openTasks": [
-    {
-      "id": "PR-1",
-      "title": "E2E Integration Tests",
-      "priority": "P1",
-      "sprint": "Production Readiness",
-      "status": "deferred",
-      "note": "Auth flow, Chat flow, Vault flow"
-    },
     {
       "id": "PR-2",
       "title": "OWASP Top 10 Security Review",
@@ -173,6 +166,17 @@
   ],
   
   "completedTasks": [
+    {
+      "id": "PR-1",
+      "title": "E2E Integration Tests",
+      "completedDate": "2026-02-08",
+      "items": [
+        "31 E2E tests (Auth 16, Vault 9, Chat 6)",
+        "Test infra: jest-e2e.json, test-setup.ts, auth-helper.ts",
+        "Fixed JWT strategy validate() bug (sub vs id)",
+        "Total: 211/211 tests passing"
+      ]
+    },
     {
       "id": "task-066",
       "title": "R3 GDPR Compliance + R4 Test Coverage",
@@ -230,5 +234,5 @@
     }
   ],
   
-  "nextPriority": "Production Readiness Sprint: E2E tests, OWASP Top 10, Photo Storage decision, Social Auth SDK"
+  "nextPriority": "Production Readiness Sprint: PR-2 OWASP Top 10 review, PR-3 Photo Storage decision, PR-4 Social Auth SDK"
 }
