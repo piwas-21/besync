@@ -2,13 +2,13 @@
   "name": "antigravity-ai-kit",
   "version": "2.0.0",
   "description": "Trust-Grade AI Development Framework for BeSync",
-  "updated": "2026-02-06",
+  "updated": "2026-02-10",
   
   "statistics": {
-    "agents": 17,
-    "commands": 32,
-    "skills": 26,
-    "workflows": 11,
+    "agents": 20,
+    "commands": 38,
+    "skills": 28,
+    "workflows": 13,
     "policies": 4
   },
   
@@ -43,7 +43,9 @@
       "docker-expert",
       "shell-scripting",
       "documentation-templates",
-      "seo-fundamentals"
+      "seo-fundamentals",
+      "mobile-design",
+      "debugging-strategies"
     ]
   },
   
@@ -58,7 +60,9 @@
     "brainstorm",
     "create",
     "test",
-    "status"
+    "status",
+    "quality-gate",
+    "retrospective"
   ],
   
   "agents": {
@@ -74,7 +78,10 @@
       "tdd-guide",
       "security-reviewer",
       "devops",
-      "debugger"
+      "debugger",
+      "database-architect",
+      "devops-engineer",
+      "mobile-developer"
     ],
     "governance": [
       "ethics-validator",

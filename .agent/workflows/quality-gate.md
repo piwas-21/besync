@@ -4,14 +4,24 @@ description: BeSync Tier-1 Quality Gate - Mandatory pre-task research and valida
 
 # /quality-gate — Pre-Task Research & Validation Protocol
 
+**Purpose**: Ensure every implementation task meets BeSync's market standards through mandatory pre-task research, competitive analysis, and trust assessment.
+
 > ⚠️ **MANDATORY**: This workflow must be executed before ANY implementation task.
 > See `.agent/rules/quality-gate.md` for the full governance document.
 
-## Pre-Execution Checklist
+## Step 1: Pre-Execution Checklist
+
+- [ ] Market Research completed (Step 2)
+- [ ] Comparative Analysis produced (Step 3)
+- [ ] Gap Detection documented (Step 4)
+- [ ] Enhancement Strategy defined (Step 5)
+- [ ] Trust & Risk Assessment evaluated (Step 6)
+- [ ] Implementation Plan prepared (Step 7)
+- [ ] Presented for Approval and approved (Step 8)
 
 Execute these steps IN ORDER. Do not skip any step.
 
-### Step 1: Market Research (REQUIRED)
+### Step 2: Market Research (REQUIRED)
 
 // turbo
 Research the task domain across minimum 5 competitors:
@@ -21,7 +31,7 @@ Research the task domain across minimum 5 competitors:
 - Document: how is this feature/flow implemented today?
 - Document: why did users adopt it?
 
-### Step 2: Comparative Analysis (REQUIRED)
+### Step 3: Comparative Analysis (REQUIRED)
 
 Produce a comparison table covering:
 
@@ -31,7 +41,7 @@ Produce a comparison table covering:
 - Drop-off mitigations
 - Baseline expectations vs. innovation
 
-### Step 3: Gap Detection (REQUIRED)
+### Step 4: Gap Detection (REQUIRED)
 
 Identify and document:
 
@@ -40,7 +50,7 @@ Identify and document:
 - Outdated patterns in the current or proposed approach
 - If the task uses deprecated, manipulative, or harmful patterns → REJECT
 
-### Step 4: Enhancement Strategy (REQUIRED)
+### Step 5: Enhancement Strategy (REQUIRED)
 
 Define how BeSync IMPROVES upon the market baseline:
 
@@ -52,7 +62,7 @@ Define how BeSync IMPROVES upon the market baseline:
 
 Never replicate without improvement.
 
-### Step 5: Trust & Risk Assessment (REQUIRED)
+### Step 6: Trust & Risk Assessment (REQUIRED)
 
 Evaluate:
 
@@ -62,7 +72,7 @@ Evaluate:
 - Ethical considerations
 - Mitigation strategies for each identified risk
 
-### Step 6: Implementation Plan (REQUIRED)
+### Step 7: Implementation Plan (REQUIRED)
 
 Prepare a structured plan containing:
 
@@ -74,7 +84,7 @@ Prepare a structured plan containing:
 6. Step-by-step execution plan
 7. Dependencies and blockers
 
-### Step 7: Present for Approval (REQUIRED)
+### Step 8: Present for Approval (REQUIRED)
 
 Present the Research & Decision Report to the Product Owner.
 **Implementation may NOT begin until explicit approval is received.**
