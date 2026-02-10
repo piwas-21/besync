@@ -193,6 +193,18 @@ export const ProfileScreen: React.FC = () => {
 
         <TouchableOpacity
           style={[styles.settingsItem, { marginTop: SPACING.sm }]}
+          onPress={() => navigation.navigate('EditPrompts')}
+        >
+          <Text style={styles.settingsIcon}>💬</Text>
+          <View style={styles.settingsContent}>
+            <Text style={styles.settingsLabel}>My Prompts</Text>
+            <Text style={styles.settingsHint}>Show who you really are</Text>
+          </View>
+          <Text style={styles.settingsArrow}>›</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={[styles.settingsItem, { marginTop: SPACING.sm }]}
           onPress={() => navigation.navigate('Vault')}
         >
           <Text style={styles.settingsIcon}>🔐</Text>

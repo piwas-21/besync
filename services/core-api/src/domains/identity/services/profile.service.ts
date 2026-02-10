@@ -62,7 +62,15 @@ export class ProfileService {
   async findByUserId(userId: string) {
     const profile = await this.prisma.profile.findUnique({
       where: { userId },
-      include: { photos: true },
+      include: {
+        photos: true,
+        prompts: {
+          include: {
+            prompt: { select: { id: true, text: true, category: true } },
+          },
+          orderBy: { order: 'asc' },
+        },
+      },
     });
 
     if (!profile) {
@@ -100,7 +108,15 @@ export class ProfileService {
     const profile = await this.prisma.profile.update({
       where: { userId },
       data: updateData,
-      include: { photos: true },
+      include: {
+        photos: true,
+        prompts: {
+          include: {
+            prompt: { select: { id: true, text: true, category: true } },
+          },
+          orderBy: { order: 'asc' },
+        },
+      },
     });
 
     return this.toPublicProfile(profile);
@@ -112,7 +128,15 @@ export class ProfileService {
   async findById(id: string) {
     const profile = await this.prisma.profile.findUnique({
       where: { id },
-      include: { photos: true },
+      include: {
+        photos: true,
+        prompts: {
+          include: {
+            prompt: { select: { id: true, text: true, category: true } },
+          },
+          orderBy: { order: 'asc' },
+        },
+      },
     });
 
     if (!profile) {

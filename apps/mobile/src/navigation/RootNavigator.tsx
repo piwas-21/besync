@@ -12,6 +12,7 @@ import { AuthStack } from './AuthStack';
 import { MainTabs } from './MainTabs';
 import { VaultScreen } from '../screens/main/VaultScreen';
 import { EditProfileScreen } from '../screens/main/EditProfileScreen';
+import { EditPromptsScreen } from '../screens/main/EditPromptsScreen';
 import { RootStackParamList } from './types';
 import { COLORS } from '../constants';
 
@@ -51,6 +52,17 @@ export const RootNavigator: React.FC = () => {
               component={EditProfileScreen}
               options={{
                 headerShown: false,
+                presentation: 'modal',
+              }}
+            />
+            <Stack.Screen 
+              name="EditPrompts" 
+              component={EditPromptsScreen}
+              options={{
+                headerShown: true,
+                headerTitle: 'My Prompts',
+                headerStyle: { backgroundColor: COLORS.background },
+                headerTintColor: COLORS.textPrimary,
                 presentation: 'modal',
               }}
             />

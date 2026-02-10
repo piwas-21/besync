@@ -96,11 +96,6 @@ model Profile {
   livePhotoUrl   String? @map("live_photo_url") @db.Text
   sensoryPrimary Boolean @default(false) @map("sensory_primary") // Prioritize voice/live
 
-  // Attraction Scores (Feature 1)
-  attractionScoreBeauty  Decimal @default(0) @map("attraction_score_beauty") @db.Decimal(3, 1)
-  attractionScoreCareer  Decimal @default(0) @map("attraction_score_career") @db.Decimal(3, 1)
-  attractionScoreOverall Decimal @default(0) @map("attraction_score_overall") @db.Decimal(3, 1)
-
   // Karma Score - Digital Renaissance (Reputation Protocol)
   karmaScore     Decimal @default(5.0) @map("karma_score") @db.Decimal(3, 1)
   gentlemanBadge Boolean @default(false) @map("gentleman_badge")
@@ -128,8 +123,9 @@ model Profile {
   updatedAt DateTime @updatedAt @map("updated_at")
 
   // Relations
-  user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
-  photos Photo[]
+  user    User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  photos  Photo[]
+  prompts ProfilePrompt[]
 
   @@map("profiles")
 }
@@ -147,6 +143,39 @@ model Photo {
   profile Profile @relation(fields: [profileId], references: [id], onDelete: Cascade)
 
   @@map("photos")
+}
+
+// Rich Profile Prompts - Phase 5 (F1)
+model Prompt {
+  id        String         @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  text      String         @db.VarChar(200)
+  category  PromptCategory
+  isActive  Boolean        @default(true) @map("is_active")
+  sortOrder Int            @default(0) @map("sort_order")
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  profilePrompts ProfilePrompt[]
+
+  @@map("prompts")
+}
+
+model ProfilePrompt {
+  id        String @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  profileId String @map("profile_id") @db.Uuid
+  promptId  String @map("prompt_id") @db.Uuid
+  answer    String @db.VarChar(300)
+  order     Int    @default(0) // Display order (0-2)
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  profile Profile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  prompt  Prompt  @relation(fields: [promptId], references: [id])
+
+  @@unique([profileId, order]) // Max 3 per profile enforced
+  @@unique([profileId, promptId]) // Same prompt can't be used twice
+  @@map("profile_prompts")
 }
 
 // The Vault - Digital Renaissance (Shadow Self Filtering)
@@ -455,6 +484,14 @@ enum DatingMode {
   SOCIAL // Casual connections
   DATING // Romantic relationships
   MARRIAGE // Long-term commitment
+}
+
+enum PromptCategory {
+  LIGHT_FUN // 🌊 Light & Fun
+  INTENTIONS // 🎯 Intentions
+  LIFESTYLE // 🌍 Lifestyle
+  VALUES_BELIEFS // 💭 Values & Beliefs
+  SOUL_WINDOW // 🌟 Soul Window
 }
 
 enum MatchStatus {
