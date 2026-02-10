@@ -82,7 +82,7 @@ export class LifestylePreferencesDto {
 export class ValuesPreferencesDto {
   @ApiPropertyOptional({
     description: 'Required relationship goals',
-    example: ['DATING', 'MARRIAGE'],
+    example: ['LONG_TERM', 'LONG_TERM_PARTNER'],
     isArray: true,
   })
   @IsOptional()

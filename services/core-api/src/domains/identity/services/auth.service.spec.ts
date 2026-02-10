@@ -330,7 +330,7 @@ describe('AuthService', () => {
         profile: {
           id: 'profile-id',
           displayName: 'Test User',
-          datingMode: 'DATING',
+          datingMode: 'OPEN_TO_EITHER',
         },
       };
       jest.spyOn(prisma.user, 'findUnique').mockResolvedValue(userWithProfile);

@@ -27,7 +27,7 @@ const mockUser = {
     dateOfBirth: new Date('1995-06-15'),
     gender: 'MALE',
     bio: 'Hello world',
-    datingMode: 'DATING',
+    datingMode: 'OPEN_TO_EITHER',
     karmaScore: 1050,
   },
 };

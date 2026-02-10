@@ -5,7 +5,19 @@
 
 import apiClient from './client';
 
+import { type DatingMode } from '../constants/intentionBadge';
+
 // Types
+export interface ProfilePromptData {
+  id: string;
+  promptId: string;
+  answer: string;
+  order: number;
+  voiceUrl?: string | null;
+  voiceDuration?: number | null;
+  prompt: { id: string; text: string; category: string };
+}
+
 export interface Profile {
   id: string;
   userId: string;
@@ -15,9 +27,10 @@ export interface Profile {
   bio?: string;
   latitude?: number;
   longitude?: number;
-  datingMode?: 'SOCIAL' | 'DATING' | 'MARRIAGE';
+  datingMode?: DatingMode;
   karmaScore: number;
   photos: ProfilePhoto[];
+  prompts?: ProfilePromptData[];
   createdAt: string;
   updatedAt: string;
 }
@@ -35,7 +48,7 @@ export interface CreateProfileData {
   bio?: string;
   latitude?: number;
   longitude?: number;
-  datingMode?: 'SOCIAL' | 'DATING' | 'MARRIAGE';
+  datingMode?: DatingMode;
 }
 
 export interface UpdateProfileData {
@@ -45,7 +58,7 @@ export interface UpdateProfileData {
   bio?: string;
   latitude?: number;
   longitude?: number;
-  datingMode?: 'SOCIAL' | 'DATING' | 'MARRIAGE';
+  datingMode?: DatingMode;
 }
 
 // Profile API Functions
@@ -80,6 +93,39 @@ export const profileApi = {
   getProfile: async (id: string): Promise<Profile> => {
     const response = await apiClient.get<Profile>(`/profiles/${id}`);
     return response.data;
+  },
+
+  /**
+   * Get presigned upload URL for voice prompt
+   */
+  getVoiceUploadUrl: async (promptId: string, duration: number) => {
+    const response = await apiClient.post<{
+      uploadUrl: string;
+      voiceUrl: string;
+      key: string;
+      expiresIn: number;
+    }>('/profiles/me/voice-prompt', { promptId, duration });
+    return response.data;
+  },
+
+  /**
+   * Upload voice file to presigned URL
+   */
+  uploadVoiceFile: async (uploadUrl: string, fileUri: string) => {
+    const response = await fetch(fileUri);
+    const blob = await response.blob();
+    await fetch(uploadUrl, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'audio/mp4' },
+      body: blob,
+    });
+  },
+
+  /**
+   * Remove voice from a profile prompt
+   */
+  removeVoicePrompt: async (promptId: string) => {
+    await apiClient.delete(`/profiles/me/voice-prompt/${promptId}`);
   },
 };
 

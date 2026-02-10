@@ -13,11 +13,15 @@ import {
 } from 'react-native';
 import { StepProps } from './types';
 import { COLORS, SPACING, FONT_SIZES } from '../../../constants';
+import { INTENTION_OPTIONS } from '../../../constants/intentionBadge';
 
-const INTENTION_OPTIONS = [
-  { value: 'dating', label: 'Dating', emoji: '💜', description: 'Looking for a meaningful connection' },
-  { value: 'social', label: 'Social', emoji: '💛', description: 'Meeting like-minded people' },
-  { value: 'marriage', label: 'Marriage', emoji: '💍', description: 'Ready for a life partner' },
+const ONBOARDING_INTENTIONS = [
+  { ...INTENTION_OPTIONS[0], description: 'Ready for your forever person' },
+  { ...INTENTION_OPTIONS[1], description: 'Looking for a meaningful connection' },
+  { ...INTENTION_OPTIONS[2], description: 'Open to where things go' },
+  { ...INTENTION_OPTIONS[3], description: 'Keeping it light for now' },
+  { ...INTENTION_OPTIONS[4], description: 'Fun dates, no pressure' },
+  { ...INTENTION_OPTIONS[5], description: 'Still exploring what I want' },
 ];
 
 export const IntentionStep: React.FC<StepProps> = ({ data, onNext, onBack }) => {
@@ -41,26 +45,29 @@ export const IntentionStep: React.FC<StepProps> = ({ data, onNext, onBack }) => 
       </View>
 
       <View style={styles.optionsSection}>
-        {INTENTION_OPTIONS.map((option) => (
+        {ONBOARDING_INTENTIONS.map((option) => (
           <TouchableOpacity
             key={option.value}
             style={[
               styles.optionCard,
-              selected === option.value && styles.optionCardActive,
+              selected === option.value && {
+                borderColor: option.config.color,
+                backgroundColor: option.config.bgColor,
+              },
             ]}
             onPress={() => setSelected(option.value)}
             accessibilityRole="radio"
             accessibilityState={{ selected: selected === option.value }}
           >
-            <Text style={styles.optionEmoji}>{option.emoji}</Text>
+            <Text style={styles.optionEmoji}>{option.config.icon}</Text>
             <View style={styles.optionText}>
               <Text
                 style={[
                   styles.optionLabel,
-                  selected === option.value && styles.optionLabelActive,
+                  selected === option.value && { color: option.config.color },
                 ]}
               >
-                {option.label}
+                {option.config.label}
               </Text>
               <Text style={styles.optionDescription}>{option.description}</Text>
             </View>

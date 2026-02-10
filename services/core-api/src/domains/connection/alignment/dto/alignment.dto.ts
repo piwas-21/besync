@@ -21,9 +21,12 @@ import { Type } from 'class-transformer';
  * Dating mode enum matching Prisma schema
  */
 export enum DatingMode {
-  SOCIAL = 'SOCIAL',
-  DATING = 'DATING',
-  MARRIAGE = 'MARRIAGE',
+  LONG_TERM_PARTNER = 'LONG_TERM_PARTNER',
+  LONG_TERM = 'LONG_TERM',
+  OPEN_TO_EITHER = 'OPEN_TO_EITHER',
+  SHORT_TERM = 'SHORT_TERM',
+  CASUAL = 'CASUAL',
+  FIGURING_OUT = 'FIGURING_OUT',
 }
 
 /**
@@ -65,7 +68,7 @@ export class ProfileDataDto {
 
   @IsOptional()
   @IsEnum(DatingMode)
-  dating_mode?: DatingMode = DatingMode.DATING;
+  dating_mode?: DatingMode = DatingMode.OPEN_TO_EITHER;
 
   @IsOptional()
   @IsNumber()

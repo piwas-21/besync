@@ -24,9 +24,12 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 // Dating mode enum matching Prisma schema
 enum DatingMode {
-  SOCIAL = 'SOCIAL',
-  DATING = 'DATING',
-  MARRIAGE = 'MARRIAGE',
+  LONG_TERM_PARTNER = 'LONG_TERM_PARTNER',
+  LONG_TERM = 'LONG_TERM',
+  OPEN_TO_EITHER = 'OPEN_TO_EITHER',
+  SHORT_TERM = 'SHORT_TERM',
+  CASUAL = 'CASUAL',
+  FIGURING_OUT = 'FIGURING_OUT',
 }
 
 // Custom validator for minimum age requirement (18+)
@@ -114,11 +117,11 @@ export class CreateProfileDto {
   longitude?: number;
 
   @ApiPropertyOptional({ 
-    example: 'DATING',
-    description: 'What you are looking for: SOCIAL, DATING, or MARRIAGE',
+    example: 'OPEN_TO_EITHER',
+    description: 'Dating intention: LONG_TERM_PARTNER, LONG_TERM, OPEN_TO_EITHER, SHORT_TERM, CASUAL, or FIGURING_OUT',
     enum: DatingMode,
   })
   @IsOptional()
-  @IsEnum(DatingMode, { message: 'Dating mode must be SOCIAL, DATING, or MARRIAGE' })
+  @IsEnum(DatingMode, { message: 'Dating mode must be one of: LONG_TERM_PARTNER, LONG_TERM, OPEN_TO_EITHER, SHORT_TERM, CASUAL, FIGURING_OUT' })
   datingMode?: DatingMode;
 }

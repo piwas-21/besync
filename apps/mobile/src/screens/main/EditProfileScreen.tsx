@@ -23,17 +23,10 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { profileApi, CreateProfileData, UpdateProfileData } from '../../api';
 import { COLORS, SPACING, FONT_SIZES } from '../../constants';
 import { RootStackParamList } from '../../navigation/types';
+import { INTENTION_OPTIONS, type DatingMode } from '../../constants/intentionBadge';
 
 type EditProfileNavigationProp = NativeStackNavigationProp<RootStackParamList, 'EditProfile'>;
 type EditProfileRouteProp = RouteProp<RootStackParamList, 'EditProfile'>;
-
-type DatingMode = 'SOCIAL' | 'DATING' | 'MARRIAGE';
-
-const DATING_MODES: { value: DatingMode; label: string; icon: string }[] = [
-  { value: 'SOCIAL', label: 'Social', icon: '🤝' },
-  { value: 'DATING', label: 'Dating', icon: '💜' },
-  { value: 'MARRIAGE', label: 'Marriage', icon: '💍' },
-];
 
 const BIO_MAX_LENGTH = 500;
 const DISPLAY_NAME_MIN = 2;
@@ -49,7 +42,7 @@ export const EditProfileScreen: React.FC = () => {
   const [dateOfBirth, setDateOfBirth] = useState('');
   const [gender, setGender] = useState('');
   const [bio, setBio] = useState('');
-  const [datingMode, setDatingMode] = useState<DatingMode>('DATING');
+  const [datingMode, setDatingMode] = useState<DatingMode>('OPEN_TO_EITHER');
 
   // UI state
   const [isLoading, setIsLoading] = useState(false);
@@ -70,7 +63,7 @@ export const EditProfileScreen: React.FC = () => {
       setDisplayName(profile.displayName || '');
       setGender(profile.gender || '');
       setBio(profile.bio || '');
-      setDatingMode((profile.datingMode as DatingMode) || 'DATING');
+      setDatingMode((profile.datingMode as DatingMode) || 'OPEN_TO_EITHER');
       // Note: dateOfBirth is not returned by API (converted to age), 
       // so we leave it empty in edit mode — backend won't update it unless provided
     } catch (error) {
@@ -278,23 +271,26 @@ export const EditProfileScreen: React.FC = () => {
         <View style={styles.fieldGroup}>
           <Text style={styles.label}>Looking for</Text>
           <View style={styles.chipContainer}>
-            {DATING_MODES.map((mode) => (
+            {INTENTION_OPTIONS.map((option) => (
               <TouchableOpacity
-                key={mode.value}
+                key={option.value}
                 style={[
                   styles.chip,
-                  datingMode === mode.value && styles.chipSelected,
+                  datingMode === option.value && {
+                    backgroundColor: option.config.bgColor,
+                    borderColor: option.config.color,
+                  },
                 ]}
-                onPress={() => setDatingMode(mode.value)}
+                onPress={() => setDatingMode(option.value)}
               >
-                <Text style={styles.chipIcon}>{mode.icon}</Text>
+                <Text style={styles.chipIcon}>{option.config.icon}</Text>
                 <Text
                   style={[
                     styles.chipText,
-                    datingMode === mode.value && styles.chipTextSelected,
+                    datingMode === option.value && { color: option.config.color },
                   ]}
                 >
-                  {mode.label}
+                  {option.config.shortLabel}
                 </Text>
               </TouchableOpacity>
             ))}

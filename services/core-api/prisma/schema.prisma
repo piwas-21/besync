@@ -89,7 +89,7 @@ model Profile {
   longitude Float?
 
   // Dating Mode (Feature 8)
-  datingMode DatingMode @default(DATING) @map("dating_mode")
+  datingMode DatingMode @default(OPEN_TO_EITHER) @map("dating_mode")
 
   // Sensory Profile - Digital Renaissance
   voiceNoteUrl   String? @map("voice_note_url") @db.Text
@@ -161,11 +161,13 @@ model Prompt {
 }
 
 model ProfilePrompt {
-  id        String @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
-  profileId String @map("profile_id") @db.Uuid
-  promptId  String @map("prompt_id") @db.Uuid
-  answer    String @db.VarChar(300)
-  order     Int    @default(0) // Display order (0-2)
+  id            String  @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  profileId     String  @map("profile_id") @db.Uuid
+  promptId      String  @map("prompt_id") @db.Uuid
+  answer        String  @db.VarChar(300)
+  order         Int     @default(0) // Display order (0-2)
+  voiceUrl      String? @map("voice_url") @db.Text
+  voiceDuration Int?    @map("voice_duration") // seconds
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
@@ -481,9 +483,12 @@ enum SubscriptionTier {
 }
 
 enum DatingMode {
-  SOCIAL // Casual connections
-  DATING // Romantic relationships
-  MARRIAGE // Long-term commitment
+  LONG_TERM_PARTNER // 💍 Life partner
+  LONG_TERM // 💜 Long-term relationship
+  OPEN_TO_EITHER // 💙 Long-term, open to short
+  SHORT_TERM // ⚡ Short-term, open to long
+  CASUAL // 🌊 Fun, casual dates
+  FIGURING_OUT // 🔮 Figuring it out
 }
 
 enum PromptCategory {

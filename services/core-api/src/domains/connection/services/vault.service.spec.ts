@@ -32,7 +32,7 @@ describe('VaultService', () => {
       acceptPetOwners: true,
     },
     values: {
-      relationshipGoals: ['DATING', 'MARRIAGE'],
+      relationshipGoals: ['LONG_TERM', 'LONG_TERM_PARTNER'],
       educationLevels: ['BACHELORS', 'MASTERS'],
     },
   };

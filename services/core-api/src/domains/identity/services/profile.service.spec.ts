@@ -10,6 +10,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { ProfileService } from './profile.service';
 import { PrismaService } from '../../../common/prisma/prisma.service';
+import { StorageService } from '../../../common/storage/storage.service';
 
 // Mock profile data - cast to any to bypass Prisma strict types in tests
 const mockProfile: any = {
@@ -21,7 +22,7 @@ const mockProfile: any = {
   bio: 'Looking for genuine connections',
   latitude: 52.3676,
   longitude: 4.9041,
-  datingMode: 'DATING',
+  datingMode: 'OPEN_TO_EITHER',
   voiceNoteUrl: null,
   livePhotoUrl: null,
   sensoryPrimary: false,
@@ -53,7 +54,7 @@ const createProfileDto: any = {
   bio: 'Looking for genuine connections',
   latitude: 52.3676,
   longitude: 4.9041,
-  datingMode: 'DATING',
+  datingMode: 'OPEN_TO_EITHER',
 };
 
 describe('ProfileService', () => {
@@ -72,6 +73,19 @@ describe('ProfileService', () => {
               create: jest.fn(),
               update: jest.fn(),
             },
+            profilePrompt: {
+              findFirst: jest.fn(),
+              update: jest.fn(),
+            },
+          },
+        },
+        {
+          provide: StorageService,
+          useValue: {
+            generateVoiceKey: jest.fn().mockReturnValue('voice/user-123/prompt-123.m4a'),
+            getPresignedUploadUrl: jest.fn().mockResolvedValue({ url: 'https://upload.url', expiresIn: 300 }),
+            getPublicUrl: jest.fn().mockReturnValue('https://cdn.besync.app/voice/user-123/prompt-123.m4a'),
+            deleteObject: jest.fn().mockResolvedValue(undefined),
           },
         },
       ],

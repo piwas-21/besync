@@ -27,6 +27,8 @@ import {
 } from 'react-native';
 import { COLORS, SPACING, FONT_SIZES } from '../../constants';
 import { discoveryApi, DiscoveryProfile } from '../../api/discover';
+import { IntentionBadge } from '../../components/IntentionBadge';
+import { VoicePromptBubble } from '../../components/VoicePromptBubble';
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 const SWIPE_THRESHOLD = SCREEN_WIDTH * 0.25;
@@ -280,6 +282,23 @@ export const DiscoverScreen: React.FC = () => {
               </Text>
             )}
 
+            {currentProfile?.prompts?.some(p => p.voiceUrl) && (
+              <View style={{ marginTop: 8 }}>
+                {currentProfile.prompts
+                  .filter(p => p.voiceUrl)
+                  .slice(0, 2)
+                  .map(p => (
+                    <VoicePromptBubble
+                      key={p.id}
+                      voiceUrl={p.voiceUrl!}
+                      duration={p.voiceDuration ?? 0}
+                      promptText={p.prompt.text}
+                      size="sm"
+                    />
+                  ))}
+              </View>
+            )}
+
             <View style={styles.badgeRow}>
               {currentProfile?.badges.map((badge, i) => (
                 <View key={i} style={styles.badge}>
@@ -287,12 +306,7 @@ export const DiscoverScreen: React.FC = () => {
                 </View>
               ))}
               {currentProfile?.datingMode && (
-                <View style={styles.intentionBadge}>
-                  <Text style={styles.intentionText}>
-                    {currentProfile.datingMode === 'DATING' ? '💜 Dating' :
-                     currentProfile.datingMode === 'MARRIAGE' ? '💍 Marriage' : '💛 Social'}
-                  </Text>
-                </View>
+                <IntentionBadge mode={currentProfile.datingMode} size="sm" />
               )}
             </View>
           </View>

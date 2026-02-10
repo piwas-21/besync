@@ -20,14 +20,10 @@ import { useAuth } from '../../contexts/AuthContext';
 import { profileApi, Profile } from '../../api';
 import { COLORS, SPACING, FONT_SIZES } from '../../constants';
 import { RootStackParamList } from '../../navigation/types';
+import { IntentionBadge } from '../../components/IntentionBadge';
+import { VoicePromptBubble } from '../../components/VoicePromptBubble';
 
 type ProfileNavigationProp = NativeStackNavigationProp<RootStackParamList>;
-
-const DATING_MODE_LABELS: Record<string, { label: string; icon: string }> = {
-  SOCIAL: { label: 'Social', icon: '🤝' },
-  DATING: { label: 'Dating', icon: '💜' },
-  MARRIAGE: { label: 'Marriage', icon: '💍' },
-};
 
 export const ProfileScreen: React.FC = () => {
   const { user, logout, isLoading: authLoading } = useAuth();
@@ -123,10 +119,6 @@ export const ProfileScreen: React.FC = () => {
   }
 
   // Profile exists — show profile data
-  const datingModeInfo = profile?.datingMode
-    ? DATING_MODE_LABELS[profile.datingMode]
-    : null;
-
   return (
     <ScrollView style={styles.container}>
       {/* Profile Header */}
@@ -152,14 +144,29 @@ export const ProfileScreen: React.FC = () => {
         </View>
       ) : null}
 
+      {/* Voice Prompts */}
+      {profile?.prompts && profile.prompts.some(p => p.voiceUrl) && (
+        <View style={styles.infoCard}>
+          <Text style={[styles.infoLabel, { marginBottom: SPACING.sm }]}>🎙️ Voice Prompts</Text>
+          {profile.prompts
+            .filter(p => p.voiceUrl)
+            .map(p => (
+              <VoicePromptBubble
+                key={p.id}
+                voiceUrl={p.voiceUrl!}
+                duration={p.voiceDuration ?? 0}
+                promptText={p.prompt.text}
+              />
+            ))}
+        </View>
+      )}
+
       {/* Profile Info */}
       <View style={styles.infoCard}>
-        {datingModeInfo && (
+        {profile?.datingMode && (
           <View style={styles.infoRow}>
             <Text style={styles.infoLabel}>Looking for</Text>
-            <Text style={styles.infoValue}>
-              {datingModeInfo.icon} {datingModeInfo.label}
-            </Text>
+            <IntentionBadge mode={profile.datingMode} size="md" />
           </View>
         )}
         <View style={styles.infoRow}>
