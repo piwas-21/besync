@@ -1,6 +1,6 @@
 # BeSync — Strategic Roadmap
 
-> **Version**: 1.0  
+> **Version**: 1.1  
 > **Date**: February 10, 2026  
 > **Authority**: PO-Approved (ADR-009)  
 > **Foundation**: Tier-1 Competitive Intelligence Report
@@ -23,13 +23,16 @@ BeSync's roadmap is restructured into 3 phases based on **competitive necessity*
 
 | ID  | Feature                         | BeSync's Revolutionary Take                                                                                                               | Effort | Sprint Target |
 | :-- | :------------------------------ | :---------------------------------------------------------------------------------------------------------------------------------------- | :----- | :------------ |
-| F1  | **Rich Profile Prompts**        | Soul ID-powered prompts tailored to personality type — not generic Hinge-style. Prompts evolve as user grows.                             | Medium | S5.1          |
-| F2  | **"Sync Mode" Badge**           | Combines relationship goal + communication style + pace preference in one visible badge. Richer than competitors' simple "intention" tag. | Low    | S5.1          |
-| F3  | **Voice Notes + Voice Prompts** | Voice notes in chat + optional "Voice Prompt" on profile to hear someone's voice before matching. Authenticity first.                     | Medium | S5.1          |
-| F5  | **"Pause & Reflect" AI**        | AI flags potentially hurtful messages with empathetic reframing suggestions — educates, doesn't just block. Anti-dopamine message safety. | Medium | S5.2          |
-| F7  | **Ethical À La Carte**          | Sync Signal boost + "Spotlight" moments — individually purchased, ethically priced, no dark patterns.                                     | Medium | S5.2          |
-| F20 | **Push Notifications**          | Intentional notifications — no engagement bait. "Someone wants to sync with you" not "You have 5 new likes!"                              | Medium | S5.2          |
-| F21 | **Premium Tiers + Stripe**      | 2-tier subscription (Free + BeSync Premium) + Stripe integration + simplified Flex Premium (pause/resume).                                | High   | S5.3          |
+| F1  | **Rich Profile Prompts**        | Soul ID-powered prompts tailored to personality type — not generic Hinge-style. Prompts evolve as user grows.                             | Medium | ✅ Done       |
+| F2  | **"Sync Mode" Badge**           | Combines relationship goal + communication style + pace preference in one visible badge. Richer than competitors' simple "intention" tag. | Low    | ✅ Done       |
+| F3  | **Voice Notes + Voice Prompts** | Voice notes in chat + optional "Voice Prompt" on profile to hear someone's voice before matching. Authenticity first.                     | Medium | ✅ Done       |
+| F5  | **"Pause & Reflect" AI**        | AI flags potentially hurtful messages with empathetic reframing suggestions — educates, doesn't just block. Anti-dopamine message safety. | Medium | S5A.2         |
+| F7  | **Ethical À La Carte**          | Sync Signal boost + "Spotlight" moments — individually purchased, ethically priced, no dark patterns.                                     | Medium | S5A.2         |
+| F20 | **Push Notifications**          | Intentional notifications — no engagement bait. "Someone wants to sync with you" not "You have 5 new likes!"                              | Medium | S5A.1         |
+| F21 | **Premium Tiers + Stripe**      | 2-tier subscription (Free + BeSync Premium) + Stripe integration + simplified Flex Premium (pause/resume).                                | High   | S5A.1         |
+
+> **Sprint 5A.1 Plan**: [sprint-5a1-push-stripe.md](./sprints/sprint-5a1-push-stripe.md)  
+> **Strategy**: Backend-first — complete all backend services before UI redesign.
 
 **Phase 5 Outcome**: BeSync meets market baseline expectations. Users can create rich profiles, communicate with depth (text + voice), feel safe, and pay ethically.
 

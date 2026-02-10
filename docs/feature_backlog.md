@@ -1,6 +1,6 @@
 # BeSync — Feature Backlog
 
-> **Last Updated**: February 7, 2026  
+> **Last Updated**: February 10, 2026  
 > **Purpose**: Central repository for ALL feature ideas — evaluated before implementation  
 > **Rule**: ALL new ideas go here FIRST, never directly into code!
 
@@ -83,15 +83,15 @@ Before launch, a dedicated **"Quality Sprint"** must be scheduled:
 
 ## 🔴 MVP Features (Phase 1: Weeks 1-6)
 
-| Feature                                  | Trust | Match | Friction | Score | Gate | Status       |
-| ---------------------------------------- | ----- | ----- | -------- | ----- | :--: | ------------ |
-| User Authentication (Email/Phone/Social) | ✅    | ❌    | ✅       | 2/3   |  ✅  | 🔄 Expanding |
-| Profile Creation & Management            | ❌    | ✅    | ✅       | 2/3   |  ✅  | ✅ Done      |
-| Photo Upload & Gallery                   | ❌    | ✅    | ✅       | 2/3   |  🟡  | 📌 Planned   |
-| Basic Matching (Alignment Engine)        | ❌    | ✅    | ✅       | 2/3   |  ✅  | ✅ Done      |
-| Real-time Chat                           | ❌    | ✅    | ✅       | 2/3   |  ✅  | ✅ Done      |
-| Push Notifications                       | ❌    | ❌    | ✅       | 1/3   |  🔴  | 📌 MVP       |
-| Basic Search Filters                     | ❌    | ✅    | ✅       | 2/3   |  🔴  | 📌 MVP       |
+| Feature                                  | Trust | Match | Friction | Score | Gate | Status         |
+| ---------------------------------------- | ----- | ----- | -------- | ----- | :--: | -------------- |
+| User Authentication (Email/Phone/Social) | ✅    | ❌    | ✅       | 2/3   |  ✅  | 🔄 Expanding   |
+| Profile Creation & Management            | ❌    | ✅    | ✅       | 2/3   |  ✅  | ✅ Done        |
+| Photo Upload & Gallery                   | ❌    | ✅    | ✅       | 2/3   |  🟡  | 📌 Planned     |
+| Basic Matching (Alignment Engine)        | ❌    | ✅    | ✅       | 2/3   |  ✅  | ✅ Done        |
+| Real-time Chat                           | ❌    | ✅    | ✅       | 2/3   |  ✅  | ✅ Done        |
+| Push Notifications                       | ❌    | ❌    | ✅       | 1/3   |  ✅  | 📌 Sprint 5A.1 |
+| Basic Search Filters                     | ❌    | ✅    | ✅       | 2/3   |  🔴  | 📌 MVP         |
 
 ---
 
@@ -152,14 +152,14 @@ Before launch, a dedicated **"Quality Sprint"** must be scheduled:
 
 ## 🟢 Advanced Features (Phase 3: Weeks 11-16)
 
-| Feature                       | Trust | Match | Friction | Score | Gate | Status     |
-| ----------------------------- | ----- | ----- | -------- | ----- | :--: | ---------- |
-| AI-Powered Matching Algorithm | ✅    | ✅    | ✅       | 3/3   |  ✅  | ✅ Done    |
-| Video Profiles                | ✅    | ✅    | ✅       | 3/3   |  🔴  | 📌 Planned |
-| Voice Notes                   | ❌    | ✅    | ✅       | 2/3   |  🔴  | 📌 Planned |
-| Video Calling                 | ✅    | ✅    | ✅       | 3/3   |  🟡  | 📌 Planned |
-| Location-Based Discovery      | ❌    | ✅    | ✅       | 2/3   |  🔴  | 📌 Planned |
-| Premium Subscription System   | ❌    | ❌    | ✅       | 1/3   |  🟡  | 📌 Planned |
+| Feature                       | Trust | Match | Friction | Score | Gate | Status         |
+| ----------------------------- | ----- | ----- | -------- | ----- | :--: | -------------- |
+| AI-Powered Matching Algorithm | ✅    | ✅    | ✅       | 3/3   |  ✅  | ✅ Done        |
+| Video Profiles                | ✅    | ✅    | ✅       | 3/3   |  🔴  | 📌 Planned     |
+| Voice Notes                   | ❌    | ✅    | ✅       | 2/3   |  ✅  | ✅ Done        |
+| Video Calling                 | ✅    | ✅    | ✅       | 3/3   |  🟡  | 📌 Phase 6     |
+| Location-Based Discovery      | ❌    | ✅    | ✅       | 2/3   |  🔴  | 📌 Planned     |
+| Premium Subscription System   | ❌    | ❌    | ✅       | 1/3   |  ✅  | 📌 Sprint 5A.1 |
 
 ---
 
@@ -370,24 +370,26 @@ Before launch, a dedicated **"Quality Sprint"** must be scheduled:
 
 ## Version History
 
-| Date       | Changes                                                                                                                                                                |
-| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 2026-01-03 | Initial document created with 44+ features                                                                                                                             |
-| 2026-01-03 | Added Premium Freeze as revolutionary feature                                                                                                                          |
-| 2026-01-03 | Added TripSync travel mode with 6 sub-features                                                                                                                         |
-| 2026-01-08 | Added **The Focus Pulse** as Killer Feature ⭐                                                                                                                         |
-| 2026-01-10 | Added 4 AI brainstormed features: Resonance Score, Intentional Friction, Connection Health, Ghost-Free Guarantee                                                       |
-| 2026-01-10 | Master List analysis: +5 features (The Vault, Slot System, Fading Connections, Conversation CPR, Karma Unpurchasable), +2 rejected                                     |
-| 2026-01-10 | Strategic Vision: +6 features (Attachment Theory, Voice Frequency, Waitlist Launch, City-by-City, Ghosting Museum, Edge AI)                                            |
-| 2026-01-10 | Anthropology Session: +8 features (Shadow Self, Serendipity Engine, Message Entropy, Blind Voice Lounge, Badges, Silence Penalty, Pay-to-Donate, Couple Mode)          |
-| 2026-01-10 | Market Research: +1 feature (Sync Mode ⭐) - brand-aligned real-time shared activity experience                                                                        |
-| 2026-01-10 | Muzz Research: +4 features (Guardian Mode, Photo Privacy Control, Screenshot Prevention, Values Filters)                                                               |
-| 2026-01-13 | **SCORED 28 features** using 3-Question Test: 5 Killer (3/3), 15 High Priority (2/3), 4 Deferred (1/3), 4 moved to non-product                                         |
-| 2026-01-22 | **META-DIRECTIVE G INTEGRATION**: Added Gate column to all tables, created feature request template, marked 14 features as gate-passed, 18 partial, 21 failed          |
-| 2026-01-22 | **FEATURE CONSOLIDATION**: Merged 8 overlapping features into 4 umbrella features (Focus Pulse, Ghost-Free Guarantee, AI Concierge, Sensory Profile)                   |
-| 2026-02-07 | **PROFILE COMPLETION**: Mobile UI connected to backend API (create/edit/view). Fixed pre-existing JWT bug (`req.user.sub` vs `req.user.id`). The Vault → ✅ Done       |
-| 2026-02-07 | Commit `1ede2b4`: 8 files changed (2 new, 6 modified), 114/114 backend tests, browser E2E verified                                                                     |
-| 2026-02-07 | **AUTH COMPETITIVE ANALYSIS**: Analyzed 5 competitors (Tinder, Bumble, Hinge, Happn, Muzz). Added 11 backlog items across 3 priority tiers. Auth status → 🔄 Expanding |
+| Date       | Changes                                                                                                                                                                                 |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-01-03 | Initial document created with 44+ features                                                                                                                                              |
+| 2026-01-03 | Added Premium Freeze as revolutionary feature                                                                                                                                           |
+| 2026-01-03 | Added TripSync travel mode with 6 sub-features                                                                                                                                          |
+| 2026-01-08 | Added **The Focus Pulse** as Killer Feature ⭐                                                                                                                                          |
+| 2026-01-10 | Added 4 AI brainstormed features: Resonance Score, Intentional Friction, Connection Health, Ghost-Free Guarantee                                                                        |
+| 2026-01-10 | Master List analysis: +5 features (The Vault, Slot System, Fading Connections, Conversation CPR, Karma Unpurchasable), +2 rejected                                                      |
+| 2026-01-10 | Strategic Vision: +6 features (Attachment Theory, Voice Frequency, Waitlist Launch, City-by-City, Ghosting Museum, Edge AI)                                                             |
+| 2026-01-10 | Anthropology Session: +8 features (Shadow Self, Serendipity Engine, Message Entropy, Blind Voice Lounge, Badges, Silence Penalty, Pay-to-Donate, Couple Mode)                           |
+| 2026-01-10 | Market Research: +1 feature (Sync Mode ⭐) - brand-aligned real-time shared activity experience                                                                                         |
+| 2026-01-10 | Muzz Research: +4 features (Guardian Mode, Photo Privacy Control, Screenshot Prevention, Values Filters)                                                                                |
+| 2026-01-13 | **SCORED 28 features** using 3-Question Test: 5 Killer (3/3), 15 High Priority (2/3), 4 Deferred (1/3), 4 moved to non-product                                                          |
+| 2026-01-22 | **META-DIRECTIVE G INTEGRATION**: Added Gate column to all tables, created feature request template, marked 14 features as gate-passed, 18 partial, 21 failed                           |
+| 2026-01-22 | **FEATURE CONSOLIDATION**: Merged 8 overlapping features into 4 umbrella features (Focus Pulse, Ghost-Free Guarantee, AI Concierge, Sensory Profile)                                    |
+| 2026-02-07 | **PROFILE COMPLETION**: Mobile UI connected to backend API (create/edit/view). Fixed pre-existing JWT bug (`req.user.sub` vs `req.user.id`). The Vault → ✅ Done                        |
+| 2026-02-07 | Commit `1ede2b4`: 8 files changed (2 new, 6 modified), 114/114 backend tests, browser E2E verified                                                                                      |
+| 2026-02-07 | **AUTH COMPETITIVE ANALYSIS**: Analyzed 5 competitors (Tinder, Bumble, Hinge, Happn, Muzz). Added 11 backlog items across 3 priority tiers. Auth status → 🔄 Expanding                  |
+| 2026-02-10 | **F1 DONE**: Rich Profile Prompts (3 slots). **F2 DONE**: Sync Mode Badge (6 intentions). **F3 DONE**: Voice Prompts (schema, backend, mobile). All TypeScript + 209/209 tests passing. |
+| 2026-02-10 | **SPRINT 5A.1 PLANNED**: Push Notifications (Expo Push API) + Stripe Premium (checkout, webhooks, Flex Premium freeze). See [sprint plan](./sprints/sprint-5a1-push-stripe.md).         |
 
 ---
 

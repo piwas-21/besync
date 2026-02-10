@@ -1,32 +1,33 @@
 {
   "schemaVersion": "2.0",
-  "lastUpdated": "2026-02-10T01:09:00+01:00",
+  "lastUpdated": "2026-02-10T04:10:00+01:00",
   
   "lastSession": {
-    "id": "session-068",
-    "date": "2026-02-09",
+    "id": "session-070",
+    "date": "2026-02-10",
     "duration": "~1.5h",
-    "focus": "Tier-1 Competitive Intelligence & Feature Validation",
+    "focus": "Phase 5 F1-F3 Implementation + Roadmap Restructuring",
     "status": "completed",
-    "commits": ["29c70e8"]
+    "commits": ["pending"]
   },
   
   "repository": {
     "currentBranch": "develop",
-    "lastCommit": "29c70e8",
+    "lastCommit": "pending",
     "remoteSynced": false,
     "commitsAhead": 1
   },
   
   "sprint": {
-    "name": "Phase 5: Launch Readiness",
-    "approach": "Market baseline features for competitive launch",
-    "status": "planning-complete",
+    "name": "Phase 5A: Backend Completeness",
+    "approach": "Backend-first — complete all backend services before UI redesign",
+    "status": "sprint-5a1-ready",
     "startDate": "2026-02-10",
     "completedDate": null,
-    "description": "Implementing 7 market baseline features (F1-F7, F20-F21) to reach competitive parity before public launch",
-    "progress": "PO-approved roadmap. ADR-009 created. Strategic roadmap finalized. Ready to begin F1 implementation.",
-    "parentPlan": "docs/strategic_roadmap.md"
+    "description": "Sprint 5A.1: Push Notifications (Expo Push API) + Premium Tiers (Stripe). Sprint 5A.2: Pause & Reflect AI (OpenAI) + Ethical À La Carte.",
+    "progress": "F1/F2/F3 complete. Sprint 5A.1 plan documented. Strategic roadmap updated to v1.1. Feature backlog synced.",
+    "parentPlan": "docs/strategic_roadmap.md",
+    "sprintPlan": "docs/sprints/sprint-5a1-push-stripe.md"
   },
   
   "currentTrack": null,
@@ -71,6 +72,11 @@
       "name": "Production Readiness PR-4: Social Auth SDK",
       "completedDate": "2026-02-09",
       "deliverables": ["google-auth-library (RS256 + audience)", "apple-signin-auth (JWKS + audience)", "Removed insecure decodeJwtPayload()", "ConfigService + GOOGLE_CLIENT_ID + APPLE_CLIENT_ID", "209/209 tests"]
+    },
+    {
+      "name": "Phase 5 F1-F3: Profile Prompts + Sync Mode + Voice",
+      "completedDate": "2026-02-10",
+      "deliverables": ["F1: ProfilePrompt model + service + controller + 15 tests", "F2: DatingMode 3→6 + IntentionBadge component", "F3: VoicePrompt model + service + VoicePromptBubble + useVoiceRecorder", "Strategic roadmap v1.1 + Sprint 5A.1 plan"]
     }
   ],
   
@@ -118,11 +124,13 @@
       "health": { "method": "GET", "status": 200 },
       "register": { "method": "POST", "status": 201 },
       "login": { "method": "POST", "status": 200 },
-      "profile": { "method": "GET/POST/PATCH", "status": 200, "note": "Full CRUD + mobile integration" },
+      "profile": { "method": "GET/POST/PATCH", "status": 200, "note": "Full CRUD + prompts + mobile" },
       "chat": { "method": "GET", "status": 200 },
       "vault": { "method": "GET/PUT/DELETE", "status": 200, "note": "Encrypted dealbreakers" },
       "gdpr": { "method": "GET/POST/DELETE", "status": 200, "note": "Art. 7, 15, 17, 20" },
-      "photos": { "method": "POST/GET/PATCH/DELETE", "status": 200, "note": "Presigned URL upload to R2" }
+      "photos": { "method": "POST/GET/PATCH/DELETE", "status": 200, "note": "Presigned URL upload to R2" },
+      "prompts": { "method": "POST/GET/PATCH/DELETE", "status": 200, "note": "3-slot profile prompts" },
+      "voice-prompts": { "method": "POST/GET/DELETE", "status": 200, "note": "Voice prompt upload + stream" }
     },
     "testSuites": {
       "total": 17,
@@ -133,39 +141,50 @@
   },
   
   "backendReadiness": {
-    "auth": { "status": "complete", "sprint": "S1+PR-4", "tested": true, "note": "Social auth now uses cryptographic SDK verification" },
-    "profile": { "status": "complete", "sprint": "S1", "note": "Full-stack vertical complete with mobile" },
+    "auth": { "status": "complete", "sprint": "S1+PR-4", "tested": true, "note": "Social auth uses cryptographic SDK verification" },
+    "profile": { "status": "complete", "sprint": "S1+F1", "note": "Full-stack + 3-slot prompts" },
     "chat": { "status": "complete", "sprint": "S3", "note": "Backend + Mobile integrated" },
     "vault": { "status": "complete", "sprint": "S3", "note": "AES-256-GCM encrypted" },
     "phoneVerification": { "status": "complete", "sprint": "S2" },
     "photoVerification": { "status": "complete", "sprint": "S2" },
-    "photoStorage": { "status": "complete", "sprint": "PR-3", "note": "Cloudflare R2, presigned URLs, CDN delivery" },
+    "photoStorage": { "status": "complete", "sprint": "PR-3", "note": "Cloudflare R2, presigned URLs, CDN" },
     "syncSignal": { "status": "complete", "sprint": "S3" },
     "gdpr": { "status": "complete", "sprint": "R3", "note": "Articles 7, 15, 17, 20" },
-    "discovery": { "status": "complete", "sprint": "R2", "note": "Anti-dopamine feed + match.upsert fixed" }
+    "discovery": { "status": "complete", "sprint": "R2", "note": "Anti-dopamine feed" },
+    "profilePrompts": { "status": "complete", "sprint": "F1", "note": "3-slot CRUD, 15 tests" },
+    "voicePrompts": { "status": "complete", "sprint": "F3", "note": "Upload, stream, delete" },
+    "syncModeBadge": { "status": "complete", "sprint": "F2", "note": "6 dating modes + IntentionBadge" }
   },
   
   "openTasks": [
     {
-      "id": "REVIEW-1",
-      "title": "Review Competitive Intelligence Report",
+      "id": "SPRINT-5A1",
+      "title": "Sprint 5A.1: Push Notifications + Stripe Premium",
       "priority": "P0",
-      "sprint": "Feature Validation",
-      "status": "completed",
-      "note": "PO-approved Feb 10, 2026. ADR-009 created. Strategic roadmap restructured."
+      "sprint": "Phase 5A",
+      "status": "planned",
+      "note": "Plan documented at docs/sprints/sprint-5a1-push-stripe.md. Decisions: Expo Push, Stripe test mode."
+    },
+    {
+      "id": "SPRINT-5A2",
+      "title": "Sprint 5A.2: Pause & Reflect AI + À La Carte",
+      "priority": "P0",
+      "sprint": "Phase 5A",
+      "status": "planned",
+      "note": "OpenAI integration for message safety. Stripe one-time payments for boosts."
     },
     {
       "id": "SETUP-1",
       "title": "Cloudflare R2 Bucket Setup",
-      "priority": "P0",
+      "priority": "P1",
       "sprint": "Manual Setup",
       "status": "pending",
-      "note": "Create bucket at Cloudflare dashboard, configure R2_* env vars in .env"
+      "note": "Create bucket at Cloudflare dashboard, configure R2_* env vars"
     },
     {
       "id": "SETUP-2",
       "title": "Google OAuth Credentials",
-      "priority": "P0",
+      "priority": "P1",
       "sprint": "Manual Setup",
       "status": "pending",
       "note": "Create at Google Cloud Console → set GOOGLE_CLIENT_ID"
@@ -173,7 +192,7 @@
     {
       "id": "SETUP-3",
       "title": "Apple Sign-In Configuration",
-      "priority": "P0",
+      "priority": "P1",
       "sprint": "Manual Setup",
       "status": "pending",
       "note": "Configure at Apple Developer Portal → set APPLE_CLIENT_ID"
@@ -181,6 +200,18 @@
   ],
   
   "completedTasks": [
+    {
+      "id": "F1-F3",
+      "title": "Phase 5 Features F1 + F2 + F3",
+      "completedDate": "2026-02-10",
+      "items": [
+        "F1: Rich Profile Prompts (ProfilePrompt model, service, controller, 15 tests)",
+        "F2: Sync Mode Badge (DatingMode 3→6, IntentionBadge component)",
+        "F3: Voice Notes + Voice Prompts (VoicePrompt model, service, mobile components)",
+        "Roadmap restructured to Phase 5A/5B/5C (backend-first strategy)",
+        "Sprint 5A.1 plan created (Push + Stripe)"
+      ]
+    },
     {
       "id": "CI-1",
       "title": "Tier-1 Competitive Intelligence Report",
@@ -191,8 +222,7 @@
         "17 product gaps identified (7 HIGH, 6 MEDIUM, 4 LOW)",
         "Revised vision statements proposed",
         "19-feature priority roadmap (Phase 5-7)",
-        "6 features recommended for removal",
-        "Saved to docs/competitive_intelligence_report.md"
+        "6 features recommended for removal"
       ]
     },
     {
@@ -203,41 +233,7 @@
         "google-auth-library (RS256 + audience verification)",
         "apple-signin-auth (JWKS + audience verification)",
         "Removed insecure decodeJwtPayload()",
-        "ConfigService + GOOGLE_CLIENT_ID + APPLE_CLIENT_ID",
         "209/209 tests passing"
-      ]
-    },
-    {
-      "id": "PR-3",
-      "title": "Cloudflare R2 Photo Storage",
-      "completedDate": "2026-02-09",
-      "items": [
-        "StorageModule (@Global) + StorageService",
-        "PhotoService (upload lifecycle, 6-photo limit, primary, reorder)",
-        "PhotoController (6 REST endpoints)",
-        "29 new unit tests (12 + 17)",
-        "Zero egress, CDN delivery, GDPR bulk delete"
-      ]
-    },
-    {
-      "id": "PR-2",
-      "title": "OWASP Security Hardening",
-      "completedDate": "2026-02-08",
-      "items": [
-        "Quality Gate research (5 competitors)",
-        "Security headers, rate limiting",
-        "Input sanitization"
-      ]
-    },
-    {
-      "id": "PR-1",
-      "title": "E2E Integration Tests",
-      "completedDate": "2026-02-08",
-      "items": [
-        "31 E2E tests (Auth 16, Vault 9, Chat 6)",
-        "Test infra: jest-e2e.json, test-setup.ts, auth-helper.ts",
-        "bcrypt 6.0 compatibility fix",
-        "211/211 tests passing"
       ]
     }
   ],
@@ -246,21 +242,26 @@
   
   "recentDecisions": [
     {
-      "decision": "6 PRD features flagged for removal (Attraction Score, Volunteer Support, Loyalty Charts, Time Tracker, Low Profile Boost, Mode-Based Optimization)",
-      "date": "2026-02-09",
-      "impact": "Awaiting PO approval. These features contradict anti-dopamine manifesto or lack market validation."
+      "decision": "Backend-first approach: complete all backend services before UI/UX redesign",
+      "date": "2026-02-10",
+      "impact": "Sprint structure changed to 5A (backend) → 5B (UI redesign) → 5C (integration)"
     },
     {
-      "decision": "Revised vision and mission statements proposed",
-      "date": "2026-02-09",
-      "impact": "Awaiting PO approval. Stronger competitive positioning and emotional resonance."
+      "decision": "Expo Push API for notifications (upgrade path to FCM/APNs later)",
+      "date": "2026-02-10",
+      "impact": "Simplest cross-platform push solution. Sprint 5A.1 scope."
     },
     {
-      "decision": "19-feature roadmap (Phase 5-7) prioritized by competitive necessity",
-      "date": "2026-02-09",
-      "impact": "Phase 5 (market baseline) must complete before launch. Addresses 7 critical gaps."
+      "decision": "Stripe test mode first, production keys at launch",
+      "date": "2026-02-10",
+      "impact": "Sprint 5A.1 scope. 2-tier: Free + BeSync Premium."
+    },
+    {
+      "decision": "OpenAI for Pause & Reflect AI safety feature",
+      "date": "2026-02-10",
+      "impact": "Most mature content moderation API. Sprint 5A.2 scope."
     }
   ],
   
-  "nextPriority": "Begin Phase 5 implementation: F1 (Rich Profile Prompts) + F2 (Sync Mode Badge) → then F3 (Voice Notes)"
+  "nextPriority": "Execute Sprint 5A.1: Push Notifications (Expo Push API) + Stripe Premium (checkout, webhooks, Flex Premium)"
 }
