@@ -55,6 +55,7 @@ async function bootstrap() {
       ? ['http://localhost:3001', 'http://localhost:8081', 'http://localhost:8082', 'http://localhost:19006', 'http://10.0.2.2:8081']
       : (process.env.CORS_ORIGINS?.split(',') || ['https://besync.app']),
     credentials: true,
+    methods: ['GET', 'HEAD', 'PUT', 'PATCH', 'POST', 'DELETE', 'OPTIONS'],
   });
 
   // Swagger API documentation — dev/staging only (OWASP A05)
