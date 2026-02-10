@@ -13,6 +13,7 @@ import {
   Logger,
 } from '@nestjs/common';
 import { PrismaService } from '../../../common/prisma/prisma.service';
+import { StorageService } from '../../../common/storage/storage.service';
 import { CreateProfileDto } from '../dto/create-profile.dto';
 import { UpdateProfileDto } from '../dto/update-profile.dto';
 
@@ -20,7 +21,10 @@ import { UpdateProfileDto } from '../dto/update-profile.dto';
 export class ProfileService {
   private readonly logger = new Logger(ProfileService.name);
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly storage: StorageService,
+  ) {}
 
   /**
    * Create a new profile for a user
@@ -47,7 +51,7 @@ export class ProfileService {
         bio: dto.bio,
         latitude: dto.latitude,
         longitude: dto.longitude,
-        datingMode: dto.datingMode,
+        datingMode: dto.datingMode as any,
       },
     });
 
@@ -179,5 +183,66 @@ export class ProfileService {
       age--;
     }
     return age;
+  }
+
+  // ============================================================
+  // VOICE PROMPTS
+  // ============================================================
+
+  /**
+   * Generate presigned upload URL for a voice prompt and save metadata.
+   */
+  async getVoiceUploadUrl(userId: string, promptId: string, duration: number) {
+    // Verify prompt belongs to user
+    const profilePrompt = await this.prisma.profilePrompt.findFirst({
+      where: { id: promptId, profile: { userId } },
+    });
+
+    if (!profilePrompt) {
+      throw new NotFoundException('Profile prompt not found');
+    }
+
+    const key = this.storage.generateVoiceKey(userId, promptId);
+    const { url, expiresIn } = await this.storage.getPresignedUploadUrl(
+      key,
+      'audio/mp4',
+      300,
+    );
+    const voiceUrl = this.storage.getPublicUrl(key);
+
+    // Save voice URL and duration to the prompt
+    await this.prisma.profilePrompt.update({
+      where: { id: promptId },
+      data: { voiceUrl, voiceDuration: duration },
+    });
+
+    this.logger.log(`Voice upload URL generated for prompt ${promptId}`);
+
+    return { uploadUrl: url, voiceUrl, key, expiresIn };
+  }
+
+  /**
+   * Remove voice from a profile prompt.
+   */
+  async removeVoicePrompt(userId: string, promptId: string) {
+    const profilePrompt = await this.prisma.profilePrompt.findFirst({
+      where: { id: promptId, profile: { userId } },
+    });
+
+    if (!profilePrompt) {
+      throw new NotFoundException('Profile prompt not found');
+    }
+
+    // Delete from R2
+    const key = this.storage.generateVoiceKey(userId, promptId);
+    await this.storage.deleteObject(key);
+
+    // Nullify in DB
+    await this.prisma.profilePrompt.update({
+      where: { id: promptId },
+      data: { voiceUrl: null, voiceDuration: null },
+    });
+
+    this.logger.log(`Voice removed from prompt ${promptId}`);
   }
 }

@@ -31,6 +31,7 @@ import { SoulVerificationService } from './services/soul-verification.service';
 import { GdprService } from './services/gdpr.service';
 import { PhotoService } from './services/photo.service';
 import { PromptsService } from './services/prompts.service';
+import { StorageModule } from '../../common/storage/storage.module';
 
 import { JwtStrategy } from './strategies/jwt.strategy';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
@@ -47,6 +48,7 @@ import { JwtAuthGuard } from './guards/jwt-auth.guard';
         },
       }),
     }),
+    StorageModule,
   ],
   controllers: [AuthController, UserController, ProfileController, PhoneController, SoulVerificationController, GdprController, PhotoController, PromptsController],
   providers: [

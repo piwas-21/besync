@@ -11,6 +11,7 @@ import {
   Get,
   Post,
   Patch,
+  Delete,
   Body,
   Param,
   UseGuards,
@@ -29,6 +30,7 @@ import { JwtAuthGuard } from '../guards/jwt-auth.guard';
 import { ProfileService } from '../services/profile.service';
 import { CreateProfileDto } from '../dto/create-profile.dto';
 import { UpdateProfileDto } from '../dto/update-profile.dto';
+import { VoiceUploadRequestDto } from '../dto/voice-prompt.dto';
 
 @ApiTags('Profiles')
 @Controller('profiles')
@@ -78,5 +80,38 @@ export class ProfileController {
   @ApiResponse({ status: 404, description: 'Profile not found' })
   async getProfile(@Param('id') id: string) {
     return this.profileService.findById(id);
+  }
+
+  // ============================================================
+  // VOICE PROMPTS
+  // ============================================================
+
+  @Post('me/voice-prompt')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Get presigned upload URL for voice prompt' })
+  @ApiResponse({ status: 200, description: 'Upload URL generated' })
+  @ApiResponse({ status: 404, description: 'Profile prompt not found' })
+  async getVoiceUploadUrl(
+    @Request() req: any,
+    @Body() dto: VoiceUploadRequestDto,
+  ) {
+    return this.profileService.getVoiceUploadUrl(
+      req.user.sub,
+      dto.promptId,
+      dto.duration,
+    );
+  }
+
+  @Delete('me/voice-prompt/:promptId')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: 'Remove voice from a profile prompt' })
+  @ApiParam({ name: 'promptId', description: 'Profile prompt ID (UUID)' })
+  @ApiResponse({ status: 204, description: 'Voice removed' })
+  @ApiResponse({ status: 404, description: 'Profile prompt not found' })
+  async removeVoicePrompt(
+    @Request() req: any,
+    @Param('promptId') promptId: string,
+  ) {
+    await this.profileService.removeVoicePrompt(req.user.sub, promptId);
   }
 }

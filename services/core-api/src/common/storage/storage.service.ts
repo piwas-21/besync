@@ -254,4 +254,16 @@ export class StorageService implements OnModuleInit {
   generateVerificationKey(userId: string): string {
     return `verification/${userId}/${Date.now()}.jpg`;
   }
+
+  /**
+   * Generate a standardized object key for voice prompts.
+   *
+   * Pattern: voice/{userId}/{promptId}.m4a
+   */
+  generateVoiceKey(
+    userId: string,
+    promptId: string,
+  ): string {
+    return `voice/${userId}/${promptId}.m4a`;
+  }
 }

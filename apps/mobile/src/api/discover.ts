@@ -24,6 +24,13 @@ export interface DiscoveryProfile {
   karmaScore: number;
   badges: string[];
   distance?: number;
+  prompts?: {
+    id: string;
+    answer: string;
+    voiceUrl?: string | null;
+    voiceDuration?: number | null;
+    prompt: { text: string };
+  }[];
 }
 
 export interface DiscoveryFeedResponse {
