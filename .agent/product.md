@@ -3,7 +3,7 @@
 > **Platform**: Antigravity AI Kit  
 > **Origin**: BeSync Trust-Grade AI Governance  
 > **Purpose**: Centralized product knowledge for AI and human collaboration  
-> **Updated**: February 4, 2026
+> **Updated**: February 10, 2026
 
 ---
 
@@ -11,17 +11,29 @@
 
 ### Mission
 
-> **"Synchronize souls, not screens."**
+> **"Design technology that deepens human connection instead of commoditizing it."**
 
 BeSync is a **social discovery platform** designed to foster meaningful human connections through intentional design, anti-dopamine engineering, and trust-grade AI orchestration.
 
 ### Vision
 
-Create a world where technology amplifies authentic human connection rather than exploiting attention for engagement metrics.
+> **"A world where dating apps help you find someone worth knowing — not just someone worth swiping on."**
 
-### Tagline
+### Core Promise
 
-> _"Don't just match. Be Sync."_
+> **"No Ads. No Auto-Renewal. No games. Just real people, real intentions, real connection."**
+
+### Product Manifesto
+
+> We believe that human connection is too important to be gamified.  
+> BeSync exists because people deserve a dating experience that respects their time, protects their dignity, and rewards genuine effort.  
+> We don't optimize for time-on-app. We optimize for **lives off-app**.
+
+### Taglines
+
+> _"Don't just match. Be Sync."_ (Primary)  
+> _"Depth, not speed."_ (Internal brand anchor)  
+> _"Connection that counts."_ (Alternative)
 
 ---
 
@@ -70,13 +82,17 @@ Create a world where technology amplifies authentic human connection rather than
 
 ### Anti-Features (Things We DON'T Do)
 
-| Anti-Feature            | Reason                          |
-| :---------------------- | :------------------------------ |
-| ❌ Infinite Scroll      | Causes dopamine addiction       |
-| ❌ Swipe Interface      | Encourages superficial judgment |
-| ❌ Streak Counters      | Gamification manipulation       |
-| ❌ Default Auto-Renewal | Dark pattern exploitation       |
-| ❌ Advertisements       | Compromises trust               |
+| Anti-Feature                   | Reason                                                         |
+| :----------------------------- | :------------------------------------------------------------- |
+| ❌ Infinite Scroll             | Causes dopamine addiction                                      |
+| ❌ Swipe Interface             | Encourages superficial judgment                                |
+| ❌ Streak Counters             | Gamification manipulation                                      |
+| ❌ Default Auto-Renewal        | Dark pattern exploitation                                      |
+| ❌ Advertisements              | Compromises trust                                              |
+| ❌ Personal Attraction Scoring | Psychologically harmful, creates desirability hierarchy        |
+| ❌ Loyalty/Reliability Charts  | Surveillance gamification — contradicts anti-dopamine          |
+| ❌ Time Tracking Per Match     | Clinical and controlling — conflicts with organic connection   |
+| ❌ Profile Rating/Boosting     | Rating hierarchy is antithetical to equitable exposure promise |
 
 ---
 
@@ -143,54 +159,77 @@ These promises are **non-negotiable** and must be respected in all development:
 
 ### Phase 1: Foundation (Completed)
 
-- ✅ Authentication system
-- ✅ Profile creation
-- ✅ Basic chat
+- ✅ Authentication system (JWT + Social Auth SDK)
+- ✅ Profile creation (Full CRUD + mobile integration)
+- ✅ Basic chat (WebSocket + REST)
 
 ### Phase 2: Trust & Safety (Completed)
 
 - ✅ Phone verification
 - ✅ Photo verification
-- ✅ Soul verification
+- ✅ GDPR compliance (Articles 7, 15, 17, 20)
 
-### Phase 3: Mobile & Auth (Current)
+### Phase 3: Core Features (Completed)
 
-- 🔄 React Native mobile app
-- 🔄 Full auth flow integration
+- ✅ The Vault (AES-256-GCM encrypted dealbreakers)
+- ✅ Discovery feed (anti-dopamine Slot System)
+- ✅ Sync Signal (intentional super-like)
+- ✅ Cloudflare R2 photo storage
 
-### Phase 4: Engagement Features
+### Phase 4: Mobile Platform (Completed)
 
-- ⏳ Sync Signal (super-like)
-- ⏳ Sync Stories
-- ⏳ Daily Pulse
+- ✅ React Native/Expo mobile app
+- ✅ Full auth flow + platform-aware token storage
+- ✅ Chat, Vault, Profile screens
 
-### Phase 5: Discovery Enhancement
+### Phase 5: Launch Readiness (Current — Market Baseline)
 
+- ⏳ Rich Profile Prompts (Soul ID-powered)
+- ⏳ "Sync Mode" Dating Intentions Badge
+- ⏳ Voice Notes + Voice Prompts
+- ⏳ "Pause & Reflect" AI Message Safety
+- ⏳ Push Notification System
+- ⏳ Premium Tiers + Stripe + Flex Premium (simplified)
+- ⏳ Ethical À La Carte Purchases
+
+### Phase 6: Trust Elevation (Market Parity + Safety Leadership)
+
+- ⏳ Privacy-First Video Calling
+- ⏳ Alignment Engine AI (match quality)
+- ⏳ Multi-Layer Fake Profile Detection
+- ⏳ "Dignity Shield" (explicit image protection)
+- ⏳ "SyncGuard" (share date safety)
+
+### Phase 7: Differentiation (BeSync Unique)
+
+- ⏳ Soul ID Deep Profiling
+- ⏳ SyncSpot Venue Meetups
 - ⏳ Focus Pulse
-- ⏳ SyncSpot
-- ⏳ Slot System
+- ⏳ "Trust Verified" Gov ID Badge
+- ⏳ AI Conversation Starters
+- ⏳ "We Synced" Feedback Loop
+- ⏳ Equitable Exposure Algorithm
 
-### Phase 6: Premium & Monetization
-
-- ⏳ Stripe integration
-- ⏳ Flex Premium
-- ⏳ Premium tiers
+> **Full roadmap details**: See [strategic_roadmap.md](../docs/strategic_roadmap.md)
 
 ---
 
 ## 🔗 Related Documents
 
-| Document                                                   | Purpose                |
-| :--------------------------------------------------------- | :--------------------- |
-| [product_requirements.md](../docs/product_requirements.md) | Detailed feature specs |
-| [feature_backlog.md](../docs/feature_backlog.md)           | Sprint planning        |
-| [brand-manifesto.md](../docs/brand-manifesto.md)           | Brand philosophy       |
-| [rules.md](./rules.md)                                     | Development governance |
+| Document                                                                         | Purpose                       |
+| :------------------------------------------------------------------------------- | :---------------------------- |
+| [product_requirements.md](../docs/product_requirements.md)                       | Detailed feature specs        |
+| [strategic_roadmap.md](../docs/strategic_roadmap.md)                             | Authoritative 3-phase roadmap |
+| [competitive_intelligence_report.md](../docs/competitive_intelligence_report.md) | Market analysis (PO-Approved) |
+| [future_features.md](../docs/future_features.md)                                 | Post-launch feature archive   |
+| [brand-manifesto.md](../docs/brand-manifesto.md)                                 | Brand philosophy              |
+| [rules.md](./rules.md)                                                           | Development governance        |
 
 ---
 
 ## 📝 Change Log
 
-| Date       | Change                              | Author          |
-| :--------- | :---------------------------------- | :-------------- |
-| 2026-02-04 | Created centralized product context | AI Orchestrator |
+| Date       | Change                                               | Author          |
+| :--------- | :--------------------------------------------------- | :-------------- |
+| 2026-02-10 | PO-approved vision + roadmap restructuring (ADR-009) | AI Orchestrator |
+| 2026-02-04 | Created centralized product context                  | AI Orchestrator |
