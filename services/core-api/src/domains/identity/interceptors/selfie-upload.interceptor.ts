@@ -27,12 +27,12 @@ import { Observable } from 'rxjs';
 
 export const SELFIE_MAX_BYTES = 5 * 1024 * 1024;
 export const SELFIE_FIELD = 'selfie';
-export const SELFIE_MIME_TYPES: readonly string[] = [
-  'image/jpeg',
-  'image/png',
-  'image/heic',
-  'image/webp',
-];
+/**
+ * AWS Rekognition CompareFaces only reads JPEG and PNG, so a HEIC/WebP selfie
+ * could never be verified: refuse it up front (400) instead of spending a
+ * comparison and a quota slot. (The mobile app uploads JPEG.)
+ */
+export const SELFIE_MIME_TYPES: readonly string[] = ['image/jpeg', 'image/png'];
 
 type NodeRequest = Record<string, any>;
 
@@ -78,7 +78,11 @@ function selfieFileFilter(
     callback(null, true);
     return;
   }
-  callback(new BadRequestException('Selfie must be a JPEG, PNG, HEIC or WebP image'));
+  callback(
+    new BadRequestException(
+      'Selfie must be a JPEG or PNG image (HEIC and WebP cannot be used for verification)',
+    ),
+  );
 }
 
 /** Turn multer / busboy failures into 400s; pass Nest HTTP errors through. */
@@ -123,7 +127,7 @@ export class SelfieUploadInterceptor implements NestInterceptor {
     // The declared Content-Type is client-controlled: the bytes must agree with it
     const file = rawReq.file as { buffer?: Buffer; mimetype: string } | undefined;
     if (file?.buffer && detectImageType(file.buffer) !== file.mimetype) {
-      throw new BadRequestException('File content does not match a JPEG, PNG, HEIC or WebP image');
+      throw new BadRequestException('File content does not match a JPEG or PNG image');
     }
 
     req.file = rawReq.file;

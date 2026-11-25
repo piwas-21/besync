@@ -24,9 +24,10 @@ jest.mock('@aws-sdk/client-rekognition', () => ({
   CompareFacesCommand: jest.fn((params) => params),
 }));
 
-const mockPrisma = {
+const mockPrisma: any = {
   photo: { findFirst: jest.fn() },
   user: { update: jest.fn(), findUnique: jest.fn() },
+  $transaction: jest.fn((cb: (tx: unknown) => unknown) => cb(mockPrisma)),
 };
 
 describe('SoulVerificationService', () => {
@@ -283,16 +284,17 @@ describe('SoulVerificationService', () => {
   describe('submitSelfie', () => {
     const USER = 'user-1';
     const selfie = Buffer.from('selfie');
-    const PRIMARY_URL = 'https://cdn/photos/user-1/primary.jpg';
+    const LEAD_ID = 'photo-lead';
+    const PRIMARY_URL = 'https://cdn/photos/user-1/photo-lead-0123456789abcdef.jpg';
     const match = () =>
       mockSend.mockResolvedValue({ FaceMatches: [{ Similarity: 97, Face: { Confidence: 99 } }] });
 
     beforeEach(() => {
-      mockPrisma.photo.findFirst.mockResolvedValue({ url: PRIMARY_URL });
+      mockPrisma.photo.findFirst.mockResolvedValue({ id: LEAD_ID, url: PRIMARY_URL });
       mockPrisma.user.update.mockResolvedValue({});
     });
 
-    it('persists photoVerified (and not soulIdVerified) only after a positive match', async () => {
+    it('persists photoVerified bound to the compared photo (and not soulIdVerified) only after a positive match', async () => {
       match();
       const request = await service.createVerificationRequest(USER);
 
@@ -301,11 +303,110 @@ describe('SoulVerificationService', () => {
       expect(outcome).toMatchObject({ id: request.id, status: VerificationStatus.VERIFIED, verified: true });
       expect(mockPrisma.user.update).toHaveBeenCalledWith({
         where: { id: USER },
-        data: { photoVerified: true },
+        data: { photoVerified: true, photoVerifiedPhotoId: LEAD_ID },
       });
       expect((await service.getVerificationStatus(request.id))?.status).toBe(
         VerificationStatus.VERIFIED,
       );
+    });
+
+    describe('(b) the lead photo changes while the comparison runs', () => {
+      /** First lookup (before the comparison) sees the compared photo; the one inside the write transaction sees `later`. */
+      const leadChangesDuringComparison = (later: { id: string; url: string } | null) => {
+        mockPrisma.photo.findFirst.mockReset();
+        mockPrisma.photo.findFirst
+          .mockResolvedValueOnce({ id: LEAD_ID, url: PRIMARY_URL })
+          .mockResolvedValue(later);
+      };
+
+      it('does not verify when a stolen photo was made primary meanwhile', async () => {
+        match();
+        leadChangesDuringComparison({ id: 'stolen', url: 'https://cdn/photos/user-1/stolen.jpg' });
+        const request = await service.createVerificationRequest(USER);
+
+        const outcome = await service.submitSelfie(USER, request.id, selfie);
+
+        expect(outcome.verified).toBe(false);
+        expect(outcome.status).not.toBe(VerificationStatus.VERIFIED);
+        expect(outcome.reason).toMatch(/primary photo changed/);
+        expect(mockPrisma.user.update).not.toHaveBeenCalled();
+      });
+
+      it('does not verify when the compared photo was deleted meanwhile', async () => {
+        match();
+        leadChangesDuringComparison(null);
+        const request = await service.createVerificationRequest(USER);
+
+        const outcome = await service.submitSelfie(USER, request.id, selfie);
+
+        expect(outcome.verified).toBe(false);
+        expect(mockPrisma.user.update).not.toHaveBeenCalled();
+      });
+
+      it('the request stays usable (RETRY) so the user can simply try again', async () => {
+        match();
+        leadChangesDuringComparison({ id: 'stolen', url: 'https://cdn/x.jpg' });
+        const request = await service.createVerificationRequest(USER);
+
+        await service.submitSelfie(USER, request.id, selfie);
+
+        expect((await service.getVerificationStatus(request.id))?.status).toBe(
+          VerificationStatus.RETRY,
+        );
+      });
+
+      it('compares the photo that was lead BEFORE the comparison, not whatever leads later', async () => {
+        match();
+        leadChangesDuringComparison({ id: 'stolen', url: 'https://cdn/stolen.jpg' });
+        const request = await service.createVerificationRequest(USER);
+
+        await service.submitSelfie(USER, request.id, selfie);
+
+        expect(global.fetch).toHaveBeenCalledTimes(1);
+        expect(global.fetch).toHaveBeenCalledWith(PRIMARY_URL);
+      });
+
+      it('the conditional write happens inside a transaction', async () => {
+        match();
+        const request = await service.createVerificationRequest(USER);
+
+        await service.submitSelfie(USER, request.id, selfie);
+
+        expect(mockPrisma.$transaction).toHaveBeenCalledTimes(1);
+      });
+    });
+
+    describe('Rekognition reads JPEG/PNG only', () => {
+      it.each(['heic', 'heif', 'webp'])(
+        'a .%s lead photo is refused with 400 before any comparison, and the attempt is not charged',
+        async (ext) => {
+          mockPrisma.photo.findFirst.mockResolvedValue({
+            id: LEAD_ID,
+            url: `https://cdn/photos/user-1/photo-lead-0123.${ext}`,
+          });
+          const request = await service.createVerificationRequest(USER);
+
+          await expect(service.submitSelfie(USER, request.id, selfie)).rejects.toThrow(
+            /JPEG or PNG/,
+          );
+          expect(mockSend).not.toHaveBeenCalled();
+          expect(global.fetch).not.toHaveBeenCalled();
+          expect((await service.getVerificationStatus(request.id))?.attempts).toBe(0);
+        },
+      );
+
+      it.each(['jpg', 'jpeg', 'png', 'JPG'])('a .%s lead photo is compared', async (ext) => {
+        match();
+        mockPrisma.photo.findFirst.mockResolvedValue({
+          id: LEAD_ID,
+          url: `https://cdn/photos/user-1/lead.${ext}`,
+        });
+        const request = await service.createVerificationRequest(USER);
+
+        await expect(service.submitSelfie(USER, request.id, selfie)).resolves.toMatchObject({
+          verified: true,
+        });
+      });
     });
 
     describe('attempt cap per request (each comparison costs a Rekognition call)', () => {
@@ -361,9 +462,15 @@ describe('SoulVerificationService', () => {
 
       expect(mockPrisma.photo.findFirst).toHaveBeenCalledWith({
         where: { profile: { userId: USER } },
-        orderBy: [{ isPrimary: 'desc' }, { order: 'asc' }],
-        select: { url: true },
+        orderBy: [
+          { isPrimary: 'desc' },
+          { order: 'asc' },
+          { createdAt: 'asc' },
+          { id: 'asc' },
+        ],
+        select: { id: true, url: true },
       });
+      // the stored final (immutable) URL, never a staging key
       expect(global.fetch).toHaveBeenCalledWith(PRIMARY_URL);
     });
 
@@ -455,12 +562,17 @@ describe('SoulVerificationService', () => {
   });
 
   describe('getUserVerificationState', () => {
+    const storedUser = {
+      id: 'user-1',
+      photoVerified: true,
+      photoVerifiedPhotoId: 'photo-lead',
+      soulIdVerified: true,
+      phoneVerified: false,
+    };
+
     it('reads the real state from the database', async () => {
-      mockPrisma.user.findUnique.mockResolvedValue({
-        photoVerified: true,
-        soulIdVerified: true,
-        phoneVerified: false,
-      });
+      mockPrisma.user.findUnique.mockResolvedValue(storedUser);
+      mockPrisma.photo.findFirst.mockResolvedValue({ id: 'photo-lead', url: 'u' });
 
       await expect(service.getUserVerificationState('user-1')).resolves.toEqual({
         photoVerified: true,
@@ -469,7 +581,32 @@ describe('SoulVerificationService', () => {
       });
       expect(mockPrisma.user.findUnique).toHaveBeenCalledWith({
         where: { id: 'user-1' },
-        select: { photoVerified: true, soulIdVerified: true, phoneVerified: true },
+        select: {
+          id: true,
+          photoVerified: true,
+          photoVerifiedPhotoId: true,
+          soulIdVerified: true,
+          phoneVerified: true,
+        },
+      });
+    });
+
+    it('photoVerified is derived: a stored flag for a photo that no longer leads reads as false', async () => {
+      mockPrisma.user.findUnique.mockResolvedValue(storedUser);
+      mockPrisma.photo.findFirst.mockResolvedValue({ id: 'stolen', url: 'u' });
+
+      await expect(service.getUserVerificationState('user-1')).resolves.toMatchObject({
+        photoVerified: false,
+        soulIdVerified: true,
+      });
+    });
+
+    it('a pre-migration row (flag set, no verified photo id) reads as false', async () => {
+      mockPrisma.user.findUnique.mockResolvedValue({ ...storedUser, photoVerifiedPhotoId: null });
+      mockPrisma.photo.findFirst.mockResolvedValue({ id: 'photo-lead', url: 'u' });
+
+      await expect(service.getUserVerificationState('user-1')).resolves.toMatchObject({
+        photoVerified: false,
       });
     });
 

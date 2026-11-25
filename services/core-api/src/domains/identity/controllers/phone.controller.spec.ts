@@ -7,7 +7,12 @@
 
 import 'reflect-metadata';
 import { Test } from '@nestjs/testing';
-import { ConflictException, Injectable, ValidationPipe } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  ServiceUnavailableException,
+  ValidationPipe,
+} from '@nestjs/common';
 import { FastifyAdapter, NestFastifyApplication } from '@nestjs/platform-fastify';
 import { PassportModule, PassportStrategy } from '@nestjs/passport';
 import { JwtModule, JwtService } from '@nestjs/jwt';
@@ -150,6 +155,60 @@ describe('PhoneController', () => {
         payload: { phoneNumber: OTHER_PHONE },
       });
       expect(other.statusCode).toBe(200);
+      await app.close();
+    });
+
+    it('a provider outage (503) does not use up the user quota nor the number quota', async () => {
+      const { app, sendOtp } = await buildApp();
+      service.requestOtp.mockRejectedValue(new ServiceUnavailableException('provider down'));
+
+      for (let i = 0; i < 6; i++) {
+        expect((await sendOtp(ME, { phoneNumber: PHONE })).statusCode).toBe(503);
+      }
+      service.requestOtp.mockResolvedValue({ id: 'vid-1', status: 'sent', channel: 'sms' });
+
+      // the full 3 codes to the same number are still available
+      for (let i = 0; i < 3; i++) {
+        expect((await sendOtp(ME, { phoneNumber: PHONE })).statusCode).toBe(200);
+      }
+      expect((await sendOtp(ME, { phoneNumber: PHONE })).statusCode).toBe(429);
+      await app.close();
+    });
+
+    it('other failures (500) still count', async () => {
+      const { app, sendOtp } = await buildApp();
+      service.requestOtp.mockRejectedValue(new Error('boom'));
+
+      for (let i = 0; i < 3; i++) {
+        expect((await sendOtp(ME, { phoneNumber: PHONE })).statusCode).toBe(500);
+      }
+      expect((await sendOtp(ME, { phoneNumber: PHONE })).statusCode).toBe(429);
+      await app.close();
+    });
+
+    it('a request refused by the per-number ceiling (429) does not use up the user quota', async () => {
+      const { app, auth } = await buildApp();
+      const send = (id: string, phoneNumber: string) =>
+        app.inject({
+          method: 'POST',
+          url: '/phone/send-otp',
+          headers: auth(id),
+          payload: { phoneNumber },
+        });
+      const users = Array.from({ length: 4 }, (_, i) => `${i}0000000-0000-4000-8000-000000000000`);
+      for (const id of users.slice(0, 3)) {
+        for (let i = 0; i < 3; i++) await send(id, PHONE);
+      }
+      expect((await send(users[3]!, PHONE)).statusCode).toBe(200); // 10th code: ceiling reached
+
+      // five refused attempts at the saturated number ...
+      for (let i = 0; i < 5; i++) {
+        expect((await send(users[3]!, PHONE)).statusCode).toBe(429);
+      }
+      // ... leave the user's own quota (3 / 10 min, 1 used) with 2 codes for other numbers
+      expect((await send(users[3]!, OTHER_PHONE)).statusCode).toBe(200);
+      expect((await send(users[3]!, '+31699999999')).statusCode).toBe(200);
+      expect((await send(users[3]!, '+31688888888')).statusCode).toBe(429);
       await app.close();
     });
 

@@ -17,6 +17,7 @@ import {
   Param,
   HttpCode,
   HttpStatus,
+  ServiceUnavailableException,
   UseGuards,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
@@ -80,10 +81,20 @@ export class PhoneController {
     @CurrentUser('id') userId: string,
     @Body() dto: SendOtpDto,
   ): Promise<OtpSentResponseDto> {
-    this.consumePhoneQuota(userId, dto.phoneNumber);
+    const refundPhoneQuota = this.consumePhoneQuota(userId, dto.phoneNumber);
 
     const channel = dto.channel || VerificationChannel.SMS;
-    const result = await this.phoneService.requestOtp(userId, dto.phoneNumber, channel);
+    let result;
+    try {
+      result = await this.phoneService.requestOtp(userId, dto.phoneNumber, channel);
+    } catch (error) {
+      // No code left the building (provider down / not configured): the user's
+      // quota (refunded by the interceptor on 503) and the number's must not be spent.
+      if (error instanceof ServiceUnavailableException) {
+        refundPhoneQuota();
+      }
+      throw error;
+    }
 
     return {
       id: result.id,
@@ -95,10 +106,18 @@ export class PhoneController {
 
   /**
    * Two per-number limits: one account towards one number (3 / 10 min) and a
-   * higher ceiling for the number across everyone (10 / 10 min). A single
-   * account cannot reach the ceiling, so it cannot lock a victim's number out.
+   * higher ceiling for the number across everyone (10 / 10 min).
+   *
+   * What this does and does not protect: the per-user limit (3 / 10 min in
+   * total) means one account can never exhaust the ceiling, so a single
+   * attacker cannot lock a number out. The ceiling still bounds SMS spend on a
+   * number, but it is NOT lockout-proof: four or more colluding accounts can
+   * exhaust it for a 10-minute window. Account-creation friction is the real
+   * defence against that.
+   *
+   * Returns a function that gives both hits back (used when no code was sent).
    */
-  private consumePhoneQuota(userId: string, phoneNumber: string): void {
+  private consumePhoneQuota(userId: string, phoneNumber: string): () => void {
     const userKey = `${OTP_SEND_RATE_LIMIT.name}:user-phone:${userId}:${phoneNumber}`;
     const globalKey = `${OTP_SEND_RATE_LIMIT.name}:phone:${phoneNumber}`;
 
@@ -121,6 +140,11 @@ export class PhoneController {
       this.phoneLimiter.refund(userKey, perUserPhone.token as number);
       throw new ThrottlerException();
     }
+
+    return () => {
+      this.phoneLimiter.refund(userKey, perUserPhone.token as number);
+      this.phoneLimiter.refund(globalKey, global.token as number);
+    };
   }
 
   /**

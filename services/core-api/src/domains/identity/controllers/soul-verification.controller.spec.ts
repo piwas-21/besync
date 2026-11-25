@@ -184,7 +184,7 @@ describe('SoulVerificationController', () => {
       expect(res.json().badge).toBeUndefined();
     });
 
-    it.each(Object.keys(SIGNATURES))('accepts %s with matching bytes', async (contentType) => {
+    it.each(['image/jpeg', 'image/png'])('accepts %s with matching bytes', async (contentType) => {
       const res = await upload(
         { requestId: 'req-1' },
         { content: sample(contentType), contentType },
@@ -193,11 +193,25 @@ describe('SoulVerificationController', () => {
       expect(res.statusCode).toBe(200);
     });
 
+    it.each(['image/heic', 'image/webp'])(
+      'rejects a genuine %s selfie with 400 (Rekognition cannot read it), before the service',
+      async (contentType) => {
+        const res = await upload(
+          { requestId: 'req-1' },
+          { content: sample(contentType), contentType },
+        );
+
+        expect(res.statusCode).toBe(400);
+        expect(res.json().message).toMatch(/JPEG or PNG/);
+        expect(service.submitSelfie).not.toHaveBeenCalled();
+      },
+    );
+
     it.each([
       ['image/jpeg', 'image/png'],
       ['image/png', 'image/jpeg'],
-      ['image/webp', 'image/heic'],
-      ['image/heic', 'image/webp'],
+      ['image/jpeg', 'image/heic'],
+      ['image/png', 'image/webp'],
     ])('rejects a %s upload whose bytes are %s with 400', async (declared, actual) => {
       const res = await upload({ requestId: 'req-1' }, { content: sample(actual), contentType: declared });
 
@@ -226,7 +240,7 @@ describe('SoulVerificationController', () => {
         const res = await upload({ requestId: 'req-1' }, { content: jpeg, contentType });
 
         expect(res.statusCode).toBe(400);
-        expect(res.json().message).toMatch(/JPEG, PNG, HEIC or WebP/);
+        expect(res.json().message).toMatch(/JPEG or PNG/);
         expect(service.submitSelfie).not.toHaveBeenCalled();
       },
     );
@@ -335,7 +349,13 @@ describe('SoulVerificationController', () => {
         const badType = await upload({ requestId: 'req-1' }, { content: sample('image/jpeg'), contentType: 'text/plain' });
         const badBytes = await upload({ requestId: 'req-1' }, { content: Buffer.from('nope') });
         const tooBig = await upload({ requestId: 'req-1' }, { content: sample('image/jpeg', SELFIE_MAX_BYTES + 1) });
-        expect([badType.statusCode, badBytes.statusCode, tooBig.statusCode]).toEqual([400, 400, 400]);
+        const heic = await upload(
+          { requestId: 'req-1' },
+          { content: sample('image/heic'), contentType: 'image/heic' },
+        );
+        expect([badType.statusCode, badBytes.statusCode, tooBig.statusCode, heic.statusCode]).toEqual([
+          400, 400, 400, 400,
+        ]);
       }
 
       for (let i = 0; i < 5; i++) {

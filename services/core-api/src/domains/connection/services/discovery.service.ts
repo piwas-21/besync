@@ -23,6 +23,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../../../common/prisma/prisma.service';
+import { isPhotoVerified, pickLeadPhoto } from '../../identity/services/photo-verification';
 
 const DEFAULT_DAILY_PICKS = 10;
 const PREMIUM_DAILY_PICKS = 25;
@@ -85,13 +86,15 @@ export class DiscoveryService {
       include: {
         photos: {
           orderBy: { order: 'asc' },
-          select: { url: true, isPrimary: true, order: true },
+          // id + createdAt: needed to pick the lead photo the badge is bound to
+          select: { id: true, url: true, isPrimary: true, order: true, createdAt: true },
         },
         user: {
           select: {
             id: true,
             subscriptionTier: true,
             photoVerified: true,
+            photoVerifiedPhotoId: true,
             soulIdVerified: true,
           },
         },
@@ -319,8 +322,12 @@ export class DiscoveryService {
     const badges: string[] = [];
     if (profile.gentlemanBadge) badges.push('gentleman');
     if (profile.ladyBadge) badges.push('lady');
-    // Selfie-verified (photo) or Soul ID (ZKP) verified
-    if (profile.user?.photoVerified || profile.user?.soulIdVerified) badges.push('verified');
+    // Selfie-verified (only while the verified photo is still the lead photo)
+    // or Soul ID (ZKP) verified
+    const leadPhotoId = pickLeadPhoto(profile.photos ?? [])?.id;
+    if (isPhotoVerified(profile.user ?? {}, leadPhotoId) || profile.user?.soulIdVerified) {
+      badges.push('verified');
+    }
     if (Array.isArray(profile.badges)) {
       badges.push(...profile.badges);
     }

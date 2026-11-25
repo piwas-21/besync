@@ -51,15 +51,19 @@ export const OTP_SEND_RATE_LIMIT: UserRateLimitOptions = {
   name: 'phone-send-otp',
   limit: 3,
   ttl: 10 * 60 * 1000,
+  // Invalid input, and requests where no code was sent (503 provider down, 429
+  // from the per-number limits), do not use up the user's quota.
+  refundStatuses: [400, 404, 429, 503],
 };
 
 /** One account asking for codes to one number. */
 export const OTP_PHONE_USER_LIMIT = { limit: 3, ttl: 10 * 60 * 1000 };
 
 /**
- * Codes sent to one number whoever asks. Deliberately higher than the per
- * user/number limit: a single account (3 codes / 10 min in total) can never
- * use this up, so it cannot lock a victim's number out on its own.
+ * Codes sent to one number whoever asks: bounds SMS spend per number.
+ * Higher than the per user/number limit, so one account (3 codes / 10 min in
+ * total) cannot use it up alone. It is NOT lockout-proof: four or more
+ * colluding accounts can exhaust it for a window.
  */
 export const OTP_PHONE_GLOBAL_LIMIT = { limit: 10, ttl: 10 * 60 * 1000 };
 

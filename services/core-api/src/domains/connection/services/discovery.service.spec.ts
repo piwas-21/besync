@@ -175,33 +175,98 @@ describe('DiscoveryService', () => {
       expect(aliceProfile?.badges).toContain('lady');
     });
 
-    it('should show the verified badge for a selfie-verified (photoVerified) user', async () => {
-      mockPrisma.profile.findMany.mockResolvedValue([
-        { ...mockProfiles[1], user: { id: 'user-bob', photoVerified: true, soulIdVerified: false } },
-      ]);
+    describe('selfie badge is bound to the lead photo', () => {
+      const bob = (photos: any[], user: Record<string, unknown>) => ({
+        ...mockProfiles[1],
+        photos,
+        user: { id: 'user-bob', soulIdVerified: false, ...user },
+      });
+      const p = (id: string, extra: Record<string, unknown> = {}) => ({
+        id,
+        url: `https://cdn/${id}.jpg`,
+        isPrimary: false,
+        order: 0,
+        createdAt: new Date('2026-01-01T00:00:00Z'),
+        ...extra,
+      });
+      const badgesFor = async (profile: unknown) => {
+        mockPrisma.profile.findMany.mockResolvedValue([profile]);
+        return (await service.getDiscoveryFeed('user-me')).profiles[0]?.badges;
+      };
 
-      const result = await service.getDiscoveryFeed('user-me');
+      it('shows the badge when the verified photo is the primary', async () => {
+        const badges = await badgesFor(
+          bob([p('mine', { isPrimary: true }), p('other', { order: 1 })], {
+            photoVerified: true,
+            photoVerifiedPhotoId: 'mine',
+          }),
+        );
 
-      expect(result.profiles[0]?.badges).toContain('verified');
-    });
+        expect(badges).toContain('verified');
+      });
 
-    it('should not show the verified badge when neither flag is set', async () => {
-      mockPrisma.profile.findMany.mockResolvedValue([
-        { ...mockProfiles[1], user: { id: 'user-bob', photoVerified: false, soulIdVerified: false } },
-      ]);
+      it('shows the badge when the verified photo leads by order and none is primary', async () => {
+        const badges = await badgesFor(
+          bob([p('mine', { order: 0 }), p('other', { order: 1 })], {
+            photoVerified: true,
+            photoVerifiedPhotoId: 'mine',
+          }),
+        );
 
-      const result = await service.getDiscoveryFeed('user-me');
+        expect(badges).toContain('verified');
+      });
 
-      expect(result.profiles[0]?.badges).not.toContain('verified');
-    });
+      it('hides the badge when a different photo is the lead now (stolen photo made primary)', async () => {
+        const badges = await badgesFor(
+          bob([p('mine', { order: 0 }), p('stolen', { order: 1, isPrimary: true })], {
+            photoVerified: true,
+            photoVerifiedPhotoId: 'mine',
+          }),
+        );
 
-    it('should load both verification flags with the profiles', async () => {
-      mockPrisma.profile.findMany.mockResolvedValue([]);
+        expect(badges).not.toContain('verified');
+      });
 
-      await service.getDiscoveryFeed('user-me');
+      it('hides the badge when the verified photo no longer exists', async () => {
+        const badges = await badgesFor(
+          bob([p('stolen', { isPrimary: true })], {
+            photoVerified: true,
+            photoVerifiedPhotoId: 'deleted',
+          }),
+        );
 
-      const select = mockPrisma.profile.findMany.mock.calls[0][0].include.user.select;
-      expect(select).toMatchObject({ photoVerified: true, soulIdVerified: true });
+        expect(badges).not.toContain('verified');
+      });
+
+      it('hides the badge for a pre-migration row (flag set, no verified photo id)', async () => {
+        const badges = await badgesFor(
+          bob([p('mine', { isPrimary: true })], { photoVerified: true, photoVerifiedPhotoId: null }),
+        );
+
+        expect(badges).not.toContain('verified');
+      });
+
+      it('Soul ID (ZKP) verification still earns the badge independently of photos', async () => {
+        const badges = await badgesFor(
+          bob([p('any')], { photoVerified: false, photoVerifiedPhotoId: null, soulIdVerified: true }),
+        );
+
+        expect(badges).toContain('verified');
+      });
+
+      it('loads what it needs to decide: photo ids, creation time and the verified photo id', async () => {
+        mockPrisma.profile.findMany.mockResolvedValue([]);
+
+        await service.getDiscoveryFeed('user-me');
+
+        const include = mockPrisma.profile.findMany.mock.calls[0][0].include;
+        expect(include.photos.select).toMatchObject({ id: true, createdAt: true, isPrimary: true });
+        expect(include.user.select).toMatchObject({
+          photoVerified: true,
+          photoVerifiedPhotoId: true,
+          soulIdVerified: true,
+        });
+      });
     });
 
     it('should calculate age from date of birth', async () => {

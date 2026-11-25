@@ -97,7 +97,7 @@ export class SoulVerificationController {
   @ApiOperation({
     summary: 'Upload verification selfie',
     description:
-      'Upload live selfie (JPEG, PNG, HEIC or WebP, max 5 MB) for face comparison. ' +
+      'Upload live selfie (JPEG or PNG, max 5 MB) for face comparison. ' +
       'Image deleted after verification (GDPR compliant).',
   })
   @ApiResponse({

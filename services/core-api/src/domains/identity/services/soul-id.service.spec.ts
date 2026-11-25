@@ -23,6 +23,7 @@ const mockUser = {
   phoneVerified: false,
   idVerified: false,
   photoVerified: false,
+  photoVerifiedPhotoId: null,
   soulIdVerified: false,
   soulIdToken: null,
   accountStatus: 'ACTIVE' as const,

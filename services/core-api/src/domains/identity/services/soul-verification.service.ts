@@ -23,6 +23,16 @@ import {
 } from '@aws-sdk/client-rekognition';
 import * as crypto from 'crypto';
 import { PrismaService } from '../../../common/prisma/prisma.service';
+import { findLeadPhoto, withDerivedPhotoVerified } from './photo-verification';
+
+/** Rekognition CompareFaces reads JPEG and PNG only. */
+function isRekognitionImageUrl(url: string): boolean {
+  try {
+    return /\.(jpe?g|png)$/i.test(new URL(url).pathname);
+  } catch {
+    return false;
+  }
+}
 
 export enum VerificationStatus {
   PENDING = 'pending',
@@ -153,29 +163,50 @@ export class SoulVerificationService {
     }
     request.attempts += 1;
 
-    const profilePhotoUrl = await this.getPrimaryPhotoUrl(userId);
-    if (!profilePhotoUrl) {
+    // The photo being compared is pinned here, by id, BEFORE the comparison.
+    // The verification is a statement about exactly this photo.
+    const leadPhoto = await findLeadPhoto(this.prisma, userId);
+    if (!leadPhoto) {
       request.attempts -= 1; // nothing was compared: do not charge the attempt
       throw new BadRequestException('Add a profile photo before verifying your identity.');
     }
+    // Rekognition reads JPEG and PNG only: say so now instead of paying for a failed call
+    if (!isRekognitionImageUrl(leadPhoto.url)) {
+      request.attempts -= 1;
+      throw new BadRequestException(
+        'Your primary photo must be a JPEG or PNG to be verified. Set a JPEG or PNG photo as primary and try again.',
+      );
+    }
 
-    const result = await this.compareFaces(selfieBuffer, profilePhotoUrl);
+    // leadPhoto.url is the stored final (immutable) object, never a client-writable key
+    const result = await this.compareFaces(selfieBuffer, leadPhoto.url);
 
-    if (result.status === VerificationStatus.VERIFIED) {
-      // Persist first: a failed write must not report a verified account.
-      await this.markUserVerified(userId);
-      // Not stored: no column for it; the selfie itself is never kept (GDPR).
-      const faceVector = await this.generateFaceVector(result);
-      await this.updateVerificationStatus(requestId, VerificationStatus.VERIFIED, faceVector);
+    let status = result.status;
+    let reason = result.reason;
+
+    if (status === VerificationStatus.VERIFIED) {
+      // Persist only if the compared photo is STILL the lead (the user may have
+      // swapped the primary while the comparison ran). A failed write must not
+      // report a verified account either.
+      const persisted = await this.markUserVerified(userId, leadPhoto.id);
+      if (persisted) {
+        // Not stored: no column for it; the selfie itself is never kept (GDPR).
+        const faceVector = await this.generateFaceVector(result);
+        await this.updateVerificationStatus(requestId, VerificationStatus.VERIFIED, faceVector);
+      } else {
+        status = VerificationStatus.RETRY;
+        reason = 'Your primary photo changed during verification. Please try again.';
+        await this.updateVerificationStatus(requestId, status);
+      }
     } else {
-      await this.updateVerificationStatus(requestId, result.status);
+      await this.updateVerificationStatus(requestId, status);
     }
 
     return {
       id: requestId,
-      status: result.status,
-      verified: result.status === VerificationStatus.VERIFIED,
-      reason: result.reason,
+      status,
+      verified: status === VerificationStatus.VERIFIED,
+      reason,
     };
   }
 
@@ -324,36 +355,47 @@ export class SoulVerificationService {
   }
 
   /**
-   * URL of the user's primary profile photo (the flagged primary, else the
-   * first photo by order), or null when they have none.
+   * Persist a positive selfie verification for ONE photo: photoVerified=true and
+   * photoVerifiedPhotoId=<that photo>, but only if it is still the user's lead
+   * photo, checked in the same transaction as the write. Returns false (and
+   * writes nothing) when the lead changed in the meantime. Even if a swap lands
+   * between check and write, reads derive the state from the stored photo id
+   * (see photo-verification.ts), so the badge cannot attach to the new photo.
    */
-  async getPrimaryPhotoUrl(userId: string): Promise<string | null> {
-    const photo = await this.prisma.photo.findFirst({
-      where: { profile: { userId } },
-      orderBy: [{ isPrimary: 'desc' }, { order: 'asc' }],
-      select: { url: true },
-    });
-    return photo?.url ?? null;
-  }
-
-  /** Persist a positive selfie verification (photoVerified only). */
-  async markUserVerified(userId: string): Promise<void> {
-    await this.prisma.user.update({
-      where: { id: userId },
-      data: { photoVerified: true },
+  async markUserVerified(userId: string, comparedPhotoId: string): Promise<boolean> {
+    return this.prisma.$transaction(async (tx) => {
+      const lead = await findLeadPhoto(tx, userId);
+      if (lead?.id !== comparedPhotoId) {
+        return false;
+      }
+      await tx.user.update({
+        where: { id: userId },
+        data: { photoVerified: true, photoVerifiedPhotoId: comparedPhotoId },
+      });
+      return true;
     });
   }
 
-  /** The user's real verification state, straight from the database. */
+  /** The user's real verification state: photoVerified is derived (bound to the lead photo). */
   async getUserVerificationState(userId: string): Promise<UserVerificationState> {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
-      select: { photoVerified: true, soulIdVerified: true, phoneVerified: true },
+      select: {
+        id: true,
+        photoVerified: true,
+        photoVerifiedPhotoId: true,
+        soulIdVerified: true,
+        phoneVerified: true,
+      },
     });
+    if (!user) {
+      return { photoVerified: false, soulIdVerified: false, phoneVerified: false };
+    }
+    const { photoVerified } = await withDerivedPhotoVerified(this.prisma, user);
     return {
-      photoVerified: user?.photoVerified ?? false,
-      soulIdVerified: user?.soulIdVerified ?? false,
-      phoneVerified: user?.phoneVerified ?? false,
+      photoVerified: photoVerified ?? false,
+      soulIdVerified: user.soulIdVerified ?? false,
+      phoneVerified: user.phoneVerified ?? false,
     };
   }
 

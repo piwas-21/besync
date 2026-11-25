@@ -52,6 +52,7 @@ const mockUser = {
   phoneVerified: false,
   idVerified: false,
   photoVerified: false,
+  photoVerifiedPhotoId: null,
   soulIdVerified: false,
   soulIdToken: null,
   accountStatus: 'ACTIVE' as const,
@@ -89,6 +90,9 @@ describe('AuthService', () => {
               findUnique: jest.fn(),
               create: jest.fn(),
               update: jest.fn(),
+            },
+            photo: {
+              findFirst: jest.fn(),
             },
             emailVerificationToken: {
               findUnique: jest.fn(),
@@ -374,6 +378,41 @@ describe('AuthService', () => {
       await expect(service.getCurrentUser('non-existent-id')).rejects.toThrow(
         UnauthorizedException,
       );
+    });
+
+    describe('photoVerified is derived from the lead photo', () => {
+      const verifiedUser = { ...mockUser, photoVerified: true, photoVerifiedPhotoId: 'photo-1' };
+
+      it('is true while the verified photo is the lead, and the internal id is not exposed', async () => {
+        jest.spyOn(prisma.user, 'findUnique').mockResolvedValue(verifiedUser);
+        (prisma as any).photo.findFirst.mockResolvedValue({ id: 'photo-1', url: 'u' });
+
+        const result: any = await service.getCurrentUser(mockUser.id);
+
+        expect(result.photoVerified).toBe(true);
+        expect(result).not.toHaveProperty('photoVerifiedPhotoId');
+        expect(result).not.toHaveProperty('passwordHash');
+      });
+
+      it('is false when another photo leads now, although the stored flag is still set', async () => {
+        jest.spyOn(prisma.user, 'findUnique').mockResolvedValue(verifiedUser);
+        (prisma as any).photo.findFirst.mockResolvedValue({ id: 'stolen', url: 'u' });
+
+        const result: any = await service.getCurrentUser(mockUser.id);
+
+        expect(result.photoVerified).toBe(false);
+      });
+
+      it('is false for a pre-migration row (flag set, no verified photo id)', async () => {
+        jest
+          .spyOn(prisma.user, 'findUnique')
+          .mockResolvedValue({ ...verifiedUser, photoVerifiedPhotoId: null });
+        (prisma as any).photo.findFirst.mockResolvedValue({ id: 'photo-1', url: 'u' });
+
+        const result: any = await service.getCurrentUser(mockUser.id);
+
+        expect(result.photoVerified).toBe(false);
+      });
     });
   });
 

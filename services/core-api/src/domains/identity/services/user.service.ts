@@ -6,6 +6,7 @@
 
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../../common/prisma/prisma.service';
+import { withDerivedPhotoVerified } from './photo-verification';
 
 @Injectable()
 export class UserService {
@@ -37,8 +38,9 @@ export class UserService {
     return { success: true, message: 'Account scheduled for deletion' };
   }
 
-  private sanitizeUser(user: any) {
+  /** No password hash; photoVerified derived from the lead photo (see photo-verification.ts). */
+  private async sanitizeUser(user: any) {
     const { passwordHash, ...sanitized } = user;
-    return sanitized;
+    return withDerivedPhotoVerified(this.prisma, sanitized);
   }
 }
