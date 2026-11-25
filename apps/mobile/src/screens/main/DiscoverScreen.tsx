@@ -58,7 +58,12 @@ export const DiscoverScreen: React.FC = () => {
       // silently, so the mounted deck (and its place in the feed) is not torn down.
       const explicit = !resolvedRef.current || checkedAttemptRef.current !== attempt;
       checkedAttemptRef.current = attempt;
-      if (explicit) setGate('checking');
+      if (explicit) {
+        // The spinner is up until this check lands; if it is interrupted, the next
+        // focus must be explicit again.
+        resolvedRef.current = false;
+        setGate('checking');
+      }
       photosApi
         .list()
         .then((photos) => {
