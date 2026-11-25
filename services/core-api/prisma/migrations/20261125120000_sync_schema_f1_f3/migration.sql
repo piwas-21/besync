@@ -1,22 +1,45 @@
+-- Sync migration history with schema.prisma (F1 prompts, F2 DatingMode, F3 voice, sync signals).
+--
+-- NOTES
+-- 1. DATA LOSS (intentional): profiles.attraction_score_beauty,
+--    attraction_score_career and attraction_score_overall are DROPPED. They
+--    were removed from the schema and their values are not migrated.
+-- 2. BASELINE for databases built with `prisma db push` (tables already match
+--    the current schema): do NOT run this migration. Instead mark it applied:
+--      prisma migrate resolve --applied 20261125120000_sync_schema_f1_f3
+--    (the initial migration 20260121225730_initial_sprint1_schema must also
+--    be marked applied if it was never recorded).
+-- 3. ATOMIC: the whole script runs in one transaction; any failure rolls
+--    everything back, leaving no half-applied state.
+-- 4. DatingMode values are remapped, not cast (old -> new):
+--      SOCIAL   -> CASUAL             (low-commitment, social/fun)
+--      DATING   -> OPEN_TO_EITHER     (old default; matches the new default)
+--      MARRIAGE -> LONG_TERM_PARTNER  (life-partner intent)
+
+BEGIN;
+
 -- CreateEnum
 CREATE TYPE "PromptCategory" AS ENUM ('LIGHT_FUN', 'INTENTIONS', 'LIFESTYLE', 'VALUES_BELIEFS', 'SOUL_WINDOW');
 
 -- AlterEnum
-BEGIN;
 CREATE TYPE "DatingMode_new" AS ENUM ('LONG_TERM_PARTNER', 'LONG_TERM', 'OPEN_TO_EITHER', 'SHORT_TERM', 'CASUAL', 'FIGURING_OUT');
 ALTER TABLE "profiles" ALTER COLUMN "dating_mode" DROP DEFAULT;
-ALTER TABLE "profiles" ALTER COLUMN "dating_mode" TYPE "DatingMode_new" USING ("dating_mode"::text::"DatingMode_new");
+ALTER TABLE "profiles" ALTER COLUMN "dating_mode" TYPE "DatingMode_new" USING (
+  CASE "dating_mode"::text
+    WHEN 'SOCIAL' THEN 'CASUAL'
+    WHEN 'DATING' THEN 'OPEN_TO_EITHER'
+    WHEN 'MARRIAGE' THEN 'LONG_TERM_PARTNER'
+  END
+)::"DatingMode_new";
 ALTER TYPE "DatingMode" RENAME TO "DatingMode_old";
 ALTER TYPE "DatingMode_new" RENAME TO "DatingMode";
 DROP TYPE "DatingMode_old";
 ALTER TABLE "profiles" ALTER COLUMN "dating_mode" SET DEFAULT 'OPEN_TO_EITHER';
-COMMIT;
 
 -- AlterTable
 ALTER TABLE "profiles" DROP COLUMN "attraction_score_beauty",
 DROP COLUMN "attraction_score_career",
-DROP COLUMN "attraction_score_overall",
-ALTER COLUMN "dating_mode" SET DEFAULT 'OPEN_TO_EITHER';
+DROP COLUMN "attraction_score_overall";
 
 -- CreateTable
 CREATE TABLE "prompts" (
@@ -84,3 +107,5 @@ ALTER TABLE "sync_signals" ADD CONSTRAINT "sync_signals_from_user_id_fkey" FOREI
 -- AddForeignKey
 ALTER TABLE "sync_signals" ADD CONSTRAINT "sync_signals_to_user_id_fkey" FOREIGN KEY ("to_user_id") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
+
+COMMIT;
