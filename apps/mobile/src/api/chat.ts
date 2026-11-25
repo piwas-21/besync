@@ -6,17 +6,50 @@
 import apiClient from './client';
 
 // Types
+
+/**
+ * The server currently returns participants as plain user ids (string[]).
+ * T-010 will return the other participant's profile ({ id, name, photoUrl }).
+ * Both shapes are accepted so the list never crashes during the transition.
+ */
+export type ConversationParticipant =
+  | string
+  | { id: string; name?: string | null; photoUrl?: string | null };
+
 export interface Conversation {
   id: string;
   matchId: string;
-  participants: {
-    id: string;
-    email: string;
-  }[];
+  participants: ConversationParticipant[];
   lastMessage?: Message;
   createdAt: string;
   updatedAt: string;
 }
+
+export interface OtherParticipant {
+  id: string | null;
+  name: string;
+  photoUrl: string | null;
+}
+
+const FALLBACK_NAME = 'Your match';
+
+/** Resolves the participant who is not the current user, without throwing. */
+export const getOtherParticipant = (
+  conversation: Conversation,
+  currentUserId: string | undefined,
+): OtherParticipant => {
+  const other = (conversation.participants ?? [])
+    .map((p) => (typeof p === 'string' ? { id: p } : p))
+    .find((p) => p && p.id !== currentUserId) as
+    | { id: string; name?: string | null; photoUrl?: string | null }
+    | undefined;
+
+  return {
+    id: other?.id ?? null,
+    name: other?.name?.trim() || FALLBACK_NAME,
+    photoUrl: other?.photoUrl ?? null,
+  };
+};
 
 export interface Message {
   id: string;

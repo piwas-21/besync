@@ -15,10 +15,15 @@ import {
 } from 'react-native';
 import { COLORS, SPACING, FONT_SIZES } from '../../constants';
 import { chatApi, Conversation } from '../../api';
+import { getOtherParticipant } from '../../api/chat';
 import { useAuth } from '../../contexts/AuthContext';
+import { useNavigation } from '@react-navigation/native';
+import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { RootStackParamList } from '../../navigation/types';
 
 export const ChatScreen: React.FC = () => {
   const { user } = useAuth();
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -63,19 +68,28 @@ export const ChatScreen: React.FC = () => {
   };
 
   const renderConversation = ({ item }: { item: Conversation }) => {
-    const otherParticipant = item.participants.find(p => p.id !== user?.id);
-    
+    const other = getOtherParticipant(item, user?.id);
+
     return (
-      <TouchableOpacity style={styles.conversationItem}>
+      <TouchableOpacity
+        style={styles.conversationItem}
+        onPress={() =>
+          navigation.navigate('ChatThread', {
+            conversationId: item.id,
+            otherUserName: other.name,
+            otherUserPhotoUrl: other.photoUrl,
+          })
+        }
+      >
         <View style={styles.avatar}>
           <Text style={styles.avatarText}>
-            {otherParticipant?.email.charAt(0).toUpperCase() || '?'}
+            {other.name.charAt(0).toUpperCase()}
           </Text>
         </View>
         <View style={styles.conversationContent}>
           <View style={styles.conversationHeader}>
             <Text style={styles.participantName} numberOfLines={1}>
-              {otherParticipant?.email || 'Unknown User'}
+              {other.name}
             </Text>
             {item.lastMessage && (
               <Text style={styles.timestamp}>

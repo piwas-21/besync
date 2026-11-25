@@ -4,6 +4,7 @@
  */
 
 import React, { createContext, useContext, useEffect, useState, useCallback, ReactNode } from 'react';
+import { disconnectChatSocket } from '../services/chatSocket';
 import authApi, { User, LoginCredentials, RegisterData, AuthResponse } from '../api/auth';
 
 interface AuthContextType {
@@ -71,6 +72,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const logout = useCallback(async () => {
     setIsLoading(true);
     try {
+      disconnectChatSocket();
       await authApi.logout();
       setUser(null);
     } finally {

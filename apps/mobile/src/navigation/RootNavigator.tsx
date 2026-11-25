@@ -13,6 +13,7 @@ import { MainTabs } from './MainTabs';
 import { VaultScreen } from '../screens/main/VaultScreen';
 import { EditProfileScreen } from '../screens/main/EditProfileScreen';
 import { EditPromptsScreen } from '../screens/main/EditPromptsScreen';
+import { ChatThreadScreen } from '../screens/main/ChatThreadScreen';
 import { RootStackParamList } from './types';
 import { COLORS } from '../constants';
 
@@ -66,6 +67,7 @@ export const RootNavigator: React.FC = () => {
                 presentation: 'modal',
               }}
             />
+            <Stack.Screen name="ChatThread" component={ChatThreadScreen} />
           </>
         ) : (
           <Stack.Screen name="Auth" component={AuthStack} />
