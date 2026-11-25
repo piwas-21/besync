@@ -33,6 +33,7 @@ import { PhotoService } from './services/photo.service';
 import { PromptsService } from './services/prompts.service';
 import { StorageModule } from '../../common/storage/storage.module';
 
+import { FastifyMultipartSupport } from './interceptors/selfie-upload.interceptor';
 import { JwtStrategy } from './strategies/jwt.strategy';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 
@@ -64,6 +65,7 @@ import { JwtAuthGuard } from './guards/jwt-auth.guard';
     PromptsService,
     JwtStrategy,
     JwtAuthGuard,
+    FastifyMultipartSupport,
   ],
   exports: [
     AuthService,

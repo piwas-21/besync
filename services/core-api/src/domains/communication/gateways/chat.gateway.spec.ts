@@ -6,7 +6,7 @@
  */
 
 import { ForbiddenException } from '@nestjs/common';
-import { ChatGateway, WS_EVENTS } from './chat.gateway';
+import { ACCOUNT_RESTRICTED, ChatGateway, WS_EVENTS } from './chat.gateway';
 import { SafetyEventsService } from '../../safety/services/safety-events.service';
 
 const UNAVAILABLE = () =>
@@ -22,6 +22,8 @@ describe('ChatGateway safety enforcement', () => {
     assertCanAccess: jest.fn(),
     isAccountActive: jest.fn(),
     getConversationIdBetween: jest.fn(),
+    markAsRead: jest.fn(),
+    getPresencePeerIds: jest.fn(),
   };
   const jwtService = { verify: jest.fn() };
   const blacklist = { isBlacklisted: jest.fn() };
@@ -33,11 +35,12 @@ describe('ChatGateway safety enforcement', () => {
 
   beforeEach(() => {
     jest.clearAllMocks();
+    chatService.getPresencePeerIds.mockResolvedValue([]);
     events = new SafetyEventsService();
     gateway = new ChatGateway(chatService as any, jwtService as any, blacklist as any, events);
     server = {
       to: jest.fn().mockReturnValue({ emit: emitToRoom }),
-      in: jest.fn().mockReturnValue({ socketsLeave: jest.fn() }),
+      in: jest.fn().mockReturnValue({ socketsLeave: jest.fn(), disconnectSockets: jest.fn() }),
     };
     (gateway as any).server = server;
     client = {
@@ -170,5 +173,151 @@ describe('ChatGateway safety enforcement', () => {
     expect(server.in).toHaveBeenCalledWith('user:u2');
     expect(leave).toHaveBeenCalledTimes(2);
     expect(leave).toHaveBeenCalledWith('conversation:c1');
+  });
+
+  describe('mark_read', () => {
+    const receipt = { conversationId: 'c1', messageId: 'm1', readerId: 'u1' };
+
+    it('broadcasts message_read to the conversation room', async () => {
+      chatService.markAsRead.mockResolvedValue(receipt);
+
+      const result = await gateway.handleMarkRead(client, { messageId: 'm1' } as any);
+
+      expect(result).toEqual({ success: true });
+      expect(chatService.markAsRead).toHaveBeenCalledWith('u1', 'm1');
+      expect(server.to).toHaveBeenCalledWith('conversation:c1');
+      expect(emitToRoom).toHaveBeenCalledWith(WS_EVENTS.MESSAGE_READ, receipt);
+    });
+
+    it('does not broadcast when nothing was marked (own message)', async () => {
+      chatService.markAsRead.mockResolvedValue(null);
+
+      const result = await gateway.handleMarkRead(client, { messageId: 'm1' } as any);
+
+      expect(result).toEqual({ success: true });
+      expect(emitToRoom).not.toHaveBeenCalled();
+    });
+
+    it('refusals carry the stable code, emit an error and never broadcast', async () => {
+      chatService.markAsRead.mockRejectedValue(UNAVAILABLE());
+
+      const result = await gateway.handleMarkRead(client, { messageId: 'm1' } as any);
+
+      expect(result).toEqual({
+        error: 'This conversation is no longer available',
+        code: 'CONVERSATION_UNAVAILABLE',
+      });
+      expect(client.emit).toHaveBeenCalledWith(
+        WS_EVENTS.ERROR,
+        expect.objectContaining({ code: 'CONVERSATION_UNAVAILABLE', event: WS_EVENTS.MARK_READ }),
+      );
+      expect(emitToRoom).not.toHaveBeenCalled();
+    });
+
+    it('a plain error (e.g. message not found) also gets the stable code', async () => {
+      chatService.markAsRead.mockRejectedValue(new Error('Message not found'));
+
+      const result = await gateway.handleMarkRead(client, { messageId: 'm1' } as any);
+
+      expect(result).toEqual({ error: 'Message not found', code: 'CONVERSATION_UNAVAILABLE' });
+    });
+  });
+
+  describe('presence', () => {
+    const flush = () => new Promise((r) => setImmediate(r));
+
+    beforeEach(() => {
+      client.userId = undefined;
+      jwtService.verify.mockReturnValue({ sub: 'u1', jti: 'j1' });
+      blacklist.isBlacklisted.mockResolvedValue(false);
+      chatService.isAccountActive.mockResolvedValue(true);
+    });
+
+    it('online goes only to the active, unblocked matches, never to everyone', async () => {
+      chatService.getPresencePeerIds.mockResolvedValue(['p1', 'p2']);
+
+      await gateway.handleConnection(client);
+      await flush();
+
+      expect(chatService.getPresencePeerIds).toHaveBeenCalledWith('u1');
+      expect(server.to).toHaveBeenCalledWith(['user:p1', 'user:p2']);
+      expect(emitToRoom).toHaveBeenCalledWith(WS_EVENTS.USER_ONLINE, { userId: 'u1' });
+      expect(client.broadcast.emit).not.toHaveBeenCalled();
+    });
+
+    it('sends nothing when the user has no eligible matches (an empty room list would reach everyone)', async () => {
+      chatService.getPresencePeerIds.mockResolvedValue([]);
+
+      await gateway.handleConnection(client);
+      await flush();
+
+      expect(server.to).not.toHaveBeenCalled();
+      expect(client.broadcast.emit).not.toHaveBeenCalled();
+    });
+
+    it('offline is sent to the same audience once the last socket closes', async () => {
+      chatService.getPresencePeerIds.mockResolvedValue(['p1']);
+      await gateway.handleConnection(client);
+      await flush();
+      jest.clearAllMocks();
+      chatService.getPresencePeerIds.mockResolvedValue(['p1']);
+
+      gateway.handleDisconnect(client);
+      await flush();
+
+      expect(server.to).toHaveBeenCalledWith(['user:p1']);
+      expect(emitToRoom).toHaveBeenCalledWith(WS_EVENTS.USER_OFFLINE, { userId: 'u1' });
+      expect(client.broadcast.emit).not.toHaveBeenCalled();
+    });
+
+    it('a second open socket keeps the user online (no offline event)', async () => {
+      chatService.getPresencePeerIds.mockResolvedValue(['p1']);
+      const second = { ...client, id: 's2', userId: undefined };
+      await gateway.handleConnection(client);
+      await gateway.handleConnection(second);
+      await flush();
+      jest.clearAllMocks();
+
+      gateway.handleDisconnect(client);
+      await flush();
+
+      expect(emitToRoom).not.toHaveBeenCalled();
+    });
+
+    it('a presence lookup failure never breaks the connection', async () => {
+      chatService.getPresencePeerIds.mockRejectedValue(new Error('db down'));
+
+      await gateway.handleConnection(client);
+      await flush();
+
+      expect(client.disconnect).not.toHaveBeenCalled();
+      expect(client.userId).toBe('u1');
+    });
+  });
+
+  describe('admin suspend / ban', () => {
+    it('closes every open socket of the restricted user and tells them why', () => {
+      const disconnectSockets = jest.fn();
+      server.in.mockReturnValue({ socketsLeave: jest.fn(), disconnectSockets });
+      gateway.afterInit();
+
+      events.emitUserRestricted({ userId: 'u9', status: 'BANNED' });
+
+      expect(server.to).toHaveBeenCalledWith('user:u9');
+      expect(emitToRoom).toHaveBeenCalledWith(
+        WS_EVENTS.ERROR,
+        expect.objectContaining({ code: ACCOUNT_RESTRICTED }),
+      );
+      expect(server.in).toHaveBeenCalledWith('user:u9');
+      expect(disconnectSockets).toHaveBeenCalledWith(true);
+    });
+
+    it('does not touch other users', () => {
+      gateway.afterInit();
+
+      events.emitUserRestricted({ userId: 'u9', status: 'SUSPENDED' });
+
+      expect(server.in).not.toHaveBeenCalledWith('user:u1');
+    });
   });
 });

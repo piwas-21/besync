@@ -9,11 +9,18 @@
 import {
   Injectable,
   NotFoundException,
+  BadRequestException,
   ForbiddenException,
   Logger,
 } from '@nestjs/common';
 import { PrismaService } from '../../../common/prisma/prisma.service';
-import { SendMessageDto, MessageResponseDto, ConversationResponseDto } from '../dto';
+import {
+  SendMessageDto,
+  MessageResponseDto,
+  MessageReadReceiptDto,
+  ConversationResponseDto,
+  ConversationParticipantDto,
+} from '../dto';
 
 export const CONVERSATION_UNAVAILABLE = 'CONVERSATION_UNAVAILABLE';
 export const NOT_PARTICIPANT = 'NOT_PARTICIPANT';
@@ -80,23 +87,27 @@ export class ChatService {
     conversationId: string,
     limit: number = 50,
     before?: string,
+    beforeCreatedAt?: string,
   ): Promise<MessageResponseDto[]> {
     // Verify user is participant
     const conversation = await this.getConversationWithParticipants(conversationId);
-    
+
     if (!this.isParticipant(conversation, userId)) {
       throw refusal('You are not a participant in this conversation', NOT_PARTICIPANT);
     }
 
     await this.assertConversationOpen(conversation);
 
+    const cursor = await this.resolveCursor(conversationId, before, beforeCreatedAt);
+
     const messages = await this.prisma.message.findMany({
       where: {
         conversationId,
         fadedAt: null, // Only non-faded messages
-        ...(before && { id: { lt: before } }),
+        ...(cursor && { OR: this.olderThan(cursor) }),
       },
-      orderBy: { createdAt: 'desc' },
+      // Newest first; id breaks ties between messages created in the same instant.
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       take: limit,
     });
 
@@ -104,9 +115,54 @@ export class ChatService {
   }
 
   /**
-   * Mark a message as read
+   * Keyset cursor for message pagination: (createdAt, id) of the last message
+   * the client has. `before` (a message id) is resolved to that message's
+   * createdAt; `beforeCreatedAt` alone gives a time-only cursor.
    */
-  async markAsRead(userId: string, messageId: string): Promise<void> {
+  private async resolveCursor(
+    conversationId: string,
+    before?: string,
+    beforeCreatedAt?: string,
+  ): Promise<{ createdAt: Date; id?: string } | null> {
+    if (before) {
+      // Scoped to the conversation so a cursor cannot probe other chats.
+      const anchor = await this.prisma.message.findFirst({
+        where: { id: before, conversationId },
+        select: { id: true, createdAt: true },
+      });
+      if (!anchor) {
+        throw new BadRequestException('Unknown pagination cursor');
+      }
+      return { createdAt: anchor.createdAt, id: anchor.id };
+    }
+    if (beforeCreatedAt) {
+      const createdAt = new Date(beforeCreatedAt);
+      if (Number.isNaN(createdAt.getTime())) {
+        throw new BadRequestException('Invalid beforeCreatedAt');
+      }
+      return { createdAt };
+    }
+    return null;
+  }
+
+  /** Prisma filter for rows strictly older than the cursor in (createdAt, id) order. */
+  private olderThan(cursor: { createdAt: Date; id?: string }) {
+    if (!cursor.id) {
+      return [{ createdAt: { lt: cursor.createdAt } }];
+    }
+    return [
+      { createdAt: { lt: cursor.createdAt } },
+      { createdAt: cursor.createdAt, id: { lt: cursor.id } },
+    ];
+  }
+
+  /**
+   * Mark a message as read.
+   *
+   * Returns the receipt to broadcast, or null when nothing changed (the
+   * sender cannot mark their own message).
+   */
+  async markAsRead(userId: string, messageId: string): Promise<MessageReadReceiptDto | null> {
     const message = await this.prisma.message.findUnique({
       where: { id: messageId },
       include: {
@@ -128,51 +184,83 @@ export class ChatService {
     await this.assertConversationOpen(message.conversation);
 
     // Only mark as read if not the sender
-    if (message.senderId !== userId) {
-      await this.prisma.message.update({
-        where: { id: messageId },
-        data: { isRead: true },
-      });
+    if (message.senderId === userId) {
+      return null;
     }
+
+    await this.prisma.message.update({
+      where: { id: messageId },
+      data: { isRead: true },
+    });
+
+    return { conversationId: message.conversationId, messageId, readerId: userId };
   }
 
   /**
-   * Get user's conversations
+   * Get user's conversations.
+   *
+   * Only ACTIVE matches where both accounts are ACTIVE and neither user has
+   * blocked the other. `participants` holds both users as
+   * `{ id, name, photoUrl }` (name = display name, photoUrl = primary photo);
+   * email addresses are never exposed.
    */
   async getUserConversations(userId: string): Promise<ConversationResponseDto[]> {
-    const matches = await this.prisma.match.findMany({
-      where: {
-        OR: [{ user1Id: userId }, { user2Id: userId }],
-        status: 'ACTIVE',
-      },
-      include: {
-        conversation: {
-          include: {
-            messages: {
-              orderBy: { createdAt: 'desc' },
-              take: 1,
-            },
+    const activeUser = { accountStatus: 'ACTIVE' as const, deletedAt: null };
+    const participantSelect = {
+      id: true,
+      profile: {
+        select: {
+          displayName: true,
+          photos: {
+            // Primary photo first; falls back to the lead photo if none is flagged.
+            orderBy: [{ isPrimary: 'desc' as const }, { order: 'asc' as const }],
+            take: 1,
+            select: { url: true },
           },
         },
-        user1: { select: { id: true } },
-        user2: { select: { id: true } },
       },
-      orderBy: {
-        conversation: { updatedAt: 'desc' },
-      },
-    });
+    };
+
+    const [matches, blockedIds] = await Promise.all([
+      this.prisma.match.findMany({
+        where: {
+          OR: [{ user1Id: userId }, { user2Id: userId }],
+          status: 'ACTIVE',
+          user1: activeUser,
+          user2: activeUser,
+        },
+        include: {
+          conversation: {
+            include: {
+              messages: {
+                orderBy: { createdAt: 'desc' },
+                take: 1,
+              },
+            },
+          },
+          user1: { select: participantSelect },
+          user2: { select: participantSelect },
+        },
+        orderBy: {
+          conversation: { updatedAt: 'desc' },
+        },
+      }),
+      this.getBlockedPeerIds(userId),
+    ]);
 
     return matches
-      .filter(m => m.conversation)
-      .map(match => {
+      .filter((m) => m.conversation)
+      .filter((m) => !blockedIds.has(m.user1Id === userId ? m.user2Id : m.user1Id))
+      .map((match) => {
         const conv = match.conversation!;
         const lastMessage = conv.messages[0];
-        const otherUserId = match.user1Id === userId ? match.user2Id : match.user1Id;
 
         return {
           id: conv.id,
           matchId: match.id,
-          participants: [userId, otherUserId],
+          participants: [this.toParticipant(match.user1), this.toParticipant(match.user2)].sort(
+            (a, b) => Number(b.id === userId) - Number(a.id === userId),
+          ),
           lastMessage: lastMessage ? this.toMessageResponse(lastMessage) : undefined,
           unreadCount: 0, // Would calculate in real implementation
           createdAt: conv.createdAt,
@@ -182,9 +270,71 @@ export class ChatService {
   }
 
   /**
-   * Create conversation for a match
+   * Users who may be shown this user's presence: the other side of every
+   * ACTIVE match whose account is ACTIVE, with no block in either direction.
    */
-  async createConversation(matchId: string): Promise<string> {
+  async getPresencePeerIds(userId: string): Promise<string[]> {
+    const activeUser = { accountStatus: 'ACTIVE' as const, deletedAt: null };
+    const [matches, blockedIds] = await Promise.all([
+      this.prisma.match.findMany({
+        where: {
+          OR: [
+            { user1Id: userId, user2: activeUser },
+            { user2Id: userId, user1: activeUser },
+          ],
+          status: 'ACTIVE',
+        },
+        select: { user1Id: true, user2Id: true },
+      }),
+      this.getBlockedPeerIds(userId),
+    ]);
+
+    return matches
+      .map((m) => (m.user1Id === userId ? m.user2Id : m.user1Id))
+      .filter((peerId) => !blockedIds.has(peerId));
+  }
+
+  /** Ids of users the given user has blocked or been blocked by. */
+  private async getBlockedPeerIds(userId: string): Promise<Set<string>> {
+    const blocks = await this.prisma.block.findMany({
+      where: { OR: [{ blockerUserId: userId }, { blockedUserId: userId }] },
+      select: { blockerUserId: true, blockedUserId: true },
+    });
+    return new Set(
+      blocks.map((b) => (b.blockerUserId === userId ? b.blockedUserId : b.blockerUserId)),
+    );
+  }
+
+  private toParticipant(user: {
+    id: string;
+    profile?: { displayName?: string | null; photos?: { url: string }[] } | null;
+  }): ConversationParticipantDto {
+    return {
+      id: user.id,
+      name: user.profile?.displayName ?? null,
+      photoUrl: user.profile?.photos?.[0]?.url ?? null,
+    };
+  }
+
+  /**
+   * Create (or return) the conversation for a match.
+   *
+   * The caller must be one of the two users, the match must be ACTIVE and the
+   * pair must not be blocked / suspended (403 otherwise).
+   */
+  async createConversation(userId: string, matchId: string): Promise<string> {
+    const match = await this.prisma.match.findUnique({
+      where: { id: matchId },
+      select: { id: true, user1Id: true, user2Id: true, status: true },
+    });
+    if (!match) {
+      throw new NotFoundException('Match not found');
+    }
+    if (!this.isParticipant({ match }, userId)) {
+      throw refusal('You are not a participant in this match', NOT_PARTICIPANT);
+    }
+    await this.assertConversationOpen({ match });
+
     const existing = await this.prisma.conversation.findUnique({
       where: { matchId },
     });

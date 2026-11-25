@@ -134,31 +134,41 @@ export class SafetyService {
     const normalWhere = { ...base, reason: { notIn: [...PRIORITY_REASONS] } };
     const orderBy = { createdAt: 'asc' as const };
 
-    const [priorityCount, normalCount] = await Promise.all([
-      this.prisma.report.count({ where: priorityWhere }),
-      this.prisma.report.count({ where: normalWhere }),
-    ]);
+    // One snapshot for the counts and the page, so meta.total always matches
+    // the rows even while reports are being filed or reviewed.
+    const { priorityCount, normalCount, priorityRows, normalRows } =
+      await this.prisma.$transaction(
+        async (tx) => {
+          const [pCount, nCount] = await Promise.all([
+            tx.report.count({ where: priorityWhere }),
+            tx.report.count({ where: normalWhere }),
+          ]);
 
-    const priorityRows =
-      skip < priorityCount
-        ? await this.prisma.report.findMany({
-            where: priorityWhere,
-            orderBy,
-            skip,
-            take: limit,
-          })
-        : [];
+          const pRows =
+            skip < pCount
+              ? await tx.report.findMany({ where: priorityWhere, orderBy, skip, take: limit })
+              : [];
 
-    const remaining = limit - priorityRows.length;
-    const normalRows =
-      remaining > 0
-        ? await this.prisma.report.findMany({
-            where: normalWhere,
-            orderBy,
-            skip: Math.max(0, skip - priorityCount),
-            take: remaining,
-          })
-        : [];
+          const remaining = limit - pRows.length;
+          const nRows =
+            remaining > 0
+              ? await tx.report.findMany({
+                  where: normalWhere,
+                  orderBy,
+                  skip: Math.max(0, skip - pCount),
+                  take: remaining,
+                })
+              : [];
+
+          return {
+            priorityCount: pCount,
+            normalCount: nCount,
+            priorityRows: pRows,
+            normalRows: nRows,
+          };
+        },
+        { isolationLevel: 'RepeatableRead' },
+      );
 
     return {
       data: [...priorityRows, ...normalRows],
@@ -172,7 +182,8 @@ export class SafetyService {
       throw new NotFoundException('Report not found');
     }
 
-    const updated = await this.prisma.$transaction(async (tx) => {
+    const { updated, restrictedTo } = await this.prisma.$transaction(async (tx) => {
+      let restricted: 'SUSPENDED' | 'BANNED' | null = null;
       const result = await tx.report.update({
         where: { id: reportId },
         data: {
@@ -185,18 +196,25 @@ export class SafetyService {
       // Never downgrade: SUSPEND only affects ACTIVE accounts, BAN is final
       // (applies to ACTIVE/SUSPENDED) and DELETED accounts are never touched.
       if (dto.action === ModerationActionDto.SUSPEND) {
-        await tx.user.updateMany({
+        const changed = await tx.user.updateMany({
           where: { id: report.reportedId, accountStatus: 'ACTIVE' },
           data: { accountStatus: 'SUSPENDED' },
         });
+        if ((changed?.count ?? 0) > 0) restricted = 'SUSPENDED';
       } else if (dto.action === ModerationActionDto.BAN) {
-        await tx.user.updateMany({
+        const changed = await tx.user.updateMany({
           where: { id: report.reportedId, accountStatus: { in: ['ACTIVE', 'SUSPENDED'] } },
           data: { accountStatus: 'BANNED' },
         });
+        if ((changed?.count ?? 0) > 0) restricted = 'BANNED';
       }
-      return result;
+      return { updated: result, restrictedTo: restricted };
     });
+
+    // Cut the user's live sockets now; HTTP is already refused by the JWT strategy.
+    if (restrictedTo) {
+      this.events.emitUserRestricted({ userId: report.reportedId, status: restrictedTo });
+    }
 
     if (dto.action === ModerationActionDto.SUSPEND || dto.action === ModerationActionDto.BAN) {
       this.logger.warn(`Admin ${adminId} applied ${dto.action} to ${report.reportedId}`);

@@ -20,9 +20,9 @@ import {
   HttpStatus,
   BadRequestException,
 } from '@nestjs/common';
-import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiTags, ApiOperation, ApiResponse, ApiConsumes, ApiBearerAuth } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../guards/jwt-auth.guard';
+import { SelfieUploadInterceptor } from '../interceptors/selfie-upload.interceptor';
 import {
   SoulVerificationService,
   VerificationStatus,
@@ -77,68 +77,47 @@ export class SoulVerificationController {
   /**
    * Upload selfie for verification
    *
-   * Selfie is compared against profile photos.
-   * Image is deleted after processing (GDPR compliant).
+   * Selfie is compared against the user's primary profile photo. Only a
+   * positive comparison marks the account verified. The image is never
+   * stored (GDPR compliant): it lives in memory for the request only.
    */
   @Post('upload-selfie')
   @HttpCode(HttpStatus.OK)
-  @UseInterceptors(FileInterceptor('selfie'))
+  @UseInterceptors(SelfieUploadInterceptor)
   @ApiConsumes('multipart/form-data')
   @ApiOperation({
     summary: 'Upload verification selfie',
     description:
-      'Upload live selfie for face comparison. Image deleted after verification (GDPR compliant).',
+      'Upload live selfie (JPEG, PNG, HEIC or WebP, max 5 MB) for face comparison. ' +
+      'Image deleted after verification (GDPR compliant).',
   })
   @ApiResponse({
     status: 200,
     description: 'Verification result',
     type: VerificationResultDto,
   })
+  @ApiResponse({ status: 400, description: 'Missing, too large or non-image file; bad request id' })
   async uploadSelfie(
     @Request() req: { user: { sub: string } },
     @Body() dto: UploadSelfieDto,
-    @UploadedFile() file: Express.Multer.File,
+    @UploadedFile() file: Express.Multer.File | undefined,
   ): Promise<VerificationResultDto> {
-    if (!file) {
+    if (!file?.buffer) {
       throw new BadRequestException('Selfie image is required');
     }
 
-    // Validate request exists and not expired
-    const request = await this.verificationService.getVerificationStatus(dto.requestId);
-    if (!request) {
-      throw new BadRequestException('Invalid verification request');
-    }
-    if (request.status === VerificationStatus.EXPIRED) {
-      throw new BadRequestException('Verification request expired. Please start again.');
-    }
-
-    // TODO: Get user's primary profile photo URL from ProfileService
-    const profilePhotoUrl = `https://storage.besync.app/photos/${req.user.sub}/primary.jpg`;
-
-    // Compare faces
-    const result = await this.verificationService.compareFaces(file.buffer, profilePhotoUrl);
-
-    // Update verification status
-    if (result.status === VerificationStatus.VERIFIED) {
-      const faceVector = await this.verificationService.generateFaceVector(result);
-      await this.verificationService.updateVerificationStatus(
-        dto.requestId,
-        VerificationStatus.VERIFIED,
-        faceVector,
-      );
-    } else {
-      await this.verificationService.updateVerificationStatus(dto.requestId, result.status);
-    }
-
-    // Note: file.buffer is NOT stored - GDPR compliant
-    // Only the faceVector (hash) is persisted
+    const outcome = await this.verificationService.submitSelfie(
+      req.user.sub,
+      dto.requestId,
+      file.buffer,
+    );
 
     return {
-      id: dto.requestId,
-      status: result.status,
-      verified: result.status === VerificationStatus.VERIFIED,
-      reason: result.reason,
-      badge: result.status === VerificationStatus.VERIFIED ? '🔮 Soul Verified' : undefined,
+      id: outcome.id,
+      status: outcome.status,
+      verified: outcome.verified,
+      reason: outcome.reason,
+      badge: outcome.verified ? '🔮 Soul Verified' : undefined,
     };
   }
 
@@ -148,7 +127,7 @@ export class SoulVerificationController {
   @Get('status')
   @ApiOperation({
     summary: 'Get verification status',
-    description: 'Check if current user is Soul Verified.',
+    description: 'Check if current user is Soul Verified (read from the account).',
   })
   @ApiResponse({
     status: 200,
@@ -156,12 +135,16 @@ export class SoulVerificationController {
     type: VerificationStatusDto,
   })
   async getStatus(@Request() req: { user: { sub: string } }): Promise<VerificationStatusDto> {
-    // TODO: Fetch from database based on user ID
-    // For now, return placeholder
+    const state = await this.verificationService.getUserVerificationState(req.user.sub);
+    const isVerified = state.photoVerified;
+
     return {
       id: req.user.sub,
-      status: 'not_verified',
-      isVerified: false,
+      status: isVerified ? VerificationStatus.VERIFIED : 'not_verified',
+      isVerified,
+      photoVerified: state.photoVerified,
+      soulIdVerified: state.soulIdVerified,
+      phoneVerified: state.phoneVerified,
     };
   }
 }

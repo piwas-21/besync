@@ -7,7 +7,12 @@
 
 import 'reflect-metadata';
 import { Test } from '@nestjs/testing';
-import { Injectable, ValidationPipe } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+  ValidationPipe,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
   FastifyAdapter,
@@ -237,6 +242,74 @@ describe('POST /safety/reports per-user throttle', () => {
     expect((await send(ME)).statusCode).toBe(429);
     // Same IP, different user: not throttled
     expect((await send(ADMIN)).statusCode).toBe(201);
+    await app.close();
+  });
+});
+
+describe('POST /safety/reports quota is not spent on client errors', () => {
+  const send = (
+    app: NestFastifyApplication,
+    headers: { authorization: string },
+    payload: Record<string, unknown>,
+  ) => app.inject({ method: 'POST', url: '/safety/reports', headers, payload });
+
+  it('400 (validation) and 404 (unknown user) do not count towards the 10/hour limit', async () => {
+    const { app, auth } = await buildApp(undefined);
+    const headers = auth(ME);
+
+    // 16 failing requests: more than the limit, yet none is throttled
+    for (let i = 0; i < 8; i++) {
+      const res = await send(app, headers, { reportedUserId: OTHER, reason: 'NOPE' });
+      expect(res.statusCode).toBe(400);
+    }
+    service.createReport.mockRejectedValue(new NotFoundException('User not found'));
+    for (let i = 0; i < 8; i++) {
+      const res = await send(app, headers, { reportedUserId: OTHER, reason: 'SPAM' });
+      expect(res.statusCode).toBe(404);
+    }
+
+    // the full quota of 10 valid reports is still there
+    service.createReport.mockResolvedValue({ id: 'r1', status: 'PENDING' });
+    for (let i = 0; i < 10; i++) {
+      const res = await send(app, headers, { reportedUserId: OTHER, reason: 'SPAM' });
+      expect(res.statusCode).toBe(201);
+    }
+    const eleventh = await send(app, headers, { reportedUserId: OTHER, reason: 'SPAM' });
+    expect(eleventh.statusCode).toBe(429);
+    await app.close();
+  });
+
+  it('a 400 raised by the service (self-report) is refunded too', async () => {
+    const { app, auth } = await buildApp(undefined);
+    service.createReport.mockRejectedValue(new BadRequestException('You cannot report yourself'));
+    for (let i = 0; i < 12; i++) {
+      const res = await send(app, auth(ME), { reportedUserId: ME, reason: 'SPAM' });
+      expect(res.statusCode).toBe(400);
+    }
+    await app.close();
+  });
+
+  it('other failures (500) keep counting', async () => {
+    const { app, auth } = await buildApp(undefined);
+    service.createReport.mockRejectedValue(new Error('boom'));
+    for (let i = 0; i < 10; i++) {
+      const res = await send(app, auth(ME), { reportedUserId: OTHER, reason: 'SPAM' });
+      expect(res.statusCode).toBe(500);
+    }
+    const res = await send(app, auth(ME), { reportedUserId: OTHER, reason: 'SPAM' });
+    expect(res.statusCode).toBe(429);
+    await app.close();
+  });
+
+  it('a throttled response carries Retry-After', async () => {
+    const { app, auth } = await buildApp(undefined);
+    service.createReport.mockResolvedValue({ id: 'r1', status: 'PENDING' });
+    for (let i = 0; i < 10; i++) {
+      await send(app, auth(ME), { reportedUserId: OTHER, reason: 'SPAM' });
+    }
+    const res = await send(app, auth(ME), { reportedUserId: OTHER, reason: 'SPAM' });
+    expect(res.statusCode).toBe(429);
+    expect(Number(res.headers['retry-after'])).toBeGreaterThan(0);
     await app.close();
   });
 });

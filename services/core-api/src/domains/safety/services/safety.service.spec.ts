@@ -248,5 +248,84 @@ describe('SafetyService', () => {
       });
       expect(prisma.user.updateMany).not.toHaveBeenCalled();
     });
+
+    describe('restriction event (live sockets are closed by the chat gateway)', () => {
+      let restricted: jest.Mock;
+
+      beforeEach(() => {
+        restricted = jest.fn();
+        events.onUserRestricted(restricted);
+      });
+
+      it.each([
+        [ModerationActionDto.SUSPEND, 'SUSPENDED'],
+        [ModerationActionDto.BAN, 'BANNED'],
+      ])('%s emits user_restricted(%s) for the reported user', async (action, status) => {
+        prisma.user.updateMany.mockResolvedValue({ count: 1 });
+
+        await service.updateReport(ADMIN, 'r1', { status: ReviewStatusDto.RESOLVED, action });
+
+        expect(restricted).toHaveBeenCalledTimes(1);
+        expect(restricted).toHaveBeenCalledWith({ userId: OTHER, status });
+      });
+
+      it('emits nothing when the account was not changed (already banned / deleted)', async () => {
+        prisma.user.updateMany.mockResolvedValue({ count: 0 });
+
+        await service.updateReport(ADMIN, 'r1', {
+          status: ReviewStatusDto.RESOLVED,
+          action: ModerationActionDto.SUSPEND,
+        });
+
+        expect(restricted).not.toHaveBeenCalled();
+      });
+
+      it.each([ModerationActionDto.NONE, undefined])(
+        'emits nothing for action %s',
+        async (action) => {
+          await service.updateReport(ADMIN, 'r1', { status: ReviewStatusDto.RESOLVED, action });
+          expect(restricted).not.toHaveBeenCalled();
+        },
+      );
+
+      it('emits nothing when the transaction fails', async () => {
+        prisma.user.updateMany.mockRejectedValue(new Error('db down'));
+
+        await expect(
+          service.updateReport(ADMIN, 'r1', {
+            status: ReviewStatusDto.RESOLVED,
+            action: ModerationActionDto.BAN,
+          }),
+        ).rejects.toThrow('db down');
+        expect(restricted).not.toHaveBeenCalled();
+      });
+    });
+  });
+
+  describe('listReports transaction', () => {
+    it('counts and queries inside one transaction, using the transaction client only', async () => {
+      const tx: any = {
+        report: {
+          count: jest.fn().mockResolvedValueOnce(1).mockResolvedValueOnce(2),
+          findMany: jest
+            .fn()
+            .mockResolvedValueOnce([{ id: 'p1' }])
+            .mockResolvedValueOnce([{ id: 'n1' }]),
+        },
+      };
+      prisma.$transaction = jest.fn((cb: (t: any) => unknown) => cb(tx));
+
+      const result = await service.listReports({ page: 1, limit: 2 });
+
+      expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+      expect(prisma.$transaction.mock.calls[0][1]).toEqual({ isolationLevel: 'RepeatableRead' });
+      expect(tx.report.count).toHaveBeenCalledTimes(2);
+      expect(tx.report.findMany).toHaveBeenCalledTimes(2);
+      // nothing leaked outside the transaction
+      expect(prisma.report.count).not.toHaveBeenCalled();
+      expect(prisma.report.findMany).not.toHaveBeenCalled();
+      expect(result.data.map((r: any) => r.id)).toEqual(['p1', 'n1']);
+      expect(result.meta.total).toBe(3);
+    });
   });
 });

@@ -5,11 +5,11 @@
  */
 
 import { Test, TestingModule } from '@nestjs/testing';
-import { NotFoundException } from '@nestjs/common';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { DiscoveryService } from './discovery.service';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 
-const mockPrisma = {
+const mockPrisma: any = {
   profile: {
     findMany: jest.fn(),
   },
@@ -30,7 +30,9 @@ const mockPrisma = {
   },
   match: {
     upsert: jest.fn(),
+    update: jest.fn(),
   },
+  $transaction: jest.fn((cb: (tx: unknown) => unknown) => cb(mockPrisma)),
 };
 
 const mockProfiles = [
@@ -279,6 +281,88 @@ describe('DiscoveryService', () => {
       const result = await service.likeProfile('user-me', 'user-target');
 
       expect(result).toEqual({ success: true, isMatch: false });
+    });
+
+    it('should reject liking yourself with 400 before touching the database', async () => {
+      await expect(service.likeProfile('user-me', 'user-me')).rejects.toThrow(BadRequestException);
+
+      expect(mockPrisma.user.findUnique).not.toHaveBeenCalled();
+      expect(mockPrisma.like.upsert).not.toHaveBeenCalled();
+      expect(mockPrisma.match.upsert).not.toHaveBeenCalled();
+    });
+
+    describe('block / like race', () => {
+      beforeEach(() => {
+        mockPrisma.user.findUnique.mockResolvedValue(activeTarget);
+        mockPrisma.like.upsert.mockResolvedValue({ id: 'like-1' });
+        mockPrisma.like.findUnique.mockResolvedValue({ id: 'like-mutual', expiresAt: future() });
+        // 1st check (before the like) finds nothing; the block lands afterwards
+        mockPrisma.block.findFirst.mockResolvedValueOnce(null);
+      });
+
+      it('upserts the match and re-checks the block inside one transaction', async () => {
+        const tx = {
+          match: { upsert: jest.fn().mockResolvedValue({ id: 'match-001', status: 'ACTIVE' }), update: jest.fn() },
+          block: { findFirst: jest.fn().mockResolvedValue(null) },
+        };
+        mockPrisma.$transaction.mockImplementationOnce((cb: (t: unknown) => unknown) => cb(tx));
+
+        const result = await service.likeProfile('user-me', 'user-target');
+
+        expect(result).toEqual({ success: true, isMatch: true, matchId: 'match-001' });
+        expect(mockPrisma.$transaction).toHaveBeenCalledTimes(1);
+        expect(tx.match.upsert).toHaveBeenCalledTimes(1);
+        expect(tx.block.findFirst).toHaveBeenCalledWith({
+          where: {
+            OR: [
+              { blockerUserId: 'user-me', blockedUserId: 'user-target' },
+              { blockerUserId: 'user-target', blockedUserId: 'user-me' },
+            ],
+          },
+          select: { id: true },
+        });
+        // nothing ran outside the transaction after the first check
+        expect(mockPrisma.match.upsert).not.toHaveBeenCalled();
+        expect(mockPrisma.block.findFirst).toHaveBeenCalledTimes(1);
+      });
+
+      it('marks the match BLOCKED and returns a non-match when a block appeared meanwhile', async () => {
+        const tx = {
+          match: { upsert: jest.fn().mockResolvedValue({ id: 'match-001', status: 'ACTIVE' }), update: jest.fn() },
+          block: { findFirst: jest.fn().mockResolvedValue({ id: 'block-late' }) },
+        };
+        mockPrisma.$transaction.mockImplementationOnce((cb: (t: unknown) => unknown) => cb(tx));
+
+        const result = await service.likeProfile('user-me', 'user-target');
+
+        expect(result).toEqual({ success: true, isMatch: false });
+        expect(result).not.toHaveProperty('matchId');
+        expect(tx.match.update).toHaveBeenCalledWith({
+          where: { id: 'match-001' },
+          data: { status: 'BLOCKED' },
+        });
+      });
+
+      it('leaves an already non-ACTIVE match alone when blocked', async () => {
+        const tx = {
+          match: { upsert: jest.fn().mockResolvedValue({ id: 'match-001', status: 'UNMATCHED' }), update: jest.fn() },
+          block: { findFirst: jest.fn().mockResolvedValue({ id: 'block-late' }) },
+        };
+        mockPrisma.$transaction.mockImplementationOnce((cb: (t: unknown) => unknown) => cb(tx));
+
+        const result = await service.likeProfile('user-me', 'user-target');
+
+        expect(result).toEqual({ success: true, isMatch: false });
+        expect(tx.match.update).not.toHaveBeenCalled();
+      });
+
+      it('propagates a transaction failure instead of reporting a match', async () => {
+        mockPrisma.$transaction.mockRejectedValueOnce(new Error('serialization failure'));
+
+        await expect(service.likeProfile('user-me', 'user-target')).rejects.toThrow(
+          'serialization failure',
+        );
+      });
     });
   });
 

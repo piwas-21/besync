@@ -10,7 +10,9 @@
 
 import { Test, TestingModule } from '@nestjs/testing';
 import { ConfigService } from '@nestjs/config';
+import { BadRequestException } from '@nestjs/common';
 import { SoulVerificationService, VerificationStatus } from './soul-verification.service';
+import { PrismaService } from '../../../common/prisma/prisma.service';
 
 // Mock AWS Rekognition
 const mockSend = jest.fn();
@@ -22,34 +24,40 @@ jest.mock('@aws-sdk/client-rekognition', () => ({
   CompareFacesCommand: jest.fn((params) => params),
 }));
 
+const mockPrisma = {
+  photo: { findFirst: jest.fn() },
+  user: { update: jest.fn(), findUnique: jest.fn() },
+};
+
 describe('SoulVerificationService', () => {
   let service: SoulVerificationService;
   let configService: ConfigService;
+  let config: Record<string, string>;
 
   // Mock global fetch
   global.fetch = jest.fn(() =>
     Promise.resolve({
+      ok: true,
       arrayBuffer: () => Promise.resolve(new ArrayBuffer(100)),
     }),
   ) as jest.Mock;
 
   beforeEach(async () => {
     jest.clearAllMocks();
+    config = {
+      AWS_REGION: 'eu-central-1',
+      AWS_ACCESS_KEY_ID: 'test-key',
+      AWS_SECRET_ACCESS_KEY: 'test-secret',
+    };
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         SoulVerificationService,
+        { provide: PrismaService, useValue: mockPrisma },
         {
           provide: ConfigService,
           useValue: {
-            get: jest.fn((key: string) => {
-              const config: Record<string, string> = {
-                AWS_REGION: 'eu-central-1',
-                AWS_ACCESS_KEY_ID: 'test-key',
-                AWS_SECRET_ACCESS_KEY: 'test-secret',
-              };
-              return config[key];
-            }),
+            get: jest.fn((key: string) => config[key]),
           },
         },
       ],
@@ -178,6 +186,256 @@ describe('SoulVerificationService', () => {
       expect(typeof faceVector).toBe('string');
       // Should be encrypted/hashed, not raw data
       expect(faceVector.length).toBeGreaterThan(32);
+    });
+  });
+
+  // ------------------------------------------------------------------
+  // Fail-closed comparison + dev bypass
+  // ------------------------------------------------------------------
+  describe('compareFaces fail-closed behaviour', () => {
+    const selfie = Buffer.from('selfie');
+    const url = 'https://cdn/primary.jpg';
+    const originalEnv = process.env.NODE_ENV;
+
+    afterEach(() => {
+      process.env.NODE_ENV = originalEnv;
+    });
+
+    it('never verifies when AWS errors out', async () => {
+      mockSend.mockRejectedValue(new Error('CredentialsProviderError'));
+
+      const result = await service.compareFaces(selfie, url);
+
+      expect(result.status).toBe(VerificationStatus.ERROR);
+    });
+
+    it('never verifies when the profile photo cannot be fetched', async () => {
+      (global.fetch as jest.Mock).mockResolvedValueOnce({ ok: false, status: 404 });
+
+      const result = await service.compareFaces(selfie, url);
+
+      expect(result.status).toBe(VerificationStatus.ERROR);
+      expect(mockSend).not.toHaveBeenCalled();
+    });
+
+    it('asks to retry with JPEG/PNG when Rekognition cannot read the image format', async () => {
+      mockSend.mockRejectedValue({ name: 'InvalidImageFormatException', message: 'bad format' });
+
+      const result = await service.compareFaces(selfie, url);
+
+      expect(result.status).toBe(VerificationStatus.RETRY);
+      expect(result.reason).toContain('JPEG or PNG');
+    });
+
+    it('ignores the dev flag unless it is exactly true', async () => {
+      config.VERIFICATION_DEV_AUTO_APPROVE = 'false';
+      mockSend.mockResolvedValue({ FaceMatches: [] });
+
+      const result = await service.compareFaces(selfie, url);
+
+      expect(result.status).toBe(VerificationStatus.FAILED);
+      expect(mockSend).toHaveBeenCalled();
+    });
+
+    it('approves without touching AWS or the photo when VERIFICATION_DEV_AUTO_APPROVE=true', async () => {
+      config.VERIFICATION_DEV_AUTO_APPROVE = 'true';
+      process.env.NODE_ENV = 'development';
+
+      const result = await service.compareFaces(selfie, url);
+
+      expect(result.status).toBe(VerificationStatus.VERIFIED);
+      expect(mockSend).not.toHaveBeenCalled();
+      expect(global.fetch).not.toHaveBeenCalled();
+    });
+
+    it('ignores VERIFICATION_DEV_AUTO_APPROVE=true in production and still compares', async () => {
+      config.VERIFICATION_DEV_AUTO_APPROVE = 'true';
+      process.env.NODE_ENV = 'production';
+      mockSend.mockResolvedValue({ FaceMatches: [] });
+
+      const result = await service.compareFaces(selfie, url);
+
+      expect(result.status).toBe(VerificationStatus.FAILED);
+      expect(mockSend).toHaveBeenCalled();
+    });
+
+    it('uses the default AWS credential chain when no keys are configured', async () => {
+      const { RekognitionClient } = jest.requireMock('@aws-sdk/client-rekognition');
+      RekognitionClient.mockClear();
+      config = { AWS_REGION: 'eu-central-1' };
+
+      const module = await Test.createTestingModule({
+        providers: [
+          SoulVerificationService,
+          { provide: PrismaService, useValue: mockPrisma },
+          { provide: ConfigService, useValue: { get: (k: string) => config[k] } },
+        ],
+      }).compile();
+      module.get(SoulVerificationService);
+
+      expect(RekognitionClient).toHaveBeenCalledWith({ region: 'eu-central-1' });
+    });
+  });
+
+  // ------------------------------------------------------------------
+  // submitSelfie: ownership, real primary photo, persistence
+  // ------------------------------------------------------------------
+  describe('submitSelfie', () => {
+    const USER = 'user-1';
+    const selfie = Buffer.from('selfie');
+    const PRIMARY_URL = 'https://cdn/photos/user-1/primary.jpg';
+    const match = () =>
+      mockSend.mockResolvedValue({ FaceMatches: [{ Similarity: 97, Face: { Confidence: 99 } }] });
+
+    beforeEach(() => {
+      mockPrisma.photo.findFirst.mockResolvedValue({ url: PRIMARY_URL });
+      mockPrisma.user.update.mockResolvedValue({});
+    });
+
+    it('persists photoVerified + soulIdVerified only after a positive match', async () => {
+      match();
+      const request = await service.createVerificationRequest(USER);
+
+      const outcome = await service.submitSelfie(USER, request.id, selfie);
+
+      expect(outcome).toMatchObject({ id: request.id, status: VerificationStatus.VERIFIED, verified: true });
+      expect(mockPrisma.user.update).toHaveBeenCalledWith({
+        where: { id: USER },
+        data: { photoVerified: true, soulIdVerified: true },
+      });
+      expect((await service.getVerificationStatus(request.id))?.status).toBe(
+        VerificationStatus.VERIFIED,
+      );
+    });
+
+    it('compares against the real primary photo of the logged-in user, not a placeholder', async () => {
+      match();
+      const request = await service.createVerificationRequest(USER);
+
+      await service.submitSelfie(USER, request.id, selfie);
+
+      expect(mockPrisma.photo.findFirst).toHaveBeenCalledWith({
+        where: { profile: { userId: USER } },
+        orderBy: [{ isPrimary: 'desc' }, { order: 'asc' }],
+        select: { url: true },
+      });
+      expect(global.fetch).toHaveBeenCalledWith(PRIMARY_URL);
+    });
+
+    it.each([
+      ['faces do not match', () => mockSend.mockResolvedValue({ FaceMatches: [] }), VerificationStatus.FAILED],
+      ['similarity is too low', () => mockSend.mockResolvedValue({ FaceMatches: [{ Similarity: 50 }] }), VerificationStatus.FAILED],
+      ['AWS fails', () => mockSend.mockRejectedValue(new Error('down')), VerificationStatus.ERROR],
+      [
+        'no face is found',
+        () => mockSend.mockRejectedValue({ name: 'InvalidParameterException', message: 'No face detected' }),
+        VerificationStatus.RETRY,
+      ],
+    ])('does not persist anything when %s', async (_label, arrange, status) => {
+      arrange();
+      const request = await service.createVerificationRequest(USER);
+
+      const outcome = await service.submitSelfie(USER, request.id, selfie);
+
+      expect(outcome.verified).toBe(false);
+      expect(outcome.status).toBe(status);
+      expect(mockPrisma.user.update).not.toHaveBeenCalled();
+    });
+
+    it('does not report verified if saving to the database fails', async () => {
+      match();
+      mockPrisma.user.update.mockRejectedValue(new Error('db down'));
+      const request = await service.createVerificationRequest(USER);
+
+      await expect(service.submitSelfie(USER, request.id, selfie)).rejects.toThrow('db down');
+      expect((await service.getVerificationStatus(request.id))?.status).toBe(
+        VerificationStatus.PENDING,
+      );
+    });
+
+    it('refuses someone elses request id like an unknown one', async () => {
+      const request = await service.createVerificationRequest('someone-else');
+
+      await expect(service.submitSelfie(USER, request.id, selfie)).rejects.toThrow(
+        BadRequestException,
+      );
+      await expect(service.submitSelfie(USER, 'unknown', selfie)).rejects.toThrow(
+        BadRequestException,
+      );
+      expect(mockSend).not.toHaveBeenCalled();
+      expect(mockPrisma.user.update).not.toHaveBeenCalled();
+    });
+
+    it('refuses an expired request', async () => {
+      const request = await service.createVerificationRequest(USER);
+      request.expiresAt = new Date(Date.now() - 1);
+
+      await expect(service.submitSelfie(USER, request.id, selfie)).rejects.toThrow(/expired/);
+      expect(mockSend).not.toHaveBeenCalled();
+    });
+
+    it('refuses a request that is already used (verified or failed), allows retry after ERROR/RETRY', async () => {
+      const verified = await service.createVerificationRequest(USER);
+      await service.updateVerificationStatus(verified.id, VerificationStatus.VERIFIED);
+      const failed = await service.createVerificationRequest(USER);
+      await service.updateVerificationStatus(failed.id, VerificationStatus.FAILED);
+      const errored = await service.createVerificationRequest(USER);
+      await service.updateVerificationStatus(errored.id, VerificationStatus.ERROR);
+      match();
+
+      await expect(service.submitSelfie(USER, verified.id, selfie)).rejects.toThrow(
+        BadRequestException,
+      );
+      await expect(service.submitSelfie(USER, failed.id, selfie)).rejects.toThrow(
+        BadRequestException,
+      );
+      await expect(service.submitSelfie(USER, errored.id, selfie)).resolves.toMatchObject({
+        verified: true,
+      });
+    });
+
+    it('asks for a profile photo first when the user has none, without calling AWS', async () => {
+      mockPrisma.photo.findFirst.mockResolvedValue(null);
+      const request = await service.createVerificationRequest(USER);
+
+      await expect(service.submitSelfie(USER, request.id, selfie)).rejects.toThrow(
+        /profile photo/,
+      );
+      expect(mockSend).not.toHaveBeenCalled();
+      // and the request stays usable
+      expect((await service.getVerificationStatus(request.id))?.status).toBe(
+        VerificationStatus.PENDING,
+      );
+    });
+  });
+
+  describe('getUserVerificationState', () => {
+    it('reads the real state from the database', async () => {
+      mockPrisma.user.findUnique.mockResolvedValue({
+        photoVerified: true,
+        soulIdVerified: true,
+        phoneVerified: false,
+      });
+
+      await expect(service.getUserVerificationState('user-1')).resolves.toEqual({
+        photoVerified: true,
+        soulIdVerified: true,
+        phoneVerified: false,
+      });
+      expect(mockPrisma.user.findUnique).toHaveBeenCalledWith({
+        where: { id: 'user-1' },
+        select: { photoVerified: true, soulIdVerified: true, phoneVerified: true },
+      });
+    });
+
+    it('is all false for an unknown user', async () => {
+      mockPrisma.user.findUnique.mockResolvedValue(null);
+
+      await expect(service.getUserVerificationState('ghost')).resolves.toEqual({
+        photoVerified: false,
+        soulIdVerified: false,
+        phoneVerified: false,
+      });
     });
   });
 });

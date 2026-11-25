@@ -1,0 +1,201 @@
+/**
+ * Phone Controller - HTTP tests
+ *
+ * Real Fastify app, real JwtAuthGuard + UserThrottlerGuard + ValidationPipe,
+ * mocked PhoneService.
+ */
+
+import 'reflect-metadata';
+import { Test } from '@nestjs/testing';
+import { ConflictException, Injectable, ValidationPipe } from '@nestjs/common';
+import { FastifyAdapter, NestFastifyApplication } from '@nestjs/platform-fastify';
+import { PassportModule, PassportStrategy } from '@nestjs/passport';
+import { JwtModule, JwtService } from '@nestjs/jwt';
+import { ExtractJwt, Strategy } from 'passport-jwt';
+import { PhoneController } from './phone.controller';
+import { PhoneService } from '../services/phone.service';
+
+const SECRET = 'test-secret';
+const ME = '11111111-1111-4111-8111-111111111111';
+const OTHER = '22222222-2222-4222-8222-222222222222';
+const PHONE = '+31612345678';
+const OTHER_PHONE = '+31687654321';
+
+@Injectable()
+class TestJwtStrategy extends PassportStrategy(Strategy) {
+  constructor() {
+    super({ jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(), secretOrKey: SECRET });
+  }
+  validate(payload: { sub: string }) {
+    return { id: payload.sub, sub: payload.sub };
+  }
+}
+
+const service = {
+  requestOtp: jest.fn(),
+  confirmOtp: jest.fn(),
+  getVerificationStatusFor: jest.fn(),
+};
+
+async function buildApp() {
+  const moduleRef = await Test.createTestingModule({
+    imports: [PassportModule.register({ defaultStrategy: 'jwt' }), JwtModule.register({ secret: SECRET })],
+    controllers: [PhoneController],
+    providers: [TestJwtStrategy, { provide: PhoneService, useValue: service }],
+  }).compile();
+
+  const app = moduleRef.createNestApplication<NestFastifyApplication>(new FastifyAdapter());
+  app.useGlobalPipes(
+    new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }),
+  );
+  await app.init();
+  await app.getHttpAdapter().getInstance().ready();
+  const jwt = moduleRef.get(JwtService);
+  const auth = (id: string) => ({ authorization: `Bearer ${jwt.sign({ sub: id })}` });
+  const sendOtp = (id: string, payload: Record<string, unknown>) =>
+    app.inject({ method: 'POST', url: '/phone/send-otp', headers: auth(id), payload });
+  return { app, auth, sendOtp };
+}
+
+describe('PhoneController', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    service.requestOtp.mockResolvedValue({ id: 'vid-1', status: 'sent', channel: 'sms' });
+  });
+
+  describe('authentication', () => {
+    it.each([
+      ['POST', '/phone/send-otp', { phoneNumber: PHONE }],
+      ['POST', '/phone/verify', { verificationId: 'vid-1', code: '123456' }],
+      ['GET', '/phone/status/vid-1', undefined],
+    ])('%s %s without a JWT returns 401 and reaches no service', async (method, url, payload) => {
+      const { app } = await buildApp();
+
+      const res = await app.inject({ method: method as any, url, payload });
+
+      expect(res.statusCode).toBe(401);
+      expect(service.requestOtp).not.toHaveBeenCalled();
+      expect(service.confirmOtp).not.toHaveBeenCalled();
+      expect(service.getVerificationStatusFor).not.toHaveBeenCalled();
+      await app.close();
+    });
+  });
+
+  describe('POST /phone/send-otp', () => {
+    it('binds the code to the logged-in user', async () => {
+      const { app, sendOtp } = await buildApp();
+
+      const res = await sendOtp(ME, { phoneNumber: PHONE, channel: 'whatsapp' });
+
+      expect(res.statusCode).toBe(200);
+      expect(res.json()).toMatchObject({ id: 'vid-1', status: 'sent', channel: 'sms' });
+      expect(service.requestOtp).toHaveBeenCalledWith(ME, PHONE, 'whatsapp');
+      await app.close();
+    });
+
+    it('allows 3 codes per 10 minutes per user, the 4th is 429', async () => {
+      const { app, sendOtp } = await buildApp();
+
+      for (const phone of [PHONE, '+31611111111', '+31622222222']) {
+        expect((await sendOtp(ME, { phoneNumber: phone })).statusCode).toBe(200);
+      }
+      const res = await sendOtp(ME, { phoneNumber: '+31633333333' });
+
+      expect(res.statusCode).toBe(429);
+      expect(Number(res.headers['retry-after'])).toBeGreaterThan(0);
+      expect(service.requestOtp).toHaveBeenCalledTimes(3);
+      // another user is unaffected
+      expect((await sendOtp(OTHER, { phoneNumber: '+31644444444' })).statusCode).toBe(200);
+      await app.close();
+    });
+
+    it('also limits each number to 3 codes per 10 minutes across users', async () => {
+      const { app, sendOtp } = await buildApp();
+
+      expect((await sendOtp(ME, { phoneNumber: PHONE })).statusCode).toBe(200);
+      expect((await sendOtp(OTHER, { phoneNumber: PHONE })).statusCode).toBe(200);
+      expect((await sendOtp(ME, { phoneNumber: PHONE })).statusCode).toBe(200);
+      const res = await sendOtp(OTHER, { phoneNumber: PHONE });
+
+      expect(res.statusCode).toBe(429);
+      expect(service.requestOtp).toHaveBeenCalledTimes(3);
+      // a different number is not affected
+      expect((await sendOtp(OTHER, { phoneNumber: OTHER_PHONE })).statusCode).toBe(200);
+      await app.close();
+    });
+
+    it('invalid numbers (400) do not use up the quota', async () => {
+      const { app, sendOtp } = await buildApp();
+
+      for (let i = 0; i < 6; i++) {
+        expect((await sendOtp(ME, { phoneNumber: 'not-a-number' })).statusCode).toBe(400);
+      }
+      for (const phone of [PHONE, '+31611111111', '+31622222222']) {
+        expect((await sendOtp(ME, { phoneNumber: phone })).statusCode).toBe(200);
+      }
+      await app.close();
+    });
+  });
+
+  describe('POST /phone/verify', () => {
+    it('confirms for the logged-in user and returns the provider result', async () => {
+      const { app, auth } = await buildApp();
+      service.confirmOtp.mockResolvedValue({ success: true, status: 'verified' });
+
+      const res = await app.inject({
+        method: 'POST',
+        url: '/phone/verify',
+        headers: auth(ME),
+        payload: { verificationId: 'vid-1', code: '123456' },
+      });
+
+      expect(res.statusCode).toBe(200);
+      expect(res.json()).toEqual({ success: true, status: 'verified' });
+      expect(service.confirmOtp).toHaveBeenCalledWith(ME, 'vid-1', '123456');
+      await app.close();
+    });
+
+    it('answers 409 when the number belongs to another account', async () => {
+      const { app, auth } = await buildApp();
+      service.confirmOtp.mockRejectedValue(new ConflictException('This phone number is already in use'));
+
+      const res = await app.inject({
+        method: 'POST',
+        url: '/phone/verify',
+        headers: auth(ME),
+        payload: { verificationId: 'vid-1', code: '123456' },
+      });
+
+      expect(res.statusCode).toBe(409);
+      await app.close();
+    });
+
+    it('validates the code format (400)', async () => {
+      const { app, auth } = await buildApp();
+
+      const res = await app.inject({
+        method: 'POST',
+        url: '/phone/verify',
+        headers: auth(ME),
+        payload: { verificationId: 'vid-1', code: '12' },
+      });
+
+      expect(res.statusCode).toBe(400);
+      expect(service.confirmOtp).not.toHaveBeenCalled();
+      await app.close();
+    });
+  });
+
+  describe('GET /phone/status/:id', () => {
+    it('is scoped to the logged-in user', async () => {
+      const { app, auth } = await buildApp();
+      service.getVerificationStatusFor.mockResolvedValue({ id: 'vid-1', status: 'sent' });
+
+      const res = await app.inject({ method: 'GET', url: '/phone/status/vid-1', headers: auth(ME) });
+
+      expect(res.statusCode).toBe(200);
+      expect(service.getVerificationStatusFor).toHaveBeenCalledWith(ME, 'vid-1');
+      await app.close();
+    });
+  });
+});
