@@ -70,8 +70,12 @@ describe('ProfileService', () => {
           useValue: {
             profile: {
               findUnique: jest.fn(),
+              findFirst: jest.fn(),
               create: jest.fn(),
               update: jest.fn(),
+            },
+            block: {
+              findFirst: jest.fn(),
             },
             profilePrompt: {
               findFirst: jest.fn(),
@@ -188,6 +192,26 @@ describe('ProfileService', () => {
       );
     });
 
+    it('should_keep_the_full_profile_for_the_owner', async () => {
+      // The owner's own GET /profiles/me is unchanged: coordinates etc. stay visible
+      jest.spyOn(prisma.profile, 'findUnique').mockResolvedValue({
+        ...mockProfile,
+        routinePatterns: 'enc',
+        voiceSignature: 'sig',
+      });
+
+      const result = await service.findByUserId('user-123');
+
+      expect(result).toMatchObject({
+        userId: 'user-123',
+        latitude: 52.3676,
+        longitude: 4.9041,
+        routinePatterns: 'enc',
+        voiceSignature: 'sig',
+        ghostingFlag: false,
+      });
+    });
+
     it('should_return_age_instead_of_dateOfBirth', async () => {
       // Arrange
       jest.spyOn(prisma.profile, 'findUnique').mockResolvedValue(mockProfile);
@@ -247,27 +271,281 @@ describe('ProfileService', () => {
   });
 
   // ============================================
-  // FIND BY ID TESTS
+  // FIND PUBLIC BY ID TESTS (GET /profiles/:id)
   // ============================================
-  describe('findById', () => {
-    it('should_return_public_profile', async () => {
-      // Arrange
-      jest.spyOn(prisma.profile, 'findUnique').mockResolvedValue(mockProfile);
+  describe('findPublicById', () => {
+    const VIEWER = 'viewer-1';
+    const OWNER = 'user-123';
 
-      // Act
-      const result = await service.findById('profile-123');
+    // What the allow-list select returns for another user's profile
+    const publicRow: any = {
+      id: 'profile-123',
+      userId: OWNER,
+      displayName: 'John Doe',
+      dateOfBirth: new Date('1995-05-15'),
+      gender: 'male',
+      bio: 'Looking for genuine connections',
+      datingMode: 'OPEN_TO_EITHER',
+      karmaScore: '5.5',
+      gentlemanBadge: true,
+      ladyBadge: false,
+      badges: ['early-adopter', 42],
+      photos: [
+        { id: 'photo-1', url: 'https://cdn/1.jpg', isPrimary: true, order: 0, createdAt: new Date('2026-01-01') },
+        { id: 'photo-2', url: 'https://cdn/2.jpg', isPrimary: false, order: 1, createdAt: new Date('2026-01-02') },
+      ],
+      prompts: [
+        {
+          id: 'pp-1',
+          answer: 'Hiking',
+          order: 0,
+          voiceUrl: null,
+          voiceDuration: null,
+          prompt: { id: 'p-1', text: 'Best weekend?', category: 'LIGHT_FUN' },
+        },
+      ],
+      user: {
+        accountStatus: 'ACTIVE',
+        deletedAt: null,
+        photoVerified: true,
+        photoVerifiedPhotoId: 'photo-1',
+        soulIdVerified: false,
+      },
+    };
 
-      // Assert
-      expect(result).toHaveProperty('displayName');
-      expect(result).toHaveProperty('age');
+    beforeEach(() => {
+      jest.spyOn(prisma.block, 'findFirst').mockResolvedValue(null);
+    });
+
+    it('should_return_the_public_profile_shape', async () => {
+      jest.spyOn(prisma.profile, 'findFirst').mockResolvedValue(publicRow);
+
+      const result = await service.findPublicById(VIEWER, 'profile-123');
+
+      expect(result).toEqual({
+        id: OWNER, // user id, like discovery
+        displayName: 'John Doe',
+        age: expect.any(Number),
+        gender: 'male',
+        bio: 'Looking for genuine connections',
+        datingMode: 'OPEN_TO_EITHER',
+        photos: [
+          { url: 'https://cdn/1.jpg', isPrimary: true, order: 0 },
+          { url: 'https://cdn/2.jpg', isPrimary: false, order: 1 },
+        ],
+        prompts: [
+          {
+            id: 'pp-1',
+            answer: 'Hiking',
+            order: 0,
+            voiceUrl: null,
+            voiceDuration: null,
+            prompt: { id: 'p-1', text: 'Best weekend?', category: 'LIGHT_FUN' },
+          },
+        ],
+        karmaScore: 5.5,
+        badges: ['gentleman', 'verified', 'early-adopter'],
+      });
+    });
+
+    it('should_never_expose_coordinates_or_private_fields', async () => {
+      // Even if a column slipped into the query result it must not be copied out
+      jest.spyOn(prisma.profile, 'findFirst').mockResolvedValue({
+        ...publicRow,
+        latitude: 52.3676,
+        longitude: 4.9041,
+        routinePatterns: 'enc',
+        routineHash: 'hash',
+        voiceSignature: 'sig',
+        ghostingFlag: true,
+        ghostingUntil: new Date(),
+        ghostingCount: 3,
+        musicDnaHash: 'dna',
+        voiceNoteUrl: 'https://cdn/v.m4a',
+        livePhotoUrl: 'https://cdn/l.jpg',
+      });
+
+      const result = await service.findPublicById(VIEWER, 'profile-123');
+      const json = JSON.stringify(result);
+
+      for (const key of [
+        'latitude',
+        'longitude',
+        'routinePatterns',
+        'routineHash',
+        'voiceSignature',
+        'ghosting',
+        'musicDnaHash',
+        'voiceNoteUrl',
+        'livePhotoUrl',
+        'dateOfBirth',
+        'userId',
+        'profileId',
+        'accountStatus',
+      ]) {
+        expect(json).not.toContain(key);
+      }
+      expect(json).not.toContain('52.3676');
+    });
+
+    it('should_only_select_allow_listed_columns', async () => {
+      const findFirst = jest.spyOn(prisma.profile, 'findFirst').mockResolvedValue(publicRow);
+
+      await service.findPublicById(VIEWER, 'profile-123');
+
+      const args = findFirst.mock.calls[0]![0] as {
+        select: Record<string, unknown>;
+        include?: unknown;
+      };
+      expect(args.include).toBeUndefined();
+      for (const key of [
+        'latitude',
+        'longitude',
+        'routinePatterns',
+        'routineHash',
+        'voiceSignature',
+        'ghostingFlag',
+      ]) {
+        expect(args.select).not.toHaveProperty(key);
+      }
+    });
+
+    it('should_accept_a_user_id_as_well_as_a_profile_id', async () => {
+      const findFirst = jest.spyOn(prisma.profile, 'findFirst').mockResolvedValue(publicRow);
+
+      await service.findPublicById(VIEWER, 'some-id');
+
+      expect(findFirst.mock.calls[0]![0]!.where).toEqual({
+        OR: [{ id: 'some-id' }, { userId: 'some-id' }],
+      });
+    });
+
+    it('should_omit_the_verified_badge_when_the_verified_photo_is_no_longer_the_lead', async () => {
+      jest.spyOn(prisma.profile, 'findFirst').mockResolvedValue({
+        ...publicRow,
+        user: { ...publicRow.user, photoVerifiedPhotoId: 'photo-2' }, // not the primary
+      });
+
+      const result = await service.findPublicById(VIEWER, 'profile-123');
+
+      expect(result.badges).not.toContain('verified');
+    });
+
+    it('should_give_the_verified_badge_to_soul_id_users', async () => {
+      jest.spyOn(prisma.profile, 'findFirst').mockResolvedValue({
+        ...publicRow,
+        user: { ...publicRow.user, photoVerified: false, soulIdVerified: true },
+      });
+
+      const result = await service.findPublicById(VIEWER, 'profile-123');
+
+      expect(result.badges).toContain('verified');
     });
 
     it('should_throw_not_found_when_profile_missing', async () => {
-      // Arrange
-      jest.spyOn(prisma.profile, 'findUnique').mockResolvedValue(null);
+      jest.spyOn(prisma.profile, 'findFirst').mockResolvedValue(null);
 
-      // Act & Assert
-      await expect(service.findById('non-existent')).rejects.toThrow(
+      await expect(service.findPublicById(VIEWER, 'non-existent')).rejects.toThrow(
+        NotFoundException,
+      );
+    });
+
+    it.each(['SUSPENDED', 'BANNED', 'DEACTIVATED', 'PENDING'])(
+      'should_throw_not_found_when_account_is_%s',
+      async (accountStatus) => {
+        jest.spyOn(prisma.profile, 'findFirst').mockResolvedValue({
+          ...publicRow,
+          user: { ...publicRow.user, accountStatus },
+        });
+
+        await expect(service.findPublicById(VIEWER, 'profile-123')).rejects.toThrow(
+          NotFoundException,
+        );
+      },
+    );
+
+    it('should_throw_not_found_when_account_is_deleted', async () => {
+      jest.spyOn(prisma.profile, 'findFirst').mockResolvedValue({
+        ...publicRow,
+        user: { ...publicRow.user, deletedAt: new Date() },
+      });
+
+      await expect(service.findPublicById(VIEWER, 'profile-123')).rejects.toThrow(
+        NotFoundException,
+      );
+    });
+
+    it('should_throw_the_same_not_found_when_either_side_blocked_the_other', async () => {
+      jest.spyOn(prisma.profile, 'findFirst').mockResolvedValue(publicRow);
+      const blockFind = jest
+        .spyOn(prisma.block, 'findFirst')
+        .mockResolvedValue({ id: 'block-1' } as any);
+
+      await expect(service.findPublicById(VIEWER, 'profile-123')).rejects.toThrow(
+        new NotFoundException('Profile not found'),
+      );
+      expect(blockFind).toHaveBeenCalledWith({
+        where: {
+          OR: [
+            { blockerUserId: VIEWER, blockedUserId: OWNER },
+            { blockerUserId: OWNER, blockedUserId: VIEWER },
+          ],
+        },
+        select: { id: true },
+      });
+    });
+
+    it('should_allow_viewing_your_own_profile_without_a_block_lookup', async () => {
+      jest.spyOn(prisma.profile, 'findFirst').mockResolvedValue(publicRow);
+      const blockFind = jest.spyOn(prisma.block, 'findFirst');
+
+      const result = await service.findPublicById(OWNER, 'profile-123');
+
+      expect(result.id).toBe(OWNER);
+      expect(blockFind).not.toHaveBeenCalled();
+    });
+  });
+
+  // ============================================
+  // RESOLVE VISIBLE PROFILE (used by prompts)
+  // ============================================
+  describe('resolveVisibleProfile', () => {
+    const row: any = {
+      id: 'profile-123',
+      userId: 'user-123',
+      user: { accountStatus: 'ACTIVE', deletedAt: null },
+    };
+
+    beforeEach(() => {
+      jest.spyOn(prisma.block, 'findFirst').mockResolvedValue(null);
+    });
+
+    it('should_return_profile_and_user_ids_when_visible', async () => {
+      jest.spyOn(prisma.profile, 'findFirst').mockResolvedValue(row);
+
+      await expect(service.resolveVisibleProfile('viewer-1', 'profile-123')).resolves.toEqual({
+        id: 'profile-123',
+        userId: 'user-123',
+      });
+    });
+
+    it.each([
+      ['missing', null],
+      ['suspended', { ...row, user: { accountStatus: 'SUSPENDED', deletedAt: null } }],
+      ['deleted', { ...row, user: { accountStatus: 'ACTIVE', deletedAt: new Date() } }],
+    ])('should_throw_not_found_when_%s', async (_label, value) => {
+      jest.spyOn(prisma.profile, 'findFirst').mockResolvedValue(value as any);
+
+      await expect(service.resolveVisibleProfile('viewer-1', 'profile-123')).rejects.toThrow(
+        NotFoundException,
+      );
+    });
+
+    it('should_throw_not_found_when_blocked', async () => {
+      jest.spyOn(prisma.profile, 'findFirst').mockResolvedValue(row);
+      jest.spyOn(prisma.block, 'findFirst').mockResolvedValue({ id: 'b' } as any);
+
+      await expect(service.resolveVisibleProfile('viewer-1', 'profile-123')).rejects.toThrow(
         NotFoundException,
       );
     });

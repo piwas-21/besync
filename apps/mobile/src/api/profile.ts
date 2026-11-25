@@ -41,6 +41,34 @@ export interface ProfilePhoto {
   isPrimary: boolean;
 }
 
+/**
+ * What other users see of a profile (GET /profiles/:id): no coordinates, profile
+ * id or private fields. `id` is the USER id (same as discovery), usable for
+ * like / sync-signal / block / report.
+ */
+export interface PublicProfile {
+  id: string;
+  displayName: string;
+  age: number;
+  gender: string | null;
+  bio: string | null;
+  datingMode: DatingMode;
+  photos: { url: string; isPrimary: boolean; order: number }[];
+  prompts: PublicProfilePrompt[];
+  karmaScore: number;
+  /** e.g. 'verified', 'gentleman', 'lady' */
+  badges: string[];
+}
+
+export interface PublicProfilePrompt {
+  id: string;
+  answer: string;
+  order: number;
+  voiceUrl: string | null;
+  voiceDuration: number | null;
+  prompt: { id: string; text: string; category: string };
+}
+
 export interface CreateProfileData {
   displayName: string;
   dateOfBirth: string; // ISO format YYYY-MM-DD
@@ -88,10 +116,11 @@ export const profileApi = {
   },
 
   /**
-   * Get a public profile by ID
+   * Get another user's public profile by profile ID or user ID.
+   * 404 when the user is missing, inactive or blocked (either direction).
    */
-  getProfile: async (id: string): Promise<Profile> => {
-    const response = await apiClient.get<Profile>(`/profiles/${id}`);
+  getProfile: async (id: string): Promise<PublicProfile> => {
+    const response = await apiClient.get<PublicProfile>(`/profiles/${id}`);
     return response.data;
   },
 

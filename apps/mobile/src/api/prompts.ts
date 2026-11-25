@@ -4,6 +4,7 @@
  */
 
 import apiClient from './client';
+import type { PublicProfilePrompt } from './profile';
 
 // Types
 export interface Prompt {
@@ -79,10 +80,12 @@ export const promptsApi = {
   },
 
   /**
-   * Get prompt answers for a profile (public view)
+   * Get another user's prompt answers (public view: no profile/prompt ids or
+   * timestamps). Accepts a profile ID or user ID; 404 when the user is missing,
+   * inactive or blocked (either direction).
    */
-  getProfilePrompts: async (profileId: string): Promise<ProfilePrompt[]> => {
-    const response = await apiClient.get<ProfilePrompt[]>(
+  getProfilePrompts: async (profileId: string): Promise<PublicProfilePrompt[]> => {
+    const response = await apiClient.get<PublicProfilePrompt[]>(
       `/profiles/${profileId}/prompts`,
     );
     return response.data;
