@@ -4,8 +4,8 @@
 |----|-------|------|----------------------------------------------|--------|--------------------------|--------|----------|------|
 | T-001 | Comprehensive project analysis + go/no-go report | M | D=4 risk=0 parts=1 reads=y route=R1 workers=explorer:sonnet/medium x2, web-fetch spawns=3/3 | verified | orchestrator | — | — | https://claude.ai/artifact/DPPJGVjfzEhmANkUDiEaPV |
 | T-002 | Faz 0 technical cleanup (CI, auth guard, mobile tsc, migration sync) | M | D=4 risk=2 parts=1 reads=y route=R1 workers=implementer:sonnet/medium, reviewer:opus/high spawns=3/4 (2 rounds) | merged (b410f57) | implementer | refs/heads/worktree-agent-a860c13998d920775 | .claude/worktrees/agent-a860c13998d920775 | docs/tasks/T-002.md |
-| T-003 | Faz 1: Safety backend — report/block API, enforcement, moderation queue | M | D=5 risk=2 parts=1 reads=y route=R2(A) workers=implementer:sonnet/medium, reviewer:opus/high spawns=1/2 | in_progress | implementer | — | — | docs/tasks/T-003.md |
-| T-003b | Faz 1: Safety mobile — report/block UI wiring, blocked list (after T-003, T-004) | S | — | planned | — | — | — | — |
+| T-003 | Faz 1: Safety backend — report/block API, enforcement, moderation queue | M | D=5 risk=2 parts=1 reads=y route=R2(A) workers=implementer:sonnet/medium, reviewer:opus/high spawns=6 (3 rounds, last by orchestrator) | merged | implementer+orchestrator | — | — | docs/tasks/T-003.md |
+| T-003b | Faz 1: Safety mobile — report/block UI wiring, blocked list | M | D=4 risk=1 route=R1 workers=implementer:sonnet/medium, reviewer:opus/medium spawns=1/2 | in_progress | implementer | — | — | docs/tasks/T-003b.md |
 | T-004 | Faz 1: Mobile chat thread screen (realtime) | M | D=5 risk=1 parts=1 reads=y route=R2(A) workers=implementer:sonnet/medium, reviewer:opus/medium spawns=6 (4 rounds, last 2 by orchestrator) | merged (b9d1bd6) | implementer+orchestrator | — | — | docs/tasks/T-004.md |
 | T-005 | Faz 1: Mobile photo picker + verification UI | M | D=4 risk=1 parts=1 reads=y route=R2(A) workers=implementer:sonnet/medium, reviewer:opus/medium spawns=5 (3 rounds, last by orchestrator) | merged |  implementer+orchestrator | — | — | docs/tasks/T-005.md |
 | T-006 | Faz 1: Push notifications (Sprint 5A.1) | M | — | planned | — | — | — | — |
@@ -13,7 +13,7 @@
 | T-008 | Faz 1: Crash/error reporting (Sentry) mobile + API | M | D=4 risk=1 route=R1 workers=implementer:sonnet/medium, reviewer:opus/medium spawns=1/2 | in_progress | implementer | — | — | docs/tasks/T-008.md |
 | T-011 | Faz 1: Product analytics with consent + security audit | M | — | planned | — | — | — | — |
 | T-009 | Follow-ups: real JwtStrategy test, drop redundant IdentityModule import (alignment), pin actions by SHA, cap lint warnings; Discover gate should not reset deck on refocus; chat foreground resets join retry budget | S | — | planned | — | — | — | — |
-| T-010 | Backend follow-ups: verification persistence + phone auth, chat API gaps, safety hardening (after T-003) | M | D=5 risk=2 route=R1 | planned | — | — | — | docs/tasks/T-010.md |
+| T-010 | Backend follow-ups: verification persistence + phone auth, chat API gaps, safety hardening (after T-003) | M | D=5 risk=2 route=R1 workers=implementer:sonnet/medium, reviewer:opus/high spawns=1/2 | in_progress | implementer | — | — | docs/tasks/T-010.md |
 
 ## Decisions
 - 2026-11-25 — Bookkeeping commits of `docs/tasks/` on `develop` are allowed without asking. Reason: user approved during setup.
