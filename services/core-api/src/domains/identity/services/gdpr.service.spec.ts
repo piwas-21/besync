@@ -46,6 +46,9 @@ const mockPrisma = {
   profile: {
     findUnique: jest.fn(),
   },
+  subscription: {
+    findMany: jest.fn(),
+  },
 };
 
 describe('GdprService', () => {
@@ -53,6 +56,7 @@ describe('GdprService', () => {
 
   beforeEach(async () => {
     jest.clearAllMocks();
+    mockPrisma.subscription.findMany.mockResolvedValue([]);
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -121,6 +125,66 @@ describe('GdprService', () => {
 
       expect(result.interactions.blockedUsers).toHaveLength(1);
       expect(result.interactions.blockedUsers[0].blockedUserId).toBe('user-bad');
+    });
+
+    it('should include subscription (premium pass) rows', async () => {
+      const start = new Date('2026-11-01');
+      const end = new Date('2026-12-01');
+      mockPrisma.user.findUnique.mockResolvedValue(mockUser);
+      mockPrisma.like.findMany.mockResolvedValue([]);
+      mockPrisma.block.findMany.mockResolvedValue([]);
+      mockPrisma.profile.findUnique.mockResolvedValue({ ...mockUser.profile, photos: [] });
+      mockPrisma.subscription.findMany.mockResolvedValue([
+        {
+          id: 'sub-1',
+          userId: 'user-123',
+          tier: 'MONTHLY',
+          status: 'ACTIVE',
+          store: 'APP_STORE',
+          productId: 'premium_1m',
+          storeTransactionId: 'tx-1',
+          environment: 'PRODUCTION',
+          startDate: start,
+          endDate: end,
+          totalDays: 30,
+          remainingDays: 30,
+          isFrozen: false,
+          frozenAt: null,
+          freezeCount: 0,
+          autoRenewalEnabled: false,
+          amount: { toString: () => '4.99' },
+          currency: 'EUR',
+          createdAt: start,
+        },
+      ]);
+
+      const result = await service.getUserData('user-123') as any;
+
+      expect(mockPrisma.subscription.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { userId: 'user-123' } }),
+      );
+      expect(result.subscriptions).toHaveLength(1);
+      expect(result.subscriptions[0]).toMatchObject({
+        tier: 'MONTHLY',
+        status: 'ACTIVE',
+        store: 'APP_STORE',
+        productId: 'premium_1m',
+        storeTransactionId: 'tx-1',
+        amount: '4.99',
+        currency: 'EUR',
+      });
+      expect(result.subscriptions[0]).not.toHaveProperty('userId');
+    });
+
+    it('should export an empty subscriptions list when the user never purchased', async () => {
+      mockPrisma.user.findUnique.mockResolvedValue(mockUser);
+      mockPrisma.like.findMany.mockResolvedValue([]);
+      mockPrisma.block.findMany.mockResolvedValue([]);
+      mockPrisma.profile.findUnique.mockResolvedValue({ ...mockUser.profile, photos: [] });
+
+      const result = await service.getUserData('user-123') as any;
+
+      expect(result.subscriptions).toEqual([]);
     });
 
     it('should throw NotFoundException when user not found', async () => {

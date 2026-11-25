@@ -23,8 +23,8 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 
-const DEFAULT_DAILY_PICKS = 10;
-const PREMIUM_DAILY_PICKS = 25;
+export const DEFAULT_DAILY_PICKS = 10;
+export const PREMIUM_DAILY_PICKS = 25;
 const DISCOVERY_PAGE_SIZE = 10;
 
 export interface DiscoveryProfile {

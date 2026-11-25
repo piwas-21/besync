@@ -92,10 +92,15 @@ export class GdprService {
       sentLikes,
       receivedLikes,
       blocks,
+      subscriptions,
     ] = await Promise.all([
       this.prisma.like.findMany({ where: { fromUserId: userId } }),
       this.prisma.like.findMany({ where: { toUserId: userId } }),
       this.prisma.block.findMany({ where: { blockerUserId: userId } }),
+      this.prisma.subscription.findMany({
+        where: { userId },
+        orderBy: { createdAt: 'asc' },
+      }),
     ]);
 
     // Get photos via profile
@@ -117,6 +122,7 @@ export class GdprService {
         phoneVerified: user.phoneVerified,
         accountStatus: user.accountStatus,
         subscriptionTier: user.subscriptionTier,
+        subscriptionExpiresAt: user.subscriptionExpires,
         createdAt: user.createdAt,
         updatedAt: user.updatedAt,
       },
@@ -147,6 +153,25 @@ export class GdprService {
         url: p.url,
         isPrimary: p.isPrimary,
         uploadedAt: p.createdAt,
+      })),
+      subscriptions: subscriptions.map(s => ({
+        tier: s.tier,
+        status: s.status,
+        store: s.store,
+        productId: s.productId,
+        storeTransactionId: s.storeTransactionId,
+        environment: s.environment,
+        startDate: s.startDate,
+        endDate: s.endDate,
+        totalDays: s.totalDays,
+        remainingDays: s.remainingDays,
+        isFrozen: s.isFrozen,
+        frozenAt: s.frozenAt,
+        freezeCount: s.freezeCount,
+        autoRenewalEnabled: s.autoRenewalEnabled,
+        amount: s.amount === null ? null : s.amount.toString(),
+        currency: s.currency,
+        recordedAt: s.createdAt,
       })),
     };
 
