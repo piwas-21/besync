@@ -12,6 +12,7 @@
 | T-007 | Faz 1: Premium via Apple IAP / Google Play Billing (replace Stripe-on-iOS plan) | L | — | planned | — | — | — | — |
 | T-008 | Faz 1: Analytics + crash reporting, security audit | M | — | planned | — | — | — | — |
 | T-009 | Follow-ups from T-002: real JwtStrategy test, drop redundant IdentityModule import, pin actions by SHA, cap lint warnings | S | — | planned | — | — | — | — |
+| T-010 | Backend follow-ups: verification persistence + phone auth, chat API gaps, safety hardening (after T-003) | M | D=5 risk=2 route=R1 | planned | — | — | — | docs/tasks/T-010.md |
 
 ## Decisions
 - 2026-11-25 — Bookkeeping commits of `docs/tasks/` on `develop` are allowed without asking. Reason: user approved during setup.
