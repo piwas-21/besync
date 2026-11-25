@@ -9,7 +9,8 @@
 | T-004 | Faz 1: Mobile chat thread screen (realtime) | M | D=5 risk=1 parts=1 reads=y route=R2(A) workers=implementer:sonnet/medium, reviewer:opus/medium spawns=6 (4 rounds, last 2 by orchestrator) | merged (b9d1bd6) | implementer+orchestrator | — | — | docs/tasks/T-004.md |
 | T-005 | Faz 1: Mobile photo picker + verification UI | M | D=4 risk=1 parts=1 reads=y route=R2(A) workers=implementer:sonnet/medium, reviewer:opus/medium spawns=5 (3 rounds, last by orchestrator) | merged |  implementer+orchestrator | — | — | docs/tasks/T-005.md |
 | T-006 | Faz 1: Push notifications (Sprint 5A.1) | M | — | planned | — | — | — | — |
-| T-007 | Faz 1: Premium via Apple IAP / Google Play Billing (replace Stripe-on-iOS plan) | L | — | planned | — | — | — | — |
+| T-007 | Faz 1: Premium via IAP (RevenueCat) — part B backend | L | D=7 risk=2 parts=2 route=architect→R2 workers=architect:opus/medium, implementer:sonnet/high, reviewer:opus/high spawns=2 | in_progress | implementer | — | — | docs/tasks/T-007.md |
+| T-007M | Faz 1: Premium — part M mobile (after T-003b) | M | — | planned | — | — | — | docs/tasks/T-007.md |
 | T-008 | Faz 1: Crash/error reporting (Sentry) mobile + API | M | D=4 risk=1 route=R1 workers=implementer:sonnet/medium, reviewer:opus/medium spawns=1/2 | in_progress | implementer | — | — | docs/tasks/T-008.md |
 | T-011 | Faz 1: Product analytics with consent + security audit | M | — | planned | — | — | — | — |
 | T-009 | Follow-ups: real JwtStrategy test, drop redundant IdentityModule import (alignment), pin actions by SHA, cap lint warnings; Discover gate should not reset deck on refocus; chat foreground resets join retry budget | S | — | planned | — | — | — | — |
@@ -25,3 +26,4 @@
 - 2026-11-25 — Initial audience: people seeking a serious relationship, ages 25–40. Reason: user choice; fits anti-dopamine positioning.
 - 2026-11-25 — MVP differentiator: Vault + intention badge (both already in code). SyncSpot, Focus Pulse, TripSync deferred until after launch. Reason: user choice; zero extra build cost.
 - 2026-11-25 — Standing approval (user, until Thu 03:00 run): orchestrator may merge VERIFIED tasks (checks green + independent reviewer APPROVED) into local develop without asking; no push/PR. Merged worktrees and branches may be deleted. Work continues unattended until Thu 03:00.
+- 2026-11-25 — T-007: RevenueCat + non-renewing passes (premium_1m/3m), server-side pause. Decided by orchestrator from architect plan during overnight run; NEEDS USER CONFIRMATION (reversible before store products exist).
