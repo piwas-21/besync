@@ -230,6 +230,100 @@ describe('ChatGateway safety enforcement', () => {
       );
     });
 
+    describe('foreground carried by join_conversation (auth race)', () => {
+      // The recipient's socket, still authenticating: userId is not set yet.
+      const connecting = (): any => ({ ...client, id: 's2', userId: undefined, data: {} });
+
+      const connect = async (socket: any) => {
+        jwtService.verify.mockReturnValue({ sub: 'u2', jti: 'j2' });
+        blacklist.isBlacklisted.mockResolvedValue(false);
+        chatService.isAccountActive.mockResolvedValue(true);
+        await gateway.handleConnection(socket);
+      };
+
+      const sendFromU1 = async (recipient: any) => {
+        chatService.sendMessage.mockResolvedValue({ id: 'm1' });
+        inRoom([recipient.data, { userId: 'u1', foreground: true }]);
+        await gateway.handleSendMessage(client, { conversationId: 'c1', content: 'hi' } as any);
+        await flush();
+      };
+
+      it('app_state before auth is rejected; a later join with foreground:true suppresses the push', async () => {
+        const recipient = connecting();
+
+        expect(gateway.handleAppState(recipient, { foreground: true })).toEqual({
+          error: 'Not authenticated',
+        });
+        await connect(recipient);
+        expect(recipient.data.foreground).toBe(false); // lost, as the race would have it
+
+        chatService.assertCanAccess.mockResolvedValue(undefined);
+        await gateway.handleJoinConversation(recipient, {
+          conversationId: 'c1',
+          foreground: true,
+        } as any);
+        expect(recipient.join).toHaveBeenCalledWith('conversation:c1');
+        expect(recipient.data.foreground).toBe(true);
+
+        await sendFromU1(recipient);
+
+        expect(notifications.notifyNewMessage).toHaveBeenCalledWith(
+          expect.objectContaining({ presentUserIds: ['u2', 'u1'] }),
+        );
+      });
+
+      it('a join with foreground:false leaves the recipient away, so the push is sent', async () => {
+        const recipient = connecting();
+        await connect(recipient);
+
+        chatService.assertCanAccess.mockResolvedValue(undefined);
+        await gateway.handleJoinConversation(recipient, {
+          conversationId: 'c1',
+          foreground: false,
+        } as any);
+        expect(recipient.data.foreground).toBe(false);
+
+        await sendFromU1(recipient);
+
+        expect(notifications.notifyNewMessage).toHaveBeenCalledWith(
+          expect.objectContaining({ presentUserIds: ['u1'] }),
+        );
+      });
+
+      it('a join without foreground keeps the stored value', async () => {
+        const recipient = connecting();
+        await connect(recipient);
+        gateway.handleAppState(recipient, { foreground: true });
+
+        chatService.assertCanAccess.mockResolvedValue(undefined);
+        await gateway.handleJoinConversation(recipient, { conversationId: 'c1' } as any);
+
+        expect(recipient.data.foreground).toBe(true);
+      });
+
+      it('a refused join does not change foreground', async () => {
+        const recipient = connecting();
+        await connect(recipient);
+        chatService.assertCanAccess.mockRejectedValue(UNAVAILABLE());
+
+        await gateway.handleJoinConversation(recipient, {
+          conversationId: 'c1',
+          foreground: true,
+        } as any);
+
+        expect(recipient.data.foreground).toBe(false);
+      });
+
+      it('handleConnection never overwrites a foreground value that is already set', async () => {
+        const recipient = connecting();
+        recipient.data.foreground = true; // set by a handler while connection checks were awaiting
+
+        await connect(recipient);
+
+        expect(recipient.data.foreground).toBe(true);
+      });
+    });
+
     describe('app_state', () => {
       it('stores the foreground flag on the socket', () => {
         expect(gateway.handleAppState(client, { foreground: true })).toEqual({ success: true });

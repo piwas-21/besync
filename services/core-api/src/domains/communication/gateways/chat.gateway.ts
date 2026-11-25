@@ -126,8 +126,10 @@ export class ChatGateway
       client.userId = userId;
       // Visible through server.in(room).fetchSockets() (also on a multi-node adapter)
       client.data.userId = userId;
-      // Default-off: counts as watching only after the client says it is in the foreground
-      client.data.foreground = false;
+      // Default-off: counts as watching only after the client says it is in the foreground.
+      // `??=` so a value already set by a handler that ran during the awaits above
+      // (a join with foreground, an app_state) is never overwritten.
+      client.data.foreground ??= false;
 
       // Track connected user
       if (!this.connectedUsers.has(userId)) {
@@ -206,7 +208,10 @@ export class ChatGateway
 
       // Join the conversation room
       client.join(`conversation:${data.conversationId}`);
-      
+      // The join carries the app state, so it cannot be lost to an app_state sent
+      // before authentication finished. Omitted: leave the stored value alone.
+      if (typeof data.foreground === 'boolean') client.data.foreground = data.foreground;
+
       this.logger.log(`User ${userId} joined conversation ${data.conversationId}`);
       return { success: true };
     } catch (error: any) {
