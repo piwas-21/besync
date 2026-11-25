@@ -606,6 +606,10 @@ describe('EntitlementService', () => {
       expect(pendingRefundKey('t'.repeat(255)).length).toBeLessThanOrEqual(128);
       expect(pendingRefundKey('t'.repeat(255))).not.toBe(pendingRefundKey('t'.repeat(254)));
       expect(pendingRefundKey('tx-1')).toBe('refund:tx-1');
+      // hashed keys use their own prefix, so a literal id that looks like a hash cannot collide
+      expect(pendingRefundKey('t'.repeat(255))).toMatch(/^refundh:[0-9a-f]{64}$/);
+      expect(grantedTransactionKey('t'.repeat(255))).toMatch(/^txnh:[0-9a-f]{64}$/);
+      expect(pendingRefundKey('sha256:' + 'a'.repeat(64))).toBe('refund:sha256:' + 'a'.repeat(64));
     });
   });
 
@@ -921,6 +925,36 @@ describe('EntitlementService', () => {
       const firstSeen = [...new Set(s.db.lockLog)];
       expect(firstSeen).toEqual(['u-1', 'u-2', 'u-3']);
       expect(s.db.lockLog.slice(0, 3)).toEqual(['u-1', 'u-2', 'u-3']);
+    });
+
+    it.each([
+      ['a pass of the same transaction commits for ANOTHER user while we wait for the advisory lock', false],
+      ['... and that user already has a live pass of their own (its expiry must stay)', true],
+    ])('%s -> retryable 409, nothing written for that user', async (_label, withLivePass) => {
+      const s = setup();
+      for (const id of ['u-1', 'u-3']) s.db.addUser(id);
+      if (withLivePass) await grant(s, 'u-1', 'P', NOW);
+      s.db.lockLog = [];
+      const expiryBefore = expiry(s.db, 'u-1');
+      const original = s.db.$queryRaw;
+      s.db.$queryRaw = async (...args: unknown[]) => {
+        if (((args[0] as readonly string[]) ?? []).join('?').includes('pg_advisory_xact_lock')) {
+          // a webhook grants X to u-1 and commits while we are waiting
+          s.db.addSubscription({
+            userId: 'u-1', tier: 'MONTHLY', startDate: NOW, endDate: at(30), totalDays: 30, remainingDays: 30,
+            storeTransactionId: 'X', store: 'APP_STORE', productId: 'premium_1m',
+          });
+        }
+        return original(...args);
+      };
+      const userUpdate = jest.spyOn(s.db.user, 'update');
+
+      const attempt = inTx(s.db, (t) => s.service.reconcilePurchases(t, 'u-3', [rc('X')], at(1)));
+
+      await expect(attempt).rejects.toThrow(PurchaseOwnerChangedError);
+      expect(userUpdate).not.toHaveBeenCalled(); // neither u-1's layout nor expiry was touched
+      expect(s.db.lockLog).toEqual(['u-3']); // u-1 was never locked out of order
+      expect(expiry(s.db, 'u-1')).toEqual(expiryBefore);
     });
 
     it('does not lock a lower user after a higher one is already held (nested call): retryable 409, no lock taken', async () => {

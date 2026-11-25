@@ -122,13 +122,13 @@ function pauseLogKey(userId: string, n: number): string {
 /** payment_webhook_events id of the "refunded before known" marker for a store transaction. */
 export function pendingRefundKey(transactionId: string): string {
   const key = `refund:${transactionId}`;
-  return key.length <= 128 ? key : `refund:sha256:${createHash('sha256').update(transactionId).digest('hex')}`;
+  return key.length <= 128 ? key : `refundh:${createHash('sha256').update(transactionId).digest('hex')}`;
 }
 
 /** payment_webhook_events id of the permanent "this store transaction was granted" marker. */
 export function grantedTransactionKey(transactionId: string): string {
   const key = `txn:${transactionId}`;
-  return key.length <= 128 ? key : `txn:sha256:${createHash('sha256').update(transactionId).digest('hex')}`;
+  return key.length <= 128 ? key : `txnh:${createHash('sha256').update(transactionId).digest('hex')}`;
 }
 
 const byPurchaseOrder = (a: Pass, b: Pass): number =>
@@ -246,22 +246,31 @@ export class EntitlementService {
     userIds: readonly string[],
     transactionIds: readonly string[],
   ): Promise<void> {
-    const owners = async (): Promise<Set<string>> => {
-      const found = new Set<string>();
-      for (const transactionId of new Set(transactionIds)) {
-        const row = await tx.subscription.findUnique({
-          where: { storeTransactionId: transactionId },
-          select: { userId: true },
-        });
-        if (row) found.add(row.userId);
-      }
-      return found;
-    };
+    await this.lockUsers(tx, [...userIds, ...(await this.ownersOf(tx, transactionIds))]);
+    await this.assertOwnersLocked(tx, transactionIds);
+  }
 
-    await this.lockUsers(tx, [...userIds, ...(await owners())]);
-    // Checked against everything this transaction holds (also what an outer caller locked).
+  private async ownersOf(tx: EntitlementTx, transactionIds: readonly string[]): Promise<Set<string>> {
+    const found = new Set<string>();
+    for (const transactionId of new Set(transactionIds)) {
+      const row = await tx.subscription.findUnique({
+        where: { storeTransactionId: transactionId },
+        select: { userId: true },
+      });
+      if (row) found.add(row.userId);
+    }
+    return found;
+  }
+
+  /**
+   * Re-reads who owns the given transactions and checks every owner is locked by this transaction
+   * (outer locks included). Repeated after waiting for the advisory locks, because a webhook can
+   * commit a grant to another user meanwhile; touching that user's row without its lock could undo
+   * a refund or clear their expiry. Fails with the retryable 409 instead (nothing written yet).
+   */
+  private async assertOwnersLocked(tx: EntitlementTx, transactionIds: readonly string[]): Promise<void> {
     const held = this.held(tx);
-    for (const owner of await owners()) {
+    for (const owner of await this.ownersOf(tx, transactionIds)) {
       if (!held.has(owner)) throw new PurchaseOwnerChangedError();
     }
   }
@@ -419,6 +428,8 @@ export class EntitlementService {
     for (const transactionId of [...new Set(unknown)].sort()) {
       await this.lockTransaction(tx, transactionId);
     }
+    // We may have waited: a grant to another user can have committed meanwhile.
+    await this.assertOwnersLocked(tx, usable.map((p) => p.transactionId));
 
     let granted = 0;
     let moved = 0;
@@ -443,10 +454,12 @@ export class EntitlementService {
       } else if (row.status === SubscriptionStatus.REFUNDED) {
         continue;
       } else if (row.userId !== userId) {
+        if (!this.held(tx).has(row.userId)) throw new PurchaseOwnerChangedError();
         await this.moveRow(tx, row, userId, now);
         moved += 1;
       } else if (row.status === SubscriptionStatus.EXPIRED && passRemainingMs(row, now) > 0) {
         // Revoked by a transfer, now reclaimed by the same user: give the banked time back.
+        if (!this.held(tx).has(row.userId)) throw new PurchaseOwnerChangedError();
         await this.attachRow(tx, row, userId, passRemainingMs(row, now), now);
         moved += 1;
       }
@@ -619,7 +632,7 @@ export class EntitlementService {
   private async moveRow(tx: EntitlementTx, row: Subscription, toUserId: string, now: Date): Promise<void> {
     const fresh = await tx.subscription.findUnique({ where: { id: row.id } });
     if (!fresh || fresh.userId === toUserId || fresh.status === SubscriptionStatus.REFUNDED) return;
-    if (fresh.userId !== row.userId) throw new PurchaseOwnerChangedError();
+    if (fresh.userId !== row.userId || !this.held(tx).has(fresh.userId)) throw new PurchaseOwnerChangedError();
 
     // Measured on the sender's own layout (from frozenAt when the sender is paused).
     const remMs = await this.detachRow(tx, fresh, SubscriptionStatus.EXPIRED, now);
