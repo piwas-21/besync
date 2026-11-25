@@ -1,3 +1,5 @@
+import { monitoringEnabled } from './instrument'; // must stay the first import (Sentry)
+
 /**
  * BeSync Core API - NestJS Application Entry Point
  *
@@ -14,12 +16,9 @@ import { ValidationPipe, VersioningType } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import helmet from '@fastify/helmet';
 import { AppModule } from './app.module';
-import { initMonitoring, SentryExceptionFilter } from './common/monitoring';
+import { SentryExceptionFilter } from './common/monitoring';
 
 async function bootstrap() {
-  // Sentry must be initialised before the app is created. No-op without SENTRY_DSN.
-  const monitoringEnabled = initMonitoring();
-
   // Create NestJS app with Fastify adapter for better performance
   const app = await NestFactory.create<NestFastifyApplication>(
     AppModule,
