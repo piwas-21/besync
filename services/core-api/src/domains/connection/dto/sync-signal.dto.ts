@@ -7,12 +7,19 @@
  */
 
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Transform } from 'class-transformer';
 import {
   IsNotEmpty,
   IsString,
   IsUUID,
+  MaxLength,
   MinLength,
 } from 'class-validator';
+
+/** Longest "Why" message a signal may carry (after trimming). */
+export const MAX_SIGNAL_MESSAGE_LENGTH = 500;
+/** Shortest "Why" message a signal may carry (after trimming). */
+export const MIN_SIGNAL_MESSAGE_LENGTH = 10;
 
 /**
  * DTO for sending a Sync Signal
@@ -27,13 +34,23 @@ export class SendSignalDto {
   toUserId!: string;
 
   @ApiProperty({
-    description: 'Mandatory "Why" message (min 10 characters)',
+    description: 'Mandatory "Why" message (10-500 characters, trimmed)',
     example: 'I love your hiking photos! Where was that mountain trail?',
-    minLength: 10,
+    minLength: MIN_SIGNAL_MESSAGE_LENGTH,
+    maxLength: MAX_SIGNAL_MESSAGE_LENGTH,
   })
+  // Trim first so whitespace-only and padded messages are judged on their real content.
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.trim() : value,
+  )
   @IsString()
-  @IsNotEmpty()
-  @MinLength(10, { message: 'Message must be at least 10 characters' })
+  @IsNotEmpty({ message: 'Message must not be empty' })
+  @MinLength(MIN_SIGNAL_MESSAGE_LENGTH, {
+    message: `Message must be at least ${MIN_SIGNAL_MESSAGE_LENGTH} characters`,
+  })
+  @MaxLength(MAX_SIGNAL_MESSAGE_LENGTH, {
+    message: `Message must be at most ${MAX_SIGNAL_MESSAGE_LENGTH} characters`,
+  })
   message!: string;
 }
 

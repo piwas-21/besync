@@ -27,7 +27,11 @@ import {
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../identity/guards/jwt-auth.guard';
-import { SyncSignalService } from '../services/sync-signal.service';
+import {
+  FREE_DAILY_LIMIT,
+  PREMIUM_DAILY_LIMIT,
+  SyncSignalService,
+} from '../services/sync-signal.service';
 import {
   SendSignalDto,
   SignalResponseDto,
@@ -63,6 +67,7 @@ export class SyncSignalController {
     summary: 'Send a Sync Signal (Super Like)',
     description:
       'Send a Sync Signal to express special interest. Includes mandatory message. ' +
+      'Requires a verified email or phone. ' +
       'Free users: 1/day. Premium users: 5/day.',
   })
   @ApiResponse({
@@ -72,7 +77,15 @@ export class SyncSignalController {
   })
   @ApiResponse({
     status: HttpStatus.BAD_REQUEST,
-    description: 'Invalid request or daily limit reached',
+    description: 'Invalid request, daily limit reached, or signal to yourself',
+  })
+  @ApiResponse({
+    status: HttpStatus.FORBIDDEN,
+    description: 'Sender has no verified email or phone',
+  })
+  @ApiResponse({
+    status: HttpStatus.NOT_FOUND,
+    description: 'Target user not found (also returned for inactive or blocked users)',
   })
   async sendSignal(
     @Request() req: AuthenticatedRequest,
@@ -134,7 +147,7 @@ export class SyncSignalController {
 
     return {
       remaining,
-      dailyLimit: isPremium ? 5 : 1,
+      dailyLimit: isPremium ? PREMIUM_DAILY_LIMIT : FREE_DAILY_LIMIT,
       isPremium,
     };
   }
