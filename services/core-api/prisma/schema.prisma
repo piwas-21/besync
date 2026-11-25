@@ -76,6 +76,10 @@ model User {
   sentSignals        SyncSignal[]       @relation("SentSignals")
   receivedSignals    SyncSignal[]       @relation("ReceivedSignals")
 
+  // Push notifications
+  deviceTokens           DeviceToken[]
+  notificationPreference NotificationPreference?
+
   @@map("users")
 }
 
@@ -323,6 +327,38 @@ model Block {
 
   @@unique([blockerUserId, blockedUserId])
   @@map("blocks")
+}
+
+// ============================================
+// NOTIFICATIONS DOMAIN (Expo push)
+// ============================================
+
+model DeviceToken {
+  id         String   @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  // Expo push token, e.g. ExponentPushToken[xxxx]. Unique: a device belongs to one user.
+  token      String   @unique @db.VarChar(255)
+  platform   String   @db.VarChar(16) // 'ios' | 'android'
+  createdAt  DateTime @default(now()) @map("created_at")
+  lastSeenAt DateTime @default(now()) @map("last_seen_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("device_tokens")
+}
+
+// One row per user, created lazily on first read/update. A missing row means
+// "all types on" (the defaults below).
+model NotificationPreference {
+  userId     String   @id @map("user_id") @db.Uuid
+  newMatch   Boolean  @default(true) @map("new_match")
+  newMessage Boolean  @default(true) @map("new_message")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("notification_preferences")
 }
 
 // ============================================

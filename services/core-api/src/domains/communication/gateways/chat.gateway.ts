@@ -23,6 +23,7 @@ import { JwtService } from '@nestjs/jwt';
 import { ChatService, CONVERSATION_UNAVAILABLE } from '../services/chat.service';
 import { TokenBlacklistService } from '../../../common/redis/token-blacklist.service';
 import { SafetyEventsService } from '../../safety/services/safety-events.service';
+import { NotificationsService } from '../../notifications/services/notifications.service';
 import {
   SendMessageDto,
   MarkReadDto,
@@ -80,6 +81,7 @@ export class ChatGateway
     private readonly jwtService: JwtService,
     private readonly tokenBlacklist: TokenBlacklistService,
     private readonly safetyEvents: SafetyEventsService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   afterInit() {
@@ -120,6 +122,8 @@ export class ChatGateway
         return;
       }
       client.userId = userId;
+      // Visible through server.in(room).fetchSockets() (also on a multi-node adapter)
+      client.data.userId = userId;
 
       // Track connected user
       if (!this.connectedUsers.has(userId)) {
@@ -227,6 +231,9 @@ export class ChatGateway
       this.server
         .to(`conversation:${data.conversationId}`)
         .emit(WS_EVENTS.NEW_MESSAGE, message);
+
+      // Push the recipient if they are not in the room (fire-and-forget)
+      void this.pushIfRecipientAway(data.conversationId, userId);
 
       this.logger.log(`Message sent in conversation ${data.conversationId}`);
       return { success: true, message };
@@ -350,6 +357,23 @@ export class ChatGateway
       this.server.to(peerIds.map((id) => `user:${id}`)).emit(event, { userId });
     } catch (error: any) {
       this.logger.warn(`Presence broadcast failed for ${userId}: ${error?.message}`);
+    }
+  }
+
+  /**
+   * Push notification for a new message, unless the recipient is joined to the
+   * conversation room (they already see it live). Never throws: a failure here
+   * must not affect the message that was just sent.
+   */
+  private async pushIfRecipientAway(conversationId: string, senderId: string) {
+    try {
+      const sockets = await this.server.in(`conversation:${conversationId}`).fetchSockets();
+      const joinedUserIds = sockets
+        .map((socket) => socket.data?.userId)
+        .filter((id): id is string => typeof id === 'string');
+      await this.notifications.notifyNewMessage({ conversationId, senderId, joinedUserIds });
+    } catch (error: any) {
+      this.logger.warn(`Message push skipped for ${conversationId}: ${error?.message}`);
     }
   }
 

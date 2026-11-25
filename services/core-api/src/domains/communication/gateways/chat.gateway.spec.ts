@@ -25,6 +25,7 @@ describe('ChatGateway safety enforcement', () => {
     markAsRead: jest.fn(),
     getPresencePeerIds: jest.fn(),
   };
+  const notifications = { notifyNewMessage: jest.fn() };
   const jwtService = { verify: jest.fn() };
   const blacklist = { isBlacklisted: jest.fn() };
   const emitToRoom = jest.fn();
@@ -36,16 +37,22 @@ describe('ChatGateway safety enforcement', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     chatService.getPresencePeerIds.mockResolvedValue([]);
-    events = new SafetyEventsService();
-    gateway = new ChatGateway(chatService as any, jwtService as any, blacklist as any, events);
+    notifications.notifyNewMessage.mockResolvedValue(undefined);
+    events =new SafetyEventsService();
+    gateway = new ChatGateway(chatService as any, jwtService as any, blacklist as any, events, notifications as any);
     server = {
       to: jest.fn().mockReturnValue({ emit: emitToRoom }),
-      in: jest.fn().mockReturnValue({ socketsLeave: jest.fn(), disconnectSockets: jest.fn() }),
+      in: jest.fn().mockReturnValue({
+        socketsLeave: jest.fn(),
+        disconnectSockets: jest.fn(),
+        fetchSockets: jest.fn().mockResolvedValue([]),
+      }),
     };
     (gateway as any).server = server;
     client = {
       id: 's1',
       userId: 'u1',
+      data: {} as Record<string, unknown>,
       emit: jest.fn(),
       join: jest.fn(),
       disconnect: jest.fn(),
@@ -126,6 +133,76 @@ describe('ChatGateway safety enforcement', () => {
     expect(result).toEqual({ success: true, message: { id: 'm1' } });
     expect(emitToRoom).toHaveBeenCalledWith(WS_EVENTS.NEW_MESSAGE, { id: 'm1' });
     expect(client.emit).not.toHaveBeenCalled();
+  });
+
+  describe('push notification for a new message', () => {
+    const flush = () => new Promise((r) => setImmediate(r));
+    const inRoom = (userIds: unknown[]) =>
+      server.in.mockReturnValue({
+        fetchSockets: jest.fn().mockResolvedValue(userIds.map((userId) => ({ data: { userId } }))),
+      });
+
+    it('notifies with the users currently joined to the conversation room', async () => {
+      chatService.sendMessage.mockResolvedValue({ id: 'm1' });
+      inRoom(['u1', 'u2']);
+
+      await gateway.handleSendMessage(client, { conversationId: 'c1', content: 'hi' } as any);
+      await flush();
+
+      expect(server.in).toHaveBeenCalledWith('conversation:c1');
+      expect(notifications.notifyNewMessage).toHaveBeenCalledWith({
+        conversationId: 'c1',
+        senderId: 'u1',
+        joinedUserIds: ['u1', 'u2'],
+      });
+    });
+
+    it('ignores sockets without a user id', async () => {
+      chatService.sendMessage.mockResolvedValue({ id: 'm1' });
+      inRoom(['u1', undefined]);
+
+      await gateway.handleSendMessage(client, { conversationId: 'c1', content: 'hi' } as any);
+      await flush();
+
+      expect(notifications.notifyNewMessage).toHaveBeenCalledWith(
+        expect.objectContaining({ joinedUserIds: ['u1'] }),
+      );
+    });
+
+    it('a failing push never breaks the sent message', async () => {
+      chatService.sendMessage.mockResolvedValue({ id: 'm1' });
+      server.in.mockReturnValue({ fetchSockets: jest.fn().mockRejectedValue(new Error('adapter down')) });
+      notifications.notifyNewMessage.mockRejectedValue(new Error('expo down'));
+
+      const result = await gateway.handleSendMessage(client, {
+        conversationId: 'c1',
+        content: 'hi',
+      } as any);
+      await flush();
+
+      expect(result).toEqual({ success: true, message: { id: 'm1' } });
+      expect(client.emit).not.toHaveBeenCalled();
+    });
+
+    it('does not push when the message was refused', async () => {
+      chatService.sendMessage.mockRejectedValue(UNAVAILABLE());
+
+      await gateway.handleSendMessage(client, { conversationId: 'c1', content: 'hi' } as any);
+      await flush();
+
+      expect(notifications.notifyNewMessage).not.toHaveBeenCalled();
+    });
+
+    it('stores the user id on socket.data at connection (so fetchSockets can read it)', async () => {
+      client.userId = undefined;
+      jwtService.verify.mockReturnValue({ sub: 'u1', jti: 'j1' });
+      blacklist.isBlacklisted.mockResolvedValue(false);
+      chatService.isAccountActive.mockResolvedValue(true);
+
+      await gateway.handleConnection(client);
+
+      expect(client.data.userId).toBe('u1');
+    });
   });
 
   it('join_conversation: refuses with code and does not join', async () => {

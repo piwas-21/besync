@@ -8,6 +8,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { DiscoveryService } from './discovery.service';
 import { PrismaService } from '../../../common/prisma/prisma.service';
+import { NotificationsService } from '../../notifications/services/notifications.service';
 
 const mockPrisma: any = {
   profile: {
@@ -31,6 +32,7 @@ const mockPrisma: any = {
   match: {
     upsert: jest.fn(),
     update: jest.fn(),
+    findUnique: jest.fn(),
   },
   $transaction: jest.fn((cb: (tx: unknown) => unknown) => cb(mockPrisma)),
 };
@@ -67,16 +69,22 @@ const mockProfiles = [
   },
 ];
 
+const mockNotifications = {
+  notifyNewMatch: jest.fn(),
+};
+
 describe('DiscoveryService', () => {
   let service: DiscoveryService;
 
   beforeEach(async () => {
     jest.clearAllMocks();
+    mockNotifications.notifyNewMatch.mockResolvedValue(undefined);
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         DiscoveryService,
         { provide: PrismaService, useValue: mockPrisma },
+        { provide: NotificationsService, useValue: mockNotifications },
       ],
     }).compile();
 
@@ -289,6 +297,7 @@ describe('DiscoveryService', () => {
 
     beforeEach(() => {
       mockPrisma.block.findFirst.mockResolvedValue(null);
+      mockPrisma.match.findUnique.mockResolvedValue(null); // no earlier match
     });
 
     it('should create a like with 72h expiry', async () => {
@@ -314,6 +323,75 @@ describe('DiscoveryService', () => {
       expect(result.success).toBe(true);
       expect(result.isMatch).toBe(true);
       expect(result.matchId).toBe('match-001');
+    });
+
+    describe('new-match push', () => {
+      beforeEach(() => {
+        mockPrisma.user.findUnique.mockResolvedValue(activeTarget);
+        mockPrisma.like.upsert.mockResolvedValue({ id: 'like-1' });
+        mockPrisma.like.findUnique.mockResolvedValue({ id: 'like-mutual', expiresAt: future() });
+        mockPrisma.match.upsert.mockResolvedValue({ id: 'match-001', status: 'ACTIVE' });
+      });
+
+      it('notifies both users (sorted ids) after a brand-new match', async () => {
+        await service.likeProfile('user-me', 'user-target');
+
+        expect(mockNotifications.notifyNewMatch).toHaveBeenCalledTimes(1);
+        expect(mockNotifications.notifyNewMatch).toHaveBeenCalledWith(
+          'user-me',
+          'user-target',
+          'match-001',
+        );
+      });
+
+      it('runs after the transaction has committed', async () => {
+        const order: string[] = [];
+        mockPrisma.$transaction.mockImplementationOnce(async (cb: (t: unknown) => unknown) => {
+          const result = await cb(mockPrisma);
+          order.push('commit');
+          return result;
+        });
+        mockNotifications.notifyNewMatch.mockImplementation(async () => {
+          order.push('push');
+        });
+
+        await service.likeProfile('user-me', 'user-target');
+
+        expect(order).toEqual(['commit', 'push']);
+      });
+
+      it('does not push again when the match already existed', async () => {
+        mockPrisma.match.findUnique.mockResolvedValue({ id: 'match-001' });
+
+        const result = await service.likeProfile('user-me', 'user-target');
+
+        expect(result.isMatch).toBe(true);
+        expect(mockNotifications.notifyNewMatch).not.toHaveBeenCalled();
+      });
+
+      it('does not push when no match is made', async () => {
+        mockPrisma.like.findUnique.mockResolvedValue(null);
+
+        await service.likeProfile('user-me', 'user-target');
+
+        expect(mockNotifications.notifyNewMatch).not.toHaveBeenCalled();
+      });
+
+      it('does not push for a BLOCKED match', async () => {
+        mockPrisma.match.upsert.mockResolvedValue({ id: 'match-001', status: 'BLOCKED' });
+
+        await service.likeProfile('user-me', 'user-target');
+
+        expect(mockNotifications.notifyNewMatch).not.toHaveBeenCalled();
+      });
+
+      it('a push failure never breaks the like', async () => {
+        mockNotifications.notifyNewMatch.mockRejectedValue(new Error('expo down'));
+
+        const result = await service.likeProfile('user-me', 'user-target');
+
+        expect(result).toEqual({ success: true, isMatch: true, matchId: 'match-001' });
+      });
     });
 
     it('should throw NotFoundException when target user does not exist', async () => {
@@ -396,7 +474,11 @@ describe('DiscoveryService', () => {
 
       it('upserts the match and re-checks the block inside one transaction', async () => {
         const tx = {
-          match: { upsert: jest.fn().mockResolvedValue({ id: 'match-001', status: 'ACTIVE' }), update: jest.fn() },
+          match: {
+            upsert: jest.fn().mockResolvedValue({ id: 'match-001', status: 'ACTIVE' }),
+            update: jest.fn(),
+            findUnique: jest.fn().mockResolvedValue(null),
+          },
           block: { findFirst: jest.fn().mockResolvedValue(null) },
         };
         mockPrisma.$transaction.mockImplementationOnce((cb: (t: unknown) => unknown) => cb(tx));
@@ -422,7 +504,11 @@ describe('DiscoveryService', () => {
 
       it('marks the match BLOCKED and returns a non-match when a block appeared meanwhile', async () => {
         const tx = {
-          match: { upsert: jest.fn().mockResolvedValue({ id: 'match-001', status: 'ACTIVE' }), update: jest.fn() },
+          match: {
+            upsert: jest.fn().mockResolvedValue({ id: 'match-001', status: 'ACTIVE' }),
+            update: jest.fn(),
+            findUnique: jest.fn().mockResolvedValue(null),
+          },
           block: { findFirst: jest.fn().mockResolvedValue({ id: 'block-late' }) },
         };
         mockPrisma.$transaction.mockImplementationOnce((cb: (t: unknown) => unknown) => cb(tx));
@@ -439,7 +525,11 @@ describe('DiscoveryService', () => {
 
       it('leaves an already non-ACTIVE match alone when blocked', async () => {
         const tx = {
-          match: { upsert: jest.fn().mockResolvedValue({ id: 'match-001', status: 'UNMATCHED' }), update: jest.fn() },
+          match: {
+            upsert: jest.fn().mockResolvedValue({ id: 'match-001', status: 'UNMATCHED' }),
+            update: jest.fn(),
+            findUnique: jest.fn().mockResolvedValue(null),
+          },
           block: { findFirst: jest.fn().mockResolvedValue({ id: 'block-late' }) },
         };
         mockPrisma.$transaction.mockImplementationOnce((cb: (t: unknown) => unknown) => cb(tx));

@@ -23,6 +23,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../../../common/prisma/prisma.service';
+import { NotificationsService } from '../../notifications/services/notifications.service';
 import { isPhotoVerified, pickLeadPhoto } from '../../identity/services/photo-verification';
 
 export const DEFAULT_DAILY_PICKS = 10;
@@ -52,7 +53,10 @@ export interface DiscoveryResult {
 export class DiscoveryService {
   private readonly logger = new Logger(DiscoveryService.name);
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly notifications: NotificationsService,
+  ) {}
 
   /**
    * Get discovery feed for a user.
@@ -212,6 +216,12 @@ export class DiscoveryService {
       // before the check turns the match BLOCKED. (Chat refuses blocked pairs
       // anyway, so a block landing after the check cannot be exploited.)
       const outcome = await this.prisma.$transaction(async (tx) => {
+        // Only a brand-new match is announced; a repeated like on an existing
+        // match must not push again.
+        const existing = await tx.match.findUnique({
+          where: { user1Id_user2Id: { user1Id, user2Id } },
+          select: { id: true },
+        });
         const match = await tx.match.upsert({
           where: {
             user1Id_user2Id: { user1Id, user2Id },
@@ -243,7 +253,7 @@ export class DiscoveryService {
         if (match.status !== 'ACTIVE') {
           return { isMatch: false as const };
         }
-        return { isMatch: true as const, matchId: match.id };
+        return { isMatch: true as const, matchId: match.id, created: !existing };
       });
 
       if (!outcome.isMatch) {
@@ -251,6 +261,12 @@ export class DiscoveryService {
       }
 
       this.logger.log(`Match created: ${user1Id} <-> ${user2Id}`);
+      if (outcome.created) {
+        // After commit, fire-and-forget: a push failure never affects the like.
+        void this.notifications
+          .notifyNewMatch(user1Id, user2Id, outcome.matchId)
+          .catch((error: unknown) => this.logger.warn(`Match push failed: ${String(error)}`));
+      }
       return { success: true, isMatch: true, matchId: outcome.matchId };
     }
 

@@ -1,0 +1,182 @@
+/**
+ * Notifications Controller - HTTP tests
+ *
+ * Real Fastify app, real JwtAuthGuard + ValidationPipe (same options as main.ts),
+ * mocked NotificationSettingsService.
+ */
+
+import 'reflect-metadata';
+import { Test } from '@nestjs/testing';
+import { Injectable, ValidationPipe } from '@nestjs/common';
+import { FastifyAdapter, NestFastifyApplication } from '@nestjs/platform-fastify';
+import { PassportModule, PassportStrategy } from '@nestjs/passport';
+import { JwtModule, JwtService } from '@nestjs/jwt';
+import { ExtractJwt, Strategy } from 'passport-jwt';
+import { NotificationsController } from './notifications.controller';
+import { NotificationSettingsService } from '../services/notification-settings.service';
+
+const SECRET = 'test-secret';
+const ME = '11111111-1111-4111-8111-111111111111';
+const TOKEN = 'ExponentPushToken[aaaaaaaaaaaaaaaaaaaaaa]';
+
+@Injectable()
+class TestJwtStrategy extends PassportStrategy(Strategy) {
+  constructor() {
+    super({ jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(), secretOrKey: SECRET });
+  }
+  validate(payload: { sub: string }) {
+    return { id: payload.sub, sub: payload.sub };
+  }
+}
+
+const settings = {
+  registerDevice: jest.fn(),
+  removeDevice: jest.fn(),
+  getPreferences: jest.fn(),
+  updatePreferences: jest.fn(),
+};
+
+describe('NotificationsController', () => {
+  let app: NestFastifyApplication;
+  let headers: { authorization: string };
+
+  beforeAll(async () => {
+    const moduleRef = await Test.createTestingModule({
+      imports: [PassportModule.register({ defaultStrategy: 'jwt' }), JwtModule.register({ secret: SECRET })],
+      controllers: [NotificationsController],
+      providers: [TestJwtStrategy, { provide: NotificationSettingsService, useValue: settings }],
+    }).compile();
+
+    app = moduleRef.createNestApplication<NestFastifyApplication>(new FastifyAdapter());
+    app.useGlobalPipes(
+      new ValidationPipe({
+        whitelist: true,
+        forbidNonWhitelisted: true,
+        transform: true,
+        transformOptions: { enableImplicitConversion: true },
+      }),
+    );
+    await app.init();
+    await app.getHttpAdapter().getInstance().ready();
+    headers = { authorization: `Bearer ${moduleRef.get(JwtService).sign({ sub: ME })}` };
+  });
+
+  afterAll(async () => {
+    await app.close();
+  });
+
+  beforeEach(() => jest.resetAllMocks());
+
+  it.each([
+    ['POST', '/notifications/devices'],
+    ['DELETE', `/notifications/devices/${encodeURIComponent(TOKEN)}`],
+    ['GET', '/notifications/preferences'],
+    ['PATCH', '/notifications/preferences'],
+  ])('%s %s without a JWT returns 401', async (method, url) => {
+    const res = await app.inject({ method: method as any, url, payload: method === 'DELETE' ? undefined : {} });
+    expect(res.statusCode).toBe(401);
+  });
+
+  describe('POST /notifications/devices', () => {
+    it('registers the token for the caller (201)', async () => {
+      settings.registerDevice.mockResolvedValue({ registered: true });
+
+      const res = await app.inject({
+        method: 'POST',
+        url: '/notifications/devices',
+        headers,
+        payload: { token: TOKEN, platform: 'android' },
+      });
+
+      expect(res.statusCode).toBe(201);
+      expect(res.json()).toEqual({ registered: true });
+      expect(settings.registerDevice).toHaveBeenCalledWith(ME, { token: TOKEN, platform: 'android' });
+    });
+
+    it.each([
+      ['a non-Expo token', { token: 'fcm-raw-token', platform: 'ios' }],
+      ['a token with whitespace', { token: 'ExponentPushToken[a b]', platform: 'ios' }],
+      ['an over-long token', { token: `ExponentPushToken[${'a'.repeat(300)}]`, platform: 'ios' }],
+      ['an unknown platform', { token: TOKEN, platform: 'web' }],
+      ['a missing platform', { token: TOKEN }],
+      ['a missing token', { platform: 'ios' }],
+      ['an unknown field', { token: TOKEN, platform: 'ios', userId: 'someone-else' }],
+    ])('rejects %s with 400', async (_name, payload) => {
+      const res = await app.inject({ method: 'POST', url: '/notifications/devices', headers, payload });
+
+      expect(res.statusCode).toBe(400);
+      expect(settings.registerDevice).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('DELETE /notifications/devices/:token', () => {
+    it('removes the caller\'s token (204), decoding the URL', async () => {
+      settings.removeDevice.mockResolvedValue(undefined);
+
+      const res = await app.inject({
+        method: 'DELETE',
+        url: `/notifications/devices/${encodeURIComponent(TOKEN)}`,
+        headers,
+      });
+
+      expect(res.statusCode).toBe(204);
+      expect(settings.removeDevice).toHaveBeenCalledWith(ME, TOKEN);
+    });
+
+    it('rejects a malformed token with 400', async () => {
+      const res = await app.inject({
+        method: 'DELETE',
+        url: '/notifications/devices/not-a-token',
+        headers,
+      });
+
+      expect(res.statusCode).toBe(400);
+      expect(settings.removeDevice).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('GET /notifications/preferences', () => {
+    it('returns the caller\'s preferences', async () => {
+      settings.getPreferences.mockResolvedValue({ newMatch: true, newMessage: false });
+
+      const res = await app.inject({ method: 'GET', url: '/notifications/preferences', headers });
+
+      expect(res.statusCode).toBe(200);
+      expect(res.json()).toEqual({ newMatch: true, newMessage: false });
+      expect(settings.getPreferences).toHaveBeenCalledWith(ME);
+    });
+  });
+
+  describe('PATCH /notifications/preferences', () => {
+    it('updates the supplied fields', async () => {
+      settings.updatePreferences.mockResolvedValue({ newMatch: false, newMessage: true });
+
+      const res = await app.inject({
+        method: 'PATCH',
+        url: '/notifications/preferences',
+        headers,
+        payload: { newMatch: false },
+      });
+
+      expect(res.statusCode).toBe(200);
+      expect(res.json()).toEqual({ newMatch: false, newMessage: true });
+      expect(settings.updatePreferences).toHaveBeenCalledWith(ME, { newMatch: false });
+    });
+
+    it.each([
+      ['a non-boolean value', { newMatch: 'maybe' }],
+      ['the string "false" (implicit conversion would make it true)', { newMessage: 'false' }],
+      ['an unknown field', { marketing: true }],
+    ])('rejects %s with 400', async (_name, payload) => {
+      const res = await app.inject({
+        method: 'PATCH',
+        url: '/notifications/preferences',
+        headers,
+        payload,
+      });
+
+      expect(res.statusCode).toBe(400);
+      expect(settings.updatePreferences).not.toHaveBeenCalled();
+    });
+  });
+});

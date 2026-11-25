@@ -93,6 +93,8 @@ export class GdprService {
       receivedLikes,
       blocks,
       subscriptions,
+      deviceTokens,
+      notificationPreference,
     ] = await Promise.all([
       this.prisma.like.findMany({ where: { fromUserId: userId } }),
       this.prisma.like.findMany({ where: { toUserId: userId } }),
@@ -101,6 +103,11 @@ export class GdprService {
         where: { userId },
         orderBy: { createdAt: 'asc' },
       }),
+      this.prisma.deviceToken.findMany({
+        where: { userId },
+        orderBy: { createdAt: 'asc' },
+      }),
+      this.prisma.notificationPreference.findUnique({ where: { userId } }),
     ]);
 
     // Get photos via profile
@@ -173,6 +180,19 @@ export class GdprService {
         currency: s.currency,
         recordedAt: s.createdAt,
       })),
+      notifications: {
+        // No stored row means the defaults: every type on.
+        preferences: {
+          newMatch: notificationPreference?.newMatch ?? true,
+          newMessage: notificationPreference?.newMessage ?? true,
+        },
+        devices: deviceTokens.map(d => ({
+          token: d.token,
+          platform: d.platform,
+          registeredAt: d.createdAt,
+          lastSeenAt: d.lastSeenAt,
+        })),
+      },
     };
 
     this.logger.log(`User data exported for ${userId}`);
@@ -208,6 +228,13 @@ export class GdprService {
         deletedAt: now,
       },
     });
+
+    // Push tokens and notification preferences go right away (no pushes to a
+    // deactivated account, and they are personal data).
+    await Promise.all([
+      this.prisma.deviceToken.deleteMany({ where: { userId } }),
+      this.prisma.notificationPreference.deleteMany({ where: { userId } }),
+    ]);
 
     this.logger.warn(`Account deletion requested for user ${userId}, scheduled for ${completionDate.toISOString()}`);
 

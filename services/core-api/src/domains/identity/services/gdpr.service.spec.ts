@@ -49,6 +49,14 @@ const mockPrisma = {
   subscription: {
     findMany: jest.fn(),
   },
+  deviceToken: {
+    findMany: jest.fn(),
+    deleteMany: jest.fn(),
+  },
+  notificationPreference: {
+    findUnique: jest.fn(),
+    deleteMany: jest.fn(),
+  },
 };
 
 describe('GdprService', () => {
@@ -57,6 +65,10 @@ describe('GdprService', () => {
   beforeEach(async () => {
     jest.clearAllMocks();
     mockPrisma.subscription.findMany.mockResolvedValue([]);
+    mockPrisma.deviceToken.findMany.mockResolvedValue([]);
+    mockPrisma.deviceToken.deleteMany.mockResolvedValue({ count: 0 });
+    mockPrisma.notificationPreference.findUnique.mockResolvedValue(null);
+    mockPrisma.notificationPreference.deleteMany.mockResolvedValue({ count: 0 });
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -187,6 +199,60 @@ describe('GdprService', () => {
       expect(result.subscriptions).toEqual([]);
     });
 
+    it('should export device tokens and notification preferences', async () => {
+      const registered = new Date('2026-11-01');
+      const seen = new Date('2026-11-20');
+      mockPrisma.user.findUnique.mockResolvedValue(mockUser);
+      mockPrisma.like.findMany.mockResolvedValue([]);
+      mockPrisma.block.findMany.mockResolvedValue([]);
+      mockPrisma.profile.findUnique.mockResolvedValue({ ...mockUser.profile, photos: [] });
+      mockPrisma.deviceToken.findMany.mockResolvedValue([
+        {
+          id: 'd1',
+          userId: 'user-123',
+          token: 'ExponentPushToken[abc]',
+          platform: 'ios',
+          createdAt: registered,
+          lastSeenAt: seen,
+        },
+      ]);
+      mockPrisma.notificationPreference.findUnique.mockResolvedValue({
+        userId: 'user-123',
+        newMatch: true,
+        newMessage: false,
+      });
+
+      const result = (await service.getUserData('user-123')) as any;
+
+      expect(mockPrisma.deviceToken.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { userId: 'user-123' } }),
+      );
+      expect(result.notifications.preferences).toEqual({ newMatch: true, newMessage: false });
+      expect(result.notifications.devices).toEqual([
+        {
+          token: 'ExponentPushToken[abc]',
+          platform: 'ios',
+          registeredAt: registered,
+          lastSeenAt: seen,
+        },
+      ]);
+      expect(result.notifications.devices[0]).not.toHaveProperty('userId');
+    });
+
+    it('should export default preferences (all on) when none are stored', async () => {
+      mockPrisma.user.findUnique.mockResolvedValue(mockUser);
+      mockPrisma.like.findMany.mockResolvedValue([]);
+      mockPrisma.block.findMany.mockResolvedValue([]);
+      mockPrisma.profile.findUnique.mockResolvedValue({ ...mockUser.profile, photos: [] });
+
+      const result = (await service.getUserData('user-123')) as any;
+
+      expect(result.notifications).toEqual({
+        preferences: { newMatch: true, newMessage: true },
+        devices: [],
+      });
+    });
+
     it('should throw NotFoundException when user not found', async () => {
       mockPrisma.user.findUnique.mockResolvedValue(null);
 
@@ -247,6 +313,27 @@ describe('GdprService', () => {
           deletedAt: expect.any(Date),
         },
       });
+    });
+
+    it('should clear device tokens and notification preferences', async () => {
+      mockPrisma.user.findUnique.mockResolvedValue(mockUser);
+      mockPrisma.user.update.mockResolvedValue({ ...mockUser, accountStatus: 'DELETED' });
+
+      await service.requestAccountDeletion('user-123');
+
+      expect(mockPrisma.deviceToken.deleteMany).toHaveBeenCalledWith({ where: { userId: 'user-123' } });
+      expect(mockPrisma.notificationPreference.deleteMany).toHaveBeenCalledWith({
+        where: { userId: 'user-123' },
+      });
+    });
+
+    it('should not touch push data when the user does not exist', async () => {
+      mockPrisma.user.findUnique.mockResolvedValue(null);
+
+      await expect(service.requestAccountDeletion('nonexistent')).rejects.toThrow(NotFoundException);
+
+      expect(mockPrisma.deviceToken.deleteMany).not.toHaveBeenCalled();
+      expect(mockPrisma.notificationPreference.deleteMany).not.toHaveBeenCalled();
     });
 
     it('should set 30-day completion date', async () => {
