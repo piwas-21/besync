@@ -15,6 +15,7 @@ import {
 } from 'react-native';
 import { COLORS, SPACING, FONT_SIZES } from '../../constants';
 import { chatApi, Conversation } from '../../api';
+import { getOtherParticipant } from '../../api/chat';
 import { useAuth } from '../../contexts/AuthContext';
 import { useNavigation } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
