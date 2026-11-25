@@ -38,6 +38,8 @@ export class ChatService {
       throw new ForbiddenException('You are not a participant in this conversation');
     }
 
+    await this.assertConversationOpen(conversation);
+
     // Calculate expiry time (Digital Entropy - 24 hours)
     const expiresAt = new Date();
     expiresAt.setHours(expiresAt.getHours() + MESSAGE_EXPIRY_HOURS);
@@ -79,6 +81,8 @@ export class ChatService {
       throw new ForbiddenException('You are not a participant in this conversation');
     }
 
+    await this.assertConversationOpen(conversation);
+
     const messages = await this.prisma.message.findMany({
       where: {
         conversationId,
@@ -114,6 +118,7 @@ export class ChatService {
     if (match.user1Id !== userId && match.user2Id !== userId) {
       throw new ForbiddenException('You are not a participant in this conversation');
     }
+    await this.assertConversationOpen(message.conversation);
 
     // Only mark as read if not the sender
     if (message.senderId !== userId) {
@@ -203,6 +208,32 @@ export class ChatService {
     }
 
     return conversation;
+  }
+
+  /**
+   * Safety enforcement: the match must be ACTIVE and neither participant
+   * may have blocked the other.
+   */
+  private async assertConversationOpen(conversation: {
+    match: { user1Id: string; user2Id: string; status: string };
+  }): Promise<void> {
+    const { user1Id, user2Id, status } = conversation.match;
+    if (status !== 'ACTIVE') {
+      throw new ForbiddenException('This conversation is no longer available');
+    }
+
+    const block = await this.prisma.block.findFirst({
+      where: {
+        OR: [
+          { blockerUserId: user1Id, blockedUserId: user2Id },
+          { blockerUserId: user2Id, blockedUserId: user1Id },
+        ],
+      },
+      select: { id: true },
+    });
+    if (block) {
+      throw new ForbiddenException('This conversation is no longer available');
+    }
   }
 
   /**

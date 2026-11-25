@@ -1,0 +1,216 @@
+/**
+ * Safety Controller - HTTP tests
+ *
+ * Real Fastify app, real JwtAuthGuard + AdminGuard + ValidationPipe,
+ * mocked SafetyService.
+ */
+
+import 'reflect-metadata';
+import { Test } from '@nestjs/testing';
+import { Injectable, ValidationPipe } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import {
+  FastifyAdapter,
+  NestFastifyApplication,
+} from '@nestjs/platform-fastify';
+import { PassportModule, PassportStrategy } from '@nestjs/passport';
+import { JwtModule, JwtService } from '@nestjs/jwt';
+import { ExtractJwt, Strategy } from 'passport-jwt';
+import { SafetyController } from './safety.controller';
+import { SafetyService } from '../services/safety.service';
+import { AdminGuard } from '../guards/admin.guard';
+
+const SECRET = 'test-secret';
+const ME = '11111111-1111-4111-8111-111111111111';
+const OTHER = '22222222-2222-4222-8222-222222222222';
+const ADMIN = '33333333-3333-4333-8333-333333333333';
+
+@Injectable()
+class TestJwtStrategy extends PassportStrategy(Strategy) {
+  constructor() {
+    super({
+      jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),
+      secretOrKey: SECRET,
+    });
+  }
+  validate(payload: { sub: string }) {
+    return { id: payload.sub, sub: payload.sub };
+  }
+}
+
+const service = {
+  blockUser: jest.fn(),
+  unblockUser: jest.fn().mockResolvedValue(undefined),
+  listBlocks: jest.fn().mockResolvedValue([]),
+  createReport: jest.fn(),
+  listReports: jest.fn().mockResolvedValue({ data: [], meta: { total: 0, page: 1, limit: 20 } }),
+  updateReport: jest.fn().mockResolvedValue({ id: 'r' }),
+};
+
+async function buildApp(adminIds: string | undefined) {
+  const moduleRef = await Test.createTestingModule({
+    imports: [
+      PassportModule.register({ defaultStrategy: 'jwt' }),
+      JwtModule.register({ secret: SECRET }),
+    ],
+    controllers: [SafetyController],
+    providers: [
+      TestJwtStrategy,
+      AdminGuard,
+      { provide: SafetyService, useValue: service },
+      { provide: ConfigService, useValue: { get: () => adminIds } },
+    ],
+  }).compile();
+
+  const app = moduleRef.createNestApplication<NestFastifyApplication>(new FastifyAdapter());
+  app.useGlobalPipes(
+    new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }),
+  );
+  await app.init();
+  await app.getHttpAdapter().getInstance().ready();
+  const jwt = moduleRef.get(JwtService);
+  const auth = (id: string) => ({ authorization: `Bearer ${jwt.sign({ sub: id })}` });
+  return { app, auth };
+}
+
+describe('SafetyController', () => {
+  let app: NestFastifyApplication;
+  let auth: (id: string) => { authorization: string };
+
+  beforeAll(async () => {
+    ({ app, auth } = await buildApp(`${ADMIN}, other-admin`));
+  });
+  afterAll(async () => {
+    await app.close();
+  });
+  beforeEach(() => jest.clearAllMocks());
+
+  it.each([
+    ['POST', '/safety/blocks'],
+    ['GET', '/safety/blocks'],
+    ['POST', '/safety/reports'],
+    ['GET', '/safety/admin/reports'],
+  ])('%s %s without JWT returns 401', async (method, url) => {
+    const res = await app.inject({ method: method as any, url, payload: method === 'POST' ? {} : undefined });
+    expect(res.statusCode).toBe(401);
+  });
+
+  it('POST /safety/blocks returns 201 with the block shape', async () => {
+    service.blockUser.mockResolvedValue({ id: 'b1', blockedUserId: OTHER, createdAt: new Date() });
+    const res = await app.inject({
+      method: 'POST',
+      url: '/safety/blocks',
+      headers: auth(ME),
+      payload: { blockedUserId: OTHER },
+    });
+    expect(res.statusCode).toBe(201);
+    expect(res.json()).toMatchObject({ id: 'b1', blockedUserId: OTHER });
+    expect(service.blockUser).toHaveBeenCalledWith(ME, { blockedUserId: OTHER });
+  });
+
+  it('POST /safety/blocks validates the body (400)', async () => {
+    const bad = [
+      { blockedUserId: 'not-a-uuid' },
+      { blockedUserId: OTHER, reason: 'x'.repeat(501) },
+      { blockedUserId: OTHER, extra: 1 },
+    ];
+    for (const payload of bad) {
+      const res = await app.inject({
+        method: 'POST',
+        url: '/safety/blocks',
+        headers: auth(ME),
+        payload,
+      });
+      expect(res.statusCode).toBe(400);
+    }
+    expect(service.blockUser).not.toHaveBeenCalled();
+  });
+
+  it('DELETE /safety/blocks/:id returns 204', async () => {
+    const res = await app.inject({
+      method: 'DELETE',
+      url: `/safety/blocks/${OTHER}`,
+      headers: auth(ME),
+    });
+    expect(res.statusCode).toBe(204);
+    expect(service.unblockUser).toHaveBeenCalledWith(ME, OTHER);
+  });
+
+  it('POST /safety/reports returns 201 and validates reason/description', async () => {
+    service.createReport.mockResolvedValue({ id: 'r1', status: 'PENDING' });
+    const ok = await app.inject({
+      method: 'POST',
+      url: '/safety/reports',
+      headers: auth(ME),
+      payload: { reportedUserId: OTHER, reason: 'SCAM', description: 'x' },
+    });
+    expect(ok.statusCode).toBe(201);
+    expect(ok.json()).toEqual({ id: 'r1', status: 'PENDING' });
+
+    for (const payload of [
+      { reportedUserId: OTHER, reason: 'NOPE' },
+      { reportedUserId: OTHER, reason: 'SPAM', description: 'x'.repeat(1001) },
+    ]) {
+      const res = await app.inject({
+        method: 'POST',
+        url: '/safety/reports',
+        headers: auth(ME),
+        payload,
+      });
+      expect(res.statusCode).toBe(400);
+    }
+  });
+
+  it('admin routes return 403 for a non-admin user', async () => {
+    const list = await app.inject({ method: 'GET', url: '/safety/admin/reports', headers: auth(ME) });
+    const patch = await app.inject({
+      method: 'PATCH',
+      url: `/safety/admin/reports/${OTHER}`,
+      headers: auth(ME),
+      payload: { status: 'RESOLVED' },
+    });
+    expect(list.statusCode).toBe(403);
+    expect(patch.statusCode).toBe(403);
+    expect(service.listReports).not.toHaveBeenCalled();
+    expect(service.updateReport).not.toHaveBeenCalled();
+  });
+
+  it('admin can list (with query parsing) and review reports', async () => {
+    const list = await app.inject({
+      method: 'GET',
+      url: '/safety/admin/reports?status=PENDING&page=2&limit=5',
+      headers: auth(ADMIN),
+    });
+    expect(list.statusCode).toBe(200);
+    expect(service.listReports).toHaveBeenCalledWith({ status: 'PENDING', page: 2, limit: 5 });
+
+    const patch = await app.inject({
+      method: 'PATCH',
+      url: `/safety/admin/reports/${OTHER}`,
+      headers: auth(ADMIN),
+      payload: { status: 'RESOLVED', action: 'BAN' },
+    });
+    expect(patch.statusCode).toBe(200);
+    expect(service.updateReport).toHaveBeenCalledWith(ADMIN, OTHER, {
+      status: 'RESOLVED',
+      action: 'BAN',
+    });
+
+    const bad = await app.inject({
+      method: 'PATCH',
+      url: `/safety/admin/reports/${OTHER}`,
+      headers: auth(ADMIN),
+      payload: { status: 'PENDING' },
+    });
+    expect(bad.statusCode).toBe(400);
+  });
+});
+
+describe('AdminGuard without ADMIN_USER_IDS', () => {
+  it.each([undefined, '', ' , '])('nobody is admin when env is %j', async (value) => {
+    const { app, auth } = await buildApp(value);
+    const res = await app.inject({ method: 'GET', url: '/safety/admin/reports', headers: auth(ADMIN) });
+    expect(res.statusCode).toBe(403);
+    await app.close();
+  });
+});

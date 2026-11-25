@@ -10,7 +10,11 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
-import { ConflictException, UnauthorizedException } from '@nestjs/common';
+import {
+  ConflictException,
+  ForbiddenException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import * as bcrypt from 'bcrypt';
 import { AuthService } from '../services/auth.service';
 import { PrismaService } from '../../../common/prisma/prisma.service';
@@ -231,6 +235,25 @@ describe('AuthService', () => {
       expect(result).toHaveProperty('token');
       expect(result.user.email).toBe(loginDto.email);
     });
+
+    it.each(['SUSPENDED', 'BANNED', 'DELETED'] as const)(
+      'should_reject_login_when_account_is_%s',
+      async (accountStatus) => {
+        const hashedPassword = await bcrypt.hash(loginDto.password, 12);
+        jest.spyOn(prisma.user, 'findUnique').mockResolvedValue({
+          ...mockUser,
+          passwordHash: hashedPassword,
+          accountStatus,
+        });
+        const updateSpy = jest.spyOn(prisma.user, 'update');
+        updateSpy.mockClear();
+
+        await expect(service.login(loginDto)).rejects.toThrow(
+          ForbiddenException,
+        );
+        expect(updateSpy).not.toHaveBeenCalled();
+      },
+    );
 
     it('should_throw_unauthorized_when_user_not_found', async () => {
       // Arrange

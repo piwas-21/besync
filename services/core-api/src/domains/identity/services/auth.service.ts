@@ -11,6 +11,7 @@ import {
   ConflictException,
   UnauthorizedException,
   BadRequestException,
+  ForbiddenException,
   Logger,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
@@ -99,6 +100,15 @@ export class AuthService {
   }
 
   /**
+   * Reject suspended, banned or deleted accounts (safety enforcement).
+   */
+  private assertAccountActive(accountStatus: string): void {
+    if (accountStatus !== 'ACTIVE') {
+      throw new ForbiddenException('Account is not active');
+    }
+  }
+
+  /**
    * Login with email and password
    */
   async login(dto: LoginDto) {
@@ -118,6 +128,8 @@ export class AuthService {
     if (!isPasswordValid) {
       throw new UnauthorizedException('Invalid credentials');
     }
+
+    this.assertAccountActive(user.accountStatus);
 
     // Update last login
     await this.prisma.user.update({
@@ -340,6 +352,8 @@ export class AuthService {
       throw new UnauthorizedException('User not found');
     }
 
+    this.assertAccountActive(user.accountStatus);
+
     const token = this.generateToken(user.id);
 
     return { token };
@@ -431,6 +445,8 @@ export class AuthService {
       isNewUser = true;
       this.logger.log(`New user created via ${dto.provider}: ${socialProfile.email}`);
     } else {
+      this.assertAccountActive(user.accountStatus);
+
       // Update last login
       await this.prisma.user.update({
         where: { id: user.id },

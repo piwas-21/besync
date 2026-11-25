@@ -71,6 +71,9 @@ describe('ChatService', () => {
             match: {
               findMany: jest.fn(),
             },
+            block: {
+              findFirst: jest.fn().mockResolvedValue(null),
+            },
           },
         },
       ],
@@ -403,6 +406,64 @@ describe('ChatService', () => {
       // Assert
       expect(result).toBe(mockConversationId);
       expect(createSpy).not.toHaveBeenCalled();
+    });
+  });
+
+  // ============================================
+  // SAFETY ENFORCEMENT
+  // ============================================
+  describe('safety enforcement', () => {
+    const blockedMatchConversation = {
+      ...mockConversation,
+      match: { ...mockMatch, status: 'BLOCKED' },
+    };
+
+    it('should_refuse_send_when_match_is_not_active', async () => {
+      jest.spyOn(prisma.conversation, 'findUnique').mockResolvedValue(blockedMatchConversation as any);
+      const create = jest.spyOn(prisma.message, 'create');
+      create.mockClear();
+
+      await expect(
+        service.sendMessage(mockUserId, { conversationId: mockConversationId, content: 'hi' }),
+      ).rejects.toThrow(ForbiddenException);
+      expect(create).not.toHaveBeenCalled();
+    });
+
+    it('should_refuse_read_when_match_is_not_active', async () => {
+      jest.spyOn(prisma.conversation, 'findUnique').mockResolvedValue(blockedMatchConversation as any);
+
+      await expect(service.getMessages(mockUserId, mockConversationId)).rejects.toThrow(
+        ForbiddenException,
+      );
+    });
+
+    it.each([
+      ['participant 1 blocked participant 2', { blockerUserId: mockUserId, blockedUserId: mockOtherUserId }],
+      ['participant 2 blocked participant 1', { blockerUserId: mockOtherUserId, blockedUserId: mockUserId }],
+    ])('should_refuse_send_and_read_when_%s', async (_label, block) => {
+      jest.spyOn(prisma.conversation, 'findUnique').mockResolvedValue(mockConversation as any);
+      (prisma as any).block.findFirst.mockResolvedValue({ id: 'b1', ...block });
+      const create = jest.spyOn(prisma.message, 'create');
+      create.mockClear();
+
+      await expect(
+        service.sendMessage(mockUserId, { conversationId: mockConversationId, content: 'hi' }),
+      ).rejects.toThrow(ForbiddenException);
+      await expect(service.getMessages(mockOtherUserId, mockConversationId)).rejects.toThrow(
+        ForbiddenException,
+      );
+      expect(create).not.toHaveBeenCalled();
+    });
+
+    it('should_refuse_mark_read_when_blocked', async () => {
+      jest.spyOn(prisma.message, 'findUnique').mockResolvedValue({
+        ...mockMessage,
+        conversation: blockedMatchConversation,
+      } as any);
+
+      await expect(service.markAsRead(mockOtherUserId, mockMessageId)).rejects.toThrow(
+        ForbiddenException,
+      );
     });
   });
 });

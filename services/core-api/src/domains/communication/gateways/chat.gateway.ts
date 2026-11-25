@@ -159,6 +159,11 @@ export class ChatGateway
       this.logger.log(`User ${userId} joined conversation ${data.conversationId}`);
       return { success: true };
     } catch (error) {
+      client.emit(WS_EVENTS.ERROR, {
+        message: 'Cannot join conversation',
+        event: WS_EVENTS.JOIN_CONVERSATION,
+        conversationId: data.conversationId,
+      });
       return { error: 'Cannot join conversation' };
     }
   }
@@ -201,7 +206,13 @@ export class ChatGateway
       return { success: true, message };
     } catch (error: any) {
       this.logger.error(`Send message error: ${error.message}`);
-      return { error: error.message || 'Failed to send message' };
+      const message = error.message || 'Failed to send message';
+      client.emit(WS_EVENTS.ERROR, {
+        message,
+        event: WS_EVENTS.SEND_MESSAGE,
+        conversationId: data.conversationId,
+      });
+      return { error: message };
     }
   }
 

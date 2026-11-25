@@ -105,6 +105,34 @@ describe('DiscoveryService', () => {
       expect(result.profiles.length).toBe(2);
     });
 
+    it('should exclude users blocked in either direction', async () => {
+      mockPrisma.block.findMany.mockResolvedValue([
+        { blockerUserId: 'user-me', blockedUserId: 'user-i-blocked' },
+        { blockerUserId: 'user-blocked-me', blockedUserId: 'user-me' },
+      ]);
+      mockPrisma.profile.findMany.mockResolvedValue([]);
+
+      await service.getDiscoveryFeed('user-me');
+
+      const where = mockPrisma.profile.findMany.mock.calls[0][0].where;
+      expect(where.userId.notIn).toEqual(
+        expect.arrayContaining(['user-me', 'user-i-blocked', 'user-blocked-me']),
+      );
+      expect(mockPrisma.block.findMany.mock.calls[0][0].where.OR).toEqual([
+        { blockerUserId: 'user-me' },
+        { blockedUserId: 'user-me' },
+      ]);
+    });
+
+    it('should only include ACTIVE, non-deleted accounts', async () => {
+      mockPrisma.profile.findMany.mockResolvedValue([]);
+
+      await service.getDiscoveryFeed('user-me');
+
+      const where = mockPrisma.profile.findMany.mock.calls[0][0].where;
+      expect(where.user).toEqual({ accountStatus: 'ACTIVE', deletedAt: null });
+    });
+
     it('should return 10 daily picks for free users', async () => {
       mockPrisma.profile.findMany.mockResolvedValue([]);
 

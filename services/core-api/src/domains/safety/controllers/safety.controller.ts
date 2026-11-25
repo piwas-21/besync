@@ -1,0 +1,96 @@
+/**
+ * Safety Controller
+ *
+ * User-facing block/report endpoints and admin moderation queue.
+ *
+ * @module Safety
+ */
+
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
+import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Throttle } from '@nestjs/throttler';
+import { JwtAuthGuard } from '../../identity/guards/jwt-auth.guard';
+import { CurrentUser } from '../../identity/decorators/current-user.decorator';
+import { AdminGuard } from '../guards/admin.guard';
+import { SafetyService } from '../services/safety.service';
+import {
+  CreateBlockDto,
+  CreateReportDto,
+  ListReportsQueryDto,
+  UpdateReportDto,
+} from '../dto/safety.dto';
+
+const REPORT_LIMIT = { limit: 10, ttl: 60 * 60 * 1000 };
+
+@ApiTags('Safety')
+@Controller('safety')
+@UseGuards(JwtAuthGuard)
+@ApiBearerAuth()
+export class SafetyController {
+  constructor(private readonly safetyService: SafetyService) {}
+
+  @Post('blocks')
+  @ApiOperation({ summary: 'Block a user (idempotent)' })
+  blockUser(@CurrentUser('id') userId: string, @Body() dto: CreateBlockDto) {
+    return this.safetyService.blockUser(userId, dto);
+  }
+
+  @Delete('blocks/:blockedUserId')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: 'Unblock a user' })
+  async unblockUser(
+    @CurrentUser('id') userId: string,
+    @Param('blockedUserId', ParseUUIDPipe) blockedUserId: string,
+  ): Promise<void> {
+    await this.safetyService.unblockUser(userId, blockedUserId);
+  }
+
+  @Get('blocks')
+  @ApiOperation({ summary: 'List users I have blocked' })
+  listBlocks(@CurrentUser('id') userId: string) {
+    return this.safetyService.listBlocks(userId);
+  }
+
+  @Post('reports')
+  @Throttle({
+    default: REPORT_LIMIT,
+    short: REPORT_LIMIT,
+    medium: REPORT_LIMIT,
+    long: REPORT_LIMIT,
+  })
+  @ApiOperation({ summary: 'Report a user (also blocks them)' })
+  createReport(@CurrentUser('id') userId: string, @Body() dto: CreateReportDto) {
+    return this.safetyService.createReport(userId, dto);
+  }
+
+  @Get('admin/reports')
+  @UseGuards(AdminGuard)
+  @ApiOperation({ summary: 'Moderation queue (admin)' })
+  listReports(@Query() query: ListReportsQueryDto) {
+    return this.safetyService.listReports(query);
+  }
+
+  @Patch('admin/reports/:id')
+  @UseGuards(AdminGuard)
+  @ApiOperation({ summary: 'Review a report and optionally act on the user (admin)' })
+  updateReport(
+    @CurrentUser('id') adminId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateReportDto,
+  ) {
+    return this.safetyService.updateReport(adminId, id, dto);
+  }
+}
