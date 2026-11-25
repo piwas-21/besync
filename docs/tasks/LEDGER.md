@@ -3,7 +3,14 @@
 | ID | Title | Size | Route line (D, risk, route, workers, spawns) | Status | Owner (session/subagent) | Branch | Worktree | Spec |
 |----|-------|------|----------------------------------------------|--------|--------------------------|--------|----------|------|
 | T-001 | Comprehensive project analysis + go/no-go report | M | D=4 risk=0 parts=1 reads=y route=R1 workers=explorer:sonnet/medium x2, web-fetch spawns=3/3 | verified | orchestrator | — | — | https://claude.ai/artifact/DPPJGVjfzEhmANkUDiEaPV |
-| T-002 | Faz 0 technical cleanup (CI, auth guard, mobile tsc, migration sync) | M | D=4 risk=2 parts=1 reads=y route=R1 workers=implementer:sonnet/medium, reviewer:opus/high spawns=3/4 (2 rounds) | verified | implementer | refs/heads/worktree-agent-a860c13998d920775 | .claude/worktrees/agent-a860c13998d920775 | docs/tasks/T-002.md |
+| T-002 | Faz 0 technical cleanup (CI, auth guard, mobile tsc, migration sync) | M | D=4 risk=2 parts=1 reads=y route=R1 workers=implementer:sonnet/medium, reviewer:opus/high spawns=3/4 (2 rounds) | merged (b410f57) | implementer | refs/heads/worktree-agent-a860c13998d920775 | .claude/worktrees/agent-a860c13998d920775 | docs/tasks/T-002.md |
+| T-003 | Faz 1: Safety — report/block API + mobile wiring + moderation queue | M | — | planned | — | — | — | — |
+| T-004 | Faz 1: Chat message thread screen (realtime, voice notes) | M | — | planned | — | — | — | — |
+| T-005 | Faz 1: Photo picker + phone/selfie verification UI | M | — | planned | — | — | — | — |
+| T-006 | Faz 1: Push notifications (Sprint 5A.1) | M | — | planned | — | — | — | — |
+| T-007 | Faz 1: Premium via Apple IAP / Google Play Billing (replace Stripe-on-iOS plan) | L | — | planned | — | — | — | — |
+| T-008 | Faz 1: Analytics + crash reporting, security audit | M | — | planned | — | — | — | — |
+| T-009 | Follow-ups from T-002: real JwtStrategy test, drop redundant IdentityModule import, pin actions by SHA, cap lint warnings | S | — | planned | — | — | — | — |
 
 ## Decisions
 - 2026-11-25 — Bookkeeping commits of `docs/tasks/` on `develop` are allowed without asking. Reason: user approved during setup.
