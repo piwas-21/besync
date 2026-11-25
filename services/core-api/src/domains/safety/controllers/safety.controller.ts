@@ -21,7 +21,8 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
-import { Throttle } from '@nestjs/throttler';
+import { SkipThrottle } from '@nestjs/throttler';
+import { UserThrottlerGuard } from '../guards/user-throttler.guard';
 import { JwtAuthGuard } from '../../identity/guards/jwt-auth.guard';
 import { CurrentUser } from '../../identity/decorators/current-user.decorator';
 import { AdminGuard } from '../guards/admin.guard';
@@ -32,8 +33,6 @@ import {
   ListReportsQueryDto,
   UpdateReportDto,
 } from '../dto/safety.dto';
-
-const REPORT_LIMIT = { limit: 10, ttl: 60 * 60 * 1000 };
 
 @ApiTags('Safety')
 @Controller('safety')
@@ -65,12 +64,9 @@ export class SafetyController {
   }
 
   @Post('reports')
-  @Throttle({
-    default: REPORT_LIMIT,
-    short: REPORT_LIMIT,
-    medium: REPORT_LIMIT,
-    long: REPORT_LIMIT,
-  })
+  // Per-user limit (10/hour) is enforced by UserThrottlerGuard, after JWT auth.
+  @SkipThrottle({ default: true, short: true, medium: true, long: true })
+  @UseGuards(UserThrottlerGuard)
   @ApiOperation({ summary: 'Report a user (also blocks them)' })
   createReport(@CurrentUser('id') userId: string, @Body() dto: CreateReportDto) {
     return this.safetyService.createReport(userId, dto);

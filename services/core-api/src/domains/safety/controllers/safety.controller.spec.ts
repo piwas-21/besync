@@ -18,7 +18,9 @@ import { JwtModule, JwtService } from '@nestjs/jwt';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import { SafetyController } from './safety.controller';
 import { SafetyService } from '../services/safety.service';
+import { ThrottlerModule } from '@nestjs/throttler';
 import { AdminGuard } from '../guards/admin.guard';
+import { UserThrottlerGuard } from '../guards/user-throttler.guard';
 
 const SECRET = 'test-secret';
 const ME = '11111111-1111-4111-8111-111111111111';
@@ -52,11 +54,13 @@ async function buildApp(adminIds: string | undefined) {
     imports: [
       PassportModule.register({ defaultStrategy: 'jwt' }),
       JwtModule.register({ secret: SECRET }),
+      ThrottlerModule.forRoot([{ ttl: 1000, limit: 10000 }]),
     ],
     controllers: [SafetyController],
     providers: [
       TestJwtStrategy,
       AdminGuard,
+      UserThrottlerGuard,
       { provide: SafetyService, useValue: service },
       { provide: ConfigService, useValue: { get: () => adminIds } },
     ],
@@ -211,6 +215,28 @@ describe('AdminGuard without ADMIN_USER_IDS', () => {
     const { app, auth } = await buildApp(value);
     const res = await app.inject({ method: 'GET', url: '/safety/admin/reports', headers: auth(ADMIN) });
     expect(res.statusCode).toBe(403);
+    await app.close();
+  });
+});
+
+describe('POST /safety/reports per-user throttle', () => {
+  it('returns 429 on the 11th report from the same user; another user is unaffected', async () => {
+    const { app, auth } = await buildApp(undefined);
+    service.createReport.mockResolvedValue({ id: 'r1', status: 'PENDING' });
+    const send = (id: string) =>
+      app.inject({
+        method: 'POST',
+        url: '/safety/reports',
+        headers: auth(id),
+        payload: { reportedUserId: OTHER, reason: 'SPAM' },
+      });
+
+    for (let i = 0; i < 10; i++) {
+      expect((await send(ME)).statusCode).toBe(201);
+    }
+    expect((await send(ME)).statusCode).toBe(429);
+    // Same IP, different user: not throttled
+    expect((await send(ADMIN)).statusCode).toBe(201);
     await app.close();
   });
 });

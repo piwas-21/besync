@@ -13,6 +13,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../../../common/prisma/prisma.service';
+import { SafetyEventsService } from './safety-events.service';
 import {
   CreateBlockDto,
   CreateReportDto,
@@ -24,6 +25,8 @@ import {
 const DEFAULT_PAGE_SIZE = 20;
 const PRIORITY_REASONS = ['UNDERAGE', 'SCAM'] as const;
 
+type TxClient = Pick<PrismaService, 'block' | 'match' | 'user' | 'report'>;
+
 export interface BlockResponse {
   id: string;
   blockedUserId: string;
@@ -34,7 +37,10 @@ export interface BlockResponse {
 export class SafetyService {
   private readonly logger = new Logger(SafetyService.name);
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly events: SafetyEventsService,
+  ) {}
 
   // ---------------------------------------------------------------- blocks
 
@@ -42,7 +48,9 @@ export class SafetyService {
    * Block a user (idempotent). Any ACTIVE match between the pair becomes BLOCKED.
    */
   async blockUser(blockerId: string, dto: CreateBlockDto): Promise<BlockResponse> {
-    return this.createBlock(blockerId, dto.blockedUserId, dto.reason);
+    const block = await this.createBlock(this.prisma, blockerId, dto.blockedUserId, dto.reason);
+    this.events.emitUserBlocked({ blockerUserId: blockerId, blockedUserId: dto.blockedUserId });
+    return block;
   }
 
   async unblockUser(blockerId: string, blockedUserId: string): Promise<void> {
@@ -94,16 +102,19 @@ export class SafetyService {
       .filter(Boolean)
       .join('\n');
 
-    const report = await this.prisma.report.create({
-      data: {
-        reporterId,
-        reportedId: dto.reportedUserId,
-        reason: dto.reason,
-        description: description || null,
-      },
+    const report = await this.prisma.$transaction(async (tx) => {
+      const created = await tx.report.create({
+        data: {
+          reporterId,
+          reportedId: dto.reportedUserId,
+          reason: dto.reason,
+          description: description || null,
+        },
+      });
+      await this.createBlock(tx, reporterId, dto.reportedUserId, `Reported: ${dto.reason}`);
+      return created;
     });
-
-    await this.createBlock(reporterId, dto.reportedUserId, `Reported: ${dto.reason}`);
+    this.events.emitUserBlocked({ blockerUserId: reporterId, blockedUserId: dto.reportedUserId });
 
     this.logger.log(`Report ${report.id} filed against ${dto.reportedUserId}`);
     return { id: report.id, status: report.status };
@@ -161,22 +172,33 @@ export class SafetyService {
       throw new NotFoundException('Report not found');
     }
 
-    const updated = await this.prisma.report.update({
-      where: { id: reportId },
-      data: {
-        status: dto.status,
-        reviewedAt: new Date(),
-        reviewedBy: adminId,
-      },
+    const updated = await this.prisma.$transaction(async (tx) => {
+      const result = await tx.report.update({
+        where: { id: reportId },
+        data: {
+          status: dto.status,
+          reviewedAt: new Date(),
+          reviewedBy: adminId,
+        },
+      });
+
+      // Never downgrade: SUSPEND only affects ACTIVE accounts, BAN is final
+      // (applies to ACTIVE/SUSPENDED) and DELETED accounts are never touched.
+      if (dto.action === ModerationActionDto.SUSPEND) {
+        await tx.user.updateMany({
+          where: { id: report.reportedId, accountStatus: 'ACTIVE' },
+          data: { accountStatus: 'SUSPENDED' },
+        });
+      } else if (dto.action === ModerationActionDto.BAN) {
+        await tx.user.updateMany({
+          where: { id: report.reportedId, accountStatus: { in: ['ACTIVE', 'SUSPENDED'] } },
+          data: { accountStatus: 'BANNED' },
+        });
+      }
+      return result;
     });
 
     if (dto.action === ModerationActionDto.SUSPEND || dto.action === ModerationActionDto.BAN) {
-      await this.prisma.user.update({
-        where: { id: report.reportedId },
-        data: {
-          accountStatus: dto.action === ModerationActionDto.BAN ? 'BANNED' : 'SUSPENDED',
-        },
-      });
       this.logger.warn(`Admin ${adminId} applied ${dto.action} to ${report.reportedId}`);
     }
 
@@ -185,7 +207,13 @@ export class SafetyService {
 
   // --------------------------------------------------------------- helpers
 
+  /**
+   * Idempotent block creation. createMany+skipDuplicates (ON CONFLICT DO NOTHING)
+   * is safe against concurrent duplicates, also inside a transaction where a
+   * caught unique-violation would abort it.
+   */
   private async createBlock(
+    db: TxClient,
     blockerId: string,
     blockedUserId: string,
     reason?: string,
@@ -193,17 +221,19 @@ export class SafetyService {
     if (blockerId === blockedUserId) {
       throw new BadRequestException('You cannot block yourself');
     }
-    await this.assertUserExists(blockedUserId);
+    await this.assertUserExists(blockedUserId, db);
 
-    const block = await this.prisma.block.upsert({
+    await db.block.createMany({
+      data: [{ blockerUserId: blockerId, blockedUserId, reason: reason ?? null }],
+      skipDuplicates: true,
+    });
+    const block = await db.block.findUniqueOrThrow({
       where: {
         blockerUserId_blockedUserId: { blockerUserId: blockerId, blockedUserId },
       },
-      update: {},
-      create: { blockerUserId: blockerId, blockedUserId, reason: reason ?? null },
     });
 
-    await this.prisma.match.updateMany({
+    await db.match.updateMany({
       where: {
         status: 'ACTIVE',
         OR: [
@@ -221,8 +251,8 @@ export class SafetyService {
     };
   }
 
-  private async assertUserExists(userId: string): Promise<void> {
-    const user = await this.prisma.user.findUnique({
+  private async assertUserExists(userId: string, db: TxClient = this.prisma): Promise<void> {
+    const user = await db.user.findUnique({
       where: { id: userId },
       select: { id: true },
     });

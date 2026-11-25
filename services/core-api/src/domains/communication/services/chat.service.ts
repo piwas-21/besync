@@ -15,6 +15,13 @@ import {
 import { PrismaService } from '../../../common/prisma/prisma.service';
 import { SendMessageDto, MessageResponseDto, ConversationResponseDto } from '../dto';
 
+export const CONVERSATION_UNAVAILABLE = 'CONVERSATION_UNAVAILABLE';
+export const NOT_PARTICIPANT = 'NOT_PARTICIPANT';
+
+function refusal(message: string, code: string): ForbiddenException {
+  return new ForbiddenException({ statusCode: 403, error: 'Forbidden', message, code });
+}
+
 // Digital Entropy: Messages expire after 24 hours
 const MESSAGE_EXPIRY_HOURS = 24;
 
@@ -35,7 +42,7 @@ export class ChatService {
     const conversation = await this.getConversationWithParticipants(dto.conversationId);
     
     if (!this.isParticipant(conversation, senderId)) {
-      throw new ForbiddenException('You are not a participant in this conversation');
+      throw refusal('You are not a participant in this conversation', NOT_PARTICIPANT);
     }
 
     await this.assertConversationOpen(conversation);
@@ -78,7 +85,7 @@ export class ChatService {
     const conversation = await this.getConversationWithParticipants(conversationId);
     
     if (!this.isParticipant(conversation, userId)) {
-      throw new ForbiddenException('You are not a participant in this conversation');
+      throw refusal('You are not a participant in this conversation', NOT_PARTICIPANT);
     }
 
     await this.assertConversationOpen(conversation);
@@ -116,7 +123,7 @@ export class ChatService {
     // Verify user is participant (and not the sender)
     const match = message.conversation.match;
     if (match.user1Id !== userId && match.user2Id !== userId) {
-      throw new ForbiddenException('You are not a participant in this conversation');
+      throw refusal('You are not a participant in this conversation', NOT_PARTICIPANT);
     }
     await this.assertConversationOpen(message.conversation);
 
@@ -219,21 +226,66 @@ export class ChatService {
   }): Promise<void> {
     const { user1Id, user2Id, status } = conversation.match;
     if (status !== 'ACTIVE') {
-      throw new ForbiddenException('This conversation is no longer available');
+      throw refusal('This conversation is no longer available', CONVERSATION_UNAVAILABLE);
     }
 
-    const block = await this.prisma.block.findFirst({
+    const [block, users] = await Promise.all([
+      this.prisma.block.findFirst({
+        where: {
+          OR: [
+            { blockerUserId: user1Id, blockedUserId: user2Id },
+            { blockerUserId: user2Id, blockedUserId: user1Id },
+          ],
+        },
+        select: { id: true },
+      }),
+      this.prisma.user.findMany({
+        where: { id: { in: [user1Id, user2Id] } },
+        select: { id: true, accountStatus: true },
+      }),
+    ]);
+    const bothActive =
+      users.length === 2 && users.every((u) => u.accountStatus === 'ACTIVE');
+    if (block || !bothActive) {
+      throw refusal('This conversation is no longer available', CONVERSATION_UNAVAILABLE);
+    }
+  }
+
+  /**
+   * Verify the user may use the conversation right now (participant,
+   * ACTIVE match, no block, both accounts ACTIVE). Throws ForbiddenException.
+   */
+  async assertCanAccess(userId: string, conversationId: string): Promise<void> {
+    const conversation = await this.getConversationWithParticipants(conversationId);
+    if (!this.isParticipant(conversation, userId)) {
+      throw refusal('You are not a participant in this conversation', NOT_PARTICIPANT);
+    }
+    await this.assertConversationOpen(conversation);
+  }
+
+  /** Conversation id for a pair of users, if any. */
+  async getConversationIdBetween(userA: string, userB: string): Promise<string | null> {
+    const conversation = await this.prisma.conversation.findFirst({
       where: {
-        OR: [
-          { blockerUserId: user1Id, blockedUserId: user2Id },
-          { blockerUserId: user2Id, blockedUserId: user1Id },
-        ],
+        match: {
+          OR: [
+            { user1Id: userA, user2Id: userB },
+            { user1Id: userB, user2Id: userA },
+          ],
+        },
       },
       select: { id: true },
     });
-    if (block) {
-      throw new ForbiddenException('This conversation is no longer available');
-    }
+    return conversation?.id ?? null;
+  }
+
+  /** True when the user exists and their account is ACTIVE. */
+  async isAccountActive(userId: string): Promise<boolean> {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { accountStatus: true },
+    });
+    return user?.accountStatus === 'ACTIVE';
   }
 
   /**

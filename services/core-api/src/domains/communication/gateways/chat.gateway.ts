@@ -20,7 +20,9 @@ import {
 import { Server, Socket } from 'socket.io';
 import { Logger, UseGuards } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import { ChatService } from '../services/chat.service';
+import { ChatService, CONVERSATION_UNAVAILABLE } from '../services/chat.service';
+import { TokenBlacklistService } from '../../../common/redis/token-blacklist.service';
+import { SafetyEventsService } from '../../safety/services/safety-events.service';
 import {
   SendMessageDto,
   MarkReadDto,
@@ -73,9 +75,15 @@ export class ChatGateway
   constructor(
     private readonly chatService: ChatService,
     private readonly jwtService: JwtService,
+    private readonly tokenBlacklist: TokenBlacklistService,
+    private readonly safetyEvents: SafetyEventsService,
   ) {}
 
   afterInit() {
+    // When a block happens, evict both users from that conversation's room
+    this.safetyEvents.onUserBlocked(({ blockerUserId, blockedUserId }) => {
+      void this.evictFromConversation(blockerUserId, blockedUserId);
+    });
     this.logger.log('Chat WebSocket Gateway initialized');
   }
 
@@ -95,6 +103,15 @@ export class ChatGateway
       // Verify JWT
       const payload = this.jwtService.verify(token);
       const userId = payload.sub;
+
+      if (payload.jti && (await this.tokenBlacklist.isBlacklisted(payload.jti))) {
+        this.rejectConnection(client, 'Token has been revoked');
+        return;
+      }
+      if (!(await this.chatService.isAccountActive(userId))) {
+        this.rejectConnection(client, 'Account is not active');
+        return;
+      }
       client.userId = userId;
 
       // Track connected user
@@ -150,21 +167,23 @@ export class ChatGateway
     }
 
     try {
-      // Verify user is part of conversation (via service)
-      await this.chatService.getMessages(userId, data.conversationId, 1);
-      
+      // Verify user is part of an open conversation (via service)
+      await this.chatService.assertCanAccess(userId, data.conversationId);
+
       // Join the conversation room
       client.join(`conversation:${data.conversationId}`);
       
       this.logger.log(`User ${userId} joined conversation ${data.conversationId}`);
       return { success: true };
-    } catch (error) {
+    } catch (error: any) {
+      const code = this.errorCode(error);
       client.emit(WS_EVENTS.ERROR, {
         message: 'Cannot join conversation',
+        code,
         event: WS_EVENTS.JOIN_CONVERSATION,
         conversationId: data.conversationId,
       });
-      return { error: 'Cannot join conversation' };
+      return { error: 'Cannot join conversation', code };
     }
   }
 
@@ -207,12 +226,14 @@ export class ChatGateway
     } catch (error: any) {
       this.logger.error(`Send message error: ${error.message}`);
       const message = error.message || 'Failed to send message';
+      const code = this.errorCode(error);
       client.emit(WS_EVENTS.ERROR, {
         message,
+        code,
         event: WS_EVENTS.SEND_MESSAGE,
         conversationId: data.conversationId,
       });
-      return { error: message };
+      return { error: message, code };
     }
   }
 
@@ -243,13 +264,26 @@ export class ChatGateway
    * Handle typing indicator
    */
   @SubscribeMessage(WS_EVENTS.TYPING)
-  handleTyping(
+  async handleTyping(
     @ConnectedSocket() client: AuthenticatedSocket,
     @MessageBody() data: TypingIndicatorDto,
   ) {
     const userId = client.userId;
     if (!userId) {
       return { error: 'Not authenticated' };
+    }
+
+    try {
+      await this.chatService.assertCanAccess(userId, data.conversationId);
+    } catch (error: any) {
+      const code = this.errorCode(error);
+      client.emit(WS_EVENTS.ERROR, {
+        message: 'Cannot send typing indicator',
+        code,
+        event: WS_EVENTS.TYPING,
+        conversationId: data.conversationId,
+      });
+      return { error: 'Cannot send typing indicator', code };
     }
 
     // Broadcast typing status to conversation room (except sender)
@@ -276,6 +310,37 @@ export class ChatGateway
    */
   sendToUser(userId: string, event: string, data: any) {
     this.server.to(`user:${userId}`).emit(event, data);
+  }
+
+  private rejectConnection(client: Socket, message: string) {
+    this.logger.warn(`Client ${client.id} connection rejected: ${message}`);
+    client.emit(WS_EVENTS.ERROR, { message });
+    client.disconnect();
+  }
+
+  /** Stable machine-readable code for the mobile client. */
+  private errorCode(error: any): string {
+    const response = error?.getResponse?.();
+    return (typeof response === 'object' && response?.code) || CONVERSATION_UNAVAILABLE;
+  }
+
+  /** Remove both users' sockets from the conversation room after a block. */
+  private async evictFromConversation(userA: string, userB: string) {
+    try {
+      const conversationId = await this.chatService.getConversationIdBetween(userA, userB);
+      if (!conversationId) return;
+      const room = `conversation:${conversationId}`;
+      for (const id of [userA, userB]) {
+        this.server.in(`user:${id}`).socketsLeave(room);
+        this.server.to(`user:${id}`).emit(WS_EVENTS.ERROR, {
+          message: 'This conversation is no longer available',
+          code: CONVERSATION_UNAVAILABLE,
+          conversationId,
+        });
+      }
+    } catch (error: any) {
+      this.logger.error(`Failed to evict from conversation: ${error?.message}`);
+    }
   }
 
   /**

@@ -4,6 +4,7 @@
 
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { SafetyService } from './safety.service';
+import { SafetyEventsService } from './safety-events.service';
 import { ModerationActionDto, ReportReasonDto, ReviewStatusDto } from '../dto/safety.dto';
 
 const ME = '11111111-1111-4111-8111-111111111111';
@@ -12,10 +13,13 @@ const ADMIN = '33333333-3333-4333-8333-333333333333';
 const CREATED = new Date('2026-01-01T00:00:00Z');
 
 function makePrisma() {
-  return {
-    user: { findUnique: jest.fn().mockResolvedValue({ id: OTHER }), update: jest.fn() },
+  const prisma: any = {
+    user: { findUnique: jest.fn().mockResolvedValue({ id: OTHER }), updateMany: jest.fn() },
     block: {
-      upsert: jest.fn().mockResolvedValue({ id: 'b1', blockedUserId: OTHER, createdAt: CREATED }),
+      createMany: jest.fn().mockResolvedValue({ count: 1 }),
+      findUniqueOrThrow: jest
+        .fn()
+        .mockResolvedValue({ id: 'b1', blockedUserId: OTHER, createdAt: CREATED }),
       deleteMany: jest.fn(),
       findMany: jest.fn(),
     },
@@ -29,15 +33,19 @@ function makePrisma() {
     },
     conversation: { findUnique: jest.fn() },
   };
+  prisma.$transaction = jest.fn((cb: (tx: any) => unknown) => cb(prisma));
+  return prisma;
 }
 
 describe('SafetyService', () => {
   let prisma: ReturnType<typeof makePrisma>;
   let service: SafetyService;
+  let events: SafetyEventsService;
 
   beforeEach(() => {
     prisma = makePrisma();
-    service = new SafetyService(prisma as any);
+    events = new SafetyEventsService();
+    service = new SafetyService(prisma as any, events);
   });
 
   describe('blockUser', () => {
@@ -45,7 +53,7 @@ describe('SafetyService', () => {
       await expect(service.blockUser(ME, { blockedUserId: ME })).rejects.toThrow(
         BadRequestException,
       );
-      expect(prisma.block.upsert).not.toHaveBeenCalled();
+      expect(prisma.block.createMany).not.toHaveBeenCalled();
     });
 
     it('404s when the target does not exist', async () => {
@@ -55,14 +63,21 @@ describe('SafetyService', () => {
       );
     });
 
-    it('is idempotent: repeated blocks return the same shape via upsert', async () => {
+    it('is idempotent: repeated blocks return the same shape (skipDuplicates)', async () => {
       const first = await service.blockUser(ME, { blockedUserId: OTHER, reason: 'x' });
       const second = await service.blockUser(ME, { blockedUserId: OTHER });
 
       expect(first).toEqual({ id: 'b1', blockedUserId: OTHER, createdAt: CREATED });
       expect(second).toEqual(first);
-      expect(prisma.block.upsert).toHaveBeenCalledTimes(2);
-      expect(prisma.block.upsert.mock.calls[0][0].update).toEqual({});
+      expect(prisma.block.createMany).toHaveBeenCalledTimes(2);
+      expect(prisma.block.createMany.mock.calls[0][0].skipDuplicates).toBe(true);
+    });
+
+    it('emits a user-blocked event', async () => {
+      const listener = jest.fn();
+      events.onUserBlocked(listener);
+      await service.blockUser(ME, { blockedUserId: OTHER });
+      expect(listener).toHaveBeenCalledWith({ blockerUserId: ME, blockedUserId: OTHER });
     });
 
     it('turns an ACTIVE match between the pair (either order) into BLOCKED', async () => {
@@ -120,7 +135,8 @@ describe('SafetyService', () => {
       expect(prisma.report.create).toHaveBeenCalledWith({
         data: { reporterId: ME, reportedId: OTHER, reason: 'HARASSMENT', description: 'rude' },
       });
-      expect(prisma.block.upsert).toHaveBeenCalledTimes(1);
+      expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+      expect(prisma.block.createMany).toHaveBeenCalledTimes(1);
       expect(prisma.match.updateMany).toHaveBeenCalledTimes(1);
     });
 
@@ -192,27 +208,35 @@ describe('SafetyService', () => {
       expect(data.status).toBe('DISMISSED');
       expect(data.reviewedBy).toBe(ADMIN);
       expect(data.reviewedAt).toBeInstanceOf(Date);
-      expect(prisma.user.update).not.toHaveBeenCalled();
+      expect(prisma.user.updateMany).not.toHaveBeenCalled();
     });
 
-    it('SUSPEND sets accountStatus SUSPENDED', async () => {
+    it('runs the report update and the account change in one transaction', async () => {
       await service.updateReport(ADMIN, 'r1', {
         status: ReviewStatusDto.RESOLVED,
         action: ModerationActionDto.SUSPEND,
       });
-      expect(prisma.user.update).toHaveBeenCalledWith({
-        where: { id: OTHER },
+      expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+    });
+
+    it('SUSPEND only affects ACTIVE accounts (never downgrades BANNED/DELETED)', async () => {
+      await service.updateReport(ADMIN, 'r1', {
+        status: ReviewStatusDto.RESOLVED,
+        action: ModerationActionDto.SUSPEND,
+      });
+      expect(prisma.user.updateMany).toHaveBeenCalledWith({
+        where: { id: OTHER, accountStatus: 'ACTIVE' },
         data: { accountStatus: 'SUSPENDED' },
       });
     });
 
-    it('BAN sets accountStatus BANNED', async () => {
+    it('BAN applies to ACTIVE/SUSPENDED accounts only and sets BANNED', async () => {
       await service.updateReport(ADMIN, 'r1', {
         status: ReviewStatusDto.RESOLVED,
         action: ModerationActionDto.BAN,
       });
-      expect(prisma.user.update).toHaveBeenCalledWith({
-        where: { id: OTHER },
+      expect(prisma.user.updateMany).toHaveBeenCalledWith({
+        where: { id: OTHER, accountStatus: { in: ['ACTIVE', 'SUSPENDED'] } },
         data: { accountStatus: 'BANNED' },
       });
     });
@@ -222,7 +246,7 @@ describe('SafetyService', () => {
         status: ReviewStatusDto.RESOLVED,
         action: ModerationActionDto.NONE,
       });
-      expect(prisma.user.update).not.toHaveBeenCalled();
+      expect(prisma.user.updateMany).not.toHaveBeenCalled();
     });
   });
 });
