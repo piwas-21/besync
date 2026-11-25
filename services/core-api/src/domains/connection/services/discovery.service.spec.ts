@@ -23,6 +23,7 @@ const mockPrisma = {
   },
   block: {
     findMany: jest.fn(),
+    findFirst: jest.fn(),
   },
   report: {
     findMany: jest.fn(),
@@ -105,6 +106,34 @@ describe('DiscoveryService', () => {
       expect(result.profiles.length).toBe(2);
     });
 
+    it('should exclude users blocked in either direction', async () => {
+      mockPrisma.block.findMany.mockResolvedValue([
+        { blockerUserId: 'user-me', blockedUserId: 'user-i-blocked' },
+        { blockerUserId: 'user-blocked-me', blockedUserId: 'user-me' },
+      ]);
+      mockPrisma.profile.findMany.mockResolvedValue([]);
+
+      await service.getDiscoveryFeed('user-me');
+
+      const where = mockPrisma.profile.findMany.mock.calls[0][0].where;
+      expect(where.userId.notIn).toEqual(
+        expect.arrayContaining(['user-me', 'user-i-blocked', 'user-blocked-me']),
+      );
+      expect(mockPrisma.block.findMany.mock.calls[0][0].where.OR).toEqual([
+        { blockerUserId: 'user-me' },
+        { blockedUserId: 'user-me' },
+      ]);
+    });
+
+    it('should only include ACTIVE, non-deleted accounts', async () => {
+      mockPrisma.profile.findMany.mockResolvedValue([]);
+
+      await service.getDiscoveryFeed('user-me');
+
+      const where = mockPrisma.profile.findMany.mock.calls[0][0].where;
+      expect(where.user).toEqual({ accountStatus: 'ACTIVE', deletedAt: null });
+    });
+
     it('should return 10 daily picks for free users', async () => {
       mockPrisma.profile.findMany.mockResolvedValue([]);
 
@@ -159,8 +188,15 @@ describe('DiscoveryService', () => {
   // LIKE PROFILE
   // ============================================
   describe('likeProfile', () => {
+    const activeTarget = { id: 'user-target', accountStatus: 'ACTIVE', deletedAt: null };
+    const future = () => new Date(Date.now() + 60 * 60 * 1000);
+
+    beforeEach(() => {
+      mockPrisma.block.findFirst.mockResolvedValue(null);
+    });
+
     it('should create a like with 72h expiry', async () => {
-      mockPrisma.user.findUnique.mockResolvedValue({ id: 'user-target' });
+      mockPrisma.user.findUnique.mockResolvedValue(activeTarget);
       mockPrisma.like.upsert.mockResolvedValue({ id: 'like-1' });
       mockPrisma.like.findUnique.mockResolvedValue(null); // No mutual like
 
@@ -172,10 +208,10 @@ describe('DiscoveryService', () => {
     });
 
     it('should detect mutual match', async () => {
-      mockPrisma.user.findUnique.mockResolvedValue({ id: 'user-target' });
+      mockPrisma.user.findUnique.mockResolvedValue(activeTarget);
       mockPrisma.like.upsert.mockResolvedValue({ id: 'like-1' });
-      mockPrisma.like.findUnique.mockResolvedValue({ id: 'like-mutual' }); // Mutual like exists!
-      mockPrisma.match.upsert.mockResolvedValue({ id: 'match-001' });
+      mockPrisma.like.findUnique.mockResolvedValue({ id: 'like-mutual', expiresAt: future() });
+      mockPrisma.match.upsert.mockResolvedValue({ id: 'match-001', status: 'ACTIVE' });
 
       const result = await service.likeProfile('user-me', 'user-target');
 
@@ -188,6 +224,61 @@ describe('DiscoveryService', () => {
       mockPrisma.user.findUnique.mockResolvedValue(null);
 
       await expect(service.likeProfile('user-me', 'nonexistent')).rejects.toThrow(NotFoundException);
+    });
+
+    it.each(['SUSPENDED', 'BANNED', 'DELETED'])(
+      'should refuse to like a %s account and create nothing',
+      async (accountStatus) => {
+        mockPrisma.user.findUnique.mockResolvedValue({ ...activeTarget, accountStatus });
+
+        await expect(service.likeProfile('user-me', 'user-target')).rejects.toThrow(NotFoundException);
+        expect(mockPrisma.like.upsert).not.toHaveBeenCalled();
+        expect(mockPrisma.match.upsert).not.toHaveBeenCalled();
+      },
+    );
+
+    it('should refuse to like when a block exists in either direction', async () => {
+      mockPrisma.user.findUnique.mockResolvedValue(activeTarget);
+      mockPrisma.block.findFirst.mockResolvedValue({ id: 'block-1' });
+
+      await expect(service.likeProfile('user-me', 'user-target')).rejects.toThrow(NotFoundException);
+      expect(mockPrisma.block.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            OR: [
+              { blockerUserId: 'user-me', blockedUserId: 'user-target' },
+              { blockerUserId: 'user-target', blockedUserId: 'user-me' },
+            ],
+          },
+        }),
+      );
+      expect(mockPrisma.like.upsert).not.toHaveBeenCalled();
+      expect(mockPrisma.match.upsert).not.toHaveBeenCalled();
+    });
+
+    it('should ignore an expired mutual like', async () => {
+      mockPrisma.user.findUnique.mockResolvedValue(activeTarget);
+      mockPrisma.like.upsert.mockResolvedValue({ id: 'like-1' });
+      mockPrisma.like.findUnique.mockResolvedValue({
+        id: 'like-old',
+        expiresAt: new Date(Date.now() - 1000),
+      });
+
+      const result = await service.likeProfile('user-me', 'user-target');
+
+      expect(result.isMatch).toBe(false);
+      expect(mockPrisma.match.upsert).not.toHaveBeenCalled();
+    });
+
+    it('should not revive a BLOCKED match', async () => {
+      mockPrisma.user.findUnique.mockResolvedValue(activeTarget);
+      mockPrisma.like.upsert.mockResolvedValue({ id: 'like-1' });
+      mockPrisma.like.findUnique.mockResolvedValue({ id: 'like-mutual', expiresAt: future() });
+      mockPrisma.match.upsert.mockResolvedValue({ id: 'match-001', status: 'BLOCKED' });
+
+      const result = await service.likeProfile('user-me', 'user-target');
+
+      expect(result).toEqual({ success: true, isMatch: false });
     });
   });
 

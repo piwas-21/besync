@@ -1,0 +1,252 @@
+/**
+ * Safety Service - unit tests
+ */
+
+import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { SafetyService } from './safety.service';
+import { SafetyEventsService } from './safety-events.service';
+import { ModerationActionDto, ReportReasonDto, ReviewStatusDto } from '../dto/safety.dto';
+
+const ME = '11111111-1111-4111-8111-111111111111';
+const OTHER = '22222222-2222-4222-8222-222222222222';
+const ADMIN = '33333333-3333-4333-8333-333333333333';
+const CREATED = new Date('2026-01-01T00:00:00Z');
+
+function makePrisma() {
+  const prisma: any = {
+    user: { findUnique: jest.fn().mockResolvedValue({ id: OTHER }), updateMany: jest.fn() },
+    block: {
+      createMany: jest.fn().mockResolvedValue({ count: 1 }),
+      findUniqueOrThrow: jest
+        .fn()
+        .mockResolvedValue({ id: 'b1', blockedUserId: OTHER, createdAt: CREATED }),
+      deleteMany: jest.fn(),
+      findMany: jest.fn(),
+    },
+    match: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
+    report: {
+      create: jest.fn().mockResolvedValue({ id: 'r1', status: 'PENDING' }),
+      findUnique: jest.fn(),
+      findMany: jest.fn(),
+      count: jest.fn(),
+      update: jest.fn(),
+    },
+    conversation: { findUnique: jest.fn() },
+  };
+  prisma.$transaction = jest.fn((cb: (tx: any) => unknown) => cb(prisma));
+  return prisma;
+}
+
+describe('SafetyService', () => {
+  let prisma: ReturnType<typeof makePrisma>;
+  let service: SafetyService;
+  let events: SafetyEventsService;
+
+  beforeEach(() => {
+    prisma = makePrisma();
+    events = new SafetyEventsService();
+    service = new SafetyService(prisma as any, events);
+  });
+
+  describe('blockUser', () => {
+    it('rejects self-block with 400', async () => {
+      await expect(service.blockUser(ME, { blockedUserId: ME })).rejects.toThrow(
+        BadRequestException,
+      );
+      expect(prisma.block.createMany).not.toHaveBeenCalled();
+    });
+
+    it('404s when the target does not exist', async () => {
+      prisma.user.findUnique.mockResolvedValue(null);
+      await expect(service.blockUser(ME, { blockedUserId: OTHER })).rejects.toThrow(
+        NotFoundException,
+      );
+    });
+
+    it('is idempotent: repeated blocks return the same shape (skipDuplicates)', async () => {
+      const first = await service.blockUser(ME, { blockedUserId: OTHER, reason: 'x' });
+      const second = await service.blockUser(ME, { blockedUserId: OTHER });
+
+      expect(first).toEqual({ id: 'b1', blockedUserId: OTHER, createdAt: CREATED });
+      expect(second).toEqual(first);
+      expect(prisma.block.createMany).toHaveBeenCalledTimes(2);
+      expect(prisma.block.createMany.mock.calls[0][0].skipDuplicates).toBe(true);
+    });
+
+    it('emits a user-blocked event', async () => {
+      const listener = jest.fn();
+      events.onUserBlocked(listener);
+      await service.blockUser(ME, { blockedUserId: OTHER });
+      expect(listener).toHaveBeenCalledWith({ blockerUserId: ME, blockedUserId: OTHER });
+    });
+
+    it('turns an ACTIVE match between the pair (either order) into BLOCKED', async () => {
+      await service.blockUser(ME, { blockedUserId: OTHER });
+
+      expect(prisma.match.updateMany).toHaveBeenCalledWith({
+        where: {
+          status: 'ACTIVE',
+          OR: [
+            { user1Id: ME, user2Id: OTHER },
+            { user1Id: OTHER, user2Id: ME },
+          ],
+        },
+        data: { status: 'BLOCKED' },
+      });
+    });
+  });
+
+  describe('unblockUser / listBlocks', () => {
+    it('deletes only the blocker->blocked row', async () => {
+      await service.unblockUser(ME, OTHER);
+      expect(prisma.block.deleteMany).toHaveBeenCalledWith({
+        where: { blockerUserId: ME, blockedUserId: OTHER },
+      });
+      expect(prisma.match.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('maps blocks with the profile display name', async () => {
+      prisma.block.findMany.mockResolvedValue([
+        { blockedUserId: OTHER, createdAt: CREATED, blocked: { profile: { displayName: 'Bob' } } },
+        { blockedUserId: ADMIN, createdAt: CREATED, blocked: { profile: null } },
+      ]);
+      await expect(service.listBlocks(ME)).resolves.toEqual([
+        { blockedUserId: OTHER, displayName: 'Bob', createdAt: CREATED },
+        { blockedUserId: ADMIN, displayName: null, createdAt: CREATED },
+      ]);
+    });
+  });
+
+  describe('createReport', () => {
+    it('rejects self-report with 400', async () => {
+      await expect(
+        service.createReport(ME, { reportedUserId: ME, reason: ReportReasonDto.SPAM }),
+      ).rejects.toThrow(BadRequestException);
+    });
+
+    it('creates the report AND a block, returning {id, status}', async () => {
+      const result = await service.createReport(ME, {
+        reportedUserId: OTHER,
+        reason: ReportReasonDto.HARASSMENT,
+        description: 'rude',
+      });
+
+      expect(result).toEqual({ id: 'r1', status: 'PENDING' });
+      expect(prisma.report.create).toHaveBeenCalledWith({
+        data: { reporterId: ME, reportedId: OTHER, reason: 'HARASSMENT', description: 'rude' },
+      });
+      expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+      expect(prisma.block.createMany).toHaveBeenCalledTimes(1);
+      expect(prisma.match.updateMany).toHaveBeenCalledTimes(1);
+    });
+
+    it('rejects a conversation that does not involve both users', async () => {
+      prisma.conversation.findUnique.mockResolvedValue({
+        match: { user1Id: ME, user2Id: ADMIN },
+      });
+      await expect(
+        service.createReport(ME, {
+          reportedUserId: OTHER,
+          reason: ReportReasonDto.SPAM,
+          conversationId: 'c1',
+        }),
+      ).rejects.toThrow(BadRequestException);
+      expect(prisma.report.create).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('listReports ordering', () => {
+    it('lists UNDERAGE/SCAM first, then the rest oldest-first, with meta', async () => {
+      prisma.report.count.mockResolvedValueOnce(2).mockResolvedValueOnce(3);
+      prisma.report.findMany
+        .mockResolvedValueOnce([{ id: 'p1' }, { id: 'p2' }])
+        .mockResolvedValueOnce([{ id: 'n1' }, { id: 'n2' }]);
+
+      const result = await service.listReports({ page: 1, limit: 4 });
+
+      expect(result.data.map((r: any) => r.id)).toEqual(['p1', 'p2', 'n1', 'n2']);
+      expect(result.meta).toEqual({ total: 5, page: 1, limit: 4 });
+      const [priorityCall, normalCall] = prisma.report.findMany.mock.calls;
+      expect(priorityCall[0].where.reason).toEqual({ in: ['UNDERAGE', 'SCAM'] });
+      expect(priorityCall[0].orderBy).toEqual({ createdAt: 'asc' });
+      expect(normalCall[0].where.reason).toEqual({ notIn: ['UNDERAGE', 'SCAM'] });
+      expect(normalCall[0].take).toBe(2);
+      expect(normalCall[0].skip).toBe(0);
+    });
+
+    it('skips the priority set on later pages and applies the status filter', async () => {
+      prisma.report.count.mockResolvedValueOnce(2).mockResolvedValueOnce(10);
+      prisma.report.findMany.mockResolvedValueOnce([{ id: 'n3' }]);
+
+      const result = await service.listReports({ status: 'PENDING' as any, page: 2, limit: 3 });
+
+      expect(prisma.report.findMany).toHaveBeenCalledTimes(1);
+      const call = prisma.report.findMany.mock.calls[0][0];
+      expect(call.where).toEqual({ status: 'PENDING', reason: { notIn: ['UNDERAGE', 'SCAM'] } });
+      expect(call.skip).toBe(1); // page 2 skips 3 rows, 2 of them priority
+      expect(call.take).toBe(3);
+      expect(result.meta.total).toBe(12);
+    });
+  });
+
+  describe('updateReport', () => {
+    beforeEach(() => {
+      prisma.report.findUnique.mockResolvedValue({ id: 'r1', reportedId: OTHER });
+      prisma.report.update.mockResolvedValue({ id: 'r1', status: 'RESOLVED' });
+    });
+
+    it('404s for an unknown report', async () => {
+      prisma.report.findUnique.mockResolvedValue(null);
+      await expect(
+        service.updateReport(ADMIN, 'r1', { status: ReviewStatusDto.RESOLVED }),
+      ).rejects.toThrow(NotFoundException);
+    });
+
+    it('sets reviewedAt/reviewedBy and leaves the account alone without an action', async () => {
+      await service.updateReport(ADMIN, 'r1', { status: ReviewStatusDto.DISMISSED });
+      const data = prisma.report.update.mock.calls[0][0].data;
+      expect(data.status).toBe('DISMISSED');
+      expect(data.reviewedBy).toBe(ADMIN);
+      expect(data.reviewedAt).toBeInstanceOf(Date);
+      expect(prisma.user.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('runs the report update and the account change in one transaction', async () => {
+      await service.updateReport(ADMIN, 'r1', {
+        status: ReviewStatusDto.RESOLVED,
+        action: ModerationActionDto.SUSPEND,
+      });
+      expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+    });
+
+    it('SUSPEND only affects ACTIVE accounts (never downgrades BANNED/DELETED)', async () => {
+      await service.updateReport(ADMIN, 'r1', {
+        status: ReviewStatusDto.RESOLVED,
+        action: ModerationActionDto.SUSPEND,
+      });
+      expect(prisma.user.updateMany).toHaveBeenCalledWith({
+        where: { id: OTHER, accountStatus: 'ACTIVE' },
+        data: { accountStatus: 'SUSPENDED' },
+      });
+    });
+
+    it('BAN applies to ACTIVE/SUSPENDED accounts only and sets BANNED', async () => {
+      await service.updateReport(ADMIN, 'r1', {
+        status: ReviewStatusDto.RESOLVED,
+        action: ModerationActionDto.BAN,
+      });
+      expect(prisma.user.updateMany).toHaveBeenCalledWith({
+        where: { id: OTHER, accountStatus: { in: ['ACTIVE', 'SUSPENDED'] } },
+        data: { accountStatus: 'BANNED' },
+      });
+    });
+
+    it('NONE does not touch the account', async () => {
+      await service.updateReport(ADMIN, 'r1', {
+        status: ReviewStatusDto.RESOLVED,
+        action: ModerationActionDto.NONE,
+      });
+      expect(prisma.user.updateMany).not.toHaveBeenCalled();
+    });
+  });
+});

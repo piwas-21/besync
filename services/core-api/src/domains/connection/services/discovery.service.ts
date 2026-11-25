@@ -141,7 +141,22 @@ export class DiscoveryService {
       where: { id: toUserId },
     });
 
-    if (!targetUser) {
+    // Inactive accounts and blocked pairs (either direction) look the same as a
+    // missing user, so a like can never reveal a block or recreate a match.
+    if (!targetUser || targetUser.accountStatus !== 'ACTIVE' || targetUser.deletedAt) {
+      throw new NotFoundException('User not found');
+    }
+
+    const block = await this.prisma.block.findFirst({
+      where: {
+        OR: [
+          { blockerUserId: fromUserId, blockedUserId: toUserId },
+          { blockerUserId: toUserId, blockedUserId: fromUserId },
+        ],
+      },
+      select: { id: true },
+    });
+    if (block) {
       throw new NotFoundException('User not found');
     }
 
@@ -173,7 +188,9 @@ export class DiscoveryService {
       },
     });
 
-    if (mutualLike) {
+    const mutualLikeActive = !!mutualLike && mutualLike.expiresAt > new Date();
+
+    if (mutualLikeActive) {
       // Create match with ordered user IDs
       const sorted = [fromUserId, toUserId].sort();
       const user1Id = sorted[0]!;
@@ -189,6 +206,11 @@ export class DiscoveryService {
           user2: { connect: { id: user2Id } },
         },
       });
+
+      // A previously BLOCKED or UNMATCHED match is not revived by new likes.
+      if (match.status !== 'ACTIVE') {
+        return { success: true, isMatch: false };
+      }
 
       this.logger.log(`Match created: ${user1Id} <-> ${user2Id}`);
       return { success: true, isMatch: true, matchId: match.id };

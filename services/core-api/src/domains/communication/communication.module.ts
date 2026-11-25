@@ -14,6 +14,7 @@ import { Module } from '@nestjs/common';
 
 import { PrismaModule } from '../../common/prisma/prisma.module';
 import { IdentityModule } from '../identity/identity.module';
+import { SafetyModule } from '../safety/safety.module';
 import { ChatService } from './services/chat.service';
 import { ChatController } from './controllers/chat.controller';
 import { ChatGateway } from './gateways/chat.gateway';
@@ -22,6 +23,7 @@ import { ChatGateway } from './gateways/chat.gateway';
   imports: [
     PrismaModule,
     IdentityModule,
+    SafetyModule,
   ],
   controllers: [ChatController],
   providers: [ChatService, ChatGateway],
