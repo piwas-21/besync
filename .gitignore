@@ -73,3 +73,7 @@ secrets/
 
 # Trash (deprecated components kept for reference)
 trash/
+
+# AIDD orchestrator
+.claude/worktrees/
+.aidd/
