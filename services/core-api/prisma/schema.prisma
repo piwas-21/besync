@@ -448,6 +448,15 @@ model Subscription {
 }
 
 /// Processed RevenueCat webhook events (id = RevenueCat event id), for idempotency.
+///
+/// This table also holds PERMANENT premium ledger rows that are not webhook events. NEVER clean up,
+/// expire or prune it by age or type:
+/// - `pause:<userId>:<n>`  (type PREMIUM_PAUSE): the n-th Flex Premium pause a user used; deleting rows
+///   gives the user pauses back.
+/// - `refund:<transactionId>` (type PENDING_REFUND): a refund seen before its purchase could be attributed
+///   to a user; deleting the row would let that refunded purchase be granted later.
+/// A dedicated table would be cleaner, but it needs a PrismaService accessor (outside the subscription
+/// domain); see T-014. Account erasure: delete `pause:<userId>:*` rows of the user (GDPR).
 model PaymentWebhookEvent {
   id        String   @id @db.VarChar(128)
   type      String   @db.VarChar(64)

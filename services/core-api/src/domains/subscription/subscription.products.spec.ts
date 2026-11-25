@@ -54,27 +54,78 @@ describe('subscription utils', () => {
     expect(freezeAllowance(6, [{ maxFreezes: 5 }])).toEqual({ used: 6, max: 5, left: 0 });
   });
 
-  describe('lateGrantRemainingMs', () => {
+  describe('lateGrantRemainingMs (replay of the back-to-back purchase timeline)', () => {
     const full = 30 * DAY_MS;
-    const base = { fullMs: full, now, aheadRemainingMs: 0, consumedByLaterMs: 0 };
+    const pass = (days: number, bought: number) => ({ purchasedAt: addDays(now, bought), fullMs: days * DAY_MS });
+    const grant = (bought: number, others: ReturnType<typeof pass>[] = [], at = now) =>
+      lateGrantRemainingMs({ purchasedAt: addDays(now, bought), fullMs: full, now: at, others });
 
     it('a fresh purchase keeps all its days', () => {
-      expect(lateGrantRemainingMs({ ...base, purchasedAt: now })).toBe(full);
+      expect(grant(0)).toBe(full);
     });
 
-    it('only the unconsumed remainder of an older purchase is granted', () => {
-      expect(lateGrantRemainingMs({ ...base, purchasedAt: addDays(now, -10) })).toBe(20 * DAY_MS);
-      expect(lateGrantRemainingMs({ ...base, purchasedAt: addDays(now, -30) })).toBe(0);
-      expect(lateGrantRemainingMs({ ...base, purchasedAt: addDays(now, -200) })).toBe(0);
+    it('the only pass: only the unconsumed remainder of an older purchase is granted', () => {
+      expect(grant(-10)).toBe(20 * DAY_MS);
+      expect(grant(-30)).toBe(0);
+      expect(grant(-200)).toBe(0);
     });
 
-    it('is queued (full length) behind an earlier pass that is still running', () => {
-      expect(lateGrantRemainingMs({ ...base, purchasedAt: addDays(now, -10), aheadRemainingMs: 5 * DAY_MS })).toBe(full);
+    it('queued behind an earlier pass that is still running: full length', () => {
+      expect(grant(-3, [pass(30, -5)])).toBe(full);
     });
 
-    it('time already covered by later-bought passes is not counted against it (bounded by the elapsed time)', () => {
-      expect(lateGrantRemainingMs({ ...base, purchasedAt: addDays(now, -10), consumedByLaterMs: 4 * DAY_MS })).toBe(24 * DAY_MS);
-      expect(lateGrantRemainingMs({ ...base, purchasedAt: addDays(now, -10), consumedByLaterMs: 99 * DAY_MS })).toBe(full);
+    it('queued behind an earlier pass that is already USED UP: starts when that one ended', () => {
+      // A bought -35 ran -35..-5; N bought -30 starts at -5 -> 25 days left
+      expect(grant(-30, [pass(30, -35)])).toBe(25 * DAY_MS);
+    });
+
+    it('bought before a running pass: goes first and the running one is not shortened', () => {
+      // A bought -5 (25 left). N bought -10: N -10..20, A 20..50 -> total 50 = 25 + 25
+      expect(grant(-10, [pass(30, -5)])).toBe(25 * DAY_MS);
+    });
+
+    it('bought before a later pass that has ALREADY RUN OUT: that pass is pushed back and gets time again', () => {
+      // N bought -50, B bought -45 (ran out at -15 without N). Replay: N -50..-20, B -20..10 -> 10 left
+      expect(grant(-50, [pass(30, -45)])).toBe(10 * DAY_MS);
+      // a later pass that really is over even in the replay changes nothing
+      expect(grant(-90, [pass(30, -45)])).toBe(0);
+    });
+
+    it('ignores nothing it should not: three passes stacked in the past', () => {
+      // A -100..-70, B -70..-40, C bought -60 waits until -40: -40..-10 -> over
+      expect(grant(-60, [pass(30, -100), pass(30, -70)])).toBe(0);
+      // D bought -20 right after: starts at -10 -> -10..20 -> 20 left
+      expect(grant(-20, [pass(30, -100), pass(30, -70), pass(30, -60)])).toBe(20 * DAY_MS);
+    });
+
+    it('the grant never exceeds the pass length and never goes negative', () => {
+      expect(grant(5)).toBe(full); // future purchase time (callers clamp, the maths stays sane)
+      expect(grant(-500, [pass(30, -400)])).toBe(0);
+    });
+
+    it('property: restoring on day k+1 instead of day k never changes the grant by more than a day', () => {
+      let a = 12345;
+      const rand = () => {
+        a = (a + 0x6d2b79f5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+      for (let trial = 0; trial < 300; trial += 1) {
+        const others = Array.from({ length: Math.floor(rand() * 5) }, () =>
+          pass(rand() < 0.5 ? 30 : 90, -Math.floor(rand() * 260)),
+        );
+        const bought = -Math.floor(rand() * 260);
+        let previous = grant(bought, others, addDays(now, -150));
+        for (let day = -149; day <= 150; day += 1) {
+          const current = grant(bought, others, addDays(now, day));
+          // purchased-at is a fixed moment: moving "today" must not jump (tolerance: 1 day + rounding)
+          expect(Math.abs(current - previous)).toBeLessThanOrEqual(DAY_MS + 1);
+          expect(current).toBeGreaterThanOrEqual(0);
+          expect(current).toBeLessThanOrEqual(full);
+          previous = current;
+        }
+      }
     });
   });
 });

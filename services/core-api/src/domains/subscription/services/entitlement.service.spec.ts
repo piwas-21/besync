@@ -367,6 +367,23 @@ describe('EntitlementService', () => {
       await expect(pausesOf(s, U2)).resolves.toBe(1);
     });
 
+    it('legacy per-pass counts seed the log (max over the passes) and the count never drops', async () => {
+      const s = setup();
+      s.db.addUser(U1);
+      s.db.addSubscription({
+        userId: U1, tier: 'MONTHLY', startDate: at(-10), endDate: at(20), totalDays: 30, remainingDays: 20,
+        storeTransactionId: 'legacy', store: 'APP_STORE', productId: 'premium_1m', freezeCount: 4,
+      });
+      await expect(pausesOf(s)).resolves.toBe(0); // the log itself is empty
+      const rows = s.db.rows(U1) as any[];
+      await expect(s.service.pauseCount(s.db as any, U1, rows)).resolves.toEqual({ used: 4, legacy: 4 });
+
+      await s.service.pause(U1, NOW); // 5th pause allowed
+      await expect(s.service.pauseCount(s.db as any, U1, rows)).resolves.toEqual({ used: 5, legacy: 0 });
+      await s.service.resume(U1, at(1));
+      await expect(s.service.pause(U1, at(2))).rejects.toThrow(/all your pauses/);
+    });
+
     it('a pause that raced (same n) fails instead of being counted twice', async () => {
       const s = setup();
       await active(s);
@@ -489,6 +506,89 @@ describe('EntitlementService', () => {
       expect(s.db.events.has(pendingRefundKey('tx1'))).toBe(false);
     });
 
+    describe('grant vs refund of the same transaction (ordering, serialised by one advisory lock)', () => {
+      const KEY = pendingRefundKey('tx-race');
+
+      /** Runs `onAdvisory` when the advisory lock is requested = "while we wait for the lock". */
+      const onAdvisoryLock = (s: ReturnType<typeof setup>, onAdvisory: () => void, order: string[] = []) => {
+        const original = s.db.$queryRaw;
+        s.db.$queryRaw = async (...args: unknown[]) => {
+          const sql = ((args[0] as readonly string[]) ?? []).join('?');
+          const advisory = sql.includes('pg_advisory_xact_lock');
+          order.push(advisory ? `advisory:${String(args[1])}` : `user:${String(args[1])}`);
+          if (advisory) onAdvisory();
+          return original(...args);
+        };
+      };
+
+      it('the grant takes its user lock first, then the advisory lock; the refund takes the same key', async () => {
+        const grantSide = setup();
+        grantSide.db.addUser(U1);
+        const grantOrder: string[] = [];
+        onAdvisoryLock(grantSide, () => undefined, grantOrder);
+        await grant(grantSide, U1, 'tx-race', NOW);
+        expect(grantOrder).toEqual([`user:${U1}`, `advisory:${KEY}`]);
+
+        const refundSide = setup();
+        const refundOrder: string[] = [];
+        onAdvisoryLock(refundSide, () => undefined, refundOrder);
+        await refund(refundSide, 'tx-race', NOW, anonymous);
+        expect(refundOrder).toEqual([`advisory:${KEY}`]); // a refund holds no user lock
+      });
+
+      it('a refund marker committed while the grant waited for the lock: the grant is refused, nothing written', async () => {
+        const s = setup();
+        s.db.addUser(U1);
+        onAdvisoryLock(s, () => {
+          s.db.events.set(KEY, { id: KEY, type: 'PENDING_REFUND', appUserId: '$RCAnonymousID:abc' });
+        });
+
+        await expect(grant(s, U1, 'tx-race', NOW)).resolves.toBe('refunded');
+
+        expect(s.db.rows()).toHaveLength(0);
+        expect(s.db.users.get(U1)).toMatchObject({ subscriptionTier: 'FREE', subscriptionExpires: null });
+      });
+
+      it('a ledger row committed while the grant waited for the lock: duplicate, no second row', async () => {
+        const s = setup();
+        s.db.addUser(U1);
+        onAdvisoryLock(s, () => {
+          s.db.addSubscription({
+            userId: U1, tier: 'MONTHLY', startDate: NOW, endDate: at(30), totalDays: 30, remainingDays: 30,
+            storeTransactionId: 'tx-race', store: 'APP_STORE', productId: 'premium_1m',
+          });
+        });
+
+        await expect(grant(s, U1, 'tx-race', NOW)).resolves.toBe('duplicate');
+        expect(s.db.rows()).toHaveLength(1);
+      });
+
+      it('a grant committed while the anonymous refund waited for the lock: the refund writes no marker and retries', async () => {
+        const s = setup();
+        s.db.addUser(U1);
+        onAdvisoryLock(s, () => {
+          s.db.addSubscription({
+            userId: U1, tier: 'MONTHLY', startDate: NOW, endDate: at(30), totalDays: 30, remainingDays: 30,
+            storeTransactionId: 'tx-race', store: 'APP_STORE', productId: 'premium_1m',
+          });
+        });
+
+        const create = jest.spyOn(s.db.paymentWebhookEvent, 'create');
+
+        await expect(refund(s, 'tx-race', NOW, anonymous)).rejects.toThrow(PurchaseOwnerChangedError);
+
+        expect(create).not.toHaveBeenCalled(); // no marker was written; the retry finds the row and refunds it
+      });
+
+      it('the pending-refund ROW path (known user) takes the same lock as the marker path', async () => {
+        const s = setup();
+        s.db.addUser(U1);
+        await refund(s, 'tx-race', NOW, { userId: U1, input: purchase('tx-race') });
+        await refund(s, 'tx-marker', NOW, anonymous);
+        expect(s.db.advisoryLog).toEqual([KEY, pendingRefundKey('tx-marker')]);
+      });
+    });
+
     it('keeps the key within the 128 char event id limit for very long transaction ids', () => {
       expect(pendingRefundKey('t'.repeat(255)).length).toBeLessThanOrEqual(128);
       expect(pendingRefundKey('t'.repeat(255))).not.toBe(pendingRefundKey('t'.repeat(254)));
@@ -530,6 +630,41 @@ describe('EntitlementService', () => {
       s.db.addUser(U1);
       await grantAt(s, 'edge', at(-30), NOW);
       expect(s.db.users.get(U1)).toMatchObject({ subscriptionTier: 'FREE', subscriptionExpires: null });
+    });
+
+    it('restoring a stacked pass whose predecessor is already USED UP: A bought -35d, N bought -30d -> 25 days', async () => {
+      const s = setup();
+      s.db.addUser(U1);
+      await grantAt(s, 'A', at(-35), at(-35)); // A ran -35..-5
+      await grantAt(s, 'N', at(-30), NOW); // N could only start when A ended, at -5
+
+      expect(row(s.db, 'A').status).toBe('EXPIRED');
+      expect(expiry(s.db)).toEqual(at(25));
+      expect(row(s.db, 'N')).toMatchObject({ status: 'ACTIVE', startDate: NOW, endDate: at(25) });
+    });
+
+    it('mirror: a late pass bought before a LATER pass that already ran out pushes it back (it regains time)', async () => {
+      const s = setup();
+      s.db.addUser(U1);
+      await grantAt(s, 'B', at(-45), at(-45)); // B ran -45..-15 alone
+      await grantAt(s, 'N', at(-50), NOW); // N (bought earlier) is only known now: N -50..-20, B -20..10
+
+      expect(expiry(s.db)).toEqual(at(10));
+      // B already ran out on its own; the late pass N (bought first) holds the 10 days that are left
+      expect(row(s.db, 'B').status).toBe('EXPIRED');
+      expect(row(s.db, 'N')).toMatchObject({ status: 'ACTIVE', startDate: NOW, endDate: at(10) });
+    });
+
+    it('no cliff: restoring the stacked pass on any day gives the same expiry (day 25), a day later loses one day', async () => {
+      const expiries: number[] = [];
+      for (let day = -30; day <= 24; day += 1) {
+        const s = setup();
+        s.db.addUser(U1);
+        await grantAt(s, 'A', at(-35), at(-35));
+        await grantAt(s, 'N', at(-30), at(day));
+        expiries.push(expiry(s.db)!.getTime());
+      }
+      expect(new Set(expiries)).toEqual(new Set([at(25).getTime()]));
     });
 
     it('a purchase bought AFTER a still-running pass queues behind it with its full length', async () => {
@@ -740,6 +875,36 @@ describe('EntitlementService', () => {
       const firstSeen = [...new Set(s.db.lockLog)];
       expect(firstSeen).toEqual(['u-1', 'u-2', 'u-3']);
       expect(s.db.lockLog.slice(0, 3)).toEqual(['u-1', 'u-2', 'u-3']);
+    });
+
+    it('does not lock a lower user after a higher one is already held (nested call): retryable 409, no lock taken', async () => {
+      const s = setup();
+      for (const id of ['u-1', 'u-3']) s.db.addUser(id);
+      await grant(s, 'u-1', 'X', NOW);
+      s.db.lockLog = [];
+
+      const attempt = inTx(s.db, async (t) => {
+        await s.service.lockUsers(t, ['u-3']); // outer work holds u-3
+        return s.service.reconcilePurchases(t, 'u-3', [rc('X')], at(1)); // X is owned by u-1 < u-3
+      });
+
+      await expect(attempt).rejects.toThrow(PurchaseOwnerChangedError);
+      expect(s.db.lockLog).toEqual(['u-3']);
+    });
+
+    it('a nested reconcile inside the outer locked set takes no further locks', async () => {
+      const s = setup();
+      for (const id of ['u-1', 'u-3']) s.db.addUser(id);
+      await grant(s, 'u-1', 'X', NOW);
+      s.db.lockLog = [];
+
+      await inTx(s.db, async (t) => {
+        await s.service.lockUsers(t, ['u-1', 'u-3']);
+        return s.service.reconcilePurchases(t, 'u-3', [rc('X')], at(1));
+      });
+
+      expect(s.db.lockLog).toEqual(['u-1', 'u-3']);
+      expect(row(s.db, 'X').userId).toBe('u-3');
     });
 
     it('fails with a retryable 409 when a purchase changed owner while waiting for the locks', async () => {

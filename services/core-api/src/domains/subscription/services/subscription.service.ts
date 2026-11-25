@@ -38,8 +38,7 @@ export class SubscriptionService {
       where: { userId },
       orderBy: { endDate: 'desc' },
     });
-    const max = freezeAllowance(0, rows).max;
-    const pausesUsed = await this.entitlement.pausesUsed(this.prisma, userId, max);
+    const { used: pausesUsed } = await this.entitlement.pauseCount(this.prisma, userId, rows);
 
     const frozenRows = rows.filter((r) => r.isFrozen && r.status === SubscriptionStatus.FROZEN);
     const frozenRow = frozenRows[0];
@@ -87,10 +86,11 @@ export class SubscriptionService {
 
     const purchases = await this.revenueCat.getPurchases(userId);
     if (purchases.length > 0) {
-      // A webhook can grant the same purchase at the same moment (unique violation P2002), or a
-      // transfer can move a purchase while we wait for the locks (PurchaseOwnerChangedError).
-      // Both are transient: retry once (the retry sees the other writer's rows), and if it still
-      // collides just return the current status.
+      // Two transient races, each retried once (the retry sees the other writer's rows):
+      // - a webhook grants the same purchase at the same moment (unique violation P2002): if it
+      //   still collides it is a duplicate, so just return the current status;
+      // - a transfer/refund changed a purchase while we waited for locks (PurchaseOwnerChangedError):
+      //   if that repeats, the restore was NOT applied, so fail with the retryable 409.
       for (let attempt = 1; attempt <= 2; attempt += 1) {
         try {
           const result = await this.prisma.$transaction((tx) =>
@@ -101,9 +101,12 @@ export class SubscriptionService {
           }
           break;
         } catch (error) {
-          if ((error as { code?: string }).code !== 'P2002' && !(error instanceof PurchaseOwnerChangedError)) {
-            throw error;
+          if (error instanceof PurchaseOwnerChangedError) {
+            this.logger.warn(`Sync for user ${userId}: a purchase changed owner during the restore, attempt ${attempt}`);
+            if (attempt === 2) throw error; // restore not applied: the client must retry
+            continue;
           }
+          if ((error as { code?: string }).code !== 'P2002') throw error;
           this.logger.log(`Sync for user ${userId} raced with a webhook (duplicate purchase), attempt ${attempt}`);
         }
       }

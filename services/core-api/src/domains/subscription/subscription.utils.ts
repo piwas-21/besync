@@ -69,8 +69,9 @@ export function passRemainingMs(pass: PassWindow, now: Date): number {
 }
 
 /**
- * Pauses used / allowed for one user. `used` is the user's own counter (User.premiumFreezeCount):
- * it never moves with a pass, so transferring a pass cannot hand pauses to anyone.
+ * Pauses used / allowed for one user. `used` comes from the user's own pause log (see
+ * EntitlementService.pauseCount), never from the passes they currently own, so moving a pass
+ * between users cannot hand pauses to anyone.
  */
 export function freezeAllowance(
   used: number,
@@ -80,28 +81,51 @@ export function freezeAllowance(
   return { used, max, left: Math.max(0, max - used) };
 }
 
+/** A purchased pass as far as the purchase-time maths is concerned. */
+export interface PurchasedPass {
+  purchasedAt: Date;
+  fullMs: number;
+}
+
+/**
+ * Time (ms) of `passes` that is still in the future at `now`, when they are laid back-to-back in
+ * purchase order: each pass starts at its purchase time or when the previous one ends,
+ * whichever is later. Passes that ran out long ago count for what they consumed.
+ */
+export function idealRemainingMs(passes: readonly PurchasedPass[], now: Date): number {
+  const ordered = [...passes].sort((a, b) => a.purchasedAt.getTime() - b.purchasedAt.getTime());
+  let cursor = Number.NEGATIVE_INFINITY;
+  let remaining = 0;
+  for (const pass of ordered) {
+    const start = Math.max(pass.purchasedAt.getTime(), cursor);
+    const end = start + pass.fullMs;
+    remaining += Math.max(0, end - Math.max(start, now.getTime()));
+    cursor = end;
+  }
+  return remaining;
+}
+
 /**
  * Time left (ms) of a purchase that is only now being recorded (late webhook, /sync restore).
  *
- * A pass covers [purchasedAt, purchasedAt + days], laid back-to-back with the user's other live
- * passes in purchase order, so only its not-yet-consumed part is granted:
- * - a live pass bought earlier is still running: this one is queued behind it, nothing consumed
- * - otherwise it runs from `purchasedAt`; time already covered by passes bought after it
- *   (they were what the user actually had meanwhile) is not counted against it
- * The result is 0 for a purchase older than its own length.
+ * A pass covers [purchasedAt, purchasedAt + days] in the canonical back-to-back layout: the
+ * user's passes, used-up ones included (`others` = every non-refunded pass the user has), are
+ * replayed in purchase order. The pass grants what it adds to what the user has left, i.e. the
+ * remaining time of the replay with it minus the replay without it:
+ * - the only pass, bought 10 days ago: 20 of 30 days
+ * - queued behind an earlier pass that was already used up: starts when that one ended
+ * - bought before a pass that is running: goes first, and the running one keeps all its time
+ * Never more than the pass length, 0 for a purchase older than its own length, and it changes by
+ * at most one day per day as `now` moves (no cliff between restoring today and tomorrow).
  */
 export function lateGrantRemainingMs(input: {
-  fullMs: number;
   purchasedAt: Date;
+  fullMs: number;
   now: Date;
-  /** Remaining time of live passes bought before (or at) `purchasedAt`. */
-  aheadRemainingMs: number;
-  /** Time already consumed from live passes bought after `purchasedAt`. */
-  consumedByLaterMs: number;
+  others: readonly PurchasedPass[];
 }): number {
-  const { fullMs, purchasedAt, now, aheadRemainingMs, consumedByLaterMs } = input;
-  if (aheadRemainingMs > 0) return fullMs;
-  const elapsed = Math.max(0, now.getTime() - purchasedAt.getTime());
-  const consumed = Math.max(0, elapsed - Math.min(Math.max(0, consumedByLaterMs), elapsed));
-  return Math.min(fullMs, Math.max(0, fullMs - consumed));
+  const { purchasedAt, fullMs, now, others } = input;
+  const withPass = idealRemainingMs([...others, { purchasedAt, fullMs }], now);
+  const without = idealRemainingMs(others, now);
+  return Math.min(fullMs, Math.max(0, withPass - without));
 }

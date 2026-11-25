@@ -37,6 +37,24 @@ const seedPauses = (db: FakePrisma, n: number) => {
   }
 };
 
+describe('SubscriptionService.getStatus (legacy pause counts)', () => {
+  it('seeds the pauses used from the legacy per-pass count while the pause log is empty', async () => {
+    const { db, service } = setup();
+    db.addUser(U1, { subscriptionTier: 'MONTHLY', subscriptionExpires: inDays(10) });
+    addPass(db, { freezeCount: 2 });
+    addPass(db, { freezeCount: 1, status: 'EXPIRED' });
+    await expect(service.getStatus(U1)).resolves.toMatchObject({ freezesLeft: 3 });
+  });
+
+  it('the pause log wins once it exists', async () => {
+    const { db, service } = setup();
+    db.addUser(U1, { subscriptionTier: 'MONTHLY', subscriptionExpires: inDays(10) });
+    addPass(db, { freezeCount: 4 });
+    seedPauses(db, 1);
+    await expect(service.getStatus(U1)).resolves.toMatchObject({ freezesLeft: 4 });
+  });
+});
+
 describe('SubscriptionService.getStatus', () => {
   it('FREE user: not premium, free limits, full pauses, no store', async () => {
     const { db, service } = setup();
@@ -204,6 +222,25 @@ describe('SubscriptionService.sync', () => {
 
     await expect(service.sync(U1)).resolves.toMatchObject({ isPremium: true });
     expect(spy).toHaveBeenCalledTimes(2);
+  });
+
+  it('fails with the retryable 409 (not "duplicate") when purchases keep changing owner during the restore', async () => {
+    const { db, service, revenueCat } = setup({ configured: true });
+    db.addUser(U1);
+    revenueCat.getPurchases.mockResolvedValue([
+      { productId: 'premium_1m', transactionId: 'tx-moving', store: 'APP_STORE', environment: 'PRODUCTION', purchasedAt: new Date() },
+    ]);
+    const spy = jest
+      .spyOn((service as any).entitlement as EntitlementService, 'reconcilePurchases')
+      .mockRejectedValue(new PurchaseOwnerChangedError());
+    const warn = jest.spyOn((service as any).logger, 'warn').mockImplementation(() => undefined);
+    const log = jest.spyOn((service as any).logger, 'log').mockImplementation(() => undefined);
+
+    await expect(service.sync(U1)).rejects.toThrow(PurchaseOwnerChangedError);
+
+    expect(spy).toHaveBeenCalledTimes(2);
+    expect(warn).toHaveBeenCalledTimes(2);
+    expect(log).not.toHaveBeenCalledWith(expect.stringContaining('duplicate'));
   });
 
   it('a restore of an old purchase only grants what is left of it', async () => {
