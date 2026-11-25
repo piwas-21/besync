@@ -260,11 +260,14 @@ export class ChatGateway
     try {
       const receipt = await this.chatService.markAsRead(userId, data.messageId);
 
-      // Let everyone in the conversation (notably the sender) see the receipt
+      // Only when the message really flipped to read. The sender's personal room
+      // reaches them even if they have not joined the conversation room; one
+      // emit to both rooms delivers once per socket.
       if (receipt) {
+        const { senderId, ...payload } = receipt;
         this.server
-          .to(`conversation:${receipt.conversationId}`)
-          .emit(WS_EVENTS.MESSAGE_READ, receipt);
+          .to([`user:${senderId}`, `conversation:${receipt.conversationId}`])
+          .emit(WS_EVENTS.MESSAGE_READ, payload);
       }
       return { success: true };
     } catch (error: any) {

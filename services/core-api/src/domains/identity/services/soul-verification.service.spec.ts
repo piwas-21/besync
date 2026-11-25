@@ -292,7 +292,7 @@ describe('SoulVerificationService', () => {
       mockPrisma.user.update.mockResolvedValue({});
     });
 
-    it('persists photoVerified + soulIdVerified only after a positive match', async () => {
+    it('persists photoVerified (and not soulIdVerified) only after a positive match', async () => {
       match();
       const request = await service.createVerificationRequest(USER);
 
@@ -301,11 +301,56 @@ describe('SoulVerificationService', () => {
       expect(outcome).toMatchObject({ id: request.id, status: VerificationStatus.VERIFIED, verified: true });
       expect(mockPrisma.user.update).toHaveBeenCalledWith({
         where: { id: USER },
-        data: { photoVerified: true, soulIdVerified: true },
+        data: { photoVerified: true },
       });
       expect((await service.getVerificationStatus(request.id))?.status).toBe(
         VerificationStatus.VERIFIED,
       );
+    });
+
+    describe('attempt cap per request (each comparison costs a Rekognition call)', () => {
+      it('allows 3 submissions after ERROR/RETRY, the 4th is refused without calling AWS', async () => {
+        mockSend.mockRejectedValue(new Error('aws down')); // -> ERROR, request stays submittable
+        const request = await service.createVerificationRequest(USER);
+
+        for (let i = 0; i < 3; i++) {
+          await expect(service.submitSelfie(USER, request.id, selfie)).resolves.toMatchObject({
+            status: VerificationStatus.ERROR,
+          });
+        }
+        mockSend.mockClear();
+
+        await expect(service.submitSelfie(USER, request.id, selfie)).rejects.toThrow(
+          /Too many attempts/,
+        );
+        expect(mockSend).not.toHaveBeenCalled();
+      });
+
+      it('parallel uploads cannot exceed the cap', async () => {
+        mockSend.mockImplementation(
+          () => new Promise((_, reject) => setImmediate(() => reject(new Error('aws down')))),
+        );
+        const request = await service.createVerificationRequest(USER);
+
+        const results = await Promise.allSettled(
+          Array.from({ length: 10 }, () => service.submitSelfie(USER, request.id, selfie)),
+        );
+
+        expect(mockSend).toHaveBeenCalledTimes(3);
+        expect(results.filter((r) => r.status === 'rejected')).toHaveLength(7);
+      });
+
+      it('an attempt that never reached the comparison (no profile photo) is not charged', async () => {
+        mockPrisma.photo.findFirst.mockResolvedValue(null);
+        const request = await service.createVerificationRequest(USER);
+
+        for (let i = 0; i < 5; i++) {
+          await expect(service.submitSelfie(USER, request.id, selfie)).rejects.toThrow(
+            /profile photo/,
+          );
+        }
+        expect((await service.getVerificationStatus(request.id))?.attempts).toBe(0);
+      });
     });
 
     it('compares against the real primary photo of the logged-in user, not a placeholder', async () => {

@@ -178,15 +178,28 @@ describe('ChatGateway safety enforcement', () => {
   describe('mark_read', () => {
     const receipt = { conversationId: 'c1', messageId: 'm1', readerId: 'u1' };
 
-    it('broadcasts message_read to the conversation room', async () => {
-      chatService.markAsRead.mockResolvedValue(receipt);
+    it('sends message_read to the sender and the conversation room, without leaking senderId', async () => {
+      chatService.markAsRead.mockResolvedValue({ ...receipt, senderId: 'u2' });
 
       const result = await gateway.handleMarkRead(client, { messageId: 'm1' } as any);
 
       expect(result).toEqual({ success: true });
       expect(chatService.markAsRead).toHaveBeenCalledWith('u1', 'm1');
-      expect(server.to).toHaveBeenCalledWith('conversation:c1');
+      // one emit to both rooms: a socket in both gets it once
+      expect(server.to).toHaveBeenCalledTimes(1);
+      expect(server.to).toHaveBeenCalledWith(['user:u2', 'conversation:c1']);
+      expect(emitToRoom).toHaveBeenCalledTimes(1);
       expect(emitToRoom).toHaveBeenCalledWith(WS_EVENTS.MESSAGE_READ, receipt);
+    });
+
+    it('does not re-notify when the message was already read (service returns null)', async () => {
+      chatService.markAsRead.mockResolvedValue(null);
+
+      await gateway.handleMarkRead(client, { messageId: 'm1' } as any);
+      await gateway.handleMarkRead(client, { messageId: 'm1' } as any);
+
+      expect(server.to).not.toHaveBeenCalled();
+      expect(emitToRoom).not.toHaveBeenCalled();
     });
 
     it('does not broadcast when nothing was marked (own message)', async () => {

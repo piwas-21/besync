@@ -105,6 +105,11 @@ export class MessageReadReceiptDto {
   readerId!: string;
 }
 
+/** What the service returns when a message flipped to read; senderId routes the event only. */
+export class MessageReadResultDto extends MessageReadReceiptDto {
+  senderId!: string;
+}
+
 /** Participant summary on a conversation. Never contains an email address. */
 export class ConversationParticipantDto {
   id!: string;

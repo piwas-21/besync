@@ -25,7 +25,10 @@ import { JwtAuthGuard } from '../guards/jwt-auth.guard';
 import { CurrentUser } from '../decorators/current-user.decorator';
 import { PhoneService } from '../services/phone.service';
 import {
+  OTP_PHONE_GLOBAL_LIMIT,
+  OTP_PHONE_USER_LIMIT,
   OTP_SEND_RATE_LIMIT,
+  OTP_VERIFY_RATE_LIMIT,
   UserRateLimit,
   SlidingWindowLimiter,
 } from '../../safety/guards/user-throttler.guard';
@@ -43,7 +46,7 @@ import {
 @UseGuards(JwtAuthGuard)
 @Controller('phone')
 export class PhoneController {
-  /** Codes requested per number, whoever asks (stops one number being spammed from many accounts). */
+  /** Codes requested per (user, number) and per number overall. */
   private readonly phoneLimiter = new SlidingWindowLimiter();
 
   constructor(private readonly phoneService: PhoneService) {}
@@ -77,14 +80,7 @@ export class PhoneController {
     @CurrentUser('id') userId: string,
     @Body() dto: SendOtpDto,
   ): Promise<OtpSentResponseDto> {
-    const perPhone = this.phoneLimiter.tryConsume(
-      `${OTP_SEND_RATE_LIMIT.name}:phone:${dto.phoneNumber}`,
-      OTP_SEND_RATE_LIMIT.limit,
-      OTP_SEND_RATE_LIMIT.ttl,
-    );
-    if (!perPhone.allowed) {
-      throw new ThrottlerException();
-    }
+    this.consumePhoneQuota(userId, dto.phoneNumber);
 
     const channel = dto.channel || VerificationChannel.SMS;
     const result = await this.phoneService.requestOtp(userId, dto.phoneNumber, channel);
@@ -98,10 +94,42 @@ export class PhoneController {
   }
 
   /**
+   * Two per-number limits: one account towards one number (3 / 10 min) and a
+   * higher ceiling for the number across everyone (10 / 10 min). A single
+   * account cannot reach the ceiling, so it cannot lock a victim's number out.
+   */
+  private consumePhoneQuota(userId: string, phoneNumber: string): void {
+    const userKey = `${OTP_SEND_RATE_LIMIT.name}:user-phone:${userId}:${phoneNumber}`;
+    const globalKey = `${OTP_SEND_RATE_LIMIT.name}:phone:${phoneNumber}`;
+
+    const perUserPhone = this.phoneLimiter.tryConsume(
+      userKey,
+      OTP_PHONE_USER_LIMIT.limit,
+      OTP_PHONE_USER_LIMIT.ttl,
+    );
+    if (!perUserPhone.allowed) {
+      throw new ThrottlerException();
+    }
+
+    const global = this.phoneLimiter.tryConsume(
+      globalKey,
+      OTP_PHONE_GLOBAL_LIMIT.limit,
+      OTP_PHONE_GLOBAL_LIMIT.ttl,
+    );
+    if (!global.allowed) {
+      // This request is refused, so it must not use up the user's own quota
+      this.phoneLimiter.refund(userKey, perUserPhone.token as number);
+      throw new ThrottlerException();
+    }
+  }
+
+  /**
    * Verify submitted OTP code
    */
   @Post('verify')
   @HttpCode(HttpStatus.OK)
+  // 10 checks per 10 minutes per user; on top of the 5-attempt cap per code.
+  @UserRateLimit(OTP_VERIFY_RATE_LIMIT)
   @ApiOperation({
     summary: 'Verify submitted code',
     description:

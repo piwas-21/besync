@@ -25,6 +25,9 @@ describe('PhotoService', () => {
 
   beforeEach(async () => {
     const mockPrisma = {
+      user: {
+        updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+      },
       profile: {
         findUnique: jest.fn(),
       },
@@ -299,6 +302,159 @@ describe('PhotoService', () => {
       expect(storage.deleteByPrefix).toHaveBeenCalledWith(`photos/${mockUserId}/`);
       expect(prisma.photo.deleteMany).toHaveBeenCalled();
       expect(count).toBe(3);
+    });
+  });
+
+  // A selfie verification belongs to the primary photo it was compared with
+  describe('selfie verification is cleared when the primary photo changes', () => {
+    const CLEARED = {
+      where: { id: mockUserId, photoVerified: true },
+      data: { photoVerified: false },
+    };
+    const photo = (id: string, extra: Record<string, unknown> = {}) => ({
+      id,
+      profileId: mockProfileId,
+      url: `https://cdn.test.com/photos/user-123/${id}.jpg`,
+      isPrimary: false,
+      isLive: false,
+      order: 0,
+      createdAt: new Date(),
+      ...extra,
+    });
+
+    beforeEach(() => {
+      prisma.profile.findUnique.mockResolvedValue({ id: mockProfileId, userId: mockUserId });
+      prisma.photo.findMany.mockResolvedValue([]);
+      prisma.photo.update.mockResolvedValue(photo('photo-2', { isPrimary: true }));
+    });
+
+    it('setPrimary to a different photo clears photoVerified, before the swap', async () => {
+      prisma.photo.findFirst.mockResolvedValue(photo('photo-2'));
+
+      await service.setPrimary(mockUserId, 'photo-2');
+
+      expect(prisma.user.updateMany).toHaveBeenCalledWith(CLEARED);
+      expect(prisma.user.updateMany.mock.invocationCallOrder[0]).toBeLessThan(
+        prisma.photo.updateMany.mock.invocationCallOrder[0],
+      );
+    });
+
+    it('clears only photoVerified: soulIdVerified (the separate ZKP Soul ID) is never touched', async () => {
+      prisma.photo.findFirst.mockResolvedValue(photo('photo-2'));
+
+      await service.setPrimary(mockUserId, 'photo-2');
+
+      const data = prisma.user.updateMany.mock.calls[0][0].data;
+      expect(Object.keys(data)).toEqual(['photoVerified']);
+    });
+
+    it('setPrimary on the photo that is already primary keeps the verification', async () => {
+      prisma.photo.findFirst.mockResolvedValue(photo('photo-1', { isPrimary: true }));
+      prisma.photo.update.mockResolvedValue(photo('photo-1', { isPrimary: true }));
+
+      await service.setPrimary(mockUserId, 'photo-1');
+
+      expect(prisma.user.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('deleting the primary photo clears photoVerified, before anything is deleted', async () => {
+      prisma.photo.findFirst
+        .mockResolvedValueOnce(photo('photo-1', { isPrimary: true }))
+        .mockResolvedValueOnce(null);
+
+      await service.deletePhoto(mockUserId, 'photo-1');
+
+      expect(prisma.user.updateMany).toHaveBeenCalledWith(CLEARED);
+      expect(prisma.user.updateMany.mock.invocationCallOrder[0]).toBeLessThan(
+        storage.deleteObject.mock.invocationCallOrder[0],
+      );
+    });
+
+    it('deleting a non-primary photo keeps the verification', async () => {
+      prisma.photo.findFirst.mockResolvedValue(photo('photo-3'));
+
+      await service.deletePhoto(mockUserId, 'photo-3');
+
+      expect(prisma.user.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('a new upload that replaces the primary clears photoVerified', async () => {
+      prisma.profile.findUnique.mockResolvedValue({
+        ...mockProfile,
+        photos: [photo('photo-1', { isPrimary: true })],
+      });
+      prisma.photo.create.mockResolvedValue(photo('photo-2', { isPrimary: true }));
+
+      await service.confirmUpload(mockUserId, 'photo-2', { isPrimary: true });
+
+      expect(prisma.user.updateMany).toHaveBeenCalledWith(CLEARED);
+    });
+
+    it('a new non-primary upload, or the very first photo, keeps the verification', async () => {
+      prisma.profile.findUnique.mockResolvedValue({
+        ...mockProfile,
+        photos: [photo('photo-1', { isPrimary: true })],
+      });
+      prisma.photo.create.mockResolvedValue(photo('photo-2'));
+      await service.confirmUpload(mockUserId, 'photo-2', { isPrimary: false });
+
+      prisma.profile.findUnique.mockResolvedValue({ ...mockProfile, photos: [] });
+      prisma.photo.create.mockResolvedValue(photo('photo-1', { isPrimary: true }));
+      await service.confirmUpload(mockUserId, 'photo-1');
+
+      expect(prisma.user.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('reordering keeps the verification while a photo is flagged primary', async () => {
+      prisma.profile.findUnique.mockResolvedValue({
+        ...mockProfile,
+        photos: [photo('p1', { isPrimary: true, order: 0 }), photo('p2', { order: 1 })],
+      });
+      prisma.photo.update.mockResolvedValue({});
+
+      await service.reorderPhotos(mockUserId, ['p2', 'p1']);
+
+      expect(prisma.user.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('without a flagged primary, a reorder that changes the lead photo clears photoVerified', async () => {
+      const photos = [photo('p1', { order: 0 }), photo('p2', { order: 1 })];
+      // before: p1 leads; after the update the profile lists p2 first
+      prisma.profile.findUnique
+        .mockResolvedValueOnce({ ...mockProfile, photos })
+        .mockResolvedValueOnce({ ...mockProfile, photos: [photos[1], photos[0]] });
+      prisma.photo.update.mockResolvedValue({});
+
+      await service.reorderPhotos(mockUserId, ['p2', 'p1']);
+
+      expect(prisma.user.updateMany).toHaveBeenCalledWith(CLEARED);
+    });
+
+    it('without a flagged primary, a reorder that keeps the lead photo keeps the verification', async () => {
+      const photos = [photo('p1', { order: 0 }), photo('p2', { order: 1 })];
+      prisma.profile.findUnique.mockResolvedValue({ ...mockProfile, photos });
+      prisma.photo.update.mockResolvedValue({});
+
+      await service.reorderPhotos(mockUserId, ['p1', 'p2']);
+
+      expect(prisma.user.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('GDPR erasure of all photos clears photoVerified', async () => {
+      prisma.profile.findUnique.mockResolvedValue(mockProfile);
+
+      await service.deleteAllUserPhotos(mockUserId);
+
+      expect(prisma.user.updateMany).toHaveBeenCalledWith(CLEARED);
+    });
+
+    it('does not fail the photo change when there was nothing to clear', async () => {
+      prisma.user.updateMany.mockResolvedValue({ count: 0 });
+      prisma.photo.findFirst.mockResolvedValue(photo('photo-2'));
+
+      await expect(service.setPrimary(mockUserId, 'photo-2')).resolves.toMatchObject({
+        id: 'photo-2',
+      });
     });
   });
 });

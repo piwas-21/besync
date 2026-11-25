@@ -24,6 +24,11 @@ import { ApiTags, ApiOperation, ApiResponse, ApiConsumes, ApiBearerAuth } from '
 import { JwtAuthGuard } from '../guards/jwt-auth.guard';
 import { SelfieUploadInterceptor } from '../interceptors/selfie-upload.interceptor';
 import {
+  UserRateLimit,
+  VERIFICATION_INITIATE_RATE_LIMIT,
+  VERIFICATION_UPLOAD_RATE_LIMIT,
+} from '../../safety/guards/user-throttler.guard';
+import {
   SoulVerificationService,
   VerificationStatus,
 } from '../services/soul-verification.service';
@@ -50,6 +55,7 @@ export class SoulVerificationController {
    */
   @Post('initiate')
   @HttpCode(HttpStatus.OK)
+  @UserRateLimit(VERIFICATION_INITIATE_RATE_LIMIT)
   @ApiOperation({
     summary: 'Start Soul Verification',
     description: 'Initiate verification process. Returns request ID for selfie upload.',
@@ -84,6 +90,9 @@ export class SoulVerificationController {
   @Post('upload-selfie')
   @HttpCode(HttpStatus.OK)
   @UseInterceptors(SelfieUploadInterceptor)
+  // Keep below @UseInterceptors: the refund interceptor must wrap the upload
+  // parsing so rejected files (400) do not use up the hourly quota.
+  @UserRateLimit(VERIFICATION_UPLOAD_RATE_LIMIT)
   @ApiConsumes('multipart/form-data')
   @ApiOperation({
     summary: 'Upload verification selfie',

@@ -50,6 +50,20 @@ interface FileSpec {
   content: Buffer;
 }
 
+/** First bytes of a real file of each allowed type. */
+const SIGNATURES: Record<string, Buffer> = {
+  'image/jpeg': Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10]),
+  'image/png': Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00]),
+  'image/webp': Buffer.concat([Buffer.from('RIFF'), Buffer.alloc(4), Buffer.from('WEBPVP8 ')]),
+  'image/heic': Buffer.concat([Buffer.from([0, 0, 0, 0x18]), Buffer.from('ftypheic'), Buffer.alloc(4)]),
+};
+
+/** A file of the given type, padded to `size` bytes. */
+function sample(contentType: string, size = 0): Buffer {
+  const head = SIGNATURES[contentType]!;
+  return size > head.length ? Buffer.concat([head, Buffer.alloc(size - head.length, 1)]) : head;
+}
+
 function multipart(fields: Record<string, string>, file?: FileSpec): Buffer {
   const parts: Buffer[] = [];
   for (const [name, value] of Object.entries(fields)) {
@@ -89,7 +103,7 @@ describe('SoulVerificationController', () => {
       payload: multipart(fields, file),
     });
 
-  beforeAll(async () => {
+  beforeEach(async () => {
     const moduleRef = await Test.createTestingModule({
       imports: [PassportModule.register({ defaultStrategy: 'jwt' }), JwtModule.register({ secret: SECRET })],
       controllers: [SoulVerificationController],
@@ -108,7 +122,7 @@ describe('SoulVerificationController', () => {
     await app.getHttpAdapter().getInstance().ready();
     headers = { authorization: `Bearer ${moduleRef.get(JwtService).sign({ sub: ME })}` };
   });
-  afterAll(async () => {
+  afterEach(async () => {
     await app.close();
   });
   beforeEach(() => {
@@ -170,10 +184,40 @@ describe('SoulVerificationController', () => {
       expect(res.json().badge).toBeUndefined();
     });
 
-    it.each(['image/jpeg', 'image/png', 'image/heic', 'image/webp'])('accepts %s', async (contentType) => {
-      const res = await upload({ requestId: 'req-1' }, { content: jpeg, contentType });
+    it.each(Object.keys(SIGNATURES))('accepts %s with matching bytes', async (contentType) => {
+      const res = await upload(
+        { requestId: 'req-1' },
+        { content: sample(contentType), contentType },
+      );
 
       expect(res.statusCode).toBe(200);
+    });
+
+    it.each([
+      ['image/jpeg', 'image/png'],
+      ['image/png', 'image/jpeg'],
+      ['image/webp', 'image/heic'],
+      ['image/heic', 'image/webp'],
+    ])('rejects a %s upload whose bytes are %s with 400', async (declared, actual) => {
+      const res = await upload({ requestId: 'req-1' }, { content: sample(actual), contentType: declared });
+
+      expect(res.statusCode).toBe(400);
+      expect(res.json().message).toMatch(/does not match/);
+      expect(service.submitSelfie).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['an HTML file renamed to jpeg', Buffer.from('<html><script>alert(1)</script></html>')],
+      ['a PDF', Buffer.from('%PDF-1.7 ...')],
+      ['an empty-looking file', Buffer.from([0x00])],
+      ['a RIFF file that is not WebP', Buffer.from('RIFF\0\0\0\0WAVEfmt ')],
+      ['an ftyp file with a video brand', Buffer.from([0, 0, 0, 0x18, ...Buffer.from('ftypmp42')])],
+    ])('rejects %s declared as image/jpeg or its own type with 400', async (_label, content) => {
+      for (const contentType of ['image/jpeg', 'image/webp', 'image/heic', 'image/png']) {
+        const res = await upload({ requestId: 'req-1' }, { content, contentType });
+        expect(res.statusCode).toBe(400);
+      }
+      expect(service.submitSelfie).not.toHaveBeenCalled();
     });
 
     it.each(['text/plain', 'application/pdf', 'image/gif', 'image/svg+xml'])(
@@ -190,7 +234,7 @@ describe('SoulVerificationController', () => {
     it('accepts a file of exactly 5 MB', async () => {
       const res = await upload(
         { requestId: 'req-1' },
-        { content: Buffer.alloc(SELFIE_MAX_BYTES, 1) },
+        { content: sample('image/jpeg', SELFIE_MAX_BYTES) },
       );
 
       expect(res.statusCode).toBe(200);
@@ -199,7 +243,7 @@ describe('SoulVerificationController', () => {
     it('rejects a file over 5 MB with 400 (not 413) and never calls the service', async () => {
       const res = await upload(
         { requestId: 'req-1' },
-        { content: Buffer.alloc(SELFIE_MAX_BYTES + 1, 1) },
+        { content: sample('image/jpeg', SELFIE_MAX_BYTES + 1) },
       );
 
       expect(res.statusCode).toBe(400);
@@ -254,6 +298,63 @@ describe('SoulVerificationController', () => {
 
       expect(res.statusCode).toBe(200);
       expect(service.createVerificationRequest).toHaveBeenCalledWith(ME);
+    });
+  });
+
+  describe('per-user hourly limits (Rekognition costs money)', () => {
+    const initiate = () =>
+      app.inject({ method: 'POST', url: '/verification/initiate', headers, payload: {} });
+
+    it('initiate: 5 per hour, the 6th is 429', async () => {
+      service.createVerificationRequest.mockResolvedValue({
+        id: 'req-1',
+        status: VerificationStatus.PENDING,
+        expiresAt: new Date(),
+      });
+
+      for (let i = 0; i < 5; i++) expect((await initiate()).statusCode).toBe(200);
+      const res = await initiate();
+
+      expect(res.statusCode).toBe(429);
+      expect(Number(res.headers['retry-after'])).toBeGreaterThan(0);
+      expect(service.createVerificationRequest).toHaveBeenCalledTimes(5);
+    });
+
+    it('upload-selfie: 5 per hour, the 6th is 429 before any parsing or comparison', async () => {
+      for (let i = 0; i < 5; i++) {
+        expect((await upload({ requestId: 'req-1' }, { content: sample('image/jpeg') })).statusCode).toBe(200);
+      }
+      const res = await upload({ requestId: 'req-1' }, { content: sample('image/jpeg') });
+
+      expect(res.statusCode).toBe(429);
+      expect(service.submitSelfie).toHaveBeenCalledTimes(5);
+    });
+
+    it('upload-selfie: rejected files (wrong type, bad bytes, too big) do not use up the quota', async () => {
+      for (let i = 0; i < 4; i++) {
+        const badType = await upload({ requestId: 'req-1' }, { content: sample('image/jpeg'), contentType: 'text/plain' });
+        const badBytes = await upload({ requestId: 'req-1' }, { content: Buffer.from('nope') });
+        const tooBig = await upload({ requestId: 'req-1' }, { content: sample('image/jpeg', SELFIE_MAX_BYTES + 1) });
+        expect([badType.statusCode, badBytes.statusCode, tooBig.statusCode]).toEqual([400, 400, 400]);
+      }
+
+      for (let i = 0; i < 5; i++) {
+        expect((await upload({ requestId: 'req-1' }, { content: sample('image/jpeg') })).statusCode).toBe(200);
+      }
+      expect((await upload({ requestId: 'req-1' }, { content: sample('image/jpeg') })).statusCode).toBe(429);
+    });
+
+    it('initiate and upload have separate counters', async () => {
+      service.createVerificationRequest.mockResolvedValue({
+        id: 'req-1',
+        status: VerificationStatus.PENDING,
+        expiresAt: new Date(),
+      });
+      for (let i = 0; i < 5; i++) await initiate();
+
+      const res = await upload({ requestId: 'req-1' }, { content: sample('image/jpeg') });
+
+      expect(res.statusCode).toBe(200);
     });
   });
 

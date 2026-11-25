@@ -68,6 +68,7 @@ describe('ChatService', () => {
               findMany: jest.fn(),
               create: jest.fn(),
               update: jest.fn(),
+              updateMany: jest.fn(),
             },
             match: {
               findMany: jest.fn(),
@@ -358,22 +359,35 @@ describe('ChatService', () => {
         ...mockMessage,
         senderId: mockOtherUserId, // Other user sent the message
       } as any);
-      const updateSpy = jest.spyOn(prisma.message, 'update').mockResolvedValue(mockMessage as any);
+      (prisma.message as any).updateMany.mockResolvedValue({ count: 1 });
 
       // Act
       const receipt = await service.markAsRead(mockUserId, mockMessageId);
 
-      // Assert
-      expect(updateSpy).toHaveBeenCalledWith({
-        where: { id: mockMessageId },
+      // Assert: compare-and-set on isRead=false
+      expect((prisma.message as any).updateMany).toHaveBeenCalledWith({
+        where: { id: mockMessageId, isRead: false },
         data: { isRead: true },
       });
-      // Returned so the gateway can broadcast it
+      // Returned so the gateway can broadcast it (senderId routes the event)
       expect(receipt).toEqual({
         conversationId: mockConversationId,
         messageId: mockMessageId,
         readerId: mockUserId,
+        senderId: mockOtherUserId,
       });
+    });
+
+    it('should_return_no_receipt_when_the_message_was_already_read', async () => {
+      jest.spyOn(prisma.message, 'findUnique').mockResolvedValue({
+        ...mockMessage,
+        senderId: mockOtherUserId,
+        isRead: true,
+      } as any);
+      // another call flipped it first: nothing changed in the database
+      (prisma.message as any).updateMany.mockResolvedValue({ count: 0 });
+
+      await expect(service.markAsRead(mockUserId, mockMessageId)).resolves.toBeNull();
     });
 
     it('should_return_no_receipt_when_the_sender_reads_their_own_message', async () => {
@@ -385,13 +399,12 @@ describe('ChatService', () => {
     it('should_not_mark_own_message_as_read', async () => {
       // Arrange - sender tries to mark their own message
       jest.spyOn(prisma.message, 'findUnique').mockResolvedValue(mockMessage as any);
-      const updateSpy = jest.spyOn(prisma.message, 'update');
-
       // Act
       await service.markAsRead(mockUserId, mockMessageId);
 
-      // Assert - update should not be called
-      expect(updateSpy).not.toHaveBeenCalled();
+      // Assert - nothing is written
+      expect((prisma.message as any).updateMany).not.toHaveBeenCalled();
+      expect(prisma.message.update).not.toHaveBeenCalled();
     });
 
     it('should_throw_not_found_when_message_missing', async () => {

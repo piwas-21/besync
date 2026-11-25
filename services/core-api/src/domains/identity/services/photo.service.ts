@@ -146,6 +146,8 @@ export class PhotoService {
 
     // If setting as primary, unset current primary
     if (isPrimary && currentPhotoCount > 0) {
+      // The verified face is no longer the primary photo
+      await this.invalidatePhotoVerification(userId);
       await this.prisma.photo.updateMany({
         where: { profileId: profile.id, isPrimary: true },
         data: { isPrimary: false },
@@ -228,6 +230,12 @@ export class PhotoService {
       throw new NotFoundException('Photo not found.');
     }
 
+    // Dropping the primary photo voids a selfie verification made against it.
+    // Done first: if a later step fails the user merely has to re-verify.
+    if (photo.isPrimary) {
+      await this.invalidatePhotoVerification(userId);
+    }
+
     // Delete from R2 storage
     try {
       const key = this.extractKeyFromUrl(photo.url);
@@ -297,6 +305,11 @@ export class PhotoService {
       throw new NotFoundException('Photo not found.');
     }
 
+    // A different primary photo voids a selfie verification made against the old one
+    if (!photo.isPrimary) {
+      await this.invalidatePhotoVerification(userId);
+    }
+
     // Unset current primary
     await this.prisma.photo.updateMany({
       where: { profileId: profile.id, isPrimary: true },
@@ -353,13 +366,45 @@ export class PhotoService {
       ),
     );
 
-    return this.getUserPhotos(userId);
+    const reordered = await this.getUserPhotos(userId);
+
+    // Order only matters for verification when no photo is flagged primary:
+    // then the first photo is the one selfies are compared with.
+    const hasFlaggedPrimary = profile.photos.some((p) => p.isPrimary);
+    if (!hasFlaggedPrimary) {
+      const previousLead = [...profile.photos].sort((a, b) => a.order - b.order)[0]?.id;
+      if (reordered[0] && reordered[0].id !== previousLead) {
+        await this.invalidatePhotoVerification(userId);
+      }
+    }
+
+    return reordered;
+  }
+
+  /**
+   * A selfie verification is only valid for the primary photo it was compared
+   * with: clear photoVerified when that photo changes or goes away.
+   *
+   * Only photoVerified is cleared. soulIdVerified belongs to the separate
+   * zero-knowledge Soul ID proof (SoulIdService) and is not tied to any photo;
+   * selfie verification does not set it.
+   */
+  private async invalidatePhotoVerification(userId: string): Promise<void> {
+    const { count } = await this.prisma.user.updateMany({
+      where: { id: userId, photoVerified: true },
+      data: { photoVerified: false },
+    });
+    if (count > 0) {
+      this.logger.log(`Selfie verification cleared for user ${userId}: primary photo changed`);
+    }
   }
 
   /**
    * Delete all photos for a user (GDPR erasure).
    */
   async deleteAllUserPhotos(userId: string): Promise<number> {
+    await this.invalidatePhotoVerification(userId);
+
     // Delete from R2
     const deletedCount = await this.storage.deleteByPrefix(`photos/${userId}/`);
 

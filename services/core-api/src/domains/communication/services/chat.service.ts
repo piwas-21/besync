@@ -17,7 +17,7 @@ import { PrismaService } from '../../../common/prisma/prisma.service';
 import {
   SendMessageDto,
   MessageResponseDto,
-  MessageReadReceiptDto,
+  MessageReadResultDto,
   ConversationResponseDto,
   ConversationParticipantDto,
 } from '../dto';
@@ -162,7 +162,7 @@ export class ChatService {
    * Returns the receipt to broadcast, or null when nothing changed (the
    * sender cannot mark their own message).
    */
-  async markAsRead(userId: string, messageId: string): Promise<MessageReadReceiptDto | null> {
+  async markAsRead(userId: string, messageId: string): Promise<MessageReadResultDto | null> {
     const message = await this.prisma.message.findUnique({
       where: { id: messageId },
       include: {
@@ -188,12 +188,22 @@ export class ChatService {
       return null;
     }
 
-    await this.prisma.message.update({
-      where: { id: messageId },
+    // Compare-and-set: only the call that actually flips unread -> read reports
+    // a change, so repeated or concurrent reads never re-notify the sender.
+    const { count } = await this.prisma.message.updateMany({
+      where: { id: messageId, isRead: false },
       data: { isRead: true },
     });
+    if (count === 0) {
+      return null;
+    }
 
-    return { conversationId: message.conversationId, messageId, readerId: userId };
+    return {
+      conversationId: message.conversationId,
+      messageId,
+      readerId: userId,
+      senderId: message.senderId,
+    };
   }
 
   /**

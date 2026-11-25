@@ -235,16 +235,25 @@ export class PhoneService {
       throw new BadRequestException('Verification not found or expired. Request a new code.');
     }
 
+    // Reserve the attempt NOW, before any await. Parallel guesses all run
+    // this synchronous block one after the other, so at most MAX_VERIFY_ATTEMPTS
+    // of them can ever reach MessageBird or the database.
+    const attempts = entry.attempts + 1;
+    if (attempts > MAX_VERIFY_ATTEMPTS) {
+      this.pending.delete(verificationId);
+      throw new BadRequestException('Too many attempts. Request a new code.');
+    }
+    this.pending.set(verificationId, { ...entry, attempts });
+
     // Before the code is consumed, so a taken number does not burn the OTP.
     await this.assertNumberAvailable(userId, entry.phoneNumber);
 
     const result = await this.verifyCode(verificationId, code);
     if (!result.success) {
-      const attempts = entry.attempts + 1;
-      if (attempts >= MAX_VERIFY_ATTEMPTS) {
+      // The attempt was already counted. Nothing is written back after the
+      // awaits: a late write could re-add an entry a success already removed.
+      if (attempts === MAX_VERIFY_ATTEMPTS) {
         this.pending.delete(verificationId);
-      } else {
-        this.pending.set(verificationId, { ...entry, attempts });
       }
       return result;
     }

@@ -314,6 +314,75 @@ describe('PhoneService', () => {
       );
     });
 
+    it('20 parallel wrong guesses reach the provider at most 5 times', async () => {
+      // the provider answers asynchronously, so all 20 calls overlap
+      mockMessageBird.verify.verify.mockImplementation((_id: string, _code: string, cb: any) =>
+        setImmediate(() => cb({ errors: [{ code: 10, description: 'token invalid' }] }, null)),
+      );
+      await service.requestOtp(USER, PHONE, 'sms');
+
+      const results = await Promise.allSettled(
+        Array.from({ length: 20 }, (_, i) =>
+          service.confirmOtp(USER, VERIFICATION_ID, String(100000 + i)),
+        ),
+      );
+
+      expect(mockMessageBird.verify.verify).toHaveBeenCalledTimes(5);
+      expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(5);
+      const rejected = results.filter((r) => r.status === 'rejected') as PromiseRejectedResult[];
+      expect(rejected).toHaveLength(15);
+      expect(rejected.every((r) => r.reason instanceof BadRequestException)).toBe(true);
+      // and the verification is gone
+      await expect(service.confirmOtp(USER, VERIFICATION_ID, '123456')).rejects.toThrow(
+        BadRequestException,
+      );
+    });
+
+    it('does not touch the database or the provider once the attempt cap is hit', async () => {
+      providerRejects();
+      await service.requestOtp(USER, PHONE, 'sms');
+      for (let i = 0; i < 5; i++) {
+        await service.confirmOtp(USER, VERIFICATION_ID, '000000');
+      }
+      mockPrisma.user.findFirst.mockClear();
+      mockMessageBird.verify.verify.mockClear();
+
+      await expect(service.confirmOtp(USER, VERIFICATION_ID, '123456')).rejects.toThrow(
+        'Request a new code',
+      );
+      expect(mockPrisma.user.findFirst).not.toHaveBeenCalled();
+      expect(mockMessageBird.verify.verify).not.toHaveBeenCalled();
+    });
+
+    it('a late failing guess does not bring back a verification that a success already removed', async () => {
+      const pendingCallbacks: Array<() => void> = [];
+      // first call (wrong code) is held back, second (right code) answers at once
+      mockMessageBird.verify.verify
+        .mockImplementationOnce((_id: string, _code: string, cb: any) =>
+          pendingCallbacks.push(() =>
+            cb({ errors: [{ code: 10, description: 'token invalid' }] }, null),
+          ),
+        )
+        .mockImplementationOnce((_id: string, _code: string, cb: any) =>
+          cb(null, { id: VERIFICATION_ID, status: 'verified' }),
+        );
+      await service.requestOtp(USER, PHONE, 'sms');
+
+      const slowWrong = service.confirmOtp(USER, VERIFICATION_ID, '000000');
+      await new Promise((r) => setImmediate(r)); // first call is now waiting on the provider
+      await expect(service.confirmOtp(USER, VERIFICATION_ID, '123456')).resolves.toMatchObject({
+        success: true,
+      });
+      pendingCallbacks.forEach((release) => release());
+      await slowWrong;
+
+      mockMessageBird.verify.verify.mockClear();
+      await expect(service.confirmOtp(USER, VERIFICATION_ID, '123456')).rejects.toThrow(
+        BadRequestException,
+      );
+      expect(mockMessageBird.verify.verify).not.toHaveBeenCalled();
+    });
+
     it('rejects with 409 when the number belongs to another user, before using up the code', async () => {
       await service.requestOtp(USER, PHONE, 'sms');
       mockPrisma.user.findFirst.mockResolvedValue({ id: OTHER_USER });

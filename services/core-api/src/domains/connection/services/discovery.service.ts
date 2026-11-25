@@ -91,6 +91,8 @@ export class DiscoveryService {
           select: {
             id: true,
             subscriptionTier: true,
+            photoVerified: true,
+            soulIdVerified: true,
           },
         },
       },
@@ -317,7 +319,8 @@ export class DiscoveryService {
     const badges: string[] = [];
     if (profile.gentlemanBadge) badges.push('gentleman');
     if (profile.ladyBadge) badges.push('lady');
-    if (profile.user?.soulIdVerified) badges.push('verified');
+    // Selfie-verified (photo) or Soul ID (ZKP) verified
+    if (profile.user?.photoVerified || profile.user?.soulIdVerified) badges.push('verified');
     if (Array.isArray(profile.badges)) {
       badges.push(...profile.badges);
     }

@@ -53,6 +53,41 @@ export const OTP_SEND_RATE_LIMIT: UserRateLimitOptions = {
   ttl: 10 * 60 * 1000,
 };
 
+/** One account asking for codes to one number. */
+export const OTP_PHONE_USER_LIMIT = { limit: 3, ttl: 10 * 60 * 1000 };
+
+/**
+ * Codes sent to one number whoever asks. Deliberately higher than the per
+ * user/number limit: a single account (3 codes / 10 min in total) can never
+ * use this up, so it cannot lock a victim's number out on its own.
+ */
+export const OTP_PHONE_GLOBAL_LIMIT = { limit: 10, ttl: 10 * 60 * 1000 };
+
+/**
+ * Code checks per user. Failed requests still count (no refund): the
+ * per-verification attempt cap is the finer limit, this one stops a user
+ * cycling through many verifications.
+ */
+export const OTP_VERIFY_RATE_LIMIT: UserRateLimitOptions = {
+  name: 'phone-verify',
+  limit: 10,
+  ttl: 10 * 60 * 1000,
+  refundStatuses: [],
+};
+
+/** Rekognition costs money: 5 verification starts / selfie uploads per user per hour. */
+export const VERIFICATION_INITIATE_RATE_LIMIT: UserRateLimitOptions = {
+  name: 'verification-initiate',
+  limit: 5,
+  ttl: 60 * 60 * 1000,
+};
+
+export const VERIFICATION_UPLOAD_RATE_LIMIT: UserRateLimitOptions = {
+  name: 'verification-upload',
+  limit: 5,
+  ttl: 60 * 60 * 1000,
+};
+
 const DEFAULT_REFUND_STATUSES: readonly number[] = [400, 404];
 const USER_RATE_LIMIT_KEY = 'user-rate-limit';
 const SWEEP_EVERY = 500;

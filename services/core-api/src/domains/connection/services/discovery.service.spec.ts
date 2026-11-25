@@ -175,6 +175,35 @@ describe('DiscoveryService', () => {
       expect(aliceProfile?.badges).toContain('lady');
     });
 
+    it('should show the verified badge for a selfie-verified (photoVerified) user', async () => {
+      mockPrisma.profile.findMany.mockResolvedValue([
+        { ...mockProfiles[1], user: { id: 'user-bob', photoVerified: true, soulIdVerified: false } },
+      ]);
+
+      const result = await service.getDiscoveryFeed('user-me');
+
+      expect(result.profiles[0]?.badges).toContain('verified');
+    });
+
+    it('should not show the verified badge when neither flag is set', async () => {
+      mockPrisma.profile.findMany.mockResolvedValue([
+        { ...mockProfiles[1], user: { id: 'user-bob', photoVerified: false, soulIdVerified: false } },
+      ]);
+
+      const result = await service.getDiscoveryFeed('user-me');
+
+      expect(result.profiles[0]?.badges).not.toContain('verified');
+    });
+
+    it('should load both verification flags with the profiles', async () => {
+      mockPrisma.profile.findMany.mockResolvedValue([]);
+
+      await service.getDiscoveryFeed('user-me');
+
+      const select = mockPrisma.profile.findMany.mock.calls[0][0].include.user.select;
+      expect(select).toMatchObject({ photoVerified: true, soulIdVerified: true });
+    });
+
     it('should calculate age from date of birth', async () => {
       mockPrisma.profile.findMany.mockResolvedValue([mockProfiles[0]]);
 

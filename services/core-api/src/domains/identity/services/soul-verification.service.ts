@@ -39,6 +39,8 @@ export interface VerificationRequest {
   status: VerificationStatus;
   createdAt: Date;
   expiresAt: Date;
+  /** Selfies submitted against this request (capped at MAX_SELFIE_ATTEMPTS). */
+  attempts: number;
 }
 
 export interface FaceComparisonResult {
@@ -68,6 +70,8 @@ export interface UserVerificationState {
 const SIMILARITY_THRESHOLD = 80;
 // Request expiration time (15 minutes)
 const REQUEST_EXPIRATION_MS = 15 * 60 * 1000;
+// Selfies per verification request (ERROR / RETRY outcomes allow resubmission)
+const MAX_SELFIE_ATTEMPTS = 3;
 // A selfie can be submitted again after these outcomes; FAILED needs a new request.
 const SUBMITTABLE_STATUSES: readonly VerificationStatus[] = [
   VerificationStatus.PENDING,
@@ -110,6 +114,7 @@ export class SoulVerificationService {
       status: VerificationStatus.PENDING,
       createdAt: new Date(),
       expiresAt: new Date(Date.now() + REQUEST_EXPIRATION_MS),
+      attempts: 0,
     };
 
     this.verificationRequests.set(request.id, request);
@@ -122,7 +127,8 @@ export class SoulVerificationService {
    * Run a selfie through the whole flow for a logged-in user:
    * validate the request (must be theirs, unexpired, still open), compare the
    * selfie with their real primary profile photo and, only on a positive
-   * match, persist photoVerified + soulIdVerified on the user.
+   * match, persist photoVerified on the user. soulIdVerified is not touched: it
+   * is the separate zero-knowledge Soul ID proof (SoulIdService).
    */
   async submitSelfie(
     userId: string,
@@ -140,9 +146,16 @@ export class SoulVerificationService {
     if (!SUBMITTABLE_STATUSES.includes(request.status)) {
       throw new BadRequestException('Verification request already used. Please start again.');
     }
+    // Reserve the attempt before the first await so parallel uploads cannot
+    // exceed the cap: each comparison costs a Rekognition call.
+    if (request.attempts >= MAX_SELFIE_ATTEMPTS) {
+      throw new BadRequestException('Too many attempts for this request. Please start again.');
+    }
+    request.attempts += 1;
 
     const profilePhotoUrl = await this.getPrimaryPhotoUrl(userId);
     if (!profilePhotoUrl) {
+      request.attempts -= 1; // nothing was compared: do not charge the attempt
       throw new BadRequestException('Add a profile photo before verifying your identity.');
     }
 
@@ -323,11 +336,11 @@ export class SoulVerificationService {
     return photo?.url ?? null;
   }
 
-  /** Persist a positive verification: photo verified and Soul ID verified. */
+  /** Persist a positive selfie verification (photoVerified only). */
   async markUserVerified(userId: string): Promise<void> {
     await this.prisma.user.update({
       where: { id: userId },
-      data: { photoVerified: true, soulIdVerified: true },
+      data: { photoVerified: true },
     });
   }
 

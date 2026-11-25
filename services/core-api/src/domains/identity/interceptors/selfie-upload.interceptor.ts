@@ -36,6 +36,39 @@ export const SELFIE_MIME_TYPES: readonly string[] = [
 
 type NodeRequest = Record<string, any>;
 
+const HEIF_BRANDS = ['heic', 'heix', 'hevc', 'hevx', 'heim', 'heis', 'hevm', 'hevs', 'mif1', 'msf1'];
+
+/**
+ * Image type from the first bytes of the file (not from what the client
+ * claims). Returns the MIME type, or null when it is none of the allowed ones.
+ */
+export function detectImageType(bytes: Buffer): string | null {
+  if (bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) {
+    return 'image/jpeg';
+  }
+  if (
+    bytes.length >= 8 &&
+    bytes.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))
+  ) {
+    return 'image/png';
+  }
+  if (
+    bytes.length >= 12 &&
+    bytes.toString('latin1', 0, 4) === 'RIFF' &&
+    bytes.toString('latin1', 8, 12) === 'WEBP'
+  ) {
+    return 'image/webp';
+  }
+  if (
+    bytes.length >= 12 &&
+    bytes.toString('latin1', 4, 8) === 'ftyp' &&
+    HEIF_BRANDS.includes(bytes.toString('latin1', 8, 12))
+  ) {
+    return 'image/heic';
+  }
+  return null;
+}
+
 function selfieFileFilter(
   _req: unknown,
   file: { mimetype: string },
@@ -86,6 +119,12 @@ export class SelfieUploadInterceptor implements NestInterceptor {
         error ? reject(toUploadHttpError(error)) : resolve(),
       );
     });
+
+    // The declared Content-Type is client-controlled: the bytes must agree with it
+    const file = rawReq.file as { buffer?: Buffer; mimetype: string } | undefined;
+    if (file?.buffer && detectImageType(file.buffer) !== file.mimetype) {
+      throw new BadRequestException('File content does not match a JPEG, PNG, HEIC or WebP image');
+    }
 
     req.file = rawReq.file;
     req.body = rawReq.body;

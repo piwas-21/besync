@@ -8,6 +8,7 @@
 import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import * as multer from 'multer';
 import {
+  detectImageType,
   FastifyMultipartSupport,
   toUploadHttpError,
 } from './selfie-upload.interceptor';
@@ -43,6 +44,32 @@ describe('toUploadHttpError', () => {
     expect(toUploadHttpError(new Error('Unexpected end of form'))).toBeInstanceOf(
       BadRequestException,
     );
+  });
+});
+
+describe('detectImageType', () => {
+  const heif = (brand: string) =>
+    Buffer.concat([Buffer.from([0, 0, 0, 0x18]), Buffer.from(`ftyp${brand}`), Buffer.alloc(4)]);
+
+  it.each([
+    ['jpeg', Buffer.from([0xff, 0xd8, 0xff, 0xdb, 0]), 'image/jpeg'],
+    ['png', Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), 'image/png'],
+    ['webp', Buffer.concat([Buffer.from('RIFF'), Buffer.alloc(4), Buffer.from('WEBP')]), 'image/webp'],
+    ['heic', heif('heic'), 'image/heic'],
+    ['heif (mif1 brand)', heif('mif1'), 'image/heic'],
+  ])('recognises %s from its first bytes', (_name, bytes, expected) => {
+    expect(detectImageType(bytes)).toBe(expected);
+  });
+
+  it.each([
+    ['empty', Buffer.alloc(0)],
+    ['too short', Buffer.from([0xff, 0xd8])],
+    ['gif', Buffer.from('GIF89a......')],
+    ['html', Buffer.from('<html></html>')],
+    ['RIFF wav', Buffer.concat([Buffer.from('RIFF'), Buffer.alloc(4), Buffer.from('WAVE')])],
+    ['mp4 (ftyp isom)', heif('isom')],
+  ])('returns null for %s', (_name, bytes) => {
+    expect(detectImageType(bytes)).toBeNull();
   });
 });
 

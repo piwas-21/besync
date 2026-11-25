@@ -109,18 +109,47 @@ describe('PhoneController', () => {
       await app.close();
     });
 
-    it('also limits each number to 3 codes per 10 minutes across users', async () => {
+    it('one account hammering a victim number cannot lock it out for everyone else', async () => {
       const { app, sendOtp } = await buildApp();
 
-      expect((await sendOtp(ME, { phoneNumber: PHONE })).statusCode).toBe(200);
+      for (let i = 0; i < 3; i++) {
+        expect((await sendOtp(ME, { phoneNumber: PHONE })).statusCode).toBe(200);
+      }
+      // the attacker is stopped ...
+      expect((await sendOtp(ME, { phoneNumber: PHONE })).statusCode).toBe(429);
+      // ... while the number's owner can still get a code
       expect((await sendOtp(OTHER, { phoneNumber: PHONE })).statusCode).toBe(200);
-      expect((await sendOtp(ME, { phoneNumber: PHONE })).statusCode).toBe(200);
-      const res = await sendOtp(OTHER, { phoneNumber: PHONE });
+      await app.close();
+    });
 
-      expect(res.statusCode).toBe(429);
-      expect(service.requestOtp).toHaveBeenCalledTimes(3);
-      // a different number is not affected
-      expect((await sendOtp(OTHER, { phoneNumber: OTHER_PHONE })).statusCode).toBe(200);
+    it('a higher per-number ceiling (10 / 10 min) still stops a spread-out flood', async () => {
+      const { app, auth } = await buildApp();
+      const users = Array.from({ length: 4 }, (_, i) => `${i}0000000-0000-4000-8000-000000000000`);
+      const send = (id: string) =>
+        app.inject({
+          method: 'POST',
+          url: '/phone/send-otp',
+          headers: auth(id),
+          payload: { phoneNumber: PHONE },
+        });
+
+      // 3 accounts x 3 codes = 9, plus 1 from a 4th = 10 allowed
+      for (const id of users.slice(0, 3)) {
+        for (let i = 0; i < 3; i++) expect((await send(id)).statusCode).toBe(200);
+      }
+      expect((await send(users[3]!)).statusCode).toBe(200);
+      // the 11th code to this number is refused ...
+      const refused = await send(users[3]!);
+      expect(refused.statusCode).toBe(429);
+      expect(service.requestOtp).toHaveBeenCalledTimes(10);
+      // ... other numbers are unaffected
+      const other = await app.inject({
+        method: 'POST',
+        url: '/phone/send-otp',
+        headers: auth(users[3]!),
+        payload: { phoneNumber: OTHER_PHONE },
+      });
+      expect(other.statusCode).toBe(200);
       await app.close();
     });
 
@@ -167,6 +196,28 @@ describe('PhoneController', () => {
       });
 
       expect(res.statusCode).toBe(409);
+      await app.close();
+    });
+
+    it('allows 10 checks per 10 minutes per user, the 11th is 429 (failures count too)', async () => {
+      const { app, auth } = await buildApp();
+      service.confirmOtp.mockResolvedValue({ success: false, status: 'failed', error: 'Invalid' });
+      const verify = (id: string, payload: Record<string, unknown>) =>
+        app.inject({ method: 'POST', url: '/phone/verify', headers: auth(id), payload });
+
+      // malformed codes are 400s but still use the quota (no refund on this route)
+      for (let i = 0; i < 5; i++) {
+        expect((await verify(ME, { verificationId: 'vid-1', code: 'x' })).statusCode).toBe(400);
+      }
+      for (let i = 0; i < 5; i++) {
+        expect((await verify(ME, { verificationId: 'vid-1', code: '123456' })).statusCode).toBe(200);
+      }
+      const res = await verify(ME, { verificationId: 'vid-1', code: '123456' });
+
+      expect(res.statusCode).toBe(429);
+      expect(service.confirmOtp).toHaveBeenCalledTimes(5);
+      // another user is unaffected
+      expect((await verify(OTHER, { verificationId: 'vid-2', code: '123456' })).statusCode).toBe(200);
       await app.close();
     });
 
