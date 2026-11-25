@@ -22,3 +22,4 @@
 - 2026-11-25 — Launch market: Amsterdam, Netherlands, single city first. Reason: user choice; stack already GCP NL + GDPR + iDEAL.
 - 2026-11-25 — Initial audience: people seeking a serious relationship, ages 25–40. Reason: user choice; fits anti-dopamine positioning.
 - 2026-11-25 — MVP differentiator: Vault + intention badge (both already in code). SyncSpot, Focus Pulse, TripSync deferred until after launch. Reason: user choice; zero extra build cost.
+- 2026-11-25 — Standing approval (user, until Thu 03:00 run): orchestrator may merge VERIFIED tasks (checks green + independent reviewer APPROVED) into local develop without asking; no push/PR. Merged worktrees and branches may be deleted. Work continues unattended until Thu 03:00.
