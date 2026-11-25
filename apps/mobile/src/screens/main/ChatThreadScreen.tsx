@@ -3,7 +3,7 @@
  * Realtime conversation: history, live messages, typing, read state.
  */
 
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useRef } from 'react';
 import {
   View,
   Text,
@@ -60,6 +60,7 @@ export const ChatThreadScreen: React.FC = () => {
 
   const [reportOpen, setReportOpen] = useState(false);
   const [safetyBlocked, setSafetyBlocked] = useState(false);
+  const blockInFlight = useRef(false);
 
   const unavailableReason = blockedReason ?? (safetyBlocked ? 'You blocked this user.' : null);
 
@@ -77,6 +78,8 @@ export const ChatThreadScreen: React.FC = () => {
           text: 'Block',
           style: 'destructive',
           onPress: async () => {
+            if (blockInFlight.current) return;
+            blockInFlight.current = true;
             try {
               await safetyApi.blockUser(otherUserId);
               setSafetyBlocked(true);
@@ -85,6 +88,8 @@ export const ChatThreadScreen: React.FC = () => {
                 'Error',
                 getSafetyErrorMessage(err, 'Failed to block user. Please try again.')
               );
+            } finally {
+              blockInFlight.current = false;
             }
           },
         },

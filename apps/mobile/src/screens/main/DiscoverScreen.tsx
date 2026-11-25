@@ -197,9 +197,11 @@ const DiscoverDeck: React.FC = () => {
     position.setValue({ x: 0, y: 0 });
   };
 
+  const blockInFlight = useRef(false);
+
   const handleBlock = () => {
     const profile = profiles[currentIndex];
-    if (!profile) return;
+    if (!profile || blockInFlight.current) return;
     Alert.alert(
       'Block User',
       `Block ${profile.displayName}? They won't be able to see your profile or contact you. You can unblock them in Settings.`,
@@ -209,6 +211,8 @@ const DiscoverDeck: React.FC = () => {
           text: 'Block',
           style: 'destructive',
           onPress: async () => {
+            if (blockInFlight.current) return;
+            blockInFlight.current = true;
             try {
               await safetyApi.blockUser(profile.id);
               removeProfile(profile.id);
@@ -217,12 +221,19 @@ const DiscoverDeck: React.FC = () => {
                 'Error',
                 getSafetyErrorMessage(err, 'Failed to block user. Please try again.'),
               );
+            } finally {
+              blockInFlight.current = false;
             }
           },
         },
       ],
     );
   };
+
+  // The PanResponder is created once; it must call the latest handler so it
+  // never sees the first render's empty `profiles`.
+  const swipeHandlerRef = useRef(handleSwipeComplete);
+  swipeHandlerRef.current = handleSwipeComplete;
 
   const panResponder = useRef(
     PanResponder.create({
@@ -235,12 +246,12 @@ const DiscoverDeck: React.FC = () => {
           Animated.spring(position, {
             toValue: { x: SCREEN_WIDTH + 100, y: gesture.dy },
             useNativeDriver: false,
-          }).start(() => handleSwipeComplete('right'));
+          }).start(() => swipeHandlerRef.current('right'));
         } else if (gesture.dx < -SWIPE_THRESHOLD) {
           Animated.spring(position, {
             toValue: { x: -SCREEN_WIDTH - 100, y: gesture.dy },
             useNativeDriver: false,
-          }).start(() => handleSwipeComplete('left'));
+          }).start(() => swipeHandlerRef.current('left'));
         } else {
           Animated.spring(position, {
             toValue: { x: 0, y: 0 },
