@@ -361,7 +361,7 @@ describe('NotificationsService', () => {
       await service.notifyNewMessage({
         conversationId: 'c1',
         senderId: 'u1',
-        joinedUserIds: ['u1'],
+        presentUserIds: ['u1'],
       });
 
       expect(prisma.deviceToken.findMany).toHaveBeenCalledWith(
@@ -378,7 +378,7 @@ describe('NotificationsService', () => {
     it('resolves the recipient when the sender is user2', async () => {
       prisma.conversation.findUnique.mockResolvedValue(conversation());
 
-      await service.notifyNewMessage({ conversationId: 'c1', senderId: 'u2', joinedUserIds: [] });
+      await service.notifyNewMessage({ conversationId: 'c1', senderId: 'u2', presentUserIds: [] });
 
       expect(prisma.deviceToken.findMany).toHaveBeenCalledWith(
         expect.objectContaining({ where: { userId: 'u1' } }),
@@ -391,7 +391,7 @@ describe('NotificationsService', () => {
       await service.notifyNewMessage({
         conversationId: 'c1',
         senderId: 'u1',
-        joinedUserIds: ['u1', 'u2'],
+        presentUserIds: ['u1', 'u2'],
       });
 
       expect(expo.sendPushNotificationsAsync).not.toHaveBeenCalled();
@@ -403,7 +403,7 @@ describe('NotificationsService', () => {
     ])('does not push for %s', async (_name, value) => {
       prisma.conversation.findUnique.mockResolvedValue(value);
 
-      await service.notifyNewMessage({ conversationId: 'c1', senderId: 'u1', joinedUserIds: [] });
+      await service.notifyNewMessage({ conversationId: 'c1', senderId: 'u1', presentUserIds: [] });
 
       expect(expo.sendPushNotificationsAsync).not.toHaveBeenCalled();
     });
@@ -411,7 +411,7 @@ describe('NotificationsService', () => {
     it('does not push when the sender is not a participant', async () => {
       prisma.conversation.findUnique.mockResolvedValue(conversation());
 
-      await service.notifyNewMessage({ conversationId: 'c1', senderId: 'u9', joinedUserIds: [] });
+      await service.notifyNewMessage({ conversationId: 'c1', senderId: 'u9', presentUserIds: [] });
 
       expect(expo.sendPushNotificationsAsync).not.toHaveBeenCalled();
     });
@@ -420,7 +420,7 @@ describe('NotificationsService', () => {
       prisma.conversation.findUnique.mockRejectedValue(new Error('db'));
 
       await expect(
-        service.notifyNewMessage({ conversationId: 'c1', senderId: 'u1', joinedUserIds: [] }),
+        service.notifyNewMessage({ conversationId: 'c1', senderId: 'u1', presentUserIds: [] }),
       ).resolves.toBeUndefined();
     });
   });

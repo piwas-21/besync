@@ -38,6 +38,12 @@ export const clearPendingUnregisterToken = (): Promise<void> =>
 /**
  * Move the registered token to "pending unregister". Synchronous in effect (storage
  * only), so it is safe to call from the 401 interceptor where no request can succeed.
+ *
+ * KNOWN LIMITATION: after a forced 401 logout with no later login on this device,
+ * nothing can delete the token (no valid session), so core-api keeps sending that
+ * user's pushes to this phone until the next login here moves/deletes the token.
+ * Follow-up: a server-side TTL that expires tokens whose lastSeenAt has not been
+ * refreshed in 30 days.
  */
 export async function markTokenPendingUnregister(): Promise<string | null> {
   const token = await getRegisteredToken();

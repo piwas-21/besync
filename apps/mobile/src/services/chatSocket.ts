@@ -17,6 +17,8 @@ export const WS_EVENTS = {
   SEND_MESSAGE: 'send_message',
   MARK_READ: 'mark_read',
   TYPING: 'typing',
+  /** `{ foreground: boolean }`. Server default is false for every new connection. */
+  APP_STATE: 'app_state',
   NEW_MESSAGE: 'new_message',
   MESSAGE_READ: 'message_read',
   USER_TYPING: 'user_typing',

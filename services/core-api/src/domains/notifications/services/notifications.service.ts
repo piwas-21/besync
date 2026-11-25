@@ -46,8 +46,11 @@ const EXPO_TOKEN_SHAPE = /^(Exponent|Expo)PushToken\[[^\]\s]+\]$/;
 export interface NewMessageEvent {
   conversationId: string;
   senderId: string;
-  /** Users currently joined to the conversation's socket room (they see it live). */
-  joinedUserIds: readonly string[];
+  /**
+   * Users who are watching this conversation right now: a socket in the room that
+   * also reported foreground. Anyone else gets a push.
+   */
+  presentUserIds: readonly string[];
 }
 
 @Injectable()
@@ -88,7 +91,7 @@ export class NotificationsService implements OnModuleDestroy {
       const { user1Id, user2Id } = conversation.match;
       if (event.senderId !== user1Id && event.senderId !== user2Id) return;
       const recipientId = event.senderId === user1Id ? user2Id : user1Id;
-      if (event.joinedUserIds.includes(recipientId)) return;
+      if (event.presentUserIds.includes(recipientId)) return;
 
       await this.send(recipientId, NotificationType.NEW_MESSAGE, {
         otherUserId: event.senderId,

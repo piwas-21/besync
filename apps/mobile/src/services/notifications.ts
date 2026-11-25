@@ -146,13 +146,17 @@ async function deleteTokenOnServer(token: string): Promise<boolean> {
 /**
  * Retry a delete that failed at logout (or that a forced 401 logout could not send).
  * Needs a valid session, so it runs from registerPushToken (after login / restore).
- * If the next user on this device is someone else, the DELETE is a harmless no-op
- * (own tokens only) and the registration that follows moves the token to them.
+ * Best effort and it does NOT clear the pending marker: if the next user on this
+ * device is someone else the DELETE is a no-op (own tokens only), so the old token is
+ * only really gone once the new user's registration (the POST moves the token)
+ * succeeds. registerPushToken clears the marker after that POST.
+ * Returns the pending token (or null when none).
  */
-async function flushPendingUnregister(): Promise<void> {
+async function retryPendingUnregister(): Promise<string | null> {
   const pending = await getPendingUnregisterToken();
-  if (!pending) return;
-  if (await deleteTokenOnServer(pending)) await clearPendingUnregisterToken();
+  if (!pending) return null;
+  await deleteTokenOnServer(pending);
+  return pending;
 }
 
 /**
@@ -160,7 +164,7 @@ async function flushPendingUnregister(): Promise<void> {
  * granted. Does not prompt. Returns the token, or null when nothing was registered.
  */
 export async function registerPushToken(): Promise<string | null> {
-  await flushPendingUnregister();
+  const pending = await retryPendingUnregister();
 
   const reason = getPushUnsupportedReason();
   if (reason) {
@@ -178,6 +182,8 @@ export async function registerPushToken(): Promise<string | null> {
   try {
     await notificationsApi.registerDevice(token, platform);
     await saveRegisteredToken(token);
+    // The old token is now deleted (same user) or moved to this user (POST upsert).
+    if (pending) await clearPendingUnregisterToken();
     return token;
   } catch (error) {
     if (__DEV__) console.warn('[push] could not register the device token:', error);

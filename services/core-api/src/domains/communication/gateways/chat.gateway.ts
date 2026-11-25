@@ -39,6 +39,8 @@ export const WS_EVENTS = {
   SEND_MESSAGE: 'send_message',
   MARK_READ: 'mark_read',
   TYPING: 'typing',
+  /** `{ foreground: boolean }`: whether the app is in the foreground. Default false. */
+  APP_STATE: 'app_state',
 
   // Server -> Client
   NEW_MESSAGE: 'new_message',
@@ -124,6 +126,8 @@ export class ChatGateway
       client.userId = userId;
       // Visible through server.in(room).fetchSockets() (also on a multi-node adapter)
       client.data.userId = userId;
+      // Default-off: counts as watching only after the client says it is in the foreground
+      client.data.foreground = false;
 
       // Track connected user
       if (!this.connectedUsers.has(userId)) {
@@ -162,6 +166,25 @@ export class ChatGateway
       }
       this.logger.log(`User ${userId} disconnected (socket: ${client.id})`);
     }
+  }
+
+  /**
+   * The client reports whether the app is in the foreground. Stored on the socket
+   * and used to decide if a new message needs a push.
+   */
+  @SubscribeMessage(WS_EVENTS.APP_STATE)
+  handleAppState(
+    @ConnectedSocket() client: AuthenticatedSocket,
+    @MessageBody() data: { foreground?: unknown },
+  ) {
+    if (!client.userId) {
+      return { error: 'Not authenticated' };
+    }
+    if (typeof data?.foreground !== 'boolean') {
+      return { error: 'foreground must be a boolean' };
+    }
+    client.data.foreground = data.foreground;
+    return { success: true };
   }
 
   /**
@@ -361,19 +384,23 @@ export class ChatGateway
   }
 
   /**
-   * Push notification for a new message, unless the recipient is joined to the
-   * conversation room (they already see it live). Never throws: a failure here
-   * must not affect the message that was just sent.
+   * Push notification for a new message, unless the recipient is watching it live:
+   * one of their sockets is in the conversation room AND has reported
+   * `app_state { foreground: true }` (default is false on every new connection).
+   * Room membership alone is not trusted: a backgrounded app can re-join the room
+   * through a reconnect. Never throws: a failure here must not affect the message
+   * that was just sent.
    */
   private async pushIfRecipientAway(conversationId: string, senderId: string) {
     try {
       // A sender who is no longer ACTIVE (suspended/banned mid-session) triggers nothing.
       if (!(await this.chatService.isAccountActive(senderId))) return;
       const sockets = await this.server.in(`conversation:${conversationId}`).fetchSockets();
-      const joinedUserIds = sockets
+      const presentUserIds = sockets
+        .filter((socket) => socket.data?.foreground === true)
         .map((socket) => socket.data?.userId)
         .filter((id): id is string => typeof id === 'string');
-      await this.notifications.notifyNewMessage({ conversationId, senderId, joinedUserIds });
+      await this.notifications.notifyNewMessage({ conversationId, senderId, presentUserIds });
     } catch (error: any) {
       this.logger.warn(`Message push skipped for ${conversationId}: ${error?.message}`);
     }

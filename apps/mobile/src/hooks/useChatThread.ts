@@ -30,7 +30,15 @@ const REFUSAL_CODE = 'CONVERSATION_UNAVAILABLE';
 const REFUSAL_PATTERN =
   /forbidden|blocked|not a participant|not matched|unmatched|no longer available/i;
 
-export type ThreadStatus = 'connecting' | 'online' | 'offline';
+/**
+ * Tell the server whether the app is in the foreground. The server only suppresses a
+ * push when this is true AND the socket is in the conversation room (default false).
+ */
+const emitAppState = (sock: Socket, foreground: boolean): void => {
+  sock.emit(WS_EVENTS.APP_STATE, { foreground });
+};
+
+export type ThreadStatus ='connecting' | 'online' | 'offline';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const errorMessage = (err: any, fallback: string): string =>
@@ -70,6 +78,9 @@ export function useChatThread(conversationId: string, currentUserId?: string) {
   const joinedRef = useRef(false);
   const boundSocketRef = useRef<Socket | null>(null);
   const attachRef = useRef<() => Promise<void>>(async () => undefined);
+  const joinRetryRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Seeded from the real state; kept current by the AppState listener below.
+  const appActiveRef = useRef(AppState.currentState === 'active');
   messagesRef.current = messages;
 
   const block = useCallback((reason: string) => {
@@ -80,6 +91,8 @@ export function useChatThread(conversationId: string, currentUserId?: string) {
   const markUnreadAsRead = useCallback(
     (list: Message[]) => {
       const sock = socketRef.current;
+      // Not while backgrounded: the messages stay unread until the next foreground.
+      if (!appActiveRef.current) return;
       if (!sock?.connected || !currentUserId || blockedRef.current) return;
       const unread = list.filter((m) => !m.isRead && m.senderId !== currentUserId);
       if (unread.length === 0) return;
@@ -125,19 +138,26 @@ export function useChatThread(conversationId: string, currentUserId?: string) {
   // Socket lifecycle
   useEffect(() => {
     let cancelled = false;
-    let joinRetry: ReturnType<typeof setTimeout> | null = null;
     let joinAttempts = 0;
+
+    const clearJoinRetry = () => {
+      if (joinRetryRef.current) {
+        clearTimeout(joinRetryRef.current);
+        joinRetryRef.current = null;
+      }
+    };
 
     const join = async (sock: Socket) => {
       joinedRef.current = false;
-      if (joinRetry) {
-        clearTimeout(joinRetry);
-        joinRetry = null;
-      }
+      clearJoinRetry();
+      // Never join while the app is not active (reconnects and retries can fire in the
+      // background); the foreground handler joins again.
+      if (!appActiveRef.current) return;
       try {
         await emitWithAck(sock, WS_EVENTS.JOIN_CONVERSATION, { conversationId });
       } catch (err) {
         if (cancelled || boundSocketRef.current !== sock) return;
+        if (!appActiveRef.current) return; // backgrounded meanwhile: no retry loop
         if (isRefusal(err)) {
           block(errorMessage(err, 'This conversation is not available.'));
         } else {
@@ -146,7 +166,7 @@ export function useChatThread(conversationId: string, currentUserId?: string) {
           joinAttempts += 1;
           if (joinAttempts <= MAX_JOIN_RETRIES) {
             setError(errorMessage(err, "Couldn't join the conversation. Retrying..."));
-            joinRetry = setTimeout(() => join(sock), JOIN_RETRY_MS * joinAttempts);
+            joinRetryRef.current = setTimeout(() => join(sock), JOIN_RETRY_MS * joinAttempts);
           } else {
             // Give up until the next reconnect or app foreground, which call join() again.
             setError("Couldn't join the conversation. Check your connection.");
@@ -155,6 +175,12 @@ export function useChatThread(conversationId: string, currentUserId?: string) {
         return;
       }
       if (cancelled || boundSocketRef.current !== sock) return;
+      if (!appActiveRef.current) {
+        // The ack landed after the app went to the background: undo the join right away.
+        sock.emit(WS_EVENTS.LEAVE_CONVERSATION, { conversationId });
+        joinedRef.current = false;
+        return;
+      }
       // A successful join proves the conversation is usable again.
       joinAttempts = 0;
       blockedRef.current = false;
@@ -169,7 +195,12 @@ export function useChatThread(conversationId: string, currentUserId?: string) {
     const onConnect = () => {
       const sock = boundSocketRef.current;
       joinAttempts = 0; // a fresh connection gets a fresh retry budget
-      if (sock) join(sock);
+      if (sock) {
+        // A new server-side socket starts with foreground=false: report the real state
+        // first, then join (join itself is skipped while the app is not active).
+        emitAppState(sock, appActiveRef.current);
+        join(sock);
+      }
     };
     const onDisconnect = () => {
       joinedRef.current = false;
@@ -227,6 +258,8 @@ export function useChatThread(conversationId: string, currentUserId?: string) {
           sock.on(WS_EVENTS.ERROR, onServerError);
         }
         if (sock.connected) {
+          // Already connected (shared socket): no 'connect' event will report the state.
+          emitAppState(sock, appActiveRef.current);
           join(sock);
         } else {
           setStatus('connecting');
@@ -241,7 +274,7 @@ export function useChatThread(conversationId: string, currentUserId?: string) {
 
     return () => {
       cancelled = true;
-      if (joinRetry) clearTimeout(joinRetry);
+      clearJoinRetry();
       if (typingExpireRef.current) clearTimeout(typingExpireRef.current);
       if (typingIdleRef.current) clearTimeout(typingIdleRef.current);
       const sock = boundSocketRef.current;
@@ -259,23 +292,34 @@ export function useChatThread(conversationId: string, currentUserId?: string) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [conversationId]);
 
-  // Leave the room when the app is not active (so the server sends a push for new
-  // messages instead of treating us as watching), and reconnect/rejoin on foreground.
+  // Foreground tracking. The server pushes a new message unless this socket is in the
+  // room AND reported foreground, so on every change we report the state; leaving the
+  // room when not active is a secondary measure. Rejoin/reconnect on foreground.
   useEffect(() => {
     const sub = AppState.addEventListener('change', (state) => {
-      if (state !== 'active') {
-        const sock = socketRef.current;
-        if (sock?.connected && joinedRef.current) {
-          sock.emit(WS_EVENTS.LEAVE_CONVERSATION, { conversationId });
+      const active = state === 'active';
+      appActiveRef.current = active;
+      const sock = socketRef.current;
+      if (sock?.connected) emitAppState(sock, active);
+
+      if (!active) {
+        // Cancel a pending join retry and undo any join (an in-flight join ack that
+        // lands later is undone in join()).
+        if (joinRetryRef.current) {
+          clearTimeout(joinRetryRef.current);
+          joinRetryRef.current = null;
         }
+        if (sock?.connected) sock.emit(WS_EVENTS.LEAVE_CONVERSATION, { conversationId });
         joinedRef.current = false;
         return;
       }
+      // Back in the foreground: mark what arrived (and was kept unread) meanwhile.
+      markUnreadAsRead(messagesRef.current);
       if (joinedRef.current && socketRef.current?.connected) loadHistory();
       else attachRef.current();
     });
     return () => sub.remove();
-  }, [conversationId, loadHistory]);
+  }, [conversationId, loadHistory, markUnreadAsRead]);
 
 
   const sendMessage = useCallback(

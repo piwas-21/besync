@@ -137,9 +137,10 @@ describe('ChatGateway safety enforcement', () => {
 
   describe('push notification for a new message', () => {
     const flush = () => new Promise((r) => setImmediate(r));
-    const inRoom = (userIds: unknown[]) =>
+    // Sockets in the conversation room, as fetchSockets() returns them.
+    const inRoom = (sockets: { userId?: unknown; foreground?: unknown }[]) =>
       server.in.mockReturnValue({
-        fetchSockets: jest.fn().mockResolvedValue(userIds.map((userId) => ({ data: { userId } }))),
+        fetchSockets: jest.fn().mockResolvedValue(sockets.map((data) => ({ data }))),
       });
 
     beforeEach(() => {
@@ -149,7 +150,7 @@ describe('ChatGateway safety enforcement', () => {
     it('does not push when the sender is no longer ACTIVE', async () => {
       chatService.sendMessage.mockResolvedValue({ id: 'm1' });
       chatService.isAccountActive.mockResolvedValue(false);
-      inRoom(['u1']);
+      inRoom([{ userId: 'u1', foreground: true }]);
 
       const result = await gateway.handleSendMessage(client, {
         conversationId: 'c1',
@@ -162,9 +163,12 @@ describe('ChatGateway safety enforcement', () => {
       expect(notifications.notifyNewMessage).not.toHaveBeenCalled();
     });
 
-    it('notifies with the users currently joined to the conversation room', async () => {
+    it('counts a user as present only for sockets in the room with foreground === true', async () => {
       chatService.sendMessage.mockResolvedValue({ id: 'm1' });
-      inRoom(['u1', 'u2']);
+      inRoom([
+        { userId: 'u1', foreground: true },
+        { userId: 'u2', foreground: true },
+      ]);
 
       await gateway.handleSendMessage(client, { conversationId: 'c1', content: 'hi' } as any);
       await flush();
@@ -173,20 +177,85 @@ describe('ChatGateway safety enforcement', () => {
       expect(notifications.notifyNewMessage).toHaveBeenCalledWith({
         conversationId: 'c1',
         senderId: 'u1',
-        joinedUserIds: ['u1', 'u2'],
+        presentUserIds: ['u1', 'u2'],
       });
     });
 
-    it('ignores sockets without a user id', async () => {
+    it('a recipient in the room with foreground false is NOT present (push is sent)', async () => {
       chatService.sendMessage.mockResolvedValue({ id: 'm1' });
-      inRoom(['u1', undefined]);
+      inRoom([
+        { userId: 'u1', foreground: true },
+        { userId: 'u2', foreground: false },
+      ]);
 
       await gateway.handleSendMessage(client, { conversationId: 'c1', content: 'hi' } as any);
       await flush();
 
       expect(notifications.notifyNewMessage).toHaveBeenCalledWith(
-        expect.objectContaining({ joinedUserIds: ['u1'] }),
+        expect.objectContaining({ presentUserIds: ['u1'] }),
       );
+    });
+
+    it('foreground defaults to false after connect, so a joined recipient is still pushed', async () => {
+      // Real connect flow for the recipient's socket
+      const recipient: any = { ...client, id: 's2', userId: undefined, data: {} };
+      jwtService.verify.mockReturnValue({ sub: 'u2', jti: 'j2' });
+      blacklist.isBlacklisted.mockResolvedValue(false);
+      await gateway.handleConnection(recipient);
+      expect(recipient.data).toMatchObject({ userId: 'u2', foreground: false });
+
+      chatService.sendMessage.mockResolvedValue({ id: 'm1' });
+      inRoom([recipient.data, { userId: 'u1', foreground: true }]);
+      await gateway.handleSendMessage(client, { conversationId: 'c1', content: 'hi' } as any);
+      await flush();
+
+      expect(notifications.notifyNewMessage).toHaveBeenCalledWith(
+        expect.objectContaining({ presentUserIds: ['u1'] }),
+      );
+    });
+
+    it('ignores sockets without a user id and non-boolean foreground values', async () => {
+      chatService.sendMessage.mockResolvedValue({ id: 'm1' });
+      inRoom([
+        { userId: 'u1', foreground: true },
+        { foreground: true },
+        { userId: 'u3', foreground: 'true' },
+      ]);
+
+      await gateway.handleSendMessage(client, { conversationId: 'c1', content: 'hi' } as any);
+      await flush();
+
+      expect(notifications.notifyNewMessage).toHaveBeenCalledWith(
+        expect.objectContaining({ presentUserIds: ['u1'] }),
+      );
+    });
+
+    describe('app_state', () => {
+      it('stores the foreground flag on the socket', () => {
+        expect(gateway.handleAppState(client, { foreground: true })).toEqual({ success: true });
+        expect(client.data.foreground).toBe(true);
+        expect(gateway.handleAppState(client, { foreground: false })).toEqual({ success: true });
+        expect(client.data.foreground).toBe(false);
+      });
+
+      it.each([[undefined], [{}], [{ foreground: 'yes' }], [{ foreground: 1 }], [null]])(
+        'rejects %j and leaves the flag alone',
+        (payload) => {
+          client.data.foreground = false;
+          expect(gateway.handleAppState(client, payload as any)).toEqual({
+            error: 'foreground must be a boolean',
+          });
+          expect(client.data.foreground).toBe(false);
+        },
+      );
+
+      it('ignores an unauthenticated socket', () => {
+        client.userId = undefined;
+        expect(gateway.handleAppState(client, { foreground: true })).toEqual({
+          error: 'Not authenticated',
+        });
+        expect(client.data.foreground).toBeUndefined();
+      });
     });
 
     it('a failing push never breaks the sent message', async () => {
