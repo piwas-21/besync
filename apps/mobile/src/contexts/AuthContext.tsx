@@ -7,6 +7,7 @@ import React, { createContext, useContext, useEffect, useState, useCallback, Rea
 import { disconnectChatSocket } from '../services/chatSocket';
 import { setMonitoringUser, clearMonitoringUser } from '../services/monitoring';
 import { loginPurchases, logoutPurchases } from '../services/purchases';
+import { registerPushToken, unregisterPushToken } from '../services/notifications';
 import authApi, { User, LoginCredentials, RegisterData, AuthResponse } from '../api/auth';
 
 interface AuthContextType {
@@ -41,6 +42,13 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   useEffect(() => {
     if (userId) loginPurchases(String(userId));
     else logoutPurchases();
+  }, [userId]);
+
+  // Push: register this device after login / register / session restore. Does nothing
+  // until the user has allowed notifications (permission is asked in context, not here)
+  // and never throws.
+  useEffect(() => {
+    if (userId) void registerPushToken();
   }, [userId]);
 
   // Check for existing session on mount
@@ -89,6 +97,9 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     setIsLoading(true);
     try {
       disconnectChatSocket();
+      // Stop pushes to this device while the auth token is still valid. Capped so a
+      // bad network cannot hold up signing out.
+      await Promise.race([unregisterPushToken(), new Promise<void>((r) => setTimeout(r, 3000))]);
       await authApi.logout();
       setUser(null);
     } finally {

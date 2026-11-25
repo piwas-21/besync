@@ -3,6 +3,8 @@
  * Updated for R1: Auth Overhaul + Progressive Onboarding
  */
 
+import type { NavigatorScreenParams } from '@react-navigation/native';
+
 export type AuthStackParamList = {
   Welcome: undefined;
   Login: undefined;
@@ -30,7 +32,7 @@ export type MainTabParamList = {
 
 export type RootStackParamList = {
   Auth: undefined;
-  Main: undefined;
+  Main: NavigatorScreenParams<MainTabParamList> | undefined;
   Vault: undefined;
   EditProfile: { mode?: 'create' | 'edit' } | undefined;
   EditPrompts: undefined;

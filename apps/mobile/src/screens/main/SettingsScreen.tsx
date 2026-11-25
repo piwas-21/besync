@@ -18,12 +18,16 @@ import {
   Switch,
   Alert,
   Share,
+  Linking,
   Modal,
   TextInput,
 } from 'react-native';
 import { COLORS, SPACING, FONT_SIZES } from '../../constants';
 import { gdprApi } from '../../api/gdpr';
 import { useAuth } from '../../contexts/AuthContext';
+import { useNotifications } from '../../hooks/useNotifications';
+import { useNotificationPreferences } from '../../hooks/useNotificationPreferences';
+import type { NotificationPreferences } from '../../api/notifications';
 
 interface SettingRowProps {
   label: string;
@@ -31,6 +35,7 @@ interface SettingRowProps {
   onPress?: () => void;
   value?: boolean;
   onValueChange?: (val: boolean) => void;
+  switchDisabled?: boolean;
   destructive?: boolean;
   subtitle?: string;
 }
@@ -41,6 +46,7 @@ const SettingRow: React.FC<SettingRowProps> = ({
   onPress,
   value,
   onValueChange,
+  switchDisabled,
   destructive,
   subtitle,
 }) => (
@@ -63,6 +69,7 @@ const SettingRow: React.FC<SettingRowProps> = ({
       <Switch
         value={value}
         onValueChange={onValueChange}
+        disabled={switchDisabled}
         trackColor={{ false: COLORS.border, true: COLORS.primary }}
         thumbColor="#FFFFFF"
       />
@@ -73,10 +80,38 @@ const SettingRow: React.FC<SettingRowProps> = ({
 );
 
 export const SettingsScreen: React.FC<{ navigation?: any }> = ({ navigation }) => {
-  const [pushEnabled, setPushEnabled] = React.useState(true);
-  const [matchNotifs, setMatchNotifs] = React.useState(true);
-  const [messageNotifs, setMessageNotifs] = React.useState(true);
   const [showDistance, setShowDistance] = React.useState(true);
+
+  // Device permission (master row) and per-type preferences stored on the server.
+  const push = useNotifications();
+  const { preferences, isLoading: prefsLoading, setPreference } = useNotificationPreferences();
+
+  const changePreference = async (key: keyof NotificationPreferences, value: boolean) => {
+    const saved = await setPreference(key, value);
+    if (!saved) Alert.alert('Error', 'Could not save your notification setting. Please try again.');
+  };
+
+  const handlePushToggle = (next: boolean) => {
+    if (next) {
+      void push.enable();
+      return;
+    }
+    // Permission can only be withdrawn in the system settings.
+    Alert.alert(
+      'Turn off notifications',
+      'Notifications are controlled by your phone. Open settings to turn them off?',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Open settings', onPress: () => void Linking.openSettings() },
+      ],
+    );
+  };
+
+  const pushSubtitle = !push.isSupported
+    ? 'Not available in this build'
+    : push.permission === 'denied'
+      ? 'Blocked in your phone settings'
+      : undefined;
 
   const { logout } = useAuth();
   const [exporting, setExporting] = React.useState(false);
@@ -146,20 +181,25 @@ export const SettingsScreen: React.FC<{ navigation?: any }> = ({ navigation }) =
         <SettingRow
           icon="🔔"
           label="Push Notifications"
-          value={pushEnabled}
-          onValueChange={setPushEnabled}
+          subtitle={pushSubtitle}
+          value={push.permission === 'granted'}
+          onValueChange={handlePushToggle}
+          switchDisabled={!push.isSupported}
         />
         <SettingRow
           icon="💜"
           label="New Match Alerts"
-          value={matchNotifs}
-          onValueChange={setMatchNotifs}
+          value={preferences?.newMatch ?? true}
+          onValueChange={(next) => void changePreference('newMatch', next)}
+          switchDisabled={prefsLoading || !preferences}
         />
         <SettingRow
           icon="💬"
           label="Message Alerts"
-          value={messageNotifs}
-          onValueChange={setMessageNotifs}
+          subtitle="Never shows what the message says"
+          value={preferences?.newMessage ?? true}
+          onValueChange={(next) => void changePreference('newMessage', next)}
+          switchDisabled={prefsLoading || !preferences}
         />
       </View>
 

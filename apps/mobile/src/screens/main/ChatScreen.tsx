@@ -17,6 +17,7 @@ import { COLORS, SPACING, FONT_SIZES } from '../../constants';
 import { chatApi, Conversation } from '../../api';
 import { getOtherParticipant } from '../../api/chat';
 import { useAuth } from '../../contexts/AuthContext';
+import { useNotifications } from '../../hooks/useNotifications';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../navigation/types';
@@ -49,6 +50,15 @@ export const ChatScreen: React.FC = () => {
     useCallback(() => {
       loadConversations();
     }, [loadConversations])
+  );
+
+  // Ask for push permission here, in context (matches and messages live in this tab),
+  // once, never at app start. A no-op if already answered, unsupported, or asked before.
+  const { askInContext } = useNotifications();
+  useFocusEffect(
+    useCallback(() => {
+      void askInContext();
+    }, [askInContext])
   );
 
   const handleRefresh = () => {

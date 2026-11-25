@@ -1,160 +1,201 @@
 /**
- * Push Notifications Service
+ * Push Notifications Service (Expo push)
  *
- * R2.7: Expo Push Notifications integration.
- * Handles token registration, permission requests, and local notifications.
+ * Permission, Expo push token and device registration with core-api.
  *
- * Quality Gate: 5/5 competitors use push. Critical for match and chat alerts.
+ * Rules (T-006):
+ * - Only NEW_MATCH and NEW_MESSAGE exist; no marketing pushes.
+ * - Permission is asked in context (see useNotifications.askInContext), never at app start.
+ * - Getting a token needs an EAS projectId (`eas init` writes it to app config as
+ *   extra.eas.projectId). Without it, in Expo Go on Android, on a simulator or on web,
+ *   registration is skipped quietly: nothing here throws.
  */
 
 import * as Notifications from 'expo-notifications';
-import Constants from 'expo-constants';
+import * as Device from 'expo-device';
+import Constants, { ExecutionEnvironment } from 'expo-constants';
 import { Platform } from 'react-native';
-import apiClient from '../api/client';
+import { storage } from '../utils/storage';
+import { notificationsApi, DevicePlatform } from '../api/notifications';
 
-// Configure notification handling
-Notifications.setNotificationHandler({
-  handleNotification: async () => ({
-    shouldShowAlert: true,
-    shouldPlaySound: true,
-    shouldSetBadge: true,
-    shouldShowBanner: true,
-    shouldShowList: true,
-  }),
-});
+export type PushPermission = 'granted' | 'denied' | 'undetermined';
 
-// Types
-export interface PushToken {
-  token: string;
-  platform: string;
+const TOKEN_KEY = 'besync_push_token';
+const PROMPT_SEEN_KEY = 'besync_push_prompt_seen';
+// Must match the channelId core-api sends (and app.json's defaultChannel).
+const ANDROID_CHANNEL_ID = 'default';
+
+// Show pushes that arrive while the app is open (the server already skips the
+// push when the recipient is inside that conversation).
+try {
+  Notifications.setNotificationHandler({
+    handleNotification: async () => ({
+      shouldShowBanner: true,
+      shouldShowList: true,
+      shouldPlaySound: false,
+      shouldSetBadge: false,
+    }),
+  });
+} catch (error) {
+  if (__DEV__) console.warn('[push] could not set the notification handler:', error);
 }
 
-export interface LocalNotificationData {
-  title: string;
-  body: string;
-  data?: Record<string, unknown>;
+let loggedSkipReason = false;
+function logSkipOnce(reason: string): void {
+  if (!__DEV__ || loggedSkipReason) return;
+  loggedSkipReason = true;
+  console.warn(`[push] ${reason}`);
+}
+
+function currentPlatform(): DevicePlatform | null {
+  return Platform.OS === 'ios' || Platform.OS === 'android' ? Platform.OS : null;
+}
+
+/** EAS projectId from app config (`eas init` sets extra.eas.projectId), if any. */
+export function getProjectId(): string | null {
+  const id = Constants.expoConfig?.extra?.eas?.projectId ?? Constants.easConfig?.projectId;
+  return typeof id === 'string' && id.length > 0 ? id : null;
+}
+
+/** Why push cannot work in this build/device, or null when it can. */
+export function getPushUnsupportedReason(): string | null {
+  if (!currentPlatform()) return 'Push notifications are only available on iOS and Android.';
+  if (!Device.isDevice) return 'Push notifications need a physical device.';
+  if (
+    Platform.OS === 'android' &&
+    Constants.executionEnvironment === ExecutionEnvironment.StoreClient
+  ) {
+    return 'Remote push is not available in Expo Go on Android; use a development build.';
+  }
+  if (!getProjectId()) {
+    return 'No EAS projectId in the app config (run `eas init`); push registration skipped.';
+  }
+  return null;
+}
+
+export function isPushSupported(): boolean {
+  return getPushUnsupportedReason() === null;
+}
+
+export async function getPushPermission(): Promise<PushPermission> {
+  try {
+    const { status } = await Notifications.getPermissionsAsync();
+    return status === 'granted' || status === 'denied' ? status : 'undetermined';
+  } catch {
+    return 'undetermined';
+  }
+}
+
+/** Ask the OS for permission. Never prompts when push cannot work in this build. */
+export async function requestPushPermission(): Promise<boolean> {
+  const reason = getPushUnsupportedReason();
+  if (reason) {
+    logSkipOnce(reason);
+    return false;
+  }
+  try {
+    const current = await Notifications.getPermissionsAsync();
+    if (current.status === 'granted') return true;
+    if (current.status === 'denied' && !current.canAskAgain) return false;
+    const { status } = await Notifications.requestPermissionsAsync();
+    return status === 'granted';
+  } catch {
+    return false;
+  }
+}
+
+async function ensureAndroidChannel(): Promise<void> {
+  if (Platform.OS !== 'android') return;
+  await Notifications.setNotificationChannelAsync(ANDROID_CHANNEL_ID, {
+    name: 'Matches and messages',
+    importance: Notifications.AndroidImportance.HIGH,
+    lightColor: '#6366F1',
+  });
+}
+
+async function fetchExpoPushToken(projectId: string): Promise<string | null> {
+  try {
+    await ensureAndroidChannel();
+    const { data } = await Notifications.getExpoPushTokenAsync({ projectId });
+    return data;
+  } catch (error) {
+    if (__DEV__) console.warn('[push] could not get an Expo push token:', error);
+    return null;
+  }
+}
+
+/**
+ * Register this device with core-api if push works here and permission is already
+ * granted. Does not prompt. Returns the token, or null when nothing was registered.
+ */
+export async function registerPushToken(): Promise<string | null> {
+  const reason = getPushUnsupportedReason();
+  if (reason) {
+    logSkipOnce(reason);
+    return null;
+  }
+  const platform = currentPlatform();
+  const projectId = getProjectId();
+  if (!platform || !projectId) return null;
+  if ((await getPushPermission()) !== 'granted') return null;
+
+  const token = await fetchExpoPushToken(projectId);
+  if (!token) return null;
+
+  try {
+    await notificationsApi.registerDevice(token, platform);
+    await storage.setItem(TOKEN_KEY, token);
+    return token;
+  } catch (error) {
+    if (__DEV__) console.warn('[push] could not register the device token:', error);
+    return null;
+  }
+}
+
+/**
+ * Remove this device's token from core-api. Call BEFORE the auth token is cleared
+ * (the DELETE needs it). Best effort: never throws.
+ */
+export async function unregisterPushToken(): Promise<void> {
+  try {
+    const token = await storage.getItem(TOKEN_KEY);
+    if (!token) return;
+    try {
+      await notificationsApi.unregisterDevice(token);
+    } finally {
+      await storage.deleteItem(TOKEN_KEY);
+    }
+  } catch (error) {
+    if (__DEV__) console.warn('[push] could not unregister the device token:', error);
+  }
+}
+
+/** True when the in-context permission ask should be shown now. */
+export async function shouldAskPermissionInContext(): Promise<boolean> {
+  if (!isPushSupported()) return false;
+  if ((await getPushPermission()) !== 'undetermined') return false;
+  try {
+    return (await storage.getItem(PROMPT_SEEN_KEY)) === null;
+  } catch {
+    return false;
+  }
+}
+
+/** Remember that the ask was shown so we never nag (Settings stays available). */
+export async function markPermissionPromptSeen(): Promise<void> {
+  try {
+    await storage.setItem(PROMPT_SEEN_KEY, '1');
+  } catch {
+    // not critical
+  }
 }
 
 export const notificationService = {
-  /**
-   * Request notification permissions
-   */
-  requestPermissions: async (): Promise<boolean> => {
-    if (!Constants.isDevice) {
-      console.log('Push notifications require a physical device');
-      return false;
-    }
-
-    const { status: existingStatus } = await Notifications.getPermissionsAsync();
-    let finalStatus = existingStatus;
-
-    if (existingStatus !== 'granted') {
-      const { status } = await Notifications.requestPermissionsAsync();
-      finalStatus = status;
-    }
-
-    return finalStatus === 'granted';
-  },
-
-  /**
-   * Get Expo push token
-   */
-  getPushToken: async (): Promise<PushToken | null> => {
-    try {
-      const tokenData = await Notifications.getExpoPushTokenAsync({
-        projectId: Constants.expoConfig?.extra?.eas?.projectId,
-      });
-
-      const pushToken: PushToken = {
-        token: tokenData.data,
-        platform: Platform.OS,
-      };
-
-      // Register token with backend
-      try {
-        await apiClient.post('/notifications/register', pushToken);
-      } catch {
-        console.log('Failed to register push token with backend');
-      }
-
-      return pushToken;
-    } catch (error) {
-      console.error('Failed to get push token:', error);
-      return null;
-    }
-  },
-
-  /**
-   * Register for push notifications (full flow: permissions + token + channels)
-   */
-  registerForPushNotifications: async (): Promise<string | null> => {
-    const granted = await notificationService.requestPermissions();
-    if (!granted) return null;
-
-    const pushToken = await notificationService.getPushToken();
-    if (!pushToken) return null;
-
-    // Android-specific channel configuration
-    if (Platform.OS === 'android') {
-      Notifications.setNotificationChannelAsync('default', {
-        name: 'Default',
-        importance: Notifications.AndroidImportance.MAX,
-        vibrationPattern: [0, 250, 250, 250],
-        lightColor: '#6366F1',
-      });
-
-      Notifications.setNotificationChannelAsync('matches', {
-        name: 'Matches',
-        description: 'New match notifications',
-        importance: Notifications.AndroidImportance.HIGH,
-        vibrationPattern: [0, 500, 250, 500],
-        lightColor: '#6366F1',
-      });
-
-      Notifications.setNotificationChannelAsync('messages', {
-        name: 'Messages',
-        description: 'New message notifications',
-        importance: Notifications.AndroidImportance.HIGH,
-      });
-    }
-
-    return pushToken.token;
-  },
-
-  /**
-   * Schedule a local notification
-   */
-  scheduleLocalNotification: async (
-    notification: LocalNotificationData,
-  ): Promise<string> => {
-    return Notifications.scheduleNotificationAsync({
-      content: {
-        title: notification.title,
-        body: notification.body,
-        data: notification.data,
-        priority: Notifications.AndroidNotificationPriority.HIGH,
-      },
-      trigger: { seconds: 1, type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL },
-    });
-  },
-
-  /**
-   * Add notification received listener (foreground)
-   */
-  addNotificationReceivedListener: (
-    callback: (notification: Notifications.Notification) => void,
-  ): Notifications.Subscription => {
-    return Notifications.addNotificationReceivedListener(callback);
-  },
-
-  /**
-   * Add notification response listener (tap on notification)
-   */
-  addNotificationResponseListener: (
-    callback: (response: Notifications.NotificationResponse) => void,
-  ): Notifications.Subscription => {
-    return Notifications.addNotificationResponseReceivedListener(callback);
-  },
+  getPushPermission,
+  requestPushPermission,
+  registerPushToken,
+  unregisterPushToken,
+  isPushSupported,
 };
 
 export default notificationService;

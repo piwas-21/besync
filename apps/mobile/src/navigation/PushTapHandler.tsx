@@ -1,0 +1,61 @@
+/**
+ * Push tap handler
+ *
+ * Renders nothing. When the user taps a push notification (app in the background,
+ * or the tap that cold-started the app) it opens the matching screen:
+ * a message goes to that ChatThread, a match goes to the Chat tab.
+ *
+ * Rendered inside NavigationContainer; acts only while signed in and once the
+ * navigator is ready, and handles each tap once.
+ */
+
+import React, { useEffect } from 'react';
+import * as Notifications from 'expo-notifications';
+import { navigationRef } from './navigationRef';
+import { parseNotificationTarget } from '../services/notificationTarget';
+
+interface PushTapHandlerProps {
+  isAuthenticated: boolean;
+  isNavigationReady: boolean;
+}
+
+// Module-level on purpose: the navigator remounts around login/logout, and a tap
+// that was already handled must not navigate again.
+let lastHandledId: string | null = null;
+
+export const PushTapHandler: React.FC<PushTapHandlerProps> = ({
+  isAuthenticated,
+  isNavigationReady,
+}) => {
+  const response = Notifications.useLastNotificationResponse();
+
+  useEffect(() => {
+    if (!response || !isNavigationReady || !navigationRef.isReady()) return;
+    if (response.actionIdentifier !== Notifications.DEFAULT_ACTION_IDENTIFIER) return;
+
+    const id = response.notification.request.identifier;
+    if (lastHandledId === id) return;
+    lastHandledId = id;
+
+    // A tap while signed out is dropped: it must not fire later, after the next login.
+    if (!isAuthenticated) return;
+
+    const target = parseNotificationTarget(response.notification.request.content.data);
+    if (!target) return;
+
+    if (target.kind === 'message') {
+      navigationRef.navigate('ChatThread', {
+        conversationId: target.conversationId,
+        otherUserId: target.otherUserId,
+        otherUserName: target.otherUserName,
+        otherUserPhotoUrl: null,
+      });
+    } else {
+      navigationRef.navigate('Main', { screen: 'Chat' });
+    }
+  }, [response, isAuthenticated, isNavigationReady]);
+
+  return null;
+};
+
+export default PushTapHandler;
