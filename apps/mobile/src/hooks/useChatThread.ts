@@ -21,10 +21,14 @@ import {
 const PAGINATION_ENABLED = false;
 const PAGE_SIZE = 50;
 const JOIN_RETRY_MS = 3000;
+const MAX_JOIN_RETRIES = 5;
 const TYPING_IDLE_MS = 2000;
 const TYPING_EXPIRE_MS = 5000;
+// Permanent refusals only. The gateway's generic "Cannot join conversation" is also
+// returned for transient failures, so it is retried instead of treated as a refusal.
+const REFUSAL_CODE = 'CONVERSATION_UNAVAILABLE';
 const REFUSAL_PATTERN =
-  /forbidden|blocked|not a participant|not matched|cannot join|unmatched/i;
+  /forbidden|blocked|not a participant|not matched|unmatched|no longer available/i;
 
 export type ThreadStatus = 'connecting' | 'online' | 'offline';
 
@@ -35,7 +39,8 @@ const errorMessage = (err: any, fallback: string): string =>
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const isRefusal = (err: any): boolean =>
   err?.response?.status === 403 ||
-  (err instanceof SocketAckError && REFUSAL_PATTERN.test(err.message));
+  (err instanceof SocketAckError &&
+    (err.code === REFUSAL_CODE || REFUSAL_PATTERN.test(err.message)));
 
 /** Newest-first list, de-duplicated by id. */
 const mergeMessages = (current: Message[], incoming: Message[]): Message[] => {
@@ -121,9 +126,14 @@ export function useChatThread(conversationId: string, currentUserId?: string) {
   useEffect(() => {
     let cancelled = false;
     let joinRetry: ReturnType<typeof setTimeout> | null = null;
+    let joinAttempts = 0;
 
     const join = async (sock: Socket) => {
       joinedRef.current = false;
+      if (joinRetry) {
+        clearTimeout(joinRetry);
+        joinRetry = null;
+      }
       try {
         await emitWithAck(sock, WS_EVENTS.JOIN_CONVERSATION, { conversationId });
       } catch (err) {
@@ -131,15 +141,22 @@ export function useChatThread(conversationId: string, currentUserId?: string) {
         if (isRefusal(err)) {
           block(errorMessage(err, 'This conversation is not available.'));
         } else {
-          // Timeout / transport / auth problem: not a refusal, so stay retryable.
+          // Timeout / transport / transient server error: not a refusal, so stay retryable.
           setStatus('offline');
-          setError(errorMessage(err, "Couldn't join the conversation. Retrying..."));
-          joinRetry = setTimeout(() => join(sock), JOIN_RETRY_MS);
+          joinAttempts += 1;
+          if (joinAttempts <= MAX_JOIN_RETRIES) {
+            setError(errorMessage(err, "Couldn't join the conversation. Retrying..."));
+            joinRetry = setTimeout(() => join(sock), JOIN_RETRY_MS * joinAttempts);
+          } else {
+            // Give up until the next reconnect or app foreground, which call join() again.
+            setError("Couldn't join the conversation. Check your connection.");
+          }
         }
         return;
       }
       if (cancelled || boundSocketRef.current !== sock) return;
       // A successful join proves the conversation is usable again.
+      joinAttempts = 0;
       blockedRef.current = false;
       joinedRef.current = true;
       setBlockedReason(null);
@@ -151,6 +168,7 @@ export function useChatThread(conversationId: string, currentUserId?: string) {
 
     const onConnect = () => {
       const sock = boundSocketRef.current;
+      joinAttempts = 0; // a fresh connection gets a fresh retry budget
       if (sock) join(sock);
     };
     const onDisconnect = () => {

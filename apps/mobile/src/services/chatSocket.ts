@@ -26,15 +26,21 @@ export const WS_EVENTS = {
 export interface SocketAck {
   success?: boolean;
   error?: string;
+  /** Stable refusal code, e.g. CONVERSATION_UNAVAILABLE. */
+  code?: string;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   message?: any;
 }
 
 /** The server answered the event with `{ error }` (as opposed to a timeout/transport failure). */
 export class SocketAckError extends Error {
-  constructor(message: string) {
+  /** Stable machine-readable reason from the server, e.g. 'CONVERSATION_UNAVAILABLE'. */
+  readonly code?: string;
+
+  constructor(message: string, code?: string) {
     super(message);
     this.name = 'SocketAckError';
+    this.code = code;
   }
 }
 
@@ -116,7 +122,7 @@ export const emitWithAck = (
   new Promise((resolve, reject) => {
     sock.timeout(ACK_TIMEOUT_MS).emit(event, payload, (err: Error | null, ack: SocketAck) => {
       if (err) return reject(new Error('Request timed out'));
-      if (ack?.error) return reject(new SocketAckError(ack.error));
+      if (ack?.error) return reject(new SocketAckError(ack.error, ack.code));
       resolve(ack ?? {});
     });
   });
