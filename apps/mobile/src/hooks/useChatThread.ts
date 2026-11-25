@@ -259,15 +259,23 @@ export function useChatThread(conversationId: string, currentUserId?: string) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [conversationId]);
 
-  // Reconnect when the app returns to the foreground
+  // Leave the room when the app is not active (so the server sends a push for new
+  // messages instead of treating us as watching), and reconnect/rejoin on foreground.
   useEffect(() => {
     const sub = AppState.addEventListener('change', (state) => {
-      if (state !== 'active') return;
+      if (state !== 'active') {
+        const sock = socketRef.current;
+        if (sock?.connected && joinedRef.current) {
+          sock.emit(WS_EVENTS.LEAVE_CONVERSATION, { conversationId });
+        }
+        joinedRef.current = false;
+        return;
+      }
       if (joinedRef.current && socketRef.current?.connected) loadHistory();
       else attachRef.current();
     });
     return () => sub.remove();
-  }, [loadHistory]);
+  }, [conversationId, loadHistory]);
 
 
   const sendMessage = useCallback(

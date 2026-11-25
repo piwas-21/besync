@@ -207,6 +207,9 @@ export class NotificationsService implements OnModuleDestroy {
 
   // --- Receipts ---------------------------------------------------------
 
+  // MVP: the 15-minute receipt check lives in process memory, so a restart or deploy
+  // inside that window drops it. A dead token is then only removed by a later ticket
+  // error. Follow-up: persist pending receipt ids (job queue / table).
   private scheduleReceiptCheck(receiptTokens: Map<string, string>): void {
     const timer = setTimeout(() => {
       this.receiptTimers.delete(timer);

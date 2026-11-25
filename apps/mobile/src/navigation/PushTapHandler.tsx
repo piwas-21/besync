@@ -44,6 +44,15 @@ export const PushTapHandler: React.FC<PushTapHandlerProps> = ({
     if (!target) return;
 
     if (target.kind === 'message') {
+      // Already looking at this conversation: do not stack a second thread on top.
+      const current = navigationRef.getCurrentRoute();
+      if (
+        current?.name === 'ChatThread' &&
+        (current.params as { conversationId?: string } | undefined)?.conversationId ===
+          target.conversationId
+      ) {
+        return;
+      }
       navigationRef.navigate('ChatThread', {
         conversationId: target.conversationId,
         otherUserId: target.otherUserId,

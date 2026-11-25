@@ -17,8 +17,11 @@ export const notificationsApi = {
     await apiClient.post('/notifications/devices', { token, platform });
   },
 
-  unregisterDevice: async (token: string): Promise<void> => {
-    await apiClient.delete(`/notifications/devices/${encodeURIComponent(token)}`);
+  /** `timeoutMs` bounds the call (used on logout, which must not hang). */
+  unregisterDevice: async (token: string, timeoutMs?: number): Promise<void> => {
+    await apiClient.delete(`/notifications/devices/${encodeURIComponent(token)}`, {
+      ...(timeoutMs ? { timeout: timeoutMs } : {}),
+    });
   },
 
   getPreferences: async (): Promise<NotificationPreferences> => {

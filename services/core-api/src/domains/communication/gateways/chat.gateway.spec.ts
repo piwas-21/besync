@@ -142,6 +142,26 @@ describe('ChatGateway safety enforcement', () => {
         fetchSockets: jest.fn().mockResolvedValue(userIds.map((userId) => ({ data: { userId } }))),
       });
 
+    beforeEach(() => {
+      chatService.isAccountActive.mockResolvedValue(true);
+    });
+
+    it('does not push when the sender is no longer ACTIVE', async () => {
+      chatService.sendMessage.mockResolvedValue({ id: 'm1' });
+      chatService.isAccountActive.mockResolvedValue(false);
+      inRoom(['u1']);
+
+      const result = await gateway.handleSendMessage(client, {
+        conversationId: 'c1',
+        content: 'hi',
+      } as any);
+      await flush();
+
+      expect(result).toEqual({ success: true, message: { id: 'm1' } });
+      expect(chatService.isAccountActive).toHaveBeenCalledWith('u1');
+      expect(notifications.notifyNewMessage).not.toHaveBeenCalled();
+    });
+
     it('notifies with the users currently joined to the conversation room', async () => {
       chatService.sendMessage.mockResolvedValue({ id: 'm1' });
       inRoom(['u1', 'u2']);

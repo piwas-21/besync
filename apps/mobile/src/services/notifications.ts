@@ -17,10 +17,16 @@ import Constants, { ExecutionEnvironment } from 'expo-constants';
 import { Platform } from 'react-native';
 import { storage } from '../utils/storage';
 import { notificationsApi, DevicePlatform } from '../api/notifications';
+import {
+  clearPendingUnregisterToken,
+  getPendingUnregisterToken,
+  getRegisteredToken,
+  markTokenPendingUnregister,
+  saveRegisteredToken,
+} from './pushTokenStore';
 
 export type PushPermission = 'granted' | 'denied' | 'undetermined';
 
-const TOKEN_KEY = 'besync_push_token';
 const PROMPT_SEEN_KEY = 'besync_push_prompt_seen';
 // Must match the channelId core-api sends (and app.json's defaultChannel).
 const ANDROID_CHANNEL_ID = 'default';
@@ -124,11 +130,38 @@ async function fetchExpoPushToken(projectId: string): Promise<string | null> {
   }
 }
 
+/** Bounded so signing out cannot hang on a bad network. */
+const UNREGISTER_TIMEOUT_MS = 5000;
+
+/** The server no longer has the token: deleted now (2xx) or never there (404). */
+async function deleteTokenOnServer(token: string): Promise<boolean> {
+  try {
+    await notificationsApi.unregisterDevice(token, UNREGISTER_TIMEOUT_MS);
+    return true;
+  } catch (error) {
+    return (error as { response?: { status?: number } })?.response?.status === 404;
+  }
+}
+
+/**
+ * Retry a delete that failed at logout (or that a forced 401 logout could not send).
+ * Needs a valid session, so it runs from registerPushToken (after login / restore).
+ * If the next user on this device is someone else, the DELETE is a harmless no-op
+ * (own tokens only) and the registration that follows moves the token to them.
+ */
+async function flushPendingUnregister(): Promise<void> {
+  const pending = await getPendingUnregisterToken();
+  if (!pending) return;
+  if (await deleteTokenOnServer(pending)) await clearPendingUnregisterToken();
+}
+
 /**
  * Register this device with core-api if push works here and permission is already
  * granted. Does not prompt. Returns the token, or null when nothing was registered.
  */
 export async function registerPushToken(): Promise<string | null> {
+  await flushPendingUnregister();
+
   const reason = getPushUnsupportedReason();
   if (reason) {
     logSkipOnce(reason);
@@ -144,7 +177,7 @@ export async function registerPushToken(): Promise<string | null> {
 
   try {
     await notificationsApi.registerDevice(token, platform);
-    await storage.setItem(TOKEN_KEY, token);
+    await saveRegisteredToken(token);
     return token;
   } catch (error) {
     if (__DEV__) console.warn('[push] could not register the device token:', error);
@@ -153,18 +186,18 @@ export async function registerPushToken(): Promise<string | null> {
 }
 
 /**
- * Remove this device's token from core-api. Call BEFORE the auth token is cleared
- * (the DELETE needs it). Best effort: never throws.
+ * Remove this device's token from core-api. Call, and AWAIT, BEFORE authApi.logout()
+ * (the DELETE needs the JWT). The token is dropped locally only after the server
+ * confirms (2xx or 404); otherwise it stays "pending unregister" and is retried by the
+ * next registerPushToken(). Never throws.
  */
 export async function unregisterPushToken(): Promise<void> {
   try {
-    const token = await storage.getItem(TOKEN_KEY);
+    const token = (await getRegisteredToken()) ?? (await getPendingUnregisterToken());
     if (!token) return;
-    try {
-      await notificationsApi.unregisterDevice(token);
-    } finally {
-      await storage.deleteItem(TOKEN_KEY);
-    }
+    // Mark first so a crash or a failed request leaves a retry behind.
+    await markTokenPendingUnregister();
+    if (await deleteTokenOnServer(token)) await clearPendingUnregisterToken();
   } catch (error) {
     if (__DEV__) console.warn('[push] could not unregister the device token:', error);
   }

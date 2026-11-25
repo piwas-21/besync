@@ -5,6 +5,7 @@
 
 import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
 import { disconnectChatSocket } from '../services/chatSocket';
+import { markTokenPendingUnregister } from '../services/pushTokenStore';
 import { storage } from '../utils/storage';
 import { API_BASE_URL, AUTH_TOKEN_KEY } from '../constants';
 
@@ -38,6 +39,9 @@ apiClient.interceptors.response.use(
     // If 401, clear token (session expired)
     if (error.response?.status === 401) {
       disconnectChatSocket();
+      // No request can succeed any more, so the push token cannot be deleted now:
+      // keep it as "pending unregister" for the next login / app start to retry.
+      await markTokenPendingUnregister();
       await storage.deleteItem(AUTH_TOKEN_KEY);
     }
     

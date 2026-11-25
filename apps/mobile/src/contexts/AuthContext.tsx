@@ -97,9 +97,10 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     setIsLoading(true);
     try {
       disconnectChatSocket();
-      // Stop pushes to this device while the auth token is still valid. Capped so a
-      // bad network cannot hold up signing out.
-      await Promise.race([unregisterPushToken(), new Promise<void>((r) => setTimeout(r, 3000))]);
+      // Stop pushes to this device. Awaited BEFORE authApi.logout(), which invalidates
+      // the JWT the DELETE needs. The request has its own 5 s timeout; if it fails the
+      // token stays "pending unregister" and is retried at the next login / app start.
+      await unregisterPushToken();
       await authApi.logout();
       setUser(null);
     } finally {

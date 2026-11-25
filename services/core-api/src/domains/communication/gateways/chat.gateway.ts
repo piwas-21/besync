@@ -367,6 +367,8 @@ export class ChatGateway
    */
   private async pushIfRecipientAway(conversationId: string, senderId: string) {
     try {
+      // A sender who is no longer ACTIVE (suspended/banned mid-session) triggers nothing.
+      if (!(await this.chatService.isAccountActive(senderId))) return;
       const sockets = await this.server.in(`conversation:${conversationId}`).fetchSockets();
       const joinedUserIds = sockets
         .map((socket) => socket.data?.userId)
