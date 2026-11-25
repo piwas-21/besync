@@ -7,16 +7,22 @@
 
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
+  ArrayMaxSize,
   IsArray,
   IsBoolean,
   IsInt,
   IsOptional,
   IsString,
   Max,
+  MaxLength,
   Min,
   ValidateNested,
 } from 'class-validator';
 import { Type } from 'class-transformer';
+
+/** Upper bounds for free-form string arrays (keeps stored payloads small). */
+export const MAX_VAULT_ARRAY_ITEMS = 20;
+export const MAX_VAULT_ITEM_LENGTH = 100;
 
 /**
  * Physical dealbreaker preferences
@@ -87,7 +93,9 @@ export class ValuesPreferencesDto {
   })
   @IsOptional()
   @IsArray()
+  @ArrayMaxSize(MAX_VAULT_ARRAY_ITEMS)
   @IsString({ each: true })
+  @MaxLength(MAX_VAULT_ITEM_LENGTH, { each: true })
   relationshipGoals?: string[];
 
   @ApiPropertyOptional({
@@ -97,7 +105,9 @@ export class ValuesPreferencesDto {
   })
   @IsOptional()
   @IsArray()
+  @ArrayMaxSize(MAX_VAULT_ARRAY_ITEMS)
   @IsString({ each: true })
+  @MaxLength(MAX_VAULT_ITEM_LENGTH, { each: true })
   educationLevels?: string[];
 }
 

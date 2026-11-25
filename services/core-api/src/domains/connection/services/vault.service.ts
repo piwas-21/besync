@@ -5,78 +5,237 @@
  * Follows Single Responsibility Principle with encryption at service layer.
  *
  * Security:
- * - AES-256-GCM encryption for dealbreakers at rest
- * - Key derived from environment variable
+ * - AES-256-GCM, 12-byte random IV, 16-byte auth tag (length enforced on decrypt)
+ * - Ciphertext is bound to its owner via AAD (context string + userId), so a
+ *   ciphertext copied into another user's row fails authentication
+ * - Versioned envelope `v1:<iv>:<tag>:<ciphertext>` (base64 fields); rows written
+ *   by the legacy format `<iv>:<tag>:<ciphertext>` (16-byte IV, no AAD) still
+ *   decrypt and are upgraded the next time the vault is saved
+ * - Key rotation: VAULT_ENCRYPTION_SECRET (current) plus optional
+ *   VAULT_ENCRYPTION_SECRET_PREVIOUS (decrypt-only); every save re-encrypts
+ *   with the current key
+ * - A row that cannot be decrypted is never overwritten and never read as `{}`
  * - GDPR compliant with full delete capability
  */
 
-import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import {
+  Injectable,
+  InternalServerErrorException,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 import { DealbreakersDto, VaultResponseDto } from '../dto/vault.dto';
 import * as crypto from 'crypto';
 
+const ALGORITHM = 'aes-256-gcm';
+const KEY_LENGTH_BYTES = 32;
+const AUTH_TAG_LENGTH_BYTES = 16;
+const V1_IV_LENGTH_BYTES = 12;
+const LEGACY_IV_LENGTH_BYTES = 16;
+const ENVELOPE_VERSION = 'v1';
+const AAD_CONTEXT = 'besync-vault-v1';
+const DEFAULT_SALT = 'besync-vault-salt';
+/** Minimum length of the configured secret (the key itself is scrypt-derived to 32 bytes). */
+export const MIN_SECRET_LENGTH = 32;
+
+/**
+ * Thrown when stored vault ciphertext cannot be decrypted (tampering, wrong
+ * user, wrong/rotated-away key, corruption). The message is deliberately
+ * generic; details are logged server-side without plaintext or key material.
+ */
+export class VaultDecryptionException extends InternalServerErrorException {
+  constructor() {
+    super('Vault data could not be read');
+  }
+}
+
+type DecryptFailureReason =
+  | 'malformed_envelope'
+  | 'bad_iv_length'
+  | 'bad_tag_length'
+  | 'authentication_failed'
+  | 'invalid_payload';
+
+class VaultCryptoError extends Error {
+  constructor(readonly reason: DecryptFailureReason) {
+    super(reason);
+    this.name = 'VaultCryptoError';
+  }
+}
+
+interface DecryptResult {
+  data: DealbreakersDto;
+  /** True when the row is legacy-format or was sealed with the previous key. */
+  needsUpgrade: boolean;
+}
+
 @Injectable()
 export class VaultService {
   private readonly logger = new Logger(VaultService.name);
-  private readonly algorithm = 'aes-256-gcm';
-  private readonly encryptionKey: Buffer;
+  private readonly currentKey: Buffer;
+  private readonly previousKey: Buffer | null;
 
   constructor(
     private readonly prisma: PrismaService,
     private readonly configService: ConfigService,
   ) {
-    // Fail fast if encryption secret is missing (OWASP A02)
-    const secret = this.configService.get<string>('VAULT_ENCRYPTION_SECRET');
-    if (!secret) {
-      this.logger.error('VAULT_ENCRYPTION_SECRET is not set — vault encryption will fail');
-      throw new Error('VAULT_ENCRYPTION_SECRET environment variable is required');
+    const salt =
+      this.configService.get<string>('VAULT_ENCRYPTION_SALT', DEFAULT_SALT) ?? DEFAULT_SALT;
+    this.currentKey = this.requireKey('VAULT_ENCRYPTION_SECRET', salt);
+
+    const previousSalt = this.configService.get<string>('VAULT_ENCRYPTION_SALT_PREVIOUS') || salt;
+    const previous = this.optionalKey('VAULT_ENCRYPTION_SECRET_PREVIOUS', previousSalt);
+    this.previousKey = previous && !previous.equals(this.currentKey) ? previous : null;
+  }
+
+  /** Derive the current key; fail fast (OWASP A02) when missing or too short. */
+  private requireKey(envName: string, salt: string): Buffer {
+    const key = this.optionalKey(envName, salt);
+    if (!key) {
+      this.logger.error(`${envName} is not set — vault encryption will fail`);
+      throw new Error(`${envName} environment variable is required`);
     }
-    const salt = this.configService.get<string>('VAULT_ENCRYPTION_SALT', 'besync-vault-salt');
-    this.encryptionKey = crypto.scryptSync(secret, salt, 32);
+    return key;
+  }
+
+  /** Derive a 32-byte key from a configured secret, or null when unset. */
+  private optionalKey(envName: string, salt: string): Buffer | null {
+    const secret = this.configService.get<string>(envName);
+    if (!secret) {
+      return null;
+    }
+    if (secret.length < MIN_SECRET_LENGTH) {
+      throw new Error(
+        `${envName} must be at least ${MIN_SECRET_LENGTH} characters long ` +
+          `(it is derived to a ${KEY_LENGTH_BYTES}-byte AES-256 key)`,
+      );
+    }
+    const key = crypto.scryptSync(secret, salt, KEY_LENGTH_BYTES);
+    if (key.length !== KEY_LENGTH_BYTES) {
+      throw new Error(`${envName} did not derive a ${KEY_LENGTH_BYTES}-byte key`);
+    }
+    return key;
+  }
+
+  private buildAad(userId: string): Buffer {
+    return Buffer.from(`${AAD_CONTEXT}:${userId}`, 'utf8');
   }
 
   /**
-   * Encrypt dealbreakers object to Base64 string
+   * Encrypt dealbreakers into a versioned envelope bound to `userId`.
+   * Format: v1:<iv>:<authTag>:<ciphertext> (base64 fields)
    */
-  private encrypt(data: DealbreakersDto): string {
-    const iv = crypto.randomBytes(16);
-    const cipher = crypto.createCipheriv(this.algorithm, this.encryptionKey, iv);
+  private encrypt(userId: string, data: DealbreakersDto): string {
+    const iv = crypto.randomBytes(V1_IV_LENGTH_BYTES);
+    const cipher = crypto.createCipheriv(ALGORITHM, this.currentKey, iv, {
+      authTagLength: AUTH_TAG_LENGTH_BYTES,
+    });
+    cipher.setAAD(this.buildAad(userId));
 
-    const jsonStr = JSON.stringify(data);
-    let encrypted = cipher.update(jsonStr, 'utf8', 'base64');
-    encrypted += cipher.final('base64');
-
+    const encrypted = Buffer.concat([
+      cipher.update(JSON.stringify(data), 'utf8'),
+      cipher.final(),
+    ]);
     const authTag = cipher.getAuthTag();
 
-    // Format: iv:authTag:encryptedData
-    return `${iv.toString('base64')}:${authTag.toString('base64')}:${encrypted}`;
+    return [
+      ENVELOPE_VERSION,
+      iv.toString('base64'),
+      authTag.toString('base64'),
+      encrypted.toString('base64'),
+    ].join(':');
   }
 
   /**
-   * Decrypt Base64 string to dealbreakers object
+   * Decrypt a stored envelope. Throws VaultDecryptionException on any failure
+   * (never returns an empty object in place of unreadable data).
    */
-  private decrypt(encryptedData: string): DealbreakersDto {
+  private decrypt(userId: string, stored: string): DecryptResult {
     try {
-      const parts = encryptedData.split(':');
-      if (parts.length !== 3) {
-        throw new Error('Invalid encrypted data format');
-      }
-
-      const [ivB64, authTagB64, encrypted] = parts as [string, string, string];
-      const iv = Buffer.from(ivB64, 'base64');
-      const authTag = Buffer.from(authTagB64, 'base64');
-
-      const decipher = crypto.createDecipheriv(this.algorithm, this.encryptionKey, iv);
-      decipher.setAuthTag(authTag);
-
-      let decrypted = decipher.update(encrypted, 'base64', 'utf8');
-      decrypted += decipher.final('utf8');
-
-      return JSON.parse(decrypted) as DealbreakersDto;
+      return this.decryptOrThrow(userId, stored);
     } catch (error) {
-      this.logger.error('Failed to decrypt vault data', error);
-      return {}; // Return empty if decryption fails
+      // Log only a reason code: never plaintext, key material or raw error text
+      // (JSON.parse messages can echo plaintext fragments).
+      const reason = error instanceof VaultCryptoError ? error.reason : 'unexpected_error';
+      this.logger.error(`Failed to decrypt vault data for user ${userId} (reason: ${reason})`);
+      throw new VaultDecryptionException();
+    }
+  }
+
+  private decryptOrThrow(userId: string, stored: string): DecryptResult {
+    const parts = stored.split(':');
+
+    let ivB64: string;
+    let tagB64: string;
+    let ctB64: string;
+    let isLegacy: boolean;
+    if (parts.length === 4 && parts[0] === ENVELOPE_VERSION) {
+      [, ivB64, tagB64, ctB64] = parts as [string, string, string, string];
+      isLegacy = false;
+    } else if (parts.length === 3) {
+      [ivB64, tagB64, ctB64] = parts as [string, string, string];
+      isLegacy = true;
+    } else {
+      throw new VaultCryptoError('malformed_envelope');
+    }
+
+    const iv = Buffer.from(ivB64, 'base64');
+    const authTag = Buffer.from(tagB64, 'base64');
+    const ciphertext = Buffer.from(ctB64, 'base64');
+
+    if (iv.length !== (isLegacy ? LEGACY_IV_LENGTH_BYTES : V1_IV_LENGTH_BYTES)) {
+      throw new VaultCryptoError('bad_iv_length');
+    }
+    if (authTag.length !== AUTH_TAG_LENGTH_BYTES) {
+      throw new VaultCryptoError('bad_tag_length');
+    }
+
+    const aad = isLegacy ? null : this.buildAad(userId);
+    const candidates: Array<{ key: Buffer; isPrevious: boolean }> = [
+      { key: this.currentKey, isPrevious: false },
+      ...(this.previousKey ? [{ key: this.previousKey, isPrevious: true }] : []),
+    ];
+
+    for (const { key, isPrevious } of candidates) {
+      const plaintext = this.tryDecrypt(key, iv, authTag, ciphertext, aad);
+      if (plaintext === null) {
+        continue;
+      }
+      let data: DealbreakersDto;
+      try {
+        data = JSON.parse(plaintext) as DealbreakersDto;
+      } catch {
+        throw new VaultCryptoError('invalid_payload');
+      }
+      if (data === null || typeof data !== 'object' || Array.isArray(data)) {
+        throw new VaultCryptoError('invalid_payload');
+      }
+      return { data, needsUpgrade: isLegacy || isPrevious };
+    }
+    throw new VaultCryptoError('authentication_failed');
+  }
+
+  /** Returns plaintext, or null when authentication fails for this key. */
+  private tryDecrypt(
+    key: Buffer,
+    iv: Buffer,
+    authTag: Buffer,
+    ciphertext: Buffer,
+    aad: Buffer | null,
+  ): string | null {
+    try {
+      const decipher = crypto.createDecipheriv(ALGORITHM, key, iv, {
+        authTagLength: AUTH_TAG_LENGTH_BYTES,
+      });
+      if (aad) {
+        decipher.setAAD(aad);
+      }
+      decipher.setAuthTag(authTag);
+      return Buffer.concat([decipher.update(ciphertext), decipher.final()]).toString('utf8');
+    } catch {
+      return null;
     }
   }
 
@@ -95,17 +254,32 @@ export class VaultService {
     return {
       id: vault.id,
       userId: vault.userId,
-      dealbreakers: this.decrypt(vault.dealbreakersEncrypted),
+      dealbreakers: this.decrypt(userId, vault.dealbreakersEncrypted).data,
       createdAt: vault.createdAt,
       updatedAt: vault.updatedAt,
     };
   }
 
   /**
-   * Create or update vault dealbreakers
+   * Create or update vault dealbreakers.
+   *
+   * Always re-encrypts with the current key in the current envelope version,
+   * which upgrades legacy / previous-key rows. If a row already exists but its
+   * ciphertext cannot be decrypted, the save is refused (500) rather than
+   * silently overwriting data we could not read.
    */
   async upsertVault(userId: string, dealbreakers: DealbreakersDto): Promise<VaultResponseDto> {
-    const encryptedData = this.encrypt(dealbreakers);
+    const existing = await this.prisma.vault.findUnique({
+      where: { userId },
+    });
+    if (existing) {
+      const { needsUpgrade } = this.decrypt(userId, existing.dealbreakersEncrypted);
+      if (needsUpgrade) {
+        this.logger.log(`Upgrading vault encryption for user ${userId}`);
+      }
+    }
+
+    const encryptedData = this.encrypt(userId, dealbreakers);
 
     const vault = await this.prisma.vault.upsert({
       where: { userId },
