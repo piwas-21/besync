@@ -16,7 +16,7 @@ import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 import { SubscriptionEnvironment, SubscriptionStatus } from '../../../../prisma/generated/prisma/enums';
 import { getPremiumProduct } from '../subscription.products';
-import { EntitlementService, EntitlementTx } from './entitlement.service';
+import { EntitlementService, EntitlementTx, PendingRefund } from './entitlement.service';
 import { RevenueCatClient, RevenueCatPurchase, mapStore } from './revenuecat.client';
 
 export interface WebhookResult {
@@ -30,6 +30,13 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
 function asString(value: unknown): string | null {
   return typeof value === 'string' && value.length > 0 ? value : null;
+}
+
+/** RevenueCat sends purchase times as epoch milliseconds. */
+function asDate(ms: unknown): Date | null {
+  if (typeof ms !== 'number' || !Number.isFinite(ms) || ms <= 0) return null;
+  const date = new Date(ms);
+  return Number.isNaN(date.getTime()) ? null : date;
 }
 
 function asUserIds(value: unknown): string[] {
@@ -108,6 +115,7 @@ export class RevenueCatWebhookService {
           event.environment === 'SANDBOX' ? SubscriptionEnvironment.SANDBOX : SubscriptionEnvironment.PRODUCTION,
         amount,
         currency,
+        purchasedAt: asDate(event.purchased_at_ms),
       });
       return { status: outcome === 'granted' ? 'processed' : 'duplicate' };
     });
@@ -120,11 +128,13 @@ export class RevenueCatWebhookService {
       return { status: 'ignored', reason: 'unknown_product_or_transaction' };
     }
 
-    // If the purchase has not arrived yet, the refund is recorded as pending (needs the user and
-    // store) so the purchase is never granted when it shows up later.
+    // If the purchase has not arrived yet, the refund is recorded as pending so the purchase is
+    // never granted when it shows up later: as a zero-day row when the user and store are known,
+    // otherwise (anonymous / non-UUID / unknown app_user_id) as a marker keyed by transaction id.
     const store = mapStore(event.store);
     const userId = store ? await this.resolveUserId(event) : null;
-    const pending =
+    const appUserId = asString(event.app_user_id);
+    const pending: PendingRefund =
       store && userId
         ? {
             userId,
@@ -136,9 +146,9 @@ export class RevenueCatWebhookService {
                 event.environment === 'SANDBOX' ? SubscriptionEnvironment.SANDBOX : SubscriptionEnvironment.PRODUCTION,
             },
           }
-        : undefined;
+        : { userId: null, appUserId };
 
-    return this.runOnce(event, asString(event.app_user_id), async (tx) => {
+    return this.runOnce(event, appUserId, async (tx) => {
       const outcome = await this.entitlement.refundPurchase(tx, transactionId, new Date(), pending);
       switch (outcome) {
         case 'refunded':
@@ -148,7 +158,7 @@ export class RevenueCatWebhookService {
         case 'duplicate':
           return { status: 'duplicate' };
         default:
-          // Cannot even record it (unknown user/store): roll back, the event is not recorded.
+          // Unreachable while a pending refund is always given; keep the event retryable.
           this.logger.warn(`Refund event ${event.id} for unknown transaction ${transactionId}`);
           throw new SkipEvent('unknown_transaction');
       }
@@ -175,11 +185,14 @@ export class RevenueCatWebhookService {
     for (const userId of new Set([...fromIds, ...toIds])) {
       snapshots.set(userId, await this.revenueCat.getPurchases(userId));
     }
+    const transactionIds = [...snapshots.values()].flatMap((purchases) => purchases.map((p) => p.transactionId));
     const ownedByReceivers = new Set(toIds.flatMap((id) => (snapshots.get(id) ?? []).map((p) => p.transactionId)));
 
     return this.runOnce(event, toIds[0] ?? fromIds[0] ?? null, async (tx) => {
-      // Lock every involved user first, in sorted order (no deadlocks between concurrent transfers).
-      await this.entitlement.lockUsers(tx, [...fromIds, ...toIds]);
+      // Lock EVERY user involved first, in one globally sorted call: the senders, the receivers
+      // and the current owners of every purchase being reconciled. Everything below only touches
+      // users in that set, so concurrent transfers/syncs cannot deadlock.
+      await this.entitlement.lockPurchaseOwners(tx, [...fromIds, ...toIds], transactionIds);
       for (const userId of toIds) {
         const exists = await tx.user.findUnique({ where: { id: userId }, select: { id: true } });
         if (exists) {
@@ -222,12 +235,23 @@ export class RevenueCatWebhookService {
       if (error instanceof SkipEvent) {
         return { status: 'ignored', reason: error.reason };
       }
-      // Concurrent delivery of the same event: the other transaction won.
-      if ((error as { code?: string }).code === 'P2002') {
+      // Concurrent delivery of the same event: the other transaction won. Only a violation of
+      // the event-id key is a duplicate; any other unique violation (a refund marker or ledger row
+      // racing another write) must fail so RevenueCat retries.
+      if ((error as { code?: string }).code === 'P2002' && (await this.isEventRecorded(event.id))) {
         return { status: 'duplicate' };
       }
       throw error;
     }
+  }
+
+  /** True when another transaction has committed this event id (which is why our insert collided). */
+  private async isEventRecorded(eventId: string): Promise<boolean> {
+    const recorded = await this.prisma.paymentWebhookEvent.findUnique({
+      where: { id: eventId },
+      select: { id: true },
+    });
+    return !!recorded;
   }
 
   private async resolveUserId(event: RevenueCatEvent): Promise<string | null> {

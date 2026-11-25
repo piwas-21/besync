@@ -1,5 +1,5 @@
 import { getPremiumProduct } from './subscription.products';
-import { DAY_MS, addDays, daysUntil, freezeAllowance, isPremiumNow, passRemainingMs } from './subscription.utils';
+import { DAY_MS, addDays, daysUntil, freezeAllowance, isPremiumNow, lateGrantRemainingMs, passRemainingMs } from './subscription.utils';
 
 describe('premium products', () => {
   it('premium_1m = 30 days MONTHLY, premium_3m = 90 days QUARTERLY', () => {
@@ -48,10 +48,33 @@ describe('subscription utils', () => {
     expect(passRemainingMs({ status: 'ACTIVE', startDate: now, endDate: addDays(now, 90), totalDays: 30 }, now)).toBe(30 * DAY_MS);
   });
 
-  it('freezeAllowance sums used pauses and defaults the cap to 5', () => {
-    expect(freezeAllowance([])).toEqual({ used: 0, max: 5, left: 5 });
-    expect(freezeAllowance([{ freezeCount: 2, maxFreezes: 5 }, { freezeCount: 4, maxFreezes: 5 }])).toEqual({
-      used: 6, max: 5, left: 0,
+  it('freezeAllowance takes the per-user used count and defaults the cap to 5', () => {
+    expect(freezeAllowance(0, [])).toEqual({ used: 0, max: 5, left: 5 });
+    expect(freezeAllowance(2, [{ maxFreezes: 5 }, { maxFreezes: 3 }])).toEqual({ used: 2, max: 5, left: 3 });
+    expect(freezeAllowance(6, [{ maxFreezes: 5 }])).toEqual({ used: 6, max: 5, left: 0 });
+  });
+
+  describe('lateGrantRemainingMs', () => {
+    const full = 30 * DAY_MS;
+    const base = { fullMs: full, now, aheadRemainingMs: 0, consumedByLaterMs: 0 };
+
+    it('a fresh purchase keeps all its days', () => {
+      expect(lateGrantRemainingMs({ ...base, purchasedAt: now })).toBe(full);
+    });
+
+    it('only the unconsumed remainder of an older purchase is granted', () => {
+      expect(lateGrantRemainingMs({ ...base, purchasedAt: addDays(now, -10) })).toBe(20 * DAY_MS);
+      expect(lateGrantRemainingMs({ ...base, purchasedAt: addDays(now, -30) })).toBe(0);
+      expect(lateGrantRemainingMs({ ...base, purchasedAt: addDays(now, -200) })).toBe(0);
+    });
+
+    it('is queued (full length) behind an earlier pass that is still running', () => {
+      expect(lateGrantRemainingMs({ ...base, purchasedAt: addDays(now, -10), aheadRemainingMs: 5 * DAY_MS })).toBe(full);
+    });
+
+    it('time already covered by later-bought passes is not counted against it (bounded by the elapsed time)', () => {
+      expect(lateGrantRemainingMs({ ...base, purchasedAt: addDays(now, -10), consumedByLaterMs: 4 * DAY_MS })).toBe(24 * DAY_MS);
+      expect(lateGrantRemainingMs({ ...base, purchasedAt: addDays(now, -10), consumedByLaterMs: 99 * DAY_MS })).toBe(full);
     });
   });
 });

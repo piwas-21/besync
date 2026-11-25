@@ -4,7 +4,7 @@
 
 import { BadGatewayException, ConflictException } from '@nestjs/common';
 import { SubscriptionService } from './subscription.service';
-import { EntitlementService } from './entitlement.service';
+import { EntitlementService, PurchaseOwnerChangedError } from './entitlement.service';
 import { FakePrisma } from '../testing/fake-prisma';
 import { DAY_MS } from '../subscription.utils';
 import { DEFAULT_DAILY_PICKS, PREMIUM_DAILY_PICKS } from '../../connection/services/discovery.service';
@@ -30,6 +30,13 @@ const addPass = (db: FakePrisma, extra: Record<string, unknown> = {}) =>
     storeTransactionId: `tx-${Math.random()}`, store: 'PLAY_STORE', productId: 'premium_1m', ...extra,
   });
 
+/** Pauses already used by U1 (the per-user pause log). */
+const seedPauses = (db: FakePrisma, n: number) => {
+  for (let i = 1; i <= n; i += 1) {
+    db.events.set(`pause:${U1}:${i}`, { id: `pause:${U1}:${i}`, type: 'PREMIUM_PAUSE', appUserId: U1 });
+  }
+};
+
 describe('SubscriptionService.getStatus', () => {
   it('FREE user: not premium, free limits, full pauses, no store', async () => {
     const { db, service } = setup();
@@ -52,7 +59,8 @@ describe('SubscriptionService.getStatus', () => {
     const { db, service } = setup();
     const expires = inDays(10);
     db.addUser(U1, { subscriptionTier: 'MONTHLY', subscriptionExpires: expires });
-    addPass(db, { freezeCount: 2 });
+    addPass(db);
+    seedPauses(db, 2);
 
     const status = await service.getStatus(U1);
 
@@ -87,8 +95,9 @@ describe('SubscriptionService.getStatus', () => {
     const frozenAt = inDays(-1);
     addPass(db, {
       isFrozen: true, frozenAt, startDate: frozenAt, endDate: new Date(frozenAt.getTime() + 12 * DAY_MS),
-      remainingDays: 12, status: 'FROZEN', freezeCount: 1,
+      remainingDays: 12, status: 'FROZEN',
     });
+    seedPauses(db, 1);
 
     const status = await service.getStatus(U1);
 
@@ -181,6 +190,33 @@ describe('SubscriptionService.sync', () => {
     spy.mockRejectedValue(dup);
     await expect(service.sync(U1)).resolves.toMatchObject({ isPremium: true });
     expect(spy).toHaveBeenCalledTimes(2);
+  });
+
+  it('retries once when a transfer moved a purchase while waiting for the locks', async () => {
+    const { db, service, revenueCat } = setup({ configured: true });
+    db.addUser(U1);
+    revenueCat.getPurchases.mockResolvedValue([
+      { productId: 'premium_1m', transactionId: 'tx-moved', store: 'APP_STORE', environment: 'PRODUCTION', purchasedAt: new Date() },
+    ]);
+    const spy = jest
+      .spyOn((service as any).entitlement as EntitlementService, 'reconcilePurchases')
+      .mockRejectedValueOnce(new PurchaseOwnerChangedError());
+
+    await expect(service.sync(U1)).resolves.toMatchObject({ isPremium: true });
+    expect(spy).toHaveBeenCalledTimes(2);
+  });
+
+  it('a restore of an old purchase only grants what is left of it', async () => {
+    const { db, service, revenueCat } = setup({ configured: true });
+    db.addUser(U1);
+    revenueCat.getPurchases.mockResolvedValue([
+      { productId: 'premium_1m', transactionId: 'tx-old', store: 'APP_STORE', environment: 'PRODUCTION', purchasedAt: inDays(-10) },
+      { productId: 'premium_1m', transactionId: 'tx-ancient', store: 'APP_STORE', environment: 'PRODUCTION', purchasedAt: inDays(-200) },
+    ]);
+
+    const status = await service.sync(U1);
+
+    expect(status).toMatchObject({ isPremium: true, remainingDays: 20 });
   });
 
   it('other sync errors still propagate', async () => {
