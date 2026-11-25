@@ -5,6 +5,9 @@
 
 import apiClient from './client';
 
+// Contract decision: while the pass is frozen (paused) the server returns
+// isPremium: false, isFrozen: true, remainingDays: n. The UI must therefore treat
+// `isPremium || isFrozen` as "has a pass" and offer Resume instead of the paywall.
 export interface SubscriptionStatus {
   isPremium: boolean;
   tier: string;

@@ -6,7 +6,7 @@
  * their expiry and can pause/resume. All status comes from the server.
  */
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -33,13 +33,27 @@ const errorMessage = (err: unknown): string =>
   err instanceof Error && err.message ? err.message : 'Something went wrong. Please try again.';
 
 export const PremiumScreen: React.FC<{ navigation?: any }> = ({ navigation }) => {
-  const { status, isLoading, loadFailed, isPremium, refresh, syncAfterPurchase, pause, resume } =
-    useSubscription();
+  const {
+    status,
+    isLoading,
+    loadFailed,
+    isPremium,
+    activationPending,
+    refresh,
+    syncAfterPurchase,
+    activateAfterPurchase,
+    retryActivation,
+    pause,
+    resume,
+  } = useSubscription();
+  // Contract: a paused pass comes back as isPremium false + isFrozen true.
+  const hasPass = isPremium || !!status?.isFrozen;
   const purchasesEnabled = isPurchasesAvailable();
 
   const [packages, setPackages] = useState<PurchasesPackage[]>([]);
   const [offersLoading, setOffersLoading] = useState(false);
   const [busy, setBusy] = useState(false);
+  const busyRef = useRef(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -57,11 +71,18 @@ export const PremiumScreen: React.FC<{ navigation?: any }> = ({ navigation }) =>
   }, [purchasesEnabled]);
 
   useEffect(() => {
-    if (!isPremium) loadOffers();
-  }, [isPremium, loadOffers]);
+    if (!hasPass) loadOffers();
+  }, [hasPass, loadOffers]);
+
+  // Returning to the screen retries a charge the server has not confirmed yet.
+  useEffect(() => {
+    if (activationPending) retryActivation();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const guard = async (action: () => Promise<void>, success?: string) => {
-    if (busy) return;
+    if (busyRef.current) return;
+    busyRef.current = true;
     setBusy(true);
     setError(null);
     setMessage(null);
@@ -71,6 +92,7 @@ export const PremiumScreen: React.FC<{ navigation?: any }> = ({ navigation }) =>
     } catch (err) {
       setError(errorMessage(err));
     } finally {
+      busyRef.current = false;
       setBusy(false);
     }
   };
@@ -79,16 +101,24 @@ export const PremiumScreen: React.FC<{ navigation?: any }> = ({ navigation }) =>
     guard(async () => {
       const outcome = await purchasePackage(pkg);
       if (outcome === 'cancelled') return; // silent
-      await syncAfterPurchase();
-      setMessage('Thank you. Your pass is active.');
+      // Charged. From here on a failure must never look like a failed purchase.
+      const active = await activateAfterPurchase();
+      if (active) setMessage('Thank you. Your pass is active.');
     });
 
   const handleRestore = () =>
     guard(async () => {
       await restorePurchases();
-      await syncAfterPurchase();
-      setMessage('Purchases restored.');
+      const next = await syncAfterPurchase();
+      if (next && (next.isPremium || next.isFrozen)) setMessage('Premium restored.');
+      else setMessage('No purchases found for this account.');
     });
+
+  const handleRetryActivation = () => guard(async () => {
+    const active = await retryActivation();
+    if (active) setMessage('Thank you. Your pass is active.');
+    else setError("We could not confirm your pass yet. You have been charged, so please try again in a moment.");
+  });
 
   const close = () => navigation?.goBack();
 
@@ -99,7 +129,18 @@ export const PremiumScreen: React.FC<{ navigation?: any }> = ({ navigation }) =>
         More daily picks and Sync Signals. One-time purchase. Does not renew.
       </Text>
 
-      {!purchasesEnabled ? (
+      {activationPending ? (
+        <>
+          <Text style={styles.notice}>Payment received — activating your pass…</Text>
+          <TouchableOpacity
+            style={styles.primaryButton}
+            onPress={handleRetryActivation}
+            disabled={busy}
+          >
+            <Text style={styles.primaryText}>Retry activation</Text>
+          </TouchableOpacity>
+        </>
+      ) : !purchasesEnabled ? (
         <Text style={styles.notice}>{PURCHASES_UNAVAILABLE_MESSAGE}.</Text>
       ) : offersLoading ? (
         <ActivityIndicator color={COLORS.primary} style={styles.spacer} />
@@ -127,7 +168,7 @@ export const PremiumScreen: React.FC<{ navigation?: any }> = ({ navigation }) =>
         ))
       )}
 
-      {purchasesEnabled && (
+      {purchasesEnabled && !activationPending && (
         <TouchableOpacity onPress={handleRestore} disabled={busy} style={styles.linkButton}>
           <Text style={styles.link}>Restore purchases</Text>
         </TouchableOpacity>
@@ -139,7 +180,7 @@ export const PremiumScreen: React.FC<{ navigation?: any }> = ({ navigation }) =>
     if (!status) return null;
     return (
       <>
-        <Text style={styles.title}>You have Premium</Text>
+        <Text style={styles.title}>{status.isFrozen ? 'Your Premium is paused' : 'You have Premium'}</Text>
         {status.isFrozen ? (
           <Text style={styles.body}>
             Your pass is paused with {status.remainingDays ?? 0} days remaining.
@@ -180,16 +221,17 @@ export const PremiumScreen: React.FC<{ navigation?: any }> = ({ navigation }) =>
         </TouchableOpacity>
       </View>
       <ScrollView contentContainerStyle={styles.content}>
+        {loadFailed && !status && (
+          <View style={styles.banner}>
+            <Text style={styles.hint}>Couldn't check your Premium status — </Text>
+            <TouchableOpacity onPress={refresh} accessibilityRole="button">
+              <Text style={styles.link}>Retry</Text>
+            </TouchableOpacity>
+          </View>
+        )}
         {isLoading && !status ? (
           <ActivityIndicator color={COLORS.primary} style={styles.spacer} />
-        ) : loadFailed && !status ? (
-          <>
-            <Text style={styles.notice}>We could not load your Premium status right now.</Text>
-            <TouchableOpacity onPress={refresh} style={styles.linkButton}>
-              <Text style={styles.link}>Try again</Text>
-            </TouchableOpacity>
-          </>
-        ) : isPremium ? (
+        ) : hasPass ? (
           renderPremium()
         ) : (
           renderPaywall()
@@ -260,6 +302,7 @@ const styles = StyleSheet.create({
   secondaryText: { color: COLORS.textPrimary, fontSize: FONT_SIZES.md },
   success: { color: COLORS.success, fontSize: FONT_SIZES.sm, marginTop: SPACING.md },
   error: { color: COLORS.error, fontSize: FONT_SIZES.sm, marginTop: SPACING.md },
+  banner: { flexDirection: 'row', alignItems: 'center', marginBottom: SPACING.md },
   legalRow: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', marginTop: SPACING.xl },
 });
 
