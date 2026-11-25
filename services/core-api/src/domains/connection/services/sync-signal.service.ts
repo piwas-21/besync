@@ -15,8 +15,8 @@ import { Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 
 // Limits
-const FREE_DAILY_LIMIT = 1;
-const PREMIUM_DAILY_LIMIT = 5;
+export const FREE_DAILY_LIMIT = 1;
+export const PREMIUM_DAILY_LIMIT = 5;
 const MIN_MESSAGE_LENGTH = 10;
 const SIGNAL_EXPIRY_DAYS = 7;
 

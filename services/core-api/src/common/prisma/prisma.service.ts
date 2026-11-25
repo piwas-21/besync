@@ -61,6 +61,7 @@ export class PrismaService implements OnModuleInit, OnModuleDestroy {
   get conversationSlot() { return prismaClient.conversationSlot; }
   get reputation() { return prismaClient.reputation; }
   get subscription() { return prismaClient.subscription; }
+  get paymentWebhookEvent() { return prismaClient.paymentWebhookEvent; }
   get report() { return prismaClient.report; }
   get dailyPicks() { return prismaClient.dailyPicks; }
   get referral() { return prismaClient.referral; }

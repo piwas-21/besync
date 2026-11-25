@@ -427,17 +427,34 @@ model Subscription {
   freezeCount Int       @default(0) @map("freeze_count")
   maxFreezes  Int       @default(5) @map("max_freezes")
 
-  // Payment
-  stripeSubscriptionId String? @map("stripe_subscription_id")
-  amount               Decimal @db.Decimal(10, 2)
-  currency             String  @default("EUR") @db.VarChar(3)
+  // Store purchase (RevenueCat). One row per purchased non-renewing pass.
+  store              SubscriptionStore
+  productId          String                  @map("product_id") @db.VarChar(100)
+  storeTransactionId String                  @unique @map("store_transaction_id") @db.VarChar(255)
+  environment        SubscriptionEnvironment @default(PRODUCTION)
+  status             SubscriptionStatus      @default(ACTIVE)
+
+  // Payment (not always reported by the store)
+  amount   Decimal? @db.Decimal(10, 2)
+  currency String   @default("EUR") @db.VarChar(3)
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  @@index([userId])
   @@map("subscriptions")
+}
+
+/// Processed RevenueCat webhook events (id = RevenueCat event id), for idempotency.
+model PaymentWebhookEvent {
+  id        String   @id @db.VarChar(128)
+  type      String   @db.VarChar(64)
+  appUserId String?  @map("app_user_id") @db.VarChar(255)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("payment_webhook_events")
 }
 
 // ============================================
@@ -480,6 +497,23 @@ enum SubscriptionTier {
   QUARTERLY
   BIANNUAL
   YEARLY
+}
+
+enum SubscriptionStore {
+  APP_STORE
+  PLAY_STORE
+}
+
+enum SubscriptionEnvironment {
+  SANDBOX
+  PRODUCTION
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  FROZEN
+  EXPIRED
+  REFUNDED
 }
 
 enum DatingMode {

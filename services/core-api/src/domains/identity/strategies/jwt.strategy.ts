@@ -12,6 +12,7 @@ import { ExtractJwt, Strategy } from 'passport-jwt';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 import { TokenBlacklistService } from '../../../common/redis/token-blacklist.service';
+import { isPremiumNow } from '../../subscription/subscription.utils';
 
 interface JwtPayload {
   sub: string;
@@ -51,7 +52,11 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       throw new UnauthorizedException('User not found or inactive');
     }
 
-    return { id: user.id, sub: user.id, email: user.email, jti: payload.jti };
+    // Premium = paid tier with an unexpired subscription. Computed from the user we already
+    // loaded (no extra query); sync-signal and discovery read it from req.user.isPremium.
+    const isPremium = isPremiumNow(user.subscriptionTier, user.subscriptionExpires);
+
+    return { id: user.id, sub: user.id, email: user.email, jti: payload.jti, isPremium };
   }
 }
 

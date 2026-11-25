@@ -1,0 +1,168 @@
+/**
+ * SubscriptionService - status shape (incl. paused), sync and pause/resume wiring.
+ */
+
+import { BadGatewayException, ConflictException } from '@nestjs/common';
+import { SubscriptionService } from './subscription.service';
+import { EntitlementService } from './entitlement.service';
+import { FakePrisma } from '../testing/fake-prisma';
+import { DAY_MS } from '../subscription.utils';
+import { DEFAULT_DAILY_PICKS, PREMIUM_DAILY_PICKS } from '../../connection/services/discovery.service';
+import { FREE_DAILY_LIMIT, PREMIUM_DAILY_LIMIT } from '../../connection/services/sync-signal.service';
+
+const U1 = 'u1';
+const inDays = (days: number) => new Date(Date.now() + days * DAY_MS);
+
+function setup(opts: { configured?: boolean } = {}) {
+  const db = new FakePrisma();
+  const entitlement = new EntitlementService(db as any, { get: () => undefined } as any);
+  const revenueCat = {
+    isConfigured: jest.fn().mockReturnValue(opts.configured ?? false),
+    getPurchases: jest.fn().mockResolvedValue([]),
+  };
+  const service = new SubscriptionService(db as any, entitlement, revenueCat as any);
+  return { db, service, revenueCat };
+}
+
+const addPass = (db: FakePrisma, extra: Record<string, unknown> = {}) =>
+  db.addSubscription({
+    userId: U1, tier: 'MONTHLY', startDate: inDays(-20), endDate: inDays(10), totalDays: 30, remainingDays: 30,
+    storeTransactionId: `tx-${Math.random()}`, store: 'PLAY_STORE', productId: 'premium_1m', ...extra,
+  });
+
+describe('SubscriptionService.getStatus', () => {
+  it('FREE user: not premium, free limits, full pauses, no store', async () => {
+    const { db, service } = setup();
+    db.addUser(U1);
+
+    await expect(service.getStatus(U1)).resolves.toEqual({
+      isPremium: false,
+      tier: 'FREE',
+      expiresAt: null,
+      store: null,
+      isFrozen: false,
+      remainingDays: null,
+      freezesLeft: 5,
+      autoRenew: false,
+      limits: { syncSignalsPerDay: FREE_DAILY_LIMIT, dailyPicks: DEFAULT_DAILY_PICKS },
+    });
+  });
+
+  it('active premium: tier, expiry, store, days left and premium limits', async () => {
+    const { db, service } = setup();
+    const expires = inDays(10);
+    db.addUser(U1, { subscriptionTier: 'MONTHLY', subscriptionExpires: expires });
+    addPass(db, { freezeCount: 2 });
+
+    const status = await service.getStatus(U1);
+
+    expect(status).toEqual({
+      isPremium: true,
+      tier: 'MONTHLY',
+      expiresAt: expires,
+      store: 'PLAY_STORE',
+      isFrozen: false,
+      remainingDays: 10,
+      freezesLeft: 3,
+      autoRenew: false,
+      limits: { syncSignalsPerDay: PREMIUM_DAILY_LIMIT, dailyPicks: PREMIUM_DAILY_PICKS },
+    });
+  });
+
+  it('expired premium reads as FREE', async () => {
+    const { db, service } = setup();
+    db.addUser(U1, { subscriptionTier: 'MONTHLY', subscriptionExpires: inDays(-2) });
+    addPass(db, { status: 'EXPIRED', endDate: inDays(-2) });
+
+    const status = await service.getStatus(U1);
+
+    expect(status).toMatchObject({ isPremium: false, tier: 'FREE', expiresAt: null, store: null, remainingDays: null });
+    expect(status.limits).toEqual({ syncSignalsPerDay: FREE_DAILY_LIMIT, dailyPicks: DEFAULT_DAILY_PICKS });
+  });
+
+  it('paused: isPremium false, isFrozen true, remainingDays = saved days, expiresAt null, premium limits off', async () => {
+    const { db, service } = setup();
+    db.addUser(U1, { subscriptionTier: 'MONTHLY', subscriptionExpires: null });
+    addPass(db, { isFrozen: true, frozenAt: inDays(-1), remainingDays: 12, status: 'FROZEN', freezeCount: 1 });
+
+    const status = await service.getStatus(U1);
+
+    expect(status).toEqual({
+      isPremium: false,
+      tier: 'MONTHLY',
+      expiresAt: null,
+      store: 'PLAY_STORE',
+      isFrozen: true,
+      remainingDays: 12,
+      freezesLeft: 4,
+      autoRenew: false,
+      limits: { syncSignalsPerDay: FREE_DAILY_LIMIT, dailyPicks: DEFAULT_DAILY_PICKS },
+    });
+  });
+
+  it('ignores refunded passes when picking the store', async () => {
+    const { db, service } = setup();
+    db.addUser(U1, { subscriptionTier: 'MONTHLY', subscriptionExpires: inDays(10) });
+    addPass(db, { store: 'APP_STORE', status: 'REFUNDED', endDate: inDays(30) });
+    addPass(db, { store: 'PLAY_STORE' });
+
+    expect((await service.getStatus(U1)).store).toBe('PLAY_STORE');
+  });
+});
+
+describe('SubscriptionService pause / resume return the paused contract shape', () => {
+  it('pause -> paused status, resume -> premium again; 409s propagate', async () => {
+    const { db, service } = setup();
+    db.addUser(U1, { subscriptionTier: 'MONTHLY', subscriptionExpires: inDays(10) });
+    addPass(db);
+
+    const paused = await service.pause(U1);
+    expect(paused).toMatchObject({
+      isPremium: false, isFrozen: true, remainingDays: 10, expiresAt: null, freezesLeft: 4,
+      limits: { syncSignalsPerDay: FREE_DAILY_LIMIT, dailyPicks: DEFAULT_DAILY_PICKS },
+    });
+    await expect(service.pause(U1)).rejects.toThrow(ConflictException);
+
+    const resumed = await service.resume(U1);
+    expect(resumed).toMatchObject({ isPremium: true, isFrozen: false, remainingDays: 10, freezesLeft: 4 });
+    expect(resumed.expiresAt).toBeInstanceOf(Date);
+    await expect(service.resume(U1)).rejects.toThrow(ConflictException);
+  });
+});
+
+describe('SubscriptionService.sync', () => {
+  it('without REVENUECAT_SECRET_API_KEY returns the current status and does not call out', async () => {
+    const { db, service, revenueCat } = setup({ configured: false });
+    db.addUser(U1);
+
+    const status = await service.sync(U1);
+
+    expect(status.isPremium).toBe(false);
+    expect(revenueCat.getPurchases).not.toHaveBeenCalled();
+  });
+
+  it('grants purchases RevenueCat knows about and is idempotent', async () => {
+    const { db, service, revenueCat } = setup({ configured: true });
+    db.addUser(U1);
+    revenueCat.getPurchases.mockResolvedValue([
+      { productId: 'premium_3m', transactionId: 'tx-1', store: 'APP_STORE', environment: 'PRODUCTION', purchasedAt: new Date() },
+    ]);
+
+    const first = await service.sync(U1);
+    const second = await service.sync(U1);
+
+    expect(revenueCat.getPurchases).toHaveBeenCalledWith(U1);
+    expect(first).toMatchObject({ isPremium: true, tier: 'QUARTERLY', store: 'APP_STORE', remainingDays: 90 });
+    expect(second.remainingDays).toBe(90);
+    expect(db.rows(U1)).toHaveLength(1);
+  });
+
+  it('propagates a RevenueCat failure as 502 without changing anything', async () => {
+    const { db, service, revenueCat } = setup({ configured: true });
+    db.addUser(U1);
+    revenueCat.getPurchases.mockRejectedValue(new BadGatewayException('down'));
+
+    await expect(service.sync(U1)).rejects.toThrow(BadGatewayException);
+    expect(db.rows()).toHaveLength(0);
+  });
+});
