@@ -8,9 +8,19 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import type { Socket } from 'socket.io-client';
 import { chatApi, Message } from '../api';
-import { getChatSocket, disconnectChatSocket, emitWithAck, WS_EVENTS } from '../services/chatSocket';
+import {
+  getChatSocket,
+  disconnectChatSocket,
+  emitWithAck,
+  SocketAckError,
+  WS_EVENTS,
+} from '../services/chatSocket';
 
+// TODO(T-010): re-enable once the server cursor is time-ordered. The API filters
+// `id < before` on UUIDs, which are not chronological, so older pages are unreliable.
+const PAGINATION_ENABLED = false;
 const PAGE_SIZE = 50;
+const JOIN_RETRY_MS = 3000;
 const TYPING_IDLE_MS = 2000;
 const TYPING_EXPIRE_MS = 5000;
 const REFUSAL_PATTERN =
@@ -24,7 +34,8 @@ const errorMessage = (err: any, fallback: string): string =>
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const isRefusal = (err: any): boolean =>
-  err?.response?.status === 403 || REFUSAL_PATTERN.test(err?.message ?? '');
+  err?.response?.status === 403 ||
+  (err instanceof SocketAckError && REFUSAL_PATTERN.test(err.message));
 
 /** Newest-first list, de-duplicated by id. */
 const mergeMessages = (current: Message[], incoming: Message[]): Message[] => {
@@ -51,6 +62,9 @@ export function useChatThread(conversationId: string, currentUserId?: string) {
   const typingIdleRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isTypingSentRef = useRef(false);
   const blockedRef = useRef(false);
+  const joinedRef = useRef(false);
+  const boundSocketRef = useRef<Socket | null>(null);
+  const attachRef = useRef<() => Promise<void>>(async () => undefined);
   messagesRef.current = messages;
 
   const block = useCallback((reason: string) => {
@@ -89,7 +103,7 @@ export function useChatThread(conversationId: string, currentUserId?: string) {
 
   const loadMore = useCallback(async () => {
     const list = messagesRef.current;
-    if (isLoadingMore || !hasMore || list.length === 0) return;
+    if (!PAGINATION_ENABLED || isLoadingMore || !hasMore || list.length === 0) return;
     setIsLoadingMore(true);
     try {
       const oldest = list[list.length - 1];
@@ -106,21 +120,43 @@ export function useChatThread(conversationId: string, currentUserId?: string) {
   // Socket lifecycle
   useEffect(() => {
     let cancelled = false;
-    let sock: Socket | null = null;
+    let joinRetry: ReturnType<typeof setTimeout> | null = null;
 
-    const onConnect = async () => {
-      setStatus('online');
-      if (!sock) return;
+    const join = async (sock: Socket) => {
+      joinedRef.current = false;
       try {
         await emitWithAck(sock, WS_EVENTS.JOIN_CONVERSATION, { conversationId });
       } catch (err) {
-        block(errorMessage(err, 'This conversation is not available.'));
+        if (cancelled || boundSocketRef.current !== sock) return;
+        if (isRefusal(err)) {
+          block(errorMessage(err, 'This conversation is not available.'));
+        } else {
+          // Timeout / transport / auth problem: not a refusal, so stay retryable.
+          setStatus('offline');
+          setError(errorMessage(err, "Couldn't join the conversation. Retrying..."));
+          joinRetry = setTimeout(() => join(sock), JOIN_RETRY_MS);
+        }
         return;
       }
+      if (cancelled || boundSocketRef.current !== sock) return;
+      // A successful join proves the conversation is usable again.
+      blockedRef.current = false;
+      joinedRef.current = true;
+      setBlockedReason(null);
+      setError(null);
+      setStatus('online');
       // Catch up on anything missed while disconnected.
       loadHistory();
     };
-    const onDisconnect = () => setStatus('offline');
+
+    const onConnect = () => {
+      const sock = boundSocketRef.current;
+      if (sock) join(sock);
+    };
+    const onDisconnect = () => {
+      joinedRef.current = false;
+      setStatus('offline');
+    };
     const onNewMessage = (msg: Message) => {
       if (msg.conversationId !== conversationId) return;
       setMessages((prev) => mergeMessages(prev, [msg]));
@@ -140,40 +176,60 @@ export function useChatThread(conversationId: string, currentUserId?: string) {
       else setError(text);
     };
 
-    (async () => {
+    const unbind = () => {
+      const old = boundSocketRef.current;
+      if (!old) return;
+      old.off('connect', onConnect);
+      old.off('disconnect', onDisconnect);
+      old.off('connect_error', onDisconnect);
+      old.off(WS_EVENTS.NEW_MESSAGE, onNewMessage);
+      old.off(WS_EVENTS.USER_TYPING, onTyping);
+      old.off(WS_EVENTS.ERROR, onServerError);
+      boundSocketRef.current = null;
+      socketRef.current = null;
+    };
+
+    // (Re)attach to the shared socket. If the singleton was torn down (e.g. token lost)
+    // this builds a fresh socket and rebinds all listeners.
+    const attach = async () => {
       try {
-        sock = await getChatSocket();
+        const sock = await getChatSocket();
         if (cancelled) return;
-        socketRef.current = sock;
-        sock.on('connect', onConnect);
-        sock.on('disconnect', onDisconnect);
-        sock.on('connect_error', onDisconnect);
-        sock.on(WS_EVENTS.NEW_MESSAGE, onNewMessage);
-        sock.on(WS_EVENTS.USER_TYPING, onTyping);
-        sock.on(WS_EVENTS.ERROR, onServerError);
-        if (sock.connected) onConnect();
-        else sock.connect();
+        if (boundSocketRef.current !== sock) {
+          unbind();
+          boundSocketRef.current = sock;
+          socketRef.current = sock;
+          sock.on('connect', onConnect);
+          sock.on('disconnect', onDisconnect);
+          sock.on('connect_error', onDisconnect);
+          sock.on(WS_EVENTS.NEW_MESSAGE, onNewMessage);
+          sock.on(WS_EVENTS.USER_TYPING, onTyping);
+          sock.on(WS_EVENTS.ERROR, onServerError);
+        }
+        if (sock.connected) {
+          join(sock);
+        } else {
+          setStatus('connecting');
+          sock.connect();
+        }
       } catch {
         setStatus('offline');
       }
-    })();
+    };
+    attachRef.current = attach;
+    attach();
 
     return () => {
       cancelled = true;
+      if (joinRetry) clearTimeout(joinRetry);
       if (typingExpireRef.current) clearTimeout(typingExpireRef.current);
       if (typingIdleRef.current) clearTimeout(typingIdleRef.current);
-      if (sock) {
-        if (sock.connected) sock.emit(WS_EVENTS.LEAVE_CONVERSATION, { conversationId });
-        sock.off('connect', onConnect);
-        sock.off('disconnect', onDisconnect);
-        sock.off('connect_error', onDisconnect);
-        sock.off(WS_EVENTS.NEW_MESSAGE, onNewMessage);
-        sock.off(WS_EVENTS.USER_TYPING, onTyping);
-        sock.off(WS_EVENTS.ERROR, onServerError);
-        // Leaving the thread closes the socket; the next thread reconnects lazily.
-        disconnectChatSocket();
-      }
-      socketRef.current = null;
+      const sock = boundSocketRef.current;
+      if (sock?.connected) sock.emit(WS_EVENTS.LEAVE_CONVERSATION, { conversationId });
+      unbind();
+      joinedRef.current = false;
+      // Leaving the thread closes the socket; the next thread reconnects lazily.
+      disconnectChatSocket();
     };
   }, [conversationId, currentUserId, loadHistory, markUnreadAsRead, block]);
 
@@ -187,23 +243,19 @@ export function useChatThread(conversationId: string, currentUserId?: string) {
   useEffect(() => {
     const sub = AppState.addEventListener('change', (state) => {
       if (state !== 'active') return;
-      const sock = socketRef.current;
-      if (sock && !sock.connected) {
-        setStatus('connecting');
-        sock.connect();
-      } else if (sock?.connected) {
-        loadHistory();
-      }
+      if (joinedRef.current && socketRef.current?.connected) loadHistory();
+      else attachRef.current();
     });
     return () => sub.remove();
   }, [loadHistory]);
+
 
   const sendMessage = useCallback(
     async (content: string): Promise<boolean> => {
       const text = content.trim();
       const sock = socketRef.current;
       if (!text || blockedRef.current) return false;
-      if (!sock?.connected) {
+      if (!sock?.connected || !joinedRef.current) {
         // No REST send endpoint exists, so sending requires the socket.
         setError("You're offline. Reconnecting...");
         return false;

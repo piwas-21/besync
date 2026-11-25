@@ -4,6 +4,7 @@
  */
 
 import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
+import { disconnectChatSocket } from '../services/chatSocket';
 import { storage } from '../utils/storage';
 import { API_BASE_URL, AUTH_TOKEN_KEY } from '../constants';
 
@@ -36,6 +37,7 @@ apiClient.interceptors.response.use(
   async (error: AxiosError) => {
     // If 401, clear token (session expired)
     if (error.response?.status === 401) {
+      disconnectChatSocket();
       await storage.deleteItem(AUTH_TOKEN_KEY);
     }
     

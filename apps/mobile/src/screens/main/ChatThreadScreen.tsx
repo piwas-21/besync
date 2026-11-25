@@ -15,7 +15,9 @@ import {
   KeyboardAvoidingView,
   Platform,
   Alert,
+  Image,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { COLORS, SPACING, FONT_SIZES } from '../../constants';
@@ -34,7 +36,8 @@ export const ChatThreadScreen: React.FC = () => {
   const navigation = useNavigation<ThreadNav>();
   const { params } = useRoute<ThreadRoute>();
   const { user } = useAuth();
-  const { conversationId, otherUserName } = params;
+  const { conversationId, otherUserName, otherUserPhotoUrl } = params;
+  const insets = useSafeAreaInsets();
 
   const {
     messages,
@@ -90,7 +93,7 @@ export const ChatThreadScreen: React.FC = () => {
       style={styles.container}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      <View style={styles.header}>
+      <View style={[styles.header, { paddingTop: insets.top + SPACING.sm }]}>
         <TouchableOpacity
           onPress={() => navigation.goBack()}
           accessibilityLabel="Back"
@@ -98,9 +101,13 @@ export const ChatThreadScreen: React.FC = () => {
         >
           <Text style={styles.headerIcon}>{'<'}</Text>
         </TouchableOpacity>
-        <View style={styles.avatar}>
-          <Text style={styles.avatarText}>{otherUserName.charAt(0).toUpperCase() || '?'}</Text>
-        </View>
+        {otherUserPhotoUrl ? (
+          <Image source={{ uri: otherUserPhotoUrl }} style={styles.avatarImage} />
+        ) : (
+          <View style={styles.avatar}>
+            <Text style={styles.avatarText}>{otherUserName.charAt(0).toUpperCase() || '?'}</Text>
+          </View>
+        )}
         <View style={styles.headerTitleWrap}>
           <Text style={styles.headerTitle} numberOfLines={1}>
             {otherUserName}
@@ -117,7 +124,7 @@ export const ChatThreadScreen: React.FC = () => {
       </View>
 
       {menuOpen && (
-        <View style={styles.menu}>
+        <View style={[styles.menu, { top: insets.top + 56 }]}>
           <TouchableOpacity style={styles.menuItem} onPress={() => onSafetyAction('report')}>
             <Text style={styles.menuText}>Report</Text>
           </TouchableOpacity>
@@ -157,10 +164,6 @@ export const ChatThreadScreen: React.FC = () => {
             </View>
           }
         />
-      )}
-
-      {isOtherTyping && (
-        <Text style={styles.typingInline}>{otherUserName} is typing...</Text>
       )}
 
       {blockedReason ? (
@@ -223,13 +226,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginHorizontal: SPACING.sm,
   },
+  avatarImage: { width: 36, height: 36, borderRadius: 18, marginHorizontal: SPACING.sm },
   avatarText: { color: COLORS.textPrimary, fontWeight: '600', fontSize: FONT_SIZES.md },
   headerTitleWrap: { flex: 1 },
   headerTitle: { color: COLORS.textPrimary, fontSize: FONT_SIZES.lg, fontWeight: '600' },
   typingText: { color: COLORS.accent, fontSize: FONT_SIZES.xs },
   menu: {
     position: 'absolute',
-    top: 72,
     right: SPACING.md,
     zIndex: 10,
     backgroundColor: COLORS.surface,
@@ -248,12 +251,6 @@ const styles = StyleSheet.create({
   more: { paddingVertical: SPACING.md },
   emptyInverted: { padding: SPACING.xl, alignItems: 'center', transform: [{ scaleY: -1 }] },
   emptyText: { color: COLORS.textSecondary, fontSize: FONT_SIZES.md },
-  typingInline: {
-    color: COLORS.textSecondary,
-    fontSize: FONT_SIZES.xs,
-    paddingHorizontal: SPACING.md,
-    paddingVertical: 2,
-  },
   errorText: {
     color: COLORS.error,
     fontSize: FONT_SIZES.xs,
