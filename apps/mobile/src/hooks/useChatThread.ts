@@ -213,6 +213,8 @@ export function useChatThread(conversationId: string, currentUserId?: string) {
       try {
         const sock = await getChatSocket();
         if (cancelled) return;
+        // Foreground / explicit re-attach gets a fresh join retry budget.
+        joinAttempts = 0;
         if (boundSocketRef.current !== sock) {
           unbind();
           boundSocketRef.current = sock;
