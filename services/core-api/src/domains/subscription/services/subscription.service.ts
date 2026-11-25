@@ -12,7 +12,7 @@ import { SubscriptionStatusDto } from '../dto/subscription-status.dto';
 import { DEFAULT_DAILY_PICKS, PREMIUM_DAILY_PICKS } from '../../connection/services/discovery.service';
 import { FREE_DAILY_LIMIT, PREMIUM_DAILY_LIMIT } from '../../connection/services/sync-signal.service';
 import { DAY_MS, daysUntil, freezeAllowance, isPremiumNow, passRemainingMs } from '../subscription.utils';
-import { EntitlementService } from './entitlement.service';
+import { EntitlementService, PurchaseOwnerChangedError } from './entitlement.service';
 import { RevenueCatClient } from './revenuecat.client';
 
 @Injectable()
@@ -38,6 +38,7 @@ export class SubscriptionService {
       where: { userId },
       orderBy: { endDate: 'desc' },
     });
+    const { used: pausesUsed } = await this.entitlement.pauseCount(this.prisma, userId, rows);
 
     const frozenRows = rows.filter((r) => r.isFrozen && r.status === SubscriptionStatus.FROZEN);
     const frozenRow = frozenRows[0];
@@ -63,7 +64,7 @@ export class SubscriptionService {
       store: isPremium || isFrozen ? (frozenRow ?? current)?.store ?? null : null,
       isFrozen,
       remainingDays,
-      freezesLeft: freezeAllowance(rows).left,
+      freezesLeft: freezeAllowance(pausesUsed, rows).left,
       autoRenew: false,
       limits: {
         syncSignalsPerDay: isPremium ? PREMIUM_DAILY_LIMIT : FREE_DAILY_LIMIT,
@@ -85,9 +86,11 @@ export class SubscriptionService {
 
     const purchases = await this.revenueCat.getPurchases(userId);
     if (purchases.length > 0) {
-      // A webhook can grant the same purchase at the same moment (unique violation P2002).
-      // That is a duplicate, not an error: retry once (the retry sees the webhook's row), and if
-      // it still collides just return the current status.
+      // Two transient races, each retried once (the retry sees the other writer's rows):
+      // - a webhook grants the same purchase at the same moment (unique violation P2002): if it
+      //   still collides it is a duplicate, so just return the current status;
+      // - a transfer/refund changed a purchase while we waited for locks (PurchaseOwnerChangedError):
+      //   if that repeats, the restore was NOT applied, so fail with the retryable 409.
       for (let attempt = 1; attempt <= 2; attempt += 1) {
         try {
           const result = await this.prisma.$transaction((tx) =>
@@ -98,6 +101,11 @@ export class SubscriptionService {
           }
           break;
         } catch (error) {
+          if (error instanceof PurchaseOwnerChangedError) {
+            this.logger.warn(`Sync for user ${userId}: a purchase changed owner during the restore, attempt ${attempt}`);
+            if (attempt === 2) throw error; // restore not applied: the client must retry
+            continue;
+          }
           if ((error as { code?: string }).code !== 'P2002') throw error;
           this.logger.log(`Sync for user ${userId} raced with a webhook (duplicate purchase), attempt ${attempt}`);
         }

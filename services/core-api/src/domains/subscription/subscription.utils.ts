@@ -68,11 +68,15 @@ export function passRemainingMs(pass: PassWindow, now: Date): number {
   return Math.min(Math.max(0, ms), cap);
 }
 
-/** Pauses used / allowed across all of a user's passes. */
+/**
+ * Pauses used / allowed for one user. `used` comes from the user's own pause log (see
+ * EntitlementService.pauseCount), never from the passes they currently own, so moving a pass
+ * between users cannot hand pauses to anyone.
+ */
 export function freezeAllowance(
-  rows: ReadonlyArray<{ freezeCount: number; maxFreezes: number }>,
+  used: number,
+  rows: ReadonlyArray<{ maxFreezes: number }>,
 ): { used: number; max: number; left: number } {
-  const used = rows.reduce((sum, r) => sum + r.freezeCount, 0);
   const max = rows.reduce((m, r) => Math.max(m, r.maxFreezes), 0) || DEFAULT_MAX_FREEZES;
   return { used, max, left: Math.max(0, max - used) };
 }

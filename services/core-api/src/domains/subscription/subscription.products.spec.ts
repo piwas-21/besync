@@ -48,10 +48,9 @@ describe('subscription utils', () => {
     expect(passRemainingMs({ status: 'ACTIVE', startDate: now, endDate: addDays(now, 90), totalDays: 30 }, now)).toBe(30 * DAY_MS);
   });
 
-  it('freezeAllowance sums used pauses and defaults the cap to 5', () => {
-    expect(freezeAllowance([])).toEqual({ used: 0, max: 5, left: 5 });
-    expect(freezeAllowance([{ freezeCount: 2, maxFreezes: 5 }, { freezeCount: 4, maxFreezes: 5 }])).toEqual({
-      used: 6, max: 5, left: 0,
-    });
+  it('freezeAllowance takes the per-user used count and defaults the cap to 5', () => {
+    expect(freezeAllowance(0, [])).toEqual({ used: 0, max: 5, left: 5 });
+    expect(freezeAllowance(2, [{ maxFreezes: 5 }, { maxFreezes: 3 }])).toEqual({ used: 2, max: 5, left: 3 });
+    expect(freezeAllowance(6, [{ maxFreezes: 5 }])).toEqual({ used: 6, max: 5, left: 0 });
   });
 });

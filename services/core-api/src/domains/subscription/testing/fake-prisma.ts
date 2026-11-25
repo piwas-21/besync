@@ -45,6 +45,8 @@ export class FakePrisma {
   lockCalls = 0;
   /** User ids in the order they were locked (FOR UPDATE). */
   lockLog: string[] = [];
+  /** Keys of the per-transaction advisory locks (grant / refund serialisation), in order. */
+  advisoryLog: string[] = [];
 
   addUser(id: string, data: Row = {}): Row {
     const user = {
@@ -143,8 +145,13 @@ export class FakePrisma {
   };
 
   $queryRaw = async (...args: unknown[]) => {
+    // Tagged template: args = [strings, ...values]; the first value is the locked id / key.
+    const sql = ((args[0] as readonly string[]) ?? []).join('?');
+    if (sql.includes('pg_advisory_xact_lock')) {
+      this.advisoryLog.push(String(args[1]));
+      return [];
+    }
     this.lockCalls += 1;
-    // Tagged template: args = [strings, ...values]; the first value is the locked user id.
     this.lockLog.push(String(args[1]));
     return [];
   };
@@ -152,7 +159,9 @@ export class FakePrisma {
   $transaction = async <T>(fn: (tx: FakePrisma) => Promise<T>): Promise<T> => {
     const before = this.snapshot();
     try {
-      return await fn(this);
+      // Each transaction gets its own handle (the real client does too): the entitlement service
+      // keys its per-transaction lock bookkeeping on it.
+      return await fn(Object.create(this) as FakePrisma);
     } catch (error) {
       this.users = before.users;
       this.subscriptions = before.subscriptions;
