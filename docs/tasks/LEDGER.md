@@ -16,6 +16,7 @@
 | T-009 | Follow-ups: SubscriptionContext retryActivation should return the running promise (not false); persist pending activation once AsyncStorage exists; Sentry WS gateway filter (after T-010), mobile monitoringScrub unit tests, SENTRY_RELEASE default; real JwtStrategy test, drop redundant IdentityModule import (alignment), pin actions by SHA, cap lint warnings; Discover gate should not reset deck on refocus; chat foreground resets join retry budget | S | — | planned | — | — | — | — |
 | T-009a | Follow-ups: Discover gate refocus, chat join budget, retryActivation shared promise, CI actions pinned by SHA | S | D=2 risk=0 route=R1 workers=implementer:haiku/medium, reviewer:sonnet/medium spawns=4 (3 rounds, last 2 by orchestrator) | merged | implementer+orchestrator | — | — | — |
 | T-010 | Backend follow-ups: verification persistence + phone auth, chat API gaps, safety hardening (after T-003) | M | D=5 risk=2 route=R1 workers=implementer:sonnet/medium, reviewer:opus/high spawns=1/2 | in_progress | implementer | — | — | docs/tasks/T-010.md |
+| T-012 | Multi-instance readiness: move rate-limit windows, OTP bindings, selfie requests and socket events from process memory to Redis (Socket.IO Redis adapter) | M | — | planned | — | — | — | — |
 
 ## Decisions
 - 2026-11-25 — Bookkeeping commits of `docs/tasks/` on `develop` are allowed without asking. Reason: user approved during setup.
