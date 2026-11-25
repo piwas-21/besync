@@ -35,4 +35,9 @@ export type RootStackParamList = {
   EditProfile: { mode?: 'create' | 'edit' } | undefined;
   EditPrompts: undefined;
   Settings: undefined;
+  ChatThread: {
+    conversationId: string;
+    otherUserName: string;
+    otherUserPhotoUrl?: string | null;
+  };
 };

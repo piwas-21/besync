@@ -16,9 +16,13 @@ import {
 import { COLORS, SPACING, FONT_SIZES } from '../../constants';
 import { chatApi, Conversation } from '../../api';
 import { useAuth } from '../../contexts/AuthContext';
+import { useNavigation } from '@react-navigation/native';
+import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { RootStackParamList } from '../../navigation/types';
 
 export const ChatScreen: React.FC = () => {
   const { user } = useAuth();
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -66,7 +70,16 @@ export const ChatScreen: React.FC = () => {
     const otherParticipant = item.participants.find(p => p.id !== user?.id);
     
     return (
-      <TouchableOpacity style={styles.conversationItem}>
+      <TouchableOpacity
+        style={styles.conversationItem}
+        onPress={() =>
+          navigation.navigate('ChatThread', {
+            conversationId: item.id,
+            otherUserName: otherParticipant?.email.split('@')[0] || 'Unknown User',
+            otherUserPhotoUrl: null, // conversation API does not expose photos yet
+          })
+        }
+      >
         <View style={styles.avatar}>
           <Text style={styles.avatarText}>
             {otherParticipant?.email.charAt(0).toUpperCase() || '?'}
