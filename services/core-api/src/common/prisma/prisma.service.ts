@@ -72,6 +72,8 @@ export class PrismaService implements OnModuleInit, OnModuleDestroy {
   get shadowProfile() { return prismaClient.shadowProfile; }
   get prompt() { return prismaClient.prompt; }
   get profilePrompt() { return prismaClient.profilePrompt; }
+  get deviceToken() { return prismaClient.deviceToken; }
+  get notificationPreference() { return prismaClient.notificationPreference; }
 
   // Expose transaction methods
   get $transaction() { return prismaClient.$transaction.bind(prismaClient); }

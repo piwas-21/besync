@@ -3,4 +3,4 @@
  */
 
 export { notificationService } from './notifications';
-export type { PushToken, LocalNotificationData } from './notifications';
+export type { PushPermission } from './notifications';

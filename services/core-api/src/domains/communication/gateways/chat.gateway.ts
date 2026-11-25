@@ -23,6 +23,7 @@ import { JwtService } from '@nestjs/jwt';
 import { ChatService, CONVERSATION_UNAVAILABLE } from '../services/chat.service';
 import { TokenBlacklistService } from '../../../common/redis/token-blacklist.service';
 import { SafetyEventsService } from '../../safety/services/safety-events.service';
+import { NotificationsService } from '../../notifications/services/notifications.service';
 import {
   SendMessageDto,
   MarkReadDto,
@@ -38,6 +39,8 @@ export const WS_EVENTS = {
   SEND_MESSAGE: 'send_message',
   MARK_READ: 'mark_read',
   TYPING: 'typing',
+  /** `{ foreground: boolean }`: whether the app is in the foreground. Default false. */
+  APP_STATE: 'app_state',
 
   // Server -> Client
   NEW_MESSAGE: 'new_message',
@@ -80,6 +83,7 @@ export class ChatGateway
     private readonly jwtService: JwtService,
     private readonly tokenBlacklist: TokenBlacklistService,
     private readonly safetyEvents: SafetyEventsService,
+    private readonly notifications: NotificationsService,
   ) {}
 
   afterInit() {
@@ -120,6 +124,12 @@ export class ChatGateway
         return;
       }
       client.userId = userId;
+      // Visible through server.in(room).fetchSockets() (also on a multi-node adapter)
+      client.data.userId = userId;
+      // Default-off: counts as watching only after the client says it is in the foreground.
+      // `??=` so a value already set by a handler that ran during the awaits above
+      // (a join with foreground, an app_state) is never overwritten.
+      client.data.foreground ??= false;
 
       // Track connected user
       if (!this.connectedUsers.has(userId)) {
@@ -161,6 +171,25 @@ export class ChatGateway
   }
 
   /**
+   * The client reports whether the app is in the foreground. Stored on the socket
+   * and used to decide if a new message needs a push.
+   */
+  @SubscribeMessage(WS_EVENTS.APP_STATE)
+  handleAppState(
+    @ConnectedSocket() client: AuthenticatedSocket,
+    @MessageBody() data: { foreground?: unknown },
+  ) {
+    if (!client.userId) {
+      return { error: 'Not authenticated' };
+    }
+    if (typeof data?.foreground !== 'boolean') {
+      return { error: 'foreground must be a boolean' };
+    }
+    client.data.foreground = data.foreground;
+    return { success: true };
+  }
+
+  /**
    * Join a conversation room
    */
   @SubscribeMessage(WS_EVENTS.JOIN_CONVERSATION)
@@ -179,7 +208,10 @@ export class ChatGateway
 
       // Join the conversation room
       client.join(`conversation:${data.conversationId}`);
-      
+      // The join carries the app state, so it cannot be lost to an app_state sent
+      // before authentication finished. Omitted: leave the stored value alone.
+      if (typeof data.foreground === 'boolean') client.data.foreground = data.foreground;
+
       this.logger.log(`User ${userId} joined conversation ${data.conversationId}`);
       return { success: true };
     } catch (error: any) {
@@ -227,6 +259,9 @@ export class ChatGateway
       this.server
         .to(`conversation:${data.conversationId}`)
         .emit(WS_EVENTS.NEW_MESSAGE, message);
+
+      // Push the recipient if they are not in the room (fire-and-forget)
+      void this.pushIfRecipientAway(data.conversationId, userId);
 
       this.logger.log(`Message sent in conversation ${data.conversationId}`);
       return { success: true, message };
@@ -350,6 +385,29 @@ export class ChatGateway
       this.server.to(peerIds.map((id) => `user:${id}`)).emit(event, { userId });
     } catch (error: any) {
       this.logger.warn(`Presence broadcast failed for ${userId}: ${error?.message}`);
+    }
+  }
+
+  /**
+   * Push notification for a new message, unless the recipient is watching it live:
+   * one of their sockets is in the conversation room AND has reported
+   * `app_state { foreground: true }` (default is false on every new connection).
+   * Room membership alone is not trusted: a backgrounded app can re-join the room
+   * through a reconnect. Never throws: a failure here must not affect the message
+   * that was just sent.
+   */
+  private async pushIfRecipientAway(conversationId: string, senderId: string) {
+    try {
+      // A sender who is no longer ACTIVE (suspended/banned mid-session) triggers nothing.
+      if (!(await this.chatService.isAccountActive(senderId))) return;
+      const sockets = await this.server.in(`conversation:${conversationId}`).fetchSockets();
+      const presentUserIds = sockets
+        .filter((socket) => socket.data?.foreground === true)
+        .map((socket) => socket.data?.userId)
+        .filter((id): id is string => typeof id === 'string');
+      await this.notifications.notifyNewMessage({ conversationId, senderId, presentUserIds });
+    } catch (error: any) {
+      this.logger.warn(`Message push skipped for ${conversationId}: ${error?.message}`);
     }
   }
 
