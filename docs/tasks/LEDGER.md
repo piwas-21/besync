@@ -7,12 +7,12 @@
 | T-003 | Faz 1: Safety backend — report/block API, enforcement, moderation queue | M | D=5 risk=2 parts=1 reads=y route=R2(A) workers=implementer:sonnet/medium, reviewer:opus/high spawns=1/2 | in_progress | implementer | — | — | docs/tasks/T-003.md |
 | T-003b | Faz 1: Safety mobile — report/block UI wiring, blocked list (after T-003, T-004) | S | — | planned | — | — | — | — |
 | T-004 | Faz 1: Mobile chat thread screen (realtime) | M | D=5 risk=1 parts=1 reads=y route=R2(A) workers=implementer:sonnet/medium, reviewer:opus/medium spawns=6 (4 rounds, last 2 by orchestrator) | merged (b9d1bd6) | implementer+orchestrator | — | — | docs/tasks/T-004.md |
-| T-005 | Faz 1: Mobile photo picker + verification UI | M | D=4 risk=1 parts=1 reads=y route=R2(A) workers=implementer:sonnet/medium, reviewer:opus/medium spawns=1/2 | in_progress | implementer | — | — | docs/tasks/T-005.md |
+| T-005 | Faz 1: Mobile photo picker + verification UI | M | D=4 risk=1 parts=1 reads=y route=R2(A) workers=implementer:sonnet/medium, reviewer:opus/medium spawns=5 (3 rounds, last by orchestrator) | merged |  implementer+orchestrator | — | — | docs/tasks/T-005.md |
 | T-006 | Faz 1: Push notifications (Sprint 5A.1) | M | — | planned | — | — | — | — |
 | T-007 | Faz 1: Premium via Apple IAP / Google Play Billing (replace Stripe-on-iOS plan) | L | — | planned | — | — | — | — |
 | T-008 | Faz 1: Crash/error reporting (Sentry) mobile + API | M | D=4 risk=1 route=R1 workers=implementer:sonnet/medium, reviewer:opus/medium spawns=1/2 | in_progress | implementer | — | — | docs/tasks/T-008.md |
 | T-011 | Faz 1: Product analytics with consent + security audit | M | — | planned | — | — | — | — |
-| T-009 | Follow-ups from T-002: real JwtStrategy test, drop redundant IdentityModule import, pin actions by SHA, cap lint warnings | S | — | planned | — | — | — | — |
+| T-009 | Follow-ups: real JwtStrategy test, drop redundant IdentityModule import (alignment), pin actions by SHA, cap lint warnings; Discover gate should not reset deck on refocus; chat foreground resets join retry budget | S | — | planned | — | — | — | — |
 | T-010 | Backend follow-ups: verification persistence + phone auth, chat API gaps, safety hardening (after T-003) | M | D=5 risk=2 route=R1 | planned | — | — | — | docs/tasks/T-010.md |
 
 ## Decisions
