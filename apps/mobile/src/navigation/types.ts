@@ -34,6 +34,7 @@ export type RootStackParamList = {
   Vault: undefined;
   EditProfile: { mode?: 'create' | 'edit' } | undefined;
   EditPrompts: undefined;
+  Verification: undefined;
   Settings: undefined;
   ChatThread: {
     conversationId: string;

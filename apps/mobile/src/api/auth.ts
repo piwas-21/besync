@@ -43,6 +43,9 @@ export interface User {
   email: string;
   phoneNumber?: string;
   emailVerified: boolean;
+  phoneVerified?: boolean;
+  photoVerified?: boolean;
+  soulIdVerified?: boolean;
   createdAt?: string;
   lastLoginAt?: string;
 }

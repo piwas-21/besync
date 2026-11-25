@@ -119,6 +119,7 @@ export const ProfileScreen: React.FC = () => {
   }
 
   // Profile exists — show profile data
+  const isSelfieVerified = Boolean(user?.photoVerified || user?.soulIdVerified);
   return (
     <ScrollView style={styles.container}>
       {/* Profile Header */}
@@ -180,6 +181,25 @@ export const ProfileScreen: React.FC = () => {
             {user?.emailVerified ? '✓ Verified' : '✗ Not Verified'}
           </Text>
         </View>
+        <View style={styles.infoRow}>
+          <Text style={styles.infoLabel}>Phone</Text>
+          <Text
+            style={[
+              styles.infoValue,
+              user?.phoneVerified ? styles.verified : styles.notVerified,
+            ]}
+          >
+            {user?.phoneVerified ? '✓ Verified' : '✗ Not Verified'}
+          </Text>
+        </View>
+        <View style={styles.infoRow}>
+          <Text style={styles.infoLabel}>Selfie</Text>
+          <Text
+            style={[styles.infoValue, isSelfieVerified ? styles.verified : styles.notVerified]}
+          >
+            {isSelfieVerified ? '✓ Verified' : '✗ Not Verified'}
+          </Text>
+        </View>
       </View>
 
       {/* Settings Section */}
@@ -206,6 +226,18 @@ export const ProfileScreen: React.FC = () => {
           <View style={styles.settingsContent}>
             <Text style={styles.settingsLabel}>My Prompts</Text>
             <Text style={styles.settingsHint}>Show who you really are</Text>
+          </View>
+          <Text style={styles.settingsArrow}>›</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={[styles.settingsItem, { marginTop: SPACING.sm }]}
+          onPress={() => navigation.navigate('Verification')}
+        >
+          <Text style={styles.settingsIcon}>✅</Text>
+          <View style={styles.settingsContent}>
+            <Text style={styles.settingsLabel}>Verification</Text>
+            <Text style={styles.settingsHint}>Verify your phone and selfie</Text>
           </View>
           <Text style={styles.settingsArrow}>›</Text>
         </TouchableOpacity>

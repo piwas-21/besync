@@ -14,6 +14,7 @@ import { VaultScreen } from '../screens/main/VaultScreen';
 import { EditProfileScreen } from '../screens/main/EditProfileScreen';
 import { EditPromptsScreen } from '../screens/main/EditPromptsScreen';
 import { ChatThreadScreen } from '../screens/main/ChatThreadScreen';
+import { VerificationScreen } from '../screens/verification/VerificationScreen';
 import { RootStackParamList } from './types';
 import { COLORS } from '../constants';
 
@@ -68,6 +69,16 @@ export const RootNavigator: React.FC = () => {
               }}
             />
             <Stack.Screen name="ChatThread" component={ChatThreadScreen} />
+            <Stack.Screen
+              name="Verification"
+              component={VerificationScreen}
+              options={{
+                headerShown: true,
+                headerTitle: 'Verification',
+                headerStyle: { backgroundColor: COLORS.background },
+                headerTintColor: COLORS.textPrimary,
+              }}
+            />
           </>
         ) : (
           <Stack.Screen name="Auth" component={AuthStack} />

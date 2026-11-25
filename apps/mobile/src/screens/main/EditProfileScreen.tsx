@@ -23,6 +23,8 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { profileApi, CreateProfileData, UpdateProfileData } from '../../api';
 import { COLORS, SPACING, FONT_SIZES } from '../../constants';
 import { RootStackParamList } from '../../navigation/types';
+import { usePhotoManager } from '../../hooks/usePhotoManager';
+import { PhotoManager } from '../../components/PhotoManager';
 import { INTENTION_OPTIONS, type DatingMode } from '../../constants/intentionBadge';
 
 type EditProfileNavigationProp = NativeStackNavigationProp<RootStackParamList, 'EditProfile'>;
@@ -36,6 +38,10 @@ export const EditProfileScreen: React.FC = () => {
   const navigation = useNavigation<EditProfileNavigationProp>();
   const route = useRoute<EditProfileRouteProp>();
   const isEditMode = route.params?.mode === 'edit';
+
+  // Create mode: no profile yet, so don't fetch /photos until the profile exists.
+  const photoManager = usePhotoManager({ autoLoad: isEditMode });
+  const [profileCreated, setProfileCreated] = useState(false);
 
   // Form state
   const [displayName, setDisplayName] = useState('');
@@ -142,6 +148,9 @@ export const EditProfileScreen: React.FC = () => {
           datingMode,
         };
         await profileApi.createProfile(data);
+        // Stay in the flow: at least one photo is required before leaving.
+        setProfileCreated(true);
+        return;
       }
 
       navigation.goBack();
@@ -154,6 +163,35 @@ export const EditProfileScreen: React.FC = () => {
       setIsLoading(false);
     }
   };
+
+  // Leaving without a photo is allowed (uploads can fail, the user may be offline);
+  // the Discover tab enforces the photo rule, so nobody is trapped in this modal.
+  const hasPhoto = photoManager.photos.length > 0;
+
+  if (profileCreated) {
+    return (
+      <ScrollView style={styles.container}>
+        <View style={styles.header}>
+          <View style={styles.headerSpacer} />
+          <Text style={styles.title}>Add photos</Text>
+          <View style={styles.headerSpacer} />
+        </View>
+        <Text style={styles.subtitle}>
+          Add at least one photo to start discovering (up to 6)
+        </Text>
+        <PhotoManager manager={photoManager} />
+        <TouchableOpacity
+          style={[styles.saveButton, photoManager.isBusy && styles.saveButtonDisabled]}
+          onPress={() => navigation.goBack()}
+          disabled={photoManager.isBusy}
+        >
+          <Text style={styles.saveButtonText}>
+            {hasPhoto ? 'Finish' : "I'll add photos later"}
+          </Text>
+        </TouchableOpacity>
+      </ScrollView>
+    );
+  }
 
   if (isFetching) {
     return (
@@ -185,6 +223,14 @@ export const EditProfileScreen: React.FC = () => {
           <Text style={styles.subtitle}>
             Tell us about yourself to start syncing
           </Text>
+        )}
+
+        {/* Photos - edit mode only (a profile must exist first) */}
+        {isEditMode && (
+          <View style={styles.fieldGroup}>
+            <Text style={styles.label}>Photos</Text>
+            <PhotoManager manager={photoManager} />
+          </View>
         )}
 
         {/* Display Name */}
