@@ -183,6 +183,17 @@ export const SettingsScreen: React.FC<{ navigation?: any }> = ({ navigation }) =
         />
       </View>
 
+      {/* Premium */}
+      <View style={styles.section}>
+        <Text style={styles.sectionTitle}>Premium</Text>
+        <SettingRow
+          icon="💎"
+          label="BeSync Premium"
+          subtitle="One-time passes, no auto-renewal"
+          onPress={() => navigation?.navigate('Premium')}
+        />
+      </View>
+
       {/* Trust */}
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>Trust</Text>

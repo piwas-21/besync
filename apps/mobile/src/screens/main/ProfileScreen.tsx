@@ -232,6 +232,18 @@ export const ProfileScreen: React.FC = () => {
 
         <TouchableOpacity
           style={[styles.settingsItem, { marginTop: SPACING.sm }]}
+          onPress={() => navigation.navigate('Premium')}
+        >
+          <Text style={styles.settingsIcon}>💎</Text>
+          <View style={styles.settingsContent}>
+            <Text style={styles.settingsLabel}>BeSync Premium</Text>
+            <Text style={styles.settingsHint}>One-time passes, no auto-renewal</Text>
+          </View>
+          <Text style={styles.settingsArrow}>›</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={[styles.settingsItem, { marginTop: SPACING.sm }]}
           onPress={() => navigation.navigate('Verification')}
         >
           <Text style={styles.settingsIcon}>✅</Text>
