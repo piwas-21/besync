@@ -14,6 +14,7 @@
 | T-008 | Faz 1: Crash/error reporting (Sentry) mobile + API | M | D=4 risk=1 route=R1 workers=implementer:sonnet/medium, reviewer:opus/medium spawns=3 (2 rounds) | merged | implementer | — | — | docs/tasks/T-008.md |
 | T-011 | Faz 1: Product analytics with consent + security audit (incl. GDPR delete without re-auth, unbounded lint warnings) | M | — | planned | — | — | — | — |
 | T-009 | Follow-ups: SubscriptionContext retryActivation should return the running promise (not false); persist pending activation once AsyncStorage exists; Sentry WS gateway filter (after T-010), mobile monitoringScrub unit tests, SENTRY_RELEASE default; real JwtStrategy test, drop redundant IdentityModule import (alignment), pin actions by SHA, cap lint warnings; Discover gate should not reset deck on refocus; chat foreground resets join retry budget | S | — | planned | — | — | — | — |
+| T-009a | Follow-ups: Discover gate refocus, chat join budget, retryActivation shared promise, CI actions pinned by SHA | S | D=2 risk=0 route=R1 workers=implementer:haiku/medium, reviewer:sonnet/medium spawns=4 (3 rounds, last 2 by orchestrator) | merged | implementer+orchestrator | — | — | — |
 | T-010 | Backend follow-ups: verification persistence + phone auth, chat API gaps, safety hardening (after T-003) | M | D=5 risk=2 route=R1 workers=implementer:sonnet/medium, reviewer:opus/high spawns=1/2 | in_progress | implementer | — | — | docs/tasks/T-010.md |
 
 ## Decisions
