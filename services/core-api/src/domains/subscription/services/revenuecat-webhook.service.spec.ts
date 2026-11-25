@@ -172,6 +172,22 @@ describe('RevenueCatWebhookService', () => {
       expect(db.rows(U1)[0]?.environment).toBe('SANDBOX');
     });
 
+    it.each([['staging'], [undefined]])('is ignored when NODE_ENV is %s (default is to reject)', async (nodeEnv) => {
+      const { db, service } = setup(nodeEnv ? { NODE_ENV: nodeEnv } : {});
+      db.addUser(U1);
+      const result = await service.handle(evt('NON_RENEWING_PURCHASE', { environment: 'SANDBOX' }));
+      expect(result).toEqual({ status: 'ignored', reason: 'sandbox_in_production' });
+      expect(db.rows()).toHaveLength(0);
+    });
+
+    it('is accepted in production only with REVENUECAT_ALLOW_SANDBOX=true', async () => {
+      const { db, service } = setup({ NODE_ENV: 'production', REVENUECAT_ALLOW_SANDBOX: 'true' });
+      db.addUser(U1);
+      const result = await service.handle(evt('NON_RENEWING_PURCHASE', { environment: 'SANDBOX' }));
+      expect(result.status).toBe('processed');
+      expect(db.rows(U1)[0]?.environment).toBe('SANDBOX');
+    });
+
     it('PRODUCTION events are processed in production', async () => {
       const { db, service } = setup({ NODE_ENV: 'production' });
       db.addUser(U1);
@@ -210,15 +226,34 @@ describe('RevenueCatWebhookService', () => {
       expect(db.users.get(U1)).toMatchObject({ subscriptionTier: 'FREE', subscriptionExpires: null });
     });
 
-    it('a refund for an unknown transaction is a 200 no-op and the event is not recorded', async () => {
+    it('a refund that arrives BEFORE its purchase is recorded as pending; the later purchase is never granted', async () => {
       const { db, service } = setup();
       db.addUser(U1);
-      const cancel = evt('CANCELLATION', { transaction_id: 'never-seen' });
+      const cancel = evt('CANCELLATION', { transaction_id: 'early' });
+
+      const result = await service.handle(cancel);
+
+      expect(result).toEqual({ status: 'processed', reason: 'pending_refund' });
+      expect(db.events.has(cancel.event.id)).toBe(true);
+      expect(db.rows(U1)[0]).toMatchObject({ storeTransactionId: 'early', status: 'REFUNDED', totalDays: 0 });
+
+      const later = await service.handle(evt('NON_RENEWING_PURCHASE', { transaction_id: 'early' }));
+
+      expect(later).toEqual({ status: 'duplicate' });
+      expect(db.users.get(U1)).toMatchObject({ subscriptionTier: 'FREE', subscriptionExpires: null });
+      expect(db.rows(U1)).toHaveLength(1);
+    });
+
+    it('a refund that cannot be attributed (unknown user) is a 200 no-op and the event is not recorded', async () => {
+      const { db, service } = setup();
+      db.addUser(U1);
+      const cancel = evt('CANCELLATION', { transaction_id: 'never-seen', app_user_id: U2 });
 
       const result = await service.handle(cancel);
 
       expect(result).toMatchObject({ status: 'ignored', reason: 'unknown_transaction' });
       expect(db.events.has(cancel.event.id)).toBe(false);
+      expect(db.rows()).toHaveLength(0);
     });
   });
 
@@ -273,6 +308,33 @@ describe('RevenueCatWebhookService', () => {
 
       expect(db.rows(U1)[0]?.status).toBe('EXPIRED');
       expect(db.users.get(U1)).toMatchObject({ subscriptionTier: 'FREE', subscriptionExpires: null });
+    });
+
+    it('a pass transferred away and transferred back regains its unconsumed time (TRANSFER both ways)', async () => {
+      const { db, service, revenueCat } = setup();
+      db.addUser(U1);
+      await service.handle(evt('NON_RENEWING_PURCHASE', { transaction_id: 'tx-away' }));
+      revenueCat.getPurchases.mockResolvedValue([]);
+      await service.handle(evt('TRANSFER', { transferred_from: [U1], transferred_to: ['$RCAnonymousID:x'] }));
+      expect(db.users.get(U1)?.subscriptionTier).toBe('FREE');
+
+      revenueCat.getPurchases.mockResolvedValue([rc('tx-away')]);
+      await service.handle(evt('TRANSFER', { transferred_from: ['$RCAnonymousID:x'], transferred_to: [U1] }));
+
+      const days = (expiryOf(db)!.getTime() - Date.now()) / DAY;
+      expect(days).toBeGreaterThan(29.9);
+      expect(db.rows(U1)[0]?.status).toBe('ACTIVE');
+    });
+
+    it('locks the involved users in sorted id order before touching them', async () => {
+      const { db, service, revenueCat } = setup();
+      db.addUser(U1);
+      db.addUser(U2);
+      revenueCat.getPurchases.mockResolvedValue([]);
+
+      await service.handle(evt('TRANSFER', { transferred_from: [U2], transferred_to: [U1] }));
+
+      expect(db.lockLog.slice(0, 2)).toEqual([U1, U2]);
     });
 
     it('is idempotent by event id', async () => {

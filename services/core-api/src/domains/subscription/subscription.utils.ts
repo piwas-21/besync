@@ -28,16 +28,44 @@ export function daysUntil(expiresAt: Date, now: Date = new Date()): number {
   return Math.max(0, Math.ceil((expiresAt.getTime() - now.getTime()) / DAY_MS));
 }
 
+/** Shape of a ledger row needed to measure what is left of a pass. */
+export interface PassWindow {
+  status: string;
+  startDate: Date;
+  endDate: Date;
+  totalDays: number;
+  frozenAt?: Date | null;
+}
+
 /**
- * Milliseconds of a pass that have not been consumed yet at `reference`
- * (now, or the moment the subscription was paused), capped at the pass length.
+ * Time left on a pass, in ms (never more than its length).
+ *
+ * Canonical layout: a user's live (ACTIVE / FROZEN) passes are laid back-to-back in purchase
+ * order and re-laid after every grant, pause, resume, refund or move, so a pass's window
+ * [startDate, endDate] is what is still left of it as of the last layout:
+ * - ACTIVE: the part of the window after `now` (time consumes the earliest pass first)
+ * - FROZEN: the whole window measured from frozenAt (time does not pass while paused)
+ * - EXPIRED: the window length is the time banked when the pass was revoked by a transfer
+ *   (0 for a pass that simply ran out); it is given back if the purchase is reclaimed
+ * - REFUNDED: nothing
  */
-export function unconsumedMs(
-  pass: { startDate: Date; endDate: Date; totalDays: number },
-  reference: Date,
-): number {
-  const from = Math.max(pass.startDate.getTime(), reference.getTime());
-  return Math.min(Math.max(0, pass.endDate.getTime() - from), pass.totalDays * DAY_MS);
+export function passRemainingMs(pass: PassWindow, now: Date): number {
+  const cap = pass.totalDays * DAY_MS;
+  let ms: number;
+  switch (pass.status) {
+    case 'ACTIVE':
+      ms = pass.endDate.getTime() - Math.max(pass.startDate.getTime(), now.getTime());
+      break;
+    case 'FROZEN':
+      ms = pass.endDate.getTime() - Math.max(pass.startDate.getTime(), (pass.frozenAt ?? now).getTime());
+      break;
+    case 'EXPIRED':
+      ms = pass.endDate.getTime() - pass.startDate.getTime();
+      break;
+    default:
+      ms = 0;
+  }
+  return Math.min(Math.max(0, ms), cap);
 }
 
 /** Pauses used / allowed across all of a user's passes. */

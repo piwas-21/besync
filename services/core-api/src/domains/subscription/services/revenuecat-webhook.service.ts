@@ -109,24 +109,49 @@ export class RevenueCatWebhookService {
         amount,
         currency,
       });
-      return outcome === 'granted' ? 'processed' : 'duplicate';
+      return { status: outcome === 'granted' ? 'processed' : 'duplicate' };
     });
   }
 
   private async onCancellation(event: RevenueCatEvent): Promise<WebhookResult> {
     const transactionId = asString(event.transaction_id);
-    if (!getPremiumProduct(asString(event.product_id)) || !transactionId) {
+    const product = getPremiumProduct(asString(event.product_id));
+    if (!product || !transactionId) {
       return { status: 'ignored', reason: 'unknown_product_or_transaction' };
     }
 
+    // If the purchase has not arrived yet, the refund is recorded as pending (needs the user and
+    // store) so the purchase is never granted when it shows up later.
+    const store = mapStore(event.store);
+    const userId = store ? await this.resolveUserId(event) : null;
+    const pending =
+      store && userId
+        ? {
+            userId,
+            input: {
+              transactionId,
+              productId: product.productId,
+              store,
+              environment:
+                event.environment === 'SANDBOX' ? SubscriptionEnvironment.SANDBOX : SubscriptionEnvironment.PRODUCTION,
+            },
+          }
+        : undefined;
+
     return this.runOnce(event, asString(event.app_user_id), async (tx) => {
-      const outcome = await this.entitlement.refundPurchase(tx, transactionId);
-      if (outcome === 'unknown_transaction') {
-        // Roll back (event not recorded): the purchase may simply not have arrived yet.
-        this.logger.warn(`Refund event ${event.id} for unknown transaction ${transactionId}`);
-        throw new SkipEvent('unknown_transaction');
+      const outcome = await this.entitlement.refundPurchase(tx, transactionId, new Date(), pending);
+      switch (outcome) {
+        case 'refunded':
+          return { status: 'processed' };
+        case 'recorded_pending':
+          return { status: 'processed', reason: 'pending_refund' };
+        case 'duplicate':
+          return { status: 'duplicate' };
+        default:
+          // Cannot even record it (unknown user/store): roll back, the event is not recorded.
+          this.logger.warn(`Refund event ${event.id} for unknown transaction ${transactionId}`);
+          throw new SkipEvent('unknown_transaction');
       }
-      return outcome === 'refunded' ? 'processed' : 'duplicate';
     });
   }
 
@@ -153,6 +178,8 @@ export class RevenueCatWebhookService {
     const ownedByReceivers = new Set(toIds.flatMap((id) => (snapshots.get(id) ?? []).map((p) => p.transactionId)));
 
     return this.runOnce(event, toIds[0] ?? fromIds[0] ?? null, async (tx) => {
+      // Lock every involved user first, in sorted order (no deadlocks between concurrent transfers).
+      await this.entitlement.lockUsers(tx, [...fromIds, ...toIds]);
       for (const userId of toIds) {
         const exists = await tx.user.findUnique({ where: { id: userId }, select: { id: true } });
         if (exists) {
@@ -170,7 +197,7 @@ export class RevenueCatWebhookService {
           }
         }
       }
-      return 'processed';
+      return { status: 'processed' };
     });
   }
 
@@ -180,18 +207,17 @@ export class RevenueCatWebhookService {
   private async runOnce(
     event: RevenueCatEvent,
     appUserId: string | null,
-    work: (tx: EntitlementTx) => Promise<WebhookResult['status']>,
+    work: (tx: EntitlementTx) => Promise<WebhookResult>,
   ): Promise<WebhookResult> {
     try {
-      const status = await this.prisma.$transaction(async (tx) => {
+      return await this.prisma.$transaction(async (tx): Promise<WebhookResult> => {
         const seen = await tx.paymentWebhookEvent.findUnique({ where: { id: event.id }, select: { id: true } });
-        if (seen) return 'duplicate' as const;
+        if (seen) return { status: 'duplicate' };
         await tx.paymentWebhookEvent.create({
           data: { id: event.id, type: event.type, appUserId },
         });
         return work(tx);
       });
-      return { status };
     } catch (error) {
       if (error instanceof SkipEvent) {
         return { status: 'ignored', reason: error.reason };

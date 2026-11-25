@@ -93,9 +93,17 @@ export class RevenueCatClient {
       if (!getPremiumProduct(productId) || !Array.isArray(entries)) continue;
       for (const entry of entries) {
         const store = mapStore(entry?.store);
-        const transactionId = entry?.store_transaction_id ?? entry?.id;
+        // Must be the same key the webhook uses (its transaction_id = the store transaction id).
+        // Never fall back to RevenueCat's own purchase id: it would duplicate a webhook grant.
+        const transactionId = entry?.store_transaction_id;
         const purchasedAt = new Date(entry?.purchase_date);
-        if (!store || typeof transactionId !== 'string' || !transactionId || Number.isNaN(purchasedAt.getTime())) {
+        if (typeof transactionId !== 'string' || !transactionId) {
+          this.logger.warn(
+            `Skipping RevenueCat purchase ${String(entry?.id)} of ${productId}: no store_transaction_id`,
+          );
+          continue;
+        }
+        if (!store || Number.isNaN(purchasedAt.getTime())) {
           this.logger.warn(`Skipping unusable RevenueCat purchase for product ${productId}`);
           continue;
         }

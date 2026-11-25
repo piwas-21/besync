@@ -83,7 +83,12 @@ describe('SubscriptionService.getStatus', () => {
   it('paused: isPremium false, isFrozen true, remainingDays = saved days, expiresAt null, premium limits off', async () => {
     const { db, service } = setup();
     db.addUser(U1, { subscriptionTier: 'MONTHLY', subscriptionExpires: null });
-    addPass(db, { isFrozen: true, frozenAt: inDays(-1), remainingDays: 12, status: 'FROZEN', freezeCount: 1 });
+    // paused passes are laid out from frozenAt: the window length is the saved time (12 days)
+    const frozenAt = inDays(-1);
+    addPass(db, {
+      isFrozen: true, frozenAt, startDate: frozenAt, endDate: new Date(frozenAt.getTime() + 12 * DAY_MS),
+      remainingDays: 12, status: 'FROZEN', freezeCount: 1,
+    });
 
     const status = await service.getStatus(U1);
 
@@ -155,6 +160,37 @@ describe('SubscriptionService.sync', () => {
     expect(first).toMatchObject({ isPremium: true, tier: 'QUARTERLY', store: 'APP_STORE', remainingDays: 90 });
     expect(second.remainingDays).toBe(90);
     expect(db.rows(U1)).toHaveLength(1);
+  });
+
+  it('treats a unique violation from a racing webhook as a duplicate: retries, then returns the status (no 500)', async () => {
+    const dup = Object.assign(new Error('unique'), { code: 'P2002' });
+    const { db, service, revenueCat } = setup({ configured: true });
+    db.addUser(U1);
+    revenueCat.getPurchases.mockResolvedValue([
+      { productId: 'premium_1m', transactionId: 'tx-race', store: 'APP_STORE', environment: 'PRODUCTION', purchasedAt: new Date() },
+    ]);
+    const entitlement = (service as any).entitlement as EntitlementService;
+    const spy = jest.spyOn(entitlement, 'reconcilePurchases').mockRejectedValueOnce(dup);
+
+    // first attempt collides, the retry runs for real and grants
+    await expect(service.sync(U1)).resolves.toMatchObject({ isPremium: true });
+    expect(spy).toHaveBeenCalledTimes(2);
+
+    // persistent collision still does not surface as an error
+    spy.mockReset();
+    spy.mockRejectedValue(dup);
+    await expect(service.sync(U1)).resolves.toMatchObject({ isPremium: true });
+    expect(spy).toHaveBeenCalledTimes(2);
+  });
+
+  it('other sync errors still propagate', async () => {
+    const { db, service, revenueCat } = setup({ configured: true });
+    db.addUser(U1);
+    revenueCat.getPurchases.mockResolvedValue([
+      { productId: 'premium_1m', transactionId: 'tx-x', store: 'APP_STORE', environment: 'PRODUCTION', purchasedAt: new Date() },
+    ]);
+    jest.spyOn((service as any).entitlement as EntitlementService, 'reconcilePurchases').mockRejectedValue(new Error('boom'));
+    await expect(service.sync(U1)).rejects.toThrow('boom');
   });
 
   it('propagates a RevenueCat failure as 502 without changing anything', async () => {

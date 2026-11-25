@@ -43,6 +43,8 @@ export class FakePrisma {
 
   /** Spy counters for assertions. */
   lockCalls = 0;
+  /** User ids in the order they were locked (FOR UPDATE). */
+  lockLog: string[] = [];
 
   addUser(id: string, data: Row = {}): Row {
     const user = {
@@ -71,7 +73,8 @@ export class FakePrisma {
       status: 'ACTIVE',
       amount: null,
       currency: 'EUR',
-      createdAt: new Date(Date.now() + this.seq),
+      // Monotonic creation order (= purchase order), independent of the wall clock.
+      createdAt: new Date(1_700_000_000_000 + this.seq),
       ...data,
     };
     this.subscriptions.set(id, row);
@@ -106,11 +109,11 @@ export class FakePrisma {
       const row = this.rows().find((r) => matches(r, where));
       return row ? { ...row } : null;
     },
-    findFirst: async ({ where, orderBy }: { where?: Row; orderBy?: Row } = {}) => {
+    findFirst: async ({ where, orderBy }: { where?: Row; orderBy?: Row | Row[] } = {}) => {
       const found = this.sorted(this.rows().filter((r) => matches(r, where)), orderBy);
       return found[0] ? { ...found[0] } : null;
     },
-    findMany: async ({ where, orderBy }: { where?: Row; orderBy?: Row } = {}) =>
+    findMany: async ({ where, orderBy }: { where?: Row; orderBy?: Row | Row[] } = {}) =>
       this.sorted(this.rows().filter((r) => matches(r, where)), orderBy).map((r) => ({ ...r })),
     create: async ({ data }: { data: Row }) => {
       if (this.rows().some((r) => r.storeTransactionId === data.storeTransactionId)) {
@@ -139,8 +142,10 @@ export class FakePrisma {
     },
   };
 
-  $queryRaw = async (..._args: unknown[]) => {
+  $queryRaw = async (...args: unknown[]) => {
     this.lockCalls += 1;
+    // Tagged template: args = [strings, ...values]; the first value is the locked user id.
+    this.lockLog.push(String(args[1]));
     return [];
   };
 
@@ -156,13 +161,21 @@ export class FakePrisma {
     }
   };
 
-  private sorted(rows: Row[], orderBy?: Row): Row[] {
+  private sorted(rows: Row[], orderBy?: Row | Row[]): Row[] {
     if (!orderBy) return rows;
-    const [[key, dir]] = Object.entries(orderBy) as [[string, 'asc' | 'desc']];
+    const keys = (Array.isArray(orderBy) ? orderBy : [orderBy]).map(
+      (o) => Object.entries(o)[0] as [string, 'asc' | 'desc'],
+    );
+    const val = (v: unknown) => (v instanceof Date ? v.getTime() : (v as any));
     return [...rows].sort((a, b) => {
-      const av = a[key] instanceof Date ? a[key].getTime() : a[key];
-      const bv = b[key] instanceof Date ? b[key].getTime() : b[key];
-      return dir === 'desc' ? bv - av : av - bv;
+      for (const [key, dir] of keys) {
+        const av = val(a[key]);
+        const bv = val(b[key]);
+        if (av === bv) continue;
+        const cmp = av < bv ? -1 : 1;
+        return dir === 'desc' ? -cmp : cmp;
+      }
+      return 0;
     });
   }
 }

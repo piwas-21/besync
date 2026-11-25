@@ -11,7 +11,7 @@ import { SubscriptionStatus } from '../../../../prisma/generated/prisma/enums';
 import { SubscriptionStatusDto } from '../dto/subscription-status.dto';
 import { DEFAULT_DAILY_PICKS, PREMIUM_DAILY_PICKS } from '../../connection/services/discovery.service';
 import { FREE_DAILY_LIMIT, PREMIUM_DAILY_LIMIT } from '../../connection/services/sync-signal.service';
-import { daysUntil, freezeAllowance, isPremiumNow } from '../subscription.utils';
+import { DAY_MS, daysUntil, freezeAllowance, isPremiumNow, passRemainingMs } from '../subscription.utils';
 import { EntitlementService } from './entitlement.service';
 import { RevenueCatClient } from './revenuecat.client';
 
@@ -39,14 +39,17 @@ export class SubscriptionService {
       orderBy: { endDate: 'desc' },
     });
 
-    const frozenRow = rows.find((r) => r.isFrozen);
-    const isFrozen = !!frozenRow;
-    const isPremium = isPremiumNow(user.subscriptionTier, user.subscriptionExpires, now);
+    const frozenRows = rows.filter((r) => r.isFrozen && r.status === SubscriptionStatus.FROZEN);
+    const frozenRow = frozenRows[0];
+    const isFrozen = frozenRows.length > 0;
+    const isPremium = !isFrozen && isPremiumNow(user.subscriptionTier, user.subscriptionExpires, now);
     const expiresAt = isPremium ? user.subscriptionExpires : null;
 
     let remainingDays: number | null = null;
-    if (frozenRow) {
-      remainingDays = frozenRow.remainingDays;
+    if (isFrozen) {
+      // Paused passes are laid out from frozenAt: their windows hold the saved time exactly.
+      const savedMs = frozenRows.reduce((sum, r) => sum + passRemainingMs(r, now), 0);
+      remainingDays = Math.ceil(savedMs / DAY_MS);
     } else if (isPremium && expiresAt) {
       remainingDays = daysUntil(expiresAt, now);
     }
@@ -82,11 +85,22 @@ export class SubscriptionService {
 
     const purchases = await this.revenueCat.getPurchases(userId);
     if (purchases.length > 0) {
-      const result = await this.prisma.$transaction((tx) =>
-        this.entitlement.reconcilePurchases(tx, userId, purchases),
-      );
-      if (result.granted > 0 || result.moved > 0) {
-        this.logger.log(`Sync for user ${userId}: granted=${result.granted} moved=${result.moved}`);
+      // A webhook can grant the same purchase at the same moment (unique violation P2002).
+      // That is a duplicate, not an error: retry once (the retry sees the webhook's row), and if
+      // it still collides just return the current status.
+      for (let attempt = 1; attempt <= 2; attempt += 1) {
+        try {
+          const result = await this.prisma.$transaction((tx) =>
+            this.entitlement.reconcilePurchases(tx, userId, purchases),
+          );
+          if (result.granted > 0 || result.moved > 0) {
+            this.logger.log(`Sync for user ${userId}: granted=${result.granted} moved=${result.moved}`);
+          }
+          break;
+        } catch (error) {
+          if ((error as { code?: string }).code !== 'P2002') throw error;
+          this.logger.log(`Sync for user ${userId} raced with a webhook (duplicate purchase), attempt ${attempt}`);
+        }
       }
     }
     return this.getStatus(userId);

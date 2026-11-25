@@ -90,6 +90,26 @@ describe('RevenueCatClient', () => {
     await expect(new RevenueCatClient(config('sk')).getPurchases('u')).resolves.toEqual([]);
   });
 
+  it('uses store_transaction_id (the webhook transaction_id) and never falls back to the RevenueCat id', async () => {
+    fetchMock.mockResolvedValue(
+      okResponse({
+        subscriber: {
+          non_subscriptions: {
+            premium_1m: [
+              { id: 'rc-only-id', is_sandbox: false, purchase_date: '2026-11-01T10:00:00Z', store: 'app_store' },
+              { id: 'rc-null', is_sandbox: false, purchase_date: '2026-11-01T10:00:00Z', store: 'app_store', store_transaction_id: null },
+              { id: 'rc-ok', is_sandbox: false, purchase_date: '2026-11-01T10:00:00Z', store: 'app_store', store_transaction_id: 'store-tx' },
+            ],
+          },
+        },
+      }),
+    );
+
+    const purchases = await new RevenueCatClient(config('sk')).getPurchases('u');
+
+    expect(purchases.map((p) => p.transactionId)).toEqual(['store-tx']);
+  });
+
   it('throws 502 on HTTP errors, network errors and invalid JSON', async () => {
     const client = new RevenueCatClient(config('sk'));
     fetchMock.mockResolvedValueOnce(okResponse({}, 500));
