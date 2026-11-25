@@ -82,8 +82,10 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     try {
       const currentUser = await authApi.getCurrentUser();
       setUser(currentUser);
-    } catch {
-      setUser(null);
+    } catch (error) {
+      // Only an auth failure ends the session; a network blip keeps the current user.
+      const status = (error as { response?: { status?: number } })?.response?.status;
+      if (status === 401) setUser(null);
     }
   }, []);
 

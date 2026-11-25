@@ -35,29 +35,44 @@ import { VoicePromptBubble } from '../../components/VoicePromptBubble';
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 const SWIPE_THRESHOLD = SCREEN_WIDTH * 0.25;
 
-type PhotoGate = 'checking' | 'open' | 'needs-photo' | 'needs-profile';
+type PhotoGate = 'checking' | 'open' | 'needs-photo' | 'needs-profile' | 'error';
 
 /** Discover is only available once the user has at least one photo. */
 export const DiscoverScreen: React.FC = () => {
   const navigation = useNavigation<any>();
   const [gate, setGate] = useState<PhotoGate>('checking');
+  const [attempt, setAttempt] = useState(0);
 
   useFocusEffect(
     useCallback(() => {
       let active = true;
+      setGate('checking');
       photosApi
         .list()
         .then((photos) => active && setGate(photos.length > 0 ? 'open' : 'needs-photo'))
         .catch((err) => {
           if (!active) return;
-          // 404 = no profile yet. Other errors (offline) fail open so the deck can show its own error.
-          setGate(err?.response?.status === 404 ? 'needs-profile' : 'open');
+          // 404 = no profile yet. Any other failure fails closed with a retry,
+          // so the photo rule cannot be bypassed by a server or auth error.
+          setGate(err?.response?.status === 404 ? 'needs-profile' : 'error');
         });
       return () => {
         active = false;
       };
-    }, []),
+    }, [attempt]),
   );
+
+  if (gate === 'error') {
+    return (
+      <View style={styles.photoGate}>
+        <Text style={styles.photoGateTitle}>Couldn't load Discover</Text>
+        <Text style={styles.photoGateText}>Check your connection and try again.</Text>
+        <TouchableOpacity style={styles.photoGateButton} onPress={() => setAttempt((n) => n + 1)}>
+          <Text style={styles.photoGateButtonText}>Try again</Text>
+        </TouchableOpacity>
+      </View>
+    );
+  }
 
   if (gate === 'checking') {
     return (

@@ -164,15 +164,9 @@ export const EditProfileScreen: React.FC = () => {
     }
   };
 
-  // Block leaving (back gesture, hardware back, close) until a photo exists.
-  const mustAddPhoto = profileCreated && photoManager.photos.length < 1;
-  useEffect(() => {
-    if (!mustAddPhoto) return undefined;
-    return navigation.addListener('beforeRemove', (e) => {
-      e.preventDefault();
-      Alert.alert('Add a photo', 'Please add at least one photo to finish creating your profile.');
-    });
-  }, [mustAddPhoto, navigation]);
+  // Leaving without a photo is allowed (uploads can fail, the user may be offline);
+  // the Discover tab enforces the photo rule, so nobody is trapped in this modal.
+  const hasPhoto = photoManager.photos.length > 0;
 
   if (profileCreated) {
     return (
@@ -182,14 +176,18 @@ export const EditProfileScreen: React.FC = () => {
           <Text style={styles.title}>Add photos</Text>
           <View style={styles.headerSpacer} />
         </View>
-        <Text style={styles.subtitle}>Add at least one photo to finish (up to 6)</Text>
+        <Text style={styles.subtitle}>
+          Add at least one photo to start discovering (up to 6)
+        </Text>
         <PhotoManager manager={photoManager} />
         <TouchableOpacity
-          style={[styles.saveButton, (mustAddPhoto || photoManager.isBusy) && styles.saveButtonDisabled]}
+          style={[styles.saveButton, photoManager.isBusy && styles.saveButtonDisabled]}
           onPress={() => navigation.goBack()}
-          disabled={mustAddPhoto || photoManager.isBusy}
+          disabled={photoManager.isBusy}
         >
-          <Text style={styles.saveButtonText}>Finish</Text>
+          <Text style={styles.saveButtonText}>
+            {hasPhoto ? 'Finish' : "I'll add photos later"}
+          </Text>
         </TouchableOpacity>
       </ScrollView>
     );
