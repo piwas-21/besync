@@ -14,15 +14,19 @@
  *   - paused:  windows start at frozenAt (time does not pass), User.subscriptionExpires = null
  * - Stacking: a new pass is appended after the last one (= max(now, expiry) + days).
  * - Pause stores nothing but the layout; resume re-lays from now, so no time is ever gained
- *   or lost (all maths in ms). A purchase made while paused resumes automatically.
+ *   or lost (all maths in ms). A purchase made while paused stays paused: its days are added to
+ *   the saved time and the passes resume together.
  * - A refund (or revoke by transfer) removes exactly the time that pass still has left.
  *   A refund that arrives before its purchase is stored as a zero-day REFUNDED row, so the
  *   purchase is never granted later.
  * - A pass revoked by a transfer is EXPIRED with its remaining time banked in its window
  *   length; if the purchase is reclaimed it gets that time back.
- * - Purchase time counts: a pass covers [purchasedAt, purchasedAt + days] and is laid in purchase
- *   order (the ledger row's createdAt IS the purchase time), so a late webhook or a /sync restore
- *   of an old purchase only grants what is left of it (see lateGrantRemainingMs).
+ * - A store transaction is granted AT MOST ONCE, EVER: the first grant writes a permanent marker
+ *   `txn:<transactionId>` in payment_webhook_events (same transaction, under the advisory lock
+ *   below, no FK, never cleaned up), so even after the account and its Subscription rows are
+ *   deleted the purchase cannot be granted again to another account. A late grant (late webhook,
+ *   /sync restore) is a normal grant: full days, appended after the existing passes. A TRANSFER
+ *   only moves an existing row and never needs a new grant.
  * - Pauses are counted per user, from an append-only pause log in payment_webhook_events
  *   (ids `pause:<userId>:<n>`, see pauseCount); a transferred pass never moves them. When a user
  *   has no log yet, the legacy per-pass Subscription.freezeCount (max over their passes) seeds it.
@@ -58,7 +62,6 @@ import {
   DAY_MS,
   DEFAULT_MAX_FREEZES,
   freezeAllowance,
-  lateGrantRemainingMs,
   passRemainingMs,
 } from '../subscription.utils';
 
@@ -74,8 +77,6 @@ export interface PurchaseInput {
   environment: SubscriptionEnvironment;
   amount?: number | null;
   currency?: string | null;
-  /** When the store says the purchase was made; omitted = "now" (a purchase just made). */
-  purchasedAt?: Date | null;
 }
 
 /** A refund that arrived before its purchase: attributed to a user, or only known by app_user_id. */
@@ -110,6 +111,7 @@ interface Layout {
 const LIVE_STATUSES = [SubscriptionStatus.ACTIVE, SubscriptionStatus.FROZEN];
 
 const PENDING_REFUND_EVENT_TYPE = 'PENDING_REFUND';
+const GRANTED_TXN_EVENT_TYPE = 'STORE_TRANSACTION';
 const PAUSE_EVENT_TYPE = 'PREMIUM_PAUSE';
 
 /** payment_webhook_events id of a user's n-th Flex Premium pause (n starts at 1). */
@@ -121,6 +123,12 @@ function pauseLogKey(userId: string, n: number): string {
 export function pendingRefundKey(transactionId: string): string {
   const key = `refund:${transactionId}`;
   return key.length <= 128 ? key : `refund:sha256:${createHash('sha256').update(transactionId).digest('hex')}`;
+}
+
+/** payment_webhook_events id of the permanent "this store transaction was granted" marker. */
+export function grantedTransactionKey(transactionId: string): string {
+  const key = `txn:${transactionId}`;
+  return key.length <= 128 ? key : `txn:sha256:${createHash('sha256').update(transactionId).digest('hex')}`;
 }
 
 const byPurchaseOrder = (a: Pass, b: Pass): number =>
@@ -217,8 +225,15 @@ export class EntitlementService {
    * Taken after the user locks; a refund holds nothing else.
    */
   private async lockTransaction(tx: EntitlementTx, transactionId: string): Promise<void> {
-    await tx.$queryRaw`SELECT 1 AS locked FROM (SELECT pg_advisory_xact_lock(hashtext(${pendingRefundKey(transactionId)}))) AS advisory`;
+    const key = pendingRefundKey(transactionId);
+    const held = this.heldAdvisory.get(tx) ?? new Set<string>();
+    this.heldAdvisory.set(tx, held);
+    if (held.has(key)) return;
+    await tx.$queryRaw`SELECT 1 AS locked FROM (SELECT pg_advisory_xact_lock(hashtext(${key}))) AS advisory`;
+    held.add(key);
   }
+
+  private readonly heldAdvisory = new WeakMap<object, Set<string>>();
 
   /**
    * Locks `userIds` plus the current owners of the given store transactions in ONE sorted
@@ -286,20 +301,23 @@ export class EntitlementService {
     if (raced) return 'duplicate';
     // A refund arrived before we could attribute it to a user: never grant.
     if (await this.hasPendingRefundMarker(tx, input.transactionId)) return 'refunded';
+    // Granted before (even if that account and its rows are gone by now): never grant twice.
+    if (await this.hasEvent(tx, grantedTransactionKey(input.transactionId))) return 'duplicate';
 
-    // Reading the layout first resumes a paused subscription: its saved time stays in front.
+    // The marker is written in this transaction, under the advisory lock: at most one grant ever.
+    await tx.paymentWebhookEvent.create({
+      data: {
+        id: grantedTransactionKey(input.transactionId),
+        type: GRANTED_TXN_EVENT_TYPE,
+        appUserId: userId,
+      },
+    });
+
+    // A paused user stays paused: the new pass joins the saved time and resumes with it.
     const layout = await this.loadLayout(tx, userId, now);
-    const purchasedAt =
-      input.purchasedAt && !Number.isNaN(input.purchasedAt.getTime())
-        ? new Date(Math.min(input.purchasedAt.getTime(), now.getTime()))
-        : null;
-    const fullMs = product.days * DAY_MS;
-    const remMs = purchasedAt ? await this.lateGrantMs(tx, userId, purchasedAt, fullMs, now) : fullMs;
     const row = await tx.subscription.create({
       data: {
         userId,
-        // The ledger row's creation time is the purchase time: it orders the passes.
-        ...(purchasedAt ? { createdAt: purchasedAt } : {}),
         tier: product.tier,
         startDate: now,
         endDate: now,
@@ -314,30 +332,8 @@ export class EntitlementService {
         ...(input.currency && input.currency.length === 3 ? { currency: input.currency.toUpperCase() } : {}),
       },
     });
-    // A pass with nothing left (very old purchase) is recorded as EXPIRED by the re-lay.
-    await this.relay(tx, userId, [...layout.passes, { row, remMs }], null, now);
+    await this.relay(tx, userId, [...layout.passes, { row, remMs: product.days * DAY_MS }], layout.frozenAt, now);
     return 'granted';
-  }
-
-  /**
-   * What is left of a purchase made at `purchasedAt`: the user's whole ledger (used-up passes
-   * included, refunded ones not) is replayed back-to-back in purchase order, see lateGrantRemainingMs.
-   * An EXPIRED pass with banked time was revoked by a transfer and is not on this user's timeline.
-   */
-  private async lateGrantMs(
-    tx: EntitlementTx,
-    userId: string,
-    purchasedAt: Date,
-    fullMs: number,
-    now: Date,
-  ): Promise<number> {
-    const rows = await tx.subscription.findMany({
-      where: { userId, status: { in: [...LIVE_STATUSES, SubscriptionStatus.EXPIRED] } },
-    });
-    const others = rows
-      .filter((r) => r.status !== SubscriptionStatus.EXPIRED || r.endDate.getTime() === r.startDate.getTime())
-      .map((r) => ({ purchasedAt: r.createdAt, fullMs: r.totalDays * DAY_MS }));
-    return lateGrantRemainingMs({ purchasedAt, fullMs, now, others });
   }
 
   /**
@@ -410,9 +406,25 @@ export class EntitlementService {
     // the TRANSFER handler already locked the whole set).
     await this.lockPurchaseOwners(tx, [userId], usable.map((p) => p.transactionId));
 
+    // Transactions without a ledger row may be granted below: take their advisory locks up front
+    // in sorted transaction-id order (two syncs can then never wait on each other in a cycle).
+    const unknown: string[] = [];
+    for (const purchase of usable) {
+      const known = await tx.subscription.findUnique({
+        where: { storeTransactionId: purchase.transactionId },
+        select: { id: true },
+      });
+      if (!known) unknown.push(purchase.transactionId);
+    }
+    for (const transactionId of [...new Set(unknown)].sort()) {
+      await this.lockTransaction(tx, transactionId);
+    }
+
     let granted = 0;
     let moved = 0;
-    for (const purchase of usable) {
+    // Stack restored passes in the order they were bought (stable for equal times).
+    const inPurchaseOrder = [...usable].sort((a, b) => a.purchasedAt.getTime() - b.purchasedAt.getTime());
+    for (const purchase of inPurchaseOrder) {
       const row = await tx.subscription.findUnique({ where: { storeTransactionId: purchase.transactionId } });
 
       if (!row) {
@@ -424,7 +436,6 @@ export class EntitlementService {
             productId: purchase.productId,
             store: purchase.store,
             environment: purchase.environment,
-            purchasedAt: purchase.purchasedAt,
           },
           now,
         );
@@ -658,6 +669,12 @@ export class EntitlementService {
   ): Promise<RefundOutcome> {
     const product = getPremiumProduct(input.productId);
     if (!product) return 'unknown_transaction';
+    // The transaction counts as consumed for good, even if this row goes away with the account.
+    if (!(await this.hasEvent(tx, grantedTransactionKey(input.transactionId)))) {
+      await tx.paymentWebhookEvent.create({
+        data: { id: grantedTransactionKey(input.transactionId), type: GRANTED_TXN_EVENT_TYPE, appUserId: userId },
+      });
+    }
     await tx.subscription.create({
       data: {
         userId,
@@ -677,12 +694,13 @@ export class EntitlementService {
     return 'recorded_pending';
   }
 
-  private async hasPendingRefundMarker(tx: EntitlementTx, transactionId: string): Promise<boolean> {
-    const marker = await tx.paymentWebhookEvent.findUnique({
-      where: { id: pendingRefundKey(transactionId) },
-      select: { id: true },
-    });
-    return !!marker;
+  private async hasEvent(tx: Pick<PrismaService, 'paymentWebhookEvent'>, id: string): Promise<boolean> {
+    const found = await tx.paymentWebhookEvent.findUnique({ where: { id }, select: { id: true } });
+    return !!found;
+  }
+
+  private hasPendingRefundMarker(tx: EntitlementTx, transactionId: string): Promise<boolean> {
+    return this.hasEvent(tx, pendingRefundKey(transactionId));
   }
 
   /**

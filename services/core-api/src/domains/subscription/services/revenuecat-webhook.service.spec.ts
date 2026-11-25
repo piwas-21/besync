@@ -192,37 +192,43 @@ describe('RevenueCatWebhookService', () => {
     });
   });
 
-  describe('purchase time (purchased_at_ms)', () => {
-    it('a late webhook: purchased 10 days ago -> about 20 days left (not 30)', async () => {
+  describe('late webhook and at-most-once grants', () => {
+    it('a late webhook (purchased_at_ms long ago) gets the full 30 days', async () => {
       const { db, service } = setup();
       db.addUser(U1);
 
       await service.handle(evt('NON_RENEWING_PURCHASE', { purchased_at_ms: Date.now() - 10 * DAY }));
 
       const days = (expiryOf(db)!.getTime() - Date.now()) / DAY;
-      expect(days).toBeGreaterThan(19.99);
-      expect(days).toBeLessThanOrEqual(20);
+      expect(days).toBeGreaterThan(29.99);
+      expect(days).toBeLessThanOrEqual(30);
     });
 
-    it('a very old purchase (200 days) grants nothing but is recorded, so it is never granted later', async () => {
+    it('the same store transaction granted to a second account after the first was deleted: 200 duplicate, 0 days', async () => {
       const { db, service } = setup();
       db.addUser(U1);
+      db.addUser(U2);
+      await service.handle(evt('NON_RENEWING_PURCHASE', { transaction_id: 'tx-once', app_user_id: U1 }));
+      db.subscriptions.clear(); // account deletion removes the ledger rows, the txn: marker stays
+      db.users.delete(U1);
 
-      await service.handle(evt('NON_RENEWING_PURCHASE', { purchased_at_ms: Date.now() - 200 * DAY }));
+      const again = await service.handle(evt('NON_RENEWING_PURCHASE', { transaction_id: 'tx-once', app_user_id: U2 }));
 
-      expect(db.users.get(U1)).toMatchObject({ subscriptionTier: 'FREE', subscriptionExpires: null });
-      expect(db.rows(U1)[0]).toMatchObject({ storeTransactionId: 'tx-1', status: 'EXPIRED' });
-      await expect(service.handle(evt('NON_RENEWING_PURCHASE'))).resolves.toEqual({ status: 'duplicate' });
+      expect(again).toEqual({ status: 'duplicate' });
+      expect(db.rows()).toHaveLength(0);
+      expect(db.users.get(U2)).toMatchObject({ subscriptionTier: 'FREE', subscriptionExpires: null });
     });
 
-    it('a missing or invalid purchased_at_ms means a purchase made now', async () => {
-      const { db, service } = setup();
+    it('a purchase while paused keeps the user paused', async () => {
+      const { db, service, entitlement } = setup();
       db.addUser(U1);
-      await service.handle(evt('NON_RENEWING_PURCHASE', { transaction_id: 'a', purchased_at_ms: 'yesterday' }));
-      await service.handle(evt('NON_RENEWING_PURCHASE', { transaction_id: 'b', purchased_at_ms: -5 }));
+      await service.handle(evt('NON_RENEWING_PURCHASE', { transaction_id: 'tx-a' }));
+      await entitlement.pause(U1);
 
-      const days = (expiryOf(db)!.getTime() - Date.now()) / DAY;
-      expect(days).toBeGreaterThan(59.99);
+      await service.handle(evt('NON_RENEWING_PURCHASE', { transaction_id: 'tx-b' }));
+
+      expect(db.users.get(U1)).toMatchObject({ subscriptionExpires: null });
+      expect(db.rows(U1).every((r) => r.status === 'FROZEN' && r.isFrozen)).toBe(true);
     });
   });
 

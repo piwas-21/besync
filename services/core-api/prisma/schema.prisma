@@ -455,8 +455,11 @@ model Subscription {
 ///   gives the user pauses back.
 /// - `refund:<transactionId>` (type PENDING_REFUND): a refund seen before its purchase could be attributed
 ///   to a user; deleting the row would let that refunded purchase be granted later.
+/// - `txn:<storeTransactionId>` (type STORE_TRANSACTION): this store transaction has been granted once. No FK on
+///   purpose: it must survive account deletion, otherwise the same purchase could be granted again to another
+///   account (a transaction is granted at most once, ever). Deleting a user must NOT delete these rows.
 /// A dedicated table would be cleaner, but it needs a PrismaService accessor (outside the subscription
-/// domain); see T-014. Account erasure: delete `pause:<userId>:*` rows of the user (GDPR).
+/// domain); see T-014. Account erasure: delete only `pause:<userId>:*` rows of the user (GDPR); keep `refund:` and `txn:` rows.
 model PaymentWebhookEvent {
   id        String   @id @db.VarChar(128)
   type      String   @db.VarChar(64)

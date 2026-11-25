@@ -5,7 +5,12 @@
  */
 
 import { ConflictException } from '@nestjs/common';
-import { EntitlementService, PurchaseOwnerChangedError, pendingRefundKey } from './entitlement.service';
+import {
+  EntitlementService,
+  PurchaseOwnerChangedError,
+  grantedTransactionKey,
+  pendingRefundKey,
+} from './entitlement.service';
 import { FakePrisma } from '../testing/fake-prisma';
 import { DAY_MS, passRemainingMs } from '../subscription.utils';
 
@@ -121,15 +126,23 @@ describe('EntitlementService', () => {
       expect(s.db.lockLog).toContain(U1);
     });
 
-    it('a purchase while paused resumes: saved time stays in front, new pass after it', async () => {
+    it('a purchase while paused stays paused: its days join the saved time, everything resumes together', async () => {
       const s = setup();
       s.db.addUser(U1);
       await grant(s, U1, 'old', NOW);
       await s.service.pause(U1, at(10)); // 20 days saved
       await grant(s, U1, 'new', at(15));
 
-      expect(expiry(s.db)).toEqual(at(15 + 20 + 30));
-      expect(row(s.db, 'old')).toMatchObject({ isFrozen: false, frozenAt: null, status: 'ACTIVE' });
+      // still paused: no expiry, both passes frozen, remaining days = saved 20 + new 30
+      expect(expiry(s.db)).toBeNull();
+      expect(row(s.db, 'old')).toMatchObject({ isFrozen: true, status: 'FROZEN', frozenAt: at(10) });
+      expect(row(s.db, 'new')).toMatchObject({ isFrozen: true, status: 'FROZEN', frozenAt: at(10), remainingDays: 30 });
+      const savedMs = s.db.rows(U1).reduce((n, r) => n + passRemainingMs(r as any, at(15)), 0);
+      expect(savedMs).toBe(50 * DAY_MS);
+
+      await s.service.resume(U1, at(40));
+      expect(expiry(s.db)).toEqual(at(40 + 20 + 30));
+      expect(row(s.db, 'old')).toMatchObject({ isFrozen: false, status: 'ACTIVE' });
     });
   });
 
@@ -596,121 +609,154 @@ describe('EntitlementService', () => {
     });
   });
 
-  describe('purchase time (late webhook / restore of an old purchase)', () => {
-    const grantAt = (s: ReturnType<typeof setup>, tx: string, purchasedAt: Date | null, when: Date, product = 'premium_1m') =>
-      inTx(s.db, (t) => s.service.grantPurchase(t, U1, { ...purchase(tx, product), purchasedAt }, when));
+  describe('a store transaction is granted at most once, ever', () => {
+    const KEY = grantedTransactionKey('tx1');
 
-    it('late webhook: purchased 10 days ago, only pass -> 20 days left (not 30)', async () => {
+    it('the first grant writes a permanent marker in the same transaction', async () => {
       const s = setup();
       s.db.addUser(U1);
-
-      await expect(grantAt(s, 'late', at(-10), NOW)).resolves.toBe('granted');
-
-      expect(expiry(s.db)).toEqual(at(20));
-      expect(row(s.db, 'late')).toMatchObject({ status: 'ACTIVE', startDate: NOW, endDate: at(20), remainingDays: 20 });
-      expect(row(s.db, 'late').createdAt).toEqual(at(-10)); // the ledger orders passes by purchase time
+      await grant(s, U1, 'tx1', NOW);
+      expect(s.db.events.get(KEY)).toMatchObject({ type: 'STORE_TRANSACTION', appUserId: U1 });
     });
 
-    it('/sync restore of a 200-day-old purchase grants 0 days, and stays that way', async () => {
+    it('a failed grant leaves no marker (rolled back with it)', async () => {
       const s = setup();
       s.db.addUser(U1);
-      const old = rc('old', { purchasedAt: at(-200) });
+      jest.spyOn(s.db.subscription, 'create').mockRejectedValueOnce(new Error('db down'));
+      await expect(grant(s, U1, 'tx1', NOW)).rejects.toThrow('db down');
+      expect(s.db.events.has(KEY)).toBe(false);
+      await expect(grant(s, U1, 'tx1', NOW)).resolves.toBe('granted');
+    });
 
-      const first = await inTx(s.db, (t) => s.service.reconcilePurchases(t, U1, [old], NOW));
-      const second = await inTx(s.db, (t) => s.service.reconcilePurchases(t, U1, [old], at(1)));
+    it('the same transaction granted to a second account after the first account rows are deleted -> 0 days', async () => {
+      const s = setup();
+      s.db.addUser(U1);
+      s.db.addUser(U2);
+      await grant(s, U1, 'tx1', NOW);
+      // account deletion: cascade removes the Subscription rows, the marker (no FK) stays
+      s.db.subscriptions.clear();
+      s.db.users.delete(U1);
 
+      await expect(grant(s, U2, 'tx1', at(1))).resolves.toBe('duplicate'); // webhook (alias / re-login)
+      const synced = await inTx(s.db, (t) => s.service.reconcilePurchases(t, U2, [rc('tx1')], at(2))); // /sync
+
+      expect(synced).toEqual({ granted: 0, moved: 0 });
+      expect(s.db.rows()).toHaveLength(0);
+      expect(s.db.users.get(U2)).toMatchObject({ subscriptionTier: 'FREE', subscriptionExpires: null });
+    });
+
+    it('a refunded-before-known purchase (zero-day row) also stays consumed after the row is gone', async () => {
+      const s = setup();
+      s.db.addUser(U1);
+      s.db.addUser(U2);
+      await refund(s, 'tx1', NOW, { userId: U1, input: purchase('tx1') });
+      s.db.subscriptions.clear();
+      await expect(grant(s, U2, 'tx1', at(1))).resolves.toBe('duplicate');
+    });
+
+    it('other transactions are unaffected by a marker', async () => {
+      const s = setup();
+      s.db.addUser(U1);
+      await grant(s, U1, 'tx1', NOW);
+      await expect(grant(s, U1, 'tx2', NOW)).resolves.toBe('granted');
+    });
+
+    it('a marker committed while the grant waited for the advisory lock refuses the grant', async () => {
+      const s = setup();
+      s.db.addUser(U1);
+      const original = s.db.$queryRaw;
+      s.db.$queryRaw = async (...args: unknown[]) => {
+        if (((args[0] as readonly string[]) ?? []).join('?').includes('pg_advisory_xact_lock')) {
+          s.db.events.set(KEY, { id: KEY, type: 'STORE_TRANSACTION', appUserId: U2 });
+        }
+        return original(...args);
+      };
+      await expect(grant(s, U1, 'tx1', NOW)).resolves.toBe('duplicate');
+      expect(s.db.rows()).toHaveLength(0);
+    });
+
+    it('TRANSFER is unaffected: moving an existing row needs no new grant', async () => {
+      const s = setup();
+      s.db.addUser(U1);
+      s.db.addUser(U2);
+      await grant(s, U1, 'tx1', at(-10)); // 20 days left at NOW
+
+      const result = await inTx(s.db, (t) => s.service.reconcilePurchases(t, U2, [rc('tx1')], NOW));
+
+      expect(result).toEqual({ granted: 0, moved: 1 });
+      expect(row(s.db, 'tx1').userId).toBe(U2);
+      expect(expiry(s.db, U2)).toEqual(at(20)); // it carries what it had left, not a fresh pass
+      // and it can move back
+      await inTx(s.db, (t) => s.service.reconcilePurchases(t, U1, [rc('tx1')], NOW));
+      expect(row(s.db, 'tx1').userId).toBe(U1);
+    });
+
+    it('a revoked pass reclaimed through /sync is a move, not a second grant', async () => {
+      const s = setup();
+      s.db.addUser(U1);
+      await grant(s, U1, 'tx1', NOW);
+      await inTx(s.db, (t) => s.service.revokeTransferred(t, row(s.db, 'tx1') as any, at(10)));
+      const result = await inTx(s.db, (t) => s.service.reconcilePurchases(t, U1, [rc('tx1')], at(10)));
+      expect(result).toEqual({ granted: 0, moved: 1 });
+      expect(expiry(s.db)).toEqual(at(30));
+    });
+  });
+
+  describe('late grants are fair: full days, after the existing passes', () => {
+    const lateAt = (days: number) => rc('late', { purchasedAt: at(days) });
+
+    it('late webhook (purchased long ago): the full 30 days from grant time', async () => {
+      const s = setup();
+      s.db.addUser(U1);
+      await grant(s, U1, 'late', NOW); // the webhook ignores the purchase time
+      expect(expiry(s.db)).toEqual(at(30));
+    });
+
+    it('late /sync restore of a 200-day-old purchase: full days (never granted twice thanks to the marker)', async () => {
+      const s = setup();
+      s.db.addUser(U1);
+      const first = await inTx(s.db, (t) => s.service.reconcilePurchases(t, U1, [lateAt(-200)], NOW));
+      const second = await inTx(s.db, (t) => s.service.reconcilePurchases(t, U1, [lateAt(-200)], at(1)));
       expect(first).toEqual({ granted: 1, moved: 0 });
       expect(second).toEqual({ granted: 0, moved: 0 });
-      expect(s.db.users.get(U1)).toMatchObject({ subscriptionTier: 'FREE', subscriptionExpires: null });
-      expect(row(s.db, 'old')).toMatchObject({ status: 'EXPIRED', remainingDays: 0 });
-    });
-
-    it('a purchase exactly as old as its pass is long is fully consumed', async () => {
-      const s = setup();
-      s.db.addUser(U1);
-      await grantAt(s, 'edge', at(-30), NOW);
-      expect(s.db.users.get(U1)).toMatchObject({ subscriptionTier: 'FREE', subscriptionExpires: null });
-    });
-
-    it('restoring a stacked pass whose predecessor is already USED UP: A bought -35d, N bought -30d -> 25 days', async () => {
-      const s = setup();
-      s.db.addUser(U1);
-      await grantAt(s, 'A', at(-35), at(-35)); // A ran -35..-5
-      await grantAt(s, 'N', at(-30), NOW); // N could only start when A ended, at -5
-
-      expect(row(s.db, 'A').status).toBe('EXPIRED');
-      expect(expiry(s.db)).toEqual(at(25));
-      expect(row(s.db, 'N')).toMatchObject({ status: 'ACTIVE', startDate: NOW, endDate: at(25) });
-    });
-
-    it('mirror: a late pass bought before a LATER pass that already ran out pushes it back (it regains time)', async () => {
-      const s = setup();
-      s.db.addUser(U1);
-      await grantAt(s, 'B', at(-45), at(-45)); // B ran -45..-15 alone
-      await grantAt(s, 'N', at(-50), NOW); // N (bought earlier) is only known now: N -50..-20, B -20..10
-
-      expect(expiry(s.db)).toEqual(at(10));
-      // B already ran out on its own; the late pass N (bought first) holds the 10 days that are left
-      expect(row(s.db, 'B').status).toBe('EXPIRED');
-      expect(row(s.db, 'N')).toMatchObject({ status: 'ACTIVE', startDate: NOW, endDate: at(10) });
-    });
-
-    it('no cliff: restoring the stacked pass on any day gives the same expiry (day 25), a day later loses one day', async () => {
-      const expiries: number[] = [];
-      for (let day = -30; day <= 24; day += 1) {
-        const s = setup();
-        s.db.addUser(U1);
-        await grantAt(s, 'A', at(-35), at(-35));
-        await grantAt(s, 'N', at(-30), at(day));
-        expiries.push(expiry(s.db)!.getTime());
-      }
-      expect(new Set(expiries)).toEqual(new Set([at(25).getTime()]));
-    });
-
-    it('a purchase bought AFTER a still-running pass queues behind it with its full length', async () => {
-      const s = setup();
-      s.db.addUser(U1);
-      await grantAt(s, 'A', at(-5), at(-5)); // A runs -5..25
-      await grantAt(s, 'N', at(-3), NOW); // N's webhook arrives 3 days late
-
-      expect(expiry(s.db)).toEqual(at(25 + 30));
-      expect(row(s.db, 'N')).toMatchObject({ startDate: at(25), endDate: at(55) });
-    });
-
-    it('a late pass bought BEFORE a running one goes first and the running one keeps its time (no time lost)', async () => {
-      const s = setup();
-      s.db.addUser(U1);
-      await grantAt(s, 'A', at(-5), at(-5)); // A: 25 days left now
-      await grantAt(s, 'N', at(-10), NOW); // bought earlier, only now known
-
-      // ideal timeline: N -10..20, A 20..50 -> 50 days from now
-      expect(expiry(s.db)).toEqual(at(50));
-      expect(row(s.db, 'N')).toMatchObject({ startDate: NOW, endDate: at(25) });
-      expect(row(s.db, 'A')).toMatchObject({ startDate: at(25), endDate: at(50) });
-    });
-
-    it('a purchase time in the future (clock skew) is treated as now', async () => {
-      const s = setup();
-      s.db.addUser(U1);
-      await grantAt(s, 'skew', at(2), NOW);
       expect(expiry(s.db)).toEqual(at(30));
     });
 
-    it('without a purchase time the pass starts now (full days)', async () => {
+    it('late /sync restore of a stacked pass: full days AFTER the existing passes', async () => {
       const s = setup();
       s.db.addUser(U1);
-      await grantAt(s, 'plain', null, NOW);
-      expect(expiry(s.db)).toEqual(at(30));
+      await grant(s, U1, 'A', NOW); // 30 days
+      await inTx(s.db, (t) => s.service.reconcilePurchases(t, U1, [lateAt(-40)], at(5)));
+
+      expect(expiry(s.db)).toEqual(at(5 + 25 + 30)); // A's 25 days left, then the restored 30
+      expect(row(s.db, 'late')).toMatchObject({ startDate: at(30), endDate: at(60) });
     });
 
-    it('reconcile (sync / TRANSFER) honours purchasedAt for the passes it grants', async () => {
+    it('several restored passes are stacked in the order they were bought', async () => {
       const s = setup();
       s.db.addUser(U1);
       await inTx(s.db, (t) =>
-        s.service.reconcilePurchases(t, U1, [rc('a', { purchasedAt: at(-10) }), rc('b', { purchasedAt: at(-1) })], NOW),
+        s.service.reconcilePurchases(
+          t,
+          U1,
+          [
+            rc('new', { purchasedAt: at(-5), productId: 'premium_1m' }),
+            rc('old', { purchasedAt: at(-50), productId: 'premium_3m' }),
+          ],
+          NOW,
+        ),
       );
-      // a: -10..20 -> 20 left, b follows with its full 30 days
-      expect(expiry(s.db)).toEqual(at(20 + 30));
+      expect(row(s.db, 'old')).toMatchObject({ startDate: NOW, endDate: at(90) });
+      expect(row(s.db, 'new')).toMatchObject({ startDate: at(90), endDate: at(120) });
+    });
+
+    it('a sync takes the advisory locks of the transactions it may grant in sorted transaction-id order', async () => {
+      const s = setup();
+      s.db.addUser(U1);
+      await inTx(s.db, (t) =>
+        s.service.reconcilePurchases(t, U1, [rc('t-z'), rc('t-a'), rc('t-m')], NOW),
+      );
+      expect(s.db.advisoryLog).toEqual(['t-a', 't-m', 't-z'].map(pendingRefundKey));
     });
   });
 
@@ -1019,7 +1065,6 @@ describe('EntitlementService', () => {
           const product = rand() < 0.5 ? 'premium_1m' : 'premium_3m';
           const tx = `tx-${++seq}`;
           await grant(s, U1, tx, when, product);
-          frozen = false;
           model.push({ tx, rem: (product === 'premium_1m' ? 30 : 90) * DAY_MS, refunded: false, order: seq });
           check(`grant ${step}`);
         } else if (roll < 0.7) {

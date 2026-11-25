@@ -243,17 +243,18 @@ describe('SubscriptionService.sync', () => {
     expect(log).not.toHaveBeenCalledWith(expect.stringContaining('duplicate'));
   });
 
-  it('a restore of an old purchase only grants what is left of it', async () => {
+  it('a late restore of a stacked pass gives its full days after the existing passes', async () => {
     const { db, service, revenueCat } = setup({ configured: true });
-    db.addUser(U1);
+    db.addUser(U1, { subscriptionTier: 'MONTHLY', subscriptionExpires: inDays(10) });
+    addPass(db, { storeTransactionId: 'tx-live' }); // 10 days left
     revenueCat.getPurchases.mockResolvedValue([
-      { productId: 'premium_1m', transactionId: 'tx-old', store: 'APP_STORE', environment: 'PRODUCTION', purchasedAt: inDays(-10) },
-      { productId: 'premium_1m', transactionId: 'tx-ancient', store: 'APP_STORE', environment: 'PRODUCTION', purchasedAt: inDays(-200) },
+      { productId: 'premium_1m', transactionId: 'tx-old', store: 'APP_STORE', environment: 'PRODUCTION', purchasedAt: inDays(-200) },
     ]);
 
     const status = await service.sync(U1);
 
-    expect(status).toMatchObject({ isPremium: true, remainingDays: 20 });
+    expect(status).toMatchObject({ isPremium: true, remainingDays: 40 });
+    expect(db.rows(U1)).toHaveLength(2);
   });
 
   it('other sync errors still propagate', async () => {

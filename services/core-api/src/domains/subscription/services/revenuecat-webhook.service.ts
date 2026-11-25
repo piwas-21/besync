@@ -32,13 +32,6 @@ function asString(value: unknown): string | null {
   return typeof value === 'string' && value.length > 0 ? value : null;
 }
 
-/** RevenueCat sends purchase times as epoch milliseconds. */
-function asDate(ms: unknown): Date | null {
-  if (typeof ms !== 'number' || !Number.isFinite(ms) || ms <= 0) return null;
-  const date = new Date(ms);
-  return Number.isNaN(date.getTime()) ? null : date;
-}
-
 function asUserIds(value: unknown): string[] {
   return Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string' && UUID_RE.test(v)) : [];
 }
@@ -115,7 +108,6 @@ export class RevenueCatWebhookService {
           event.environment === 'SANDBOX' ? SubscriptionEnvironment.SANDBOX : SubscriptionEnvironment.PRODUCTION,
         amount,
         currency,
-        purchasedAt: asDate(event.purchased_at_ms),
       });
       return { status: outcome === 'granted' ? 'processed' : 'duplicate' };
     });
