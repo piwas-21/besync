@@ -3,7 +3,7 @@
  * Displays list of conversations and allows navigation to individual chats
  */
 
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useState, useCallback } from 'react';
 import {
   View,
   Text,
@@ -17,7 +17,7 @@ import { COLORS, SPACING, FONT_SIZES } from '../../constants';
 import { chatApi, Conversation } from '../../api';
 import { getOtherParticipant } from '../../api/chat';
 import { useAuth } from '../../contexts/AuthContext';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../navigation/types';
 
@@ -43,9 +43,13 @@ export const ChatScreen: React.FC = () => {
     }
   }, []);
 
-  useEffect(() => {
-    loadConversations();
-  }, [loadConversations]);
+  // Refetch whenever the list regains focus, so a conversation blocked or
+  // reported from the thread screen disappears on return.
+  useFocusEffect(
+    useCallback(() => {
+      loadConversations();
+    }, [loadConversations])
+  );
 
   const handleRefresh = () => {
     setIsRefreshing(true);
@@ -76,6 +80,7 @@ export const ChatScreen: React.FC = () => {
         onPress={() =>
           navigation.navigate('ChatThread', {
             conversationId: item.id,
+            otherUserId: other.id,
             otherUserName: other.name,
             otherUserPhotoUrl: other.photoUrl,
           })

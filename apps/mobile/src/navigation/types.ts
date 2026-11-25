@@ -36,8 +36,10 @@ export type RootStackParamList = {
   EditPrompts: undefined;
   Verification: undefined;
   Settings: undefined;
+  BlockedUsers: undefined;
   ChatThread: {
     conversationId: string;
+    otherUserId?: string | null;
     otherUserName: string;
     otherUserPhotoUrl?: string | null;
   };

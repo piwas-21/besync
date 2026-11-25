@@ -24,11 +24,14 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   Image,
+  Alert,
 } from 'react-native';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { COLORS, SPACING, FONT_SIZES } from '../../constants';
 import { photosApi } from '../../api/photos';
 import { discoveryApi, DiscoveryProfile } from '../../api/discover';
+import { safetyApi, getSafetyErrorMessage } from '../../api/safety';
+import { ReportModal } from '../../components/ReportModal';
 import { IntentionBadge } from '../../components/IntentionBadge';
 import { VoicePromptBubble } from '../../components/VoicePromptBubble';
 
@@ -114,6 +117,7 @@ const DiscoverDeck: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [matchNotification, setMatchNotification] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [reportOpen, setReportOpen] = useState(false);
 
   const position = useRef(new Animated.ValueXY()).current;
   const rotation = position.x.interpolate({
@@ -185,6 +189,39 @@ const DiscoverDeck: React.FC = () => {
 
     setCurrentIndex((prev) => prev + 1);
     position.setValue({ x: 0, y: 0 });
+  };
+
+  // The removed profile's slot is taken by the next one (currentIndex unchanged).
+  const removeProfile = (profileId: string) => {
+    setProfiles((prev) => prev.filter((p) => p.id !== profileId));
+    position.setValue({ x: 0, y: 0 });
+  };
+
+  const handleBlock = () => {
+    const profile = profiles[currentIndex];
+    if (!profile) return;
+    Alert.alert(
+      'Block User',
+      `Block ${profile.displayName}? They won't be able to see your profile or contact you. You can unblock them in Settings.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Block',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await safetyApi.blockUser(profile.id);
+              removeProfile(profile.id);
+            } catch (err) {
+              Alert.alert(
+                'Error',
+                getSafetyErrorMessage(err, 'Failed to block user. Please try again.'),
+              );
+            }
+          },
+        },
+      ],
+    );
   };
 
   const panResponder = useRef(
@@ -404,6 +441,37 @@ const DiscoverDeck: React.FC = () => {
           <Text style={styles.actionButtonIcon}>♥</Text>
         </TouchableOpacity>
       </View>
+
+      {/* Safety actions */}
+      <View style={styles.safetyRow}>
+        <TouchableOpacity
+          onPress={() => setReportOpen(true)}
+          accessibilityLabel="Report"
+          style={styles.safetyButton}
+        >
+          <Text style={styles.safetyText}>Report</Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          onPress={handleBlock}
+          accessibilityLabel="Block"
+          style={styles.safetyButton}
+        >
+          <Text style={[styles.safetyText, styles.safetyDanger]}>Block</Text>
+        </TouchableOpacity>
+      </View>
+
+      {currentProfile && (
+        <ReportModal
+          visible={reportOpen}
+          onClose={() => setReportOpen(false)}
+          onReported={() => {
+            setReportOpen(false);
+            removeProfile(currentProfile.id);
+          }}
+          targetUserId={currentProfile.id}
+          targetUserName={currentProfile.displayName}
+        />
+      )}
     </View>
   );
 };
@@ -635,6 +703,23 @@ const styles = StyleSheet.create({
   likeButton: {
     borderColor: '#4CAF50',
     backgroundColor: 'rgba(76, 175, 80, 0.1)',
+  },
+  safetyRow: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    gap: SPACING.xl,
+    paddingBottom: SPACING.md,
+  },
+  safetyButton: {
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.xs,
+  },
+  safetyText: {
+    fontSize: FONT_SIZES.sm,
+    color: COLORS.textMuted,
+  },
+  safetyDanger: {
+    color: COLORS.error,
   },
   actionButtonIcon: {
     fontSize: 28,

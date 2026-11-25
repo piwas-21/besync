@@ -1,13 +1,9 @@
 /**
- * Report/Block Modal
+ * Report Modal
  *
- * R2.9: Safety-critical component for reporting and blocking users.
- * Accessible from profile cards, chat screens, and profile views.
- *
- * Trust & Safety requirements:
- * - Block immediately hides user from all surfaces
- * - Report captures reason + optional description
- * - Both actions are irreversible (safety priority)
+ * R2.9: Safety-critical component for reporting users.
+ * Captures a reason + optional description and sends the report through
+ * safetyApi. The backend also blocks the reported user.
  */
 
 import React, { useState } from 'react';
@@ -24,23 +20,22 @@ import {
   ScrollView,
 } from 'react-native';
 import { COLORS, SPACING, FONT_SIZES } from '../constants';
-import apiClient from '../api/client';
+import {
+  safetyApi,
+  getSafetyErrorMessage,
+  ReportReason,
+  REPORT_DESCRIPTION_MAX,
+} from '../api/safety';
 
 interface ReportModalProps {
   visible: boolean;
   onClose: () => void;
+  /** Called after the report was accepted (the user is now also blocked). */
+  onReported: () => void;
   targetUserId: string;
   targetUserName?: string;
+  conversationId?: string;
 }
-
-type ReportReason =
-  | 'FAKE_PROFILE'
-  | 'HARASSMENT'
-  | 'INAPPROPRIATE_CONTENT'
-  | 'SPAM'
-  | 'UNDERAGE'
-  | 'SCAM'
-  | 'OTHER';
 
 const REPORT_REASONS: { value: ReportReason; label: string; icon: string }[] = [
   { value: 'FAKE_PROFILE', label: 'Fake Profile', icon: '🎭' },
@@ -55,16 +50,16 @@ const REPORT_REASONS: { value: ReportReason; label: string; icon: string }[] = [
 export const ReportModal: React.FC<ReportModalProps> = ({
   visible,
   onClose,
+  onReported,
   targetUserId,
   targetUserName = 'this user',
+  conversationId,
 }) => {
-  const [mode, setMode] = useState<'choose' | 'report'>('choose');
   const [selectedReason, setSelectedReason] = useState<ReportReason | null>(null);
   const [description, setDescription] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
   const resetState = () => {
-    setMode('choose');
     setSelectedReason(null);
     setDescription('');
     setSubmitting(false);
@@ -75,31 +70,6 @@ export const ReportModal: React.FC<ReportModalProps> = ({
     onClose();
   };
 
-  const handleBlock = async () => {
-    Alert.alert(
-      'Block User',
-      `Block ${targetUserName}? They won't be able to see your profile or contact you. This cannot be undone.`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Block',
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              await apiClient.post('/blocks', {
-                blockedUserId: targetUserId,
-              });
-              Alert.alert('Blocked', `${targetUserName} has been blocked.`);
-              handleClose();
-            } catch {
-              Alert.alert('Error', 'Failed to block user. Please try again.');
-            }
-          },
-        },
-      ],
-    );
-  };
-
   const handleReport = async () => {
     if (!selectedReason) {
       Alert.alert('Select a reason', 'Please select why you are reporting this user.');
@@ -108,31 +78,24 @@ export const ReportModal: React.FC<ReportModalProps> = ({
 
     setSubmitting(true);
     try {
-      await apiClient.post('/reports', {
-        reportedId: targetUserId,
+      await safetyApi.reportUser({
+        reportedUserId: targetUserId,
         reason: selectedReason,
         description: description.trim() || undefined,
+        conversationId,
       });
-
+      resetState();
       Alert.alert(
         'Report Submitted',
-        'Thank you for keeping BeSync safe. Our team will review this report within 24 hours.',
-        [
-          {
-            text: 'Also Block',
-            style: 'destructive',
-            onPress: handleBlock,
-          },
-          {
-            text: 'Done',
-            onPress: handleClose,
-          },
-        ],
+        `Thank you for keeping BeSync safe. ${targetUserName} has also been blocked.`,
       );
-    } catch {
-      Alert.alert('Error', 'Failed to submit report. Please try again.');
-    } finally {
+      onReported();
+    } catch (err) {
       setSubmitting(false);
+      Alert.alert(
+        'Could not submit report',
+        getSafetyErrorMessage(err, 'Failed to submit report. Please try again.'),
+      );
     }
   };
 
@@ -147,98 +110,55 @@ export const ReportModal: React.FC<ReportModalProps> = ({
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={styles.modalContainer}
       >
-        {/* Header */}
         <View style={styles.header}>
-          <TouchableOpacity onPress={handleClose}>
+          <TouchableOpacity onPress={handleClose} disabled={submitting}>
             <Text style={styles.cancelText}>Cancel</Text>
           </TouchableOpacity>
-          <Text style={styles.headerTitle}>
-            {mode === 'choose' ? 'Safety' : 'Report User'}
-          </Text>
+          <Text style={styles.headerTitle}>Report User</Text>
           <View style={{ width: 60 }} />
         </View>
 
         <ScrollView style={styles.content}>
-          {mode === 'choose' ? (
-            <>
-              <Text style={styles.description}>
-                Your safety matters. Choose an action below.
-              </Text>
+          <Text style={styles.description}>
+            Why are you reporting {targetUserName}? They will also be blocked.
+          </Text>
 
-              {/* Block option */}
-              <TouchableOpacity style={styles.actionCard} onPress={handleBlock}>
-                <Text style={styles.actionIcon}>🚫</Text>
-                <View style={styles.actionInfo}>
-                  <Text style={styles.actionTitle}>Block {targetUserName}</Text>
-                  <Text style={styles.actionDescription}>
-                    They can't see your profile or message you
-                  </Text>
-                </View>
-              </TouchableOpacity>
+          {REPORT_REASONS.map((reason) => (
+            <TouchableOpacity
+              key={reason.value}
+              style={[
+                styles.reasonRow,
+                selectedReason === reason.value && styles.reasonRowSelected,
+              ]}
+              onPress={() => setSelectedReason(reason.value)}
+            >
+              <Text style={styles.reasonIcon}>{reason.icon}</Text>
+              <Text style={styles.reasonLabel}>{reason.label}</Text>
+              {selectedReason === reason.value && <Text style={styles.checkmark}>✓</Text>}
+            </TouchableOpacity>
+          ))}
 
-              {/* Report option */}
-              <TouchableOpacity
-                style={styles.actionCard}
-                onPress={() => setMode('report')}
-              >
-                <Text style={styles.actionIcon}>🚨</Text>
-                <View style={styles.actionInfo}>
-                  <Text style={styles.actionTitle}>Report {targetUserName}</Text>
-                  <Text style={styles.actionDescription}>
-                    Our safety team will review within 24 hours
-                  </Text>
-                </View>
-              </TouchableOpacity>
-            </>
-          ) : (
-            <>
-              <Text style={styles.description}>
-                Why are you reporting {targetUserName}?
-              </Text>
+          <Text style={styles.optionalLabel}>Additional details (optional)</Text>
+          <TextInput
+            style={styles.descriptionInput}
+            placeholder="Tell us more..."
+            placeholderTextColor={COLORS.textMuted}
+            value={description}
+            onChangeText={setDescription}
+            multiline
+            numberOfLines={3}
+            maxLength={REPORT_DESCRIPTION_MAX}
+          />
 
-              {/* Reason selection */}
-              {REPORT_REASONS.map((reason) => (
-                <TouchableOpacity
-                  key={reason.value}
-                  style={[
-                    styles.reasonRow,
-                    selectedReason === reason.value && styles.reasonRowSelected,
-                  ]}
-                  onPress={() => setSelectedReason(reason.value)}
-                >
-                  <Text style={styles.reasonIcon}>{reason.icon}</Text>
-                  <Text style={styles.reasonLabel}>{reason.label}</Text>
-                  {selectedReason === reason.value && (
-                    <Text style={styles.checkmark}>✓</Text>
-                  )}
-                </TouchableOpacity>
-              ))}
-
-              {/* Optional description */}
-              <Text style={styles.optionalLabel}>Additional details (optional)</Text>
-              <TextInput
-                style={styles.descriptionInput}
-                placeholder="Tell us more..."
-                placeholderTextColor={COLORS.textMuted}
-                value={description}
-                onChangeText={setDescription}
-                multiline
-                numberOfLines={3}
-                maxLength={500}
-              />
-
-              {/* Submit */}
-              <TouchableOpacity
-                style={[styles.submitButton, submitting && styles.submitDisabled]}
-                onPress={handleReport}
-                disabled={submitting}
-              >
-                <Text style={styles.submitText}>
-                  {submitting ? 'Submitting...' : 'Submit Report'}
-                </Text>
-              </TouchableOpacity>
-            </>
-          )}
+          <TouchableOpacity
+            style={[styles.submitButton, submitting && styles.submitDisabled]}
+            onPress={handleReport}
+            disabled={submitting}
+          >
+            <Text style={styles.submitText}>
+              {submitting ? 'Submitting...' : 'Submit Report'}
+            </Text>
+          </TouchableOpacity>
         </ScrollView>
       </KeyboardAvoidingView>
     </Modal>
@@ -278,33 +198,6 @@ const styles = StyleSheet.create({
     color: COLORS.textSecondary,
     marginBottom: SPACING.lg,
     lineHeight: 22,
-  },
-  actionCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: SPACING.lg,
-    backgroundColor: COLORS.surface,
-    borderRadius: 16,
-    marginBottom: SPACING.md,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-  },
-  actionIcon: {
-    fontSize: 28,
-    marginRight: SPACING.md,
-  },
-  actionInfo: {
-    flex: 1,
-  },
-  actionTitle: {
-    fontSize: FONT_SIZES.md,
-    fontWeight: '600',
-    color: COLORS.textPrimary,
-    marginBottom: 4,
-  },
-  actionDescription: {
-    fontSize: FONT_SIZES.sm,
-    color: COLORS.textMuted,
   },
   reasonRow: {
     flexDirection: 'row',

@@ -253,6 +253,18 @@ export const ProfileScreen: React.FC = () => {
           </View>
           <Text style={styles.settingsArrow}>›</Text>
         </TouchableOpacity>
+
+        <TouchableOpacity
+          style={[styles.settingsItem, { marginTop: SPACING.sm }]}
+          onPress={() => navigation.navigate('Settings')}
+        >
+          <Text style={styles.settingsIcon}>⚙️</Text>
+          <View style={styles.settingsContent}>
+            <Text style={styles.settingsLabel}>Settings</Text>
+            <Text style={styles.settingsHint}>Notifications, privacy and blocked users</Text>
+          </View>
+          <Text style={styles.settingsArrow}>›</Text>
+        </TouchableOpacity>
       </View>
 
       {/* Logout Button */}

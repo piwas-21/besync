@@ -25,6 +25,8 @@ import { RootStackParamList } from '../../navigation/types';
 import { useAuth } from '../../contexts/AuthContext';
 import { useChatThread } from '../../hooks/useChatThread';
 import { MessageBubble } from '../../components/chat/MessageBubble';
+import { ReportModal } from '../../components/ReportModal';
+import { safetyApi, getSafetyErrorMessage } from '../../api/safety';
 
 type ThreadRoute = RouteProp<RootStackParamList, 'ChatThread'>;
 type ThreadNav = NativeStackNavigationProp<RootStackParamList, 'ChatThread'>;
@@ -36,7 +38,7 @@ export const ChatThreadScreen: React.FC = () => {
   const navigation = useNavigation<ThreadNav>();
   const { params } = useRoute<ThreadRoute>();
   const { user } = useAuth();
-  const { conversationId, otherUserName, otherUserPhotoUrl } = params;
+  const { conversationId, otherUserId, otherUserName, otherUserPhotoUrl } = params;
   const insets = useSafeAreaInsets();
 
   const {
@@ -56,19 +58,57 @@ export const ChatThreadScreen: React.FC = () => {
   const [menuOpen, setMenuOpen] = useState(false);
   const [isSending, setIsSending] = useState(false);
 
-  // Stub: wired to real report/block flows in T-003b.
+  const [reportOpen, setReportOpen] = useState(false);
+  const [safetyBlocked, setSafetyBlocked] = useState(false);
+
+  const unavailableReason = blockedReason ?? (safetyBlocked ? 'You blocked this user.' : null);
+
+  const confirmBlock = useCallback(() => {
+    if (!otherUserId) {
+      Alert.alert('Error', 'Could not identify this user. Please try again later.');
+      return;
+    }
+    Alert.alert(
+      'Block User',
+      `Block ${otherUserName}? They won't be able to see your profile or contact you. You can unblock them in Settings.`,
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Block',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              await safetyApi.blockUser(otherUserId);
+              setSafetyBlocked(true);
+            } catch (err) {
+              Alert.alert(
+                'Error',
+                getSafetyErrorMessage(err, 'Failed to block user. Please try again.')
+              );
+            }
+          },
+        },
+      ]
+    );
+  }, [otherUserId, otherUserName]);
+
   const onSafetyAction = useCallback(
     (action: SafetyAction) => {
       setMenuOpen(false);
-      Alert.alert(
-        action === 'report' ? 'Report' : 'Block',
-        `${action === 'report' ? 'Reporting' : 'Blocking'} ${otherUserName} is coming soon.`
-      );
+      if (!otherUserId) {
+        Alert.alert('Error', 'Could not identify this user. Please try again later.');
+        return;
+      }
+      if (action === 'report') {
+        setReportOpen(true);
+      } else {
+        confirmBlock();
+      }
     },
-    [otherUserName]
+    [otherUserId, confirmBlock]
   );
 
-  const inputDisabled = !!blockedReason;
+  const inputDisabled = !!unavailableReason;
 
   const handleChange = (text: string) => {
     setDraft(text);
@@ -134,7 +174,7 @@ export const ChatThreadScreen: React.FC = () => {
         </View>
       )}
 
-      {statusText && !blockedReason && (
+      {statusText && !unavailableReason && (
         <View style={styles.banner}>
           <Text style={styles.bannerText}>{statusText}</Text>
         </View>
@@ -166,10 +206,24 @@ export const ChatThreadScreen: React.FC = () => {
         />
       )}
 
-      {blockedReason ? (
+      {otherUserId && (
+        <ReportModal
+          visible={reportOpen}
+          onClose={() => setReportOpen(false)}
+          onReported={() => {
+            setReportOpen(false);
+            setSafetyBlocked(true);
+          }}
+          targetUserId={otherUserId}
+          targetUserName={otherUserName}
+          conversationId={conversationId}
+        />
+      )}
+
+      {unavailableReason ? (
         <View style={styles.blocked}>
           <Text style={styles.blockedText}>
-            This conversation is unavailable. {blockedReason}
+            This conversation is unavailable. {unavailableReason}
           </Text>
         </View>
       ) : (

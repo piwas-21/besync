@@ -115,9 +115,7 @@ export const SettingsScreen: React.FC<{ navigation?: any }> = ({ navigation }) =
 
   return (
     <ScrollView style={styles.container}>
-      <View style={styles.header}>
-        <Text style={styles.headerTitle}>Settings</Text>
-      </View>
+      <View style={styles.header} />
 
       {/* Notifications Section */}
       <View style={styles.section}>
@@ -178,10 +176,8 @@ export const SettingsScreen: React.FC<{ navigation?: any }> = ({ navigation }) =
         <Text style={styles.sectionTitle}>Privacy & Safety</Text>
         <SettingRow
           icon="🔒"
-          label="Blocked Users"
-          onPress={() => {
-            // TODO: Navigate to blocked users list
-          }}
+          label="Blocked users"
+          onPress={() => navigation?.navigate('BlockedUsers')}
         />
         <SettingRow
           icon="📋"
@@ -262,13 +258,7 @@ const styles = StyleSheet.create({
   },
   header: {
     paddingHorizontal: SPACING.lg,
-    paddingTop: SPACING.xl + 20,
-    paddingBottom: SPACING.md,
-  },
-  headerTitle: {
-    fontSize: FONT_SIZES.xxl,
-    fontWeight: '700',
-    color: COLORS.textPrimary,
+    paddingTop: SPACING.md,
   },
   section: {
     marginBottom: SPACING.lg,

@@ -14,6 +14,8 @@ import { VaultScreen } from '../screens/main/VaultScreen';
 import { EditProfileScreen } from '../screens/main/EditProfileScreen';
 import { EditPromptsScreen } from '../screens/main/EditPromptsScreen';
 import { ChatThreadScreen } from '../screens/main/ChatThreadScreen';
+import { SettingsScreen } from '../screens/main/SettingsScreen';
+import { BlockedUsersScreen } from '../screens/main/BlockedUsersScreen';
 import { VerificationScreen } from '../screens/verification/VerificationScreen';
 import { RootStackParamList } from './types';
 import { COLORS } from '../constants';
@@ -66,6 +68,26 @@ export const RootNavigator: React.FC = () => {
                 headerStyle: { backgroundColor: COLORS.background },
                 headerTintColor: COLORS.textPrimary,
                 presentation: 'modal',
+              }}
+            />
+            <Stack.Screen
+              name="Settings"
+              component={SettingsScreen}
+              options={{
+                headerShown: true,
+                headerTitle: 'Settings',
+                headerStyle: { backgroundColor: COLORS.background },
+                headerTintColor: COLORS.textPrimary,
+              }}
+            />
+            <Stack.Screen
+              name="BlockedUsers"
+              component={BlockedUsersScreen}
+              options={{
+                headerShown: true,
+                headerTitle: 'Blocked users',
+                headerStyle: { backgroundColor: COLORS.background },
+                headerTintColor: COLORS.textPrimary,
               }}
             />
             <Stack.Screen name="ChatThread" component={ChatThreadScreen} />
