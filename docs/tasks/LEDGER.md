@@ -4,9 +4,10 @@
 |----|-------|------|----------------------------------------------|--------|--------------------------|--------|----------|------|
 | T-001 | Comprehensive project analysis + go/no-go report | M | D=4 risk=0 parts=1 reads=y route=R1 workers=explorer:sonnet/medium x2, web-fetch spawns=3/3 | verified | orchestrator | — | — | https://claude.ai/artifact/DPPJGVjfzEhmANkUDiEaPV |
 | T-002 | Faz 0 technical cleanup (CI, auth guard, mobile tsc, migration sync) | M | D=4 risk=2 parts=1 reads=y route=R1 workers=implementer:sonnet/medium, reviewer:opus/high spawns=3/4 (2 rounds) | merged (b410f57) | implementer | refs/heads/worktree-agent-a860c13998d920775 | .claude/worktrees/agent-a860c13998d920775 | docs/tasks/T-002.md |
-| T-003 | Faz 1: Safety — report/block API + mobile wiring + moderation queue | M | — | planned | — | — | — | — |
-| T-004 | Faz 1: Chat message thread screen (realtime, voice notes) | M | — | planned | — | — | — | — |
-| T-005 | Faz 1: Photo picker + phone/selfie verification UI | M | — | planned | — | — | — | — |
+| T-003 | Faz 1: Safety backend — report/block API, enforcement, moderation queue | M | D=5 risk=2 parts=1 reads=y route=R2(A) workers=implementer:sonnet/medium, reviewer:opus/high spawns=1/2 | in_progress | implementer | — | — | docs/tasks/T-003.md |
+| T-003b | Faz 1: Safety mobile — report/block UI wiring, blocked list (after T-003, T-004) | S | — | planned | — | — | — | — |
+| T-004 | Faz 1: Mobile chat thread screen (realtime) | M | D=5 risk=1 parts=1 reads=y route=R2(A) workers=implementer:sonnet/medium, reviewer:opus/medium spawns=1/2 | in_progress | implementer | — | — | docs/tasks/T-004.md |
+| T-005 | Faz 1: Mobile photo picker + verification UI | M | D=4 risk=1 parts=1 reads=y route=R2(A) workers=implementer:sonnet/medium, reviewer:opus/medium spawns=1/2 | in_progress | implementer | — | — | docs/tasks/T-005.md |
 | T-006 | Faz 1: Push notifications (Sprint 5A.1) | M | — | planned | — | — | — | — |
 | T-007 | Faz 1: Premium via Apple IAP / Google Play Billing (replace Stripe-on-iOS plan) | L | — | planned | — | — | — | — |
 | T-008 | Faz 1: Analytics + crash reporting, security audit | M | — | planned | — | — | — | — |
