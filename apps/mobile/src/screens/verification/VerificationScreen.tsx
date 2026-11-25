@@ -7,7 +7,6 @@ import React, { useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
 import { useAuth } from '../../contexts/AuthContext';
 import { COLORS, SPACING, FONT_SIZES } from '../../constants';
-import { type VerificationFlags } from '../../api/verification';
 import { PhoneVerification } from './PhoneVerification';
 import { SelfieVerification } from './SelfieVerification';
 
@@ -15,19 +14,18 @@ type Mode = 'hub' | 'phone' | 'selfie';
 
 export const VerificationScreen: React.FC = () => {
   const { user, refreshUser } = useAuth();
-  const flags = (user ?? {}) as VerificationFlags;
   const [mode, setMode] = useState<Mode>('hub');
-  const [justVerified, setJustVerified] = useState<{ phone: boolean; selfie: boolean }>({
+  // Submission only means "sent to the server"; "Verified" comes solely from server flags.
+  const [submitted, setSubmitted] = useState<{ phone: boolean; selfie: boolean }>({
     phone: false,
     selfie: false,
   });
 
-  const phoneDone = Boolean(flags.phoneVerified) || justVerified.phone;
-  const selfieDone =
-    Boolean(flags.photoVerified) || Boolean(flags.soulIdVerified) || justVerified.selfie;
+  const phoneDone = Boolean(user?.phoneVerified);
+  const selfieDone = Boolean(user?.photoVerified || user?.soulIdVerified);
 
-  const handleVerified = (kind: 'phone' | 'selfie') => {
-    setJustVerified((prev) => ({ ...prev, [kind]: true }));
+  const handleSubmitted = (kind: 'phone' | 'selfie') => {
+    setSubmitted((prev) => ({ ...prev, [kind]: true }));
     setMode('hub');
     void refreshUser().catch(() => undefined);
   };
@@ -40,9 +38,9 @@ export const VerificationScreen: React.FC = () => {
         </TouchableOpacity>
         <Text style={styles.title}>{mode === 'phone' ? 'Verify your phone' : 'Verify your selfie'}</Text>
         {mode === 'phone' ? (
-          <PhoneVerification onVerified={() => handleVerified('phone')} />
+          <PhoneVerification onSubmitted={() => handleSubmitted('phone')} />
         ) : (
-          <SelfieVerification onVerified={() => handleVerified('selfie')} />
+          <SelfieVerification onSubmitted={() => handleSubmitted('selfie')} />
         )}
       </ScrollView>
     );
@@ -57,6 +55,7 @@ export const VerificationScreen: React.FC = () => {
         icon="📱"
         label="Phone"
         done={phoneDone}
+        pending={submitted.phone}
         hint="Confirm your number with a one-time code"
         onPress={() => setMode('phone')}
       />
@@ -64,6 +63,7 @@ export const VerificationScreen: React.FC = () => {
         icon="🔮"
         label="Selfie"
         done={selfieDone}
+        pending={submitted.selfie}
         hint="Match a live selfie to your profile photo"
         onPress={() => setMode('selfie')}
       />
@@ -76,10 +76,11 @@ interface RowProps {
   label: string;
   hint: string;
   done: boolean;
+  pending: boolean;
   onPress: () => void;
 }
 
-const VerificationRow: React.FC<RowProps> = ({ icon, label, hint, done, onPress }) => (
+const VerificationRow: React.FC<RowProps> = ({ icon, label, hint, done, pending, onPress }) => (
   <TouchableOpacity
     style={styles.row}
     onPress={onPress}
@@ -92,7 +93,7 @@ const VerificationRow: React.FC<RowProps> = ({ icon, label, hint, done, onPress 
       <Text style={styles.rowHint}>{hint}</Text>
     </View>
     <Text style={[styles.status, done ? styles.statusDone : styles.statusTodo]}>
-      {done ? '✓ Verified' : 'Verify ›'}
+      {done ? '✓ Verified' : pending ? 'Submitted — pending confirmation ›' : 'Verify ›'}
     </Text>
   </TouchableOpacity>
 );
@@ -150,6 +151,8 @@ const styles = StyleSheet.create({
   status: {
     fontSize: FONT_SIZES.sm,
     fontWeight: '600',
+    maxWidth: 120,
+    textAlign: 'right',
   },
   statusDone: {
     color: COLORS.success,

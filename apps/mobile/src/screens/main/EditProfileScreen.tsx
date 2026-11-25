@@ -39,7 +39,9 @@ export const EditProfileScreen: React.FC = () => {
   const route = useRoute<EditProfileRouteProp>();
   const isEditMode = route.params?.mode === 'edit';
 
-  const photoManager = usePhotoManager();
+  // Create mode: no profile yet, so don't fetch /photos until the profile exists.
+  const photoManager = usePhotoManager({ autoLoad: isEditMode });
+  const [profileCreated, setProfileCreated] = useState(false);
 
   // Form state
   const [displayName, setDisplayName] = useState('');
@@ -146,6 +148,9 @@ export const EditProfileScreen: React.FC = () => {
           datingMode,
         };
         await profileApi.createProfile(data);
+        // Stay in the flow: at least one photo is required before leaving.
+        setProfileCreated(true);
+        return;
       }
 
       navigation.goBack();
@@ -158,6 +163,37 @@ export const EditProfileScreen: React.FC = () => {
       setIsLoading(false);
     }
   };
+
+  // Block leaving (back gesture, hardware back, close) until a photo exists.
+  const mustAddPhoto = profileCreated && photoManager.photos.length < 1;
+  useEffect(() => {
+    if (!mustAddPhoto) return undefined;
+    return navigation.addListener('beforeRemove', (e) => {
+      e.preventDefault();
+      Alert.alert('Add a photo', 'Please add at least one photo to finish creating your profile.');
+    });
+  }, [mustAddPhoto, navigation]);
+
+  if (profileCreated) {
+    return (
+      <ScrollView style={styles.container}>
+        <View style={styles.header}>
+          <View style={styles.headerSpacer} />
+          <Text style={styles.title}>Add photos</Text>
+          <View style={styles.headerSpacer} />
+        </View>
+        <Text style={styles.subtitle}>Add at least one photo to finish (up to 6)</Text>
+        <PhotoManager manager={photoManager} />
+        <TouchableOpacity
+          style={[styles.saveButton, (mustAddPhoto || photoManager.isBusy) && styles.saveButtonDisabled]}
+          onPress={() => navigation.goBack()}
+          disabled={mustAddPhoto || photoManager.isBusy}
+        >
+          <Text style={styles.saveButtonText}>Finish</Text>
+        </TouchableOpacity>
+      </ScrollView>
+    );
+  }
 
   if (isFetching) {
     return (

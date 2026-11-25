@@ -2,7 +2,7 @@
  * Phone verification: enter number -> receive OTP (SMS / WhatsApp) -> enter 6-digit code.
  */
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { View, Text, TextInput, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { verificationApi, type OtpChannel } from '../../api/verification';
 import { COLORS } from '../../constants';
@@ -10,20 +10,30 @@ import { verificationStyles as styles, extractApiError } from './styles';
 
 const E164 = /^\+[1-9]\d{1,14}$/;
 const CODE = /^\d{6}$/;
+const RESEND_COOLDOWN_SECONDS = 30;
 
 interface Props {
-  onVerified: () => void;
+  /** Called after the code was accepted (server decides the final verified flag). */
+  onSubmitted: () => void;
 }
 
-export const PhoneVerification: React.FC<Props> = ({ onVerified }) => {
+export const PhoneVerification: React.FC<Props> = ({ onSubmitted }) => {
   const [phone, setPhone] = useState('');
   const [channel, setChannel] = useState<OtpChannel>('sms');
   const [verificationId, setVerificationId] = useState<string | null>(null);
   const [code, setCode] = useState('');
   const [isBusy, setIsBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [cooldown, setCooldown] = useState(0);
+
+  useEffect(() => {
+    if (cooldown <= 0) return undefined;
+    const timer = setTimeout(() => setCooldown((s) => s - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [cooldown]);
 
   const sendCode = async () => {
+    if (cooldown > 0) return;
     const trimmed = phone.trim();
     if (!E164.test(trimmed)) {
       setError('Use international format, e.g. +31612345678');
@@ -34,6 +44,7 @@ export const PhoneVerification: React.FC<Props> = ({ onVerified }) => {
     try {
       const result = await verificationApi.sendOtp(trimmed, channel);
       setVerificationId(result.id);
+      setCooldown(RESEND_COOLDOWN_SECONDS);
       setCode('');
     } catch (err) {
       setError(extractApiError(err, 'Could not send the code. Please try again.'));
@@ -53,7 +64,7 @@ export const PhoneVerification: React.FC<Props> = ({ onVerified }) => {
     try {
       const result = await verificationApi.verifyOtp(verificationId, code);
       if (result.success) {
-        onVerified();
+        onSubmitted();
       } else {
         setError(result.error ?? 'That code is not correct.');
       }
@@ -128,6 +139,15 @@ export const PhoneVerification: React.FC<Props> = ({ onVerified }) => {
             )}
           </TouchableOpacity>
           <TouchableOpacity
+            style={[styles.linkButton, (cooldown > 0 || isBusy) && styles.disabled]}
+            onPress={sendCode}
+            disabled={cooldown > 0 || isBusy}
+          >
+            <Text style={styles.linkText}>
+              {cooldown > 0 ? `Resend code in ${cooldown}s` : 'Resend code'}
+            </Text>
+          </TouchableOpacity>
+          <TouchableOpacity
             style={styles.linkButton}
             onPress={() => {
               setVerificationId(null);
@@ -135,7 +155,7 @@ export const PhoneVerification: React.FC<Props> = ({ onVerified }) => {
             }}
             disabled={isBusy}
           >
-            <Text style={styles.linkText}>Use a different number / resend</Text>
+            <Text style={styles.linkText}>Use a different number</Text>
           </TouchableOpacity>
         </>
       )}

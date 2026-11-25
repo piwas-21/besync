@@ -21,7 +21,6 @@ import { profileApi, Profile } from '../../api';
 import { COLORS, SPACING, FONT_SIZES } from '../../constants';
 import { RootStackParamList } from '../../navigation/types';
 import { IntentionBadge } from '../../components/IntentionBadge';
-import { type VerificationFlags } from '../../api/verification';
 import { VoicePromptBubble } from '../../components/VoicePromptBubble';
 
 type ProfileNavigationProp = NativeStackNavigationProp<RootStackParamList>;
@@ -120,8 +119,7 @@ export const ProfileScreen: React.FC = () => {
   }
 
   // Profile exists — show profile data
-  const verificationFlags = (user ?? {}) as VerificationFlags;
-  const isSelfieVerified = Boolean(verificationFlags.photoVerified || verificationFlags.soulIdVerified);
+  const isSelfieVerified = Boolean(user?.photoVerified || user?.soulIdVerified);
   return (
     <ScrollView style={styles.container}>
       {/* Profile Header */}
@@ -188,10 +186,10 @@ export const ProfileScreen: React.FC = () => {
           <Text
             style={[
               styles.infoValue,
-              verificationFlags.phoneVerified ? styles.verified : styles.notVerified,
+              user?.phoneVerified ? styles.verified : styles.notVerified,
             ]}
           >
-            {verificationFlags.phoneVerified ? '✓ Verified' : '✗ Not Verified'}
+            {user?.phoneVerified ? '✓ Verified' : '✗ Not Verified'}
           </Text>
         </View>
         <View style={styles.infoRow}>

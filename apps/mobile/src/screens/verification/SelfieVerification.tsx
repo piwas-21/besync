@@ -7,14 +7,16 @@ import React, { useState } from 'react';
 import { View, Text, TouchableOpacity, ActivityIndicator, Alert, Linking } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { verificationApi } from '../../api/verification';
+import { prepareImageForUpload } from '../../utils/imageUpload';
 import { COLORS } from '../../constants';
 import { verificationStyles as styles, extractApiError } from './styles';
 
 interface Props {
-  onVerified: () => void;
+  /** Called after the selfie was accepted for processing (server decides the final state). */
+  onSubmitted: () => void;
 }
 
-export const SelfieVerification: React.FC<Props> = ({ onVerified }) => {
+export const SelfieVerification: React.FC<Props> = ({ onSubmitted }) => {
   const [isBusy, setIsBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -43,10 +45,11 @@ export const SelfieVerification: React.FC<Props> = ({ onVerified }) => {
 
     setIsBusy(true);
     try {
+      const selfieUri = await prepareImageForUpload(shot.assets[0]);
       const request = await verificationApi.initiateSelfie();
-      const result = await verificationApi.uploadSelfie(request.id, shot.assets[0].uri);
+      const result = await verificationApi.uploadSelfie(request.id, selfieUri);
       if (result.verified) {
-        onVerified();
+        onSubmitted();
       } else {
         setError(result.reason ?? 'We could not match your selfie. Please try again.');
       }

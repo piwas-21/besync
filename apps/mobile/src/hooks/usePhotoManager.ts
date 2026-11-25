@@ -8,6 +8,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Alert, Linking } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import { photosApi, MAX_PHOTOS, type PhotoRecord } from '../api/photos';
+import { assertAllowedImageType, prepareImageForUpload } from '../utils/imageUpload';
 
 export type PhotoSource = 'library' | 'camera';
 
@@ -36,14 +37,16 @@ const showPermissionDenied = (source: PhotoSource) => {
 };
 
 interface UsePhotoManagerOptions {
+  /** When false, /photos is not fetched on mount (e.g. profile not created yet). */
+  autoLoad?: boolean;
   /** Runs before the first server call (e.g. make sure the profile exists). */
   prepare?: () => Promise<void>;
 }
 
 export const usePhotoManager = (options: UsePhotoManagerOptions = {}) => {
-  const { prepare } = options;
+  const { prepare, autoLoad = true } = options;
   const [photos, setPhotos] = useState<PhotoRecord[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(autoLoad);
   const [isBusy, setIsBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -66,8 +69,8 @@ export const usePhotoManager = (options: UsePhotoManagerOptions = {}) => {
   }, []);
 
   useEffect(() => {
-    void refresh();
-  }, [refresh]);
+    if (autoLoad) void refresh();
+  }, [autoLoad, refresh]);
 
   const pick = useCallback(
     async (source: PhotoSource) => {
@@ -96,7 +99,9 @@ export const usePhotoManager = (options: UsePhotoManagerOptions = {}) => {
       setError(null);
       try {
         if (prepare) await prepare();
-        await photosApi.upload(asset.uri, asset.mimeType);
+        assertAllowedImageType(asset);
+        const jpegUri = await prepareImageForUpload(asset);
+        await photosApi.upload(jpegUri);
         await refresh();
       } catch (err) {
         const message = extractMessage(err, 'Upload failed. Please try again.');

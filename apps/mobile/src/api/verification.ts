@@ -8,12 +8,6 @@ import apiClient from './client';
 
 export type OtpChannel = 'sms' | 'whatsapp';
 
-/** Verification flags returned on the user object by GET /auth/me. */
-export interface VerificationFlags {
-  phoneVerified?: boolean;
-  photoVerified?: boolean;
-  soulIdVerified?: boolean;
-}
 
 export interface OtpSentResponse {
   id: string;

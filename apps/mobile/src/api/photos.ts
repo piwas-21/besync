@@ -32,14 +32,6 @@ interface PresignedUpload {
   photoId: string;
 }
 
-/** Normalise a picker mime type to one the backend accepts (defaults to JPEG). */
-export const resolveContentType = (mimeType?: string | null): string => {
-  const normalised = (mimeType ?? '').toLowerCase();
-  return (ALLOWED_PHOTO_TYPES as readonly string[]).includes(normalised)
-    ? normalised
-    : 'image/jpeg';
-};
-
 export const photosApi = {
   list: async (): Promise<PhotoRecord[]> => {
     const response = await apiClient.get<PhotoRecord[]>('/photos');
@@ -69,9 +61,9 @@ export const photosApi = {
     return response.data;
   },
 
-  /** Full presigned flow for one local image. */
-  upload: async (fileUri: string, mimeType?: string | null): Promise<PhotoRecord> => {
-    const contentType = resolveContentType(mimeType);
+  /** Full presigned flow for one local JPEG (see utils/imageUpload prepareImageForUpload). */
+  upload: async (fileUri: string): Promise<PhotoRecord> => {
+    const contentType = 'image/jpeg';
     const presigned = await photosApi.requestUpload(contentType);
     await photosApi.putToPresignedUrl(presigned.url, fileUri, contentType);
     return photosApi.confirm(presigned.photoId);

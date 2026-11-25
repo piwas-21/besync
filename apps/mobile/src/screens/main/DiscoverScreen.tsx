@@ -25,7 +25,9 @@ import {
   ActivityIndicator,
   Image,
 } from 'react-native';
+import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { COLORS, SPACING, FONT_SIZES } from '../../constants';
+import { photosApi } from '../../api/photos';
 import { discoveryApi, DiscoveryProfile } from '../../api/discover';
 import { IntentionBadge } from '../../components/IntentionBadge';
 import { VoicePromptBubble } from '../../components/VoicePromptBubble';
@@ -33,7 +35,63 @@ import { VoicePromptBubble } from '../../components/VoicePromptBubble';
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 const SWIPE_THRESHOLD = SCREEN_WIDTH * 0.25;
 
+type PhotoGate = 'checking' | 'open' | 'needs-photo' | 'needs-profile';
+
+/** Discover is only available once the user has at least one photo. */
 export const DiscoverScreen: React.FC = () => {
+  const navigation = useNavigation<any>();
+  const [gate, setGate] = useState<PhotoGate>('checking');
+
+  useFocusEffect(
+    useCallback(() => {
+      let active = true;
+      photosApi
+        .list()
+        .then((photos) => active && setGate(photos.length > 0 ? 'open' : 'needs-photo'))
+        .catch((err) => {
+          if (!active) return;
+          // 404 = no profile yet. Other errors (offline) fail open so the deck can show its own error.
+          setGate(err?.response?.status === 404 ? 'needs-profile' : 'open');
+        });
+      return () => {
+        active = false;
+      };
+    }, []),
+  );
+
+  if (gate === 'checking') {
+    return (
+      <View style={styles.photoGate}>
+        <ActivityIndicator size="large" color={COLORS.primary} />
+      </View>
+    );
+  }
+
+  if (gate !== 'open') {
+    return (
+      <View style={styles.photoGate}>
+        <Text style={styles.photoGateTitle}>Add a photo to start discovering</Text>
+        <Text style={styles.photoGateText}>
+          Profiles need at least one photo before you can see and be seen.
+        </Text>
+        <TouchableOpacity
+          style={styles.photoGateButton}
+          onPress={() =>
+            navigation.navigate('EditProfile', { mode: gate === 'needs-profile' ? 'create' : 'edit' })
+          }
+        >
+          <Text style={styles.photoGateButtonText}>
+            {gate === 'needs-profile' ? 'Create profile' : 'Add a photo'}
+          </Text>
+        </TouchableOpacity>
+      </View>
+    );
+  }
+
+  return <DiscoverDeck />;
+};
+
+const DiscoverDeck: React.FC = () => {
   const [profiles, setProfiles] = useState<DiscoveryProfile[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [remainingPicks, setRemainingPicks] = useState(0);
@@ -336,6 +394,37 @@ export const DiscoverScreen: React.FC = () => {
 };
 
 const styles = StyleSheet.create({
+  photoGate: {
+    flex: 1,
+    backgroundColor: COLORS.background,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: SPACING.lg,
+  },
+  photoGateTitle: {
+    fontSize: FONT_SIZES.xl,
+    fontWeight: '700',
+    color: COLORS.textPrimary,
+    textAlign: 'center',
+  },
+  photoGateText: {
+    marginTop: SPACING.sm,
+    fontSize: FONT_SIZES.sm,
+    color: COLORS.textSecondary,
+    textAlign: 'center',
+  },
+  photoGateButton: {
+    marginTop: SPACING.lg,
+    backgroundColor: COLORS.primary,
+    borderRadius: 12,
+    paddingVertical: SPACING.md,
+    paddingHorizontal: SPACING.xl,
+  },
+  photoGateButtonText: {
+    color: COLORS.textPrimary,
+    fontSize: FONT_SIZES.md,
+    fontWeight: '600',
+  },
   container: {
     flex: 1,
     backgroundColor: COLORS.background,

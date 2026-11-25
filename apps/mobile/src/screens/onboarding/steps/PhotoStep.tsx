@@ -4,13 +4,14 @@
  * Photos upload immediately via the presigned R2 flow (max 6).
  */
 
-import React, { useCallback } from 'react';
+import React, { useCallback, useState } from 'react';
 import {
   View,
   Text,
   TouchableOpacity,
   StyleSheet,
   ScrollView,
+  Alert,
 } from 'react-native';
 import { StepProps } from './types';
 import { COLORS, SPACING, FONT_SIZES } from '../../../constants';
@@ -18,33 +19,51 @@ import { profileApi } from '../../../api/profile';
 import { usePhotoManager } from '../../../hooks/usePhotoManager';
 import { PhotoManager } from '../../../components/PhotoManager';
 import { type OnboardingData } from '../OnboardingFlow';
+import { type DatingMode } from '../../../constants/intentionBadge';
 
-/** Photos are attached to a profile, so make sure one exists before uploading. */
-const ensureProfileExists = async (data: OnboardingData): Promise<void> => {
+/**
+ * Photos are attached to a profile. Create the profile from the current onboarding data,
+ * or update the existing one so server state always matches the latest answers
+ * (the user may have gone back and edited earlier steps).
+ */
+const syncProfile = async (data: OnboardingData): Promise<void> => {
+  const fields = {
+    displayName: data.displayName,
+    dateOfBirth: data.dateOfBirth,
+    ...(data.gender && { gender: data.gender }),
+    ...(data.bio && { bio: data.bio }),
+    ...(data.datingMode && { datingMode: data.datingMode as DatingMode }),
+  };
   try {
     await profileApi.getMyProfile();
   } catch (error: unknown) {
     const status = (error as { response?: { status?: number } })?.response?.status;
     if (status !== 404) throw error;
-    await profileApi.createProfile({
-      displayName: data.displayName,
-      dateOfBirth: data.dateOfBirth,
-      ...(data.gender && { gender: data.gender }),
-      ...(data.bio && { bio: data.bio }),
-      ...(data.datingMode && { datingMode: data.datingMode as never }),
-    });
+    await profileApi.createProfile(fields);
+    return;
   }
+  await profileApi.updateProfile(fields);
 };
 
 export const PhotoStep: React.FC<StepProps> = ({ data, onNext, onBack }) => {
-  const prepare = useCallback(() => ensureProfileExists(data), [data]);
+  const [isSyncing, setIsSyncing] = useState(false);
+  const prepare = useCallback(() => syncProfile(data), [data]);
   const manager = usePhotoManager({ prepare });
   const { photos, isBusy } = manager;
   const hasPhoto = photos.length > 0;
 
-  const handleContinue = () => {
+  const handleContinue = async () => {
     if (!hasPhoto) return;
-    onNext({ photoUri: photos[0].url });
+    setIsSyncing(true);
+    try {
+      // Push the final onboarding answers (covers edits made after going back).
+      await syncProfile(data);
+      onNext({ photoUri: photos[0].url });
+    } catch {
+      Alert.alert('Could not save profile', 'Please check your connection and try again.');
+    } finally {
+      setIsSyncing(false);
+    }
   };
 
   return (
@@ -68,9 +87,9 @@ export const PhotoStep: React.FC<StepProps> = ({ data, onNext, onBack }) => {
 
       <View style={styles.actionSection}>
         <TouchableOpacity
-          style={[styles.continueButton, (!hasPhoto || isBusy) && styles.continueDisabled]}
+          style={[styles.continueButton, (!hasPhoto || isBusy || isSyncing) && styles.continueDisabled]}
           onPress={handleContinue}
-          disabled={!hasPhoto || isBusy}
+          disabled={!hasPhoto || isBusy || isSyncing}
           accessibilityLabel="Continue"
         >
           <Text style={styles.continueText}>Continue</Text>
