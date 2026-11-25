@@ -1,3 +1,5 @@
+import { monitoringEnabled } from './instrument'; // must stay the first import (Sentry)
+
 /**
  * BeSync Core API - NestJS Application Entry Point
  *
@@ -5,7 +7,7 @@
  * Domain-Driven Design principles with Fastify for high performance.
  */
 
-import { NestFactory } from '@nestjs/core';
+import { NestFactory, HttpAdapterHost } from '@nestjs/core';
 import {
   FastifyAdapter,
   NestFastifyApplication,
@@ -14,6 +16,7 @@ import { ValidationPipe, VersioningType } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import helmet from '@fastify/helmet';
 import { AppModule } from './app.module';
+import { SentryExceptionFilter } from './common/monitoring';
 
 async function bootstrap() {
   // Create NestJS app with Fastify adapter for better performance
@@ -21,6 +24,11 @@ async function bootstrap() {
     AppModule,
     new FastifyAdapter({ logger: true }),
   );
+
+  // Report unexpected errors / 5xx to Sentry (client responses unchanged)
+  if (monitoringEnabled) {
+    app.useGlobalFilters(new SentryExceptionFilter(app.get(HttpAdapterHost).httpAdapter));
+  }
 
   // Security headers — OWASP A05 Security Misconfiguration
   const isDev = process.env.NODE_ENV !== 'production';
