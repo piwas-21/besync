@@ -26,6 +26,7 @@ import { SocialLoginDto, SocialProvider } from '../dto/social-login.dto';
 import { ConfigService } from '@nestjs/config';
 import { OAuth2Client } from 'google-auth-library';
 import * as appleSignin from 'apple-signin-auth';
+import { withDerivedPhotoVerified } from './photo-verification';
 
 // Token expiration times
 const EMAIL_VERIFICATION_EXPIRY_HOURS = 24;
@@ -93,7 +94,7 @@ export class AuthService {
     const token = this.generateToken(user.id);
 
     return {
-      user: this.sanitizeUser(user),
+      user: await this.sanitizeUser(user),
       token,
       emailVerificationSent: emailSent,
     };
@@ -140,7 +141,7 @@ export class AuthService {
     const token = this.generateToken(user.id);
 
     return {
-      user: this.sanitizeUser(user),
+      user: await this.sanitizeUser(user),
       token,
     };
   }
@@ -396,11 +397,12 @@ export class AuthService {
   }
 
   /**
-   * Remove sensitive fields from user object
+   * Remove sensitive fields; photoVerified is the derived value (bound to the
+   * lead photo) and the internal photoVerifiedPhotoId is not sent to clients.
    */
-  private sanitizeUser(user: any) {
+  private async sanitizeUser(user: any) {
     const { passwordHash, ...sanitized } = user;
-    return sanitized;
+    return withDerivedPhotoVerified(this.prisma, sanitized);
   }
 
   /**
@@ -460,7 +462,7 @@ export class AuthService {
     const token = this.generateToken(user.id);
 
     return {
-      user: this.sanitizeUser(user),
+      user: await this.sanitizeUser(user),
       token,
       isNewUser,
       provider: dto.provider,

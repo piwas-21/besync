@@ -19,9 +19,11 @@ import {
   PutObjectCommand,
   GetObjectCommand,
   DeleteObjectCommand,
+  CopyObjectCommand,
   HeadObjectCommand,
   ListObjectsV2Command,
 } from '@aws-sdk/client-s3';
+import { randomBytes } from 'crypto';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 
 export interface PresignedUrlResult {
@@ -171,6 +173,24 @@ export class StorageService implements OnModuleInit {
   }
 
   /**
+   * Server-side copy within the bucket (S3 CopyObject, supported by R2).
+   *
+   * Used to turn a client-writable staging upload into an immutable final
+   * object. Content type and metadata are carried over.
+   */
+  async copyObject(sourceKey: string, destinationKey: string): Promise<void> {
+    const command = new CopyObjectCommand({
+      Bucket: this.bucket,
+      Key: destinationKey,
+      // "bucket/key", URL-encoded per path segment as the S3 API requires
+      CopySource: `${this.bucket}/${sourceKey.split('/').map(encodeURIComponent).join('/')}`,
+    });
+
+    await this.client.send(command);
+    this.logger.debug(`Copied object: ${sourceKey} -> ${destinationKey}`);
+  }
+
+  /**
    * Delete multiple objects by prefix.
    *
    * Used by: GDPR "right to erasure" — delete all photos for a user.
@@ -236,6 +256,7 @@ export class StorageService implements OnModuleInit {
    * Generate a standardized object key for user photos.
    *
    * Pattern: photos/{userId}/{photoId}.{ext}
+   * (legacy layout; new uploads use staging + final keys below)
    */
   generatePhotoKey(
     userId: string,
@@ -243,6 +264,28 @@ export class StorageService implements OnModuleInit {
     extension = 'jpg',
   ): string {
     return `photos/${userId}/${photoId}.${extension}`;
+  }
+
+  /**
+   * Key a client uploads to through a presigned PUT.
+   *
+   * Pattern: staging/{userId}/{photoId}.{ext}
+   * Writable by the client for the lifetime of the URL, so nothing may ever
+   * reference it: the server copies it to a final key first.
+   */
+  generateStagingKey(userId: string, photoId: string, extension = 'jpg'): string {
+    return `staging/${userId}/${photoId}.${extension}`;
+  }
+
+  /**
+   * Immutable key a photo is served and verified from.
+   *
+   * Pattern: photos/{userId}/{photoId}-{random}.{ext}
+   * Never handed out in a presigned PUT, and the random part cannot be guessed,
+   * so nobody can write to it after the server copied the staged upload there.
+   */
+  generateFinalPhotoKey(userId: string, photoId: string, extension = 'jpg'): string {
+    return `photos/${userId}/${photoId}-${randomBytes(16).toString('hex')}.${extension}`;
   }
 
   /**

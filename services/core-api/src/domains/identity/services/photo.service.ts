@@ -16,10 +16,14 @@ import {
   NotFoundException,
   BadRequestException,
   ForbiddenException,
+  ConflictException,
 } from '@nestjs/common';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 import { StorageService, PresignedUrlResult } from '../../../common/storage';
 import * as crypto from 'crypto';
+import { pickLeadPhoto } from './photo-verification';
+
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** Maximum number of photos per profile */
 const MAX_PHOTOS = 6;
@@ -92,7 +96,9 @@ export class PhotoService {
     // 3. Generate photo ID and storage key
     const photoId = crypto.randomUUID();
     const extension = this.getExtensionFromMimeType(request.contentType);
-    const key = this.storage.generatePhotoKey(userId, photoId, extension);
+    // The client only ever gets a URL for a STAGING key; confirmUpload copies the
+    // object to a final key that is never writable (see confirmUpload).
+    const key = this.storage.generateStagingKey(userId, photoId, extension);
 
     // 4. Generate presigned URL
     const presigned = await this.storage.getPresignedUploadUrl(
@@ -121,6 +127,10 @@ export class PhotoService {
     photoId: string,
     options?: { isLive?: boolean; isPrimary?: boolean },
   ): Promise<PhotoRecord> {
+    if (!UUID_PATTERN.test(photoId)) {
+      throw new BadRequestException('Invalid photo id.');
+    }
+
     const profile = await this.prisma.profile.findUnique({
       where: { userId },
       include: { photos: true },
@@ -130,39 +140,68 @@ export class PhotoService {
       throw new NotFoundException('Profile not found.');
     }
 
-    // Determine the storage key (try common extensions)
-    const key = await this.resolvePhotoKey(userId, photoId);
-    if (!key) {
+    // An upload can be confirmed once: a second confirm would turn bytes that
+    // were re-PUT to the same (still presigned) staging key into a new photo.
+    if (profile.photos.some((p) => p.id === photoId)) {
+      throw new ConflictException('This upload was already confirmed.');
+    }
+
+    // Find the staged upload (try common extensions)
+    const stagingKey = await this.resolveStagingKey(userId, photoId);
+    if (!stagingKey) {
       throw new NotFoundException(
         'Photo not found in storage. The upload may have failed or expired.',
       );
     }
 
-    // Determine ordering and primary status
+    // Immutable copy: the presigned PUT URL stays valid for a few minutes and
+    // must not be able to overwrite the bytes of a photo that a selfie was
+    // verified against. The final key is random, never presigned for writing,
+    // and the staging object is removed right after the copy.
+    const extension = stagingKey.slice(stagingKey.lastIndexOf('.') + 1);
+    const finalKey = this.storage.generateFinalPhotoKey(userId, photoId, extension);
+    await this.storage.copyObject(stagingKey, finalKey);
+    await this.removeStagingObject(stagingKey);
+
+    // The profile always has a lead photo: the first photo is primary, and so is
+    // any photo uploaded to a profile that has none flagged (legacy data).
     const currentPhotoCount = profile.photos.length;
-    const isPrimary =
-      options?.isPrimary ?? currentPhotoCount === 0; // First photo is primary by default
+    const hasPrimary = profile.photos.some((p) => p.isPrimary);
+    const isPrimary = (options?.isPrimary ?? false) || !hasPrimary;
     const order = currentPhotoCount;
 
-    // If setting as primary, unset current primary
+    // A new lead photo voids a verification made against the old one
     if (isPrimary && currentPhotoCount > 0) {
-      await this.prisma.photo.updateMany({
-        where: { profileId: profile.id, isPrimary: true },
-        data: { isPrimary: false },
-      });
+      await this.invalidatePhotoVerification(userId);
     }
 
-    // Create the photo record
-    const photo = await this.prisma.photo.create({
-      data: {
-        id: photoId,
-        profileId: profile.id,
-        url: this.storage.getPublicUrl(key),
-        isPrimary,
-        isLive: options?.isLive ?? false,
-        order,
-      },
-    });
+    // Unset the old primary and create the new photo together: a failure must not
+    // leave the profile without a primary.
+    let photo;
+    try {
+      photo = await this.prisma.$transaction(async (tx) => {
+        if (isPrimary && currentPhotoCount > 0) {
+          await tx.photo.updateMany({
+            where: { profileId: profile.id, isPrimary: true },
+            data: { isPrimary: false },
+          });
+        }
+        return tx.photo.create({
+          data: {
+            id: photoId,
+            profileId: profile.id,
+            // Always the final, immutable object: this is what verification compares
+            url: this.storage.getPublicUrl(finalKey),
+            isPrimary,
+            isLive: options?.isLive ?? false,
+            order,
+          },
+        });
+      });
+    } catch (error) {
+      await this.storage.deleteObject(finalKey).catch(() => undefined);
+      throw error;
+    }
 
     this.logger.log(
       `Photo confirmed: ${photoId} for user ${userId} (primary: ${isPrimary})`,
@@ -220,12 +259,20 @@ export class PhotoService {
       throw new NotFoundException('Profile not found.');
     }
 
-    const photo = await this.prisma.photo.findFirst({
-      where: { id: photoId, profileId: profile.id },
+    const photos = await this.prisma.photo.findMany({
+      where: { profileId: profile.id },
     });
+    const photo = photos.find((p) => p.id === photoId);
 
     if (!photo) {
       throw new NotFoundException('Photo not found.');
+    }
+
+    // Deleting the LEAD photo (the primary, or the first one when none is
+    // flagged) voids a selfie verification made against it. Done first: if a
+    // later step fails the user merely has to re-verify.
+    if (pickLeadPhoto(photos)?.id === photoId) {
+      await this.invalidatePhotoVerification(userId);
     }
 
     // Delete from R2 storage
@@ -241,38 +288,28 @@ export class PhotoService {
       );
     }
 
-    // Delete from database
-    await this.prisma.photo.delete({ where: { id: photoId } });
+    await this.prisma.$transaction(async (tx) => {
+      await tx.photo.delete({ where: { id: photoId } });
 
-    // If deleted photo was primary, promote the next one
-    if (photo.isPrimary) {
-      const nextPhoto = await this.prisma.photo.findFirst({
+      const remaining = await tx.photo.findMany({
         where: { profileId: profile.id },
-        orderBy: { order: 'asc' },
+        orderBy: [{ order: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }],
       });
 
-      if (nextPhoto) {
-        await this.prisma.photo.update({
-          where: { id: nextPhoto.id },
-          data: { isPrimary: true },
-        });
+      // A profile with photos always has a primary: promote the next photo
+      // when the primary went away (or none was ever flagged).
+      const next = remaining[0];
+      if (next && !remaining.some((p) => p.isPrimary)) {
+        await tx.photo.update({ where: { id: next.id }, data: { isPrimary: true } });
       }
-    }
 
-    // Reorder remaining photos
-    const remainingPhotos = await this.prisma.photo.findMany({
-      where: { profileId: profile.id },
-      orderBy: { order: 'asc' },
+      // Close the gap in the ordering
+      await Promise.all(
+        remaining.map((p, index) =>
+          tx.photo.update({ where: { id: p.id }, data: { order: index } }),
+        ),
+      );
     });
-
-    await Promise.all(
-      remainingPhotos.map((p: { id: string }, index: number) =>
-        this.prisma.photo.update({
-          where: { id: p.id },
-          data: { order: index },
-        }),
-      ),
-    );
 
     this.logger.log(`Photo deleted: ${photoId} for user ${userId}`);
   }
@@ -297,16 +334,21 @@ export class PhotoService {
       throw new NotFoundException('Photo not found.');
     }
 
-    // Unset current primary
-    await this.prisma.photo.updateMany({
-      where: { profileId: profile.id, isPrimary: true },
-      data: { isPrimary: false },
-    });
+    // A different primary photo voids a selfie verification made against the old one
+    if (!photo.isPrimary) {
+      await this.invalidatePhotoVerification(userId);
+    }
 
-    // Set new primary
-    const updated = await this.prisma.photo.update({
-      where: { id: photoId },
-      data: { isPrimary: true },
+    // Swap atomically so the profile never ends up without a primary
+    const updated = await this.prisma.$transaction(async (tx) => {
+      await tx.photo.updateMany({
+        where: { profileId: profile.id, isPrimary: true },
+        data: { isPrimary: false },
+      });
+      return tx.photo.update({
+        where: { id: photoId },
+        data: { isPrimary: true },
+      });
     });
 
     return {
@@ -353,15 +395,49 @@ export class PhotoService {
       ),
     );
 
-    return this.getUserPhotos(userId);
+    const reordered = await this.getUserPhotos(userId);
+
+    // Order only matters for verification when no photo is flagged primary:
+    // then the first photo is the one selfies are compared with.
+    const hasFlaggedPrimary = profile.photos.some((p) => p.isPrimary);
+    if (!hasFlaggedPrimary) {
+      const previousLead = [...profile.photos].sort((a, b) => a.order - b.order)[0]?.id;
+      if (reordered[0] && reordered[0].id !== previousLead) {
+        await this.invalidatePhotoVerification(userId);
+      }
+    }
+
+    return reordered;
+  }
+
+  /**
+   * A selfie verification is only valid for the primary photo it was compared
+   * with: clear photoVerified when that photo changes or goes away.
+   *
+   * Only photoVerified is cleared. soulIdVerified belongs to the separate
+   * zero-knowledge Soul ID proof (SoulIdService) and is not tied to any photo;
+   * selfie verification does not set it.
+   */
+  private async invalidatePhotoVerification(userId: string): Promise<void> {
+    const { count } = await this.prisma.user.updateMany({
+      where: { id: userId, photoVerified: true },
+      data: { photoVerified: false, photoVerifiedPhotoId: null },
+    });
+    if (count > 0) {
+      this.logger.log(`Selfie verification cleared for user ${userId}: primary photo changed`);
+    }
   }
 
   /**
    * Delete all photos for a user (GDPR erasure).
    */
   async deleteAllUserPhotos(userId: string): Promise<number> {
+    await this.invalidatePhotoVerification(userId);
+
     // Delete from R2
-    const deletedCount = await this.storage.deleteByPrefix(`photos/${userId}/`);
+    const deletedCount =
+      (await this.storage.deleteByPrefix(`photos/${userId}/`)) +
+      (await this.storage.deleteByPrefix(`staging/${userId}/`));
 
     // Delete from database
     const profile = await this.prisma.profile.findUnique({
@@ -396,16 +472,29 @@ export class PhotoService {
   }
 
   /**
-   * Try to find the photo in R2 by trying common extensions.
+   * Remove the client-writable staging object after it was copied. Failing here
+   * is harmless (nothing references the staging key; it also expires with the
+   * bucket lifecycle rule on staging/), so it is only logged.
    */
-  private async resolvePhotoKey(
+  private async removeStagingObject(stagingKey: string): Promise<void> {
+    try {
+      await this.storage.deleteObject(stagingKey);
+    } catch (error) {
+      this.logger.warn(`Could not delete staging object ${stagingKey}`, error);
+    }
+  }
+
+  /**
+   * Try to find the staged upload in R2 by trying common extensions.
+   */
+  private async resolveStagingKey(
     userId: string,
     photoId: string,
   ): Promise<string | null> {
     const extensions = ['jpg', 'png', 'webp', 'heic', 'heif'];
 
     for (const ext of extensions) {
-      const key = this.storage.generatePhotoKey(userId, photoId, ext);
+      const key = this.storage.generateStagingKey(userId, photoId, ext);
       if (await this.storage.objectExists(key)) {
         return key;
       }

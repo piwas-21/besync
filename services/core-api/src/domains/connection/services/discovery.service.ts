@@ -17,11 +17,13 @@
  */
 
 import {
+  BadRequestException,
   Injectable,
   Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../../../common/prisma/prisma.service';
+import { isPhotoVerified, pickLeadPhoto } from '../../identity/services/photo-verification';
 
 export const DEFAULT_DAILY_PICKS = 10;
 export const PREMIUM_DAILY_PICKS = 25;
@@ -84,12 +86,16 @@ export class DiscoveryService {
       include: {
         photos: {
           orderBy: { order: 'asc' },
-          select: { url: true, isPrimary: true, order: true },
+          // id + createdAt: needed to pick the lead photo the badge is bound to
+          select: { id: true, url: true, isPrimary: true, order: true, createdAt: true },
         },
         user: {
           select: {
             id: true,
             subscriptionTier: true,
+            photoVerified: true,
+            photoVerifiedPhotoId: true,
+            soulIdVerified: true,
           },
         },
       },
@@ -136,6 +142,10 @@ export class DiscoveryService {
     fromUserId: string,
     toUserId: string,
   ): Promise<{ success: boolean; isMatch: boolean; matchId?: string }> {
+    if (fromUserId === toUserId) {
+      throw new BadRequestException('You cannot like yourself');
+    }
+
     // Check if the target user exists
     const targetUser = await this.prisma.user.findUnique({
       where: { id: toUserId },
@@ -196,24 +206,52 @@ export class DiscoveryService {
       const user1Id = sorted[0]!;
       const user2Id = sorted[1]!;
 
-      const match = await this.prisma.match.upsert({
-        where: {
-          user1Id_user2Id: { user1Id, user2Id },
-        },
-        update: {},
-        create: {
-          user1: { connect: { id: user1Id } },
-          user2: { connect: { id: user2Id } },
-        },
+      // The block check above ran before this point, so a block filed in the
+      // meantime could otherwise leave an ACTIVE match for a blocked pair.
+      // Upsert and re-check the block in one transaction; a block that landed
+      // before the check turns the match BLOCKED. (Chat refuses blocked pairs
+      // anyway, so a block landing after the check cannot be exploited.)
+      const outcome = await this.prisma.$transaction(async (tx) => {
+        const match = await tx.match.upsert({
+          where: {
+            user1Id_user2Id: { user1Id, user2Id },
+          },
+          update: {},
+          create: {
+            user1: { connect: { id: user1Id } },
+            user2: { connect: { id: user2Id } },
+          },
+        });
+
+        const blockedNow = await tx.block.findFirst({
+          where: {
+            OR: [
+              { blockerUserId: fromUserId, blockedUserId: toUserId },
+              { blockerUserId: toUserId, blockedUserId: fromUserId },
+            ],
+          },
+          select: { id: true },
+        });
+        if (blockedNow) {
+          if (match.status === 'ACTIVE') {
+            await tx.match.update({ where: { id: match.id }, data: { status: 'BLOCKED' } });
+          }
+          return { isMatch: false as const };
+        }
+
+        // A previously BLOCKED or UNMATCHED match is not revived by new likes.
+        if (match.status !== 'ACTIVE') {
+          return { isMatch: false as const };
+        }
+        return { isMatch: true as const, matchId: match.id };
       });
 
-      // A previously BLOCKED or UNMATCHED match is not revived by new likes.
-      if (match.status !== 'ACTIVE') {
+      if (!outcome.isMatch) {
         return { success: true, isMatch: false };
       }
 
       this.logger.log(`Match created: ${user1Id} <-> ${user2Id}`);
-      return { success: true, isMatch: true, matchId: match.id };
+      return { success: true, isMatch: true, matchId: outcome.matchId };
     }
 
     return { success: true, isMatch: false };
@@ -284,7 +322,12 @@ export class DiscoveryService {
     const badges: string[] = [];
     if (profile.gentlemanBadge) badges.push('gentleman');
     if (profile.ladyBadge) badges.push('lady');
-    if (profile.user?.soulIdVerified) badges.push('verified');
+    // Selfie-verified (only while the verified photo is still the lead photo)
+    // or Soul ID (ZKP) verified
+    const leadPhotoId = pickLeadPhoto(profile.photos ?? [])?.id;
+    if (isPhotoVerified(profile.user ?? {}, leadPhotoId) || profile.user?.soulIdVerified) {
+      badges.push('verified');
+    }
     if (Array.isArray(profile.badges)) {
       badges.push(...profile.badges);
     }

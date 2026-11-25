@@ -6,7 +6,19 @@
  * @module Communication/Chat
  */
 
-import { IsString, IsUUID, IsOptional, IsBoolean, MaxLength, IsNotEmpty } from 'class-validator';
+import {
+  IsString,
+  IsUUID,
+  IsOptional,
+  IsBoolean,
+  MaxLength,
+  IsNotEmpty,
+  IsInt,
+  Min,
+  Max,
+  IsDateString,
+} from 'class-validator';
+import { Type } from 'class-transformer';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export class SendMessageDto {
@@ -59,10 +71,56 @@ export class MessageResponseDto {
   expiresAt!: Date;
 }
 
+/** Query of GET /chat/conversations/:conversationId/messages. */
+export class GetMessagesQueryDto {
+  @ApiPropertyOptional({ description: 'Max messages (1-100)', default: 50 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(100)
+  limit?: number;
+
+  @ApiPropertyOptional({
+    description: 'Cursor: id of the oldest message already loaded; returns strictly older ones',
+  })
+  @IsOptional()
+  @IsUUID()
+  before?: string;
+
+  @ApiPropertyOptional({
+    description:
+      'Optional createdAt (ISO 8601) of the cursor message. Used with `before` as a (createdAt, id) ' +
+      'pair; on its own returns messages created strictly before it.',
+  })
+  @IsOptional()
+  @IsDateString()
+  beforeCreatedAt?: string;
+}
+
+/** Read receipt pushed on the `message_read` event. */
+export class MessageReadReceiptDto {
+  conversationId!: string;
+  messageId!: string;
+  readerId!: string;
+}
+
+/** What the service returns when a message flipped to read; senderId routes the event only. */
+export class MessageReadResultDto extends MessageReadReceiptDto {
+  senderId!: string;
+}
+
+/** Participant summary on a conversation. Never contains an email address. */
+export class ConversationParticipantDto {
+  id!: string;
+  name!: string | null;
+  photoUrl!: string | null;
+}
+
 export class ConversationResponseDto {
   id!: string;
   matchId!: string;
-  participants!: string[];
+  participants!: ConversationParticipantDto[];
   lastMessage?: MessageResponseDto;
   unreadCount!: number;
   createdAt!: Date;

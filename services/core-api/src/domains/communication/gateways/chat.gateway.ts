@@ -48,6 +48,9 @@ export const WS_EVENTS = {
   ERROR: 'error',
 } as const;
 
+/** Sent on `error` just before the server closes the sockets of a suspended/banned user. */
+export const ACCOUNT_RESTRICTED = 'ACCOUNT_RESTRICTED';
+
 interface AuthenticatedSocket extends Socket {
   userId?: string;
 }
@@ -83,6 +86,10 @@ export class ChatGateway
     // When a block happens, evict both users from that conversation's room
     this.safetyEvents.onUserBlocked(({ blockerUserId, blockedUserId }) => {
       void this.evictFromConversation(blockerUserId, blockedUserId);
+    });
+    // When an admin suspends/bans a user, close every socket they have open
+    this.safetyEvents.onUserRestricted(({ userId }) => {
+      this.disconnectUser(userId);
     });
     this.logger.log('Chat WebSocket Gateway initialized');
   }
@@ -125,8 +132,8 @@ export class ChatGateway
 
       this.logger.log(`User ${userId} connected (socket: ${client.id})`);
 
-      // Notify others that user is online
-      client.broadcast.emit(WS_EVENTS.USER_ONLINE, { userId });
+      // Tell the user's active, unblocked matches (and nobody else) they are online
+      void this.broadcastPresence(userId, WS_EVENTS.USER_ONLINE);
     } catch (error) {
       this.logger.error(`Connection error: ${error}`);
       client.emit(WS_EVENTS.ERROR, { message: 'Authentication failed' });
@@ -146,7 +153,7 @@ export class ChatGateway
         if (userSockets.size === 0) {
           this.connectedUsers.delete(userId);
           // User fully offline
-          client.broadcast.emit(WS_EVENTS.USER_OFFLINE, { userId });
+          void this.broadcastPresence(userId, WS_EVENTS.USER_OFFLINE);
         }
       }
       this.logger.log(`User ${userId} disconnected (socket: ${client.id})`);
@@ -251,12 +258,28 @@ export class ChatGateway
     }
 
     try {
-      await this.chatService.markAsRead(userId, data.messageId);
+      const receipt = await this.chatService.markAsRead(userId, data.messageId);
 
-      // Could broadcast read receipt to sender
+      // Only when the message really flipped to read. The sender's personal room
+      // reaches them even if they have not joined the conversation room; one
+      // emit to both rooms delivers once per socket.
+      if (receipt) {
+        const { senderId, ...payload } = receipt;
+        this.server
+          .to([`user:${senderId}`, `conversation:${receipt.conversationId}`])
+          .emit(WS_EVENTS.MESSAGE_READ, payload);
+      }
       return { success: true };
     } catch (error: any) {
-      return { error: error.message || 'Failed to mark as read' };
+      const code = this.errorCode(error);
+      const message = error?.message || 'Failed to mark as read';
+      client.emit(WS_EVENTS.ERROR, {
+        message,
+        code,
+        event: WS_EVENTS.MARK_READ,
+        messageId: data.messageId,
+      });
+      return { error: message, code };
     }
   }
 
@@ -310,6 +333,35 @@ export class ChatGateway
    */
   sendToUser(userId: string, event: string, data: any) {
     this.server.to(`user:${userId}`).emit(event, data);
+  }
+
+  /**
+   * Send a presence event to the user's ACTIVE, unblocked matches only.
+   * Presence is best-effort: a failure here never affects the connection.
+   */
+  private async broadcastPresence(
+    userId: string,
+    event: typeof WS_EVENTS.USER_ONLINE | typeof WS_EVENTS.USER_OFFLINE,
+  ) {
+    try {
+      const peerIds = await this.chatService.getPresencePeerIds(userId);
+      // An empty room list would broadcast to everyone, so bail out first
+      if (peerIds.length === 0) return;
+      this.server.to(peerIds.map((id) => `user:${id}`)).emit(event, { userId });
+    } catch (error: any) {
+      this.logger.warn(`Presence broadcast failed for ${userId}: ${error?.message}`);
+    }
+  }
+
+  /** Tell the user why and close all of their sockets (suspended / banned). */
+  private disconnectUser(userId: string) {
+    const room = `user:${userId}`;
+    this.server.to(room).emit(WS_EVENTS.ERROR, {
+      message: 'Account is not active',
+      code: ACCOUNT_RESTRICTED,
+    });
+    this.server.in(room).disconnectSockets(true);
+    this.logger.warn(`Disconnected sockets of restricted user ${userId}`);
   }
 
   private rejectConnection(client: Socket, message: string) {

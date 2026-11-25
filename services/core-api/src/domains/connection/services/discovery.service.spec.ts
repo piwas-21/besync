@@ -5,11 +5,11 @@
  */
 
 import { Test, TestingModule } from '@nestjs/testing';
-import { NotFoundException } from '@nestjs/common';
+import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { DiscoveryService } from './discovery.service';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 
-const mockPrisma = {
+const mockPrisma: any = {
   profile: {
     findMany: jest.fn(),
   },
@@ -30,7 +30,9 @@ const mockPrisma = {
   },
   match: {
     upsert: jest.fn(),
+    update: jest.fn(),
   },
+  $transaction: jest.fn((cb: (tx: unknown) => unknown) => cb(mockPrisma)),
 };
 
 const mockProfiles = [
@@ -173,6 +175,100 @@ describe('DiscoveryService', () => {
       expect(aliceProfile?.badges).toContain('lady');
     });
 
+    describe('selfie badge is bound to the lead photo', () => {
+      const bob = (photos: any[], user: Record<string, unknown>) => ({
+        ...mockProfiles[1],
+        photos,
+        user: { id: 'user-bob', soulIdVerified: false, ...user },
+      });
+      const p = (id: string, extra: Record<string, unknown> = {}) => ({
+        id,
+        url: `https://cdn/${id}.jpg`,
+        isPrimary: false,
+        order: 0,
+        createdAt: new Date('2026-01-01T00:00:00Z'),
+        ...extra,
+      });
+      const badgesFor = async (profile: unknown) => {
+        mockPrisma.profile.findMany.mockResolvedValue([profile]);
+        return (await service.getDiscoveryFeed('user-me')).profiles[0]?.badges;
+      };
+
+      it('shows the badge when the verified photo is the primary', async () => {
+        const badges = await badgesFor(
+          bob([p('mine', { isPrimary: true }), p('other', { order: 1 })], {
+            photoVerified: true,
+            photoVerifiedPhotoId: 'mine',
+          }),
+        );
+
+        expect(badges).toContain('verified');
+      });
+
+      it('shows the badge when the verified photo leads by order and none is primary', async () => {
+        const badges = await badgesFor(
+          bob([p('mine', { order: 0 }), p('other', { order: 1 })], {
+            photoVerified: true,
+            photoVerifiedPhotoId: 'mine',
+          }),
+        );
+
+        expect(badges).toContain('verified');
+      });
+
+      it('hides the badge when a different photo is the lead now (stolen photo made primary)', async () => {
+        const badges = await badgesFor(
+          bob([p('mine', { order: 0 }), p('stolen', { order: 1, isPrimary: true })], {
+            photoVerified: true,
+            photoVerifiedPhotoId: 'mine',
+          }),
+        );
+
+        expect(badges).not.toContain('verified');
+      });
+
+      it('hides the badge when the verified photo no longer exists', async () => {
+        const badges = await badgesFor(
+          bob([p('stolen', { isPrimary: true })], {
+            photoVerified: true,
+            photoVerifiedPhotoId: 'deleted',
+          }),
+        );
+
+        expect(badges).not.toContain('verified');
+      });
+
+      it('hides the badge for a pre-migration row (flag set, no verified photo id)', async () => {
+        const badges = await badgesFor(
+          bob([p('mine', { isPrimary: true })], { photoVerified: true, photoVerifiedPhotoId: null }),
+        );
+
+        expect(badges).not.toContain('verified');
+      });
+
+      it('Soul ID (ZKP) verification still earns the badge independently of photos', async () => {
+        const badges = await badgesFor(
+          bob([p('any')], { photoVerified: false, photoVerifiedPhotoId: null, soulIdVerified: true }),
+        );
+
+        expect(badges).toContain('verified');
+      });
+
+      it('loads what it needs to decide: photo ids, creation time and the verified photo id', async () => {
+        mockPrisma.profile.findMany.mockResolvedValue([]);
+
+        await service.getDiscoveryFeed('user-me');
+
+        const include = mockPrisma.profile.findMany.mock.calls[0][0].include;
+        expect(include.photos.select).toMatchObject({ id: true, createdAt: true, isPrimary: true });
+        expect(include.user.select).toMatchObject({
+          photoVerified: true,
+          photoVerifiedPhotoId: true,
+          soulIdVerified: true,
+        });
+      });
+    });
+
     it('should calculate age from date of birth', async () => {
       mockPrisma.profile.findMany.mockResolvedValue([mockProfiles[0]]);
 
@@ -279,6 +375,88 @@ describe('DiscoveryService', () => {
       const result = await service.likeProfile('user-me', 'user-target');
 
       expect(result).toEqual({ success: true, isMatch: false });
+    });
+
+    it('should reject liking yourself with 400 before touching the database', async () => {
+      await expect(service.likeProfile('user-me', 'user-me')).rejects.toThrow(BadRequestException);
+
+      expect(mockPrisma.user.findUnique).not.toHaveBeenCalled();
+      expect(mockPrisma.like.upsert).not.toHaveBeenCalled();
+      expect(mockPrisma.match.upsert).not.toHaveBeenCalled();
+    });
+
+    describe('block / like race', () => {
+      beforeEach(() => {
+        mockPrisma.user.findUnique.mockResolvedValue(activeTarget);
+        mockPrisma.like.upsert.mockResolvedValue({ id: 'like-1' });
+        mockPrisma.like.findUnique.mockResolvedValue({ id: 'like-mutual', expiresAt: future() });
+        // 1st check (before the like) finds nothing; the block lands afterwards
+        mockPrisma.block.findFirst.mockResolvedValueOnce(null);
+      });
+
+      it('upserts the match and re-checks the block inside one transaction', async () => {
+        const tx = {
+          match: { upsert: jest.fn().mockResolvedValue({ id: 'match-001', status: 'ACTIVE' }), update: jest.fn() },
+          block: { findFirst: jest.fn().mockResolvedValue(null) },
+        };
+        mockPrisma.$transaction.mockImplementationOnce((cb: (t: unknown) => unknown) => cb(tx));
+
+        const result = await service.likeProfile('user-me', 'user-target');
+
+        expect(result).toEqual({ success: true, isMatch: true, matchId: 'match-001' });
+        expect(mockPrisma.$transaction).toHaveBeenCalledTimes(1);
+        expect(tx.match.upsert).toHaveBeenCalledTimes(1);
+        expect(tx.block.findFirst).toHaveBeenCalledWith({
+          where: {
+            OR: [
+              { blockerUserId: 'user-me', blockedUserId: 'user-target' },
+              { blockerUserId: 'user-target', blockedUserId: 'user-me' },
+            ],
+          },
+          select: { id: true },
+        });
+        // nothing ran outside the transaction after the first check
+        expect(mockPrisma.match.upsert).not.toHaveBeenCalled();
+        expect(mockPrisma.block.findFirst).toHaveBeenCalledTimes(1);
+      });
+
+      it('marks the match BLOCKED and returns a non-match when a block appeared meanwhile', async () => {
+        const tx = {
+          match: { upsert: jest.fn().mockResolvedValue({ id: 'match-001', status: 'ACTIVE' }), update: jest.fn() },
+          block: { findFirst: jest.fn().mockResolvedValue({ id: 'block-late' }) },
+        };
+        mockPrisma.$transaction.mockImplementationOnce((cb: (t: unknown) => unknown) => cb(tx));
+
+        const result = await service.likeProfile('user-me', 'user-target');
+
+        expect(result).toEqual({ success: true, isMatch: false });
+        expect(result).not.toHaveProperty('matchId');
+        expect(tx.match.update).toHaveBeenCalledWith({
+          where: { id: 'match-001' },
+          data: { status: 'BLOCKED' },
+        });
+      });
+
+      it('leaves an already non-ACTIVE match alone when blocked', async () => {
+        const tx = {
+          match: { upsert: jest.fn().mockResolvedValue({ id: 'match-001', status: 'UNMATCHED' }), update: jest.fn() },
+          block: { findFirst: jest.fn().mockResolvedValue({ id: 'block-late' }) },
+        };
+        mockPrisma.$transaction.mockImplementationOnce((cb: (t: unknown) => unknown) => cb(tx));
+
+        const result = await service.likeProfile('user-me', 'user-target');
+
+        expect(result).toEqual({ success: true, isMatch: false });
+        expect(tx.match.update).not.toHaveBeenCalled();
+      });
+
+      it('propagates a transaction failure instead of reporting a match', async () => {
+        mockPrisma.$transaction.mockRejectedValueOnce(new Error('serialization failure'));
+
+        await expect(service.likeProfile('user-me', 'user-target')).rejects.toThrow(
+          'serialization failure',
+        );
+      });
     });
   });
 

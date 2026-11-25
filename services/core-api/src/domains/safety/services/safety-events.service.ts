@@ -13,7 +13,14 @@ export interface UserBlockedEvent {
   blockedUserId: string;
 }
 
+/** An admin suspended or banned the user. */
+export interface UserRestrictedEvent {
+  userId: string;
+  status: 'SUSPENDED' | 'BANNED';
+}
+
 const USER_BLOCKED = 'safety.user_blocked';
+const USER_RESTRICTED = 'safety.user_restricted';
 
 @Injectable()
 export class SafetyEventsService {
@@ -25,5 +32,13 @@ export class SafetyEventsService {
 
   onUserBlocked(listener: (event: UserBlockedEvent) => void): void {
     this.emitter.on(USER_BLOCKED, listener);
+  }
+
+  emitUserRestricted(event: UserRestrictedEvent): void {
+    this.emitter.emit(USER_RESTRICTED, event);
+  }
+
+  onUserRestricted(listener: (event: UserRestrictedEvent) => void): void {
+    this.emitter.on(USER_RESTRICTED, listener);
   }
 }

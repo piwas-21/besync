@@ -28,6 +28,9 @@ model User {
   phoneVerified Boolean @default(false) @map("phone_verified")
   idVerified    Boolean @default(false) @map("id_verified")
   photoVerified Boolean @default(false) @map("photo_verified")
+  // The photo the selfie was matched against. The badge only counts while this
+  // is still the lead photo; no FK on purpose (a deleted photo just stops matching).
+  photoVerifiedPhotoId String? @map("photo_verified_photo_id") @db.Uuid
 
   // Soul ID (ZKP) - Digital Renaissance
   soulIdVerified Boolean @default(false) @map("soul_id_verified")

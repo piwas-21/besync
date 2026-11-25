@@ -9,7 +9,14 @@
 
 import { Test, TestingModule } from '@nestjs/testing';
 import { ConfigService } from '@nestjs/config';
+import {
+  BadRequestException,
+  ConflictException,
+  NotFoundException,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { PhoneService } from './phone.service';
+import { PrismaService } from '../../../common/prisma/prisma.service';
 
 // Mock MessageBird client
 const mockMessageBird = {
@@ -24,6 +31,13 @@ jest.mock('messagebird', () => {
   return jest.fn(() => mockMessageBird);
 });
 
+const mockPrisma = {
+  user: {
+    findFirst: jest.fn(),
+    update: jest.fn(),
+  },
+};
+
 describe('PhoneService', () => {
   let service: PhoneService;
   let configService: ConfigService;
@@ -34,6 +48,7 @@ describe('PhoneService', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         PhoneService,
+        { provide: PrismaService, useValue: mockPrisma },
         {
           provide: ConfigService,
           useValue: {
@@ -214,6 +229,247 @@ describe('PhoneService', () => {
 
       await expect(service.getVerificationStatus('invalid-id')).rejects.toThrow(
         'Verification not found',
+      );
+    });
+  });
+
+  // ------------------------------------------------------------------
+  // OTP bound to the logged-in user (T-010)
+  // ------------------------------------------------------------------
+  describe('user-bound verification', () => {
+    const USER = 'user-1';
+    const OTHER_USER = 'user-2';
+    const PHONE = '+31612345678';
+    const VERIFICATION_ID = 'verify-id-123';
+
+    const providerSends = () =>
+      mockMessageBird.verify.create.mockImplementation((_p: unknown, cb: any) =>
+        cb(null, { id: VERIFICATION_ID, status: 'sent' }),
+      );
+    const providerAccepts = () =>
+      mockMessageBird.verify.verify.mockImplementation((_id: string, _code: string, cb: any) =>
+        cb(null, { id: VERIFICATION_ID, status: 'verified' }),
+      );
+    const providerRejects = () =>
+      mockMessageBird.verify.verify.mockImplementation((_id: string, _code: string, cb: any) =>
+        cb({ errors: [{ code: 10, description: 'token invalid' }] }, null),
+      );
+
+    beforeEach(() => {
+      mockPrisma.user.findFirst.mockResolvedValue(null);
+      mockPrisma.user.update.mockResolvedValue({});
+      providerSends();
+    });
+
+    it('sets phoneVerified and phoneNumber on the user who requested the code', async () => {
+      providerAccepts();
+      await service.requestOtp(USER, PHONE, 'sms');
+
+      const result = await service.confirmOtp(USER, VERIFICATION_ID, '123456');
+
+      expect(result).toEqual({ success: true, status: 'verified' });
+      expect(mockPrisma.user.update).toHaveBeenCalledWith({
+        where: { id: USER },
+        data: { phoneVerified: true, phoneNumber: PHONE },
+      });
+    });
+
+    it('refuses another user confirming someone elses code and does not call the provider', async () => {
+      await service.requestOtp(USER, PHONE, 'sms');
+
+      await expect(service.confirmOtp(OTHER_USER, VERIFICATION_ID, '123456')).rejects.toThrow(
+        BadRequestException,
+      );
+      expect(mockMessageBird.verify.verify).not.toHaveBeenCalled();
+      expect(mockPrisma.user.update).not.toHaveBeenCalled();
+    });
+
+    it('refuses a verification id that was never issued by this server', async () => {
+      await expect(service.confirmOtp(USER, 'made-up', '123456')).rejects.toThrow(
+        BadRequestException,
+      );
+      expect(mockMessageBird.verify.verify).not.toHaveBeenCalled();
+    });
+
+    it('does not mark the user verified on a wrong code, and returns the provider result', async () => {
+      providerRejects();
+      await service.requestOtp(USER, PHONE, 'sms');
+
+      const result = await service.confirmOtp(USER, VERIFICATION_ID, '000000');
+
+      expect(result).toEqual({ success: false, status: 'failed', error: 'Invalid verification code' });
+      expect(mockPrisma.user.update).not.toHaveBeenCalled();
+    });
+
+    it('drops the verification after 5 wrong codes', async () => {
+      providerRejects();
+      await service.requestOtp(USER, PHONE, 'sms');
+
+      for (let i = 0; i < 5; i++) {
+        await service.confirmOtp(USER, VERIFICATION_ID, '000000');
+      }
+
+      await expect(service.confirmOtp(USER, VERIFICATION_ID, '123456')).rejects.toThrow(
+        BadRequestException,
+      );
+    });
+
+    it('20 parallel wrong guesses reach the provider at most 5 times', async () => {
+      // the provider answers asynchronously, so all 20 calls overlap
+      mockMessageBird.verify.verify.mockImplementation((_id: string, _code: string, cb: any) =>
+        setImmediate(() => cb({ errors: [{ code: 10, description: 'token invalid' }] }, null)),
+      );
+      await service.requestOtp(USER, PHONE, 'sms');
+
+      const results = await Promise.allSettled(
+        Array.from({ length: 20 }, (_, i) =>
+          service.confirmOtp(USER, VERIFICATION_ID, String(100000 + i)),
+        ),
+      );
+
+      expect(mockMessageBird.verify.verify).toHaveBeenCalledTimes(5);
+      expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(5);
+      const rejected = results.filter((r) => r.status === 'rejected') as PromiseRejectedResult[];
+      expect(rejected).toHaveLength(15);
+      expect(rejected.every((r) => r.reason instanceof BadRequestException)).toBe(true);
+      // and the verification is gone
+      await expect(service.confirmOtp(USER, VERIFICATION_ID, '123456')).rejects.toThrow(
+        BadRequestException,
+      );
+    });
+
+    it('does not touch the database or the provider once the attempt cap is hit', async () => {
+      providerRejects();
+      await service.requestOtp(USER, PHONE, 'sms');
+      for (let i = 0; i < 5; i++) {
+        await service.confirmOtp(USER, VERIFICATION_ID, '000000');
+      }
+      mockPrisma.user.findFirst.mockClear();
+      mockMessageBird.verify.verify.mockClear();
+
+      await expect(service.confirmOtp(USER, VERIFICATION_ID, '123456')).rejects.toThrow(
+        'Request a new code',
+      );
+      expect(mockPrisma.user.findFirst).not.toHaveBeenCalled();
+      expect(mockMessageBird.verify.verify).not.toHaveBeenCalled();
+    });
+
+    it('a late failing guess does not bring back a verification that a success already removed', async () => {
+      const pendingCallbacks: Array<() => void> = [];
+      // first call (wrong code) is held back, second (right code) answers at once
+      mockMessageBird.verify.verify
+        .mockImplementationOnce((_id: string, _code: string, cb: any) =>
+          pendingCallbacks.push(() =>
+            cb({ errors: [{ code: 10, description: 'token invalid' }] }, null),
+          ),
+        )
+        .mockImplementationOnce((_id: string, _code: string, cb: any) =>
+          cb(null, { id: VERIFICATION_ID, status: 'verified' }),
+        );
+      await service.requestOtp(USER, PHONE, 'sms');
+
+      const slowWrong = service.confirmOtp(USER, VERIFICATION_ID, '000000');
+      await new Promise((r) => setImmediate(r)); // first call is now waiting on the provider
+      await expect(service.confirmOtp(USER, VERIFICATION_ID, '123456')).resolves.toMatchObject({
+        success: true,
+      });
+      pendingCallbacks.forEach((release) => release());
+      await slowWrong;
+
+      mockMessageBird.verify.verify.mockClear();
+      await expect(service.confirmOtp(USER, VERIFICATION_ID, '123456')).rejects.toThrow(
+        BadRequestException,
+      );
+      expect(mockMessageBird.verify.verify).not.toHaveBeenCalled();
+    });
+
+    it('rejects with 409 when the number belongs to another user, before using up the code', async () => {
+      await service.requestOtp(USER, PHONE, 'sms');
+      mockPrisma.user.findFirst.mockResolvedValue({ id: OTHER_USER });
+
+      await expect(service.confirmOtp(USER, VERIFICATION_ID, '123456')).rejects.toThrow(
+        ConflictException,
+      );
+      expect(mockPrisma.user.findFirst).toHaveBeenCalledWith({
+        where: { phoneNumber: PHONE, id: { not: USER } },
+        select: { id: true },
+      });
+      expect(mockMessageBird.verify.verify).not.toHaveBeenCalled();
+      expect(mockPrisma.user.update).not.toHaveBeenCalled();
+    });
+
+    it('maps a unique-constraint race on phone_number to 409', async () => {
+      providerAccepts();
+      await service.requestOtp(USER, PHONE, 'sms');
+      mockPrisma.user.update.mockRejectedValue({ code: 'P2002' });
+
+      await expect(service.confirmOtp(USER, VERIFICATION_ID, '123456')).rejects.toThrow(
+        ConflictException,
+      );
+    });
+
+    it('lets the code be used only once', async () => {
+      providerAccepts();
+      await service.requestOtp(USER, PHONE, 'sms');
+      await service.confirmOtp(USER, VERIFICATION_ID, '123456');
+
+      await expect(service.confirmOtp(USER, VERIFICATION_ID, '123456')).rejects.toThrow(
+        BadRequestException,
+      );
+    });
+
+    it('expires a pending verification after 6 minutes', async () => {
+      const now = jest.spyOn(Date, 'now');
+      now.mockReturnValue(1_000_000);
+      await service.requestOtp(USER, PHONE, 'sms');
+
+      now.mockReturnValue(1_000_000 + 6 * 60 * 1000 + 1);
+      await expect(service.confirmOtp(USER, VERIFICATION_ID, '123456')).rejects.toThrow(
+        BadRequestException,
+      );
+      now.mockRestore();
+    });
+
+    it('turns a provider failure into 503', async () => {
+      mockMessageBird.verify.create.mockImplementation((_p: unknown, cb: any) =>
+        cb(new Error('boom'), null),
+      );
+
+      await expect(service.requestOtp(USER, PHONE, 'sms')).rejects.toThrow(
+        ServiceUnavailableException,
+      );
+    });
+
+    it('only shows verification status to the user who started it', async () => {
+      mockMessageBird.verify.read.mockImplementation((_id: string, cb: any) =>
+        cb(null, { id: VERIFICATION_ID, status: 'sent' }),
+      );
+      await service.requestOtp(USER, PHONE, 'sms');
+
+      await expect(service.getVerificationStatusFor(USER, VERIFICATION_ID)).resolves.toEqual({
+        id: VERIFICATION_ID,
+        status: 'sent',
+      });
+      await expect(service.getVerificationStatusFor(OTHER_USER, VERIFICATION_ID)).rejects.toThrow(
+        NotFoundException,
+      );
+    });
+
+    it('answers 503 when no MessageBird key is configured', async () => {
+      const module = await Test.createTestingModule({
+        providers: [
+          PhoneService,
+          { provide: PrismaService, useValue: mockPrisma },
+          { provide: ConfigService, useValue: { get: jest.fn() } },
+        ],
+      }).compile();
+      const unconfigured = module.get(PhoneService);
+
+      await expect(unconfigured.requestOtp(USER, PHONE, 'sms')).rejects.toThrow(
+        ServiceUnavailableException,
+      );
+      await expect(unconfigured.confirmOtp(USER, VERIFICATION_ID, '123456')).rejects.toThrow(
+        ServiceUnavailableException,
       );
     });
   });

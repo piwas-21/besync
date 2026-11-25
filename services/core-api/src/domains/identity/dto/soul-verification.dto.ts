@@ -89,6 +89,15 @@ export class VerificationStatusDto {
   @ApiProperty({ description: 'Whether user is verified' })
   isVerified!: boolean;
 
+  @ApiProperty({ description: 'Selfie verification done (photo matches the profile)' })
+  photoVerified!: boolean;
+
+  @ApiProperty({ description: 'Soul ID verified' })
+  soulIdVerified!: boolean;
+
+  @ApiProperty({ description: 'Phone number verified' })
+  phoneVerified!: boolean;
+
   @ApiPropertyOptional({ description: 'Verification level' })
   level?: VerificationLevel;
 

@@ -6,6 +6,7 @@
 
 import { Test, TestingModule } from '@nestjs/testing';
 import { ConfigService } from '@nestjs/config';
+import { CopyObjectCommand } from '@aws-sdk/client-s3';
 import { StorageService } from './storage.service';
 
 // Mock AWS SDK
@@ -16,6 +17,7 @@ jest.mock('@aws-sdk/client-s3', () => ({
   PutObjectCommand: jest.fn(),
   GetObjectCommand: jest.fn(),
   DeleteObjectCommand: jest.fn(),
+  CopyObjectCommand: jest.fn(),
   HeadObjectCommand: jest.fn(),
   ListObjectsV2Command: jest.fn(),
 }));
@@ -156,6 +158,71 @@ describe('StorageService', () => {
     it('should return true when object exists', async () => {
       const result = await service.objectExists('photos/user-1/photo-1.jpg');
       expect(typeof result).toBe('boolean');
+    });
+  });
+
+  describe('generateStagingKey', () => {
+    it('builds the client-writable staging key', () => {
+      expect(service.generateStagingKey('user-123', 'photo-456', 'png')).toBe(
+        'staging/user-123/photo-456.png',
+      );
+    });
+
+    it('defaults to jpg', () => {
+      expect(service.generateStagingKey('user-123', 'photo-456')).toBe(
+        'staging/user-123/photo-456.jpg',
+      );
+    });
+  });
+
+  describe('generateFinalPhotoKey', () => {
+    it('builds photos/<user>/<photo>-<random>.<ext>', () => {
+      const key = service.generateFinalPhotoKey('user-123', 'photo-456', 'png');
+
+      expect(key).toMatch(/^photos\/user-123\/photo-456-[0-9a-f]{32}\.png$/);
+    });
+
+    it('is unguessable: every call yields a different key, and never the staging key', () => {
+      const keys = new Set(
+        Array.from({ length: 50 }, () => service.generateFinalPhotoKey('user-123', 'photo-456')),
+      );
+
+      expect(keys.size).toBe(50);
+      expect([...keys].every((k) => !k.startsWith('staging/'))).toBe(true);
+      expect(keys.has(service.generateStagingKey('user-123', 'photo-456'))).toBe(false);
+    });
+  });
+
+  describe('copyObject', () => {
+    const send = () => (service as any).client.send as jest.Mock;
+
+    it('sends a CopyObjectCommand from the source key to the destination key in the bucket', async () => {
+      send().mockResolvedValue({});
+
+      await service.copyObject('staging/user-1/photo-1.jpg', 'photos/user-1/photo-1-abc.jpg');
+
+      expect(CopyObjectCommand).toHaveBeenCalledWith({
+        Bucket: 'test-bucket',
+        Key: 'photos/user-1/photo-1-abc.jpg',
+        CopySource: 'test-bucket/staging/user-1/photo-1.jpg',
+      });
+      expect(send()).toHaveBeenCalledTimes(1);
+    });
+
+    it('URL-encodes each segment of the copy source but keeps the slashes', async () => {
+      send().mockResolvedValue({});
+
+      await service.copyObject('staging/user 1/photo+1.jpg', 'photos/user 1/final.jpg');
+
+      expect((CopyObjectCommand as unknown as jest.Mock).mock.calls.at(-1)[0].CopySource).toBe(
+        'test-bucket/staging/user%201/photo%2B1.jpg',
+      );
+    });
+
+    it('propagates storage failures so the caller does not reference a missing object', async () => {
+      send().mockRejectedValue(new Error('NoSuchKey'));
+
+      await expect(service.copyObject('staging/a.jpg', 'photos/a.jpg')).rejects.toThrow('NoSuchKey');
     });
   });
 });

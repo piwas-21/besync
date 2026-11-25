@@ -7,7 +7,7 @@
  */
 
 import { Test, TestingModule } from '@nestjs/testing';
-import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { ChatService } from './chat.service';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 
@@ -64,15 +64,19 @@ describe('ChatService', () => {
             },
             message: {
               findUnique: jest.fn(),
+              findFirst: jest.fn(),
               findMany: jest.fn(),
               create: jest.fn(),
               update: jest.fn(),
+              updateMany: jest.fn(),
             },
             match: {
               findMany: jest.fn(),
+              findUnique: jest.fn(),
             },
             block: {
               findFirst: jest.fn().mockResolvedValue(null),
+              findMany: jest.fn().mockResolvedValue([]),
             },
             user: {
               findMany: jest.fn().mockResolvedValue([
@@ -250,9 +254,98 @@ describe('ChatService', () => {
       // Act
       await service.getMessages(mockUserId, mockConversationId);
 
-      // Assert
-      const findManyCall = findManySpy.mock.calls[0]![0] as { orderBy: { createdAt: string } };
-      expect(findManyCall.orderBy.createdAt).toBe('desc');
+      // Assert: newest first, id as the tiebreak for equal timestamps
+      const findManyCall = findManySpy.mock.calls[0]![0] as { orderBy: unknown };
+      expect(findManyCall.orderBy).toEqual([{ createdAt: 'desc' }, { id: 'desc' }]);
+    });
+
+    describe('createdAt cursor pagination', () => {
+      const anchorCreatedAt = new Date('2026-01-01T10:00:00.000Z');
+      const where = (spy: jest.SpyInstance) => spy.mock.calls[0]![0].where;
+
+      beforeEach(() => {
+        jest.spyOn(prisma.conversation, 'findUnique').mockResolvedValue(mockConversation as any);
+      });
+
+      it('should_not_filter_by_cursor_on_the_first_page', async () => {
+        const findMany = jest.spyOn(prisma.message, 'findMany').mockResolvedValue([]);
+
+        await service.getMessages(mockUserId, mockConversationId);
+
+        expect(where(findMany)).toEqual({ conversationId: mockConversationId, fadedAt: null });
+        expect(prisma.message.findFirst).not.toHaveBeenCalled();
+      });
+
+      it('should_resolve_before_message_to_a_created_at_id_keyset', async () => {
+        (prisma.message.findFirst as jest.Mock).mockResolvedValue({
+          id: 'msg-anchor',
+          createdAt: anchorCreatedAt,
+        });
+        const findMany = jest.spyOn(prisma.message, 'findMany').mockResolvedValue([]);
+
+        await service.getMessages(mockUserId, mockConversationId, 20, 'msg-anchor');
+
+        // The anchor is looked up inside this conversation only
+        expect(prisma.message.findFirst).toHaveBeenCalledWith({
+          where: { id: 'msg-anchor', conversationId: mockConversationId },
+          select: { id: true, createdAt: true },
+        });
+        // strictly older: earlier createdAt, or same createdAt with a smaller id
+        expect(where(findMany).OR).toEqual([
+          { createdAt: { lt: anchorCreatedAt } },
+          { createdAt: anchorCreatedAt, id: { lt: 'msg-anchor' } },
+        ]);
+        // and never the old `id < before` comparison on its own
+        expect(where(findMany)).not.toHaveProperty('id');
+      });
+
+      it('should_reject_a_cursor_that_is_not_in_this_conversation', async () => {
+        (prisma.message.findFirst as jest.Mock).mockResolvedValue(null);
+
+        await expect(
+          service.getMessages(mockUserId, mockConversationId, 20, 'msg-elsewhere'),
+        ).rejects.toThrow(BadRequestException);
+        expect(prisma.message.findMany).not.toHaveBeenCalled();
+      });
+
+      it('should_accept_a_created_at_only_cursor', async () => {
+        const findMany = jest.spyOn(prisma.message, 'findMany').mockResolvedValue([]);
+
+        await service.getMessages(
+          mockUserId,
+          mockConversationId,
+          20,
+          undefined,
+          anchorCreatedAt.toISOString(),
+        );
+
+        expect(where(findMany).OR).toEqual([{ createdAt: { lt: anchorCreatedAt } }]);
+        expect(prisma.message.findFirst).not.toHaveBeenCalled();
+      });
+
+      it('should_prefer_before_when_both_cursor_params_are_sent', async () => {
+        (prisma.message.findFirst as jest.Mock).mockResolvedValue({
+          id: 'msg-anchor',
+          createdAt: anchorCreatedAt,
+        });
+        const findMany = jest.spyOn(prisma.message, 'findMany').mockResolvedValue([]);
+
+        await service.getMessages(
+          mockUserId,
+          mockConversationId,
+          20,
+          'msg-anchor',
+          '1999-01-01T00:00:00.000Z',
+        );
+
+        expect(where(findMany).OR).toHaveLength(2);
+      });
+
+      it('should_reject_an_unparseable_created_at', async () => {
+        await expect(
+          service.getMessages(mockUserId, mockConversationId, 20, undefined, 'garbage'),
+        ).rejects.toThrow(BadRequestException);
+      });
     });
   });
 
@@ -266,28 +359,52 @@ describe('ChatService', () => {
         ...mockMessage,
         senderId: mockOtherUserId, // Other user sent the message
       } as any);
-      const updateSpy = jest.spyOn(prisma.message, 'update').mockResolvedValue(mockMessage as any);
+      (prisma.message as any).updateMany.mockResolvedValue({ count: 1 });
 
       // Act
-      await service.markAsRead(mockUserId, mockMessageId);
+      const receipt = await service.markAsRead(mockUserId, mockMessageId);
 
-      // Assert
-      expect(updateSpy).toHaveBeenCalledWith({
-        where: { id: mockMessageId },
+      // Assert: compare-and-set on isRead=false
+      expect((prisma.message as any).updateMany).toHaveBeenCalledWith({
+        where: { id: mockMessageId, isRead: false },
         data: { isRead: true },
       });
+      // Returned so the gateway can broadcast it (senderId routes the event)
+      expect(receipt).toEqual({
+        conversationId: mockConversationId,
+        messageId: mockMessageId,
+        readerId: mockUserId,
+        senderId: mockOtherUserId,
+      });
+    });
+
+    it('should_return_no_receipt_when_the_message_was_already_read', async () => {
+      jest.spyOn(prisma.message, 'findUnique').mockResolvedValue({
+        ...mockMessage,
+        senderId: mockOtherUserId,
+        isRead: true,
+      } as any);
+      // another call flipped it first: nothing changed in the database
+      (prisma.message as any).updateMany.mockResolvedValue({ count: 0 });
+
+      await expect(service.markAsRead(mockUserId, mockMessageId)).resolves.toBeNull();
+    });
+
+    it('should_return_no_receipt_when_the_sender_reads_their_own_message', async () => {
+      jest.spyOn(prisma.message, 'findUnique').mockResolvedValue(mockMessage as any);
+
+      await expect(service.markAsRead(mockUserId, mockMessageId)).resolves.toBeNull();
     });
 
     it('should_not_mark_own_message_as_read', async () => {
       // Arrange - sender tries to mark their own message
       jest.spyOn(prisma.message, 'findUnique').mockResolvedValue(mockMessage as any);
-      const updateSpy = jest.spyOn(prisma.message, 'update');
-
       // Act
       await service.markAsRead(mockUserId, mockMessageId);
 
-      // Assert - update should not be called
-      expect(updateSpy).not.toHaveBeenCalled();
+      // Assert - nothing is written
+      expect((prisma.message as any).updateMany).not.toHaveBeenCalled();
+      expect(prisma.message.update).not.toHaveBeenCalled();
     });
 
     it('should_throw_not_found_when_message_missing', async () => {
@@ -331,9 +448,102 @@ describe('ChatService', () => {
         ...mockConversation,
         messages: [mockMessage],
       },
-      user1: { id: mockUserId },
-      user2: { id: mockOtherUserId },
+      user1: {
+        id: mockUserId,
+        profile: { displayName: 'Me', photos: [{ url: 'https://cdn/me.jpg' }] },
+      },
+      user2: {
+        id: mockOtherUserId,
+        profile: { displayName: 'Alex', photos: [{ url: 'https://cdn/alex.jpg' }] },
+      },
     };
+
+    it('should_return_participants_as_id_name_photo_objects_without_email', async () => {
+      jest.spyOn(prisma.match, 'findMany').mockResolvedValue([mockMatchWithConversation] as any);
+
+      const [conversation] = await service.getUserConversations(mockUserId);
+
+      expect(conversation!.participants).toEqual([
+        { id: mockUserId, name: 'Me', photoUrl: 'https://cdn/me.jpg' },
+        { id: mockOtherUserId, name: 'Alex', photoUrl: 'https://cdn/alex.jpg' },
+      ]);
+      expect(JSON.stringify(conversation)).not.toContain('email');
+    });
+
+    it('should_put_the_caller_first_whichever_side_of_the_match_they_are', async () => {
+      jest.spyOn(prisma.match, 'findMany').mockResolvedValue([
+        {
+          ...mockMatchWithConversation,
+          user1Id: mockOtherUserId,
+          user2Id: mockUserId,
+          user1: mockMatchWithConversation.user2,
+          user2: mockMatchWithConversation.user1,
+        },
+      ] as any);
+
+      const [conversation] = await service.getUserConversations(mockUserId);
+
+      expect(conversation!.participants.map((p) => p.id)).toEqual([mockUserId, mockOtherUserId]);
+    });
+
+    it('should_use_null_name_and_photo_when_the_profile_is_missing', async () => {
+      jest.spyOn(prisma.match, 'findMany').mockResolvedValue([
+        {
+          ...mockMatchWithConversation,
+          user2: { id: mockOtherUserId, profile: null },
+        },
+      ] as any);
+
+      const [conversation] = await service.getUserConversations(mockUserId);
+
+      expect(conversation!.participants[1]).toEqual({
+        id: mockOtherUserId,
+        name: null,
+        photoUrl: null,
+      });
+    });
+
+    it('should_select_the_primary_photo_and_never_the_email', async () => {
+      const findManySpy = jest.spyOn(prisma.match, 'findMany').mockResolvedValue([]);
+
+      await service.getUserConversations(mockUserId);
+
+      const args = findManySpy.mock.calls[0]![0] as any;
+      expect(args.include.user1.select.profile.select.photos.orderBy).toEqual([
+        { isPrimary: 'desc' },
+        { order: 'asc' },
+      ]);
+      expect(args.include.user1.select.profile.select.photos.take).toBe(1);
+      expect(args.include.user1.select).not.toHaveProperty('email');
+      expect(args.include.user2.select).not.toHaveProperty('email');
+    });
+
+    it('should_exclude_non_active_participants_in_the_query', async () => {
+      const findManySpy = jest.spyOn(prisma.match, 'findMany').mockResolvedValue([]);
+
+      await service.getUserConversations(mockUserId);
+
+      const args = findManySpy.mock.calls[0]![0] as any;
+      expect(args.where.user1).toEqual({ accountStatus: 'ACTIVE', deletedAt: null });
+      expect(args.where.user2).toEqual({ accountStatus: 'ACTIVE', deletedAt: null });
+    });
+
+    it.each([
+      ['I blocked them', { blockerUserId: mockUserId, blockedUserId: mockOtherUserId }],
+      ['they blocked me', { blockerUserId: mockOtherUserId, blockedUserId: mockUserId }],
+    ])('should_exclude_the_conversation_when_%s', async (_label, block) => {
+      jest.spyOn(prisma.match, 'findMany').mockResolvedValue([mockMatchWithConversation] as any);
+      (prisma as any).block.findMany.mockResolvedValue([block]);
+
+      await expect(service.getUserConversations(mockUserId)).resolves.toEqual([]);
+    });
+
+    it('should_keep_conversations_when_the_only_block_involves_other_people', async () => {
+      jest.spyOn(prisma.match, 'findMany').mockResolvedValue([mockMatchWithConversation] as any);
+      (prisma as any).block.findMany.mockResolvedValue([]);
+
+      await expect(service.getUserConversations(mockUserId)).resolves.toHaveLength(1);
+    });
 
     it('should_return_user_conversations', async () => {
       // Arrange
@@ -390,13 +600,17 @@ describe('ChatService', () => {
   // CREATE CONVERSATION TESTS
   // ============================================
   describe('createConversation', () => {
+    beforeEach(() => {
+      (prisma.match.findUnique as jest.Mock).mockResolvedValue(mockMatch);
+    });
+
     it('should_create_conversation_for_match', async () => {
       // Arrange
       jest.spyOn(prisma.conversation, 'findUnique').mockResolvedValue(null);
       jest.spyOn(prisma.conversation, 'create').mockResolvedValue(mockConversation as any);
 
       // Act
-      const result = await service.createConversation(mockMatchId);
+      const result = await service.createConversation(mockUserId, mockMatchId);
 
       // Assert
       expect(result).toBe(mockConversationId);
@@ -408,11 +622,51 @@ describe('ChatService', () => {
       const createSpy = jest.spyOn(prisma.conversation, 'create');
 
       // Act
-      const result = await service.createConversation(mockMatchId);
+      const result = await service.createConversation(mockOtherUserId, mockMatchId);
 
       // Assert
       expect(result).toBe(mockConversationId);
       expect(createSpy).not.toHaveBeenCalled();
+    });
+
+    it('should_refuse_a_caller_who_is_not_in_the_match_with_403', async () => {
+      const createSpy = jest.spyOn(prisma.conversation, 'create');
+
+      await expect(service.createConversation('stranger', mockMatchId)).rejects.toMatchObject({
+        status: 403,
+        response: { code: 'NOT_PARTICIPANT' },
+      });
+      expect(createSpy).not.toHaveBeenCalled();
+    });
+
+    it.each(['BLOCKED', 'UNMATCHED'])(
+      'should_refuse_with_403_when_the_match_is_%s',
+      async (status) => {
+        (prisma.match.findUnique as jest.Mock).mockResolvedValue({ ...mockMatch, status });
+        const createSpy = jest.spyOn(prisma.conversation, 'create');
+
+        await expect(service.createConversation(mockUserId, mockMatchId)).rejects.toMatchObject({
+          status: 403,
+          response: { code: 'CONVERSATION_UNAVAILABLE' },
+        });
+        expect(createSpy).not.toHaveBeenCalled();
+      },
+    );
+
+    it('should_refuse_with_403_when_the_pair_is_blocked', async () => {
+      (prisma as any).block.findFirst.mockResolvedValue({ id: 'b1' });
+
+      await expect(service.createConversation(mockUserId, mockMatchId)).rejects.toThrow(
+        ForbiddenException,
+      );
+    });
+
+    it('should_404_for_an_unknown_match', async () => {
+      (prisma.match.findUnique as jest.Mock).mockResolvedValue(null);
+
+      await expect(service.createConversation(mockUserId, mockMatchId)).rejects.toThrow(
+        NotFoundException,
+      );
     });
   });
 
@@ -500,6 +754,39 @@ describe('ChatService', () => {
       await expect(service.markAsRead(mockOtherUserId, mockMessageId)).rejects.toThrow(
         ForbiddenException,
       );
+    });
+  });
+
+  // ============================================
+  // PRESENCE AUDIENCE
+  // ============================================
+  describe('getPresencePeerIds', () => {
+    const peers = [
+      { user1Id: mockUserId, user2Id: 'peer-a' },
+      { user1Id: 'peer-b', user2Id: mockUserId },
+      { user1Id: mockUserId, user2Id: 'peer-blocked' },
+    ];
+
+    it('should_return_the_other_side_of_each_active_match_minus_blocked_pairs', async () => {
+      jest.spyOn(prisma.match, 'findMany').mockResolvedValue(peers as any);
+      (prisma as any).block.findMany.mockResolvedValue([
+        { blockerUserId: 'peer-blocked', blockedUserId: mockUserId },
+      ]);
+
+      await expect(service.getPresencePeerIds(mockUserId)).resolves.toEqual(['peer-a', 'peer-b']);
+    });
+
+    it('should_only_query_active_matches_with_active_other_accounts', async () => {
+      const findMany = jest.spyOn(prisma.match, 'findMany').mockResolvedValue([]);
+
+      await service.getPresencePeerIds(mockUserId);
+
+      const args = findMany.mock.calls[0]![0] as any;
+      expect(args.where.status).toBe('ACTIVE');
+      expect(args.where.OR).toEqual([
+        { user1Id: mockUserId, user2: { accountStatus: 'ACTIVE', deletedAt: null } },
+        { user2Id: mockUserId, user1: { accountStatus: 'ACTIVE', deletedAt: null } },
+      ]);
     });
   });
 });
