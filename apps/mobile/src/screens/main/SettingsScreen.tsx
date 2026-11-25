@@ -17,9 +17,13 @@ import {
   TouchableOpacity,
   Switch,
   Alert,
+  Share,
+  Modal,
+  TextInput,
 } from 'react-native';
 import { COLORS, SPACING, FONT_SIZES } from '../../constants';
-import { authApi } from '../../api/auth';
+import { gdprApi } from '../../api/gdpr';
+import { useAuth } from '../../contexts/AuthContext';
 
 interface SettingRowProps {
   label: string;
@@ -74,50 +78,67 @@ export const SettingsScreen: React.FC<{ navigation?: any }> = ({ navigation }) =
   const [messageNotifs, setMessageNotifs] = React.useState(true);
   const [showDistance, setShowDistance] = React.useState(true);
 
+  const { logout } = useAuth();
+  const [exporting, setExporting] = React.useState(false);
+  const [deleteOpen, setDeleteOpen] = React.useState(false);
+  const [deleteText, setDeleteText] = React.useState('');
+  const [deleting, setDeleting] = React.useState(false);
+
   const handleLogout = () => {
-    Alert.alert(
-      'Sign Out',
-      'Are you sure you want to sign out?',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Sign Out',
-          style: 'destructive',
-          onPress: async () => {
-            await authApi.logout();
-            // Navigation will auto-redirect to auth stack via auth state listener
-          },
+    Alert.alert('Sign Out', 'Are you sure you want to sign out?', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Sign Out',
+        style: 'destructive',
+        onPress: async () => {
+          await logout();
         },
-      ],
-    );
+      },
+    ]);
   };
 
-  const handleDeleteAccount = () => {
-    Alert.alert(
-      'Delete Account',
-      'This action is permanent. All your data will be deleted and cannot be recovered. Are you sure?',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Delete Account',
-          style: 'destructive',
-          onPress: () => {
-            Alert.alert(
-              'Final Confirmation',
-              'Type DELETE to confirm account deletion.',
-              [{ text: 'Cancel', style: 'cancel' }],
-            );
-          },
-        },
-      ],
-    );
+  const handleExport = async () => {
+    if (exporting) return;
+    setExporting(true);
+    try {
+      const data = await gdprApi.getPersonalData();
+      const json = JSON.stringify(data, null, 2);
+      Alert.alert(
+        'Your Data',
+        `Your personal data is ready (${json.length} characters of JSON). Share or save it now?`,
+        [
+          { text: 'Close', style: 'cancel' },
+          { text: 'Share / Save', onPress: () => void Share.share({ message: json }) },
+        ],
+      );
+    } catch {
+      Alert.alert('Error', 'Could not load your data. Please try again.');
+    } finally {
+      setExporting(false);
+    }
+  };
+
+  const closeDelete = () => {
+    setDeleteOpen(false);
+    setDeleteText('');
+  };
+
+  const handleConfirmDelete = async () => {
+    if (deleteText !== 'DELETE' || deleting) return;
+    setDeleting(true);
+    try {
+      await gdprApi.requestDeletion();
+      closeDelete();
+      await logout();
+    } catch {
+      Alert.alert('Error', 'Could not delete your account. Please try again.');
+    } finally {
+      setDeleting(false);
+    }
   };
 
   return (
-    <ScrollView style={styles.container}>
-      <View style={styles.header}>
-        <Text style={styles.headerTitle}>Settings</Text>
-      </View>
+    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
 
       {/* Notifications Section */}
       <View style={styles.section}>
@@ -178,10 +199,8 @@ export const SettingsScreen: React.FC<{ navigation?: any }> = ({ navigation }) =
         <Text style={styles.sectionTitle}>Privacy & Safety</Text>
         <SettingRow
           icon="🔒"
-          label="Blocked Users"
-          onPress={() => {
-            // TODO: Navigate to blocked users list
-          }}
+          label="Blocked users"
+          onPress={() => navigation?.navigate('BlockedUsers')}
         />
         <SettingRow
           icon="📋"
@@ -200,17 +219,8 @@ export const SettingsScreen: React.FC<{ navigation?: any }> = ({ navigation }) =
         <SettingRow
           icon="📦"
           label="Export My Data"
-          subtitle="GDPR: Download all your personal data"
-          onPress={() => {
-            Alert.alert(
-              'Data Export',
-              'We\'ll prepare a copy of your data and email it to you within 48 hours.',
-              [
-                { text: 'Cancel', style: 'cancel' },
-                { text: 'Request Export', style: 'default' },
-              ],
-            );
-          }}
+          subtitle="GDPR: View and share all your personal data"
+          onPress={handleExport}
         />
       </View>
 
@@ -240,7 +250,7 @@ export const SettingsScreen: React.FC<{ navigation?: any }> = ({ navigation }) =
           icon="⚠️"
           label="Delete Account"
           subtitle="Permanently delete your account and data"
-          onPress={handleDeleteAccount}
+          onPress={() => setDeleteOpen(true)}
           destructive
         />
       </View>
@@ -251,6 +261,44 @@ export const SettingsScreen: React.FC<{ navigation?: any }> = ({ navigation }) =
         <Text style={styles.version}>Version 1.0.0 (R2)</Text>
         <Text style={styles.tagline}>Real connections, not dopamine hits.</Text>
       </View>
+      <Modal visible={deleteOpen} transparent animationType="fade" onRequestClose={closeDelete}>
+        <View style={styles.modalBackdrop}>
+          <View style={styles.modalCard}>
+            <Text style={styles.modalTitle}>Delete Account</Text>
+            <Text style={styles.modalBody}>
+              Your account will be deactivated immediately and your data permanently deleted within
+              30 days. Type DELETE to confirm.
+            </Text>
+            <TextInput
+              style={styles.modalInput}
+              value={deleteText}
+              onChangeText={setDeleteText}
+              autoCapitalize="characters"
+              autoCorrect={false}
+              placeholder="DELETE"
+              placeholderTextColor={COLORS.textMuted}
+            />
+            <View style={styles.modalActions}>
+              <TouchableOpacity onPress={closeDelete} disabled={deleting}>
+                <Text style={styles.modalCancel}>Cancel</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                onPress={handleConfirmDelete}
+                disabled={deleteText !== 'DELETE' || deleting}
+              >
+                <Text
+                  style={[
+                    styles.modalDelete,
+                    (deleteText !== 'DELETE' || deleting) && styles.modalDisabled,
+                  ]}
+                >
+                  {deleting ? 'Deleting...' : 'Delete'}
+                </Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </ScrollView>
   );
 };
@@ -260,16 +308,44 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: COLORS.background,
   },
-  header: {
-    paddingHorizontal: SPACING.lg,
-    paddingTop: SPACING.xl + 20,
-    paddingBottom: SPACING.md,
+  content: { paddingTop: SPACING.md },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.6)',
+    justifyContent: 'center',
+    padding: SPACING.lg,
   },
-  headerTitle: {
-    fontSize: FONT_SIZES.xxl,
-    fontWeight: '700',
+  modalCard: {
+    backgroundColor: COLORS.surface,
+    borderRadius: 16,
+    padding: SPACING.lg,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  modalTitle: { fontSize: FONT_SIZES.lg, fontWeight: '700', color: '#FF5252' },
+  modalBody: {
+    fontSize: FONT_SIZES.sm,
+    color: COLORS.textSecondary,
+    marginVertical: SPACING.md,
+    lineHeight: 20,
+  },
+  modalInput: {
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    borderRadius: 10,
+    padding: SPACING.md,
     color: COLORS.textPrimary,
+    fontSize: FONT_SIZES.md,
   },
+  modalActions: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    gap: SPACING.xl,
+    marginTop: SPACING.lg,
+  },
+  modalCancel: { color: COLORS.textSecondary, fontSize: FONT_SIZES.md },
+  modalDelete: { color: '#FF5252', fontSize: FONT_SIZES.md, fontWeight: '700' },
+  modalDisabled: { opacity: 0.4 },
   section: {
     marginBottom: SPACING.lg,
     backgroundColor: COLORS.surface,

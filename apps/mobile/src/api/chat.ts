@@ -38,6 +38,10 @@ export const getOtherParticipant = (
   conversation: Conversation,
   currentUserId: string | undefined,
 ): OtherParticipant => {
+  if (!currentUserId) {
+    // Without a known current user we cannot tell which participant is the other one.
+    return { id: null, name: FALLBACK_NAME, photoUrl: null };
+  }
   const other = (conversation.participants ?? [])
     .map((p) => (typeof p === 'string' ? { id: p } : p))
     .find((p) => p && p.id !== currentUserId) as
