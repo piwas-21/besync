@@ -4,7 +4,8 @@
  * REST API endpoints for alignment scoring.
  */
 
-import { Controller, Post, Get, Body } from '@nestjs/common';
+import { Controller, Post, Get, Body, UseGuards } from '@nestjs/common';
+import { JwtAuthGuard } from '../../identity/guards/jwt-auth.guard';
 import { AlignmentService } from './alignment.service';
 import {
   CalculateAlignmentDto,
@@ -21,7 +22,7 @@ export class AlignmentController {
    * @route POST /connection/alignment
    */
   @Post()
-  // TODO: Re-add @UseGuards(JwtAuthGuard) after proper module configuration
+  @UseGuards(JwtAuthGuard)
   async calculateAlignment(
     @Body() dto: CalculateAlignmentDto,
   ): Promise<AlignmentScoreDto> {
@@ -33,7 +34,7 @@ export class AlignmentController {
    * @route POST /connection/alignment/mutual
    */
   @Post('mutual')
-  // TODO: Re-add @UseGuards(JwtAuthGuard) after proper module configuration
+  @UseGuards(JwtAuthGuard)
   async getMutualAlignment(
     @Body() dto: CalculateAlignmentDto,
   ): Promise<MutualAlignmentDto> {
