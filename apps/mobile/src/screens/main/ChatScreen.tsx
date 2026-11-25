@@ -67,28 +67,28 @@ export const ChatScreen: React.FC = () => {
   };
 
   const renderConversation = ({ item }: { item: Conversation }) => {
-    const otherParticipant = item.participants.find(p => p.id !== user?.id);
-    
+    const other = getOtherParticipant(item, user?.id);
+
     return (
       <TouchableOpacity
         style={styles.conversationItem}
         onPress={() =>
           navigation.navigate('ChatThread', {
             conversationId: item.id,
-            otherUserName: otherParticipant?.email.split('@')[0] || 'Unknown User',
-            otherUserPhotoUrl: null, // conversation API does not expose photos yet
+            otherUserName: other.name,
+            otherUserPhotoUrl: other.photoUrl,
           })
         }
       >
         <View style={styles.avatar}>
           <Text style={styles.avatarText}>
-            {otherParticipant?.email.charAt(0).toUpperCase() || '?'}
+            {other.name.charAt(0).toUpperCase()}
           </Text>
         </View>
         <View style={styles.conversationContent}>
           <View style={styles.conversationHeader}>
             <Text style={styles.participantName} numberOfLines={1}>
-              {otherParticipant?.email || 'Unknown User'}
+              {other.name}
             </Text>
             {item.lastMessage && (
               <Text style={styles.timestamp}>
