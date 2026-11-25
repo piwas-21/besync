@@ -5,6 +5,7 @@
 
 import React, { createContext, useContext, useEffect, useState, useCallback, ReactNode } from 'react';
 import { disconnectChatSocket } from '../services/chatSocket';
+import { setMonitoringUser, clearMonitoringUser } from '../services/monitoring';
 import authApi, { User, LoginCredentials, RegisterData, AuthResponse } from '../api/auth';
 
 interface AuthContextType {
@@ -26,6 +27,14 @@ interface AuthProviderProps {
 export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+
+  // Keep the crash-report user context in sync with the session (id only, no email).
+  // Covers login, register, session restore, refresh and logout / 401.
+  const userId = user?.id;
+  useEffect(() => {
+    if (userId) setMonitoringUser(String(userId));
+    else clearMonitoringUser();
+  }, [userId]);
 
   // Check for existing session on mount
   useEffect(() => {

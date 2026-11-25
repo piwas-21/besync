@@ -5,7 +5,7 @@
  * Domain-Driven Design principles with Fastify for high performance.
  */
 
-import { NestFactory } from '@nestjs/core';
+import { NestFactory, HttpAdapterHost } from '@nestjs/core';
 import {
   FastifyAdapter,
   NestFastifyApplication,
@@ -14,13 +14,22 @@ import { ValidationPipe, VersioningType } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import helmet from '@fastify/helmet';
 import { AppModule } from './app.module';
+import { initMonitoring, SentryExceptionFilter } from './common/monitoring';
 
 async function bootstrap() {
+  // Sentry must be initialised before the app is created. No-op without SENTRY_DSN.
+  const monitoringEnabled = initMonitoring();
+
   // Create NestJS app with Fastify adapter for better performance
   const app = await NestFactory.create<NestFastifyApplication>(
     AppModule,
     new FastifyAdapter({ logger: true }),
   );
+
+  // Report unexpected errors / 5xx to Sentry (client responses unchanged)
+  if (monitoringEnabled) {
+    app.useGlobalFilters(new SentryExceptionFilter(app.get(HttpAdapterHost).httpAdapter));
+  }
 
   // Security headers — OWASP A05 Security Misconfiguration
   const isDev = process.env.NODE_ENV !== 'production';
