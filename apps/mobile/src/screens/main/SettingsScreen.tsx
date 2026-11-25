@@ -162,6 +162,17 @@ export const SettingsScreen: React.FC<{ navigation?: any }> = ({ navigation }) =
         />
       </View>
 
+      {/* Trust */}
+      <View style={styles.section}>
+        <Text style={styles.sectionTitle}>Trust</Text>
+        <SettingRow
+          icon="✅"
+          label="Verification"
+          subtitle="Verify your phone and selfie"
+          onPress={() => navigation?.navigate('Verification')}
+        />
+      </View>
+
       {/* Privacy & Safety */}
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>Privacy & Safety</Text>

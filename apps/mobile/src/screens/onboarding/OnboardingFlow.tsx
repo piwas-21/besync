@@ -46,7 +46,7 @@ const STEPS = [
   { key: 'gender', component: GenderStep, required: true },
   { key: 'intention', component: IntentionStep, required: true },
   { key: 'bio', component: BioStep, required: false },
-  { key: 'photo', component: PhotoStep, required: false },
+  { key: 'photo', component: PhotoStep, required: true },
   { key: 'completion', component: CompletionStep, required: false },
 ] as const;
 

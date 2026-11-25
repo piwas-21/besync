@@ -21,6 +21,7 @@ import { profileApi, Profile } from '../../api';
 import { COLORS, SPACING, FONT_SIZES } from '../../constants';
 import { RootStackParamList } from '../../navigation/types';
 import { IntentionBadge } from '../../components/IntentionBadge';
+import { type VerificationFlags } from '../../api/verification';
 import { VoicePromptBubble } from '../../components/VoicePromptBubble';
 
 type ProfileNavigationProp = NativeStackNavigationProp<RootStackParamList>;
@@ -119,6 +120,8 @@ export const ProfileScreen: React.FC = () => {
   }
 
   // Profile exists — show profile data
+  const verificationFlags = (user ?? {}) as VerificationFlags;
+  const isSelfieVerified = Boolean(verificationFlags.photoVerified || verificationFlags.soulIdVerified);
   return (
     <ScrollView style={styles.container}>
       {/* Profile Header */}
@@ -180,6 +183,25 @@ export const ProfileScreen: React.FC = () => {
             {user?.emailVerified ? '✓ Verified' : '✗ Not Verified'}
           </Text>
         </View>
+        <View style={styles.infoRow}>
+          <Text style={styles.infoLabel}>Phone</Text>
+          <Text
+            style={[
+              styles.infoValue,
+              verificationFlags.phoneVerified ? styles.verified : styles.notVerified,
+            ]}
+          >
+            {verificationFlags.phoneVerified ? '✓ Verified' : '✗ Not Verified'}
+          </Text>
+        </View>
+        <View style={styles.infoRow}>
+          <Text style={styles.infoLabel}>Selfie</Text>
+          <Text
+            style={[styles.infoValue, isSelfieVerified ? styles.verified : styles.notVerified]}
+          >
+            {isSelfieVerified ? '✓ Verified' : '✗ Not Verified'}
+          </Text>
+        </View>
       </View>
 
       {/* Settings Section */}
@@ -206,6 +228,18 @@ export const ProfileScreen: React.FC = () => {
           <View style={styles.settingsContent}>
             <Text style={styles.settingsLabel}>My Prompts</Text>
             <Text style={styles.settingsHint}>Show who you really are</Text>
+          </View>
+          <Text style={styles.settingsArrow}>›</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={[styles.settingsItem, { marginTop: SPACING.sm }]}
+          onPress={() => navigation.navigate('Verification')}
+        >
+          <Text style={styles.settingsIcon}>✅</Text>
+          <View style={styles.settingsContent}>
+            <Text style={styles.settingsLabel}>Verification</Text>
+            <Text style={styles.settingsHint}>Verify your phone and selfie</Text>
           </View>
           <Text style={styles.settingsArrow}>›</Text>
         </TouchableOpacity>

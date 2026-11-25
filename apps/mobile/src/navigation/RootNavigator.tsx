@@ -13,6 +13,7 @@ import { MainTabs } from './MainTabs';
 import { VaultScreen } from '../screens/main/VaultScreen';
 import { EditProfileScreen } from '../screens/main/EditProfileScreen';
 import { EditPromptsScreen } from '../screens/main/EditPromptsScreen';
+import { VerificationScreen } from '../screens/verification/VerificationScreen';
 import { RootStackParamList } from './types';
 import { COLORS } from '../constants';
 
@@ -64,6 +65,16 @@ export const RootNavigator: React.FC = () => {
                 headerStyle: { backgroundColor: COLORS.background },
                 headerTintColor: COLORS.textPrimary,
                 presentation: 'modal',
+              }}
+            />
+            <Stack.Screen
+              name="Verification"
+              component={VerificationScreen}
+              options={{
+                headerShown: true,
+                headerTitle: 'Verification',
+                headerStyle: { backgroundColor: COLORS.background },
+                headerTintColor: COLORS.textPrimary,
               }}
             />
           </>

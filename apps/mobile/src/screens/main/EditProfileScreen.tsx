@@ -23,6 +23,8 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { profileApi, CreateProfileData, UpdateProfileData } from '../../api';
 import { COLORS, SPACING, FONT_SIZES } from '../../constants';
 import { RootStackParamList } from '../../navigation/types';
+import { usePhotoManager } from '../../hooks/usePhotoManager';
+import { PhotoManager } from '../../components/PhotoManager';
 import { INTENTION_OPTIONS, type DatingMode } from '../../constants/intentionBadge';
 
 type EditProfileNavigationProp = NativeStackNavigationProp<RootStackParamList, 'EditProfile'>;
@@ -36,6 +38,8 @@ export const EditProfileScreen: React.FC = () => {
   const navigation = useNavigation<EditProfileNavigationProp>();
   const route = useRoute<EditProfileRouteProp>();
   const isEditMode = route.params?.mode === 'edit';
+
+  const photoManager = usePhotoManager();
 
   // Form state
   const [displayName, setDisplayName] = useState('');
@@ -185,6 +189,14 @@ export const EditProfileScreen: React.FC = () => {
           <Text style={styles.subtitle}>
             Tell us about yourself to start syncing
           </Text>
+        )}
+
+        {/* Photos - edit mode only (a profile must exist first) */}
+        {isEditMode && (
+          <View style={styles.fieldGroup}>
+            <Text style={styles.label}>Photos</Text>
+            <PhotoManager manager={photoManager} />
+          </View>
         )}
 
         {/* Display Name */}

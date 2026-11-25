@@ -1,27 +1,50 @@
 /**
- * Photo Step — "Add a photo"
- * Trust-building tone. Skippable but encouraged.
- * "Your photo helps others trust your profile."
+ * Photo Step - "Add a photo"
+ * Trust-building tone. At least one uploaded photo is required to continue.
+ * Photos upload immediately via the presigned R2 flow (max 6).
  */
 
-import React from 'react';
+import React, { useCallback } from 'react';
 import {
   View,
   Text,
   TouchableOpacity,
   StyleSheet,
+  ScrollView,
 } from 'react-native';
 import { StepProps } from './types';
 import { COLORS, SPACING, FONT_SIZES } from '../../../constants';
+import { profileApi } from '../../../api/profile';
+import { usePhotoManager } from '../../../hooks/usePhotoManager';
+import { PhotoManager } from '../../../components/PhotoManager';
+import { type OnboardingData } from '../OnboardingFlow';
 
-export const PhotoStep: React.FC<StepProps> = ({ onNext, onBack, onSkip }) => {
-  // Photo upload will be implemented in R2 (Photo System)
-  // For now, this step shows the UI and allows skip
-  
-  const handleAddPhoto = () => {
-    // TODO: R2.4 — Implement photo picker (expo-image-picker)
-    // For now, skip to next step
-    onNext({ photoUri: null });
+/** Photos are attached to a profile, so make sure one exists before uploading. */
+const ensureProfileExists = async (data: OnboardingData): Promise<void> => {
+  try {
+    await profileApi.getMyProfile();
+  } catch (error: unknown) {
+    const status = (error as { response?: { status?: number } })?.response?.status;
+    if (status !== 404) throw error;
+    await profileApi.createProfile({
+      displayName: data.displayName,
+      dateOfBirth: data.dateOfBirth,
+      ...(data.gender && { gender: data.gender }),
+      ...(data.bio && { bio: data.bio }),
+      ...(data.datingMode && { datingMode: data.datingMode as never }),
+    });
+  }
+};
+
+export const PhotoStep: React.FC<StepProps> = ({ data, onNext, onBack }) => {
+  const prepare = useCallback(() => ensureProfileExists(data), [data]);
+  const manager = usePhotoManager({ prepare });
+  const { photos, isBusy } = manager;
+  const hasPhoto = photos.length > 0;
+
+  const handleContinue = () => {
+    if (!hasPhoto) return;
+    onNext({ photoUri: photos[0].url });
   };
 
   return (
@@ -31,42 +54,32 @@ export const PhotoStep: React.FC<StepProps> = ({ onNext, onBack, onSkip }) => {
         <Text style={styles.question}>Add a photo</Text>
         <Text style={styles.hint}>
           Your photo helps others recognize the real you.{'\n'}
-          Profiles with photos get 9× more connections.
+          Add at least one photo to continue (up to 6).
         </Text>
       </View>
 
-      <View style={styles.photoSection}>
-        <TouchableOpacity
-          style={styles.photoPlaceholder}
-          onPress={handleAddPhoto}
-          accessibilityLabel="Add a photo"
-        >
-          <Text style={styles.photoPlaceholderIcon}>+</Text>
-          <Text style={styles.photoPlaceholderText}>Tap to add photo</Text>
-        </TouchableOpacity>
+      <ScrollView style={styles.photoSection} contentContainerStyle={styles.photoContent}>
+        <PhotoManager manager={manager} />
         <Text style={styles.photoHint}>
           Choose a clear photo of your face.{'\n'}
           No sunglasses, no group photos.
         </Text>
-      </View>
+      </ScrollView>
 
       <View style={styles.actionSection}>
         <TouchableOpacity
-          style={styles.continueButton}
-          onPress={handleAddPhoto}
+          style={[styles.continueButton, (!hasPhoto || isBusy) && styles.continueDisabled]}
+          onPress={handleContinue}
+          disabled={!hasPhoto || isBusy}
+          accessibilityLabel="Continue"
         >
-          <Text style={styles.continueText}>Add Photo</Text>
+          <Text style={styles.continueText}>Continue</Text>
         </TouchableOpacity>
 
         <View style={styles.bottomRow}>
           {onBack && (
-            <TouchableOpacity style={styles.backButton} onPress={onBack}>
+            <TouchableOpacity style={styles.backButton} onPress={onBack} disabled={isBusy}>
               <Text style={styles.backText}>← Back</Text>
-            </TouchableOpacity>
-          )}
-          {onSkip && (
-            <TouchableOpacity style={styles.skipButton} onPress={onSkip}>
-              <Text style={styles.skipText}>Skip for now</Text>
             </TouchableOpacity>
           )}
         </View>
@@ -104,7 +117,14 @@ const styles = StyleSheet.create({
     lineHeight: 20,
   },
   photoSection: {
-    alignItems: 'center',
+    flex: 1,
+    marginVertical: SPACING.md,
+  },
+  photoContent: {
+    paddingVertical: SPACING.sm,
+  },
+  continueDisabled: {
+    opacity: 0.5,
   },
   photoPlaceholder: {
     width: 160,
