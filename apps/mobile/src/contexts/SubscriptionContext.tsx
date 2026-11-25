@@ -56,7 +56,8 @@ export const SubscriptionProvider: React.FC<{ children: ReactNode }> = ({ childr
   const [loadFailed, setLoadFailed] = useState(false);
   const [activationPending, setActivationPending] = useState(false);
   const pendingRef = useRef(false);
-  const retrying = useRef(false);
+  // The in-flight retry, shared by every concurrent caller so they get the real outcome.
+  const retryingRef = useRef<Promise<boolean> | null>(null);
   const currentUser = useRef<string | undefined>(undefined);
   currentUser.current = userId;
 
@@ -104,10 +105,11 @@ export const SubscriptionProvider: React.FC<{ children: ReactNode }> = ({ childr
     await run(subscriptionApi.resume, true);
   }, [run]);
 
-  const retryActivation = useCallback(async (): Promise<boolean> => {
-    if (retrying.current) return false;
-    retrying.current = true;
-    try {
+  const retryActivation = useCallback((): Promise<boolean> => {
+    // A retry is already running: join it and return its real outcome.
+    if (retryingRef.current) return retryingRef.current;
+
+    const attemptAll = async (): Promise<boolean> => {
       for (let attempt = 0; attempt < SYNC_ATTEMPTS; attempt += 1) {
         try {
           const next = await run(subscriptionApi.sync, true);
@@ -127,9 +129,13 @@ export const SubscriptionProvider: React.FC<{ children: ReactNode }> = ({ childr
         return true;
       }
       return false;
-    } finally {
-      retrying.current = false;
-    }
+    };
+
+    const current: Promise<boolean> = attemptAll().finally(() => {
+      if (retryingRef.current === current) retryingRef.current = null;
+    });
+    retryingRef.current = current;
+    return current;
   }, [run, setPending]);
 
   const activateAfterPurchase = useCallback(async () => {

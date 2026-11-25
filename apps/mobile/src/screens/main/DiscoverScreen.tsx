@@ -45,18 +45,40 @@ export const DiscoverScreen: React.FC = () => {
   const navigation = useNavigation<any>();
   const [gate, setGate] = useState<PhotoGate>('checking');
   const [attempt, setAttempt] = useState(0);
+  // The attempt value of the last check. A changed attempt means an explicit retry.
+  const checkedAttemptRef = useRef<number | null>(null);
+  // True once any check has produced a gate. Until then every check is explicit,
+  // so an interrupted first check can never leave the spinner up forever.
+  const resolvedRef = useRef(false);
 
   useFocusEffect(
     useCallback(() => {
       let active = true;
-      setGate('checking');
+      // First check and explicit Retry show the spinner. A plain tab refocus re-checks
+      // silently, so the mounted deck (and its place in the feed) is not torn down.
+      const explicit = !resolvedRef.current || checkedAttemptRef.current !== attempt;
+      checkedAttemptRef.current = attempt;
+      if (explicit) {
+        // The spinner is up until this check lands; if it is interrupted, the next
+        // focus must be explicit again.
+        resolvedRef.current = false;
+        setGate('checking');
+      }
       photosApi
         .list()
-        .then((photos) => active && setGate(photos.length > 0 ? 'open' : 'needs-photo'))
+        .then((photos) => {
+          if (!active) return;
+          resolvedRef.current = true;
+          setGate(photos.length > 0 ? 'open' : 'needs-photo');
+        })
         .catch((err) => {
           if (!active) return;
+          // A silent re-check that fails keeps the current gate: it never opens Discover
+          // and never tears down a working deck over a transient error.
+          if (!explicit) return;
           // 404 = no profile yet. Any other failure fails closed with a retry,
           // so the photo rule cannot be bypassed by a server or auth error.
+          resolvedRef.current = true;
           setGate(err?.response?.status === 404 ? 'needs-profile' : 'error');
         });
       return () => {
