@@ -6,6 +6,7 @@
 import React, { createContext, useContext, useEffect, useState, useCallback, ReactNode } from 'react';
 import { disconnectChatSocket } from '../services/chatSocket';
 import { setMonitoringUser, clearMonitoringUser } from '../services/monitoring';
+import { loginPurchases, logoutPurchases } from '../services/purchases';
 import authApi, { User, LoginCredentials, RegisterData, AuthResponse } from '../api/auth';
 
 interface AuthContextType {
@@ -34,6 +35,12 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   useEffect(() => {
     if (userId) setMonitoringUser(String(userId));
     else clearMonitoringUser();
+  }, [userId]);
+
+  // RevenueCat app user id = our user id (login, register, session restore); logOut on logout / 401.
+  useEffect(() => {
+    if (userId) loginPurchases(String(userId));
+    else logoutPurchases();
   }, [userId]);
 
   // Check for existing session on mount

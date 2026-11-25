@@ -19,5 +19,8 @@ export type { ReportReason, BlockResponse, BlockedUser, CreateReportData, Report
 export { profileApi } from './profile';
 export type { Profile, ProfilePhoto, CreateProfileData, UpdateProfileData } from './profile';
 
+export { subscriptionApi, getSubscriptionErrorMessage } from './subscription';
+export type { SubscriptionStatus } from './subscription';
+
 export { promptsApi } from './prompts';
 export type { Prompt, PromptCategory, ProfilePrompt, PromptsResponse, PromptCategoryGroup, CreateProfilePromptData, UpdateProfilePromptData } from './prompts';
