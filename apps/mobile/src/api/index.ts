@@ -13,6 +13,9 @@ export type { Conversation, Message, SendMessageData } from './chat';
 export { vaultApi } from './vault';
 export type { Dealbreakers, VaultResponse, PhysicalPreferences, LifestylePreferences, ValuesPreferences } from './vault';
 
+export { notificationsApi } from './notifications';
+export type { NotificationPreferences, DevicePlatform } from './notifications';
+
 export { safetyApi } from './safety';
 export type { ReportReason, BlockResponse, BlockedUser, CreateReportData, ReportResponse } from './safety';
 

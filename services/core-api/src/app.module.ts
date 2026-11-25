@@ -23,6 +23,7 @@ import { CommunicationModule } from './domains/communication/communication.modul
 import { ReputationModule } from './domains/reputation/reputation.module';
 import { SubscriptionModule } from './domains/subscription/subscription.module';
 import { SafetyModule } from './domains/safety/safety.module';
+import { NotificationsModule } from './domains/notifications/notifications.module';
 
 @Module({
   imports: [
@@ -67,6 +68,7 @@ import { SafetyModule } from './domains/safety/safety.module';
     ReputationModule,    // Karma, Badges (placeholder)
     SubscriptionModule,  // Premium, Freeze (placeholder)
     SafetyModule,        // Reports, Moderation (placeholder)
+    NotificationsModule, // Expo push: device tokens, preferences, match/message pushes
   ],
   providers: [
     // Global rate limiting — OWASP A07 brute force protection

@@ -3,7 +3,7 @@
  * Switches between Auth and Main stacks based on auth state
  */
 
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { View, ActivityIndicator, StyleSheet } from 'react-native';
@@ -21,12 +21,20 @@ import { TermsOfServiceScreen } from '../screens/legal/TermsOfServiceScreen';
 import { PrivacyPolicyScreen } from '../screens/legal/PrivacyPolicyScreen';
 import { VerificationScreen } from '../screens/verification/VerificationScreen';
 import { RootStackParamList } from './types';
+import { navigationRef } from './navigationRef';
+import { PushTapHandler } from './PushTapHandler';
 import { COLORS } from '../constants';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
 export const RootNavigator: React.FC = () => {
   const { isAuthenticated, isLoading } = useAuth();
+  const [isNavigationReady, setIsNavigationReady] = useState(false);
+
+  // The container unmounts while auth is loading (login / logout); it is ready again via onReady.
+  useEffect(() => {
+    if (isLoading) setIsNavigationReady(false);
+  }, [isLoading]);
 
   // Show loading screen while checking auth state
   if (isLoading) {
@@ -38,7 +46,8 @@ export const RootNavigator: React.FC = () => {
   }
 
   return (
-    <NavigationContainer>
+    <NavigationContainer ref={navigationRef} onReady={() => setIsNavigationReady(true)}>
+      <PushTapHandler isAuthenticated={isAuthenticated} isNavigationReady={isNavigationReady} />
       <Stack.Navigator screenOptions={{ headerShown: false }}>
         {isAuthenticated ? (
           <>

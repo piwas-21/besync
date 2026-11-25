@@ -58,6 +58,15 @@ export class JoinConversationDto {
   @ApiProperty({ description: 'Conversation ID to join' })
   @IsUUID()
   conversationId!: string;
+
+  @ApiProperty({
+    required: false,
+    description:
+      'Whether the app is in the foreground. Applied when the join succeeds; omitted leaves the socket state unchanged.',
+  })
+  @IsOptional()
+  @IsBoolean()
+  foreground?: boolean;
 }
 
 export class MessageResponseDto {
