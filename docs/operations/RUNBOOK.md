@@ -116,6 +116,10 @@ Endpoint: `POST /api/v1/webhooks/revenuecat`.
 
 The purge job runs daily at 03:00 and logs `Account purge run failed` or `Account purge failed for one account (will retry next run)`. Check the database and R2 credentials; the next run retries. Do not delete rows by hand: the job also removes R2 files and cleans Redis keys.
 
+### Users whose emails collide after normalisation
+
+The API treats `Foo@X.com ` and `foo@x.com` as one account (trim + lower-case), but `users.email` is only case-sensitively unique, so rows from before the normaliser can still collide and the extra rows cannot log in. To list them, read-only: `DATABASE_URL=... node services/core-api/scripts/email-collisions.cjs` (run from the repo root; needs `pnpm install` in `services/core-api`). It prints JSON groups with user ids, status and masked emails (`j***@g***.com`), never full addresses, and changes nothing (READ ONLY transaction). Merge or remove duplicates only through a reviewed change, not by hand-editing rows.
+
 ## Escalation
 
 If user data exposure is suspected: rotate the affected secrets (`JWT_SECRET` invalidates all sessions; changing `VAULT_ENCRYPTION_SECRET` requires the rotation steps in ENVIRONMENT.md first), then follow the GDPR checklist in `docs/gdpr_compliance_checklist.md`.

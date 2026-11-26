@@ -6,6 +6,7 @@ All notable changes to BeSync are documented here. Format: [Keep a Changelog](ht
 
 ### Added
 
+- Backend: read-only `scripts/email-collisions.cjs` lists users whose emails collide after normalisation (user ids and masked emails only), with a runbook entry (T-046).
 - Mobile: tests for Login busy coordination and chat join retry reset on foreground, Apple sign-in wrapper exposes its disabled state, unused default exports removed and knip export check enabled (T-044).
 - Mobile: a pending Premium activation is kept in SecureStore per user and re-checked with the server after an app restart (T-043).
 - Mobile: Login blocks the password and social sign-in buttons while the other is in flight; Profile shows an error when sign-out fails (T-042).
