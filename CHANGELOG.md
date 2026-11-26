@@ -6,6 +6,7 @@ All notable changes to BeSync are documented here. Format: [Keep a Changelog](ht
 
 ### Added
 
+- Mobile: the stub Home tab is removed; Discover is the first tab and initial route, leaving Discover, Chat and Profile (T-053).
 - Mobile cleanup: optional number/boolean analytics properties keep their rule, numeric literal unions are exact allow-lists, a mounted sign-in surface gets a nonce at once after the signed-in user changes, and two tests use an exported constant and a testID instead of copies and parent-walking (T-051).
 - Log redaction keeps dd/mm/yyyy dates and `/`-joined date ranges readable instead of masking them as phone numbers, and still masks phones next to date-like shapes (T-050).
 - Mobile: analytics enforces its event and property whitelist at runtime (unknown events and keys dropped, email, phone and long values dropped); the email-collisions script sets a 30 s statement timeout (T-048).

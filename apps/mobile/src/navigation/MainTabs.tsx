@@ -6,7 +6,6 @@
 import React from 'react';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { MainTabParamList } from './types';
-import { HomeScreen } from '../screens/main/HomeScreen';
 import { ProfileScreen } from '../screens/main/ProfileScreen';
 import { ChatScreen } from '../screens/main/ChatScreen';
 import { DiscoverScreen } from '../screens/main/DiscoverScreen';
@@ -28,6 +27,7 @@ export const MainTabs: React.FC = () => {
     <>
     <AnalyticsConsentPrompt />
     <Tab.Navigator
+      initialRouteName="Discover"
       screenOptions={{
         headerShown: false,
         tabBarStyle: {
@@ -45,13 +45,6 @@ export const MainTabs: React.FC = () => {
         },
       }}
     >
-      <Tab.Screen
-        name="Home"
-        component={HomeScreen}
-        options={{
-          tabBarIcon: ({ focused }) => <TabIcon icon="🏠" focused={focused} />,
-        }}
-      />
       <Tab.Screen
         name="Discover"
         component={DiscoverScreen}
