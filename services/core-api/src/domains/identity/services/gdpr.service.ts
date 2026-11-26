@@ -224,17 +224,18 @@ export class GdprService {
     const now = new Date();
     const completionDate = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000); // 30 days
 
-    // Soft delete: mark as deleted, hide from discovery immediately
-    await this.prisma.user.update({
-      where: { id: userId },
-      data: {
-        accountStatus: 'DELETED',
-        deletedAt: now,
-      },
-    });
-
-    // End every session now: tokenVersion bump + refresh tokens revoked + open sockets closed.
-    await this.authService.revokeAllSessions(userId);
+    // Soft delete (mark as deleted, hide from discovery immediately) AND end every session
+    // (tokenVersion bump, refresh tokens revoked, open sockets closed) in ONE transaction:
+    // if the revoke fails, the deletion fails and nothing is half-done.
+    await this.authService.revokeAllSessions(userId, [
+      this.prisma.user.update({
+        where: { id: userId },
+        data: {
+          accountStatus: 'DELETED',
+          deletedAt: now,
+        },
+      }),
+    ]);
 
     // Push tokens and notification preferences go right away (no pushes to a
     // deactivated account, and they are personal data).

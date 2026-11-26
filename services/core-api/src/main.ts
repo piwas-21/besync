@@ -12,7 +12,7 @@ import {
   FastifyAdapter,
   NestFastifyApplication,
 } from '@nestjs/platform-fastify';
-import { ValidationPipe, VersioningType } from '@nestjs/common';
+import { Logger, ValidationPipe, VersioningType } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import helmet from '@fastify/helmet';
 import { AppModule } from './app.module';
@@ -21,9 +21,16 @@ import {
   isProductionLike,
   parseTrustProxy,
   resolveCorsOrigins,
+  trustProxyWarning,
 } from './domains/identity/config/runtime-env';
 
 async function bootstrap() {
+  // A production deployment without TRUST_PROXY usually sits behind a proxy it does not trust
+  const proxyWarning = trustProxyWarning(process.env);
+  if (proxyWarning) {
+    new Logger('Bootstrap').warn(proxyWarning);
+  }
+
   // Create NestJS app with Fastify adapter for better performance
   // TRUST_PROXY (see .env.example): behind a load balancer the client IP comes from
   // X-Forwarded-For, otherwise the per-IP throttler sees only the balancer's address.

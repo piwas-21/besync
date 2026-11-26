@@ -173,69 +173,62 @@ describe('AuthService sessions', () => {
       await expect(h.service.refreshSession(RAW)).rejects.toThrow(UnauthorizedException);
     });
 
-    describe('rotation grace (lost response / client retry)', () => {
-      const rotatedAgo = (ms: number) =>
-        storedToken({ revokedAt: new Date(Date.now() - ms), replacedById: 'rt-2' });
+    describe('strict reuse detection (no grace window)', () => {
+      const familyRevoke = {
+        where: { familyId: FAMILY, revokedAt: null },
+        data: { revokedAt: expect.any(Date) },
+      };
 
-      it('issues a fresh pair in the SAME family when the just-rotated token is presented again within 30 s', async () => {
-        h.prisma.refreshToken.findUnique.mockResolvedValue(rotatedAgo(5_000));
+      it('revokes the whole family when the SAME replaced token is presented twice, even immediately', async () => {
+        // first presentation: normal rotation
+        await h.service.refreshSession(RAW);
+        expect(h.prisma.refreshToken.create).toHaveBeenCalledTimes(1);
+        expect(h.prisma.refreshToken.updateMany).not.toHaveBeenCalledWith(familyRevoke);
 
-        const result = await h.service.refreshSession(RAW);
-
-        expect(result.refreshToken).toEqual(expect.any(String));
-        expect(result.token).toBe('mock-jwt-token');
-        expect(h.jwt.sign).toHaveBeenCalledWith(expect.objectContaining({ sid: FAMILY, tv: 3 }));
-        const created = h.prisma.refreshToken.create.mock.calls[0]![0].data;
-        expect(created.familyId).toBe(FAMILY);
-        // nothing is revoked: the family stays alive
-        expect(h.prisma.refreshToken.updateMany).not.toHaveBeenCalled();
-      });
-
-      it('revokes the family once the grace window has passed', async () => {
-        h.prisma.refreshToken.findUnique.mockResolvedValue(rotatedAgo(31_000));
-
+        // second presentation, a few ms later: the row now reads revoked + replaced
+        h.prisma.refreshToken.findUnique.mockResolvedValue(
+          storedToken({ revokedAt: new Date(Date.now() - 5), replacedById: 'rt-2' }),
+        );
         await expect(h.service.refreshSession(RAW)).rejects.toThrow(UnauthorizedException);
 
-        expect(h.prisma.refreshToken.updateMany).toHaveBeenCalledWith({
-          where: { familyId: FAMILY, revokedAt: null },
-          data: { revokedAt: expect.any(Date) },
-        });
-        expect(h.prisma.refreshToken.create).not.toHaveBeenCalled();
+        expect(h.prisma.refreshToken.updateMany).toHaveBeenLastCalledWith(familyRevoke);
+        expect(h.prisma.refreshToken.create).toHaveBeenCalledTimes(1); // no sibling token minted
       });
 
-      it('gives no grace to a token revoked by logout / reuse detection (no successor)', async () => {
+      it('revokes the whole family when a token two rotations back is presented', async () => {
+        // chain: T0 -> T1 -> T2 (current). The thief replays T0.
         h.prisma.refreshToken.findUnique.mockResolvedValue(
-          storedToken({ revokedAt: new Date(Date.now() - 1_000), replacedById: null }),
+          storedToken({ id: 'rt-0', revokedAt: new Date(Date.now() - 60_000), replacedById: 'rt-1' }),
         );
 
         await expect(h.service.refreshSession(RAW)).rejects.toThrow(UnauthorizedException);
+
+        expect(h.prisma.refreshToken.updateMany).toHaveBeenCalledWith(familyRevoke);
         expect(h.prisma.refreshToken.create).not.toHaveBeenCalled();
+        expect(h.prisma.$transaction).not.toHaveBeenCalled(); // never reaches rotation
       });
 
-      it('gives no grace when the family was ended on purpose meanwhile (logout-all)', async () => {
-        h.prisma.refreshToken.findUnique.mockResolvedValue(rotatedAgo(2_000));
-        h.prisma.refreshToken.findFirst.mockResolvedValue({ id: 'killed-row' });
+      it('gives no leniency to a token replaced one second ago either', async () => {
+        h.prisma.refreshToken.findUnique.mockResolvedValue(
+          storedToken({ revokedAt: new Date(Date.now() - 1_000), replacedById: 'rt-2' }),
+        );
 
         await expect(h.service.refreshSession(RAW)).rejects.toThrow(UnauthorizedException);
 
+        expect(h.prisma.refreshToken.updateMany).toHaveBeenCalledWith(familyRevoke);
         expect(h.prisma.refreshToken.create).not.toHaveBeenCalled();
-        expect(h.prisma.refreshToken.updateMany).toHaveBeenCalledWith({
-          where: { familyId: FAMILY, revokedAt: null },
-          data: { revokedAt: expect.any(Date) },
-        });
       });
 
-      it('treats two concurrent requests with the same token as a retry, not theft', async () => {
-        // first read: still active; the claim is lost; second read: rotated a moment ago
-        h.prisma.refreshToken.findUnique
-          .mockResolvedValueOnce(storedToken())
-          .mockResolvedValueOnce(rotatedAgo(50));
-        h.prisma.refreshToken.updateMany.mockResolvedValueOnce({ count: 0 });
+      it('treats two concurrent requests with the same token as reuse: one wins, the family is revoked', async () => {
+        // the claim is lost to the concurrent request
+        h.prisma.refreshToken.updateMany
+          .mockResolvedValueOnce({ count: 0 })
+          .mockResolvedValueOnce({ count: 2 });
 
-        const result = await h.service.refreshSession(RAW);
+        await expect(h.service.refreshSession(RAW)).rejects.toThrow(UnauthorizedException);
 
-        expect(result.refreshToken).toEqual(expect.any(String));
-        expect(h.prisma.refreshToken.updateMany).toHaveBeenCalledTimes(1); // no family revoke
+        expect(h.prisma.refreshToken.updateMany).toHaveBeenLastCalledWith(familyRevoke);
+        expect(h.prisma.refreshToken.create).not.toHaveBeenCalled();
       });
     });
 
@@ -338,9 +331,29 @@ describe('AuthService sessions', () => {
       await h.service.logout(mockUser.id, { refreshToken: RAW });
 
       expect(h.prisma.refreshToken.updateMany).toHaveBeenCalledWith({
-        where: { familyId: 'other-family', revokedAt: null },
+        where: { familyId: 'other-family', userId: mockUser.id, revokedAt: null },
         data: { revokedAt: expect.any(Date) },
       });
+    });
+
+    it('takes the user-row lock first, in one transaction with the revoke (no token survives an in-flight rotation)', async () => {
+      await h.service.logout(mockUser.id, { jti: 'jti-1', sessionId: FAMILY });
+
+      expect(h.prisma.$transaction).toHaveBeenCalledTimes(1);
+      expect(typeof h.prisma.$transaction.mock.calls[0]![0]).toBe('function');
+      expect(h.prisma.$queryRaw).toHaveBeenCalledTimes(1);
+      expect(String(h.prisma.$queryRaw.mock.calls[0]![0].join(''))).toMatch(/FOR UPDATE/);
+      expect(h.prisma.$queryRaw.mock.calls[0]![1]).toBe(mockUser.id);
+      expect(h.prisma.$queryRaw.mock.invocationCallOrder[0]!).toBeLessThan(
+        h.prisma.refreshToken.updateMany.mock.invocationCallOrder[0]!,
+      );
+    });
+
+    it('does not block or fail the logout when no refresh token / session id is known', async () => {
+      await h.service.logout(mockUser.id, { jti: 'jti-1' });
+
+      expect(h.prisma.$transaction).not.toHaveBeenCalled();
+      expect(h.blacklist.blacklistToken).toHaveBeenCalledWith('jti-1', 900);
     });
 
     it("does not revoke somebody else's refresh token", async () => {
@@ -385,6 +398,27 @@ describe('AuthService sessions', () => {
         where: { id: mockUser.id },
         data: { tokenVersion: { increment: 1 } },
       });
+    });
+
+    it('runs extra writes (the account deletion update) inside the SAME transaction, before the revoke', async () => {
+      const deletion = Promise.resolve('deleted');
+
+      await h.service.revokeAllSessions(mockUser.id, [deletion as any]);
+
+      expect(h.prisma.$transaction).toHaveBeenCalledTimes(1);
+      const operations = h.prisma.$transaction.mock.calls[0]![0] as unknown[];
+      expect(operations).toHaveLength(3);
+      expect(operations[0]).toBe(deletion);
+    });
+
+    it('rolls everything back and closes no sockets when the transaction fails', async () => {
+      h.prisma.$transaction.mockRejectedValue(new Error('tx failed'));
+
+      await expect(h.service.revokeAllSessions(mockUser.id, [Promise.resolve() as any])).rejects.toThrow(
+        'tx failed',
+      );
+
+      expect(h.sessionEvents.emitSessionRevoked).not.toHaveBeenCalled();
     });
   });
 

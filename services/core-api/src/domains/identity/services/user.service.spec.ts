@@ -61,23 +61,23 @@ describe('UserService.softDelete', () => {
     service = new UserService(prisma, authService as any);
   });
 
-  it('marks the account DELETED and then revokes every session (tokens + sockets)', async () => {
+  it('marks the account DELETED and revokes every session (tokens + sockets) in ONE transaction', async () => {
+    const deleteUpdate = Promise.resolve({});
+    prisma.user.update.mockReturnValue(deleteUpdate);
+
     await service.softDelete('u1');
 
     expect(prisma.user.update).toHaveBeenCalledWith({
       where: { id: 'u1' },
       data: { deletedAt: expect.any(Date), accountStatus: 'DELETED' },
     });
-    expect(authService.revokeAllSessions).toHaveBeenCalledWith('u1');
-    expect(prisma.user.update.mock.invocationCallOrder[0]).toBeLessThan(
-      authService.revokeAllSessions.mock.invocationCallOrder[0]!,
-    );
+    // the status update runs inside revokeAllSessions' transaction
+    expect(authService.revokeAllSessions).toHaveBeenCalledWith('u1', [deleteUpdate]);
   });
 
-  it('revokes nothing when the update fails', async () => {
-    prisma.user.update.mockRejectedValue(new Error('db'));
+  it('fails the deletion when the revoke fails', async () => {
+    authService.revokeAllSessions.mockRejectedValue(new Error('tx failed'));
 
-    await expect(service.softDelete('u1')).rejects.toThrow('db');
-    expect(authService.revokeAllSessions).not.toHaveBeenCalled();
+    await expect(service.softDelete('u1')).rejects.toThrow('tx failed');
   });
 });

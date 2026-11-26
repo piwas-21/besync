@@ -8,8 +8,9 @@
  *    15 minutes locks that pair for 15 minutes; each further lockout inside 24 hours doubles it
  *    (15m, 30m, 1h, ... capped at 24h). An attacker locks only their own IP out; the account
  *    owner, signing in from another address, is unaffected.
- *  - EMAIL ceiling: failures per email across all IPs, 50 per hour, locks the email for an hour.
- *    A guard against distributed guessing, far too high to be a practical lockout lever.
+ *  - EMAIL-WIDE guard: at least 50 failures AND at least 20 distinct failing IPs inside one hour
+ *    lock the email for 15 minutes (no escalation). Against distributed guessing only; a handful
+ *    of attacker IPs can never trigger it.
  *  - A successful login clears the pair's counters. A successful password reset (proof of
  *    ownership) clears every lock and counter of that email, for all IPs.
  *
@@ -44,12 +45,16 @@ export const PAIR_POLICY: BackoffPolicy = {
   maxLockSeconds: DAY_SECONDS,
 };
 
-/** Per email, all IPs: 50 failures / hour -> 1 hour lock. */
-export const EMAIL_POLICY: BackoffPolicy = {
-  maxFailures: 50,
+/**
+ * Email-wide guard against distributed guessing. Deliberately hard to trigger, so a handful of
+ * attacker IPs can never lock the owner out: it needs BOTH at least 50 failures AND at least 20
+ * distinct failing IPs inside one hour. The lock is short (15 minutes) and does not escalate.
+ */
+export const EMAIL_WIDE = {
+  minFailures: 50,
+  minDistinctIps: 20,
   windowSeconds: 60 * 60,
-  baseLockSeconds: 60 * 60,
-  maxLockSeconds: DAY_SECONDS,
+  lockSeconds: 15 * 60,
 };
 
 // Kept for existing callers / specs
@@ -92,7 +97,28 @@ export class LoginBackoffService {
 
   async recordLoginFailure(email: string, ip: string): Promise<void> {
     await this.recordFailure(PAIR_SCOPE, await this.pairId(email, ip), PAIR_POLICY);
-    await this.recordFailure(EMAIL_SCOPE, email, EMAIL_POLICY);
+    await this.recordEmailWideFailure(email, ip);
+  }
+
+  /** Counts the failure and the number of DISTINCT failing IPs; locks only above both thresholds. */
+  private async recordEmailWideFailure(email: string, ip: string): Promise<void> {
+    const { windowSeconds } = EMAIL_WIDE;
+    const failures = await this.incr(this.key(EMAIL_SCOPE, email, 'fail'), windowSeconds);
+
+    // First failure from this IP inside the window? (the marker's creation is the signal)
+    const markerKey = this.key(EMAIL_SCOPE, await this.pairId(email, ip), 'ip');
+    const isNewIp = (await this.incr(markerKey, windowSeconds)) === 1;
+    const ipsKey = this.key(EMAIL_SCOPE, email, 'ips');
+    const distinctIps = isNewIp ? await this.incr(ipsKey, windowSeconds) : await this.read(ipsKey);
+
+    if (failures >= EMAIL_WIDE.minFailures && distinctIps >= EMAIL_WIDE.minDistinctIps) {
+      await this.set(this.key(EMAIL_SCOPE, email, 'lock'), EMAIL_WIDE.lockSeconds);
+      await this.del(this.key(EMAIL_SCOPE, email, 'fail'));
+      await this.del(ipsKey);
+      this.logger.warn(
+        `Email-wide login lockout for ${EMAIL_WIDE.lockSeconds}s (${failures} failures from ${distinctIps} IPs)`,
+      );
+    }
   }
 
   /** Clears this pair's counters (the email-wide counter simply ages out). */
@@ -106,7 +132,8 @@ export class LoginBackoffService {
    */
   async clearLoginState(email: string): Promise<void> {
     await this.incr(this.key('gen', email, 'gen'), GENERATION_TTL_SECONDS);
-    await this.reset(EMAIL_SCOPE, email);
+    await this.del(this.key(EMAIL_SCOPE, email, 'fail'));
+    await this.del(this.key(EMAIL_SCOPE, email, 'ips'));
     await this.del(this.key(EMAIL_SCOPE, email, 'lock'));
   }
 

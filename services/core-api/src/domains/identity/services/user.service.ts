@@ -30,17 +30,17 @@ export class UserService {
   }
 
   async softDelete(id: string) {
-    // GDPR compliant soft delete
-    await this.prisma.user.update({
-      where: { id },
-      data: {
-        deletedAt: new Date(),
-        accountStatus: 'DELETED',
-      },
-    });
-
-    // End every session now: tokenVersion bump + refresh tokens revoked + open sockets closed.
-    await this.authService.revokeAllSessions(id);
+    // GDPR compliant soft delete AND end every session (tokenVersion bump, refresh tokens
+    // revoked, open sockets closed) in ONE transaction: if the revoke fails, so does the deletion.
+    await this.authService.revokeAllSessions(id, [
+      this.prisma.user.update({
+        where: { id },
+        data: {
+          deletedAt: new Date(),
+          accountStatus: 'DELETED',
+        },
+      }),
+    ]);
 
     return { success: true, message: 'Account scheduled for deletion' };
   }

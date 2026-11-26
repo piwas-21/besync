@@ -64,3 +64,20 @@ export function parseTrustProxy(value: string | undefined): boolean | number | s
     .map((entry) => entry.trim())
     .filter((entry) => entry.length > 0);
 }
+
+/**
+ * Startup warning text when production-like (NODE_ENV production, unset or unknown) runs with
+ * TRUST_PROXY unset or false; null otherwise.
+ */
+export function trustProxyWarning(env: NodeJS.ProcessEnv): string | null {
+  if (isProductionLike(env.NODE_ENV) && parseTrustProxy(env.TRUST_PROXY) === false) {
+    return (
+      'TRUST_PROXY is not set (or false) in production: the client IP is the socket address. ' +
+      'Behind a load balancer or reverse proxy every request then looks like it comes from the ' +
+      'proxy, so per-IP rate limiting and the per-IP login lockout act on ONE shared address. ' +
+      'Set TRUST_PROXY to the number of proxy hops (e.g. 1) or the proxy addresses, or leave it ' +
+      'unset only if the app is exposed directly.'
+    );
+  }
+  return null;
+}

@@ -320,16 +320,26 @@ describe('GdprService', () => {
       });
     });
 
-    it('should revoke every session (tokenVersion bump, refresh tokens, sockets) after marking DELETED', async () => {
+    it('should mark DELETED and revoke every session (tokenVersion, refresh tokens, sockets) in ONE transaction', async () => {
       mockPrisma.user.findUnique.mockResolvedValue(mockUser);
-      mockPrisma.user.update.mockResolvedValue({ ...mockUser, accountStatus: 'DELETED' });
+      const deleteUpdate = Promise.resolve({ ...mockUser, accountStatus: 'DELETED' });
+      mockPrisma.user.update.mockReturnValue(deleteUpdate);
 
       await service.requestAccountDeletion('user-123');
 
-      expect(mockAuthService.revokeAllSessions).toHaveBeenCalledWith('user-123');
-      expect(mockPrisma.user.update.mock.invocationCallOrder[0]!).toBeLessThan(
-        mockAuthService.revokeAllSessions.mock.invocationCallOrder[0]!,
-      );
+      // the status update is handed to revokeAllSessions to run inside its transaction
+      expect(mockAuthService.revokeAllSessions).toHaveBeenCalledWith('user-123', [deleteUpdate]);
+      expect(mockPrisma.user.update).toHaveBeenCalledTimes(1);
+    });
+
+    it('should fail the deletion (and clear nothing else) when the revoke fails', async () => {
+      mockPrisma.user.findUnique.mockResolvedValue(mockUser);
+      mockPrisma.user.update.mockResolvedValue({});
+      mockAuthService.revokeAllSessions.mockRejectedValue(new Error('tx failed'));
+
+      await expect(service.requestAccountDeletion('user-123')).rejects.toThrow('tx failed');
+
+      expect(mockPrisma.deviceToken.deleteMany).not.toHaveBeenCalled();
     });
 
     it('should not revoke anything when the user does not exist', async () => {

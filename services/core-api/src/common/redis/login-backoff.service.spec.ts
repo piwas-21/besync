@@ -218,7 +218,7 @@ describe('LoginBackoffService password login (per email + IP)', () => {
   const fail = async (email: string, ip: string, times: number) => {
     for (let i = 0; i < times; i++) await service.recordLoginFailure(email, ip);
   };
-  const manyIps = (i: number) => `10.0.${Math.floor(i / 4)}.${i % 4}`;
+  const distinctIp = (i: number) => `10.1.${i}.1`;
 
   it('locks the attacking IP after 5 failures', async () => {
     await fail(VICTIM, ATTACKER_IP, 5);
@@ -248,18 +248,58 @@ describe('LoginBackoffService password login (per email + IP)', () => {
     await expect(service.assertLoginAllowed(VICTIM, VICTIM_IP)).resolves.toBeUndefined();
   });
 
-  describe('email-wide ceiling (distributed guessing)', () => {
-    it('locks the email for everybody at 50 failures per hour, across IPs', async () => {
-      for (let i = 0; i < 50; i++) await fail(VICTIM, manyIps(i), 1);
+  describe('email-wide guard (distributed guessing only)', () => {
+    it('locks the email for everybody at 50 failures from 20+ distinct IPs, for 15 minutes', async () => {
+      for (let i = 0; i < 50; i++) await fail(VICTIM, distinctIp(i % 25), 1);
 
       const error = await service.assertLoginAllowed(VICTIM, VICTIM_IP).catch((e) => e);
 
       expect(error).toBeInstanceOf(HttpException);
       expect(error.getStatus()).toBe(429);
+      expect(error.getResponse().retryAfterSeconds).toBeLessThanOrEqual(15 * 60);
+      expect(error.getResponse().retryAfterSeconds).toBeGreaterThan(15 * 60 - 5);
     });
 
-    it('is far above the pair threshold: 49 failures from many IPs do not lock', async () => {
-      for (let i = 0; i < 49; i++) await fail(VICTIM, manyIps(i), 1);
+    it('a handful of IPs cannot lock the account, however many failures they make', async () => {
+      for (let i = 0; i < 400; i++) await fail(VICTIM, distinctIp(i % 5), 1); // 5 IPs, 400 failures
+
+      await expect(service.assertLoginAllowed(VICTIM, VICTIM_IP)).resolves.toBeUndefined();
+    });
+
+    it('even 19 distinct IPs with 200 failures do not lock; the 20th IP does', async () => {
+      for (let i = 0; i < 200; i++) await fail(VICTIM, distinctIp(i % 19), 1);
+      await expect(service.assertLoginAllowed(VICTIM, VICTIM_IP)).resolves.toBeUndefined();
+
+      await fail(VICTIM, distinctIp(19), 1);
+
+      await expect(service.assertLoginAllowed(VICTIM, VICTIM_IP)).rejects.toThrow(HttpException);
+    });
+
+    it('49 failures from 25 IPs do not lock (below the failure threshold)', async () => {
+      for (let i = 0; i < 49; i++) await fail(VICTIM, distinctIp(i % 25), 1);
+
+      await expect(service.assertLoginAllowed(VICTIM, VICTIM_IP)).resolves.toBeUndefined();
+    });
+
+    it('does not escalate: a second email-wide lock is again 15 minutes', async () => {
+      const trigger = async () => {
+        for (let i = 0; i < 50; i++) await fail(VICTIM, distinctIp(i % 25), 1);
+      };
+      await trigger();
+      jest.advanceTimersByTime((15 * 60 + 1) * 1000);
+      await expect(service.assertLoginAllowed(VICTIM, VICTIM_IP)).resolves.toBeUndefined();
+
+      jest.advanceTimersByTime(2 * 60 * 60 * 1000); // fresh window
+      await trigger();
+
+      const error = await service.assertLoginAllowed(VICTIM, VICTIM_IP).catch((e) => e);
+      expect(error.getResponse().retryAfterSeconds).toBeLessThanOrEqual(15 * 60);
+    });
+
+    it('counts failures that arrive after the window as a new window', async () => {
+      for (let i = 0; i < 40; i++) await fail(VICTIM, distinctIp(i % 25), 1);
+      jest.advanceTimersByTime(61 * 60 * 1000);
+      for (let i = 0; i < 40; i++) await fail(VICTIM, distinctIp(i % 25), 1);
 
       await expect(service.assertLoginAllowed(VICTIM, VICTIM_IP)).resolves.toBeUndefined();
     });
@@ -279,7 +319,7 @@ describe('LoginBackoffService password login (per email + IP)', () => {
     });
 
     it('lifts the email-wide lock too', async () => {
-      for (let i = 0; i < 50; i++) await fail(VICTIM, manyIps(i), 1);
+      for (let i = 0; i < 50; i++) await fail(VICTIM, distinctIp(i % 25), 1);
       await expect(service.assertLoginAllowed(VICTIM, VICTIM_IP)).rejects.toThrow(HttpException);
 
       await service.clearLoginState(VICTIM);

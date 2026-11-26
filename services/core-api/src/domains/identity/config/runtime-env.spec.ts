@@ -1,4 +1,4 @@
-import { isProductionLike, parseTrustProxy, resolveCorsOrigins } from './runtime-env';
+import { isProductionLike, parseTrustProxy, resolveCorsOrigins, trustProxyWarning } from './runtime-env';
 
 describe('isProductionLike', () => {
   it.each(['development', 'test', 'Development', ' TEST '])('is false for %p', (value) => {
@@ -37,6 +37,28 @@ describe('resolveCorsOrigins', () => {
 
   it('is strict when NODE_ENV is missing', () => {
     expect(resolveCorsOrigins({})).toEqual(['https://besync.app']);
+  });
+});
+
+describe('trustProxyWarning', () => {
+  it.each([
+    [{ NODE_ENV: 'production' }],
+    [{ NODE_ENV: 'production', TRUST_PROXY: 'false' }],
+    [{ NODE_ENV: 'production', TRUST_PROXY: '0' }],
+    [{}], // unset NODE_ENV behaves as production
+    [{ NODE_ENV: 'staging', TRUST_PROXY: '' }],
+  ])('warns in production-like env %j without TRUST_PROXY', (env) => {
+    expect(trustProxyWarning(env as NodeJS.ProcessEnv)).toMatch(/TRUST_PROXY/);
+  });
+
+  it.each([
+    [{ NODE_ENV: 'production', TRUST_PROXY: '1' }],
+    [{ NODE_ENV: 'production', TRUST_PROXY: 'true' }],
+    [{ NODE_ENV: 'production', TRUST_PROXY: '10.0.0.0/8' }],
+    [{ NODE_ENV: 'development' }],
+    [{ NODE_ENV: 'test' }],
+  ])('does not warn for %j', (env) => {
+    expect(trustProxyWarning(env as NodeJS.ProcessEnv)).toBeNull();
   });
 });
 
