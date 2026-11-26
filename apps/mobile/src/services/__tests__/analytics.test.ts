@@ -1,0 +1,192 @@
+const mockInstances: MockPostHog[] = [];
+let mockOptInImpl: () => Promise<void> = async () => undefined;
+
+class MockPostHog {
+  optIn = jest.fn(() => mockOptInImpl());
+  optOut = jest.fn(async () => undefined);
+  reset = jest.fn();
+  shutdown = jest.fn(async () => undefined);
+  identify = jest.fn();
+  capture = jest.fn();
+  setPersistedProperty = jest.fn();
+  // Anything network-ish that must never be touched on the revoke path
+  flush = jest.fn(async () => undefined);
+  reloadFeatureFlags = jest.fn();
+  reloadFeatureFlagsAsync = jest.fn();
+  constructor(
+    public apiKey: string,
+    public options: Record<string, unknown>,
+  ) {
+    mockInstances.push(this);
+  }
+}
+
+jest.mock('posthog-react-native', () => ({ __esModule: true, default: MockPostHog }));
+const mockGetConsent = jest.fn();
+jest.mock('../../api/gdpr', () => ({ __esModule: true, default: { getConsent: () => mockGetConsent() } }));
+
+const mockFetch = jest.fn();
+(globalThis as { fetch: unknown }).fetch = mockFetch;
+
+type Analytics = typeof import('../analytics');
+let a: Analytics;
+
+beforeEach(() => {
+  jest.resetModules();
+  mockInstances.length = 0;
+  mockOptInImpl = async () => undefined;
+  mockFetch.mockReset();
+  mockGetConsent.mockReset();
+  process.env.EXPO_PUBLIC_POSTHOG_KEY = 'phc_test';
+  a = require('../analytics');
+});
+
+afterAll(() => {
+  delete process.env.EXPO_PUBLIC_POSTHOG_KEY;
+});
+
+describe('analytics without key or consent', () => {
+  it('no key: unavailable and nothing is constructed even if consent is granted', async () => {
+    delete process.env.EXPO_PUBLIC_POSTHOG_KEY;
+    expect(a.isAnalyticsAvailable()).toBe(false);
+    await a.setAnalyticsConsent(true, 'u1');
+    a.track('app_open');
+    expect(mockInstances).toHaveLength(0);
+  });
+
+  it('blank key counts as no key', () => {
+    process.env.EXPO_PUBLIC_POSTHOG_KEY = '   ';
+    expect(a.isAnalyticsAvailable()).toBe(false);
+  });
+
+  it('no consent: SDK is never constructed and track is a no-op', async () => {
+    await a.setAnalyticsConsent(false, 'u1');
+    a.track('app_open');
+    expect(mockInstances).toHaveLength(0);
+  });
+
+  it('track before any consent does nothing', () => {
+    a.track('match_created');
+    expect(mockInstances).toHaveLength(0);
+  });
+
+  it('syncAnalyticsConsent leaves analytics off when the consent read fails', async () => {
+    mockGetConsent.mockRejectedValue(new Error('offline'));
+    await a.syncAnalyticsConsent('u1');
+    expect(mockInstances).toHaveLength(0);
+  });
+
+  it('syncAnalyticsConsent skips the consent request without a key', async () => {
+    delete process.env.EXPO_PUBLIC_POSTHOG_KEY;
+    await a.syncAnalyticsConsent('u1');
+    expect(mockGetConsent).not.toHaveBeenCalled();
+  });
+});
+
+describe('analytics with consent', () => {
+  it('creates a locked-down client, opts in, identifies by user id only', async () => {
+    await a.setAnalyticsConsent(true, 'u1');
+    expect(mockInstances).toHaveLength(1);
+    const c = mockInstances[0];
+    expect(c.options).toMatchObject({
+      defaultOptIn: false,
+      captureAppLifecycleEvents: false,
+      enableSessionReplay: false,
+      disableRemoteFeatureFlags: true,
+      disableGeoip: true,
+    });
+    expect(c.optIn).toHaveBeenCalled();
+    expect(c.identify).toHaveBeenCalledWith('u1');
+  });
+
+  it('track captures once enabled', async () => {
+    await a.setAnalyticsConsent(true, 'u1');
+    a.track('verification_submitted', { method: 'phone' });
+    expect(mockInstances[0].capture).toHaveBeenCalledWith('verification_submitted', { method: 'phone' });
+  });
+
+  it('does not create a second client when already enabled', async () => {
+    await a.setAnalyticsConsent(true, 'u1');
+    await a.setAnalyticsConsent(true, 'u1');
+    expect(mockInstances).toHaveLength(1);
+  });
+
+  it('sync sends app_open once when the server says granted', async () => {
+    mockGetConsent.mockResolvedValue({ analytics: { granted: true } });
+    await a.syncAnalyticsConsent('u1');
+    await a.syncAnalyticsConsent('u1');
+    const events = mockInstances[0].capture.mock.calls.filter((c) => c[0] === 'app_open');
+    expect(events).toHaveLength(1);
+  });
+
+  it('stays disabled (and shuts the client down) if opt-in fails', async () => {
+    mockOptInImpl = async () => {
+      throw new Error('storage');
+    };
+    await a.setAnalyticsConsent(true, 'u1');
+    a.track('app_open');
+    expect(mockInstances[0].capture).not.toHaveBeenCalled();
+    expect(mockInstances[0].shutdown).toHaveBeenCalled();
+    expect(mockInstances[0].identify).not.toHaveBeenCalled();
+  });
+});
+
+describe('revoking consent', () => {
+  it('opts out, clears queue, resets, shuts down; never fetches or flushes', async () => {
+    await a.setAnalyticsConsent(true, 'u1');
+    const c = mockInstances[0];
+    c.capture.mockClear();
+
+    await a.setAnalyticsConsent(false);
+
+    expect(c.optOut).toHaveBeenCalledTimes(1);
+    expect(c.setPersistedProperty).toHaveBeenCalledWith('queue', null);
+    expect(c.reset).toHaveBeenCalledTimes(1);
+    expect(c.shutdown).toHaveBeenCalledTimes(1);
+    // queue must be emptied BEFORE shutdown (shutdown flushes whatever is queued)
+    expect(c.setPersistedProperty.mock.invocationCallOrder[0]).toBeLessThan(c.shutdown.mock.invocationCallOrder[0]);
+    expect(c.flush).not.toHaveBeenCalled();
+    expect(c.reloadFeatureFlags).not.toHaveBeenCalled();
+    expect(c.reloadFeatureFlagsAsync).not.toHaveBeenCalled();
+    expect(mockFetch).not.toHaveBeenCalled();
+  });
+
+  it('track is a no-op immediately after revoke', async () => {
+    await a.setAnalyticsConsent(true, 'u1');
+    const c = mockInstances[0];
+    c.capture.mockClear();
+    a.disableAnalytics();
+    a.track('app_open');
+    expect(c.capture).not.toHaveBeenCalled();
+  });
+
+  it('disable is idempotent and does not touch the old client twice', async () => {
+    await a.setAnalyticsConsent(true, 'u1');
+    a.disableAnalytics();
+    a.disableAnalytics();
+    expect(mockInstances[0].optOut).toHaveBeenCalledTimes(1);
+  });
+
+  it('resetAnalytics (logout) disables and forgets the user', async () => {
+    await a.setAnalyticsConsent(true, 'u1');
+    a.resetAnalytics();
+    expect(mockInstances[0].optOut).toHaveBeenCalled();
+    await a.setAnalyticsConsent(true); // no user id remembered
+    expect(mockInstances[1].identify).not.toHaveBeenCalled();
+  });
+
+  it('revoke during a slow opt-in discards the new client (never active)', async () => {
+    let finishOptIn!: () => void;
+    mockOptInImpl = () => new Promise<void>((r) => (finishOptIn = r));
+    const pending = a.setAnalyticsConsent(true, 'u1');
+    const c = mockInstances[0];
+    a.disableAnalytics(); // revoke while opt-in is in flight
+    finishOptIn();
+    await pending;
+    a.track('app_open');
+    expect(c.capture).not.toHaveBeenCalled();
+    expect(c.identify).not.toHaveBeenCalled();
+    expect(c.optOut).toHaveBeenCalled();
+    expect(c.shutdown).toHaveBeenCalled();
+  });
+});
