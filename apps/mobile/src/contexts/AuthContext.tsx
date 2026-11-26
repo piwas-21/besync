@@ -8,6 +8,7 @@ import { disconnectChatSocket } from '../services/chatSocket';
 import { setMonitoringUser, clearMonitoringUser } from '../services/monitoring';
 import { loginPurchases, logoutPurchases } from '../services/purchases';
 import { registerPushToken, unregisterPushToken } from '../services/notifications';
+import { resetAnalytics, syncAnalyticsConsent } from '../services/analytics';
 import authApi, { User, LoginCredentials, RegisterData, AuthResponse } from '../api/auth';
 import { onSessionEnded } from '../api/sessionEvents';
 
@@ -46,6 +47,13 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   useEffect(() => {
     if (userId) loginPurchases(String(userId));
     else logoutPurchases();
+  }, [userId]);
+
+  // Analytics: identify by user id only, and only if the server holds an analytics consent;
+  // logout / 401 stops and resets the SDK.
+  useEffect(() => {
+    if (userId) void syncAnalyticsConsent(String(userId));
+    else resetAnalytics();
   }, [userId]);
 
   // Push: register this device after login / register / session restore. Does nothing

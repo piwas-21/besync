@@ -7,6 +7,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, Linking } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
+import { track } from '../services/analytics';
 import { photosApi, MAX_PHOTOS, type PhotoRecord } from '../api/photos';
 import { assertAllowedImageType, prepareImageForUpload } from '../utils/imageUpload';
 
@@ -102,6 +103,7 @@ export const usePhotoManager = (options: UsePhotoManagerOptions = {}) => {
         assertAllowedImageType(asset);
         const jpegUri = await prepareImageForUpload(asset);
         await photosApi.upload(jpegUri);
+        track('profile_photo_added');
         await refresh();
       } catch (err) {
         const message = extractMessage(err, 'Upload failed. Please try again.');

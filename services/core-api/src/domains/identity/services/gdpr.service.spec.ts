@@ -365,6 +365,14 @@ describe('GdprService', () => {
     });
   });
 
+  describe('recordConsent analytics', () => {
+    it('writes only the answered analytics row', async () => {
+      await service.recordConsent('user-123', { analytics: true });
+      const { data } = mockPrisma.consentRecord.createMany.mock.calls[0][0];
+      expect(data).toEqual([expect.objectContaining({ userId: 'user-123', type: 'ANALYTICS', granted: true })]);
+    });
+  });
+
   describe('getConsent', () => {
     it('returns the newest answer per type, null for a type never answered', async () => {
       const old = new Date('2026-01-01');

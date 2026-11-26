@@ -7,6 +7,7 @@ import React, { useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
 import { useAuth } from '../../contexts/AuthContext';
 import { COLORS, SPACING, FONT_SIZES } from '../../constants';
+import { track } from '../../services/analytics';
 import { PhoneVerification } from './PhoneVerification';
 import { SelfieVerification } from './SelfieVerification';
 
@@ -25,6 +26,7 @@ export const VerificationScreen: React.FC = () => {
   const selfieDone = Boolean(user?.photoVerified || user?.soulIdVerified);
 
   const handleSubmitted = (kind: 'phone' | 'selfie') => {
+    track('verification_submitted', { method: kind });
     setSubmitted((prev) => ({ ...prev, [kind]: true }));
     setMode('hub');
     void refreshUser().catch(() => undefined);

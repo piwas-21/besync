@@ -27,6 +27,7 @@ import { gdprApi } from '../../api/gdpr';
 import { useAuth } from '../../contexts/AuthContext';
 import { useNotifications } from '../../hooks/useNotifications';
 import { useNotificationPreferences } from '../../hooks/useNotificationPreferences';
+import { useAnalyticsConsent } from '../../hooks/useAnalyticsConsent';
 import type { NotificationPreferences } from '../../api/notifications';
 
 interface SettingRowProps {
@@ -112,6 +113,19 @@ export const SettingsScreen: React.FC<{ navigation?: any }> = ({ navigation }) =
     : push.permission === 'denied'
       ? 'Blocked in your phone settings'
       : undefined;
+
+  const analytics = useAnalyticsConsent();
+  const changeAnalytics = async (next: boolean) => {
+    const saved = await analytics.setGranted(next);
+    if (!saved) {
+      Alert.alert(
+        'Error',
+        next
+          ? 'Could not save your choice. Analytics stays off.'
+          : 'Analytics is off on this device, but we could not save it. Please try again.',
+      );
+    }
+  };
 
   const { logout } = useAuth();
   const [exporting, setExporting] = React.useState(false);
@@ -284,6 +298,16 @@ export const SettingsScreen: React.FC<{ navigation?: any }> = ({ navigation }) =
             // TODO: Open terms
           }}
         />
+        {analytics.available && (
+          <SettingRow
+            icon="📊"
+            label="Share anonymous usage stats"
+            subtitle="Helps improve BeSync. Off by default."
+            value={analytics.granted}
+            onValueChange={changeAnalytics}
+            switchDisabled={!analytics.loaded || analytics.saving}
+          />
+        )}
         <SettingRow
           icon="📦"
           label="Export My Data"

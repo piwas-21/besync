@@ -127,6 +127,8 @@ CI runs `pnpm check:env-example` (core-api), which fails if an env var read in `
 | `EXPO_PUBLIC_SENTRY_DSN` | no | Crash reporting (EU project). Unset disables it. | Unset |
 | `EXPO_PUBLIC_SENTRY_ENVIRONMENT` | no | Environment tag. | `development` or `production`, chosen by `__DEV__` |
 | `EXPO_PUBLIC_SENTRY_TRACES_SAMPLE_RATE` | no | Tracing sample rate, 0 to 1. | `0.1` |
+| `EXPO_PUBLIC_POSTHOG_KEY` | no | PostHog project key for opt-in product analytics. Unset disables analytics completely (no SDK, no prompt, no Settings toggle). Even when set, nothing is sent until the user grants the server-side `analytics` consent. | Unset |
+| `EXPO_PUBLIC_POSTHOG_HOST` | no | PostHog ingestion host (EU cloud by default for GDPR). | `https://eu.i.posthog.com` |
 | `EXPO_PUBLIC_REVENUECAT_IOS_KEY` | no (needed for iOS purchases) | RevenueCat public iOS SDK key. Missing means the paywall shows "Purchases are not available in this build". | Unset |
 | `EXPO_PUBLIC_REVENUECAT_ANDROID_KEY` | no (needed for Android purchases) | RevenueCat public Android SDK key. Same behaviour as above. | Unset |
 | `SENTRY_DISABLE_AUTO_UPLOAD` | no | Build-time flag. `apps/mobile/eas.json` sets it to `true` for every profile. Export it in your shell for local Release builds. | `true` (set in `eas.json`) |

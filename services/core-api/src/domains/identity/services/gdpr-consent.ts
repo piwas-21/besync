@@ -16,6 +16,7 @@ export const CONSENT_FIELDS = {
   termsOfService: ConsentType.TERMS_OF_SERVICE,
   dataProcessing: ConsentType.DATA_PROCESSING,
   marketingEmails: ConsentType.MARKETING_EMAILS,
+  analytics: ConsentType.ANALYTICS,
 } as const;
 
 export type ConsentField = keyof typeof CONSENT_FIELDS;
@@ -45,6 +46,7 @@ export function summarizeConsent(rows: readonly ConsentRow[]): ConsentState {
     termsOfService: null,
     dataProcessing: null,
     marketingEmails: null,
+    analytics: null,
   } as ConsentState;
 
   for (const field of Object.keys(CONSENT_FIELDS) as ConsentField[]) {
