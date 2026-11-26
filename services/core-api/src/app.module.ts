@@ -16,6 +16,7 @@ import { RedisModule } from './common/redis/redis.module';
 import { RedisThrottlerStorage } from './common/redis/redis-throttler.storage';
 import { HealthModule } from './common/health/health.module';
 import { StorageModule } from './common/storage/storage.module';
+import { AppVersionModule } from './common/app-version/app-version.module';
 
 // Domain modules
 import { IdentityModule } from './domains/identity/identity.module';
@@ -56,6 +57,9 @@ import { NotificationsModule } from './domains/notifications/notifications.modul
         };
       },
     }),
+
+    // Forced update: 426 for app builds below MIN_SUPPORTED_APP_VERSION (HTTP guard + socket policy)
+    AppVersionModule,
 
     // Database
     PrismaModule,

@@ -4,6 +4,7 @@
  */
 
 import { ChatGateway, SESSION_REVOKED, WS_EVENTS } from './chat.gateway';
+import { AppVersionPolicy } from '../../../common/app-version/app-version.policy';
 import { SafetyEventsService } from '../../safety/services/safety-events.service';
 import { SessionEventsService } from '../../identity/services/session-events.service';
 
@@ -37,7 +38,8 @@ describe('ChatGateway session revocation', () => {
       new SafetyEventsService(),
       notifications as any,
       authService as any,
-      sessionEvents
+      sessionEvents,
+      new AppVersionPolicy({})
     );
     room = {
       emit: jest.fn(),
