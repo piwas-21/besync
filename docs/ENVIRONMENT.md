@@ -29,8 +29,10 @@ Every variable listed in `services/core-api/.env.example` and `apps/mobile/.env.
 | `JWT_LOST_RESPONSE_WINDOW` | no | How long the previous refresh token may be retried after a rotation whose answer never reached the client (only while its successor is unused). Maximum `7d` and never above `JWT_REFRESH_TTL`, otherwise the app does not start. | `24h` (or `JWT_REFRESH_TTL` if shorter) |
 | `TRUST_PROXY` | yes behind a proxy / load balancer | Which `X-Forwarded-For` hops to trust, so per-IP rate limiting and login lockout see the real client IP. `false`, `true`, a hop count (`1`) or comma-separated proxy addresses/CIDRs. A production start with it unset or false logs a warning. | `false` (socket address) |
 | `CORS_ORIGINS` | yes (if the web client is not `https://besync.app`) | Comma-separated browser origins allowed for REST and the chat WebSocket in production. Development uses a fixed localhost list. | `https://besync.app` |
-| `GOOGLE_CLIENT_ID` | no (yes if Google login is offered) | Audience check for Google ID tokens. Unset means Google login returns "not configured". | Unset |
-| `APPLE_CLIENT_ID` | no (yes if Apple login is offered) | Audience check for Apple identity tokens. Unset means Apple login returns "not configured". | Unset |
+| `GOOGLE_CLIENT_IDS` | no (yes if Google login is offered) | Comma-separated allowed audiences for Google ID tokens (iOS, Android, web client ids). `aud`, and `azp` when present, must be in the list. Entries are trimmed, empties ignored, duplicates removed. Empty or unset (with no legacy value) means Google login returns "not configured" and a warning is logged at startup. | Unset |
+| `GOOGLE_CLIENT_ID` | no (legacy) | Legacy single audience; merged into `GOOGLE_CLIENT_IDS`. | Unset |
+| `APPLE_CLIENT_IDS` | no (yes if Apple login is offered) | Comma-separated allowed audiences for Apple identity tokens (bundle id for native, services id for web). Same parsing as above. Empty or unset (with no legacy value) means Apple login returns "not configured". | Unset |
+| `APPLE_CLIENT_ID` | no (legacy) | Legacy single audience; merged into `APPLE_CLIENT_IDS`. | Unset |
 
 ### Vault key rotation
 
@@ -133,7 +135,7 @@ CI runs `pnpm check:env-example` (core-api), which fails if an env var read in `
 | `EXPO_PUBLIC_POSTHOG_HOST` | no | PostHog ingestion host (EU cloud by default for GDPR). | `https://eu.i.posthog.com` |
 | `EXPO_PUBLIC_REVENUECAT_IOS_KEY` | no (needed for iOS purchases) | RevenueCat public iOS SDK key. Missing means the paywall shows "Purchases are not available in this build". | Unset |
 | `EXPO_PUBLIC_REVENUECAT_ANDROID_KEY` | no (needed for Android purchases) | RevenueCat public Android SDK key. Same behaviour as above. | Unset |
-| `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` | no (needed for Google sign-in on iOS) | Google OAuth iOS client id (`<id>.apps.googleusercontent.com`). Missing means no "Continue with Google" button on iOS. The reversed id must also be registered as an iOS URL scheme (human setup step). The ID token's audience is this id, so it must equal the backend `GOOGLE_CLIENT_ID`. | Unset |
+| `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` | no (needed for Google sign-in on iOS) | Google OAuth iOS client id (`<id>.apps.googleusercontent.com`). Missing means no "Continue with Google" button on iOS. The reversed id must also be registered as an iOS URL scheme (human setup step). The ID token's audience is this id, so it must be listed in the backend `GOOGLE_CLIENT_IDS`. | Unset |
 | `EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID` | no (needed for Google sign-in on Android) | Google OAuth Android client id (package `app.besync.mobile` + signing-key SHA-1 registered in Google Cloud). Missing means no Google button on Android. Same audience rule as above. | Unset |
 | `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` | no (web only) | Google OAuth web client id for the web build. Missing means no Google button on web. | Unset |
 | `SENTRY_DISABLE_AUTO_UPLOAD` | no | Build-time flag. `apps/mobile/eas.json` sets it to `true` for every profile. Export it in your shell for local Release builds. | `true` (set in `eas.json`) |
@@ -141,6 +143,6 @@ CI runs `pnpm check:env-example` (core-api), which fails if an env var read in `
 | `SENTRY_ORG` | no (not configured yet) | Sentry organisation for source-map upload. Later step. | Unset |
 | `SENTRY_PROJECT` | no (not configured yet) | Sentry project for source-map upload. Later step. | Unset |
 
-Sign in with Apple needs no mobile variable: the button shows on iOS devices that support it. Human setup: enable the Sign in with Apple capability on the App ID in the Apple Developer portal (the `expo-apple-authentication` plugin and `ios.usesAppleSignIn` in `app.json` add the entitlement, EAS syncs the capability) and set the backend `APPLE_CLIENT_ID` to the bundle id `app.besync.mobile`. Google and Apple sign-in need an EAS development build; Expo Go does not work. The backend (`POST /auth/social`) accepts a single `GOOGLE_CLIENT_ID` audience, so with separate iOS and Android client ids only the platform whose client id equals it can sign in until the backend accepts a list of audiences.
+Sign in with Apple needs no mobile variable: the button shows on iOS devices that support it. Human setup: enable the Sign in with Apple capability on the App ID in the Apple Developer portal (the `expo-apple-authentication` plugin and `ios.usesAppleSignIn` in `app.json` add the entitlement, EAS syncs the capability) and list the bundle id in the backend `APPLE_CLIENT_IDS` `app.besync.mobile`. Google and Apple sign-in need an EAS development build; Expo Go does not work. The backend (`POST /auth/social`) accepts a list of audiences in `GOOGLE_CLIENT_IDS`, so put the iOS, Android and web client ids all in that list.
 
 Push notifications need no mobile variable. The app needs an EAS `projectId` (`eas init` in `apps/mobile`), which is written to `app.json`, not to `.env`.
