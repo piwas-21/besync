@@ -10,6 +10,12 @@ import { GdprController, DELETE_ACCOUNT_RATE_LIMIT } from './gdpr.controller';
 import { Reflector } from '@nestjs/core';
 import { ThrottlerException } from '@nestjs/throttler';
 import { UserThrottlerGuard } from '../../safety/guards/user-throttler.guard';
+import { RedisService } from '../../../common/redis/redis.service';
+import { SlidingWindowService } from '../../../common/redis/sliding-window.service';
+import {
+  connectSecondInstance,
+  createMockRedisService,
+} from '../../../common/redis/testing/mock-redis';
 import { GdprService } from '../services/gdpr.service';
 import { JwtAuthGuard } from '../guards/jwt-auth.guard';
 
@@ -35,6 +41,8 @@ describe('GdprController', () => {
       controllers: [GdprController],
       providers: [
         { provide: GdprService, useValue: mockGdprService },
+        { provide: RedisService, useFactory: () => createMockRedisService() },
+        SlidingWindowService,
       ],
     })
       .overrideGuard(JwtAuthGuard)
@@ -173,21 +181,40 @@ describe('GdprController', () => {
       );
     });
 
-    it('the guard lets 5 attempts of a user through, throttles the 6th, and does not throttle another user', () => {
-      const guard = new UserThrottlerGuard(new Reflector());
-      const context = (sub: string) =>
-        ({
-          getHandler: () => GdprController.prototype.requestDeletion,
-          getClass: () => GdprController,
-          switchToHttp: () => ({
-            getRequest: () => ({ user: { sub } }),
-            getResponse: () => ({ header: jest.fn() }),
-          }),
-        }) as never;
+    const context = (sub: string) =>
+      ({
+        getHandler: () => GdprController.prototype.requestDeletion,
+        getClass: () => GdprController,
+        switchToHttp: () => ({
+          getRequest: () => ({ user: { sub } }),
+          getResponse: () => ({ header: jest.fn() }),
+        }),
+      }) as never;
 
-      for (let i = 0; i < 5; i++) expect(guard.canActivate(context('user-a'))).toBe(true);
-      expect(() => guard.canActivate(context('user-a'))).toThrow(ThrottlerException);
-      expect(guard.canActivate(context('user-b'))).toBe(true);
+    it('the guard lets 5 attempts of a user through, throttles the 6th, and does not throttle another user', async () => {
+      const guard = new UserThrottlerGuard(
+        new Reflector(),
+        new SlidingWindowService(createMockRedisService()),
+      );
+
+      for (let i = 0; i < 5; i++) await expect(guard.canActivate(context('user-a'))).resolves.toBe(true);
+      await expect(guard.canActivate(context('user-a'))).rejects.toThrow(ThrottlerException);
+      await expect(guard.canActivate(context('user-b'))).resolves.toBe(true);
+    });
+
+    it('the 5 attempts are shared across instances (Redis windows): 3 on A and 3 on B throttle the 6th', async () => {
+      const redisA = createMockRedisService();
+      const guardA = new UserThrottlerGuard(new Reflector(), new SlidingWindowService(redisA));
+      const guardB = new UserThrottlerGuard(
+        new Reflector(),
+        new SlidingWindowService(connectSecondInstance(redisA)),
+      );
+
+      for (let i = 0; i < 3; i++) await guardA.canActivate(context('user-a'));
+      for (let i = 0; i < 2; i++) await guardB.canActivate(context('user-a'));
+
+      await expect(guardB.canActivate(context('user-a'))).rejects.toThrow(ThrottlerException);
+      await expect(guardA.canActivate(context('user-a'))).rejects.toThrow(ThrottlerException);
     });
   });
 });
