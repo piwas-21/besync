@@ -62,6 +62,9 @@ const DUMMY_PASSWORD_HASH = '$2b$12$eAuIvsdsCDA4MSl3Fphc4.aHVbP58FIYCywCXh0hMAUz
 
 const UNKNOWN_IP = 'unknown';
 
+/** A replaced refresh token may be retried (lost response) for this long after its rotation. */
+const LOST_RESPONSE_WINDOW_MS = 120_000;
+
 const GENERIC_REGISTER_ERROR =
   'We could not create an account with these details. If you already have an account, sign in or reset your password.';
 const GENERIC_VERIFICATION_MESSAGE = 'If the email exists, a verification link has been sent';
@@ -437,15 +440,22 @@ export class AuthService {
   /**
    * Exchange a refresh token for a new access token + a new refresh token.
    *
-   * STRICT reuse detection: the presented token is revoked (rotation), and presenting any token
-   * that is already replaced or revoked, however recently, revokes the whole family. There is
-   * deliberately NO grace window: a grace would let a thief who holds a just-replaced token mint
-   * sibling tokens over and over and keep a parallel session alive for the whole family
-   * lifetime. The trade-off is that a client which loses the refresh RESPONSE (and retries with
-   * the old token) is signed out; the mobile client mitigates that by refreshing single-flight
-   * (one request in flight at a time, see apps/mobile/src/api/tokenRefresh.ts) and by storing the
-   * new pair before anything else runs. A family also ends at its absolute lifetime
-   * (JWT_REFRESH_MAX_TTL).
+   * Reuse detection keeps ONE chain alive. The presented token is revoked (rotation) and
+   * replaced by a successor. Presenting a token that is already replaced or revoked revokes the
+   * whole family (theft signal), with exactly one exception, the LOST-RESPONSE RETRY: the server
+   * committed the rotation but the client never stored the answer (signal loss, timeout, app
+   * killed) and presents the same token again. That is accepted only when
+   *   - the presented token was replaced by a normal rotation (it has a successor),
+   *   - that rotation happened less than 120 s ago, and
+   *   - the successor was never used: it is not revoked and has no successor of its own.
+   * Then the unused successor is KILLED (revoked, no successor) and a fresh token is issued from
+   * the presented token's position, so still exactly one live token exists. If a thief retries
+   * first, the real user's next refresh presents the killed successor: revoked, outside the rule,
+   * family revoked. There is no repeatable grace: a second retry of the same token finds its
+   * successor killed and revokes the family. All of it runs inside the user-row-locked
+   * transaction, so it cannot interleave with a rotation, logout or revokeAllSessions. A family
+   * also ends at its absolute lifetime (JWT_REFRESH_MAX_TTL). The mobile client additionally
+   * refreshes single-flight (apps/mobile/src/api/tokenRefresh.ts).
    */
   async refreshSession(rawRefreshToken: string): Promise<SessionTokens> {
     const existing = await this.prisma.refreshToken.findUnique({
@@ -457,11 +467,19 @@ export class AuthService {
 
     const now = new Date();
 
-    if (existing.revokedAt) {
-      return this.rejectReusedToken(existing.familyId, existing.userId, now);
-    }
-    if (existing.expiresAt <= now || existing.familyExpiresAt <= now) {
+    const replaced = !!existing.revokedAt;
+    if (!replaced && (existing.expiresAt <= now || existing.familyExpiresAt <= now)) {
       throw new UnauthorizedException('Refresh token has expired');
+    }
+    if (replaced) {
+      const withinWindow =
+        !!existing.replacedById &&
+        now.getTime() - existing.revokedAt!.getTime() <= LOST_RESPONSE_WINDOW_MS &&
+        existing.familyExpiresAt > now;
+      // Anything else (revoked by logout / reuse detection, too old, family over): strict
+      if (!withinWindow) {
+        return this.rejectReusedToken(existing.familyId, existing.userId, now);
+      }
     }
 
     const user = await this.prisma.user.findUnique({ where: { id: existing.userId } });
@@ -470,10 +488,12 @@ export class AuthService {
       throw new UnauthorizedException('User not found or inactive');
     }
 
-    const refreshToken = await this.rotate(existing, user, now);
+    const refreshToken = replaced
+      ? await this.retryAfterLostResponse(existing, user, now)
+      : await this.rotate(existing, user, now);
     if (refreshToken === null) {
-      // Lost the claim (concurrent use of the same token), or revokeAllSessions / logout /
-      // a password reset got in first: strict reuse handling.
+      // Lost the claim (concurrent use of the same token), the successor was already used or
+      // killed, or revokeAllSessions / logout / a password reset got in first: reuse.
       return this.rejectReusedToken(existing.familyId, existing.userId, now);
     }
 
@@ -484,6 +504,65 @@ export class AuthService {
       refreshToken,
       expiresIn: this.accessTtlSeconds,
     };
+  }
+
+  /**
+   * Lost-response retry (see refreshSession): re-validate everything under the user-row lock,
+   * kill the unused successor and issue a fresh token from the presented token's position.
+   * Returns the raw token, or null when the retry is not allowed.
+   */
+  private async retryAfterLostResponse(
+    existing: { id: string; userId: string; familyId: string; familyExpiresAt: Date },
+    user: IssuableUser,
+    now: Date,
+  ): Promise<string | null> {
+    const newId = crypto.randomUUID();
+    return this.prisma.$transaction(async (tx) => {
+      const current = await this.lockUserRow(tx, existing.userId);
+      if (
+        !current ||
+        current.account_status !== 'ACTIVE' ||
+        current.token_version !== (user.tokenVersion ?? 0)
+      ) {
+        return null;
+      }
+
+      // Re-read under the lock: nothing may have changed since the unlocked read
+      const presented = await tx.refreshToken.findUnique({ where: { id: existing.id } });
+      if (
+        !presented?.revokedAt ||
+        !presented.replacedById ||
+        now.getTime() - presented.revokedAt.getTime() > LOST_RESPONSE_WINDOW_MS
+      ) {
+        return null;
+      }
+      const successor = await tx.refreshToken.findUnique({ where: { id: presented.replacedById } });
+      if (
+        !successor ||
+        successor.revokedAt || // already used, killed by an earlier retry, or revoked on purpose
+        successor.replacedById || // already rotated: the chain moved on
+        successor.expiresAt <= now ||
+        successor.familyExpiresAt <= now
+      ) {
+        return null;
+      }
+
+      // Kill the unused successor (revoked WITHOUT a successor, so presenting it later is reuse)
+      const killed = await tx.refreshToken.updateMany({
+        where: { id: successor.id, revokedAt: null, replacedById: null },
+        data: { revokedAt: now },
+      });
+      if (killed.count !== 1) return null;
+
+      return this.storeRefreshToken(
+        existing.userId,
+        existing.familyId,
+        newId,
+        existing.familyExpiresAt,
+        now,
+        tx,
+      );
+    });
   }
 
   /** A replaced / revoked refresh token was presented: theft signal, end the whole family. */

@@ -173,62 +173,201 @@ describe('AuthService sessions', () => {
       await expect(h.service.refreshSession(RAW)).rejects.toThrow(UnauthorizedException);
     });
 
-    describe('strict reuse detection (no grace window)', () => {
-      const familyRevoke = {
-        where: { familyId: FAMILY, revokedAt: null },
-        data: { revokedAt: expect.any(Date) },
+    describe('reuse detection and the lost-response retry (one live chain)', () => {
+      type Row = {
+        id: string;
+        userId: string;
+        tokenHash: string;
+        familyId: string;
+        familyExpiresAt: Date;
+        expiresAt: Date;
+        revokedAt: Date | null;
+        replacedById: string | null;
       };
 
-      it('revokes the whole family when the SAME replaced token is presented twice, even immediately', async () => {
-        // first presentation: normal rotation
-        await h.service.refreshSession(RAW);
-        expect(h.prisma.refreshToken.create).toHaveBeenCalledTimes(1);
-        expect(h.prisma.refreshToken.updateMany).not.toHaveBeenCalledWith(familyRevoke);
+      let rows: Row[];
+      const raw = (name: string) => `raw-${name}-0123456789abcdef`;
+      const row = (name: string, overrides: Partial<Row> = {}): Row => ({
+        id: name,
+        userId: mockUser.id,
+        tokenHash: sha256(raw(name)),
+        familyId: FAMILY,
+        familyExpiresAt: new Date(Date.now() + 80 * 24 * 3600 * 1000),
+        expiresAt: new Date(Date.now() + 20 * 24 * 3600 * 1000),
+        revokedAt: null,
+        replacedById: null,
+        ...overrides,
+      });
+      const ago = (ms: number) => new Date(Date.now() - ms);
+      const byName = (name: string) => rows.find((r) => r.id === name)!;
+      const live = () => rows.filter((r) => !r.revokedAt);
 
-        // second presentation, a few ms later: the row now reads revoked + replaced
-        h.prisma.refreshToken.findUnique.mockResolvedValue(
-          storedToken({ revokedAt: new Date(Date.now() - 5), replacedById: 'rt-2' }),
+      /** A tiny in-memory refresh_tokens table behind the prisma mock. */
+      const installTable = (initial: Row[]) => {
+        rows = initial;
+        const matches = (r: Row, where: Record<string, unknown>) =>
+          Object.entries(where).every(([key, value]) => (r as Record<string, unknown>)[key] === value);
+        h.prisma.refreshToken.findUnique.mockImplementation(
+          async ({ where }: { where: Record<string, unknown> }) => rows.find((r) => matches(r, where)) ?? null,
         );
-        await expect(h.service.refreshSession(RAW)).rejects.toThrow(UnauthorizedException);
+        h.prisma.refreshToken.updateMany.mockImplementation(
+          async ({ where, data }: { where: Record<string, unknown>; data: Partial<Row> }) => {
+            const hit = rows.filter((r) => matches(r, where));
+            hit.forEach((r) => Object.assign(r, data));
+            return { count: hit.length };
+          },
+        );
+        h.prisma.refreshToken.create.mockImplementation(async ({ data }: { data: Partial<Row> }) => {
+          rows.push({ revokedAt: null, replacedById: null, ...data } as Row);
+          return data;
+        });
+      };
 
-        expect(h.prisma.refreshToken.updateMany).toHaveBeenLastCalledWith(familyRevoke);
-        expect(h.prisma.refreshToken.create).toHaveBeenCalledTimes(1); // no sibling token minted
+      it('normal rotation leaves exactly one live token', async () => {
+        installTable([row('T0')]);
+
+        await h.service.refreshSession(raw('T0'));
+
+        expect(live()).toHaveLength(1);
+        expect(byName('T0').replacedById).toBe(live()[0]!.id);
       });
 
-      it('revokes the whole family when a token two rotations back is presented', async () => {
-        // chain: T0 -> T1 -> T2 (current). The thief replays T0.
-        h.prisma.refreshToken.findUnique.mockResolvedValue(
-          storedToken({ id: 'rt-0', revokedAt: new Date(Date.now() - 60_000), replacedById: 'rt-1' }),
-        );
+      it('LOST RESPONSE: the retry with the same token keeps the user logged in and leaves exactly one live token', async () => {
+        installTable([row('T0')]);
+        await h.service.refreshSession(raw('T0')); // server rotated, the client never stored the answer
+        const successorId = byName('T0').replacedById!;
 
-        await expect(h.service.refreshSession(RAW)).rejects.toThrow(UnauthorizedException);
+        const retried = await h.service.refreshSession(raw('T0')); // ...and retries with T0
 
-        expect(h.prisma.refreshToken.updateMany).toHaveBeenCalledWith(familyRevoke);
+        expect(retried.refreshToken).toEqual(expect.any(String));
+        expect(retried.token).toBe('mock-jwt-token');
+        expect(h.jwt.sign).toHaveBeenLastCalledWith(expect.objectContaining({ sid: FAMILY }));
+        // only ONE chain is alive: the unused successor was killed, the fresh token is the only live one
+        expect(live()).toHaveLength(1);
+        expect(live()[0]!.tokenHash).toBe(sha256(retried.refreshToken));
+        expect(byName(successorId).revokedAt).toBeInstanceOf(Date);
+        expect(byName(successorId).replacedById).toBeNull(); // killed, not rotated
+        expect(live()[0]!.familyId).toBe(FAMILY);
+      });
+
+      it('the refreshed pair keeps working: the next normal refresh with the retry result succeeds', async () => {
+        installTable([row('T0')]);
+        await h.service.refreshSession(raw('T0'));
+        const retried = await h.service.refreshSession(raw('T0'));
+
+        const next = await h.service.refreshSession(retried.refreshToken);
+
+        expect(next.refreshToken).toEqual(expect.any(String));
+        expect(live()).toHaveLength(1);
+      });
+
+      it('THIEF RETRIES FIRST: the real user then refreshes with the successor -> family revoked', async () => {
+        // T0 was rotated to S; the real user got S, a thief holds T0
+        installTable([row('T0', { revokedAt: ago(10_000), replacedById: 'S' }), row('S')]);
+
+        await h.service.refreshSession(raw('T0')); // thief: passes as a lost-response retry, kills S
+        expect(live()).toHaveLength(1);
+
+        await expect(h.service.refreshSession(raw('S'))).rejects.toThrow(UnauthorizedException); // real user
+
+        expect(live()).toHaveLength(0); // the whole family, thief's token included
+      });
+
+      it('the same token retried a SECOND time (successor already killed) -> family revoked', async () => {
+        installTable([row('T0')]);
+        await h.service.refreshSession(raw('T0'));
+        await h.service.refreshSession(raw('T0')); // first retry: allowed
+
+        await expect(h.service.refreshSession(raw('T0'))).rejects.toThrow(UnauthorizedException);
+
+        expect(live()).toHaveLength(0);
+      });
+
+      it('successor already ROTATED (token two rotations back) -> family revoked', async () => {
+        // T0 -> T1 -> T2 (current); the thief replays T0
+        installTable([
+          row('T0', { revokedAt: ago(60_000), replacedById: 'T1' }),
+          row('T1', { revokedAt: ago(30_000), replacedById: 'T2' }),
+          row('T2'),
+        ]);
+
+        await expect(h.service.refreshSession(raw('T0'))).rejects.toThrow(UnauthorizedException);
+
+        expect(live()).toHaveLength(0);
         expect(h.prisma.refreshToken.create).not.toHaveBeenCalled();
-        expect(h.prisma.$transaction).not.toHaveBeenCalled(); // never reaches rotation
       });
 
-      it('gives no leniency to a token replaced one second ago either', async () => {
-        h.prisma.refreshToken.findUnique.mockResolvedValue(
-          storedToken({ revokedAt: new Date(Date.now() - 1_000), replacedById: 'rt-2' }),
-        );
+      it('older than 120 s -> family revoked', async () => {
+        installTable([row('T0', { revokedAt: ago(121_000), replacedById: 'S' }), row('S')]);
 
-        await expect(h.service.refreshSession(RAW)).rejects.toThrow(UnauthorizedException);
+        await expect(h.service.refreshSession(raw('T0'))).rejects.toThrow(UnauthorizedException);
 
-        expect(h.prisma.refreshToken.updateMany).toHaveBeenCalledWith(familyRevoke);
+        expect(live()).toHaveLength(0);
         expect(h.prisma.refreshToken.create).not.toHaveBeenCalled();
       });
 
-      it('treats two concurrent requests with the same token as reuse: one wins, the family is revoked', async () => {
-        // the claim is lost to the concurrent request
+      it('just inside 120 s is still a retry', async () => {
+        installTable([row('T0', { revokedAt: ago(119_000), replacedById: 'S' }), row('S')]);
+
+        await expect(h.service.refreshSession(raw('T0'))).resolves.toBeDefined();
+
+        expect(live()).toHaveLength(1);
+      });
+
+      it('a token revoked by logout / reuse detection (no successor) -> family revoked', async () => {
+        installTable([row('T0', { revokedAt: ago(1_000), replacedById: null }), row('Other')]);
+
+        await expect(h.service.refreshSession(raw('T0'))).rejects.toThrow(UnauthorizedException);
+
+        expect(live()).toHaveLength(0);
+        expect(h.prisma.refreshToken.create).not.toHaveBeenCalled();
+      });
+
+      it('a successor revoked on purpose (logout-all) is not resurrected -> family revoked', async () => {
+        installTable([
+          row('T0', { revokedAt: ago(5_000), replacedById: 'S' }),
+          row('S', { revokedAt: ago(1_000), replacedById: null }),
+        ]);
+
+        await expect(h.service.refreshSession(raw('T0'))).rejects.toThrow(UnauthorizedException);
+
+        expect(h.prisma.refreshToken.create).not.toHaveBeenCalled();
+      });
+
+      it('the retry runs in the user-row-locked transaction, locking before it kills', async () => {
+        installTable([row('T0', { revokedAt: ago(5_000), replacedById: 'S' }), row('S')]);
+
+        await h.service.refreshSession(raw('T0'));
+
+        expect(typeof h.prisma.$transaction.mock.calls[0]![0]).toBe('function');
+        expect(String(h.prisma.$queryRaw.mock.calls[0]![0].join(''))).toMatch(/FOR UPDATE/);
+        const killOrder = h.prisma.refreshToken.updateMany.mock.invocationCallOrder[0]!;
+        expect(h.prisma.$queryRaw.mock.invocationCallOrder[0]!).toBeLessThan(killOrder);
+      });
+
+      it('refuses the retry (family revoked) when tokenVersion changed under the lock', async () => {
+        installTable([row('T0', { revokedAt: ago(5_000), replacedById: 'S' }), row('S')]);
+        h.prisma.$queryRaw.mockResolvedValue([{ token_version: 4, account_status: 'ACTIVE' }]);
+
+        await expect(h.service.refreshSession(raw('T0'))).rejects.toThrow(UnauthorizedException);
+
+        expect(h.prisma.refreshToken.create).not.toHaveBeenCalled();
+        expect(live()).toHaveLength(0);
+      });
+
+      it('two concurrent requests with the same ACTIVE token: the loser of the claim revokes the family', async () => {
+        installTable([row('T0')]);
         h.prisma.refreshToken.updateMany
-          .mockResolvedValueOnce({ count: 0 })
-          .mockResolvedValueOnce({ count: 2 });
+          .mockResolvedValueOnce({ count: 0 }) // claim lost
+          .mockImplementation(async ({ where }: any) => {
+            rows.filter((r) => r.familyId === where.familyId && !r.revokedAt).forEach((r) => (r.revokedAt = new Date()));
+            return { count: 1 };
+          });
 
-        await expect(h.service.refreshSession(RAW)).rejects.toThrow(UnauthorizedException);
+        await expect(h.service.refreshSession(raw('T0'))).rejects.toThrow(UnauthorizedException);
 
-        expect(h.prisma.refreshToken.updateMany).toHaveBeenLastCalledWith(familyRevoke);
         expect(h.prisma.refreshToken.create).not.toHaveBeenCalled();
+        expect(live()).toHaveLength(0);
       });
     });
 

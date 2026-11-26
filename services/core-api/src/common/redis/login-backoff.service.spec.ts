@@ -296,6 +296,27 @@ describe('LoginBackoffService password login (per email + IP)', () => {
       expect(error.getResponse().retryAfterSeconds).toBeLessThanOrEqual(15 * 60);
     });
 
+    it('forgets the per-IP markers when the email-wide lock resets the counters (the same IPs count again)', async () => {
+      for (let i = 0; i < 50; i++) await fail(VICTIM, distinctIp(i % 25), 1);
+      jest.advanceTimersByTime((15 * 60 + 1) * 1000); // lock over, still inside the 1 h marker window
+      await expect(service.assertLoginAllowed(VICTIM, VICTIM_IP)).resolves.toBeUndefined();
+
+      // the very same 25 IPs attack again: with stale markers they would count as "not new"
+      for (let i = 0; i < 50; i++) await fail(VICTIM, distinctIp(i % 25), 1);
+
+      await expect(service.assertLoginAllowed(VICTIM, VICTIM_IP)).rejects.toThrow(HttpException);
+    });
+
+    it('forgets the per-IP markers on clearLoginState as well', async () => {
+      for (let i = 0; i < 40; i++) await fail(VICTIM, distinctIp(i % 25), 1);
+
+      await service.clearLoginState(VICTIM);
+      // the same 25 IPs again (50 failures): stale markers would hide them as "not new"
+      for (let i = 0; i < 50; i++) await fail(VICTIM, distinctIp(i % 25), 1);
+
+      await expect(service.assertLoginAllowed(VICTIM, VICTIM_IP)).rejects.toThrow(HttpException);
+    });
+
     it('counts failures that arrive after the window as a new window', async () => {
       for (let i = 0; i < 40; i++) await fail(VICTIM, distinctIp(i % 25), 1);
       jest.advanceTimersByTime(61 * 60 * 1000);

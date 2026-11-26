@@ -106,19 +106,31 @@ export class LoginBackoffService {
     const failures = await this.incr(this.key(EMAIL_SCOPE, email, 'fail'), windowSeconds);
 
     // First failure from this IP inside the window? (the marker's creation is the signal)
-    const markerKey = this.key(EMAIL_SCOPE, await this.pairId(email, ip), 'ip');
-    const isNewIp = (await this.incr(markerKey, windowSeconds)) === 1;
+    // (the marker id carries the IP epoch, so resetting the epoch forgets every marker at once)
+    const epoch = await this.read(this.key('ipepoch', email, 'epoch'));
+    const markerId = `${await this.pairId(email, ip)}|${epoch}`;
+    const isNewIp = (await this.incr(this.key(EMAIL_SCOPE, markerId, 'ip'), windowSeconds)) === 1;
     const ipsKey = this.key(EMAIL_SCOPE, email, 'ips');
     const distinctIps = isNewIp ? await this.incr(ipsKey, windowSeconds) : await this.read(ipsKey);
 
     if (failures >= EMAIL_WIDE.minFailures && distinctIps >= EMAIL_WIDE.minDistinctIps) {
       await this.set(this.key(EMAIL_SCOPE, email, 'lock'), EMAIL_WIDE.lockSeconds);
-      await this.del(this.key(EMAIL_SCOPE, email, 'fail'));
-      await this.del(ipsKey);
+      await this.resetEmailWideCounters(email);
       this.logger.warn(
         `Email-wide login lockout for ${EMAIL_WIDE.lockSeconds}s (${failures} failures from ${distinctIps} IPs)`,
       );
     }
+  }
+
+  /**
+   * Forget the email-wide failure count, the distinct-IP count AND the per-IP markers behind it.
+   * The markers are not enumerable, so they are orphaned by bumping the email's IP epoch (kept
+   * longer than the window, so an old marker can never be reached again).
+   */
+  private async resetEmailWideCounters(email: string): Promise<void> {
+    await this.del(this.key(EMAIL_SCOPE, email, 'fail'));
+    await this.del(this.key(EMAIL_SCOPE, email, 'ips'));
+    await this.incr(this.key('ipepoch', email, 'epoch'), 2 * EMAIL_WIDE.windowSeconds);
   }
 
   /** Clears this pair's counters (the email-wide counter simply ages out). */
@@ -132,8 +144,7 @@ export class LoginBackoffService {
    */
   async clearLoginState(email: string): Promise<void> {
     await this.incr(this.key('gen', email, 'gen'), GENERATION_TTL_SECONDS);
-    await this.del(this.key(EMAIL_SCOPE, email, 'fail'));
-    await this.del(this.key(EMAIL_SCOPE, email, 'ips'));
+    await this.resetEmailWideCounters(email);
     await this.del(this.key(EMAIL_SCOPE, email, 'lock'));
   }
 
