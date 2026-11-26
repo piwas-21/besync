@@ -18,9 +18,17 @@ import { SocialAuthButtons } from './SocialAuthButtons';
 interface Props {
   /** Draws an "or" divider above the buttons (Login: below the password form). */
   withDivider?: boolean;
+  /** Greys the provider buttons out (for example while a password login is in flight). */
+  disabled?: boolean;
+  /** Reports whether a social sign-in is in flight, so the screen can block its own form. */
+  onBusyChange?: (busy: boolean) => void;
 }
 
-export const SocialSignInSection: React.FC<Props> = ({ withDivider = false }) => {
+export const SocialSignInSection: React.FC<Props> = ({
+  withDivider = false,
+  disabled = false,
+  onBusyChange,
+}) => {
   const { socialLogin } = useAuth();
   const { any } = useSocialAvailability();
   const [error, setError] = React.useState<string | null>(null);
@@ -55,6 +63,8 @@ export const SocialSignInSection: React.FC<Props> = ({ withDivider = false }) =>
         </View>
       )}
       <SocialAuthButtons
+        disabled={disabled}
+        onBusyChange={onBusyChange}
         onCredential={handleCredential}
         onError={handleError}
       />

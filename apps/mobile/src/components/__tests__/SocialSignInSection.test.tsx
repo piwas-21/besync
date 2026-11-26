@@ -117,3 +117,37 @@ describe('social sign-in error feedback', () => {
     expect(screen.queryByTestId('spinner')).toBeNull();
   });
 });
+
+describe('social sign-in busy coordination with the password form', () => {
+  it('greys the provider button out while the parent form is submitting', async () => {
+    mockHasStoredToken.mockResolvedValue(false);
+    render(
+      <AuthProvider>
+        <Gate>
+          <SocialSignInSection disabled />
+        </Gate>
+      </AuthProvider>,
+    );
+    const button = await screen.findByLabelText('Continue with Google', {}, { timeout: 8000 });
+    expect(button.props.accessibilityState).toMatchObject({ disabled: true });
+    fireEvent.press(button);
+    expect(mockSocialLogin).not.toHaveBeenCalled();
+  });
+
+  it('reports busy to the parent while a social sign-in is in flight, then clears it', async () => {
+    let reject!: (e: unknown) => void;
+    mockSocialLogin.mockReturnValue(new Promise((_, r) => (reject = r)));
+    const onBusyChange = jest.fn();
+    render(
+      <AuthProvider>
+        <Gate>
+          <SocialSignInSection onBusyChange={onBusyChange} />
+        </Gate>
+      </AuthProvider>,
+    );
+    fireEvent.press(await screen.findByLabelText('Continue with Google', {}, { timeout: 8000 }));
+    await waitFor(() => expect(onBusyChange).toHaveBeenLastCalledWith(true));
+    await act(async () => reject({ isAxiosError: true, response: { status: 409, data: { message: 'x' } } }));
+    await waitFor(() => expect(onBusyChange).toHaveBeenLastCalledWith(false));
+  });
+});

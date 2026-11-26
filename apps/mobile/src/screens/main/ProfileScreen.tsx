@@ -13,6 +13,7 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   ScrollView,
+  Alert,
 } from 'react-native';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -67,6 +68,8 @@ export const ProfileScreen: React.FC = () => {
     setAuthLoading(true);
     try {
       await logout();
+    } catch {
+      Alert.alert('Sign out failed', 'We could not sign you out. Please try again.');
     } finally {
       setAuthLoading(false); // no-op once the screen is gone after a successful sign-out
     }

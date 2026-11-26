@@ -28,6 +28,7 @@ type Props = NativeStackScreenProps<AuthStackParamList, 'Login'>;
 export const LoginScreen: React.FC<Props> = ({ navigation }) => {
   const { login } = useAuth();
   const [error, setError] = React.useState<string | null>(null);
+  const [socialBusy, setSocialBusy] = React.useState(false);
 
   const {
     control,
@@ -140,10 +141,10 @@ export const LoginScreen: React.FC<Props> = ({ navigation }) => {
           {/* Login Button */}
           <TouchableOpacity
             accessibilityRole="button"
-            accessibilityState={{ disabled: isLoading, busy: isLoading }}
-            style={[styles.button, isLoading && styles.buttonDisabled]}
+            accessibilityState={{ disabled: isLoading || socialBusy, busy: isLoading }}
+            style={[styles.button, (isLoading || socialBusy) && styles.buttonDisabled]}
             onPress={handleSubmit(onSubmit)}
-            disabled={isLoading}
+            disabled={isLoading || socialBusy}
           >
             {isLoading ? (
               <ActivityIndicator color={COLORS.textPrimary} />
@@ -154,7 +155,7 @@ export const LoginScreen: React.FC<Props> = ({ navigation }) => {
 
           {/* Social login (Apple on iOS, Google when configured); renders nothing otherwise */}
           <View style={styles.social}>
-            <SocialSignInSection withDivider />
+            <SocialSignInSection withDivider disabled={isLoading} onBusyChange={setSocialBusy} />
           </View>
 
           {/* Register Link */}
