@@ -14,7 +14,6 @@ export type AuthStackParamList = {
 };
 
 export type MainTabParamList = {
-  Home: undefined;
   Discover: undefined;
   Chat: undefined;
   Profile: undefined;
