@@ -13,12 +13,7 @@
  * @module Identity/Auth
  */
 
-import {
-  BadRequestException,
-  Injectable,
-  Logger,
-  UnauthorizedException,
-} from '@nestjs/common';
+import { BadRequestException, Injectable, Logger, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { OAuth2Client } from 'google-auth-library';
 import * as appleSignin from 'apple-signin-auth';
@@ -40,20 +35,48 @@ function isTrue(value: unknown): boolean {
   return value === true || value === 'true';
 }
 
+/**
+ * Merge a comma-separated list variable with a legacy single-value variable into
+ * a trimmed, de-duplicated list of client ids (empties ignored, order kept).
+ */
+export function parseClientIds(...raw: Array<string | undefined>): string[] {
+  const ids = raw
+    .flatMap((value) => (value ?? '').split(','))
+    .map((id) => id.trim())
+    .filter((id) => id.length > 0);
+  return Array.from(new Set(ids));
+}
+
 @Injectable()
 export class SocialTokenVerifier {
   private readonly logger = new Logger(SocialTokenVerifier.name);
   private readonly googleClient: OAuth2Client;
-  private readonly googleClientId: string;
-  private readonly appleClientId: string;
+  private readonly googleClientIds: readonly string[];
+  private readonly appleClientIds: readonly string[];
 
   constructor(private readonly config: ConfigService) {
-    this.googleClientId = this.config.get<string>('GOOGLE_CLIENT_ID', '');
-    this.appleClientId = this.config.get<string>('APPLE_CLIENT_ID', '');
-    this.googleClient = new OAuth2Client(this.googleClientId);
+    // *_CLIENT_IDS (list) plus the legacy single *_CLIENT_ID, merged.
+    const read = (key: string) => this.config.get<string>(key, '');
+    this.googleClientIds = parseClientIds(read('GOOGLE_CLIENT_IDS'), read('GOOGLE_CLIENT_ID'));
+    this.appleClientIds = parseClientIds(read('APPLE_CLIENT_IDS'), read('APPLE_CLIENT_ID'));
+    this.googleClient = new OAuth2Client();
+    if (this.googleClientIds.length === 0) {
+      this.logger.warn(
+        'Google social login disabled: set GOOGLE_CLIENT_IDS (or legacy GOOGLE_CLIENT_ID)'
+      );
+    }
+    if (this.appleClientIds.length === 0) {
+      this.logger.warn(
+        'Apple social login disabled: set APPLE_CLIENT_IDS (or legacy APPLE_CLIENT_ID)'
+      );
+    }
   }
 
-  async verify(provider: SocialProvider, idToken: string, displayName?: string): Promise<SocialProfile> {
+  async verify(
+    provider: SocialProvider,
+    idToken: string,
+    displayName?: string
+  ): Promise<SocialProfile> {
     try {
       switch (provider) {
         case SocialProvider.GOOGLE:
@@ -73,20 +96,27 @@ export class SocialTokenVerifier {
   }
 
   private async verifyGoogle(idToken: string): Promise<SocialProfile> {
-    if (!this.googleClientId) {
+    if (this.googleClientIds.length === 0) {
       throw new BadRequestException(
-        'Google authentication is not configured. Set GOOGLE_CLIENT_ID in .env',
+        'Google authentication is not configured. Set GOOGLE_CLIENT_IDS in .env'
       );
     }
 
     const ticket = await this.googleClient.verifyIdToken({
       idToken,
-      audience: this.googleClientId,
+      audience: [...this.googleClientIds],
     });
 
     const payload = ticket.getPayload();
     if (!payload || !payload.sub || !payload.email) {
       throw new UnauthorizedException('Google token does not contain an email address');
+    }
+    // Defense in depth: aud is checked by the library; azp (when present) must also be ours.
+    if (!payload.aud || !this.googleClientIds.includes(payload.aud)) {
+      throw new UnauthorizedException('Google token audience is not allowed');
+    }
+    if (payload.azp && !this.googleClientIds.includes(payload.azp)) {
+      throw new UnauthorizedException('Google token authorized party is not allowed');
     }
     if (payload.email_verified !== true) {
       throw new UnauthorizedException('Your Google account email is not verified');
@@ -102,14 +132,14 @@ export class SocialTokenVerifier {
   }
 
   private async verifyApple(idToken: string, displayName?: string): Promise<SocialProfile> {
-    if (!this.appleClientId) {
+    if (this.appleClientIds.length === 0) {
       throw new BadRequestException(
-        'Apple authentication is not configured. Set APPLE_CLIENT_ID in .env',
+        'Apple authentication is not configured. Set APPLE_CLIENT_IDS in .env'
       );
     }
 
     const payload = (await appleSignin.verifyIdToken(idToken, {
-      audience: this.appleClientId,
+      audience: [...this.appleClientIds],
       ignoreExpiration: false,
     })) as { sub?: string; email?: string; email_verified?: unknown };
 
