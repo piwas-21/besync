@@ -3,7 +3,7 @@
  * Realtime conversation: history, live messages, typing, read state.
  */
 
-import React, { useState, useCallback, useRef } from 'react';
+import React, { useState, useCallback, useRef, useEffect } from 'react';
 import {
   View,
   Text,
@@ -25,6 +25,11 @@ import { RootStackParamList } from '../../navigation/types';
 import { useAuth } from '../../contexts/AuthContext';
 import { useChatThread } from '../../hooks/useChatThread';
 import { MessageBubble } from '../../components/chat/MessageBubble';
+import {
+  emitUserBlocked,
+  isUserBlocked,
+  subscribeUserBlocked,
+} from '../../services/safetyEvents';
 import { ReportModal } from '../../components/ReportModal';
 import { safetyApi, getSafetyErrorMessage } from '../../api/safety';
 import { track } from '../../services/analytics';
@@ -61,8 +66,16 @@ export const ChatThreadScreen: React.FC = () => {
   const [isSending, setIsSending] = useState(false);
 
   const [reportOpen, setReportOpen] = useState(false);
-  const [safetyBlocked, setSafetyBlocked] = useState(false);
+  const [safetyBlocked, setSafetyBlocked] = useState(() => isUserBlocked(otherUserId));
   const blockInFlight = useRef(false);
+
+  // Blocked/reported elsewhere (e.g. from the public profile screen) while this thread is open.
+  useEffect(() => {
+    if (!otherUserId) return undefined;
+    return subscribeUserBlocked((id) => {
+      if (id === otherUserId) setSafetyBlocked(true);
+    });
+  }, [otherUserId]);
 
   const unavailableReason = blockedReason ?? (safetyBlocked ? 'You blocked this user.' : null);
 
@@ -85,6 +98,7 @@ export const ChatThreadScreen: React.FC = () => {
             try {
               await safetyApi.blockUser(otherUserId);
               track('block_submitted');
+              emitUserBlocked(otherUserId);
               setSafetyBlocked(true);
             } catch (err) {
               Alert.alert(
@@ -157,19 +171,27 @@ export const ChatThreadScreen: React.FC = () => {
         >
           <Text style={styles.headerIcon}>{'<'}</Text>
         </TouchableOpacity>
-        {otherUserPhotoUrl ? (
-          <Image source={{ uri: otherUserPhotoUrl }} style={styles.avatarImage} />
-        ) : (
-          <View style={styles.avatar}>
-            <Text style={styles.avatarText}>{otherUserName.charAt(0).toUpperCase() || '?'}</Text>
+        <TouchableOpacity
+          style={styles.headerProfile}
+          disabled={!otherUserId}
+          onPress={() => otherUserId && navigation.navigate('PublicProfile', { userId: otherUserId })}
+          accessibilityRole="button"
+          accessibilityLabel={`View ${otherUserName}'s profile`}
+        >
+          {otherUserPhotoUrl ? (
+            <Image source={{ uri: otherUserPhotoUrl }} style={styles.avatarImage} />
+          ) : (
+            <View style={styles.avatar}>
+              <Text style={styles.avatarText}>{otherUserName.charAt(0).toUpperCase() || '?'}</Text>
+            </View>
+          )}
+          <View style={styles.headerTitleWrap}>
+            <Text style={styles.headerTitle} numberOfLines={1}>
+              {otherUserName}
+            </Text>
+            {isOtherTyping && <Text style={styles.typingText}>typing...</Text>}
           </View>
-        )}
-        <View style={styles.headerTitleWrap}>
-          <Text style={styles.headerTitle} numberOfLines={1}>
-            {otherUserName}
-          </Text>
-          {isOtherTyping && <Text style={styles.typingText}>typing...</Text>}
-        </View>
+        </TouchableOpacity>
         <TouchableOpacity
           onPress={() => setMenuOpen((o) => !o)}
           accessibilityLabel="More options"
@@ -228,6 +250,7 @@ export const ChatThreadScreen: React.FC = () => {
           onClose={() => setReportOpen(false)}
           onReported={() => {
             setReportOpen(false);
+            emitUserBlocked(otherUserId);
             setSafetyBlocked(true);
           }}
           targetUserId={otherUserId}
@@ -298,6 +321,7 @@ const styles = StyleSheet.create({
   },
   avatarImage: { width: 36, height: 36, borderRadius: 18, marginHorizontal: SPACING.sm },
   avatarText: { color: COLORS.textPrimary, fontWeight: '600', fontSize: FONT_SIZES.md },
+  headerProfile: { flex: 1, flexDirection: 'row', alignItems: 'center' },
   headerTitleWrap: { flex: 1 },
   headerTitle: { color: COLORS.textPrimary, fontSize: FONT_SIZES.lg, fontWeight: '600' },
   typingText: { color: COLORS.accent, fontSize: FONT_SIZES.xs },

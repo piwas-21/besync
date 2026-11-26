@@ -288,14 +288,14 @@ export const SettingsScreen: React.FC<{ navigation?: any }> = ({ navigation }) =
           icon="📋"
           label="Privacy Policy"
           onPress={() => {
-            // TODO: Open privacy policy
+            navigation?.navigate('Privacy');
           }}
         />
         <SettingRow
           icon="📄"
           label="Terms of Service"
           onPress={() => {
-            // TODO: Open terms
+            navigation?.navigate('Terms');
           }}
         />
         {analytics.available && (

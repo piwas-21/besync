@@ -32,6 +32,7 @@ import { photosApi } from '../../api/photos';
 import { discoveryApi, DiscoveryProfile } from '../../api/discover';
 import { track } from '../../services/analytics';
 import { safetyApi, getSafetyErrorMessage } from '../../api/safety';
+import { emitUserBlocked, subscribeUserBlocked } from '../../services/safetyEvents';
 import { ReportModal } from '../../components/ReportModal';
 import { SyncSignalModal } from '../../components/SyncSignalModal';
 import { IntentionBadge } from '../../components/IntentionBadge';
@@ -226,6 +227,11 @@ const DiscoverDeck: React.FC = () => {
 
   const blockInFlight = useRef(false);
 
+  // Blocked/reported elsewhere (public profile, chat): drop that user from the deck.
+  const removeProfileRef = useRef(removeProfile);
+  removeProfileRef.current = removeProfile;
+  useEffect(() => subscribeUserBlocked((id) => removeProfileRef.current(id)), []);
+
   const handleBlock = () => {
     const profile = profiles[currentIndex];
     if (!profile || blockInFlight.current) return;
@@ -243,7 +249,7 @@ const DiscoverDeck: React.FC = () => {
             try {
               await safetyApi.blockUser(profile.id);
               track('block_submitted');
-              removeProfile(profile.id);
+              emitUserBlocked(profile.id);
             } catch (err) {
               Alert.alert(
                 'Error',
@@ -512,7 +518,7 @@ const DiscoverDeck: React.FC = () => {
           onClose={() => setReportOpen(false)}
           onReported={() => {
             setReportOpen(false);
-            removeProfile(currentProfile.id);
+            emitUserBlocked(currentProfile.id);
           }}
           targetUserId={currentProfile.id}
           targetUserName={currentProfile.displayName}
@@ -525,6 +531,8 @@ const DiscoverDeck: React.FC = () => {
           onClose={() => setSignalOpen(false)}
           onSent={() => {
             setSignalOpen(false);
+            // Drop the profile so a second send (409) is not possible from the deck.
+            removeProfile(currentProfile.id);
             Alert.alert('Sync Signal sent', `Your note is on its way to ${currentProfile.displayName}.`);
           }}
           onProfileUnavailable={() => {

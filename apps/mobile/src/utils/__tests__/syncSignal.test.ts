@@ -5,7 +5,9 @@ import {
   MAX_SIGNAL_MESSAGE_LENGTH,
 } from '../syncSignal';
 
-const httpError = (status: number) => ({ response: { status } });
+const httpError = (status: number, message?: string) => ({
+  response: { status, data: message ? { message } : undefined },
+});
 
 describe('validateSignalMessage', () => {
   it('rejects empty and whitespace-only input', () => {
@@ -41,7 +43,8 @@ describe('mapSyncSignalError', () => {
     const free = mapSyncSignalError(httpError(429), { isPremium: false });
     expect(free.message).toBe("You've used today's Sync Signals.");
     expect(free.action).toBe('premium');
-    expect(mapSyncSignalError(httpError(429)).action).toBe('premium');
+    expect(mapSyncSignalError(httpError(429)).action).toBe('none');
+    expect(mapSyncSignalError(httpError(429), {}).message).toMatch(/refresh tomorrow/);
     expect(mapSyncSignalError(httpError(429), { isPremium: true }).action).toBe('none');
   });
 
@@ -54,6 +57,19 @@ describe('mapSyncSignalError', () => {
   it('403 links to Verification', () => {
     const r = mapSyncSignalError(httpError(403), { isPremium: true });
     expect(r.message).toBe('Verify your email or phone to send Sync Signals.');
+    expect(r.action).toBe('verification');
+  });
+
+  it('403 for an inactive account is neutral with no verification link', () => {
+    const r = mapSyncSignalError(httpError(403, 'Your account cannot send Sync Signals'));
+    expect(r.message).toBe("Your account can't send Sync Signals right now.");
+    expect(r.action).toBe('none');
+  });
+
+  it('403 verification message still links to Verification', () => {
+    const r = mapSyncSignalError(
+      httpError(403, 'Verify your email or phone number before sending Sync Signals'),
+    );
     expect(r.action).toBe('verification');
   });
 
