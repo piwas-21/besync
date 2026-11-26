@@ -3,7 +3,6 @@
  * Environment configuration and app-wide constants
  */
 
-import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 
 /**
@@ -29,10 +28,6 @@ const getDevApiUrl = (): string => {
 export const API_BASE_URL = __DEV__ 
   ? getDevApiUrl()
   : 'https://api.besync.app/api/v1';
-
-// App Info from Expo Constants
-export const APP_NAME = Constants.expoConfig?.name ?? 'BeSync';
-export const APP_VERSION = Constants.expoConfig?.version ?? '1.0.0';
 
 // Auth Configuration
 export const AUTH_TOKEN_KEY = 'besync_auth_token';

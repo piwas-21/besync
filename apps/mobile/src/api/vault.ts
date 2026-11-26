@@ -41,10 +41,6 @@ export interface VaultResponse {
   updatedAt: string;
 }
 
-export interface UpdateVaultRequest {
-  dealbreakers: Dealbreakers;
-}
-
 // API Functions
 export const vaultApi = {
   /**
