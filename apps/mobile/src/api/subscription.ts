@@ -45,5 +45,3 @@ export const subscriptionApi = {
     return response.data;
   },
 };
-
-export default subscriptionApi;

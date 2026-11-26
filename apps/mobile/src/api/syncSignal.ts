@@ -44,5 +44,3 @@ export const syncSignalApi = {
     return response.data;
   },
 };
-
-export default syncSignalApi;

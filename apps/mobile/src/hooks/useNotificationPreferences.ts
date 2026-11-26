@@ -64,5 +64,3 @@ export function useNotificationPreferences(): UseNotificationPreferencesResult {
 
   return { preferences, isLoading, hasError, setPreference };
 }
-
-export default useNotificationPreferences;

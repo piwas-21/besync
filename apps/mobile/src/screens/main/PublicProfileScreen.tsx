@@ -254,5 +254,3 @@ const styles = StyleSheet.create({
   safetyText: { fontSize: FONT_SIZES.md, color: COLORS.textSecondary },
   safetyDanger: { color: COLORS.error },
 });
-
-export default PublicProfileScreen;

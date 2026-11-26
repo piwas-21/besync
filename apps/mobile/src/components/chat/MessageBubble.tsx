@@ -56,5 +56,3 @@ const styles = StyleSheet.create({
   content: { color: COLORS.textPrimary, fontSize: FONT_SIZES.md },
   meta: { color: COLORS.textMuted, fontSize: 10, marginTop: 2, alignSelf: 'flex-end' },
 });
-
-export default MessageBubble;

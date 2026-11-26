@@ -165,5 +165,3 @@ const styles = StyleSheet.create({
     color: COLORS.primaryLight,
   },
 });
-
-export default VerificationScreen;

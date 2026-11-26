@@ -125,5 +125,3 @@ export const promptsApi = {
     await apiClient.delete(`/profiles/me/prompts/${order}`);
   },
 };
-
-export default promptsApi;

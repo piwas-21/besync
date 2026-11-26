@@ -70,5 +70,3 @@ export const discoveryApi = {
     return response.data;
   },
 };
-
-export default discoveryApi;

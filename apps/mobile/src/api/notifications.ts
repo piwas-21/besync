@@ -39,5 +39,3 @@ export const notificationsApi = {
     return response.data;
   },
 };
-
-export default notificationsApi;

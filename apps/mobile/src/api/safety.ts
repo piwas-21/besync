@@ -73,5 +73,3 @@ export const getSafetyErrorMessage = (err: unknown, fallback: string): string =>
   }
   return fallback;
 };
-
-export default safetyApi;

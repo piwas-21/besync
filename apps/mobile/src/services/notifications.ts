@@ -228,13 +228,3 @@ export async function markPermissionPromptSeen(): Promise<void> {
     // not critical
   }
 }
-
-export const notificationService = {
-  getPushPermission,
-  requestPushPermission,
-  registerPushToken,
-  unregisterPushToken,
-  isPushSupported,
-};
-
-export default notificationService;

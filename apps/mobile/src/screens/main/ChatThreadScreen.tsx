@@ -393,5 +393,3 @@ const styles = StyleSheet.create({
   sendDisabled: { opacity: 0.4 },
   sendText: { color: COLORS.textPrimary, fontWeight: '600', fontSize: FONT_SIZES.md },
 });
-
-export default ChatThreadScreen;

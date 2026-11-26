@@ -91,6 +91,3 @@ const styles = StyleSheet.create({
     opacity: 1,
   },
 });
-
-export default MainTabs;
-

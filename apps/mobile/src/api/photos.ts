@@ -83,5 +83,3 @@ export const photosApi = {
     return response.data;
   },
 };
-
-export default photosApi;

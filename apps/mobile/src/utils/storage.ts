@@ -44,5 +44,3 @@ export const storage = {
     await SecureStore.deleteItemAsync(key);
   },
 };
-
-export default storage;

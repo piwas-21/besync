@@ -323,5 +323,3 @@ const styles = StyleSheet.create({
   banner: { flexDirection: 'row', alignItems: 'center', marginBottom: SPACING.md },
   legalRow: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', marginTop: SPACING.xl },
 });
-
-export default PremiumScreen;
