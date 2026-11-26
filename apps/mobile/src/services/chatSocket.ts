@@ -9,6 +9,7 @@ import { Platform } from 'react-native';
 import { io, Socket } from 'socket.io-client';
 import { API_BASE_URL } from '../constants';
 import { getFreshAccessToken, isRefreshRejected, refreshAccessToken } from '../api/tokenRefresh';
+import { endSession } from '../api/sessionEvents';
 
 // Mirrors services/core-api WS_EVENTS
 export const WS_EVENTS = {
@@ -137,7 +138,10 @@ const createSocket = async (): Promise<Socket> => {
       created.connect();
     } catch (error) {
       if (isRefreshRejected(error)) {
-        retireSocket(created); // the session is over
+        // The refresh was refused: the session is over. End it through the same path as the REST
+        // client (clear tokens, close the socket, tell AuthContext) so nothing keeps retrying.
+        retireSocket(created);
+        void endSession();
       } else {
         // Offline / server error: try again shortly (bounded by the recovery counter).
         setTimeout(() => void recover(), RECOVERY_RETRY_MS * recoveries);
@@ -180,7 +184,9 @@ const createSocket = async (): Promise<Socket> => {
       if (fresh) {
         applyToken(created, fresh);
       } else {
+        // no session (nothing stored, or the refresh was refused): end it, do not retry
         retireSocket(created);
+        void endSession();
       }
     } catch {
       // Transient refresh failure: keep trying with the token we have.

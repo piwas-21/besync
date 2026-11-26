@@ -16,6 +16,7 @@ import { markTokenPendingUnregister } from '../services/pushTokenStore';
 import { API_BASE_URL } from '../constants';
 import { clearTokens, getAccessToken } from '../utils/authTokens';
 import { isRefreshRejected, refreshAccessToken } from './tokenRefresh';
+import { endSession, registerSessionEnder } from './sessionEvents';
 
 export { refreshAccessToken };
 
@@ -48,14 +49,19 @@ type RetriableConfig = InternalAxiosRequestConfig & { _retry?: boolean };
 
 const requestPath = (url?: string): string => (url ?? '').split('?')[0] ?? '';
 
-/** The session is over: nothing can be sent any more. */
-const endSession = async (): Promise<void> => {
+/**
+ * The session is over: nothing can be sent any more. Registered as THE session ender, so the
+ * chat socket ends the session through the same path (see sessionEvents.ts); AuthContext is
+ * notified afterwards and signs the user out.
+ */
+const clearSession = async (): Promise<void> => {
   disconnectChatSocket();
   // No request can succeed any more, so the push token cannot be deleted now:
   // keep it as "pending unregister" for the next login / app start to retry.
   await markTokenPendingUnregister();
   await clearTokens();
 };
+registerSessionEnder(clearSession);
 
 // Request interceptor - add auth token
 apiClient.interceptors.request.use(
