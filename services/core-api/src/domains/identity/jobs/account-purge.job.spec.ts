@@ -632,14 +632,14 @@ describe('AccountPurgeJob', () => {
       await h.cronLock.release(held!);
     });
 
-    it('takes the lock for the run and releases it afterwards', async () => {
+    it('takes the lock for the run and holds it briefly afterwards so a late replica skips', async () => {
       // handleCron uses the real clock, so the account must be long past any grace period
       const h = createHarness([deletedDaysAgo(1, 45, { deletedAt: new Date('2020-01-01') })]);
 
       await h.job.handleCron();
 
       expect(h.users.size).toBe(0);
-      await expect(h.cronLock.acquire('account-purge')).resolves.not.toBeNull();
+      await expect(h.cronLock.acquire('account-purge')).resolves.toBeNull();
     });
 
     it('releases the lock when the run fails', async () => {

@@ -4,7 +4,11 @@
  */
 
 import { Logger } from '@nestjs/common';
-import { CRON_LOCK_TTL_MS, CronLockService } from './cron-lock.service';
+import {
+  CRON_LOCK_HOLD_AFTER_RUN_MS,
+  CRON_LOCK_TTL_MS,
+  CronLockService,
+} from './cron-lock.service';
 import {
   connectSecondInstance,
   createDisconnectedRedisService,
@@ -13,6 +17,7 @@ import {
 
 const NAME = 'account-purge';
 const TTL = 60_000;
+const HOLD = 5_000;
 
 describe('CronLockService', () => {
   beforeEach(() => {
@@ -26,6 +31,11 @@ describe('CronLockService', () => {
 
   it('keeps the lease longer than any realistic run', () => {
     expect(CRON_LOCK_TTL_MS).toBeGreaterThanOrEqual(30 * 60 * 1000);
+  });
+
+  it('holds the lease after a run for minutes, far less than a day', () => {
+    expect(CRON_LOCK_HOLD_AFTER_RUN_MS).toBeGreaterThanOrEqual(60 * 1000);
+    expect(CRON_LOCK_HOLD_AFTER_RUN_MS).toBeLessThan(CRON_LOCK_TTL_MS);
   });
 
   describe.each([
@@ -85,11 +95,42 @@ describe('CronLockService', () => {
       expect(a!.token).toMatch(/^[0-9a-f]{32}$/);
     });
 
-    it('runExclusive runs the task, returns its value and releases afterwards', async () => {
-      const result = await lock.runExclusive(NAME, async () => 42, TTL);
+    it('runExclusive runs the task, returns its value and holds the lease for the hold window', async () => {
+      const result = await lock.runExclusive(NAME, async () => 42, TTL, HOLD);
 
       expect(result).toEqual({ acquired: true, value: 42 });
+      // A replica whose trigger fires slightly later still finds the lock held.
+      await expect(lock.acquire(NAME, TTL)).resolves.toBeNull();
+      jest.advanceTimersByTime(HOLD + 1);
       await expect(lock.acquire(NAME, TTL)).resolves.not.toBeNull();
+    });
+
+    it('a late replica skips the task during the hold window', async () => {
+      await lock.runExclusive(NAME, async () => 1, TTL, HOLD);
+      const late = jest.fn(async () => 2);
+
+      await expect(lock.runExclusive(NAME, late, TTL, HOLD)).resolves.toEqual({ acquired: false });
+      expect(late).not.toHaveBeenCalled();
+    });
+
+    it('release with a hold window shortens the lease instead of deleting it', async () => {
+      const handle = await lock.acquire(NAME, TTL);
+      await lock.release(handle!, HOLD);
+
+      await expect(lock.acquire(NAME, TTL)).resolves.toBeNull();
+      jest.advanceTimersByTime(HOLD + 1);
+      await expect(lock.acquire(NAME, TTL)).resolves.not.toBeNull();
+    });
+
+    it('a stale holder cannot shorten the new owner’s lease', async () => {
+      const stale = await lock.acquire(NAME, TTL);
+      jest.advanceTimersByTime(TTL + 1);
+      await lock.acquire(NAME, TTL);
+
+      await lock.release(stale!, HOLD);
+      jest.advanceTimersByTime(HOLD + 1);
+
+      await expect(lock.acquire(NAME, TTL)).resolves.toBeNull();
     });
 
     it('runExclusive skips the task while the lock is held', async () => {
@@ -100,9 +141,9 @@ describe('CronLockService', () => {
       expect(task).not.toHaveBeenCalled();
     });
 
-    it('runExclusive releases when the task throws', async () => {
+    it('runExclusive releases at once when the task throws (a late replica may retry)', async () => {
       await expect(
-        lock.runExclusive(NAME, async () => Promise.reject(new Error('boom')), TTL)
+        lock.runExclusive(NAME, async () => Promise.reject(new Error('boom')), TTL, HOLD)
       ).rejects.toThrow('boom');
 
       await expect(lock.acquire(NAME, TTL)).resolves.not.toBeNull();
