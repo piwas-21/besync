@@ -222,6 +222,26 @@ describe('redactValue', () => {
       expect(redactValue('x +0612345678')).toBe('x [Redacted]');
     });
 
+    it.each([
+      ['01/02/2026 10:00', '01/02/2026 10:00'],
+      ['at 01/02/2026', 'at 01/02/2026'],
+      ['01-02-2026/03-04-2026', '01-02-2026/03-04-2026'],
+      ['01/02/2026 - 03/04/2026', '01/02/2026 - 03/04/2026'],
+      ['01.02.2026 10:00:05.123', '01.02.2026 10:00:05.123'],
+    ])('keeps dates and date ranges readable: %s', (text, expected) => {
+      expect(redactValue(text)).toBe(expected);
+    });
+
+    it.each([
+      ['06/12345678', '[Redacted]'],
+      ['06-12-3456-78', '[Redacted]'],
+      ['0611111111,0612345678', '[Redacted],[Redacted]'],
+      ['06 - 12 34 56 78', '[Redacted]'],
+      ['0612345601-0612345678', '[Redacted]-[Redacted]'],
+    ])('still masks phone numbers next to date-like shapes: %s', (text, expected) => {
+      expect(redactValue(text)).toBe(expected);
+    });
+
     it('stays linear on hostile date-shaped and dashed runs', () => {
       const started = Date.now();
       redactValue('06-12-3456 '.repeat(10_000));

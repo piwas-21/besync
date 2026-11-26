@@ -37,7 +37,7 @@ const JWT_RE = /\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*/g;
  * number may not continue another word (`\w` before it) or follow a decimal point after a digit
  * (`1.0123456789` is a decimal; a decimal comma is ambiguous and masked, so comma lists never leak), but may follow `.`, `-`, `:`, `/` after a letter or after a
  * digit-dash (`Tel.0612345678`, `user-0612345678`, `0612345678-0612345678`). It must not start a
- * date (dd-mm-yyyy / dd.mm.yyyy with an optional HH:MM[:SS[.mmm]] time); a date shape that
+ * date (dd-mm-yyyy / dd.mm.yyyy / dd/mm/yyyy with an optional HH:MM[:SS[.mmm]] time); a date shape that
  * continues with more digits (`06-12-3456-78`, `06-12-3456 7890`) is NOT a date and is masked.
  * Neither form may run into more digits or letters, so epoch timestamps (they start with 1-9) and
  * long numeric ids are left alone. Ambiguous input is masked rather than leaked: a bare zero-led
@@ -51,7 +51,9 @@ const UUID_SRC =
 const PHONE_SRC =
   '\\+\\d(?:[ \u00a0./()-]{0,3}\\d){7,14}|(?<!\\w)(?<!\\d\\.)' +
   // dd-mm-yyyy[ HH:MM[:SS[.mmm]]] not continued by more digits: that is a date, leave it alone
-  '(?!0\\d[-.]\\d{2}[-.]\\d{4}(?:[ T]\\d{2}:\\d{2}(?::\\d{2}(?:\\.\\d{1,3})?)?)?(?!\\w|[ .-]\\d))' +
+  // and not the month-year tail of one (a standalone `0d-`, `0d/` or `0d.` right before)
+  '(?<!(?<!\\w)0\\d[-./])' +
+  '(?!0\\d[-./]\\d{2}[-./]\\d{4}(?:[ T]\\d{2}:\\d{2}(?::\\d{2}(?:\\.\\d{1,3})?)?)?(?!\\w|[ .-]\\d))' +
   '(?!0[0-9a-fA-F]{7}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-)' +
   '0\\d(?:[ \u00a0./()-]{0,3}\\d){7,13}';
 const PHONE_RE = new RegExp(`(${UUID_SRC})|(?:${PHONE_SRC})(?!\\w)`, 'g');
