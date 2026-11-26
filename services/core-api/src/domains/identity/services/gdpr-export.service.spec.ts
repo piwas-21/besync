@@ -1,0 +1,489 @@
+/**
+ * GDPR export - what is in it, what is deliberately not.
+ */
+
+import { NotFoundException } from '@nestjs/common';
+import { GdprExportService, MESSAGE_EXPORT_LIMIT } from './gdpr-export.service';
+
+const USER_ID = 'user-123';
+const OTHER_ID = 'user-456';
+
+const created = new Date('2026-01-01T10:00:00Z');
+const later = new Date('2026-02-01T10:00:00Z');
+
+function baseUser(overrides: Record<string, unknown> = {}) {
+  return {
+    id: USER_ID,
+    email: 'test@besync.app',
+    phoneNumber: '+31612345678',
+    // secrets that must never reach the export
+    passwordHash: '$2b$12$SECRETHASHSECRETHASHSECRETHASH',
+    tokenVersion: 7,
+    googleSub: 'google-sub-SECRET',
+    appleSub: null,
+    soulIdToken: 'soul-token-SECRET',
+    emailVerified: true,
+    phoneVerified: false,
+    idVerified: false,
+    photoVerified: true,
+    soulIdVerified: false,
+    accountStatus: 'ACTIVE',
+    subscriptionTier: 'FREE',
+    subscriptionExpires: null,
+    createdAt: created,
+    updatedAt: later,
+    lastLoginAt: later,
+    profile: {
+      id: 'profile-1',
+      userId: USER_ID,
+      displayName: 'Test User',
+      dateOfBirth: new Date('1995-06-15'),
+      gender: 'MALE',
+      bio: 'Hello world',
+      datingMode: 'OPEN_TO_EITHER',
+      karmaScore: 5,
+      latitude: 52.37,
+      longitude: 4.89,
+      sensoryPrimary: false,
+      voiceNoteUrl: null,
+      livePhotoUrl: null,
+      routineHash: 'hash',
+      photos: [
+        { id: 'ph1', url: 'https://cdn/photos/a.jpg', isPrimary: true, isLive: false, order: 0, createdAt: created },
+      ],
+      prompts: [
+        {
+          answer: 'Sunday walks',
+          order: 0,
+          voiceUrl: null,
+          voiceDuration: null,
+          createdAt: created,
+          updatedAt: later,
+          prompt: { text: 'My perfect Sunday', category: 'LIGHT_FUN' },
+        },
+      ],
+    },
+    ...overrides,
+  };
+}
+
+function createPrisma() {
+  return {
+    user: { findUnique: jest.fn() },
+    like: { findMany: jest.fn().mockResolvedValue([]) },
+    block: { findMany: jest.fn().mockResolvedValue([]) },
+    subscription: { findMany: jest.fn().mockResolvedValue([]) },
+    paymentWebhookEvent: { findMany: jest.fn().mockResolvedValue([]) },
+    deviceToken: { findMany: jest.fn().mockResolvedValue([]) },
+    notificationPreference: { findUnique: jest.fn().mockResolvedValue(null) },
+    message: { findMany: jest.fn().mockResolvedValue([]) },
+    syncSignal: { findMany: jest.fn().mockResolvedValue([]) },
+    report: { findMany: jest.fn().mockResolvedValue([]) },
+    consentRecord: { findMany: jest.fn().mockResolvedValue([]) },
+  };
+}
+
+describe('GdprExportService', () => {
+  let prisma: ReturnType<typeof createPrisma>;
+  const vault = { getVault: jest.fn() };
+  let service: GdprExportService;
+
+  const build = async () => (await service.build(USER_ID)) as any;
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    prisma = createPrisma();
+    prisma.user.findUnique.mockResolvedValue(baseUser());
+    vault.getVault.mockResolvedValue(null);
+    service = new GdprExportService(prisma as never, vault as never);
+  });
+
+  it('throws NotFoundException for an unknown user', async () => {
+    prisma.user.findUnique.mockResolvedValue(null);
+
+    await expect(service.build('nonexistent')).rejects.toThrow(NotFoundException);
+  });
+
+  describe('base structure (unchanged contract)', () => {
+    it('has the Art. 15/20 header, user, profile, interactions and photos', async () => {
+      const result = await build();
+
+      expect(result).toHaveProperty('exportedAt');
+      expect(result.gdprArticle).toBe('Art. 15 / Art. 20');
+      expect(result.user).toMatchObject({ id: USER_ID, email: 'test@besync.app', accountStatus: 'ACTIVE' });
+      expect(result.profile).toMatchObject({ displayName: 'Test User', bio: 'Hello world' });
+      expect(result.interactions).toEqual({ sentLikes: [], receivedLikes: [], blockedUsers: [] });
+      expect(result.photos).toEqual([
+        { url: 'https://cdn/photos/a.jpg', isPrimary: true, isLive: false, order: 0, uploadedAt: created },
+      ]);
+    });
+
+    it('handles a user without a profile', async () => {
+      prisma.user.findUnique.mockResolvedValue(baseUser({ profile: null }));
+
+      const result = await build();
+
+      expect(result.profile).toBeNull();
+      expect(result.photos).toEqual([]);
+      expect(result.prompts).toEqual([]);
+    });
+
+    it('includes sent and received likes and blocks', async () => {
+      prisma.like.findMany
+        .mockResolvedValueOnce([{ fromUserId: USER_ID, toUserId: OTHER_ID, createdAt: created, expiresAt: later }])
+        .mockResolvedValueOnce([{ fromUserId: 'user-789', toUserId: USER_ID, createdAt: created }]);
+      prisma.block.findMany.mockResolvedValue([
+        { blockerUserId: USER_ID, blockedUserId: 'user-bad', reason: 'rude', createdAt: created },
+      ]);
+
+      const result = await build();
+
+      expect(result.interactions.sentLikes).toHaveLength(1);
+      expect(result.interactions.receivedLikes).toEqual([{ fromUserId: 'user-789', createdAt: created }]);
+      expect(result.interactions.blockedUsers).toEqual([
+        { blockedUserId: 'user-bad', reason: 'rude', createdAt: created },
+      ]);
+    });
+  });
+
+  describe('messages the user sent', () => {
+    const message = (overrides: Record<string, unknown> = {}) => ({
+      id: 'm1',
+      conversationId: 'c1',
+      content: 'Hello you',
+      isVoiceNote: false,
+      isRead: true,
+      createdAt: created,
+      expiresAt: later,
+      fadedAt: null,
+      conversation: { match: { user1Id: USER_ID, user2Id: OTHER_ID } },
+      ...overrides,
+    });
+
+    it('exports content and timestamps with the conversation id and ONLY the other participant id', async () => {
+      prisma.message.findMany.mockResolvedValue([message()]);
+
+      const result = await build();
+
+      expect(prisma.message.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { senderId: USER_ID } }),
+      );
+      expect(result.messages.sent).toEqual([
+        {
+          id: 'm1',
+          conversationId: 'c1',
+          otherParticipantId: OTHER_ID,
+          content: 'Hello you',
+          isVoiceNote: false,
+          isRead: true,
+          sentAt: created,
+          expiresAt: later,
+          fadedAt: null,
+        },
+      ]);
+      expect(result.messages.truncated).toBe(false);
+    });
+
+    it('finds the other participant whichever side of the match the user is on', async () => {
+      prisma.message.findMany.mockResolvedValue([
+        message({ conversation: { match: { user1Id: OTHER_ID, user2Id: USER_ID } } }),
+      ]);
+
+      const result = await build();
+
+      expect(result.messages.sent[0].otherParticipantId).toBe(OTHER_ID);
+    });
+
+    it('never selects other people\'s messages (the query is filtered by sender)', async () => {
+      await build();
+
+      const query = prisma.message.findMany.mock.calls[0][0];
+      expect(query.where).toEqual({ senderId: USER_ID });
+      expect(query.select).not.toHaveProperty('sender');
+    });
+
+    it('returns them oldest first and flags a cut-off when there are more than the limit', async () => {
+      const rows = Array.from({ length: MESSAGE_EXPORT_LIMIT + 1 }, (_, i) =>
+        message({ id: `m${MESSAGE_EXPORT_LIMIT - i}`, createdAt: new Date(created.getTime() + (MESSAGE_EXPORT_LIMIT - i)) }),
+      ); // newest first, as queried
+      prisma.message.findMany.mockResolvedValue(rows);
+
+      const result = await build();
+
+      expect(result.messages.truncated).toBe(true);
+      expect(result.messages.sent).toHaveLength(MESSAGE_EXPORT_LIMIT);
+      expect(result.messages.sent[0].id).toBe('m1'); // oldest of the kept ones first
+      expect(result.messages.sent.at(-1).id).toBe(`m${MESSAGE_EXPORT_LIMIT}`);
+    });
+  });
+
+  describe('sync signals', () => {
+    it('exports the text of signals the user SENT, and only metadata of the ones RECEIVED', async () => {
+      prisma.syncSignal.findMany
+        .mockResolvedValueOnce([
+          {
+            fromUserId: USER_ID,
+            toUserId: OTHER_ID,
+            message: 'I love your hiking photos',
+            createdAt: created,
+            expiresAt: later,
+            isRead: true,
+            readAt: later,
+            responded: false,
+          },
+        ])
+        .mockResolvedValueOnce([
+          {
+            fromUserId: OTHER_ID,
+            toUserId: USER_ID,
+            message: 'THEIR PRIVATE WORDS',
+            createdAt: created,
+            expiresAt: later,
+            isRead: false,
+            readAt: null,
+            responded: false,
+          },
+        ]);
+
+      const result = await build();
+
+      expect(prisma.syncSignal.findMany.mock.calls[0][0].where).toEqual({ fromUserId: USER_ID });
+      expect(prisma.syncSignal.findMany.mock.calls[1][0].where).toEqual({ toUserId: USER_ID });
+      expect(result.syncSignals.sent[0]).toMatchObject({ toUserId: OTHER_ID, message: 'I love your hiking photos' });
+      expect(result.syncSignals.received).toEqual([
+        {
+          fromUserId: OTHER_ID,
+          receivedAt: created,
+          expiresAt: later,
+          isRead: false,
+          readAt: null,
+          responded: false,
+        },
+      ]);
+      expect(JSON.stringify(result)).not.toContain('THEIR PRIVATE WORDS');
+    });
+  });
+
+  describe('reports', () => {
+    it('exports reports the user FILED, never reports against the user', async () => {
+      prisma.report.findMany.mockResolvedValue([
+        {
+          reporterId: USER_ID,
+          reportedId: OTHER_ID,
+          reason: 'SPAM',
+          description: 'sent me spam',
+          status: 'PENDING',
+          reviewedBy: 'admin-secret',
+          createdAt: created,
+        },
+      ]);
+
+      const result = await build();
+
+      expect(prisma.report.findMany.mock.calls[0][0].where).toEqual({ reporterId: USER_ID });
+      expect(result.reports).toEqual([
+        { reportedUserId: OTHER_ID, reason: 'SPAM', description: 'sent me spam', status: 'PENDING', filedAt: created },
+      ]);
+      expect(JSON.stringify(result)).not.toContain('admin-secret');
+    });
+  });
+
+  describe('prompts, vault, location, verification', () => {
+    it('exports prompt questions and answers', async () => {
+      const result = await build();
+
+      expect(result.prompts).toEqual([
+        {
+          prompt: 'My perfect Sunday',
+          category: 'LIGHT_FUN',
+          answer: 'Sunday walks',
+          order: 0,
+          voiceUrl: null,
+          voiceDuration: null,
+          createdAt: created,
+          updatedAt: later,
+        },
+      ]);
+    });
+
+    it('exports the vault DECRYPTED (read through the vault service for this user)', async () => {
+      vault.getVault.mockResolvedValue({
+        id: 'v1',
+        userId: USER_ID,
+        dealbreakers: { smoking: 'never' },
+        createdAt: created,
+        updatedAt: later,
+      });
+
+      const result = await build();
+
+      expect(vault.getVault).toHaveBeenCalledWith(USER_ID);
+      expect(result.vault).toEqual({ dealbreakers: { smoking: 'never' }, createdAt: created, updatedAt: later });
+      expect(JSON.stringify(result)).not.toContain('dealbreakersEncrypted');
+    });
+
+    it('exports null when there is no vault', async () => {
+      expect((await build()).vault).toBeNull();
+    });
+
+    it('does not fail the whole export when the vault cannot be decrypted', async () => {
+      vault.getVault.mockRejectedValue(new Error('Vault data could not be read'));
+
+      const result = await build();
+
+      expect(result.vault).toEqual({ readable: false });
+      expect(result.user.id).toBe(USER_ID);
+    });
+
+    it('exports the location as stored', async () => {
+      expect((await build()).profile.location).toEqual({ latitude: 52.37, longitude: 4.89 });
+    });
+
+    it('exports verification status flags only', async () => {
+      const result = await build();
+
+      expect(result.verification).toEqual({
+        emailVerified: true,
+        phoneVerified: false,
+        idVerified: false,
+        photoVerified: true,
+        soulIdVerified: false,
+      });
+    });
+  });
+
+  describe('subscriptions and pause log', () => {
+    it('includes subscription rows', async () => {
+      prisma.subscription.findMany.mockResolvedValue([
+        {
+          tier: 'MONTHLY',
+          status: 'ACTIVE',
+          store: 'APP_STORE',
+          productId: 'premium_1m',
+          storeTransactionId: 'tx-1',
+          environment: 'PRODUCTION',
+          startDate: created,
+          endDate: later,
+          totalDays: 30,
+          remainingDays: 30,
+          isFrozen: false,
+          frozenAt: null,
+          freezeCount: 0,
+          autoRenewalEnabled: false,
+          amount: { toString: () => '4.99' },
+          currency: 'EUR',
+          createdAt: created,
+        },
+      ]);
+
+      const result = await build();
+
+      expect(prisma.subscription.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { userId: USER_ID } }),
+      );
+      expect(result.subscriptions[0]).toMatchObject({ tier: 'MONTHLY', amount: '4.99', storeTransactionId: 'tx-1' });
+      expect(result.subscriptions[0]).not.toHaveProperty('userId');
+    });
+
+    it('includes the pause log rows (pause:<userId>:<n>, type PREMIUM_PAUSE) of THIS user', async () => {
+      prisma.paymentWebhookEvent.findMany.mockResolvedValue([
+        { id: `pause:${USER_ID}:1`, type: 'PREMIUM_PAUSE', appUserId: USER_ID, createdAt: created },
+        { id: `pause:${USER_ID}:2`, type: 'PREMIUM_PAUSE', appUserId: USER_ID, createdAt: later },
+      ]);
+
+      const result = await build();
+
+      expect(prisma.paymentWebhookEvent.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { type: 'PREMIUM_PAUSE', appUserId: USER_ID, id: { startsWith: `pause:${USER_ID}:` } },
+        }),
+      );
+      expect(result.premiumPauses).toEqual([
+        { sequence: 1, pausedAt: created },
+        { sequence: 2, pausedAt: later },
+      ]);
+    });
+  });
+
+  describe('notifications and devices', () => {
+    it('exports device platform and registration date only, NOT the push token', async () => {
+      prisma.deviceToken.findMany.mockResolvedValue([
+        {
+          id: 'd1',
+          userId: USER_ID,
+          token: 'ExponentPushToken[SECRET]',
+          platform: 'ios',
+          createdAt: created,
+          lastSeenAt: later,
+        },
+      ]);
+      prisma.notificationPreference.findUnique.mockResolvedValue({ userId: USER_ID, newMatch: true, newMessage: false });
+
+      const result = await build();
+
+      expect(result.notifications.preferences).toEqual({ newMatch: true, newMessage: false });
+      expect(result.notifications.devices).toEqual([{ platform: 'ios', registeredAt: created }]);
+      expect(JSON.stringify(result)).not.toContain('ExponentPushToken');
+    });
+
+    it('exports default preferences (all on) when none are stored', async () => {
+      const result = await build();
+
+      expect(result.notifications).toEqual({
+        preferences: { newMatch: true, newMessage: true },
+        devices: [],
+      });
+    });
+  });
+
+  describe('consent', () => {
+    it('includes the full consent history and the current state', async () => {
+      prisma.consentRecord.findMany.mockResolvedValue([
+        { type: 'DATA_PROCESSING', granted: true, version: '2026-01', createdAt: created },
+        { type: 'DATA_PROCESSING', granted: false, version: '2026-06', createdAt: later },
+      ]);
+
+      const result = await build();
+
+      expect(prisma.consentRecord.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { userId: USER_ID } }));
+      expect(result.consent.history).toEqual([
+        { type: 'DATA_PROCESSING', granted: true, version: '2026-01', recordedAt: created },
+        { type: 'DATA_PROCESSING', granted: false, version: '2026-06', recordedAt: later },
+      ]);
+      expect(result.consent.current.dataProcessing).toEqual({ granted: false, version: '2026-06', recordedAt: later });
+      expect(result.consent.current.privacyPolicy).toBeNull();
+    });
+  });
+
+  describe('secrets never leave', () => {
+    it('contains no password hash, token version, social sub, push token or Soul ID token', async () => {
+      prisma.deviceToken.findMany.mockResolvedValue([
+        { token: 'ExponentPushToken[abc]', platform: 'android', createdAt: created, lastSeenAt: later },
+      ]);
+
+      const json = JSON.stringify(await build());
+
+      expect(json).not.toMatch(/passwordHash|\$2b\$12\$|SECRETHASH/);
+      expect(json).not.toMatch(/tokenVersion|"tv"/);
+      expect(json).not.toMatch(/refreshToken|tokenHash/i);
+      expect(json).not.toContain('google-sub-SECRET');
+      expect(json).not.toContain('soul-token-SECRET');
+      expect(json).not.toContain('ExponentPushToken');
+    });
+
+    it('says which social sign-ins are linked without exposing the provider ids', async () => {
+      const result = await build();
+
+      expect(result.user.linkedSignIn).toEqual({ google: true, apple: false });
+    });
+  });
+
+  it('only ever queries the requesting user (no cross-user reads)', async () => {
+    await build();
+
+    expect(prisma.user.findUnique.mock.calls[0][0].where).toEqual({ id: USER_ID });
+    expect(prisma.deviceToken.findMany.mock.calls[0][0].where).toEqual({ userId: USER_ID });
+    expect(prisma.notificationPreference.findUnique.mock.calls[0][0].where).toEqual({ userId: USER_ID });
+    expect(prisma.consentRecord.findMany.mock.calls[0][0].where).toEqual({ userId: USER_ID });
+  });
+});

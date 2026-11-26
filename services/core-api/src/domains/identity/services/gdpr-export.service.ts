@@ -1,0 +1,295 @@
+/**
+ * GDPR Export (Art. 15 access + Art. 20 portability)
+ *
+ * Builds the complete personal-data export of ONE user. Every query is scoped to that user and
+ * every field is copied explicitly (no `...row` spreads), so a column added to a table later can
+ * never leak into an export by accident.
+ *
+ * What it deliberately leaves out:
+ *  - secrets: password hash, token version, refresh-token hashes, social `sub`s, push tokens, the
+ *    Soul ID token, selfie images (only the verification FLAGS are exported);
+ *  - other people's words: messages and sync signals the user RECEIVED (only that they exist, with
+ *    the sender's id), reports filed AGAINST the user. Messages the user sent carry the
+ *    conversation id and the other participant's id, nothing else about them.
+ *
+ * @module Identity/Gdpr
+ */
+
+import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { PrismaService } from '../../../common/prisma/prisma.service';
+import { VaultService } from '../../connection/services/vault.service';
+import { summarizeConsent } from './gdpr-consent';
+
+/** The newest messages beyond this are left out of the (synchronous) export and flagged. */
+export const MESSAGE_EXPORT_LIMIT = 50_000;
+
+/** Id prefix of the Flex Premium pause log rows in payment_webhook_events (type PREMIUM_PAUSE). */
+const PAUSE_EVENT_TYPE = 'PREMIUM_PAUSE';
+
+@Injectable()
+export class GdprExportService {
+  private readonly logger = new Logger(GdprExportService.name);
+
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly vault: VaultService,
+  ) {}
+
+  async build(userId: string): Promise<Record<string, unknown>> {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      include: {
+        profile: {
+          include: {
+            photos: { orderBy: { order: 'asc' } },
+            prompts: { orderBy: { order: 'asc' }, include: { prompt: true } },
+          },
+        },
+      },
+    });
+    if (!user) {
+      throw new NotFoundException('User not found');
+    }
+
+    const [
+      sentLikes,
+      receivedLikes,
+      blocks,
+      subscriptions,
+      pauseLog,
+      deviceTokens,
+      notificationPreference,
+      sentMessages,
+      sentSignals,
+      receivedSignals,
+      reportsFiled,
+      consentRows,
+      vault,
+    ] = await Promise.all([
+      this.prisma.like.findMany({ where: { fromUserId: userId } }),
+      this.prisma.like.findMany({ where: { toUserId: userId } }),
+      this.prisma.block.findMany({ where: { blockerUserId: userId } }),
+      this.prisma.subscription.findMany({ where: { userId }, orderBy: { createdAt: 'asc' } }),
+      this.prisma.paymentWebhookEvent.findMany({
+        where: { type: PAUSE_EVENT_TYPE, appUserId: userId, id: { startsWith: `pause:${userId}:` } },
+        orderBy: { createdAt: 'asc' },
+      }),
+      this.prisma.deviceToken.findMany({ where: { userId }, orderBy: { createdAt: 'asc' } }),
+      this.prisma.notificationPreference.findUnique({ where: { userId } }),
+      this.prisma.message.findMany({
+        where: { senderId: userId },
+        orderBy: { createdAt: 'desc' },
+        take: MESSAGE_EXPORT_LIMIT + 1,
+        select: {
+          id: true,
+          conversationId: true,
+          content: true,
+          isVoiceNote: true,
+          isRead: true,
+          createdAt: true,
+          expiresAt: true,
+          fadedAt: true,
+          conversation: { select: { match: { select: { user1Id: true, user2Id: true } } } },
+        },
+      }),
+      this.prisma.syncSignal.findMany({ where: { fromUserId: userId }, orderBy: { createdAt: 'asc' } }),
+      this.prisma.syncSignal.findMany({ where: { toUserId: userId }, orderBy: { createdAt: 'asc' } }),
+      this.prisma.report.findMany({ where: { reporterId: userId }, orderBy: { createdAt: 'asc' } }),
+      this.prisma.consentRecord.findMany({ where: { userId }, orderBy: { createdAt: 'asc' } }),
+      this.readVault(userId),
+    ]);
+
+    const profile = user.profile;
+    const messagesTruncated = sentMessages.length > MESSAGE_EXPORT_LIMIT;
+    const messages = sentMessages.slice(0, MESSAGE_EXPORT_LIMIT).reverse();
+
+    const exportData = {
+      exportedAt: new Date().toISOString(),
+      gdprArticle: 'Art. 15 / Art. 20',
+      user: {
+        id: user.id,
+        email: user.email,
+        phoneNumber: user.phoneNumber,
+        emailVerified: user.emailVerified,
+        phoneVerified: user.phoneVerified,
+        accountStatus: user.accountStatus,
+        subscriptionTier: user.subscriptionTier,
+        subscriptionExpiresAt: user.subscriptionExpires,
+        // Which social sign-ins are linked (the provider's account id itself is not exported)
+        linkedSignIn: { google: Boolean(user.googleSub), apple: Boolean(user.appleSub) },
+        createdAt: user.createdAt,
+        updatedAt: user.updatedAt,
+        lastLoginAt: user.lastLoginAt,
+      },
+      // Verification STATUS only: never the selfie image or the Soul ID token
+      verification: {
+        emailVerified: user.emailVerified,
+        phoneVerified: user.phoneVerified,
+        idVerified: user.idVerified,
+        photoVerified: user.photoVerified,
+        soulIdVerified: user.soulIdVerified,
+      },
+      profile: profile
+        ? {
+            displayName: profile.displayName,
+            dateOfBirth: profile.dateOfBirth,
+            gender: profile.gender,
+            bio: profile.bio,
+            datingMode: profile.datingMode,
+            karmaScore: profile.karmaScore,
+            // Location exactly as stored
+            location: { latitude: profile.latitude, longitude: profile.longitude },
+            sensoryPrimary: profile.sensoryPrimary,
+            voiceNoteUrl: profile.voiceNoteUrl,
+            livePhotoUrl: profile.livePhotoUrl,
+          }
+        : null,
+      prompts: (profile?.prompts ?? []).map((p) => ({
+        prompt: p.prompt.text,
+        category: p.prompt.category,
+        answer: p.answer,
+        order: p.order,
+        voiceUrl: p.voiceUrl,
+        voiceDuration: p.voiceDuration,
+        createdAt: p.createdAt,
+        updatedAt: p.updatedAt,
+      })),
+      photos: (profile?.photos ?? []).map((p) => ({
+        url: p.url,
+        isPrimary: p.isPrimary,
+        isLive: p.isLive,
+        order: p.order,
+        uploadedAt: p.createdAt,
+      })),
+      // Decrypted for the owner (the export is only ever returned to the owner)
+      vault,
+      interactions: {
+        sentLikes: sentLikes.map((l) => ({
+          toUserId: l.toUserId,
+          createdAt: l.createdAt,
+          expiresAt: l.expiresAt,
+        })),
+        receivedLikes: receivedLikes.map((l) => ({
+          fromUserId: l.fromUserId,
+          createdAt: l.createdAt,
+        })),
+        blockedUsers: blocks.map((b) => ({
+          blockedUserId: b.blockedUserId,
+          reason: b.reason,
+          createdAt: b.createdAt,
+        })),
+      },
+      messages: {
+        // Only messages the user SENT
+        sent: messages.map((m) => ({
+          id: m.id,
+          conversationId: m.conversationId,
+          otherParticipantId:
+            m.conversation.match.user1Id === userId ? m.conversation.match.user2Id : m.conversation.match.user1Id,
+          content: m.content,
+          isVoiceNote: m.isVoiceNote,
+          isRead: m.isRead,
+          sentAt: m.createdAt,
+          expiresAt: m.expiresAt,
+          fadedAt: m.fadedAt,
+        })),
+        truncated: messagesTruncated,
+      },
+      syncSignals: {
+        sent: sentSignals.map((s) => ({
+          toUserId: s.toUserId,
+          message: s.message,
+          sentAt: s.createdAt,
+          expiresAt: s.expiresAt,
+          isRead: s.isRead,
+          readAt: s.readAt,
+          responded: s.responded,
+        })),
+        // The sender's text is not the user's own data: only that a signal arrived
+        received: receivedSignals.map((s) => ({
+          fromUserId: s.fromUserId,
+          receivedAt: s.createdAt,
+          expiresAt: s.expiresAt,
+          isRead: s.isRead,
+          readAt: s.readAt,
+          responded: s.responded,
+        })),
+      },
+      // Reports the user FILED (reports against the user are not exported)
+      reports: reportsFiled.map((r) => ({
+        reportedUserId: r.reportedId,
+        reason: r.reason,
+        description: r.description,
+        status: r.status,
+        filedAt: r.createdAt,
+      })),
+      subscriptions: subscriptions.map((s) => ({
+        tier: s.tier,
+        status: s.status,
+        store: s.store,
+        productId: s.productId,
+        storeTransactionId: s.storeTransactionId,
+        environment: s.environment,
+        startDate: s.startDate,
+        endDate: s.endDate,
+        totalDays: s.totalDays,
+        remainingDays: s.remainingDays,
+        isFrozen: s.isFrozen,
+        frozenAt: s.frozenAt,
+        freezeCount: s.freezeCount,
+        autoRenewalEnabled: s.autoRenewalEnabled,
+        amount: s.amount === null ? null : s.amount.toString(),
+        currency: s.currency,
+        recordedAt: s.createdAt,
+      })),
+      // Flex Premium pause log (`pause:<userId>:<n>` rows)
+      premiumPauses: pauseLog.map((row) => ({
+        sequence: Number(row.id.slice(row.id.lastIndexOf(':') + 1)),
+        pausedAt: row.createdAt,
+      })),
+      notifications: {
+        // No stored row means the defaults: every type on.
+        preferences: {
+          newMatch: notificationPreference?.newMatch ?? true,
+          newMessage: notificationPreference?.newMessage ?? true,
+        },
+        // Platform and registration date only: the push token itself is a credential
+        devices: deviceTokens.map((d) => ({
+          platform: d.platform,
+          registeredAt: d.createdAt,
+        })),
+      },
+      consent: {
+        current: summarizeConsent(consentRows),
+        history: consentRows.map((c) => ({
+          type: c.type,
+          granted: c.granted,
+          version: c.version,
+          recordedAt: c.createdAt,
+        })),
+      },
+    };
+
+    this.logger.log(`User data exported for ${userId}`);
+    return exportData;
+  }
+
+  /**
+   * The owner's decrypted Vault. An unreadable vault (rotated-away key, corruption) must not make
+   * the whole export fail: it is reported as unreadable and logged by the Vault service.
+   */
+  private async readVault(userId: string): Promise<Record<string, unknown> | null> {
+    try {
+      const vault = await this.vault.getVault(userId);
+      if (!vault) return null;
+      return {
+        dealbreakers: vault.dealbreakers,
+        createdAt: vault.createdAt,
+        updatedAt: vault.updatedAt,
+      };
+    } catch {
+      this.logger.error(`Vault of user ${userId} could not be decrypted for the export`);
+      return { readable: false };
+    }
+  }
+}

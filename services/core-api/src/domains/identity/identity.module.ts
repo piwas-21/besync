@@ -11,6 +11,7 @@ import { Module } from '@nestjs/common';
 import { JwtModule, JwtModuleOptions } from '@nestjs/jwt';
 import { PassportModule } from '@nestjs/passport';
 import { ConfigService } from '@nestjs/config';
+import { ScheduleModule } from '@nestjs/schedule';
 
 import { AuthController } from './controllers/auth.controller';
 import { UserController } from './controllers/user.controller';
@@ -31,6 +32,10 @@ import { SoulVerificationService } from './services/soul-verification.service';
 import { GdprService } from './services/gdpr.service';
 import { PhotoService } from './services/photo.service';
 import { PromptsService } from './services/prompts.service';
+import { DeletionReauthService } from './services/deletion-reauth.service';
+import { GdprExportService } from './services/gdpr-export.service';
+import { AccountPurgeJob } from './jobs/account-purge.job';
+import { VaultService } from '../connection/services/vault.service';
 import { StorageModule } from '../../common/storage/storage.module';
 
 import { FastifyMultipartSupport } from './interceptors/selfie-upload.interceptor';
@@ -55,6 +60,8 @@ import { assertJwtSecret, parseDurationSeconds, DEFAULT_ACCESS_TTL } from './con
       }),
     }),
     StorageModule,
+    // Daily account purge job (GDPR hard delete after the grace period)
+    ScheduleModule.forRoot(),
   ],
   controllers: [AuthController, UserController, ProfileController, PhoneController, SoulVerificationController, GdprController, PhotoController, PromptsController],
   providers: [
@@ -66,6 +73,12 @@ import { assertJwtSecret, parseDurationSeconds, DEFAULT_ACCESS_TTL } from './con
     PhoneService,
     SoulVerificationService,
     GdprService,
+    GdprExportService,
+    DeletionReauthService,
+    AccountPurgeJob,
+    // The export decrypts the owner's Vault. A module-local instance (stateless: the keys come
+    // from config) avoids a circular IdentityModule <-> ConnectionModule import.
+    VaultService,
     PhotoService,
     PromptsService,
     JwtStrategy,

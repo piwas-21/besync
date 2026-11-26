@@ -862,6 +862,7 @@ describe('AuthService sessions', () => {
       const updateArgs = h.prisma.user.update.mock.calls[0]![0];
       expect(updateArgs.where).toEqual({ id: mockUser.id });
       expect(updateArgs.data.passwordHash).toMatch(/^\$2[aby]\$/);
+      expect(updateArgs.data.hasPassword).toBe(true); // now a real password exists
       expect(updateArgs.data.tokenVersion).toEqual({ increment: 1 });
       expect(h.prisma.refreshToken.updateMany).toHaveBeenCalledWith({
         where: { userId: mockUser.id, revokedAt: null },

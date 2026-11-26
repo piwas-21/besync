@@ -89,6 +89,12 @@ CI runs `pnpm check:env-example` (core-api), which fails if an env var read in `
 | --- | --- | --- | --- |
 | `ADMIN_USER_IDS` | no | Comma-separated user UUIDs allowed to use `/safety/admin/*`. Empty means nobody is an admin. | Empty |
 
+### Account deletion (GDPR)
+
+| Variable | Required in production | Purpose | Safe default |
+| --- | --- | --- | --- |
+| `ACCOUNT_PURGE_AFTER_DAYS` | no | Grace period after "Delete account" before the daily purge job (03:00) hard-deletes the account, its database rows and its R2 files. Reactivation is only possible inside it. Whole number 1 to 3650; anything else stops the server at boot. Also the period promised in the deletion response. | `30` |
+
 ### Monitoring (Sentry)
 
 | Variable | Required in production | Purpose | Safe default |
