@@ -63,7 +63,7 @@ async function writeMarker(userId: string, marker: PendingMarker): Promise<void>
   }
 }
 
-/** Remove the marker for a user (also called when the account is deleted). Never throws. */
+/** Remove the marker for a user (server confirmed an active pass, or give-up). Never throws. */
 async function clearPendingActivationMarker(userId: string): Promise<void> {
   try {
     await storage.deleteItem(pendingKey(userId));
