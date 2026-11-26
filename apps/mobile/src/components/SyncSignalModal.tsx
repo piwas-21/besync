@@ -161,10 +161,12 @@ export const SyncSignalModal: React.FC<SyncSignalModalProps> = ({
           )}
 
           <View style={styles.buttons}>
-            <TouchableOpacity style={styles.cancelButton} onPress={onClose} disabled={submitting}>
+            <TouchableOpacity accessibilityRole="button" style={styles.cancelButton} onPress={onClose} disabled={submitting}>
               <Text style={styles.cancelText}>Cancel</Text>
             </TouchableOpacity>
             <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityState={{ disabled: !validation.valid || submitting || profileGone }}
               style={[styles.sendButton, (!validation.valid || submitting || profileGone) && styles.sendDisabled]}
               onPress={handleSend}
               disabled={!validation.valid || submitting || profileGone}

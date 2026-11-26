@@ -110,6 +110,7 @@ export const DeleteAccountModal: React.FC<Props> = ({ visible, onClose }) => {
                 password and type DELETE to confirm.
               </Text>
               <TextInput
+                accessibilityLabel="Password"
                 style={[styles.input, styles.inputSpaced]}
                 value={password}
                 onChangeText={setPassword}
@@ -132,6 +133,7 @@ export const DeleteAccountModal: React.FC<Props> = ({ visible, onClose }) => {
           )}
 
           <TextInput
+            accessibilityLabel="Type DELETE to confirm"
             style={styles.input}
             value={confirmText}
             onChangeText={setConfirmText}
@@ -164,11 +166,11 @@ export const DeleteAccountModal: React.FC<Props> = ({ visible, onClose }) => {
           )}
 
           <View style={styles.actions}>
-            <TouchableOpacity onPress={close} disabled={deleting}>
+            <TouchableOpacity accessibilityRole="button" onPress={close} disabled={deleting}>
               <Text style={styles.cancel}>Cancel</Text>
             </TouchableOpacity>
             {mode === 'password' && (
-              <TouchableOpacity onPress={confirmWithPassword} disabled={!canConfirmWithPassword}>
+              <TouchableOpacity accessibilityRole="button" accessibilityState={{ disabled: !canConfirmWithPassword }} onPress={confirmWithPassword} disabled={!canConfirmWithPassword}>
                 <Text style={[styles.delete, !canConfirmWithPassword && styles.disabled]}>
                   {deleting ? 'Deleting...' : 'Delete'}
                 </Text>

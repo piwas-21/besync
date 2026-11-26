@@ -85,6 +85,7 @@ export const LoginScreen: React.FC<Props> = ({ navigation }) => {
               name="email"
               render={({ field: { onChange, onBlur, value } }) => (
                 <TextInput
+                  accessibilityLabel="Email"
                   style={[styles.input, errors.email && styles.inputError]}
                   placeholder="your@email.com"
                   placeholderTextColor={COLORS.textMuted}
@@ -110,6 +111,7 @@ export const LoginScreen: React.FC<Props> = ({ navigation }) => {
               name="password"
               render={({ field: { onChange, onBlur, value } }) => (
                 <TextInput
+                  accessibilityLabel="Password"
                   style={[styles.input, errors.password && styles.inputError]}
                   placeholder="••••••••"
                   placeholderTextColor={COLORS.textMuted}
@@ -128,6 +130,7 @@ export const LoginScreen: React.FC<Props> = ({ navigation }) => {
 
           {/* Forgot Password */}
           <TouchableOpacity
+            accessibilityRole="link"
             style={styles.forgotPassword}
             onPress={() => navigation.navigate('ForgotPassword')}
           >
@@ -136,6 +139,8 @@ export const LoginScreen: React.FC<Props> = ({ navigation }) => {
 
           {/* Login Button */}
           <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityState={{ disabled: isLoading, busy: isLoading }}
             style={[styles.button, isLoading && styles.buttonDisabled]}
             onPress={handleSubmit(onSubmit)}
             disabled={isLoading}
@@ -155,7 +160,7 @@ export const LoginScreen: React.FC<Props> = ({ navigation }) => {
           {/* Register Link */}
           <View style={styles.registerContainer}>
             <Text style={styles.registerText}>Don't have an account? </Text>
-            <TouchableOpacity onPress={() => navigation.navigate('Register')}>
+            <TouchableOpacity accessibilityRole="link" onPress={() => navigation.navigate('Register')}>
               <Text style={styles.registerLink}>Sign Up</Text>
             </TouchableOpacity>
           </View>

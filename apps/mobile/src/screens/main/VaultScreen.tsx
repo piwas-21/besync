@@ -280,6 +280,8 @@ export function VaultScreen() {
               const isSelected = dealbreakers.values?.relationshipGoals?.includes(goal.id);
               return (
                 <TouchableOpacity
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: isSelected }}
                   key={goal.id}
                   style={[styles.chip, isSelected && styles.chipSelected]}
                   onPress={() => toggleRelationshipGoal(goal.id)}
@@ -303,6 +305,9 @@ export function VaultScreen() {
               <Text style={styles.preferenceHint}>Include users who smoke</Text>
             </View>
             <Switch
+              accessibilityRole="switch"
+              accessibilityLabel="Accept smokers"
+              accessibilityState={{ checked: dealbreakers.lifestyle?.acceptSmokers ?? true }}
               value={dealbreakers.lifestyle?.acceptSmokers ?? true}
               onValueChange={(v) => updateLifestyle('acceptSmokers', v)}
               trackColor={{ false: COLORS.border, true: COLORS.primaryLight }}
@@ -316,6 +321,9 @@ export function VaultScreen() {
               <Text style={styles.preferenceHint}>Include users who drink alcohol</Text>
             </View>
             <Switch
+              accessibilityRole="switch"
+              accessibilityLabel="Accept drinkers"
+              accessibilityState={{ checked: dealbreakers.lifestyle?.acceptDrinkers ?? true }}
               value={dealbreakers.lifestyle?.acceptDrinkers ?? true}
               onValueChange={(v) => updateLifestyle('acceptDrinkers', v)}
               trackColor={{ false: COLORS.border, true: COLORS.primaryLight }}
@@ -329,6 +337,9 @@ export function VaultScreen() {
               <Text style={styles.preferenceHint}>Include users with children</Text>
             </View>
             <Switch
+              accessibilityRole="switch"
+              accessibilityLabel="Accept people with children"
+              accessibilityState={{ checked: dealbreakers.lifestyle?.acceptWithChildren ?? true }}
               value={dealbreakers.lifestyle?.acceptWithChildren ?? true}
               onValueChange={(v) => updateLifestyle('acceptWithChildren', v)}
               trackColor={{ false: COLORS.border, true: COLORS.primaryLight }}
@@ -342,6 +353,9 @@ export function VaultScreen() {
               <Text style={styles.preferenceHint}>Include users with pets</Text>
             </View>
             <Switch
+              accessibilityRole="switch"
+              accessibilityLabel="Accept pet owners"
+              accessibilityState={{ checked: dealbreakers.lifestyle?.acceptPetOwners ?? true }}
               value={dealbreakers.lifestyle?.acceptPetOwners ?? true}
               onValueChange={(v) => updateLifestyle('acceptPetOwners', v)}
               trackColor={{ false: COLORS.border, true: COLORS.primaryLight }}
@@ -353,6 +367,8 @@ export function VaultScreen() {
         {/* Action Buttons */}
         <View style={styles.actions}>
           <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityState={{ disabled: !hasChanges || isSaving, busy: isSaving }}
             style={[styles.saveButton, !hasChanges && styles.disabledButton]}
             onPress={handleSave}
             disabled={!hasChanges || isSaving}
@@ -365,7 +381,7 @@ export function VaultScreen() {
           </TouchableOpacity>
 
           {vault && (
-            <TouchableOpacity style={styles.clearButton} onPress={handleClear}>
+            <TouchableOpacity accessibilityRole="button" style={styles.clearButton} onPress={handleClear}>
               <Text style={styles.clearButtonText}>Clear All Preferences</Text>
             </TouchableOpacity>
           )}

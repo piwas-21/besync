@@ -92,6 +92,7 @@ export const ProfileScreen: React.FC = () => {
             Set up your profile to start syncing with others
           </Text>
           <TouchableOpacity
+            accessibilityRole="button"
             style={styles.createButton}
             onPress={() => navigation.navigate('EditProfile', { mode: 'create' })}
           >
@@ -110,6 +111,9 @@ export const ProfileScreen: React.FC = () => {
           </View>
 
           <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel="Sign out"
+            accessibilityState={{ disabled: authLoading, busy: authLoading }}
             style={styles.logoutButton}
             onPress={handleLogout}
             disabled={authLoading}
@@ -214,6 +218,7 @@ export const ProfileScreen: React.FC = () => {
         <Text style={styles.sectionTitle}>Settings</Text>
 
         <TouchableOpacity
+          accessibilityRole="button"
           style={styles.settingsItem}
           onPress={() => navigation.navigate('EditProfile', { mode: 'edit' })}
         >
@@ -226,6 +231,7 @@ export const ProfileScreen: React.FC = () => {
         </TouchableOpacity>
 
         <TouchableOpacity
+          accessibilityRole="button"
           style={[styles.settingsItem, { marginTop: SPACING.sm }]}
           onPress={() => navigation.navigate('EditPrompts')}
         >
@@ -238,6 +244,7 @@ export const ProfileScreen: React.FC = () => {
         </TouchableOpacity>
 
         <TouchableOpacity
+          accessibilityRole="button"
           style={[styles.settingsItem, { marginTop: SPACING.sm }]}
           onPress={() => navigation.navigate('SyncSignals')}
         >
@@ -250,6 +257,7 @@ export const ProfileScreen: React.FC = () => {
         </TouchableOpacity>
 
         <TouchableOpacity
+          accessibilityRole="button"
           style={[styles.settingsItem, { marginTop: SPACING.sm }]}
           onPress={() => navigation.navigate('Premium')}
         >
@@ -262,6 +270,7 @@ export const ProfileScreen: React.FC = () => {
         </TouchableOpacity>
 
         <TouchableOpacity
+          accessibilityRole="button"
           style={[styles.settingsItem, { marginTop: SPACING.sm }]}
           onPress={() => navigation.navigate('Verification')}
         >
@@ -274,6 +283,7 @@ export const ProfileScreen: React.FC = () => {
         </TouchableOpacity>
 
         <TouchableOpacity
+          accessibilityRole="button"
           style={[styles.settingsItem, { marginTop: SPACING.sm }]}
           onPress={() => navigation.navigate('Vault')}
         >
@@ -286,6 +296,7 @@ export const ProfileScreen: React.FC = () => {
         </TouchableOpacity>
 
         <TouchableOpacity
+          accessibilityRole="button"
           style={[styles.settingsItem, { marginTop: SPACING.sm }]}
           onPress={() => navigation.navigate('Settings')}
         >
@@ -300,6 +311,9 @@ export const ProfileScreen: React.FC = () => {
 
       {/* Logout Button */}
       <TouchableOpacity
+        accessibilityRole="button"
+        accessibilityLabel="Sign out"
+        accessibilityState={{ disabled: authLoading, busy: authLoading }}
         style={styles.logoutButton}
         onPress={handleLogout}
         disabled={authLoading}

@@ -51,6 +51,7 @@ const SettingRow: React.FC<SettingRowProps> = ({
   subtitle,
 }) => (
   <TouchableOpacity
+    accessibilityRole={onValueChange ? 'switch' : 'button'}
     style={styles.settingRow}
     onPress={onPress}
     disabled={!onPress && !onValueChange}
@@ -67,6 +68,9 @@ const SettingRow: React.FC<SettingRowProps> = ({
     </View>
     {onValueChange !== undefined && value !== undefined ? (
       <Switch
+        accessibilityRole="switch"
+        accessibilityLabel={label}
+        accessibilityState={{ checked: value, disabled: switchDisabled }}
         value={value}
         onValueChange={onValueChange}
         disabled={switchDisabled}

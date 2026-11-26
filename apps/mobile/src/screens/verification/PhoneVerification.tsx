@@ -81,6 +81,7 @@ export const PhoneVerification: React.FC<Props> = ({ onSubmitted }) => {
         <>
           <Text style={styles.label}>Phone number</Text>
           <TextInput
+            accessibilityLabel="Phone number"
             style={styles.input}
             value={phone}
             onChangeText={setPhone}
@@ -93,6 +94,8 @@ export const PhoneVerification: React.FC<Props> = ({ onSubmitted }) => {
           <View style={styles.chipRow}>
             {(['sms', 'whatsapp'] as const).map((c) => (
               <TouchableOpacity
+                accessibilityRole="radio"
+                accessibilityState={{ checked: channel === c }}
                 key={c}
                 style={[styles.chip, channel === c && styles.chipSelected]}
                 onPress={() => setChannel(c)}
@@ -104,6 +107,9 @@ export const PhoneVerification: React.FC<Props> = ({ onSubmitted }) => {
             ))}
           </View>
           <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel="Send code"
+            accessibilityState={{ disabled: isBusy, busy: isBusy }}
             style={[styles.primaryButton, isBusy && styles.disabled]}
             onPress={sendCode}
             disabled={isBusy}
@@ -119,6 +125,7 @@ export const PhoneVerification: React.FC<Props> = ({ onSubmitted }) => {
         <>
           <Text style={styles.label}>6-digit code</Text>
           <TextInput
+            accessibilityLabel="Verification code"
             style={styles.input}
             value={code}
             onChangeText={(t) => setCode(t.replace(/\D/g, ''))}
@@ -128,6 +135,9 @@ export const PhoneVerification: React.FC<Props> = ({ onSubmitted }) => {
             maxLength={6}
           />
           <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel="Verify"
+            accessibilityState={{ disabled: isBusy, busy: isBusy }}
             style={[styles.primaryButton, isBusy && styles.disabled]}
             onPress={confirmCode}
             disabled={isBusy}
@@ -139,6 +149,8 @@ export const PhoneVerification: React.FC<Props> = ({ onSubmitted }) => {
             )}
           </TouchableOpacity>
           <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityState={{ disabled: cooldown > 0 || isBusy }}
             style={[styles.linkButton, (cooldown > 0 || isBusy) && styles.disabled]}
             onPress={sendCode}
             disabled={cooldown > 0 || isBusy}
@@ -148,6 +160,7 @@ export const PhoneVerification: React.FC<Props> = ({ onSubmitted }) => {
             </Text>
           </TouchableOpacity>
           <TouchableOpacity
+            accessibilityRole="button"
             style={styles.linkButton}
             onPress={() => {
               setVerificationId(null);

@@ -35,7 +35,7 @@ export const VerificationScreen: React.FC = () => {
   if (mode !== 'hub') {
     return (
       <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
-        <TouchableOpacity onPress={() => setMode('hub')} style={styles.backLink}>
+        <TouchableOpacity accessibilityRole="button" onPress={() => setMode('hub')} style={styles.backLink}>
           <Text style={styles.backText}>← Back</Text>
         </TouchableOpacity>
         <Text style={styles.title}>{mode === 'phone' ? 'Verify your phone' : 'Verify your selfie'}</Text>
@@ -84,6 +84,8 @@ interface RowProps {
 
 const VerificationRow: React.FC<RowProps> = ({ icon, label, hint, done, pending, onPress }) => (
   <TouchableOpacity
+    accessibilityRole="button"
+    accessibilityState={{ disabled: done }}
     style={styles.row}
     onPress={onPress}
     disabled={done}

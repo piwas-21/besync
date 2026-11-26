@@ -181,6 +181,8 @@ export const EditProfileScreen: React.FC = () => {
         </Text>
         <PhotoManager manager={photoManager} />
         <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityState={{ disabled: photoManager.isBusy }}
           style={[styles.saveButton, photoManager.isBusy && styles.saveButtonDisabled]}
           onPress={() => navigation.goBack()}
           disabled={photoManager.isBusy}
@@ -210,7 +212,7 @@ export const EditProfileScreen: React.FC = () => {
       <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
         {/* Header */}
         <View style={styles.header}>
-          <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close" hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }} onPress={() => navigation.goBack()} style={styles.backButton}>
             <Text style={styles.backText}>✕</Text>
           </TouchableOpacity>
           <Text style={styles.title}>
@@ -237,6 +239,7 @@ export const EditProfileScreen: React.FC = () => {
         <View style={styles.fieldGroup}>
           <Text style={styles.label}>Display Name *</Text>
           <TextInput
+            accessibilityLabel="Display name"
             style={[styles.input, errors.displayName && styles.inputError]}
             value={displayName}
             onChangeText={(text) => {
@@ -258,6 +261,7 @@ export const EditProfileScreen: React.FC = () => {
           <View style={styles.fieldGroup}>
             <Text style={styles.label}>Date of Birth *</Text>
             <TextInput
+              accessibilityLabel="Date of birth"
               style={[styles.input, errors.dateOfBirth && styles.inputError]}
               value={dateOfBirth}
               onChangeText={(text) => {
@@ -279,6 +283,7 @@ export const EditProfileScreen: React.FC = () => {
         <View style={styles.fieldGroup}>
           <Text style={styles.label}>Gender</Text>
           <TextInput
+            accessibilityLabel="Gender"
             style={styles.input}
             value={gender}
             onChangeText={setGender}
@@ -292,6 +297,7 @@ export const EditProfileScreen: React.FC = () => {
         <View style={styles.fieldGroup}>
           <Text style={styles.label}>Bio</Text>
           <TextInput
+            accessibilityLabel="Bio"
             style={[styles.input, styles.bioInput, errors.bio && styles.inputError]}
             value={bio}
             onChangeText={(text) => {
@@ -319,6 +325,8 @@ export const EditProfileScreen: React.FC = () => {
           <View style={styles.chipContainer}>
             {INTENTION_OPTIONS.map((option) => (
               <TouchableOpacity
+                accessibilityRole="radio"
+                accessibilityState={{ checked: datingMode === option.value }}
                 key={option.value}
                 style={[
                   styles.chip,
@@ -345,6 +353,8 @@ export const EditProfileScreen: React.FC = () => {
 
         {/* Save Button */}
         <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityState={{ disabled: isLoading, busy: isLoading }}
           style={[styles.saveButton, isLoading && styles.saveButtonDisabled]}
           onPress={handleSave}
           disabled={isLoading}

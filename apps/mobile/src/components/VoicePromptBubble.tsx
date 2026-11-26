@@ -146,6 +146,9 @@ export function VoicePromptBubble({
       )}
       <View style={styles.player}>
         <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel={isPlaying ? 'Pause voice prompt' : 'Play voice prompt'}
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           onPress={togglePlayback}
           style={[styles.playButton, isSm && styles.playButtonSm]}
           activeOpacity={0.7}

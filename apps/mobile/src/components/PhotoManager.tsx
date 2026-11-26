@@ -55,13 +55,19 @@ export const PhotoManager: React.FC<PhotoManagerProps> = ({ manager }) => {
       <View style={styles.grid}>
         {photos.map((photo, index) => (
           <View key={photo.id} style={styles.cell}>
-            <Image source={{ uri: photo.url }} style={styles.image} resizeMode="cover" />
+            <Image
+              source={{ uri: photo.url }}
+              style={styles.image}
+              resizeMode="cover"
+              accessibilityLabel={`Profile photo ${index + 1}`}
+            />
             {photo.isPrimary && (
               <View style={styles.primaryBadge}>
                 <Text style={styles.primaryText}>Main</Text>
               </View>
             )}
             <TouchableOpacity
+              accessibilityRole="button"
               style={styles.deleteButton}
               onPress={() => handleDelete(photo.id)}
               disabled={isBusy}
@@ -71,6 +77,7 @@ export const PhotoManager: React.FC<PhotoManagerProps> = ({ manager }) => {
             </TouchableOpacity>
             <View style={styles.controls}>
               <TouchableOpacity
+                accessibilityRole="button"
                 onPress={() => void move(index, -1)}
                 disabled={isBusy || index === 0}
                 style={[styles.controlButton, index === 0 && styles.controlDisabled]}
@@ -80,6 +87,7 @@ export const PhotoManager: React.FC<PhotoManagerProps> = ({ manager }) => {
               </TouchableOpacity>
               {!photo.isPrimary && (
                 <TouchableOpacity
+                  accessibilityRole="button"
                   onPress={() => void makePrimary(photo.id)}
                   disabled={isBusy}
                   style={styles.controlButton}
@@ -89,6 +97,7 @@ export const PhotoManager: React.FC<PhotoManagerProps> = ({ manager }) => {
                 </TouchableOpacity>
               )}
               <TouchableOpacity
+                accessibilityRole="button"
                 onPress={() => void move(index, 1)}
                 disabled={isBusy || index === photos.length - 1}
                 style={[
@@ -105,6 +114,7 @@ export const PhotoManager: React.FC<PhotoManagerProps> = ({ manager }) => {
 
         {canAddMore && (
           <TouchableOpacity
+            accessibilityRole="button"
             style={[styles.cell, styles.addCell]}
             onPress={handleAdd}
             disabled={isBusy}

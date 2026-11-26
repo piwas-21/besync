@@ -63,6 +63,7 @@ export const ForgotPasswordScreen: React.FC<Props> = ({ navigation }) => {
             We've sent password reset instructions to your email address.
           </Text>
           <TouchableOpacity
+            accessibilityRole="button"
             style={styles.button}
             onPress={() => navigation.navigate('Login')}
           >
@@ -103,6 +104,7 @@ export const ForgotPasswordScreen: React.FC<Props> = ({ navigation }) => {
               name="email"
               render={({ field: { onChange, onBlur, value } }) => (
                 <TextInput
+                  accessibilityLabel="Email"
                   style={[styles.input, errors.email && styles.inputError]}
                   placeholder="your@email.com"
                   placeholderTextColor={COLORS.textMuted}
@@ -122,6 +124,8 @@ export const ForgotPasswordScreen: React.FC<Props> = ({ navigation }) => {
 
           {/* Submit Button */}
           <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityState={{ disabled: isLoading, busy: isLoading }}
             style={[styles.button, isLoading && styles.buttonDisabled]}
             onPress={handleSubmit(onSubmit)}
             disabled={isLoading}
@@ -135,6 +139,7 @@ export const ForgotPasswordScreen: React.FC<Props> = ({ navigation }) => {
 
           {/* Back to Login */}
           <TouchableOpacity
+            accessibilityRole="button"
             style={styles.backButton}
             onPress={() => navigation.goBack()}
           >

@@ -67,6 +67,9 @@ export const SelfieVerification: React.FC<Props> = ({ onSubmitted }) => {
         selfie is deleted right after the check.
       </Text>
       <TouchableOpacity
+        accessibilityRole="button"
+        accessibilityLabel="Take selfie"
+        accessibilityState={{ disabled: isBusy, busy: isBusy }}
         style={[styles.primaryButton, isBusy && styles.disabled]}
         onPress={startSelfie}
         disabled={isBusy}
