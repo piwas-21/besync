@@ -15,8 +15,14 @@ import React from 'react';
 import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import { COLORS, FONT_SIZES, SPACING } from '../constants';
-import { SocialCredential, signInWithProvider } from '../services/socialAuth';
+import {
+  NONCE_REFRESH_MS,
+  prefetchSocialNonce,
+  SocialCredential,
+  signInWithProvider,
+} from '../services/socialAuth';
 import { useSocialAvailability } from '../hooks/useSocialAvailability';
+import type { SocialNoncePurpose } from '../api/auth';
 import type { SocialProviderName } from '../services/socialAuthErrors';
 
 interface Props {
@@ -26,6 +32,8 @@ interface Props {
   disabled?: boolean;
   /** Reports whether a provider step or the credential handler is in flight. */
   onBusyChange?: (busy: boolean) => void;
+  /** What the server nonce is for: sign-in ('login', default) or deletion confirmation ('delete'). */
+  purpose?: SocialNoncePurpose;
   onCredential: (credential: SocialCredential) => Promise<void> | void;
   onError: (error: unknown, provider: SocialProviderName) => void;
 }
@@ -34,11 +42,19 @@ export const SocialAuthButtons: React.FC<Props> = ({
   variant = 'continue',
   disabled = false,
   onBusyChange,
+  purpose = 'login',
   onCredential,
   onError,
 }) => {
   const { apple: appleAvailable, google: googleAvailable, any } = useSocialAvailability();
   const [busy, setBusy] = React.useState<SocialProviderName | null>(null);
+
+  // Have a server nonce ready before the click (a popup must open without awaiting the network).
+  React.useEffect(() => {
+    void prefetchSocialNonce(purpose);
+    const timer = setInterval(() => void prefetchSocialNonce(purpose), NONCE_REFRESH_MS);
+    return () => clearInterval(timer);
+  }, [purpose]);
 
   React.useEffect(() => {
     onBusyChange?.(busy !== null);
@@ -48,7 +64,7 @@ export const SocialAuthButtons: React.FC<Props> = ({
     if (busy || disabled) return;
     setBusy(provider);
     try {
-      const credential = await signInWithProvider(provider);
+      const credential = await signInWithProvider(provider, purpose);
       if (credential) await onCredential(credential);
     } catch (error) {
       onError(error, provider);

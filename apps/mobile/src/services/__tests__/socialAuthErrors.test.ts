@@ -141,3 +141,31 @@ describe('deletionModeFromError / resolveDeletionMode', () => {
     expect(resolveDeletionMode(false, 'password')).toBe('password');
   });
 });
+
+describe('replay-protection codes', () => {
+  const coded = (code: string, message = 'whatever') => ({
+    isAxiosError: true,
+    message: 'Request failed with status code 401',
+    response: { status: 401, data: { message, code } },
+  });
+  const cases: Array<[string, string]> = [
+    ['SOCIAL_TOKEN_REUSED', 'This sign-in was already used. Please sign in again.'],
+    ['SOCIAL_NONCE_INVALID', 'Sign-in expired or did not match. Please try again.'],
+    ['SOCIAL_NONCE_REQUIRED', 'Please update the app to continue.'],
+  ];
+
+  it.each(cases)('maps %s for sign-in and deletion', (code, text) => {
+    expect(mapSocialLoginError(coded(code), 'google')).toBe(text);
+    expect(mapDeletionError(coded(code), 'apple')).toBe(text);
+  });
+
+  it.each(cases)('maps %s by the server message when no code is in the body', (_code, text) => {
+    expect(mapSocialLoginError(http(401, text), 'apple')).toBe(text);
+  });
+
+  it('ignores an unknown code and a non-401 status', () => {
+    expect(mapSocialLoginError(coded('OTHER'), 'google')).toBe('Google sign-in could not be verified. Please try again.');
+    const err = { isAxiosError: true, message: 'x', response: { status: 403, data: { code: 'SOCIAL_TOKEN_REUSED' } } };
+    expect(mapSocialLoginError(err, 'google')).toMatch(/not active/);
+  });
+});

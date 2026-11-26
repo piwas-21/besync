@@ -49,3 +49,25 @@ describe('gdprApi.requestDeletion with social proof', () => {
     expect(mockPost).toHaveBeenCalledWith('/gdpr/delete', { socialProvider: 'apple', idToken: 'apple.jwt' });
   });
 });
+
+describe('replay-protection nonce', () => {
+  it.each(['login', 'link', 'delete'] as const)('getSocialNonce posts purpose %s', async (purpose) => {
+    mockPost.mockResolvedValue({ data: { nonce: 'n1', expiresIn: 300 } });
+    await expect(authApi.getSocialNonce(purpose)).resolves.toEqual({ nonce: 'n1', expiresIn: 300 });
+    expect(mockPost).toHaveBeenCalledWith('/auth/social/nonce', { purpose });
+  });
+
+  it('sends the nonce to /auth/social and /auth/social/link', async () => {
+    mockPost.mockResolvedValue({ data: { token: 't', refreshToken: 'r' } });
+    await authApi.socialLogin({ provider: 'google', idToken: 'g.jwt', nonce: 'n1' });
+    expect(mockPost).toHaveBeenCalledWith('/auth/social', { provider: 'google', idToken: 'g.jwt', nonce: 'n1' });
+    await authApi.linkSocial({ provider: 'apple', idToken: 'a.jwt', nonce: 'n2' });
+    expect(mockPost).toHaveBeenCalledWith('/auth/social/link', { provider: 'apple', idToken: 'a.jwt', nonce: 'n2' });
+  });
+
+  it('sends the nonce to /gdpr/delete', async () => {
+    mockPost.mockResolvedValue({ data: { success: true } });
+    await gdprApi.requestDeletion({ socialProvider: 'google', idToken: 'g.jwt', nonce: 'n3' });
+    expect(mockPost).toHaveBeenCalledWith('/gdpr/delete', { socialProvider: 'google', idToken: 'g.jwt', nonce: 'n3' });
+  });
+});

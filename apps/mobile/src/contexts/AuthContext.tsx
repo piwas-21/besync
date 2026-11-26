@@ -8,6 +8,7 @@ import { disconnectChatSocket } from '../services/chatSocket';
 import { setMonitoringUser, clearMonitoringUser } from '../services/monitoring';
 import { loginPurchases, logoutPurchases } from '../services/purchases';
 import { registerPushToken, unregisterPushToken } from '../services/notifications';
+import { setSocialNonceOwner } from '../services/socialAuth';
 import { resetAnalytics, syncAnalyticsConsent } from '../services/analytics';
 import { clearBlockedUsers } from '../services/safetyEvents';
 import authApi, {
@@ -51,6 +52,11 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   useEffect(() => {
     if (userId) setMonitoringUser(String(userId));
     else clearMonitoringUser();
+  }, [userId]);
+
+  // Link/delete nonces are bound to one account: drop them on logout, deletion and user switch.
+  useEffect(() => {
+    setSocialNonceOwner(userId ?? null);
   }, [userId]);
 
   // RevenueCat app user id = our user id (login, register, session restore); logOut on logout / 401.

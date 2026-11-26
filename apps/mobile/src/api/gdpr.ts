@@ -46,6 +46,8 @@ export interface DeletionProof {
   socialProvider?: 'google' | 'apple';
   /** ID token from a provider sign-in completed seconds ago (the server accepts at most 5 minutes). */
   idToken?: string;
+  /** Server-issued nonce (purpose 'delete') the provider put in the token. */
+  nonce?: string;
 }
 
 export interface DeletionResponse {

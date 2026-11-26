@@ -2,9 +2,14 @@
  * Social sign-in with Google and Apple: obtains a provider ID token for the backend.
  *
  * The backend (POST /auth/social, POST /auth/social/link, POST /gdpr/delete) verifies the ID token
- * itself. It has no nonce check, so none is generated for Apple; the Google web flow still needs
- * one by protocol (expo-crypto). Every sign-in function resolves `null` when the user cancels and
- * throws for a real failure (mapped to copy by socialAuthErrors.ts).
+ * itself and burns it after one use. The app prefetches a server-issued nonce from
+ * POST /auth/social/nonce (purpose login, link or delete) when a sign-in surface mounts
+ * (prefetchSocialNonce), so the click never waits on the network and web popups are not blocked.
+ * The nonce goes to the provider (Google extraParams.nonce, Apple signInAsync nonce) and back on
+ * the credential so the server can check it. If none is ready the sign-in continues without one
+ * (older backends accept that); Google on web still sends a local random nonce, as the protocol
+ * requires one. Every sign-in function resolves `null` when the user cancels and throws for a
+ * real failure (mapped to copy by socialAuthErrors.ts).
  *
  * Both providers are optional: without EXPO_PUBLIC_GOOGLE_* client ids Google is hidden, and
  * Apple is only offered on iOS devices that support it. The app runs unchanged without them.
@@ -17,6 +22,7 @@ import * as AuthSession from 'expo-auth-session';
 import { discovery as googleDiscovery } from 'expo-auth-session/providers/google';
 import * as Crypto from 'expo-crypto';
 import * as WebBrowser from 'expo-web-browser';
+import { authApi, type SocialNoncePurpose } from '../api/auth';
 import {
   appleDisplayName,
   GOOGLE_REDIRECT_PATH,
@@ -37,7 +43,84 @@ export interface SocialCredential {
   idToken: string;
   /** Apple only sends the name on the very first authorisation. */
   displayName?: string;
+  /** Server-issued nonce the provider bound into the token; absent when the nonce request failed. */
+  nonce?: string;
 }
+
+/** A cached nonce is dropped (and refetched) after this long; the server keeps it for 5 minutes, so a taken nonce has 2 minutes left. */
+export const NONCE_MAX_AGE_MS = 3 * 60 * 1000;
+
+interface CachedNonce {
+  nonce: string;
+  fetchedAt: number;
+}
+
+/**
+ * Link and delete nonces are bound to the signed-in user on the server, so they are cached per
+ * (purpose, user); login nonces are anonymous. AuthContext tells us who is signed in.
+ */
+let nonceOwner: string | null = null;
+/** How often a mounted sign-in surface refreshes its nonce (well inside the max age). */
+export const NONCE_REFRESH_MS = 60 * 1000;
+
+const nonceKey = (purpose: SocialNoncePurpose): string =>
+  purpose === 'login' ? 'login' : `${purpose}:${nonceOwner ?? ''}`;
+
+const nonceCache = new Map<string, CachedNonce>();
+const nonceInFlight = new Map<string, Promise<void>>();
+
+/** Sets the signed-in user id (null when signed out); drops every user-bound nonce on a change. */
+export const setSocialNonceOwner = (userId: string | null): void => {
+  if (userId === nonceOwner) return;
+  nonceOwner = userId;
+  for (const key of [...nonceCache.keys()]) if (key !== 'login') nonceCache.delete(key);
+  for (const key of [...nonceInFlight.keys()]) if (key !== 'login') nonceInFlight.delete(key);
+};
+
+/**
+ * Fetches a server nonce ahead of the click (call it when a sign-in surface mounts, and again
+ * periodically): the click handler must reach the provider without awaiting the network, or web
+ * browsers block the popup. A fresh cached nonce or a request in flight makes this a no-op; a
+ * failed request is swallowed (sign-in then goes on without a server nonce). A response that
+ * arrives after the signed-in user changed is discarded.
+ */
+export const prefetchSocialNonce = (purpose: SocialNoncePurpose): Promise<void> => {
+  const key = nonceKey(purpose);
+  const cached = nonceCache.get(key);
+  if (cached && Date.now() - cached.fetchedAt < NONCE_MAX_AGE_MS) return Promise.resolve();
+  const pending = nonceInFlight.get(key);
+  if (pending) return pending;
+  const request: Promise<void> = authApi
+    .getSocialNonce(purpose)
+    .then(({ nonce }) => {
+      if (typeof nonce === 'string' && nonce.length > 0 && nonceKey(purpose) === key) {
+        nonceCache.set(key, { nonce, fetchedAt: Date.now() });
+      }
+    })
+    .catch(() => undefined)
+    .finally(() => {
+      if (nonceInFlight.get(key) === request) nonceInFlight.delete(key);
+    });
+  nonceInFlight.set(key, request);
+  return request;
+};
+
+/** Synchronously takes the ready nonce (single use) and starts fetching the next one. */
+const takeNonce = (purpose: SocialNoncePurpose): string | undefined => {
+  const key = nonceKey(purpose);
+  const cached = nonceCache.get(key);
+  nonceCache.delete(key);
+  void prefetchSocialNonce(purpose);
+  if (!cached || Date.now() - cached.fetchedAt >= NONCE_MAX_AGE_MS) return undefined;
+  return cached.nonce;
+};
+
+/** Test helper: forget cached nonces and the signed-in user. */
+export const resetSocialNonceCache = (): void => {
+  nonceCache.clear();
+  nonceInFlight.clear();
+  nonceOwner = null;
+};
 
 
 // Literal property access: Expo only inlines EXPO_PUBLIC_* values it can see statically.
@@ -81,15 +164,19 @@ const googleRedirectUri = (clientId: string): string => {
 /**
  * Google ID token through the system browser. Native uses the installed-app authorization-code flow
  * with PKCE (no client secret) and reads the ID token from the code exchange; web asks for the ID
- * token directly with a random nonce.
+ * token directly and needs a nonce by protocol: the server nonce, else a local random one (not
+ * reported on the credential, so the server does not try to verify it).
  */
-export const signInWithGoogle = async (): Promise<SocialCredential | null> => {
+export const signInWithGoogle = async (
+  purpose: SocialNoncePurpose = 'login',
+): Promise<SocialCredential | null> => {
   const clientId = pickGoogleClientId(Platform.OS, googleClientIds());
   if (!clientId) {
     throw new SocialAuthError('GOOGLE_NOT_CONFIGURED', 'Google sign-in is not configured');
   }
   const redirectUri = googleRedirectUri(clientId);
   const isWeb = Platform.OS === 'web';
+  const nonce = takeNonce(purpose);
 
   const request = new AuthSession.AuthRequest({
     clientId,
@@ -99,7 +186,7 @@ export const signInWithGoogle = async (): Promise<SocialCredential | null> => {
     usePKCE: !isWeb,
     extraParams: {
       prompt: 'select_account',
-      ...(isWeb ? { nonce: Crypto.randomUUID() } : {}),
+      ...(nonce ? { nonce } : isWeb ? { nonce: Crypto.randomUUID() } : {}),
     },
   });
 
@@ -125,17 +212,21 @@ export const signInWithGoogle = async (): Promise<SocialCredential | null> => {
   if (!idToken) {
     throw new SocialAuthError('GOOGLE_NO_ID_TOKEN', 'Google did not return an ID token');
   }
-  return { provider: 'google', idToken };
+  return { provider: 'google', idToken, ...(nonce ? { nonce } : {}) };
 };
 
 /** Apple identity token through the native sheet (iOS only). */
-export const signInWithApple = async (): Promise<SocialCredential | null> => {
+export const signInWithApple = async (
+  purpose: SocialNoncePurpose = 'login',
+): Promise<SocialCredential | null> => {
   try {
+    const nonce = takeNonce(purpose);
     const credential = await AppleAuthentication.signInAsync({
       requestedScopes: [
         AppleAuthentication.AppleAuthenticationScope.EMAIL,
         AppleAuthentication.AppleAuthenticationScope.FULL_NAME,
       ],
+      ...(nonce ? { nonce } : {}),
     });
     if (!credential.identityToken) {
       throw new SocialAuthError('APPLE_NO_TOKEN', 'Apple did not return an identity token');
@@ -144,6 +235,7 @@ export const signInWithApple = async (): Promise<SocialCredential | null> => {
       provider: 'apple',
       idToken: credential.identityToken,
       displayName: appleDisplayName(credential.fullName),
+      ...(nonce ? { nonce } : {}),
     };
   } catch (error) {
     if ((error as { code?: unknown } | null)?.code === 'ERR_REQUEST_CANCELED') return null;
@@ -152,5 +244,8 @@ export const signInWithApple = async (): Promise<SocialCredential | null> => {
 };
 
 /** Runs the provider's flow. */
-export const signInWithProvider = (provider: SocialProviderName): Promise<SocialCredential | null> =>
-  provider === 'google' ? signInWithGoogle() : signInWithApple();
+export const signInWithProvider = (
+  provider: SocialProviderName,
+  purpose: SocialNoncePurpose = 'login',
+): Promise<SocialCredential | null> =>
+  provider === 'google' ? signInWithGoogle(purpose) : signInWithApple(purpose);
