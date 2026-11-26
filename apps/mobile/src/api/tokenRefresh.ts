@@ -8,6 +8,7 @@
 import axios from 'axios';
 import { Platform } from 'react-native';
 import { API_BASE_URL } from '../constants';
+import { appInfoHeaders, isUpdateRequiredResponse, markUpdateRequired } from './appVersion';
 import { getAccessToken, getRefreshToken, saveTokens } from '../utils/authTokens';
 
 /** Refresh when the access token has less than this left. */
@@ -103,11 +104,19 @@ const requestNewTokens = async (): Promise<string> => {
     }
 
     // Plain axios: this call must not run through the API client interceptors.
-    const response = await axios.post<{ token: string; refreshToken: string }>(
-      `${API_BASE_URL}/auth/refresh`,
-      { refreshToken },
-      { timeout: 15000, headers: { 'Content-Type': 'application/json' } },
-    );
+    let response;
+    try {
+      response = await axios.post<{ token: string; refreshToken: string }>(
+        `${API_BASE_URL}/auth/refresh`,
+        { refreshToken },
+        { timeout: 15000, headers: { 'Content-Type': 'application/json', ...appInfoHeaders() } },
+      );
+    } catch (error) {
+      if (axios.isAxiosError(error) && isUpdateRequiredResponse(error.response?.status, error.response?.data)) {
+        markUpdateRequired();
+      }
+      throw error;
+    }
     await saveTokens({ token: response.data.token, refreshToken: response.data.refreshToken });
     return response.data.token;
   });

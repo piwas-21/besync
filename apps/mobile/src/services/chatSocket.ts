@@ -10,7 +10,7 @@ import { io, Socket } from 'socket.io-client';
 import { API_BASE_URL } from '../constants';
 import { getFreshAccessToken, isRefreshRejected, refreshAccessToken } from '../api/tokenRefresh';
 import { endSession, isLoggingOut } from '../api/sessionEvents';
-import { appInfoAuth, isUpdateRequiredPayload, markUpdateRequired } from '../api/appVersion';
+import { appInfoAuth, isUpdateRequiredCode, markUpdateRequired } from '../api/appVersion';
 
 // Mirrors services/core-api WS_EVENTS
 export const WS_EVENTS = {
@@ -154,7 +154,7 @@ const createSocket = async (): Promise<Socket> => {
   // Socket.IO is already retrying by itself ('active'): only make sure the next attempt carries
   // a fresh token. When it gave up (e.g. the server refused the handshake) recover explicitly.
   created.on('connect_error', (err?: { data?: unknown }) => {
-    if (isUpdateRequiredPayload(undefined, err?.data)) {
+    if (isUpdateRequiredCode(err?.data)) {
       // The server refuses this app version: retrying cannot help.
       markUpdateRequired();
       retireSocket(created);

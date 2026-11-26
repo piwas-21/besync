@@ -53,10 +53,19 @@ describe('UpdateRequiredScreen', () => {
     expect(openURL).toHaveBeenCalledWith('https://apps.apple.com/app/id12345');
   });
 
-  it('shows no button on web', () => {
+  it('shows a Reload button on web that reloads the page', () => {
     setOS('web');
-    render(<UpdateRequiredScreen />);
-    expect(screen.getByText('Please update BeSync to continue.')).toBeTruthy();
-    expect(screen.queryByRole('button')).toBeNull();
+    const reload = jest.fn();
+    const original = window.location;
+    Object.defineProperty(window, 'location', { configurable: true, value: { reload } });
+    try {
+      render(<UpdateRequiredScreen />);
+      expect(screen.getByText('Please update BeSync to continue.')).toBeTruthy();
+      fireEvent.press(screen.getByRole('button', { name: 'Reload BeSync' }));
+      expect(reload).toHaveBeenCalledTimes(1);
+      expect(openURL).not.toHaveBeenCalled();
+    } finally {
+      Object.defineProperty(window, 'location', { configurable: true, value: original });
+    }
   });
 });

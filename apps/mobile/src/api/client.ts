@@ -17,7 +17,7 @@ import { API_BASE_URL } from '../constants';
 import { clearTokens, getAccessToken } from '../utils/authTokens';
 import { isRefreshRejected, refreshAccessToken } from './tokenRefresh';
 import { endSession, registerSessionEnder } from './sessionEvents';
-import { appInfoHeaders, isUpdateRequiredPayload, markUpdateRequired } from './appVersion';
+import { appInfoHeaders, isUpdateRequiredResponse, markUpdateRequired } from './appVersion';
 
 export { refreshAccessToken };
 
@@ -88,7 +88,7 @@ apiClient.interceptors.response.use(
     const original = error.config as RetriableConfig | undefined;
 
     // The server refuses this app version: block the UI (no session teardown).
-    if (error.response && isUpdateRequiredPayload(error.response.status, error.response.data)) {
+    if (error.response && isUpdateRequiredResponse(error.response.status, error.response.data)) {
       markUpdateRequired();
       return Promise.reject(error);
     }

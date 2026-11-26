@@ -30,11 +30,13 @@ export const appInfoAuth = (): { appVersion?: string; appPlatform: string } => {
   return { ...(version ? { appVersion: version } : {}), appPlatform: Platform.OS };
 };
 
-/** True for an HTTP 426 / APP_UPDATE_REQUIRED response body or socket error data. */
-export const isUpdateRequiredPayload = (status: unknown, data: unknown): boolean => {
-  const code = (data as { code?: unknown } | null | undefined)?.code;
-  return status === 426 || code === APP_UPDATE_REQUIRED_CODE;
-};
+/** True when the error data (socket handshake error, response body) carries the update code. */
+export const isUpdateRequiredCode = (data: unknown): boolean =>
+  (data as { code?: unknown } | null | undefined)?.code === APP_UPDATE_REQUIRED_CODE;
+
+/** HTTP: 426 AND the code (a proxy's bare 426 must not block the app). */
+export const isUpdateRequiredResponse = (status: unknown, data: unknown): boolean =>
+  status === 426 && isUpdateRequiredCode(data);
 
 type Listener = () => void;
 const listeners = new Set<Listener>();

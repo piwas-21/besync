@@ -39,7 +39,16 @@ export const UpdateRequiredScreen: React.FC = () => (
       Update required
     </Text>
     <Text style={styles.message}>{UPDATE_MESSAGE}</Text>
-    {Platform.OS !== 'web' && (
+    {Platform.OS === 'web' ? (
+      <TouchableOpacity
+        style={styles.button}
+        onPress={() => window.location.reload()}
+        accessibilityRole="button"
+        accessibilityLabel="Reload BeSync"
+      >
+        <Text style={styles.buttonText}>Reload</Text>
+      </TouchableOpacity>
+    ) : (
       <TouchableOpacity
         style={styles.button}
         onPress={() => void openStore()}

@@ -53,7 +53,13 @@ describe('update-required detection', () => {
     expect(isUpdateRequired()).toBe(false);
   });
 
-  it('flips on a 426 response', async () => {
+  it('does not flip on a bare 426 without the code (e.g. a proxy)', async () => {
+    reply = { status: 426, data: { message: 'upgrade' } };
+    await expect(apiClient.get('/me')).rejects.toBeDefined();
+    expect(isUpdateRequired()).toBe(false);
+  });
+
+  it('flips on a 426 response with the code', async () => {
     reply = { status: 426, data: { code: 'APP_UPDATE_REQUIRED' } };
     await expect(apiClient.get('/me')).rejects.toBeDefined();
     expect(isUpdateRequired()).toBe(true);

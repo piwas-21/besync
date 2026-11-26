@@ -161,6 +161,31 @@ describe('refreshAccessToken', () => {
   });
 });
 
+describe('refreshAccessToken app version (T-054)', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { isUpdateRequired } = require('../appVersion') as typeof import('../appVersion');
+
+  it('sends the app version headers on /auth/refresh', async () => {
+    mockGetRefresh.mockResolvedValue('r1');
+    mockPost.mockResolvedValue({ data: { token: 't', refreshToken: 'r' } });
+    await refreshAccessToken();
+    expect(mockPost.mock.calls[0][2].headers).toMatchObject({ 'X-App-Platform': Platform.OS });
+  });
+
+  it('a bare 426 does not flip the update state; 426 + code does', async () => {
+    mockGetRefresh.mockResolvedValue('r1');
+    mockPost.mockRejectedValueOnce({ isAxiosError: true, response: { status: 426, data: {} } });
+    await expect(refreshAccessToken()).rejects.toBeTruthy();
+    expect(isUpdateRequired()).toBe(false);
+    mockPost.mockRejectedValueOnce({
+      isAxiosError: true,
+      response: { status: 426, data: { code: 'APP_UPDATE_REQUIRED' } },
+    });
+    await expect(refreshAccessToken()).rejects.toBeTruthy();
+    expect(isUpdateRequired()).toBe(true);
+  });
+});
+
 describe('getFreshAccessToken', () => {
   it('returns null with no stored token', async () => {
     mockGetAccess.mockResolvedValue(null);
