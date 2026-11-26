@@ -1,0 +1,72 @@
+import {
+  validateSignalMessage,
+  mapSyncSignalError,
+  MIN_SIGNAL_MESSAGE_LENGTH,
+  MAX_SIGNAL_MESSAGE_LENGTH,
+} from '../syncSignal';
+
+const httpError = (status: number) => ({ response: { status } });
+
+describe('validateSignalMessage', () => {
+  it('rejects empty and whitespace-only input', () => {
+    expect(validateSignalMessage('').valid).toBe(false);
+    expect(validateSignalMessage('        \n  ').valid).toBe(false);
+  });
+
+  it('judges on the trimmed length', () => {
+    const r = validateSignalMessage('   123456789   ');
+    expect(r.length).toBe(9);
+    expect(r.valid).toBe(false);
+    expect(r.error).toContain(String(MIN_SIGNAL_MESSAGE_LENGTH));
+  });
+
+  it('accepts the boundaries 10 and 500', () => {
+    expect(validateSignalMessage('a'.repeat(MIN_SIGNAL_MESSAGE_LENGTH)).valid).toBe(true);
+    expect(validateSignalMessage('a'.repeat(MAX_SIGNAL_MESSAGE_LENGTH)).valid).toBe(true);
+  });
+
+  it('rejects 501 characters', () => {
+    const r = validateSignalMessage('a'.repeat(MAX_SIGNAL_MESSAGE_LENGTH + 1));
+    expect(r.valid).toBe(false);
+    expect(r.error).toContain(String(MAX_SIGNAL_MESSAGE_LENGTH));
+  });
+
+  it('returns the trimmed message to send', () => {
+    expect(validateSignalMessage('  I love your hiking photos  ').trimmed).toBe('I love your hiking photos');
+  });
+});
+
+describe('mapSyncSignalError', () => {
+  it('429 offers Premium to free users only', () => {
+    const free = mapSyncSignalError(httpError(429), { isPremium: false });
+    expect(free.message).toBe("You've used today's Sync Signals.");
+    expect(free.action).toBe('premium');
+    expect(mapSyncSignalError(httpError(429)).action).toBe('premium');
+    expect(mapSyncSignalError(httpError(429), { isPremium: true }).action).toBe('none');
+  });
+
+  it('409 is already sent with no link', () => {
+    const r = mapSyncSignalError(httpError(409));
+    expect(r.message).toMatch(/already sent/i);
+    expect(r.action).toBe('none');
+  });
+
+  it('403 links to Verification', () => {
+    const r = mapSyncSignalError(httpError(403), { isPremium: true });
+    expect(r.message).toBe('Verify your email or phone to send Sync Signals.');
+    expect(r.action).toBe('verification');
+  });
+
+  it('404 removes the profile', () => {
+    const r = mapSyncSignalError(httpError(404));
+    expect(r.message).toMatch(/no longer available/i);
+    expect(r.action).toBe('removeProfile');
+  });
+
+  it('falls back for 400, 500 and non-HTTP errors', () => {
+    expect(mapSyncSignalError(httpError(400)).action).toBe('none');
+    expect(mapSyncSignalError(httpError(500)).message).toMatch(/try again/i);
+    expect(mapSyncSignalError(new Error('network')).action).toBe('none');
+    expect(mapSyncSignalError(undefined).action).toBe('none');
+  });
+});
