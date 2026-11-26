@@ -519,5 +519,3 @@ const styles = StyleSheet.create({
     marginTop: SPACING.sm,
   },
 });
-
-export default EditPromptsScreen;

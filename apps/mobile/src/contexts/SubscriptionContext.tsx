@@ -338,5 +338,3 @@ export const useSubscription = (): SubscriptionContextType => {
   }
   return context;
 };
-
-export default SubscriptionContext;

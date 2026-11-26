@@ -87,5 +87,3 @@ export function useNotifications(): UseNotificationsResult {
 
   return { isSupported, permission, enable, askInContext, refresh };
 }
-
-export default useNotifications;

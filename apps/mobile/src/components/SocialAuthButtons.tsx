@@ -65,7 +65,12 @@ export const SocialAuthButtons: React.FC<Props> = ({
   return (
     <View style={styles.container}>
       {appleAvailable && (
-        <View style={inactive ? styles.inactive : undefined} pointerEvents={inactive ? 'none' : 'auto'}>
+        <View
+          testID="apple-sign-in-wrapper"
+          style={inactive ? styles.inactive : undefined}
+          pointerEvents={inactive ? 'none' : 'auto'}
+          accessibilityState={{ disabled: inactive }}
+        >
           <AppleAuthentication.AppleAuthenticationButton
             buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
             buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.WHITE}
@@ -134,5 +139,3 @@ const styles = StyleSheet.create({
     opacity: 0.5,
   },
 });
-
-export default SocialAuthButtons;

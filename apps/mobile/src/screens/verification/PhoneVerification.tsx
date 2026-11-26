@@ -176,5 +176,3 @@ export const PhoneVerification: React.FC<Props> = ({ onSubmitted }) => {
     </View>
   );
 };
-
-export default PhoneVerification;

@@ -230,5 +230,3 @@ const styles = StyleSheet.create({
   delete: { color: '#FF5252', fontSize: FONT_SIZES.md, fontWeight: '700' },
   disabled: { opacity: 0.4 },
 });
-
-export default DeleteAccountModal;

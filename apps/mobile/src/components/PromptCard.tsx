@@ -108,5 +108,3 @@ const styles = StyleSheet.create({
     textTransform: 'capitalize',
   },
 });
-
-export default PromptCard;

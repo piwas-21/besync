@@ -66,5 +66,3 @@ export const PushTapHandler: React.FC<PushTapHandlerProps> = ({
 
   return null;
 };
-
-export default PushTapHandler;

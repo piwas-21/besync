@@ -169,5 +169,3 @@ export const usePhotoManager = (options: UsePhotoManagerOptions = {}) => {
     refresh,
   };
 };
-
-export default usePhotoManager;

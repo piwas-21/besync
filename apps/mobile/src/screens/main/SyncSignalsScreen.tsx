@@ -157,5 +157,3 @@ const styles = StyleSheet.create({
   signalMessage: { fontSize: FONT_SIZES.md, color: COLORS.textPrimary, marginTop: SPACING.xs },
   date: { fontSize: FONT_SIZES.xs, color: COLORS.textMuted, marginTop: SPACING.xs },
 });
-
-export default SyncSignalsScreen;

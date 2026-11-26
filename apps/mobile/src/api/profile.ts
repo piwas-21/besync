@@ -157,5 +157,3 @@ export const profileApi = {
     await apiClient.delete(`/profiles/me/voice-prompt/${promptId}`);
   },
 };
-
-export default profileApi;

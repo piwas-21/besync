@@ -84,5 +84,3 @@ export const SelfieVerification: React.FC<Props> = ({ onSubmitted }) => {
     </View>
   );
 };
-
-export default SelfieVerification;

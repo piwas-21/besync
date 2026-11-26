@@ -196,5 +196,3 @@ const styles = StyleSheet.create({
   unblockText: { color: COLORS.primary, fontSize: FONT_SIZES.sm, fontWeight: '600' },
   disabled: { opacity: 0.5 },
 });
-
-export default BlockedUsersScreen;

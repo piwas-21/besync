@@ -81,5 +81,3 @@ export const verificationApi = {
     return response.data;
   },
 };
-
-export default verificationApi;

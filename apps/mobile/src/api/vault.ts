@@ -76,5 +76,3 @@ export const vaultApi = {
     await apiClient.delete('/v1/vault');
   },
 };
-
-export default vaultApi;

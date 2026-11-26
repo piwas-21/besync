@@ -226,5 +226,3 @@ const styles = StyleSheet.create({
   sendDisabled: { opacity: 0.5 },
   sendText: { color: COLORS.textPrimary, fontSize: FONT_SIZES.md, fontWeight: '600' },
 });
-
-export default SyncSignalModal;

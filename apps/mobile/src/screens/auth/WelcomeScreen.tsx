@@ -219,5 +219,3 @@ const styles = StyleSheet.create({
     textDecorationLine: 'underline',
   },
 });
-
-export default WelcomeScreen;
