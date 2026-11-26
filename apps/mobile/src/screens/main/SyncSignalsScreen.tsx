@@ -16,13 +16,15 @@ import {
   TouchableOpacity,
 } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { RootStackParamList } from '../../navigation/types';
 import { COLORS, SPACING, FONT_SIZES } from '../../constants';
 import { syncSignalApi, ReceivedSyncSignal } from '../../api/syncSignal';
 
 const FALLBACK_NAME = 'Someone';
 
 export const SyncSignalsScreen: React.FC = () => {
-  const navigation = useNavigation<any>();
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const [signals, setSignals] = useState<ReceivedSyncSignal[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);

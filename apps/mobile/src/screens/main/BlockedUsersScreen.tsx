@@ -16,6 +16,7 @@ import {
 } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { COLORS, SPACING, FONT_SIZES } from '../../constants';
+import { markUserUnblocked } from '../../services/safetyEvents';
 import { safetyApi, BlockedUser, getSafetyErrorMessage } from '../../api/safety';
 
 const FALLBACK_NAME = 'Blocked user';
@@ -55,6 +56,7 @@ export const BlockedUsersScreen: React.FC = () => {
           setPendingId(item.blockedUserId);
           try {
             await safetyApi.unblockUser(item.blockedUserId);
+            markUserUnblocked(item.blockedUserId);
             setBlocks((prev) => prev.filter((b) => b.blockedUserId !== item.blockedUserId));
           } catch (err) {
             Alert.alert('Error', getSafetyErrorMessage(err, 'Failed to unblock. Please try again.'));

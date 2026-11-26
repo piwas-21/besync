@@ -25,6 +25,7 @@ import { COLORS, SPACING, FONT_SIZES } from '../../constants';
 import { RootStackParamList } from '../../navigation/types';
 import { profileApi, PublicProfile, PublicProfilePrompt } from '../../api/profile';
 import { safetyApi, getSafetyErrorMessage } from '../../api/safety';
+import { emitUserBlocked } from '../../services/safetyEvents';
 import { track } from '../../services/analytics';
 import { IntentionBadge } from '../../components/IntentionBadge';
 import { PromptCard } from '../../components/PromptCard';
@@ -64,6 +65,7 @@ export const PublicProfileScreen: React.FC = () => {
     setIsLoading(true);
     setError(null);
     setUnavailable(false);
+    setProfile(null);
     try {
       setProfile(await profileApi.getProfile(userId));
     } catch (err) {
@@ -95,6 +97,7 @@ export const PublicProfileScreen: React.FC = () => {
             try {
               await safetyApi.blockUser(profile.id);
               track('block_submitted');
+              emitUserBlocked(profile.id);
               navigation.goBack();
             } catch (err) {
               Alert.alert(
@@ -194,6 +197,7 @@ export const PublicProfileScreen: React.FC = () => {
         onClose={() => setReportOpen(false)}
         onReported={() => {
           setReportOpen(false);
+          emitUserBlocked(profile.id);
           navigation.goBack();
         }}
         targetUserId={profile.id}

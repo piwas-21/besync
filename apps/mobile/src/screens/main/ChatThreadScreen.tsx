@@ -3,7 +3,7 @@
  * Realtime conversation: history, live messages, typing, read state.
  */
 
-import React, { useState, useCallback, useRef } from 'react';
+import React, { useState, useCallback, useRef, useEffect } from 'react';
 import {
   View,
   Text,
@@ -25,6 +25,11 @@ import { RootStackParamList } from '../../navigation/types';
 import { useAuth } from '../../contexts/AuthContext';
 import { useChatThread } from '../../hooks/useChatThread';
 import { MessageBubble } from '../../components/chat/MessageBubble';
+import {
+  emitUserBlocked,
+  isUserBlocked,
+  subscribeUserBlocked,
+} from '../../services/safetyEvents';
 import { ReportModal } from '../../components/ReportModal';
 import { safetyApi, getSafetyErrorMessage } from '../../api/safety';
 import { track } from '../../services/analytics';
@@ -61,8 +66,16 @@ export const ChatThreadScreen: React.FC = () => {
   const [isSending, setIsSending] = useState(false);
 
   const [reportOpen, setReportOpen] = useState(false);
-  const [safetyBlocked, setSafetyBlocked] = useState(false);
+  const [safetyBlocked, setSafetyBlocked] = useState(() => isUserBlocked(otherUserId));
   const blockInFlight = useRef(false);
+
+  // Blocked/reported elsewhere (e.g. from the public profile screen) while this thread is open.
+  useEffect(() => {
+    if (!otherUserId) return undefined;
+    return subscribeUserBlocked((id) => {
+      if (id === otherUserId) setSafetyBlocked(true);
+    });
+  }, [otherUserId]);
 
   const unavailableReason = blockedReason ?? (safetyBlocked ? 'You blocked this user.' : null);
 
@@ -85,6 +98,7 @@ export const ChatThreadScreen: React.FC = () => {
             try {
               await safetyApi.blockUser(otherUserId);
               track('block_submitted');
+              emitUserBlocked(otherUserId);
               setSafetyBlocked(true);
             } catch (err) {
               Alert.alert(
@@ -236,6 +250,7 @@ export const ChatThreadScreen: React.FC = () => {
           onClose={() => setReportOpen(false)}
           onReported={() => {
             setReportOpen(false);
+            emitUserBlocked(otherUserId);
             setSafetyBlocked(true);
           }}
           targetUserId={otherUserId}
