@@ -518,6 +518,16 @@ describe('ChatService', () => {
       expect(args.include.user2.select).not.toHaveProperty('email');
     });
 
+    it('should_bound_the_query_by_default_and_by_an_explicit_limit', async () => {
+      const findManySpy = jest.spyOn(prisma.match, 'findMany').mockResolvedValue([]);
+
+      await service.getUserConversations(mockUserId);
+      await service.getUserConversations(mockUserId, 7);
+
+      expect((findManySpy.mock.calls[0]![0] as any).take).toBe(100);
+      expect((findManySpy.mock.calls[1]![0] as any).take).toBe(7);
+    });
+
     it('should_exclude_non_active_participants_in_the_query', async () => {
       const findManySpy = jest.spyOn(prisma.match, 'findMany').mockResolvedValue([]);
 
@@ -787,6 +797,16 @@ describe('ChatService', () => {
         { user1Id: mockUserId, user2: { accountStatus: 'ACTIVE', deletedAt: null } },
         { user2Id: mockUserId, user1: { accountStatus: 'ACTIVE', deletedAt: null } },
       ]);
+    });
+
+    it('should_bound_the_peer_query_and_prefer_the_most_recent_matches', async () => {
+      const findMany = jest.spyOn(prisma.match, 'findMany').mockResolvedValue([]);
+
+      await service.getPresencePeerIds(mockUserId);
+
+      const args = findMany.mock.calls[0]![0] as any;
+      expect(args.take).toBe(1000);
+      expect(args.orderBy).toEqual({ matchedAt: 'desc' });
     });
   });
 });

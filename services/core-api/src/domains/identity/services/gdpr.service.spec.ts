@@ -33,7 +33,7 @@ const mockPrisma = {
   },
   deviceToken: { deleteMany: jest.fn() },
   notificationPreference: { deleteMany: jest.fn() },
-  consentRecord: { createMany: jest.fn(), findMany: jest.fn() },
+  consentRecord: { createMany: jest.fn(), findFirst: jest.fn() },
   $transaction: jest.fn(),
 };
 
@@ -67,7 +67,7 @@ describe('GdprService', () => {
     mockPrisma.deviceToken.deleteMany.mockResolvedValue({ count: 0 });
     mockPrisma.notificationPreference.deleteMany.mockResolvedValue({ count: 0 });
     mockPrisma.consentRecord.createMany.mockResolvedValue({ count: 0 });
-    mockPrisma.consentRecord.findMany.mockResolvedValue([]);
+    mockPrisma.consentRecord.findFirst.mockResolvedValue(null);
     mockPrisma.$transaction.mockImplementation(async (fn: (tx: typeof mockTx) => unknown) => fn(mockTx));
     service = await createService();
   });
@@ -377,16 +377,25 @@ describe('GdprService', () => {
     it('returns the newest answer per type, null for a type never answered', async () => {
       const old = new Date('2026-01-01');
       const recent = new Date('2026-06-01');
-      mockPrisma.consentRecord.findMany.mockResolvedValue([
-        { type: 'DATA_PROCESSING', granted: false, version: '2026-06', createdAt: recent },
-        { type: 'DATA_PROCESSING', granted: true, version: '2026-01', createdAt: old },
-        { type: 'PRIVACY_POLICY', granted: true, version: '2026-01', createdAt: old },
-      ]);
+      const newest: Record<string, unknown> = {
+        DATA_PROCESSING: {
+          type: 'DATA_PROCESSING',
+          granted: false,
+          version: '2026-06',
+          createdAt: recent
+        },
+        PRIVACY_POLICY: { type: 'PRIVACY_POLICY', granted: true, version: '2026-01', createdAt: old }
+      };
+      mockPrisma.consentRecord.findFirst.mockImplementation(
+        async ({ where }: { where: { type: string } }) => newest[where.type] ?? null
+      );
 
       const state = await service.getConsent('user-123');
 
-      expect(mockPrisma.consentRecord.findMany).toHaveBeenCalledWith({
-        where: { userId: 'user-123' },
+      // one bounded read per consent type, never the whole history
+      expect(mockPrisma.consentRecord.findFirst).toHaveBeenCalledTimes(5);
+      expect(mockPrisma.consentRecord.findFirst).toHaveBeenCalledWith({
+        where: { userId: 'user-123', type: 'DATA_PROCESSING' },
         orderBy: { createdAt: 'desc' },
       });
       expect(state.dataProcessing).toEqual({ granted: false, version: '2026-06', recordedAt: recent });

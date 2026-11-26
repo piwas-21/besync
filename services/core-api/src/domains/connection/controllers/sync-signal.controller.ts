@@ -16,6 +16,7 @@ import {
   Post,
   Get,
   Body,
+  Query,
   UseGuards,
   Request,
   HttpStatus,
@@ -27,6 +28,7 @@ import {
   ApiBearerAuth,
 } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../identity/guards/jwt-auth.guard';
+import { ListLimitQueryDto } from '../../../common/pagination/list-limit-query.dto';
 import {
   FREE_DAILY_LIMIT,
   PREMIUM_DAILY_LIMIT,
@@ -116,7 +118,8 @@ export class SyncSignalController {
   @Get('received')
   @ApiOperation({
     summary: 'Get received Sync Signals',
-    description: 'Returns all non-expired Sync Signals received by the user',
+    description:
+      'Returns the newest non-expired Sync Signals received by the user (optional limit, default 100, max 200)',
   })
   @ApiResponse({
     status: HttpStatus.OK,
@@ -125,9 +128,10 @@ export class SyncSignalController {
   })
   async getReceivedSignals(
     @Request() req: AuthenticatedRequest,
+    @Query() query: ListLimitQueryDto = {},
   ): Promise<ReceivedSignalDto[]> {
     const userId = req.user.sub;
-    return this.syncSignalService.getReceivedSignals(userId);
+    return this.syncSignalService.getReceivedSignals(userId, query.limit);
   }
 
   /**

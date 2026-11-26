@@ -24,6 +24,7 @@ import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { SkipThrottle } from '@nestjs/throttler';
 import { REPORT_RATE_LIMIT, UserRateLimit } from '../guards/user-throttler.guard';
 import { JwtAuthGuard } from '../../identity/guards/jwt-auth.guard';
+import { ListLimitQueryDto } from '../../../common/pagination/list-limit-query.dto';
 import { CurrentUser } from '../../identity/decorators/current-user.decorator';
 import { AdminGuard } from '../guards/admin.guard';
 import { SafetyService } from '../services/safety.service';
@@ -58,9 +59,9 @@ export class SafetyController {
   }
 
   @Get('blocks')
-  @ApiOperation({ summary: 'List users I have blocked' })
-  listBlocks(@CurrentUser('id') userId: string) {
-    return this.safetyService.listBlocks(userId);
+  @ApiOperation({ summary: 'List users I have blocked (newest first, limit default 200)' })
+  listBlocks(@CurrentUser('id') userId: string, @Query() query: ListLimitQueryDto) {
+    return this.safetyService.listBlocks(userId, query.limit);
   }
 
   @Post('reports')

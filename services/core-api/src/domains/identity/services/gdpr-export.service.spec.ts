@@ -146,6 +146,31 @@ describe('GdprExportService', () => {
     });
   });
 
+  describe('paged reads (T-030)', () => {
+    it('reads likes in id-cursor pages and still exports every row', async () => {
+      const page = (from: number, n: number) =>
+        Array.from({ length: n }, (_, i) => ({
+          id: `like-${from + i}`,
+          fromUserId: USER_ID,
+          toUserId: OTHER_ID,
+          createdAt: created,
+          expiresAt: later,
+        }));
+      prisma.like.findMany
+        .mockResolvedValueOnce(page(0, 1000)) // sent, full page
+        .mockResolvedValueOnce([]) // received
+        .mockResolvedValueOnce(page(1000, 5)); // sent, last page
+
+      const result = await build();
+
+      expect(result.interactions.sentLikes).toHaveLength(1005);
+      const sentCalls = prisma.like.findMany.mock.calls.filter(([q]) => q.where.fromUserId);
+      expect(sentCalls[0][0]).toMatchObject({ take: 1000 });
+      expect(sentCalls[1][0]).toMatchObject({ take: 1000, cursor: { id: 'like-999' }, skip: 1 });
+      expect(sentCalls[1][0].orderBy).toEqual([{ createdAt: 'asc' }, { id: 'asc' }]);
+    });
+  });
+
   describe('messages the user sent', () => {
     const message = (overrides: Record<string, unknown> = {}) => ({
       id: 'm1',

@@ -653,6 +653,20 @@ describe('SyncSignalService', () => {
         blockedBy: { none: { blockerUserId: userId } },
       });
     });
+
+    it('bounds the read: newest first, default 100, explicit limit honoured', async () => {
+      mockPrismaService.syncSignal.findMany.mockResolvedValue([]);
+
+      await service.getReceivedSignals(userId);
+      await service.getReceivedSignals(userId, 12);
+
+      const calls = mockPrismaService.syncSignal.findMany.mock.calls;
+      const first = calls[0]![0];
+      const second = calls[1]![0];
+      expect(first.take).toBe(100);
+      expect(first.orderBy).toEqual({ createdAt: 'desc' });
+      expect(second.take).toBe(12);
+    });
   });
 
   describe('getRemainingSignals', () => {

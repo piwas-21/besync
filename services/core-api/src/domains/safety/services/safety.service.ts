@@ -33,6 +33,9 @@ export interface BlockResponse {
   createdAt: Date;
 }
 
+/** Blocks returned by GET /safety/blocks when the client sends no limit. */
+export const DEFAULT_BLOCKS_LIMIT = 200;
+
 @Injectable()
 export class SafetyService {
   private readonly logger = new Logger(SafetyService.name);
@@ -59,10 +62,11 @@ export class SafetyService {
     });
   }
 
-  async listBlocks(blockerId: string) {
+  async listBlocks(blockerId: string, limit: number = DEFAULT_BLOCKS_LIMIT) {
     const blocks = await this.prisma.block.findMany({
       where: { blockerUserId: blockerId },
       orderBy: { createdAt: 'desc' },
+      take: limit,
       include: {
         blocked: { select: { profile: { select: { displayName: true } } } },
       },

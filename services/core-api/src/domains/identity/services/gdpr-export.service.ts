@@ -18,7 +18,10 @@
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 import { VaultService } from '../../connection/services/vault.service';
+import { findAllPaged } from '../../../common/pagination/find-all-paged';
 import { summarizeConsent } from './gdpr-consent';
+
+const BY_CREATED = [{ createdAt: 'asc' as const }, { id: 'asc' as const }];
 
 /** The newest messages beyond this are left out of the (synchronous) export and flagged. */
 export const MESSAGE_EXPORT_LIMIT = 50_000;
@@ -32,7 +35,7 @@ export class GdprExportService {
 
   constructor(
     private readonly prisma: PrismaService,
-    private readonly vault: VaultService,
+    private readonly vault: VaultService
   ) {}
 
   async build(userId: string): Promise<Record<string, unknown>> {
@@ -66,15 +69,37 @@ export class GdprExportService {
       consentRows,
       vault,
     ] = await Promise.all([
-      this.prisma.like.findMany({ where: { fromUserId: userId } }),
-      this.prisma.like.findMany({ where: { toUserId: userId } }),
-      this.prisma.block.findMany({ where: { blockerUserId: userId } }),
-      this.prisma.subscription.findMany({ where: { userId }, orderBy: { createdAt: 'asc' } }),
-      this.prisma.paymentWebhookEvent.findMany({
-        where: { type: PAUSE_EVENT_TYPE, appUserId: userId, id: { startsWith: `pause:${userId}:` } },
-        orderBy: { createdAt: 'asc' },
-      }),
-      this.prisma.deviceToken.findMany({ where: { userId }, orderBy: { createdAt: 'asc' } }),
+      // Complete sets, read in id-cursor pages so no single query is unbounded.
+      findAllPaged((page) =>
+        this.prisma.like.findMany({ where: { fromUserId: userId }, orderBy: BY_CREATED, ...page })
+      ),
+      findAllPaged((page) =>
+        this.prisma.like.findMany({ where: { toUserId: userId }, orderBy: BY_CREATED, ...page })
+      ),
+      findAllPaged((page) =>
+        this.prisma.block.findMany({
+          where: { blockerUserId: userId },
+          orderBy: BY_CREATED,
+          ...page,
+        })
+      ),
+      findAllPaged((page) =>
+        this.prisma.subscription.findMany({ where: { userId }, orderBy: BY_CREATED, ...page })
+      ),
+      findAllPaged((page) =>
+        this.prisma.paymentWebhookEvent.findMany({
+          where: {
+            type: PAUSE_EVENT_TYPE,
+            appUserId: userId,
+            id: { startsWith: `pause:${userId}:` },
+          },
+          orderBy: BY_CREATED,
+          ...page,
+        })
+      ),
+      findAllPaged((page) =>
+        this.prisma.deviceToken.findMany({ where: { userId }, orderBy: BY_CREATED, ...page })
+      ),
       this.prisma.notificationPreference.findUnique({ where: { userId } }),
       this.prisma.message.findMany({
         where: { senderId: userId },
@@ -92,10 +117,26 @@ export class GdprExportService {
           conversation: { select: { match: { select: { user1Id: true, user2Id: true } } } },
         },
       }),
-      this.prisma.syncSignal.findMany({ where: { fromUserId: userId }, orderBy: { createdAt: 'asc' } }),
-      this.prisma.syncSignal.findMany({ where: { toUserId: userId }, orderBy: { createdAt: 'asc' } }),
-      this.prisma.report.findMany({ where: { reporterId: userId }, orderBy: { createdAt: 'asc' } }),
-      this.prisma.consentRecord.findMany({ where: { userId }, orderBy: { createdAt: 'asc' } }),
+      findAllPaged((page) =>
+        this.prisma.syncSignal.findMany({
+          where: { fromUserId: userId },
+          orderBy: BY_CREATED,
+          ...page,
+        })
+      ),
+      findAllPaged((page) =>
+        this.prisma.syncSignal.findMany({
+          where: { toUserId: userId },
+          orderBy: BY_CREATED,
+          ...page,
+        })
+      ),
+      findAllPaged((page) =>
+        this.prisma.report.findMany({ where: { reporterId: userId }, orderBy: BY_CREATED, ...page })
+      ),
+      findAllPaged((page) =>
+        this.prisma.consentRecord.findMany({ where: { userId }, orderBy: BY_CREATED, ...page })
+      ),
       this.readVault(userId),
     ]);
 
@@ -185,7 +226,9 @@ export class GdprExportService {
           id: m.id,
           conversationId: m.conversationId,
           otherParticipantId:
-            m.conversation.match.user1Id === userId ? m.conversation.match.user2Id : m.conversation.match.user1Id,
+            m.conversation.match.user1Id === userId
+              ? m.conversation.match.user2Id
+              : m.conversation.match.user1Id,
           content: m.content,
           isVoiceNote: m.isVoiceNote,
           isRead: m.isRead,

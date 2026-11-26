@@ -27,6 +27,7 @@ import {
 import { JwtAuthGuard } from '../../identity/guards/jwt-auth.guard';
 import { ChatService } from '../services/chat.service';
 import { GetMessagesQueryDto } from '../dto';
+import { ListLimitQueryDto } from '../../../common/pagination/list-limit-query.dto';
 
 @ApiTags('Chat')
 @Controller('chat')
@@ -41,8 +42,8 @@ export class ChatController {
     status: 200,
     description: 'Conversations; participants are { id, name, photoUrl } objects',
   })
-  async getConversations(@Request() req: any) {
-    return this.chatService.getUserConversations(req.user.sub);
+  async getConversations(@Request() req: any, @Query() query: ListLimitQueryDto) {
+    return this.chatService.getUserConversations(req.user.sub, query.limit);
   }
 
   @Get('conversations/:conversationId/messages')

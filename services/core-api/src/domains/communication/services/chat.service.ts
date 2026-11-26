@@ -29,6 +29,11 @@ function refusal(message: string, code: string): ForbiddenException {
   return new ForbiddenException({ statusCode: 403, error: 'Forbidden', message, code });
 }
 
+/** Conversations returned by default / at most when the client sends no limit. */
+export const DEFAULT_CONVERSATION_LIMIT = 100;
+/** Peers considered for presence fan-out; a user with more matches gets presence for the most recent ones. */
+export const PRESENCE_PEER_LIMIT = 1000;
+
 // Digital Entropy: Messages expire after 24 hours
 const MESSAGE_EXPIRY_HOURS = 24;
 
@@ -214,7 +219,10 @@ export class ChatService {
    * `{ id, name, photoUrl }` (name = display name, photoUrl = primary photo);
    * email addresses are never exposed.
    */
-  async getUserConversations(userId: string): Promise<ConversationResponseDto[]> {
+  async getUserConversations(
+    userId: string,
+    limit: number = DEFAULT_CONVERSATION_LIMIT
+  ): Promise<ConversationResponseDto[]> {
     const activeUser = { accountStatus: 'ACTIVE' as const, deletedAt: null };
     const participantSelect = {
       id: true,
@@ -254,6 +262,7 @@ export class ChatService {
         orderBy: {
           conversation: { updatedAt: 'desc' },
         },
+        take: limit,
       }),
       this.getBlockedPeerIds(userId),
     ]);
@@ -295,6 +304,8 @@ export class ChatService {
           status: 'ACTIVE',
         },
         select: { user1Id: true, user2Id: true },
+        orderBy: { matchedAt: 'desc' },
+        take: PRESENCE_PEER_LIMIT,
       }),
       this.getBlockedPeerIds(userId),
     ]);

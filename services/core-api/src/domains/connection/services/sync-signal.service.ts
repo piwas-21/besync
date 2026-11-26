@@ -55,6 +55,8 @@ import {
 } from '../dto/sync-signal.dto';
 
 // Limits
+/** Received signals returned when the client sends no limit. */
+export const DEFAULT_RECEIVED_SIGNALS_LIMIT = 100;
 export const FREE_DAILY_LIMIT = 1;
 export const PREMIUM_DAILY_LIMIT = 5;
 const SIGNAL_EXPIRY_DAYS = 7;
@@ -232,7 +234,10 @@ export class SyncSignalService {
    * Senders that are inactive/deleted, or in a block with the receiver (either
    * direction), are filtered out.
    */
-  async getReceivedSignals(userId: string): Promise<ReceivedSignal[]> {
+  async getReceivedSignals(
+    userId: string,
+    limit: number = DEFAULT_RECEIVED_SIGNALS_LIMIT
+  ): Promise<ReceivedSignal[]> {
     const signals = await this.prisma.syncSignal.findMany({
       where: {
         toUserId: userId,
@@ -264,6 +269,7 @@ export class SyncSignalService {
         },
       },
       orderBy: { createdAt: 'desc' },
+      take: limit,
     });
 
     return signals.map((s) => ({

@@ -99,6 +99,8 @@ model User {
   // GDPR Art. 7: append-only consent history
   consentRecords ConsentRecord[]
 
+  // Account purge job: account_status = DELETED ordered by deleted_at
+  @@index([accountStatus, deletedAt])
   @@map("users")
 }
 
@@ -153,6 +155,8 @@ model Profile {
   photos  Photo[]
   prompts ProfilePrompt[]
 
+  // Discovery feed: ORDER BY karma_score DESC, created_at DESC LIMIT n
+  @@index([karmaScore(sort: Desc), createdAt(sort: Desc)])
   @@map("profiles")
 }
 
@@ -168,6 +172,8 @@ model Photo {
 
   profile Profile @relation(fields: [profileId], references: [id], onDelete: Cascade)
 
+  // Photos of a profile in display order (discovery include, profile reads, photo removal)
+  @@index([profileId, order])
   @@map("photos")
 }
 
@@ -354,6 +360,8 @@ model Match {
   conversation Conversation?
 
   @@unique([user1Id, user2Id])
+  // WHERE user1_id = ? OR user2_id = ? (conversation list, presence peers); user1 is covered by the unique above
+  @@index([user2Id])
   @@map("matches")
 }
 
@@ -368,6 +376,8 @@ model Block {
   blocked User @relation("Blocked", fields: [blockedUserId], references: [id], onDelete: Cascade)
 
   @@unique([blockerUserId, blockedUserId])
+  // WHERE blocker = ? OR blocked = ? (discovery, chat, presence); blocker is covered by the unique above
+  @@index([blockedUserId])
   @@map("blocks")
 }
 
@@ -467,6 +477,8 @@ model Message {
   conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
   sender       User         @relation("SentMessages", fields: [senderId], references: [id], onDelete: Cascade)
 
+  // Chat history: WHERE conversation_id = ? ORDER BY created_at DESC, id DESC
+  @@index([conversationId, createdAt, id])
   @@map("messages")
 }
 
@@ -595,6 +607,10 @@ model Report {
   reporter User @relation("Reporter", fields: [reporterId], references: [id], onDelete: Cascade)
   reported User @relation("Reported", fields: [reportedId], references: [id], onDelete: Cascade)
 
+  // Discovery excludes users the viewer reported: WHERE reporter_id = ?
+  @@index([reporterId])
+  // Moderation queue: WHERE status = ? ORDER BY created_at ASC
+  @@index([status, createdAt])
   @@map("reports")
 }
 

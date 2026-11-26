@@ -210,10 +210,16 @@ export class GdprService {
 
   /** Latest consent per type (null for a type the user never answered). */
   async getConsent(userId: string): Promise<ConsentState> {
-    const rows = await this.prisma.consentRecord.findMany({
-      where: { userId },
-      orderBy: { createdAt: 'desc' },
-    });
-    return summarizeConsent(rows);
+    // The history is append-only and grows with every change: read only the newest row of each
+    // type (indexed by userId, type, createdAt) instead of the whole history.
+    const newest = await Promise.all(
+      Object.values(CONSENT_FIELDS).map((type) =>
+        this.prisma.consentRecord.findFirst({
+          where: { userId, type },
+          orderBy: { createdAt: 'desc' }
+        })
+      )
+    );
+    return summarizeConsent(newest.filter((row): row is NonNullable<typeof row> => row !== null));
   }
 }

@@ -137,6 +137,21 @@ describe('NotificationsService', () => {
     });
   });
 
+  describe('send: bounded device lookup', () => {
+    it('reads at most 20 devices of the user, most recently seen first', async () => {
+      prisma.deviceToken.findMany.mockResolvedValue(tokens(TOKEN_A));
+
+      await service.send('u1', NotificationType.NEW_MATCH, { otherUserId: 'u2' });
+
+      expect(prisma.deviceToken.findMany).toHaveBeenCalledWith({
+        where: { userId: 'u1' },
+        select: { token: true },
+        orderBy: { lastSeenAt: 'desc' },
+        take: 20,
+      });
+    });
+  });
+
   describe('send: rules', () => {
     it('does nothing when the user has no device token', async () => {
       prisma.deviceToken.findMany.mockResolvedValue([]);

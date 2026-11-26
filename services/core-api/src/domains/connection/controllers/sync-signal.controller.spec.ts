@@ -67,6 +67,14 @@ describe('SyncSignalController', () => {
 
     await controller.getReceivedSignals(freeReq);
 
-    expect(mockSyncSignalService.getReceivedSignals).toHaveBeenCalledWith('user-1');
+    expect(mockSyncSignalService.getReceivedSignals).toHaveBeenCalledWith('user-1', undefined);
+  });
+
+  it('getReceivedSignals forwards the validated limit', async () => {
+    mockSyncSignalService.getReceivedSignals.mockResolvedValue([]);
+
+    await controller.getReceivedSignals(freeReq, { limit: 30 });
+
+    expect(mockSyncSignalService.getReceivedSignals).toHaveBeenCalledWith('user-1', 30);
   });
 });

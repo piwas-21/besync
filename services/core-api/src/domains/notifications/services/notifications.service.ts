@@ -49,6 +49,8 @@ export const RECEIPT_CLAIM_LEASE_MS = 5 * 60 * 1000;
 /** Expo keeps receipts for 24h; older entries are dropped instead of retried. */
 export const RECEIPT_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 const RECEIPT_BATCH_SIZE = 500;
+/** A push goes to the most recently used devices of a user, at most this many. */
+export const MAX_DEVICES_PER_PUSH = 20;
 const RECEIPT_QUEUE = 'push-receipts';
 
 /** One-way id of a push token, safe to keep in the shared queue. */
@@ -142,7 +144,12 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
     data: NotificationData,
   ): Promise<void> {
     const tokens = (
-      await this.prisma.deviceToken.findMany({ where: { userId }, select: { token: true } })
+      await this.prisma.deviceToken.findMany({
+        where: { userId },
+        select: { token: true },
+        orderBy: { lastSeenAt: 'desc' },
+        take: MAX_DEVICES_PER_PUSH,
+      })
     ).map((row) => row.token);
     if (tokens.length === 0) return;
 
