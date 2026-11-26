@@ -45,3 +45,26 @@ resource "scaleway_k8s_pool" "main" {
 
   depends_on = [scaleway_vpc_gateway_network.main]
 }
+
+# Who may reach the Kubernetes API. The rules always include the gateway IP (egress of the nodes)
+# plus var.k8s_api_allowed_cidrs. The default of that variable is 0.0.0.0/0, because the GitHub
+# runners that deploy have no fixed addresses; every request still needs a valid IAM key. A
+# narrower list also blocks GitHub-hosted runners, so only restrict it together with a self-hosted
+# runner or another deploy path.
+resource "scaleway_k8s_acl" "main" {
+  cluster_id = scaleway_k8s_cluster.main.id
+
+  acl_rules {
+    ip          = "${scaleway_vpc_public_gateway_ip.main.address}/32"
+    description = "besync ${var.environment} node egress (public gateway)"
+  }
+
+  dynamic "acl_rules" {
+    for_each = toset(var.k8s_api_allowed_cidrs)
+
+    content {
+      ip          = acl_rules.value
+      description = "besync ${var.environment}"
+    }
+  }
+}

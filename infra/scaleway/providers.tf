@@ -1,5 +1,5 @@
 # Credentials are read from the environment, never from files in this repository:
-#   SCW_ACCESS_KEY, SCW_SECRET_KEY and (or the project_id variable) SCW_DEFAULT_PROJECT_ID.
+#   SCW_ACCESS_KEY and SCW_SECRET_KEY. The Project comes from the project_id variable.
 provider "scaleway" {
   region     = var.region
   zone       = var.zone

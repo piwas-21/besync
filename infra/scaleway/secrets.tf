@@ -41,3 +41,11 @@ resource "scaleway_secret" "core_api" {
   description = each.value
   tags        = local.tags
 }
+
+# API key (secret key) of the read-only registry-puller IAM application. External Secrets Operator
+# builds the `scw-registry` image pull secret from it (deploy/k8s/base/externalsecrets.yaml).
+resource "scaleway_secret" "registry_pull" {
+  name        = "registry-pull-secret-key"
+  description = "Secret key of the read-only registry puller application (image pull secret)."
+  tags        = local.tags
+}

@@ -17,6 +17,16 @@ output "public_gateway_ip" {
   value       = scaleway_vpc_public_gateway_ip.main.address
 }
 
+output "api_lb_ip_id" {
+  description = "ID of the reserved load balancer IP. Use the UUID part (after the zone prefix) in the scw-loadbalancer-ip-ids annotation of the overlay. An ID, not a secret."
+  value       = scaleway_lb_ip.api.id
+}
+
+output "api_lb_ip_address" {
+  description = "Public address of the reserved load balancer IP. Point the API DNS record at it."
+  value       = scaleway_lb_ip.api.ip_address
+}
+
 output "registry_namespace" {
   description = "Container Registry namespace name (GitHub variable SCW_REGISTRY_NAMESPACE)."
   value       = scaleway_registry_namespace.main.name
@@ -59,12 +69,17 @@ output "redis_private_network" {
 
 output "secret_names" {
   description = "Secret Manager secrets created without values. Add a first version to each one you use."
-  value       = sort([for secret in scaleway_secret.core_api : secret.name])
+  value       = sort(concat([for secret in scaleway_secret.core_api : secret.name], [scaleway_secret.registry_pull.name]))
 }
 
 output "secret_reader_application_id" {
   description = "IAM application for External Secrets Operator. Create its API key by hand."
   value       = scaleway_iam_application.secret_reader.id
+}
+
+output "registry_puller_application_id" {
+  description = "IAM application with read-only registry access. Create its API key by hand and store the secret key in the Secret Manager secret registry-pull-secret-key."
+  value       = scaleway_iam_application.registry_puller.id
 }
 
 output "deployer_application_id" {

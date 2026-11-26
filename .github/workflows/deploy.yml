@@ -33,9 +33,8 @@ jobs:
     environment: ${{ inputs.environment }}
     env:
       DEPLOY_ENV: ${{ inputs.environment }}
-      # Secrets: API key of the deployer IAM application (infra/scaleway/iam.tf).
-      SCW_ACCESS_KEY: ${{ secrets.SCW_ACCESS_KEY }}
-      SCW_SECRET_KEY: ${{ secrets.SCW_SECRET_KEY }}
+      # The deployer secret key (secrets.SCW_SECRET_KEY) is deliberately NOT here: it is passed only
+      # to the three steps that need it (validate, registry login, kubeconfig).
       # Variables (not secret): IDs and names from `terraform output`.
       SCW_REGION: nl-ams
       SCW_K8S_CLUSTER_ID: ${{ vars.SCW_K8S_CLUSTER_ID }}
@@ -48,13 +47,24 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Validate inputs and configuration
+        env:
+          # Secret key of the deployer IAM application (infra/scaleway/iam.tf). Only checked here.
+          SCW_SECRET_KEY: ${{ secrets.SCW_SECRET_KEY }}
         run: |
           set -euo pipefail
           case "$DEPLOY_ENV" in
             staging|production) ;;
             *) echo "::error::Unknown environment '$DEPLOY_ENV'"; exit 1 ;;
           esac
-          for name in SCW_ACCESS_KEY SCW_SECRET_KEY SCW_K8S_CLUSTER_ID SCW_REGISTRY_NAMESPACE; do
+          # Production only from main or a release tag. The GitHub Environment's deployment branch
+          # rule enforces the same (DEPLOY.md); this is the second lock.
+          if [ "$DEPLOY_ENV" = production ]; then
+            case "$GITHUB_REF" in
+              refs/heads/main|refs/tags/v*) ;;
+              *) echo "::error::Production deploys must run from main or a v* tag, not $GITHUB_REF"; exit 1 ;;
+            esac
+          fi
+          for name in SCW_SECRET_KEY SCW_K8S_CLUSTER_ID SCW_REGISTRY_NAMESPACE; do
             if [ -z "${!name}" ]; then
               echo "::error::$name is not set in the '$DEPLOY_ENV' GitHub Environment (see docs/operations/DEPLOY.md)"
               exit 1
@@ -64,6 +74,8 @@ jobs:
           echo "IMAGE_PREFIX=$REGISTRY_HOST/$SCW_REGISTRY_NAMESPACE" >> "$GITHUB_ENV"
 
       - name: Log in to the Scaleway registry
+        env:
+          SCW_SECRET_KEY: ${{ secrets.SCW_SECRET_KEY }}
         run: |
           set -euo pipefail
           printf '%s' "$SCW_SECRET_KEY" | docker login "$REGISTRY_HOST" --username nologin --password-stdin
@@ -79,19 +91,30 @@ jobs:
           docker push "$IMAGE_PREFIX/ai-service:$IMAGE_TAG"
 
       - name: Get kubeconfig
+        env:
+          SCW_SECRET_KEY: ${{ secrets.SCW_SECRET_KEY }}
         run: |
           set -euo pipefail
           kubeconfig="$RUNNER_TEMP/kubeconfig"
           umask 077
-          response="$(curl --fail --silent --show-error \
-            --header "X-Auth-Token: $SCW_SECRET_KEY" \
-            "https://api.scaleway.com/k8s/v1/regions/$SCW_REGION/clusters/$SCW_K8S_CLUSTER_ID/kubeconfig")"
+          # Ask for the redacted kubeconfig (no legacy admin token inside) and authenticate with the
+          # IAM secret key of the deployer application instead. The key goes to curl on stdin, not
+          # on the command line.
+          response="$(printf 'X-Auth-Token: %s\n' "$SCW_SECRET_KEY" | curl --fail --silent --show-error \
+            --header @- \
+            "https://api.scaleway.com/k8s/v1/regions/$SCW_REGION/clusters/$SCW_K8S_CLUSTER_ID/kubeconfig?redacted=true")"
           # The API answers with JSON holding the base64 file in `content`; accept a raw file too.
           if printf '%s' "$response" | jq -e '.content' > /dev/null 2>&1; then
             printf '%s' "$response" | jq -r '.content' | base64 --decode > "$kubeconfig"
           else
             printf '%s' "$response" > "$kubeconfig"
           fi
+          kube_user="$(kubectl config view --kubeconfig "$kubeconfig" --output jsonpath='{.users[0].name}')"
+          if [ -z "$kube_user" ]; then
+            echo "::error::The redacted kubeconfig has no user entry to attach the IAM key to"
+            exit 1
+          fi
+          kubectl config set-credentials "$kube_user" --kubeconfig "$kubeconfig" --token="$SCW_SECRET_KEY" > /dev/null
           echo "KUBECONFIG=$kubeconfig" >> "$GITHUB_ENV"
 
       - name: Render manifests with the new image tags
@@ -124,20 +147,25 @@ jobs:
             echo "::error::$kinds resources but $phases carry a besync.app/phase label"
             exit 1
           fi
+          # Placeholders that must be replaced in the overlay first (Project ID, load balancer IP ID).
+          if grep -q '00000000-0000-0000-0000-000000000000' "$RUNNER_TEMP/rendered.yaml"; then
+            echo "::error::The overlay still contains the all-zero placeholder ID (SecretStore projectId or scw-loadbalancer-ip-ids); see docs/operations/DEPLOY.md"
+            exit 1
+          fi
+          if grep -q 'REPLACE_WITH' "$RUNNER_TEMP/rendered.yaml"; then
+            echo "::error::The rendered manifests still contain a REPLACE_WITH placeholder"
+            exit 1
+          fi
 
       - name: Apply namespace, config and secret mappings
         run: |
           set -euo pipefail
           kubectl apply -f "$RUNNER_TEMP/rendered.yaml" -l besync.app/phase=config
-          # Registry pull secret for the private registry. Same API key as the push above; use a
-          # separate read-only key later (DEPLOY.md, follow-ups).
-          kubectl --namespace "$NAMESPACE" create secret docker-registry scw-registry \
-            --docker-server="$REGISTRY_HOST" --docker-username=nologin \
-            --docker-password="$SCW_SECRET_KEY" \
-            --dry-run=client --output=yaml | kubectl apply -f -
           # core-api-core holds JWT_SECRET, VAULT_ENCRYPTION_SECRET, DATABASE_URL and REDIS_URL.
+          # scw-registry is the image pull secret, built by External Secrets Operator from the
+          # READ-ONLY registry-puller key in Secret Manager. The deploy key is never put in the cluster.
           kubectl --namespace "$NAMESPACE" wait --for=condition=Ready \
-            externalsecret/core-api-core --timeout=180s
+            externalsecret/core-api-core externalsecret/scw-registry --timeout=180s
           kubectl --namespace "$NAMESPACE" get externalsecrets
 
       - name: Run database migrations

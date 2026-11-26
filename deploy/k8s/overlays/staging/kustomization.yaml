@@ -33,5 +33,7 @@ patches:
       - op: replace
         path: /spec/provider/scaleway/projectId
         value: 00000000-0000-0000-0000-000000000000
+  # Reserved load balancer IP from Terraform (ID placeholder to replace, see the file).
+  - path: service-lb-ip.patch.yaml
   # TLS on the load balancer: uncomment after creating the certificate (DEPLOY.md, "DNS and TLS").
   # - path: service-tls.patch.yaml

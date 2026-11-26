@@ -2,7 +2,7 @@
 
 Terraform for one BeSync environment on Scaleway, region `nl-ams`. One root module, applied once per environment with its own state and its own variable file (`environments/staging.tfvars`, `environments/production.tfvars`). Use one Scaleway **Project per environment**.
 
-Nothing here has been applied. `terraform fmt` and `terraform validate` were not run when this was written (no Terraform binary was available); run both before the first apply. Full setup order, including what happens outside Terraform: [docs/operations/DEPLOY.md](../../docs/operations/DEPLOY.md).
+Nothing here has been applied. `terraform fmt -check` and `terraform validate` pass (Terraform 1.9.8, provider scaleway 2.93.0); no plan or apply has ever been run, so run `terraform plan` and read it before the first apply. Full setup order, including what happens outside Terraform: [docs/operations/DEPLOY.md](../../docs/operations/DEPLOY.md).
 
 ## What it creates
 
@@ -10,12 +10,13 @@ Nothing here has been applied. `terraform fmt` and `terraform validate` were not
 | --- | --- |
 | `network.tf` | VPC and one private network. Everything below attaches to it |
 | `gateway.tf` | VPC Public Gateway (with a flexible IP, NAT, IPAM default route): outbound path of the nodes, which have no public IP |
-| `kapsule.tf` | Kapsule cluster (Cilium, attached to the private network at creation, control plane type from `k8s_cluster_type`) and one node pool with private IPs only |
+| `kapsule.tf` | Kapsule cluster (Cilium, attached to the private network at creation, control plane type from `k8s_cluster_type`), one node pool with private IPs only, and the Kubernetes API ACL (`k8s_api_allowed_cidrs`, default open because GitHub runners have no fixed IP) |
 | `database.tf` | Managed PostgreSQL 16, HA per environment, private endpoint only, database `besync` |
 | `redis.tf` | Managed Redis on the private network (attached at creation), no public endpoint |
 | `registry.tf` | Private Container Registry namespace |
 | `secrets.tf` | Secret Manager secrets, **declared without any value** (one per secret env var of core-api) |
-| `iam.tf` | IAM applications and policies for External Secrets Operator (read secrets) and for the CI deploy. No API keys: those would put secrets in the state |
+| `iam.tf` | Three IAM applications and policies: External Secrets Operator (read secrets), registry puller (read-only images; its key becomes the cluster's image pull secret), CI deployer (push images, deploy; its key stays in GitHub). No API keys: those would put secrets in the state |
+| `lb.tf` | Reserved public IP for the core-api load balancer (output `api_lb_ip_id`, used in the overlay) |
 | `outputs.tf` | IDs and host names. No secret, no kubeconfig |
 
 ## Apply order
@@ -27,8 +28,9 @@ Do this once per environment. Credentials stay in your shell environment, never 
    ```bash
    export SCW_ACCESS_KEY=...            # Scaleway access key
    export SCW_SECRET_KEY=...            # Scaleway secret key
-   export SCW_DEFAULT_PROJECT_ID=...    # Project of this environment
    ```
+
+   Put the Project ID in `environments/<environment>.tfvars` (`project_id`, replacing the all-zero placeholder; plan refuses the placeholder). It is an ID, not a secret.
 
 2. **State bucket.** In the Scaleway console create a private Object Storage bucket in `nl-ams` with versioning on (the same bucket can hold both environment states under different keys). Create an API key for it and export it as the AWS-style variables the S3 backend reads:
 
@@ -77,4 +79,4 @@ The cluster, the database private network attachment and Redis are attached to t
 
 ## Not verified
 
-The Scaleway provider arguments were written from the provider documentation as remembered, without a Terraform binary or Scaleway access. DEPLOY.md lists what to check (for example `volume_type`, `encryption_at_rest`, the IAM permission set names and whether the database really has no public endpoint after the first apply).
+The configuration validates against the provider schema, but it was never planned or applied and nothing was checked against a live Scaleway account. DEPLOY.md lists what to check (for example `volume_type`, `encryption_at_rest`, the IAM permission set names and whether the database really has no public endpoint after the first apply).

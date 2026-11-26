@@ -21,9 +21,13 @@ variable "zone" {
 }
 
 variable "project_id" {
-  description = "Scaleway Project ID. Use one Project per environment. When null the provider reads SCW_DEFAULT_PROJECT_ID."
+  description = "Scaleway Project ID of this environment (one Project per environment). Set in environments/<env>.tfvars; it is an ID, not a secret."
   type        = string
-  default     = null
+
+  validation {
+    condition     = can(regex("^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", var.project_id)) && var.project_id != "00000000-0000-0000-0000-000000000000"
+    error_message = "project_id must be the UUID of the Scaleway Project (not empty and not the all-zero placeholder from environments/*.tfvars)."
+  }
 }
 
 # ---------------------------------------------------------------------------------------------
@@ -45,6 +49,12 @@ variable "public_gateway_type" {
   description = "VPC Public Gateway type used for node egress (nodes have no public IP). List: `scw vpc-gw gateway-type list`."
   type        = string
   default     = "VPC-GW-S"
+}
+
+variable "k8s_api_allowed_cidrs" {
+  description = "CIDRs allowed to reach the Kubernetes API (cluster ACL). The default allows everyone: the GitHub-hosted runners that run the deploy workflow have no fixed addresses, and access still needs a valid Scaleway IAM key. Restrict it (office/VPN ranges) if deploys move to a runner with a fixed IP. The public gateway IP is always added."
+  type        = list(string)
+  default     = ["0.0.0.0/0"]
 }
 
 variable "k8s_node_type" {
@@ -176,7 +186,13 @@ variable "secret_reader_permission_sets" {
 }
 
 variable "deployer_permission_sets" {
-  description = "IAM permission sets for the CI deploy application (push images, fetch kubeconfig and deploy). Verify the names: `scw iam permission-set list`."
+  description = "IAM permission sets for the CI deploy application (push images, fetch kubeconfig and deploy). This key stays in GitHub and is never written into the cluster. Verify the names: `scw iam permission-set list`."
   type        = list(string)
   default     = ["ContainerRegistryFullAccess", "KubernetesFullAccess"]
+}
+
+variable "registry_pull_permission_sets" {
+  description = "IAM permission sets for the image pull application. Its key is stored in Secret Manager and becomes the cluster's image pull secret, so it must only be able to read images. Verify the names: `scw iam permission-set list`."
+  type        = list(string)
+  default     = ["ContainerRegistryReadOnly"]
 }

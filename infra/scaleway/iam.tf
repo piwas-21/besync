@@ -1,4 +1,4 @@
-# Two IAM applications, each limited to this environment's Project. Terraform creates the
+# Three IAM applications, each limited to this environment's Project. Terraform creates the
 # applications and their policies only. It does NOT create API keys: a key's secret would end up in
 # the Terraform state. Create the keys by hand (console or `scw iam api-key create
 # application-id=<id>`) and store them as described in docs/operations/DEPLOY.md.
@@ -21,6 +21,26 @@ resource "scaleway_iam_policy" "secret_reader" {
   rule {
     project_ids          = [scaleway_registry_namespace.main.project_id]
     permission_set_names = var.secret_reader_permission_sets
+  }
+}
+
+# Used by the cluster to pull images: read-only on the registry. Its API key is stored in Secret
+# Manager (secret `registry-pull-secret-key`, secrets.tf) and External Secrets Operator turns it
+# into the `scw-registry` image pull secret. The deployer key below is never put in the cluster.
+resource "scaleway_iam_application" "registry_puller" {
+  name        = "${local.name}-registry-puller"
+  description = "Kapsule nodes pull ${var.environment} images (read-only)"
+  tags        = local.tags
+}
+
+resource "scaleway_iam_policy" "registry_puller" {
+  name           = "${local.name}-registry-puller"
+  description    = "Read container images in the ${var.environment} Project"
+  application_id = scaleway_iam_application.registry_puller.id
+
+  rule {
+    project_ids          = [scaleway_registry_namespace.main.project_id]
+    permission_set_names = var.registry_pull_permission_sets
   }
 }
 

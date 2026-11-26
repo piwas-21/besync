@@ -1,0 +1,12 @@
+# Pins the load balancer to the IP reserved by Terraform (scaleway_lb_ip.api) so DNS can be set up
+# before the first deploy and the address survives a recreated Service.
+#
+# REPLACE the all-zero value with the UUID part of `terraform output api_lb_ip_id` (the part after
+# the zone prefix). It is an ID, not a secret. The deploy workflow refuses to run while the
+# placeholder is still here. Changing this annotation later recreates the load balancer.
+apiVersion: v1
+kind: Service
+metadata:
+  name: core-api
+  annotations:
+    service.beta.kubernetes.io/scw-loadbalancer-ip-ids: 00000000-0000-0000-0000-000000000000

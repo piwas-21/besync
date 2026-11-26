@@ -4,6 +4,10 @@
 # list before applying. Nothing here is a price statement.
 environment = "staging"
 
+# PLACEHOLDER: replace with the ID of the staging Scaleway Project (an ID, not a secret). Plan and
+# apply refuse the all-zero value.
+project_id = "00000000-0000-0000-0000-000000000000"
+
 # `scw k8s version list`: pick a supported version.
 kubernetes_version = "1.31"
 k8s_cluster_type   = "kapsule"
