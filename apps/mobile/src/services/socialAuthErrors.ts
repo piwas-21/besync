@@ -5,6 +5,8 @@
  *  - POST /auth/social: 401 invalid token / Google email not verified / Apple email not verified,
  *    409 an account with this email exists and cannot be merged automatically, 400 email missing
  *    or provider not configured, 403 account not active, 429 rate limited.
+ *  - Replay protection: 401 SOCIAL_TOKEN_REUSED / SOCIAL_NONCE_INVALID / SOCIAL_NONCE_REQUIRED on
+ *    POST /auth/social, /auth/social/link and /gdpr/delete (body `code`).
  *  - POST /gdpr/delete: 401 wrong KIND of proof (USE_PASSWORD / USE_SOCIAL), stale token,
  *    403 provider not linked, 429 locked after too many wrong proofs.
  */
@@ -26,8 +28,16 @@ export class SocialAuthError extends Error {
   }
 }
 
+const REPLAY_MESSAGES: Record<string, string> = {
+  SOCIAL_TOKEN_REUSED: 'This sign-in was already used. Please sign in again.',
+  SOCIAL_NONCE_INVALID: 'Sign-in expired or did not match. Please try again.',
+  SOCIAL_NONCE_REQUIRED: 'Please update the app to continue.',
+};
+
 interface ErrorShape {
   status?: number;
+  /** Machine-readable code from the response body, when the server sent one. */
+  code?: string;
   message: string;
   hasResponse: boolean;
   /** An HTTP request (axios) that got no answer: offline, timeout, DNS. */
@@ -39,13 +49,14 @@ const readError = (error: unknown): ErrorShape => {
   const candidate = error as {
     isAxiosError?: unknown;
     message?: unknown;
-    response?: { status?: unknown; data?: { message?: unknown } };
+    response?: { status?: unknown; data?: { message?: unknown; code?: unknown } };
   } | null;
   const response = candidate?.response;
   const raw = response?.data?.message;
   // class-validator answers with an array of messages
   const serverMessage = Array.isArray(raw) ? raw.join(' ') : raw;
   return {
+    code: typeof response?.data?.code === 'string' ? response.data.code : undefined,
     status: typeof response?.status === 'number' ? response.status : undefined,
     message: typeof serverMessage === 'string' ? serverMessage : '',
     hasResponse: response !== undefined && response !== null,
@@ -62,11 +73,22 @@ export const serverMessageOf = (error: unknown): string | null => {
 const GENERIC = 'Something went wrong. Please try again.';
 const CONNECTION = "We couldn't reach BeSync. Check your connection and try again.";
 
+/** User text for a replay-protection refusal (401 with a known code), else null. */
+const replayMessageOf = (error: ErrorShape): string | null => {
+  if (error.status !== 401) return null;
+  if (error.code && REPLAY_MESSAGES[error.code]) return REPLAY_MESSAGES[error.code];
+  // The server's message is the same text; match it when the code is not in the body.
+  return Object.values(REPLAY_MESSAGES).find((text) => text === error.message) ?? null;
+};
+
 /** Message for a failed POST /auth/social (or the provider step before it). */
 export const mapSocialLoginError = (error: unknown, provider: SocialProviderName): string => {
   const label = PROVIDER_LABEL[provider];
-  const { status, message, hasResponse, isNetwork } = readError(error);
+  const shape = readError(error);
+  const { status, message, hasResponse, isNetwork } = shape;
   const lower = message.toLowerCase();
+  const replay = replayMessageOf(shape);
+  if (replay) return replay;
 
   if (!hasResponse) {
     return isNetwork ? CONNECTION : `${label} sign-in did not complete. Please try again.`;
@@ -101,7 +123,10 @@ export const mapSocialLoginError = (error: unknown, provider: SocialProviderName
 
 /** Message for a failed POST /gdpr/delete. The server's text says what to do, so it wins. */
 export const mapDeletionError = (error: unknown, provider?: SocialProviderName): string => {
-  const { status, message, hasResponse, isNetwork } = readError(error);
+  const shape = readError(error);
+  const { status, message, hasResponse, isNetwork } = shape;
+  const replay = replayMessageOf(shape);
+  if (replay) return replay;
   if (message.length > 0) return message;
   if (!hasResponse) {
     if (isNetwork) return CONNECTION;

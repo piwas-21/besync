@@ -38,6 +38,7 @@ export const SocialSignInSection: React.FC<Props> = ({
     await socialLogin({
       provider: credential.provider,
       idToken: credential.idToken,
+      ...(credential.nonce ? { nonce: credential.nonce } : {}),
       ...(credential.displayName ? { displayName: credential.displayName } : {}),
     });
   };

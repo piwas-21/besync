@@ -87,7 +87,11 @@ export const DeleteAccountModal: React.FC<Props> = ({ visible, onClose }) => {
 
   const confirmWithProvider = async (credential: SocialCredential) => {
     await submit(
-      { socialProvider: credential.provider, idToken: credential.idToken },
+      {
+        socialProvider: credential.provider,
+        idToken: credential.idToken,
+        ...(credential.nonce ? { nonce: credential.nonce } : {}),
+      },
       credential.provider,
     );
   };
@@ -153,6 +157,7 @@ export const DeleteAccountModal: React.FC<Props> = ({ visible, onClose }) => {
             <View style={styles.social}>
               <SocialAuthButtons
                 variant="confirm"
+                purpose="delete"
                 disabled={!typedDelete || deleting}
                 onCredential={confirmWithProvider}
                 onError={reportProviderError}

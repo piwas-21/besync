@@ -2,9 +2,12 @@
  * Social sign-in with Google and Apple: obtains a provider ID token for the backend.
  *
  * The backend (POST /auth/social, POST /auth/social/link, POST /gdpr/delete) verifies the ID token
- * itself. It has no nonce check, so none is generated for Apple; the Google web flow still needs
- * one by protocol (expo-crypto). Every sign-in function resolves `null` when the user cancels and
- * throws for a real failure (mapped to copy by socialAuthErrors.ts).
+ * itself and burns it after one use. Before each provider step the app asks POST /auth/social/nonce
+ * for a server-issued nonce (purpose login, link or delete) and passes it to the provider (Google
+ * extraParams.nonce, Apple signInAsync nonce); the credential carries it back so the server can
+ * check it. If the nonce request fails the sign-in continues without one (older backends accept
+ * that). Every sign-in function resolves `null` when the user cancels and throws for a real
+ * failure (mapped to copy by socialAuthErrors.ts).
  *
  * Both providers are optional: without EXPO_PUBLIC_GOOGLE_* client ids Google is hidden, and
  * Apple is only offered on iOS devices that support it. The app runs unchanged without them.
@@ -15,8 +18,8 @@ import * as Application from 'expo-application';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import * as AuthSession from 'expo-auth-session';
 import { discovery as googleDiscovery } from 'expo-auth-session/providers/google';
-import * as Crypto from 'expo-crypto';
 import * as WebBrowser from 'expo-web-browser';
+import { authApi, type SocialNoncePurpose } from '../api/auth';
 import {
   appleDisplayName,
   GOOGLE_REDIRECT_PATH,
@@ -37,7 +40,19 @@ export interface SocialCredential {
   idToken: string;
   /** Apple only sends the name on the very first authorisation. */
   displayName?: string;
+  /** Server-issued nonce the provider bound into the token; absent when the nonce request failed. */
+  nonce?: string;
 }
+
+/** Server nonce for this purpose, or undefined when it cannot be fetched (sign-in goes on without). */
+const fetchNonce = async (purpose: SocialNoncePurpose): Promise<string | undefined> => {
+  try {
+    const { nonce } = await authApi.getSocialNonce(purpose);
+    return typeof nonce === 'string' && nonce.length > 0 ? nonce : undefined;
+  } catch {
+    return undefined;
+  }
+};
 
 
 // Literal property access: Expo only inlines EXPO_PUBLIC_* values it can see statically.
@@ -81,14 +96,17 @@ const googleRedirectUri = (clientId: string): string => {
 /**
  * Google ID token through the system browser. Native uses the installed-app authorization-code flow
  * with PKCE (no client secret) and reads the ID token from the code exchange; web asks for the ID
- * token directly with a random nonce.
+ * token directly. Both send the server nonce.
  */
-export const signInWithGoogle = async (): Promise<SocialCredential | null> => {
+export const signInWithGoogle = async (
+  purpose: SocialNoncePurpose = 'login',
+): Promise<SocialCredential | null> => {
   const clientId = pickGoogleClientId(Platform.OS, googleClientIds());
   if (!clientId) {
     throw new SocialAuthError('GOOGLE_NOT_CONFIGURED', 'Google sign-in is not configured');
   }
   const redirectUri = googleRedirectUri(clientId);
+  const nonce = await fetchNonce(purpose);
   const isWeb = Platform.OS === 'web';
 
   const request = new AuthSession.AuthRequest({
@@ -99,7 +117,7 @@ export const signInWithGoogle = async (): Promise<SocialCredential | null> => {
     usePKCE: !isWeb,
     extraParams: {
       prompt: 'select_account',
-      ...(isWeb ? { nonce: Crypto.randomUUID() } : {}),
+      ...(nonce ? { nonce } : {}),
     },
   });
 
@@ -125,17 +143,21 @@ export const signInWithGoogle = async (): Promise<SocialCredential | null> => {
   if (!idToken) {
     throw new SocialAuthError('GOOGLE_NO_ID_TOKEN', 'Google did not return an ID token');
   }
-  return { provider: 'google', idToken };
+  return { provider: 'google', idToken, ...(nonce ? { nonce } : {}) };
 };
 
 /** Apple identity token through the native sheet (iOS only). */
-export const signInWithApple = async (): Promise<SocialCredential | null> => {
+export const signInWithApple = async (
+  purpose: SocialNoncePurpose = 'login',
+): Promise<SocialCredential | null> => {
   try {
+    const nonce = await fetchNonce(purpose);
     const credential = await AppleAuthentication.signInAsync({
       requestedScopes: [
         AppleAuthentication.AppleAuthenticationScope.EMAIL,
         AppleAuthentication.AppleAuthenticationScope.FULL_NAME,
       ],
+      ...(nonce ? { nonce } : {}),
     });
     if (!credential.identityToken) {
       throw new SocialAuthError('APPLE_NO_TOKEN', 'Apple did not return an identity token');
@@ -144,6 +166,7 @@ export const signInWithApple = async (): Promise<SocialCredential | null> => {
       provider: 'apple',
       idToken: credential.identityToken,
       displayName: appleDisplayName(credential.fullName),
+      ...(nonce ? { nonce } : {}),
     };
   } catch (error) {
     if ((error as { code?: unknown } | null)?.code === 'ERR_REQUEST_CANCELED') return null;
@@ -152,5 +175,8 @@ export const signInWithApple = async (): Promise<SocialCredential | null> => {
 };
 
 /** Runs the provider's flow. */
-export const signInWithProvider = (provider: SocialProviderName): Promise<SocialCredential | null> =>
-  provider === 'google' ? signInWithGoogle() : signInWithApple();
+export const signInWithProvider = (
+  provider: SocialProviderName,
+  purpose: SocialNoncePurpose = 'login',
+): Promise<SocialCredential | null> =>
+  provider === 'google' ? signInWithGoogle(purpose) : signInWithApple(purpose);

@@ -22,7 +22,10 @@ jest.mock('expo-auth-session', () => ({
 jest.mock('expo-auth-session/providers/google', () => ({
   discovery: { authorizationEndpoint: 'https://accounts.example/auth', tokenEndpoint: 'https://accounts.example/token' },
 }));
-jest.mock('expo-crypto', () => ({ randomUUID: () => 'nonce-uuid' }));
+const mockGetSocialNonce = jest.fn();
+jest.mock('../../api/auth', () => ({
+  authApi: { getSocialNonce: (...args: unknown[]) => mockGetSocialNonce(...args) },
+}));
 jest.mock('expo-web-browser', () => ({ maybeCompleteAuthSession: jest.fn() }));
 jest.mock('expo-application', () => ({ applicationId: 'app.besync.mobile' }));
 
@@ -32,6 +35,7 @@ import {
   isGoogleConfigured,
   signInWithApple,
   signInWithGoogle,
+  signInWithProvider,
 } from '../socialAuth';
 
 const GOOGLE_VARS = [
@@ -46,6 +50,7 @@ const setPlatform = (os: 'ios' | 'android' | 'web') => {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockGetSocialNonce.mockResolvedValue({ nonce: 'srv-nonce', expiresIn: 300 });
   for (const name of GOOGLE_VARS) delete process.env[name];
   setPlatform('ios');
 });
@@ -88,8 +93,28 @@ describe('signInWithApple', () => {
       fullName: { givenName: 'Ada', familyName: 'Lovelace' },
     });
     const credential = await signInWithApple();
-    expect(credential).toEqual({ provider: 'apple', idToken: 'apple.jwt', displayName: 'Ada Lovelace' });
-    expect(mockSignInAsync).toHaveBeenCalledWith({ requestedScopes: [1, 0] }); // EMAIL, FULL_NAME
+    expect(credential).toEqual({
+      provider: 'apple',
+      idToken: 'apple.jwt',
+      displayName: 'Ada Lovelace',
+      nonce: 'srv-nonce',
+    });
+    expect(mockSignInAsync).toHaveBeenCalledWith({ requestedScopes: [1, 0], nonce: 'srv-nonce' }); // EMAIL, FULL_NAME
+    expect(mockGetSocialNonce).toHaveBeenCalledWith('login');
+  });
+
+  it('asks for a nonce with the given purpose', async () => {
+    mockSignInAsync.mockResolvedValue({ identityToken: 'apple.jwt', fullName: null });
+    await signInWithProvider('apple', 'delete');
+    expect(mockGetSocialNonce).toHaveBeenCalledWith('delete');
+  });
+
+  it('signs in without a nonce when the nonce request fails', async () => {
+    mockGetSocialNonce.mockRejectedValue(new Error('offline'));
+    mockSignInAsync.mockResolvedValue({ identityToken: 'apple.jwt', fullName: null });
+    const credential = await signInWithApple();
+    expect(credential).toEqual({ provider: 'apple', idToken: 'apple.jwt', displayName: undefined });
+    expect(mockSignInAsync).toHaveBeenCalledWith({ requestedScopes: [1, 0] });
   });
 
   it('has no display name on later sign-ins (Apple sends it once)', async () => {
@@ -124,7 +149,11 @@ describe('signInWithGoogle', () => {
     mockPromptAsync.mockResolvedValue({ type: 'success', params: { code: 'auth-code' } });
     mockExchangeCodeAsync.mockResolvedValue({ idToken: 'google.jwt' });
 
-    expect(await signInWithGoogle()).toEqual({ provider: 'google', idToken: 'google.jwt' });
+    expect(await signInWithGoogle()).toEqual({
+      provider: 'google',
+      idToken: 'google.jwt',
+      nonce: 'srv-nonce',
+    });
 
     const config = mockAuthRequestCtor.mock.calls[0][0];
     expect(config.clientId).toBe('123-abc.apps.googleusercontent.com');
@@ -132,6 +161,8 @@ describe('signInWithGoogle', () => {
     expect(config.responseType).toBe('code');
     expect(config.usePKCE).toBe(true);
     expect(config.scopes).toEqual(['openid', 'profile', 'email']);
+    expect(config.extraParams.nonce).toBe('srv-nonce');
+    expect(mockGetSocialNonce).toHaveBeenCalledWith('login');
     expect(mockExchangeCodeAsync.mock.calls[0][0]).toMatchObject({
       code: 'auth-code',
       extraParams: { code_verifier: 'verifier-1' },
@@ -147,16 +178,24 @@ describe('signInWithGoogle', () => {
     expect(mockAuthRequestCtor.mock.calls[0][0].redirectUri).toBe('app.besync.mobile:/oauthredirect');
   });
 
-  it('asks for the ID token directly with a nonce on web', async () => {
+  it('asks for the ID token directly with the server nonce on web', async () => {
     setPlatform('web');
     process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID = 'web.apps.googleusercontent.com';
     mockPromptAsync.mockResolvedValue({ type: 'success', params: { id_token: 'web.jwt' } });
-    expect(await signInWithGoogle()).toEqual({ provider: 'google', idToken: 'web.jwt' });
+    expect(await signInWithGoogle()).toEqual({ provider: 'google', idToken: 'web.jwt', nonce: 'srv-nonce' });
     const config = mockAuthRequestCtor.mock.calls[0][0];
     expect(config.responseType).toBe('id_token');
     expect(config.usePKCE).toBe(false);
-    expect(config.extraParams.nonce).toBe('nonce-uuid');
+    expect(config.extraParams.nonce).toBe('srv-nonce');
     expect(mockExchangeCodeAsync).not.toHaveBeenCalled();
+  });
+
+  it('signs in without a nonce when the nonce request fails (native and web)', async () => {
+    mockGetSocialNonce.mockRejectedValue(new Error('offline'));
+    mockPromptAsync.mockResolvedValue({ type: 'success', params: { code: 'c' } });
+    mockExchangeCodeAsync.mockResolvedValue({ idToken: 'g' });
+    expect(await signInWithGoogle()).toEqual({ provider: 'google', idToken: 'g' });
+    expect(mockAuthRequestCtor.mock.calls[0][0].extraParams).toEqual({ prompt: 'select_account' });
   });
 
   it.each(['cancel', 'dismiss'])('returns null when the user ends the flow (%s)', async (type) => {

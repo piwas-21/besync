@@ -24,6 +24,16 @@ export interface SocialLoginData {
   provider: 'google' | 'apple';
   idToken: string;
   displayName?: string;
+  /** Server-issued single-use nonce the provider put in the token (see getSocialNonce). */
+  nonce?: string;
+}
+
+export type SocialNoncePurpose = 'login' | 'link' | 'delete';
+
+export interface SocialNonceResponse {
+  nonce: string;
+  /** Seconds the nonce stays valid. */
+  expiresIn: number;
 }
 
 export interface SocialAuthResponse {
@@ -134,6 +144,15 @@ export const authApi = {
 
     await saveTokens(response.data);
 
+    return response.data;
+  },
+
+  /**
+   * Single-use nonce to pass to the provider before a sign-in, link or deletion confirmation, so a
+   * stolen ID token cannot be replayed. Login is public; link and delete need the access token.
+   */
+  getSocialNonce: async (purpose: SocialNoncePurpose): Promise<SocialNonceResponse> => {
+    const response = await apiClient.post<SocialNonceResponse>('/auth/social/nonce', { purpose });
     return response.data;
   },
 
