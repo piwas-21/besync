@@ -28,6 +28,7 @@
 | T-021 | Backend follow-ups batch (Redis commandTimeout + post-commit revoke write, purge stamped rows, reauth hint, photo lock for setPrimary/reorder/delete, prisma.config env, Sentry WS filter, device-token TTL, alignment import/real JwtStrategy test, lint warning cap) | M | D=4 risk=1 route=R1 workers=implementer:sonnet/medium, reviewer:opus/medium spawns=2 | merged | implementer | — | — | — |
 | T-022 | Mobile tests: 401 interceptor, chat socket recovery, stronger analytics revoke | S | D=2 risk=0 route=R1 workers=test-engineer:sonnet/medium, reviewer:opus/low spawns=2 | merged | test-engineer | — | — | — |
 | T-023 | Mobile Sync Signal UI: send modal from Discover (error mapping, ethical Premium link), received list via Profile | M | D=3 risk=1 route=R1 workers=implementer:sonnet/medium, reviewer:opus/medium spawns=2 | merged | implementer | — | — | — |
+| T-024 | Tidy-up: device_tokens last_seen_at index, .gitattributes eol=lf, lint cap 1823, photo 404 on concurrent delete | S | D=2 risk=0 route=R1 workers=implementer:haiku/medium, reviewer:sonnet/medium spawns=2 | merged | implementer | — | — | — |
 | T-012 | Multi-instance readiness: Redis-backed throttler windows, OTP/selfie state, Socket.IO Redis adapter, cluster event bus, persisted push receipts | M | D=6 risk=2 route=R1 workers=implementer:sonnet/high, reviewer:opus/high spawns=4 (2 rounds) | merged | implementer | — | — | — |
 
 ## Decisions
