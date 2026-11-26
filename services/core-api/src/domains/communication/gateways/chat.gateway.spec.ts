@@ -14,6 +14,7 @@ import {
 } from './chat.gateway';
 import { SafetyEventsService } from '../../safety/services/safety-events.service';
 import { SessionEventsService } from '../../identity/services/session-events.service';
+import { AppVersionPolicy } from '../../../common/app-version/app-version.policy';
 
 const UNAVAILABLE = () =>
   new ForbiddenException({
@@ -54,7 +55,8 @@ describe('ChatGateway safety enforcement', () => {
       events,
       notifications as any,
       authService as any,
-      new SessionEventsService()
+      new SessionEventsService(),
+      new AppVersionPolicy({})
     );
     server = {
       to: jest.fn().mockReturnValue({ emit: emitToRoom }),

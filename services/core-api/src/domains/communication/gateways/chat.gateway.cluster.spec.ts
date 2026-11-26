@@ -8,6 +8,7 @@
  */
 
 import { ChatGateway, SESSION_REVOKED, WS_EVENTS, ACCOUNT_RESTRICTED } from './chat.gateway';
+import { AppVersionPolicy } from '../../../common/app-version/app-version.policy';
 import { SafetyEventsService } from '../../safety/services/safety-events.service';
 import { SessionEventsService } from '../../identity/services/session-events.service';
 import { ClusterEventBus } from '../../../common/redis/cluster-event-bus';
@@ -41,7 +42,8 @@ function buildInstance(bus: ClusterEventBus) {
     safetyEvents,
     {} as any,
     {} as any,
-    sessionEvents
+    sessionEvents,
+    new AppVersionPolicy({})
   );
   const localEmit = jest.fn();
   const local = {

@@ -27,6 +27,11 @@ import { SafetyEventsService } from '../../safety/services/safety-events.service
 import { AuthService } from '../../identity/services/auth.service';
 import { SessionEventsService } from '../../identity/services/session-events.service';
 import { resolveCorsOrigins } from '../../identity/config/runtime-env';
+import {
+  APP_UPDATE_MESSAGE,
+  APP_UPDATE_REQUIRED,
+  AppVersionPolicy,
+} from '../../../common/app-version/app-version.policy';
 import { NotificationsService } from '../../notifications/services/notifications.service';
 import { SendMessageDto, MarkReadDto, TypingIndicatorDto, JoinConversationDto } from '../dto';
 
@@ -98,10 +103,14 @@ export class ChatGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
     private readonly safetyEvents: SafetyEventsService,
     private readonly notifications: NotificationsService,
     private readonly authService: AuthService,
-    private readonly sessionEvents: SessionEventsService
+    private readonly sessionEvents: SessionEventsService,
+    private readonly appVersion: AppVersionPolicy
   ) {}
 
-  afterInit() {
+  afterInit(server?: Pick<Server, 'use'>) {
+    // Forced update: an app build below the minimum is refused during the handshake, so the
+    // client gets `connect_error` with `err.data.code` APP_UPDATE_REQUIRED (no session is created)
+    server?.use((socket, next) => this.checkAppVersion(socket, next));
     // The three listeners below run on EVERY instance (the events travel through Redis in a
     // cluster), so each acts on its own sockets only (`server.local`); using the cluster-wide
     // operators here would make every instance repeat the action on every socket.
@@ -118,6 +127,24 @@ export class ChatGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
       void this.disconnectSession(userId, sessionId);
     });
     this.logger.log('Chat WebSocket Gateway initialized');
+  }
+
+  /**
+   * Socket.IO handshake middleware: `auth.appVersion` / `auth.appPlatform` below the minimum
+   * supported version refuse the connection with `{ code: APP_UPDATE_REQUIRED, minVersion }` as
+   * the error data. A missing or unparseable version is allowed.
+   */
+  checkAppVersion(client: Pick<Socket, 'handshake'>, next: (error?: Error) => void) {
+    const auth = (client.handshake?.auth ?? {}) as Record<string, unknown>;
+    const verdict = this.appVersion.check(auth.appVersion, auth.appPlatform);
+    if (!verdict.blocked) {
+      next();
+      return;
+    }
+    this.logger.warn(`Connection refused: app below minimum version ${verdict.minVersion}`);
+    const error = new Error(APP_UPDATE_MESSAGE) as Error & { data?: unknown };
+    error.data = { code: APP_UPDATE_REQUIRED, minVersion: verdict.minVersion };
+    next(error);
   }
 
   /**
