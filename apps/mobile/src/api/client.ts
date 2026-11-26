@@ -17,6 +17,7 @@ import { API_BASE_URL } from '../constants';
 import { clearTokens, getAccessToken } from '../utils/authTokens';
 import { isRefreshRejected, refreshAccessToken } from './tokenRefresh';
 import { endSession, registerSessionEnder } from './sessionEvents';
+import { appInfoHeaders, isUpdateRequiredResponse, markUpdateRequired } from './appVersion';
 
 export { refreshAccessToken };
 
@@ -66,6 +67,9 @@ registerSessionEnder(clearSession);
 // Request interceptor - add auth token
 apiClient.interceptors.request.use(
   async (config: InternalAxiosRequestConfig) => {
+    if (config.headers) {
+      for (const [name, value] of Object.entries(appInfoHeaders())) config.headers.set(name, value);
+    }
     const token = await getAccessToken();
     if (token && config.headers) {
       config.headers.Authorization = `Bearer ${token}`;
@@ -82,6 +86,12 @@ apiClient.interceptors.response.use(
   (response) => response,
   async (error: AxiosError) => {
     const original = error.config as RetriableConfig | undefined;
+
+    // The server refuses this app version: block the UI (no session teardown).
+    if (error.response && isUpdateRequiredResponse(error.response.status, error.response.data)) {
+      markUpdateRequired();
+      return Promise.reject(error);
+    }
 
     if (
       error.response?.status !== 401 ||
