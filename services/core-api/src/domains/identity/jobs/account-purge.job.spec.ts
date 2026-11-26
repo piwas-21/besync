@@ -93,14 +93,15 @@ function createHarness(initial: FakeUser[], env: Record<string, string> = {}) {
   const prisma = {
     user: {
       findMany: jest.fn(async (args: any) => {
-        const cutoff: Date = args.where.deletedAt.lte;
+        const cutoff: Date = args.where.OR[0].deletedAt.lte;
+        const resumable: boolean = Boolean(args.where.OR[1]?.purgeStartedAt);
         const excluded: string[] = args.where.id?.notIn ?? [];
         return [...users.values()]
           .filter(
             (u) =>
               u.accountStatus === args.where.accountStatus &&
               u.deletedAt !== null &&
-              u.deletedAt.getTime() <= cutoff.getTime() &&
+              (u.deletedAt.getTime() <= cutoff.getTime() || (resumable && Boolean(u.purgeStartedAt))) &&
               !excluded.includes(u.id),
           )
           .sort((a, b) => a.deletedAt!.getTime() - b.deletedAt!.getTime())
@@ -194,6 +195,22 @@ describe('AccountPurgeJob', () => {
 
       await h.job.run(NOW);
 
+      expect(h.users.has(uuid(1))).toBe(false);
+      expect(h.users.has(uuid(2))).toBe(true);
+    });
+
+    it('still picks up a half-purged account after ACCOUNT_PURGE_AFTER_DAYS was raised past its age', async () => {
+      const h = createHarness(
+        [
+          deletedDaysAgo(1, 45, { purgeStartedAt: new Date(NOW.getTime() - 2 * DAY) }),
+          deletedDaysAgo(2, 45), // never claimed: stays inside the raised grace period
+        ],
+        { ACCOUNT_PURGE_AFTER_DAYS: '90' },
+      );
+
+      const summary = await h.job.run(NOW);
+
+      expect(summary).toMatchObject({ candidates: 1, purged: 1, failed: 0 });
       expect(h.users.has(uuid(1))).toBe(false);
       expect(h.users.has(uuid(2))).toBe(true);
     });

@@ -13,6 +13,7 @@ import { Expo } from 'expo-server-sdk';
 import { PrismaModule } from '../../common/prisma/prisma.module';
 import { IdentityModule } from '../identity/identity.module';
 import { NotificationsController } from './controllers/notifications.controller';
+import { DeviceTokenCleanupJob } from './jobs/device-token-cleanup.job';
 import { NotificationSettingsService } from './services/notification-settings.service';
 import { EXPO_PUSH_CLIENT, NotificationsService } from './services/notifications.service';
 
@@ -23,6 +24,7 @@ import { EXPO_PUSH_CLIENT, NotificationsService } from './services/notifications
   providers: [
     NotificationSettingsService,
     NotificationsService,
+    DeviceTokenCleanupJob,
     {
       provide: EXPO_PUSH_CLIENT,
       inject: [ConfigService],

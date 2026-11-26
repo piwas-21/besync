@@ -5,7 +5,7 @@ Dating app for people seeking a serious relationship ("Don't just match. Be Sync
 - Install: `pnpm install` at the root, then also inside `apps/mobile` and `services/core-api` (each has its own `pnpm-lock.yaml`).
 - core-api (`cd services/core-api`):
   - Prisma client: `pnpm prisma:generate` (output in `prisma/generated/`, gitignored; run it in every fresh worktree before build/test)
-  - Build: `pnpm build` · Typecheck: `pnpm typecheck` · Lint check (no fixes, what CI runs): `pnpm lint:check` · Lint with autofix: `pnpm lint`
+  - Build: `pnpm build` · Typecheck: `pnpm typecheck` · Lint check (no fixes, what CI runs; capped by `--max-warnings` in `package.json`, a number that must only go down, never up): `pnpm lint:check` · Lint with autofix: `pnpm lint`
   - Test all: `pnpm test` · single file: `pnpm test -- src/domains/<path>.spec.ts` · coverage: `pnpm test:cov`
   - Run: `pnpm start:dev` (watch mode)
 - mobile (`cd apps/mobile`): no test or lint scripts. Verify with `npx tsc --noEmit` (reported as partial). Run with `pnpm start`.

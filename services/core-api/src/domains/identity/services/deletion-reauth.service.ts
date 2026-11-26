@@ -56,6 +56,13 @@ const CLOCK_SKEW_SECONDS = 60;
 export const REAUTH_REQUIRED_MESSAGE =
   'Confirm it is you to delete your account: send your password (accounts that only sign in with Google or Apple: a fresh sign-in token from that provider).';
 export const WRONG_PASSWORD_MESSAGE = 'Incorrect password.';
+/**
+ * Wrong password on an account with a linked Google/Apple identity. Older social sign-ups stored a
+ * random password hash the user never saw (has_password true), which cannot be told apart from a
+ * real password, so the hint is given to every linked account.
+ */
+export const WRONG_PASSWORD_LINKED_MESSAGE =
+  'Incorrect password. If you signed up with Google or Apple and never set a password, use "Forgot password" to set one first.';
 export const STALE_TOKEN_MESSAGE =
   'Your sign-in confirmation is too old. Sign in with your provider again and retry.';
 export const USE_PASSWORD_MESSAGE =
@@ -124,7 +131,11 @@ export class DeletionReauthService {
 
     try {
       if (user.hasPassword) {
-        await this.checkPassword(proof.password as string, user.passwordHash);
+        await this.checkPassword(
+          proof.password as string,
+          user.passwordHash,
+          Boolean(user.googleSub || user.appleSub),
+        );
       } else {
         await this.checkSocial(proof.socialProvider as SocialProvider, proof.idToken as string, user);
       }
@@ -138,9 +149,9 @@ export class DeletionReauthService {
     await this.backoff.reset(DELETE_REAUTH_SCOPE, userId);
   }
 
-  private async checkPassword(password: string, passwordHash: string): Promise<void> {
+  private async checkPassword(password: string, passwordHash: string, hasLinkedProvider: boolean): Promise<void> {
     if (!(await bcrypt.compare(password, passwordHash))) {
-      throw new UnauthorizedException(WRONG_PASSWORD_MESSAGE);
+      throw new UnauthorizedException(hasLinkedProvider ? WRONG_PASSWORD_LINKED_MESSAGE : WRONG_PASSWORD_MESSAGE);
     }
   }
 

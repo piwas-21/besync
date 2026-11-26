@@ -24,6 +24,19 @@ export function isRedisConfigured(env: NodeJS.ProcessEnv): boolean {
   return resolveRedisUrl(env) !== undefined;
 }
 
+/** Default per-command timeout of the main Redis client (ms). */
+export const DEFAULT_REDIS_COMMAND_TIMEOUT_MS = 2000;
+
+/**
+ * `REDIS_COMMAND_TIMEOUT_MS`: how long one Redis command may take before it is rejected, so a slow
+ * Redis cannot stall request handlers or hold database transactions open. Positive whole number of
+ * milliseconds; unset, blank or invalid falls back to 2000.
+ */
+export function resolveRedisCommandTimeoutMs(raw: string | undefined): number {
+  const parsed = Number((raw ?? '').trim());
+  return Number.isInteger(parsed) && parsed > 0 ? parsed : DEFAULT_REDIS_COMMAND_TIMEOUT_MS;
+}
+
 /**
  * ioredis `retryStrategy` delay in ms for reconnect attempt number `times` (1-based), or null to
  * stop. Production-like: retry forever with a capped backoff, because shared state lives in

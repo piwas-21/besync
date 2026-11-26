@@ -18,6 +18,7 @@ import {
   ForbiddenException,
   ConflictException,
 } from '@nestjs/common';
+import type { Prisma } from '../../../../prisma/generated/prisma/client';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 import { StorageService, PresignedUrlResult } from '../../../common/storage';
 import * as crypto from 'crypto';
@@ -225,6 +226,16 @@ export class PhotoService {
   }
 
   /**
+   * Per-profile advisory lock (released at commit/rollback). Every writer of a profile's photo
+   * rows (confirm, delete, setPrimary, reorder) takes it first, so "exactly one primary", the
+   * photo cap and the ordering are decided on rows as an earlier writer left them.
+   */
+  private async lockProfilePhotos(tx: Prisma.TransactionClient, profileId: string): Promise<void> {
+    const lockKey = `photos:${profileId}`;
+    await tx.$queryRaw`SELECT 1 AS locked FROM (SELECT pg_advisory_xact_lock(hashtext(${lockKey}))) AS advisory`;
+  }
+
+  /**
    * Insert the photo under a per-profile lock so concurrent confirms are
    * serialised: the MAX_PHOTOS cap and "exactly one primary" are decided on
    * the rows as they are after any earlier confirm committed.
@@ -236,8 +247,7 @@ export class PhotoService {
     options?: { isLive?: boolean; isPrimary?: boolean },
   ) {
     return this.prisma.$transaction(async (tx) => {
-      const lockKey = `photos:${profileId}`;
-      await tx.$queryRaw`SELECT 1 AS locked FROM (SELECT pg_advisory_xact_lock(hashtext(${lockKey}))) AS advisory`;
+      await this.lockProfilePhotos(tx, profileId);
 
       const count = await tx.photo.count({ where: { profileId } });
       if (count >= MAX_PHOTOS) {
@@ -373,6 +383,7 @@ export class PhotoService {
     }
 
     await this.prisma.$transaction(async (tx) => {
+      await this.lockProfilePhotos(tx, profile.id);
       await tx.photo.delete({ where: { id: photoId } });
 
       const remaining = await tx.photo.findMany({
@@ -425,6 +436,12 @@ export class PhotoService {
 
     // Swap atomically so the profile never ends up without a primary
     const updated = await this.prisma.$transaction(async (tx) => {
+      await this.lockProfilePhotos(tx, profile.id);
+      // Re-check under the lock: a concurrent delete may have removed it since the read above
+      const current = await tx.photo.findFirst({ where: { id: photoId, profileId: profile.id } });
+      if (!current) {
+        throw new NotFoundException('Photo not found.');
+      }
       await tx.photo.updateMany({
         where: { profileId: profile.id, isPrimary: true },
         data: { isPrimary: false },
@@ -470,14 +487,12 @@ export class PhotoService {
     }
 
     // Update order
-    await Promise.all(
-      photoIds.map((id: string, index: number) =>
-        this.prisma.photo.update({
-          where: { id },
-          data: { order: index },
-        }),
-      ),
-    );
+    await this.prisma.$transaction(async (tx) => {
+      await this.lockProfilePhotos(tx, profile.id);
+      for (const [index, id] of photoIds.entries()) {
+        await tx.photo.update({ where: { id }, data: { order: index } });
+      }
+    });
 
     const reordered = await this.getUserPhotos(userId);
 

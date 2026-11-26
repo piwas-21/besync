@@ -18,7 +18,8 @@ import {
   MessageBody,
 } from '@nestjs/websockets';
 import { Server, Socket } from 'socket.io';
-import { Logger, UseGuards } from '@nestjs/common';
+import { Logger, UseFilters, UseGuards } from '@nestjs/common';
+import { SentryWsExceptionFilter } from '../../../common/monitoring/ws-exception-filter';
 import { JwtService } from '@nestjs/jwt';
 import { ChatService, CONVERSATION_UNAVAILABLE } from '../services/chat.service';
 import { TokenBlacklistService } from '../../../common/redis/token-blacklist.service';
@@ -79,6 +80,7 @@ interface AuthenticatedSocket extends Socket {
     credentials: true,
   },
 })
+@UseFilters(SentryWsExceptionFilter)
 export class ChatGateway
   implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect
 {

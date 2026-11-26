@@ -436,6 +436,19 @@ describe('PhotoService', () => {
       expect(prisma.photo.delete).toHaveBeenCalledWith({ where: { id: 'p2' } });
     });
 
+    it('removes the row inside a transaction that first takes the per-profile advisory lock', async () => {
+      const p1 = photo('p1', { isPrimary: true });
+      const p2 = photo('p2', { order: 1 });
+      arrangePhotos([p1, p2], [p1]);
+
+      await service.deletePhoto(mockUserId, 'p2');
+
+      expect(prisma.$queryRaw.mock.calls[0][1]).toBe(`photos:${mockProfileId}`);
+      expect(prisma.$queryRaw.mock.invocationCallOrder[0]).toBeLessThan(
+        prisma.photo.delete.mock.invocationCallOrder[0],
+      );
+    });
+
     it('promotes the next photo when the primary is deleted, and clears the verification', async () => {
       const p1 = photo('p1', { isPrimary: true });
       const p2 = photo('p2', { order: 1 });
@@ -544,6 +557,26 @@ describe('PhotoService', () => {
       });
     });
 
+    it('takes the per-profile advisory lock inside the transaction, before touching any photo row', async () => {
+      prisma.photo.findFirst.mockResolvedValue(photo('photo-2'));
+
+      await service.setPrimary(mockUserId, 'photo-2');
+
+      expect(prisma.$queryRaw).toHaveBeenCalledTimes(1);
+      expect(String(prisma.$queryRaw.mock.calls[0][0].join(''))).toMatch(/pg_advisory_xact_lock/);
+      expect(prisma.$queryRaw.mock.calls[0][1]).toBe(`photos:${mockProfileId}`);
+      expect(prisma.$queryRaw.mock.invocationCallOrder[0]).toBeLessThan(
+        prisma.photo.updateMany.mock.invocationCallOrder[0],
+      );
+    });
+
+    it('404s when the photo vanished between the read and the lock (concurrent delete)', async () => {
+      prisma.photo.findFirst.mockResolvedValueOnce(photo('photo-2')).mockResolvedValueOnce(null);
+
+      await expect(service.setPrimary(mockUserId, 'photo-2')).rejects.toThrow(NotFoundException);
+      expect(prisma.photo.updateMany).not.toHaveBeenCalled();
+    });
+
     it('swaps the primary inside one transaction', async () => {
       prisma.photo.findFirst.mockResolvedValue(photo('photo-2'));
 
@@ -611,6 +644,22 @@ describe('PhotoService', () => {
       await service.reorderPhotos(mockUserId, ['p2', 'p1']);
 
       expect(prisma.photo.update).toHaveBeenCalledTimes(2);
+    });
+
+    it('writes the order inside one transaction under the per-profile advisory lock', async () => {
+      prisma.profile.findUnique.mockResolvedValue({
+        ...mockProfile,
+        photos: [photo('p1', { isPrimary: true, order: 0 }), photo('p2', { order: 1 })],
+      });
+      prisma.photo.update.mockResolvedValue({});
+
+      await service.reorderPhotos(mockUserId, ['p2', 'p1']);
+
+      expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+      expect(prisma.$queryRaw.mock.calls[0][1]).toBe(`photos:${mockProfileId}`);
+      expect(prisma.$queryRaw.mock.invocationCallOrder[0]).toBeLessThan(
+        prisma.photo.update.mock.invocationCallOrder[0],
+      );
     });
 
     it('should reject IDs not belonging to the profile', async () => {

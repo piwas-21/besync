@@ -448,6 +448,24 @@ describe('AuthService sessions', () => {
           });
         });
 
+        it('writes the revoked family to Redis only AFTER the transaction committed', async () => {
+          installTable([row('K', { revokedAt: ago(5_000), replacedById: null }), row('Live')]);
+          let txFinished = false;
+          const realTx = h.prisma.$transaction.getMockImplementation()!;
+          h.prisma.$transaction.mockImplementation(async (...args: any[]) => {
+            const result = await (realTx as any)(...args);
+            txFinished = true;
+            return result;
+          });
+          h.blacklist.revokeFamily.mockImplementation(async () => {
+            expect(txFinished).toBe(true);
+          });
+
+          await expect(h.service.refreshSession(raw('K'))).rejects.toThrow(UnauthorizedException);
+
+          expect(h.blacklist.revokeFamily).toHaveBeenCalledTimes(1);
+        });
+
         it('replaying a token of an ALREADY revoked family is a plain 401 with no side effects, however often', async () => {
           // family F is dead; family G (same user) is alive
           installTable([

@@ -4,7 +4,8 @@
  * Configures datasource connection for Prisma CLI operations (migrations, db push, etc.)
  */
 
-import 'dotenv/config';
+// .env.local then .env, same files and precedence as the app (see load-env-files.ts)
+import './src/common/config/load-env-files';
 import { defineConfig } from 'prisma/config';
 
 export default defineConfig({

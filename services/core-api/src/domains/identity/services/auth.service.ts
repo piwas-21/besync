@@ -653,12 +653,11 @@ export class AuthService {
         where: { familyId, revokedAt: null },
         data: { revokedAt: now },
       });
-      if (result.count > 0) {
-        await this.tokenBlacklist.revokeFamily(familyId, this.accessTtlSeconds);
-      }
       return result.count;
     });
     if (revoked > 0) {
+      // After the commit: a slow Redis must never hold the user-row lock / a DB transaction open.
+      await this.tokenBlacklist.revokeFamily(familyId, this.accessTtlSeconds);
       this.sessionEvents.emitSessionRevoked({ userId, sessionId: familyId });
       this.logger.warn(`Refresh token reuse detected for user ${userId}; family revoked`);
     }
