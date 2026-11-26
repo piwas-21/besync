@@ -93,7 +93,7 @@ describe('chatSocket recover (server disconnect)', () => {
     mockRefresh.mockResolvedValue('tok2');
     await s.fire('disconnect', 'io server disconnect');
     expect(mockRefresh).toHaveBeenCalledTimes(1);
-    expect(s.auth).toEqual({ token: 'tok2' });
+    expect(s.auth).toMatchObject({ token: 'tok2' });
     expect(s.connect).toHaveBeenCalledTimes(1);
     expect(mockEnd).not.toHaveBeenCalled();
   });
@@ -159,7 +159,7 @@ describe('chatSocket reconnect_attempt', () => {
     const s = mockSockets[0];
     mockFresh.mockResolvedValue('tok9');
     await s.io.fire('reconnect_attempt');
-    expect(s.auth).toEqual({ token: 'tok9' });
+    expect(s.auth).toMatchObject({ token: 'tok9' });
     expect(s.io.opts.extraHeaders).toEqual({ Authorization: 'Bearer tok9' });
   });
 

@@ -3,7 +3,7 @@
  * Switches between Auth and Main stacks based on auth state
  */
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useSyncExternalStore } from 'react';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { View, ActivityIndicator, StyleSheet, Platform } from 'react-native';
@@ -26,12 +26,15 @@ import { RootStackParamList } from './types';
 import { navigationRef } from './navigationRef';
 import { PushTapHandler } from './PushTapHandler';
 import { COLORS } from '../constants';
+import { isUpdateRequired, subscribeUpdateRequired } from '../api/appVersion';
+import { UpdateRequiredScreen } from '../screens/UpdateRequiredScreen';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
 export const RootNavigator: React.FC = () => {
   const { isAuthenticated, isRestoring } = useAuth();
   const [isNavigationReady, setIsNavigationReady] = useState(false);
+  const updateRequired = useSyncExternalStore(subscribeUpdateRequired, isUpdateRequired);
 
   // The container unmounts while the stored session is restored; it is ready again via onReady.
   // Login, register and social login do NOT swap the navigator: a screen that unmounted mid-request
@@ -39,6 +42,9 @@ export const RootNavigator: React.FC = () => {
   useEffect(() => {
     if (isRestoring) setIsNavigationReady(false);
   }, [isRestoring]);
+
+  // Forced update (T-054): blocks everything, nothing underneath is reachable.
+  if (updateRequired) return <UpdateRequiredScreen />;
 
   // Show loading screen only while the stored session is being restored at app start
   if (isRestoring) {

@@ -10,6 +10,7 @@ import { io, Socket } from 'socket.io-client';
 import { API_BASE_URL } from '../constants';
 import { getFreshAccessToken, isRefreshRejected, refreshAccessToken } from '../api/tokenRefresh';
 import { endSession, isLoggingOut } from '../api/sessionEvents';
+import { appInfoAuth, isUpdateRequiredPayload, markUpdateRequired } from '../api/appVersion';
 
 // Mirrors services/core-api WS_EVENTS
 export const WS_EVENTS = {
@@ -67,7 +68,7 @@ const STABLE_CONNECTION_MS = 10_000;
 const RECOVERY_RETRY_MS = 2_000;
 
 const applyToken = (sock: Socket, token: string): void => {
-  sock.auth = { token };
+  sock.auth = { token, ...appInfoAuth() };
   if (IS_WEB) {
     sock.io.opts.query = { token };
   } else {
@@ -107,7 +108,7 @@ const createSocket = async (): Promise<Socket> => {
   const created = io(`${SOCKET_ORIGIN}/chat`, {
     transports: ['websocket'],
     autoConnect: false,
-    auth: { token },
+    auth: { token, ...appInfoAuth() },
     ...(IS_WEB ? { query: { token } } : { extraHeaders: { Authorization: `Bearer ${token}` } }),
     reconnection: true,
     reconnectionDelay: 1000,
@@ -152,7 +153,13 @@ const createSocket = async (): Promise<Socket> => {
 
   // Socket.IO is already retrying by itself ('active'): only make sure the next attempt carries
   // a fresh token. When it gave up (e.g. the server refused the handshake) recover explicitly.
-  created.on('connect_error', () => {
+  created.on('connect_error', (err?: { data?: unknown }) => {
+    if (isUpdateRequiredPayload(undefined, err?.data)) {
+      // The server refuses this app version: retrying cannot help.
+      markUpdateRequired();
+      retireSocket(created);
+      return;
+    }
     if (isLoggingOut()) return;
     if (created.active) {
       void getFreshAccessToken()
