@@ -140,6 +140,7 @@ export const LoginScreen: React.FC<Props> = ({ navigation }) => {
 
           {/* Login Button */}
           <TouchableOpacity
+            testID="login-submit"
             accessibilityRole="button"
             accessibilityState={{ disabled: isLoading || socialBusy, busy: isLoading }}
             style={[styles.button, (isLoading || socialBusy) && styles.buttonDisabled]}

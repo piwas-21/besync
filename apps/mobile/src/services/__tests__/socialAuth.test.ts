@@ -321,7 +321,31 @@ describe('nonce ownership', () => {
     setSocialNonceOwner('B');
     resolveFetch({ nonce: 'A-late', expiresIn: 300 });
     await refill;
-    expect((await signInWithProvider('google', 'delete'))?.nonce).toBeUndefined();
+    const credential = await signInWithProvider('google', 'delete');
+    expect(credential?.nonce).not.toBe('A-late');
+  });
+
+  it('refills a registered user-bound purpose right after an owner change, without waiting for a tick', async () => {
+    mockGetSocialNonce.mockImplementation(async (purpose: string) => ({
+      nonce: `n-${purpose}-${mockGetSocialNonce.mock.calls.length}`,
+      expiresIn: 300,
+    }));
+    setSocialNonceOwner('A');
+    await prefetchSocialNonce('delete'); // surface mounted for A: n-delete-1
+    setSocialNonceOwner('B');
+    await prefetchSocialNonce('delete'); // joins the refill already started by the owner change
+    expect(mockGetSocialNonce).toHaveBeenCalledTimes(2);
+    const credential = await signInWithProvider('google', 'delete');
+    expect(credential?.nonce).toBe('n-delete-2'); // B's own nonce, not A's n-delete-1
+  });
+
+  it('does not refill user-bound purposes on logout or for purposes never registered', async () => {
+    setSocialNonceOwner('A');
+    await prefetchSocialNonce('delete');
+    mockGetSocialNonce.mockClear();
+    setSocialNonceOwner(null);
+    setSocialNonceOwner('B'); // 'link' was never requested, 'delete' was
+    expect(mockGetSocialNonce.mock.calls.map((c) => c[0])).toEqual(['delete']);
   });
 
   it('keeps the anonymous login nonce across user changes', async () => {

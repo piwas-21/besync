@@ -33,8 +33,22 @@ export interface AnalyticsEvents {
 
 export type AnalyticsEventName = keyof AnalyticsEvents;
 
-/** Rule for one property: the exact values a literal union allows, or a kind for number/boolean. */
-type PropertyRule<V> = [V] extends [number] ? 'number' : [V] extends [boolean] ? 'boolean' : readonly V[];
+/** Optional properties (`count?: number`) include undefined; the rule is chosen on the defined type. */
+type RuleFor<V> = [V] extends [never]
+  ? never
+  : [V] extends [number]
+    ? number extends V
+      ? 'number'
+      : readonly V[]
+    : [V] extends [boolean]
+      ? 'boolean'
+      : readonly V[];
+
+/**
+ * Rule for one property: `'number'` / `'boolean'` for the plain types (numbers are range-checked),
+ * otherwise the exact allow-list of the literal values (string or numeric literal unions).
+ */
+export type PropertyRule<V> = RuleFor<NonNullable<V>>;
 
 /**
  * Rules for every property of every event. Events without properties (`undefined`) must map to

@@ -22,7 +22,7 @@ import {
 const PAGINATION_ENABLED = false;
 const PAGE_SIZE = 50;
 const JOIN_RETRY_MS = 3000;
-const MAX_JOIN_RETRIES = 5;
+export const MAX_JOIN_RETRIES = 5;
 const TYPING_IDLE_MS = 2000;
 const TYPING_EXPIRE_MS = 5000;
 // Permanent refusals only. The gateway's generic "Cannot join conversation" is also

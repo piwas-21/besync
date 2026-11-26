@@ -36,7 +36,7 @@ const renderScreen = () =>
     />,
   );
 
-const signInState = () => screen.getByText('Sign In').parent?.parent?.props.accessibilityState;
+const signInState = () => screen.getByTestId('login-submit').props.accessibilityState;
 const googleState = () => screen.getByLabelText('Continue with Google').props.accessibilityState;
 
 beforeEach(() => {

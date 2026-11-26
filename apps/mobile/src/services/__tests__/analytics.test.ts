@@ -26,7 +26,7 @@ const mockGetConsent = jest.fn();
 jest.mock('../../api/gdpr', () => ({ __esModule: true, default: { getConsent: () => mockGetConsent() } }));
 
 
-import type { AnalyticsPropertyRules } from '../analytics';
+import type { AnalyticsPropertyRules, PropertyRule } from '../analytics';
 
 type Analytics = typeof import('../analytics');
 let a: Analytics;
@@ -232,6 +232,20 @@ describe('runtime whitelist', () => {
     // @ts-expect-error values must come from the property's literal union
     const badValue = { ...rules, verification_submitted: { method: ['email'] } } as const satisfies AnalyticsPropertyRules;
     expect([badKey, missing, badValue]).toHaveLength(3);
+  });
+
+  it('property rules: optional number/boolean keep their kind, numeric literal unions are exact lists (type level)', () => {
+    const optionalNumber: PropertyRule<number | undefined> = 'number';
+    const optionalBoolean: PropertyRule<boolean | undefined> = 'boolean';
+    const exactList: PropertyRule<1 | 2> = [1, 2];
+    const optionalList: PropertyRule<'a' | 'b' | undefined> = ['a', 'b'];
+    // @ts-expect-error an optional number is not a list rule
+    const numberAsList: PropertyRule<number | undefined> = [1];
+    // @ts-expect-error a numeric literal union is not the range rule
+    const unionAsRange: PropertyRule<1 | 2> = 'number';
+    // @ts-expect-error values outside the numeric union are rejected
+    const badMember: PropertyRule<1 | 2> = [3];
+    expect([optionalNumber, optionalBoolean, exactList, optionalList, numberAsList, unionAsRange, badMember]).toHaveLength(7);
   });
 
   it('drops non-primitive values', () => {

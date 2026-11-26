@@ -6,6 +6,7 @@ All notable changes to BeSync are documented here. Format: [Keep a Changelog](ht
 
 ### Added
 
+- Mobile cleanup: optional number/boolean analytics properties keep their rule, numeric literal unions are exact allow-lists, a mounted sign-in surface gets a nonce at once after the signed-in user changes, and two tests use an exported constant and a testID instead of copies and parent-walking (T-051).
 - Mobile: analytics enforces its event and property whitelist at runtime (unknown events and keys dropped, email, phone and long values dropped); the email-collisions script sets a 30 s statement timeout (T-048).
 - Backend: social ID-token replay protection. Every Google and Apple token is single-use, `POST /auth/social/nonce` issues a single-use nonce (bound to the user for link and delete) that is checked when the app sends it, `SOCIAL_NONCE_REQUIRED` makes it mandatory later; Redis `claimOnce` and `consume` primitives (T-049, backend part).
 - Mobile: Google and Apple sign-in, account deletion confirmation and account linking request a server nonce (`POST /auth/social/nonce`), pass it to the provider and send it back, with messages for the reused-token and nonce errors; sign-in continues without a nonce if the request fails (T-049 part B).
