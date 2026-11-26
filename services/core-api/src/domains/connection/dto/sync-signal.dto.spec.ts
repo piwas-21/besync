@@ -61,6 +61,13 @@ describe('SendSignalDto', () => {
     expect((await errorsFor({ toUserId: UUID, message: 12345678901 })).length).toBeGreaterThan(0);
   });
 
+  it('lowercases an uppercase UUID target (same user in Postgres)', async () => {
+    const dto = build({ toUserId: UUID.toUpperCase(), message: 'I love your hiking photos!' });
+
+    expect(await validate(dto)).toHaveLength(0);
+    expect(dto.toUserId).toBe(UUID);
+  });
+
   it('rejects a non-UUID target', async () => {
     const errors = await errorsFor({ toUserId: 'user-123', message: 'I love your hiking photos!' });
 

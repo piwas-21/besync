@@ -29,6 +29,11 @@ export class SendSignalDto {
     description: 'UUID of the user to send the signal to',
     example: 'a1b2c3d4-e5f6-g7h8-i9j0-k1l2m3n4o5p6',
   })
+  // Canonical lowercase: an uppercase UUID is the same user in Postgres, so it must
+  // not be able to slip past the self-signal check or the per-user locks.
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.toLowerCase() : value,
+  )
   @IsUUID()
   @IsNotEmpty()
   toUserId!: string;
@@ -58,14 +63,11 @@ export class SendSignalDto {
  * DTO for signal response
  */
 export class SignalResponseDto {
-  @ApiProperty({ description: 'Whether the signal was sent successfully' })
+  @ApiProperty({ description: 'Always true: failures are HTTP errors (400/403/404/409/429)' })
   success!: boolean;
 
-  @ApiPropertyOptional({ description: 'ID of the created signal' })
-  signalId?: string;
-
-  @ApiPropertyOptional({ description: 'Error message if failed' })
-  error?: string;
+  @ApiProperty({ description: 'ID of the created signal' })
+  signalId!: string;
 
   @ApiPropertyOptional({ description: 'Remaining signals for today' })
   remainingToday?: number;

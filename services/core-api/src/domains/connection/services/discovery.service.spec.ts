@@ -377,6 +377,39 @@ describe('DiscoveryService', () => {
       expect(result).toEqual({ success: true, isMatch: false });
     });
 
+    it('should reject liking an UPPERCASE copy of your own id (Postgres UUIDs are case-insensitive)', async () => {
+      const uuid = '550e8400-e29b-41d4-a716-446655440000';
+
+      await expect(service.likeProfile(uuid, uuid.toUpperCase())).rejects.toThrow(BadRequestException);
+      await expect(service.likeProfile(uuid.toUpperCase(), uuid)).rejects.toThrow(BadRequestException);
+
+      expect(mockPrisma.user.findUnique).not.toHaveBeenCalled();
+      expect(mockPrisma.like.upsert).not.toHaveBeenCalled();
+    });
+
+    it('should reject when the looked-up target row is the liker', async () => {
+      mockPrisma.user.findUnique.mockResolvedValue({ ...activeTarget, id: 'USER-ME' });
+
+      await expect(service.likeProfile('user-me', 'alias-of-me')).rejects.toThrow(BadRequestException);
+
+      expect(mockPrisma.like.upsert).not.toHaveBeenCalled();
+    });
+
+    it('should look up and store the lowercase target id', async () => {
+      mockPrisma.user.findUnique.mockResolvedValue(activeTarget);
+      mockPrisma.like.upsert.mockResolvedValue({ id: 'like-1' });
+      mockPrisma.like.findUnique.mockResolvedValue(null);
+
+      await service.likeProfile('USER-ME', 'USER-TARGET');
+
+      expect(mockPrisma.user.findUnique).toHaveBeenCalledWith({ where: { id: 'user-target' } });
+      expect(mockPrisma.like.upsert).toHaveBeenCalledWith(
+        expect.objectContaining({
+          create: expect.objectContaining({ fromUserId: 'user-me', toUserId: 'user-target' }),
+        }),
+      );
+    });
+
     it('should reject liking yourself with 400 before touching the database', async () => {
       await expect(service.likeProfile('user-me', 'user-me')).rejects.toThrow(BadRequestException);
 

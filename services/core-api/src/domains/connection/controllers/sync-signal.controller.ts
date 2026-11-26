@@ -77,7 +77,7 @@ export class SyncSignalController {
   })
   @ApiResponse({
     status: HttpStatus.BAD_REQUEST,
-    description: 'Invalid request, daily limit reached, or signal to yourself',
+    description: 'Invalid request or signal to yourself',
   })
   @ApiResponse({
     status: HttpStatus.FORBIDDEN,
@@ -86,6 +86,14 @@ export class SyncSignalController {
   @ApiResponse({
     status: HttpStatus.NOT_FOUND,
     description: 'Target user not found (also returned for inactive or blocked users)',
+  })
+  @ApiResponse({
+    status: HttpStatus.CONFLICT,
+    description: 'A Sync Signal to this user was already sent',
+  })
+  @ApiResponse({
+    status: HttpStatus.TOO_MANY_REQUESTS,
+    description: 'Daily Sync Signal limit reached',
   })
   async sendSignal(
     @Request() req: AuthenticatedRequest,
