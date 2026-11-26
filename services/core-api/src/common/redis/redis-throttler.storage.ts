@@ -13,6 +13,7 @@
 
 import { Injectable, Logger, OnApplicationShutdown } from '@nestjs/common';
 import { ThrottlerStorage, ThrottlerStorageService } from '@nestjs/throttler';
+import { createFallbackWarner } from './fallback-warning';
 import { RedisService } from './redis.service';
 
 type ThrottlerStorageRecord = Awaited<ReturnType<ThrottlerStorage['increment']>>;
@@ -45,6 +46,7 @@ const toSeconds = (ms: number) => Math.max(0, Math.ceil(Number(ms) / 1000));
 export class RedisThrottlerStorage implements ThrottlerStorage, OnApplicationShutdown {
   private readonly logger = new Logger(RedisThrottlerStorage.name);
   private readonly fallback = new ThrottlerStorageService();
+  private readonly warnFallback = createFallbackWarner(this.logger, 'the per-IP throttler');
 
   constructor(private readonly redis: RedisService) {}
 
@@ -81,6 +83,7 @@ export class RedisThrottlerStorage implements ThrottlerStorage, OnApplicationShu
         this.logger.error('Redis throttler failed, using in-memory fallback', error);
       }
     }
+    this.warnFallback();
     return this.fallback.increment(key, ttl, limit, blockDuration, throttlerName);
   }
 

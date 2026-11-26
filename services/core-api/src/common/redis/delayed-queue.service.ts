@@ -17,6 +17,7 @@
  */
 
 import { Injectable, Logger } from '@nestjs/common';
+import { createFallbackWarner } from './fallback-warning';
 import { RedisService } from './redis.service';
 
 const KEY_PREFIX = 'queue:';
@@ -37,6 +38,7 @@ return due
 export class DelayedQueueService {
   private readonly logger = new Logger(DelayedQueueService.name);
   private readonly memory = new Map<string, Map<string, number>>();
+  private readonly warnFallback = createFallbackWarner(this.logger, 'the delayed queue');
 
   constructor(private readonly redis: RedisService) {}
 
@@ -49,6 +51,7 @@ export class DelayedQueueService {
         this.logger.error(`Redis queue ${queue} schedule failed, using in-memory fallback`, error);
       }
     }
+    this.warnFallback();
     this.memoryQueue(queue).set(member, dueAtMs);
   }
 
@@ -60,6 +63,7 @@ export class DelayedQueueService {
     now: number = Date.now()
   ): Promise<string[]> {
     const claimed: string[] = [];
+    if (!this.redis.isConnected()) this.warnFallback();
     if (this.redis.isConnected()) {
       try {
         const members = await this.redis.runScript<string[]>(

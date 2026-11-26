@@ -13,7 +13,6 @@ import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
 // Common modules
 import { PrismaModule } from './common/prisma/prisma.module';
 import { RedisModule } from './common/redis/redis.module';
-import { RedisService } from './common/redis/redis.service';
 import { RedisThrottlerStorage } from './common/redis/redis-throttler.storage';
 import { HealthModule } from './common/health/health.module';
 import { StorageModule } from './common/storage/storage.module';
@@ -40,10 +39,10 @@ import { NotificationsModule } from './domains/notifications/notifications.modul
     // Hit counters live in Redis so the per-IP limits hold across instances (in-memory fallback
     // without Redis)
     ThrottlerModule.forRootAsync({
-      inject: [RedisService],
-      useFactory: (redis: RedisService) => {
+      // A provider of RedisModule (not built here), so Nest runs its shutdown hook
+      inject: [RedisThrottlerStorage],
+      useFactory: (storage: RedisThrottlerStorage) => {
         const isTest = process.env.NODE_ENV === 'test';
-        const storage = new RedisThrottlerStorage(redis);
         if (isTest) {
           return { throttlers: [{ ttl: 1000, limit: 10000 }], storage }; // Permissive for E2E tests
         }

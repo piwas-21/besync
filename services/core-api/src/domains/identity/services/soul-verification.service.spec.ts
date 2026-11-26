@@ -547,6 +547,24 @@ describe('SoulVerificationService', () => {
       }
     });
 
+    it('the expiry is also enforced inside the atomic reservation (a request that expired after the read)', async () => {
+      jest.useFakeTimers({ doNotFake: ['setImmediate', 'nextTick'] });
+      try {
+        const request = await service.createVerificationRequest(USER);
+        const open = await service.getVerificationStatus(request.id);
+        jest.advanceTimersByTime(15 * 60 * 1000 + 1);
+        // the read still saw an open request; the reservation must not
+        jest.spyOn(service, 'getVerificationStatus').mockResolvedValueOnce(open);
+
+        await expect(service.submitSelfie(USER, request.id, selfie)).rejects.toThrow(/expired/);
+
+        expect(mockSend).not.toHaveBeenCalled();
+        expect((await service.getVerificationStatus(request.id))?.attempts).toBe(0);
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
     it('forgets the request entirely once its retention after expiry has passed', async () => {
       jest.useFakeTimers({ doNotFake: ['setImmediate', 'nextTick'] });
       try {

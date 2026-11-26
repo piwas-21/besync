@@ -9,7 +9,7 @@
  *    including the sender, receives it and runs its own handlers once. A handler therefore acts
  *    on the sockets of its own instance only.
  *  - Single instance (no REDIS_URL): handlers run in-process, synchronously, as before.
- *  - Redis not reachable at publish time (connection down, or the publish fails): this instance's
+ *  - Redis not usable at publish time (publisher OR subscriber connection not ready, or the publish fails): this instance's
  *    handlers run immediately so its own sockets are still handled; the event is still queued for
  *    the other instances (delivered when Redis is back) and marked so the sender does not handle it
  *    a second time.
@@ -19,9 +19,10 @@
 
 import { Injectable, Logger, Optional } from '@nestjs/common';
 import * as crypto from 'crypto';
-import { ClusterRedisService } from './cluster-redis.service';
+import { ClusterRedisClients, ClusterRedisService } from './cluster-redis.service';
 
 const CHANNEL_PREFIX = 'besync:bus:';
+const SUBSCRIBE_RETRY_MAX_MS = 30_000;
 
 type Handler<T> = (payload: T) => void;
 
@@ -60,7 +61,9 @@ export class ClusterEventBus {
       return;
     }
 
-    const redisUp = clients.pub.status === 'ready';
+    // Up only when BOTH connections work: with a down subscriber this instance would never receive
+    // its own event back from Redis.
+    const redisUp = clients.pub.status === 'ready' && clients.sub.status === 'ready';
     if (!redisUp) {
       this.logger.warn(`Redis is not connected: handling ${channel} on this instance first`);
       this.deliver(channel, payload);
@@ -86,9 +89,22 @@ export class ClusterEventBus {
         this.receive(received.slice(CHANNEL_PREFIX.length), message);
       });
     }
-    clients.sub.subscribe(CHANNEL_PREFIX + channel).catch((error: Error) => {
-      this.subscribedChannels.delete(channel);
-      this.logger.error(`Subscribing to ${channel} failed: ${error.message}`);
+    this.subscribeWithRetry(clients.sub, channel, 0);
+  }
+
+  /** SUBSCRIBE, retried with a growing delay (1 s up to 30 s) until it goes through. */
+  private subscribeWithRetry(
+    sub: ClusterRedisClients['sub'],
+    channel: string,
+    attempt: number
+  ): void {
+    sub.subscribe(CHANNEL_PREFIX + channel).catch((error: Error) => {
+      const delay = Math.min(1000 * 2 ** attempt, SUBSCRIBE_RETRY_MAX_MS);
+      this.logger.error(
+        `Subscribing to ${channel} failed, retrying in ${delay} ms: ${error.message}`
+      );
+      const timer = setTimeout(() => this.subscribeWithRetry(sub, channel, attempt + 1), delay);
+      timer.unref();
     });
   }
 

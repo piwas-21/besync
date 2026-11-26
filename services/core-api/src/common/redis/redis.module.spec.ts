@@ -65,10 +65,10 @@ describe('RedisModule', () => {
       imports: [
         ConfigModule.forRoot({ isGlobal: true, ignoreEnvFile: true, ignoreEnvVars: true }),
         ThrottlerModule.forRootAsync({
-          inject: [RedisService],
-          useFactory: (redis: RedisService) => ({
+          inject: [RedisThrottlerStorage],
+          useFactory: (storage: RedisThrottlerStorage) => ({
             throttlers: [{ ttl: 1000, limit: 3 }],
-            storage: new RedisThrottlerStorage(redis),
+            storage,
           }),
         }),
         RedisModule,
@@ -78,8 +78,11 @@ describe('RedisModule', () => {
     const storage = moduleRef.get(getStorageToken(), { strict: false });
 
     expect(storage).toBeInstanceOf(RedisThrottlerStorage);
-    expect((storage as any).redis).toBe(moduleRef.get(RedisService, { strict: false }));
-    storage.onApplicationShutdown();
+    expect(storage).toBe(moduleRef.get(RedisThrottlerStorage, { strict: false }));
+    // it is a real provider, so Nest runs its shutdown hook (clears the fallback timers)
+    const shutdown = jest.spyOn(storage as RedisThrottlerStorage, 'onApplicationShutdown');
+    await moduleRef.close();
+    expect(shutdown).toHaveBeenCalled(); // (once per registration of the shared instance; idempotent)
   });
 
   it('cluster mode follows REDIS_URL', async () => {

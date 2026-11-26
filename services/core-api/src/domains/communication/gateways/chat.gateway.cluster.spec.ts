@@ -21,7 +21,8 @@ const tick = () => new Promise((resolve) => setTimeout(resolve, 30));
 
 function clusterOn(dataset: MockRedisClient): ClusterRedisService {
   const pub = Object.assign(dataset.duplicate(), { status: 'ready' });
-  const clients = { pub, sub: dataset.duplicate() } as unknown as ClusterRedisClients;
+  const sub = Object.assign(dataset.duplicate(), { status: 'ready' });
+  const clients = { pub, sub } as unknown as ClusterRedisClients;
   return { getClients: () => clients } as unknown as ClusterRedisService;
 }
 

@@ -4,7 +4,7 @@
  * Runs the real Lua script against ioredis-mock; "two instances" are two services on one dataset.
  */
 
-import { SlidingWindowService } from './sliding-window.service';
+import { SLIDING_WINDOW_CONSUME_SCRIPT, SlidingWindowService } from './sliding-window.service';
 import {
   connectSecondInstance,
   createDisconnectedRedisService,
@@ -53,6 +53,18 @@ describe('SlidingWindowService', () => {
       jest.advanceTimersByTime(101); // t = 1001: the first hit left
       expect((await service.tryConsume('k', 2, WINDOW)).allowed).toBe(true);
       expect((await service.tryConsume('k', 2, WINDOW)).allowed).toBe(false);
+    });
+
+    it('takes the time from the Redis server (TIME inside the script), not from the calling instance', async () => {
+      const runScript = jest.spyOn(redis, 'runScript');
+
+      await service.tryConsume('k', 3, WINDOW);
+
+      expect(SLIDING_WINDOW_CONSUME_SCRIPT).toMatch(/redis\.call\('TIME'\)/);
+      // arguments are only (window ms, limit, unique member): no caller clock
+      const [, , args] = runScript.mock.calls[0]!;
+      expect(args).toHaveLength(3);
+      expect(args.slice(0, 2)).toEqual([WINDOW, 3]);
     });
 
     it('keeps keys independent', async () => {

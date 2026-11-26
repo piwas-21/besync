@@ -54,6 +54,9 @@ export const WS_EVENTS = {
   ERROR: 'error',
 } as const;
 
+/** How long a cluster-wide socket lookup may take before this instance's own sockets are used. */
+export const FETCH_SOCKETS_TIMEOUT_MS = 1500;
+
 /** Sent on `error` just before the server closes the sockets of a suspended/banned user. */
 export const ACCOUNT_RESTRICTED = 'ACCOUNT_RESTRICTED';
 
@@ -383,11 +386,42 @@ export class ChatGateway
    */
   async isUserOnline(userId: string): Promise<boolean> {
     try {
-      const sockets = await this.server.in(`user:${userId}`).fetchSockets();
+      const sockets = await this.fetchRoomSockets(`user:${userId}`);
       return sockets.length > 0;
     } catch (error: any) {
       this.logger.warn(`Online check failed for ${userId}: ${error?.message}`);
       return true;
+    }
+  }
+
+  /**
+   * The sockets in a room across every instance (adapter fetchSockets). It asks the other instances
+   * through Redis, so while Redis is down it could wait for answers that never come: after
+   * FETCH_SOCKETS_TIMEOUT_MS (or on an adapter error) the answer is this instance's own sockets,
+   * which keeps presence and the push check working for same-instance recipients.
+   */
+  private async fetchRoomSockets(room: string) {
+    let timer: NodeJS.Timeout | undefined;
+    try {
+      const clusterWide = this.server.in(room).fetchSockets();
+      // If the timeout wins, the abandoned lookup may still reject later: never leave it unhandled
+      clusterWide.catch(() => undefined);
+      return await Promise.race([
+        clusterWide,
+        new Promise<never>((_, reject) => {
+          timer = setTimeout(
+            () => reject(new Error(`timed out after ${FETCH_SOCKETS_TIMEOUT_MS} ms`)),
+            FETCH_SOCKETS_TIMEOUT_MS
+          );
+        }),
+      ]);
+    } catch (error: any) {
+      this.logger.warn(
+        `Cluster-wide socket lookup for ${room} failed, using local sockets: ${error?.message}`
+      );
+      return this.server.local.in(room).fetchSockets();
+    } finally {
+      if (timer) clearTimeout(timer);
     }
   }
 
@@ -428,7 +462,7 @@ export class ChatGateway
     try {
       // A sender who is no longer ACTIVE (suspended/banned mid-session) triggers nothing.
       if (!(await this.chatService.isAccountActive(senderId))) return;
-      const sockets = await this.server.in(`conversation:${conversationId}`).fetchSockets();
+      const sockets = await this.fetchRoomSockets(`conversation:${conversationId}`);
       const presentUserIds = sockets
         .filter((socket) => socket.data?.foreground === true)
         .map((socket) => socket.data?.userId)

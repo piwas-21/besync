@@ -178,8 +178,12 @@ export class SoulVerificationService {
       counterField: 'attempts',
       max: MAX_SELFIE_ATTEMPTS,
       match: { userId },
+      expiryField: 'expiresAt',
       allowed: { field: 'status', values: SUBMITTABLE_STATUSES },
     });
+    if (reservation.outcome === 'expired') {
+      throw new BadRequestException('Verification request expired. Please start again.');
+    }
     if (reservation.outcome === 'full') {
       throw new BadRequestException('Too many attempts for this request. Please start again.');
     }

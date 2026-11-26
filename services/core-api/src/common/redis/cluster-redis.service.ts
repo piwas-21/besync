@@ -12,7 +12,7 @@
  * @module Common/Redis
  */
 
-import { Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
+import { Injectable, Logger, OnApplicationShutdown } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import Redis from 'ioredis';
 import { redisRetryDelayMs, resolveRedisUrl } from './redis-config';
@@ -23,7 +23,7 @@ export interface ClusterRedisClients {
 }
 
 @Injectable()
-export class ClusterRedisService implements OnModuleDestroy {
+export class ClusterRedisService implements OnApplicationShutdown {
   private readonly logger = new Logger(ClusterRedisService.name);
   private clients?: ClusterRedisClients;
 
@@ -43,13 +43,27 @@ export class ClusterRedisService implements OnModuleDestroy {
     const url = resolveRedisUrl({ REDIS_URL: this.config.get<string>('REDIS_URL') });
     if (!url) return null;
 
-    const pub = this.connect(url, 'publisher');
-    const sub = this.connect(url, 'subscriber');
+    // Publisher: a command fails after 2 reconnect attempts, so a Redis outage neither hangs
+    // callers (fetchSockets, PUBSUB) nor grows the offline queue without bound.
+    const pub = this.connect(url, 'publisher', 2);
+    // Subscriber: SUBSCRIBE commands must survive the outage (they are re-sent on reconnect), and
+    // only a handful are ever issued.
+    const sub = this.connect(url, 'subscriber', null);
     this.clients = { pub, sub };
     return this.clients;
   }
 
-  async onModuleDestroy(): Promise<void> {
+  /** True only while BOTH connections are ready: publishing and receiving both work. */
+  isReady(): boolean {
+    return this.clients?.pub.status === 'ready' && this.clients?.sub.status === 'ready';
+  }
+
+  /**
+   * Closed on application SHUTDOWN, which Nest runs after the HTTP and Socket.IO servers were
+   * disposed (destroy hooks run before): the adapter must not lose its connections while sockets
+   * are still closing.
+   */
+  async onApplicationShutdown(): Promise<void> {
     const clients = this.clients;
     this.clients = undefined;
     if (!clients) return;
@@ -58,12 +72,12 @@ export class ClusterRedisService implements OnModuleDestroy {
     );
   }
 
-  private connect(url: string, role: string): Redis {
+  private connect(url: string, role: string, maxRetriesPerRequest: number | null): Redis {
     const client = new Redis(url, {
       retryStrategy: (times) => redisRetryDelayMs(times, process.env),
-      // Commands wait for the reconnect instead of failing after N attempts: the Socket.IO adapter
-      // publishes without handling rejections, so a rejected command would be an unhandled rejection.
-      maxRetriesPerRequest: null,
+      // null: commands wait for the reconnect (subscriber); a number: they fail after that many
+      // reconnect attempts (publisher). The adapter side swallows publish rejections, see redis-io.adapter.
+      maxRetriesPerRequest,
     });
     client.on('error', (error) => this.logger.error(`Redis ${role} error: ${error.message}`));
     client.on('ready', () => this.logger.log(`Redis ${role} connection ready`));

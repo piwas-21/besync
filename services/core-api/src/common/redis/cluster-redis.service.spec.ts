@@ -52,10 +52,27 @@ describe('ClusterRedisService', () => {
     expect(first?.pub).not.toBe(first?.sub);
   });
 
-  it('queues commands across a reconnect instead of rejecting them (the adapter does not handle rejections)', () => {
+  it('bounds the publisher (commands fail after 2 reconnect attempts, so nothing hangs or piles up) and lets the subscriber wait', () => {
     new ClusterRedisService(config('redis://redis:6379')).getClients();
 
-    expect(created.every((c) => c.options.maxRetriesPerRequest === null)).toBe(true);
+    expect(created[0]!.options.maxRetriesPerRequest).toBe(2); // publisher
+    expect(created[1]!.options.maxRetriesPerRequest).toBeNull(); // subscriber
+  });
+
+  it('isReady is true only while BOTH connections are ready', () => {
+    const service = new ClusterRedisService(config('redis://redis:6379'));
+    expect(service.isReady()).toBe(false); // nothing opened yet
+    const clients = service.getClients() as unknown as {
+      pub: { status: string };
+      sub: { status: string };
+    };
+
+    clients.pub.status = 'ready';
+    expect(service.isReady()).toBe(false);
+    clients.sub.status = 'ready';
+    expect(service.isReady()).toBe(true);
+    clients.sub.status = 'reconnecting';
+    expect(service.isReady()).toBe(false);
   });
 
   it('keeps reconnecting in production (capped backoff), gives up in development', () => {
@@ -81,12 +98,12 @@ describe('ClusterRedisService', () => {
     }
   });
 
-  it('quits both connections on shutdown, and is a no-op if never used', async () => {
+  it('quits both connections on application shutdown (after the socket server is disposed), and is a no-op if never used', async () => {
     const unused = new ClusterRedisService(config('redis://redis:6379'));
-    await expect(unused.onModuleDestroy()).resolves.toBeUndefined();
+    await expect(unused.onApplicationShutdown()).resolves.toBeUndefined();
 
     unused.getClients();
-    await unused.onModuleDestroy();
+    await unused.onApplicationShutdown();
 
     expect(created.every((c) => c.quit.mock.calls.length === 1)).toBe(true);
   });

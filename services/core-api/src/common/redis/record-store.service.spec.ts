@@ -112,6 +112,39 @@ describe('RecordStoreService', () => {
         await expect(store.reserve(KEY, SPEC)).resolves.toEqual({ outcome: 'missing' });
       });
 
+      describe('expiryField (deadline checked inside the atomic reservation)', () => {
+        const withDeadline = (deadline: number) =>
+          store.create(KEY, { ...FIELDS, expiresAt: String(deadline) }, TTL);
+        const spec = { ...SPEC, expiryField: 'expiresAt' };
+
+        it('reserves while the deadline has not passed', async () => {
+          await withDeadline(Date.now() + 1000);
+
+          await expect(store.reserve(KEY, spec)).resolves.toMatchObject({ outcome: 'ok' });
+        });
+
+        it('answers `expired` once the deadline has passed, even though the record still exists, and counts nothing', async () => {
+          await withDeadline(Date.now() + 1000);
+          jest.advanceTimersByTime(1001);
+
+          await expect(store.reserve(KEY, spec)).resolves.toEqual({ outcome: 'expired' });
+
+          await expect(store.get(KEY)).resolves.toMatchObject({ attempts: '0' });
+        });
+
+        it('another owner still gets `mismatch` before `expired` (no hint about the request)', async () => {
+          await withDeadline(Date.now() - 1);
+
+          await expect(
+            store.reserve(KEY, { ...spec, match: { userId: 'u2' } }),
+          ).resolves.toEqual({ outcome: 'mismatch' });
+        });
+
+        it('a record without the deadline field is not expired', async () => {
+          await expect(store.reserve(KEY, spec)).resolves.toMatchObject({ outcome: 'ok' });
+        });
+      });
+
       it('works without match / allowed constraints', async () => {
         await expect(
           store.reserve(KEY, { counterField: 'attempts', max: 1 })

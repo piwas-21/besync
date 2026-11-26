@@ -12,7 +12,8 @@ import { createMockClient, MockRedisClient } from './testing/mock-redis';
 /** A ClusterRedisService whose connections are mock clients on one shared dataset. */
 function clusterOn(dataset: MockRedisClient): ClusterRedisService {
   const pub = Object.assign(dataset.duplicate(), { status: 'ready' });
-  const clients = { pub, sub: dataset.duplicate() } as unknown as ClusterRedisClients;
+  const sub = Object.assign(dataset.duplicate(), { status: 'ready' });
+  const clients = { pub, sub } as unknown as ClusterRedisClients;
   return { getClients: () => clients } as unknown as ClusterRedisService;
 }
 
@@ -171,6 +172,62 @@ describe('ClusterEventBus', () => {
         await tick();
 
         expect(onA).toHaveBeenCalledTimes(1);
+      });
+
+      it('publisher ready but subscriber reconnecting: the local sockets are still handled, exactly once', async () => {
+        const dataset = createMockClient();
+        const clusterA = clusterOn(dataset);
+        const a = new ClusterEventBus(clusterA);
+        const b = new ClusterEventBus(clusterOn(dataset));
+        const onA = jest.fn();
+        const onB = jest.fn();
+        a.subscribe('chan', onA);
+        b.subscribe('chan', onB);
+        await tick();
+        jest.spyOn((a as any).logger, 'warn').mockImplementation(() => undefined);
+        (clusterA.getClients()!.sub as unknown as { status: string }).status = 'reconnecting';
+
+        a.publish('chan', 'ban');
+
+        expect(onA).toHaveBeenCalledTimes(1); // at once, not waiting for a copy that cannot arrive
+        await tick();
+        expect(onA).toHaveBeenCalledTimes(1); // and its own copy is ignored
+        expect(onB).toHaveBeenCalledWith('ban'); // the other instance still gets it
+      });
+    });
+
+    describe('subscribe retry', () => {
+      beforeEach(() => jest.useFakeTimers({ doNotFake: ['setImmediate', 'nextTick'] }));
+      afterEach(() => jest.useRealTimers());
+
+      it('retries a failed SUBSCRIBE with a growing delay until it goes through', async () => {
+        const dataset = createMockClient();
+        const cluster = clusterOn(dataset);
+        const sub = cluster.getClients()!.sub;
+        const subscribe = jest
+          .spyOn(sub, 'subscribe')
+          .mockRejectedValueOnce(new Error('down'))
+          .mockRejectedValueOnce(new Error('down'))
+          .mockResolvedValue(1 as never);
+        const bus = new ClusterEventBus(cluster);
+        jest.spyOn((bus as any).logger, 'error').mockImplementation(() => undefined);
+
+        bus.subscribe('chan', jest.fn());
+        await Promise.resolve();
+        await Promise.resolve();
+        expect(subscribe).toHaveBeenCalledTimes(1);
+
+        jest.advanceTimersByTime(1000); // first retry after 1 s
+        await Promise.resolve();
+        await Promise.resolve();
+        expect(subscribe).toHaveBeenCalledTimes(2);
+
+        jest.advanceTimersByTime(1999); // second retry needs 2 s
+        expect(subscribe).toHaveBeenCalledTimes(2);
+        jest.advanceTimersByTime(1);
+        await Promise.resolve();
+        expect(subscribe).toHaveBeenCalledTimes(3);
+        expect(subscribe).toHaveBeenLastCalledWith('besync:bus:chan');
       });
     });
   });

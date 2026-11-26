@@ -11,7 +11,7 @@ import { Server } from 'socket.io';
 import { io as connectClient, Socket as ClientSocket } from 'socket.io-client';
 import { createAdapter } from '@socket.io/redis-adapter';
 import { adapterClients, createMockClient, MockRedisClient } from './testing/mock-redis';
-import { RedisIoAdapter, useRedisSocketAdapter } from './redis-io.adapter';
+import { RedisIoAdapter, swallowPublishErrors, useRedisSocketAdapter } from './redis-io.adapter';
 import { ClusterRedisService } from './cluster-redis.service';
 
 interface Instance {
@@ -156,6 +156,35 @@ describe('Socket.IO Redis adapter across two instances', () => {
     expect(gotB).toEqual([]);
     const localSockets = await a.io.of('/chat').local.in('user:u6').fetchSockets();
     expect(localSockets.map((s) => s.data.sid)).toEqual(['on-a']);
+  });
+
+  describe('swallowPublishErrors (the adapter publishes without handling rejections)', () => {
+    class FakeClient {
+      status = 'ready';
+      publish = jest.fn();
+      send_command = jest.fn().mockRejectedValue(new Error('Connection is closed'));
+    }
+
+    it('a failed publish is logged and resolves 0 instead of rejecting unhandled', async () => {
+      const client = new FakeClient();
+      client.publish.mockRejectedValue(new Error('Reached the max retries per request limit'));
+      const safe = swallowPublishErrors(client);
+
+      await expect(safe.publish('chan', 'msg')).resolves.toBe(0);
+      expect(client.publish).toHaveBeenCalledWith('chan', 'msg');
+    });
+
+    it('a successful publish passes through, other calls stay on the real client', async () => {
+      const client = new FakeClient();
+      client.publish.mockResolvedValue(3);
+      const safe = swallowPublishErrors(client);
+
+      await expect(safe.publish('chan', 'msg')).resolves.toBe(3);
+      expect(safe.status).toBe('ready');
+      // awaited calls (PUBSUB NUMSUB for fetchSockets) still REJECT, so callers can fall back
+      await expect(safe.send_command('PUBSUB')).rejects.toThrow('Connection is closed');
+      expect(safe.constructor.name).toBe('FakeClient'); // the adapter inspects it
+    });
   });
 
   describe('wiring', () => {

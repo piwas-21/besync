@@ -15,6 +15,7 @@
  */
 
 import { Injectable, Logger } from '@nestjs/common';
+import { createFallbackWarner } from './fallback-warning';
 import { RedisService } from './redis.service';
 
 export type RecordFields = Record<string, string>;
@@ -28,47 +29,65 @@ export interface ReserveSpec {
   match?: Readonly<Record<string, string>>;
   /** `field` must hold one of `values` (`disallowed` otherwise), e.g. a still-open status. */
   allowed?: { field: string; values: readonly string[] };
+  /** Field holding an epoch-ms deadline; once the Redis clock passes it the outcome is `expired`. */
+  expiryField?: string;
   /** Delete the record when the cap is hit. */
   deleteWhenFull?: boolean;
 }
 
 export type ReserveResult =
   | { outcome: 'ok'; record: RecordFields }
-  | { outcome: 'missing' | 'mismatch' | 'disallowed' | 'full' };
+  | { outcome: FailedOutcome };
 
 const CODE_OK = 1;
-const CODE_BY_OUTCOME: Readonly<Record<number, 'missing' | 'mismatch' | 'disallowed' | 'full'>> = {
+type FailedOutcome = 'missing' | 'mismatch' | 'disallowed' | 'full' | 'expired';
+const CODE_BY_OUTCOME: Readonly<Record<number, FailedOutcome>> = {
   0: 'missing',
   [-1]: 'mismatch',
   [-2]: 'disallowed',
   [-3]: 'full',
+  [-4]: 'expired',
 };
-
 /**
- * KEYS[1] record. ARGV: counter field, max, delete-when-full ('1'/'0'), allowed field ('' = none),
+ * KEYS[1] record. ARGV: counter field, max, delete-when-full ('1'/'0'), expiry field ('' = none;
+ * a field holding an epoch-ms deadline, compared with the Redis clock), allowed field ('' = none),
  * number of allowed values, the allowed values, then field/value pairs that must match.
  * Returns {code} or {1, field1, value1, ...} (the record after the increment).
  */
 export const RECORD_RESERVE_SCRIPT = `
+if redis.replicate_commands then
+  redis.replicate_commands()
+end
 local counter = ARGV[1]
 local max = tonumber(ARGV[2])
 local deleteWhenFull = ARGV[3] == '1'
-local allowedField = ARGV[4]
-local nAllowed = tonumber(ARGV[5])
+local expiryField = ARGV[4]
+local allowedField = ARGV[5]
+local nAllowed = tonumber(ARGV[6])
 if redis.call('EXISTS', KEYS[1]) == 0 then
   return {0}
 end
-local idx = 6 + nAllowed
+local idx = 7 + nAllowed
 while idx < #ARGV do
   if redis.call('HGET', KEYS[1], ARGV[idx]) ~= ARGV[idx + 1] then
     return {-1}
   end
   idx = idx + 2
 end
+if expiryField ~= '' then
+  local deadline = tonumber(redis.call('HGET', KEYS[1], expiryField))
+  if deadline ~= nil then
+    local time = redis.call('TIME')
+    -- 1000.0: float arithmetic (an integer product would overflow 32-bit Lua integers in some VMs)
+    if tonumber(time[1]) * 1000.0 + math.floor(tonumber(time[2]) / 1000) > deadline then
+      return {-4}
+    end
+  end
+end
 if allowedField ~= '' then
   local current = redis.call('HGET', KEYS[1], allowedField)
   local found = false
-  for i = 6, 5 + nAllowed do
+  for i = 7, 6 + nAllowed do
     if ARGV[i] == current then
       found = true
     end
@@ -123,6 +142,7 @@ const MEMORY_SWEEP_THRESHOLD = 1000;
 export class RecordStoreService {
   private readonly logger = new Logger(RecordStoreService.name);
   private readonly memory = new Map<string, MemoryRecord>();
+  private readonly warnFallback = createFallbackWarner(this.logger, 'verification state');
 
   constructor(private readonly redis: RedisService) {}
 
@@ -178,6 +198,7 @@ export class RecordStoreService {
       spec.counterField,
       spec.max,
       spec.deleteWhenFull ? '1' : '0',
+      spec.expiryField ?? '',
       spec.allowed?.field ?? '',
       allowed.length,
       ...allowed,
@@ -200,11 +221,15 @@ export class RecordStoreService {
     what: string,
     operation: () => Promise<T>
   ): Promise<{ value: T } | undefined> {
-    if (!this.redis.isConnected()) return undefined;
+    if (!this.redis.isConnected()) {
+      this.warnFallback();
+      return undefined;
+    }
     try {
       return { value: await operation() };
     } catch (error) {
       this.logger.error(`Redis record ${what} failed, using in-memory fallback`, error);
+      this.warnFallback();
       return undefined;
     }
   }
@@ -227,6 +252,8 @@ export class RecordStoreService {
     for (const [field, value] of Object.entries(spec.match ?? {})) {
       if (record.fields[field] !== value) return { outcome: 'mismatch' };
     }
+    const deadline = spec.expiryField ? Number(record.fields[spec.expiryField]) : Number.NaN;
+    if (!Number.isNaN(deadline) && Date.now() > deadline) return { outcome: 'expired' };
     if (spec.allowed) {
       const current = record.fields[spec.allowed.field];
       if (current === undefined || !spec.allowed.values.includes(current)) {

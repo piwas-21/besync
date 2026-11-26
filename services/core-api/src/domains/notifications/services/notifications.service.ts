@@ -16,6 +16,7 @@
  */
 
 import { Inject, Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import * as crypto from 'crypto';
 import type { Expo, ExpoPushMessage, ExpoPushTicket } from 'expo-server-sdk';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 import { DelayedQueueService } from '../../../common/redis/delayed-queue.service';
@@ -49,6 +50,10 @@ export const RECEIPT_CLAIM_LEASE_MS = 5 * 60 * 1000;
 export const RECEIPT_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 const RECEIPT_BATCH_SIZE = 500;
 const RECEIPT_QUEUE = 'push-receipts';
+
+/** One-way id of a push token, safe to keep in the shared queue. */
+const hashToken = (token: string): string =>
+  crypto.createHash('sha256').update(token).digest('hex').slice(0, 32);
 const PUSH_TTL_SECONDS = 24 * 60 * 60; // matches the 24h message expiry
 const EXPO_TOKEN_SHAPE = /^(Exponent|Expo)PushToken\[[^\]\s]+\]$/;
 
@@ -173,7 +178,7 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
       ttl: PUSH_TTL_SECONDS,
       channelId: 'default',
     }));
-    await this.dispatch(messages);
+    await this.dispatch(messages, userId);
   }
 
   private async isBlockedPair(userId: string, otherUserId: string): Promise<boolean> {
@@ -190,7 +195,7 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
   }
 
   /** Send in SDK-sized chunks; failures of one chunk do not stop the others. */
-  private async dispatch(messages: ExpoPushMessage[]): Promise<void> {
+  private async dispatch(messages: ExpoPushMessage[], userId: string): Promise<void> {
     const receiptTokens = new Map<string, string>(); // receipt id -> token
     const deadTokens: string[] = [];
 
@@ -204,7 +209,7 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
     }
 
     if (deadTokens.length > 0) await this.removeTokens(deadTokens);
-    if (receiptTokens.size > 0) await this.scheduleReceiptCheck(receiptTokens);
+    if (receiptTokens.size > 0) await this.scheduleReceiptCheck(receiptTokens, userId);
   }
 
   private readTickets(
@@ -232,13 +237,21 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
   // a restart or deploy inside that window no longer drops it, and with several instances exactly
   // one of them checks each entry. Every instance runs processDueReceipts() on a short interval.
   // Without Redis the queue is in-process again (single instance; lost on restart).
-  private async scheduleReceiptCheck(receiptTokens: ReadonlyMap<string, string>): Promise<void> {
+  private async scheduleReceiptCheck(
+    receiptTokens: ReadonlyMap<string, string>,
+    userId: string,
+  ): Promise<void> {
     const now = Date.now();
     const dueAt = now + RECEIPT_CHECK_DELAY_MS;
     try {
       await Promise.all(
         [...receiptTokens].map(([id, token]) =>
-          this.queue.schedule(RECEIPT_QUEUE, JSON.stringify({ id, token, at: now }), dueAt),
+          // The queue (Redis) never holds the raw push token: a hash plus the owner, resolved when due
+          this.queue.schedule(
+            RECEIPT_QUEUE,
+            JSON.stringify({ id, u: userId, h: hashToken(token), at: now }),
+            dueAt,
+          ),
         ),
       );
     } catch (error) {
@@ -259,15 +272,28 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
       if (members.length === 0) return 0;
 
       const finished: string[] = [];
-      const toCheck = new Map<string, string>(); // receipt id -> token
-      const memberOfId = new Map<string, string>();
+      const open: Array<{ member: string; id: string; userId: string; hash: string }> = [];
       for (const member of members) {
         const entry = this.parseReceiptEntry(member);
         if (!entry || now - entry.at > RECEIPT_MAX_AGE_MS) {
           finished.push(member);
         } else {
-          toCheck.set(entry.id, entry.token);
-          memberOfId.set(entry.id, member);
+          open.push({ member, id: entry.id, userId: entry.u, hash: entry.h });
+        }
+      }
+
+      // The raw push tokens are not in the queue: look them up by owner and match the hash. An
+      // entry whose token is gone (deleted since) has nothing left to clean up: finished.
+      const tokenByHash = await this.resolveTokens(open.map((entry) => entry.userId));
+      const toCheck = new Map<string, string>(); // receipt id -> token
+      const memberOfId = new Map<string, string>();
+      for (const entry of open) {
+        const token = tokenByHash.get(entry.hash);
+        if (token) {
+          toCheck.set(entry.id, token);
+          memberOfId.set(entry.id, entry.member);
+        } else {
+          finished.push(entry.member);
         }
       }
 
@@ -314,11 +340,30 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
     return checked;
   }
 
-  private parseReceiptEntry(member: string): { id: string; token: string; at: number } | null {
+  /** hash of a device token -> the token, for the devices of these users. Lookup errors propagate. */
+  private async resolveTokens(userIds: readonly string[]): Promise<Map<string, string>> {
+    const byHash = new Map<string, string>();
+    if (userIds.length === 0) return byHash;
+    const rows = await this.prisma.deviceToken.findMany({
+      where: { userId: { in: [...new Set(userIds)] } },
+      select: { token: true },
+    });
+    for (const { token } of rows) byHash.set(hashToken(token), token);
+    return byHash;
+  }
+
+  private parseReceiptEntry(
+    member: string,
+  ): { id: string; u: string; h: string; at: number } | null {
     try {
-      const entry = JSON.parse(member) as { id?: unknown; token?: unknown; at?: unknown };
-      if (typeof entry.id === 'string' && typeof entry.token === 'string' && typeof entry.at === 'number') {
-        return { id: entry.id, token: entry.token, at: entry.at };
+      const entry = JSON.parse(member) as { id?: unknown; u?: unknown; h?: unknown; at?: unknown };
+      if (
+        typeof entry.id === 'string' &&
+        typeof entry.u === 'string' &&
+        typeof entry.h === 'string' &&
+        typeof entry.at === 'number'
+      ) {
+        return { id: entry.id, u: entry.u, h: entry.h, at: entry.at };
       }
     } catch {
       // fall through: dropped as malformed

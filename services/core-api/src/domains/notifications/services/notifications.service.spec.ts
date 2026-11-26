@@ -395,6 +395,52 @@ describe('NotificationsService', () => {
         await expect(service.processDueReceipts()).resolves.toBe(0);
       });
 
+      it('the queue never holds the raw push token: only a hash and the owner', async () => {
+        await sendOne();
+
+        const stored = await redis.getClient().zrange('queue:push-receipts', 0, -1);
+
+        expect(stored).toHaveLength(1);
+        expect(stored[0]).not.toContain(TOKEN_A);
+        expect(stored[0]).not.toContain('PushToken');
+        expect(JSON.parse(stored[0]!)).toEqual({
+          id: 'r1',
+          u: 'u1',
+          h: expect.stringMatching(/^[0-9a-f]{32}$/),
+          at: Date.now(),
+        });
+      });
+
+      it('looks the token up by owner when due; a token that no longer exists finishes the entry', async () => {
+        await sendOne();
+        jest.advanceTimersByTime(RECEIPT_CHECK_DELAY_MS);
+        prisma.deviceToken.findMany.mockResolvedValue(tokens(TOKEN_B)); // TOKEN_A was removed meanwhile
+
+        await expect(service.processDueReceipts()).resolves.toBe(1);
+
+        expect(prisma.deviceToken.findMany).toHaveBeenLastCalledWith({
+          where: { userId: { in: ['u1'] } },
+          select: { token: true },
+        });
+        expect(expo.getPushNotificationReceiptsAsync).not.toHaveBeenCalled();
+        expect(prisma.deviceToken.deleteMany).not.toHaveBeenCalled();
+      });
+
+      it('a failing token lookup keeps the entry for the next attempt', async () => {
+        await sendOne();
+        jest.advanceTimersByTime(RECEIPT_CHECK_DELAY_MS);
+        prisma.deviceToken.findMany.mockRejectedValueOnce(new Error('db down'));
+        jest.spyOn((service as any).logger, 'warn').mockImplementation(() => undefined);
+
+        await expect(service.processDueReceipts()).resolves.toBe(0);
+
+        jest.advanceTimersByTime(RECEIPT_CLAIM_LEASE_MS);
+        await expect(service.processDueReceipts()).resolves.toBe(1);
+        expect(prisma.deviceToken.deleteMany).toHaveBeenCalledWith({
+          where: { token: { in: [TOKEN_A] } },
+        });
+      });
+
       it('drops a malformed entry', async () => {
         const queue = new DelayedQueueService(redis);
         await queue.schedule('push-receipts', 'not json', Date.now());

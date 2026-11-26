@@ -26,7 +26,19 @@ export function createMockClient(): MockRedisClient {
 
 /** A RedisService that reports "connected" and talks to the given (or a fresh) mock client. */
 export function createMockRedisService(client: MockRedisClient = createMockClient()): RedisService {
-  Object.assign(client, { status: 'ready' });
+  // ioredis-mock's TIME rounds the seconds and takes the microseconds from a monotonic clock, so a
+  // script reading TIME would not follow jest's fake timers. Scripts are run with the TIME call
+  // replaced by the exact wall clock (Date.now()); everything else in the script stays real.
+  const realEval = client.eval.bind(client) as (...args: unknown[]) => Promise<unknown>;
+  const evalWithExactTime = (script: string, ...rest: unknown[]) =>
+    realEval(
+      script.replace(/redis\.call\('TIME'\)/g, () => {
+        const ms = Date.now();
+        return `{'${Math.floor(ms / 1000)}','${(ms % 1000) * 1000}'}`;
+      }),
+      ...rest
+    );
+  Object.assign(client, { status: 'ready', eval: evalWithExactTime });
   const service = new RedisService({ get: jest.fn() } as never);
   Object.assign(service, { client });
   return service;
