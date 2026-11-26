@@ -32,6 +32,11 @@
 | T-025 | Mobile: public profile screen (report/block), block propagation bus, Settings legal rows, Sync Signal polish | M | D=3 risk=1 route=R1 workers=implementer:sonnet/medium, reviewer:opus/medium spawns=5 (3 rounds, last by orchestrator) | merged | implementer+orchestrator | — | — | — |
 | T-026 | Mobile Google/Apple sign-in (env-gated), social re-auth for deletion, restore-only global spinner | M | D=5 risk=2 route=R1 workers=implementer:sonnet/high, reviewer:opus/high spawns=4 (2 rounds) | merged | implementer | — | — | — |
 | T-027 | Backend accepts multiple Google/Apple client ids (aud + azp checks) | S | D=3 risk=2 route=R1 workers=implementer:sonnet/medium, reviewer:opus/medium spawns=2 | merged | implementer | — | — | — |
+| T-028 | Preflight 1: dependency upgrades — clear critical/high advisories (core-api + mobile), align Expo SDK patch versions | M | D=5 risk=2 route=R1 workers=implementer:sonnet/high, reviewer:opus/high spawns=0/2 | in-progress | implementer | — | — | T-028.md |
+| T-029 | Preflight 2: Docker Postgres+Redis smoke — apply 9 migrations, e2e login/profile/match/chat (needs Docker Desktop + image pull OK) | M | not scored | planned | — | — | — | PREFLIGHT-2026-11-26.md |
+| T-030 | Preflight 3: bound unbounded findMany, basic load test / p95 baseline | M | not scored | planned | — | — | — | PREFLIGHT-2026-11-26.md |
+| T-031 | Preflight 4: JSON structured logs, alert rules doc, runbook + rollback, CHANGELOG | M | not scored | planned | — | — | — | PREFLIGHT-2026-11-26.md |
+| T-032 | Preflight 5: hosting target + secrets manager (user decision) | S | not scored | planned | user | — | — | PREFLIGHT-2026-11-26.md |
 | T-012 | Multi-instance readiness: Redis-backed throttler windows, OTP/selfie state, Socket.IO Redis adapter, cluster event bus, persisted push receipts | M | D=6 risk=2 route=R1 workers=implementer:sonnet/high, reviewer:opus/high spawns=4 (2 rounds) | merged | implementer | — | — | — |
 
 ## Decisions
