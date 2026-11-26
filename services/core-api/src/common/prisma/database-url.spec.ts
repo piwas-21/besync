@@ -1,5 +1,13 @@
 import { resolveDatabaseUrl } from './database-url';
 
+describe('resolveDatabaseUrl dev fallback password', () => {
+  it('includes POSTGRES_PASSWORD when set', () => {
+    expect(resolveDatabaseUrl({ NODE_ENV: 'development', POSTGRES_PASSWORD: 'pw' })).toBe(
+      'postgresql://besync:pw@localhost:5432/besync',
+    );
+  });
+});
+
 describe('resolveDatabaseUrl', () => {
   const url = 'postgresql://u:p@db.internal:5432/app';
 
