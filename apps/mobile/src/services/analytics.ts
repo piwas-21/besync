@@ -33,6 +33,48 @@ export interface AnalyticsEvents {
 
 export type AnalyticsEventName = keyof AnalyticsEvents;
 
+/**
+ * Runtime whitelist: event name -> property keys it may carry. `satisfies` ties it to
+ * `AnalyticsEvents`: a missing event or a key that is not in the event's property type fails tsc.
+ */
+const ALLOWED_PROPERTY_KEYS = {
+  app_open: [],
+  onboarding_completed: [],
+  profile_photo_added: [],
+  match_created: [],
+  first_message_sent: [],
+  report_submitted: [],
+  block_submitted: [],
+  premium_paywall_viewed: [],
+  premium_purchase_succeeded: [],
+  verification_submitted: ['method'],
+} as const satisfies {
+  [E in AnalyticsEventName]: ReadonlyArray<keyof NonNullable<AnalyticsEvents[E]>>;
+};
+
+/** Property values are short enums; anything longer is treated as free text and dropped. */
+const MAX_VALUE_LENGTH = 32;
+const EMAIL_SHAPED = /\S+@\S+/;
+const PHONE_SHAPED = /\+?\d[\d\s().-]{5,}\d/;
+
+type SafeValue = string | number | boolean;
+
+function isSafeValue(value: unknown): value is SafeValue {
+  if (typeof value === 'number' || typeof value === 'boolean') return true;
+  if (typeof value !== 'string') return false;
+  return value.length <= MAX_VALUE_LENGTH && !EMAIL_SHAPED.test(value) && !PHONE_SHAPED.test(value);
+}
+
+/** Keep only whitelisted keys with non-PII-looking values; undefined when nothing is left. */
+function sanitizeProperties(event: AnalyticsEventName, properties: unknown): Record<string, SafeValue> | undefined {
+  if (typeof properties !== 'object' || properties === null) return undefined;
+  const allowed: readonly string[] = ALLOWED_PROPERTY_KEYS[event];
+  const entries = Object.entries(properties).filter(
+    (entry): entry is [string, SafeValue] => allowed.includes(entry[0]) && isSafeValue(entry[1]),
+  );
+  return entries.length > 0 ? Object.fromEntries(entries) : undefined;
+}
+
 const key = (): string | undefined => {
   const value = process.env.EXPO_PUBLIC_POSTHOG_KEY?.trim();
   return value ? value : undefined;
@@ -159,8 +201,13 @@ export function track<E extends AnalyticsEventName>(
 ): void {
   const current = client;
   if (!current) return;
+  if (!Object.prototype.hasOwnProperty.call(ALLOWED_PROPERTY_KEYS, event)) {
+    // Not a whitelisted event (a cast got past the types): drop it. No event name, no properties.
+    if (__DEV__) console.warn('[analytics] dropped an unknown event');
+    return;
+  }
   try {
-    current.capture(event, args[0] as Record<string, string> | undefined);
+    current.capture(event, sanitizeProperties(event, args[0]));
   } catch {
     // Analytics must never break the app.
   }

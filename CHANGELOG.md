@@ -6,6 +6,7 @@ All notable changes to BeSync are documented here. Format: [Keep a Changelog](ht
 
 ### Added
 
+- Mobile: analytics enforces its event and property whitelist at runtime (unknown events and keys dropped, email, phone and long values dropped); the email-collisions script sets a 30 s statement timeout (T-048).
 - Backend: read-only `scripts/email-collisions.cjs` lists users whose emails collide after normalisation (user ids and masked emails only), with a runbook entry (T-046).
 - Mobile: analytics test asserts no personal data is identified or captured (T-047); account deletion with a social re-auth token and the client and chat socket refusal-to-endSession wiring were already in place and tested.
 - Mobile: tests for Login busy coordination and chat join retry reset on foreground, Apple sign-in wrapper exposes its disabled state, unused default exports removed and knip export check enabled (T-044).

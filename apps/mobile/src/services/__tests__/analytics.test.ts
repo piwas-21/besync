@@ -91,6 +91,7 @@ describe('analytics with consent', () => {
       enableSessionReplay: false,
       disableRemoteFeatureFlags: true,
       disableGeoip: true,
+      setDefaultPersonProperties: false,
     });
     expect(c.optIn).toHaveBeenCalled();
     expect(c.identify).toHaveBeenCalledWith('u1');
@@ -116,6 +117,14 @@ describe('analytics with consent', () => {
     expect(serialized).not.toMatch(/@|email|name|phone number/i);
   });
 
+  it('the PII regex used above can fail: it matches PII-bearing payloads', () => {
+    const pii = [
+      JSON.stringify([['u1'], [['verification_submitted', { method: 'phone', email: 'a@b.com' }]]]),
+      JSON.stringify([['u1'], [['verification_submitted', { name: 'Jane' }]]]),
+    ];
+    for (const payload of pii) expect(payload).toMatch(/@|email|name|phone number/i);
+  });
+
   it('does not create a second client when already enabled', async () => {
     await a.setAnalyticsConsent(true, 'u1');
     await a.setAnalyticsConsent(true, 'u1');
@@ -139,6 +148,51 @@ describe('analytics with consent', () => {
     expect(mockInstances[0].capture).not.toHaveBeenCalled();
     expect(mockInstances[0].shutdown).toHaveBeenCalled();
     expect(mockInstances[0].identify).not.toHaveBeenCalled();
+  });
+});
+
+describe('runtime whitelist', () => {
+  const track = (event: string, props?: unknown) =>
+    (a.track as unknown as (e: string, p?: unknown) => void)(event, props);
+
+  beforeEach(async () => {
+    await a.setAnalyticsConsent(true, 'u1');
+  });
+
+  it('drops an extra email property passed through a cast', () => {
+    track('verification_submitted', { method: 'phone', email: 'jane@example.com' });
+    const c = mockInstances[0];
+    expect(c.capture.mock.calls).toEqual([['verification_submitted', { method: 'phone' }]]);
+    expect(JSON.stringify(c.capture.mock.calls)).not.toContain('jane@example.com');
+  });
+
+  it('drops an unknown event', () => {
+    track('profile_viewed', { id: 'x' });
+    expect(mockInstances[0].capture).not.toHaveBeenCalled();
+  });
+
+  it('drops unknown property keys, also on events that take none', () => {
+    track('match_created', { userId: 'u2' });
+    track('verification_submitted', { method: 'selfie', extra: 'x' });
+    expect(mockInstances[0].capture.mock.calls).toEqual([
+      ['match_created', undefined],
+      ['verification_submitted', { method: 'selfie' }],
+    ]);
+  });
+
+  it.each([
+    ['email-shaped', 'jane@example.com'],
+    ['phone-shaped', '+49 170 1234567'],
+    ['digits-only phone', '01701234567'],
+    ['too long', 'x'.repeat(33)],
+  ])('drops a %s value under an allowed key', (_label, value) => {
+    track('verification_submitted', { method: value });
+    expect(mockInstances[0].capture.mock.calls).toEqual([['verification_submitted', undefined]]);
+  });
+
+  it('drops non-primitive values', () => {
+    track('verification_submitted', { method: { nested: 'phone' } });
+    expect(mockInstances[0].capture.mock.calls).toEqual([['verification_submitted', undefined]]);
   });
 });
 
