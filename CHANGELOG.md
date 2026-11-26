@@ -6,6 +6,7 @@ All notable changes to BeSync are documented here. Format: [Keep a Changelog](ht
 
 ### Added
 
+- Log redaction masks date-shaped, prefixed and dash-paired phone numbers and keeps upper-case uuids; the Redis cron-lock acquire failure is logged at warn (T-045).
 - Mobile: a pending Premium activation is kept in SecureStore per user and re-checked with the server after an app restart (T-043).
 - Mobile: Login blocks the password and social sign-in buttons while the other is in flight; Profile shows an error when sign-out fails (T-042).
 - Daily cron jobs run on one API instance at a time through a Redis lease lock; deploy hardening: kubeconfig token kept out of process arguments, non-root migrate image, load balancer zone annotation, IAM organization and tag ruleset docs (T-039).

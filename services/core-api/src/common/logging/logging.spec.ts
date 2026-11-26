@@ -153,6 +153,9 @@ describe('redactValue', () => {
       '0612345678',
       '06.12.34.56.78',
       '0031612345678',
+      '06-12-3456-78',
+      '06-12-3456 7890',
+      '+0612345678',
     ])('masks %s', (phone) => {
       expect(redactValue(`call ${phone} now`)).toBe('call [Redacted] now');
       expect(redactValue(`call ${phone}`)).toBe('call [Redacted]');
@@ -175,6 +178,12 @@ describe('redactValue', () => {
       'id 01234567-8901-4abc-8def-0123456789ab',
       'ip 10.0.0.1:8080',
       'count 1234567890123456',
+      'id 550E8400-E29B-41D4-A716-446655440000',
+      'id 0123abcd-0123-4567-8901-0123456789AB',
+      'id 01234567-8901-4ABC-8DEF-0123456789AB',
+      'at 05-01-2026 and 05.01.2026 08:30:15',
+      'price 0.99 and 0,99',
+      'sha 0123456789abcdef0123456789abcdef01234567',
     ])('leaves %s alone', (text) => {
       expect(redactValue(text)).toBe(text);
     });
@@ -193,6 +202,21 @@ describe('redactValue', () => {
       const started = Date.now();
       redactValue(hostile);
       expect(Date.now() - started).toBeLessThan(1000);
+    });
+
+    it('masks both numbers of a dashed pair and a number after a prefix', () => {
+      expect(redactValue('0612345678-0612345678')).toBe('[Redacted]-[Redacted]');
+      expect(redactValue('Tel.0612345678')).toBe('Tel.[Redacted]');
+      expect(redactValue('user-0612345678')).toBe('user-[Redacted]');
+      expect(redactValue('x +0612345678')).toBe('x [Redacted]');
+    });
+
+    it('stays linear on hostile date-shaped and dashed runs', () => {
+      const started = Date.now();
+      redactValue('06-12-3456 '.repeat(10_000));
+      redactValue('0'.repeat(100_000));
+      redactValue('06-'.repeat(33_000) + 'x');
+      expect(Date.now() - started).toBeLessThan(2000);
     });
 
     it('does not swallow neighbouring numbers', () => {

@@ -77,7 +77,7 @@ export class CronLockService {
         const reply = await this.redis.getClient().set(key, token, 'PX', ttlMs, 'NX');
         return reply === 'OK' ? { name, token } : null;
       } catch (error) {
-        this.logger.error(
+        this.logger.warn(
           `Redis cron lock acquire failed, using in-memory fallback: ${errorName(error)}`
         );
       }

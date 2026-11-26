@@ -188,10 +188,12 @@ describe('CronLockService', () => {
   it('falls back to memory when the Redis call fails', async () => {
     const redis = createMockRedisService();
     jest.spyOn(redis.getClient(), 'set').mockRejectedValue(new Error('down'));
-    jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+    const error = jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+    jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
     const lock = new CronLockService(redis);
 
     await expect(lock.acquire(NAME, TTL)).resolves.not.toBeNull();
     await expect(lock.acquire(NAME, TTL)).resolves.toBeNull();
+    expect(error).not.toHaveBeenCalled();
   });
 });
