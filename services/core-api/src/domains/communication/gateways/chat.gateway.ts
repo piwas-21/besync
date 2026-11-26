@@ -30,6 +30,11 @@ import { resolveCorsOrigins } from '../../identity/config/runtime-env';
 import { NotificationsService } from '../../notifications/services/notifications.service';
 import { SendMessageDto, MarkReadDto, TypingIndicatorDto, JoinConversationDto } from '../dto';
 
+/** Message of a caught value, when it has one (caught values are `unknown`). */
+function messageOf(error: unknown): string | undefined {
+  return (error as { message?: string } | null | undefined)?.message;
+}
+
 // WebSocket events
 export const WS_EVENTS = {
   // Client -> Server
@@ -233,7 +238,7 @@ export class ChatGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
 
       this.logger.log(`User ${userId} joined conversation ${data.conversationId}`);
       return { success: true };
-    } catch (error: any) {
+    } catch (error) {
       const code = this.errorCode(error);
       client.emit(WS_EVENTS.ERROR, {
         message: 'Cannot join conversation',
@@ -282,9 +287,9 @@ export class ChatGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
 
       this.logger.log(`Message sent in conversation ${data.conversationId}`);
       return { success: true, message };
-    } catch (error: any) {
+    } catch (error) {
       this.logSendFailure(error);
-      const message = error.message || 'Failed to send message';
+      const message = messageOf(error) || 'Failed to send message';
       const code = this.errorCode(error);
       client.emit(WS_EVENTS.ERROR, {
         message,
@@ -322,9 +327,9 @@ export class ChatGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
           .emit(WS_EVENTS.MESSAGE_READ, payload);
       }
       return { success: true };
-    } catch (error: any) {
+    } catch (error) {
       const code = this.errorCode(error);
-      const message = error?.message || 'Failed to mark as read';
+      const message = messageOf(error) || 'Failed to mark as read';
       client.emit(WS_EVENTS.ERROR, {
         message,
         code,
@@ -350,7 +355,7 @@ export class ChatGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
 
     try {
       await this.chatService.assertCanAccess(userId, data.conversationId);
-    } catch (error: any) {
+    } catch (error) {
       const code = this.errorCode(error);
       client.emit(WS_EVENTS.ERROR, {
         message: 'Cannot send typing indicator',
@@ -379,8 +384,8 @@ export class ChatGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
     try {
       const sockets = await this.fetchRoomSockets(`user:${userId}`);
       return sockets.length > 0;
-    } catch (error: any) {
-      this.logger.warn(`Online check failed for ${userId}: ${error?.message}`);
+    } catch (error) {
+      this.logger.warn(`Online check failed for ${userId}: ${messageOf(error)}`);
       return true;
     }
   }
@@ -406,9 +411,9 @@ export class ChatGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
           );
         }),
       ]);
-    } catch (error: any) {
+    } catch (error) {
       this.logger.warn(
-        `Cluster-wide socket lookup for ${room} failed, using local sockets: ${error?.message}`
+        `Cluster-wide socket lookup for ${room} failed, using local sockets: ${messageOf(error)}`
       );
       return this.server.local.in(room).fetchSockets();
     } finally {
@@ -419,7 +424,7 @@ export class ChatGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
   /**
    * Send notification to specific user
    */
-  sendToUser(userId: string, event: string, data: any) {
+  sendToUser(userId: string, event: string, data: unknown) {
     this.server.to(`user:${userId}`).emit(event, data);
   }
 
@@ -436,8 +441,8 @@ export class ChatGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
       // An empty room list would broadcast to everyone, so bail out first
       if (peerIds.length === 0) return;
       this.server.to(peerIds.map((id) => `user:${id}`)).emit(event, { userId });
-    } catch (error: any) {
-      this.logger.warn(`Presence broadcast failed for ${userId}: ${error?.message}`);
+    } catch (error) {
+      this.logger.warn(`Presence broadcast failed for ${userId}: ${messageOf(error)}`);
     }
   }
 
@@ -459,8 +464,8 @@ export class ChatGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
         .map((socket) => socket.data?.userId)
         .filter((id): id is string => typeof id === 'string');
       await this.notifications.notifyNewMessage({ conversationId, senderId, presentUserIds });
-    } catch (error: any) {
-      this.logger.warn(`Message push skipped for ${conversationId}: ${error?.message}`);
+    } catch (error) {
+      this.logger.warn(`Message push skipped for ${conversationId}: ${messageOf(error)}`);
     }
   }
 
@@ -499,8 +504,8 @@ export class ChatGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
           socket.disconnect(true);
         }
       }
-    } catch (error: any) {
-      this.logger.warn(`Could not close sockets of user ${userId}: ${error?.message}`);
+    } catch (error) {
+      this.logger.warn(`Could not close sockets of user ${userId}: ${messageOf(error)}`);
     }
   }
 
@@ -527,9 +532,11 @@ export class ChatGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
   }
 
   /** Stable machine-readable code for the mobile client. */
-  private errorCode(error: any): string {
-    const response = error?.getResponse?.();
-    return (typeof response === 'object' && response?.code) || CONVERSATION_UNAVAILABLE;
+  private errorCode(error: unknown): string {
+    const response = (error as { getResponse?: () => unknown } | null)?.getResponse?.();
+    const code =
+      typeof response === 'object' ? (response as { code?: string } | null)?.code : undefined;
+    return code || CONVERSATION_UNAVAILABLE;
   }
 
   /** Remove both users' sockets from the conversation room after a block. */
@@ -546,8 +553,8 @@ export class ChatGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
           conversationId,
         });
       }
-    } catch (error: any) {
-      this.logger.error(`Failed to evict from conversation: ${error?.message}`);
+    } catch (error) {
+      this.logger.error(`Failed to evict from conversation: ${messageOf(error)}`);
     }
   }
 

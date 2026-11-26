@@ -91,7 +91,8 @@ export class RevenueCatClient {
   }
 
   private parsePurchases(body: unknown): RevenueCatPurchase[] {
-    const nonSubscriptions = (body as any)?.subscriber?.non_subscriptions;
+    const nonSubscriptions = (body as { subscriber?: { non_subscriptions?: unknown } } | null)
+      ?.subscriber?.non_subscriptions;
     if (!nonSubscriptions || typeof nonSubscriptions !== 'object') return [];
 
     const purchases: RevenueCatPurchase[] = [];

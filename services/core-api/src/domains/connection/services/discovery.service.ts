@@ -19,7 +19,24 @@
 import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 import { NotificationsService } from '../../notifications/services/notifications.service';
-import { isPhotoVerified, pickLeadPhoto } from '../../identity/services/photo-verification';
+import {
+  isPhotoVerified,
+  pickLeadPhoto,
+  type LeadPhotoCandidate,
+} from '../../identity/services/photo-verification';
+
+/** The profile fields the badge rules read (a Prisma profile row with photos and user). */
+interface BadgeSource {
+  gentlemanBadge: boolean;
+  ladyBadge: boolean;
+  badges: unknown;
+  photos?: readonly LeadPhotoCandidate[];
+  user?: {
+    photoVerified?: boolean | null;
+    photoVerifiedPhotoId?: string | null;
+    soulIdVerified?: boolean | null;
+  } | null;
+}
 
 export const DEFAULT_DAILY_PICKS = 10;
 export const PREMIUM_DAILY_PICKS = 25;
@@ -332,7 +349,7 @@ export class DiscoveryService {
     return age;
   }
 
-  private extractBadges(profile: any): string[] {
+  private extractBadges(profile: BadgeSource): string[] {
     const badges: string[] = [];
     if (profile.gentlemanBadge) badges.push('gentleman');
     if (profile.ladyBadge) badges.push('lady');
@@ -343,7 +360,7 @@ export class DiscoveryService {
       badges.push('verified');
     }
     if (Array.isArray(profile.badges)) {
-      badges.push(...profile.badges);
+      badges.push(...(profile.badges as string[]));
     }
     return badges;
   }

@@ -14,6 +14,7 @@ import {
   Logger,
 } from '@nestjs/common';
 import { PrismaService } from '../../../common/prisma/prisma.service';
+import type { Message } from '../../../../prisma/generated/prisma/client';
 import {
   SendMessageDto,
   MessageResponseDto,
@@ -468,7 +469,7 @@ export class ChatService {
   /**
    * Convert message to response DTO
    */
-  private toMessageResponse(message: any): MessageResponseDto {
+  private toMessageResponse(message: Message): MessageResponseDto {
     return {
       id: message.id,
       conversationId: message.conversationId,

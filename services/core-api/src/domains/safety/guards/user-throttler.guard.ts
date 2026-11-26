@@ -119,7 +119,9 @@ export class UserThrottlerGuard implements CanActivate {
         context.getClass(),
       ]) ?? REPORT_RATE_LIMIT;
 
-    const req = context.switchToHttp().getRequest<Record<string, any>>();
+    const req = context
+      .switchToHttp()
+      .getRequest<{ user?: { id?: string; sub?: string }; ip?: string }>();
     const key = `${options.name}:user:${req.user?.id ?? req.user?.sub ?? req.ip}`;
 
     const result = await this.windows.tryConsume(key, options.limit, options.ttl);

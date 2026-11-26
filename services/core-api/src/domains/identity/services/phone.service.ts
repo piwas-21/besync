@@ -22,7 +22,26 @@ import { RecordStoreService } from '../../../common/redis/record-store.service';
 
 // MessageBird SDK - handle both ESM and CJS exports
 import messagebirdModule = require('messagebird');
-type MessageBirdFactory = typeof messagebirdModule.initClient;
+
+/** Error object the SDK passes to its callbacks. */
+interface MessageBirdError {
+  message?: string;
+  statusCode?: number;
+  errors?: { code?: number; description?: string }[];
+}
+type MessageBirdCallback = (
+  err: MessageBirdError | null,
+  response: { id: string; status: string }
+) => void;
+/** The part of the SDK client this service uses (Verify API). */
+interface MessageBirdClient {
+  verify: {
+    create(params: Record<string, unknown>, callback: MessageBirdCallback): void;
+    verify(id: string, token: string, callback: MessageBirdCallback): void;
+    read(id: string, callback: MessageBirdCallback): void;
+  };
+}
+type MessageBirdFactory = (apiKey: string) => MessageBirdClient;
 const messagebirdExports = messagebirdModule as unknown as MessageBirdFactory & {
   default?: MessageBirdFactory;
 };
@@ -70,7 +89,7 @@ const pendingKey = (verificationId: string) => `phone:otp:${verificationId}`;
 @Injectable()
 export class PhoneService {
   private readonly logger = new Logger(PhoneService.name);
-  private readonly client: any;
+  private readonly client: MessageBirdClient | null;
 
   constructor(
     private readonly configService: ConfigService,
@@ -108,7 +127,7 @@ export class PhoneService {
 
       this.logger.log(`Sending ${channel} verification to ${this.maskPhone(phoneNumber)}`);
 
-      this.client.verify.create(params, (err: any, response: any) => {
+      this.client!.verify.create(params, (err, response) => {
         if (err) {
           this.logger.error(`Failed to send verification: ${err.message}`);
           const explicit =
@@ -140,7 +159,7 @@ export class PhoneService {
    */
   async verifyCode(verificationId: string, code: string): Promise<VerifyCodeResult> {
     return new Promise((resolve) => {
-      this.client.verify.verify(verificationId, code, (err: any, response: any) => {
+      this.client!.verify.verify(verificationId, code, (err, response) => {
         if (err) {
           const errorCode = err.errors?.[0]?.code;
           const errorDesc = err.errors?.[0]?.description || 'Unknown error';
@@ -186,7 +205,7 @@ export class PhoneService {
    */
   async getVerificationStatus(verificationId: string): Promise<VerificationStatus> {
     return new Promise((resolve, reject) => {
-      this.client.verify.read(verificationId, (err: any, response: any) => {
+      this.client!.verify.read(verificationId, (err, response) => {
         if (err) {
           this.logger.error(`Failed to get status: ${err.errors?.[0]?.description}`);
           reject(new Error('Verification not found'));

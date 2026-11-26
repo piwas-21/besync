@@ -20,6 +20,7 @@ import {
 import { ApiTags, ApiOperation, ApiBearerAuth, ApiResponse } from '@nestjs/swagger';
 import { AuthService } from '../services/auth.service';
 import { JwtAuthGuard } from '../guards/jwt-auth.guard';
+import type { AuthenticatedRequest } from '../types/authenticated-request';
 import { RegisterDto } from '../dto/register.dto';
 import { LoginDto } from '../dto/login.dto';
 import { VerifyEmailDto, ResendVerificationDto } from '../dto/verify-email.dto';
@@ -103,7 +104,7 @@ export class AuthController {
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Link a Google / Apple identity to the signed-in account' })
   @ApiResponse({ status: 409, description: 'Identity already linked to another account' })
-  async linkSocial(@Request() req: any, @Body() dto: SocialLoginDto) {
+  async linkSocial(@Request() req: AuthenticatedRequest, @Body() dto: SocialLoginDto) {
     return this.authService.linkSocial(req.user.sub, dto);
   }
 
@@ -123,7 +124,7 @@ export class AuthController {
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Get current user' })
-  async me(@Request() req: any) {
+  async me(@Request() req: AuthenticatedRequest) {
     return this.authService.getCurrentUser(req.user.sub);
   }
 
@@ -132,7 +133,7 @@ export class AuthController {
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Logout: revoke this session (refresh token + access token)' })
-  async logout(@Request() req: any, @Body() dto: LogoutDto) {
+  async logout(@Request() req: AuthenticatedRequest, @Body() dto: LogoutDto) {
     return this.authService.logout(req.user.sub, {
       jti: req.user.jti,
       sessionId: req.user.sid,
@@ -145,7 +146,7 @@ export class AuthController {
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Log out everywhere: revoke every session of this account' })
-  async logoutAll(@Request() req: any) {
+  async logoutAll(@Request() req: AuthenticatedRequest) {
     return this.authService.logoutAll(req.user.sub);
   }
 }

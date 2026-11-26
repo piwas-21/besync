@@ -19,6 +19,7 @@ import {
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth, ApiResponse, ApiParam } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../identity/guards/jwt-auth.guard';
+import type { AuthenticatedRequest } from '../../identity/types/authenticated-request';
 import { ChatService } from '../services/chat.service';
 import { GetMessagesQueryDto } from '../dto';
 import { ListLimitQueryDto } from '../../../common/pagination/list-limit-query.dto';
@@ -36,7 +37,7 @@ export class ChatController {
     status: 200,
     description: 'Conversations; participants are { id, name, photoUrl } objects',
   })
-  async getConversations(@Request() req: any, @Query() query: ListLimitQueryDto) {
+  async getConversations(@Request() req: AuthenticatedRequest, @Query() query: ListLimitQueryDto) {
     return this.chatService.getUserConversations(req.user.sub, query.limit);
   }
 
@@ -47,7 +48,7 @@ export class ChatController {
   @ApiParam({ name: 'conversationId', description: 'Conversation UUID' })
   @ApiResponse({ status: 200, description: 'List of messages' })
   async getMessages(
-    @Request() req: any,
+    @Request() req: AuthenticatedRequest,
     @Param('conversationId', ParseUUIDPipe) conversationId: string,
     @Query() query: GetMessagesQueryDto
   ) {
@@ -65,7 +66,10 @@ export class ChatController {
   @ApiParam({ name: 'matchId', description: 'Match UUID' })
   @ApiResponse({ status: 201, description: 'Conversation created' })
   @ApiResponse({ status: 403, description: 'Not a participant, or match not active' })
-  async createConversation(@Request() req: any, @Param('matchId', ParseUUIDPipe) matchId: string) {
+  async createConversation(
+    @Request() req: AuthenticatedRequest,
+    @Param('matchId', ParseUUIDPipe) matchId: string
+  ) {
     const conversationId = await this.chatService.createConversation(req.user.sub, matchId);
     return { conversationId };
   }
