@@ -66,7 +66,7 @@ export interface Message {
   createdAt: string;
 }
 
-export interface SendMessageData {
+interface SendMessageData {
   conversationId: string;
   content: string;
   isVoiceNote?: boolean;

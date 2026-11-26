@@ -6,6 +6,6 @@
   "ignoreDependencies": ["react-dom", "expo-updates", "expo-system-ui"],
   "exclude": ["duplicates"],
   "ignoreIssues": {
-    "src/**/*.{ts,tsx}": ["exports", "types"]
+    "src/**/*.{ts,tsx}": ["exports"]
   }
 }
