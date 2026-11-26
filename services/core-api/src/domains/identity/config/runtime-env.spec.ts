@@ -1,4 +1,10 @@
-import { isProductionLike, parseTrustProxy, resolveCorsOrigins, trustProxyWarning } from './runtime-env';
+import {
+  isProductionLike,
+  parseTrustProxy,
+  resolveCorsOrigins,
+  toFastifyTrustProxy,
+  trustProxyWarning,
+} from './runtime-env';
 
 describe('isProductionLike', () => {
   it.each(['development', 'test', 'Development', ' TEST '])('is false for %p', (value) => {
@@ -77,5 +83,22 @@ describe('parseTrustProxy', () => {
 
   it('a list -> trusted addresses', () => {
     expect(parseTrustProxy('10.0.0.0/8, 172.16.0.0/12')).toEqual(['10.0.0.0/8', '172.16.0.0/12']);
+  });
+});
+
+describe('toFastifyTrustProxy', () => {
+  it('passes booleans and address lists through unchanged', () => {
+    expect(toFastifyTrustProxy(false)).toBe(false);
+    expect(toFastifyTrustProxy(true)).toBe(true);
+    expect(toFastifyTrustProxy(['10.0.0.0/8'])).toEqual(['10.0.0.0/8']);
+  });
+
+  it('turns a hop count into a trust function (Fastify no longer accepts a bare number)', () => {
+    const trust = toFastifyTrustProxy(2);
+    expect(typeof trust).toBe('function');
+    const fn = trust as (address: string, hop: number) => boolean;
+    expect(fn('10.0.0.1', 0)).toBe(true);
+    expect(fn('10.0.0.2', 1)).toBe(true);
+    expect(fn('203.0.113.9', 2)).toBe(false);
   });
 });

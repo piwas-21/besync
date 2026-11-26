@@ -104,9 +104,10 @@ export function toUploadHttpError(error: unknown): HttpException {
 export class SelfieUploadInterceptor implements NestInterceptor {
   private readonly parse = multer({
     storage: multer.memoryStorage(),
-    // busboy treats a file that reaches the limit as truncated, so +1 keeps a
-    // file of exactly 5 MB valid while anything larger is still refused.
-    limits: { fileSize: SELFIE_MAX_BYTES + 1, files: 1, fields: 5 },
+    // multer >= 2.5 compensates for busboy treating a file that reaches the limit as
+    // truncated: a file of exactly 5 MB is valid, anything larger is refused. (Older
+    // multer needed `+ 1` here; with 2.5+ that would let 5 MB + 1 byte through.)
+    limits: { fileSize: SELFIE_MAX_BYTES, files: 1, fields: 5 },
     fileFilter: selfieFileFilter,
   }).single(SELFIE_FIELD);
 
