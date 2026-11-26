@@ -157,19 +157,27 @@ export const ChatThreadScreen: React.FC = () => {
         >
           <Text style={styles.headerIcon}>{'<'}</Text>
         </TouchableOpacity>
-        {otherUserPhotoUrl ? (
-          <Image source={{ uri: otherUserPhotoUrl }} style={styles.avatarImage} />
-        ) : (
-          <View style={styles.avatar}>
-            <Text style={styles.avatarText}>{otherUserName.charAt(0).toUpperCase() || '?'}</Text>
+        <TouchableOpacity
+          style={styles.headerProfile}
+          disabled={!otherUserId}
+          onPress={() => otherUserId && navigation.navigate('PublicProfile', { userId: otherUserId })}
+          accessibilityRole="button"
+          accessibilityLabel={`View ${otherUserName}'s profile`}
+        >
+          {otherUserPhotoUrl ? (
+            <Image source={{ uri: otherUserPhotoUrl }} style={styles.avatarImage} />
+          ) : (
+            <View style={styles.avatar}>
+              <Text style={styles.avatarText}>{otherUserName.charAt(0).toUpperCase() || '?'}</Text>
+            </View>
+          )}
+          <View style={styles.headerTitleWrap}>
+            <Text style={styles.headerTitle} numberOfLines={1}>
+              {otherUserName}
+            </Text>
+            {isOtherTyping && <Text style={styles.typingText}>typing...</Text>}
           </View>
-        )}
-        <View style={styles.headerTitleWrap}>
-          <Text style={styles.headerTitle} numberOfLines={1}>
-            {otherUserName}
-          </Text>
-          {isOtherTyping && <Text style={styles.typingText}>typing...</Text>}
-        </View>
+        </TouchableOpacity>
         <TouchableOpacity
           onPress={() => setMenuOpen((o) => !o)}
           accessibilityLabel="More options"
@@ -298,6 +306,7 @@ const styles = StyleSheet.create({
   },
   avatarImage: { width: 36, height: 36, borderRadius: 18, marginHorizontal: SPACING.sm },
   avatarText: { color: COLORS.textPrimary, fontWeight: '600', fontSize: FONT_SIZES.md },
+  headerProfile: { flex: 1, flexDirection: 'row', alignItems: 'center' },
   headerTitleWrap: { flex: 1 },
   headerTitle: { color: COLORS.textPrimary, fontSize: FONT_SIZES.lg, fontWeight: '600' },
   typingText: { color: COLORS.accent, fontSize: FONT_SIZES.xs },

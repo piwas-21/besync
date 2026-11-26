@@ -16,6 +16,7 @@ import { EditPromptsScreen } from '../screens/main/EditPromptsScreen';
 import { ChatThreadScreen } from '../screens/main/ChatThreadScreen';
 import { SettingsScreen } from '../screens/main/SettingsScreen';
 import { BlockedUsersScreen } from '../screens/main/BlockedUsersScreen';
+import { PublicProfileScreen } from '../screens/main/PublicProfileScreen';
 import { SyncSignalsScreen } from '../screens/main/SyncSignalsScreen';
 import { PremiumScreen } from '../screens/main/PremiumScreen';
 import { TermsOfServiceScreen } from '../screens/legal/TermsOfServiceScreen';
@@ -113,10 +114,20 @@ export const RootNavigator: React.FC = () => {
                 headerTintColor: COLORS.textPrimary,
               }}
             />
-            <Stack.Screen name="Premium"component={PremiumScreen} options={{ presentation: 'modal' }} />
+            <Stack.Screen name="Premium" component={PremiumScreen} options={{ presentation: 'modal' }} />
             <Stack.Screen name="Terms" component={TermsOfServiceScreen} />
             <Stack.Screen name="Privacy" component={PrivacyPolicyScreen} />
             <Stack.Screen name="ChatThread" component={ChatThreadScreen} />
+            <Stack.Screen
+              name="PublicProfile"
+              component={PublicProfileScreen}
+              options={{
+                headerShown: true,
+                headerTitle: 'Profile',
+                headerStyle: { backgroundColor: COLORS.background },
+                headerTintColor: COLORS.textPrimary,
+              }}
+            />
             <Stack.Screen
               name="Verification"
               component={VerificationScreen}

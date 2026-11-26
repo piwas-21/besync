@@ -43,6 +43,7 @@ export type RootStackParamList = {
   Premium: undefined;
   Terms: undefined;
   Privacy: undefined;
+  PublicProfile: { userId: string };
   ChatThread: {
     conversationId: string;
     otherUserId?: string | null;

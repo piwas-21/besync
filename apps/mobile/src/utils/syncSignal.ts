@@ -52,22 +52,36 @@ export interface SyncSignalErrorInfo {
 const statusOf = (err: unknown): number | undefined =>
   (err as { response?: { status?: number } })?.response?.status;
 
+const messageOf = (err: unknown): string => {
+  const message = (err as { response?: { data?: { message?: unknown } } })?.response?.data?.message;
+  if (Array.isArray(message)) return message.join(' ');
+  return typeof message === 'string' ? message : '';
+};
+
+/** Backend 403 "Your account cannot send Sync Signals" (inactive/deleted account), not the verification one. */
+const isAccountRestrictedMessage = (message: string): boolean =>
+  /cannot send|can't send|inactive/i.test(message) && !/verify/i.test(message);
+
 export const mapSyncSignalError = (
   err: unknown,
   options: { isPremium?: boolean } = {},
 ): SyncSignalErrorInfo => {
   switch (statusOf(err)) {
     case 429:
-      return options.isPremium
-        ? { message: "You've used today's Sync Signals. They refresh tomorrow.", action: 'none' }
-        : {
+      // Premium link only when the user is explicitly NOT premium; unknown status gets no upsell.
+      return options.isPremium === false
+        ? {
             message: "You've used today's Sync Signals.",
             action: 'premium',
             actionLabel: 'Learn about Premium',
-          };
+          }
+        : { message: "You've used today's Sync Signals. They refresh tomorrow.", action: 'none' };
     case 409:
       return { message: "You've already sent a Sync Signal to this person.", action: 'none' };
     case 403:
+      if (isAccountRestrictedMessage(messageOf(err))) {
+        return { message: "Your account can't send Sync Signals right now.", action: 'none' };
+      }
       return {
         message: 'Verify your email or phone to send Sync Signals.',
         action: 'verification',

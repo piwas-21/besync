@@ -525,6 +525,8 @@ const DiscoverDeck: React.FC = () => {
           onClose={() => setSignalOpen(false)}
           onSent={() => {
             setSignalOpen(false);
+            // Drop the profile so a second send (409) is not possible from the deck.
+            removeProfile(currentProfile.id);
             Alert.alert('Sync Signal sent', `Your note is on its way to ${currentProfile.displayName}.`);
           }}
           onProfileUnavailable={() => {

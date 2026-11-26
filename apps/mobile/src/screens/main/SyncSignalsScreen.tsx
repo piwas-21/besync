@@ -15,13 +15,14 @@ import {
   RefreshControl,
   TouchableOpacity,
 } from 'react-native';
-import { useFocusEffect } from '@react-navigation/native';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import { COLORS, SPACING, FONT_SIZES } from '../../constants';
 import { syncSignalApi, ReceivedSyncSignal } from '../../api/syncSignal';
 
 const FALLBACK_NAME = 'Someone';
 
 export const SyncSignalsScreen: React.FC = () => {
+  const navigation = useNavigation<any>();
   const [signals, setSignals] = useState<ReceivedSyncSignal[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -67,7 +68,13 @@ export const SyncSignalsScreen: React.FC = () => {
   const renderItem = ({ item }: { item: ReceivedSyncSignal }) => {
     const name = item.senderName || FALLBACK_NAME;
     return (
-      <View style={styles.card}>
+      <TouchableOpacity
+        style={styles.card}
+        activeOpacity={0.7}
+        onPress={() => navigation.navigate('PublicProfile', { userId: item.fromUserId })}
+        accessibilityRole="button"
+        accessibilityLabel={`View ${name}'s profile`}
+      >
         {item.senderPhoto ? (
           <Image source={{ uri: item.senderPhoto }} style={styles.avatar} />
         ) : (
@@ -80,7 +87,7 @@ export const SyncSignalsScreen: React.FC = () => {
           <Text style={styles.signalMessage}>{item.message}</Text>
           <Text style={styles.date}>{new Date(item.createdAt).toLocaleDateString()}</Text>
         </View>
-      </View>
+      </TouchableOpacity>
     );
   };
 
