@@ -4,8 +4,7 @@
  */
 
 import apiClient from './client';
-import { storage } from '../utils/storage';
-import { AUTH_TOKEN_KEY } from '../constants';
+import { clearTokens, getAccessToken, getRefreshToken, saveTokens } from '../utils/authTokens';
 
 // Types
 export interface LoginCredentials {
@@ -26,14 +25,20 @@ export interface SocialLoginData {
 }
 
 export interface SocialAuthResponse {
+  /** Short-lived access token (15 min) */
   token: string;
+  /** Opaque rotating refresh token, kept in the secure store */
+  refreshToken: string;
   user: User;
   isNewUser: boolean;
   provider: string;
 }
 
 export interface AuthResponse {
+  /** Short-lived access token (15 min) */
   token: string;
+  /** Opaque rotating refresh token, kept in the secure store */
+  refreshToken: string;
   user: User;
   emailVerificationSent?: boolean;
 }
@@ -57,10 +62,9 @@ export const authApi = {
    */
   login: async (credentials: LoginCredentials): Promise<AuthResponse> => {
     const response = await apiClient.post<AuthResponse>('/auth/login', credentials);
-    
-    // Store token (backend uses single JWT)
-    await storage.setItem(AUTH_TOKEN_KEY, response.data.token);
-    
+
+    await saveTokens(response.data);
+
     return response.data;
   },
 
@@ -69,10 +73,9 @@ export const authApi = {
    */
   register: async (data: RegisterData): Promise<AuthResponse> => {
     const response = await apiClient.post<AuthResponse>('/auth/register', data);
-    
-    // Store token (backend uses single JWT)
-    await storage.setItem(AUTH_TOKEN_KEY, response.data.token);
-    
+
+    await saveTokens(response.data);
+
     return response.data;
   },
 
@@ -82,23 +85,43 @@ export const authApi = {
    */
   socialLogin: async (data: SocialLoginData): Promise<SocialAuthResponse> => {
     const response = await apiClient.post<SocialAuthResponse>('/auth/social', data);
-    
-    // Store token
-    await storage.setItem(AUTH_TOKEN_KEY, response.data.token);
-    
+
+    await saveTokens(response.data);
+
     return response.data;
   },
 
   /**
-   * Logout - clear tokens
+   * Link a Google / Apple identity to the signed-in account (used when social login
+   * refused to merge into an existing, unverified email account).
+   */
+  linkSocial: async (data: SocialLoginData): Promise<void> => {
+    await apiClient.post('/auth/social/link', data);
+  },
+
+  /**
+   * Logout - revoke this session on the server (refresh token + access token), then clear
+   * the tokens locally even if the request fails.
    */
   logout: async (): Promise<void> => {
     try {
-      await apiClient.post('/auth/logout');
+      const refreshToken = await getRefreshToken();
+      await apiClient.post('/auth/logout', refreshToken ? { refreshToken } : {});
     } catch {
       // Ignore logout errors
     } finally {
-      await storage.deleteItem(AUTH_TOKEN_KEY);
+      await clearTokens();
+    }
+  },
+
+  /**
+   * Log out everywhere - revoke every session of this account, then clear local tokens.
+   */
+  logoutAll: async (): Promise<void> => {
+    try {
+      await apiClient.post('/auth/logout-all');
+    } finally {
+      await clearTokens();
     }
   },
 
@@ -118,11 +141,12 @@ export const authApi = {
   },
 
   /**
-   * Check if user has valid token stored
+   * Check if a session may exist: an expired access token is fine while a refresh token
+   * is stored (the client renews it on the first 401).
    */
   hasStoredToken: async (): Promise<boolean> => {
-    const token = await storage.getItem(AUTH_TOKEN_KEY);
-    return !!token;
+    const [token, refreshToken] = await Promise.all([getAccessToken(), getRefreshToken()]);
+    return !!token || !!refreshToken;
   },
 };
 
