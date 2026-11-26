@@ -273,14 +273,92 @@ describe('AuthService sessions', () => {
         expect(live()).toHaveLength(0); // the whole family, thief's token included
       });
 
-      it('the same token retried a SECOND time (successor already killed) -> family revoked', async () => {
+      it('LOST RESPONSE TWICE: T0 -> T1 (lost) -> retry T0 -> T2 (lost) -> retry T0 -> T3 keeps the user in with one live token', async () => {
         installTable([row('T0')]);
-        await h.service.refreshSession(raw('T0'));
-        await h.service.refreshSession(raw('T0')); // first retry: allowed
+        await h.service.refreshSession(raw('T0')); // T1, answer lost
+        const t2 = await h.service.refreshSession(raw('T0')); // retry, answer lost again
+        const t3 = await h.service.refreshSession(raw('T0')); // retry again
+
+        expect(t3.refreshToken).toEqual(expect.any(String));
+        expect(live()).toHaveLength(1);
+        expect(live()[0]!.tokenHash).toBe(sha256(t3.refreshToken));
+        expect(live()[0]!.tokenHash).not.toBe(sha256(t2.refreshToken)); // T2 was killed
+        // the presented token points at the newest successor
+        expect(byName('T0').replacedById).toBe(live()[0]!.id);
+        // and the user can carry on normally with T3
+        await expect(h.service.refreshSession(t3.refreshToken)).resolves.toBeDefined();
+        expect(live()).toHaveLength(1);
+      });
+
+      it('the window stays anchored to the ORIGINAL rotation: retries never extend it', async () => {
+        installTable([row('T0', { revokedAt: ago(23 * 3600_000), replacedById: 'S' }), row('S')]);
+        const rotatedAt = byName('T0').revokedAt;
+
+        await h.service.refreshSession(raw('T0')); // inside the 24 h window: allowed
+
+        expect(byName('T0').revokedAt).toBe(rotatedAt); // unchanged by the retry
+        byName('T0').revokedAt = ago(25 * 3600_000); // time passes: now past 24 h after the rotation
+        await expect(h.service.refreshSession(raw('T0'))).rejects.toThrow(UnauthorizedException);
+        expect(live()).toHaveLength(0);
+      });
+
+      it('THIEF FIRST after a lost retry: T0 -> T1, user retries -> T2 (lost), thief retries T0 -> T3, user presents T2 -> family revoked', async () => {
+        installTable([row('T0')]);
+        await h.service.refreshSession(raw('T0')); // T1 (lost)
+        const t2 = await h.service.refreshSession(raw('T0')); // user's retry -> T2 (lost)
+        const t3 = await h.service.refreshSession(raw('T0')); // thief replays T0 -> T3, kills T2
+        expect(live()).toHaveLength(1);
+
+        await expect(h.service.refreshSession(t2.refreshToken)).rejects.toThrow(UnauthorizedException);
+
+        expect(live()).toHaveLength(0); // including the thief's T3
+        expect(t3.refreshToken).toEqual(expect.any(String));
+      });
+
+      it('once the successor has been USED, the old token is no longer retryable -> family revoked', async () => {
+        installTable([row('T0')]);
+        await h.service.refreshSession(raw('T0')); // T1
+        const t2 = await h.service.refreshSession(raw('T0')); // retry -> T2
+        await h.service.refreshSession(t2.refreshToken); // the user uses T2 normally -> T3
 
         await expect(h.service.refreshSession(raw('T0'))).rejects.toThrow(UnauthorizedException);
 
         expect(live()).toHaveLength(0);
+      });
+
+      it('RECOVERS after 5 minutes (a suspended or killed app that never saw the answer)', async () => {
+        installTable([row('T0', { revokedAt: ago(5 * 60_000), replacedById: 'S' }), row('S')]);
+
+        const result = await h.service.refreshSession(raw('T0'));
+
+        expect(result.refreshToken).toEqual(expect.any(String));
+        expect(live()).toHaveLength(1);
+      });
+
+      it('RECOVERS after 23 hours but not after 24 hours (default window)', async () => {
+        installTable([row('T0', { revokedAt: ago(23 * 3600_000), replacedById: 'S' }), row('S')]);
+        await expect(h.service.refreshSession(raw('T0'))).resolves.toBeDefined();
+
+        installTable([row('T0', { revokedAt: ago(24 * 3600_000 + 1_000), replacedById: 'S' }), row('S')]);
+        await expect(h.service.refreshSession(raw('T0'))).rejects.toThrow(UnauthorizedException);
+        expect(live()).toHaveLength(0);
+      });
+
+      it('the window is configurable: JWT_LOST_RESPONSE_WINDOW=10m', async () => {
+        const short = createAuthHarness({ JWT_LOST_RESPONSE_WINDOW: '10m' });
+        // (a separate harness: re-point the helpers at it)
+        h = short;
+        h.prisma.user.findUnique.mockResolvedValue({ ...mockUser, tokenVersion: 3 });
+        h.prisma.$queryRaw.mockResolvedValue([{ token_version: 3, account_status: 'ACTIVE' }]);
+        installTable([row('T0', { revokedAt: ago(9 * 60_000), replacedById: 'S' }), row('S')]);
+        await expect(h.service.refreshSession(raw('T0'))).resolves.toBeDefined();
+
+        installTable([row('T0', { revokedAt: ago(11 * 60_000), replacedById: 'S' }), row('S')]);
+        await expect(h.service.refreshSession(raw('T0'))).rejects.toThrow(UnauthorizedException);
+      });
+
+      it('an invalid JWT_LOST_RESPONSE_WINDOW fails at boot', () => {
+        expect(() => createAuthHarness({ JWT_LOST_RESPONSE_WINDOW: 'soon' })).toThrow(/Invalid duration/);
       });
 
       it('successor already ROTATED (token two rotations back) -> family revoked', async () => {
@@ -295,23 +373,6 @@ describe('AuthService sessions', () => {
 
         expect(live()).toHaveLength(0);
         expect(h.prisma.refreshToken.create).not.toHaveBeenCalled();
-      });
-
-      it('older than 120 s -> family revoked', async () => {
-        installTable([row('T0', { revokedAt: ago(121_000), replacedById: 'S' }), row('S')]);
-
-        await expect(h.service.refreshSession(raw('T0'))).rejects.toThrow(UnauthorizedException);
-
-        expect(live()).toHaveLength(0);
-        expect(h.prisma.refreshToken.create).not.toHaveBeenCalled();
-      });
-
-      it('just inside 120 s is still a retry', async () => {
-        installTable([row('T0', { revokedAt: ago(119_000), replacedById: 'S' }), row('S')]);
-
-        await expect(h.service.refreshSession(raw('T0'))).resolves.toBeDefined();
-
-        expect(live()).toHaveLength(1);
       });
 
       it('a token revoked by logout / reuse detection (no successor) -> family revoked', async () => {

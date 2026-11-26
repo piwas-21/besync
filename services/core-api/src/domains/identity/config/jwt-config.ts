@@ -10,6 +10,8 @@ export const DEFAULT_ACCESS_TTL = '15m';
 export const DEFAULT_REFRESH_TTL = '30d';
 /** Absolute lifetime of a refresh-token family from the login that created it. */
 export const DEFAULT_REFRESH_MAX_TTL = '90d';
+/** How long a replaced refresh token stays retryable after its rotation (lost response). */
+export const DEFAULT_LOST_RESPONSE_WINDOW = '24h';
 
 const MIN_SECRET_BYTES = 32;
 

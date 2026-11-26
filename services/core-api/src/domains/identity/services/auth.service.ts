@@ -42,6 +42,7 @@ import {
   DEFAULT_ACCESS_TTL,
   DEFAULT_REFRESH_TTL,
   DEFAULT_REFRESH_MAX_TTL,
+  DEFAULT_LOST_RESPONSE_WINDOW,
   parseDurationSeconds,
 } from '../config/jwt-config';
 
@@ -61,9 +62,6 @@ const MAIL_WINDOW_SECONDS = 60 * 60;
 const DUMMY_PASSWORD_HASH = '$2b$12$eAuIvsdsCDA4MSl3Fphc4.aHVbP58FIYCywCXh0hMAUz47.smA.SW';
 
 const UNKNOWN_IP = 'unknown';
-
-/** A replaced refresh token may be retried (lost response) for this long after its rotation. */
-const LOST_RESPONSE_WINDOW_MS = 120_000;
 
 const GENERIC_REGISTER_ERROR =
   'We could not create an account with these details. If you already have an account, sign in or reset your password.';
@@ -100,6 +98,8 @@ export class AuthService {
   private readonly accessTtlSeconds: number;
   private readonly refreshTtlSeconds: number;
   private readonly refreshMaxSeconds: number;
+  /** How long after its rotation a replaced refresh token may still be retried (lost response). */
+  private readonly lostResponseWindowMs: number;
 
   constructor(
     private readonly prisma: PrismaService,
@@ -121,6 +121,10 @@ export class AuthService {
       this.refreshTtlSeconds,
       parseDurationSeconds(this.config.get<string>('JWT_REFRESH_MAX_TTL', DEFAULT_REFRESH_MAX_TTL)),
     );
+    this.lostResponseWindowMs =
+      parseDurationSeconds(
+        this.config.get<string>('JWT_LOST_RESPONSE_WINDOW', DEFAULT_LOST_RESPONSE_WINDOW),
+      ) * 1000;
   }
 
   /**
@@ -446,16 +450,26 @@ export class AuthService {
    * committed the rotation but the client never stored the answer (signal loss, timeout, app
    * killed) and presents the same token again. That is accepted only when
    *   - the presented token was replaced by a normal rotation (it has a successor),
-   *   - that rotation happened less than 120 s ago, and
+   *   - that rotation happened within JWT_LOST_RESPONSE_WINDOW (default 24 h), and
    *   - the successor was never used: it is not revoked and has no successor of its own.
    * Then the unused successor is KILLED (revoked, no successor) and a fresh token is issued from
-   * the presented token's position, so still exactly one live token exists. If a thief retries
-   * first, the real user's next refresh presents the killed successor: revoked, outside the rule,
-   * family revoked. There is no repeatable grace: a second retry of the same token finds its
-   * successor killed and revokes the family. All of it runs inside the user-row-locked
-   * transaction, so it cannot interleave with a rotation, logout or revokeAllSessions. A family
-   * also ends at its absolute lifetime (JWT_REFRESH_MAX_TTL). The mobile client additionally
-   * refreshes single-flight (apps/mobile/src/api/tokenRefresh.ts).
+   * the presented token's position, which now points at it. Each retry therefore kills the
+   * previous unused successor, so exactly one live token ever exists, and a retry whose own
+   * answer is lost can be retried again (the window stays anchored to the ORIGINAL rotation).
+   *
+   * Why this is safe:
+   *   - "Successor unused" is what keeps a single live chain. The moment anybody uses the
+   *     successor (a normal refresh), the presented token is no longer retryable: reuse, family
+   *     revoked.
+   *   - A thief replaying the token inside the window kills the real user's unused successor and
+   *     takes the chain, but it is detected on the real user's next refresh: they present the
+   *     killed token (revoked, no successor, outside the rule) and the whole family is revoked.
+   *   - The window only bounds how long an IDLE device (suspended or killed app that never saw the
+   *     answer) can still recover; it is not what makes the rule safe.
+   * All of it runs inside the user-row-locked transaction, so it cannot interleave with a
+   * rotation, logout or revokeAllSessions. A family also ends at its absolute lifetime
+   * (JWT_REFRESH_MAX_TTL). The mobile client additionally refreshes single-flight
+   * (apps/mobile/src/api/tokenRefresh.ts).
    */
   async refreshSession(rawRefreshToken: string): Promise<SessionTokens> {
     const existing = await this.prisma.refreshToken.findUnique({
@@ -474,7 +488,7 @@ export class AuthService {
     if (replaced) {
       const withinWindow =
         !!existing.replacedById &&
-        now.getTime() - existing.revokedAt!.getTime() <= LOST_RESPONSE_WINDOW_MS &&
+        now.getTime() - existing.revokedAt!.getTime() <= this.lostResponseWindowMs &&
         existing.familyExpiresAt > now;
       // Anything else (revoked by logout / reuse detection, too old, family over): strict
       if (!withinWindow) {
@@ -532,7 +546,7 @@ export class AuthService {
       if (
         !presented?.revokedAt ||
         !presented.replacedById ||
-        now.getTime() - presented.revokedAt.getTime() > LOST_RESPONSE_WINDOW_MS
+        now.getTime() - presented.revokedAt.getTime() > this.lostResponseWindowMs
       ) {
         return null;
       }
@@ -554,7 +568,7 @@ export class AuthService {
       });
       if (killed.count !== 1) return null;
 
-      return this.storeRefreshToken(
+      const raw = await this.storeRefreshToken(
         existing.userId,
         existing.familyId,
         newId,
@@ -562,6 +576,15 @@ export class AuthService {
         now,
         tx,
       );
+
+      // The presented token now points at the new successor, so if THIS answer is lost as well
+      // the client can retry the same token again (the next retry kills this new token in turn).
+      // revokedAt is NOT touched: the window stays anchored to the original rotation.
+      await tx.refreshToken.updateMany({
+        where: { id: presented.id },
+        data: { replacedById: newId },
+      });
+      return raw;
     });
   }
 

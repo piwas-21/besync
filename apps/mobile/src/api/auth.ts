@@ -66,7 +66,11 @@ export interface User {
  * stored tokens, flag the logout, and only then call the server with the captured tokens.
  * The tokens are cleared even when the call fails.
  */
-const revokeOnServer = async (path: string, sendRefreshToken: boolean): Promise<void> => {
+const revokeOnServer = async (
+  path: string,
+  sendRefreshToken: boolean,
+  rethrow: boolean,
+): Promise<void> => {
   setLoggingOut(true);
   try {
     let accessToken: string | null;
@@ -83,8 +87,9 @@ const revokeOnServer = async (path: string, sendRefreshToken: boolean): Promise<
     await apiClient.post(path, refreshToken ? { refreshToken } : {}, {
       headers: { Authorization: `Bearer ${accessToken}` },
     });
-  } catch {
-    // Ignore logout errors: the local session is gone either way
+  } catch (error) {
+    // Local clearing below is unconditional; only logout-everywhere reports a server failure
+    if (rethrow) throw error;
   } finally {
     await clearTokens();
     setLoggingOut(false);
@@ -140,14 +145,16 @@ export const authApi = {
    * the tokens locally even if the request fails.
    */
   logout: async (): Promise<void> => {
-    await revokeOnServer('/auth/logout', true);
+    // best effort: the local session is gone either way
+    await revokeOnServer('/auth/logout', true, false);
   },
 
   /**
    * Log out everywhere - revoke every session of this account, then clear local tokens.
    */
   logoutAll: async (): Promise<void> => {
-    await revokeOnServer('/auth/logout-all', false);
+    // the caller must learn that the OTHER sessions were not revoked: server errors are rethrown
+    await revokeOnServer('/auth/logout-all', false, true);
   },
 
   /**
