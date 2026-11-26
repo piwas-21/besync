@@ -357,6 +357,160 @@ describe('AuthService sessions', () => {
         await expect(h.service.refreshSession(raw('T0'))).rejects.toThrow(UnauthorizedException);
       });
 
+      describe('reuse revocation is serialised with rotation / retry (user-row lock)', () => {
+        /** user row state + a FOR UPDATE mutex that holds from lock until the transaction ends */
+        const installLockedDatabase = (tokenVersion: number) => {
+          const state = { tokenVersion };
+          let tail: Promise<unknown> = Promise.resolve();
+          h.prisma.$queryRaw.mockImplementation(async () => [
+            { token_version: state.tokenVersion, account_status: 'ACTIVE' },
+          ]);
+          h.prisma.user.update.mockImplementation(async ({ data }: any) => {
+            if (data.tokenVersion?.increment) state.tokenVersion += data.tokenVersion.increment;
+            return mockUser;
+          });
+          h.prisma.$transaction.mockImplementation((arg: unknown) => {
+            if (Array.isArray(arg)) return Promise.all(arg);
+            // serialise whole transactions: the row lock is taken first thing in each of them
+            const run = tail.then(() => (arg as (tx: unknown) => Promise<unknown>)(h.prisma));
+            tail = run.catch(() => undefined);
+            return run;
+          });
+          return state;
+        };
+
+        const setup = () => {
+          installTable([
+            row('T0', { revokedAt: ago(10_000), replacedById: 'S' }), // user's token, lost answer
+            row('S'), // its unused successor
+            row('K', { revokedAt: ago(5_000), replacedById: null }), // a killed token of the family
+          ]);
+          return installLockedDatabase(3);
+        };
+        const later = () => new Promise((resolve) => setTimeout(resolve, 0)); // let the other start first
+        const reuse = (delay = false) =>
+          (delay ? later() : Promise.resolve()).then(() =>
+            h.service.refreshSession(raw('K')).catch(() => 'rejected'),
+          );
+        const retry = (delay = false) =>
+          (delay ? later() : Promise.resolve()).then(() =>
+            h.service.refreshSession(raw('T0')).catch(() => 'rejected'),
+          );
+
+        it('retry first, reuse second: the retry token is revoked too -> zero live tokens, tokenVersion bumped', async () => {
+          const state = setup();
+
+          await Promise.all([retry(), reuse(true)]); // the retry holds the lock first
+
+          expect(live()).toHaveLength(0);
+          expect(state.tokenVersion).toBe(4);
+        });
+
+        it('reuse first, retry second: the retry sees the bumped tokenVersion and is refused -> zero live tokens', async () => {
+          const state = setup();
+
+          await Promise.all([reuse(), retry(true)]); // the reuse detection holds the lock first
+
+          expect(live()).toHaveLength(0);
+          expect(state.tokenVersion).toBeGreaterThanOrEqual(4);
+        });
+
+        it('takes the user-row lock BEFORE revoking, and revokes + bumps in one transaction', async () => {
+          installTable([row('K', { revokedAt: ago(5_000), replacedById: null }), row('Live')]);
+
+          await expect(h.service.refreshSession(raw('K'))).rejects.toThrow(UnauthorizedException);
+
+          expect(typeof h.prisma.$transaction.mock.calls[0]![0]).toBe('function');
+          expect(String(h.prisma.$queryRaw.mock.calls[0]![0].join(''))).toMatch(/FOR UPDATE/);
+          const lockOrder = h.prisma.$queryRaw.mock.invocationCallOrder[0]!;
+          expect(lockOrder).toBeLessThan(h.prisma.refreshToken.updateMany.mock.invocationCallOrder[0]!);
+          expect(h.prisma.user.update).toHaveBeenCalledWith({
+            where: { id: mockUser.id },
+            data: { tokenVersion: { increment: 1 } },
+          });
+          expect(live()).toHaveLength(0);
+        });
+
+        it('closes the sockets of the compromised session', async () => {
+          installTable([row('K', { revokedAt: ago(5_000), replacedById: null })]);
+
+          await expect(h.service.refreshSession(raw('K'))).rejects.toThrow(UnauthorizedException);
+
+          expect(h.sessionEvents.emitSessionRevoked).toHaveBeenCalledWith({
+            userId: mockUser.id,
+            sessionId: FAMILY,
+          });
+        });
+
+        it('does not try to bump a user that no longer exists', async () => {
+          installTable([row('K', { revokedAt: ago(5_000), replacedById: null })]);
+          h.prisma.$queryRaw.mockResolvedValue([]);
+
+          await expect(h.service.refreshSession(raw('K'))).rejects.toThrow(UnauthorizedException);
+
+          expect(h.prisma.user.update).not.toHaveBeenCalled();
+          expect(live()).toHaveLength(0);
+        });
+      });
+
+      it('claim lost to a concurrent rotation of the same token: re-checked under the lock, it is taken as a retry', async () => {
+        // the unlocked read still saw T0 active, but by the time we hold the lock a concurrent
+        // request already rotated it (T0 -> S, S unused, just now)
+        installTable([row('T0'), row('S')]);
+        const realFindUnique = h.prisma.refreshToken.findUnique.getMockImplementation()!;
+        let firstRead = true;
+        h.prisma.refreshToken.findUnique.mockImplementation(async (args: any) => {
+          const found = await realFindUnique(args);
+          if (firstRead && args.where.tokenHash) {
+            firstRead = false;
+            return { ...found }; // stale snapshot: T0 active
+          }
+          return found;
+        });
+        byName('T0').revokedAt = new Date(); // the concurrent rotation commits first
+        byName('T0').replacedById = 'S';
+
+        const result = await h.service.refreshSession(raw('T0'));
+
+        expect(result.refreshToken).toEqual(expect.any(String));
+        expect(live()).toHaveLength(1); // S killed, one fresh token
+        expect(byName('S').replacedById).toBeNull();
+        expect(byName('S').revokedAt).toBeInstanceOf(Date);
+      });
+
+      it('claim lost and the token does NOT qualify as a retry (successor already used): family revoked + tokenVersion bumped', async () => {
+        installTable([row('T0'), row('S', { revokedAt: new Date(), replacedById: 'S2' }), row('S2')]);
+        const realFindUnique = h.prisma.refreshToken.findUnique.getMockImplementation()!;
+        let firstRead = true;
+        h.prisma.refreshToken.findUnique.mockImplementation(async (args: any) => {
+          const found = await realFindUnique(args);
+          if (firstRead && args.where.tokenHash) {
+            firstRead = false;
+            return { ...found };
+          }
+          return found;
+        });
+        byName('T0').revokedAt = new Date();
+        byName('T0').replacedById = 'S';
+
+        await expect(h.service.refreshSession(raw('T0'))).rejects.toThrow(UnauthorizedException);
+
+        expect(live()).toHaveLength(0);
+        expect(h.prisma.user.update).toHaveBeenCalledWith({
+          where: { id: mockUser.id },
+          data: { tokenVersion: { increment: 1 } },
+        });
+      });
+
+      it('JWT_LOST_RESPONSE_WINDOW above 7 days, or above JWT_REFRESH_TTL, fails at boot', () => {
+        expect(() => createAuthHarness({ JWT_LOST_RESPONSE_WINDOW: '8d' })).toThrow(/at most 7d/);
+        expect(() =>
+          createAuthHarness({ JWT_REFRESH_TTL: '1d', JWT_LOST_RESPONSE_WINDOW: '2d' }),
+        ).toThrow(/JWT_REFRESH_TTL/);
+        // a short refresh TTL with the default window is fine (the default adapts)
+        expect(() => createAuthHarness({ JWT_REFRESH_TTL: '12h' })).not.toThrow();
+      });
+
       it('an invalid JWT_LOST_RESPONSE_WINDOW fails at boot', () => {
         expect(() => createAuthHarness({ JWT_LOST_RESPONSE_WINDOW: 'soon' })).toThrow(/Invalid duration/);
       });

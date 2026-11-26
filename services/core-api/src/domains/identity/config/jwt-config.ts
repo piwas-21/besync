@@ -12,6 +12,8 @@ export const DEFAULT_REFRESH_TTL = '30d';
 export const DEFAULT_REFRESH_MAX_TTL = '90d';
 /** How long a replaced refresh token stays retryable after its rotation (lost response). */
 export const DEFAULT_LOST_RESPONSE_WINDOW = '24h';
+/** Hard upper bound of JWT_LOST_RESPONSE_WINDOW. */
+export const MAX_LOST_RESPONSE_WINDOW_SECONDS = 7 * 24 * 60 * 60;
 
 const MIN_SECRET_BYTES = 32;
 
@@ -60,6 +62,30 @@ export function parseDurationSeconds(value: string | number): number {
   const seconds = amount * UNITS_IN_SECONDS[(match[2] ?? 's').toLowerCase()]!;
   if (seconds <= 0) {
     throw new Error(`Invalid duration "${value}"`);
+  }
+  return seconds;
+}
+
+/**
+ * JWT_LOST_RESPONSE_WINDOW in seconds: how long after a refresh-token rotation the replaced
+ * token may still be retried (lost response). Unset: 24h, or JWT_REFRESH_TTL if that is shorter.
+ * An explicit value must not exceed 7 days nor JWT_REFRESH_TTL (a replaced token cannot be
+ * retryable longer than a token lives); a violation throws, so a bad config fails at boot.
+ */
+export function resolveLostResponseWindowSeconds(
+  value: string | undefined,
+  refreshTtlSeconds: number,
+): number {
+  const ceiling = Math.min(MAX_LOST_RESPONSE_WINDOW_SECONDS, refreshTtlSeconds);
+  if (value === undefined || value.trim() === '') {
+    return Math.min(parseDurationSeconds(DEFAULT_LOST_RESPONSE_WINDOW), ceiling);
+  }
+  const seconds = parseDurationSeconds(value);
+  if (seconds > MAX_LOST_RESPONSE_WINDOW_SECONDS) {
+    throw new Error('JWT_LOST_RESPONSE_WINDOW must be at most 7d');
+  }
+  if (seconds > refreshTtlSeconds) {
+    throw new Error('JWT_LOST_RESPONSE_WINDOW must not exceed JWT_REFRESH_TTL');
   }
   return seconds;
 }

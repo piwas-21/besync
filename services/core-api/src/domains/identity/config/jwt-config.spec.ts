@@ -1,4 +1,4 @@
-import { assertJwtSecret, parseDurationSeconds } from './jwt-config';
+import { assertJwtSecret, parseDurationSeconds, resolveLostResponseWindowSeconds } from './jwt-config';
 
 const STRONG = 'f3a9c1d27be84d56a0b1c2d3e4f5061728394a5b6c7d8e9f001122334455aabb';
 
@@ -37,6 +37,41 @@ describe('assertJwtSecret', () => {
     expect(assertJwtSecret('test-secret', 'test')).toBe('test-secret');
     expect(() => assertJwtSecret('', 'development')).toThrow(/not configured/);
     expect(() => assertJwtSecret(undefined, 'test')).toThrow(/not configured/);
+  });
+});
+
+describe('resolveLostResponseWindowSeconds', () => {
+  const DAY = 24 * 60 * 60;
+  const REFRESH_30D = 30 * DAY;
+
+  it('defaults to 24h', () => {
+    expect(resolveLostResponseWindowSeconds(undefined, REFRESH_30D)).toBe(DAY);
+    expect(resolveLostResponseWindowSeconds('', REFRESH_30D)).toBe(DAY);
+  });
+
+  it('the default never exceeds a shorter JWT_REFRESH_TTL', () => {
+    expect(resolveLostResponseWindowSeconds(undefined, 6 * 60 * 60)).toBe(6 * 60 * 60);
+  });
+
+  it('accepts explicit values up to 7 days', () => {
+    expect(resolveLostResponseWindowSeconds('10m', REFRESH_30D)).toBe(600);
+    expect(resolveLostResponseWindowSeconds('7d', REFRESH_30D)).toBe(7 * DAY);
+  });
+
+  it('rejects more than 7 days, however long the refresh token lives', () => {
+    expect(() => resolveLostResponseWindowSeconds('8d', 90 * DAY)).toThrow(/at most 7d/);
+    expect(() => resolveLostResponseWindowSeconds('604801', 90 * DAY)).toThrow(
+      /at most 7d/,
+    );
+  });
+
+  it('rejects a value above JWT_REFRESH_TTL', () => {
+    expect(() => resolveLostResponseWindowSeconds('2d', DAY)).toThrow(/JWT_REFRESH_TTL/);
+    expect(resolveLostResponseWindowSeconds('1d', DAY)).toBe(DAY); // equal is fine
+  });
+
+  it('rejects an unparsable value', () => {
+    expect(() => resolveLostResponseWindowSeconds('soon', REFRESH_30D)).toThrow(/Invalid duration/);
   });
 });
 
