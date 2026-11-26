@@ -180,7 +180,8 @@ export class StorageService implements OnModuleInit {
     });
 
     await this.client.send(command);
-    this.logger.debug(`Deleted object: ${key}`);
+    // No key in the log: keys embed user ids (GDPR: logs must not carry personal identifiers)
+    this.logger.debug('Deleted object');
   }
 
   /**
@@ -198,7 +199,7 @@ export class StorageService implements OnModuleInit {
     });
 
     await this.client.send(command);
-    this.logger.debug(`Copied object: ${sourceKey} -> ${destinationKey}`);
+    this.logger.debug('Copied object'); // no keys: they embed user ids
   }
 
   /**
@@ -211,7 +212,7 @@ export class StorageService implements OnModuleInit {
    */
   async deleteByPrefix(prefix: string): Promise<number> {
     if (!isSafeFolderPrefix(prefix)) {
-      throw new Error(`Refusing to bulk delete with unsafe prefix "${prefix}"`);
+      throw new Error('Refusing to bulk delete with an unsafe prefix');
     }
 
     let deleted = 0;
@@ -225,12 +226,13 @@ export class StorageService implements OnModuleInit {
       // A listing shorter than a full page was the last one
       if (objects.length < DELETE_PAGE_SIZE) {
         if (deleted > 0) {
-          this.logger.log(`Bulk deleted ${deleted} objects with prefix: ${prefix}`);
+          // Count only: the prefix embeds a user id
+          this.logger.log(`Bulk deleted ${deleted} objects`);
         }
         return deleted;
       }
     }
-    throw new Error(`Bulk delete gave up after ${MAX_DELETE_ROUNDS} rounds for prefix "${prefix}"`);
+    throw new Error(`Bulk delete gave up after ${MAX_DELETE_ROUNDS} rounds`);
   }
 
   /**

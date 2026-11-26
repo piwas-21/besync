@@ -1,4 +1,10 @@
-import { ForbiddenException, HttpException, NotFoundException, UnauthorizedException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  HttpException,
+  NotFoundException,
+  ServiceUnavailableException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import * as bcrypt from 'bcrypt';
 import {
   DELETE_REAUTH_POLICY,
@@ -6,6 +12,8 @@ import {
   DeletionReauthService,
   MAX_SOCIAL_TOKEN_AGE_SECONDS,
   readIssuedAtSeconds,
+  USE_PASSWORD_MESSAGE,
+  USE_SOCIAL_MESSAGE,
 } from './deletion-reauth.service';
 import { SocialProvider } from '../dto/social-login.dto';
 
@@ -35,15 +43,34 @@ describe('DeletionReauthService', () => {
     recordFailure: jest.fn(),
     reset: jest.fn(),
   };
+  const redis = { isConnected: jest.fn() };
+  const config = { get: jest.fn() };
   let service: DeletionReauthService;
+
+  /** A password account (the default) and a social-only account (has_password false). */
+  const passwordAccount = () => ({ passwordHash, hasPassword: true, googleSub: 'g-sub-1', appleSub: null });
+  const socialOnlyAccount = () => ({
+    passwordHash: '$2b$04$unguessablerandomhashunguessablerandomhashunguessablera',
+    hasPassword: false,
+    googleSub: 'g-sub-1',
+    appleSub: null,
+  });
 
   beforeEach(() => {
     jest.resetAllMocks();
+    redis.isConnected.mockReturnValue(true);
+    config.get.mockReturnValue('production');
     backoff.assertNotLocked.mockResolvedValue(undefined);
     backoff.recordFailure.mockResolvedValue(undefined);
     backoff.reset.mockResolvedValue(undefined);
-    prisma.user.findUnique.mockResolvedValue({ passwordHash, googleSub: 'g-sub-1', appleSub: null });
-    service = new DeletionReauthService(prisma as never, verifier as never, backoff as never);
+    prisma.user.findUnique.mockResolvedValue(passwordAccount());
+    service = new DeletionReauthService(
+      prisma as never,
+      verifier as never,
+      backoff as never,
+      redis as never,
+      config as never,
+    );
   });
 
   describe('missing proof', () => {
@@ -121,8 +148,83 @@ describe('DeletionReauthService', () => {
     });
   });
 
-  describe('social ID token', () => {
+  describe('one kind of proof per account', () => {
+    it('a password account must use the password: a valid social token is refused (and not even verified)', async () => {
+      verifier.verify.mockResolvedValue({ provider: 'google', sub: 'g-sub-1', emailVerified: true });
+
+      await expect(
+        service.assertRecentAuth(USER_ID, {
+          socialProvider: SocialProvider.GOOGLE,
+          idToken: fakeJwt(nowSeconds()),
+        }),
+      ).rejects.toThrow(USE_PASSWORD_MESSAGE);
+
+      expect(verifier.verify).not.toHaveBeenCalled();
+      expect(backoff.recordFailure).not.toHaveBeenCalled(); // nothing was guessed
+    });
+
+    it('a social-only account cannot use a password (the stored hash is unguessable): 401, no bcrypt', async () => {
+      prisma.user.findUnique.mockResolvedValue(socialOnlyAccount());
+      const compare = jest.spyOn(bcrypt, 'compare');
+
+      await expect(service.assertRecentAuth(USER_ID, { password: 'anything' })).rejects.toThrow(USE_SOCIAL_MESSAGE);
+
+      expect(compare).not.toHaveBeenCalled();
+      expect(backoff.recordFailure).not.toHaveBeenCalled();
+      compare.mockRestore();
+    });
+
+    it('a social-only account that also sends a password is judged by the token alone', async () => {
+      prisma.user.findUnique.mockResolvedValue(socialOnlyAccount());
+      verifier.verify.mockResolvedValue({ provider: 'google', sub: 'g-sub-1', emailVerified: true });
+
+      await expect(
+        service.assertRecentAuth(USER_ID, {
+          password: 'ignored',
+          socialProvider: SocialProvider.GOOGLE,
+          idToken: fakeJwt(nowSeconds() - 10),
+        }),
+      ).resolves.toBeUndefined();
+    });
+  });
+
+  describe('fails closed when Redis is down', () => {
+    it('answers 503 in a production-like environment, before anything is checked or deleted', async () => {
+      redis.isConnected.mockReturnValue(false);
+
+      await expect(
+        service.assertRecentAuth(USER_ID, { password: 'correct horse battery' }),
+      ).rejects.toThrow(ServiceUnavailableException);
+
+      expect(backoff.assertNotLocked).not.toHaveBeenCalled();
+      expect(prisma.user.findUnique).not.toHaveBeenCalled();
+    });
+
+    it('also when NODE_ENV is missing or misspelt', async () => {
+      redis.isConnected.mockReturnValue(false);
+      config.get.mockReturnValue(undefined);
+
+      await expect(service.assertRecentAuth(USER_ID, { password: 'x' })).rejects.toThrow(
+        ServiceUnavailableException,
+      );
+    });
+
+    it('lets development and test fall back to the in-process counters', async () => {
+      redis.isConnected.mockReturnValue(false);
+      config.get.mockReturnValue('development');
+
+      await expect(
+        service.assertRecentAuth(USER_ID, { password: 'correct horse battery' }),
+      ).resolves.toBeUndefined();
+    });
+  });
+
+  describe('social ID token (social-only accounts)', () => {
     const token = () => fakeJwt(nowSeconds() - 30);
+
+    beforeEach(() => {
+      prisma.user.findUnique.mockResolvedValue(socialOnlyAccount());
+    });
 
     it('accepts a fresh token whose sub is the one linked to the account', async () => {
       verifier.verify.mockResolvedValue({ provider: 'google', sub: 'g-sub-1', emailVerified: true });

@@ -25,16 +25,22 @@
  * foreign key and with a mandatory user id; they stay as a legal-obligation exception (Art. 17(3)(b))
  * and once the user row is gone they only reference an id that no longer resolves to anybody.
  *
+ * Each account goes through three steps (no database transaction is ever held open across R2):
+ *  A. SHORT transaction: lock the user row (`FOR UPDATE SKIP LOCKED`), RE-CHECK status DELETED and
+ *     the cutoff under the lock, and stamp `purge_started_at`. From this commit on reactivation is
+ *     refused (GdprService.reactivateAccount) and the purge can only be resumed, never undone.
+ *  B. R2 objects are emptied (idempotent, no transaction). A failure leaves the row stamped and the
+ *     account is simply retried by the next run; the row that lets us find the files is never
+ *     deleted before them.
+ *  C. SHORT transaction: lock again, re-check status DELETED and the stamp, delete the non-FK rows
+ *     and the pause log, anonymise the payment markers, delete the user (the rest cascades).
+ *
  * Safety properties:
  *  - Idempotent and safe to re-run: deleting nothing succeeds, a crashed run resumes next day.
- *  - Each account is purged in ONE transaction holding `SELECT ... FOR UPDATE SKIP LOCKED` on its
- *    user row, with the status and the cutoff RE-CHECKED under the lock. A reactivation (status
- *    back to ACTIVE) either commits first (the purge then skips the account) or waits for the
- *    purge; two instances never purge the same account twice.
- *  - R2 is emptied BEFORE the rows go (inside the same transaction): a failed R2 call rolls back
- *    and the account is retried, so the row that lets us find the objects is never deleted first.
+ *  - Two instances never purge the same account (SKIP LOCKED); one that finds the row locked skips it.
  *  - Processed in batches; a failing account never stops the others.
- *  - Logs counts only, never ids, emails or file names.
+ *  - Logs counts only: no user id, email, object key or prefix reaches any log line (the storage
+ *    service logs counts too), see account-purge.logging.spec.ts.
  *
  * @module Identity/Gdpr
  */
@@ -53,8 +59,9 @@ import { DELETE_REAUTH_SCOPE } from '../services/deletion-reauth.service';
 export const PURGE_BATCH_SIZE = 50;
 /** Upper bound per run; the rest waits for the next run (accounts are removed as they are done). */
 export const PURGE_MAX_PER_RUN = 1000;
-/** One account's transaction also waits for R2; generous timeout (ms). */
-const PURGE_TX_TIMEOUT_MS = 120_000;
+/** Both transactions are short (R2 runs between them); this is only a safety net (ms). */
+const PURGE_TX_TIMEOUT_MS = 30_000;
+const TX_OPTIONS = { timeout: PURGE_TX_TIMEOUT_MS, maxWait: 10_000 };
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -75,14 +82,17 @@ export interface PurgeSummary {
   anonymizedPaymentRows: number;
 }
 
-type PurgeOutcome =
+type BeginOutcome = { status: 'skipped' } | { status: 'started'; email: string };
+
+type FinishOutcome =
   | { status: 'skipped' }
-  | { status: 'purged'; r2Objects: number; pauseRows: number; anonymizedPaymentRows: number; email: string };
+  | { status: 'purged'; pauseRows: number; anonymizedPaymentRows: number };
 
 interface LockedUserRow {
   email: string;
   account_status: string;
   deleted_at: Date | null;
+  purge_started_at: Date | null;
 }
 
 function emptySummary(): PurgeSummary {
@@ -153,7 +163,7 @@ export class AccountPurgeJob {
 
         for (const { id } of batch) {
           summary.candidates += 1;
-          await this.purgeOne(id, cutoff, summary, exclude);
+          await this.purgeOne(id, now, cutoff, summary, exclude);
         }
       }
     } finally {
@@ -170,26 +180,49 @@ export class AccountPurgeJob {
 
   private async purgeOne(
     userId: string,
+    now: Date,
     cutoff: Date,
     summary: PurgeSummary,
     exclude: string[],
   ): Promise<void> {
-    try {
-      const outcome = await this.prisma.$transaction((tx) => this.purgeInTransaction(tx, userId, cutoff), {
-        timeout: PURGE_TX_TIMEOUT_MS,
-        maxWait: 10_000,
-      });
+    // Never build an R2 prefix from anything but a UUID
+    if (!UUID_RE.test(userId)) {
+      summary.skipped += 1;
+      exclude.push(userId);
+      return;
+    }
 
-      if (outcome.status === 'skipped') {
+    try {
+      // A. claim the account (short transaction)
+      const begun = await this.prisma.$transaction(
+        (tx) => this.beginPurge(tx, userId, now, cutoff),
+        TX_OPTIONS,
+      );
+      if (begun.status === 'skipped') {
         summary.skipped += 1;
         exclude.push(userId);
         return;
       }
+
+      // B. files, outside any transaction
+      let r2Objects = 0;
+      for (const folder of USER_STORAGE_PREFIXES) {
+        r2Objects += await this.storage.deleteByPrefix(`${folder}/${userId}/`);
+      }
+
+      // C. rows (short transaction)
+      const finished = await this.prisma.$transaction((tx) => this.finishPurge(tx, userId), TX_OPTIONS);
+      if (finished.status === 'skipped') {
+        summary.skipped += 1;
+        exclude.push(userId);
+        return;
+      }
+
       summary.purged += 1;
-      summary.r2Objects += outcome.r2Objects;
-      summary.pauseRows += outcome.pauseRows;
-      summary.anonymizedPaymentRows += outcome.anonymizedPaymentRows;
-      await this.clearRedisState(userId, outcome.email);
+      summary.r2Objects += r2Objects;
+      summary.pauseRows += finished.pauseRows;
+      summary.anonymizedPaymentRows += finished.anonymizedPaymentRows;
+      await this.clearRedisState(userId, begun.email);
     } catch (error) {
       summary.failed += 1;
       exclude.push(userId);
@@ -197,37 +230,46 @@ export class AccountPurgeJob {
     }
   }
 
-  private async purgeInTransaction(
+  /** `SELECT ... FOR UPDATE SKIP LOCKED`: undefined when the row is gone or another instance holds it. */
+  private async lockUser(
     tx: Prisma.TransactionClient,
     userId: string,
-    cutoff: Date,
-  ): Promise<PurgeOutcome> {
-    // Never build an R2 prefix from anything but a UUID
-    if (!UUID_RE.test(userId)) {
-      return { status: 'skipped' };
-    }
-
-    // Lock the row and RE-CHECK under the lock: a reactivation that committed in between wins.
+  ): Promise<LockedUserRow | undefined> {
     const rows = await tx.$queryRaw<LockedUserRow[]>`
-      SELECT "email", "account_status"::text AS "account_status", "deleted_at"
+      SELECT "email", "account_status"::text AS "account_status", "deleted_at", "purge_started_at"
       FROM "users" WHERE "id" = ${userId}::uuid FOR UPDATE SKIP LOCKED`;
-    const row = rows[0];
-    if (
-      !row ||
-      row.account_status !== 'DELETED' ||
-      !row.deleted_at ||
-      row.deleted_at.getTime() > cutoff.getTime()
-    ) {
+    return rows[0];
+  }
+
+  /** Step A: re-check under the lock and stamp purge_started_at (resuming keeps the first stamp). */
+  private async beginPurge(
+    tx: Prisma.TransactionClient,
+    userId: string,
+    now: Date,
+    cutoff: Date,
+  ): Promise<BeginOutcome> {
+    const row = await this.lockUser(tx, userId);
+    if (!row || row.account_status !== 'DELETED' || !row.deleted_at) {
+      return { status: 'skipped' };
+    }
+    // A purge that already started is resumed whatever the clock says; a new one needs the cutoff.
+    if (!row.purge_started_at) {
+      if (row.deleted_at.getTime() > cutoff.getTime()) {
+        return { status: 'skipped' };
+      }
+      await tx.user.update({ where: { id: userId }, data: { purgeStartedAt: now } });
+    }
+    return { status: 'started', email: row.email };
+  }
+
+  /** Step C: the account must still be DELETED and claimed; then the rows go. */
+  private async finishPurge(tx: Prisma.TransactionClient, userId: string): Promise<FinishOutcome> {
+    const row = await this.lockUser(tx, userId);
+    if (!row || row.account_status !== 'DELETED' || !row.purge_started_at) {
       return { status: 'skipped' };
     }
 
-    // 1. Files first (idempotent; a failure rolls everything back and the account is retried)
-    let r2Objects = 0;
-    for (const folder of USER_STORAGE_PREFIXES) {
-      r2Objects += await this.storage.deleteByPrefix(`${folder}/${userId}/`);
-    }
-
-    // 2. Rows no foreign key reaches
+    // Rows no foreign key reaches
     await tx.soulIdChallenge.deleteMany({ where: { userId } });
     await tx.emailVerificationToken.deleteMany({ where: { userId } });
     await tx.passwordResetToken.deleteMany({ where: { userId } });
@@ -237,7 +279,7 @@ export class AccountPurgeJob {
     await tx.voiceSession.deleteMany({ where: { OR: [{ user1Id: userId }, { user2Id: userId }] } });
     await tx.relationship.deleteMany({ where: { OR: [{ user1Id: userId }, { user2Id: userId }] } });
 
-    // 3. Pause log goes; the one-grant / refund markers stay, anonymised
+    // Pause log goes; the one-grant / refund markers stay, anonymised
     const pause = await tx.paymentWebhookEvent.deleteMany({
       where: { id: { startsWith: `pause:${userId}:` } },
     });
@@ -246,16 +288,10 @@ export class AccountPurgeJob {
       data: { appUserId: null },
     });
 
-    // 4. The user; ON DELETE CASCADE removes everything that has a foreign key
+    // The user; ON DELETE CASCADE removes everything that has a foreign key
     await tx.user.delete({ where: { id: userId } });
 
-    return {
-      status: 'purged',
-      r2Objects,
-      pauseRows: pause.count,
-      anonymizedPaymentRows: anonymized.count,
-      email: row.email,
-    };
+    return { status: 'purged', pauseRows: pause.count, anonymizedPaymentRows: anonymized.count };
   }
 
   /** Best effort: Redis being down must not undo a purge that already committed. */

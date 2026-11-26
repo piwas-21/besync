@@ -8,7 +8,12 @@
 
 import { Test, TestingModule } from '@nestjs/testing';
 import { ConfigService } from '@nestjs/config';
-import { ForbiddenException, NotFoundException, UnauthorizedException } from '@nestjs/common';
+import {
+  ConflictException,
+  ForbiddenException,
+  NotFoundException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { GdprService } from '../services/gdpr.service';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 import { AuthService } from './auth.service';
@@ -29,7 +34,10 @@ const mockPrisma = {
   deviceToken: { deleteMany: jest.fn() },
   notificationPreference: { deleteMany: jest.fn() },
   consentRecord: { createMany: jest.fn(), findMany: jest.fn() },
+  $transaction: jest.fn(),
 };
+
+const mockTx = { $queryRaw: jest.fn(), user: { update: jest.fn() } };
 
 const mockAuthService = { revokeAllSessions: jest.fn() };
 const mockReauth = { assertRecentAuth: jest.fn() };
@@ -60,6 +68,7 @@ describe('GdprService', () => {
     mockPrisma.notificationPreference.deleteMany.mockResolvedValue({ count: 0 });
     mockPrisma.consentRecord.createMany.mockResolvedValue({ count: 0 });
     mockPrisma.consentRecord.findMany.mockResolvedValue([]);
+    mockPrisma.$transaction.mockImplementation(async (fn: (tx: typeof mockTx) => unknown) => fn(mockTx));
     service = await createService();
   });
 
@@ -222,6 +231,50 @@ describe('GdprService', () => {
 
       await expect(service.requestAccountDeletion('nonexistent', proof)).rejects.toThrow(NotFoundException);
       expect(mockAuthService.revokeAllSessions).not.toHaveBeenCalled();
+    });
+  });
+
+  // ============================================
+  // REACTIVATION (grace period only)
+  // ============================================
+  describe('reactivateAccount', () => {
+    it('restores a soft-deleted account whose purge has not started', async () => {
+      mockTx.$queryRaw.mockResolvedValue([{ account_status: 'DELETED', purge_started_at: null }]);
+
+      await service.reactivateAccount('user-123');
+
+      expect(mockTx.user.update).toHaveBeenCalledWith({
+        where: { id: 'user-123' },
+        data: { accountStatus: 'ACTIVE', deletedAt: null },
+      });
+    });
+
+    it('is REFUSED (409) once the purge job has started erasing, and changes nothing', async () => {
+      mockTx.$queryRaw.mockResolvedValue([{ account_status: 'DELETED', purge_started_at: new Date() }]);
+
+      await expect(service.reactivateAccount('user-123')).rejects.toThrow(ConflictException);
+      await expect(service.reactivateAccount('user-123')).rejects.toThrow(/already being erased/);
+
+      expect(mockTx.user.update).not.toHaveBeenCalled();
+    });
+
+    it('takes the row lock (FOR UPDATE) so it serialises with the purge claim', async () => {
+      mockTx.$queryRaw.mockResolvedValue([{ account_status: 'DELETED', purge_started_at: null }]);
+
+      await service.reactivateAccount('user-123');
+
+      const sql = ((mockTx.$queryRaw.mock.calls[0] as unknown[])[0] as string[]).join('?');
+      expect(sql).toMatch(/FOR UPDATE/);
+      expect(sql).toContain('purge_started_at');
+    });
+
+    it('refuses an account that is not deleted, and an unknown one', async () => {
+      mockTx.$queryRaw.mockResolvedValueOnce([{ account_status: 'ACTIVE', purge_started_at: null }]);
+      await expect(service.reactivateAccount('user-123')).rejects.toThrow(ConflictException);
+
+      mockTx.$queryRaw.mockResolvedValueOnce([]);
+      await expect(service.reactivateAccount('nope')).rejects.toThrow(NotFoundException);
+      expect(mockTx.user.update).not.toHaveBeenCalled();
     });
   });
 

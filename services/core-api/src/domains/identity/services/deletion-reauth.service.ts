@@ -2,15 +2,21 @@
  * Deletion Re-authentication
  *
  * Account deletion needs PROOF of recent authentication on top of the bearer token (a stolen or
- * left-open session must not be able to erase an account):
- *  - password accounts: the current password, or
- *  - social accounts: a FRESH ID token (issued at most 5 minutes ago) of a provider that is linked
- *    to the account. The token is verified with the same verifier as social login and its `sub`
- *    must be the one stored on the user.
+ * left-open session must not be able to erase an account). Exactly ONE kind of proof is accepted,
+ * decided by the account (users.has_password), never by what the caller prefers:
+ *  - accounts WITH a password: the current password. A social token is refused, even if a provider
+ *    is linked.
+ *  - social-only accounts (has_password false): a FRESH ID token (issued at most 5 minutes ago) of
+ *    a provider that is linked to the account. The token is verified with the same verifier as
+ *    social login and its `sub` must be the one stored on the user.
  *
  * Wrong proof counts toward a per-USER lockout (5 failures / 15 min -> 15 min lock, doubling per
- * repeat, max 1 h), so a hijacked session cannot guess the password. Missing proof is a plain 401
- * (no guess was made, nothing is counted).
+ * repeat, max 1 h), so a hijacked session cannot guess the password. Missing proof or the wrong
+ * KIND of proof is a plain 401 (no guess was made, nothing is counted).
+ *
+ * Fails CLOSED: in a production-like environment, while Redis is down the lockout state would only
+ * live in one process's memory (an attacker could simply spread guesses over instances), so deletion
+ * answers 503 until Redis is back.
  *
  * @module Identity/Gdpr
  */
@@ -19,11 +25,15 @@ import {
   ForbiddenException,
   Injectable,
   NotFoundException,
+  ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import * as bcrypt from 'bcrypt';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 import { BackoffPolicy, LoginBackoffService } from '../../../common/redis/login-backoff.service';
+import { RedisService } from '../../../common/redis/redis.service';
+import { isProductionLike } from '../config/runtime-env';
 import { DeleteAccountDto } from '../dto/gdpr.dto';
 import { SocialProvider } from '../dto/social-login.dto';
 import { SocialTokenVerifier } from './social-token-verifier.service';
@@ -44,11 +54,16 @@ export const MAX_SOCIAL_TOKEN_AGE_SECONDS = 5 * 60;
 const CLOCK_SKEW_SECONDS = 60;
 
 export const REAUTH_REQUIRED_MESSAGE =
-  'Confirm it is you to delete your account: send your password, or (if you signed in with Google or Apple) a fresh sign-in token from that provider.';
-export const WRONG_PASSWORD_MESSAGE =
-  'Incorrect password. If you signed in with Google or Apple and never set a password, confirm with that provider instead.';
+  'Confirm it is you to delete your account: send your password (accounts that only sign in with Google or Apple: a fresh sign-in token from that provider).';
+export const WRONG_PASSWORD_MESSAGE = 'Incorrect password.';
 export const STALE_TOKEN_MESSAGE =
   'Your sign-in confirmation is too old. Sign in with your provider again and retry.';
+export const USE_PASSWORD_MESSAGE =
+  'This account has a password: enter your password to delete it.';
+export const USE_SOCIAL_MESSAGE =
+  'This account signs in with Google or Apple: confirm with that provider, or set a password with "Forgot password" first.';
+export const UNAVAILABLE_MESSAGE =
+  'We cannot verify account deletion safely right now. Please try again in a few minutes.';
 export const NOT_LINKED_MESSAGE =
   'This Google/Apple account is not linked to your BeSync account.';
 
@@ -73,17 +88,22 @@ export class DeletionReauthService {
     private readonly prisma: PrismaService,
     private readonly socialVerifier: SocialTokenVerifier,
     private readonly backoff: LoginBackoffService,
+    private readonly redis: RedisService,
+    private readonly config: ConfigService,
   ) {}
 
   /**
    * Resolves when the proof is valid; throws 401/403 (wrong or missing proof), 429 (locked) or 404.
    */
   async assertRecentAuth(userId: string, proof: DeleteAccountDto = {}): Promise<void> {
+    if (isProductionLike(this.config.get<string>('NODE_ENV')) && !this.redis.isConnected()) {
+      throw new ServiceUnavailableException(UNAVAILABLE_MESSAGE);
+    }
     await this.backoff.assertNotLocked(DELETE_REAUTH_SCOPE, userId);
 
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
-      select: { passwordHash: true, googleSub: true, appleSub: true },
+      select: { passwordHash: true, hasPassword: true, googleSub: true, appleSub: true },
     });
     if (!user) {
       throw new NotFoundException('User not found');
@@ -94,9 +114,16 @@ export class DeletionReauthService {
     if (!hasPassword && !hasSocial) {
       throw new UnauthorizedException(REAUTH_REQUIRED_MESSAGE);
     }
+    // The account decides the kind of proof. Nothing was guessed, so nothing is counted.
+    if (user.hasPassword && !hasPassword) {
+      throw new UnauthorizedException(USE_PASSWORD_MESSAGE);
+    }
+    if (!user.hasPassword && !hasSocial) {
+      throw new UnauthorizedException(USE_SOCIAL_MESSAGE);
+    }
 
     try {
-      if (hasPassword) {
+      if (user.hasPassword) {
         await this.checkPassword(proof.password as string, user.passwordHash);
       } else {
         await this.checkSocial(proof.socialProvider as SocialProvider, proof.idToken as string, user);

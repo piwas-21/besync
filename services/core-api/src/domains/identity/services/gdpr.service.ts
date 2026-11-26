@@ -10,7 +10,7 @@
  * - Art. 20: Data Portability (JSON export)
  */
 
-import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { ConflictException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 import { AuthService } from './auth.service';
@@ -176,6 +176,35 @@ export class GdprService {
     this.logger.log(`Consent recorded for user ${userId} (${answered.length} types, version ${version})`);
 
     return { success: true, consentedAt: now };
+  }
+
+  /**
+   * Undo a soft delete (support tooling; there is deliberately no public endpoint). Allowed only
+   * while the purge has NOT started: the purge job stamps `purge_started_at` under the same row lock
+   * as soon as it begins erasing, and from then on the account can no longer be reactivated.
+   * Sessions stay revoked: the user signs in again.
+   */
+  async reactivateAccount(userId: string): Promise<void> {
+    await this.prisma.$transaction(async (tx) => {
+      const rows = await tx.$queryRaw<Array<{ account_status: string; purge_started_at: Date | null }>>`
+        SELECT "account_status"::text AS "account_status", "purge_started_at"
+        FROM "users" WHERE "id" = ${userId}::uuid FOR UPDATE`;
+      const row = rows[0];
+      if (!row) {
+        throw new NotFoundException('User not found');
+      }
+      if (row.account_status !== 'DELETED') {
+        throw new ConflictException('This account is not deleted');
+      }
+      if (row.purge_started_at) {
+        throw new ConflictException('This account is already being erased and can no longer be reactivated');
+      }
+      await tx.user.update({
+        where: { id: userId },
+        data: { accountStatus: 'ACTIVE', deletedAt: null },
+      });
+    });
+    this.logger.log(`Account reactivated for user ${userId}`);
   }
 
   /** Latest consent per type (null for a type the user never answered). */

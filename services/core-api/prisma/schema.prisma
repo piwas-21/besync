@@ -22,6 +22,9 @@ model User {
   email        String  @unique @db.VarChar(255)
   phoneNumber  String? @unique @map("phone_number") @db.VarChar(20)
   passwordHash String  @map("password_hash") @db.VarChar(255)
+  // False for social-only accounts (they store an unguessable hash nobody knows); a password
+  // reset sets it true. Decides which proof account deletion accepts: password OR social token.
+  hasPassword Boolean @default(true) @map("has_password")
 
   // Verification Status
   emailVerified Boolean @default(false) @map("email_verified")
@@ -64,6 +67,10 @@ model User {
   updatedAt   DateTime  @updatedAt @map("updated_at")
   lastLoginAt DateTime? @map("last_login_at")
   deletedAt   DateTime? @map("deleted_at")
+
+  // GDPR purge: set under the row lock when the purge job starts erasing the (soft-deleted)
+  // account. Once set, reactivation is refused and the purge is only ever resumed, never undone.
+  purgeStartedAt DateTime? @map("purge_started_at")
 
   // Relations
   profile            Profile?

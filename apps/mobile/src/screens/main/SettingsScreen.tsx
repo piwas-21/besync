@@ -166,8 +166,14 @@ export const SettingsScreen: React.FC<{ navigation?: any }> = ({ navigation }) =
     if (!canConfirmDelete) return;
     setDeleting(true);
     try {
-      await gdprApi.requestDeletion({ password: deletePassword });
+      const result = await gdprApi.requestDeletion({ password: deletePassword });
       closeDelete();
+      // What the server promises (grace period and date), not a number baked into the app
+      const date = new Date(result.completionDate);
+      const when = Number.isNaN(date.getTime())
+        ? ''
+        : `\n\nYour data is permanently deleted on or after ${date.toLocaleDateString()}.`;
+      Alert.alert('Account deactivated', `${result.message}${when}`);
       await logout();
     } catch (err) {
       // 401 wrong password, 429 too many attempts: the server's message says what to do
@@ -328,8 +334,9 @@ export const SettingsScreen: React.FC<{ navigation?: any }> = ({ navigation }) =
           <View style={styles.modalCard}>
             <Text style={styles.modalTitle}>Delete Account</Text>
             <Text style={styles.modalBody}>
-              Your account will be deactivated immediately and your data permanently deleted within
-              30 days. Enter your password and type DELETE to confirm.
+              Your account will be deactivated immediately and your data permanently deleted after a
+              short waiting period (you will see the exact date once it is done). Enter your
+              password and type DELETE to confirm.
             </Text>
             <TextInput
               style={[styles.modalInput, styles.modalInputSpaced]}

@@ -29,6 +29,18 @@ import {
 import { JwtAuthGuard } from '../guards/jwt-auth.guard';
 import { GdprService } from '../services/gdpr.service';
 import { DeleteAccountDto, RecordConsentDto } from '../dto/gdpr.dto';
+import { UserRateLimit, UserRateLimitOptions } from '../../safety/guards/user-throttler.guard';
+
+/**
+ * Deletion attempts per user: 5 per hour. Every attempt counts (no refund), a wrong password and a
+ * correct one alike; the finer per-user lockout of wrong proofs lives in DeletionReauthService.
+ */
+export const DELETE_ACCOUNT_RATE_LIMIT: UserRateLimitOptions = {
+  name: 'gdpr-delete',
+  limit: 5,
+  ttl: 60 * 60 * 1000,
+  refundStatuses: [],
+};
 
 interface AuthenticatedRequest extends Request {
   user: {
@@ -121,11 +133,12 @@ export class GdprController {
    * GDPR Art. 17: Right to Erasure
    */
   @Post('delete')
+  @UserRateLimit(DELETE_ACCOUNT_RATE_LIMIT)
   @ApiOperation({
     summary: 'Request account deletion',
     description:
       'GDPR Art. 17 — Needs proof of recent authentication: your password, or (accounts that signed in ' +
-      'with Google/Apple) a fresh ID token of the linked provider. Your account is deactivated immediately ' +
+      'with Google/Apple and have no password) a fresh ID token of the linked provider. Your account is deactivated immediately ' +
       'and all personal data permanently deleted after the grace period (ACCOUNT_PURGE_AFTER_DAYS, default ' +
       '30 days). You can reactivate by contacting support within this period.',
   })
@@ -135,7 +148,8 @@ export class GdprController {
   })
   @ApiResponse({ status: HttpStatus.UNAUTHORIZED, description: 'Missing or wrong password / token' })
   @ApiResponse({ status: HttpStatus.FORBIDDEN, description: 'Social account is not linked to this user' })
-  @ApiResponse({ status: HttpStatus.TOO_MANY_REQUESTS, description: 'Too many failed attempts' })
+  @ApiResponse({ status: HttpStatus.TOO_MANY_REQUESTS, description: 'Too many attempts (5 per hour, and a lockout after wrong proofs)' })
+  @ApiResponse({ status: HttpStatus.SERVICE_UNAVAILABLE, description: 'Cannot verify safely right now (Redis down); retry later' })
   async requestDeletion(@Request() req: AuthenticatedRequest, @Body() dto: DeleteAccountDto) {
     return this.gdprService.requestAccountDeletion(req.user.sub, dto);
   }

@@ -28,6 +28,7 @@ interface FakeUser {
   email: string;
   accountStatus: 'ACTIVE' | 'DELETED' | 'SUSPENDED';
   deletedAt: Date | null;
+  purgeStartedAt?: Date | null;
   /** simulates a row another instance is purging right now (FOR UPDATE SKIP LOCKED finds nothing) */
   locked?: boolean;
 }
@@ -44,6 +45,7 @@ function createHarness(initial: FakeUser[], env: Record<string, string> = {}) {
   const users = new Map(initial.map((u) => [u.id, { ...u }]));
   const deletedLog: string[] = [];
   const calls: string[] = [];
+  const state = { inTx: false, txCount: 0 };
 
   const model = (name: string) => ({
     deleteMany: jest.fn(async (args: unknown) => {
@@ -57,7 +59,14 @@ function createHarness(initial: FakeUser[], env: Record<string, string> = {}) {
     $queryRaw: jest.fn(async (_strings: TemplateStringsArray, id: string) => {
       const user = users.get(id);
       if (!user || user.locked) return [];
-      return [{ email: user.email, account_status: user.accountStatus, deleted_at: user.deletedAt }];
+      return [
+        {
+          email: user.email,
+          account_status: user.accountStatus,
+          deleted_at: user.deletedAt,
+          purge_started_at: user.purgeStartedAt ?? null,
+        },
+      ];
     }),
     soulIdChallenge: model('soulIdChallenge'),
     emailVerificationToken: model('emailVerificationToken'),
@@ -69,6 +78,10 @@ function createHarness(initial: FakeUser[], env: Record<string, string> = {}) {
     relationship: model('relationship'),
     paymentWebhookEvent: model('paymentWebhookEvent'),
     user: {
+      update: jest.fn(async ({ where, data }: { where: { id: string }; data: { purgeStartedAt: Date } }) => {
+        calls.push('user.update');
+        users.get(where.id)!.purgeStartedAt = data.purgeStartedAt;
+      }),
       delete: jest.fn(async ({ where }: { where: { id: string } }) => {
         calls.push('user.delete');
         users.delete(where.id);
@@ -95,11 +108,24 @@ function createHarness(initial: FakeUser[], env: Record<string, string> = {}) {
           .map((u) => ({ id: u.id }));
       }),
     },
-    $transaction: jest.fn(async (fn: (client: typeof tx) => Promise<unknown>) => fn(tx)),
+    $transaction: jest.fn(async (fn: (client: typeof tx) => Promise<unknown>) => {
+      state.inTx = true;
+      state.txCount += 1;
+      try {
+        return await fn(tx);
+      } finally {
+        state.inTx = false;
+      }
+    }),
   };
 
+  /** Records whether a DB transaction was open when R2 was called. */
+  const r2InTx: boolean[] = [];
   const storage = {
-    deleteByPrefix: jest.fn(async (_prefix: string) => 2),
+    deleteByPrefix: jest.fn(async (_prefix: string) => {
+      r2InTx.push(state.inTx);
+      return 2;
+    }),
   };
   const backoff = {
     clearLoginState: jest.fn(async () => undefined),
@@ -108,7 +134,7 @@ function createHarness(initial: FakeUser[], env: Record<string, string> = {}) {
   const config = { get: (key: string) => env[key] };
 
   const job = new AccountPurgeJob(prisma as never, storage as never, backoff as never, config as never);
-  return { job, users, prisma, tx, storage, backoff, deletedLog, calls };
+  return { job, users, prisma, tx, storage, backoff, deletedLog, calls, state, r2InTx };
 }
 
 describe('AccountPurgeJob', () => {
@@ -246,9 +272,13 @@ describe('AccountPurgeJob', () => {
       expect(summary.r2Objects).toBe(8);
     });
 
-    it('empties R2 BEFORE the user row goes (so the row that finds the files is never deleted first)', async () => {
+    it('claims the account, THEN empties R2, THEN deletes the user row', async () => {
       const h = createHarness([deletedDaysAgo(1, 45)]);
       const order: string[] = [];
+      h.tx.user.update.mockImplementation(async ({ where, data }: any) => {
+        order.push('claim');
+        h.users.get(where.id)!.purgeStartedAt = data.purgeStartedAt;
+      });
       h.storage.deleteByPrefix.mockImplementation(async () => {
         order.push('r2');
         return 0;
@@ -260,7 +290,26 @@ describe('AccountPurgeJob', () => {
 
       await h.job.run(NOW);
 
-      expect(order).toEqual(['r2', 'r2', 'r2', 'r2', 'user.delete']);
+      expect(order).toEqual(['claim', 'r2', 'r2', 'r2', 'r2', 'user.delete']);
+    });
+
+    it('runs the R2 deletion OUTSIDE any database transaction (none held open across R2)', async () => {
+      const h = createHarness([deletedDaysAgo(1, 45)]);
+
+      await h.job.run(NOW);
+
+      expect(h.r2InTx).toEqual([false, false, false, false]);
+      expect(h.state.txCount).toBe(2); // one short transaction before R2, one after
+    });
+
+    it('stamps purge_started_at (the point of no return for reactivation) with the run time', async () => {
+      const h = createHarness([deletedDaysAgo(1, 45)]);
+      h.storage.deleteByPrefix.mockRejectedValueOnce(new Error('R2 unavailable')); // keep the row
+
+      await h.job.run(NOW);
+
+      expect(h.tx.user.update).toHaveBeenCalledWith({ where: { id: uuid(1) }, data: { purgeStartedAt: NOW } });
+      expect(h.users.get(uuid(1))!.purgeStartedAt).toEqual(NOW);
     });
 
     it('deletes the rows no foreign key reaches (they do not cascade)', async () => {
@@ -292,12 +341,30 @@ describe('AccountPurgeJob', () => {
       expect(h.tx.user.delete).toHaveBeenCalledWith({ where: { id: uuid(1) } });
     });
 
-    it('does ALL of one account in ONE transaction (a failure leaves nothing half-deleted)', async () => {
-      const h = createHarness([deletedDaysAgo(1, 45), deletedDaysAgo(2, 46)]);
+    it('finishes in a SHORT transaction that re-checks the status: an account flipped meanwhile is not deleted', async () => {
+      const h = createHarness([deletedDaysAgo(1, 45)]);
+      h.storage.deleteByPrefix.mockImplementation(async () => {
+        // the account was flipped back while the files were being deleted
+        h.users.get(uuid(1))!.accountStatus = 'ACTIVE';
+        return 0;
+      });
 
-      await h.job.run(NOW);
+      const summary = await h.job.run(NOW);
 
-      expect(h.prisma.$transaction).toHaveBeenCalledTimes(2);
+      expect(summary).toMatchObject({ purged: 0, skipped: 1, failed: 0 });
+      expect(h.users.has(uuid(1))).toBe(true);
+      expect(h.tx.user.delete).not.toHaveBeenCalled();
+      expect(h.backoff.clearLoginState).not.toHaveBeenCalled();
+    });
+
+    it('resumes an account whose purge already started (an earlier run died after the claim)', async () => {
+      const h = createHarness([deletedDaysAgo(1, 45, { purgeStartedAt: new Date(NOW.getTime() - DAY) })]);
+
+      const summary = await h.job.run(NOW);
+
+      expect(summary).toMatchObject({ purged: 1, failed: 0 });
+      expect(h.tx.user.update).not.toHaveBeenCalled(); // the first stamp is kept
+      expect(h.users.has(uuid(1))).toBe(false);
     });
   });
 
@@ -390,7 +457,7 @@ describe('AccountPurgeJob', () => {
       expect(h.prisma.$transaction).not.toHaveBeenCalled();
     });
 
-    it('an account whose R2 delete failed is left intact (nothing deleted) and retried by the next run', async () => {
+    it('an account whose R2 delete failed keeps its rows and its stamp, and is retried by the next run', async () => {
       const h = createHarness([deletedDaysAgo(1, 45)]);
       h.storage.deleteByPrefix.mockRejectedValueOnce(new Error('R2 unavailable'));
 
@@ -398,10 +465,11 @@ describe('AccountPurgeJob', () => {
 
       expect(first).toMatchObject({ purged: 0, failed: 1 });
       expect(h.users.has(uuid(1))).toBe(true);
+      expect(h.users.get(uuid(1))!.purgeStartedAt).toEqual(NOW); // claimed: reactivation is now refused
       expect(h.tx.user.delete).not.toHaveBeenCalled();
       expect(h.backoff.clearLoginState).not.toHaveBeenCalled();
 
-      const second = await h.job.run(NOW);
+      const second = await h.job.run(new Date(NOW.getTime() + DAY));
 
       expect(second).toMatchObject({ purged: 1, failed: 0 });
       expect(h.users.has(uuid(1))).toBe(false);
