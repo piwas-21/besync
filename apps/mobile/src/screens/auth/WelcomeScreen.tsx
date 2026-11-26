@@ -20,6 +20,7 @@ import {
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { AuthStackParamList } from '../../navigation/types';
 import { COLORS, SPACING, FONT_SIZES } from '../../constants';
+import { SocialSignInSection } from '../../components/SocialSignInSection';
 
 type Props = NativeStackScreenProps<AuthStackParamList, 'Welcome'>;
 
@@ -79,26 +80,8 @@ export const WelcomeScreen: React.FC<Props> = ({ navigation }) => {
             <Text style={styles.primaryButtonText}>Continue with Phone</Text>
           </TouchableOpacity>
 
-          {/* Social Login Options */}
-          <TouchableOpacity
-            style={styles.socialButton}
-            onPress={() => {/* Google OAuth — R1.5/R1.7 */}}
-            accessibilityLabel="Continue with Google"
-            accessibilityRole="button"
-          >
-            <Text style={styles.socialButtonIcon}>G</Text>
-            <Text style={styles.socialButtonText}>Continue with Google</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={styles.socialButton}
-            onPress={() => {/* Apple Sign-In — R1.6/R1.7 */}}
-            accessibilityLabel="Continue with Apple"
-            accessibilityRole="button"
-          >
-            <Text style={styles.socialButtonIcon}>🍎</Text>
-            <Text style={styles.socialButtonText}>Continue with Apple</Text>
-          </TouchableOpacity>
+          {/* Social login: Apple (iOS, when available) and Google (when configured); renders nothing otherwise */}
+          <SocialSignInSection />
 
           {/* Divider */}
           <View style={styles.divider}>
@@ -197,29 +180,6 @@ const styles = StyleSheet.create({
     color: COLORS.textPrimary,
     fontSize: FONT_SIZES.md,
     fontWeight: '600',
-  },
-  socialButton: {
-    backgroundColor: COLORS.surface,
-    borderRadius: 12,
-    paddingVertical: SPACING.md,
-    paddingHorizontal: SPACING.lg,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: SPACING.sm,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    minHeight: 52,
-  },
-  socialButtonIcon: {
-    fontSize: 18,
-    color: COLORS.textPrimary,
-    fontWeight: '700',
-  },
-  socialButtonText: {
-    color: COLORS.textPrimary,
-    fontSize: FONT_SIZES.md,
-    fontWeight: '500',
   },
   divider: {
     flexDirection: 'row',

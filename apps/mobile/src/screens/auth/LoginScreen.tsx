@@ -21,6 +21,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { loginSchema, LoginFormData } from '../../utils/validation';
 import { COLORS, SPACING, FONT_SIZES } from '../../constants';
 import { AuthStackParamList } from '../../navigation/types';
+import { SocialSignInSection } from '../../components/SocialSignInSection';
 
 type Props = NativeStackScreenProps<AuthStackParamList, 'Login'>;
 
@@ -145,6 +146,11 @@ export const LoginScreen: React.FC<Props> = ({ navigation }) => {
             )}
           </TouchableOpacity>
 
+          {/* Social login (Apple on iOS, Google when configured); renders nothing otherwise */}
+          <View style={styles.social}>
+            <SocialSignInSection withDivider />
+          </View>
+
           {/* Register Link */}
           <View style={styles.registerContainer}>
             <Text style={styles.registerText}>Don't have an account? </Text>
@@ -251,6 +257,9 @@ const styles = StyleSheet.create({
     color: COLORS.textPrimary,
     fontSize: FONT_SIZES.md,
     fontWeight: '600',
+  },
+  social: {
+    marginTop: SPACING.md,
   },
   registerContainer: {
     flexDirection: 'row',

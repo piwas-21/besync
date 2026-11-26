@@ -53,6 +53,11 @@ export interface User {
   phoneVerified?: boolean;
   photoVerified?: boolean;
   soulIdVerified?: boolean;
+  /**
+   * False for an account created through Google / Apple that never set a password: deleting it
+   * is confirmed with a fresh provider sign-in instead (see gdprApi.requestDeletion).
+   */
+  hasPassword?: boolean;
   createdAt?: string;
   lastLoginAt?: string;
 }

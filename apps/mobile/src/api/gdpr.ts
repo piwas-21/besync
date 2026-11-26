@@ -40,8 +40,11 @@ export interface DataExportResponse {
  * account that only signs in with Google/Apple) a fresh ID token of the linked provider.
  */
 export interface DeletionProof {
+  /** Accounts that have a password: the current password (a social token is refused). */
   password?: string;
+  /** Social-only accounts (user.hasPassword === false): provider of the fresh ID token below. */
   socialProvider?: 'google' | 'apple';
+  /** ID token from a provider sign-in completed seconds ago (the server accepts at most 5 minutes). */
   idToken?: string;
 }
 

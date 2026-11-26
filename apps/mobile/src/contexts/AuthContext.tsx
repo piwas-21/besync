@@ -10,7 +10,14 @@ import { loginPurchases, logoutPurchases } from '../services/purchases';
 import { registerPushToken, unregisterPushToken } from '../services/notifications';
 import { resetAnalytics, syncAnalyticsConsent } from '../services/analytics';
 import { clearBlockedUsers } from '../services/safetyEvents';
-import authApi, { User, LoginCredentials, RegisterData, AuthResponse } from '../api/auth';
+import authApi, {
+  User,
+  LoginCredentials,
+  RegisterData,
+  AuthResponse,
+  SocialLoginData,
+  SocialAuthResponse,
+} from '../api/auth';
 import { onSessionEnded } from '../api/sessionEvents';
 
 interface AuthContextType {
@@ -19,6 +26,7 @@ interface AuthContextType {
   isAuthenticated: boolean;
   login: (credentials: LoginCredentials) => Promise<AuthResponse>;
   register: (data: RegisterData) => Promise<AuthResponse>;
+  socialLogin: (data: SocialLoginData) => Promise<SocialAuthResponse>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
 }
@@ -111,6 +119,19 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     }
   }, []);
 
+  // Google / Apple: authApi.socialLogin stores the tokens atomically (same helper as login),
+  // then the session is set exactly like a password login.
+  const socialLogin = useCallback(async (data: SocialLoginData): Promise<SocialAuthResponse> => {
+    setIsLoading(true);
+    try {
+      const response = await authApi.socialLogin(data);
+      setUser(response.user);
+      return response;
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
   const logout = useCallback(async () => {
     setIsLoading(true);
     try {
@@ -143,6 +164,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     isAuthenticated: !!user,
     login,
     register,
+    socialLogin,
     logout,
     refreshUser,
   };

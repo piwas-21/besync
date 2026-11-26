@@ -1,0 +1,129 @@
+/**
+ * Friendly copy for social sign-in failures (pure, unit-testable).
+ *
+ * Backend contract (services/core-api identity):
+ *  - POST /auth/social: 401 invalid token / Google email not verified / Apple email not verified,
+ *    409 an account with this email exists and cannot be merged automatically, 400 email missing
+ *    or provider not configured, 403 account not active, 429 rate limited.
+ *  - POST /gdpr/delete: 401 wrong KIND of proof (USE_PASSWORD / USE_SOCIAL), stale token,
+ *    403 provider not linked, 429 locked after too many wrong proofs.
+ */
+
+export type SocialProviderName = 'google' | 'apple';
+
+export const PROVIDER_LABEL: Record<SocialProviderName, string> = {
+  google: 'Google',
+  apple: 'Apple',
+};
+
+interface ErrorShape {
+  status?: number;
+  message: string;
+  hasResponse: boolean;
+}
+
+/** Reads status and server message from an axios-style error (or any thrown value). */
+const readError = (error: unknown): ErrorShape => {
+  const candidate = error as {
+    message?: unknown;
+    response?: { status?: unknown; data?: { message?: unknown } };
+  } | null;
+  const response = candidate?.response;
+  const raw = response?.data?.message;
+  // class-validator answers with an array of messages
+  const serverMessage = Array.isArray(raw) ? raw.join(' ') : raw;
+  return {
+    status: typeof response?.status === 'number' ? response.status : undefined,
+    message: typeof serverMessage === 'string' ? serverMessage : '',
+    hasResponse: response !== undefined && response !== null,
+  };
+};
+
+/** The server's own message when it sent one (already user-facing for deletion errors). */
+export const serverMessageOf = (error: unknown): string | null => {
+  const { message } = readError(error);
+  return message.length > 0 ? message : null;
+};
+
+const GENERIC = 'Something went wrong. Please try again.';
+
+/** Message for a failed POST /auth/social (or the provider step before it). */
+export const mapSocialLoginError = (error: unknown, provider: SocialProviderName): string => {
+  const label = PROVIDER_LABEL[provider];
+  const { status, message, hasResponse } = readError(error);
+  const lower = message.toLowerCase();
+
+  if (!hasResponse) {
+    // Provider SDK failure or no connection: both are "try again" for the user.
+    const sdk = (error as { code?: unknown } | null)?.code;
+    return sdk !== undefined
+      ? `${label} sign-in did not complete. Please try again.`
+      : "We couldn't reach BeSync. Check your connection and try again.";
+  }
+
+  if (status === 401 && lower.includes('not verified')) {
+    return `Your ${label} email address is not verified. Verify it with ${label} and try again.`;
+  }
+  if (status === 401 && lower.includes('email')) {
+    return `${label} did not share an email address. Allow email access for BeSync and try again.`;
+  }
+  if (status === 401) {
+    return `${label} sign-in could not be verified. Please try again.`;
+  }
+  if (status === 409) {
+    return `An account with this email already exists. Sign in with your email and password, verify your email, and link ${label} from your settings.`;
+  }
+  if (status === 400 && lower.includes('not configured')) {
+    return `Sign in with ${label} is not available right now.`;
+  }
+  if (status === 400 && lower.includes('email')) {
+    return `We need your email address to create your account. Allow email access in your ${label} settings and try again.`;
+  }
+  if (status === 403) {
+    return 'This account is not active. Contact support if you think this is a mistake.';
+  }
+  if (status === 429) {
+    return 'Too many attempts. Please wait a few minutes and try again.';
+  }
+  return GENERIC;
+};
+
+/** Message for a failed POST /gdpr/delete. The server's text says what to do, so it wins. */
+export const mapDeletionError = (error: unknown, provider?: SocialProviderName): string => {
+  const { status, message, hasResponse } = readError(error);
+  if (message.length > 0) return message;
+  if (!hasResponse) {
+    return provider
+      ? `${PROVIDER_LABEL[provider]} confirmation did not complete. Please try again.`
+      : GENERIC;
+  }
+  if (status === 429) return 'Too many attempts. Please wait a while and try again.';
+  return GENERIC;
+};
+
+export type DeletionMode = 'password' | 'social';
+
+/**
+ * The proof kind the server actually wants, when its refusal says so (the account decides, not the
+ * app): used to switch the delete dialog when the cached user is stale or has_password is not
+ * known. Null for any other failure.
+ */
+export const deletionModeFromError = (error: unknown): DeletionMode | null => {
+  const { status, message } = readError(error);
+  if (status !== 401) return null;
+  if (message.startsWith('This account signs in with Google or Apple')) return 'social';
+  if (message.startsWith('This account has a password')) return 'password';
+  return null;
+};
+
+/**
+ * Which proof to offer in the delete dialog: `hasPassword === false` means a social-only account.
+ * A server hint (see deletionModeFromError) overrides it; unknown defaults to the password form.
+ */
+export const resolveDeletionMode = (
+  hasPassword: boolean | undefined,
+  serverHint: DeletionMode | null,
+): DeletionMode => {
+  if (serverHint) return serverHint;
+  return hasPassword === false ? 'social' : 'password';
+};

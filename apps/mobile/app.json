@@ -14,7 +14,8 @@
     },
     "ios": {
       "bundleIdentifier": "app.besync.mobile",
-      "supportsTablet": true
+      "supportsTablet": true,
+      "usesAppleSignIn": true
     },
     "android": {
       "package": "app.besync.mobile",
@@ -47,7 +48,9 @@
         }
       ],
       "@sentry/react-native",
-      "expo-localization"
+      "expo-localization",
+      "expo-web-browser",
+      "expo-apple-authentication"
     ]
   }
 }
