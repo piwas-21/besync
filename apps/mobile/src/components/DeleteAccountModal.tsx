@@ -22,7 +22,6 @@ import {
 import { COLORS, FONT_SIZES, SPACING } from '../constants';
 import { DeletionProof, gdprApi } from '../api/gdpr';
 import { useAuth } from '../contexts/AuthContext';
-import { clearPendingActivationMarker } from '../contexts/SubscriptionContext';
 import { useSocialAvailability } from '../hooks/useSocialAvailability';
 import type { SocialCredential } from '../services/socialAuth';
 import {
@@ -62,7 +61,6 @@ export const DeleteAccountModal: React.FC<Props> = ({ visible, onClose }) => {
     setDeleting(true);
     try {
       const result = await gdprApi.requestDeletion(proof);
-      if (user?.id) await clearPendingActivationMarker(user.id);
       close();
       // What the server promises (grace period and date), not a number baked into the app
       const date = new Date(result.completionDate);

@@ -168,31 +168,92 @@ describe('SubscriptionContext pending marker', () => {
     expect(ctx.activationPending).toBe(false);
   });
 
-  it('gives up the marker after 2 complete not-entitled rounds', async () => {
+  const runRound = async (fn: () => Promise<boolean>) => {
+    await act(async () => {
+      const p = fn();
+      await jest.advanceTimersByTimeAsync(10000);
+      await p;
+    });
+  };
+  const storedRounds = () => JSON.parse(mockStore.get(KEY1) as string).rounds as number;
+  const settle = () =>
+    act(async () => {
+      await jest.advanceTimersByTimeAsync(0);
+    });
+
+  it('keeps marker and pending after an offline purchase round and an offline Retry', async () => {
+    jest.useFakeTimers();
+    try {
+      mockSync.mockRejectedValue(new Error('offline'));
+      mockGetMe.mockRejectedValue(new Error('offline'));
+      render(tree());
+      await settle();
+      await runRound(() => ctx.activateAfterPurchase());
+      await runRound(() => ctx.retryActivation());
+      expect(storedRounds()).toBe(0);
+      expect(ctx.activationPending).toBe(true);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('counts two definite not-entitled answers in one launch once', async () => {
     jest.useFakeTimers();
     try {
       render(tree());
-      await act(async () => {
-        await jest.advanceTimersByTimeAsync(0);
-      });
-      let ok = true;
-      await act(async () => {
-        const p = ctx.activateAfterPurchase().then((v) => (ok = v));
-        await jest.advanceTimersByTimeAsync(10000);
-        await p;
-      });
-      expect(ok).toBe(false);
-      // Round 1 (in-session) done: marker kept with one failed round.
-      expect(JSON.parse(mockStore.get(KEY1) as string).rounds).toBe(1);
+      await settle();
+      await runRound(() => ctx.activateAfterPurchase());
+      await runRound(() => ctx.retryActivation());
+      await runRound(() => ctx.retryActivation());
+      expect(storedRounds()).toBe(1);
       expect(ctx.activationPending).toBe(true);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('gives up only with 2 counted rounds across launches and a marker >= 24h old', async () => {
+    jest.useFakeTimers();
+    try {
+      // Launch 1: the purchase round counts (rounds 1) and the marker is fresh.
+      const launch1 = render(tree());
+      await settle();
+      await runRound(() => ctx.activateAfterPurchase());
+      expect(storedRounds()).toBe(1);
+      launch1.unmount();
+
+      // Launch 2, marker only 1h old: second counted round, too young to give up.
+      mockStore.set(KEY1, marker(Date.now() - HOUR, 1));
+      const launch2 = render(tree());
       await act(async () => {
-        const p = ctx.retryActivation();
         await jest.advanceTimersByTimeAsync(10000);
-        await p;
       });
-      // Round 2 done: marker cleared, pending false so the paywall comes back.
+      expect(storedRounds()).toBe(2);
+      expect(ctx.activationPending).toBe(true);
+      launch2.unmount();
+
+      // Launch 3, marker 25h old with 2 counted rounds already: this launch's round gives up.
+      mockStore.set(KEY1, marker(Date.now() - 25 * HOUR, 2));
+      render(tree());
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(10000);
+      });
       expect(mockStore.has(KEY1)).toBe(false);
       expect(ctx.activationPending).toBe(false);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('treats a missing marker as zero rounds and re-saves it', async () => {
+    jest.useFakeTimers();
+    try {
+      render(tree());
+      await settle();
+      mockStorage.getItem.mockResolvedValueOnce(null);
+      await runRound(() => ctx.activateAfterPurchase());
+      expect(storedRounds()).toBe(1);
+      expect(ctx.activationPending).toBe(true);
     } finally {
       jest.useRealTimers();
     }
