@@ -1,11 +1,54 @@
 # BeSync Development Progress
 
-> **Current Sprint**: Phase 5A.1 — Push Notifications + Stripe Premium  
-> **Last Updated**: February 10, 2026  
-> **Project Status**: ✅ F1-F3 Complete — Sprint 5A.1 Ready for Implementation  
+> **Current Phase**: Faz 0–1 (Nov 2026) — pre-closed-beta, Amsterdam single city  
+> **Last Updated**: November 26, 2026  
+> **Project Status**: Faz 0–1 merged to local `develop`; closed beta waits on the human prerequisites in the Faz 0–1 section  
 > **Development Approach**: Backend-First → UI Redesign → Integration  
 > **GitHub**: https://github.com/emredursun/besync  
-> **Sprint Plan**: `docs/sprints/sprint-5a1-push-stripe.md`
+> **Task Ledger**: `docs/tasks/LEDGER.md` · **Old sprint plan (superseded, Stripe replaced by RevenueCat)**: `docs/sprints/sprint-5a1-push-stripe.md`
+
+---
+
+## Faz 0–1 (Nov 2026)
+
+Work merged to local `develop` since 2026-11-25. Task IDs refer to `docs/tasks/LEDGER.md`. Launch plan: Amsterdam first; audience people seeking a serious relationship, aged 25–40; MVP differentiator is The Vault plus the intention badge.
+
+### Delivered
+
+| Area | What shipped | Tasks |
+| --- | --- | --- |
+| CI and cleanup | GitHub Actions CI (core-api typecheck, lint, tests; mobile `tsc`), migration sync, alignment JWT guard, actions pinned by SHA | T-002, T-009a |
+| Safety | Report and block API, enforcement, moderation queue (admins via `ADMIN_USER_IDS`); mobile report/block UI, Settings, Blocked users | T-003, T-003b |
+| Chat | Mobile chat thread with realtime updates; chat join retry budget | T-004, T-009a |
+| Verification | Photo picker and verification UI; verification persistence; photo-verification integrity; idempotent photo confirm with `MAX_PHOTOS` limit; phone refund only on definite provider failure | T-005, T-010, T-009b |
+| Push | Expo push for `NEW_MATCH` and `NEW_MESSAGE` only | T-006 |
+| Premium | RevenueCat non-renewing passes (`premium_1m`, `premium_3m`), server-side pause, permanent transaction markers, mobile Premium flow, ledger follow-ups | T-007, T-007M, T-014 |
+| Monitoring | Sentry error reporting in mobile and API (EU DSN, PII scrubbing) | T-008 |
+| Sync Signal and profiles | Guards for blocks, status, self and length; karma cap; verified sender; public profile DTO without coordinates | T-016 |
+| The Vault | AES-GCM auth tag, AAD bound to the user, key versioning and rotation, no silent decrypt failures, array size limit | T-017a |
+| Discover and chat | Discover gate no longer resets on refocus; chat foreground keeps its retry budget | T-009a |
+
+### In progress (not done yet)
+
+- **T-015 auth/session hardening**: short access tokens with rotating refresh tokens, token revocation, Redis fail-closed, production-safe defaults (`NODE_ENV`, Swagger, SMTP), login backoff, JWT secret strength.
+- **T-017b GDPR**: deletion with re-authentication, purge job (database and R2), complete export, consent storage.
+- **T-011 product analytics** with consent.
+- **T-012 multi-instance readiness**: rate limits, OTP bindings, selfie requests and socket events move to Redis.
+
+### Before closed beta (human prerequisites)
+
+- [ ] Owner confirms the Premium model (fixed non-renewing passes via RevenueCat). Decided overnight on 2026-11-25; reversible until store products exist.
+- [ ] Confirm the bundle id and Android package `app.besync.mobile` in `apps/mobile/app.json`. It cannot change after App Store and Play products are created.
+- [ ] Create the Apple and Google products `premium_1m` and `premium_3m` (non-renewing).
+- [ ] RevenueCat project: set `REVENUECAT_WEBHOOK_AUTH` and `REVENUECAT_SECRET_API_KEY` on the API, and the iOS and Android public keys in the mobile `.env`.
+- [ ] `eas init` in `apps/mobile`; push credentials with `eas credentials` (APNs key for iOS, FCM for Android).
+- [ ] Sentry project in the EU region: `SENTRY_DSN` (API) and `EXPO_PUBLIC_SENTRY_DSN` (mobile).
+- [ ] SMTP provider: `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM`.
+- [ ] MessageBird Verify key: `MESSAGEBIRD_API_KEY`.
+- [ ] AWS Rekognition access in `eu-central-1` (IAM role or `AWS_*` keys). Without it selfie checks fail closed.
+- [ ] Cloudflare R2 lifecycle rule to expire the `staging/` prefix (ops, T-009).
+- [ ] A real PostgreSQL to apply the migrations in `services/core-api/prisma/migrations/`. The dev machine has no database, so the migrations have not been run against a live database.
+- [ ] Deploy with `NODE_ENV=production` and the required variables from [docs/ENVIRONMENT.md](./docs/ENVIRONMENT.md).
 
 ---
 
