@@ -8,6 +8,7 @@
 import 'reflect-metadata';
 import { Test } from '@nestjs/testing';
 import {
+  BadGatewayException,
   ConflictException,
   Injectable,
   ServiceUnavailableException,
@@ -170,6 +171,17 @@ describe('PhoneController', () => {
       // the full 3 codes to the same number are still available
       for (let i = 0; i < 3; i++) {
         expect((await sendOtp(ME, { phoneNumber: PHONE })).statusCode).toBe(200);
+      }
+      expect((await sendOtp(ME, { phoneNumber: PHONE })).statusCode).toBe(429);
+      await app.close();
+    });
+
+    it('an ambiguous provider failure (502, e.g. timeout) does not refund user or number quota', async () => {
+      const { app, sendOtp } = await buildApp();
+      service.requestOtp.mockRejectedValue(new BadGatewayException('maybe sent'));
+
+      for (let i = 0; i < 3; i++) {
+        expect((await sendOtp(ME, { phoneNumber: PHONE })).statusCode).toBe(502);
       }
       expect((await sendOtp(ME, { phoneNumber: PHONE })).statusCode).toBe(429);
       await app.close();
