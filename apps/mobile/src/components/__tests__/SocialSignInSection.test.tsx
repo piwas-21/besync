@@ -67,6 +67,18 @@ const renderApp = () =>
     </AuthProvider>,
   );
 
+// The first render in a cold jest worker lazily loads react-native and the testing library
+// and the error path (several seconds without a warm transform cache, longer under machine load). That one-off cost is
+// paid here, under its own generous timeout, so it never eats into an individual test's 5 s budget.
+beforeAll(async () => {
+  mockHasStoredToken.mockResolvedValue(false);
+  mockSocialLogin.mockRejectedValue({ isAxiosError: true, response: { status: 409, data: { message: 'x' } } });
+  const warmUp = renderApp();
+  fireEvent.press(await screen.findByLabelText('Continue with Google', {}, { timeout: 45000 }));
+  await screen.findByText(/already exists/, {}, { timeout: 45000 }); // also loads the error-feedback path
+  warmUp.unmount();
+}, 60000);
+
 beforeEach(() => {
   jest.clearAllMocks();
   mockHasStoredToken.mockResolvedValue(false);
@@ -80,17 +92,12 @@ describe('social sign-in error feedback', () => {
     });
     renderApp();
 
-    // generous timeout: the first render in a cold jest worker is slow
-    const button = await screen.findByLabelText('Continue with Google', {}, { timeout: 8000 });
+    const button = await screen.findByLabelText('Continue with Google');
 
     fireEvent.press(button);
 
     expect(
-      await screen.findByText(
-        'An account with this email already exists. Sign in with your password.',
-        {},
-        { timeout: 8000 },
-      ),
+      await screen.findByText('An account with this email already exists. Sign in with your password.'),
     ).toBeTruthy();
     // The spinner gate never kicked in: the section (and its error state) was not unmounted
     expect(screen.queryByTestId('spinner')).toBeNull();
@@ -131,7 +138,7 @@ describe('social sign-in busy coordination with the password form', () => {
         </Gate>
       </AuthProvider>,
     );
-    const button = await screen.findByLabelText('Continue with Google', {}, { timeout: 8000 });
+    const button = await screen.findByLabelText('Continue with Google');
     expect(button.props.accessibilityState).toMatchObject({ disabled: true });
     fireEvent.press(button);
     expect(mockSocialLogin).not.toHaveBeenCalled();
@@ -148,7 +155,7 @@ describe('social sign-in busy coordination with the password form', () => {
         </Gate>
       </AuthProvider>,
     );
-    fireEvent.press(await screen.findByLabelText('Continue with Google', {}, { timeout: 8000 }));
+    fireEvent.press(await screen.findByLabelText('Continue with Google'));
     await waitFor(() => expect(onBusyChange).toHaveBeenLastCalledWith(true));
     await act(async () => reject({ isAxiosError: true, response: { status: 409, data: { message: 'x' } } }));
     await waitFor(() => expect(onBusyChange).toHaveBeenLastCalledWith(false));
