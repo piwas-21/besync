@@ -10,6 +10,9 @@
  *    a provider that is linked to the account. The token is verified with the same verifier as
  *    social login and its `sub` must be the one stored on the user.
  *
+ * That token is single-use (SocialReplayGuard): a reused token, or a nonce that was not issued for
+ * this user, is refused with a 401 like any other wrong proof.
+ *
  * Wrong proof counts toward a per-USER lockout (5 failures / 15 min -> 15 min lock, doubling per
  * repeat, max 1 h), so a hijacked session cannot guess the password. Missing proof or the wrong
  * KIND of proof is a plain 401 (no guess was made, nothing is counted).
@@ -35,7 +38,8 @@ import { BackoffPolicy, LoginBackoffService } from '../../../common/redis/login-
 import { RedisService } from '../../../common/redis/redis.service';
 import { isProductionLike } from '../config/runtime-env';
 import { DeleteAccountDto } from '../dto/gdpr.dto';
-import { SocialProvider } from '../dto/social-login.dto';
+import { SocialProvider, SocialPurpose } from '../dto/social-login.dto';
+import { SocialReplayGuard } from './social-replay-guard.service';
 import { SocialTokenVerifier } from './social-token-verifier.service';
 
 /** Backoff scope for failed deletion proofs (identifier = user id). */
@@ -97,7 +101,8 @@ export class DeletionReauthService {
     private readonly socialVerifier: SocialTokenVerifier,
     private readonly backoff: LoginBackoffService,
     private readonly redis: RedisService,
-    private readonly config: ConfigService
+    private readonly config: ConfigService,
+    private readonly socialReplay: SocialReplayGuard
   ) {}
 
   /**
@@ -139,8 +144,10 @@ export class DeletionReauthService {
         );
       } else {
         await this.checkSocial(
+          userId,
           proof.socialProvider as SocialProvider,
           proof.idToken as string,
+          proof.nonce,
           user
         );
       }
@@ -167,8 +174,10 @@ export class DeletionReauthService {
   }
 
   private async checkSocial(
+    userId: string,
     provider: SocialProvider,
     idToken: string,
+    nonce: string | undefined,
     user: { googleSub: string | null; appleSub: string | null }
   ): Promise<void> {
     // Signature, audience, issuer and expiry; throws 400/401 on anything invalid.
@@ -184,5 +193,14 @@ export class DeletionReauthService {
     if (!linkedSub || linkedSub !== profile.sub) {
       throw new ForbiddenException(NOT_LINKED_MESSAGE);
     }
+
+    // Replay protection, last: only a token that is otherwise acceptable is burned, so the older
+    // errors keep their meaning. A reused token or a bad nonce is a 401 and counts toward the
+    // lockout like any other wrong proof (the caller records it).
+    await this.socialReplay.assertFresh(profile, idToken, {
+      purpose: SocialPurpose.DELETE,
+      userId,
+      nonce,
+    });
   }
 }

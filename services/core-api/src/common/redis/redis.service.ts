@@ -180,6 +180,16 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
     return true;
   }
 
+  /**
+   * Set `key` only when it does not exist yet (SET NX PX): true when this call created it, false
+   * when it was already there, null when Redis is not connected.
+   */
+  async setIfAbsent(key: string, value: string, ttlMs: number): Promise<boolean | null> {
+    if (!this.isConnected()) return null;
+    const reply = await this.client.set(key, value, 'PX', ttlMs, 'NX');
+    return reply === 'OK';
+  }
+
   /** All fields of a hash; null when the key is missing or Redis is not connected. */
   async hgetall(key: string): Promise<Record<string, string> | null> {
     if (!this.isConnected()) return null;

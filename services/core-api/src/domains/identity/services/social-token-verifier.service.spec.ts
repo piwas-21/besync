@@ -72,6 +72,16 @@ describe('SocialTokenVerifier', () => {
       );
     });
 
+    it('passes the nonce claim and exp through (it does not compare them)', async () => {
+      mockGoogleVerify.mockResolvedValue(googlePayload({ nonce: 'abc', exp: 1_900_000_000 }));
+
+      const profile = await verifier.verify(SocialProvider.GOOGLE, 'tok');
+
+      expect(profile).toMatchObject({ nonce: 'abc', expiresAt: 1_900_000_000 });
+      expect(profile.nonceSupported).toBeUndefined();
+      expect(mockGoogleVerify.mock.calls[0][0]).not.toHaveProperty('nonce');
+    });
+
     it('rejects a token without email or sub', async () => {
       mockGoogleVerify.mockResolvedValue(googlePayload({ email: undefined }));
       await expect(verifier.verify(SocialProvider.GOOGLE, 'tok')).rejects.toThrow(
@@ -224,6 +234,48 @@ describe('SocialTokenVerifier', () => {
       await expect(verifier.verify(SocialProvider.APPLE, 'tok')).rejects.toThrow(
         UnauthorizedException
       );
+    });
+
+    it('passes the nonce claim, exp and nonce_supported through (it does not compare them)', async () => {
+      mockAppleVerify.mockResolvedValue({
+        sub: 'a-sub',
+        nonce: 'hashed-nonce',
+        nonce_supported: true,
+        exp: 1_900_000_000,
+      });
+
+      const profile = await verifier.verify(SocialProvider.APPLE, 'tok');
+
+      expect(profile).toMatchObject({
+        nonce: 'hashed-nonce',
+        nonceSupported: true,
+        expiresAt: 1_900_000_000,
+      });
+      // no nonce option is handed to the library: the replay guard owns that comparison
+      expect(mockAppleVerify.mock.calls[0][1]).not.toHaveProperty('nonce');
+    });
+
+    it.each([
+      [false, false],
+      ['false', false],
+      ['true', true],
+      [undefined, undefined],
+      ['garbage', undefined],
+    ])('reads nonce_supported=%p as %p', async (raw, expected) => {
+      mockAppleVerify.mockResolvedValue({ sub: 'a-sub', nonce_supported: raw });
+
+      const profile = await verifier.verify(SocialProvider.APPLE, 'tok');
+
+      expect(profile.nonceSupported).toBe(expected);
+    });
+
+    it('leaves nonce and exp undefined when the token has none', async () => {
+      mockAppleVerify.mockResolvedValue({ sub: 'a-sub' });
+
+      const profile = await verifier.verify(SocialProvider.APPLE, 'tok');
+
+      expect(profile.nonce).toBeUndefined();
+      expect(profile.expiresAt).toBeUndefined();
     });
   });
 });

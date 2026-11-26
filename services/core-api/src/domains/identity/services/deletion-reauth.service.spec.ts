@@ -47,6 +47,7 @@ describe('DeletionReauthService', () => {
   };
   const redis = { isConnected: jest.fn() };
   const config = { get: jest.fn() };
+  const replay = { assertFresh: jest.fn() };
   let service: DeletionReauthService;
 
   /** A password account (the default) and a social-only account (has_password false). */
@@ -70,13 +71,15 @@ describe('DeletionReauthService', () => {
     backoff.assertNotLocked.mockResolvedValue(undefined);
     backoff.recordFailure.mockResolvedValue(undefined);
     backoff.reset.mockResolvedValue(undefined);
+    replay.assertFresh.mockResolvedValue(undefined);
     prisma.user.findUnique.mockResolvedValue(passwordAccount());
     service = new DeletionReauthService(
       prisma as never,
       verifier as never,
       backoff as never,
       redis as never,
-      config as never
+      config as never,
+      replay as never
     );
   });
 
@@ -363,6 +366,100 @@ describe('DeletionReauthService', () => {
           idToken: fakeJwt(nowSeconds() + 3600),
         })
       ).rejects.toThrow(UnauthorizedException);
+    });
+  });
+
+  describe('replay protection of the social ID token', () => {
+    const profile = { provider: 'google', sub: 'g-sub-1', emailVerified: true, nonce: 'n-1' };
+    const proof = (extra: Record<string, unknown> = {}) => ({
+      socialProvider: SocialProvider.GOOGLE,
+      idToken: fakeJwt(nowSeconds() - 30),
+      ...extra,
+    });
+
+    beforeEach(() => {
+      prisma.user.findUnique.mockResolvedValue(socialOnlyAccount());
+      verifier.verify.mockResolvedValue(profile);
+    });
+
+    it('hands the profile, token, delete purpose, user id and nonce to the guard', async () => {
+      const body = proof({ nonce: 'n-1' });
+
+      await expect(service.assertRecentAuth(USER_ID, body)).resolves.toBeUndefined();
+
+      expect(replay.assertFresh).toHaveBeenCalledWith(profile, body.idToken, {
+        purpose: 'delete',
+        userId: USER_ID,
+        nonce: 'n-1',
+      });
+      expect(backoff.reset).toHaveBeenCalled();
+    });
+
+    it('a replayed token (SOCIAL_TOKEN_REUSED) is a 401, is counted toward the lockout and clears nothing', async () => {
+      replay.assertFresh.mockRejectedValue(
+        new UnauthorizedException({ code: 'SOCIAL_TOKEN_REUSED', message: 'used' })
+      );
+
+      await expect(service.assertRecentAuth(USER_ID, proof())).rejects.toMatchObject({
+        response: { code: 'SOCIAL_TOKEN_REUSED' },
+      });
+
+      expect(backoff.recordFailure).toHaveBeenCalledWith(
+        DELETE_REAUTH_SCOPE,
+        USER_ID,
+        DELETE_REAUTH_POLICY
+      );
+      expect(backoff.reset).not.toHaveBeenCalled();
+    });
+
+    it('a nonce that does not match (SOCIAL_NONCE_INVALID) is counted as well', async () => {
+      replay.assertFresh.mockRejectedValue(
+        new UnauthorizedException({ code: 'SOCIAL_NONCE_INVALID', message: 'nope' })
+      );
+
+      await expect(
+        service.assertRecentAuth(USER_ID, proof({ nonce: 'bad' }))
+      ).rejects.toMatchObject({ response: { code: 'SOCIAL_NONCE_INVALID' } });
+
+      expect(backoff.recordFailure).toHaveBeenCalledTimes(1);
+    });
+
+    it('SOCIAL_NONCE_REQUIRED (flag on, no nonce) is a 401 and counted', async () => {
+      replay.assertFresh.mockRejectedValue(
+        new UnauthorizedException({ code: 'SOCIAL_NONCE_REQUIRED', message: 'update' })
+      );
+
+      await expect(service.assertRecentAuth(USER_ID, proof())).rejects.toThrow(
+        UnauthorizedException
+      );
+      expect(backoff.recordFailure).toHaveBeenCalledTimes(1);
+    });
+
+    it('a 503 from the guard (Redis down) is not counted as a wrong proof', async () => {
+      replay.assertFresh.mockRejectedValue(new ServiceUnavailableException('later'));
+
+      await expect(service.assertRecentAuth(USER_ID, proof({ nonce: 'n-1' }))).rejects.toThrow(
+        ServiceUnavailableException
+      );
+      expect(backoff.recordFailure).not.toHaveBeenCalled();
+    });
+
+    it('is not consulted when the token is stale or belongs to another account (older errors keep their meaning)', async () => {
+      await expect(
+        service.assertRecentAuth(USER_ID, proof({ idToken: fakeJwt(nowSeconds() - 3600) }))
+      ).rejects.toThrow(/too old/);
+      verifier.verify.mockResolvedValue({ ...profile, sub: 'someone-else' });
+      await expect(service.assertRecentAuth(USER_ID, proof())).rejects.toThrow(ForbiddenException);
+
+      expect(replay.assertFresh).not.toHaveBeenCalled();
+    });
+
+    it('is not consulted for a password proof', async () => {
+      prisma.user.findUnique.mockResolvedValue(passwordAccount());
+
+      await service.assertRecentAuth(USER_ID, { password: 'correct horse battery' });
+
+      expect(replay.assertFresh).not.toHaveBeenCalled();
     });
   });
 

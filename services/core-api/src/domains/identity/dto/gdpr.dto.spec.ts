@@ -36,6 +36,15 @@ describe('DeleteAccountDto', () => {
   it('caps the password length (bcrypt DoS guard)', async () => {
     expect(await errorsFor(DeleteAccountDto, { password: 'a'.repeat(129) })).toContain('password');
   });
+
+  it('accepts an optional nonce of up to 128 characters and refuses a longer or non-string one', async () => {
+    const social = { socialProvider: 'google', idToken: 'abc.def.ghi' };
+    expect(await errorsFor(DeleteAccountDto, { ...social, nonce: 'n'.repeat(128) })).toEqual([]);
+    expect(await errorsFor(DeleteAccountDto, { ...social, nonce: 'n'.repeat(129) })).toContain(
+      'nonce'
+    );
+    expect(await errorsFor(DeleteAccountDto, { ...social, nonce: 42 })).toContain('nonce');
+  });
 });
 
 describe('RecordConsentDto', () => {

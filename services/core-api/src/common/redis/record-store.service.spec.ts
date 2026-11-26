@@ -5,6 +5,7 @@
  * fallback (Redis down) to prove both backends behave alike.
  */
 
+import { Logger } from '@nestjs/common';
 import { RecordStoreService, ReserveSpec } from './record-store.service';
 import {
   connectSecondInstance,
@@ -197,6 +198,103 @@ describe('RecordStoreService', () => {
     });
   });
 
+  describe.each([
+    ['Redis', () => createMockRedisService()],
+    ['in-process fallback (Redis down)', () => createDisconnectedRedisService()],
+  ])('single-use primitives, backed by %s', (_label, makeRedis) => {
+    let store: RecordStoreService;
+
+    beforeEach(() => {
+      store = new RecordStoreService(makeRedis());
+    });
+
+    it('claimOnce is true the first time and false while the claim lives', async () => {
+      await expect(store.claimOnce('claim:1', TTL)).resolves.toBe(true);
+      await expect(store.claimOnce('claim:1', TTL)).resolves.toBe(false);
+      await expect(store.claimOnce('claim:2', TTL)).resolves.toBe(true);
+    });
+
+    it('claimOnce can be claimed again after the TTL', async () => {
+      await store.claimOnce('claim:1', TTL);
+
+      jest.advanceTimersByTime(TTL + 1);
+
+      await expect(store.claimOnce('claim:1', TTL)).resolves.toBe(true);
+    });
+
+    it('two concurrent claims: exactly one wins', async () => {
+      const results = await Promise.all([
+        store.claimOnce('claim:race', TTL),
+        store.claimOnce('claim:race', TTL),
+      ]);
+
+      expect(results.filter(Boolean)).toHaveLength(1);
+    });
+
+    it('consume returns the fields once and removes the record', async () => {
+      await store.create(KEY, FIELDS, TTL);
+
+      await expect(store.consume(KEY)).resolves.toEqual(FIELDS);
+      await expect(store.consume(KEY)).resolves.toBeNull();
+      await expect(store.get(KEY)).resolves.toBeNull();
+    });
+
+    it('consume is null for an unknown or expired record', async () => {
+      await expect(store.consume('nope')).resolves.toBeNull();
+      await store.create(KEY, FIELDS, TTL);
+
+      jest.advanceTimersByTime(TTL + 1);
+
+      await expect(store.consume(KEY)).resolves.toBeNull();
+    });
+
+    it('two concurrent consumes: exactly one gets the record', async () => {
+      await store.create(KEY, FIELDS, TTL);
+
+      const results = await Promise.all([store.consume(KEY), store.consume(KEY)]);
+
+      expect(results.filter((r) => r !== null)).toEqual([FIELDS]);
+    });
+  });
+
+  describe('single-use primitives across instances', () => {
+    it('concurrent claims on two instances: exactly one wins', async () => {
+      const redisA = createMockRedisService();
+      const a = new RecordStoreService(redisA);
+      const b = new RecordStoreService(connectSecondInstance(redisA));
+
+      const results = await Promise.all([a.claimOnce('claim:x', TTL), b.claimOnce('claim:x', TTL)]);
+
+      expect(results.filter(Boolean)).toHaveLength(1);
+    });
+
+    it('a record created on one instance is consumed by exactly one of two instances', async () => {
+      const redisA = createMockRedisService();
+      const a = new RecordStoreService(redisA);
+      const b = new RecordStoreService(connectSecondInstance(redisA));
+      await a.create(KEY, FIELDS, TTL);
+
+      const results = await Promise.all([a.consume(KEY), b.consume(KEY)]);
+
+      expect(results.filter((r) => r !== null)).toEqual([FIELDS]);
+    });
+  });
+
+  it('claimOnce and consume fall back to memory when Redis fails, instead of throwing', async () => {
+    const redis = createMockRedisService();
+    jest.spyOn(redis, 'setIfAbsent').mockRejectedValue(new Error('READONLY'));
+    jest.spyOn(redis, 'runScript').mockRejectedValue(new Error('READONLY'));
+    jest.spyOn(redis, 'hsetWithTtl').mockRejectedValue(new Error('READONLY'));
+    const store = new RecordStoreService(redis);
+    jest.spyOn((store as any).logger, 'error').mockImplementation(() => undefined);
+
+    await expect(store.claimOnce('claim:f', TTL)).resolves.toBe(true);
+    await expect(store.claimOnce('claim:f', TTL)).resolves.toBe(false);
+    await store.create(KEY, FIELDS, TTL);
+    await expect(store.consume(KEY)).resolves.toEqual(FIELDS);
+    await expect(store.consume(KEY)).resolves.toBeNull();
+  });
+
   describe('across instances', () => {
     it('a record created on one instance is read, reserved and deleted from the other', async () => {
       const redisA = createMockRedisService();
@@ -231,7 +329,9 @@ describe('RecordStoreService', () => {
     jest.spyOn(redis, 'runScript').mockRejectedValue(new Error('READONLY'));
     jest.spyOn(redis, 'hsetWithTtl').mockRejectedValue(new Error('READONLY'));
     const store = new RecordStoreService(redis);
-    jest.spyOn((store as any).logger, 'error').mockImplementation(() => undefined);
+    jest
+      .spyOn((store as unknown as { logger: Logger }).logger, 'error')
+      .mockImplementation(() => undefined);
 
     await store.create(KEY, FIELDS, TTL);
 

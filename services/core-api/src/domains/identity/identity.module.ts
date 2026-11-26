@@ -43,6 +43,8 @@ import { JwtStrategy } from './strategies/jwt.strategy';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
 import { SessionEventsService } from './services/session-events.service';
 import { SocialTokenVerifier } from './services/social-token-verifier.service';
+import { SocialReplayGuard } from './services/social-replay-guard.service';
+import { SocialNonceAuthGuard } from './guards/social-nonce-auth.guard';
 import { assertJwtSecret, parseDurationSeconds, DEFAULT_ACCESS_TTL } from './config/jwt-config';
 
 @Module({
@@ -95,6 +97,8 @@ import { assertJwtSecret, parseDurationSeconds, DEFAULT_ACCESS_TTL } from './con
     FastifyMultipartSupport,
     SessionEventsService,
     SocialTokenVerifier,
+    SocialReplayGuard,
+    SocialNonceAuthGuard,
   ],
   exports: [
     AuthService,

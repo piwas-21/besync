@@ -16,6 +16,7 @@ import {
   UseGuards,
   Get,
   Request,
+  UnauthorizedException,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth, ApiResponse } from '@nestjs/swagger';
 import { AuthService } from '../services/auth.service';
@@ -25,13 +26,18 @@ import { RegisterDto } from '../dto/register.dto';
 import { LoginDto } from '../dto/login.dto';
 import { VerifyEmailDto, ResendVerificationDto } from '../dto/verify-email.dto';
 import { RequestPasswordResetDto, ResetPasswordDto } from '../dto/password-reset.dto';
-import { SocialLoginDto } from '../dto/social-login.dto';
+import { SocialLoginDto, SocialNonceDto, SocialPurpose } from '../dto/social-login.dto';
+import { SocialNonceAuthGuard } from '../guards/social-nonce-auth.guard';
+import { SocialReplayGuard } from '../services/social-replay-guard.service';
 import { RefreshTokenDto, LogoutDto } from '../dto/refresh-token.dto';
 
 @ApiTags('Identity')
 @Controller('auth')
 export class AuthController {
-  constructor(private readonly authService: AuthService) {}
+  constructor(
+    private readonly authService: AuthService,
+    private readonly replayGuard: SocialReplayGuard
+  ) {}
 
   @Post('register')
   @ApiOperation({ summary: 'Register a new user' })
@@ -61,6 +67,31 @@ export class AuthController {
   @ApiResponse({ status: 401, description: 'Invalid social token' })
   async socialLogin(@Body() dto: SocialLoginDto) {
     return this.authService.socialLogin(dto);
+  }
+
+  @Post('social/nonce')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(SocialNonceAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'Get a single-use nonce for a social sign-in',
+    description:
+      'Ask for a nonce, hand it to Google / Apple when signing in, then send it again with the ' +
+      'token (field `nonce`). Valid for 5 minutes and one use. Purpose `login` is public; `link` and ' +
+      '`delete` need the access token and are bound to that user.',
+  })
+  @ApiResponse({ status: 200, description: '{ nonce, expiresIn } (expiresIn in seconds)' })
+  @ApiResponse({ status: 401, description: 'link / delete without a valid access token' })
+  @ApiResponse({ status: 503, description: 'Cannot issue nonces safely right now (Redis down)' })
+  async socialNonce(@Request() req: Partial<AuthenticatedRequest>, @Body() dto: SocialNonceDto) {
+    if (dto.purpose === SocialPurpose.LOGIN) {
+      return this.replayGuard.issueNonce(dto.purpose);
+    }
+    // SocialNonceAuthGuard authenticated the caller; never issue a link / delete nonce without it.
+    if (!req.user?.sub) {
+      throw new UnauthorizedException();
+    }
+    return this.replayGuard.issueNonce(dto.purpose, req.user.sub);
   }
 
   @Post('verify-email')

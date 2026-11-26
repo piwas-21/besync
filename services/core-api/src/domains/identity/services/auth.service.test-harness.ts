@@ -33,7 +33,10 @@ export const mockUser = {
   deletedAt: null,
 };
 
-export function createAuthHarness(configValues: Record<string, string> = {}) {
+export function createAuthHarness(
+  configValues: Record<string, string> = {},
+  replayGuard?: { assertFresh: (...args: never[]) => Promise<void> }
+) {
   const prisma = {
     user: {
       findUnique: jest.fn(),
@@ -90,6 +93,10 @@ export function createAuthHarness(configValues: Record<string, string> = {}) {
   };
   const sessionEvents = { emitSessionRevoked: jest.fn(), onSessionRevoked: jest.fn() };
   const socialVerifier = { verify: jest.fn() };
+  // Replay protection passes unless a spec swaps in the real guard or changes this mock
+  const socialReplay = (replayGuard ?? {
+    assertFresh: jest.fn().mockResolvedValue(undefined),
+  }) as { assertFresh: jest.Mock };
   const config = {
     get: jest.fn((key: string, defaultValue?: string) => configValues[key] ?? defaultValue ?? ''),
   };
@@ -102,10 +109,21 @@ export function createAuthHarness(configValues: Record<string, string> = {}) {
     config as any,
     backoff as any,
     sessionEvents as any,
-    socialVerifier as any
+    socialVerifier as any,
+    socialReplay as never
   );
 
-  return { service, prisma, jwt, email, blacklist, backoff, sessionEvents, socialVerifier };
+  return {
+    service,
+    prisma,
+    jwt,
+    email,
+    blacklist,
+    backoff,
+    sessionEvents,
+    socialVerifier,
+    socialReplay,
+  };
 }
 
 export type AuthHarness = ReturnType<typeof createAuthHarness>;

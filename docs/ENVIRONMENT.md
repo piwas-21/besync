@@ -42,6 +42,7 @@ Every variable listed in `services/core-api/.env.example` and `apps/mobile/.env.
 | `GOOGLE_CLIENT_ID` | no (legacy) | Legacy single audience; merged into `GOOGLE_CLIENT_IDS`. | Unset |
 | `APPLE_CLIENT_IDS` | no (yes if Apple login is offered) | Comma-separated allowed audiences for Apple identity tokens (bundle id for native, services id for web). Same parsing as above. Empty or unset (with no legacy value) means Apple login returns "not configured". | Unset |
 | `APPLE_CLIENT_ID` | no (legacy) | Legacy single audience; merged into `APPLE_CLIENT_IDS`. | Unset |
+| `SOCIAL_NONCE_REQUIRED` | no | Replay protection for Google/Apple ID tokens. Every token is single-use whatever this is set to. `true` also refuses a token that carries no valid server-issued nonce (`POST /auth/social/nonce`, sent back as `nonce`) with 401 `SOCIAL_NONCE_REQUIRED`. Turn it on only when no app version without nonce support is in use (needs a forced-update mechanism), otherwise those users cannot sign in. Only the exact value `true` (any case) enables it. With Redis down in production, nonce handling answers 503 and the single-use check falls back to per-instance memory. | `false` |
 
 ### Vault key rotation
 

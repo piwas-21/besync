@@ -4,10 +4,13 @@
  * R4: Controller layer tests ensuring proper routing and service delegation.
  */
 
+import { UnauthorizedException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { AuthController } from './auth.controller';
 import { AuthService } from '../services/auth.service';
 import { JwtAuthGuard } from '../guards/jwt-auth.guard';
+import { SocialNonceAuthGuard } from '../guards/social-nonce-auth.guard';
+import { SocialReplayGuard } from '../services/social-replay-guard.service';
 
 const mockAuthService = {
   register: jest.fn(),
@@ -23,6 +26,8 @@ const mockAuthService = {
   getCurrentUser: jest.fn(),
   logout: jest.fn(),
 };
+
+const mockReplayGuard = { issueNonce: jest.fn() };
 
 const mockUser = {
   id: '123e4567-e89b-12d3-a456-426614174000',
@@ -41,8 +46,13 @@ describe('AuthController', () => {
 
     const module: TestingModule = await Test.createTestingModule({
       controllers: [AuthController],
-      providers: [{ provide: AuthService, useValue: mockAuthService }],
+      providers: [
+        { provide: AuthService, useValue: mockAuthService },
+        { provide: SocialReplayGuard, useValue: mockReplayGuard },
+      ],
     })
+      .overrideGuard(SocialNonceAuthGuard)
+      .useValue({ canActivate: () => true })
       .overrideGuard(JwtAuthGuard)
       .useValue({ canActivate: () => true })
       .compile();
@@ -172,6 +182,32 @@ describe('AuthController', () => {
       await controller.linkSocial(mockReq, dto as any);
 
       expect(mockAuthService.linkSocial).toHaveBeenCalledWith(mockUser.id, dto);
+    });
+  });
+
+  describe('socialNonce', () => {
+    it('issues a login nonce without a user', async () => {
+      mockReplayGuard.issueNonce.mockResolvedValue({ nonce: 'n', expiresIn: 300 });
+
+      const result = await controller.socialNonce({}, { purpose: 'login' } as never);
+
+      expect(mockReplayGuard.issueNonce).toHaveBeenCalledWith('login');
+      expect(result).toEqual({ nonce: 'n', expiresIn: 300 });
+    });
+
+    it.each(['link', 'delete'])('binds a %s nonce to the signed-in user', async (purpose) => {
+      mockReplayGuard.issueNonce.mockResolvedValue({ nonce: 'n', expiresIn: 300 });
+
+      await controller.socialNonce(mockReq, { purpose } as never);
+
+      expect(mockReplayGuard.issueNonce).toHaveBeenCalledWith(purpose, mockUser.id);
+    });
+
+    it('never issues a link / delete nonce when no user reached the handler', async () => {
+      await expect(controller.socialNonce({}, { purpose: 'link' } as never)).rejects.toThrow(
+        UnauthorizedException
+      );
+      expect(mockReplayGuard.issueNonce).not.toHaveBeenCalled();
     });
   });
 

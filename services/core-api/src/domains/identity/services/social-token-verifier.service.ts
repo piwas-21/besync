@@ -28,11 +28,24 @@ export interface SocialProfile {
   /** True only when the provider explicitly vouches for the email. */
   emailVerified: boolean;
   name?: string;
+  /** The token's `nonce` claim, when it carries one (compared by SocialReplayGuard, not here). */
+  nonce?: string;
+  /** The token's `exp` (seconds since the epoch); bounds how long a burned token is remembered. */
+  expiresAt?: number;
+  /** Apple only: false when the device could not put a nonce into the token (`nonce_supported`). */
+  nonceSupported?: boolean;
 }
 
 /** Apple sends email_verified as the string "true" in some token versions. */
 function isTrue(value: unknown): boolean {
   return value === true || value === 'true';
+}
+
+/** A boolean claim that may arrive as a boolean or as "true" / "false"; undefined when absent. */
+function readBooleanClaim(value: unknown): boolean | undefined {
+  if (value === true || value === 'true') return true;
+  if (value === false || value === 'false') return false;
+  return undefined;
 }
 
 /**
@@ -128,6 +141,8 @@ export class SocialTokenVerifier {
       email: payload.email,
       emailVerified: true,
       name: payload.name || payload.given_name,
+      nonce: typeof payload.nonce === 'string' ? payload.nonce : undefined,
+      expiresAt: typeof payload.exp === 'number' ? payload.exp : undefined,
     };
   }
 
@@ -141,7 +156,14 @@ export class SocialTokenVerifier {
     const payload = (await appleSignin.verifyIdToken(idToken, {
       audience: [...this.appleClientIds],
       ignoreExpiration: false,
-    })) as { sub?: string; email?: string; email_verified?: unknown };
+    })) as {
+      sub?: string;
+      email?: string;
+      email_verified?: unknown;
+      nonce?: unknown;
+      nonce_supported?: unknown;
+      exp?: unknown;
+    };
 
     if (!payload.sub) {
       throw new UnauthorizedException('Apple token does not contain a subject');
@@ -158,6 +180,9 @@ export class SocialTokenVerifier {
       // Only a present, true claim vouches for the address.
       emailVerified: Boolean(payload.email) && claimPresent,
       name: displayName, // Apple only sends name on first auth
+      nonce: typeof payload.nonce === 'string' ? payload.nonce : undefined,
+      expiresAt: typeof payload.exp === 'number' ? payload.exp : undefined,
+      nonceSupported: readBooleanClaim(payload.nonce_supported),
     };
   }
 }
