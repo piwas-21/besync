@@ -12,13 +12,7 @@
  * @module Identity/Prompts
  */
 
-import {
-  Injectable,
-  NotFoundException,
-  BadRequestException,
-  ConflictException,
-  Logger,
-} from '@nestjs/common';
+import { Injectable, NotFoundException, ConflictException, Logger } from '@nestjs/common';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 import { CreateProfilePromptDto } from '../dto/create-profile-prompt.dto';
 import { UpdateProfilePromptDto } from '../dto/update-profile-prompt.dto';

@@ -4,7 +4,7 @@
  * User management endpoints
  */
 
-import { Controller, Get, Patch, Delete, Body, Param, UseGuards } from '@nestjs/common';
+import { Controller, Get, Delete, UseGuards } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../guards/jwt-auth.guard';
 import { UserService } from '../services/user.service';
@@ -18,14 +18,14 @@ export class UserController {
 
   @Get(':id')
   @ApiOperation({ summary: 'Get user by ID' })
-  async findOne(@Param('id') id: string) {
+  async findOne() {
     // TODO: Implement
     return { message: 'Not implemented yet' };
   }
 
   @Delete(':id')
   @ApiOperation({ summary: 'Soft delete user account' })
-  async remove(@Param('id') id: string) {
+  async remove() {
     // TODO: Implement (GDPR compliant soft delete)
     return { message: 'Not implemented yet' };
   }

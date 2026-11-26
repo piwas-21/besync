@@ -19,7 +19,6 @@ import {
 describe('AlignmentService', () => {
   let service: AlignmentService;
   let httpService: jest.Mocked<HttpService>;
-  let configService: jest.Mocked<ConfigService>;
 
   const mockProfileA: ProfileDataDto = {
     id: 'profile-a-123',
@@ -100,7 +99,6 @@ describe('AlignmentService', () => {
 
     service = module.get<AlignmentService>(AlignmentService);
     httpService = module.get(HttpService);
-    configService = module.get(ConfigService);
   });
 
   it('should be defined', () => {

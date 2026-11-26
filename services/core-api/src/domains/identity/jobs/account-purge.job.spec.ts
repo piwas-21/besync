@@ -48,7 +48,7 @@ function createHarness(initial: FakeUser[], env: Record<string, string> = {}) {
   const state = { inTx: false, txCount: 0 };
 
   const model = (name: string) => ({
-    deleteMany: jest.fn(async (args: unknown) => {
+    deleteMany: jest.fn(async () => {
       calls.push(name);
       return { count: name === 'paymentWebhookEvent' ? 2 : 0 };
     }),
@@ -126,7 +126,7 @@ function createHarness(initial: FakeUser[], env: Record<string, string> = {}) {
   /** Records whether a DB transaction was open when R2 was called. */
   const r2InTx: boolean[] = [];
   const storage = {
-    deleteByPrefix: jest.fn(async (_prefix: string) => {
+    deleteByPrefix: jest.fn<Promise<number>, [string]>(async () => {
       r2InTx.push(state.inTx);
       return 2;
     }),

@@ -21,9 +21,12 @@ import { PrismaService } from '../../../common/prisma/prisma.service';
 import { RecordStoreService } from '../../../common/redis/record-store.service';
 
 // MessageBird SDK - handle both ESM and CJS exports
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-const messagebirdModule = require('messagebird');
-const initMessageBird = messagebirdModule.default || messagebirdModule;
+import messagebirdModule = require('messagebird');
+type MessageBirdFactory = typeof messagebirdModule.initClient;
+const messagebirdExports = messagebirdModule as unknown as MessageBirdFactory & {
+  default?: MessageBirdFactory;
+};
+const initMessageBird: MessageBirdFactory = messagebirdExports.default || messagebirdExports;
 
 /**
  * A send failure where the provider explicitly refused (an error response with

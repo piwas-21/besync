@@ -925,6 +925,8 @@ export class AuthService {
    * lead photo) and the internal photoVerifiedPhotoId is not sent to clients.
    */
   private async sanitizeUser(user: any) {
+    // the omitted secrets are dropped on purpose
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { passwordHash, tokenVersion, googleSub, appleSub, ...sanitized } = user;
     return withDerivedPhotoVerified(this.prisma, sanitized);
   }

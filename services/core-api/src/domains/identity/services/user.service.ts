@@ -29,6 +29,7 @@ export class UserService {
 
   /** No password hash; photoVerified derived from the lead photo (see photo-verification.ts). */
   private async sanitizeUser(user: any) {
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { passwordHash, ...sanitized } = user;
     return withDerivedPhotoVerified(this.prisma, sanitized);
   }

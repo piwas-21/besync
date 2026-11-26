@@ -6,7 +6,7 @@
  * @module Identity/Profile
  */
 
-import { IsString, IsInt, Min, Max, IsUUID } from 'class-validator';
+import { IsInt, Min, Max, IsUUID } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 
 export class VoiceUploadRequestDto {

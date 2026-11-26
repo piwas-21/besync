@@ -80,6 +80,7 @@ export async function findLeadPhoto(
 export async function withDerivedPhotoVerified<
   T extends { id: string; photoVerified?: boolean | null; photoVerifiedPhotoId?: string | null },
 >(db: PhotoDb, user: T): Promise<Omit<T, 'photoVerifiedPhotoId'>> {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const { photoVerifiedPhotoId, ...rest } = user;
   if (!user.photoVerified) {
     return rest;

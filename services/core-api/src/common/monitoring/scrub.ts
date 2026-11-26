@@ -1,4 +1,4 @@
-import type { ErrorEvent, EventHint } from '@sentry/node';
+import type { ErrorEvent } from '@sentry/node';
 
 const SENSITIVE_HEADERS = new Set(['authorization', 'cookie', 'set-cookie', 'x-api-key']);
 const SENSITIVE_QUERY = /(token|password|secret|code|key|auth)/i;
@@ -24,7 +24,7 @@ function scrubUrl(url: string): string {
  * sensitive query params; keeps only the user id (no email/IP/username).
  * Pure: returns a new event and never mutates the input.
  */
-export function scrubEvent<T extends ErrorEvent>(event: T, _hint?: EventHint): T {
+export function scrubEvent<T extends ErrorEvent>(event: T): T {
   const next: T = { ...event };
   const request = event.request;
 
@@ -34,7 +34,9 @@ export function scrubEvent<T extends ErrorEvent>(event: T, _hint?: EventHint): T
         ([name]) => !SENSITIVE_HEADERS.has(name.toLowerCase())
       )
     );
-    const { data: _data, cookies: _cookies, query_string: queryString, ...rest } = request;
+    // data and cookies are dropped on purpose by omitting them from `rest`
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { data, cookies, query_string: queryString, ...rest } = request;
     next.request = {
       ...rest,
       headers,

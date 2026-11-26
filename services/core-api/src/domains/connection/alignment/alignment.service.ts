@@ -9,12 +9,7 @@ import { HttpService } from '@nestjs/axios';
 import { ConfigService } from '@nestjs/config';
 import { firstValueFrom, catchError, timeout } from 'rxjs';
 import { AxiosError } from 'axios';
-import {
-  CalculateAlignmentDto,
-  AlignmentScoreDto,
-  ProfileDataDto,
-  MutualAlignmentDto,
-} from './dto/alignment.dto';
+import { CalculateAlignmentDto, AlignmentScoreDto, MutualAlignmentDto } from './dto/alignment.dto';
 
 @Injectable()
 export class AlignmentService {

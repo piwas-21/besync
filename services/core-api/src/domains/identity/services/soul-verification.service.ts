@@ -219,9 +219,7 @@ export class SoulVerificationService {
       // report a verified account either.
       const persisted = await this.markUserVerified(userId, leadPhoto.id);
       if (persisted) {
-        // Not stored: no column for it; the selfie itself is never kept (GDPR).
-        const faceVector = await this.generateFaceVector(result);
-        await this.updateVerificationStatus(requestId, VerificationStatus.VERIFIED, faceVector);
+        await this.updateVerificationStatus(requestId, VerificationStatus.VERIFIED);
       } else {
         status = VerificationStatus.RETRY;
         reason = 'Your primary photo changed during verification. Please try again.';
@@ -379,11 +377,7 @@ export class SoulVerificationService {
   /**
    * Update verification request status
    */
-  async updateVerificationStatus(
-    requestId: string,
-    status: VerificationStatus,
-    faceVector?: string
-  ): Promise<void> {
+  async updateVerificationStatus(requestId: string, status: VerificationStatus): Promise<void> {
     // Only while the request still exists: never resurrects an expired one
     if (await this.records.setField(requestKey(requestId), 'status', status)) {
       this.logger.log(`Verification ${requestId} updated to ${status}`);

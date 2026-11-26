@@ -39,7 +39,6 @@ const mockPrisma: any = {
 
 describe('SoulVerificationService', () => {
   let service: SoulVerificationService;
-  let configService: ConfigService;
   let config: Record<string, string>;
   let redis: RedisService;
 
@@ -76,7 +75,6 @@ describe('SoulVerificationService', () => {
     }).compile();
 
     service = module.get<SoulVerificationService>(SoulVerificationService);
-    configService = module.get<ConfigService>(ConfigService);
   });
 
   it('should be defined', () => {

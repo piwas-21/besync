@@ -18,7 +18,7 @@ import {
   MessageBody,
 } from '@nestjs/websockets';
 import { Server, Socket } from 'socket.io';
-import { Logger, UseFilters, UseGuards } from '@nestjs/common';
+import { Logger, UseFilters } from '@nestjs/common';
 import { SentryWsExceptionFilter } from '../../../common/monitoring/ws-exception-filter';
 import { JwtService } from '@nestjs/jwt';
 import { ChatService, CONVERSATION_UNAVAILABLE } from '../services/chat.service';

@@ -2,7 +2,7 @@
  * Subscription API response shapes.
  */
 
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiProperty } from '@nestjs/swagger';
 
 export class SubscriptionLimitsDto {
   @ApiProperty({ description: 'Sync Signals the user can send per day' })

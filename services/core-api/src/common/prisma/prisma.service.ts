@@ -5,7 +5,7 @@
  * Uses composition pattern as Prisma 7 PrismaClient is a factory.
  */
 
-import { Injectable, OnModuleInit, OnModuleDestroy, Logger } from '@nestjs/common';
+import { Injectable, OnModuleInit, OnModuleDestroy } from '@nestjs/common';
 // Import from generated Prisma client (Prisma 7 output path)
 import { PrismaClient } from '../../../prisma/generated/prisma/client';
 import { PrismaPg } from '@prisma/adapter-pg';

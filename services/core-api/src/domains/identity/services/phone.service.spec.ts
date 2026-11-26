@@ -48,7 +48,6 @@ const mockPrisma = {
 
 describe('PhoneService', () => {
   let service: PhoneService;
-  let configService: ConfigService;
   let redis: RedisService;
 
   beforeEach(async () => {
@@ -76,7 +75,6 @@ describe('PhoneService', () => {
     }).compile();
 
     service = module.get<PhoneService>(PhoneService);
-    configService = module.get<ConfigService>(ConfigService);
   });
 
   it('should be defined', () => {

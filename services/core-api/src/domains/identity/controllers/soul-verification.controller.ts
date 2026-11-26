@@ -64,6 +64,8 @@ export class SoulVerificationController {
   })
   async initiateVerification(
     @Request() req: { user: { sub: string } },
+    // validated by the DTO pipe (level), the handler itself does not read it
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     @Body() dto: InitiateVerificationDto
   ): Promise<VerificationRequestResponseDto> {
     const userId = req.user.sub;
