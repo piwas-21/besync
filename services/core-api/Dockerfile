@@ -72,6 +72,10 @@ FROM node:20-alpine AS production
 
 WORKDIR /app
 
+# Production behaviour: Swagger off, CSP on, strict CORS, no Ethereal mail fallback.
+# (The app also treats a missing/unknown NODE_ENV as production.)
+ENV NODE_ENV=production
+
 # Install curl for health check
 RUN apk add --no-cache curl
 

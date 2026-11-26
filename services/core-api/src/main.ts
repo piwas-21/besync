@@ -17,12 +17,22 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import helmet from '@fastify/helmet';
 import { AppModule } from './app.module';
 import { SentryExceptionFilter } from './common/monitoring';
+import {
+  isProductionLike,
+  parseTrustProxy,
+  resolveCorsOrigins,
+} from './domains/identity/config/runtime-env';
 
 async function bootstrap() {
   // Create NestJS app with Fastify adapter for better performance
+  // TRUST_PROXY (see .env.example): behind a load balancer the client IP comes from
+  // X-Forwarded-For, otherwise the per-IP throttler sees only the balancer's address.
   const app = await NestFactory.create<NestFastifyApplication>(
     AppModule,
-    new FastifyAdapter({ logger: true }),
+    new FastifyAdapter({
+      logger: true,
+      trustProxy: parseTrustProxy(process.env.TRUST_PROXY),
+    }),
   );
 
   // Report unexpected errors / 5xx to Sentry (client responses unchanged)
@@ -31,7 +41,9 @@ async function bootstrap() {
   }
 
   // Security headers — OWASP A05 Security Misconfiguration
-  const isDev = process.env.NODE_ENV !== 'production';
+  // Anything but an explicit `development` / `test` is production: a missing or unknown
+  // NODE_ENV keeps Swagger off, CSP on and CORS strict.
+  const isDev = !isProductionLike(process.env.NODE_ENV);
   await app.register(helmet, {
     contentSecurityPolicy: isDev ? false : undefined, // Disable CSP in dev for Swagger
   });
@@ -59,9 +71,8 @@ async function bootstrap() {
 
   // CORS configuration
   app.enableCors({
-    origin: isDev 
-      ? ['http://localhost:3001', 'http://localhost:8081', 'http://localhost:8082', 'http://localhost:19006', 'http://10.0.2.2:8081']
-      : (process.env.CORS_ORIGINS?.split(',') || ['https://besync.app']),
+    // Same list as the chat WebSocket gateway (CORS_ORIGINS in production)
+    origin: resolveCorsOrigins(process.env),
     credentials: true,
     methods: ['GET', 'HEAD', 'PUT', 'PATCH', 'POST', 'DELETE', 'OPTIONS'],
   });

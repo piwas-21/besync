@@ -8,6 +8,7 @@
 
 import { IsEmail, IsString, Length, Matches } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
+import { NormalizeEmail } from './normalize-email';
 
 /**
  * DTO for requesting a password reset
@@ -17,6 +18,7 @@ export class RequestPasswordResetDto {
     description: 'Email address to send password reset link',
     example: 'user@example.com',
   })
+  @NormalizeEmail()
   @IsEmail()
   email!: string;
 }

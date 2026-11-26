@@ -8,6 +8,7 @@
 import { ForbiddenException } from '@nestjs/common';
 import { ACCOUNT_RESTRICTED, ChatGateway, WS_EVENTS } from './chat.gateway';
 import { SafetyEventsService } from '../../safety/services/safety-events.service';
+import { SessionEventsService } from '../../identity/services/session-events.service';
 
 const UNAVAILABLE = () =>
   new ForbiddenException({
@@ -28,6 +29,7 @@ describe('ChatGateway safety enforcement', () => {
   const notifications = { notifyNewMessage: jest.fn() };
   const jwtService = { verify: jest.fn() };
   const blacklist = { isBlacklisted: jest.fn() };
+  const authService = { isSessionCurrent: jest.fn() };
   const emitToRoom = jest.fn();
   let events: SafetyEventsService;
   let gateway: ChatGateway;
@@ -38,8 +40,17 @@ describe('ChatGateway safety enforcement', () => {
     jest.clearAllMocks();
     chatService.getPresencePeerIds.mockResolvedValue([]);
     notifications.notifyNewMessage.mockResolvedValue(undefined);
+    authService.isSessionCurrent.mockResolvedValue(true);
     events =new SafetyEventsService();
-    gateway = new ChatGateway(chatService as any, jwtService as any, blacklist as any, events, notifications as any);
+    gateway = new ChatGateway(
+      chatService as any,
+      jwtService as any,
+      blacklist as any,
+      events,
+      notifications as any,
+      authService as any,
+      new SessionEventsService(),
+    );
     server = {
       to: jest.fn().mockReturnValue({ emit: emitToRoom }),
       in: jest.fn().mockReturnValue({

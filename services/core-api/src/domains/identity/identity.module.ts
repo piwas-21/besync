@@ -36,6 +36,9 @@ import { StorageModule } from '../../common/storage/storage.module';
 import { FastifyMultipartSupport } from './interceptors/selfie-upload.interceptor';
 import { JwtStrategy } from './strategies/jwt.strategy';
 import { JwtAuthGuard } from './guards/jwt-auth.guard';
+import { SessionEventsService } from './services/session-events.service';
+import { SocialTokenVerifier } from './services/social-token-verifier.service';
+import { assertJwtSecret, parseDurationSeconds, DEFAULT_ACCESS_TTL } from './config/jwt-config';
 
 @Module({
   imports: [
@@ -43,9 +46,11 @@ import { JwtAuthGuard } from './guards/jwt-auth.guard';
     JwtModule.registerAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService): JwtModuleOptions => ({
-        secret: config.getOrThrow<string>('JWT_SECRET'),
+        // Refuses a short / placeholder secret in production (boot fails)
+        secret: assertJwtSecret(config.get<string>('JWT_SECRET'), process.env.NODE_ENV),
         signOptions: {
-          expiresIn: config.get<string>('JWT_EXPIRES_IN', '7d') as any,
+          // Short-lived access token; sessions are extended by the rotating refresh token
+          expiresIn: parseDurationSeconds(config.get<string>('JWT_ACCESS_TTL', DEFAULT_ACCESS_TTL)),
         },
       }),
     }),
@@ -66,9 +71,12 @@ import { JwtAuthGuard } from './guards/jwt-auth.guard';
     JwtStrategy,
     JwtAuthGuard,
     FastifyMultipartSupport,
+    SessionEventsService,
+    SocialTokenVerifier,
   ],
   exports: [
     AuthService,
+    SessionEventsService,
     UserService,
     ProfileService,
     SoulIdService,

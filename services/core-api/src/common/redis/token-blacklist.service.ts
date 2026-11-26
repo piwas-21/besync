@@ -1,7 +1,14 @@
 /**
  * Token Blacklist Service
  *
- * Manages JWT token blacklist in Redis for logout functionality
+ * Manages the JWT jti blacklist in Redis for logout.
+ *
+ * The blacklist is a best-effort fast path for single-token logout. It is NOT the
+ * revocation guarantee: every access token also carries the user's `tv` (token
+ * version), which the JWT strategy and the chat handshake compare against the
+ * database on every request. So when Redis is down, a skipped jti check is logged
+ * loudly and the tokenVersion check (DB) still rejects every token revoked by
+ * password reset, "log out everywhere" or account deletion.
  *
  * @module Common/Redis
  */
@@ -24,28 +31,41 @@ export class TokenBlacklistService {
    */
   async blacklistToken(jti: string, expiresInSeconds: number): Promise<void> {
     if (!this.redisService.isConnected()) {
-      this.logger.warn('Redis not connected, token blacklist disabled');
+      this.logger.error(
+        'Redis not connected: access token could not be blacklisted; it stays valid until it expires',
+      );
       return;
     }
 
-    const key = `${BLACKLIST_PREFIX}${jti}`;
-    await this.redisService.set(key, '1', expiresInSeconds);
-    this.logger.debug(`Token ${jti} blacklisted for ${expiresInSeconds}s`);
+    try {
+      const key = `${BLACKLIST_PREFIX}${jti}`;
+      await this.redisService.set(key, '1', expiresInSeconds);
+      this.logger.debug(`Token ${jti} blacklisted for ${expiresInSeconds}s`);
+    } catch (error) {
+      this.logger.error('Failed to blacklist token; it stays valid until it expires', error);
+    }
   }
 
   /**
-   * Check if a token is blacklisted
-   * @param jti - JWT ID to check
-   * @returns true if blacklisted, false otherwise
+   * Check if a token is blacklisted.
+   *
+   * When Redis cannot answer this returns false AFTER logging an error: callers
+   * must (and do) also enforce the tokenVersion claim from the database.
    */
   async isBlacklisted(jti: string): Promise<boolean> {
     if (!this.redisService.isConnected()) {
-      // If Redis is down, allow tokens (fail open for availability)
+      this.logger.error(
+        'Redis not connected: jti blacklist check skipped, relying on the tokenVersion check',
+      );
       return false;
     }
 
-    const key = `${BLACKLIST_PREFIX}${jti}`;
-    return this.redisService.exists(key);
+    try {
+      return await this.redisService.exists(`${BLACKLIST_PREFIX}${jti}`);
+    } catch (error) {
+      this.logger.error('jti blacklist check failed, relying on the tokenVersion check', error);
+      return false;
+    }
   }
 
   /**

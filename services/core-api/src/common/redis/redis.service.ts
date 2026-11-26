@@ -104,6 +104,27 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
   }
 
   /**
+   * Atomically increment a counter; the expiry is set when the counter is created
+   * (fixed window). Returns the new value, or null when Redis is not connected.
+   */
+  async incrWithTtl(key: string, ttlSeconds: number): Promise<number | null> {
+    if (!this.isConnected()) return null;
+    const value = await this.client.incr(key);
+    if (value === 1) {
+      await this.client.expire(key, ttlSeconds);
+    }
+    return value;
+  }
+
+  /**
+   * Remaining time to live in seconds; -2 when the key does not exist or Redis is not connected.
+   */
+  async ttl(key: string): Promise<number> {
+    if (!this.isConnected()) return -2;
+    return this.client.ttl(key);
+  }
+
+  /**
    * Check if a key exists
    */
   async exists(key: string): Promise<boolean> {

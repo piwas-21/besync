@@ -37,6 +37,9 @@ const mockUser = {
   updatedAt: new Date(),
   lastLoginAt: null,
   deletedAt: null,
+  tokenVersion: 0,
+  googleSub: null,
+  appleSub: null,
 };
 
 const mockChallenge = {

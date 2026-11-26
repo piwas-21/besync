@@ -1,0 +1,196 @@
+/**
+ * LoginBackoffService - per-account lockout with exponential backoff
+ */
+
+import { HttpException } from '@nestjs/common';
+import {
+  LoginBackoffService,
+  LOGIN_BASE_LOCK_SECONDS,
+  LOGIN_MAX_FAILURES,
+  LOGIN_MAX_LOCK_SECONDS,
+} from './login-backoff.service';
+
+/** In-memory fake of the Redis commands the service uses (TTL driven by a fake clock). */
+function fakeRedis() {
+  const store = new Map<string, { value: number; expiresAt: number }>();
+  const now = () => Date.now();
+  const live = (key: string) => {
+    const entry = store.get(key);
+    if (entry && entry.expiresAt <= now()) {
+      store.delete(key);
+      return undefined;
+    }
+    return entry;
+  };
+  return {
+    store,
+    connected: true,
+    isConnected() {
+      return this.connected;
+    },
+    async incrWithTtl(key: string, ttl: number) {
+      const entry = live(key);
+      if (!entry) {
+        store.set(key, { value: 1, expiresAt: now() + ttl * 1000 });
+        return 1;
+      }
+      entry.value += 1;
+      return entry.value;
+    },
+    async set(key: string, _value: string, ttl: number) {
+      store.set(key, { value: 1, expiresAt: now() + ttl * 1000 });
+    },
+    async del(key: string) {
+      store.delete(key);
+    },
+    async ttl(key: string) {
+      const entry = live(key);
+      return entry ? Math.ceil((entry.expiresAt - now()) / 1000) : -2;
+    },
+  };
+}
+
+const EMAIL = 'person@example.com';
+
+describe('LoginBackoffService', () => {
+  beforeEach(() => {
+    jest.useFakeTimers();
+    jest.setSystemTime(new Date('2026-01-01T00:00:00Z'));
+  });
+  afterEach(() => jest.useRealTimers());
+
+  const failTimes = async (service: LoginBackoffService, times: number, email = EMAIL) => {
+    for (let i = 0; i < times; i++) await service.recordFailure('login', email);
+  };
+
+  describe.each([
+    ['redis', true],
+    ['in-memory fallback (Redis down)', false],
+  ])('backed by %s', (_label, redisUp) => {
+    let redis: ReturnType<typeof fakeRedis>;
+    let service: LoginBackoffService;
+
+    beforeEach(() => {
+      redis = fakeRedis();
+      redis.connected = redisUp as boolean;
+      service = new LoginBackoffService(redis as any);
+    });
+
+    it('does not lock before the threshold', async () => {
+      await failTimes(service, LOGIN_MAX_FAILURES - 1);
+      await expect(service.assertNotLocked('login', EMAIL)).resolves.toBeUndefined();
+    });
+
+    it('locks for 15 minutes on the 5th failure with a 429', async () => {
+      await failTimes(service, LOGIN_MAX_FAILURES);
+
+      const error = await service.assertNotLocked('login', EMAIL).catch((e) => e);
+
+      expect(error).toBeInstanceOf(HttpException);
+      expect(error.getStatus()).toBe(429);
+      expect(error.getResponse().retryAfterSeconds).toBeLessThanOrEqual(LOGIN_BASE_LOCK_SECONDS);
+      expect(error.getResponse().retryAfterSeconds).toBeGreaterThan(LOGIN_BASE_LOCK_SECONDS - 5);
+    });
+
+    it('unlocks after the lock expires', async () => {
+      await failTimes(service, LOGIN_MAX_FAILURES);
+      jest.advanceTimersByTime((LOGIN_BASE_LOCK_SECONDS + 1) * 1000);
+
+      await expect(service.assertNotLocked('login', EMAIL)).resolves.toBeUndefined();
+    });
+
+    it('doubles the lock for a repeat offender (15m, 30m, 60m)', async () => {
+      const lockSeconds = async () => {
+        const error = await service.assertNotLocked('login', EMAIL).catch((e) => e);
+        return error.getResponse().retryAfterSeconds as number;
+      };
+
+      await failTimes(service, LOGIN_MAX_FAILURES);
+      expect(await lockSeconds()).toBeLessThanOrEqual(15 * 60);
+      jest.advanceTimersByTime((15 * 60 + 1) * 1000);
+
+      await failTimes(service, LOGIN_MAX_FAILURES);
+      const second = await lockSeconds();
+      expect(second).toBeGreaterThan(15 * 60);
+      expect(second).toBeLessThanOrEqual(30 * 60);
+      jest.advanceTimersByTime((30 * 60 + 1) * 1000);
+
+      await failTimes(service, LOGIN_MAX_FAILURES);
+      const third = await lockSeconds();
+      expect(third).toBeGreaterThan(30 * 60);
+      expect(third).toBeLessThanOrEqual(60 * 60);
+    });
+
+    it('a success clears the counter, so failures start from zero', async () => {
+      await failTimes(service, LOGIN_MAX_FAILURES - 1);
+      await service.reset('login', EMAIL);
+      await failTimes(service, LOGIN_MAX_FAILURES - 1);
+
+      await expect(service.assertNotLocked('login', EMAIL)).resolves.toBeUndefined();
+    });
+
+    it('failures outside the 15 minute window do not accumulate', async () => {
+      await failTimes(service, LOGIN_MAX_FAILURES - 1);
+      jest.advanceTimersByTime(16 * 60 * 1000);
+      await failTimes(service, LOGIN_MAX_FAILURES - 1);
+
+      await expect(service.assertNotLocked('login', EMAIL)).resolves.toBeUndefined();
+    });
+
+    it('is per account: another email is unaffected', async () => {
+      await failTimes(service, LOGIN_MAX_FAILURES);
+
+      await expect(service.assertNotLocked('login', 'other@example.com')).resolves.toBeUndefined();
+    });
+
+    it('is per scope', async () => {
+      await failTimes(service, LOGIN_MAX_FAILURES);
+
+      await expect(service.assertNotLocked('reset', EMAIL)).resolves.toBeUndefined();
+    });
+
+    it('consume() allows `max` calls per window, then refuses until the window passes', async () => {
+      const results: boolean[] = [];
+      for (let i = 0; i < 5; i++) results.push(await service.consume('forgot', EMAIL, 3, 3600));
+      expect(results).toEqual([true, true, true, false, false]);
+
+      jest.advanceTimersByTime(3601 * 1000);
+      await expect(service.consume('forgot', EMAIL, 3, 3600)).resolves.toBe(true);
+    });
+  });
+
+  it('caps the lock at 24 hours however high the escalation level is', async () => {
+    const redis = fakeRedis();
+    const realIncr = redis.incrWithTtl.bind(redis);
+    redis.incrWithTtl = async (key: string, ttl: number) =>
+      key.includes(':level:') ? 30 : realIncr(key, ttl);
+    const service = new LoginBackoffService(redis as any);
+
+    await failTimes(service, LOGIN_MAX_FAILURES);
+
+    const error = await service.assertNotLocked('login', EMAIL).catch((e) => e);
+    expect(error.getResponse().retryAfterSeconds).toBe(LOGIN_MAX_LOCK_SECONDS);
+  });
+
+  it('keeps the email out of the Redis keys', async () => {
+    const redis = fakeRedis();
+    const service = new LoginBackoffService(redis as any);
+
+    await service.recordFailure('login', EMAIL);
+
+    for (const key of redis.store.keys()) {
+      expect(key).not.toContain('person');
+      expect(key).not.toContain('@');
+    }
+  });
+
+  it('falls back to memory when a Redis command throws', async () => {
+    const redis = fakeRedis();
+    redis.incrWithTtl = jest.fn().mockRejectedValue(new Error('READONLY'));
+    const service = new LoginBackoffService(redis as any);
+
+    await failTimes(service, LOGIN_MAX_FAILURES);
+
+    await expect(service.assertNotLocked('login', EMAIL)).rejects.toThrow(HttpException);
+  });
+});
