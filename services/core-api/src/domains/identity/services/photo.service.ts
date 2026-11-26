@@ -306,6 +306,18 @@ export class PhotoService {
     return (error as { code?: string } | null)?.code === 'P2002';
   }
 
+  /**
+   * Prisma P2025: an update/delete inside a transaction targeted a row that no
+   * longer exists because a concurrent delete won. The photo is gone, so the
+   * caller gets 404 rather than a 500. Any other error is rethrown unchanged.
+   */
+  private mapRecordNotFound(error: unknown): never {
+    if ((error as { code?: string } | null)?.code === 'P2025') {
+      throw new NotFoundException('Photo not found.');
+    }
+    throw error;
+  }
+
   private isNoSuchKey(error: unknown): boolean {
     const e = error as { name?: string; Code?: string; code?: string } | null;
     return e?.name === 'NoSuchKey' || e?.Code === 'NoSuchKey' || e?.code === 'NoSuchKey';
@@ -382,7 +394,7 @@ export class PhotoService {
       );
     }
 
-    await this.prisma.$transaction(async (tx) => {
+    const removal = this.prisma.$transaction(async (tx) => {
       await this.lockProfilePhotos(tx, profile.id);
       await tx.photo.delete({ where: { id: photoId } });
 
@@ -405,6 +417,7 @@ export class PhotoService {
         ),
       );
     });
+    await removal.catch((error: unknown) => this.mapRecordNotFound(error));
 
     this.logger.log(`Photo deleted: ${photoId} for user ${userId}`);
   }
@@ -487,12 +500,13 @@ export class PhotoService {
     }
 
     // Update order
-    await this.prisma.$transaction(async (tx) => {
+    const reorder = this.prisma.$transaction(async (tx) => {
       await this.lockProfilePhotos(tx, profile.id);
       for (const [index, id] of photoIds.entries()) {
         await tx.photo.update({ where: { id }, data: { order: index } });
       }
     });
+    await reorder.catch((error: unknown) => this.mapRecordNotFound(error));
 
     const reordered = await this.getUserPhotos(userId);
 

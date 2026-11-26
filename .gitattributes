@@ -1,0 +1,16 @@
+# Normalise text files to LF in the index; check out with LF on every platform.
+# Added without renormalising existing files (no mass rewrite in this change).
+* text=auto eol=lf
+
+# Binary assets: never line-ending converted or diffed as text.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.pdf binary
+*.ttf binary
+*.otf binary
+*.woff binary
+*.woff2 binary

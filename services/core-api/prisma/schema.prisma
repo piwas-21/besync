@@ -412,6 +412,7 @@ model DeviceToken {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+  @@index([lastSeenAt])
   @@map("device_tokens")
 }
 
