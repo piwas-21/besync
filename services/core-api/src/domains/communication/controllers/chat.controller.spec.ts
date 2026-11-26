@@ -74,6 +74,29 @@ describe('ChatController', () => {
     expect(res.statusCode).toBe(401);
   });
 
+  describe('GET /chat/conversations', () => {
+    it('passes an optional limit to the service and leaves it undefined otherwise', async () => {
+      await app.inject({ method: 'GET', url: '/chat/conversations?limit=25', headers });
+      expect(service.getUserConversations).toHaveBeenCalledWith(ME, 25);
+
+      await app.inject({ method: 'GET', url: '/chat/conversations', headers });
+      expect(service.getUserConversations).toHaveBeenLastCalledWith(ME, undefined);
+    });
+
+    it.each([['limit=0'], ['limit=201'], ['limit=abc'], ['unknown=1']])(
+      'rejects invalid query %s with 400',
+      async (query) => {
+        const res = await app.inject({
+          method: 'GET',
+          url: `/chat/conversations?${query}`,
+          headers
+        });
+        expect(res.statusCode).toBe(400);
+        expect(service.getUserConversations).not.toHaveBeenCalled();
+      }
+    );
+  });
+
   describe('GET /chat/conversations/:id/messages', () => {
     const url = `/chat/conversations/${CONVERSATION}/messages`;
 

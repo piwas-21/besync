@@ -115,6 +115,17 @@ describe('SafetyService', () => {
         { blockedUserId: ADMIN, displayName: null, createdAt: CREATED },
       ]);
     });
+
+    it('bounds the list: newest first, default 200, explicit limit honoured', async () => {
+      prisma.block.findMany.mockResolvedValue([]);
+      await service.listBlocks(ME);
+      await service.listBlocks(ME, 5);
+      expect(prisma.block.findMany.mock.calls[0][0]).toMatchObject({
+        orderBy: { createdAt: 'desc' },
+        take: 200,
+      });
+      expect(prisma.block.findMany.mock.calls[1][0].take).toBe(5);
+    });
   });
 
   describe('createReport', () => {

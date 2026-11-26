@@ -140,6 +140,30 @@ describe('SafetyController', () => {
     expect(service.blockUser).not.toHaveBeenCalled();
   });
 
+  it('GET /safety/blocks passes the optional limit and rejects invalid ones (400)', async () => {
+    const ok = await app.inject({
+      method: 'GET',
+      url: '/safety/blocks?limit=30',
+      headers: auth(ME)
+    });
+    expect(ok.statusCode).toBe(200);
+    expect(service.listBlocks).toHaveBeenCalledWith(ME, 30);
+
+    await app.inject({ method: 'GET', url: '/safety/blocks', headers: auth(ME) });
+    expect(service.listBlocks).toHaveBeenLastCalledWith(ME, undefined);
+
+    service.listBlocks.mockClear();
+    for (const query of ['limit=0', 'limit=201', 'limit=x', 'foo=1']) {
+      const res = await app.inject({
+        method: 'GET',
+        url: `/safety/blocks?${query}`,
+        headers: auth(ME)
+      });
+      expect(res.statusCode).toBe(400);
+    }
+    expect(service.listBlocks).not.toHaveBeenCalled();
+  });
+
   it('DELETE /safety/blocks/:id returns 204', async () => {
     const res = await app.inject({
       method: 'DELETE',

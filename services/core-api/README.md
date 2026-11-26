@@ -51,3 +51,7 @@ npm run build
 - **ORM**: Prisma
 - **Validation**: class-validator, Zod
 - **Testing**: Jest, Supertest
+
+## Load test
+
+See [load/README.md](load/README.md): `pnpm load:test` runs an autocannon p95 baseline (health, login, discovery feed, chat history) against a running API. Not part of CI.
