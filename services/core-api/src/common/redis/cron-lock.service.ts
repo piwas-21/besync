@@ -96,7 +96,8 @@ export class CronLockService {
   async release(handle: CronLockHandle, holdMs = 0): Promise<void> {
     const held = this.memory.get(handle.name);
     if (held?.token === handle.token) {
-      if (holdMs > 0) {
+      // An expired lease is not revived: Redis behaves the same (the key is gone, PEXPIRE no-ops).
+      if (holdMs > 0 && held.expiresAt > Date.now()) {
         this.memory.set(handle.name, { token: handle.token, expiresAt: Date.now() + holdMs });
       } else {
         this.memory.delete(handle.name);

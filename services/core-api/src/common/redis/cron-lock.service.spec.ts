@@ -150,6 +150,27 @@ describe('CronLockService', () => {
     });
   });
 
+  it('release never throws when Redis fails, on both the hold and the delete path', async () => {
+    const redis = createMockRedisService();
+    const lock = new CronLockService(redis);
+    jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+    const handle = await lock.acquire(NAME, TTL);
+    jest.spyOn(redis, 'runScript').mockRejectedValue(new Error('redis down'));
+
+    await expect(lock.release(handle!, HOLD)).resolves.toBeUndefined();
+    await expect(lock.release(handle!)).resolves.toBeUndefined();
+  });
+
+  it('the in-memory fallback does not revive a lease that already expired', async () => {
+    const lock = new CronLockService(createDisconnectedRedisService());
+    const handle = await lock.acquire(NAME, TTL);
+    jest.advanceTimersByTime(TTL + 1);
+
+    await lock.release(handle!, HOLD);
+
+    await expect(lock.acquire(NAME, TTL)).resolves.not.toBeNull();
+  });
+
   it('two instances on one Redis contend for the same lock', async () => {
     const redisA = createMockRedisService();
     const lockA = new CronLockService(redisA);
