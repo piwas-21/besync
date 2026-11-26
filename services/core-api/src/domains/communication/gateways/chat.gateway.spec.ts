@@ -6,7 +6,12 @@
  */
 
 import { ForbiddenException } from '@nestjs/common';
-import { ACCOUNT_RESTRICTED, ChatGateway, WS_EVENTS } from './chat.gateway';
+import {
+  ACCOUNT_RESTRICTED,
+  ChatGateway,
+  FETCH_SOCKETS_TIMEOUT_MS,
+  WS_EVENTS,
+} from './chat.gateway';
 import { SafetyEventsService } from '../../safety/services/safety-events.service';
 import { SessionEventsService } from '../../identity/services/session-events.service';
 
@@ -59,6 +64,8 @@ describe('ChatGateway safety enforcement', () => {
         fetchSockets: jest.fn().mockResolvedValue([]),
       }),
     };
+    // Bus-driven actions run on the instance's own sockets (`server.local`); same mock here
+    server.local = server;
     (gateway as any).server = server;
     client = {
       id: 's1',
@@ -561,8 +568,44 @@ describe('ChatGateway safety enforcement', () => {
       await gateway.handleConnection(second);
       await flush();
       jest.clearAllMocks();
+      // the closing socket has left its rooms; the other device (on any instance) is still in `user:u1`
+      const inRoom = server.in();
+      inRoom.fetchSockets.mockResolvedValue([{ data: { userId: 'u1' } }]);
+      server.in.mockClear();
 
-      gateway.handleDisconnect(client);
+      await gateway.handleDisconnect(client);
+      await flush();
+
+      expect(server.in).toHaveBeenCalledWith('user:u1');
+      expect(emitToRoom).not.toHaveBeenCalled();
+    });
+
+    it('presence is read from the user room through the adapter, not from a per-process registry', async () => {
+      await gateway.handleConnection(client);
+
+      await gateway.handleDisconnect(client);
+
+      expect(server.in).toHaveBeenCalledWith('user:u1');
+      expect((gateway as any).connectedUsers).toBeUndefined();
+    });
+
+    it('isUserOnline: true while any socket (on any instance) is in the user room, false when none', async () => {
+      const inRoom = server.in();
+      inRoom.fetchSockets.mockResolvedValue([{ data: { userId: 'u1' } }]);
+      await expect(gateway.isUserOnline('u1')).resolves.toBe(true);
+
+      inRoom.fetchSockets.mockResolvedValue([]);
+      await expect(gateway.isUserOnline('u1')).resolves.toBe(false);
+    });
+
+    it('when the online lookup fails the user stays online: no wrong offline event', async () => {
+      chatService.getPresencePeerIds.mockResolvedValue(['p1']);
+      await gateway.handleConnection(client);
+      await flush();
+      jest.clearAllMocks();
+      server.in().fetchSockets.mockRejectedValue(new Error('adapter down'));
+
+      await gateway.handleDisconnect(client);
       await flush();
 
       expect(emitToRoom).not.toHaveBeenCalled();
@@ -602,6 +645,82 @@ describe('ChatGateway safety enforcement', () => {
       events.emitUserRestricted({ userId: 'u9', status: 'SUSPENDED' });
 
       expect(server.in).not.toHaveBeenCalledWith('user:u1');
+    });
+  });
+
+  // Redis down: the cluster-wide fetchSockets waits for answers that never come. It must not
+  // hang presence or the push check; both use this instance's own sockets after a short timeout.
+  describe('cluster-wide socket lookup while Redis is down', () => {
+    const flush = () => new Promise((r) => setImmediate(r));
+    let localRoom: { fetchSockets: jest.Mock };
+
+    beforeEach(() => {
+      jest.useFakeTimers({ doNotFake: ['setImmediate', 'nextTick'] });
+      chatService.isAccountActive.mockResolvedValue(true);
+      // cluster-wide lookup never answers; the local one does
+      server.in.mockReturnValue({ fetchSockets: jest.fn(() => new Promise(() => undefined)) });
+      localRoom = { fetchSockets: jest.fn().mockResolvedValue([]) };
+      server.local = { to: server.to, in: jest.fn().mockReturnValue(localRoom) };
+      jest.spyOn((gateway as any).logger, 'warn').mockImplementation(() => undefined);
+    });
+    afterEach(() => jest.useRealTimers());
+
+    it('the push for a message still goes out (to a same-instance recipient who is away)', async () => {
+      chatService.sendMessage.mockResolvedValue({ id: 'm1' });
+      localRoom.fetchSockets.mockResolvedValue([{ data: { userId: 'u1', foreground: true } }]);
+
+      await gateway.handleSendMessage(client, { conversationId: 'c1', content: 'hi' } as any);
+      await flush();
+      expect(notifications.notifyNewMessage).not.toHaveBeenCalled(); // still waiting
+      jest.advanceTimersByTime(FETCH_SOCKETS_TIMEOUT_MS);
+      await flush();
+
+      expect(server.local.in).toHaveBeenCalledWith('conversation:c1');
+      expect(notifications.notifyNewMessage).toHaveBeenCalledWith({
+        conversationId: 'c1',
+        senderId: 'u1',
+        presentUserIds: ['u1'],
+      });
+    });
+
+    it('presence: the offline event is still emitted after the timeout when no local socket is left', async () => {
+      chatService.getPresencePeerIds.mockResolvedValue(['p1']);
+      client.userId = 'u1';
+
+      const closing = gateway.handleDisconnect(client);
+      jest.advanceTimersByTime(FETCH_SOCKETS_TIMEOUT_MS);
+      await closing;
+      await flush();
+
+      expect(server.local.in).toHaveBeenCalledWith('user:u1');
+      expect(emitToRoom).toHaveBeenCalledWith(WS_EVENTS.USER_OFFLINE, { userId: 'u1' });
+    });
+
+    it('presence: another local device keeps the user online', async () => {
+      localRoom.fetchSockets.mockResolvedValue([{ data: { userId: 'u1' } }]);
+      client.userId = 'u1';
+
+      const closing = gateway.handleDisconnect(client);
+      jest.advanceTimersByTime(FETCH_SOCKETS_TIMEOUT_MS);
+      await closing;
+      await flush();
+
+      expect(emitToRoom).not.toHaveBeenCalled();
+    });
+
+    it('an adapter error (not just a hang) falls back to the local sockets at once', async () => {
+      server.in.mockReturnValue({ fetchSockets: jest.fn().mockRejectedValue(new Error('Redis closed')) });
+
+      await expect(gateway.isUserOnline('u1')).resolves.toBe(false);
+      expect(server.local.in).toHaveBeenCalledWith('user:u1');
+    });
+
+    it('does not leave a timer behind when the lookup answers in time', async () => {
+      server.in.mockReturnValue({ fetchSockets: jest.fn().mockResolvedValue([{ data: {} }]) });
+
+      await expect(gateway.isUserOnline('u1')).resolves.toBe(true);
+
+      expect(jest.getTimerCount()).toBe(0);
     });
   });
 });

@@ -20,6 +20,9 @@ import { JwtModule, JwtService } from '@nestjs/jwt';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import { PhoneController } from './phone.controller';
 import { PhoneService } from '../services/phone.service';
+import { RedisService } from '../../../common/redis/redis.service';
+import { SlidingWindowService } from '../../../common/redis/sliding-window.service';
+import { createMockRedisService } from '../../../common/redis/testing/mock-redis';
 
 const SECRET = 'test-secret';
 const ME = '11111111-1111-4111-8111-111111111111';
@@ -47,7 +50,13 @@ async function buildApp() {
   const moduleRef = await Test.createTestingModule({
     imports: [PassportModule.register({ defaultStrategy: 'jwt' }), JwtModule.register({ secret: SECRET })],
     controllers: [PhoneController],
-    providers: [TestJwtStrategy, { provide: PhoneService, useValue: service }],
+    providers: [
+      TestJwtStrategy,
+      { provide: PhoneService, useValue: service },
+      // real Lua scripts on an in-memory Redis, a fresh dataset per app
+      { provide: RedisService, useFactory: () => createMockRedisService() },
+      SlidingWindowService,
+    ],
   }).compile();
 
   const app = moduleRef.createNestApplication<NestFastifyApplication>(new FastifyAdapter());

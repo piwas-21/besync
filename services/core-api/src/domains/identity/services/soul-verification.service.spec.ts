@@ -13,6 +13,13 @@ import { ConfigService } from '@nestjs/config';
 import { BadRequestException } from '@nestjs/common';
 import { SoulVerificationService, VerificationStatus } from './soul-verification.service';
 import { PrismaService } from '../../../common/prisma/prisma.service';
+import { RedisService } from '../../../common/redis/redis.service';
+import { RecordStoreService } from '../../../common/redis/record-store.service';
+import {
+  connectSecondInstance,
+  createDisconnectedRedisService,
+  createMockRedisService,
+} from '../../../common/redis/testing/mock-redis';
 
 // Mock AWS Rekognition
 const mockSend = jest.fn();
@@ -34,6 +41,7 @@ describe('SoulVerificationService', () => {
   let service: SoulVerificationService;
   let configService: ConfigService;
   let config: Record<string, string>;
+  let redis: RedisService;
 
   // Mock global fetch
   global.fetch = jest.fn(() =>
@@ -45,6 +53,7 @@ describe('SoulVerificationService', () => {
 
   beforeEach(async () => {
     jest.clearAllMocks();
+    redis = createMockRedisService();
     config = {
       AWS_REGION: 'eu-central-1',
       AWS_ACCESS_KEY_ID: 'test-key',
@@ -55,6 +64,8 @@ describe('SoulVerificationService', () => {
       providers: [
         SoulVerificationService,
         { provide: PrismaService, useValue: mockPrisma },
+        { provide: RedisService, useValue: redis },
+        RecordStoreService,
         {
           provide: ConfigService,
           useValue: {
@@ -269,6 +280,8 @@ describe('SoulVerificationService', () => {
         providers: [
           SoulVerificationService,
           { provide: PrismaService, useValue: mockPrisma },
+          { provide: RedisService, useValue: redis },
+          RecordStoreService,
           { provide: ConfigService, useValue: { get: (k: string) => config[k] } },
         ],
       }).compile();
@@ -518,12 +531,53 @@ describe('SoulVerificationService', () => {
       expect(mockPrisma.user.update).not.toHaveBeenCalled();
     });
 
-    it('refuses an expired request', async () => {
-      const request = await service.createVerificationRequest(USER);
-      request.expiresAt = new Date(Date.now() - 1);
+    it('refuses an expired request (and says so, instead of "invalid")', async () => {
+      jest.useFakeTimers({ doNotFake: ['setImmediate', 'nextTick'] });
+      try {
+        const request = await service.createVerificationRequest(USER);
+        jest.advanceTimersByTime(15 * 60 * 1000 + 1);
 
-      await expect(service.submitSelfie(USER, request.id, selfie)).rejects.toThrow(/expired/);
-      expect(mockSend).not.toHaveBeenCalled();
+        await expect(service.submitSelfie(USER, request.id, selfie)).rejects.toThrow(/expired/);
+        expect(mockSend).not.toHaveBeenCalled();
+        expect((await service.getVerificationStatus(request.id))?.status).toBe(
+          VerificationStatus.EXPIRED,
+        );
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
+    it('the expiry is also enforced inside the atomic reservation (a request that expired after the read)', async () => {
+      jest.useFakeTimers({ doNotFake: ['setImmediate', 'nextTick'] });
+      try {
+        const request = await service.createVerificationRequest(USER);
+        const open = await service.getVerificationStatus(request.id);
+        jest.advanceTimersByTime(15 * 60 * 1000 + 1);
+        // the read still saw an open request; the reservation must not
+        jest.spyOn(service, 'getVerificationStatus').mockResolvedValueOnce(open);
+
+        await expect(service.submitSelfie(USER, request.id, selfie)).rejects.toThrow(/expired/);
+
+        expect(mockSend).not.toHaveBeenCalled();
+        expect((await service.getVerificationStatus(request.id))?.attempts).toBe(0);
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
+    it('forgets the request entirely once its retention after expiry has passed', async () => {
+      jest.useFakeTimers({ doNotFake: ['setImmediate', 'nextTick'] });
+      try {
+        const request = await service.createVerificationRequest(USER);
+        jest.advanceTimersByTime(30 * 60 * 1000 + 1);
+
+        await expect(service.getVerificationStatus(request.id)).resolves.toBeNull();
+        await expect(service.submitSelfie(USER, request.id, selfie)).rejects.toThrow(
+          /Invalid verification request/,
+        );
+      } finally {
+        jest.useRealTimers();
+      }
     });
 
     it('refuses a request that is already used (verified or failed), allows retry after ERROR/RETRY', async () => {
@@ -558,6 +612,130 @@ describe('SoulVerificationService', () => {
       expect((await service.getVerificationStatus(request.id))?.status).toBe(
         VerificationStatus.PENDING,
       );
+    });
+  });
+
+  // ------------------------------------------------------------------
+  // Several API instances (T-012): requests live in Redis, not in the process
+  // ------------------------------------------------------------------
+  describe('with two instances on one Redis', () => {
+    const USER = 'user-1';
+    const selfie = Buffer.from('selfie');
+    const PRIMARY_URL = 'https://cdn/photos/user-1/photo-lead-0123456789abcdef.jpg';
+    const buildInstance = (redisService: RedisService) =>
+      new SoulVerificationService(
+        { get: (key: string) => config[key] } as any,
+        mockPrisma,
+        new RecordStoreService(redisService),
+      );
+    let instanceA: SoulVerificationService;
+    let instanceB: SoulVerificationService;
+
+    beforeEach(() => {
+      const redisA = createMockRedisService();
+      instanceA = buildInstance(redisA);
+      instanceB = buildInstance(connectSecondInstance(redisA));
+      mockPrisma.photo.findFirst.mockResolvedValue({ id: 'photo-lead', url: PRIMARY_URL });
+      mockPrisma.user.update.mockResolvedValue({});
+    });
+
+    it('a request created on instance A is read and submitted on instance B', async () => {
+      mockSend.mockResolvedValue({ FaceMatches: [{ Similarity: 97, Face: { Confidence: 99 } }] });
+      const request = await instanceA.createVerificationRequest(USER);
+
+      await expect(instanceB.getVerificationStatus(request.id)).resolves.toMatchObject({
+        id: request.id,
+        userId: USER,
+        status: VerificationStatus.PENDING,
+        attempts: 0,
+        expiresAt: request.expiresAt,
+        createdAt: request.createdAt,
+      });
+      await expect(instanceB.submitSelfie(USER, request.id, selfie)).resolves.toMatchObject({
+        verified: true,
+      });
+      // and instance A sees the new status
+      expect((await instanceA.getVerificationStatus(request.id))?.status).toBe(
+        VerificationStatus.VERIFIED,
+      );
+    });
+
+    it('a used request (verified on B) cannot be submitted again on A', async () => {
+      mockSend.mockResolvedValue({ FaceMatches: [{ Similarity: 97, Face: { Confidence: 99 } }] });
+      const request = await instanceA.createVerificationRequest(USER);
+      await instanceB.submitSelfie(USER, request.id, selfie);
+      mockSend.mockClear();
+
+      await expect(instanceA.submitSelfie(USER, request.id, selfie)).rejects.toThrow(/already used/);
+      expect(mockSend).not.toHaveBeenCalled();
+    });
+
+    it('the per-request cap is shared: 10 parallel uploads over BOTH instances reach Rekognition 3 times', async () => {
+      mockSend.mockImplementation(
+        () => new Promise((_, reject) => setImmediate(() => reject(new Error('aws down')))),
+      );
+      const request = await instanceA.createVerificationRequest(USER);
+
+      const results = await Promise.allSettled(
+        Array.from({ length: 10 }, (_, i) =>
+          (i % 2 === 0 ? instanceA : instanceB).submitSelfie(USER, request.id, selfie),
+        ),
+      );
+
+      expect(mockSend).toHaveBeenCalledTimes(3);
+      expect(results.filter((r) => r.status === 'rejected')).toHaveLength(7);
+      expect((await instanceB.getVerificationStatus(request.id))?.attempts).toBe(3);
+    });
+
+    it('another user cannot use the request from either instance, and costs the owner no attempt', async () => {
+      const request = await instanceA.createVerificationRequest('someone-else');
+
+      for (const instance of [instanceA, instanceB]) {
+        await expect(instance.submitSelfie(USER, request.id, selfie)).rejects.toThrow(
+          /Invalid verification request/,
+        );
+      }
+      expect(mockSend).not.toHaveBeenCalled();
+      expect((await instanceA.getVerificationStatus(request.id))?.attempts).toBe(0);
+    });
+
+    it('an attempt refunded on one instance (no profile photo) is available on the other', async () => {
+      mockPrisma.photo.findFirst.mockResolvedValue(null);
+      const request = await instanceA.createVerificationRequest(USER);
+
+      for (let i = 0; i < 5; i++) {
+        await expect(instanceB.submitSelfie(USER, request.id, selfie)).rejects.toThrow(/profile photo/);
+      }
+
+      expect((await instanceA.getVerificationStatus(request.id))?.attempts).toBe(0);
+    });
+
+    it('the request is stored with a TTL in Redis (no state left in the process)', async () => {
+      const request = await instanceA.createVerificationRequest(USER);
+
+      const client = (instanceA as any).records.redis.getClient();
+      const key = `selfie:request:${request.id}`;
+      expect(await client.hgetall(key)).toMatchObject({ userId: USER, status: 'pending', attempts: '0' });
+      const ttlMs = await client.pttl(key);
+      expect(ttlMs).toBeGreaterThan(15 * 60 * 1000);
+      expect(ttlMs).toBeLessThanOrEqual(30 * 60 * 1000);
+    });
+
+    it('updating the status of an unknown request creates nothing', async () => {
+      await instanceA.updateVerificationStatus('ghost', VerificationStatus.VERIFIED);
+
+      await expect(instanceB.getVerificationStatus('ghost')).resolves.toBeNull();
+    });
+
+    it('still works on a single instance without Redis (in-process fallback)', async () => {
+      mockSend.mockResolvedValue({ FaceMatches: [{ Similarity: 97, Face: { Confidence: 99 } }] });
+      const local = buildInstance(createDisconnectedRedisService());
+      const request = await local.createVerificationRequest(USER);
+
+      await expect(local.submitSelfie(USER, request.id, selfie)).resolves.toMatchObject({
+        verified: true,
+      });
+      await expect(local.submitSelfie(USER, request.id, selfie)).rejects.toThrow(/already used/);
     });
   });
 

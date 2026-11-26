@@ -45,7 +45,7 @@ Every variable listed in `services/core-api/.env.example` and `apps/mobile/.env.
 
 | Variable | Required in production | Purpose | Safe default |
 | --- | --- | --- | --- |
-| `REDIS_URL` | no (set it in production) | Access-token blacklist for logout and per-account login lockout. Without Redis revocation still works (`tokenVersion` is checked in the database) and the lockout falls back to per-instance memory. | `redis://localhost:6379` |
+| `REDIS_URL` | yes | Shared state for running several API instances: per-user rate-limit windows, phone OTP bindings, selfie verification requests, push-receipt checks, the access-token blacklist, per-account login lockout, and the Socket.IO Redis adapter plus cross-instance events (chat rooms, presence, forced disconnects on ban, block and logout). Production-like startup (any `NODE_ENV` except `development`/`test`) fails with a clear error if it is unset. Unset in development/test the API runs as ONE instance and keeps those states in process memory (token blacklist and login lockout still try `redis://localhost:6379`; revocation works without Redis because `tokenVersion` is checked in the database). In production the Redis clients reconnect forever; while Redis is unreachable each instance falls back to its own memory for the stores above, so limits and OTP caps hold per instance only. | Unset in development; `redis://redis:6379` style URL in production |
 | `AI_SERVICE_URL` | yes (if alignment scoring is used) | Base URL of `services/ai-service`. | `http://localhost:8000` |
 | `AI_SERVICE_TIMEOUT` | no | Request timeout to the AI service in milliseconds. | `10000` |
 

@@ -52,6 +52,8 @@ describe('ChatGateway session revocation', () => {
         fetchSockets: room.fetchSockets,
       }),
     };
+    // Bus-driven actions run on the instance's own sockets (`server.local`); same mock here
+    server.local = server;
     (gateway as any).server = server;
     client = {
       id: 's1',

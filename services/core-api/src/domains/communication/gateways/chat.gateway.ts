@@ -54,6 +54,9 @@ export const WS_EVENTS = {
   ERROR: 'error',
 } as const;
 
+/** How long a cluster-wide socket lookup may take before this instance's own sockets are used. */
+export const FETCH_SOCKETS_TIMEOUT_MS = 1500;
+
 /** Sent on `error` just before the server closes the sockets of a suspended/banned user. */
 export const ACCOUNT_RESTRICTED = 'ACCOUNT_RESTRICTED';
 
@@ -83,7 +86,10 @@ export class ChatGateway
   server!: Server;
 
   private readonly logger = new Logger(ChatGateway.name);
-  private readonly connectedUsers = new Map<string, Set<string>>(); // userId -> socketIds
+
+  // No per-process socket registry: with several instances a user's sockets are spread over
+  // them, so "is the user online" is answered from the room `user:<id>` through the adapter
+  // (fetchSockets covers every instance).
 
   constructor(
     private readonly chatService: ChatService,
@@ -96,6 +102,9 @@ export class ChatGateway
   ) {}
 
   afterInit() {
+    // The three listeners below run on EVERY instance (the events travel through Redis in a
+    // cluster), so each acts on its own sockets only (`server.local`); using the cluster-wide
+    // operators here would make every instance repeat the action on every socket.
     // When a block happens, evict both users from that conversation's room
     this.safetyEvents.onUserBlocked(({ blockerUserId, blockedUserId }) => {
       void this.evictFromConversation(blockerUserId, blockedUserId);
@@ -156,13 +165,7 @@ export class ChatGateway
       // (a join with foreground, an app_state) is never overwritten.
       client.data.foreground ??= false;
 
-      // Track connected user
-      if (!this.connectedUsers.has(userId)) {
-        this.connectedUsers.set(userId, new Set());
-      }
-      this.connectedUsers.get(userId)!.add(client.id);
-
-      // Join user's personal room for direct notifications
+      // Join user's personal room for direct notifications (also what presence is read from)
       client.join(`user:${userId}`);
 
       this.logger.log(`User ${userId} connected (socket: ${client.id})`);
@@ -179,19 +182,15 @@ export class ChatGateway
   /**
    * Handle client disconnection
    */
-  handleDisconnect(client: AuthenticatedSocket) {
+  async handleDisconnect(client: AuthenticatedSocket) {
     const userId = client.userId;
     if (userId) {
-      const userSockets = this.connectedUsers.get(userId);
-      if (userSockets) {
-        userSockets.delete(client.id);
-        if (userSockets.size === 0) {
-          this.connectedUsers.delete(userId);
-          // User fully offline
-          void this.broadcastPresence(userId, WS_EVENTS.USER_OFFLINE);
-        }
-      }
       this.logger.log(`User ${userId} disconnected (socket: ${client.id})`);
+      // The closing socket has already left its rooms, so what is left in the user's room, on
+      // any instance, are their other devices. None left: the user is fully offline.
+      if (!(await this.isUserOnline(userId))) {
+        void this.broadcastPresence(userId, WS_EVENTS.USER_OFFLINE);
+      }
     }
   }
 
@@ -382,10 +381,48 @@ export class ChatGateway
   }
 
   /**
-   * Check if a user is online
+   * Check if a user has at least one open socket, on any instance. When the lookup fails the
+   * user is reported as online: a missed "offline" is harmless, a wrong one is not.
    */
-  isUserOnline(userId: string): boolean {
-    return this.connectedUsers.has(userId);
+  async isUserOnline(userId: string): Promise<boolean> {
+    try {
+      const sockets = await this.fetchRoomSockets(`user:${userId}`);
+      return sockets.length > 0;
+    } catch (error: any) {
+      this.logger.warn(`Online check failed for ${userId}: ${error?.message}`);
+      return true;
+    }
+  }
+
+  /**
+   * The sockets in a room across every instance (adapter fetchSockets). It asks the other instances
+   * through Redis, so while Redis is down it could wait for answers that never come: after
+   * FETCH_SOCKETS_TIMEOUT_MS (or on an adapter error) the answer is this instance's own sockets,
+   * which keeps presence and the push check working for same-instance recipients.
+   */
+  private async fetchRoomSockets(room: string) {
+    let timer: NodeJS.Timeout | undefined;
+    try {
+      const clusterWide = this.server.in(room).fetchSockets();
+      // If the timeout wins, the abandoned lookup may still reject later: never leave it unhandled
+      clusterWide.catch(() => undefined);
+      return await Promise.race([
+        clusterWide,
+        new Promise<never>((_, reject) => {
+          timer = setTimeout(
+            () => reject(new Error(`timed out after ${FETCH_SOCKETS_TIMEOUT_MS} ms`)),
+            FETCH_SOCKETS_TIMEOUT_MS
+          );
+        }),
+      ]);
+    } catch (error: any) {
+      this.logger.warn(
+        `Cluster-wide socket lookup for ${room} failed, using local sockets: ${error?.message}`
+      );
+      return this.server.local.in(room).fetchSockets();
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
   }
 
   /**
@@ -425,7 +462,7 @@ export class ChatGateway
     try {
       // A sender who is no longer ACTIVE (suspended/banned mid-session) triggers nothing.
       if (!(await this.chatService.isAccountActive(senderId))) return;
-      const sockets = await this.server.in(`conversation:${conversationId}`).fetchSockets();
+      const sockets = await this.fetchRoomSockets(`conversation:${conversationId}`);
       const presentUserIds = sockets
         .filter((socket) => socket.data?.foreground === true)
         .map((socket) => socket.data?.userId)
@@ -439,11 +476,11 @@ export class ChatGateway
   /** Tell the user why and close all of their sockets (suspended / banned). */
   private disconnectUser(userId: string) {
     const room = `user:${userId}`;
-    this.server.to(room).emit(WS_EVENTS.ERROR, {
+    this.server.local.to(room).emit(WS_EVENTS.ERROR, {
       message: 'Account is not active',
       code: ACCOUNT_RESTRICTED,
     });
-    this.server.in(room).disconnectSockets(true);
+    this.server.local.in(room).disconnectSockets(true);
     this.logger.warn(`Disconnected sockets of restricted user ${userId}`);
   }
 
@@ -456,15 +493,15 @@ export class ChatGateway
     const room = `user:${userId}`;
     try {
       if (!sessionId) {
-        this.server.to(room).emit(WS_EVENTS.ERROR, {
+        this.server.local.to(room).emit(WS_EVENTS.ERROR, {
           message: 'Session has ended',
           code: SESSION_REVOKED,
         });
-        this.server.in(room).disconnectSockets(true);
+        this.server.local.in(room).disconnectSockets(true);
         this.logger.log(`Closed all sockets of user ${userId} (sessions revoked)`);
         return;
       }
-      const sockets = await this.server.in(room).fetchSockets();
+      const sockets = await this.server.local.in(room).fetchSockets();
       for (const socket of sockets) {
         if (socket.data?.sid === sessionId) {
           socket.emit(WS_EVENTS.ERROR, { message: 'Session has ended', code: SESSION_REVOKED });
@@ -495,8 +532,8 @@ export class ChatGateway
       if (!conversationId) return;
       const room = `conversation:${conversationId}`;
       for (const id of [userA, userB]) {
-        this.server.in(`user:${id}`).socketsLeave(room);
-        this.server.to(`user:${id}`).emit(WS_EVENTS.ERROR, {
+        this.server.local.in(`user:${id}`).socketsLeave(room);
+        this.server.local.to(`user:${id}`).emit(WS_EVENTS.ERROR, {
           message: 'This conversation is no longer available',
           code: CONVERSATION_UNAVAILABLE,
           conversationId,

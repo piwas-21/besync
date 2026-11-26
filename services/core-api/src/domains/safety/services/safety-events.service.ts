@@ -1,12 +1,15 @@
 /**
  * Safety Events
  *
- * Tiny in-process event bus so other domains (e.g. the chat gateway) can react
- * to safety actions without a circular dependency on SafetyService.
+ * Event bus so other domains (e.g. the chat gateway) can react to safety actions without a
+ * circular dependency on SafetyService. Events travel through {@link ClusterEventBus}: with
+ * several instances, every instance's listeners run (the sockets affected may be held by another
+ * instance than the one that handled the admin / block request). Without Redis the listeners
+ * run in-process, synchronously.
  */
 
 import { Injectable } from '@nestjs/common';
-import { EventEmitter } from 'events';
+import { ClusterEventBus } from '../../../common/redis/cluster-event-bus';
 
 export interface UserBlockedEvent {
   blockerUserId: string;
@@ -24,21 +27,23 @@ const USER_RESTRICTED = 'safety.user_restricted';
 
 @Injectable()
 export class SafetyEventsService {
-  private readonly emitter = new EventEmitter();
+  constructor(private readonly bus: ClusterEventBus = new ClusterEventBus()) {}
 
   emitUserBlocked(event: UserBlockedEvent): void {
-    this.emitter.emit(USER_BLOCKED, event);
+    this.bus.publish(USER_BLOCKED, event);
   }
 
+  /** Listener runs on every instance; act on the sockets of this instance only. */
   onUserBlocked(listener: (event: UserBlockedEvent) => void): void {
-    this.emitter.on(USER_BLOCKED, listener);
+    this.bus.subscribe(USER_BLOCKED, listener);
   }
 
   emitUserRestricted(event: UserRestrictedEvent): void {
-    this.emitter.emit(USER_RESTRICTED, event);
+    this.bus.publish(USER_RESTRICTED, event);
   }
 
+  /** Listener runs on every instance; act on the sockets of this instance only. */
   onUserRestricted(listener: (event: UserRestrictedEvent) => void): void {
-    this.emitter.on(USER_RESTRICTED, listener);
+    this.bus.subscribe(USER_RESTRICTED, listener);
   }
 }

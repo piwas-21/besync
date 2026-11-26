@@ -13,6 +13,9 @@ import { FastifyAdapter, NestFastifyApplication } from '@nestjs/platform-fastify
 import { PassportModule, PassportStrategy } from '@nestjs/passport';
 import { JwtModule, JwtService } from '@nestjs/jwt';
 import { ExtractJwt, Strategy } from 'passport-jwt';
+import { RedisService } from '../../../common/redis/redis.service';
+import { SlidingWindowService } from '../../../common/redis/sliding-window.service';
+import { createMockRedisService } from '../../../common/redis/testing/mock-redis';
 import { SoulVerificationController } from './soul-verification.controller';
 import {
   SoulVerificationService,
@@ -111,6 +114,8 @@ describe('SoulVerificationController', () => {
         TestJwtStrategy,
         FastifyMultipartSupport,
         { provide: SoulVerificationService, useValue: service },
+        { provide: RedisService, useFactory: () => createMockRedisService() },
+        SlidingWindowService,
       ],
     }).compile();
 

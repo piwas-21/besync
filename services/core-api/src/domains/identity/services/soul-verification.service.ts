@@ -23,6 +23,7 @@ import {
 } from '@aws-sdk/client-rekognition';
 import * as crypto from 'crypto';
 import { PrismaService } from '../../../common/prisma/prisma.service';
+import { RecordStoreService } from '../../../common/redis/record-store.service';
 import { findLeadPhoto, withDerivedPhotoVerified } from './photo-verification';
 
 /** Rekognition CompareFaces reads JPEG and PNG only. */
@@ -80,6 +81,10 @@ export interface UserVerificationState {
 const SIMILARITY_THRESHOLD = 80;
 // Request expiration time (15 minutes)
 const REQUEST_EXPIRATION_MS = 15 * 60 * 1000;
+// An expired request stays readable this long, so the user still gets "expired" instead of "invalid"
+const EXPIRED_REQUEST_RETENTION_MS = 15 * 60 * 1000;
+// Store key of a request: a hash { userId, status, createdAt, expiresAt, attempts } with a TTL
+const requestKey = (requestId: string) => `selfie:request:${requestId}`;
 // Selfies per verification request (ERROR / RETRY outcomes allow resubmission)
 const MAX_SELFIE_ATTEMPTS = 3;
 // A selfie can be submitted again after these outcomes; FAILED needs a new request.
@@ -93,11 +98,12 @@ const SUBMITTABLE_STATUSES: readonly VerificationStatus[] = [
 export class SoulVerificationService {
   private readonly logger = new Logger(SoulVerificationService.name);
   private readonly rekognition: RekognitionClient;
-  private readonly verificationRequests = new Map<string, VerificationRequest>();
 
   constructor(
     private readonly configService: ConfigService,
     private readonly prisma: PrismaService,
+    /** Requests live in Redis (in-process fallback without it), so any instance can serve them. */
+    private readonly records: RecordStoreService,
   ) {
     const accessKeyId = this.configService.get<string>('AWS_ACCESS_KEY_ID', '');
     const secretAccessKey = this.configService.get<string>('AWS_SECRET_ACCESS_KEY', '');
@@ -116,8 +122,6 @@ export class SoulVerificationService {
    * Request expires after 15 minutes
    */
   async createVerificationRequest(userId: string): Promise<VerificationRequest> {
-    this.pruneExpiredRequests();
-
     const request: VerificationRequest = {
       id: crypto.randomUUID(),
       userId,
@@ -127,7 +131,17 @@ export class SoulVerificationService {
       attempts: 0,
     };
 
-    this.verificationRequests.set(request.id, request);
+    await this.records.create(
+      requestKey(request.id),
+      {
+        userId,
+        status: request.status,
+        createdAt: String(request.createdAt.getTime()),
+        expiresAt: String(request.expiresAt.getTime()),
+        attempts: '0',
+      },
+      REQUEST_EXPIRATION_MS + EXPIRED_REQUEST_RETENTION_MS,
+    );
     this.logger.log(`Verification request created: ${request.id} for user ${userId}`);
 
     return request;
@@ -156,23 +170,40 @@ export class SoulVerificationService {
     if (!SUBMITTABLE_STATUSES.includes(request.status)) {
       throw new BadRequestException('Verification request already used. Please start again.');
     }
-    // Reserve the attempt before the first await so parallel uploads cannot
-    // exceed the cap: each comparison costs a Rekognition call.
-    if (request.attempts >= MAX_SELFIE_ATTEMPTS) {
+    // Reserve the attempt before the comparison so parallel uploads cannot exceed the
+    // cap: each comparison costs a Rekognition call. One atomic step in the store
+    // (owner, still-open status, attempts left, count it), so the cap also holds across
+    // instances.
+    const reservation = await this.records.reserve(requestKey(requestId), {
+      counterField: 'attempts',
+      max: MAX_SELFIE_ATTEMPTS,
+      match: { userId },
+      expiryField: 'expiresAt',
+      allowed: { field: 'status', values: SUBMITTABLE_STATUSES },
+    });
+    if (reservation.outcome === 'expired') {
+      throw new BadRequestException('Verification request expired. Please start again.');
+    }
+    if (reservation.outcome === 'full') {
       throw new BadRequestException('Too many attempts for this request. Please start again.');
     }
-    request.attempts += 1;
+    if (reservation.outcome === 'disallowed') {
+      throw new BadRequestException('Verification request already used. Please start again.');
+    }
+    if (reservation.outcome !== 'ok') {
+      throw new BadRequestException('Invalid verification request');
+    }
 
     // The photo being compared is pinned here, by id, BEFORE the comparison.
     // The verification is a statement about exactly this photo.
     const leadPhoto = await findLeadPhoto(this.prisma, userId);
     if (!leadPhoto) {
-      request.attempts -= 1; // nothing was compared: do not charge the attempt
+      await this.refundAttempt(requestId); // nothing was compared: do not charge the attempt
       throw new BadRequestException('Add a profile photo before verifying your identity.');
     }
     // Rekognition reads JPEG and PNG only: say so now instead of paying for a failed call
     if (!isRekognitionImageUrl(leadPhoto.url)) {
-      request.attempts -= 1;
+      await this.refundAttempt(requestId);
       throw new BadRequestException(
         'Your primary photo must be a JPEG or PNG to be verified. Set a JPEG or PNG photo as primary and try again.',
       );
@@ -325,14 +356,23 @@ export class SoulVerificationService {
    * Get verification request status
    */
   async getVerificationStatus(requestId: string): Promise<VerificationRequest | null> {
-    const request = this.verificationRequests.get(requestId);
-
-    if (!request) {
+    const record = await this.records.get(requestKey(requestId));
+    if (!record) {
       return null;
     }
 
+    const expiresAt = new Date(Number(record.expiresAt));
+    const request: VerificationRequest = {
+      id: requestId,
+      userId: record.userId ?? '',
+      status: this.parseStatus(record.status),
+      createdAt: new Date(Number(record.createdAt)),
+      expiresAt,
+      attempts: Number(record.attempts) || 0,
+    };
+
     // Check if expired
-    if (new Date() > request.expiresAt) {
+    if (new Date() > expiresAt) {
       request.status = VerificationStatus.EXPIRED;
     }
 
@@ -347,11 +387,21 @@ export class SoulVerificationService {
     status: VerificationStatus,
     faceVector?: string,
   ): Promise<void> {
-    const request = this.verificationRequests.get(requestId);
-    if (request) {
-      request.status = status;
+    // Only while the request still exists: never resurrects an expired one
+    if (await this.records.setField(requestKey(requestId), 'status', status)) {
       this.logger.log(`Verification ${requestId} updated to ${status}`);
     }
+  }
+
+  /** Give back one attempt that was reserved but never used for a comparison. */
+  private async refundAttempt(requestId: string): Promise<void> {
+    await this.records.adjust(requestKey(requestId), 'attempts', -1);
+  }
+
+  private parseStatus(value: string | undefined): VerificationStatus {
+    return Object.values(VerificationStatus).includes(value as VerificationStatus)
+      ? (value as VerificationStatus)
+      : VerificationStatus.ERROR;
   }
 
   /**
@@ -409,13 +459,6 @@ export class SoulVerificationService {
     }
     const arrayBuffer = await response.arrayBuffer();
     return Buffer.from(arrayBuffer);
-  }
-
-  private pruneExpiredRequests(): void {
-    const now = new Date();
-    for (const [id, request] of this.verificationRequests) {
-      if (now > request.expiresAt) this.verificationRequests.delete(id);
-    }
   }
 
   /**
