@@ -74,7 +74,14 @@ export class GdprExportService {
         this.prisma.like.findMany({ where: { fromUserId: userId }, orderBy: BY_CREATED, ...page })
       ),
       findAllPaged((page) =>
-        this.prisma.like.findMany({ where: { toUserId: userId }, orderBy: BY_CREATED, ...page })
+        // T-052 / GDPR Art. 15(4): the liker is another person's data. Never select fromUserId;
+        // `id` is only the paging cursor and is dropped in the mapping below.
+        this.prisma.like.findMany({
+          where: { toUserId: userId },
+          select: { id: true, createdAt: true },
+          orderBy: BY_CREATED,
+          ...page,
+        })
       ),
       findAllPaged((page) =>
         this.prisma.block.findMany({
@@ -210,8 +217,8 @@ export class GdprExportService {
           createdAt: l.createdAt,
           expiresAt: l.expiresAt,
         })),
+        // Product decision 2026-11-26: received likes carry a timestamp only, no liker identity.
         receivedLikes: receivedLikes.map((l) => ({
-          fromUserId: l.fromUserId,
           createdAt: l.createdAt,
         })),
         blockedUsers: blocks.map((b) => ({

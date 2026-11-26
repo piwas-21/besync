@@ -150,7 +150,7 @@ describe('GdprExportService', () => {
         .mockResolvedValueOnce([
           { fromUserId: USER_ID, toUserId: OTHER_ID, createdAt: created, expiresAt: later },
         ])
-        .mockResolvedValueOnce([{ fromUserId: 'user-789', toUserId: USER_ID, createdAt: created }]);
+        .mockResolvedValueOnce([{ id: 'like-r1', createdAt: created }]);
       prisma.block.findMany.mockResolvedValue([
         { blockerUserId: USER_ID, blockedUserId: 'user-bad', reason: 'rude', createdAt: created },
       ]);
@@ -158,9 +158,12 @@ describe('GdprExportService', () => {
       const result = await build();
 
       expect(result.interactions.sentLikes).toHaveLength(1);
-      expect(result.interactions.receivedLikes).toEqual([
-        { fromUserId: 'user-789', createdAt: created },
-      ]);
+      expect(result.interactions.receivedLikes).toEqual([{ createdAt: created }]);
+      expect(JSON.stringify(result.interactions.receivedLikes)).not.toContain('fromUserId');
+      const receivedQuery = prisma.like.findMany.mock.calls
+        .map(([q]) => q)
+        .find((q) => q.where.toUserId);
+      expect(receivedQuery.select).toEqual({ id: true, createdAt: true });
       expect(result.interactions.blockedUsers).toEqual([
         { blockedUserId: 'user-bad', reason: 'rude', createdAt: created },
       ]);
