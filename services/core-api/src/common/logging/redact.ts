@@ -52,8 +52,8 @@ const PHONE_SRC =
   '\\+\\d(?:[ \u00a0./()-]{0,3}\\d){7,14}|(?<!\\w)(?<!\\d\\.)' +
   // dd-mm-yyyy[ HH:MM[:SS[.mmm]]] not continued by more digits: that is a date, leave it alone
   // and not the month-year tail of one (a standalone `0d-`, `0d/` or `0d.` right before)
-  '(?<!(?<!\\w)0\\d[-./])' +
-  '(?!0\\d[-./]\\d{2}[-./]\\d{4}(?:[ T]\\d{2}:\\d{2}(?::\\d{2}(?:\\.\\d{1,3})?)?)?(?!\\w|[ .-]\\d))' +
+  '(?<!(?<![\\w.])0\\d[-./])' +
+  '(?!0\\d[-./]\\d{2}[-./]\\d{4}(?:[ T]\\d{2}:\\d{2}(?::\\d{2}(?:\\.\\d{1,3})?)?)?(?!\\w|[ .-](?!0\\d(?:[ .-]?\\d){7})\\d))' +
   '(?!0[0-9a-fA-F]{7}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-)' +
   '0\\d(?:[ \u00a0./()-]{0,3}\\d){7,13}';
 const PHONE_RE = new RegExp(`(${UUID_SRC})|(?:${PHONE_SRC})(?!\\w)`, 'g');

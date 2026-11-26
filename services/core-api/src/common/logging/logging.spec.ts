@@ -238,6 +238,12 @@ describe('redactValue', () => {
       ['0611111111,0612345678', '[Redacted],[Redacted]'],
       ['06 - 12 34 56 78', '[Redacted]'],
       ['0612345601-0612345678', '[Redacted]-[Redacted]'],
+      ['v1.05-0612345678', 'v1.05-[Redacted]'],
+      ['1.05/0612345678', '1.05/[Redacted]'],
+      ['2.06-0612345678', '2.06-[Redacted]'],
+      ['at 10.05-0612345678', 'at 10.05-[Redacted]'],
+      ['01-02-2026 06-12345678', '01-02-2026 [Redacted]'],
+      ['01/06/2026 06 12345678', '01/06/2026 [Redacted]'],
     ])('still masks phone numbers next to date-like shapes: %s', (text, expected) => {
       expect(redactValue(text)).toBe(expected);
     });
