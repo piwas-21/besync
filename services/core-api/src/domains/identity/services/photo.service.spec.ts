@@ -22,6 +22,10 @@ const STAGING_KEY = 'staging/user-123/' + PHOTO_ID + '.jpg';
 const FINAL_KEY = 'photos/user-123/' + PHOTO_ID + '-abcdef0123456789.jpg';
 const FINAL_URL = 'https://cdn.test.com/' + FINAL_KEY;
 
+/** Prisma's "record to update/delete does not exist" error (a concurrent delete won). */
+const prismaRecordNotFound = () =>
+  Object.assign(new Error('Record to update not found.'), { code: 'P2025' });
+
 describe('PhotoService', () => {
   let service: PhotoService;
   let prisma: any;
@@ -537,6 +541,24 @@ describe('PhotoService', () => {
         NotFoundException,
       );
     });
+
+    it('404s, not 500, when a concurrent delete removed the photo inside the transaction (P2025)', async () => {
+      const p1 = photo('p1', { isPrimary: true });
+      const p2 = photo('p2', { order: 1 });
+      arrangePhotos([p1, p2], [p1]);
+      prisma.photo.delete.mockRejectedValueOnce(prismaRecordNotFound());
+
+      await expect(service.deletePhoto(mockUserId, 'p2')).rejects.toThrow(NotFoundException);
+    });
+
+    it('rethrows other transaction errors unchanged (only P2025 maps to 404)', async () => {
+      const p1 = photo('p1', { isPrimary: true });
+      const p2 = photo('p2', { order: 1 });
+      arrangePhotos([p1, p2], [p1]);
+      prisma.photo.delete.mockRejectedValueOnce(new Error('connection lost'));
+
+      await expect(service.deletePhoto(mockUserId, 'p2')).rejects.toThrow('connection lost');
+    });
   });
 
   describe('setPrimary', () => {
@@ -668,6 +690,28 @@ describe('PhotoService', () => {
       await expect(service.reorderPhotos(mockUserId, ['p1', 'foreign-id'])).rejects.toThrow(
         ForbiddenException,
       );
+    });
+
+    it('404s, not 500, when a concurrent delete removed a photo inside the transaction (P2025)', async () => {
+      prisma.profile.findUnique.mockResolvedValue({
+        ...mockProfile,
+        photos: [photo('p1', { isPrimary: true, order: 0 }), photo('p2', { order: 1 })],
+      });
+      prisma.photo.update.mockRejectedValueOnce(prismaRecordNotFound());
+      const reorder = () => service.reorderPhotos(mockUserId, ['p2', 'p1']);
+
+      await expect(reorder()).rejects.toThrow(NotFoundException);
+    });
+
+    it('rethrows other transaction errors unchanged on reorder (only P2025 maps to 404)', async () => {
+      prisma.profile.findUnique.mockResolvedValue({
+        ...mockProfile,
+        photos: [photo('p1', { isPrimary: true, order: 0 }), photo('p2', { order: 1 })],
+      });
+      prisma.photo.update.mockRejectedValueOnce(new Error('connection lost'));
+      const reorder = () => service.reorderPhotos(mockUserId, ['p2', 'p1']);
+
+      await expect(reorder()).rejects.toThrow('connection lost');
     });
 
     it('keeps the verification while a photo is flagged primary', async () => {
