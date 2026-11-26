@@ -14,8 +14,6 @@ import {
   Text,
   StyleSheet,
   ScrollView,
-  TouchableOpacity,
-  Switch,
   Alert,
   Share,
   Linking,
@@ -23,61 +21,12 @@ import {
 import { COLORS, SPACING, FONT_SIZES } from '../../constants';
 import { gdprApi } from '../../api/gdpr';
 import { DeleteAccountModal } from '../../components/DeleteAccountModal';
+import { SettingRow } from '../../components/SettingRow';
 import { useAuth } from '../../contexts/AuthContext';
 import { useNotifications } from '../../hooks/useNotifications';
 import { useNotificationPreferences } from '../../hooks/useNotificationPreferences';
 import { useAnalyticsConsent } from '../../hooks/useAnalyticsConsent';
 import type { NotificationPreferences } from '../../api/notifications';
-
-interface SettingRowProps {
-  label: string;
-  icon: string;
-  onPress?: () => void;
-  value?: boolean;
-  onValueChange?: (val: boolean) => void;
-  switchDisabled?: boolean;
-  destructive?: boolean;
-  subtitle?: string;
-}
-
-const SettingRow: React.FC<SettingRowProps> = ({
-  label,
-  icon,
-  onPress,
-  value,
-  onValueChange,
-  switchDisabled,
-  destructive,
-  subtitle,
-}) => (
-  <TouchableOpacity
-    style={styles.settingRow}
-    onPress={onPress}
-    disabled={!onPress && !onValueChange}
-    accessibilityLabel={label}
-  >
-    <View style={styles.settingLeft}>
-      <Text style={styles.settingIcon}>{icon}</Text>
-      <View>
-        <Text style={[styles.settingLabel, destructive && styles.destructiveText]}>
-          {label}
-        </Text>
-        {subtitle && <Text style={styles.settingSubtitle}>{subtitle}</Text>}
-      </View>
-    </View>
-    {onValueChange !== undefined && value !== undefined ? (
-      <Switch
-        value={value}
-        onValueChange={onValueChange}
-        disabled={switchDisabled}
-        trackColor={{ false: COLORS.border, true: COLORS.primary }}
-        thumbColor="#FFFFFF"
-      />
-    ) : onPress ? (
-      <Text style={styles.chevron}>›</Text>
-    ) : null}
-  </TouchableOpacity>
-);
 
 export const SettingsScreen: React.FC<{ navigation?: any }> = ({ navigation }) => {
   const [showDistance, setShowDistance] = React.useState(true);
@@ -343,44 +292,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: SPACING.md,
     paddingTop: SPACING.md,
     paddingBottom: SPACING.xs,
-  },
-  settingRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingVertical: SPACING.md,
-    paddingHorizontal: SPACING.md,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: COLORS.border,
-  },
-  settingLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACING.sm,
-    flex: 1,
-  },
-  settingIcon: {
-    fontSize: 20,
-    width: 28,
-    textAlign: 'center',
-  },
-  settingLabel: {
-    fontSize: FONT_SIZES.md,
-    color: COLORS.textPrimary,
-    fontWeight: '500',
-  },
-  settingSubtitle: {
-    fontSize: FONT_SIZES.xs,
-    color: COLORS.textMuted,
-    marginTop: 2,
-  },
-  destructiveText: {
-    color: '#FF5252',
-  },
-  chevron: {
-    fontSize: 24,
-    color: COLORS.textMuted,
-    fontWeight: '300',
   },
   footer: {
     alignItems: 'center',

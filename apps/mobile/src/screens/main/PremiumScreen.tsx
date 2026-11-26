@@ -144,6 +144,8 @@ export const PremiumScreen: React.FC<{ navigation?: any }> = ({ navigation }) =>
         <>
           <Text style={styles.notice}>Payment received — activating your pass…</Text>
           <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityState={{ disabled: busy }}
             style={styles.primaryButton}
             onPress={handleRetryActivation}
             disabled={busy}
@@ -180,7 +182,7 @@ export const PremiumScreen: React.FC<{ navigation?: any }> = ({ navigation }) =>
       )}
 
       {purchasesEnabled && !activationPending && (
-        <TouchableOpacity onPress={handleRestore} disabled={busy} style={styles.linkButton}>
+        <TouchableOpacity accessibilityRole="button" accessibilityState={{ disabled: busy }} onPress={handleRestore} disabled={busy} style={styles.linkButton}>
           <Text style={styles.link}>Restore purchases</Text>
         </TouchableOpacity>
       )}
@@ -205,6 +207,8 @@ export const PremiumScreen: React.FC<{ navigation?: any }> = ({ navigation }) =>
 
         {status.isFrozen ? (
           <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityState={{ disabled: busy }}
             style={styles.primaryButton}
             onPress={() => guard(resume, 'Your pass is active again.')}
             disabled={busy}
@@ -213,6 +217,8 @@ export const PremiumScreen: React.FC<{ navigation?: any }> = ({ navigation }) =>
           </TouchableOpacity>
         ) : (
           <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityState={{ disabled: busy || status.freezesLeft <= 0 }}
             style={styles.secondaryButton}
             onPress={() => guard(pause, 'Your pass is paused. The remaining days are kept.')}
             disabled={busy || status.freezesLeft <= 0}
@@ -253,11 +259,11 @@ export const PremiumScreen: React.FC<{ navigation?: any }> = ({ navigation }) =>
         {error && <Text style={styles.error}>{error}</Text>}
 
         <View style={styles.legalRow}>
-          <TouchableOpacity onPress={() => navigation?.navigate('Terms')}>
+          <TouchableOpacity accessibilityRole="link" onPress={() => navigation?.navigate('Terms')}>
             <Text style={styles.link}>Terms of Service</Text>
           </TouchableOpacity>
           <Text style={styles.hint}>  ·  </Text>
-          <TouchableOpacity onPress={() => navigation?.navigate('Privacy')}>
+          <TouchableOpacity accessibilityRole="link" onPress={() => navigation?.navigate('Privacy')}>
             <Text style={styles.link}>Privacy Policy</Text>
           </TouchableOpacity>
         </View>

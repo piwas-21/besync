@@ -64,6 +64,7 @@ export const BirthdayStep: React.FC<StepProps> = ({ data, onNext, onBack }) => {
           <View style={styles.dateField}>
             <Text style={styles.dateLabel}>Day</Text>
             <TextInput
+              accessibilityLabel="Day of birth"
               style={[styles.dateInput, error ? styles.inputError : null]}
               placeholder="DD"
               placeholderTextColor={COLORS.textMuted}
@@ -77,6 +78,7 @@ export const BirthdayStep: React.FC<StepProps> = ({ data, onNext, onBack }) => {
           <View style={styles.dateField}>
             <Text style={styles.dateLabel}>Month</Text>
             <TextInput
+              accessibilityLabel="Month of birth"
               style={[styles.dateInput, error ? styles.inputError : null]}
               placeholder="MM"
               placeholderTextColor={COLORS.textMuted}
@@ -89,6 +91,7 @@ export const BirthdayStep: React.FC<StepProps> = ({ data, onNext, onBack }) => {
           <View style={styles.dateFieldWide}>
             <Text style={styles.dateLabel}>Year</Text>
             <TextInput
+              accessibilityLabel="Year of birth"
               style={[styles.dateInput, error ? styles.inputError : null]}
               placeholder="YYYY"
               placeholderTextColor={COLORS.textMuted}
@@ -104,11 +107,13 @@ export const BirthdayStep: React.FC<StepProps> = ({ data, onNext, onBack }) => {
 
       <View style={styles.actionSection}>
         {onBack && (
-          <TouchableOpacity style={styles.backButton} onPress={onBack}>
+          <TouchableOpacity accessibilityRole="button" style={styles.backButton} onPress={onBack}>
             <Text style={styles.backText}>← Back</Text>
           </TouchableOpacity>
         )}
         <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityState={{ disabled: !isValid }}
           style={[styles.continueButton, !isValid && styles.buttonDisabled]}
           onPress={handleContinue}
           disabled={!isValid}

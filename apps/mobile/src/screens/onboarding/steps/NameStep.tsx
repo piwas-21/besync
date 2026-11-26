@@ -43,6 +43,7 @@ export const NameStep: React.FC<StepProps> = ({ data, onNext }) => {
 
       <View style={styles.inputSection}>
         <TextInput
+          accessibilityLabel="Display name"
           style={[styles.input, error ? styles.inputError : null]}
           placeholder="Your display name"
           placeholderTextColor={COLORS.textMuted}
@@ -59,6 +60,8 @@ export const NameStep: React.FC<StepProps> = ({ data, onNext }) => {
 
       <View style={styles.actionSection}>
         <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityState={{ disabled: !name.trim() }}
           style={[styles.continueButton, !name.trim() && styles.buttonDisabled]}
           onPress={handleContinue}
           disabled={!name.trim()}

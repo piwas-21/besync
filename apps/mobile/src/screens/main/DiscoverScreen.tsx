@@ -95,7 +95,7 @@ export const DiscoverScreen: React.FC = () => {
       <View style={styles.photoGate}>
         <Text style={styles.photoGateTitle}>Couldn't load Discover</Text>
         <Text style={styles.photoGateText}>Check your connection and try again.</Text>
-        <TouchableOpacity style={styles.photoGateButton} onPress={() => setAttempt((n) => n + 1)}>
+        <TouchableOpacity accessibilityRole="button" style={styles.photoGateButton} onPress={() => setAttempt((n) => n + 1)}>
           <Text style={styles.photoGateButtonText}>Try again</Text>
         </TouchableOpacity>
       </View>
@@ -118,6 +118,7 @@ export const DiscoverScreen: React.FC = () => {
           Profiles need at least one photo before you can see and be seen.
         </Text>
         <TouchableOpacity
+          accessibilityRole="button"
           style={styles.photoGateButton}
           onPress={() =>
             navigation.navigate('EditProfile', { mode: gate === 'needs-profile' ? 'create' : 'edit' })
@@ -327,7 +328,7 @@ const DiscoverDeck: React.FC = () => {
       <View style={styles.centerContainer}>
         <Text style={styles.errorEmoji}>😕</Text>
         <Text style={styles.errorText}>{error}</Text>
-        <TouchableOpacity style={styles.retryButton} onPress={loadFeed}>
+        <TouchableOpacity accessibilityRole="button" style={styles.retryButton} onPress={loadFeed}>
           <Text style={styles.retryText}>Try Again</Text>
         </TouchableOpacity>
       </View>
@@ -417,7 +418,11 @@ const DiscoverDeck: React.FC = () => {
           {/* Profile content */}
           <View style={styles.cardImageContainer}>
             {primaryPhoto ? (
-              <Image source={{ uri: primaryPhoto.url }} style={styles.cardImage} />
+              <Image
+                source={{ uri: primaryPhoto.url }}
+                style={styles.cardImage}
+                accessibilityLabel={`${currentProfile?.displayName ?? "Profile"} photo`}
+              />
             ) : (
               <View style={styles.noPhotoPlaceholder}>
                 <Text style={styles.noPhotoEmoji}>👤</Text>
@@ -471,17 +476,19 @@ const DiscoverDeck: React.FC = () => {
       {/* Action buttons */}
       <View style={styles.actionButtons}>
         <TouchableOpacity
+          accessibilityRole="button"
           style={[styles.actionButton, styles.passButton]}
           onPress={handleButtonPass}
-          accessibilityLabel="Pass"
+          accessibilityLabel={`Pass ${currentProfile?.displayName ?? "profile"}`}
         >
           <Text style={styles.actionButtonIcon}>✕</Text>
         </TouchableOpacity>
 
         <TouchableOpacity
+          accessibilityRole="button"
           style={[styles.actionButton, styles.likeButton]}
           onPress={handleButtonLike}
-          accessibilityLabel="Like"
+          accessibilityLabel={`Like ${currentProfile?.displayName ?? "profile"}`}
         >
           <Text style={styles.actionButtonIcon}>♥</Text>
         </TouchableOpacity>
@@ -490,6 +497,8 @@ const DiscoverDeck: React.FC = () => {
       {/* Safety actions */}
       <View style={styles.safetyRow}>
         <TouchableOpacity
+          accessibilityRole="button"
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           onPress={() => setReportOpen(true)}
           accessibilityLabel="Report"
           style={styles.safetyButton}
@@ -497,6 +506,8 @@ const DiscoverDeck: React.FC = () => {
           <Text style={styles.safetyText}>Report</Text>
         </TouchableOpacity>
         <TouchableOpacity
+          accessibilityRole="button"
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           onPress={() => setSignalOpen(true)}
           accessibilityLabel="Send Sync Signal"
           style={styles.safetyButton}
@@ -504,6 +515,8 @@ const DiscoverDeck: React.FC = () => {
           <Text style={[styles.safetyText, styles.signalText]}>Send Sync Signal</Text>
         </TouchableOpacity>
         <TouchableOpacity
+          accessibilityRole="button"
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           onPress={handleBlock}
           accessibilityLabel="Block"
           style={styles.safetyButton}

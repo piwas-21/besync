@@ -81,7 +81,7 @@ export const BlockedUsersScreen: React.FC = () => {
       <View style={styles.center}>
         <Text style={styles.emptyTitle}>Something went wrong</Text>
         <Text style={styles.emptySubtitle}>{error}</Text>
-        <TouchableOpacity style={styles.retryButton} onPress={load}>
+        <TouchableOpacity accessibilityRole="button" style={styles.retryButton} onPress={load}>
           <Text style={styles.retryText}>Try Again</Text>
         </TouchableOpacity>
       </View>
@@ -122,6 +122,8 @@ export const BlockedUsersScreen: React.FC = () => {
               {name}
             </Text>
             <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityState={{ disabled: pendingId === item.blockedUserId }}
               style={[styles.unblockButton, pendingId === item.blockedUserId && styles.disabled]}
               onPress={() => unblock(item)}
               disabled={pendingId === item.blockedUserId}

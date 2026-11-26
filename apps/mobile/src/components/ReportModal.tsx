@@ -113,7 +113,7 @@ export const ReportModal: React.FC<ReportModalProps> = ({
         style={styles.modalContainer}
       >
         <View style={styles.header}>
-          <TouchableOpacity onPress={handleClose} disabled={submitting}>
+          <TouchableOpacity accessibilityRole="button" onPress={handleClose} disabled={submitting}>
             <Text style={styles.cancelText}>Cancel</Text>
           </TouchableOpacity>
           <Text style={styles.headerTitle}>Report User</Text>
@@ -127,6 +127,9 @@ export const ReportModal: React.FC<ReportModalProps> = ({
 
           {REPORT_REASONS.map((reason) => (
             <TouchableOpacity
+              accessibilityRole="radio"
+              accessibilityLabel={reason.label}
+              accessibilityState={{ checked: selectedReason === reason.value }}
               key={reason.value}
               style={[
                 styles.reasonRow,
@@ -142,6 +145,7 @@ export const ReportModal: React.FC<ReportModalProps> = ({
 
           <Text style={styles.optionalLabel}>Additional details (optional)</Text>
           <TextInput
+            accessibilityLabel="Additional details"
             style={styles.descriptionInput}
             placeholder="Tell us more..."
             placeholderTextColor={COLORS.textMuted}
@@ -153,6 +157,8 @@ export const ReportModal: React.FC<ReportModalProps> = ({
           />
 
           <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityState={{ disabled: submitting }}
             style={[styles.submitButton, submitting && styles.submitDisabled]}
             onPress={handleReport}
             disabled={submitting}

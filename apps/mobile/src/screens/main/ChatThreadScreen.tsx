@@ -165,6 +165,8 @@ export const ChatThreadScreen: React.FC = () => {
     >
       <View style={[styles.header, { paddingTop: insets.top + SPACING.sm }]}>
         <TouchableOpacity
+          accessibilityRole="button"
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           onPress={() => navigation.goBack()}
           accessibilityLabel="Back"
           style={styles.headerButton}
@@ -179,7 +181,7 @@ export const ChatThreadScreen: React.FC = () => {
           accessibilityLabel={`View ${otherUserName}'s profile`}
         >
           {otherUserPhotoUrl ? (
-            <Image source={{ uri: otherUserPhotoUrl }} style={styles.avatarImage} />
+            <Image source={{ uri: otherUserPhotoUrl }} style={styles.avatarImage} accessible={false} importantForAccessibility="no" />
           ) : (
             <View style={styles.avatar}>
               <Text style={styles.avatarText}>{otherUserName.charAt(0).toUpperCase() || '?'}</Text>
@@ -193,6 +195,9 @@ export const ChatThreadScreen: React.FC = () => {
           </View>
         </TouchableOpacity>
         <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityState={{ expanded: menuOpen }}
+          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           onPress={() => setMenuOpen((o) => !o)}
           accessibilityLabel="More options"
           style={styles.headerButton}
@@ -203,10 +208,10 @@ export const ChatThreadScreen: React.FC = () => {
 
       {menuOpen && (
         <View style={[styles.menu, { top: insets.top + 56 }]}>
-          <TouchableOpacity style={styles.menuItem} onPress={() => onSafetyAction('report')}>
+          <TouchableOpacity accessibilityRole="menuitem" style={styles.menuItem} onPress={() => onSafetyAction('report')}>
             <Text style={styles.menuText}>Report</Text>
           </TouchableOpacity>
-          <TouchableOpacity style={styles.menuItem} onPress={() => onSafetyAction('block')}>
+          <TouchableOpacity accessibilityRole="menuitem" style={styles.menuItem} onPress={() => onSafetyAction('block')}>
             <Text style={[styles.menuText, styles.menuDanger]}>Block</Text>
           </TouchableOpacity>
         </View>
@@ -270,6 +275,7 @@ export const ChatThreadScreen: React.FC = () => {
           {error && <Text style={styles.errorText}>{error}</Text>}
           <View style={styles.inputRow}>
             <TextInput
+              accessibilityLabel="Message"
               style={styles.input}
               value={draft}
               onChangeText={handleChange}
@@ -280,6 +286,8 @@ export const ChatThreadScreen: React.FC = () => {
               editable={!inputDisabled}
             />
             <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityState={{ disabled: !draft.trim() || isSending || status !== 'online' }}
               style={[
                 styles.sendButton,
                 (!draft.trim() || isSending || status !== 'online') && styles.sendDisabled,

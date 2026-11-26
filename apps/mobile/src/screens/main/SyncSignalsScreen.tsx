@@ -60,7 +60,7 @@ export const SyncSignalsScreen: React.FC = () => {
     return (
       <View style={styles.center}>
         <Text style={styles.message}>{error}</Text>
-        <TouchableOpacity style={styles.retryButton} onPress={load}>
+        <TouchableOpacity accessibilityRole="button" style={styles.retryButton} onPress={load}>
           <Text style={styles.retryText}>Try Again</Text>
         </TouchableOpacity>
       </View>
@@ -78,7 +78,7 @@ export const SyncSignalsScreen: React.FC = () => {
         accessibilityLabel={`View ${name}'s profile`}
       >
         {item.senderPhoto ? (
-          <Image source={{ uri: item.senderPhoto }} style={styles.avatar} />
+          <Image source={{ uri: item.senderPhoto }} style={styles.avatar} accessible={false} importantForAccessibility="no" />
         ) : (
           <View style={[styles.avatar, styles.avatarFallback]}>
             <Text style={styles.avatarText}>{name.charAt(0).toUpperCase()}</Text>

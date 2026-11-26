@@ -169,7 +169,7 @@ export const EditPromptsScreen: React.FC = () => {
     return (
       <ScrollView style={styles.container}>
         <View style={styles.pickerHeader}>
-          <TouchableOpacity onPress={handleCancel}>
+          <TouchableOpacity accessibilityRole="button" onPress={handleCancel}>
             <Text style={styles.cancelText}>← Back</Text>
           </TouchableOpacity>
           <Text style={styles.pickerTitle}>Choose a prompt</Text>
@@ -189,6 +189,7 @@ export const EditPromptsScreen: React.FC = () => {
               .filter((p) => !usedPromptIds.includes(p.id))
               .map((prompt) => (
                 <TouchableOpacity
+                  accessibilityRole="button"
                   key={prompt.id}
                   style={styles.promptOption}
                   onPress={() => handlePromptSelect(prompt)}
@@ -214,11 +215,13 @@ export const EditPromptsScreen: React.FC = () => {
       >
         <ScrollView style={styles.editorContainer}>
           <View style={styles.pickerHeader}>
-            <TouchableOpacity onPress={handleCancel}>
+            <TouchableOpacity accessibilityRole="button" onPress={handleCancel}>
               <Text style={styles.cancelText}>← Cancel</Text>
             </TouchableOpacity>
             <Text style={styles.pickerTitle}>Your answer</Text>
             <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityState={{ disabled: isSaving || answerText.length < MIN_ANSWER_LENGTH }}
               onPress={handleSave}
               disabled={isSaving || answerText.length < MIN_ANSWER_LENGTH}
             >
@@ -240,6 +243,7 @@ export const EditPromptsScreen: React.FC = () => {
           </View>
 
           <TextInput
+            accessibilityLabel="Your answer"
             style={styles.textInput}
             multiline
             maxLength={MAX_ANSWER_LENGTH}
@@ -283,12 +287,18 @@ export const EditPromptsScreen: React.FC = () => {
               </View>
               <View style={styles.slotActions}>
                 <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel={`Edit prompt: ${existing.prompt.text}`}
+                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                   style={styles.editButton}
                   onPress={() => handleSlotPress(slot)}
                 >
                   <Text style={styles.editButtonText}>✏️</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel={`Remove prompt: ${existing.prompt.text}`}
+                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                   style={styles.removeButton}
                   onPress={() => handleRemove(slot)}
                 >
@@ -301,6 +311,7 @@ export const EditPromptsScreen: React.FC = () => {
 
         return (
           <TouchableOpacity
+            accessibilityRole="button"
             key={slot}
             style={styles.emptySlot}
             onPress={() => handleSlotPress(slot)}

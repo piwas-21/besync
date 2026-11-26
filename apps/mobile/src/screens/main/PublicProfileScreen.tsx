@@ -128,11 +128,11 @@ export const PublicProfileScreen: React.FC = () => {
           {unavailable ? 'This profile is no longer available' : error}
         </Text>
         {unavailable ? (
-          <TouchableOpacity style={styles.button} onPress={() => navigation.goBack()}>
+          <TouchableOpacity accessibilityRole="button" style={styles.button} onPress={() => navigation.goBack()}>
             <Text style={styles.buttonText}>Go back</Text>
           </TouchableOpacity>
         ) : (
-          <TouchableOpacity style={styles.button} onPress={load}>
+          <TouchableOpacity accessibilityRole="button" style={styles.button} onPress={load}>
             <Text style={styles.buttonText}>Try Again</Text>
           </TouchableOpacity>
         )}
@@ -148,8 +148,13 @@ export const PublicProfileScreen: React.FC = () => {
       <ScrollView contentContainerStyle={styles.content}>
         {photos.length > 0 && (
           <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false}>
-            {photos.map((photo) => (
-              <Image key={photo.url} source={{ uri: photo.url }} style={styles.photo} />
+            {photos.map((photo, index) => (
+              <Image
+                key={photo.url}
+                source={{ uri: photo.url }}
+                style={styles.photo}
+                accessibilityLabel={`${profile.displayName} photo ${index + 1}`}
+              />
             ))}
           </ScrollView>
         )}
@@ -175,6 +180,8 @@ export const PublicProfileScreen: React.FC = () => {
 
           <View style={styles.safetyRow}>
             <TouchableOpacity
+              accessibilityRole="button"
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               style={styles.safetyButton}
               onPress={() => setReportOpen(true)}
               accessibilityLabel="Report"
@@ -182,6 +189,8 @@ export const PublicProfileScreen: React.FC = () => {
               <Text style={styles.safetyText}>Report</Text>
             </TouchableOpacity>
             <TouchableOpacity
+              accessibilityRole="button"
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
               style={styles.safetyButton}
               onPress={handleBlock}
               accessibilityLabel="Block"

@@ -37,6 +37,7 @@ export const BioStep: React.FC<StepProps> = ({ data, onNext, onBack, onSkip }) =
 
       <View style={styles.inputSection}>
         <TextInput
+          accessibilityLabel="Bio"
           style={styles.textArea}
           placeholder="I'm passionate about..."
           placeholderTextColor={COLORS.textMuted}
@@ -54,6 +55,7 @@ export const BioStep: React.FC<StepProps> = ({ data, onNext, onBack, onSkip }) =
 
       <View style={styles.actionSection}>
         <TouchableOpacity
+          accessibilityRole="button"
           style={styles.continueButton}
           onPress={handleContinue}
         >
@@ -64,12 +66,12 @@ export const BioStep: React.FC<StepProps> = ({ data, onNext, onBack, onSkip }) =
 
         <View style={styles.bottomRow}>
           {onBack && (
-            <TouchableOpacity style={styles.backButton} onPress={onBack}>
+            <TouchableOpacity accessibilityRole="button" style={styles.backButton} onPress={onBack}>
               <Text style={styles.backText}>← Back</Text>
             </TouchableOpacity>
           )}
           {onSkip && (
-            <TouchableOpacity style={styles.skipButton} onPress={onSkip}>
+            <TouchableOpacity accessibilityRole="button" style={styles.skipButton} onPress={onSkip}>
               <Text style={styles.skipText}>Skip for now</Text>
             </TouchableOpacity>
           )}

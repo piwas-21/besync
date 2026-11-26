@@ -87,6 +87,8 @@ export const PhotoStep: React.FC<StepProps> = ({ data, onNext, onBack }) => {
 
       <View style={styles.actionSection}>
         <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityState={{ disabled: !hasPhoto || isBusy || isSyncing }}
           style={[styles.continueButton, (!hasPhoto || isBusy || isSyncing) && styles.continueDisabled]}
           onPress={handleContinue}
           disabled={!hasPhoto || isBusy || isSyncing}
@@ -97,7 +99,7 @@ export const PhotoStep: React.FC<StepProps> = ({ data, onNext, onBack }) => {
 
         <View style={styles.bottomRow}>
           {onBack && (
-            <TouchableOpacity style={styles.backButton} onPress={onBack} disabled={isBusy}>
+            <TouchableOpacity accessibilityRole="button" style={styles.backButton} onPress={onBack} disabled={isBusy}>
               <Text style={styles.backText}>← Back</Text>
             </TouchableOpacity>
           )}

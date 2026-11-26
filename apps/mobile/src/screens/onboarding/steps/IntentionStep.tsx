@@ -77,11 +77,13 @@ export const IntentionStep: React.FC<StepProps> = ({ data, onNext, onBack }) => 
 
       <View style={styles.actionSection}>
         {onBack && (
-          <TouchableOpacity style={styles.backButton} onPress={onBack}>
+          <TouchableOpacity accessibilityRole="button" style={styles.backButton} onPress={onBack}>
             <Text style={styles.backText}>← Back</Text>
           </TouchableOpacity>
         )}
         <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityState={{ disabled: !selected }}
           style={[styles.continueButton, !selected && styles.buttonDisabled]}
           onPress={handleContinue}
           disabled={!selected}

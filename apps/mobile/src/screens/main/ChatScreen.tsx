@@ -86,6 +86,8 @@ export const ChatScreen: React.FC = () => {
 
     return (
       <TouchableOpacity
+        accessibilityRole="button"
+        accessibilityLabel={`Open chat with ${other.name}. ${item.lastMessage ? `Last message: ${item.lastMessage.content}` : "No messages yet"}`}
         style={styles.conversationItem}
         onPress={() =>
           navigation.navigate('ChatThread', {
@@ -145,7 +147,7 @@ export const ChatScreen: React.FC = () => {
         <Text style={styles.errorEmoji}>⚠️</Text>
         <Text style={styles.errorTitle}>Something went wrong</Text>
         <Text style={styles.errorMessage}>{error}</Text>
-        <TouchableOpacity style={styles.retryButton} onPress={loadConversations}>
+        <TouchableOpacity accessibilityRole="button" style={styles.retryButton} onPress={loadConversations}>
           <Text style={styles.retryButtonText}>Try Again</Text>
         </TouchableOpacity>
       </View>

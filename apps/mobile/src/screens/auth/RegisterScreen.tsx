@@ -87,6 +87,7 @@ export const RegisterScreen: React.FC<Props> = ({ navigation }) => {
               name="email"
               render={({ field: { onChange, onBlur, value } }) => (
                 <TextInput
+                  accessibilityLabel="Email"
                   style={[styles.input, errors.email && styles.inputError]}
                   placeholder="your@email.com"
                   placeholderTextColor={COLORS.textMuted}
@@ -112,6 +113,7 @@ export const RegisterScreen: React.FC<Props> = ({ navigation }) => {
               name="password"
               render={({ field: { onChange, onBlur, value } }) => (
                 <TextInput
+                  accessibilityLabel="Password"
                   style={[styles.input, errors.password && styles.inputError]}
                   placeholder="Min 8 characters"
                   placeholderTextColor={COLORS.textMuted}
@@ -136,6 +138,7 @@ export const RegisterScreen: React.FC<Props> = ({ navigation }) => {
               name="confirmPassword"
               render={({ field: { onChange, onBlur, value } }) => (
                 <TextInput
+                  accessibilityLabel="Confirm password"
                   style={[styles.input, errors.confirmPassword && styles.inputError]}
                   placeholder="Re-enter password"
                   placeholderTextColor={COLORS.textMuted}
@@ -153,6 +156,8 @@ export const RegisterScreen: React.FC<Props> = ({ navigation }) => {
 
           {/* Register Button */}
           <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityState={{ disabled: isLoading, busy: isLoading }}
             style={[styles.button, isLoading && styles.buttonDisabled]}
             onPress={handleSubmit(onSubmit)}
             disabled={isLoading}
@@ -167,7 +172,7 @@ export const RegisterScreen: React.FC<Props> = ({ navigation }) => {
           {/* Login Link */}
           <View style={styles.loginContainer}>
             <Text style={styles.loginText}>Already have an account? </Text>
-            <TouchableOpacity onPress={() => navigation.navigate('Login')}>
+            <TouchableOpacity accessibilityRole="link" onPress={() => navigation.navigate('Login')}>
               <Text style={styles.loginLink}>Sign In</Text>
             </TouchableOpacity>
           </View>

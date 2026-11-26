@@ -66,7 +66,7 @@ export const PromptCard: React.FC<PromptCardProps> = ({
 
   if (onPress) {
     return (
-      <TouchableOpacity activeOpacity={0.7} onPress={onPress}>
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel={`${promptAnswer.prompt.text}. ${promptAnswer.answer}`} activeOpacity={0.7} onPress={onPress}>
         {content}
       </TouchableOpacity>
     );
