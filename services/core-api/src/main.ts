@@ -23,6 +23,7 @@ import {
   isProductionLike,
   parseTrustProxy,
   resolveCorsOrigins,
+  toFastifyTrustProxy,
   trustProxyWarning,
 } from './domains/identity/config/runtime-env';
 
@@ -44,7 +45,7 @@ async function bootstrap() {
     AppModule,
     new FastifyAdapter({
       logger: true,
-      trustProxy: parseTrustProxy(process.env.TRUST_PROXY),
+      trustProxy: toFastifyTrustProxy(parseTrustProxy(process.env.TRUST_PROXY)),
     }),
   );
 

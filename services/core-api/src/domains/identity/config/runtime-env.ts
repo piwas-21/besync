@@ -65,6 +65,25 @@ export function parseTrustProxy(value: string | undefined): boolean | number | s
     .filter((entry) => entry.length > 0);
 }
 
+/** What Fastify accepts as `trustProxy` (a bare hop count is no longer part of it). */
+export type FastifyTrustProxy = boolean | string[] | ((address: string, hop: number) => boolean);
+
+/**
+ * Value to hand to Fastify for a parsed TRUST_PROXY.
+ *
+ * Fastify >= 5.12 treats a bare number as "trust nothing" (fail closed), which would silently
+ * make every request look like it comes from the load balancer. A hop count is therefore turned
+ * into an explicit trust function with the same meaning as before: trust the first N hops
+ * counted from the socket. Like the old behaviour, it only holds when the app cannot be reached
+ * directly (bypassing the proxy); with a known proxy range prefer the CIDR-list form.
+ */
+export function toFastifyTrustProxy(value: boolean | number | string[]): FastifyTrustProxy {
+  if (typeof value === 'number') {
+    return (_address, hop) => hop < value;
+  }
+  return value;
+}
+
 /**
  * Startup warning text when production-like (NODE_ENV production, unset or unknown) runs with
  * TRUST_PROXY unset or false; null otherwise.
