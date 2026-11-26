@@ -33,7 +33,7 @@
 | T-026 | Mobile Google/Apple sign-in (env-gated), social re-auth for deletion, restore-only global spinner | M | D=5 risk=2 route=R1 workers=implementer:sonnet/high, reviewer:opus/high spawns=4 (2 rounds) | merged | implementer | — | — | — |
 | T-027 | Backend accepts multiple Google/Apple client ids (aud + azp checks) | S | D=3 risk=2 route=R1 workers=implementer:sonnet/medium, reviewer:opus/medium spawns=2 | merged | implementer | — | — | — |
 | T-028 | Preflight 1: dependency upgrades — core-api 209→0 advisories, mobile 171→5 (0 critical; 2 high image-size build-time via Metro), Expo patch versions aligned; TRUST_PROXY hop count kept via toFastifyTrustProxy; engines node ^20.19 \|\| >=22.12 | M | D=5 risk=2 route=R1 workers=implementer:sonnet/high, reviewer:opus/high spawns=2/2 (2 review rounds) | merged | implementer | — | — | T-028.md |
-| T-029 | Preflight 2: Docker Postgres+Redis smoke — BLOCKED: first migration needs PostGIS, plain postgres:16-alpine lacks it; awaiting OK to pull postgis/postgis:16-3.5-alpine (~600 MB) and node:20-alpine for a real docker build | M | not scored | blocked | session | — | — | PREFLIGHT-2026-11-26.md |
+| T-029 | Preflight 2: real-stack smoke — PostGIS container up, all 10 migrations applied with no drift; smoke script, load p95, real docker build in progress | M | D=5 risk=1 route=R1 workers=implementer:sonnet/high, reviewer:opus/medium spawns=1/2 | in-progress | implementer | — | — | T-029.md |
 | T-030 | Preflight 3: bounded findMany (limit on 3 list endpoints, presence/push caps, paged GDPR export), 8 query indexes (migration 20261128090000, not yet applied), autocannon load script (not yet run) | M | D=5 risk=1 route=R1 workers=implementer:sonnet/medium, reviewer:opus/medium spawns=2/2 | merged | implementer | — | — | T-030.md |
 | T-031 | Preflight 4: JSON logger in production-like mode with redaction + reqId, LOG_LEVEL, Dockerfile migrate stage, RUNBOOK/ROLLBACK/ALERTS, CHANGELOG | M | D=4 risk=1 route=R1 workers=implementer:sonnet/medium, reviewer:opus/medium spawns=2/2 (2 rounds) | merged | implementer | — | — | T-031.md |
 | T-032 | Preflight 5: hosting target + secrets manager (user decision) | S | not scored | planned | user | — | — | PREFLIGHT-2026-11-26.md |
@@ -42,6 +42,7 @@
 | T-012 | Multi-instance readiness: Redis-backed throttler windows, OTP/selfie state, Socket.IO Redis adapter, cluster event bus, persisted push receipts | M | D=6 risk=2 route=R1 workers=implementer:sonnet/high, reviewer:opus/high spawns=4 (2 rounds) | merged | implementer | — | — | — |
 
 ## Decisions
+- 2026-11-26: block and report exclusion lists (chat, discovery) stay unbounded (user). PostGIS and node:20-alpine images approved for local smoke (user).
 - 2026-11-25 — Bookkeeping commits of `docs/tasks/` on `develop` are allowed without asking. Reason: user approved during setup.
 - 2026-11-25 — Worktrees branch from local HEAD (`.claude/settings.json` `worktree.baseRef = head`). Reason: local `develop` merges must be visible to the next worker.
 - 2026-11-25 — `apps/mobile` has no test suite; mobile changes are verified with `npx tsc --noEmit` and reported `partial — no automated tests`. Reason: user choice during setup. (2026-11-26: superseded in part — T-020 added jest-expo unit tests for pure logic; screens remain untested.)
