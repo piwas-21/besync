@@ -6,11 +6,14 @@
  */
 
 import axios from 'axios';
+import { Platform } from 'react-native';
 import { API_BASE_URL } from '../constants';
 import { getAccessToken, getRefreshToken, saveTokens } from '../utils/authTokens';
 
 /** Refresh when the access token has less than this left. */
 export const EXPIRY_SKEW_MS = 60_000;
+
+const REFRESH_LOCK_NAME = 'besync-refresh';
 
 export class NoRefreshTokenError extends Error {
   constructor() {
@@ -67,18 +70,47 @@ export const isExpiringSoon = (token: string, now: number = Date.now()): boolean
 
 let refreshInFlight: Promise<string> | null = null;
 
-const requestNewTokens = async (): Promise<string> => {
-  const refreshToken = await getRefreshToken();
-  if (!refreshToken) throw new NoRefreshTokenError();
+interface LockManagerLike {
+  request<T>(name: string, callback: () => Promise<T>): Promise<T>;
+}
 
-  // Plain axios: this call must not run through the API client interceptors.
-  const response = await axios.post<{ token: string; refreshToken: string }>(
-    `${API_BASE_URL}/auth/refresh`,
-    { refreshToken },
-    { timeout: 15000, headers: { 'Content-Type': 'application/json' } },
-  );
-  await saveTokens({ token: response.data.token, refreshToken: response.data.refreshToken });
-  return response.data.token;
+/**
+ * Web only: browser tabs share one localStorage but not this module's single-flight state, so
+ * two tabs could present the same refresh token (the second one would then look like theft).
+ * The Web Locks API serialises the refresh across tabs. Elsewhere the in-process single-flight
+ * is enough.
+ */
+const withCrossTabLock = <T>(callback: () => Promise<T>): Promise<T> => {
+  const locks =
+    Platform.OS === 'web' && typeof navigator !== 'undefined'
+      ? (navigator as unknown as { locks?: LockManagerLike }).locks
+      : undefined;
+  return locks ? locks.request(REFRESH_LOCK_NAME, callback) : callback();
+};
+
+const requestNewTokens = async (): Promise<string> => {
+  // The refresh token this refresh was started with (before waiting for the cross-tab lock)
+  const startedWith = await getRefreshToken();
+  if (!startedWith) throw new NoRefreshTokenError();
+
+  return withCrossTabLock(async () => {
+    // Re-read after acquiring the lock: another tab may have rotated the pair while we waited.
+    const refreshToken = await getRefreshToken();
+    if (!refreshToken) throw new NoRefreshTokenError();
+    if (refreshToken !== startedWith) {
+      const stored = await getAccessToken();
+      if (stored && !isExpiringSoon(stored)) return stored; // use the other tab's result
+    }
+
+    // Plain axios: this call must not run through the API client interceptors.
+    const response = await axios.post<{ token: string; refreshToken: string }>(
+      `${API_BASE_URL}/auth/refresh`,
+      { refreshToken },
+      { timeout: 15000, headers: { 'Content-Type': 'application/json' } },
+    );
+    await saveTokens({ token: response.data.token, refreshToken: response.data.refreshToken });
+    return response.data.token;
+  });
 };
 
 /**

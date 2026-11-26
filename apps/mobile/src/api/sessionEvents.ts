@@ -12,6 +12,17 @@ type Listener = () => void;
 const listeners = new Set<Listener>();
 let ender: (() => Promise<void>) | null = null;
 let ending: Promise<void> | null = null;
+let loggingOut = false;
+
+/**
+ * True while THIS device logs out (or logs out everywhere). The server then closes the chat
+ * socket, and the socket must not react to that by presenting the token being revoked, nor
+ * end the session a second time.
+ */
+export const setLoggingOut = (value: boolean): void => {
+  loggingOut = value;
+};
+export const isLoggingOut = (): boolean => loggingOut;
 
 /** client.ts registers what "ending the session" does (disconnect socket, clear tokens, ...). */
 export const registerSessionEnder = (fn: () => Promise<void>): void => {
@@ -31,6 +42,7 @@ export const onSessionEnded = (listener: Listener): (() => void) => {
  * notice at the same time), then notify the listeners.
  */
 export const endSession = (): Promise<void> => {
+  if (loggingOut) return Promise.resolve(); // an intentional logout is already ending it
   if (!ending) {
     ending = (async () => {
       try {

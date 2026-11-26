@@ -5,6 +5,8 @@
 
 import apiClient from './client';
 import { clearTokens, getAccessToken, getRefreshToken, saveTokens } from '../utils/authTokens';
+import { getFreshAccessToken } from './tokenRefresh';
+import { setLoggingOut } from './sessionEvents';
 
 // Types
 export interface LoginCredentials {
@@ -55,6 +57,40 @@ export interface User {
   lastLoginAt?: string;
 }
 
+/**
+ * End this device's session on the server without racing its own chat socket.
+ *
+ * The server closes the user's sockets as soon as the revoke lands, and a socket that sees
+ * 'io server disconnect' tries to refresh with the stored refresh token, which is exactly the
+ * one being revoked. So: get a fresh access token first (the logout call needs it), clear the
+ * stored tokens, flag the logout, and only then call the server with the captured tokens.
+ * The tokens are cleared even when the call fails.
+ */
+const revokeOnServer = async (path: string, sendRefreshToken: boolean): Promise<void> => {
+  setLoggingOut(true);
+  try {
+    let accessToken: string | null;
+    try {
+      accessToken = await getFreshAccessToken();
+    } catch {
+      accessToken = await getAccessToken(); // offline / server error: try with what we have
+    }
+    const refreshToken = sendRefreshToken ? await getRefreshToken() : null;
+
+    await clearTokens(); // before the server can disconnect the socket
+
+    if (!accessToken) return; // nothing to revoke with
+    await apiClient.post(path, refreshToken ? { refreshToken } : {}, {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    });
+  } catch {
+    // Ignore logout errors: the local session is gone either way
+  } finally {
+    await clearTokens();
+    setLoggingOut(false);
+  }
+};
+
 // Auth API Functions
 export const authApi = {
   /**
@@ -104,25 +140,14 @@ export const authApi = {
    * the tokens locally even if the request fails.
    */
   logout: async (): Promise<void> => {
-    try {
-      const refreshToken = await getRefreshToken();
-      await apiClient.post('/auth/logout', refreshToken ? { refreshToken } : {});
-    } catch {
-      // Ignore logout errors
-    } finally {
-      await clearTokens();
-    }
+    await revokeOnServer('/auth/logout', true);
   },
 
   /**
    * Log out everywhere - revoke every session of this account, then clear local tokens.
    */
   logoutAll: async (): Promise<void> => {
-    try {
-      await apiClient.post('/auth/logout-all');
-    } finally {
-      await clearTokens();
-    }
+    await revokeOnServer('/auth/logout-all', false);
   },
 
   /**

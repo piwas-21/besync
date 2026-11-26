@@ -9,7 +9,7 @@ import { Platform } from 'react-native';
 import { io, Socket } from 'socket.io-client';
 import { API_BASE_URL } from '../constants';
 import { getFreshAccessToken, isRefreshRejected, refreshAccessToken } from '../api/tokenRefresh';
-import { endSession } from '../api/sessionEvents';
+import { endSession, isLoggingOut } from '../api/sessionEvents';
 
 // Mirrors services/core-api WS_EVENTS
 export const WS_EVENTS = {
@@ -125,6 +125,7 @@ const createSocket = async (): Promise<Socket> => {
   // revoked / expired / replaced token). Force a refresh, hand the socket the new token and
   // connect again, a bounded number of times; then retire the socket.
   const recover = async (): Promise<void> => {
+    if (isLoggingOut()) return; // this device is logging out: never present the token being revoked
     if (socket !== created || deadSockets.has(created)) return;
     if (recoveries >= MAX_AUTH_RECOVERIES) {
       retireSocket(created);
@@ -152,6 +153,7 @@ const createSocket = async (): Promise<Socket> => {
   // Socket.IO is already retrying by itself ('active'): only make sure the next attempt carries
   // a fresh token. When it gave up (e.g. the server refused the handshake) recover explicitly.
   created.on('connect_error', () => {
+    if (isLoggingOut()) return;
     if (created.active) {
       void getFreshAccessToken()
         .then((fresh) => {
@@ -178,6 +180,7 @@ const createSocket = async (): Promise<Socket> => {
   // Pick up a refreshed token on every reconnect attempt (refreshing first when it is about to
   // expire); without a session, retire the socket so getChatSocket() fails as unauthenticated.
   created.io.on('reconnect_attempt', async () => {
+    if (isLoggingOut()) return; // this device is logging out: never present the token being revoked
     try {
       const fresh = await getFreshAccessToken();
       if (socket !== created) return;
