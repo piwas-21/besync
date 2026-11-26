@@ -35,7 +35,7 @@ const JWT_RE = /\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*/g;
  * Phone numbers: international (`+` then 8-15 digits) or national (leading 0, 9-15 digits, so
  * `0031...` too), with optional spaces, dots, dashes or brackets between digits. A national
  * number may not continue another word (`\w` before it) or follow a decimal point after a digit
- * (`1.0123456789` is a decimal), but may follow `.`, `-`, `:`, `/` after a letter or after a
+ * (`1.0123456789` is a decimal; a decimal comma is ambiguous and masked, so comma lists never leak), but may follow `.`, `-`, `:`, `/` after a letter or after a
  * digit-dash (`Tel.0612345678`, `user-0612345678`, `0612345678-0612345678`). It must not start a
  * date (dd-mm-yyyy / dd.mm.yyyy with an optional HH:MM[:SS[.mmm]] time); a date shape that
  * continues with more digits (`06-12-3456-78`, `06-12-3456 7890`) is NOT a date and is masked.
@@ -49,11 +49,11 @@ const JWT_RE = /\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*/g;
 const UUID_SRC =
   '\\b[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\\b';
 const PHONE_SRC =
-  '\\+\\d(?:[ .()-]{0,2}\\d){7,14}|(?<!\\w)(?<!\\d[.,])' +
+  '\\+\\d(?:[ \u00a0./()-]{0,3}\\d){7,14}|(?<!\\w)(?<!\\d\\.)' +
   // dd-mm-yyyy[ HH:MM[:SS[.mmm]]] not continued by more digits: that is a date, leave it alone
   '(?!0\\d[-.]\\d{2}[-.]\\d{4}(?:[ T]\\d{2}:\\d{2}(?::\\d{2}(?:\\.\\d{1,3})?)?)?(?!\\w|[ .-]\\d))' +
   '(?!0[0-9a-fA-F]{7}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-)' +
-  '0\\d(?:[ .()-]{0,2}\\d){7,13}';
+  '0\\d(?:[ \u00a0./()-]{0,3}\\d){7,13}';
 const PHONE_RE = new RegExp(`(${UUID_SRC})|(?:${PHONE_SRC})(?!\\w)`, 'g');
 
 /** Pino `redact` paths for the Fastify request logger (headers and bodies are never logged). */

@@ -156,6 +156,9 @@ describe('redactValue', () => {
       '06-12-3456-78',
       '06-12-3456 7890',
       '+0612345678',
+      '06 12345678',
+      '06/12345678',
+      '06 - 12 34 56 78',
     ])('masks %s', (phone) => {
       expect(redactValue(`call ${phone} now`)).toBe('call [Redacted] now');
       expect(redactValue(`call ${phone}`)).toBe('call [Redacted]');
@@ -202,6 +205,14 @@ describe('redactValue', () => {
       const started = Date.now();
       redactValue(hostile);
       expect(Date.now() - started).toBeLessThan(1000);
+    });
+
+    it.each([
+      ['0611111111,0612345678', '[Redacted],[Redacted]'],
+      ['[0611111111,0612345678]', '[[Redacted],[Redacted]]'],
+      ['+31611111111,0612345678', '[Redacted],[Redacted]'],
+    ])('masks every number in a comma list: %s', (text, expected) => {
+      expect(redactValue(text)).toBe(expected);
     });
 
     it('masks both numbers of a dashed pair and a number after a prefix', () => {
