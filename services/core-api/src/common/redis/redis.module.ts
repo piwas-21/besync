@@ -19,6 +19,7 @@ import { DelayedQueueService } from './delayed-queue.service';
 import { ClusterRedisService } from './cluster-redis.service';
 import { ClusterEventBus } from './cluster-event-bus';
 import { RedisThrottlerStorage } from './redis-throttler.storage';
+import { CronLockService } from './cron-lock.service';
 
 const PROVIDERS = [
   RedisService,
@@ -30,6 +31,7 @@ const PROVIDERS = [
   ClusterRedisService,
   ClusterEventBus,
   RedisThrottlerStorage,
+  CronLockService,
 ];
 
 @Global()

@@ -6,10 +6,9 @@
 #
 # Migrations are forward-only: see docs/operations/ROLLBACK.md.
 #
-# The migrate image has no non-root user (it is the pnpm build stage, and corepack's pnpm lives in
-# root's home), so it runs as root inside the container, with all capabilities dropped. It only
-# needs DATABASE_URL (the database user must be allowed to CREATE EXTENSION postgis and uuid-ossp
-# for the first migration).
+# The migrate image runs as the non-root user nestjs (uid 1001, same as the core-api image) and
+# starts the Prisma CLI directly. It only needs DATABASE_URL (the database user must be allowed to
+# CREATE EXTENSION postgis and uuid-ossp for the first migration).
 apiVersion: batch/v1
 kind: Job
 metadata:
@@ -46,6 +45,9 @@ spec:
             limits:
               memory: 512Mi
           securityContext:
+            runAsNonRoot: true
+            runAsUser: 1001
+            runAsGroup: 1001
             allowPrivilegeEscalation: false
             capabilities:
               drop: ["ALL"]
