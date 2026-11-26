@@ -12,6 +12,7 @@ import {
   Body,
   HttpCode,
   HttpStatus,
+  Ip,
   UseGuards,
   Get,
   Request,
@@ -24,6 +25,7 @@ import { LoginDto } from '../dto/login.dto';
 import { VerifyEmailDto, ResendVerificationDto } from '../dto/verify-email.dto';
 import { RequestPasswordResetDto, ResetPasswordDto } from '../dto/password-reset.dto';
 import { SocialLoginDto } from '../dto/social-login.dto';
+import { RefreshTokenDto, LogoutDto } from '../dto/refresh-token.dto';
 
 @ApiTags('Identity')
 @Controller('auth')
@@ -33,7 +35,7 @@ export class AuthController {
   @Post('register')
   @ApiOperation({ summary: 'Register a new user' })
   @ApiResponse({ status: 201, description: 'User registered successfully' })
-  @ApiResponse({ status: 409, description: 'Email already registered' })
+  @ApiResponse({ status: 400, description: 'Validation failed, or the account could not be created' })
   async register(@Body() dto: RegisterDto) {
     return this.authService.register(dto);
   }
@@ -43,8 +45,9 @@ export class AuthController {
   @ApiOperation({ summary: 'Login and get access token' })
   @ApiResponse({ status: 200, description: 'Login successful' })
   @ApiResponse({ status: 401, description: 'Invalid credentials' })
-  async login(@Body() dto: LoginDto) {
-    return this.authService.login(dto);
+  async login(@Body() dto: LoginDto, @Ip() ip: string) {
+    // Client IP (honours TRUST_PROXY) keys the per-account lockout
+    return this.authService.login(dto, ip);
   }
 
   @Post('social')
@@ -91,13 +94,23 @@ export class AuthController {
     return this.authService.resetPassword(dto.token, dto.newPassword);
   }
 
-  @Post('refresh')
+  @Post('social/link')
   @HttpCode(HttpStatus.OK)
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
-  @ApiOperation({ summary: 'Refresh access token' })
-  async refresh(@Request() req: any) {
-    return this.authService.refreshToken(req.user.sub);
+  @ApiOperation({ summary: 'Link a Google / Apple identity to the signed-in account' })
+  @ApiResponse({ status: 409, description: 'Identity already linked to another account' })
+  async linkSocial(@Request() req: any, @Body() dto: SocialLoginDto) {
+    return this.authService.linkSocial(req.user.sub, dto);
+  }
+
+  @Post('refresh')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Exchange a refresh token for a new access + refresh token (rotation)' })
+  @ApiResponse({ status: 200, description: 'New token pair; the presented refresh token is revoked' })
+  @ApiResponse({ status: 401, description: 'Invalid, expired or reused refresh token' })
+  async refresh(@Body() dto: RefreshTokenDto) {
+    return this.authService.refreshSession(dto.refreshToken);
   }
 
   @Get('me')
@@ -112,9 +125,22 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
-  @ApiOperation({ summary: 'Logout and invalidate token' })
-  async logout(@Request() req: any) {
-    return this.authService.logout(req.user.sub, req.user.jti);
+  @ApiOperation({ summary: 'Logout: revoke this session (refresh token + access token)' })
+  async logout(@Request() req: any, @Body() dto: LogoutDto) {
+    return this.authService.logout(req.user.sub, {
+      jti: req.user.jti,
+      sessionId: req.user.sid,
+      refreshToken: dto?.refreshToken,
+    });
+  }
+
+  @Post('logout-all')
+  @HttpCode(HttpStatus.OK)
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Log out everywhere: revoke every session of this account' })
+  async logoutAll(@Request() req: any) {
+    return this.authService.logoutAll(req.user.sub);
   }
 }
 

@@ -35,8 +35,8 @@ describe.each(scenarios)('%s user', (_label, subscription, expected) => {
 
   beforeEach(async () => {
     jest.clearAllMocks();
-    prisma.user.findUnique.mockResolvedValue({ id: 'u1', email: 'a@b.c', accountStatus: 'ACTIVE', ...subscription });
-    req = { user: await strategy.validate({ sub: 'u1' }) };
+    prisma.user.findUnique.mockResolvedValue({ id: 'u1', email: 'a@b.c', accountStatus: 'ACTIVE', tokenVersion: 0, ...subscription });
+    req = { user: await strategy.validate({ sub: 'u1', tv: 0 }) };
   });
 
   it(`sets req.user.isPremium = ${expected}`, () => {

@@ -9,6 +9,7 @@ import { setMonitoringUser, clearMonitoringUser } from '../services/monitoring';
 import { loginPurchases, logoutPurchases } from '../services/purchases';
 import { registerPushToken, unregisterPushToken } from '../services/notifications';
 import authApi, { User, LoginCredentials, RegisterData, AuthResponse } from '../api/auth';
+import { onSessionEnded } from '../api/sessionEvents';
 
 interface AuthContextType {
   user: User | null;
@@ -29,6 +30,9 @@ interface AuthProviderProps {
 export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+
+  // The server refused to renew the session (REST client or chat socket): sign out in the UI.
+  useEffect(() => onSessionEnded(() => setUser(null)), []);
 
   // Keep the crash-report user context in sync with the session (id only, no email).
   // Covers login, register, session restore, refresh and logout / 401.

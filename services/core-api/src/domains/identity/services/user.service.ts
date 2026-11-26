@@ -6,11 +6,15 @@
 
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../../common/prisma/prisma.service';
+import { AuthService } from './auth.service';
 import { withDerivedPhotoVerified } from './photo-verification';
 
 @Injectable()
 export class UserService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly authService: AuthService,
+  ) {}
 
   async findById(id: string) {
     const user = await this.prisma.user.findUnique({
@@ -26,14 +30,17 @@ export class UserService {
   }
 
   async softDelete(id: string) {
-    // GDPR compliant soft delete
-    await this.prisma.user.update({
-      where: { id },
-      data: {
-        deletedAt: new Date(),
-        accountStatus: 'DELETED',
-      },
-    });
+    // GDPR compliant soft delete AND end every session (tokenVersion bump, refresh tokens
+    // revoked, open sockets closed) in ONE transaction: if the revoke fails, so does the deletion.
+    await this.authService.revokeAllSessions(id, [
+      this.prisma.user.update({
+        where: { id },
+        data: {
+          deletedAt: new Date(),
+          accountStatus: 'DELETED',
+        },
+      }),
+    ]);
 
     return { success: true, message: 'Account scheduled for deletion' };
   }

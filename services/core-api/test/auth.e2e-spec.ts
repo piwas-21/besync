@@ -54,7 +54,7 @@ describe('Auth Flow (E2E)', () => {
       expect(res.body.user).not.toHaveProperty('passwordHash');
     });
 
-    it('should reject duplicate email registration (409)', async () => {
+    it('should reject duplicate email registration with a generic 400 (no enumeration)', async () => {
       const email = `reg-dup-${Date.now()}@test.besync.app`;
 
       // First registration
@@ -67,7 +67,7 @@ describe('Auth Flow (E2E)', () => {
       await request(app.getHttpServer())
         .post('/api/v1/auth/register')
         .send({ email, password: 'ValidPass1!' })
-        .expect(409);
+        .expect(400);
     });
 
     it('should reject invalid email format (400)', async () => {
@@ -183,22 +183,78 @@ describe('Auth Flow (E2E)', () => {
   // ==========================================================
 
   describe('POST /api/v1/auth/refresh', () => {
-    it('should issue a new token when authenticated', async () => {
-      const { accessToken } = await registerAndLogin(app);
+    const registerWithRefresh = async () => {
+      const email = `refresh-${Date.now()}-${Math.random().toString(36).substring(7)}@test.besync.app`;
+      const res = await request(app.getHttpServer())
+        .post('/api/v1/auth/register')
+        .send({ email, password: 'ValidPass1!' })
+        .expect(201);
+      return { accessToken: res.body.token as string, refreshToken: res.body.refreshToken as string };
+    };
+
+    it('should rotate: new access + refresh token, old refresh token revoked', async () => {
+      const { accessToken, refreshToken } = await registerWithRefresh();
 
       const res = await request(app.getHttpServer())
         .post('/api/v1/auth/refresh')
-        .set('Authorization', `Bearer ${accessToken}`)
+        .send({ refreshToken })
         .expect(200);
 
-      expect(res.body).toHaveProperty('token');
-      // New token should be different from old one
+      expect(res.body.token).toBeDefined();
       expect(res.body.token).not.toBe(accessToken);
-    });
+      expect(res.body.refreshToken).toBeDefined();
+      expect(res.body.refreshToken).not.toBe(refreshToken);
 
-    it('should reject refresh without auth (401)', async () => {
+      // reuse of the old refresh token is rejected and revokes the family
       await request(app.getHttpServer())
         .post('/api/v1/auth/refresh')
+        .send({ refreshToken })
+        .expect(401);
+      await request(app.getHttpServer())
+        .post('/api/v1/auth/refresh')
+        .send({ refreshToken: res.body.refreshToken })
+        .expect(401);
+    });
+
+    it('should reject refresh without a refresh token (400)', async () => {
+      await request(app.getHttpServer())
+        .post('/api/v1/auth/refresh')
+        .send({})
+        .expect(400);
+    });
+
+    it('should reject an unknown refresh token (401)', async () => {
+      await request(app.getHttpServer())
+        .post('/api/v1/auth/refresh')
+        .send({ refreshToken: 'x'.repeat(43) })
+        .expect(401);
+    });
+  });
+
+  // ==========================================================
+  // LOGOUT EVERYWHERE
+  // ==========================================================
+
+  describe('POST /api/v1/auth/logout-all', () => {
+    it('should invalidate every access and refresh token of the user', async () => {
+      const email = `logout-all-${Date.now()}@test.besync.app`;
+      const reg = await request(app.getHttpServer())
+        .post('/api/v1/auth/register')
+        .send({ email, password: 'ValidPass1!' })
+        .expect(201);
+
+      await request(app.getHttpServer())
+        .post('/api/v1/auth/logout-all')
+        .set('Authorization', `Bearer ${reg.body.token}`)
+        .expect(200);
+
+      await request(app.getHttpServer())
+        .get('/api/v1/auth/me')
+        .set('Authorization', `Bearer ${reg.body.token}`)
+        .expect(401);
+      await request(app.getHttpServer())
+        .post('/api/v1/auth/refresh')
+        .send({ refreshToken: reg.body.refreshToken })
         .expect(401);
     });
   });
@@ -261,10 +317,10 @@ describe('Auth Flow (E2E)', () => {
 
       expect(meRes.body.email).toBe(email);
 
-      // 4. Refresh token
+      // 4. Refresh token (rotating, opaque; no access token needed)
       const refreshRes = await request(app.getHttpServer())
         .post('/api/v1/auth/refresh')
-        .set('Authorization', `Bearer ${loginToken}`)
+        .send({ refreshToken: loginRes.body.refreshToken })
         .expect(200);
 
       const refreshedToken: string = refreshRes.body.token;

@@ -12,6 +12,7 @@
 
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../../common/prisma/prisma.service';
+import { AuthService } from './auth.service';
 
 export interface DataExportResult {
   requestId: string;
@@ -40,7 +41,10 @@ export interface DeletionResult {
 export class GdprService {
   private readonly logger = new Logger(GdprService.name);
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly authService: AuthService,
+  ) {}
 
   /**
    * GDPR Art. 15 + Art. 20: Data Export (Right of Access / Data Portability)
@@ -220,14 +224,18 @@ export class GdprService {
     const now = new Date();
     const completionDate = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000); // 30 days
 
-    // Soft delete: mark as deleted, hide from discovery immediately
-    await this.prisma.user.update({
-      where: { id: userId },
-      data: {
-        accountStatus: 'DELETED',
-        deletedAt: now,
-      },
-    });
+    // Soft delete (mark as deleted, hide from discovery immediately) AND end every session
+    // (tokenVersion bump, refresh tokens revoked, open sockets closed) in ONE transaction:
+    // if the revoke fails, the deletion fails and nothing is half-done.
+    await this.authService.revokeAllSessions(userId, [
+      this.prisma.user.update({
+        where: { id: userId },
+        data: {
+          accountStatus: 'DELETED',
+          deletedAt: now,
+        },
+      }),
+    ]);
 
     // Push tokens and notification preferences go right away (no pushes to a
     // deactivated account, and they are personal data).

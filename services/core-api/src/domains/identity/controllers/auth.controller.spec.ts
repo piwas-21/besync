@@ -17,7 +17,9 @@ const mockAuthService = {
   resendVerificationEmail: jest.fn(),
   requestPasswordReset: jest.fn(),
   resetPassword: jest.fn(),
-  refreshToken: jest.fn(),
+  refreshSession: jest.fn(),
+  logoutAll: jest.fn(),
+  linkSocial: jest.fn(),
   getCurrentUser: jest.fn(),
   logout: jest.fn(),
 };
@@ -28,7 +30,7 @@ const mockUser = {
 };
 
 const mockReq = {
-  user: { sub: mockUser.id, email: mockUser.email, jti: 'token-jti-123' },
+  user: { sub: mockUser.id, email: mockUser.email, jti: 'token-jti-123', sid: 'session-1' },
 };
 
 describe('AuthController', () => {
@@ -75,9 +77,10 @@ describe('AuthController', () => {
       const expected = { user: mockUser, token: 'jwt-token' };
       mockAuthService.login.mockResolvedValue(expected);
 
-      const result = await controller.login(dto as any);
+      const result = await controller.login(dto as any, '203.0.113.7');
 
-      expect(mockAuthService.login).toHaveBeenCalledWith(dto);
+      // the client IP (req.ip, honours TRUST_PROXY) keys the per-account lockout
+      expect(mockAuthService.login).toHaveBeenCalledWith(dto, '203.0.113.7');
       expect(result).toEqual(expected);
     });
   });
@@ -137,13 +140,40 @@ describe('AuthController', () => {
   });
 
   describe('refresh', () => {
-    it('should delegate to authService.refreshToken with user ID', async () => {
-      mockAuthService.refreshToken.mockResolvedValue({ token: 'new-jwt-token' });
+    it('should exchange the refresh token from the body (no access token needed)', async () => {
+      const tokens = { token: 'new-jwt-token', refreshToken: 'new-refresh' };
+      mockAuthService.refreshSession.mockResolvedValue(tokens);
 
-      const result = await controller.refresh(mockReq);
+      const result = await controller.refresh({ refreshToken: 'old-refresh-token-value-123' });
 
-      expect(mockAuthService.refreshToken).toHaveBeenCalledWith(mockUser.id);
-      expect(result).toEqual({ token: 'new-jwt-token' });
+      expect(mockAuthService.refreshSession).toHaveBeenCalledWith('old-refresh-token-value-123');
+      expect(result).toEqual(tokens);
+    });
+
+    it('is not behind the JWT guard (an expired access token must still be able to refresh)', () => {
+      const guards = Reflect.getMetadata('__guards__', AuthController.prototype.refresh);
+      expect(guards).toBeUndefined();
+    });
+  });
+
+  describe('logoutAll', () => {
+    it('should delegate to authService.logoutAll with the user ID', async () => {
+      mockAuthService.logoutAll.mockResolvedValue({ success: true });
+
+      await controller.logoutAll(mockReq);
+
+      expect(mockAuthService.logoutAll).toHaveBeenCalledWith(mockUser.id);
+    });
+  });
+
+  describe('linkSocial', () => {
+    it('should link to the signed-in user, not to a user named in the body', async () => {
+      const dto = { provider: 'google', idToken: 'id-token' };
+      mockAuthService.linkSocial.mockResolvedValue({ success: true });
+
+      await controller.linkSocial(mockReq, dto as any);
+
+      expect(mockAuthService.linkSocial).toHaveBeenCalledWith(mockUser.id, dto);
     });
   });
 
@@ -160,13 +190,29 @@ describe('AuthController', () => {
   });
 
   describe('logout', () => {
-    it('should delegate to authService.logout with user ID and JTI', async () => {
+    it('should delegate to authService.logout with user ID, JTI, session id and refresh token', async () => {
       mockAuthService.logout.mockResolvedValue({ success: true, message: 'Logged out successfully' });
 
-      const result = await controller.logout(mockReq);
+      const result = await controller.logout(mockReq, { refreshToken: 'refresh-token-value-1234' });
 
-      expect(mockAuthService.logout).toHaveBeenCalledWith(mockUser.id, 'token-jti-123');
+      expect(mockAuthService.logout).toHaveBeenCalledWith(mockUser.id, {
+        jti: 'token-jti-123',
+        sessionId: 'session-1',
+        refreshToken: 'refresh-token-value-1234',
+      });
       expect(result).toEqual({ success: true, message: 'Logged out successfully' });
+    });
+
+    it('works without a body', async () => {
+      mockAuthService.logout.mockResolvedValue({ success: true });
+
+      await controller.logout(mockReq, undefined as any);
+
+      expect(mockAuthService.logout).toHaveBeenCalledWith(mockUser.id, {
+        jti: 'token-jti-123',
+        sessionId: 'session-1',
+        refreshToken: undefined,
+      });
     });
   });
 });

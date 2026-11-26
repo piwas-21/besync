@@ -23,6 +23,9 @@ import { JwtService } from '@nestjs/jwt';
 import { ChatService, CONVERSATION_UNAVAILABLE } from '../services/chat.service';
 import { TokenBlacklistService } from '../../../common/redis/token-blacklist.service';
 import { SafetyEventsService } from '../../safety/services/safety-events.service';
+import { AuthService } from '../../identity/services/auth.service';
+import { SessionEventsService } from '../../identity/services/session-events.service';
+import { resolveCorsOrigins } from '../../identity/config/runtime-env';
 import { NotificationsService } from '../../notifications/services/notifications.service';
 import {
   SendMessageDto,
@@ -54,6 +57,9 @@ export const WS_EVENTS = {
 /** Sent on `error` just before the server closes the sockets of a suspended/banned user. */
 export const ACCOUNT_RESTRICTED = 'ACCOUNT_RESTRICTED';
 
+/** Sent on `error` just before the server closes the sockets of a logged-out / revoked session. */
+export const SESSION_REVOKED = 'SESSION_REVOKED';
+
 interface AuthenticatedSocket extends Socket {
   userId?: string;
 }
@@ -61,11 +67,12 @@ interface AuthenticatedSocket extends Socket {
 @WebSocketGateway({
   namespace: '/chat',
   cors: {
-    origin: [
-      'http://localhost:3000',
-      'http://localhost:5173',
-      'https://besync.app',
-    ],
+    // Same list as REST (CORS_ORIGINS). A function, so it reads the env when a request
+    // arrives (after ConfigModule loaded .env), not when this decorator runs at import.
+    origin: (
+      origin: string | undefined,
+      callback: (error: Error | null, allow?: boolean) => void,
+    ) => callback(null, !origin || resolveCorsOrigins(process.env).includes(origin)),
     credentials: true,
   },
 })
@@ -84,6 +91,8 @@ export class ChatGateway
     private readonly tokenBlacklist: TokenBlacklistService,
     private readonly safetyEvents: SafetyEventsService,
     private readonly notifications: NotificationsService,
+    private readonly authService: AuthService,
+    private readonly sessionEvents: SessionEventsService,
   ) {}
 
   afterInit() {
@@ -94,6 +103,10 @@ export class ChatGateway
     // When an admin suspends/bans a user, close every socket they have open
     this.safetyEvents.onUserRestricted(({ userId }) => {
       this.disconnectUser(userId);
+    });
+    // Logout / logout-everywhere / password reset: close the sockets of the ended session(s)
+    this.sessionEvents.onSessionRevoked(({ userId, sessionId }) => {
+      void this.disconnectSession(userId, sessionId);
     });
     this.logger.log('Chat WebSocket Gateway initialized');
   }
@@ -119,11 +132,23 @@ export class ChatGateway
         this.rejectConnection(client, 'Token has been revoked');
         return;
       }
+      // Family revoked after a reuse detection (compromised refresh chain)
+      if (payload.fid && (await this.tokenBlacklist.isFamilyRevoked(payload.fid))) {
+        this.rejectConnection(client, 'Session has been revoked');
+        return;
+      }
       if (!(await this.chatService.isAccountActive(userId))) {
         this.rejectConnection(client, 'Account is not active');
         return;
       }
+      // Revocation that does not depend on Redis: `tv` must be the user's current tokenVersion
+      if (!(await this.authService.isSessionCurrent(userId, payload.tv))) {
+        this.rejectConnection(client, 'Session has been revoked');
+        return;
+      }
       client.userId = userId;
+      // Session (refresh-token family) id, so a logout closes exactly this session's sockets
+      client.data.sid = payload.sid;
       // Visible through server.in(room).fetchSockets() (also on a multi-node adapter)
       client.data.userId = userId;
       // Default-off: counts as watching only after the client says it is in the foreground.
@@ -420,6 +445,35 @@ export class ChatGateway
     });
     this.server.in(room).disconnectSockets(true);
     this.logger.warn(`Disconnected sockets of restricted user ${userId}`);
+  }
+
+  /**
+   * A session ended (logout, log out everywhere, password reset): tell the client and close
+   * the sockets. With a sessionId only that session's sockets close; without it all of the
+   * user's sockets do.
+   */
+  private async disconnectSession(userId: string, sessionId?: string) {
+    const room = `user:${userId}`;
+    try {
+      if (!sessionId) {
+        this.server.to(room).emit(WS_EVENTS.ERROR, {
+          message: 'Session has ended',
+          code: SESSION_REVOKED,
+        });
+        this.server.in(room).disconnectSockets(true);
+        this.logger.log(`Closed all sockets of user ${userId} (sessions revoked)`);
+        return;
+      }
+      const sockets = await this.server.in(room).fetchSockets();
+      for (const socket of sockets) {
+        if (socket.data?.sid === sessionId) {
+          socket.emit(WS_EVENTS.ERROR, { message: 'Session has ended', code: SESSION_REVOKED });
+          socket.disconnect(true);
+        }
+      }
+    } catch (error: any) {
+      this.logger.warn(`Could not close sockets of user ${userId}: ${error?.message}`);
+    }
   }
 
   private rejectConnection(client: Socket, message: string) {
