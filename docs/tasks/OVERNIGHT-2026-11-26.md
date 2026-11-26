@@ -1,6 +1,6 @@
 # Overnight run — 2026-11-25 → 2026-11-27
 
-All work is on local `develop` (151 commits, 32 merges since `3cf364e`). Nothing pushed. Details per task: `docs/tasks/LEDGER.md`.
+All work is on local `develop` since `3cf364e`. Nothing pushed. Details per task: `docs/tasks/LEDGER.md`.
 
 ## What landed (every task: checks green on the merged commit + independent reviewer APPROVED)
 
@@ -16,9 +16,10 @@ All work is on local `develop` (151 commits, 32 merges since `3cf364e`). Nothing
 | Security audit | T-015 auth/session (7 rounds), T-017a Vault, T-017b GDPR deletion/export/purge, T-019 prod config, T-021 follow-ups |
 | Scale | T-012 Redis-backed state + Socket.IO Redis adapter |
 | Quality | T-018 docs, T-020/T-022 mobile unit tests (0 → 125), lint warning cap |
-| Mobile UX | T-023 Sync Signal UI, T-025 public profile screen |
+| Mobile UX | T-023 Sync Signal UI, T-025 public profile screen, T-026 Google/Apple sign-in (env-gated) |
+| Auth | T-027 multiple Google/Apple client ids accepted by the backend |
 
-Final state: core-api 1657 tests, mobile 125 tests, typecheck/lint/env-check all green.
+Final state: core-api 1668 tests, mobile 189 tests, typecheck/lint/env-check all green.
 
 ## Not verified (no Docker/DB/Redis/device on this machine)
 
@@ -32,7 +33,7 @@ Final state: core-api 1657 tests, mobile 125 tests, typecheck/lint/env-check all
 2. Confirm bundle id / package `app.besync.mobile` before creating store products.
 3. Should the GDPR export show who liked you (`receivedLikes.fromUserId`)? Often a paid feature.
 4. What should the Home tab be? (currently a stub)
-5. Mobile social sign-in (Google/Apple) — backend ready, no mobile UI; needed for social-only users to delete their account without a password reset.
+5. Google sign-in on Android may need the native Google Sign-In library instead of the web-based flow (verify on a device); Google/Apple OAuth client ids must be created (see `docs/ENVIRONMENT.md`).
 
 ## Human setup before a closed beta
 
