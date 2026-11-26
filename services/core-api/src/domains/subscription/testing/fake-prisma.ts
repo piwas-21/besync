@@ -88,8 +88,13 @@ export class FakePrisma {
   }
 
   private snapshot() {
-    const clone = (m: Map<string, Row>) => new Map([...m].map(([k, v]) => [k, { ...v }] as [string, Row]));
-    return { users: clone(this.users), subscriptions: clone(this.subscriptions), events: clone(this.events) };
+    const clone = (m: Map<string, Row>) =>
+      new Map([...m].map(([k, v]) => [k, { ...v }] as [string, Row]));
+    return {
+      users: clone(this.users),
+      subscriptions: clone(this.subscriptions),
+      events: clone(this.events),
+    };
   }
 
   user = {
@@ -112,11 +117,17 @@ export class FakePrisma {
       return row ? { ...row } : null;
     },
     findFirst: async ({ where, orderBy }: { where?: Row; orderBy?: Row | Row[] } = {}) => {
-      const found = this.sorted(this.rows().filter((r) => matches(r, where)), orderBy);
+      const found = this.sorted(
+        this.rows().filter((r) => matches(r, where)),
+        orderBy
+      );
       return found[0] ? { ...found[0] } : null;
     },
     findMany: async ({ where, orderBy }: { where?: Row; orderBy?: Row | Row[] } = {}) =>
-      this.sorted(this.rows().filter((r) => matches(r, where)), orderBy).map((r) => ({ ...r })),
+      this.sorted(
+        this.rows().filter((r) => matches(r, where)),
+        orderBy
+      ).map((r) => ({ ...r })),
     create: async ({ data }: { data: Row }) => {
       if (this.rows().some((r) => r.storeTransactionId === data.storeTransactionId)) {
         throw uniqueViolation();
@@ -173,7 +184,7 @@ export class FakePrisma {
   private sorted(rows: Row[], orderBy?: Row | Row[]): Row[] {
     if (!orderBy) return rows;
     const keys = (Array.isArray(orderBy) ? orderBy : [orderBy]).map(
-      (o) => Object.entries(o)[0] as [string, 'asc' | 'desc'],
+      (o) => Object.entries(o)[0] as [string, 'asc' | 'desc']
     );
     const val = (v: unknown) => (v instanceof Date ? v.getTime() : (v as any));
     return [...rows].sort((a, b) => {

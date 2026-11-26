@@ -31,7 +31,7 @@ export function initMonitoring(env: NodeJS.ProcessEnv = process.env): boolean {
       stackFrameVariables: false,
     },
     tracesSampleRate: parseSampleRate(env.SENTRY_TRACES_SAMPLE_RATE),
-    beforeSend: (event, hint) => scrubEvent(event, hint),
+    beforeSend: (event) => scrubEvent(event),
   });
   return true;
 }

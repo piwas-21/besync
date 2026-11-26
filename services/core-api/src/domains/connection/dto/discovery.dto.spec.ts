@@ -32,7 +32,7 @@ describe('LikeProfileDto', () => {
       expect(errors).toHaveLength(1);
       expect(errors[0]?.property).toBe('toUserId');
       expect(errors[0]?.constraints).toHaveProperty('isUuid');
-    },
+    }
   );
 
   it('rejects a missing toUserId', async () => {

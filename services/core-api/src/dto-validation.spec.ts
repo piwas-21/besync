@@ -13,7 +13,10 @@ import { RecordConsentDto } from './domains/identity/dto/gdpr.dto';
 import { LikeProfileDto, PassProfileDto } from './domains/connection/dto/discovery.dto';
 
 // Helper to create typed DTO instance for validation
-function createDto<T extends object>(cls: new (...args: any[]) => T, data: Record<string, unknown>): T {
+function createDto<T extends object>(
+  cls: new (...args: any[]) => T,
+  data: Record<string, unknown>
+): T {
   return plainToInstance(cls, data);
 }
 

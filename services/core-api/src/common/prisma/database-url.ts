@@ -26,7 +26,7 @@ export function resolveDatabaseUrl(env: NodeJS.ProcessEnv): string {
         'DATABASE_URL is not set. It is required in production (NODE_ENV is "' +
           (env.NODE_ENV ?? '') +
           '"; anything other than development/test counts as production). ' +
-          'Set DATABASE_URL to the PostgreSQL connection string.',
+          'Set DATABASE_URL to the PostgreSQL connection string.'
       );
     }
     return explicit;

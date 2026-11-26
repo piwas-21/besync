@@ -33,7 +33,7 @@ export class TokenBlacklistService {
   async blacklistToken(jti: string, expiresInSeconds: number): Promise<void> {
     if (!this.redisService.isConnected()) {
       this.logger.error(
-        'Redis not connected: access token could not be blacklisted; it stays valid until it expires',
+        'Redis not connected: access token could not be blacklisted; it stays valid until it expires'
       );
       return;
     }
@@ -56,7 +56,7 @@ export class TokenBlacklistService {
   async isBlacklisted(jti: string): Promise<boolean> {
     if (!this.redisService.isConnected()) {
       this.logger.error(
-        'Redis not connected: jti blacklist check skipped, relying on the tokenVersion check',
+        'Redis not connected: jti blacklist check skipped, relying on the tokenVersion check'
       );
       return false;
     }
@@ -77,14 +77,17 @@ export class TokenBlacklistService {
   async revokeFamily(familyId: string, expiresInSeconds: number): Promise<void> {
     if (!this.redisService.isConnected()) {
       this.logger.error(
-        'Redis not connected: revoked family not recorded; its access tokens live until they expire',
+        'Redis not connected: revoked family not recorded; its access tokens live until they expire'
       );
       return;
     }
     try {
       await this.redisService.set(`${FAMILY_PREFIX}${familyId}`, '1', expiresInSeconds);
     } catch (error) {
-      this.logger.error('Failed to record revoked family; its access tokens live until they expire', error);
+      this.logger.error(
+        'Failed to record revoked family; its access tokens live until they expire',
+        error
+      );
     }
   }
 

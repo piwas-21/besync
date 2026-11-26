@@ -39,7 +39,7 @@ interface Envelope {
 export class ClusterEventBus {
   private readonly logger = new Logger(ClusterEventBus.name);
   private readonly instanceId = crypto.randomUUID();
-  private readonly handlers = new Map<string, Set<Handler<any>>>();
+  private readonly handlers = new Map<string, Set<Handler<unknown>>>();
   private listening = false;
   private readonly subscribedChannels = new Set<string>();
 
@@ -47,8 +47,8 @@ export class ClusterEventBus {
 
   /** Run `handler` for every event published on `channel` by any instance. */
   subscribe<T>(channel: string, handler: Handler<T>): void {
-    const existing = this.handlers.get(channel) ?? new Set<Handler<any>>();
-    existing.add(handler);
+    const existing = this.handlers.get(channel) ?? new Set<Handler<unknown>>();
+    existing.add(handler as Handler<unknown>);
     this.handlers.set(channel, existing);
     this.ensureSubscribed(channel);
   }

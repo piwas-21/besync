@@ -82,7 +82,11 @@ describe('JsonLogger', () => {
     logger.error(err, 'Filter');
     logger.error('failed', err, 'Svc');
     const first = JSON.parse(lines[0] ?? '{}');
-    expect(first).toMatchObject({ code: 'P2002', context: 'Filter', msg: 'db down for [Redacted]' });
+    expect(first).toMatchObject({
+      code: 'P2002',
+      context: 'Filter',
+      msg: 'db down for [Redacted]',
+    });
     expect(first.stack).toContain('Error:');
     expect(first.stack).not.toContain('a@b.io');
     const second = JSON.parse(lines[1] ?? '{}');
@@ -140,7 +144,7 @@ describe('redactValue', () => {
 
   it('exposes pino paths for auth and cookie headers', () => {
     expect(PINO_REDACT_PATHS).toEqual(
-      expect.arrayContaining(['req.headers.authorization', 'req.headers.cookie']),
+      expect.arrayContaining(['req.headers.authorization', 'req.headers.cookie'])
     );
   });
 });

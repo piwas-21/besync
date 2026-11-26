@@ -8,13 +8,7 @@
 
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import {
-  IsNotEmpty,
-  IsString,
-  IsUUID,
-  MaxLength,
-  MinLength,
-} from 'class-validator';
+import { IsNotEmpty, IsString, IsUUID, MaxLength, MinLength } from 'class-validator';
 
 /** Longest "Why" message a signal may carry (after trimming). */
 export const MAX_SIGNAL_MESSAGE_LENGTH = 500;
@@ -32,7 +26,7 @@ export class SendSignalDto {
   // Canonical lowercase: an uppercase UUID is the same user in Postgres, so it must
   // not be able to slip past the self-signal check or the per-user locks.
   @Transform(({ value }: { value: unknown }) =>
-    typeof value === 'string' ? value.toLowerCase() : value,
+    typeof value === 'string' ? value.toLowerCase() : value
   )
   @IsUUID()
   @IsNotEmpty()
@@ -45,9 +39,7 @@ export class SendSignalDto {
     maxLength: MAX_SIGNAL_MESSAGE_LENGTH,
   })
   // Trim first so whitespace-only and padded messages are judged on their real content.
-  @Transform(({ value }: { value: unknown }) =>
-    typeof value === 'string' ? value.trim() : value,
-  )
+  @Transform(({ value }: { value: unknown }) => (typeof value === 'string' ? value.trim() : value))
   @IsString()
   @IsNotEmpty({ message: 'Message must not be empty' })
   @MinLength(MIN_SIGNAL_MESSAGE_LENGTH, {

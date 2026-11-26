@@ -45,9 +45,7 @@ describe('Vault Flow (E2E)', () => {
 
   describe('Auth Guards', () => {
     it('GET /api/v1/vault — should reject without auth (401)', async () => {
-      await request(app.getHttpServer())
-        .get('/api/v1/vault')
-        .expect(401);
+      await request(app.getHttpServer()).get('/api/v1/vault').expect(401);
     });
 
     it('PUT /api/v1/vault — should reject without auth (401)', async () => {
@@ -58,9 +56,7 @@ describe('Vault Flow (E2E)', () => {
     });
 
     it('DELETE /api/v1/vault — should reject without auth (401)', async () => {
-      await request(app.getHttpServer())
-        .delete('/api/v1/vault')
-        .expect(401);
+      await request(app.getHttpServer()).delete('/api/v1/vault').expect(401);
     });
   });
 
@@ -76,7 +72,9 @@ describe('Vault Flow (E2E)', () => {
         .expect(200);
 
       // Vault doesn't exist yet — response body should be empty/null
-      expect(res.body === null || res.body === '' || Object.keys(res.body).length === 0).toBeTruthy();
+      expect(
+        res.body === null || res.body === '' || Object.keys(res.body).length === 0
+      ).toBeTruthy();
     });
 
     it('should create vault with dealbreakers', async () => {
@@ -162,7 +160,9 @@ describe('Vault Flow (E2E)', () => {
         .set('Authorization', `Bearer ${accessToken}`)
         .expect(200);
 
-      expect(res.body === null || res.body === '' || Object.keys(res.body).length === 0).toBeTruthy();
+      expect(
+        res.body === null || res.body === '' || Object.keys(res.body).length === 0
+      ).toBeTruthy();
     });
   });
 
@@ -191,7 +191,9 @@ describe('Vault Flow (E2E)', () => {
         .set('Authorization', `Bearer ${userB.accessToken}`)
         .expect(200);
 
-      expect(res.body === null || res.body === '' || Object.keys(res.body).length === 0).toBeTruthy();
+      expect(
+        res.body === null || res.body === '' || Object.keys(res.body).length === 0
+      ).toBeTruthy();
     });
   });
 });

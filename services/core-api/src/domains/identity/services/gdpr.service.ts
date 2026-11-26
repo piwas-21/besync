@@ -50,7 +50,7 @@ export class GdprService {
     private readonly authService: AuthService,
     private readonly reauth: DeletionReauthService,
     private readonly exporter: GdprExportService,
-    config: ConfigService,
+    config: ConfigService
   ) {
     this.purgeAfterDays = resolvePurgeAfterDays(config.get<string>('ACCOUNT_PURGE_AFTER_DAYS'));
   }
@@ -103,7 +103,10 @@ export class GdprService {
    *    purpose so a reactivation within the grace period restores the profile intact.
    * 2. After the grace period: AccountPurgeJob hard-deletes the rows and the R2 objects.
    */
-  async requestAccountDeletion(userId: string, proof: DeleteAccountDto = {}): Promise<DeletionResult> {
+  async requestAccountDeletion(
+    userId: string,
+    proof: DeleteAccountDto = {}
+  ): Promise<DeletionResult> {
     // 401/403 on wrong or missing proof, 429 when locked, 404 for an unknown user
     await this.reauth.assertRecentAuth(userId, proof);
 
@@ -130,7 +133,9 @@ export class GdprService {
       this.prisma.notificationPreference.deleteMany({ where: { userId } }),
     ]);
 
-    this.logger.warn(`Account deletion requested for user ${userId}, scheduled for ${completionDate.toISOString()}`);
+    this.logger.warn(
+      `Account deletion requested for user ${userId}, scheduled for ${completionDate.toISOString()}`
+    );
 
     return {
       success: true,
@@ -155,13 +160,13 @@ export class GdprService {
       marketingEmails?: boolean;
       analytics?: boolean;
       version?: string;
-    },
+    }
   ): Promise<{ success: boolean; consentedAt: Date }> {
     const now = new Date();
     const version = consent.version ?? CURRENT_CONSENT_VERSION;
 
     const answered = (Object.keys(CONSENT_FIELDS) as ConsentField[]).filter(
-      (field) => typeof consent[field] === 'boolean',
+      (field) => typeof consent[field] === 'boolean'
     );
 
     await this.prisma.consentRecord.createMany({
@@ -174,7 +179,9 @@ export class GdprService {
       })),
     });
 
-    this.logger.log(`Consent recorded for user ${userId} (${answered.length} types, version ${version})`);
+    this.logger.log(
+      `Consent recorded for user ${userId} (${answered.length} types, version ${version})`
+    );
 
     return { success: true, consentedAt: now };
   }
@@ -187,7 +194,9 @@ export class GdprService {
    */
   async reactivateAccount(userId: string): Promise<void> {
     await this.prisma.$transaction(async (tx) => {
-      const rows = await tx.$queryRaw<Array<{ account_status: string; purge_started_at: Date | null }>>`
+      const rows = await tx.$queryRaw<
+        Array<{ account_status: string; purge_started_at: Date | null }>
+      >`
         SELECT "account_status"::text AS "account_status", "purge_started_at"
         FROM "users" WHERE "id" = ${userId}::uuid FOR UPDATE`;
       const row = rows[0];
@@ -198,7 +207,9 @@ export class GdprService {
         throw new ConflictException('This account is not deleted');
       }
       if (row.purge_started_at) {
-        throw new ConflictException('This account is already being erased and can no longer be reactivated');
+        throw new ConflictException(
+          'This account is already being erased and can no longer be reactivated'
+        );
       }
       await tx.user.update({
         where: { id: userId },
@@ -216,7 +227,7 @@ export class GdprService {
       Object.values(CONSENT_FIELDS).map((type) =>
         this.prisma.consentRecord.findFirst({
           where: { userId, type },
-          orderBy: { createdAt: 'desc' }
+          orderBy: { createdAt: 'desc' },
         })
       )
     );

@@ -26,7 +26,7 @@ describe('loadEnvFiles', () => {
   it('values only in .env make resolution use DATABASE_URL and NODE_ENV=production', () => {
     fs.writeFileSync(
       path.join(dir, '.env'),
-      'NODE_ENV=production\nDATABASE_URL=postgresql://a:b@db:5432/x\n',
+      'NODE_ENV=production\nDATABASE_URL=postgresql://a:b@db:5432/x\n'
     );
     expect(() => resolveDatabaseUrl(process.env)).toThrow(/DATABASE_URL is not set/);
     loadEnvFiles(dir);
@@ -39,7 +39,7 @@ describe('loadEnvFiles', () => {
     fs.writeFileSync(path.join(dir, '.env.local'), 'LEF_BOTH=local\n');
     fs.writeFileSync(
       path.join(dir, '.env'),
-      'LEF_BOTH=base\nLEF_ONLY_IN_ENV=1\nNODE_ENV=production\n',
+      'LEF_BOTH=base\nLEF_ONLY_IN_ENV=1\nNODE_ENV=production\n'
     );
     loadEnvFiles(dir);
     expect(process.env.LEF_BOTH).toBe('local');

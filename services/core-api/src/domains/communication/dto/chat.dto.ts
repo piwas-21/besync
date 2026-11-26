@@ -1,8 +1,8 @@
 /**
  * Chat DTOs
- * 
+ *
  * Data transfer objects for real-time chat communication
- * 
+ *
  * @module Communication/Chat
  */
 

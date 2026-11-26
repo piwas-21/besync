@@ -21,7 +21,10 @@ const photo = (id: string, extra: Record<string, unknown> = {}) => ({
 
 describe('pickLeadPhoto', () => {
   it('prefers the flagged primary over a lower order', () => {
-    const lead = pickLeadPhoto([photo('a', { order: 0 }), photo('b', { order: 5, isPrimary: true })]);
+    const lead = pickLeadPhoto([
+      photo('a', { order: 0 }),
+      photo('b', { order: 5, isPrimary: true }),
+    ]);
 
     expect(lead?.id).toBe('b');
   });
@@ -64,7 +67,11 @@ describe('isPhotoVerified', () => {
 
   it.each([
     ['flag not set', { photoVerified: false, photoVerifiedPhotoId: 'p1' }, 'p1'],
-    ['no verified photo recorded (pre-migration row)', { photoVerified: true, photoVerifiedPhotoId: null }, 'p1'],
+    [
+      'no verified photo recorded (pre-migration row)',
+      { photoVerified: true, photoVerifiedPhotoId: null },
+      'p1',
+    ],
     ['a different photo leads now', { photoVerified: true, photoVerifiedPhotoId: 'p1' }, 'p2'],
     ['the user has no photos', { photoVerified: true, photoVerifiedPhotoId: 'p1' }, null],
     ['unknown lead', { photoVerified: true, photoVerifiedPhotoId: 'p1' }, undefined],

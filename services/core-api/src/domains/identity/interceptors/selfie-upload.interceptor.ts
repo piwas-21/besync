@@ -36,7 +36,18 @@ export const SELFIE_MIME_TYPES: readonly string[] = ['image/jpeg', 'image/png'];
 
 type NodeRequest = Record<string, any>;
 
-const HEIF_BRANDS = ['heic', 'heix', 'hevc', 'hevx', 'heim', 'heis', 'hevm', 'hevs', 'mif1', 'msf1'];
+const HEIF_BRANDS = [
+  'heic',
+  'heix',
+  'hevc',
+  'hevx',
+  'heim',
+  'heis',
+  'hevm',
+  'hevs',
+  'mif1',
+  'msf1',
+];
 
 /**
  * Image type from the first bytes of the file (not from what the client
@@ -72,7 +83,7 @@ export function detectImageType(bytes: Buffer): string | null {
 function selfieFileFilter(
   _req: unknown,
   file: { mimetype: string },
-  callback: (error: Error | null, acceptFile?: boolean) => void,
+  callback: (error: Error | null, acceptFile?: boolean) => void
 ): void {
   if (SELFIE_MIME_TYPES.includes(file.mimetype)) {
     callback(null, true);
@@ -80,8 +91,8 @@ function selfieFileFilter(
   }
   callback(
     new BadRequestException(
-      'Selfie must be a JPEG or PNG image (HEIC and WebP cannot be used for verification)',
-    ),
+      'Selfie must be a JPEG or PNG image (HEIC and WebP cannot be used for verification)'
+    )
   );
 }
 
@@ -90,7 +101,9 @@ export function toUploadHttpError(error: unknown): HttpException {
   if (error instanceof HttpException) return error;
   if (error instanceof multer.MulterError) {
     if (error.code === 'LIMIT_FILE_SIZE') {
-      return new BadRequestException(`Selfie must be ${SELFIE_MAX_BYTES / (1024 * 1024)} MB or smaller`);
+      return new BadRequestException(
+        `Selfie must be ${SELFIE_MAX_BYTES / (1024 * 1024)} MB or smaller`
+      );
     }
     if (error.code === 'LIMIT_UNEXPECTED_FILE') {
       return new BadRequestException(`Unexpected file field; use "${SELFIE_FIELD}"`);
@@ -121,7 +134,7 @@ export class SelfieUploadInterceptor implements NestInterceptor {
 
     await new Promise<void>((resolve, reject) => {
       this.parse(rawReq as any, rawRes as any, (error: unknown) =>
-        error ? reject(toUploadHttpError(error)) : resolve(),
+        error ? reject(toUploadHttpError(error)) : resolve()
       );
     });
 
@@ -160,7 +173,7 @@ export class FastifyMultipartSupport implements OnModuleInit {
 
     instance.addContentTypeParser(
       'multipart/form-data',
-      (_req: unknown, _payload: unknown, done: (error: Error | null) => void) => done(null),
+      (_req: unknown, _payload: unknown, done: (error: Error | null) => void) => done(null)
     );
   }
 }

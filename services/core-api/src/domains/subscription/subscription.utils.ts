@@ -14,7 +14,7 @@ export const DEFAULT_MAX_FREEZES = 5;
 export function isPremiumNow(
   tier: string | null | undefined,
   expiresAt: Date | null | undefined,
-  now: Date = new Date(),
+  now: Date = new Date()
 ): boolean {
   return !!tier && tier !== 'FREE' && !!expiresAt && expiresAt.getTime() > now.getTime();
 }
@@ -57,7 +57,9 @@ export function passRemainingMs(pass: PassWindow, now: Date): number {
       ms = pass.endDate.getTime() - Math.max(pass.startDate.getTime(), now.getTime());
       break;
     case 'FROZEN':
-      ms = pass.endDate.getTime() - Math.max(pass.startDate.getTime(), (pass.frozenAt ?? now).getTime());
+      ms =
+        pass.endDate.getTime() -
+        Math.max(pass.startDate.getTime(), (pass.frozenAt ?? now).getTime());
       break;
     case 'EXPIRED':
       ms = pass.endDate.getTime() - pass.startDate.getTime();
@@ -75,7 +77,7 @@ export function passRemainingMs(pass: PassWindow, now: Date): number {
  */
 export function freezeAllowance(
   used: number,
-  rows: ReadonlyArray<{ maxFreezes: number }>,
+  rows: ReadonlyArray<{ maxFreezes: number }>
 ): { used: number; max: number; left: number } {
   const max = rows.reduce((m, r) => Math.max(m, r.maxFreezes), 0) || DEFAULT_MAX_FREEZES;
   return { used, max, left: Math.max(0, max - used) };

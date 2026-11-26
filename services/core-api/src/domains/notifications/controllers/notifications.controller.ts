@@ -47,7 +47,7 @@ export class NotificationsController {
   @ApiOperation({ summary: 'Unregister one of my devices (own tokens only)' })
   async removeDevice(
     @CurrentUser('id') userId: string,
-    @Param('token') token: string,
+    @Param('token') token: string
   ): Promise<void> {
     if (!EXPO_PUSH_TOKEN_REGEX.test(token) || token.length > 255) {
       throw new BadRequestException('token must be an Expo push token');
@@ -65,7 +65,7 @@ export class NotificationsController {
   @ApiOperation({ summary: 'Update my notification preferences' })
   updatePreferences(
     @CurrentUser('id') userId: string,
-    @Body() dto: UpdateNotificationPreferencesDto,
+    @Body() dto: UpdateNotificationPreferencesDto
   ) {
     return this.settings.updatePreferences(userId, dto);
   }

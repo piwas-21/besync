@@ -127,7 +127,7 @@ describe('DiscoveryService', () => {
 
       const where = mockPrisma.profile.findMany.mock.calls[0][0].where;
       expect(where.userId.notIn).toEqual(
-        expect.arrayContaining(['user-me', 'user-i-blocked', 'user-blocked-me']),
+        expect.arrayContaining(['user-me', 'user-i-blocked', 'user-blocked-me'])
       );
       expect(mockPrisma.block.findMany.mock.calls[0][0].where.OR).toEqual([
         { blockerUserId: 'user-me' },
@@ -207,7 +207,7 @@ describe('DiscoveryService', () => {
           bob([p('mine', { isPrimary: true }), p('other', { order: 1 })], {
             photoVerified: true,
             photoVerifiedPhotoId: 'mine',
-          }),
+          })
         );
 
         expect(badges).toContain('verified');
@@ -218,7 +218,7 @@ describe('DiscoveryService', () => {
           bob([p('mine', { order: 0 }), p('other', { order: 1 })], {
             photoVerified: true,
             photoVerifiedPhotoId: 'mine',
-          }),
+          })
         );
 
         expect(badges).toContain('verified');
@@ -229,7 +229,7 @@ describe('DiscoveryService', () => {
           bob([p('mine', { order: 0 }), p('stolen', { order: 1, isPrimary: true })], {
             photoVerified: true,
             photoVerifiedPhotoId: 'mine',
-          }),
+          })
         );
 
         expect(badges).not.toContain('verified');
@@ -240,7 +240,7 @@ describe('DiscoveryService', () => {
           bob([p('stolen', { isPrimary: true })], {
             photoVerified: true,
             photoVerifiedPhotoId: 'deleted',
-          }),
+          })
         );
 
         expect(badges).not.toContain('verified');
@@ -248,7 +248,7 @@ describe('DiscoveryService', () => {
 
       it('hides the badge for a pre-migration row (flag set, no verified photo id)', async () => {
         const badges = await badgesFor(
-          bob([p('mine', { isPrimary: true })], { photoVerified: true, photoVerifiedPhotoId: null }),
+          bob([p('mine', { isPrimary: true })], { photoVerified: true, photoVerifiedPhotoId: null })
         );
 
         expect(badges).not.toContain('verified');
@@ -256,7 +256,11 @@ describe('DiscoveryService', () => {
 
       it('Soul ID (ZKP) verification still earns the badge independently of photos', async () => {
         const badges = await badgesFor(
-          bob([p('any')], { photoVerified: false, photoVerifiedPhotoId: null, soulIdVerified: true }),
+          bob([p('any')], {
+            photoVerified: false,
+            photoVerifiedPhotoId: null,
+            soulIdVerified: true,
+          })
         );
 
         expect(badges).toContain('verified');
@@ -340,7 +344,7 @@ describe('DiscoveryService', () => {
         expect(mockNotifications.notifyNewMatch).toHaveBeenCalledWith(
           'user-me',
           'user-target',
-          'match-001',
+          'match-001'
         );
       });
 
@@ -397,7 +401,9 @@ describe('DiscoveryService', () => {
     it('should throw NotFoundException when target user does not exist', async () => {
       mockPrisma.user.findUnique.mockResolvedValue(null);
 
-      await expect(service.likeProfile('user-me', 'nonexistent')).rejects.toThrow(NotFoundException);
+      await expect(service.likeProfile('user-me', 'nonexistent')).rejects.toThrow(
+        NotFoundException
+      );
     });
 
     it.each(['SUSPENDED', 'BANNED', 'DELETED'])(
@@ -405,17 +411,21 @@ describe('DiscoveryService', () => {
       async (accountStatus) => {
         mockPrisma.user.findUnique.mockResolvedValue({ ...activeTarget, accountStatus });
 
-        await expect(service.likeProfile('user-me', 'user-target')).rejects.toThrow(NotFoundException);
+        await expect(service.likeProfile('user-me', 'user-target')).rejects.toThrow(
+          NotFoundException
+        );
         expect(mockPrisma.like.upsert).not.toHaveBeenCalled();
         expect(mockPrisma.match.upsert).not.toHaveBeenCalled();
-      },
+      }
     );
 
     it('should refuse to like when a block exists in either direction', async () => {
       mockPrisma.user.findUnique.mockResolvedValue(activeTarget);
       mockPrisma.block.findFirst.mockResolvedValue({ id: 'block-1' });
 
-      await expect(service.likeProfile('user-me', 'user-target')).rejects.toThrow(NotFoundException);
+      await expect(service.likeProfile('user-me', 'user-target')).rejects.toThrow(
+        NotFoundException
+      );
       expect(mockPrisma.block.findFirst).toHaveBeenCalledWith(
         expect.objectContaining({
           where: {
@@ -424,7 +434,7 @@ describe('DiscoveryService', () => {
               { blockerUserId: 'user-target', blockedUserId: 'user-me' },
             ],
           },
-        }),
+        })
       );
       expect(mockPrisma.like.upsert).not.toHaveBeenCalled();
       expect(mockPrisma.match.upsert).not.toHaveBeenCalled();
@@ -458,8 +468,12 @@ describe('DiscoveryService', () => {
     it('should reject liking an UPPERCASE copy of your own id (Postgres UUIDs are case-insensitive)', async () => {
       const uuid = '550e8400-e29b-41d4-a716-446655440000';
 
-      await expect(service.likeProfile(uuid, uuid.toUpperCase())).rejects.toThrow(BadRequestException);
-      await expect(service.likeProfile(uuid.toUpperCase(), uuid)).rejects.toThrow(BadRequestException);
+      await expect(service.likeProfile(uuid, uuid.toUpperCase())).rejects.toThrow(
+        BadRequestException
+      );
+      await expect(service.likeProfile(uuid.toUpperCase(), uuid)).rejects.toThrow(
+        BadRequestException
+      );
 
       expect(mockPrisma.user.findUnique).not.toHaveBeenCalled();
       expect(mockPrisma.like.upsert).not.toHaveBeenCalled();
@@ -468,7 +482,9 @@ describe('DiscoveryService', () => {
     it('should reject when the looked-up target row is the liker', async () => {
       mockPrisma.user.findUnique.mockResolvedValue({ ...activeTarget, id: 'USER-ME' });
 
-      await expect(service.likeProfile('user-me', 'alias-of-me')).rejects.toThrow(BadRequestException);
+      await expect(service.likeProfile('user-me', 'alias-of-me')).rejects.toThrow(
+        BadRequestException
+      );
 
       expect(mockPrisma.like.upsert).not.toHaveBeenCalled();
     });
@@ -484,7 +500,7 @@ describe('DiscoveryService', () => {
       expect(mockPrisma.like.upsert).toHaveBeenCalledWith(
         expect.objectContaining({
           create: expect.objectContaining({ fromUserId: 'user-me', toUserId: 'user-target' }),
-        }),
+        })
       );
     });
 
@@ -577,7 +593,7 @@ describe('DiscoveryService', () => {
         mockPrisma.$transaction.mockRejectedValueOnce(new Error('serialization failure'));
 
         await expect(service.likeProfile('user-me', 'user-target')).rejects.toThrow(
-          'serialization failure',
+          'serialization failure'
         );
       });
     });

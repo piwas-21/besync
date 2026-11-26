@@ -66,15 +66,12 @@ export class StorageService implements OnModuleInit {
     const accessKeyId = this.config.get<string>('R2_ACCESS_KEY_ID');
     const secretAccessKey = this.config.get<string>('R2_SECRET_ACCESS_KEY');
     this.bucket = this.config.get<string>('R2_BUCKET_NAME', 'besync-photos');
-    this.publicUrl = this.config.get<string>(
-      'R2_PUBLIC_URL',
-      'https://storage.besync.app',
-    );
+    this.publicUrl = this.config.get<string>('R2_PUBLIC_URL', 'https://storage.besync.app');
 
     if (!accountId || !accessKeyId || !secretAccessKey) {
       this.logger.warn(
         'R2 credentials not configured — storage operations will fail. ' +
-          'Set R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY in .env',
+          'Set R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY in .env'
       );
       // Create a dummy client to avoid null checks everywhere
       // Operations will fail gracefully with descriptive errors
@@ -94,9 +91,7 @@ export class StorageService implements OnModuleInit {
       },
     });
 
-    this.logger.log(
-      `R2 Storage initialized — bucket: ${this.bucket}, CDN: ${this.publicUrl}`,
-    );
+    this.logger.log(`R2 Storage initialized — bucket: ${this.bucket}, CDN: ${this.publicUrl}`);
   }
 
   // ============================================================
@@ -116,7 +111,7 @@ export class StorageService implements OnModuleInit {
   async getPresignedUploadUrl(
     key: string,
     contentType: string,
-    expiresIn = 300,
+    expiresIn = 300
   ): Promise<PresignedUrlResult> {
     const command = new PutObjectCommand({
       Bucket: this.bucket,
@@ -138,10 +133,7 @@ export class StorageService implements OnModuleInit {
    * @param key - Object key
    * @param expiresIn - URL validity in seconds (default: 3600 = 1 hour)
    */
-  async getPresignedDownloadUrl(
-    key: string,
-    expiresIn = 3600,
-  ): Promise<string> {
+  async getPresignedDownloadUrl(key: string, expiresIn = 3600): Promise<string> {
     const command = new GetObjectCommand({
       Bucket: this.bucket,
       Key: key,
@@ -256,10 +248,7 @@ export class StorageService implements OnModuleInit {
    *
    * Used by: listing user photos, GDPR data export.
    */
-  async listObjects(
-    prefix: string,
-    maxKeys = 100,
-  ): Promise<StorageObject[]> {
+  async listObjects(prefix: string, maxKeys = 100): Promise<StorageObject[]> {
     const command = new ListObjectsV2Command({
       Bucket: this.bucket,
       Prefix: prefix,
@@ -285,11 +274,7 @@ export class StorageService implements OnModuleInit {
    * Pattern: photos/{userId}/{photoId}.{ext}
    * (legacy layout; new uploads use staging + final keys below)
    */
-  generatePhotoKey(
-    userId: string,
-    photoId: string,
-    extension = 'jpg',
-  ): string {
+  generatePhotoKey(userId: string, photoId: string, extension = 'jpg'): string {
     return `photos/${userId}/${photoId}.${extension}`;
   }
 
@@ -330,10 +315,7 @@ export class StorageService implements OnModuleInit {
    *
    * Pattern: voice/{userId}/{promptId}.m4a
    */
-  generateVoiceKey(
-    userId: string,
-    promptId: string,
-  ): string {
+  generateVoiceKey(userId: string, promptId: string): string {
     return `voice/${userId}/${promptId}.m4a`;
   }
 }

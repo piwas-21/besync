@@ -19,7 +19,9 @@ export class RefreshTokenDto {
 }
 
 export class LogoutDto {
-  @ApiPropertyOptional({ description: 'Refresh token of this device; revoked together with its family' })
+  @ApiPropertyOptional({
+    description: 'Refresh token of this device; revoked together with its family',
+  })
   @IsOptional()
   @IsString()
   @Length(REFRESH_TOKEN_MIN, REFRESH_TOKEN_MAX)

@@ -87,8 +87,12 @@ describe('ProfileService', () => {
           provide: StorageService,
           useValue: {
             generateVoiceKey: jest.fn().mockReturnValue('voice/user-123/prompt-123.m4a'),
-            getPresignedUploadUrl: jest.fn().mockResolvedValue({ url: 'https://upload.url', expiresIn: 300 }),
-            getPublicUrl: jest.fn().mockReturnValue('https://cdn.besync.app/voice/user-123/prompt-123.m4a'),
+            getPresignedUploadUrl: jest
+              .fn()
+              .mockResolvedValue({ url: 'https://upload.url', expiresIn: 300 }),
+            getPublicUrl: jest
+              .fn()
+              .mockReturnValue('https://cdn.besync.app/voice/user-123/prompt-123.m4a'),
             deleteObject: jest.fn().mockResolvedValue(undefined),
           },
         },
@@ -122,9 +126,7 @@ describe('ProfileService', () => {
       jest.spyOn(prisma.profile, 'findUnique').mockResolvedValue(mockProfile);
 
       // Act & Assert
-      await expect(service.create('user-123', createProfileDto)).rejects.toThrow(
-        ConflictException,
-      );
+      await expect(service.create('user-123', createProfileDto)).rejects.toThrow(ConflictException);
     });
 
     it('should_calculate_age_correctly', async () => {
@@ -168,9 +170,7 @@ describe('ProfileService', () => {
       // Arrange
       const profileWithPhotos = {
         ...mockProfile,
-        photos: [
-          { id: 'photo-1', url: 'https://example.com/photo1.jpg', isPrimary: true },
-        ],
+        photos: [{ id: 'photo-1', url: 'https://example.com/photo1.jpg', isPrimary: true }],
       };
       jest.spyOn(prisma.profile, 'findUnique').mockResolvedValue(profileWithPhotos);
 
@@ -187,9 +187,7 @@ describe('ProfileService', () => {
       jest.spyOn(prisma.profile, 'findUnique').mockResolvedValue(null);
 
       // Act & Assert
-      await expect(service.findByUserId('non-existent')).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(service.findByUserId('non-existent')).rejects.toThrow(NotFoundException);
     });
 
     it('should_keep_the_full_profile_for_the_owner', async () => {
@@ -250,9 +248,9 @@ describe('ProfileService', () => {
       jest.spyOn(prisma.profile, 'findUnique').mockResolvedValue(null);
 
       // Act & Assert
-      await expect(
-        service.update('non-existent', { bio: 'Updated bio' }),
-      ).rejects.toThrow(NotFoundException);
+      await expect(service.update('non-existent', { bio: 'Updated bio' })).rejects.toThrow(
+        NotFoundException
+      );
     });
 
     it('should_only_update_provided_fields', async () => {
@@ -291,8 +289,20 @@ describe('ProfileService', () => {
       ladyBadge: false,
       badges: ['early-adopter', 42],
       photos: [
-        { id: 'photo-1', url: 'https://cdn/1.jpg', isPrimary: true, order: 0, createdAt: new Date('2026-01-01') },
-        { id: 'photo-2', url: 'https://cdn/2.jpg', isPrimary: false, order: 1, createdAt: new Date('2026-01-02') },
+        {
+          id: 'photo-1',
+          url: 'https://cdn/1.jpg',
+          isPrimary: true,
+          order: 0,
+          createdAt: new Date('2026-01-01'),
+        },
+        {
+          id: 'photo-2',
+          url: 'https://cdn/2.jpg',
+          isPrimary: false,
+          order: 1,
+          createdAt: new Date('2026-01-02'),
+        },
       ],
       prompts: [
         {
@@ -446,7 +456,7 @@ describe('ProfileService', () => {
       jest.spyOn(prisma.profile, 'findFirst').mockResolvedValue(null);
 
       await expect(service.findPublicById(VIEWER, 'non-existent')).rejects.toThrow(
-        NotFoundException,
+        NotFoundException
       );
     });
 
@@ -459,9 +469,9 @@ describe('ProfileService', () => {
         });
 
         await expect(service.findPublicById(VIEWER, 'profile-123')).rejects.toThrow(
-          NotFoundException,
+          NotFoundException
         );
-      },
+      }
     );
 
     it('should_throw_not_found_when_account_is_deleted', async () => {
@@ -471,7 +481,7 @@ describe('ProfileService', () => {
       });
 
       await expect(service.findPublicById(VIEWER, 'profile-123')).rejects.toThrow(
-        NotFoundException,
+        NotFoundException
       );
     });
 
@@ -482,7 +492,7 @@ describe('ProfileService', () => {
         .mockResolvedValue({ id: 'block-1' } as any);
 
       await expect(service.findPublicById(VIEWER, 'profile-123')).rejects.toThrow(
-        new NotFoundException('Profile not found'),
+        new NotFoundException('Profile not found')
       );
       expect(blockFind).toHaveBeenCalledWith({
         where: {
@@ -537,7 +547,7 @@ describe('ProfileService', () => {
       jest.spyOn(prisma.profile, 'findFirst').mockResolvedValue(value as any);
 
       await expect(service.resolveVisibleProfile('viewer-1', 'profile-123')).rejects.toThrow(
-        NotFoundException,
+        NotFoundException
       );
     });
 
@@ -546,7 +556,7 @@ describe('ProfileService', () => {
       jest.spyOn(prisma.block, 'findFirst').mockResolvedValue({ id: 'b' } as any);
 
       await expect(service.resolveVisibleProfile('viewer-1', 'profile-123')).rejects.toThrow(
-        NotFoundException,
+        NotFoundException
       );
     });
   });

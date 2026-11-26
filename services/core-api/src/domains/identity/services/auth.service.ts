@@ -115,23 +115,23 @@ export class AuthService {
     private readonly config: ConfigService,
     private readonly backoff: LoginBackoffService,
     private readonly sessionEvents: SessionEventsService,
-    private readonly socialVerifier: SocialTokenVerifier,
+    private readonly socialVerifier: SocialTokenVerifier
   ) {
     this.accessTtlSeconds = parseDurationSeconds(
-      this.config.get<string>('JWT_ACCESS_TTL', DEFAULT_ACCESS_TTL),
+      this.config.get<string>('JWT_ACCESS_TTL', DEFAULT_ACCESS_TTL)
     );
     this.refreshTtlSeconds = parseDurationSeconds(
-      this.config.get<string>('JWT_REFRESH_TTL', DEFAULT_REFRESH_TTL),
+      this.config.get<string>('JWT_REFRESH_TTL', DEFAULT_REFRESH_TTL)
     );
     this.refreshMaxSeconds = Math.max(
       this.refreshTtlSeconds,
-      parseDurationSeconds(this.config.get<string>('JWT_REFRESH_MAX_TTL', DEFAULT_REFRESH_MAX_TTL)),
+      parseDurationSeconds(this.config.get<string>('JWT_REFRESH_MAX_TTL', DEFAULT_REFRESH_MAX_TTL))
     );
     // Bounded: at most 7 days and never above JWT_REFRESH_TTL (throws at boot otherwise)
     this.lostResponseWindowMs =
       resolveLostResponseWindowSeconds(
         this.config.get<string>('JWT_LOST_RESPONSE_WINDOW'),
-        this.refreshTtlSeconds,
+        this.refreshTtlSeconds
       ) * 1000;
   }
 
@@ -170,10 +170,7 @@ export class AuthService {
     let emailSent = false;
     try {
       const verificationToken = await this.generateVerificationToken(user.id);
-      emailSent = await this.emailService.sendVerificationEmail(
-        user.email,
-        verificationToken,
-      );
+      emailSent = await this.emailService.sendVerificationEmail(user.email, verificationToken);
     } catch (error) {
       this.logger.error(`Failed to send verification email: ${describeMailError(error)}`);
     }
@@ -213,7 +210,7 @@ export class AuthService {
     // Always run one bcrypt compare, with a dummy hash for unknown emails.
     const isPasswordValid = await bcrypt.compare(
       dto.password,
-      user?.passwordHash ?? DUMMY_PASSWORD_HASH,
+      user?.passwordHash ?? DUMMY_PASSWORD_HASH
     );
 
     if (!user || !isPasswordValid) {
@@ -318,7 +315,9 @@ export class AuthService {
     const email = normalizeEmail(rawEmail);
     const generic = { success: true, message: GENERIC_VERIFICATION_MESSAGE };
 
-    if (!(await this.backoff.consume('resend', email, MAIL_REQUESTS_PER_HOUR, MAIL_WINDOW_SECONDS))) {
+    if (
+      !(await this.backoff.consume('resend', email, MAIL_REQUESTS_PER_HOUR, MAIL_WINDOW_SECONDS))
+    ) {
       return generic;
     }
 
@@ -345,7 +344,7 @@ export class AuthService {
     const verificationToken = await this.generateVerificationToken(user.id);
     this.sendInBackground(
       () => this.emailService.sendVerificationEmail(user.email, verificationToken),
-      'verification email',
+      'verification email'
     );
 
     return generic;
@@ -358,7 +357,9 @@ export class AuthService {
     const email = normalizeEmail(rawEmail);
     const generic = { success: true, message: GENERIC_RESET_MESSAGE };
 
-    if (!(await this.backoff.consume('forgot', email, MAIL_REQUESTS_PER_HOUR, MAIL_WINDOW_SECONDS))) {
+    if (
+      !(await this.backoff.consume('forgot', email, MAIL_REQUESTS_PER_HOUR, MAIL_WINDOW_SECONDS))
+    ) {
       return generic;
     }
 
@@ -392,7 +393,7 @@ export class AuthService {
     // Send in the background so response time does not reveal whether the account exists
     this.sendInBackground(
       () => this.emailService.sendPasswordResetEmail(user.email, rawToken),
-      'password reset email',
+      'password reset email'
     );
 
     return generic;
@@ -526,7 +527,7 @@ export class AuthService {
       // tokenVersion as read under the user-row lock
       token: this.generateAccessToken(
         { id: user.id, tokenVersion: issued.tokenVersion },
-        existing.familyId,
+        existing.familyId
       ),
       refreshToken: issued.raw,
       expiresIn: this.accessTtlSeconds,
@@ -542,7 +543,7 @@ export class AuthService {
   private async retryAfterLostResponse(
     existing: { id: string; userId: string; familyId: string; familyExpiresAt: Date },
     user: IssuableUser,
-    now: Date,
+    now: Date
   ): Promise<IssuedRefreshToken | null> {
     return this.prisma.$transaction(async (tx) => {
       const tokenVersion = await this.lockAndCheckUser(tx, existing.userId, user);
@@ -561,7 +562,7 @@ export class AuthService {
   private async lockAndCheckUser(
     tx: Prisma.TransactionClient,
     userId: string,
-    snapshot: IssuableUser,
+    snapshot: IssuableUser
   ): Promise<number> {
     const current = await this.lockUserRow(tx, userId);
     if (
@@ -581,7 +582,7 @@ export class AuthService {
   private async retryWithinLock(
     tx: Prisma.TransactionClient,
     existing: { id: string; userId: string; familyId: string; familyExpiresAt: Date },
-    now: Date,
+    now: Date
   ): Promise<string | null> {
     const presented = await tx.refreshToken.findUnique({ where: { id: existing.id } });
     if (
@@ -617,7 +618,7 @@ export class AuthService {
       newId,
       existing.familyExpiresAt,
       now,
-      tx,
+      tx
     );
 
     // The presented token now points at the new successor, so if THIS answer is lost as well
@@ -674,7 +675,7 @@ export class AuthService {
   private async rotate(
     existing: { id: string; userId: string; familyId: string; familyExpiresAt: Date },
     user: IssuableUser,
-    now: Date,
+    now: Date
   ): Promise<IssuedRefreshToken | null> {
     const newId = crypto.randomUUID();
     return this.prisma.$transaction(async (tx) => {
@@ -699,7 +700,7 @@ export class AuthService {
         newId,
         existing.familyExpiresAt,
         now,
-        tx,
+        tx
       );
       return { raw, tokenVersion };
     });
@@ -708,7 +709,7 @@ export class AuthService {
   /** `SELECT ... FOR UPDATE` on the user row; serialises session changes per user. */
   private async lockUserRow(
     tx: { $queryRaw: PrismaService['$queryRaw'] },
-    userId: string,
+    userId: string
   ): Promise<{ token_version: number; account_status: string } | undefined> {
     const rows = await tx.$queryRaw<Array<{ token_version: number; account_status: string }>>`
       SELECT "token_version", "account_status"::text AS "account_status"
@@ -738,7 +739,7 @@ export class AuthService {
    */
   async logout(
     userId: string,
-    session: { jti?: string; sessionId?: string; refreshToken?: string } = {},
+    session: { jti?: string; sessionId?: string; refreshToken?: string } = {}
   ) {
     const { jti, sessionId, refreshToken } = session;
     const now = new Date();
@@ -792,7 +793,7 @@ export class AuthService {
    */
   async revokeAllSessions(
     userId: string,
-    alsoInTransaction: Prisma.PrismaPromise<unknown>[] = [],
+    alsoInTransaction: Prisma.PrismaPromise<unknown>[] = []
   ): Promise<void> {
     await this.prisma.$transaction([
       ...alsoInTransaction,
@@ -837,7 +838,7 @@ export class AuthService {
       familyId,
       crypto.randomUUID(),
       familyExpiresAt,
-      now,
+      now
     );
     await this.deleteExpiredRefreshTokens(user.id, now);
     return {
@@ -854,12 +855,12 @@ export class AuthService {
     id: string,
     familyExpiresAt: Date,
     now: Date,
-    db: Pick<PrismaService, 'refreshToken'> = this.prisma,
+    db: Pick<PrismaService, 'refreshToken'> = this.prisma
   ): Promise<string> {
     const raw = crypto.randomBytes(32).toString('base64url');
     // Never outlives its family
     const expiresAt = new Date(
-      Math.min(now.getTime() + this.refreshTtlSeconds * 1000, familyExpiresAt.getTime()),
+      Math.min(now.getTime() + this.refreshTtlSeconds * 1000, familyExpiresAt.getTime())
     );
     await db.refreshToken.create({
       data: {
@@ -912,7 +913,7 @@ export class AuthService {
   private sendInBackground(send: () => Promise<unknown>, label: string): void {
     try {
       Promise.resolve(send()).catch((error) =>
-        this.logger.error(`Failed to send ${label}: ${describeMailError(error)}`),
+        this.logger.error(`Failed to send ${label}: ${describeMailError(error)}`)
       );
     } catch (error) {
       this.logger.error(`Failed to send ${label}: ${describeMailError(error)}`);
@@ -924,6 +925,8 @@ export class AuthService {
    * lead photo) and the internal photoVerifiedPhotoId is not sent to clients.
    */
   private async sanitizeUser(user: any) {
+    // the omitted secrets are dropped on purpose
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { passwordHash, tokenVersion, googleSub, appleSub, ...sanitized } = user;
     return withDerivedPhotoVerified(this.prisma, sanitized);
   }
@@ -958,7 +961,7 @@ export class AuthService {
     } else {
       if (!profile.email) {
         throw new BadRequestException(
-          'Email is required. Please allow email access in your social account settings.',
+          'Email is required. Please allow email access in your social account settings.'
         );
       }
       const email = normalizeEmail(profile.email);
@@ -992,7 +995,9 @@ export class AuthService {
 
     const owner = await this.prisma.user.findUnique({ where: this.subWhere(profile) });
     if (owner && owner.id !== userId) {
-      throw new ConflictException('This social account is already linked to another BeSync account');
+      throw new ConflictException(
+        'This social account is already linked to another BeSync account'
+      );
     }
 
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
@@ -1013,7 +1018,9 @@ export class AuthService {
       });
     } catch (error) {
       if (isUniqueViolation(error)) {
-        throw new ConflictException('This social account is already linked to another BeSync account');
+        throw new ConflictException(
+          'This social account is already linked to another BeSync account'
+        );
       }
       throw error;
     }
@@ -1029,7 +1036,8 @@ export class AuthService {
       throw new ConflictException(SOCIAL_LINK_REQUIRED_MESSAGE);
     }
 
-    const current = profile.provider === SocialProvider.GOOGLE ? existing.googleSub : existing.appleSub;
+    const current =
+      profile.provider === SocialProvider.GOOGLE ? existing.googleSub : existing.appleSub;
     if (current && current !== profile.sub) {
       throw new ConflictException(SOCIAL_LINK_REQUIRED_MESSAGE);
     }

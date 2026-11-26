@@ -74,7 +74,7 @@ export function parseDurationSeconds(value: string | number): number {
  */
 export function resolveLostResponseWindowSeconds(
   value: string | undefined,
-  refreshTtlSeconds: number,
+  refreshTtlSeconds: number
 ): number {
   const ceiling = Math.min(MAX_LOST_RESPONSE_WINDOW_SECONDS, refreshTtlSeconds);
   if (value === undefined || value.trim() === '') {
@@ -94,10 +94,7 @@ export function resolveLostResponseWindowSeconds(
  * Refuse to run in production with a short or placeholder JWT secret.
  * Outside production only a warning-worthy secret is tolerated, never an empty one.
  */
-export function assertJwtSecret(
-  secret: string | undefined,
-  nodeEnv: string | undefined,
-): string {
+export function assertJwtSecret(secret: string | undefined, nodeEnv: string | undefined): string {
   if (!secret) {
     throw new Error('JWT_SECRET is not configured');
   }
@@ -107,7 +104,7 @@ export function assertJwtSecret(
   if (Buffer.byteLength(secret, 'utf8') < MIN_SECRET_BYTES) {
     throw new Error(
       `JWT_SECRET must be at least ${MIN_SECRET_BYTES} bytes in production. ` +
-        `Generate one with: node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`,
+        `Generate one with: node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`
     );
   }
   const lowered = secret.toLowerCase();

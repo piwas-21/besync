@@ -30,13 +30,7 @@ const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{
 const MAX_PHOTOS = 6;
 
 /** Allowed MIME types for photo uploads */
-const ALLOWED_CONTENT_TYPES = [
-  'image/jpeg',
-  'image/png',
-  'image/webp',
-  'image/heic',
-  'image/heif',
-];
+const ALLOWED_CONTENT_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif'];
 
 export interface PhotoUploadRequest {
   contentType: string;
@@ -58,7 +52,7 @@ export class PhotoService {
 
   constructor(
     private readonly prisma: PrismaService,
-    private readonly storage: StorageService,
+    private readonly storage: StorageService
   ) {}
 
   /**
@@ -69,12 +63,12 @@ export class PhotoService {
    */
   async requestUpload(
     userId: string,
-    request: PhotoUploadRequest,
+    request: PhotoUploadRequest
   ): Promise<PresignedUrlResult & { photoId: string }> {
     // 1. Validate content type
     if (!ALLOWED_CONTENT_TYPES.includes(request.contentType)) {
       throw new BadRequestException(
-        `Unsupported content type: ${request.contentType}. Allowed: ${ALLOWED_CONTENT_TYPES.join(', ')}`,
+        `Unsupported content type: ${request.contentType}. Allowed: ${ALLOWED_CONTENT_TYPES.join(', ')}`
       );
     }
 
@@ -90,7 +84,7 @@ export class PhotoService {
 
     if (profile.photos.length >= MAX_PHOTOS) {
       throw new BadRequestException(
-        `Maximum ${MAX_PHOTOS} photos allowed. Delete a photo before uploading a new one.`,
+        `Maximum ${MAX_PHOTOS} photos allowed. Delete a photo before uploading a new one.`
       );
     }
 
@@ -102,14 +96,9 @@ export class PhotoService {
     const key = this.storage.generateStagingKey(userId, photoId, extension);
 
     // 4. Generate presigned URL
-    const presigned = await this.storage.getPresignedUploadUrl(
-      key,
-      request.contentType,
-    );
+    const presigned = await this.storage.getPresignedUploadUrl(key, request.contentType);
 
-    this.logger.debug(
-      `Upload URL generated for user ${userId}, photo ${photoId}`,
-    );
+    this.logger.debug(`Upload URL generated for user ${userId}, photo ${photoId}`);
 
     return {
       ...presigned,
@@ -126,7 +115,7 @@ export class PhotoService {
   async confirmUpload(
     userId: string,
     photoId: string,
-    options?: { isLive?: boolean; isPrimary?: boolean },
+    options?: { isLive?: boolean; isPrimary?: boolean }
   ): Promise<PhotoRecord> {
     if (!UUID_PATTERN.test(photoId)) {
       throw new BadRequestException('Invalid photo id.');
@@ -169,7 +158,7 @@ export class PhotoService {
       const winner = await this.findOwnPhoto(profile.id, photoId);
       if (winner) return this.toRecord(winner);
       throw new NotFoundException(
-        'Photo not found in storage. The upload may have failed or expired.',
+        'Photo not found in storage. The upload may have failed or expired.'
       );
     }
 
@@ -187,7 +176,7 @@ export class PhotoService {
         const winner = await this.findOwnPhoto(profile.id, photoId);
         if (winner) return this.toRecord(winner);
         throw new NotFoundException(
-          'Photo not found in storage. The upload may have failed or expired.',
+          'Photo not found in storage. The upload may have failed or expired.'
         );
       }
       throw error;
@@ -218,9 +207,7 @@ export class PhotoService {
       await this.invalidatePhotoVerification(userId);
     }
 
-    this.logger.log(
-      `Photo confirmed: ${photoId} for user ${userId} (primary: ${photo.isPrimary})`,
-    );
+    this.logger.log(`Photo confirmed: ${photoId} for user ${userId} (primary: ${photo.isPrimary})`);
 
     return this.toRecord(photo);
   }
@@ -244,7 +231,7 @@ export class PhotoService {
     profileId: string,
     photoId: string,
     finalKey: string,
-    options?: { isLive?: boolean; isPrimary?: boolean },
+    options?: { isLive?: boolean; isPrimary?: boolean }
   ) {
     return this.prisma.$transaction(async (tx) => {
       await this.lockProfilePhotos(tx, profileId);
@@ -283,7 +270,7 @@ export class PhotoService {
 
   private tooManyPhotos(): BadRequestException {
     return new BadRequestException(
-      `Maximum ${MAX_PHOTOS} photos allowed. Delete a photo before uploading a new one.`,
+      `Maximum ${MAX_PHOTOS} photos allowed. Delete a photo before uploading a new one.`
     );
   }
 
@@ -340,14 +327,23 @@ export class PhotoService {
       throw new NotFoundException('Profile not found.');
     }
 
-    return profile.photos.map((p: { id: string; url: string; isPrimary: boolean; isLive: boolean; order: number; createdAt: Date }) => ({
-      id: p.id,
-      url: p.url,
-      isPrimary: p.isPrimary,
-      isLive: p.isLive,
-      order: p.order,
-      createdAt: p.createdAt,
-    }));
+    return profile.photos.map(
+      (p: {
+        id: string;
+        url: string;
+        isPrimary: boolean;
+        isLive: boolean;
+        order: number;
+        createdAt: Date;
+      }) => ({
+        id: p.id,
+        url: p.url,
+        isPrimary: p.isPrimary,
+        isLive: p.isLive,
+        order: p.order,
+        createdAt: p.createdAt,
+      })
+    );
   }
 
   /**
@@ -390,7 +386,7 @@ export class PhotoService {
     } catch (error) {
       this.logger.warn(
         `Failed to delete photo from R2: ${photoId}. Proceeding with DB cleanup.`,
-        error,
+        error
       );
     }
 
@@ -413,8 +409,8 @@ export class PhotoService {
       // Close the gap in the ordering
       await Promise.all(
         remaining.map((p, index) =>
-          tx.photo.update({ where: { id: p.id }, data: { order: index } }),
-        ),
+          tx.photo.update({ where: { id: p.id }, data: { order: index } })
+        )
       );
     });
     await removal.catch((error: unknown) => this.mapRecordNotFound(error));
@@ -478,10 +474,7 @@ export class PhotoService {
   /**
    * Reorder photos.
    */
-  async reorderPhotos(
-    userId: string,
-    photoIds: string[],
-  ): Promise<PhotoRecord[]> {
+  async reorderPhotos(userId: string, photoIds: string[]): Promise<PhotoRecord[]> {
     const profile = await this.prisma.profile.findUnique({
       where: { userId },
       include: { photos: true },
@@ -563,9 +556,7 @@ export class PhotoService {
       });
     }
 
-    this.logger.log(
-      `GDPR erasure: deleted ${deletedCount} photos for user ${userId}`,
-    );
+    this.logger.log(`GDPR erasure: deleted ${deletedCount} photos for user ${userId}`);
     return deletedCount;
   }
 
@@ -600,10 +591,7 @@ export class PhotoService {
   /**
    * Try to find the staged upload in R2 by trying common extensions.
    */
-  private async resolveStagingKey(
-    userId: string,
-    photoId: string,
-  ): Promise<string | null> {
+  private async resolveStagingKey(userId: string, photoId: string): Promise<string | null> {
     const extensions = ['jpg', 'png', 'webp', 'heic', 'heif'];
 
     for (const ext of extensions) {

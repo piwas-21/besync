@@ -176,7 +176,7 @@ function extractBadges(profile: PublicProfileSource): string[] {
 /** Build the public view of a profile loaded with {@link PUBLIC_PROFILE_SELECT}. */
 export function toPublicProfileView(
   profile: PublicProfileSource,
-  now: Date = new Date(),
+  now: Date = new Date()
 ): PublicProfile {
   return {
     id: profile.userId,

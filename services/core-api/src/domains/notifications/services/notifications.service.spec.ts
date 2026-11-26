@@ -57,7 +57,7 @@ describe('NotificationsService', () => {
       prisma as any,
       settings as any,
       expo as any,
-      new DelayedQueueService(redisService),
+      new DelayedQueueService(redisService)
     );
 
   beforeEach(() => {
@@ -70,7 +70,7 @@ describe('NotificationsService', () => {
     settings.getPreferences.mockResolvedValue({ newMatch: true, newMessage: true });
     expo.chunkPushNotifications.mockImplementation((messages: unknown[]) => [messages]);
     expo.sendPushNotificationsAsync.mockImplementation(async (messages: unknown[]) =>
-      messages.map((_, i) => okTicket(`receipt-${i}`)),
+      messages.map((_, i) => okTicket(`receipt-${i}`))
     );
     expo.chunkPushNotificationReceiptIds.mockImplementation((ids: string[]) => [ids]);
     expo.getPushNotificationReceiptsAsync.mockResolvedValue({});
@@ -161,13 +161,16 @@ describe('NotificationsService', () => {
       expect(expo.sendPushNotificationsAsync).not.toHaveBeenCalled();
     });
 
-    it.each(['SUSPENDED', 'BANNED', 'DELETED'])('never sends to a %s account', async (accountStatus) => {
-      prisma.user.findUnique.mockResolvedValue({ accountStatus, deletedAt: null });
+    it.each(['SUSPENDED', 'BANNED', 'DELETED'])(
+      'never sends to a %s account',
+      async (accountStatus) => {
+        prisma.user.findUnique.mockResolvedValue({ accountStatus, deletedAt: null });
 
-      await service.send('u1', NotificationType.NEW_MESSAGE, { otherUserId: 'u2' });
+        await service.send('u1', NotificationType.NEW_MESSAGE, { otherUserId: 'u2' });
 
-      expect(expo.sendPushNotificationsAsync).not.toHaveBeenCalled();
-    });
+        expect(expo.sendPushNotificationsAsync).not.toHaveBeenCalled();
+      }
+    );
 
     it('never sends to a soft-deleted user even if still ACTIVE', async () => {
       prisma.user.findUnique.mockResolvedValue({ accountStatus: 'ACTIVE', deletedAt: new Date() });
@@ -245,7 +248,7 @@ describe('NotificationsService', () => {
         .mockResolvedValueOnce([okTicket('r2')]);
 
       await expect(
-        service.send('u1', NotificationType.NEW_MATCH, { otherUserId: 'u2' }),
+        service.send('u1', NotificationType.NEW_MATCH, { otherUserId: 'u2' })
       ).resolves.toBeUndefined();
 
       expect(expo.sendPushNotificationsAsync).toHaveBeenCalledTimes(2);
@@ -281,7 +284,12 @@ describe('NotificationsService', () => {
         r2: { status: 'ok' },
       });
 
-      await service.checkReceipts(new Map([['r1', TOKEN_A], ['r2', TOKEN_B]]));
+      await service.checkReceipts(
+        new Map([
+          ['r1', TOKEN_A],
+          ['r2', TOKEN_B],
+        ])
+      );
 
       expect(expo.getPushNotificationReceiptsAsync).toHaveBeenCalledWith(['r1', 'r2']);
       expect(prisma.deviceToken.deleteMany).toHaveBeenCalledWith({
@@ -308,7 +316,12 @@ describe('NotificationsService', () => {
         .mockRejectedValueOnce(new Error('expo down'));
 
       await expect(
-        service.checkReceipts(new Map([['r1', TOKEN_A], ['r2', TOKEN_B]])),
+        service.checkReceipts(
+          new Map([
+            ['r1', TOKEN_A],
+            ['r2', TOKEN_B],
+          ])
+        )
       ).resolves.toEqual(['r1']);
     });
 
@@ -360,7 +373,10 @@ describe('NotificationsService', () => {
         await sendOne();
         jest.advanceTimersByTime(RECEIPT_CHECK_DELAY_MS);
 
-        const [fromA, fromB] = await Promise.all([service.processDueReceipts(), other.processDueReceipts()]);
+        const [fromA, fromB] = await Promise.all([
+          service.processDueReceipts(),
+          other.processDueReceipts(),
+        ]);
 
         expect(fromA + fromB).toBe(1);
         expect(expo.getPushNotificationReceiptsAsync).toHaveBeenCalledTimes(1);
@@ -498,7 +514,11 @@ describe('NotificationsService', () => {
         service.onModuleInit();
 
         // poll one minute at a time, as the real timer does (each poll finishes before the next)
-        for (let elapsed = 0; elapsed < RECEIPT_CHECK_DELAY_MS; elapsed += RECEIPT_POLL_INTERVAL_MS) {
+        for (
+          let elapsed = 0;
+          elapsed < RECEIPT_CHECK_DELAY_MS;
+          elapsed += RECEIPT_POLL_INTERVAL_MS
+        ) {
           jest.advanceTimersByTime(RECEIPT_POLL_INTERVAL_MS);
           await flush();
         }
@@ -510,7 +530,11 @@ describe('NotificationsService', () => {
         expo.getPushNotificationReceiptsAsync.mockClear();
         service.onModuleDestroy();
         await sendOne();
-        for (let elapsed = 0; elapsed < RECEIPT_CHECK_DELAY_MS + RECEIPT_POLL_INTERVAL_MS; elapsed += RECEIPT_POLL_INTERVAL_MS) {
+        for (
+          let elapsed = 0;
+          elapsed < RECEIPT_CHECK_DELAY_MS + RECEIPT_POLL_INTERVAL_MS;
+          elapsed += RECEIPT_POLL_INTERVAL_MS
+        ) {
           jest.advanceTimersByTime(RECEIPT_POLL_INTERVAL_MS);
           await flush();
         }
@@ -525,14 +549,18 @@ describe('NotificationsService', () => {
       ['user lookup', () => prisma.user.findUnique.mockRejectedValue(new Error('db'))],
       ['block lookup', () => prisma.block.findFirst.mockRejectedValue(new Error('db'))],
       ['preferences', () => settings.getPreferences.mockRejectedValue(new Error('db'))],
-      ['Expo chunking', () => expo.chunkPushNotifications.mockImplementation(() => {
-        throw new Error('sdk');
-      })],
+      [
+        'Expo chunking',
+        () =>
+          expo.chunkPushNotifications.mockImplementation(() => {
+            throw new Error('sdk');
+          }),
+      ],
     ])('swallows a failing %s', async (_name, arrange) => {
       arrange();
 
       await expect(
-        service.send('u1', NotificationType.NEW_MESSAGE, { otherUserId: 'u2' }),
+        service.send('u1', NotificationType.NEW_MESSAGE, { otherUserId: 'u2' })
       ).resolves.toBeUndefined();
     });
   });
@@ -547,19 +575,19 @@ describe('NotificationsService', () => {
 
       expect(expo.sendPushNotificationsAsync).toHaveBeenCalledTimes(2);
       expect(prisma.deviceToken.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({ where: { userId: 'u1' } }),
+        expect.objectContaining({ where: { userId: 'u1' } })
       );
       expect(prisma.deviceToken.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({ where: { userId: 'u2' } }),
+        expect.objectContaining({ where: { userId: 'u2' } })
       );
       const allData = expo.sendPushNotificationsAsync.mock.calls.map(
-        ([messages]) => messages[0].data,
+        ([messages]) => messages[0].data
       );
       expect(allData).toEqual(
         expect.arrayContaining([
           expect.objectContaining({ type: 'NEW_MATCH', matchId: 'm1', otherUserId: 'u2' }),
           expect.objectContaining({ type: 'NEW_MATCH', matchId: 'm1', otherUserId: 'u1' }),
-        ]),
+        ])
       );
     });
 
@@ -585,7 +613,7 @@ describe('NotificationsService', () => {
       });
 
       expect(prisma.deviceToken.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({ where: { userId: 'u2' } }),
+        expect.objectContaining({ where: { userId: 'u2' } })
       );
       const [messages] = expo.sendPushNotificationsAsync.mock.calls[0];
       expect(messages[0].data).toMatchObject({
@@ -601,7 +629,7 @@ describe('NotificationsService', () => {
       await service.notifyNewMessage({ conversationId: 'c1', senderId: 'u2', presentUserIds: [] });
 
       expect(prisma.deviceToken.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({ where: { userId: 'u1' } }),
+        expect.objectContaining({ where: { userId: 'u1' } })
       );
     });
 
@@ -640,7 +668,7 @@ describe('NotificationsService', () => {
       prisma.conversation.findUnique.mockRejectedValue(new Error('db'));
 
       await expect(
-        service.notifyNewMessage({ conversationId: 'c1', senderId: 'u1', presentUserIds: [] }),
+        service.notifyNewMessage({ conversationId: 'c1', senderId: 'u1', presentUserIds: [] })
       ).resolves.toBeUndefined();
     });
   });

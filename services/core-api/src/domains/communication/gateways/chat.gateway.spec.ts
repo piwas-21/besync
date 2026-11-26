@@ -46,7 +46,7 @@ describe('ChatGateway safety enforcement', () => {
     chatService.getPresencePeerIds.mockResolvedValue([]);
     notifications.notifyNewMessage.mockResolvedValue(undefined);
     authService.isSessionCurrent.mockResolvedValue(true);
-    events =new SafetyEventsService();
+    events = new SafetyEventsService();
     gateway = new ChatGateway(
       chatService as any,
       jwtService as any,
@@ -54,7 +54,7 @@ describe('ChatGateway safety enforcement', () => {
       events,
       notifications as any,
       authService as any,
-      new SessionEventsService(),
+      new SessionEventsService()
     );
     server = {
       to: jest.fn().mockReturnValue({ emit: emitToRoom }),
@@ -124,7 +124,7 @@ describe('ChatGateway safety enforcement', () => {
     });
     expect(client.emit).toHaveBeenCalledWith(
       WS_EVENTS.ERROR,
-      expect.objectContaining({ code: 'CONVERSATION_UNAVAILABLE' }),
+      expect.objectContaining({ code: 'CONVERSATION_UNAVAILABLE' })
     );
     expect(server.to).not.toHaveBeenCalled();
     expect(emitToRoom).not.toHaveBeenCalled();
@@ -236,7 +236,7 @@ describe('ChatGateway safety enforcement', () => {
       await flush();
 
       expect(notifications.notifyNewMessage).toHaveBeenCalledWith(
-        expect.objectContaining({ presentUserIds: ['u1'] }),
+        expect.objectContaining({ presentUserIds: ['u1'] })
       );
     });
 
@@ -254,7 +254,7 @@ describe('ChatGateway safety enforcement', () => {
       await flush();
 
       expect(notifications.notifyNewMessage).toHaveBeenCalledWith(
-        expect.objectContaining({ presentUserIds: ['u1'] }),
+        expect.objectContaining({ presentUserIds: ['u1'] })
       );
     });
 
@@ -270,7 +270,7 @@ describe('ChatGateway safety enforcement', () => {
       await flush();
 
       expect(notifications.notifyNewMessage).toHaveBeenCalledWith(
-        expect.objectContaining({ presentUserIds: ['u1'] }),
+        expect.objectContaining({ presentUserIds: ['u1'] })
       );
     });
 
@@ -312,7 +312,7 @@ describe('ChatGateway safety enforcement', () => {
         await sendFromU1(recipient);
 
         expect(notifications.notifyNewMessage).toHaveBeenCalledWith(
-          expect.objectContaining({ presentUserIds: ['u2', 'u1'] }),
+          expect.objectContaining({ presentUserIds: ['u2', 'u1'] })
         );
       });
 
@@ -330,7 +330,7 @@ describe('ChatGateway safety enforcement', () => {
         await sendFromU1(recipient);
 
         expect(notifications.notifyNewMessage).toHaveBeenCalledWith(
-          expect.objectContaining({ presentUserIds: ['u1'] }),
+          expect.objectContaining({ presentUserIds: ['u1'] })
         );
       });
 
@@ -384,7 +384,7 @@ describe('ChatGateway safety enforcement', () => {
             error: 'foreground must be a boolean',
           });
           expect(client.data.foreground).toBe(false);
-        },
+        }
       );
 
       it('ignores an unauthenticated socket', () => {
@@ -398,7 +398,9 @@ describe('ChatGateway safety enforcement', () => {
 
     it('a failing push never breaks the sent message', async () => {
       chatService.sendMessage.mockResolvedValue({ id: 'm1' });
-      server.in.mockReturnValue({ fetchSockets: jest.fn().mockRejectedValue(new Error('adapter down')) });
+      server.in.mockReturnValue({
+        fetchSockets: jest.fn().mockRejectedValue(new Error('adapter down')),
+      });
       notifications.notifyNewMessage.mockRejectedValue(new Error('expo down'));
 
       const result = await gateway.handleSendMessage(client, {
@@ -526,7 +528,7 @@ describe('ChatGateway safety enforcement', () => {
       });
       expect(client.emit).toHaveBeenCalledWith(
         WS_EVENTS.ERROR,
-        expect.objectContaining({ code: 'CONVERSATION_UNAVAILABLE', event: WS_EVENTS.MARK_READ }),
+        expect.objectContaining({ code: 'CONVERSATION_UNAVAILABLE', event: WS_EVENTS.MARK_READ })
       );
       expect(emitToRoom).not.toHaveBeenCalled();
     });
@@ -659,7 +661,7 @@ describe('ChatGateway safety enforcement', () => {
       expect(server.to).toHaveBeenCalledWith('user:u9');
       expect(emitToRoom).toHaveBeenCalledWith(
         WS_EVENTS.ERROR,
-        expect.objectContaining({ code: ACCOUNT_RESTRICTED }),
+        expect.objectContaining({ code: ACCOUNT_RESTRICTED })
       );
       expect(server.in).toHaveBeenCalledWith('user:u9');
       expect(disconnectSockets).toHaveBeenCalledWith(true);
@@ -735,7 +737,9 @@ describe('ChatGateway safety enforcement', () => {
     });
 
     it('an adapter error (not just a hang) falls back to the local sockets at once', async () => {
-      server.in.mockReturnValue({ fetchSockets: jest.fn().mockRejectedValue(new Error('Redis closed')) });
+      server.in.mockReturnValue({
+        fetchSockets: jest.fn().mockRejectedValue(new Error('Redis closed')),
+      });
 
       await expect(gateway.isUserOnline('u1')).resolves.toBe(false);
       expect(server.local.in).toHaveBeenCalledWith('user:u1');

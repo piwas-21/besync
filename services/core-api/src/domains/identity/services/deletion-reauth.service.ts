@@ -71,8 +71,7 @@ export const USE_SOCIAL_MESSAGE =
   'This account signs in with Google or Apple: confirm with that provider, or set a password with "Forgot password" first.';
 export const UNAVAILABLE_MESSAGE =
   'We cannot verify account deletion safely right now. Please try again in a few minutes.';
-export const NOT_LINKED_MESSAGE =
-  'This Google/Apple account is not linked to your BeSync account.';
+export const NOT_LINKED_MESSAGE = 'This Google/Apple account is not linked to your BeSync account.';
 
 /**
  * `iat` (seconds) of a JWT, or null. Only called AFTER the token's signature was verified, so the
@@ -80,7 +79,9 @@ export const NOT_LINKED_MESSAGE =
  */
 export function readIssuedAtSeconds(jwt: string): number | null {
   try {
-    const payload = JSON.parse(Buffer.from(jwt.split('.')[1] ?? '', 'base64url').toString('utf8')) as {
+    const payload = JSON.parse(
+      Buffer.from(jwt.split('.')[1] ?? '', 'base64url').toString('utf8')
+    ) as {
       iat?: unknown;
     };
     return typeof payload.iat === 'number' && Number.isFinite(payload.iat) ? payload.iat : null;
@@ -96,7 +97,7 @@ export class DeletionReauthService {
     private readonly socialVerifier: SocialTokenVerifier,
     private readonly backoff: LoginBackoffService,
     private readonly redis: RedisService,
-    private readonly config: ConfigService,
+    private readonly config: ConfigService
   ) {}
 
   /**
@@ -134,10 +135,14 @@ export class DeletionReauthService {
         await this.checkPassword(
           proof.password as string,
           user.passwordHash,
-          Boolean(user.googleSub || user.appleSub),
+          Boolean(user.googleSub || user.appleSub)
         );
       } else {
-        await this.checkSocial(proof.socialProvider as SocialProvider, proof.idToken as string, user);
+        await this.checkSocial(
+          proof.socialProvider as SocialProvider,
+          proof.idToken as string,
+          user
+        );
       }
     } catch (error) {
       if (error instanceof UnauthorizedException || error instanceof ForbiddenException) {
@@ -149,16 +154,22 @@ export class DeletionReauthService {
     await this.backoff.reset(DELETE_REAUTH_SCOPE, userId);
   }
 
-  private async checkPassword(password: string, passwordHash: string, hasLinkedProvider: boolean): Promise<void> {
+  private async checkPassword(
+    password: string,
+    passwordHash: string,
+    hasLinkedProvider: boolean
+  ): Promise<void> {
     if (!(await bcrypt.compare(password, passwordHash))) {
-      throw new UnauthorizedException(hasLinkedProvider ? WRONG_PASSWORD_LINKED_MESSAGE : WRONG_PASSWORD_MESSAGE);
+      throw new UnauthorizedException(
+        hasLinkedProvider ? WRONG_PASSWORD_LINKED_MESSAGE : WRONG_PASSWORD_MESSAGE
+      );
     }
   }
 
   private async checkSocial(
     provider: SocialProvider,
     idToken: string,
-    user: { googleSub: string | null; appleSub: string | null },
+    user: { googleSub: string | null; appleSub: string | null }
   ): Promise<void> {
     // Signature, audience, issuer and expiry; throws 400/401 on anything invalid.
     const profile = await this.socialVerifier.verify(provider, idToken);

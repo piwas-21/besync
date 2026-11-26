@@ -11,21 +11,8 @@
  * - POST /gdpr/delete        → Request account deletion (Art. 17), needs proof of recent auth
  */
 
-import {
-  Controller,
-  Get,
-  Post,
-  Body,
-  Request,
-  UseGuards,
-  HttpStatus,
-} from '@nestjs/common';
-import {
-  ApiTags,
-  ApiOperation,
-  ApiResponse,
-  ApiBearerAuth,
-} from '@nestjs/swagger';
+import { Controller, Get, Post, Body, Request, UseGuards, HttpStatus } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../guards/jwt-auth.guard';
 import { GdprService } from '../services/gdpr.service';
 import { DeleteAccountDto, RecordConsentDto } from '../dto/gdpr.dto';
@@ -109,10 +96,7 @@ export class GdprController {
     status: HttpStatus.OK,
     description: 'Consent recorded',
   })
-  async recordConsent(
-    @Request() req: AuthenticatedRequest,
-    @Body() dto: RecordConsentDto,
-  ) {
+  async recordConsent(@Request() req: AuthenticatedRequest, @Body() dto: RecordConsentDto) {
     return this.gdprService.recordConsent(req.user.sub, dto);
   }
 
@@ -122,7 +106,8 @@ export class GdprController {
   @Get('consent')
   @ApiOperation({
     summary: 'Get current consent',
-    description: 'GDPR Art. 7 — The latest recorded answer (and policy version) for each consent type.',
+    description:
+      'GDPR Art. 7 — The latest recorded answer (and policy version) for each consent type.',
   })
   @ApiResponse({ status: HttpStatus.OK, description: 'Current consent state' })
   async getConsent(@Request() req: AuthenticatedRequest) {
@@ -146,10 +131,22 @@ export class GdprController {
     status: HttpStatus.OK,
     description: 'Account deletion scheduled',
   })
-  @ApiResponse({ status: HttpStatus.UNAUTHORIZED, description: 'Missing or wrong password / token' })
-  @ApiResponse({ status: HttpStatus.FORBIDDEN, description: 'Social account is not linked to this user' })
-  @ApiResponse({ status: HttpStatus.TOO_MANY_REQUESTS, description: 'Too many attempts (5 per hour, and a lockout after wrong proofs)' })
-  @ApiResponse({ status: HttpStatus.SERVICE_UNAVAILABLE, description: 'Cannot verify safely right now (Redis down); retry later' })
+  @ApiResponse({
+    status: HttpStatus.UNAUTHORIZED,
+    description: 'Missing or wrong password / token',
+  })
+  @ApiResponse({
+    status: HttpStatus.FORBIDDEN,
+    description: 'Social account is not linked to this user',
+  })
+  @ApiResponse({
+    status: HttpStatus.TOO_MANY_REQUESTS,
+    description: 'Too many attempts (5 per hour, and a lockout after wrong proofs)',
+  })
+  @ApiResponse({
+    status: HttpStatus.SERVICE_UNAVAILABLE,
+    description: 'Cannot verify safely right now (Redis down); retry later',
+  })
   async requestDeletion(@Request() req: AuthenticatedRequest, @Body() dto: DeleteAccountDto) {
     return this.gdprService.requestAccountDeletion(req.user.sub, dto);
   }

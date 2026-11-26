@@ -43,7 +43,7 @@ export function firstName(displayName?: string | null): string {
 export function buildPushContent(
   type: NotificationType,
   data: NotificationData,
-  otherFirstName: string,
+  otherFirstName: string
 ): PushContent {
   const base: Record<string, string> = {
     type,

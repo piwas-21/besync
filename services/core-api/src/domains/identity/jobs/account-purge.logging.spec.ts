@@ -34,25 +34,45 @@ const EMAIL = 'someone@example.com';
 
 const LEVELS = ['log', 'debug', 'verbose', 'warn', 'error', 'fatal'] as const;
 
-function build(sendImpl: (command: { kind: string; input: { Prefix?: string; Key?: string } }) => unknown) {
+function build(
+  sendImpl: (command: { kind: string; input: { Prefix?: string; Key?: string } }) => unknown
+) {
   const storage = new StorageService({
     get: (key: string, fallback?: string) =>
-      ({ R2_ACCOUNT_ID: 'acc', R2_ACCESS_KEY_ID: 'k', R2_SECRET_ACCESS_KEY: 's', R2_BUCKET_NAME: 'bucket' })[key] ??
-      fallback,
+      ({
+        R2_ACCOUNT_ID: 'acc',
+        R2_ACCESS_KEY_ID: 'k',
+        R2_SECRET_ACCESS_KEY: 's',
+        R2_BUCKET_NAME: 'bucket',
+      })[key] ?? fallback,
   } as never);
   storage.onModuleInit();
-  ((storage as unknown as { client: { send: jest.Mock } }).client.send).mockImplementation(async (c: never) =>
-    sendImpl(c),
+  (storage as unknown as { client: { send: jest.Mock } }).client.send.mockImplementation(
+    async (c: never) => sendImpl(c)
   );
 
   const users = new Map([
-    [USER_ID, { accountStatus: 'DELETED', deletedAt: new Date(NOW.getTime() - 45 * DAY), purgeStartedAt: null as Date | null }],
+    [
+      USER_ID,
+      {
+        accountStatus: 'DELETED',
+        deletedAt: new Date(NOW.getTime() - 45 * DAY),
+        purgeStartedAt: null as Date | null,
+      },
+    ],
   ]);
   const tx = {
     $queryRaw: jest.fn(async () => {
       const u = users.get(USER_ID);
       return u
-        ? [{ email: EMAIL, account_status: u.accountStatus, deleted_at: u.deletedAt, purge_started_at: u.purgeStartedAt }]
+        ? [
+            {
+              email: EMAIL,
+              account_status: u.accountStatus,
+              deleted_at: u.deletedAt,
+              purge_started_at: u.purgeStartedAt,
+            },
+          ]
         : [];
     }),
     soulIdChallenge: { deleteMany: jest.fn() },
@@ -79,13 +99,18 @@ function build(sendImpl: (command: { kind: string; input: { Prefix?: string; Key
   const prisma = {
     user: {
       findMany: jest.fn(async (args: { where: { id?: { notIn: string[] } } }) =>
-        users.has(USER_ID) && !args.where.id?.notIn.includes(USER_ID) ? [{ id: USER_ID }] : [],
+        users.has(USER_ID) && !args.where.id?.notIn.includes(USER_ID) ? [{ id: USER_ID }] : []
       ),
     },
     $transaction: jest.fn(async (fn: (client: typeof tx) => unknown) => fn(tx)),
   };
   const backoff = { clearLoginState: jest.fn(), reset: jest.fn() };
-  const job = new AccountPurgeJob(prisma as never, storage, backoff as never, { get: () => undefined } as never);
+  const job = new AccountPurgeJob(
+    prisma as never,
+    storage,
+    backoff as never,
+    { get: () => undefined } as never
+  );
   return { job, users };
 }
 
@@ -96,7 +121,11 @@ describe('account purge logging (no user id, email, key or prefix in any log lin
     lines = [];
     for (const level of LEVELS) {
       jest.spyOn(Logger.prototype, level).mockImplementation((...args: unknown[]) => {
-        lines.push(args.map((a) => (a instanceof Error ? `${a.message} ${a.stack ?? ''}` : String(a))).join(' '));
+        lines.push(
+          args
+            .map((a) => (a instanceof Error ? `${a.message} ${a.stack ?? ''}` : String(a)))
+            .join(' ')
+        );
       });
     }
   });
@@ -141,7 +170,9 @@ describe('account purge logging (no user id, email, key or prefix in any log lin
       if (command.kind === 'list') {
         return { Contents: [{ Key: `${command.input.Prefix}secret-name.jpg`, Size: 10 }] };
       }
-      throw Object.assign(new Error(`AccessDenied: ${command.input.Key} of ${EMAIL}`), { code: 'AccessDenied' });
+      throw Object.assign(new Error(`AccessDenied: ${command.input.Key} of ${EMAIL}`), {
+        code: 'AccessDenied',
+      });
     });
 
     const summary = await job.run(NOW);
@@ -158,7 +189,7 @@ describe('account purge logging (no user id, email, key or prefix in any log lin
 
     await expect(storage.deleteByPrefix(`photos/`)).rejects.toThrow('unsafe prefix');
     await expect(storage.deleteByPrefix(`photos/${USER_ID}`)).rejects.toThrow(
-      expect.objectContaining({ message: expect.not.stringContaining(USER_ID) }),
+      expect.objectContaining({ message: expect.not.stringContaining(USER_ID) })
     );
     expect(spy).not.toHaveBeenCalled();
   });

@@ -103,7 +103,7 @@ export class SoulVerificationService {
     private readonly configService: ConfigService,
     private readonly prisma: PrismaService,
     /** Requests live in Redis (in-process fallback without it), so any instance can serve them. */
-    private readonly records: RecordStoreService,
+    private readonly records: RecordStoreService
   ) {
     const accessKeyId = this.configService.get<string>('AWS_ACCESS_KEY_ID', '');
     const secretAccessKey = this.configService.get<string>('AWS_SECRET_ACCESS_KEY', '');
@@ -111,9 +111,7 @@ export class SoulVerificationService {
     this.rekognition = new RekognitionClient({
       region: this.configService.get<string>('AWS_REGION', 'eu-central-1'),
       // Without explicit keys the SDK falls back to its default chain (IAM role, ...)
-      ...(accessKeyId && secretAccessKey
-        ? { credentials: { accessKeyId, secretAccessKey } }
-        : {}),
+      ...(accessKeyId && secretAccessKey ? { credentials: { accessKeyId, secretAccessKey } } : {}),
     });
   }
 
@@ -140,7 +138,7 @@ export class SoulVerificationService {
         expiresAt: String(request.expiresAt.getTime()),
         attempts: '0',
       },
-      REQUEST_EXPIRATION_MS + EXPIRED_REQUEST_RETENTION_MS,
+      REQUEST_EXPIRATION_MS + EXPIRED_REQUEST_RETENTION_MS
     );
     this.logger.log(`Verification request created: ${request.id} for user ${userId}`);
 
@@ -157,7 +155,7 @@ export class SoulVerificationService {
   async submitSelfie(
     userId: string,
     requestId: string,
-    selfieBuffer: Buffer,
+    selfieBuffer: Buffer
   ): Promise<SelfieVerificationOutcome> {
     const request = await this.getVerificationStatus(requestId);
     // Same answer for unknown and foreign requests
@@ -205,7 +203,7 @@ export class SoulVerificationService {
     if (!isRekognitionImageUrl(leadPhoto.url)) {
       await this.refundAttempt(requestId);
       throw new BadRequestException(
-        'Your primary photo must be a JPEG or PNG to be verified. Set a JPEG or PNG photo as primary and try again.',
+        'Your primary photo must be a JPEG or PNG to be verified. Set a JPEG or PNG photo as primary and try again.'
       );
     }
 
@@ -221,9 +219,7 @@ export class SoulVerificationService {
       // report a verified account either.
       const persisted = await this.markUserVerified(userId, leadPhoto.id);
       if (persisted) {
-        // Not stored: no column for it; the selfie itself is never kept (GDPR).
-        const faceVector = await this.generateFaceVector(result);
-        await this.updateVerificationStatus(requestId, VerificationStatus.VERIFIED, faceVector);
+        await this.updateVerificationStatus(requestId, VerificationStatus.VERIFIED);
       } else {
         status = VerificationStatus.RETRY;
         reason = 'Your primary photo changed during verification. Please try again.';
@@ -248,10 +244,7 @@ export class SoulVerificationService {
    * @param profilePhotoUrl - URL of profile photo to compare against
    * @returns FaceComparisonResult
    */
-  async compareFaces(
-    selfieBuffer: Buffer,
-    profilePhotoUrl: string,
-  ): Promise<FaceComparisonResult> {
+  async compareFaces(selfieBuffer: Buffer, profilePhotoUrl: string): Promise<FaceComparisonResult> {
     if (this.isDevAutoApproveEnabled()) {
       return this.devAutoApproveComparison();
     }
@@ -317,7 +310,9 @@ export class SoulVerificationService {
    * isDevAutoApproveEnabled().
    */
   private devAutoApproveComparison(): FaceComparisonResult {
-    this.logger.warn('VERIFICATION_DEV_AUTO_APPROVE is on: selfie approved WITHOUT face comparison');
+    this.logger.warn(
+      'VERIFICATION_DEV_AUTO_APPROVE is on: selfie approved WITHOUT face comparison'
+    );
     return { status: VerificationStatus.VERIFIED, similarity: 100, confidence: 100 };
   }
 
@@ -382,11 +377,7 @@ export class SoulVerificationService {
   /**
    * Update verification request status
    */
-  async updateVerificationStatus(
-    requestId: string,
-    status: VerificationStatus,
-    faceVector?: string,
-  ): Promise<void> {
+  async updateVerificationStatus(requestId: string, status: VerificationStatus): Promise<void> {
     // Only while the request still exists: never resurrects an expired one
     if (await this.records.setField(requestKey(requestId), 'status', status)) {
       this.logger.log(`Verification ${requestId} updated to ${status}`);
@@ -472,10 +463,7 @@ export class SoulVerificationService {
     this.logger.error(`Face comparison error: ${errorName} - ${errorMessage}`);
 
     // No face detected in image
-    if (
-      errorName === 'InvalidParameterException' &&
-      errorMessage.includes('No face detected')
-    ) {
+    if (errorName === 'InvalidParameterException' && errorMessage.includes('No face detected')) {
       return {
         status: VerificationStatus.RETRY,
         reason: 'No face detected in selfie. Please try again with a clear photo.',

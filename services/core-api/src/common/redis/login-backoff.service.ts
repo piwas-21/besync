@@ -116,7 +116,7 @@ export class LoginBackoffService {
       await this.set(this.key(EMAIL_SCOPE, email, 'lock'), EMAIL_WIDE.lockSeconds);
       await this.resetEmailWideCounters(email);
       this.logger.warn(
-        `Email-wide login lockout for ${EMAIL_WIDE.lockSeconds}s (${failures} failures from ${distinctIps} IPs)`,
+        `Email-wide login lockout for ${EMAIL_WIDE.lockSeconds}s (${failures} failures from ${distinctIps} IPs)`
       );
     }
   }
@@ -161,7 +161,7 @@ export class LoginBackoffService {
           message: 'Too many failed attempts. Please try again later.',
           retryAfterSeconds: remaining,
         },
-        HttpStatus.TOO_MANY_REQUESTS,
+        HttpStatus.TOO_MANY_REQUESTS
       );
     }
   }
@@ -170,7 +170,7 @@ export class LoginBackoffService {
   async recordFailure(
     scope: string,
     identifier: string,
-    policy: BackoffPolicy = PAIR_POLICY,
+    policy: BackoffPolicy = PAIR_POLICY
   ): Promise<void> {
     const failKey = this.key(scope, identifier, 'fail');
     const failures = await this.incr(failKey, policy.windowSeconds);
@@ -179,7 +179,7 @@ export class LoginBackoffService {
     const level = await this.incr(this.key(scope, identifier, 'level'), LEVEL_MEMORY_SECONDS);
     const lockSeconds = Math.min(
       policy.baseLockSeconds * 2 ** Math.max(0, level - 1),
-      policy.maxLockSeconds,
+      policy.maxLockSeconds
     );
     await this.set(this.key(scope, identifier, 'lock'), lockSeconds);
     await this.del(failKey);
@@ -199,7 +199,7 @@ export class LoginBackoffService {
     scope: string,
     identifier: string,
     max: number,
-    windowSeconds: number,
+    windowSeconds: number
   ): Promise<boolean> {
     const count = await this.incr(this.key(scope, identifier, 'hit'), windowSeconds);
     return count <= max;

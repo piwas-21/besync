@@ -91,7 +91,9 @@ describe('AuthService', () => {
 
       await h.service.register({ ...registerDto, email: '  NewUser@Example.COM ' });
 
-      expect(h.prisma.user.findUnique).toHaveBeenCalledWith({ where: { email: 'newuser@example.com' } });
+      expect(h.prisma.user.findUnique).toHaveBeenCalledWith({
+        where: { email: 'newuser@example.com' },
+      });
       expect(h.prisma.user.create.mock.calls[0]![0].data.email).toBe('newuser@example.com');
     });
 
@@ -101,7 +103,9 @@ describe('AuthService', () => {
 
       await h.service.register(registerDto);
 
-      const createCall = h.prisma.user.create.mock.calls[0]![0] as { data: { passwordHash: string } };
+      const createCall = h.prisma.user.create.mock.calls[0]![0] as {
+        data: { passwordHash: string };
+      };
       expect(createCall.data.passwordHash).not.toBe(registerDto.password);
       expect(createCall.data.passwordHash).toMatch(/^\$2[aby]\$/); // bcrypt pattern
     });
@@ -116,7 +120,12 @@ describe('AuthService', () => {
       expect(result.refreshToken).toEqual(expect.any(String));
       expect(result.expiresIn).toBe(900);
       expect(h.jwt.sign).toHaveBeenCalledWith(
-        expect.objectContaining({ sub: mockUser.id, tv: 0, sid: expect.any(String), jti: expect.any(String) }),
+        expect.objectContaining({
+          sub: mockUser.id,
+          tv: 0,
+          sid: expect.any(String),
+          jti: expect.any(String),
+        })
       );
     });
   });
@@ -145,7 +154,11 @@ describe('AuthService', () => {
 
     it('should_put_the_current_tokenVersion_in_the_access_token', async () => {
       const hashedPassword = await bcrypt.hash(loginDto.password, 12);
-      h.prisma.user.findUnique.mockResolvedValue({ ...mockUser, passwordHash: hashedPassword, tokenVersion: 4 });
+      h.prisma.user.findUnique.mockResolvedValue({
+        ...mockUser,
+        passwordHash: hashedPassword,
+        tokenVersion: 4,
+      });
       h.prisma.user.update.mockResolvedValue(mockUser);
 
       await h.service.login(loginDto);
@@ -157,11 +170,15 @@ describe('AuthService', () => {
       'should_reject_login_when_account_is_%s',
       async (accountStatus) => {
         const hashedPassword = await bcrypt.hash(loginDto.password, 12);
-        h.prisma.user.findUnique.mockResolvedValue({ ...mockUser, passwordHash: hashedPassword, accountStatus });
+        h.prisma.user.findUnique.mockResolvedValue({
+          ...mockUser,
+          passwordHash: hashedPassword,
+          accountStatus,
+        });
 
         await expect(h.service.login(loginDto)).rejects.toThrow(ForbiddenException);
         expect(h.prisma.user.update).not.toHaveBeenCalled();
-      },
+      }
     );
 
     it('should_throw_unauthorized_when_user_not_found', async () => {
@@ -172,7 +189,10 @@ describe('AuthService', () => {
 
     it('should_throw_unauthorized_when_password_invalid', async () => {
       const wrongHashedPassword = await bcrypt.hash('wrongpassword', 12);
-      h.prisma.user.findUnique.mockResolvedValue({ ...mockUser, passwordHash: wrongHashedPassword });
+      h.prisma.user.findUnique.mockResolvedValue({
+        ...mockUser,
+        passwordHash: wrongHashedPassword,
+      });
 
       await expect(h.service.login(loginDto)).rejects.toThrow(UnauthorizedException);
     });
@@ -216,10 +236,17 @@ describe('AuthService', () => {
       it('should_normalise_the_email_for_lookup_and_backoff', async () => {
         h.prisma.user.findUnique.mockResolvedValue(null);
 
-        await h.service.login({ ...loginDto, email: ' Test@Example.COM ' }, IP).catch(() => undefined);
+        await h.service
+          .login({ ...loginDto, email: ' Test@Example.COM ' }, IP)
+          .catch(() => undefined);
 
-        expect(h.prisma.user.findUnique).toHaveBeenCalledWith({ where: { email: 'test@example.com' } });
-        expect(h.backoff.assertLoginAllowed).toHaveBeenCalledWith('test@example.com', '198.51.100.9');
+        expect(h.prisma.user.findUnique).toHaveBeenCalledWith({
+          where: { email: 'test@example.com' },
+        });
+        expect(h.backoff.assertLoginAllowed).toHaveBeenCalledWith(
+          'test@example.com',
+          '198.51.100.9'
+        );
       });
 
       it('should_key_the_lockout_on_a_placeholder_when_the_client_ip_is_unknown', async () => {
@@ -246,7 +273,10 @@ describe('AuthService', () => {
         await h.service.login(loginDto, IP).catch(() => undefined);
 
         expect(h.backoff.recordLoginFailure).toHaveBeenCalledTimes(2);
-        expect(h.backoff.recordLoginFailure).toHaveBeenCalledWith('test@example.com', '198.51.100.9');
+        expect(h.backoff.recordLoginFailure).toHaveBeenCalledWith(
+          'test@example.com',
+          '198.51.100.9'
+        );
         expect(h.backoff.recordLoginSuccess).not.toHaveBeenCalled();
       });
 
@@ -257,7 +287,10 @@ describe('AuthService', () => {
 
         await h.service.login(loginDto, IP);
 
-        expect(h.backoff.recordLoginSuccess).toHaveBeenCalledWith('test@example.com', '198.51.100.9');
+        expect(h.backoff.recordLoginSuccess).toHaveBeenCalledWith(
+          'test@example.com',
+          '198.51.100.9'
+        );
         expect(h.backoff.recordLoginFailure).not.toHaveBeenCalled();
       });
     });
@@ -287,7 +320,9 @@ describe('AuthService', () => {
     it('should_throw_unauthorized_when_user_not_found', async () => {
       h.prisma.user.findUnique.mockResolvedValue(null);
 
-      await expect(h.service.getCurrentUser('non-existent-id')).rejects.toThrow(UnauthorizedException);
+      await expect(h.service.getCurrentUser('non-existent-id')).rejects.toThrow(
+        UnauthorizedException
+      );
     });
 
     describe('photoVerified is derived from the lead photo', () => {

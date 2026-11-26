@@ -27,7 +27,7 @@ describe('buildPushContent', () => {
     const content = buildPushContent(
       NotificationType.NEW_MESSAGE,
       { otherUserId: 'u2', conversationId: 'c1' },
-      'Anna',
+      'Anna'
     );
 
     expect(content.body).toBe('New message from Anna');
@@ -43,7 +43,7 @@ describe('buildPushContent', () => {
     const content = buildPushContent(
       NotificationType.NEW_MATCH,
       { otherUserId: 'u2', matchId: 'm1' },
-      'Anna',
+      'Anna'
     );
 
     expect(content.body).toBe('New match: Anna');

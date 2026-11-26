@@ -53,8 +53,9 @@ export function summarizeConsent(rows: readonly ConsentRow[]): ConsentState {
     const newest = rows
       .filter((row) => row.type === CONSENT_FIELDS[field])
       .reduce<ConsentRow | null>(
-        (best, row) => (best === null || row.createdAt.getTime() > best.createdAt.getTime() ? row : best),
-        null,
+        (best, row) =>
+          best === null || row.createdAt.getTime() > best.createdAt.getTime() ? row : best,
+        null
       );
     state[field] = newest
       ? { granted: newest.granted, version: newest.version, recordedAt: newest.createdAt }

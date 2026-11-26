@@ -92,10 +92,7 @@ describe('Auth Flow (E2E)', () => {
     });
 
     it('should reject missing required fields (400)', async () => {
-      await request(app.getHttpServer())
-        .post('/api/v1/auth/register')
-        .send({})
-        .expect(400);
+      await request(app.getHttpServer()).post('/api/v1/auth/register').send({}).expect(400);
     });
   });
 
@@ -165,9 +162,7 @@ describe('Auth Flow (E2E)', () => {
     });
 
     it('should reject request without token (401)', async () => {
-      await request(app.getHttpServer())
-        .get('/api/v1/auth/me')
-        .expect(401);
+      await request(app.getHttpServer()).get('/api/v1/auth/me').expect(401);
     });
 
     it('should reject request with invalid token (401)', async () => {
@@ -189,7 +184,10 @@ describe('Auth Flow (E2E)', () => {
         .post('/api/v1/auth/register')
         .send({ email, password: 'ValidPass1!' })
         .expect(201);
-      return { accessToken: res.body.token as string, refreshToken: res.body.refreshToken as string };
+      return {
+        accessToken: res.body.token as string,
+        refreshToken: res.body.refreshToken as string,
+      };
     };
 
     it('should rotate: new access + refresh token, old refresh token revoked', async () => {
@@ -217,10 +215,7 @@ describe('Auth Flow (E2E)', () => {
     });
 
     it('should reject refresh without a refresh token (400)', async () => {
-      await request(app.getHttpServer())
-        .post('/api/v1/auth/refresh')
-        .send({})
-        .expect(400);
+      await request(app.getHttpServer()).post('/api/v1/auth/refresh').send({}).expect(400);
     });
 
     it('should reject an unknown refresh token (401)', async () => {
@@ -276,9 +271,7 @@ describe('Auth Flow (E2E)', () => {
     });
 
     it('should reject logout without auth (401)', async () => {
-      await request(app.getHttpServer())
-        .post('/api/v1/auth/logout')
-        .expect(401);
+      await request(app.getHttpServer()).post('/api/v1/auth/logout').expect(401);
     });
   });
 

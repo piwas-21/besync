@@ -20,12 +20,7 @@ import {
   UseGuards,
   Version,
 } from '@nestjs/common';
-import {
-  ApiBearerAuth,
-  ApiOperation,
-  ApiResponse,
-  ApiTags,
-} from '@nestjs/swagger';
+import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../identity/guards/jwt-auth.guard';
 import { CurrentUser } from '../../identity/decorators/current-user.decorator';
 import { VaultService } from '../services/vault.service';
@@ -42,7 +37,7 @@ export class VaultController {
   @Version('1')
   @ApiOperation({
     summary: 'Get my vault',
-    description: 'Retrieve current user\'s dealbreaker preferences (decrypted)',
+    description: "Retrieve current user's dealbreaker preferences (decrypted)",
   })
   @ApiResponse({
     status: 200,
@@ -69,7 +64,7 @@ export class VaultController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   async updateVault(
     @CurrentUser('id') userId: string,
-    @Body() dto: UpdateVaultDto,
+    @Body() dto: UpdateVaultDto
   ): Promise<VaultResponseDto> {
     return this.vaultService.upsertVault(userId, dto.dealbreakers);
   }

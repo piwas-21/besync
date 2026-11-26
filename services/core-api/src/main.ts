@@ -8,10 +8,7 @@ import { monitoringEnabled } from './instrument'; // must stay the first import 
  */
 
 import { NestFactory, HttpAdapterHost } from '@nestjs/core';
-import {
-  FastifyAdapter,
-  NestFastifyApplication,
-} from '@nestjs/platform-fastify';
+import { FastifyAdapter, NestFastifyApplication } from '@nestjs/platform-fastify';
 import { Logger, ValidationPipe, VersioningType } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import helmet from '@fastify/helmet';
@@ -67,7 +64,7 @@ async function bootstrap() {
       },
       trustProxy: toFastifyTrustProxy(parseTrustProxy(process.env.TRUST_PROXY)),
     }),
-    { logger: appLogger },
+    { logger: appLogger }
   );
 
   // Correlate application logs with the request: the Fastify request id travels via AsyncLocalStorage
@@ -112,7 +109,7 @@ async function bootstrap() {
       transformOptions: {
         enableImplicitConversion: true,
       },
-    }),
+    })
   );
 
   // CORS configuration
@@ -148,7 +145,7 @@ async function bootstrap() {
 
   if (!isDev) {
     new Logger('Bootstrap').log(
-      `BeSync Core API listening on port ${port} (api prefix /api/v1, health /api/v1/health)`,
+      `BeSync Core API listening on port ${port} (api prefix /api/v1, health /api/v1/health)`
     );
     return;
   }

@@ -35,9 +35,7 @@ export interface ReserveSpec {
   deleteWhenFull?: boolean;
 }
 
-export type ReserveResult =
-  | { outcome: 'ok'; record: RecordFields }
-  | { outcome: FailedOutcome };
+export type ReserveResult = { outcome: 'ok'; record: RecordFields } | { outcome: FailedOutcome };
 
 const CODE_OK = 1;
 type FailedOutcome = 'missing' | 'mismatch' | 'disallowed' | 'full' | 'expired';

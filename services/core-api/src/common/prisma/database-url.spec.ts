@@ -3,7 +3,7 @@ import { resolveDatabaseUrl } from './database-url';
 describe('resolveDatabaseUrl dev fallback password', () => {
   it('includes POSTGRES_PASSWORD when set', () => {
     expect(resolveDatabaseUrl({ NODE_ENV: 'development', POSTGRES_PASSWORD: 'pw' })).toBe(
-      'postgresql://besync:pw@localhost:5432/besync',
+      'postgresql://besync:pw@localhost:5432/besync'
     );
   });
 });
@@ -19,18 +19,18 @@ describe('resolveDatabaseUrl', () => {
     'production-like (NODE_ENV=%p): missing DATABASE_URL fails startup',
     (nodeEnv) => {
       expect(() => resolveDatabaseUrl({ NODE_ENV: nodeEnv })).toThrow(/DATABASE_URL is not set/);
-    },
+    }
   );
 
   it('production: blank DATABASE_URL fails and DEV_DATABASE_URL is ignored', () => {
     expect(() =>
-      resolveDatabaseUrl({ NODE_ENV: 'production', DATABASE_URL: '  ', DEV_DATABASE_URL: url }),
+      resolveDatabaseUrl({ NODE_ENV: 'production', DATABASE_URL: '  ', DEV_DATABASE_URL: url })
     ).toThrow(/required in production/);
   });
 
   it('development: DATABASE_URL wins', () => {
     expect(
-      resolveDatabaseUrl({ NODE_ENV: 'development', DATABASE_URL: url, DEV_DATABASE_URL: 'x' }),
+      resolveDatabaseUrl({ NODE_ENV: 'development', DATABASE_URL: url, DEV_DATABASE_URL: 'x' })
     ).toBe(url);
   });
 
@@ -45,13 +45,13 @@ describe('resolveDatabaseUrl', () => {
         POSTGRES_USER: 'me',
         POSTGRES_PASSWORD: 'p@ss/word',
         POSTGRES_DB: 'mydb',
-      }),
+      })
     ).toBe('postgresql://me:p%40ss%2Fword@localhost:5432/mydb');
   });
 
   it('development: with nothing set uses default user/db and no password', () => {
     expect(resolveDatabaseUrl({ NODE_ENV: 'development' })).toBe(
-      'postgresql://besync@localhost:5432/besync',
+      'postgresql://besync@localhost:5432/besync'
     );
   });
 });

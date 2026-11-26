@@ -45,9 +45,7 @@ describe('Chat Flow (E2E)', () => {
 
   describe('Auth Guards', () => {
     it('GET /api/v1/chat/conversations — should reject without auth (401)', async () => {
-      await request(app.getHttpServer())
-        .get('/api/v1/chat/conversations')
-        .expect(401);
+      await request(app.getHttpServer()).get('/api/v1/chat/conversations').expect(401);
     });
 
     it('GET /api/v1/chat/conversations/:id/messages — should reject without auth (401)', async () => {

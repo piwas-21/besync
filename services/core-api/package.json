@@ -16,7 +16,7 @@
     "start:prod": "node dist/src/main",
     "lint": "eslint \"{src,apps,libs,test}/**/*.ts\" --fix",
     "check:env-example": "node scripts/check-env-example.js",
-    "lint:check": "eslint \"{src,apps,libs,test}/**/*.ts\" --max-warnings 1789",
+    "lint:check": "eslint \"{src,apps,libs,test}/**/*.ts\" --max-warnings 352",
     "test": "jest",
     "test:watch": "jest --watch",
     "test:cov": "jest --coverage",

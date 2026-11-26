@@ -141,9 +141,9 @@ describe('ChatService', () => {
       jest.spyOn(prisma.conversation, 'findUnique').mockResolvedValue(mockConversation as any);
 
       // Act & Assert
-      await expect(
-        service.sendMessage('unknown-user', sendMessageDto),
-      ).rejects.toThrow(ForbiddenException);
+      await expect(service.sendMessage('unknown-user', sendMessageDto)).rejects.toThrow(
+        ForbiddenException
+      );
     });
 
     it('should_throw_not_found_when_conversation_missing', async () => {
@@ -151,16 +151,18 @@ describe('ChatService', () => {
       jest.spyOn(prisma.conversation, 'findUnique').mockResolvedValue(null);
 
       // Act & Assert
-      await expect(
-        service.sendMessage(mockUserId, sendMessageDto),
-      ).rejects.toThrow(NotFoundException);
+      await expect(service.sendMessage(mockUserId, sendMessageDto)).rejects.toThrow(
+        NotFoundException
+      );
     });
 
     it('should_update_conversation_timestamp_after_message', async () => {
       // Arrange
       jest.spyOn(prisma.conversation, 'findUnique').mockResolvedValue(mockConversation as any);
       jest.spyOn(prisma.message, 'create').mockResolvedValue(mockMessage as any);
-      const updateSpy = jest.spyOn(prisma.conversation, 'update').mockResolvedValue(mockConversation as any);
+      const updateSpy = jest
+        .spyOn(prisma.conversation, 'update')
+        .mockResolvedValue(mockConversation as any);
 
       // Act
       await service.sendMessage(mockUserId, sendMessageDto);
@@ -241,9 +243,9 @@ describe('ChatService', () => {
       jest.spyOn(prisma.conversation, 'findUnique').mockResolvedValue(mockConversation as any);
 
       // Act & Assert
-      await expect(
-        service.getMessages('unknown-user', mockConversationId),
-      ).rejects.toThrow(ForbiddenException);
+      await expect(service.getMessages('unknown-user', mockConversationId)).rejects.toThrow(
+        ForbiddenException
+      );
     });
 
     it('should_return_messages_in_descending_order', async () => {
@@ -303,7 +305,7 @@ describe('ChatService', () => {
         (prisma.message.findFirst as jest.Mock).mockResolvedValue(null);
 
         await expect(
-          service.getMessages(mockUserId, mockConversationId, 20, 'msg-elsewhere'),
+          service.getMessages(mockUserId, mockConversationId, 20, 'msg-elsewhere')
         ).rejects.toThrow(BadRequestException);
         expect(prisma.message.findMany).not.toHaveBeenCalled();
       });
@@ -316,7 +318,7 @@ describe('ChatService', () => {
           mockConversationId,
           20,
           undefined,
-          anchorCreatedAt.toISOString(),
+          anchorCreatedAt.toISOString()
         );
 
         expect(where(findMany).OR).toEqual([{ createdAt: { lt: anchorCreatedAt } }]);
@@ -335,7 +337,7 @@ describe('ChatService', () => {
           mockConversationId,
           20,
           'msg-anchor',
-          '1999-01-01T00:00:00.000Z',
+          '1999-01-01T00:00:00.000Z'
         );
 
         expect(where(findMany).OR).toHaveLength(2);
@@ -343,7 +345,7 @@ describe('ChatService', () => {
 
       it('should_reject_an_unparseable_created_at', async () => {
         await expect(
-          service.getMessages(mockUserId, mockConversationId, 20, undefined, 'garbage'),
+          service.getMessages(mockUserId, mockConversationId, 20, undefined, 'garbage')
         ).rejects.toThrow(BadRequestException);
       });
     });
@@ -412,9 +414,9 @@ describe('ChatService', () => {
       jest.spyOn(prisma.message, 'findUnique').mockResolvedValue(null);
 
       // Act & Assert
-      await expect(
-        service.markAsRead(mockUserId, mockMessageId),
-      ).rejects.toThrow(NotFoundException);
+      await expect(service.markAsRead(mockUserId, mockMessageId)).rejects.toThrow(
+        NotFoundException
+      );
     });
 
     it('should_throw_forbidden_when_not_participant', async () => {
@@ -432,9 +434,9 @@ describe('ChatService', () => {
       } as any);
 
       // Act & Assert
-      await expect(
-        service.markAsRead(mockUserId, mockMessageId),
-      ).rejects.toThrow(ForbiddenException);
+      await expect(service.markAsRead(mockUserId, mockMessageId)).rejects.toThrow(
+        ForbiddenException
+      );
     });
   });
 
@@ -660,14 +662,14 @@ describe('ChatService', () => {
           response: { code: 'CONVERSATION_UNAVAILABLE' },
         });
         expect(createSpy).not.toHaveBeenCalled();
-      },
+      }
     );
 
     it('should_refuse_with_403_when_the_pair_is_blocked', async () => {
       (prisma as any).block.findFirst.mockResolvedValue({ id: 'b1' });
 
       await expect(service.createConversation(mockUserId, mockMatchId)).rejects.toThrow(
-        ForbiddenException,
+        ForbiddenException
       );
     });
 
@@ -675,7 +677,7 @@ describe('ChatService', () => {
       (prisma.match.findUnique as jest.Mock).mockResolvedValue(null);
 
       await expect(service.createConversation(mockUserId, mockMatchId)).rejects.toThrow(
-        NotFoundException,
+        NotFoundException
       );
     });
   });
@@ -690,27 +692,37 @@ describe('ChatService', () => {
     };
 
     it('should_refuse_send_when_match_is_not_active', async () => {
-      jest.spyOn(prisma.conversation, 'findUnique').mockResolvedValue(blockedMatchConversation as any);
+      jest
+        .spyOn(prisma.conversation, 'findUnique')
+        .mockResolvedValue(blockedMatchConversation as any);
       const create = jest.spyOn(prisma.message, 'create');
       create.mockClear();
 
       await expect(
-        service.sendMessage(mockUserId, { conversationId: mockConversationId, content: 'hi' }),
+        service.sendMessage(mockUserId, { conversationId: mockConversationId, content: 'hi' })
       ).rejects.toThrow(ForbiddenException);
       expect(create).not.toHaveBeenCalled();
     });
 
     it('should_refuse_read_when_match_is_not_active', async () => {
-      jest.spyOn(prisma.conversation, 'findUnique').mockResolvedValue(blockedMatchConversation as any);
+      jest
+        .spyOn(prisma.conversation, 'findUnique')
+        .mockResolvedValue(blockedMatchConversation as any);
 
       await expect(service.getMessages(mockUserId, mockConversationId)).rejects.toThrow(
-        ForbiddenException,
+        ForbiddenException
       );
     });
 
     it.each([
-      ['participant 1 blocked participant 2', { blockerUserId: mockUserId, blockedUserId: mockOtherUserId }],
-      ['participant 2 blocked participant 1', { blockerUserId: mockOtherUserId, blockedUserId: mockUserId }],
+      [
+        'participant 1 blocked participant 2',
+        { blockerUserId: mockUserId, blockedUserId: mockOtherUserId },
+      ],
+      [
+        'participant 2 blocked participant 1',
+        { blockerUserId: mockOtherUserId, blockedUserId: mockUserId },
+      ],
     ])('should_refuse_send_and_read_when_%s', async (_label, block) => {
       jest.spyOn(prisma.conversation, 'findUnique').mockResolvedValue(mockConversation as any);
       (prisma as any).block.findFirst.mockResolvedValue({ id: 'b1', ...block });
@@ -718,10 +730,10 @@ describe('ChatService', () => {
       create.mockClear();
 
       await expect(
-        service.sendMessage(mockUserId, { conversationId: mockConversationId, content: 'hi' }),
+        service.sendMessage(mockUserId, { conversationId: mockConversationId, content: 'hi' })
       ).rejects.toThrow(ForbiddenException);
       await expect(service.getMessages(mockOtherUserId, mockConversationId)).rejects.toThrow(
-        ForbiddenException,
+        ForbiddenException
       );
       expect(create).not.toHaveBeenCalled();
     });
@@ -736,13 +748,15 @@ describe('ChatService', () => {
         ]);
 
         await expect(
-          service.sendMessage(mockUserId, { conversationId: mockConversationId, content: 'hi' }),
+          service.sendMessage(mockUserId, { conversationId: mockConversationId, content: 'hi' })
         ).rejects.toMatchObject({ response: { code: 'CONVERSATION_UNAVAILABLE' } });
-      },
+      }
     );
 
     it('should_carry_a_stable_code_on_refusal', async () => {
-      jest.spyOn(prisma.conversation, 'findUnique').mockResolvedValue(blockedMatchConversation as any);
+      jest
+        .spyOn(prisma.conversation, 'findUnique')
+        .mockResolvedValue(blockedMatchConversation as any);
       await expect(service.assertCanAccess(mockUserId, mockConversationId)).rejects.toMatchObject({
         response: { code: 'CONVERSATION_UNAVAILABLE' },
       });
@@ -762,7 +776,7 @@ describe('ChatService', () => {
       } as any);
 
       await expect(service.markAsRead(mockOtherUserId, mockMessageId)).rejects.toThrow(
-        ForbiddenException,
+        ForbiddenException
       );
     });
   });

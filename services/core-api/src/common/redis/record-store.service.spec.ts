@@ -135,9 +135,9 @@ describe('RecordStoreService', () => {
         it('another owner still gets `mismatch` before `expired` (no hint about the request)', async () => {
           await withDeadline(Date.now() - 1);
 
-          await expect(
-            store.reserve(KEY, { ...spec, match: { userId: 'u2' } }),
-          ).resolves.toEqual({ outcome: 'mismatch' });
+          await expect(store.reserve(KEY, { ...spec, match: { userId: 'u2' } })).resolves.toEqual({
+            outcome: 'mismatch',
+          });
         });
 
         it('a record without the deadline field is not expired', async () => {

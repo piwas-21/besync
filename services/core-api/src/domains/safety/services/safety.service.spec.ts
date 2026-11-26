@@ -51,7 +51,7 @@ describe('SafetyService', () => {
   describe('blockUser', () => {
     it('rejects self-block with 400', async () => {
       await expect(service.blockUser(ME, { blockedUserId: ME })).rejects.toThrow(
-        BadRequestException,
+        BadRequestException
       );
       expect(prisma.block.createMany).not.toHaveBeenCalled();
     });
@@ -59,7 +59,7 @@ describe('SafetyService', () => {
     it('404s when the target does not exist', async () => {
       prisma.user.findUnique.mockResolvedValue(null);
       await expect(service.blockUser(ME, { blockedUserId: OTHER })).rejects.toThrow(
-        NotFoundException,
+        NotFoundException
       );
     });
 
@@ -131,7 +131,7 @@ describe('SafetyService', () => {
   describe('createReport', () => {
     it('rejects self-report with 400', async () => {
       await expect(
-        service.createReport(ME, { reportedUserId: ME, reason: ReportReasonDto.SPAM }),
+        service.createReport(ME, { reportedUserId: ME, reason: ReportReasonDto.SPAM })
       ).rejects.toThrow(BadRequestException);
     });
 
@@ -160,7 +160,7 @@ describe('SafetyService', () => {
           reportedUserId: OTHER,
           reason: ReportReasonDto.SPAM,
           conversationId: 'c1',
-        }),
+        })
       ).rejects.toThrow(BadRequestException);
       expect(prisma.report.create).not.toHaveBeenCalled();
     });
@@ -209,7 +209,7 @@ describe('SafetyService', () => {
     it('404s for an unknown report', async () => {
       prisma.report.findUnique.mockResolvedValue(null);
       await expect(
-        service.updateReport(ADMIN, 'r1', { status: ReviewStatusDto.RESOLVED }),
+        service.updateReport(ADMIN, 'r1', { status: ReviewStatusDto.RESOLVED })
       ).rejects.toThrow(NotFoundException);
     });
 
@@ -296,7 +296,7 @@ describe('SafetyService', () => {
         async (action) => {
           await service.updateReport(ADMIN, 'r1', { status: ReviewStatusDto.RESOLVED, action });
           expect(restricted).not.toHaveBeenCalled();
-        },
+        }
       );
 
       it('emits nothing when the transaction fails', async () => {
@@ -306,7 +306,7 @@ describe('SafetyService', () => {
           service.updateReport(ADMIN, 'r1', {
             status: ReviewStatusDto.RESOLVED,
             action: ModerationActionDto.BAN,
-          }),
+          })
         ).rejects.toThrow('db down');
         expect(restricted).not.toHaveBeenCalled();
       });

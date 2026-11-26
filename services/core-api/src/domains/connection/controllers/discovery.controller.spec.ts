@@ -31,9 +31,7 @@ describe('DiscoveryController', () => {
 
     const module: TestingModule = await Test.createTestingModule({
       controllers: [DiscoveryController],
-      providers: [
-        { provide: DiscoveryService, useValue: mockDiscoveryService },
-      ],
+      providers: [{ provide: DiscoveryService, useValue: mockDiscoveryService }],
     })
       .overrideGuard(JwtAuthGuard)
       .useValue({ canActivate: () => true })
@@ -77,7 +75,11 @@ describe('DiscoveryController', () => {
 
     it('should default isPremium to false when undefined', async () => {
       const reqNoPremium = { user: { sub: 'user-789', email: 'test@besync.app' } };
-      mockDiscoveryService.getDiscoveryFeed.mockResolvedValue({ profiles: [], remainingPicks: 10, dailyLimit: 10 });
+      mockDiscoveryService.getDiscoveryFeed.mockResolvedValue({
+        profiles: [],
+        remainingPicks: 10,
+        dailyLimit: 10,
+      });
 
       await controller.getFeed(reqNoPremium as any);
 
@@ -90,7 +92,10 @@ describe('DiscoveryController', () => {
       const expected = { success: true, isMatch: false };
       mockDiscoveryService.likeProfile.mockResolvedValue(expected);
 
-      const result = await controller.likeProfile(mockReq as any, { toUserId: 'user-target' } as any);
+      const result = await controller.likeProfile(
+        mockReq as any,
+        { toUserId: 'user-target' } as any
+      );
 
       expect(mockDiscoveryService.likeProfile).toHaveBeenCalledWith('user-123', 'user-target');
       expect(result).toEqual(expected);
@@ -100,7 +105,10 @@ describe('DiscoveryController', () => {
       const expected = { success: true, isMatch: true, matchId: 'match-001' };
       mockDiscoveryService.likeProfile.mockResolvedValue(expected);
 
-      const result = await controller.likeProfile(mockReq as any, { toUserId: 'user-mutual' } as any);
+      const result = await controller.likeProfile(
+        mockReq as any,
+        { toUserId: 'user-mutual' } as any
+      );
 
       expect(result.isMatch).toBe(true);
       expect(result.matchId).toBe('match-001');

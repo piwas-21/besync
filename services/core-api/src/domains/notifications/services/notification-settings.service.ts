@@ -45,7 +45,7 @@ export class NotificationSettingsService {
 
   async updatePreferences(
     userId: string,
-    dto: UpdateNotificationPreferencesDto,
+    dto: UpdateNotificationPreferencesDto
   ): Promise<NotificationPreferencesResponse> {
     const changes = {
       ...(dto.newMatch !== undefined && { newMatch: dto.newMatch }),

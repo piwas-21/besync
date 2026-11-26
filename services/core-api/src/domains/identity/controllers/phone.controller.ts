@@ -50,7 +50,7 @@ export class PhoneController {
   constructor(
     private readonly phoneService: PhoneService,
     /** Codes requested per (user, number) and per number overall; shared across instances. */
-    private readonly windows: SlidingWindowService,
+    private readonly windows: SlidingWindowService
   ) {}
 
   /**
@@ -80,7 +80,7 @@ export class PhoneController {
   @ApiResponse({ status: 429, description: 'Too many codes requested' })
   async sendOtp(
     @CurrentUser('id') userId: string,
-    @Body() dto: SendOtpDto,
+    @Body() dto: SendOtpDto
   ): Promise<OtpSentResponseDto> {
     const refundPhoneQuota = await this.consumePhoneQuota(userId, dto.phoneNumber);
 
@@ -118,14 +118,17 @@ export class PhoneController {
    *
    * Returns a function that gives both hits back (used when no code was sent).
    */
-  private async consumePhoneQuota(userId: string, phoneNumber: string): Promise<() => Promise<void>> {
+  private async consumePhoneQuota(
+    userId: string,
+    phoneNumber: string
+  ): Promise<() => Promise<void>> {
     const userKey = `${OTP_SEND_RATE_LIMIT.name}:user-phone:${userId}:${phoneNumber}`;
     const globalKey = `${OTP_SEND_RATE_LIMIT.name}:phone:${phoneNumber}`;
 
     const perUserPhone = await this.windows.tryConsume(
       userKey,
       OTP_PHONE_USER_LIMIT.limit,
-      OTP_PHONE_USER_LIMIT.ttl,
+      OTP_PHONE_USER_LIMIT.ttl
     );
     if (!perUserPhone.allowed) {
       throw new ThrottlerException();
@@ -134,7 +137,7 @@ export class PhoneController {
     const global = await this.windows.tryConsume(
       globalKey,
       OTP_PHONE_GLOBAL_LIMIT.limit,
-      OTP_PHONE_GLOBAL_LIMIT.ttl,
+      OTP_PHONE_GLOBAL_LIMIT.ttl
     );
     if (!global.allowed) {
       // This request is refused, so it must not use up the user's own quota
@@ -168,7 +171,7 @@ export class PhoneController {
   @ApiResponse({ status: 409, description: 'Phone number belongs to another account' })
   async verifyOtp(
     @CurrentUser('id') userId: string,
-    @Body() dto: VerifyOtpDto,
+    @Body() dto: VerifyOtpDto
   ): Promise<OtpVerifyResponseDto> {
     return this.phoneService.confirmOtp(userId, dto.verificationId, dto.code);
   }
@@ -192,7 +195,7 @@ export class PhoneController {
   })
   async getStatus(
     @CurrentUser('id') userId: string,
-    @Param('id') id: string,
+    @Param('id') id: string
   ): Promise<VerificationStatusResponseDto> {
     return this.phoneService.getVerificationStatusFor(userId, id);
   }

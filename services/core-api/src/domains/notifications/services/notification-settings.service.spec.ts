@@ -35,7 +35,7 @@ describe('NotificationSettingsService', () => {
   });
 
   describe('removeDevice', () => {
-    it('deletes only the caller\'s own token', async () => {
+    it("deletes only the caller's own token", async () => {
       prisma.deviceToken.deleteMany.mockResolvedValue({ count: 0 });
 
       await expect(service.removeDevice('u1', TOKEN)).resolves.toBeUndefined();
@@ -85,12 +85,15 @@ describe('NotificationSettingsService', () => {
     });
 
     it('can change both fields', async () => {
-      prisma.notificationPreference.upsert.mockResolvedValue({ newMatch: false, newMessage: false });
+      prisma.notificationPreference.upsert.mockResolvedValue({
+        newMatch: false,
+        newMessage: false,
+      });
 
       await service.updatePreferences('u1', { newMatch: false, newMessage: false });
 
       expect(prisma.notificationPreference.upsert).toHaveBeenCalledWith(
-        expect.objectContaining({ update: { newMatch: false, newMessage: false } }),
+        expect.objectContaining({ update: { newMatch: false, newMessage: false } })
       );
     });
   });

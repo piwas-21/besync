@@ -20,14 +20,9 @@ import {
   HttpCode,
   HttpStatus,
 } from '@nestjs/common';
-import {
-  ApiTags,
-  ApiOperation,
-  ApiBearerAuth,
-  ApiResponse,
-  ApiParam,
-} from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiBearerAuth, ApiResponse, ApiParam } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../guards/jwt-auth.guard';
+import type { AuthenticatedRequest } from '../types/authenticated-request';
 import { ProfileService } from '../services/profile.service';
 import { CreateProfileDto } from '../dto/create-profile.dto';
 import { UpdateProfileDto } from '../dto/update-profile.dto';
@@ -47,7 +42,7 @@ export class ProfileController {
   @ApiResponse({ status: 400, description: 'Validation error (e.g., under 18)' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 409, description: 'Profile already exists' })
-  async create(@Request() req: any, @Body() createProfileDto: CreateProfileDto) {
+  async create(@Request() req: AuthenticatedRequest, @Body() createProfileDto: CreateProfileDto) {
     return this.profileService.create(req.user.sub, createProfileDto);
   }
 
@@ -56,7 +51,7 @@ export class ProfileController {
   @ApiResponse({ status: 200, description: 'Profile retrieved successfully' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 404, description: 'Profile not found' })
-  async getMyProfile(@Request() req: any) {
+  async getMyProfile(@Request() req: AuthenticatedRequest) {
     return this.profileService.findByUserId(req.user.sub);
   }
 
@@ -67,8 +62,8 @@ export class ProfileController {
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 404, description: 'Profile not found' })
   async updateMyProfile(
-    @Request() req: any,
-    @Body() updateProfileDto: UpdateProfileDto,
+    @Request() req: AuthenticatedRequest,
+    @Body() updateProfileDto: UpdateProfileDto
   ) {
     return this.profileService.update(req.user.sub, updateProfileDto);
   }
@@ -83,10 +78,7 @@ export class ProfileController {
     status: 404,
     description: 'Profile not found (also returned for inactive, deleted or blocked users)',
   })
-  async getProfile(
-    @Request() req: any,
-    @Param('id', ParseUUIDPipe) id: string,
-  ) {
+  async getProfile(@Request() req: AuthenticatedRequest, @Param('id', ParseUUIDPipe) id: string) {
     return this.profileService.findPublicById(req.user.sub, id);
   }
 
@@ -100,14 +92,10 @@ export class ProfileController {
   @ApiResponse({ status: 200, description: 'Upload URL generated' })
   @ApiResponse({ status: 404, description: 'Profile prompt not found' })
   async getVoiceUploadUrl(
-    @Request() req: any,
-    @Body() dto: VoiceUploadRequestDto,
+    @Request() req: AuthenticatedRequest,
+    @Body() dto: VoiceUploadRequestDto
   ) {
-    return this.profileService.getVoiceUploadUrl(
-      req.user.sub,
-      dto.promptId,
-      dto.duration,
-    );
+    return this.profileService.getVoiceUploadUrl(req.user.sub, dto.promptId, dto.duration);
   }
 
   @Delete('me/voice-prompt/:promptId')
@@ -117,8 +105,8 @@ export class ProfileController {
   @ApiResponse({ status: 204, description: 'Voice removed' })
   @ApiResponse({ status: 404, description: 'Profile prompt not found' })
   async removeVoicePrompt(
-    @Request() req: any,
-    @Param('promptId') promptId: string,
+    @Request() req: AuthenticatedRequest,
+    @Param('promptId') promptId: string
   ) {
     await this.profileService.removeVoicePrompt(req.user.sub, promptId);
   }

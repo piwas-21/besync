@@ -99,7 +99,9 @@ describe('AuthService sessions', () => {
     it('rotates: revokes the presented token and issues a new pair in the same family', async () => {
       const result = await h.service.refreshSession(RAW);
 
-      expect(h.prisma.refreshToken.findUnique).toHaveBeenCalledWith({ where: { tokenHash: sha256(RAW) } });
+      expect(h.prisma.refreshToken.findUnique).toHaveBeenCalledWith({
+        where: { tokenHash: sha256(RAW) },
+      });
       const claim = h.prisma.refreshToken.updateMany.mock.calls[0]![0];
       expect(claim.where).toEqual({ id: 'rt-1', revokedAt: null });
       expect(claim.data.revokedAt).toBeInstanceOf(Date);
@@ -110,7 +112,9 @@ describe('AuthService sessions', () => {
       expect(result.refreshToken).not.toBe(RAW);
       expect(created.tokenHash).toBe(sha256(result.refreshToken));
       expect(result.token).toBe('mock-jwt-token');
-      expect(h.jwt.sign).toHaveBeenCalledWith(expect.objectContaining({ sub: mockUser.id, tv: 3, sid: FAMILY }));
+      expect(h.jwt.sign).toHaveBeenCalledWith(
+        expect.objectContaining({ sub: mockUser.id, tv: 3, sid: FAMILY })
+      );
     });
 
     it('rejects an unknown token', async () => {
@@ -121,7 +125,9 @@ describe('AuthService sessions', () => {
     });
 
     it('rejects an expired token without revoking the family', async () => {
-      h.prisma.refreshToken.findUnique.mockResolvedValue(storedToken({ expiresAt: new Date(Date.now() - 1000) }));
+      h.prisma.refreshToken.findUnique.mockResolvedValue(
+        storedToken({ expiresAt: new Date(Date.now() - 1000) })
+      );
 
       await expect(h.service.refreshSession(RAW)).rejects.toThrow(UnauthorizedException);
       expect(h.prisma.refreshToken.create).not.toHaveBeenCalled();
@@ -165,7 +171,7 @@ describe('AuthService sessions', () => {
           where: { familyId: FAMILY, revokedAt: null },
           data: { revokedAt: expect.any(Date) },
         });
-      },
+      }
     );
 
     it('rejects when the user no longer exists', async () => {
@@ -207,21 +213,26 @@ describe('AuthService sessions', () => {
       const installTable = (initial: Row[]) => {
         rows = initial;
         const matches = (r: Row, where: Record<string, unknown>) =>
-          Object.entries(where).every(([key, value]) => (r as Record<string, unknown>)[key] === value);
+          Object.entries(where).every(
+            ([key, value]) => (r as Record<string, unknown>)[key] === value
+          );
         h.prisma.refreshToken.findUnique.mockImplementation(
-          async ({ where }: { where: Record<string, unknown> }) => rows.find((r) => matches(r, where)) ?? null,
+          async ({ where }: { where: Record<string, unknown> }) =>
+            rows.find((r) => matches(r, where)) ?? null
         );
         h.prisma.refreshToken.updateMany.mockImplementation(
           async ({ where, data }: { where: Record<string, unknown>; data: Partial<Row> }) => {
             const hit = rows.filter((r) => matches(r, where));
             hit.forEach((r) => Object.assign(r, data));
             return { count: hit.length };
-          },
+          }
         );
-        h.prisma.refreshToken.create.mockImplementation(async ({ data }: { data: Partial<Row> }) => {
-          rows.push({ revokedAt: null, replacedById: null, ...data } as Row);
-          return data;
-        });
+        h.prisma.refreshToken.create.mockImplementation(
+          async ({ data }: { data: Partial<Row> }) => {
+            rows.push({ revokedAt: null, replacedById: null, ...data } as Row);
+            return data;
+          }
+        );
       };
 
       it('normal rotation leaves exactly one live token', async () => {
@@ -310,7 +321,9 @@ describe('AuthService sessions', () => {
         const t3 = await h.service.refreshSession(raw('T0')); // thief replays T0 -> T3, kills T2
         expect(live()).toHaveLength(1);
 
-        await expect(h.service.refreshSession(t2.refreshToken)).rejects.toThrow(UnauthorizedException);
+        await expect(h.service.refreshSession(t2.refreshToken)).rejects.toThrow(
+          UnauthorizedException
+        );
 
         expect(live()).toHaveLength(0); // including the thief's T3
         expect(t3.refreshToken).toEqual(expect.any(String));
@@ -340,7 +353,10 @@ describe('AuthService sessions', () => {
         installTable([row('T0', { revokedAt: ago(23 * 3600_000), replacedById: 'S' }), row('S')]);
         await expect(h.service.refreshSession(raw('T0'))).resolves.toBeDefined();
 
-        installTable([row('T0', { revokedAt: ago(24 * 3600_000 + 1_000), replacedById: 'S' }), row('S')]);
+        installTable([
+          row('T0', { revokedAt: ago(24 * 3600_000 + 1_000), replacedById: 'S' }),
+          row('S'),
+        ]);
         await expect(h.service.refreshSession(raw('T0'))).rejects.toThrow(UnauthorizedException);
         expect(live()).toHaveLength(0);
       });
@@ -391,11 +407,11 @@ describe('AuthService sessions', () => {
         const later = () => new Promise((resolve) => setTimeout(resolve, 0)); // let the other start first
         const reuse = (delay = false) =>
           (delay ? later() : Promise.resolve()).then(() =>
-            h.service.refreshSession(raw('K')).catch(() => 'rejected'),
+            h.service.refreshSession(raw('K')).catch(() => 'rejected')
           );
         const retry = (delay = false) =>
           (delay ? later() : Promise.resolve()).then(() =>
-            h.service.refreshSession(raw('T0')).catch(() => 'rejected'),
+            h.service.refreshSession(raw('T0')).catch(() => 'rejected')
           );
 
         it('retry first, reuse second: the retry token is revoked too -> zero live tokens, tokenVersion untouched', async () => {
@@ -424,7 +440,9 @@ describe('AuthService sessions', () => {
           expect(typeof h.prisma.$transaction.mock.calls[0]![0]).toBe('function');
           expect(String(h.prisma.$queryRaw.mock.calls[0]![0].join(''))).toMatch(/FOR UPDATE/);
           const lockOrder = h.prisma.$queryRaw.mock.invocationCallOrder[0]!;
-          expect(lockOrder).toBeLessThan(h.prisma.refreshToken.updateMany.mock.invocationCallOrder[0]!);
+          expect(lockOrder).toBeLessThan(
+            h.prisma.refreshToken.updateMany.mock.invocationCallOrder[0]!
+          );
           expect(live()).toHaveLength(0);
         });
 
@@ -498,7 +516,9 @@ describe('AuthService sessions', () => {
 
             const rotateG = () => h.service.refreshSession(raw('G0'));
             const reuseF = () => h.service.refreshSession(raw('K')).catch(() => 'rejected');
-            const [g] = await Promise.all(gFirst ? [rotateG(), reuseF()] : [later().then(rotateG), reuseF()]);
+            const [g] = await Promise.all(
+              gFirst ? [rotateG(), reuseF()] : [later().then(rotateG), reuseF()]
+            );
 
             expect(g).toMatchObject({ refreshToken: expect.any(String) }); // G rotated normally
             expect(h.jwt.sign).toHaveBeenCalledWith(expect.objectContaining({ sid: 'G', tv: 3 }));
@@ -516,14 +536,16 @@ describe('AuthService sessions', () => {
           h.blacklist.revokeFamily.mockImplementation(async (familyId: string) => {
             revoked.add(familyId);
           });
-          h.blacklist.isFamilyRevoked.mockImplementation(async (familyId: string) => revoked.has(familyId));
+          h.blacklist.isFamilyRevoked.mockImplementation(async (familyId: string) =>
+            revoked.has(familyId)
+          );
           const strategyPrisma = {
             user: { findUnique: jest.fn().mockResolvedValue({ ...mockUser, tokenVersion: 3 }) },
           };
           const strategy = new JwtStrategy(
             { getOrThrow: () => 'secret' } as any,
             strategyPrisma as any,
-            h.blacklist as any,
+            h.blacklist as any
           );
           const thiefToken = { sub: mockUser.id, jti: 'j1', tv: 3, sid: FAMILY, fid: FAMILY };
           await expect(strategy.validate(thiefToken)).resolves.toMatchObject({ id: mockUser.id }); // before
@@ -531,7 +553,9 @@ describe('AuthService sessions', () => {
           await expect(h.service.refreshSession(raw('K'))).rejects.toThrow(UnauthorizedException);
 
           await expect(strategy.validate(thiefToken)).rejects.toThrow(UnauthorizedException);
-          await expect(strategy.validate({ ...thiefToken, jti: 'j2', sid: 'G', fid: 'G' })).resolves.toMatchObject({
+          await expect(
+            strategy.validate({ ...thiefToken, jti: 'j2', sid: 'G', fid: 'G' })
+          ).resolves.toMatchObject({
             id: mockUser.id,
           });
         });
@@ -563,7 +587,11 @@ describe('AuthService sessions', () => {
       });
 
       it('claim lost and the token does NOT qualify as a retry (successor already used): family revoked, tokenVersion untouched', async () => {
-        installTable([row('T0'), row('S', { revokedAt: new Date(), replacedById: 'S2' }), row('S2')]);
+        installTable([
+          row('T0'),
+          row('S', { revokedAt: new Date(), replacedById: 'S2' }),
+          row('S2'),
+        ]);
         const realFindUnique = h.prisma.refreshToken.findUnique.getMockImplementation()!;
         let firstRead = true;
         h.prisma.refreshToken.findUnique.mockImplementation(async (args: any) => {
@@ -587,14 +615,16 @@ describe('AuthService sessions', () => {
       it('JWT_LOST_RESPONSE_WINDOW above 7 days, or above JWT_REFRESH_TTL, fails at boot', () => {
         expect(() => createAuthHarness({ JWT_LOST_RESPONSE_WINDOW: '8d' })).toThrow(/at most 7d/);
         expect(() =>
-          createAuthHarness({ JWT_REFRESH_TTL: '1d', JWT_LOST_RESPONSE_WINDOW: '2d' }),
+          createAuthHarness({ JWT_REFRESH_TTL: '1d', JWT_LOST_RESPONSE_WINDOW: '2d' })
         ).toThrow(/JWT_REFRESH_TTL/);
         // a short refresh TTL with the default window is fine (the default adapts)
         expect(() => createAuthHarness({ JWT_REFRESH_TTL: '12h' })).not.toThrow();
       });
 
       it('an invalid JWT_LOST_RESPONSE_WINDOW fails at boot', () => {
-        expect(() => createAuthHarness({ JWT_LOST_RESPONSE_WINDOW: 'soon' })).toThrow(/Invalid duration/);
+        expect(() => createAuthHarness({ JWT_LOST_RESPONSE_WINDOW: 'soon' })).toThrow(
+          /Invalid duration/
+        );
       });
 
       it('successor already ROTATED (token two rotations back) -> family revoked', async () => {
@@ -658,7 +688,9 @@ describe('AuthService sessions', () => {
         h.prisma.refreshToken.updateMany
           .mockResolvedValueOnce({ count: 0 }) // claim lost
           .mockImplementation(async ({ where }: any) => {
-            rows.filter((r) => r.familyId === where.familyId && !r.revokedAt).forEach((r) => (r.revokedAt = new Date()));
+            rows
+              .filter((r) => r.familyId === where.familyId && !r.revokedAt)
+              .forEach((r) => (r.revokedAt = new Date()));
             return { count: 1 };
           });
 
@@ -672,7 +704,7 @@ describe('AuthService sessions', () => {
     describe('absolute family lifetime', () => {
       it('refuses a token whose family has reached its absolute end, however fresh the token', async () => {
         h.prisma.refreshToken.findUnique.mockResolvedValue(
-          storedToken({ familyExpiresAt: new Date(Date.now() - 1_000) }),
+          storedToken({ familyExpiresAt: new Date(Date.now() - 1_000) })
         );
 
         await expect(h.service.refreshSession(RAW)).rejects.toThrow(/expired/);
@@ -681,7 +713,9 @@ describe('AuthService sessions', () => {
 
       it('copies familyExpiresAt on rotation and never lets a token outlive its family', async () => {
         const familyEnd = new Date(Date.now() + 2 * 24 * 3600 * 1000); // 2 days left, token TTL is 30 d
-        h.prisma.refreshToken.findUnique.mockResolvedValue(storedToken({ familyExpiresAt: familyEnd }));
+        h.prisma.refreshToken.findUnique.mockResolvedValue(
+          storedToken({ familyExpiresAt: familyEnd })
+        );
 
         await h.service.refreshSession(RAW);
 
@@ -731,7 +765,7 @@ describe('AuthService sessions', () => {
         await h.service.refreshSession(RAW);
 
         expect(h.jwt.sign).toHaveBeenLastCalledWith(
-          expect.objectContaining({ tv: 3, sid: FAMILY, fid: FAMILY }),
+          expect.objectContaining({ tv: 3, sid: FAMILY, fid: FAMILY })
         );
       });
 
@@ -787,7 +821,7 @@ describe('AuthService sessions', () => {
       expect(String(h.prisma.$queryRaw.mock.calls[0]![0].join(''))).toMatch(/FOR UPDATE/);
       expect(h.prisma.$queryRaw.mock.calls[0]![1]).toBe(mockUser.id);
       expect(h.prisma.$queryRaw.mock.invocationCallOrder[0]!).toBeLessThan(
-        h.prisma.refreshToken.updateMany.mock.invocationCallOrder[0]!,
+        h.prisma.refreshToken.updateMany.mock.invocationCallOrder[0]!
       );
     });
 
@@ -856,9 +890,9 @@ describe('AuthService sessions', () => {
     it('rolls everything back and closes no sockets when the transaction fails', async () => {
       h.prisma.$transaction.mockRejectedValue(new Error('tx failed'));
 
-      await expect(h.service.revokeAllSessions(mockUser.id, [Promise.resolve() as any])).rejects.toThrow(
-        'tx failed',
-      );
+      await expect(
+        h.service.revokeAllSessions(mockUser.id, [Promise.resolve() as any])
+      ).rejects.toThrow('tx failed');
 
       expect(h.sessionEvents.emitSessionRevoked).not.toHaveBeenCalled();
     });
@@ -929,7 +963,10 @@ describe('AuthService sessions', () => {
     });
 
     it('is false for an inactive or missing user', async () => {
-      h.prisma.user.findUnique.mockResolvedValueOnce({ tokenVersion: 2, accountStatus: 'SUSPENDED' });
+      h.prisma.user.findUnique.mockResolvedValueOnce({
+        tokenVersion: 2,
+        accountStatus: 'SUSPENDED',
+      });
       await expect(h.service.isSessionCurrent('u1', 2)).resolves.toBe(false);
       h.prisma.user.findUnique.mockResolvedValueOnce(null);
       await expect(h.service.isSessionCurrent('u1', 2)).resolves.toBe(false);

@@ -39,7 +39,9 @@ describe('AuthService social login', () => {
 
       const result = await h.service.socialLogin(dto);
 
-      expect(h.prisma.user.findUnique).toHaveBeenCalledWith({ where: { googleSub: 'google-sub-1' } });
+      expect(h.prisma.user.findUnique).toHaveBeenCalledWith({
+        where: { googleSub: 'google-sub-1' },
+      });
       expect(h.prisma.user.create).not.toHaveBeenCalled();
       expect(h.prisma.user.update).toHaveBeenCalledWith({
         where: { id: mockUser.id },
@@ -59,12 +61,19 @@ describe('AuthService social login', () => {
       expect(h.prisma.user.findUnique).toHaveBeenCalledWith({ where: { appleSub: 'apple-sub-1' } });
     });
 
-    it.each(['SUSPENDED', 'BANNED', 'DELETED'] as const)('refuses a %s account', async (accountStatus) => {
-      h.socialVerifier.verify.mockResolvedValue(google());
-      h.prisma.user.findUnique.mockResolvedValueOnce({ ...mockUser, googleSub: 'google-sub-1', accountStatus });
+    it.each(['SUSPENDED', 'BANNED', 'DELETED'] as const)(
+      'refuses a %s account',
+      async (accountStatus) => {
+        h.socialVerifier.verify.mockResolvedValue(google());
+        h.prisma.user.findUnique.mockResolvedValueOnce({
+          ...mockUser,
+          googleSub: 'google-sub-1',
+          accountStatus,
+        });
 
-      await expect(h.service.socialLogin(dto)).rejects.toThrow(ForbiddenException);
-    });
+        await expect(h.service.socialLogin(dto)).rejects.toThrow(ForbiddenException);
+      }
+    );
   });
 
   describe('unknown sub, email belongs to an existing account', () => {
@@ -73,7 +82,11 @@ describe('AuthService social login', () => {
       h.prisma.user.findUnique
         .mockResolvedValueOnce(null) // by sub
         .mockResolvedValueOnce({ ...mockUser, email: 'person@example.com', emailVerified: true });
-      h.prisma.user.update.mockResolvedValue({ ...mockUser, emailVerified: true, googleSub: 'google-sub-1' });
+      h.prisma.user.update.mockResolvedValue({
+        ...mockUser,
+        emailVerified: true,
+        googleSub: 'google-sub-1',
+      });
 
       const result = await h.service.socialLogin(dto);
 
@@ -106,16 +119,18 @@ describe('AuthService social login', () => {
         .mockResolvedValueOnce({ ...mockUser, emailVerified: true });
 
       await expect(
-        h.service.socialLogin({ provider: SocialProvider.APPLE, idToken: 't' }),
+        h.service.socialLogin({ provider: SocialProvider.APPLE, idToken: 't' })
       ).rejects.toThrow(ConflictException);
       expect(h.prisma.user.update).not.toHaveBeenCalled();
     });
 
     it('refuses when the account is already linked to a DIFFERENT identity of the same provider', async () => {
       h.socialVerifier.verify.mockResolvedValue(google());
-      h.prisma.user.findUnique
-        .mockResolvedValueOnce(null)
-        .mockResolvedValueOnce({ ...mockUser, emailVerified: true, googleSub: 'someone-elses-sub' });
+      h.prisma.user.findUnique.mockResolvedValueOnce(null).mockResolvedValueOnce({
+        ...mockUser,
+        emailVerified: true,
+        googleSub: 'someone-elses-sub',
+      });
 
       await expect(h.service.socialLogin(dto)).rejects.toThrow(ConflictException);
       expect(h.prisma.user.update).not.toHaveBeenCalled();
@@ -150,7 +165,11 @@ describe('AuthService social login', () => {
     it('creates it with the sub and emailVerified=true only because the provider vouched', async () => {
       h.socialVerifier.verify.mockResolvedValue(google({ email: 'Person@Example.com' }));
       h.prisma.user.findUnique.mockResolvedValue(null);
-      h.prisma.user.create.mockResolvedValue({ ...mockUser, googleSub: 'google-sub-1', emailVerified: true });
+      h.prisma.user.create.mockResolvedValue({
+        ...mockUser,
+        googleSub: 'google-sub-1',
+        emailVerified: true,
+      });
 
       const result = await h.service.socialLogin(dto);
 
@@ -180,7 +199,7 @@ describe('AuthService social login', () => {
       h.prisma.user.findUnique.mockResolvedValue(null);
 
       await expect(
-        h.service.socialLogin({ provider: SocialProvider.APPLE, idToken: 't' }),
+        h.service.socialLogin({ provider: SocialProvider.APPLE, idToken: 't' })
       ).rejects.toThrow(BadRequestException);
     });
 

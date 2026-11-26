@@ -25,7 +25,7 @@ const LEVEL_NAME: Record<LogLevel, string> = {
 export class JsonLogger implements LoggerService {
   constructor(
     private readonly levels: readonly LogLevel[],
-    private readonly write: Write = (line) => process.stdout.write(`${line}\n`),
+    private readonly write: Write = (line) => process.stdout.write(`${line}\n`)
   ) {}
 
   log(message: unknown, ...params: unknown[]): void {
@@ -56,7 +56,9 @@ export class JsonLogger implements LoggerService {
     const stackText = isError ? strings.find(looksLikeStack) : undefined;
     const plain = strings.filter((s) => s !== stackText);
     const context = plain.length > 0 ? plain[plain.length - 1] : undefined;
-    const stack = isError ? (stackText ?? (strings.length > 1 ? strings[0] : undefined)) : undefined;
+    const stack = isError
+      ? (stackText ?? (strings.length > 1 ? strings[0] : undefined))
+      : undefined;
     const extra = params.filter((p) => typeof p !== 'string');
     const errorInfo = message instanceof Error ? describeError(message) : undefined;
     const entry = {

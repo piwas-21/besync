@@ -5,8 +5,14 @@
 
 import { createAuthHarness, mockUser, AuthHarness } from './auth.service.test-harness';
 
-const RESET_GENERIC = { success: true, message: 'If the email exists, a password reset link has been sent' };
-const VERIFY_GENERIC = { success: true, message: 'If the email exists, a verification link has been sent' };
+const RESET_GENERIC = {
+  success: true,
+  message: 'If the email exists, a password reset link has been sent',
+};
+const VERIFY_GENERIC = {
+  success: true,
+  message: 'If the email exists, a verification link has been sent',
+};
 
 describe('AuthService enumeration safety', () => {
   let h: AuthHarness;
@@ -27,7 +33,10 @@ describe('AuthService enumeration safety', () => {
       expect(unknown).toEqual(RESET_GENERIC);
       expect(known).toEqual(RESET_GENERIC);
       expect(h.email.sendPasswordResetEmail).toHaveBeenCalledTimes(1);
-      expect(h.email.sendPasswordResetEmail).toHaveBeenCalledWith(mockUser.email, expect.any(String));
+      expect(h.email.sendPasswordResetEmail).toHaveBeenCalledWith(
+        mockUser.email,
+        expect.any(String)
+      );
     });
 
     it('normalises the email', async () => {
@@ -35,7 +44,9 @@ describe('AuthService enumeration safety', () => {
 
       await h.service.requestPasswordReset('  Test@Example.COM ');
 
-      expect(h.prisma.user.findUnique).toHaveBeenCalledWith({ where: { email: 'test@example.com' } });
+      expect(h.prisma.user.findUnique).toHaveBeenCalledWith({
+        where: { email: 'test@example.com' },
+      });
       expect(h.backoff.consume).toHaveBeenCalledWith('forgot', 'test@example.com', 3, 3600);
     });
 
@@ -53,7 +64,9 @@ describe('AuthService enumeration safety', () => {
       h.prisma.user.findUnique.mockResolvedValue(mockUser);
       h.email.sendPasswordResetEmail.mockRejectedValue(new Error('smtp down'));
 
-      await expect(h.service.requestPasswordReset('test@example.com')).resolves.toEqual(RESET_GENERIC);
+      await expect(h.service.requestPasswordReset('test@example.com')).resolves.toEqual(
+        RESET_GENERIC
+      );
     });
   });
 

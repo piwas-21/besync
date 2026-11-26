@@ -48,9 +48,9 @@ import { NotificationsModule } from './domains/notifications/notifications.modul
         }
         return {
           throttlers: [
-            { name: 'short', ttl: 1000, limit: 3 },     // 3 req/sec
-            { name: 'medium', ttl: 10000, limit: 20 },   // 20 req/10s
-            { name: 'long', ttl: 60000, limit: 100 },    // 100 req/min
+            { name: 'short', ttl: 1000, limit: 3 }, // 3 req/sec
+            { name: 'medium', ttl: 10000, limit: 20 }, // 20 req/10s
+            { name: 'long', ttl: 60000, limit: 100 }, // 100 req/min
           ],
           storage,
         };
@@ -70,12 +70,12 @@ import { NotificationsModule } from './domains/notifications/notifications.modul
     StorageModule,
 
     // Domain modules - Digital Renaissance
-    IdentityModule,      // Soul ID, Auth, Profiles (IMPLEMENTED)
-    ConnectionModule,    // Matching, Vault, Serendipity (placeholder)
+    IdentityModule, // Soul ID, Auth, Profiles (IMPLEMENTED)
+    ConnectionModule, // Matching, Vault, Serendipity (placeholder)
     CommunicationModule, // Chat, Slots, Entropy
-    ReputationModule,    // Karma, Badges (placeholder)
-    SubscriptionModule,  // Premium, Freeze (placeholder)
-    SafetyModule,        // Reports, Moderation (placeholder)
+    ReputationModule, // Karma, Badges (placeholder)
+    SubscriptionModule, // Premium, Freeze (placeholder)
+    SafetyModule, // Reports, Moderation (placeholder)
     NotificationsModule, // Expo push: device tokens, preferences, match/message pushes
   ],
   providers: [

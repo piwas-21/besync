@@ -100,7 +100,7 @@ export class VaultService {
 
   constructor(
     private readonly prisma: PrismaService,
-    private readonly configService: ConfigService,
+    private readonly configService: ConfigService
   ) {
     // Empty string counts as unset for both salts.
     const salt = this.configService.get<string>('VAULT_ENCRYPTION_SALT') || DEFAULT_SALT;
@@ -132,7 +132,7 @@ export class VaultService {
     if (secret.length < MIN_SECRET_LENGTH) {
       throw new Error(
         `${envName} must be at least ${MIN_SECRET_LENGTH} characters long ` +
-          `(it is derived to a ${KEY_LENGTH_BYTES}-byte AES-256 key)`,
+          `(it is derived to a ${KEY_LENGTH_BYTES}-byte AES-256 key)`
       );
     }
     if (
@@ -154,7 +154,7 @@ export class VaultService {
     if (secret.length < MIN_SECRET_LENGTH) {
       this.logger.warn(
         `${envName} is shorter than ${MIN_SECRET_LENGTH} characters; ` +
-          'it is accepted for decrypting legacy rows only. Re-save vaults and remove it.',
+          'it is accepted for decrypting legacy rows only. Re-save vaults and remove it.'
       );
     }
     return this.scrypt(envName, secret, salt);
@@ -183,10 +183,7 @@ export class VaultService {
     });
     cipher.setAAD(this.buildAad(userId));
 
-    const encrypted = Buffer.concat([
-      cipher.update(JSON.stringify(data), 'utf8'),
-      cipher.final(),
-    ]);
+    const encrypted = Buffer.concat([cipher.update(JSON.stringify(data), 'utf8'), cipher.final()]);
     const authTag = cipher.getAuthTag();
 
     return [
@@ -276,7 +273,7 @@ export class VaultService {
     iv: Buffer,
     authTag: Buffer,
     ciphertext: Buffer,
-    aad: Buffer | null,
+    aad: Buffer | null
   ): string | null {
     try {
       const decipher = crypto.createDecipheriv(ALGORITHM, key, iv, {

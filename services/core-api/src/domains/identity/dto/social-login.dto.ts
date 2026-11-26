@@ -1,7 +1,7 @@
 /**
  * Social Auth DTO
  * Validates tokens from Google OAuth and Apple Sign-In flows
- * 
+ *
  * Quality Gate: Google (4/5 competitors), Apple (3/5 competitors).
  * Both are industry standard for dating apps.
  */
@@ -15,15 +15,15 @@ export enum SocialProvider {
 }
 
 export class SocialLoginDto {
-  @ApiProperty({ 
-    enum: SocialProvider, 
+  @ApiProperty({
+    enum: SocialProvider,
     example: SocialProvider.GOOGLE,
     description: 'OAuth provider identifier',
   })
   @IsEnum(SocialProvider)
   provider!: SocialProvider;
 
-  @ApiProperty({ 
+  @ApiProperty({
     example: 'eyJhbGciOiJSUzI1NiIsInR5cCI6...',
     description: 'ID token from the OAuth provider',
   })
@@ -31,7 +31,7 @@ export class SocialLoginDto {
   @IsNotEmpty()
   idToken!: string;
 
-  @ApiPropertyOptional({ 
+  @ApiPropertyOptional({
     example: 'John',
     description: 'Display name (from Apple — not always available)',
   })

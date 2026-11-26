@@ -126,7 +126,7 @@ describe('PhotoService', () => {
       expect(storage.generateStagingKey).toHaveBeenCalledWith(
         mockUserId,
         expect.any(String),
-        'jpg',
+        'jpg'
       );
       expect(storage.getPresignedUploadUrl).toHaveBeenCalledTimes(1);
       const [signedKey] = storage.getPresignedUploadUrl.mock.calls[0];
@@ -137,7 +137,7 @@ describe('PhotoService', () => {
 
     it('should reject unsupported content types', async () => {
       await expect(
-        service.requestUpload(mockUserId, { contentType: 'application/pdf' }),
+        service.requestUpload(mockUserId, { contentType: 'application/pdf' })
       ).rejects.toThrow(BadRequestException);
     });
 
@@ -145,7 +145,7 @@ describe('PhotoService', () => {
       prisma.profile.findUnique.mockResolvedValue(null);
 
       await expect(
-        service.requestUpload(mockUserId, { contentType: 'image/jpeg' }),
+        service.requestUpload(mockUserId, { contentType: 'image/jpeg' })
       ).rejects.toThrow(NotFoundException);
     });
 
@@ -156,7 +156,7 @@ describe('PhotoService', () => {
       });
 
       await expect(
-        service.requestUpload(mockUserId, { contentType: 'image/jpeg' }),
+        service.requestUpload(mockUserId, { contentType: 'image/jpeg' })
       ).rejects.toThrow(BadRequestException);
     });
 
@@ -180,14 +180,14 @@ describe('PhotoService', () => {
     const withPhotos = (photos: any[]) => {
       prisma.profile.findUnique.mockResolvedValue({ ...mockProfile, photos });
       prisma.photo.count.mockImplementation(async ({ where }: any) =>
-        where.isPrimary ? photos.filter((p) => p.isPrimary).length : photos.length,
+        where.isPrimary ? photos.filter((p) => p.isPrimary).length : photos.length
       );
     };
 
     beforeEach(() => {
       withPhotos([]);
       prisma.photo.create.mockImplementation(({ data }: any) =>
-        Promise.resolve({ ...photo(data.id), ...data, createdAt: new Date() }),
+        Promise.resolve({ ...photo(data.id), ...data, createdAt: new Date() })
       );
     });
 
@@ -198,7 +198,7 @@ describe('PhotoService', () => {
       expect(storage.deleteObject).toHaveBeenCalledWith(STAGING_KEY);
       // copy happens before the staging object goes away
       expect(storage.copyObject.mock.invocationCallOrder[0]).toBeLessThan(
-        storage.deleteObject.mock.invocationCallOrder[0],
+        storage.deleteObject.mock.invocationCallOrder[0]
       );
       expect(storage.getPublicUrl).toHaveBeenCalledWith(FINAL_KEY);
       expect(prisma.photo.create.mock.calls[0][0].data.url).toBe(FINAL_URL);
@@ -217,7 +217,7 @@ describe('PhotoService', () => {
     it('asks the storage for a final key that keeps the extension of the staged file', async () => {
       storage.objectExists.mockImplementation(async (key: string) => key.endsWith('.png'));
       storage.generateStagingKey.mockImplementation(
-        (_u: string, _p: string, ext: string) => `staging/user-123/${PHOTO_ID}.${ext}`,
+        (_u: string, _p: string, ext: string) => `staging/user-123/${PHOTO_ID}.${ext}`
       );
 
       await service.confirmUpload(mockUserId, PHOTO_ID);
@@ -286,10 +286,12 @@ describe('PhotoService', () => {
     });
 
     it('1c: a 7th photo is refused with 400 before any storage work', async () => {
-      withPhotos(Array.from({ length: 6 }, (_, i) => photo(`p${i}`, { order: i, isPrimary: i === 0 })));
+      withPhotos(
+        Array.from({ length: 6 }, (_, i) => photo(`p${i}`, { order: i, isPrimary: i === 0 }))
+      );
 
       await expect(service.confirmUpload(mockUserId, PHOTO_ID)).rejects.toThrow(
-        /Maximum 6 photos allowed/,
+        /Maximum 6 photos allowed/
       );
       expect(storage.copyObject).not.toHaveBeenCalled();
     });
@@ -297,7 +299,9 @@ describe('PhotoService', () => {
     it('1c: the cap is re-checked inside the locked transaction (concurrent uploads) and the copy is removed', async () => {
       prisma.photo.count.mockResolvedValue(6); // another confirm filled the profile meanwhile
 
-      await expect(service.confirmUpload(mockUserId, PHOTO_ID)).rejects.toThrow(BadRequestException);
+      await expect(service.confirmUpload(mockUserId, PHOTO_ID)).rejects.toThrow(
+        BadRequestException
+      );
       expect(prisma.$queryRaw).toHaveBeenCalled(); // advisory lock taken
       expect(prisma.photo.create).not.toHaveBeenCalled();
       expect(storage.deleteObject).toHaveBeenCalledWith(FINAL_KEY);
@@ -315,7 +319,7 @@ describe('PhotoService', () => {
 
     it('rejects a photo id that is not a UUID', async () => {
       await expect(service.confirmUpload(mockUserId, '../../etc/passwd')).rejects.toThrow(
-        BadRequestException,
+        BadRequestException
       );
       expect(storage.copyObject).not.toHaveBeenCalled();
     });
@@ -449,7 +453,7 @@ describe('PhotoService', () => {
 
       expect(prisma.$queryRaw.mock.calls[0][1]).toBe(`photos:${mockProfileId}`);
       expect(prisma.$queryRaw.mock.invocationCallOrder[0]).toBeLessThan(
-        prisma.photo.delete.mock.invocationCallOrder[0],
+        prisma.photo.delete.mock.invocationCallOrder[0]
       );
     });
 
@@ -483,7 +487,7 @@ describe('PhotoService', () => {
       });
       // cleared before anything is removed
       expect(prisma.user.updateMany.mock.invocationCallOrder[0]).toBeLessThan(
-        prisma.photo.delete.mock.invocationCallOrder[0],
+        prisma.photo.delete.mock.invocationCallOrder[0]
       );
     });
 
@@ -519,7 +523,7 @@ describe('PhotoService', () => {
       await service.deletePhoto(mockUserId, 'p2');
 
       expect(prisma.photo.update).not.toHaveBeenCalledWith(
-        expect.objectContaining({ data: { isPrimary: true } }),
+        expect.objectContaining({ data: { isPrimary: true } })
       );
       expect(prisma.photo.update).toHaveBeenCalledWith({ where: { id: 'p3' }, data: { order: 1 } });
     });
@@ -538,7 +542,7 @@ describe('PhotoService', () => {
       prisma.photo.findMany.mockResolvedValueOnce([photo('p1', { isPrimary: true })]);
 
       await expect(service.deletePhoto(mockUserId, 'nonexistent')).rejects.toThrow(
-        NotFoundException,
+        NotFoundException
       );
     });
 
@@ -588,7 +592,7 @@ describe('PhotoService', () => {
       expect(String(prisma.$queryRaw.mock.calls[0][0].join(''))).toMatch(/pg_advisory_xact_lock/);
       expect(prisma.$queryRaw.mock.calls[0][1]).toBe(`photos:${mockProfileId}`);
       expect(prisma.$queryRaw.mock.invocationCallOrder[0]).toBeLessThan(
-        prisma.photo.updateMany.mock.invocationCallOrder[0],
+        prisma.photo.updateMany.mock.invocationCallOrder[0]
       );
     });
 
@@ -614,7 +618,7 @@ describe('PhotoService', () => {
 
       expect(prisma.user.updateMany).toHaveBeenCalledWith(CLEARED);
       expect(prisma.user.updateMany.mock.invocationCallOrder[0]).toBeLessThan(
-        prisma.photo.updateMany.mock.invocationCallOrder[0],
+        prisma.photo.updateMany.mock.invocationCallOrder[0]
       );
     });
 
@@ -656,10 +660,7 @@ describe('PhotoService', () => {
     it('should reorder photos by ID array', async () => {
       prisma.profile.findUnique.mockResolvedValue({
         ...mockProfile,
-        photos: [
-          photo('p1', { isPrimary: true, order: 0 }),
-          photo('p2', { order: 1 }),
-        ],
+        photos: [photo('p1', { isPrimary: true, order: 0 }), photo('p2', { order: 1 })],
       });
       prisma.photo.update.mockResolvedValue({});
 
@@ -680,7 +681,7 @@ describe('PhotoService', () => {
       expect(prisma.$transaction).toHaveBeenCalledTimes(1);
       expect(prisma.$queryRaw.mock.calls[0][1]).toBe(`photos:${mockProfileId}`);
       expect(prisma.$queryRaw.mock.invocationCallOrder[0]).toBeLessThan(
-        prisma.photo.update.mock.invocationCallOrder[0],
+        prisma.photo.update.mock.invocationCallOrder[0]
       );
     });
 
@@ -688,7 +689,7 @@ describe('PhotoService', () => {
       prisma.profile.findUnique.mockResolvedValue({ ...mockProfile, photos: [{ id: 'p1' }] });
 
       await expect(service.reorderPhotos(mockUserId, ['p1', 'foreign-id'])).rejects.toThrow(
-        ForbiddenException,
+        ForbiddenException
       );
     });
 

@@ -15,7 +15,7 @@ describe('isProductionLike', () => {
     'is true for %p (missing / unknown NODE_ENV behaves as production)',
     (value) => {
       expect(isProductionLike(value)).toBe(true);
-    },
+    }
   );
 });
 
@@ -25,20 +25,25 @@ describe('resolveCorsOrigins', () => {
   });
 
   it('ignores CORS_ORIGINS in development', () => {
-    expect(resolveCorsOrigins({ NODE_ENV: 'development', CORS_ORIGINS: 'https://x.test' })).not.toContain(
-      'https://x.test',
-    );
+    expect(
+      resolveCorsOrigins({ NODE_ENV: 'development', CORS_ORIGINS: 'https://x.test' })
+    ).not.toContain('https://x.test');
   });
 
   it('uses CORS_ORIGINS (trimmed) in production', () => {
     expect(
-      resolveCorsOrigins({ NODE_ENV: 'production', CORS_ORIGINS: ' https://a.test , https://b.test,, ' }),
+      resolveCorsOrigins({
+        NODE_ENV: 'production',
+        CORS_ORIGINS: ' https://a.test , https://b.test,, ',
+      })
     ).toEqual(['https://a.test', 'https://b.test']);
   });
 
   it('defaults to https://besync.app in production, and never to localhost', () => {
     expect(resolveCorsOrigins({ NODE_ENV: 'production' })).toEqual(['https://besync.app']);
-    expect(resolveCorsOrigins({ NODE_ENV: 'production', CORS_ORIGINS: ' ' })).toEqual(['https://besync.app']);
+    expect(resolveCorsOrigins({ NODE_ENV: 'production', CORS_ORIGINS: ' ' })).toEqual([
+      'https://besync.app',
+    ]);
   });
 
   it('is strict when NODE_ENV is missing', () => {
@@ -69,9 +74,12 @@ describe('trustProxyWarning', () => {
 });
 
 describe('parseTrustProxy', () => {
-  it.each([undefined, '', '  ', 'false', 'FALSE', '0'])('%p -> false (default: do not trust X-Forwarded-For)', (value) => {
-    expect(parseTrustProxy(value)).toBe(false);
-  });
+  it.each([undefined, '', '  ', 'false', 'FALSE', '0'])(
+    '%p -> false (default: do not trust X-Forwarded-For)',
+    (value) => {
+      expect(parseTrustProxy(value)).toBe(false);
+    }
+  );
 
   it('"true" -> true', () => {
     expect(parseTrustProxy('true')).toBe(true);

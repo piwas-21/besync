@@ -1,9 +1,9 @@
 /**
  * Chat WebSocket Gateway
- * 
+ *
  * Real-time messaging using Socket.IO
  * Handles: message sending, typing indicators, read receipts
- * 
+ *
  * @module Communication/Chat
  */
 
@@ -18,7 +18,7 @@ import {
   MessageBody,
 } from '@nestjs/websockets';
 import { Server, Socket } from 'socket.io';
-import { Logger, UseFilters, UseGuards } from '@nestjs/common';
+import { Logger, UseFilters } from '@nestjs/common';
 import { SentryWsExceptionFilter } from '../../../common/monitoring/ws-exception-filter';
 import { JwtService } from '@nestjs/jwt';
 import { ChatService, CONVERSATION_UNAVAILABLE } from '../services/chat.service';
@@ -28,12 +28,12 @@ import { AuthService } from '../../identity/services/auth.service';
 import { SessionEventsService } from '../../identity/services/session-events.service';
 import { resolveCorsOrigins } from '../../identity/config/runtime-env';
 import { NotificationsService } from '../../notifications/services/notifications.service';
-import {
-  SendMessageDto,
-  MarkReadDto,
-  TypingIndicatorDto,
-  JoinConversationDto,
-} from '../dto';
+import { SendMessageDto, MarkReadDto, TypingIndicatorDto, JoinConversationDto } from '../dto';
+
+/** Message of a caught value, when it has one (caught values are `unknown`). */
+function messageOf(error: unknown): string | undefined {
+  return (error as { message?: string } | null | undefined)?.message;
+}
 
 // WebSocket events
 export const WS_EVENTS = {
@@ -75,15 +75,13 @@ interface AuthenticatedSocket extends Socket {
     // arrives (after ConfigModule loaded .env), not when this decorator runs at import.
     origin: (
       origin: string | undefined,
-      callback: (error: Error | null, allow?: boolean) => void,
+      callback: (error: Error | null, allow?: boolean) => void
     ) => callback(null, !origin || resolveCorsOrigins(process.env).includes(origin)),
     credentials: true,
   },
 })
 @UseFilters(SentryWsExceptionFilter)
-export class ChatGateway
-  implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect
-{
+export class ChatGateway implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect {
   @WebSocketServer()
   server!: Server;
 
@@ -100,7 +98,7 @@ export class ChatGateway
     private readonly safetyEvents: SafetyEventsService,
     private readonly notifications: NotificationsService,
     private readonly authService: AuthService,
-    private readonly sessionEvents: SessionEventsService,
+    private readonly sessionEvents: SessionEventsService
   ) {}
 
   afterInit() {
@@ -203,7 +201,7 @@ export class ChatGateway
   @SubscribeMessage(WS_EVENTS.APP_STATE)
   handleAppState(
     @ConnectedSocket() client: AuthenticatedSocket,
-    @MessageBody() data: { foreground?: unknown },
+    @MessageBody() data: { foreground?: unknown }
   ) {
     if (!client.userId) {
       return { error: 'Not authenticated' };
@@ -221,7 +219,7 @@ export class ChatGateway
   @SubscribeMessage(WS_EVENTS.JOIN_CONVERSATION)
   async handleJoinConversation(
     @ConnectedSocket() client: AuthenticatedSocket,
-    @MessageBody() data: JoinConversationDto,
+    @MessageBody() data: JoinConversationDto
   ) {
     const userId = client.userId;
     if (!userId) {
@@ -240,7 +238,7 @@ export class ChatGateway
 
       this.logger.log(`User ${userId} joined conversation ${data.conversationId}`);
       return { success: true };
-    } catch (error: any) {
+    } catch (error) {
       const code = this.errorCode(error);
       client.emit(WS_EVENTS.ERROR, {
         message: 'Cannot join conversation',
@@ -258,7 +256,7 @@ export class ChatGateway
   @SubscribeMessage(WS_EVENTS.LEAVE_CONVERSATION)
   handleLeaveConversation(
     @ConnectedSocket() client: AuthenticatedSocket,
-    @MessageBody() data: JoinConversationDto,
+    @MessageBody() data: JoinConversationDto
   ) {
     client.leave(`conversation:${data.conversationId}`);
     return { success: true };
@@ -270,7 +268,7 @@ export class ChatGateway
   @SubscribeMessage(WS_EVENTS.SEND_MESSAGE)
   async handleSendMessage(
     @ConnectedSocket() client: AuthenticatedSocket,
-    @MessageBody() data: SendMessageDto,
+    @MessageBody() data: SendMessageDto
   ) {
     const userId = client.userId;
     if (!userId) {
@@ -282,18 +280,16 @@ export class ChatGateway
       const message = await this.chatService.sendMessage(userId, data);
 
       // Broadcast to conversation room
-      this.server
-        .to(`conversation:${data.conversationId}`)
-        .emit(WS_EVENTS.NEW_MESSAGE, message);
+      this.server.to(`conversation:${data.conversationId}`).emit(WS_EVENTS.NEW_MESSAGE, message);
 
       // Push the recipient if they are not in the room (fire-and-forget)
       void this.pushIfRecipientAway(data.conversationId, userId);
 
       this.logger.log(`Message sent in conversation ${data.conversationId}`);
       return { success: true, message };
-    } catch (error: any) {
+    } catch (error) {
       this.logSendFailure(error);
-      const message = error.message || 'Failed to send message';
+      const message = messageOf(error) || 'Failed to send message';
       const code = this.errorCode(error);
       client.emit(WS_EVENTS.ERROR, {
         message,
@@ -311,7 +307,7 @@ export class ChatGateway
   @SubscribeMessage(WS_EVENTS.MARK_READ)
   async handleMarkRead(
     @ConnectedSocket() client: AuthenticatedSocket,
-    @MessageBody() data: MarkReadDto,
+    @MessageBody() data: MarkReadDto
   ) {
     const userId = client.userId;
     if (!userId) {
@@ -331,9 +327,9 @@ export class ChatGateway
           .emit(WS_EVENTS.MESSAGE_READ, payload);
       }
       return { success: true };
-    } catch (error: any) {
+    } catch (error) {
       const code = this.errorCode(error);
-      const message = error?.message || 'Failed to mark as read';
+      const message = messageOf(error) || 'Failed to mark as read';
       client.emit(WS_EVENTS.ERROR, {
         message,
         code,
@@ -350,7 +346,7 @@ export class ChatGateway
   @SubscribeMessage(WS_EVENTS.TYPING)
   async handleTyping(
     @ConnectedSocket() client: AuthenticatedSocket,
-    @MessageBody() data: TypingIndicatorDto,
+    @MessageBody() data: TypingIndicatorDto
   ) {
     const userId = client.userId;
     if (!userId) {
@@ -359,7 +355,7 @@ export class ChatGateway
 
     try {
       await this.chatService.assertCanAccess(userId, data.conversationId);
-    } catch (error: any) {
+    } catch (error) {
       const code = this.errorCode(error);
       client.emit(WS_EVENTS.ERROR, {
         message: 'Cannot send typing indicator',
@@ -371,13 +367,11 @@ export class ChatGateway
     }
 
     // Broadcast typing status to conversation room (except sender)
-    client
-      .to(`conversation:${data.conversationId}`)
-      .emit(WS_EVENTS.USER_TYPING, {
-        userId,
-        isTyping: data.isTyping,
-        conversationId: data.conversationId,
-      });
+    client.to(`conversation:${data.conversationId}`).emit(WS_EVENTS.USER_TYPING, {
+      userId,
+      isTyping: data.isTyping,
+      conversationId: data.conversationId,
+    });
 
     return { success: true };
   }
@@ -390,8 +384,8 @@ export class ChatGateway
     try {
       const sockets = await this.fetchRoomSockets(`user:${userId}`);
       return sockets.length > 0;
-    } catch (error: any) {
-      this.logger.warn(`Online check failed for ${userId}: ${error?.message}`);
+    } catch (error) {
+      this.logger.warn(`Online check failed for ${userId}: ${messageOf(error)}`);
       return true;
     }
   }
@@ -417,9 +411,9 @@ export class ChatGateway
           );
         }),
       ]);
-    } catch (error: any) {
+    } catch (error) {
       this.logger.warn(
-        `Cluster-wide socket lookup for ${room} failed, using local sockets: ${error?.message}`
+        `Cluster-wide socket lookup for ${room} failed, using local sockets: ${messageOf(error)}`
       );
       return this.server.local.in(room).fetchSockets();
     } finally {
@@ -430,7 +424,7 @@ export class ChatGateway
   /**
    * Send notification to specific user
    */
-  sendToUser(userId: string, event: string, data: any) {
+  sendToUser(userId: string, event: string, data: unknown) {
     this.server.to(`user:${userId}`).emit(event, data);
   }
 
@@ -440,15 +434,15 @@ export class ChatGateway
    */
   private async broadcastPresence(
     userId: string,
-    event: typeof WS_EVENTS.USER_ONLINE | typeof WS_EVENTS.USER_OFFLINE,
+    event: typeof WS_EVENTS.USER_ONLINE | typeof WS_EVENTS.USER_OFFLINE
   ) {
     try {
       const peerIds = await this.chatService.getPresencePeerIds(userId);
       // An empty room list would broadcast to everyone, so bail out first
       if (peerIds.length === 0) return;
       this.server.to(peerIds.map((id) => `user:${id}`)).emit(event, { userId });
-    } catch (error: any) {
-      this.logger.warn(`Presence broadcast failed for ${userId}: ${error?.message}`);
+    } catch (error) {
+      this.logger.warn(`Presence broadcast failed for ${userId}: ${messageOf(error)}`);
     }
   }
 
@@ -470,8 +464,8 @@ export class ChatGateway
         .map((socket) => socket.data?.userId)
         .filter((id): id is string => typeof id === 'string');
       await this.notifications.notifyNewMessage({ conversationId, senderId, presentUserIds });
-    } catch (error: any) {
-      this.logger.warn(`Message push skipped for ${conversationId}: ${error?.message}`);
+    } catch (error) {
+      this.logger.warn(`Message push skipped for ${conversationId}: ${messageOf(error)}`);
     }
   }
 
@@ -510,8 +504,8 @@ export class ChatGateway
           socket.disconnect(true);
         }
       }
-    } catch (error: any) {
-      this.logger.warn(`Could not close sockets of user ${userId}: ${error?.message}`);
+    } catch (error) {
+      this.logger.warn(`Could not close sockets of user ${userId}: ${messageOf(error)}`);
     }
   }
 
@@ -538,9 +532,11 @@ export class ChatGateway
   }
 
   /** Stable machine-readable code for the mobile client. */
-  private errorCode(error: any): string {
-    const response = error?.getResponse?.();
-    return (typeof response === 'object' && response?.code) || CONVERSATION_UNAVAILABLE;
+  private errorCode(error: unknown): string {
+    const response = (error as { getResponse?: () => unknown } | null)?.getResponse?.();
+    const code =
+      typeof response === 'object' ? (response as { code?: string } | null)?.code : undefined;
+    return code || CONVERSATION_UNAVAILABLE;
   }
 
   /** Remove both users' sockets from the conversation room after a block. */
@@ -557,8 +553,8 @@ export class ChatGateway
           conversationId,
         });
       }
-    } catch (error: any) {
-      this.logger.error(`Failed to evict from conversation: ${error?.message}`);
+    } catch (error) {
+      this.logger.error(`Failed to evict from conversation: ${messageOf(error)}`);
     }
   }
 

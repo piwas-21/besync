@@ -20,6 +20,7 @@ import {
 import { ApiTags, ApiOperation, ApiBearerAuth, ApiResponse } from '@nestjs/swagger';
 import { AuthService } from '../services/auth.service';
 import { JwtAuthGuard } from '../guards/jwt-auth.guard';
+import type { AuthenticatedRequest } from '../types/authenticated-request';
 import { RegisterDto } from '../dto/register.dto';
 import { LoginDto } from '../dto/login.dto';
 import { VerifyEmailDto, ResendVerificationDto } from '../dto/verify-email.dto';
@@ -35,7 +36,10 @@ export class AuthController {
   @Post('register')
   @ApiOperation({ summary: 'Register a new user' })
   @ApiResponse({ status: 201, description: 'User registered successfully' })
-  @ApiResponse({ status: 400, description: 'Validation failed, or the account could not be created' })
+  @ApiResponse({
+    status: 400,
+    description: 'Validation failed, or the account could not be created',
+  })
   async register(@Body() dto: RegisterDto) {
     return this.authService.register(dto);
   }
@@ -100,14 +104,17 @@ export class AuthController {
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Link a Google / Apple identity to the signed-in account' })
   @ApiResponse({ status: 409, description: 'Identity already linked to another account' })
-  async linkSocial(@Request() req: any, @Body() dto: SocialLoginDto) {
+  async linkSocial(@Request() req: AuthenticatedRequest, @Body() dto: SocialLoginDto) {
     return this.authService.linkSocial(req.user.sub, dto);
   }
 
   @Post('refresh')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Exchange a refresh token for a new access + refresh token (rotation)' })
-  @ApiResponse({ status: 200, description: 'New token pair; the presented refresh token is revoked' })
+  @ApiResponse({
+    status: 200,
+    description: 'New token pair; the presented refresh token is revoked',
+  })
   @ApiResponse({ status: 401, description: 'Invalid, expired or reused refresh token' })
   async refresh(@Body() dto: RefreshTokenDto) {
     return this.authService.refreshSession(dto.refreshToken);
@@ -117,7 +124,7 @@ export class AuthController {
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Get current user' })
-  async me(@Request() req: any) {
+  async me(@Request() req: AuthenticatedRequest) {
     return this.authService.getCurrentUser(req.user.sub);
   }
 
@@ -126,7 +133,7 @@ export class AuthController {
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Logout: revoke this session (refresh token + access token)' })
-  async logout(@Request() req: any, @Body() dto: LogoutDto) {
+  async logout(@Request() req: AuthenticatedRequest, @Body() dto: LogoutDto) {
     return this.authService.logout(req.user.sub, {
       jti: req.user.jti,
       sessionId: req.user.sid,
@@ -139,8 +146,7 @@ export class AuthController {
   @UseGuards(JwtAuthGuard)
   @ApiBearerAuth()
   @ApiOperation({ summary: 'Log out everywhere: revoke every session of this account' })
-  async logoutAll(@Request() req: any) {
+  async logoutAll(@Request() req: AuthenticatedRequest) {
     return this.authService.logoutAll(req.user.sub);
   }
 }
-

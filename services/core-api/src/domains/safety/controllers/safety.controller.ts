@@ -53,7 +53,7 @@ export class SafetyController {
   @ApiOperation({ summary: 'Unblock a user' })
   async unblockUser(
     @CurrentUser('id') userId: string,
-    @Param('blockedUserId', ParseUUIDPipe) blockedUserId: string,
+    @Param('blockedUserId', ParseUUIDPipe) blockedUserId: string
   ): Promise<void> {
     await this.safetyService.unblockUser(userId, blockedUserId);
   }
@@ -86,7 +86,7 @@ export class SafetyController {
   updateReport(
     @CurrentUser('id') adminId: string,
     @Param('id', ParseUUIDPipe) id: string,
-    @Body() dto: UpdateReportDto,
+    @Body() dto: UpdateReportDto
   ) {
     return this.safetyService.updateReport(adminId, id, dto);
   }

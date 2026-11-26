@@ -40,10 +40,18 @@ describe('SyncSignalController', () => {
     await controller.sendSignal(premiumReq, { toUserId: 'user-9', message: 'A thoughtful note' });
 
     expect(mockSyncSignalService.sendSignal).toHaveBeenNthCalledWith(
-      1, 'user-1', 'user-9', 'A thoughtful note', false,
+      1,
+      'user-1',
+      'user-9',
+      'A thoughtful note',
+      false
     );
     expect(mockSyncSignalService.sendSignal).toHaveBeenNthCalledWith(
-      2, 'user-2', 'user-9', 'A thoughtful note', true,
+      2,
+      'user-2',
+      'user-9',
+      'A thoughtful note',
+      true
     );
   });
 

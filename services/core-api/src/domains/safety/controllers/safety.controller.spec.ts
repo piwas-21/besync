@@ -7,17 +7,9 @@
 
 import 'reflect-metadata';
 import { Test } from '@nestjs/testing';
-import {
-  BadRequestException,
-  Injectable,
-  NotFoundException,
-  ValidationPipe,
-} from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException, ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import {
-  FastifyAdapter,
-  NestFastifyApplication,
-} from '@nestjs/platform-fastify';
+import { FastifyAdapter, NestFastifyApplication } from '@nestjs/platform-fastify';
 import { PassportModule, PassportStrategy } from '@nestjs/passport';
 import { JwtModule, JwtService } from '@nestjs/jwt';
 import { ExtractJwt, Strategy } from 'passport-jwt';
@@ -78,7 +70,7 @@ async function buildApp(adminIds: string | undefined) {
 
   const app = moduleRef.createNestApplication<NestFastifyApplication>(new FastifyAdapter());
   app.useGlobalPipes(
-    new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }),
+    new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true })
   );
   await app.init();
   await app.getHttpAdapter().getInstance().ready();
@@ -105,7 +97,11 @@ describe('SafetyController', () => {
     ['POST', '/safety/reports'],
     ['GET', '/safety/admin/reports'],
   ])('%s %s without JWT returns 401', async (method, url) => {
-    const res = await app.inject({ method: method as any, url, payload: method === 'POST' ? {} : undefined });
+    const res = await app.inject({
+      method: method as any,
+      url,
+      payload: method === 'POST' ? {} : undefined,
+    });
     expect(res.statusCode).toBe(401);
   });
 
@@ -144,7 +140,7 @@ describe('SafetyController', () => {
     const ok = await app.inject({
       method: 'GET',
       url: '/safety/blocks?limit=30',
-      headers: auth(ME)
+      headers: auth(ME),
     });
     expect(ok.statusCode).toBe(200);
     expect(service.listBlocks).toHaveBeenCalledWith(ME, 30);
@@ -157,7 +153,7 @@ describe('SafetyController', () => {
       const res = await app.inject({
         method: 'GET',
         url: `/safety/blocks?${query}`,
-        headers: auth(ME)
+        headers: auth(ME),
       });
       expect(res.statusCode).toBe(400);
     }
@@ -200,7 +196,11 @@ describe('SafetyController', () => {
   });
 
   it('admin routes return 403 for a non-admin user', async () => {
-    const list = await app.inject({ method: 'GET', url: '/safety/admin/reports', headers: auth(ME) });
+    const list = await app.inject({
+      method: 'GET',
+      url: '/safety/admin/reports',
+      headers: auth(ME),
+    });
     const patch = await app.inject({
       method: 'PATCH',
       url: `/safety/admin/reports/${OTHER}`,
@@ -247,7 +247,11 @@ describe('SafetyController', () => {
 describe('AdminGuard without ADMIN_USER_IDS', () => {
   it.each([undefined, '', ' , '])('nobody is admin when env is %j', async (value) => {
     const { app, auth } = await buildApp(value);
-    const res = await app.inject({ method: 'GET', url: '/safety/admin/reports', headers: auth(ADMIN) });
+    const res = await app.inject({
+      method: 'GET',
+      url: '/safety/admin/reports',
+      headers: auth(ADMIN),
+    });
     expect(res.statusCode).toBe(403);
     await app.close();
   });
@@ -279,7 +283,7 @@ describe('POST /safety/reports quota is not spent on client errors', () => {
   const send = (
     app: NestFastifyApplication,
     headers: { authorization: string },
-    payload: Record<string, unknown>,
+    payload: Record<string, unknown>
   ) => app.inject({ method: 'POST', url: '/safety/reports', headers, payload });
 
   it('400 (validation) and 404 (unknown user) do not count towards the 10/hour limit', async () => {

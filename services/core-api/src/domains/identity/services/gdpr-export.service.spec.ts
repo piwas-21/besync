@@ -49,7 +49,14 @@ function baseUser(overrides: Record<string, unknown> = {}) {
       livePhotoUrl: null,
       routineHash: 'hash',
       photos: [
-        { id: 'ph1', url: 'https://cdn/photos/a.jpg', isPrimary: true, isLive: false, order: 0, createdAt: created },
+        {
+          id: 'ph1',
+          url: 'https://cdn/photos/a.jpg',
+          isPrimary: true,
+          isLive: false,
+          order: 0,
+          createdAt: created,
+        },
       ],
       prompts: [
         {
@@ -110,11 +117,21 @@ describe('GdprExportService', () => {
 
       expect(result).toHaveProperty('exportedAt');
       expect(result.gdprArticle).toBe('Art. 15 / Art. 20');
-      expect(result.user).toMatchObject({ id: USER_ID, email: 'test@besync.app', accountStatus: 'ACTIVE' });
+      expect(result.user).toMatchObject({
+        id: USER_ID,
+        email: 'test@besync.app',
+        accountStatus: 'ACTIVE',
+      });
       expect(result.profile).toMatchObject({ displayName: 'Test User', bio: 'Hello world' });
       expect(result.interactions).toEqual({ sentLikes: [], receivedLikes: [], blockedUsers: [] });
       expect(result.photos).toEqual([
-        { url: 'https://cdn/photos/a.jpg', isPrimary: true, isLive: false, order: 0, uploadedAt: created },
+        {
+          url: 'https://cdn/photos/a.jpg',
+          isPrimary: true,
+          isLive: false,
+          order: 0,
+          uploadedAt: created,
+        },
       ]);
     });
 
@@ -130,7 +147,9 @@ describe('GdprExportService', () => {
 
     it('includes sent and received likes and blocks', async () => {
       prisma.like.findMany
-        .mockResolvedValueOnce([{ fromUserId: USER_ID, toUserId: OTHER_ID, createdAt: created, expiresAt: later }])
+        .mockResolvedValueOnce([
+          { fromUserId: USER_ID, toUserId: OTHER_ID, createdAt: created, expiresAt: later },
+        ])
         .mockResolvedValueOnce([{ fromUserId: 'user-789', toUserId: USER_ID, createdAt: created }]);
       prisma.block.findMany.mockResolvedValue([
         { blockerUserId: USER_ID, blockedUserId: 'user-bad', reason: 'rude', createdAt: created },
@@ -139,7 +158,9 @@ describe('GdprExportService', () => {
       const result = await build();
 
       expect(result.interactions.sentLikes).toHaveLength(1);
-      expect(result.interactions.receivedLikes).toEqual([{ fromUserId: 'user-789', createdAt: created }]);
+      expect(result.interactions.receivedLikes).toEqual([
+        { fromUserId: 'user-789', createdAt: created },
+      ]);
       expect(result.interactions.blockedUsers).toEqual([
         { blockedUserId: 'user-bad', reason: 'rude', createdAt: created },
       ]);
@@ -191,7 +212,7 @@ describe('GdprExportService', () => {
       const result = await build();
 
       expect(prisma.message.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({ where: { senderId: USER_ID } }),
+        expect.objectContaining({ where: { senderId: USER_ID } })
       );
       expect(result.messages.sent).toEqual([
         {
@@ -219,7 +240,7 @@ describe('GdprExportService', () => {
       expect(result.messages.sent[0].otherParticipantId).toBe(OTHER_ID);
     });
 
-    it('never selects other people\'s messages (the query is filtered by sender)', async () => {
+    it("never selects other people's messages (the query is filtered by sender)", async () => {
       await build();
 
       const query = prisma.message.findMany.mock.calls[0][0];
@@ -229,7 +250,10 @@ describe('GdprExportService', () => {
 
     it('returns them oldest first and flags a cut-off when there are more than the limit', async () => {
       const rows = Array.from({ length: MESSAGE_EXPORT_LIMIT + 1 }, (_, i) =>
-        message({ id: `m${MESSAGE_EXPORT_LIMIT - i}`, createdAt: new Date(created.getTime() + (MESSAGE_EXPORT_LIMIT - i)) }),
+        message({
+          id: `m${MESSAGE_EXPORT_LIMIT - i}`,
+          createdAt: new Date(created.getTime() + (MESSAGE_EXPORT_LIMIT - i)),
+        })
       ); // newest first, as queried
       prisma.message.findMany.mockResolvedValue(rows);
 
@@ -274,7 +298,10 @@ describe('GdprExportService', () => {
 
       expect(prisma.syncSignal.findMany.mock.calls[0][0].where).toEqual({ fromUserId: USER_ID });
       expect(prisma.syncSignal.findMany.mock.calls[1][0].where).toEqual({ toUserId: USER_ID });
-      expect(result.syncSignals.sent[0]).toMatchObject({ toUserId: OTHER_ID, message: 'I love your hiking photos' });
+      expect(result.syncSignals.sent[0]).toMatchObject({
+        toUserId: OTHER_ID,
+        message: 'I love your hiking photos',
+      });
       expect(result.syncSignals.received).toEqual([
         {
           fromUserId: OTHER_ID,
@@ -307,7 +334,13 @@ describe('GdprExportService', () => {
 
       expect(prisma.report.findMany.mock.calls[0][0].where).toEqual({ reporterId: USER_ID });
       expect(result.reports).toEqual([
-        { reportedUserId: OTHER_ID, reason: 'SPAM', description: 'sent me spam', status: 'PENDING', filedAt: created },
+        {
+          reportedUserId: OTHER_ID,
+          reason: 'SPAM',
+          description: 'sent me spam',
+          status: 'PENDING',
+          filedAt: created,
+        },
       ]);
       expect(JSON.stringify(result)).not.toContain('admin-secret');
     });
@@ -343,7 +376,11 @@ describe('GdprExportService', () => {
       const result = await build();
 
       expect(vault.getVault).toHaveBeenCalledWith(USER_ID);
-      expect(result.vault).toEqual({ dealbreakers: { smoking: 'never' }, createdAt: created, updatedAt: later });
+      expect(result.vault).toEqual({
+        dealbreakers: { smoking: 'never' },
+        createdAt: created,
+        updatedAt: later,
+      });
       expect(JSON.stringify(result)).not.toContain('dealbreakersEncrypted');
     });
 
@@ -404,9 +441,13 @@ describe('GdprExportService', () => {
       const result = await build();
 
       expect(prisma.subscription.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({ where: { userId: USER_ID } }),
+        expect.objectContaining({ where: { userId: USER_ID } })
       );
-      expect(result.subscriptions[0]).toMatchObject({ tier: 'MONTHLY', amount: '4.99', storeTransactionId: 'tx-1' });
+      expect(result.subscriptions[0]).toMatchObject({
+        tier: 'MONTHLY',
+        amount: '4.99',
+        storeTransactionId: 'tx-1',
+      });
       expect(result.subscriptions[0]).not.toHaveProperty('userId');
     });
 
@@ -420,8 +461,12 @@ describe('GdprExportService', () => {
 
       expect(prisma.paymentWebhookEvent.findMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { type: 'PREMIUM_PAUSE', appUserId: USER_ID, id: { startsWith: `pause:${USER_ID}:` } },
-        }),
+          where: {
+            type: 'PREMIUM_PAUSE',
+            appUserId: USER_ID,
+            id: { startsWith: `pause:${USER_ID}:` },
+          },
+        })
       );
       expect(result.premiumPauses).toEqual([
         { sequence: 1, pausedAt: created },
@@ -442,7 +487,11 @@ describe('GdprExportService', () => {
           lastSeenAt: later,
         },
       ]);
-      prisma.notificationPreference.findUnique.mockResolvedValue({ userId: USER_ID, newMatch: true, newMessage: false });
+      prisma.notificationPreference.findUnique.mockResolvedValue({
+        userId: USER_ID,
+        newMatch: true,
+        newMessage: false,
+      });
 
       const result = await build();
 
@@ -470,12 +519,18 @@ describe('GdprExportService', () => {
 
       const result = await build();
 
-      expect(prisma.consentRecord.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { userId: USER_ID } }));
+      expect(prisma.consentRecord.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { userId: USER_ID } })
+      );
       expect(result.consent.history).toEqual([
         { type: 'DATA_PROCESSING', granted: true, version: '2026-01', recordedAt: created },
         { type: 'DATA_PROCESSING', granted: false, version: '2026-06', recordedAt: later },
       ]);
-      expect(result.consent.current.dataProcessing).toEqual({ granted: false, version: '2026-06', recordedAt: later });
+      expect(result.consent.current.dataProcessing).toEqual({
+        granted: false,
+        version: '2026-06',
+        recordedAt: later,
+      });
       expect(result.consent.current.privacyPolicy).toBeNull();
     });
   });
@@ -483,7 +538,12 @@ describe('GdprExportService', () => {
   describe('secrets never leave', () => {
     it('contains no password hash, token version, social sub, push token or Soul ID token', async () => {
       prisma.deviceToken.findMany.mockResolvedValue([
-        { token: 'ExponentPushToken[abc]', platform: 'android', createdAt: created, lastSeenAt: later },
+        {
+          token: 'ExponentPushToken[abc]',
+          platform: 'android',
+          createdAt: created,
+          lastSeenAt: later,
+        },
       ]);
 
       const json = JSON.stringify(await build());
@@ -508,7 +568,9 @@ describe('GdprExportService', () => {
 
     expect(prisma.user.findUnique.mock.calls[0][0].where).toEqual({ id: USER_ID });
     expect(prisma.deviceToken.findMany.mock.calls[0][0].where).toEqual({ userId: USER_ID });
-    expect(prisma.notificationPreference.findUnique.mock.calls[0][0].where).toEqual({ userId: USER_ID });
+    expect(prisma.notificationPreference.findUnique.mock.calls[0][0].where).toEqual({
+      userId: USER_ID,
+    });
     expect(prisma.consentRecord.findMany.mock.calls[0][0].where).toEqual({ userId: USER_ID });
   });
 });

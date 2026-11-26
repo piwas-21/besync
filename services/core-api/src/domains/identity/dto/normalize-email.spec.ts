@@ -22,7 +22,9 @@ describe('email DTO transforms', () => {
   ];
 
   it.each(cases)('%s normalises the email before validation', async (_name, Dto, extra) => {
-    const dto = plainToInstance(Dto, { email: '  Person@Example.COM ', ...extra }) as { email: string };
+    const dto = plainToInstance(Dto, { email: '  Person@Example.COM ', ...extra }) as {
+      email: string;
+    };
 
     expect(dto.email).toBe('person@example.com');
     expect(await validate(dto)).toHaveLength(0);

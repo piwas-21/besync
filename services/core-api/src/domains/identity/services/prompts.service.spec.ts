@@ -43,7 +43,13 @@ describe('PromptsService.findPublicProfilePrompts', () => {
     profileService.resolveVisibleProfile.mockResolvedValue({ id: 'profile-1', userId: 'user-1' });
     prisma.profilePrompt.findMany.mockResolvedValue([
       // a row carrying columns that must not leak, in case the select ever widens
-      { ...row, profileId: 'profile-1', promptId: 'p-1', createdAt: new Date(), updatedAt: new Date() },
+      {
+        ...row,
+        profileId: 'profile-1',
+        promptId: 'p-1',
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      },
     ]);
 
     const result = await service.findPublicProfilePrompts('viewer-1', 'profile-1');
@@ -58,11 +64,11 @@ describe('PromptsService.findPublicProfilePrompts', () => {
 
   it('checks visibility for the viewer before reading any prompts', async () => {
     profileService.resolveVisibleProfile.mockRejectedValue(
-      new NotFoundException('Profile not found'),
+      new NotFoundException('Profile not found')
     );
 
     await expect(service.findPublicProfilePrompts('viewer-1', 'profile-1')).rejects.toThrow(
-      NotFoundException,
+      NotFoundException
     );
 
     expect(profileService.resolveVisibleProfile).toHaveBeenCalledWith('viewer-1', 'profile-1');

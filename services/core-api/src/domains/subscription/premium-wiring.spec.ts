@@ -24,10 +24,20 @@ const strategy = new JwtStrategy(config as any, prisma as any, blacklist as any)
 const syncController = new SyncSignalController(syncService as any);
 const discoveryController = new DiscoveryController(discoveryService as any);
 
-const scenarios: Array<[string, { subscriptionTier: string; subscriptionExpires: Date | null }, boolean]> = [
+const scenarios: Array<
+  [string, { subscriptionTier: string; subscriptionExpires: Date | null }, boolean]
+> = [
   ['FREE', { subscriptionTier: 'FREE', subscriptionExpires: null }, false],
-  ['active premium', { subscriptionTier: 'MONTHLY', subscriptionExpires: new Date(Date.now() + 5 * DAY_MS) }, true],
-  ['expired premium', { subscriptionTier: 'MONTHLY', subscriptionExpires: new Date(Date.now() - 5 * DAY_MS) }, false],
+  [
+    'active premium',
+    { subscriptionTier: 'MONTHLY', subscriptionExpires: new Date(Date.now() + 5 * DAY_MS) },
+    true,
+  ],
+  [
+    'expired premium',
+    { subscriptionTier: 'MONTHLY', subscriptionExpires: new Date(Date.now() - 5 * DAY_MS) },
+    false,
+  ],
 ];
 
 describe.each(scenarios)('%s user', (_label, subscription, expected) => {
@@ -35,7 +45,13 @@ describe.each(scenarios)('%s user', (_label, subscription, expected) => {
 
   beforeEach(async () => {
     jest.clearAllMocks();
-    prisma.user.findUnique.mockResolvedValue({ id: 'u1', email: 'a@b.c', accountStatus: 'ACTIVE', tokenVersion: 0, ...subscription });
+    prisma.user.findUnique.mockResolvedValue({
+      id: 'u1',
+      email: 'a@b.c',
+      accountStatus: 'ACTIVE',
+      tokenVersion: 0,
+      ...subscription,
+    });
     req = { user: await strategy.validate({ sub: 'u1', tv: 0 }) };
   });
 
@@ -44,8 +60,16 @@ describe.each(scenarios)('%s user', (_label, subscription, expected) => {
   });
 
   it('sync signal: sendSignal and remaining receive the flag', async () => {
-    await syncController.sendSignal(req, { toUserId: 'u2', message: 'a thoughtful message' } as any);
-    expect(syncService.sendSignal).toHaveBeenCalledWith('u1', 'u2', 'a thoughtful message', expected);
+    await syncController.sendSignal(req, {
+      toUserId: 'u2',
+      message: 'a thoughtful message',
+    } as any);
+    expect(syncService.sendSignal).toHaveBeenCalledWith(
+      'u1',
+      'u2',
+      'a thoughtful message',
+      expected
+    );
 
     const remaining = await syncController.getRemainingSignals(req);
     expect(syncService.getRemainingSignals).toHaveBeenCalledWith('u1', expected);

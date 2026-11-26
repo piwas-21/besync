@@ -50,7 +50,12 @@ describe('DeletionReauthService', () => {
   let service: DeletionReauthService;
 
   /** A password account (the default) and a social-only account (has_password false). */
-  const passwordAccount = () => ({ passwordHash, hasPassword: true, googleSub: 'g-sub-1', appleSub: null });
+  const passwordAccount = () => ({
+    passwordHash,
+    hasPassword: true,
+    googleSub: 'g-sub-1',
+    appleSub: null,
+  });
   const socialOnlyAccount = () => ({
     passwordHash: '$2b$04$unguessablerandomhashunguessablerandomhashunguessablera',
     hasPassword: false,
@@ -71,7 +76,7 @@ describe('DeletionReauthService', () => {
       verifier as never,
       backoff as never,
       redis as never,
-      config as never,
+      config as never
     );
   });
 
@@ -83,22 +88,26 @@ describe('DeletionReauthService', () => {
     });
 
     it('treats an empty password and a provider without a token as missing', async () => {
-      await expect(service.assertRecentAuth(USER_ID, { password: '' })).rejects.toThrow(UnauthorizedException);
+      await expect(service.assertRecentAuth(USER_ID, { password: '' })).rejects.toThrow(
+        UnauthorizedException
+      );
       await expect(
-        service.assertRecentAuth(USER_ID, { socialProvider: SocialProvider.GOOGLE }),
+        service.assertRecentAuth(USER_ID, { socialProvider: SocialProvider.GOOGLE })
       ).rejects.toThrow(UnauthorizedException);
       expect(verifier.verify).not.toHaveBeenCalled();
     });
 
     it('works when the body is absent altogether', async () => {
-      await expect(service.assertRecentAuth(USER_ID, undefined)).rejects.toThrow(UnauthorizedException);
+      await expect(service.assertRecentAuth(USER_ID, undefined)).rejects.toThrow(
+        UnauthorizedException
+      );
     });
   });
 
   describe('password', () => {
     it('accepts the correct password and clears the failure counter', async () => {
       await expect(
-        service.assertRecentAuth(USER_ID, { password: 'correct horse battery' }),
+        service.assertRecentAuth(USER_ID, { password: 'correct horse battery' })
       ).resolves.toBeUndefined();
 
       expect(backoff.reset).toHaveBeenCalledWith(DELETE_REAUTH_SCOPE, USER_ID);
@@ -107,25 +116,33 @@ describe('DeletionReauthService', () => {
 
     it('rejects a wrong password with 401 and counts it against the user', async () => {
       await expect(service.assertRecentAuth(USER_ID, { password: 'wrong' })).rejects.toThrow(
-        UnauthorizedException,
+        UnauthorizedException
       );
 
-      expect(backoff.recordFailure).toHaveBeenCalledWith(DELETE_REAUTH_SCOPE, USER_ID, DELETE_REAUTH_POLICY);
+      expect(backoff.recordFailure).toHaveBeenCalledWith(
+        DELETE_REAUTH_SCOPE,
+        USER_ID,
+        DELETE_REAUTH_POLICY
+      );
       expect(backoff.reset).not.toHaveBeenCalled();
     });
 
     it('a wrong password on an account with a linked provider points to "Forgot password"', async () => {
       prisma.user.findUnique.mockResolvedValue(passwordAccount()); // googleSub set
       await expect(service.assertRecentAuth(USER_ID, { password: 'wrong' })).rejects.toThrow(
-        WRONG_PASSWORD_LINKED_MESSAGE,
+        WRONG_PASSWORD_LINKED_MESSAGE
       );
       expect(WRONG_PASSWORD_LINKED_MESSAGE).toMatch(/Forgot password/);
     });
 
     it('a wrong password on an account without a linked provider keeps the plain message', async () => {
-      prisma.user.findUnique.mockResolvedValue({ ...passwordAccount(), googleSub: null, appleSub: null });
+      prisma.user.findUnique.mockResolvedValue({
+        ...passwordAccount(),
+        googleSub: null,
+        appleSub: null,
+      });
       await expect(service.assertRecentAuth(USER_ID, { password: 'wrong' })).rejects.toThrow(
-        new UnauthorizedException(WRONG_PASSWORD_MESSAGE),
+        new UnauthorizedException(WRONG_PASSWORD_MESSAGE)
       );
     });
 
@@ -135,7 +152,7 @@ describe('DeletionReauthService', () => {
           password: 'wrong',
           socialProvider: SocialProvider.GOOGLE,
           idToken: fakeJwt(nowSeconds()),
-        }),
+        })
       ).rejects.toThrow(UnauthorizedException);
       expect(verifier.verify).not.toHaveBeenCalled();
     });
@@ -147,7 +164,7 @@ describe('DeletionReauthService', () => {
       const compare = jest.spyOn(bcrypt, 'compare');
 
       await expect(
-        service.assertRecentAuth(USER_ID, { password: 'correct horse battery' }),
+        service.assertRecentAuth(USER_ID, { password: 'correct horse battery' })
       ).rejects.toMatchObject({ status: 429 });
 
       expect(backoff.assertNotLocked).toHaveBeenCalledWith(DELETE_REAUTH_SCOPE, USER_ID);
@@ -167,13 +184,17 @@ describe('DeletionReauthService', () => {
 
   describe('one kind of proof per account', () => {
     it('a password account must use the password: a valid social token is refused (and not even verified)', async () => {
-      verifier.verify.mockResolvedValue({ provider: 'google', sub: 'g-sub-1', emailVerified: true });
+      verifier.verify.mockResolvedValue({
+        provider: 'google',
+        sub: 'g-sub-1',
+        emailVerified: true,
+      });
 
       await expect(
         service.assertRecentAuth(USER_ID, {
           socialProvider: SocialProvider.GOOGLE,
           idToken: fakeJwt(nowSeconds()),
-        }),
+        })
       ).rejects.toThrow(USE_PASSWORD_MESSAGE);
 
       expect(verifier.verify).not.toHaveBeenCalled();
@@ -184,7 +205,9 @@ describe('DeletionReauthService', () => {
       prisma.user.findUnique.mockResolvedValue(socialOnlyAccount());
       const compare = jest.spyOn(bcrypt, 'compare');
 
-      await expect(service.assertRecentAuth(USER_ID, { password: 'anything' })).rejects.toThrow(USE_SOCIAL_MESSAGE);
+      await expect(service.assertRecentAuth(USER_ID, { password: 'anything' })).rejects.toThrow(
+        USE_SOCIAL_MESSAGE
+      );
 
       expect(compare).not.toHaveBeenCalled();
       expect(backoff.recordFailure).not.toHaveBeenCalled();
@@ -193,14 +216,18 @@ describe('DeletionReauthService', () => {
 
     it('a social-only account that also sends a password is judged by the token alone', async () => {
       prisma.user.findUnique.mockResolvedValue(socialOnlyAccount());
-      verifier.verify.mockResolvedValue({ provider: 'google', sub: 'g-sub-1', emailVerified: true });
+      verifier.verify.mockResolvedValue({
+        provider: 'google',
+        sub: 'g-sub-1',
+        emailVerified: true,
+      });
 
       await expect(
         service.assertRecentAuth(USER_ID, {
           password: 'ignored',
           socialProvider: SocialProvider.GOOGLE,
           idToken: fakeJwt(nowSeconds() - 10),
-        }),
+        })
       ).resolves.toBeUndefined();
     });
   });
@@ -210,7 +237,7 @@ describe('DeletionReauthService', () => {
       redis.isConnected.mockReturnValue(false);
 
       await expect(
-        service.assertRecentAuth(USER_ID, { password: 'correct horse battery' }),
+        service.assertRecentAuth(USER_ID, { password: 'correct horse battery' })
       ).rejects.toThrow(ServiceUnavailableException);
 
       expect(backoff.assertNotLocked).not.toHaveBeenCalled();
@@ -222,7 +249,7 @@ describe('DeletionReauthService', () => {
       config.get.mockReturnValue(undefined);
 
       await expect(service.assertRecentAuth(USER_ID, { password: 'x' })).rejects.toThrow(
-        ServiceUnavailableException,
+        ServiceUnavailableException
       );
     });
 
@@ -231,7 +258,7 @@ describe('DeletionReauthService', () => {
       config.get.mockReturnValue('development');
 
       await expect(
-        service.assertRecentAuth(USER_ID, { password: 'correct horse battery' }),
+        service.assertRecentAuth(USER_ID, { password: 'correct horse battery' })
       ).resolves.toBeUndefined();
     });
   });
@@ -244,10 +271,17 @@ describe('DeletionReauthService', () => {
     });
 
     it('accepts a fresh token whose sub is the one linked to the account', async () => {
-      verifier.verify.mockResolvedValue({ provider: 'google', sub: 'g-sub-1', emailVerified: true });
+      verifier.verify.mockResolvedValue({
+        provider: 'google',
+        sub: 'g-sub-1',
+        emailVerified: true,
+      });
 
       await expect(
-        service.assertRecentAuth(USER_ID, { socialProvider: SocialProvider.GOOGLE, idToken: token() }),
+        service.assertRecentAuth(USER_ID, {
+          socialProvider: SocialProvider.GOOGLE,
+          idToken: token(),
+        })
       ).resolves.toBeUndefined();
 
       expect(verifier.verify).toHaveBeenCalledWith(SocialProvider.GOOGLE, expect.any(String));
@@ -255,10 +289,17 @@ describe('DeletionReauthService', () => {
     });
 
     it('rejects (403) a valid token of a DIFFERENT social account', async () => {
-      verifier.verify.mockResolvedValue({ provider: 'google', sub: 'someone-else', emailVerified: true });
+      verifier.verify.mockResolvedValue({
+        provider: 'google',
+        sub: 'someone-else',
+        emailVerified: true,
+      });
 
       await expect(
-        service.assertRecentAuth(USER_ID, { socialProvider: SocialProvider.GOOGLE, idToken: token() }),
+        service.assertRecentAuth(USER_ID, {
+          socialProvider: SocialProvider.GOOGLE,
+          idToken: token(),
+        })
       ).rejects.toThrow(ForbiddenException);
       expect(backoff.recordFailure).toHaveBeenCalled();
     });
@@ -267,7 +308,10 @@ describe('DeletionReauthService', () => {
       verifier.verify.mockResolvedValue({ provider: 'apple', sub: 'a-sub', emailVerified: true });
 
       await expect(
-        service.assertRecentAuth(USER_ID, { socialProvider: SocialProvider.APPLE, idToken: token() }),
+        service.assertRecentAuth(USER_ID, {
+          socialProvider: SocialProvider.APPLE,
+          idToken: token(),
+        })
       ).rejects.toThrow(ForbiddenException);
     });
 
@@ -275,34 +319,49 @@ describe('DeletionReauthService', () => {
       verifier.verify.mockRejectedValue(new UnauthorizedException('Invalid social login token'));
 
       await expect(
-        service.assertRecentAuth(USER_ID, { socialProvider: SocialProvider.GOOGLE, idToken: 'forged' }),
+        service.assertRecentAuth(USER_ID, {
+          socialProvider: SocialProvider.GOOGLE,
+          idToken: 'forged',
+        })
       ).rejects.toThrow(UnauthorizedException);
-      expect(backoff.recordFailure).toHaveBeenCalledWith(DELETE_REAUTH_SCOPE, USER_ID, DELETE_REAUTH_POLICY);
+      expect(backoff.recordFailure).toHaveBeenCalledWith(
+        DELETE_REAUTH_SCOPE,
+        USER_ID,
+        DELETE_REAUTH_POLICY
+      );
     });
 
     it('rejects (401) a validly signed token that was issued too long ago (not a fresh sign-in)', async () => {
-      verifier.verify.mockResolvedValue({ provider: 'google', sub: 'g-sub-1', emailVerified: true });
+      verifier.verify.mockResolvedValue({
+        provider: 'google',
+        sub: 'g-sub-1',
+        emailVerified: true,
+      });
       const old = fakeJwt(nowSeconds() - MAX_SOCIAL_TOKEN_AGE_SECONDS - 120);
 
       await expect(
-        service.assertRecentAuth(USER_ID, { socialProvider: SocialProvider.GOOGLE, idToken: old }),
+        service.assertRecentAuth(USER_ID, { socialProvider: SocialProvider.GOOGLE, idToken: old })
       ).rejects.toThrow(/too old/);
     });
 
     it('rejects a token without an iat claim and one issued in the future', async () => {
-      verifier.verify.mockResolvedValue({ provider: 'google', sub: 'g-sub-1', emailVerified: true });
+      verifier.verify.mockResolvedValue({
+        provider: 'google',
+        sub: 'g-sub-1',
+        emailVerified: true,
+      });
 
       await expect(
         service.assertRecentAuth(USER_ID, {
           socialProvider: SocialProvider.GOOGLE,
           idToken: fakeJwt(undefined),
-        }),
+        })
       ).rejects.toThrow(UnauthorizedException);
       await expect(
         service.assertRecentAuth(USER_ID, {
           socialProvider: SocialProvider.GOOGLE,
           idToken: fakeJwt(nowSeconds() + 3600),
-        }),
+        })
       ).rejects.toThrow(UnauthorizedException);
     });
   });
@@ -310,6 +369,8 @@ describe('DeletionReauthService', () => {
   it('throws 404 when the user does not exist', async () => {
     prisma.user.findUnique.mockResolvedValue(null);
 
-    await expect(service.assertRecentAuth(USER_ID, { password: 'x' })).rejects.toThrow(NotFoundException);
+    await expect(service.assertRecentAuth(USER_ID, { password: 'x' })).rejects.toThrow(
+      NotFoundException
+    );
   });
 });

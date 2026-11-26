@@ -10,10 +10,7 @@ import 'reflect-metadata';
 import { Test } from '@nestjs/testing';
 import { INestApplication } from '@nestjs/common';
 import { GUARDS_METADATA } from '@nestjs/common/constants';
-import {
-  FastifyAdapter,
-  NestFastifyApplication,
-} from '@nestjs/platform-fastify';
+import { FastifyAdapter, NestFastifyApplication } from '@nestjs/platform-fastify';
 import { ConfigService } from '@nestjs/config';
 import { PassportModule } from '@nestjs/passport';
 import { JwtModule, JwtService } from '@nestjs/jwt';
@@ -68,9 +65,7 @@ describe('AlignmentController auth', () => {
       ],
     }).compile();
 
-    app = moduleRef.createNestApplication<NestFastifyApplication>(
-      new FastifyAdapter(),
-    );
+    app = moduleRef.createNestApplication<NestFastifyApplication>(new FastifyAdapter());
     await app.init();
     await app.getHttpAdapter().getInstance().ready();
     jwt = moduleRef.get(JwtService);
@@ -91,7 +86,7 @@ describe('AlignmentController auth', () => {
     async (url) => {
       const res = await app.inject({ method: 'POST', url, payload: {} });
       expect(res.statusCode).toBe(401);
-    },
+    }
   );
 
   it('POST with an invalid token returns 401', async () => {
@@ -144,15 +139,12 @@ describe('AlignmentController auth', () => {
     async (url) => {
       const res = await app.inject({ method: 'GET', url });
       expect(res.statusCode).toBe(200);
-    },
+    }
   );
 
   it('registers JwtAuthGuard on both POST handlers', () => {
     for (const method of ['calculateAlignment', 'getMutualAlignment'] as const) {
-      const guards = Reflect.getMetadata(
-        GUARDS_METADATA,
-        AlignmentController.prototype[method],
-      );
+      const guards = Reflect.getMetadata(GUARDS_METADATA, AlignmentController.prototype[method]);
       expect(guards).toContain(JwtAuthGuard);
     }
   });

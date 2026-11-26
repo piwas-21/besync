@@ -34,7 +34,7 @@ describe('PromptsController', () => {
     controller = module.get(PromptsController);
   });
 
-  it("getProfilePrompts passes the authenticated viewer to the public lookup", async () => {
+  it('getProfilePrompts passes the authenticated viewer to the public lookup', async () => {
     const answers = [{ id: 'pp-1', answer: 'Hiking' }];
     mockPromptsService.findPublicProfilePrompts.mockResolvedValue(answers);
 
@@ -42,7 +42,7 @@ describe('PromptsController', () => {
 
     expect(mockPromptsService.findPublicProfilePrompts).toHaveBeenCalledWith(
       'viewer-1',
-      '550e8400-e29b-41d4-a716-446655440000',
+      '550e8400-e29b-41d4-a716-446655440000'
     );
     expect(result).toBe(answers);
   });

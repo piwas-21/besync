@@ -31,14 +31,9 @@ import {
   HttpCode,
   HttpStatus,
 } from '@nestjs/common';
-import {
-  ApiTags,
-  ApiOperation,
-  ApiBearerAuth,
-  ApiResponse,
-  ApiParam,
-} from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiBearerAuth, ApiResponse, ApiParam } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../guards/jwt-auth.guard';
+import type { AuthenticatedRequest } from '../types/authenticated-request';
 import { PromptsService } from '../services/prompts.service';
 import { CreateProfilePromptDto } from '../dto/create-profile-prompt.dto';
 import { UpdateProfilePromptDto } from '../dto/update-profile-prompt.dto';
@@ -69,7 +64,7 @@ export class PromptsController {
   @ApiOperation({ summary: 'Get my prompt answers' })
   @ApiResponse({ status: 200, description: 'Prompt answers retrieved successfully' })
   @ApiResponse({ status: 404, description: 'Profile not found' })
-  async getMyPrompts(@Request() req: any) {
+  async getMyPrompts(@Request() req: AuthenticatedRequest) {
     return this.promptsService.findByUserId(req.user.sub);
   }
 
@@ -83,8 +78,8 @@ export class PromptsController {
     description: 'Profile not found (also returned for inactive, deleted or blocked users)',
   })
   async getProfilePrompts(
-    @Request() req: any,
-    @Param('id', ParseUUIDPipe) id: string,
+    @Request() req: AuthenticatedRequest,
+    @Param('id', ParseUUIDPipe) id: string
   ) {
     return this.promptsService.findPublicProfilePrompts(req.user.sub, id);
   }
@@ -96,10 +91,7 @@ export class PromptsController {
   @ApiResponse({ status: 400, description: 'Validation error' })
   @ApiResponse({ status: 404, description: 'Profile or prompt not found' })
   @ApiResponse({ status: 409, description: 'Prompt already used at another position' })
-  async addPromptAnswer(
-    @Request() req: any,
-    @Body() dto: CreateProfilePromptDto,
-  ) {
+  async addPromptAnswer(@Request() req: AuthenticatedRequest, @Body() dto: CreateProfilePromptDto) {
     return this.promptsService.upsertPromptAnswer(req.user.sub, dto);
   }
 
@@ -109,9 +101,9 @@ export class PromptsController {
   @ApiResponse({ status: 200, description: 'Prompt answer updated successfully' })
   @ApiResponse({ status: 404, description: 'No prompt at this position' })
   async updatePromptAnswer(
-    @Request() req: any,
+    @Request() req: AuthenticatedRequest,
     @Param('order', ParseIntPipe) order: number,
-    @Body() dto: UpdateProfilePromptDto,
+    @Body() dto: UpdateProfilePromptDto
   ) {
     return this.promptsService.updateAnswer(req.user.sub, order, dto);
   }
@@ -123,8 +115,8 @@ export class PromptsController {
   @ApiResponse({ status: 200, description: 'Prompt answer removed' })
   @ApiResponse({ status: 404, description: 'No prompt at this position' })
   async removePromptAnswer(
-    @Request() req: any,
-    @Param('order', ParseIntPipe) order: number,
+    @Request() req: AuthenticatedRequest,
+    @Param('order', ParseIntPipe) order: number
   ) {
     return this.promptsService.removePromptAnswer(req.user.sub, order);
   }

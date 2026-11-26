@@ -7,8 +7,14 @@ import { SubscriptionService } from './subscription.service';
 import { EntitlementService, PurchaseOwnerChangedError } from './entitlement.service';
 import { FakePrisma } from '../testing/fake-prisma';
 import { DAY_MS } from '../subscription.utils';
-import { DEFAULT_DAILY_PICKS, PREMIUM_DAILY_PICKS } from '../../connection/services/discovery.service';
-import { FREE_DAILY_LIMIT, PREMIUM_DAILY_LIMIT } from '../../connection/services/sync-signal.service';
+import {
+  DEFAULT_DAILY_PICKS,
+  PREMIUM_DAILY_PICKS,
+} from '../../connection/services/discovery.service';
+import {
+  FREE_DAILY_LIMIT,
+  PREMIUM_DAILY_LIMIT,
+} from '../../connection/services/sync-signal.service';
 
 const U1 = 'u1';
 const inDays = (days: number) => new Date(Date.now() + days * DAY_MS);
@@ -26,14 +32,26 @@ function setup(opts: { configured?: boolean } = {}) {
 
 const addPass = (db: FakePrisma, extra: Record<string, unknown> = {}) =>
   db.addSubscription({
-    userId: U1, tier: 'MONTHLY', startDate: inDays(-20), endDate: inDays(10), totalDays: 30, remainingDays: 30,
-    storeTransactionId: `tx-${Math.random()}`, store: 'PLAY_STORE', productId: 'premium_1m', ...extra,
+    userId: U1,
+    tier: 'MONTHLY',
+    startDate: inDays(-20),
+    endDate: inDays(10),
+    totalDays: 30,
+    remainingDays: 30,
+    storeTransactionId: `tx-${Math.random()}`,
+    store: 'PLAY_STORE',
+    productId: 'premium_1m',
+    ...extra,
   });
 
 /** Pauses already used by U1 (the per-user pause log). */
 const seedPauses = (db: FakePrisma, n: number) => {
   for (let i = 1; i <= n; i += 1) {
-    db.events.set(`pause:${U1}:${i}`, { id: `pause:${U1}:${i}`, type: 'PREMIUM_PAUSE', appUserId: U1 });
+    db.events.set(`pause:${U1}:${i}`, {
+      id: `pause:${U1}:${i}`,
+      type: 'PREMIUM_PAUSE',
+      appUserId: U1,
+    });
   }
 };
 
@@ -102,8 +120,17 @@ describe('SubscriptionService.getStatus', () => {
 
     const status = await service.getStatus(U1);
 
-    expect(status).toMatchObject({ isPremium: false, tier: 'FREE', expiresAt: null, store: null, remainingDays: null });
-    expect(status.limits).toEqual({ syncSignalsPerDay: FREE_DAILY_LIMIT, dailyPicks: DEFAULT_DAILY_PICKS });
+    expect(status).toMatchObject({
+      isPremium: false,
+      tier: 'FREE',
+      expiresAt: null,
+      store: null,
+      remainingDays: null,
+    });
+    expect(status.limits).toEqual({
+      syncSignalsPerDay: FREE_DAILY_LIMIT,
+      dailyPicks: DEFAULT_DAILY_PICKS,
+    });
   });
 
   it('paused: isPremium false, isFrozen true, remainingDays = saved days, expiresAt null, premium limits off', async () => {
@@ -112,8 +139,12 @@ describe('SubscriptionService.getStatus', () => {
     // paused passes are laid out from frozenAt: the window length is the saved time (12 days)
     const frozenAt = inDays(-1);
     addPass(db, {
-      isFrozen: true, frozenAt, startDate: frozenAt, endDate: new Date(frozenAt.getTime() + 12 * DAY_MS),
-      remainingDays: 12, status: 'FROZEN',
+      isFrozen: true,
+      frozenAt,
+      startDate: frozenAt,
+      endDate: new Date(frozenAt.getTime() + 12 * DAY_MS),
+      remainingDays: 12,
+      status: 'FROZEN',
     });
     seedPauses(db, 1);
 
@@ -150,13 +181,22 @@ describe('SubscriptionService pause / resume return the paused contract shape', 
 
     const paused = await service.pause(U1);
     expect(paused).toMatchObject({
-      isPremium: false, isFrozen: true, remainingDays: 10, expiresAt: null, freezesLeft: 4,
+      isPremium: false,
+      isFrozen: true,
+      remainingDays: 10,
+      expiresAt: null,
+      freezesLeft: 4,
       limits: { syncSignalsPerDay: FREE_DAILY_LIMIT, dailyPicks: DEFAULT_DAILY_PICKS },
     });
     await expect(service.pause(U1)).rejects.toThrow(ConflictException);
 
     const resumed = await service.resume(U1);
-    expect(resumed).toMatchObject({ isPremium: true, isFrozen: false, remainingDays: 10, freezesLeft: 4 });
+    expect(resumed).toMatchObject({
+      isPremium: true,
+      isFrozen: false,
+      remainingDays: 10,
+      freezesLeft: 4,
+    });
     expect(resumed.expiresAt).toBeInstanceOf(Date);
     await expect(service.resume(U1)).rejects.toThrow(ConflictException);
   });
@@ -177,14 +217,25 @@ describe('SubscriptionService.sync', () => {
     const { db, service, revenueCat } = setup({ configured: true });
     db.addUser(U1);
     revenueCat.getPurchases.mockResolvedValue([
-      { productId: 'premium_3m', transactionId: 'tx-1', store: 'APP_STORE', environment: 'PRODUCTION', purchasedAt: new Date() },
+      {
+        productId: 'premium_3m',
+        transactionId: 'tx-1',
+        store: 'APP_STORE',
+        environment: 'PRODUCTION',
+        purchasedAt: new Date(),
+      },
     ]);
 
     const first = await service.sync(U1);
     const second = await service.sync(U1);
 
     expect(revenueCat.getPurchases).toHaveBeenCalledWith(U1);
-    expect(first).toMatchObject({ isPremium: true, tier: 'QUARTERLY', store: 'APP_STORE', remainingDays: 90 });
+    expect(first).toMatchObject({
+      isPremium: true,
+      tier: 'QUARTERLY',
+      store: 'APP_STORE',
+      remainingDays: 90,
+    });
     expect(second.remainingDays).toBe(90);
     expect(db.rows(U1)).toHaveLength(1);
   });
@@ -194,7 +245,13 @@ describe('SubscriptionService.sync', () => {
     const { db, service, revenueCat } = setup({ configured: true });
     db.addUser(U1);
     revenueCat.getPurchases.mockResolvedValue([
-      { productId: 'premium_1m', transactionId: 'tx-race', store: 'APP_STORE', environment: 'PRODUCTION', purchasedAt: new Date() },
+      {
+        productId: 'premium_1m',
+        transactionId: 'tx-race',
+        store: 'APP_STORE',
+        environment: 'PRODUCTION',
+        purchasedAt: new Date(),
+      },
     ]);
     const entitlement = (service as any).entitlement as EntitlementService;
     const spy = jest.spyOn(entitlement, 'reconcilePurchases').mockRejectedValueOnce(dup);
@@ -214,7 +271,13 @@ describe('SubscriptionService.sync', () => {
     const { db, service, revenueCat } = setup({ configured: true });
     db.addUser(U1);
     revenueCat.getPurchases.mockResolvedValue([
-      { productId: 'premium_1m', transactionId: 'tx-moved', store: 'APP_STORE', environment: 'PRODUCTION', purchasedAt: new Date() },
+      {
+        productId: 'premium_1m',
+        transactionId: 'tx-moved',
+        store: 'APP_STORE',
+        environment: 'PRODUCTION',
+        purchasedAt: new Date(),
+      },
     ]);
     const spy = jest
       .spyOn((service as any).entitlement as EntitlementService, 'reconcilePurchases')
@@ -228,7 +291,13 @@ describe('SubscriptionService.sync', () => {
     const { db, service, revenueCat } = setup({ configured: true });
     db.addUser(U1);
     revenueCat.getPurchases.mockResolvedValue([
-      { productId: 'premium_1m', transactionId: 'tx-moving', store: 'APP_STORE', environment: 'PRODUCTION', purchasedAt: new Date() },
+      {
+        productId: 'premium_1m',
+        transactionId: 'tx-moving',
+        store: 'APP_STORE',
+        environment: 'PRODUCTION',
+        purchasedAt: new Date(),
+      },
     ]);
     const spy = jest
       .spyOn((service as any).entitlement as EntitlementService, 'reconcilePurchases')
@@ -248,7 +317,13 @@ describe('SubscriptionService.sync', () => {
     db.addUser(U1, { subscriptionTier: 'MONTHLY', subscriptionExpires: inDays(10) });
     addPass(db, { storeTransactionId: 'tx-live' }); // 10 days left
     revenueCat.getPurchases.mockResolvedValue([
-      { productId: 'premium_1m', transactionId: 'tx-old', store: 'APP_STORE', environment: 'PRODUCTION', purchasedAt: inDays(-200) },
+      {
+        productId: 'premium_1m',
+        transactionId: 'tx-old',
+        store: 'APP_STORE',
+        environment: 'PRODUCTION',
+        purchasedAt: inDays(-200),
+      },
     ]);
 
     const status = await service.sync(U1);
@@ -261,9 +336,17 @@ describe('SubscriptionService.sync', () => {
     const { db, service, revenueCat } = setup({ configured: true });
     db.addUser(U1);
     revenueCat.getPurchases.mockResolvedValue([
-      { productId: 'premium_1m', transactionId: 'tx-x', store: 'APP_STORE', environment: 'PRODUCTION', purchasedAt: new Date() },
+      {
+        productId: 'premium_1m',
+        transactionId: 'tx-x',
+        store: 'APP_STORE',
+        environment: 'PRODUCTION',
+        purchasedAt: new Date(),
+      },
     ]);
-    jest.spyOn((service as any).entitlement as EntitlementService, 'reconcilePurchases').mockRejectedValue(new Error('boom'));
+    jest
+      .spyOn((service as any).entitlement as EntitlementService, 'reconcilePurchases')
+      .mockRejectedValue(new Error('boom'));
     await expect(service.sync(U1)).rejects.toThrow('boom');
   });
 

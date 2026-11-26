@@ -6,12 +6,7 @@
  * @module Safety
  */
 
-import {
-  BadRequestException,
-  Injectable,
-  Logger,
-  NotFoundException,
-} from '@nestjs/common';
+import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 import { SafetyEventsService } from './safety-events.service';
 import {
@@ -42,7 +37,7 @@ export class SafetyService {
 
   constructor(
     private readonly prisma: PrismaService,
-    private readonly events: SafetyEventsService,
+    private readonly events: SafetyEventsService
   ) {}
 
   // ---------------------------------------------------------------- blocks
@@ -91,11 +86,7 @@ export class SafetyService {
     await this.assertUserExists(dto.reportedUserId);
 
     if (dto.conversationId) {
-      await this.assertConversationBetween(
-        dto.conversationId,
-        reporterId,
-        dto.reportedUserId,
-      );
+      await this.assertConversationBetween(dto.conversationId, reporterId, dto.reportedUserId);
     }
 
     // The Report model has no conversation column: keep the reference in the text.
@@ -140,39 +131,38 @@ export class SafetyService {
 
     // One snapshot for the counts and the page, so meta.total always matches
     // the rows even while reports are being filed or reviewed.
-    const { priorityCount, normalCount, priorityRows, normalRows } =
-      await this.prisma.$transaction(
-        async (tx) => {
-          const [pCount, nCount] = await Promise.all([
-            tx.report.count({ where: priorityWhere }),
-            tx.report.count({ where: normalWhere }),
-          ]);
+    const { priorityCount, normalCount, priorityRows, normalRows } = await this.prisma.$transaction(
+      async (tx) => {
+        const [pCount, nCount] = await Promise.all([
+          tx.report.count({ where: priorityWhere }),
+          tx.report.count({ where: normalWhere }),
+        ]);
 
-          const pRows =
-            skip < pCount
-              ? await tx.report.findMany({ where: priorityWhere, orderBy, skip, take: limit })
-              : [];
+        const pRows =
+          skip < pCount
+            ? await tx.report.findMany({ where: priorityWhere, orderBy, skip, take: limit })
+            : [];
 
-          const remaining = limit - pRows.length;
-          const nRows =
-            remaining > 0
-              ? await tx.report.findMany({
-                  where: normalWhere,
-                  orderBy,
-                  skip: Math.max(0, skip - pCount),
-                  take: remaining,
-                })
-              : [];
+        const remaining = limit - pRows.length;
+        const nRows =
+          remaining > 0
+            ? await tx.report.findMany({
+                where: normalWhere,
+                orderBy,
+                skip: Math.max(0, skip - pCount),
+                take: remaining,
+              })
+            : [];
 
-          return {
-            priorityCount: pCount,
-            normalCount: nCount,
-            priorityRows: pRows,
-            normalRows: nRows,
-          };
-        },
-        { isolationLevel: 'RepeatableRead' },
-      );
+        return {
+          priorityCount: pCount,
+          normalCount: nCount,
+          priorityRows: pRows,
+          normalRows: nRows,
+        };
+      },
+      { isolationLevel: 'RepeatableRead' }
+    );
 
     return {
       data: [...priorityRows, ...normalRows],
@@ -238,7 +228,7 @@ export class SafetyService {
     db: TxClient,
     blockerId: string,
     blockedUserId: string,
-    reason?: string,
+    reason?: string
   ): Promise<BlockResponse> {
     if (blockerId === blockedUserId) {
       throw new BadRequestException('You cannot block yourself');
@@ -286,7 +276,7 @@ export class SafetyService {
   private async assertConversationBetween(
     conversationId: string,
     userA: string,
-    userB: string,
+    userB: string
   ): Promise<void> {
     const conversation = await this.prisma.conversation.findUnique({
       where: { id: conversationId },

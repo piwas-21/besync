@@ -124,7 +124,9 @@ describe('GdprController', () => {
 
   describe('getConsent (Art. 7)', () => {
     it('returns the latest stored consent of the signed-in user', async () => {
-      const state = { privacyPolicy: { granted: true, version: '2026-11', recordedAt: new Date() } };
+      const state = {
+        privacyPolicy: { granted: true, version: '2026-11', recordedAt: new Date() },
+      };
       mockGdprService.getConsent.mockResolvedValue(state);
 
       const result = await controller.getConsent(mockReq as any);
@@ -162,9 +164,13 @@ describe('GdprController', () => {
     });
 
     it('lets the service reject wrong or missing proof (401/403) without swallowing it', async () => {
-      mockGdprService.requestAccountDeletion.mockRejectedValue(new UnauthorizedException('Incorrect password'));
+      mockGdprService.requestAccountDeletion.mockRejectedValue(
+        new UnauthorizedException('Incorrect password')
+      );
 
-      await expect(controller.requestDeletion(mockReq as any, {})).rejects.toThrow(UnauthorizedException);
+      await expect(controller.requestDeletion(mockReq as any, {})).rejects.toThrow(
+        UnauthorizedException
+      );
     });
   });
 
@@ -177,7 +183,7 @@ describe('GdprController', () => {
         refundStatuses: [],
       });
       expect(Reflect.getMetadata('user-rate-limit', GdprController.prototype.requestDeletion)).toBe(
-        DELETE_ACCOUNT_RATE_LIMIT,
+        DELETE_ACCOUNT_RATE_LIMIT
       );
     });
 
@@ -194,10 +200,11 @@ describe('GdprController', () => {
     it('the guard lets 5 attempts of a user through, throttles the 6th, and does not throttle another user', async () => {
       const guard = new UserThrottlerGuard(
         new Reflector(),
-        new SlidingWindowService(createMockRedisService()),
+        new SlidingWindowService(createMockRedisService())
       );
 
-      for (let i = 0; i < 5; i++) await expect(guard.canActivate(context('user-a'))).resolves.toBe(true);
+      for (let i = 0; i < 5; i++)
+        await expect(guard.canActivate(context('user-a'))).resolves.toBe(true);
       await expect(guard.canActivate(context('user-a'))).rejects.toThrow(ThrottlerException);
       await expect(guard.canActivate(context('user-b'))).resolves.toBe(true);
     });
@@ -207,7 +214,7 @@ describe('GdprController', () => {
       const guardA = new UserThrottlerGuard(new Reflector(), new SlidingWindowService(redisA));
       const guardB = new UserThrottlerGuard(
         new Reflector(),
-        new SlidingWindowService(connectSecondInstance(redisA)),
+        new SlidingWindowService(connectSecondInstance(redisA))
       );
 
       for (let i = 0; i < 3; i++) await guardA.canActivate(context('user-a'));
