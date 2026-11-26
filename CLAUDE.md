@@ -26,7 +26,9 @@ Dating app for people seeking a serious relationship ("Don't just match. Be Sync
 
 ## Gotchas
 - No database or Docker on the dev machine. Migrations are generated with `prisma migrate diff` (for example `--from-schema-datamodel <previous schema> --to-schema-datamodel prisma/schema.prisma --script`) and have not been run against a live database. Do not rely on `prisma migrate dev` here.
-- Boot fails without `JWT_SECRET` and `VAULT_ENCRYPTION_SECRET`. Deployments must also set `NODE_ENV=production` and `DATABASE_URL` (it silently falls back to a localhost default). Names only; values and defaults are in `docs/ENVIRONMENT.md`. Photo, phone, selfie, Premium and email features need their own variables and fail or stay disabled without them.
+- `NODE_ENV` unset or anything but `development`/`test` behaves as PRODUCTION (helper `isProductionLike` in `identity/config/runtime-env.ts`): strict secrets, Swagger off, no Ethereal mail, `DATABASE_URL` mandatory.
+- Boot fails without `JWT_SECRET` (production: >= 32 bytes, no placeholder), `VAULT_ENCRYPTION_SECRET` (>= 32 chars, no placeholder in production) and, in production, `DATABASE_URL`. Auth tuning: `JWT_ACCESS_TTL`, `JWT_REFRESH_TTL`, `JWT_REFRESH_MAX_TTL`, `JWT_LOST_RESPONSE_WINDOW`; behind a proxy set `TRUST_PROXY`; production mail needs `SMTP_HOST`/`SMTP_USER`/`SMTP_PASS`. Names only; values, defaults and which are required in production are in `docs/ENVIRONMENT.md`. Photo, phone, selfie, Premium and email features need their own variables and fail or stay disabled without them.
+- A new env var read in `services/core-api/src` must be added to `.env.example` (CI `pnpm check:env-example` fails otherwise) and to `docs/ENVIRONMENT.md`.
 - `.env` files are gitignored. `.worktreeinclude` copies the root and `services/core-api/.env` into new worktrees; `apps/mobile/.env` is not included. Never open or copy real `.env` values into docs.
 - Mobile changes have no automated tests: verification is `tsc --noEmit` and is reported as partial.
 - `EXPO_PUBLIC_*` values are inlined at build time and are not secret.

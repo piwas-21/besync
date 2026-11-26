@@ -11,9 +11,11 @@ Every variable listed in `services/core-api/.env.example` and `apps/mobile/.env.
 
 | Variable | Required in production | Purpose | Safe default |
 | --- | --- | --- | --- |
-| `NODE_ENV` | yes (`production`) | Switches production behaviour: Swagger off, CSP on, CORS from `CORS_ORIGINS`, placeholder vault secrets rejected. Unset is treated as non-production. | `development` locally |
-| `JWT_SECRET` | yes | Signs JWTs. Read at boot with `getOrThrow`. No strength check yet (T-015). | None. Use a long random value. |
-| `DATABASE_URL` | yes | PostgreSQL connection. If unset, the code silently falls back to a localhost `besync_dev` default. Always set it. | None |
+| `NODE_ENV` | yes (`production`) | Anything other than exactly `development` or `test` (including unset or a typo) behaves as PRODUCTION: Swagger off, CSP on, CORS from `CORS_ORIGINS`, strict secret checks, no Ethereal mail, `DATABASE_URL` mandatory. The production Docker image sets `production`. | `development` locally |
+| `JWT_SECRET` | yes | Signs access tokens. In production the app refuses to start if it is shorter than 32 bytes or a known placeholder (for example the `.env.example` value). | None. Generate 48 random bytes as hex. |
+| `DATABASE_URL` | yes | PostgreSQL connection. Production-like startup fails with a clear error if it is unset. In development/test an unset value falls back to `DEV_DATABASE_URL`, else a localhost URL built from `POSTGRES_*`. | None |
+| `DEV_DATABASE_URL` | no (ignored in production) | Development/test fallback connection string when `DATABASE_URL` is unset. | Unset |
+| `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` | no (ignored in production) | Same names `infrastructure/docker/docker-compose.yml` uses. Used to build the development fallback URL (localhost:5432). No password is built in. | user `besync`, db `besync`, no password |
 | `VAULT_ENCRYPTION_SECRET` | yes | Derives the AES-256-GCM key for The Vault. Boot fails if unset or shorter than 32 characters. Production rejects placeholder values such as `CHANGE_ME`. | None. Generate 32 random bytes as hex. |
 | `PORT` | no | HTTP port. | `3000` |
 
@@ -21,7 +23,12 @@ Every variable listed in `services/core-api/.env.example` and `apps/mobile/.env.
 
 | Variable | Required in production | Purpose | Safe default |
 | --- | --- | --- | --- |
-| `JWT_EXPIRES_IN` | no | Token lifetime. T-015 plans a short access token with rotating refresh tokens. | `7d` (code default) |
+| `JWT_ACCESS_TTL` | no | Access token lifetime (`90s`, `15m`, `12h`, `30d` or plain seconds). Replaces the removed `JWT_EXPIRES_IN`. | `15m` |
+| `JWT_REFRESH_TTL` | no | Lifetime of one rotating opaque refresh token (`POST /auth/refresh`). | `30d` |
+| `JWT_REFRESH_MAX_TTL` | no | Absolute session lifetime counted from login; the user signs in again after it however often the token rotates. | `90d` |
+| `JWT_LOST_RESPONSE_WINDOW` | no | How long the previous refresh token may be retried after a rotation whose answer never reached the client (only while its successor is unused). Maximum `7d` and never above `JWT_REFRESH_TTL`, otherwise the app does not start. | `24h` (or `JWT_REFRESH_TTL` if shorter) |
+| `TRUST_PROXY` | yes behind a proxy / load balancer | Which `X-Forwarded-For` hops to trust, so per-IP rate limiting and login lockout see the real client IP. `false`, `true`, a hop count (`1`) or comma-separated proxy addresses/CIDRs. A production start with it unset or false logs a warning. | `false` (socket address) |
+| `CORS_ORIGINS` | yes (if the web client is not `https://besync.app`) | Comma-separated browser origins allowed for REST and the chat WebSocket in production. Development uses a fixed localhost list. | `https://besync.app` |
 | `GOOGLE_CLIENT_ID` | no (yes if Google login is offered) | Audience check for Google ID tokens. Unset means Google login returns "not configured". | Unset |
 | `APPLE_CLIENT_ID` | no (yes if Apple login is offered) | Audience check for Apple identity tokens. Unset means Apple login returns "not configured". | Unset |
 
@@ -38,18 +45,20 @@ Every variable listed in `services/core-api/.env.example` and `apps/mobile/.env.
 
 | Variable | Required in production | Purpose | Safe default |
 | --- | --- | --- | --- |
-| `REDIS_URL` | no (set it in production) | Token blacklist for logout and other shared state. | `redis://localhost:6379` |
+| `REDIS_URL` | no (set it in production) | Access-token blacklist for logout and per-account login lockout. Without Redis revocation still works (`tokenVersion` is checked in the database) and the lockout falls back to per-instance memory. | `redis://localhost:6379` |
+| `AI_SERVICE_URL` | yes (if alignment scoring is used) | Base URL of `services/ai-service`. | `http://localhost:8000` |
+| `AI_SERVICE_TIMEOUT` | no | Request timeout to the AI service in milliseconds. | `10000` |
 
-Read by the code but not yet in `.env.example`: `CORS_ORIGINS` (comma-separated production origins, default `https://besync.app`), `AI_SERVICE_URL` and `AI_SERVICE_TIMEOUT` (alignment service). Add them to `.env.example` before relying on them.
+CI runs `pnpm check:env-example` (core-api), which fails if an env var read in `src/` is missing from `.env.example`. Add new variables there, then here.
 
 ### Email (SMTP)
 
 | Variable | Required in production | Purpose | Safe default |
 | --- | --- | --- | --- |
-| `SMTP_HOST` | no today (see note) | Outbound mail host. Unset host or user falls back to Ethereal test mail, which does not deliver. Production enforcement is part of T-015. | Unset (development only) |
+| `SMTP_HOST` | yes (to send any mail) | Outbound mail host. With host or user unset: development/test use throw-away Ethereal inboxes; production refuses to send and logs an error (no mail is delivered). | Unset (development only) |
 | `SMTP_PORT` | no | SMTP port. Port 465 uses TLS. | `587` |
-| `SMTP_USER` | no today (see note) | SMTP user. Needed together with `SMTP_HOST`. | Unset |
-| `SMTP_PASS` | no today (see note) | SMTP password or API key. | Unset |
+| `SMTP_USER` | yes (to send any mail) | SMTP user. Needed together with `SMTP_HOST`. | Unset |
+| `SMTP_PASS` | yes (to send any mail) | SMTP password or API key. | Unset |
 | `EMAIL_FROM` | no | Sender address. | `noreply@besync.app` (code default) |
 | `EMAIL_VERIFICATION_URL` | yes | Base URL in verification emails. The code default is localhost. | `https://besync.app/verify-email` |
 | `PASSWORD_RESET_URL` | yes | Base URL in password reset emails. The code default is localhost. | `https://besync.app/reset-password` |
@@ -79,6 +88,12 @@ Read by the code but not yet in `.env.example`: `CORS_ORIGINS` (comma-separated 
 | Variable | Required in production | Purpose | Safe default |
 | --- | --- | --- | --- |
 | `ADMIN_USER_IDS` | no | Comma-separated user UUIDs allowed to use `/safety/admin/*`. Empty means nobody is an admin. | Empty |
+
+### Account deletion (GDPR)
+
+| Variable | Required in production | Purpose | Safe default |
+| --- | --- | --- | --- |
+| `ACCOUNT_PURGE_AFTER_DAYS` | no | Grace period after "Delete account" before the daily purge job (03:00) hard-deletes the account, its database rows and its R2 files. Reactivation is only possible inside it. Whole number 1 to 3650; anything else stops the server at boot. Also the period promised in the deletion response. | `30` |
 
 ### Monitoring (Sentry)
 

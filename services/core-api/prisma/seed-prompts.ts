@@ -9,10 +9,11 @@
 
 import { PrismaClient } from './generated/prisma/client';
 import { PrismaPg } from '@prisma/adapter-pg';
+import { loadEnvFiles } from '../src/common/config/load-env-files';
+import { resolveDatabaseUrl } from '../src/common/prisma/database-url';
 
-const adapter = new PrismaPg({
-  connectionString: process.env.DATABASE_URL || 'postgresql://besync:besync_dev@localhost:5432/besync',
-});
+loadEnvFiles();
+const adapter = new PrismaPg({ connectionString: resolveDatabaseUrl(process.env) });
 const prisma = new PrismaClient({ adapter });
 
 const prompts = [

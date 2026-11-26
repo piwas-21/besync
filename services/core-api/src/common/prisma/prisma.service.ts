@@ -9,84 +9,74 @@ import { Injectable, OnModuleInit, OnModuleDestroy, Logger } from '@nestjs/commo
 // Import from generated Prisma client (Prisma 7 output path)
 import { PrismaClient } from '../../../prisma/generated/prisma/client';
 import { PrismaPg } from '@prisma/adapter-pg';
+import { resolveDatabaseUrl } from './database-url';
 
-// Parse DATABASE_URL for explicit connection parameters
-const parseDbUrl = (url: string | undefined) => {
-  if (!url) {
-    return { host: 'localhost', port: 5432, user: 'besync', password: 'besync_dev', database: 'besync' };
-  }
-  try {
-    const parsed = new URL(url);
-    return {
-      host: parsed.hostname || 'localhost',
-      port: parseInt(parsed.port) || 5432,
-      user: parsed.username || 'besync',
-      password: parsed.password || 'besync_dev',
-      database: parsed.pathname.replace('/', '') || 'besync',
-    };
-  } catch {
-    return { host: 'localhost', port: 5432, user: 'besync', password: 'besync_dev', database: 'besync' };
-  }
-};
+// Created lazily (first PrismaService construction), after .env files are loaded.
+// Production-like environments must set DATABASE_URL (throws at startup otherwise);
+// development/test fall back to DEV_DATABASE_URL or POSTGRES_* (see database-url.ts).
+function createPrismaClient() {
+  const adapter = new PrismaPg({ connectionString: resolveDatabaseUrl(process.env) });
+  return new PrismaClient({ adapter });
+}
 
-const dbParams = parseDbUrl(process.env.DATABASE_URL);
-
-// Create singleton adapter with explicit connection parameters
-const adapter = new PrismaPg({ 
-  connectionString: `postgresql://${dbParams.user}:${dbParams.password}@${dbParams.host}:${dbParams.port}/${dbParams.database}`
-});
-
-// Create the Prisma client instance
-const prismaClient = new PrismaClient({ adapter });
+type PrismaClientInstance = ReturnType<typeof createPrismaClient>;
+let sharedClient: PrismaClientInstance | undefined;
 
 // Export type for use elsewhere
-export type PrismaClientType = typeof prismaClient;
+export type PrismaClientType = PrismaClientInstance;
 
 @Injectable()
 export class PrismaService implements OnModuleInit, OnModuleDestroy {
+  private readonly client: PrismaClientInstance;
+
+  constructor() {
+    sharedClient ??= createPrismaClient();
+    this.client = sharedClient;
+  }
+
   // Expose all model accessors directly
-  get user() { return prismaClient.user; }
-  get profile() { return prismaClient.profile; }
-  get photo() { return prismaClient.photo; }
-  get vault() { return prismaClient.vault; }
-  get soulIdChallenge() { return prismaClient.soulIdChallenge; }
-  get emailVerificationToken() { return prismaClient.emailVerificationToken; }
-  get passwordResetToken() { return prismaClient.passwordResetToken; }
-  get refreshToken() { return prismaClient.refreshToken; }
-  get like() { return prismaClient.like; }
-  get syncSignal() { return prismaClient.syncSignal; }
-  get match() { return prismaClient.match; }
-  get block() { return prismaClient.block; }
-  get conversation() { return prismaClient.conversation; }
-  get message() { return prismaClient.message; }
-  get conversationSlot() { return prismaClient.conversationSlot; }
-  get reputation() { return prismaClient.reputation; }
-  get subscription() { return prismaClient.subscription; }
-  get paymentWebhookEvent() { return prismaClient.paymentWebhookEvent; }
-  get report() { return prismaClient.report; }
-  get dailyPicks() { return prismaClient.dailyPicks; }
-  get referral() { return prismaClient.referral; }
-  get voiceSession() { return prismaClient.voiceSession; }
-  get relationship() { return prismaClient.relationship; }
-  get charity() { return prismaClient.charity; }
-  get donation() { return prismaClient.donation; }
-  get shadowProfile() { return prismaClient.shadowProfile; }
-  get prompt() { return prismaClient.prompt; }
-  get profilePrompt() { return prismaClient.profilePrompt; }
-  get deviceToken() { return prismaClient.deviceToken; }
-  get notificationPreference() { return prismaClient.notificationPreference; }
-  get consentRecord() { return prismaClient.consentRecord; }
+  get user() { return this.client.user; }
+  get profile() { return this.client.profile; }
+  get photo() { return this.client.photo; }
+  get vault() { return this.client.vault; }
+  get soulIdChallenge() { return this.client.soulIdChallenge; }
+  get emailVerificationToken() { return this.client.emailVerificationToken; }
+  get passwordResetToken() { return this.client.passwordResetToken; }
+  get refreshToken() { return this.client.refreshToken; }
+  get like() { return this.client.like; }
+  get syncSignal() { return this.client.syncSignal; }
+  get match() { return this.client.match; }
+  get block() { return this.client.block; }
+  get conversation() { return this.client.conversation; }
+  get message() { return this.client.message; }
+  get conversationSlot() { return this.client.conversationSlot; }
+  get reputation() { return this.client.reputation; }
+  get subscription() { return this.client.subscription; }
+  get paymentWebhookEvent() { return this.client.paymentWebhookEvent; }
+  get report() { return this.client.report; }
+  get dailyPicks() { return this.client.dailyPicks; }
+  get referral() { return this.client.referral; }
+  get voiceSession() { return this.client.voiceSession; }
+  get relationship() { return this.client.relationship; }
+  get charity() { return this.client.charity; }
+  get donation() { return this.client.donation; }
+  get shadowProfile() { return this.client.shadowProfile; }
+  get prompt() { return this.client.prompt; }
+  get profilePrompt() { return this.client.profilePrompt; }
+  get deviceToken() { return this.client.deviceToken; }
+  get notificationPreference() { return this.client.notificationPreference; }
+  get consentRecord() { return this.client.consentRecord; }
 
   // Expose transaction methods
-  get $transaction() { return prismaClient.$transaction.bind(prismaClient); }
-  get $queryRaw() { return prismaClient.$queryRaw.bind(prismaClient); }
-  get $executeRaw() { return prismaClient.$executeRaw.bind(prismaClient); }
+  get $transaction() { return this.client.$transaction.bind(this.client); }
+  get $queryRaw() { return this.client.$queryRaw.bind(this.client); }
+  get $executeRaw() { return this.client.$executeRaw.bind(this.client); }
 
   async onModuleInit() {
-    await prismaClient.$connect();
+    await this.client.$connect();
   }
 
   async onModuleDestroy() {
-    await prismaClient.$disconnect();
+    await this.client.$disconnect();
   }
 }

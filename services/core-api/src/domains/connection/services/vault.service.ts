@@ -122,6 +122,7 @@ export class VaultService {
    * (in production) a known placeholder value.
    */
   private deriveCurrentKey(salt: string): Buffer {
+    // env-example: VAULT_ENCRYPTION_SECRET
     const envName = 'VAULT_ENCRYPTION_SECRET';
     const secret = this.configService.get<string>(envName);
     if (!secret) {
@@ -148,6 +149,7 @@ export class VaultService {
    * (otherwise a deployment could never rotate away from it).
    */
   private derivePreviousKey(secret: string, salt: string): Buffer {
+    // env-example: VAULT_ENCRYPTION_SECRET_PREVIOUS
     const envName = 'VAULT_ENCRYPTION_SECRET_PREVIOUS';
     if (secret.length < MIN_SECRET_LENGTH) {
       this.logger.warn(
