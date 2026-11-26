@@ -8,12 +8,12 @@
  * status; the exit code is 1 when any step FAILs (SKIP never fails the run). At the end the two
  * users are removed again (see SMOKE_KEEP and "Cleanup" below).
  *
- * NO OUTBOUND MAIL. Start the API under test with `SMTP_HOST=127.0.0.1 SMTP_PORT=1` (plus
- * SMTP_USER / SMTP_PASS set to any value; a closed local port). Never leave SMTP_HOST unset in
- * development: the API then creates an Ethereal account and sends real mail to the internet. The
- * script cannot see the API's environment, but it FAILS the registration step when the API
- * reports `emailVerificationSent: true`, unless SMOKE_EXPECT_EMAIL=1 says a real mail server is
- * intended. (`false` proves nothing about an unreachable relay; it is the expected local answer.)
+ * NO OUTBOUND MAIL. For a local run leave SMTP_HOST / SMTP_USER / SMTP_PASS / SMTP_PORT and
+ * EMAIL_DEV_TRANSPORT UNSET: the API then has mail disabled (it logs a warning and registration
+ * answers `emailVerificationSent: false`). Do not set EMAIL_DEV_TRANSPORT=ethereal: that sends real
+ * mail to ethereal.email. The script cannot see the API's environment, but it FAILS the
+ * registration step when the API reports `emailVerificationSent: true`, unless SMOKE_EXPECT_EMAIL=1
+ * says a real mail server is intended (then set SMTP_HOST, SMTP_USER and SMTP_PASS on the API).
  *
  * Configuration (environment, see load/README.md for the load test counterpart):
  *   SMOKE_BASE_URL          API origin, default http://localhost:3000 (the /api/v1 prefix is added)
@@ -347,7 +347,7 @@ async function main() {
       assert(
         res.body.emailVerificationSent !== true || EXPECT_EMAIL,
         'the API reports emailVerificationSent=true: it has a working mail transport and just sent a real ' +
-          'mail. Start it with SMTP_HOST=127.0.0.1 SMTP_PORT=1 (or set SMOKE_EXPECT_EMAIL=1 on purpose)',
+          'mail. Start it without SMTP_* and EMAIL_DEV_TRANSPORT (mail disabled), or set SMOKE_EXPECT_EMAIL=1 on purpose',
         res.status,
       );
       return { status: res.status, detail: `emailVerificationSent=${res.body.emailVerificationSent}` };
@@ -667,7 +667,7 @@ async function main() {
 
   // -- Steps that need an external service never run in this smoke
   const external = [
-    ['email delivery', 'not exercised: needs a real SMTP server. The API must run with SMTP_HOST=127.0.0.1 SMTP_PORT=1; registration only checks that it did not report a sent mail'],
+    ['email delivery', 'not exercised: needs a real SMTP server. run the API without SMTP_* / EMAIL_DEV_TRANSPORT; registration only checks that it did not report a sent mail'],
     ['phone verification (SMS)', 'needs MessageBird'],
     ['selfie verification', 'needs AWS Rekognition'],
     ['Premium purchase / webhook', 'needs RevenueCat'],

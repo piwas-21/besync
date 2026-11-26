@@ -67,8 +67,9 @@ CI runs `pnpm check:env-example` (core-api), which fails if an env var read in `
 
 | Variable | Required in production | Purpose | Safe default |
 | --- | --- | --- | --- |
-| `SMTP_HOST` | yes (to send any mail) | Outbound mail host. With host or user unset: development/test use throw-away Ethereal inboxes; production refuses to send and logs an error (no mail is delivered). | Unset (development only) |
+| `SMTP_HOST` | yes (to send any mail) | Outbound mail host. With host or user unset no mail is sent: development/test log a warning (registration reports `emailVerificationSent=false`); production refuses to send and logs an error. | Unset (development only) |
 | `SMTP_PORT` | no | SMTP port. Port 465 uses TLS. | `587` |
+| `EMAIL_DEV_TRANSPORT` | no (ignored in production-like mode) | Set to `ethereal` in development/test, with SMTP unset, to send through a throw-away Ethereal inbox. This delivers REAL mail to ethereal.email (anyone with the preview link can read it), so it is opt-in; leave it unset for offline runs and the smoke test. | Unset (mail disabled without SMTP) |
 | `SMTP_USER` | yes (to send any mail) | SMTP user. Needed together with `SMTP_HOST`. | Unset |
 | `SMTP_PASS` | yes (to send any mail) | SMTP password or API key. | Unset |
 | `EMAIL_FROM` | no | Sender address. | `noreply@besync.app` (code default) |
