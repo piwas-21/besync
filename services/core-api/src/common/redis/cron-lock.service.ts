@@ -8,6 +8,11 @@
  * Without Redis (not configured or unreachable) an in-process map with the same semantics takes
  * over: a single instance behaves as before, the lock is simply granted locally.
  *
+ * After a successful run the lease is not deleted but shortened to CRON_LOCK_HOLD_AFTER_RUN_MS, so
+ * a replica whose trigger for the same schedule fires a little later (clock skew, busy event loop)
+ * still finds it held and skips. After a failed run it is released at once, so a late replica may
+ * retry.
+ *
  * @module Common/Redis
  */
 
@@ -24,12 +29,26 @@ import { RedisService } from './redis.service';
  */
 export const CRON_LOCK_TTL_MS = 30 * 60 * 1000;
 
+/**
+ * How long the lease stays held after a successful run. Covers clock skew and event-loop delay
+ * between replicas firing the same daily trigger; far shorter than the 24h between runs.
+ */
+export const CRON_LOCK_HOLD_AFTER_RUN_MS = 5 * 60 * 1000;
+
 const KEY_PREFIX = 'cron-lock:';
 
 /** KEYS[1] lock, ARGV[1] token: delete only while we still own it. Returns 1 or 0. */
 export const CRON_LOCK_RELEASE_SCRIPT = `
 if redis.call('GET', KEYS[1]) == ARGV[1] then
   return redis.call('DEL', KEYS[1])
+end
+return 0
+`;
+
+/** KEYS[1] lock, ARGV[1] token, ARGV[2] ms: reset the expiry only while we still own it. */
+export const CRON_LOCK_HOLD_SCRIPT = `
+if redis.call('GET', KEYS[1]) == ARGV[1] then
+  return redis.call('PEXPIRE', KEYS[1], ARGV[2])
 end
 return 0
 `;
@@ -70,17 +89,28 @@ export class CronLockService {
     return { name, token };
   }
 
-  /** Release only if the handle still owns the lock. Never throws. */
-  async release(handle: CronLockHandle): Promise<void> {
+  /**
+   * Release only if the handle still owns the lock. With `holdMs` > 0 the lease is kept for that
+   * long instead of deleted. Never throws.
+   */
+  async release(handle: CronLockHandle, holdMs = 0): Promise<void> {
     const held = this.memory.get(handle.name);
-    if (held?.token === handle.token) this.memory.delete(handle.name);
+    if (held?.token === handle.token) {
+      // An expired lease is not revived: Redis behaves the same (the key is gone, PEXPIRE no-ops).
+      if (holdMs > 0 && held.expiresAt > Date.now()) {
+        this.memory.set(handle.name, { token: handle.token, expiresAt: Date.now() + holdMs });
+      } else {
+        this.memory.delete(handle.name);
+      }
+    }
     if (!this.redis.isConnected()) return;
+    const key = KEY_PREFIX + handle.name;
     try {
-      await this.redis.runScript(
-        CRON_LOCK_RELEASE_SCRIPT,
-        [KEY_PREFIX + handle.name],
-        [handle.token]
-      );
+      if (holdMs > 0) {
+        await this.redis.runScript(CRON_LOCK_HOLD_SCRIPT, [key], [handle.token, holdMs]);
+      } else {
+        await this.redis.runScript(CRON_LOCK_RELEASE_SCRIPT, [key], [handle.token]);
+      }
     } catch (error) {
       this.logger.warn(
         `Redis cron lock release failed (it expires by itself): ${errorName(error)}`
@@ -88,19 +118,27 @@ export class CronLockService {
     }
   }
 
-  /** Run `task` under the lock; `{ acquired: false }` when another instance holds it. */
+  /**
+   * Run `task` under the lock; `{ acquired: false }` when another instance holds it. On success the
+   * lease is kept for `holdAfterRunMs`; on failure it is released at once and the error rethrown.
+   */
   async runExclusive<T>(
     name: string,
     task: () => Promise<T>,
-    ttlMs: number = CRON_LOCK_TTL_MS
+    ttlMs: number = CRON_LOCK_TTL_MS,
+    holdAfterRunMs: number = CRON_LOCK_HOLD_AFTER_RUN_MS
   ): Promise<LockedRun<T>> {
     const handle = await this.acquire(name, ttlMs);
     if (!handle) return { acquired: false };
+    let value: T;
     try {
-      return { acquired: true, value: await task() };
-    } finally {
+      value = await task();
+    } catch (error) {
       await this.release(handle);
+      throw error;
     }
+    await this.release(handle, holdAfterRunMs);
+    return { acquired: true, value };
   }
 }
 

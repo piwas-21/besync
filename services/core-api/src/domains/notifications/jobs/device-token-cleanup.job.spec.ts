@@ -135,7 +135,7 @@ describe('DeviceTokenCleanupJob', () => {
     await cronLock.release(held!);
   });
 
-  it('takes the lock for the run and releases it afterwards', async () => {
+  it('takes the lock for the run and holds it briefly afterwards so a late replica skips', async () => {
     const { job, table, cronLock } = build([
       { id: 'old', lastSeenAt: new Date(Date.now() - 90 * DAY) },
     ]);
@@ -144,7 +144,7 @@ describe('DeviceTokenCleanupJob', () => {
     await job.handleCron();
 
     expect(table.size).toBe(0);
-    await expect(cronLock.acquire('device-token-cleanup')).resolves.not.toBeNull();
+    await expect(cronLock.acquire('device-token-cleanup')).resolves.toBeNull();
   });
 
   it('is registered as a daily job', () => {
