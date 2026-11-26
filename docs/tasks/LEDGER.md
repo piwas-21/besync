@@ -22,6 +22,8 @@
 | T-016 | Security: Sync Signal guards (blocks/status/self/length), karma cap + verified sender, public profile DTO without coordinates + block/status checks (profiles/:id, prompts) | M | D=5 risk=2 route=R1 workers=implementer:sonnet/high, reviewer:opus/high spawns=4 (2 rounds) | merged | implementer | — | — | — |
 | T-017a | Security: Vault hardening (authTagLength, AAD userId, key version + rotation path, no silent {} on decrypt failure, ArrayMaxSize) | S | D=4 risk=2 route=R1 workers=implementer:sonnet/high, reviewer:opus/high spawns=4 (2 rounds) | merged |
 | T-017b | Security/GDPR: deletion re-auth + revokeAllSessions, purge job (DB + R2), complete export, consent storage, marker/pause-log handling (after T-015) | M | — | planned | — | — | — | — |
+| T-018 | Docs refresh: README, PROGRESS, CLAUDE.md, docs/ENVIRONMENT.md | S | D=1 risk=0 route=R1 workers=docs-writer:haiku/medium, reviewer:sonnet/medium spawns=2 | merged | docs-writer | — | — | — |
+| T-019 | Config hardening: no localhost/default DB password fallback in prisma.service; add CORS_ORIGINS, AI_SERVICE_URL, AI_SERVICE_TIMEOUT to .env.example; re-sync docs after T-015 | S | — | planned | — | — | — | — |
 | T-012 | Multi-instance readiness: move rate-limit windows, OTP bindings, selfie requests and socket events from process memory to Redis (Socket.IO Redis adapter) | M | — | planned | — | — | — | — |
 
 ## Decisions
