@@ -39,6 +39,7 @@ All notable changes to BeSync are documented here. Format: [Keep a Changelog](ht
 
 - Discover gate no longer resets the deck on refocus; chat join retry budget; shared promise for Premium activation retry (T-009a).
 - Photo reorder and delete return 404 on a concurrent delete; index on `device_tokens.last_seen_at` (T-024).
+- API backend batch: log redaction also masks phone numbers written with spaces, dashes or a leading 0; stable ordering of presence peers; Sentry release falls back to `GIT_SHA` or the package version; a development boot with an unreachable `REDIS_URL` no longer crashes (Socket.IO adapter subscribe rejections are handled) (T-041).
 
 ### Security
 

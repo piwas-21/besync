@@ -18,7 +18,12 @@ function build(): { service: HealthService; fakes: Fakes } {
     },
     ping,
   };
-  const service = new HealthService({ $queryRaw: fakes.queryRaw } as never, fakes.redis as never);
+  const prisma = {
+    $transaction: jest.fn((work: (tx: unknown) => Promise<unknown>) =>
+      work({ $queryRaw: fakes.queryRaw })
+    ),
+  };
+  const service = new HealthService(prisma as never, fakes.redis as never);
   return { service, fakes };
 }
 
@@ -37,7 +42,7 @@ describe('HealthService.checkReadiness', () => {
       status: 'ready',
       checks: { postgres: 'ok', redis: 'ok' },
     });
-    expect(fakes.queryRaw).toHaveBeenCalledTimes(1);
+    expect(fakes.queryRaw).toHaveBeenCalledTimes(2); // statement_timeout, then SELECT 1
     expect(fakes.ping).toHaveBeenCalledTimes(1);
   });
 
@@ -82,11 +87,21 @@ describe('HealthService.checkReadiness', () => {
     });
   });
 
+  it('sets a transaction-local statement_timeout equal to the JS timeout before SELECT 1', async () => {
+    delete process.env.REDIS_URL;
+    const { service, fakes } = build();
+    await service.checkReadiness();
+    const calls = fakes.queryRaw.mock.calls as Array<[TemplateStringsArray, ...unknown[]]>;
+    expect(calls[0]![0].join('?')).toBe("SELECT set_config('statement_timeout', ?, true)");
+    expect(calls[0]![1]).toBe(String(READINESS_CHECK_TIMEOUT_MS));
+    expect(calls[1]![0].join('?')).toBe('SELECT 1');
+  });
+
   it('counts a dependency that never answers as down after the timeout', async () => {
     jest.useFakeTimers();
     delete process.env.REDIS_URL;
     const { service, fakes } = build();
-    fakes.queryRaw.mockReturnValue(new Promise(() => undefined));
+    fakes.queryRaw.mockResolvedValueOnce([]).mockReturnValue(new Promise(() => undefined));
     const pending = service.checkReadiness();
     await jest.advanceTimersByTimeAsync(READINESS_CHECK_TIMEOUT_MS + 10);
     await expect(pending).resolves.toMatchObject({

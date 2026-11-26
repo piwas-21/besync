@@ -484,6 +484,22 @@ describe('AuthService sessions', () => {
           expect(h.blacklist.revokeFamily).toHaveBeenCalledTimes(1);
         });
 
+        it('writes nothing to Redis and emits no event when the transaction fails to commit', async () => {
+          installTable([row('K', { revokedAt: ago(5_000), replacedById: null }), row('Live')]);
+          const realTx = h.prisma.$transaction.getMockImplementation()! as unknown as (
+            ...args: unknown[]
+          ) => Promise<unknown>;
+          h.prisma.$transaction.mockImplementation(async (...args: unknown[]) => {
+            await realTx(...args);
+            throw new Error('commit failed'); // the work ran, but COMMIT did not go through
+          });
+
+          await expect(h.service.refreshSession(raw('K'))).rejects.toThrow('commit failed');
+
+          expect(h.blacklist.revokeFamily).not.toHaveBeenCalled();
+          expect(h.sessionEvents.emitSessionRevoked).not.toHaveBeenCalled();
+        });
+
         it('replaying a token of an ALREADY revoked family is a plain 401 with no side effects, however often', async () => {
           // family F is dead; family G (same user) is alive
           installTable([

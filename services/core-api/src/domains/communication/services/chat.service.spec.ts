@@ -820,7 +820,7 @@ describe('ChatService', () => {
 
       const args = findMany.mock.calls[0]![0] as any;
       expect(args.take).toBe(1000);
-      expect(args.orderBy).toEqual({ matchedAt: 'desc' });
+      expect(args.orderBy).toEqual([{ matchedAt: 'desc' }, { id: 'desc' }]);
     });
   });
 });

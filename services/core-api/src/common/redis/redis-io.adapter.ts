@@ -20,28 +20,52 @@ import { ClusterRedisClients, ClusterRedisService } from './cluster-redis.servic
 const logger = new Logger('RedisIoAdapter');
 
 /**
- * The adapter publishes without handling the returned promise. The publisher gives up on a command
- * after a few reconnect attempts (bounded offline queue), and an unhandled rejection can take the
- * process down. This view of the client logs a failed publish and resolves 0 (no receivers); every
- * other member is passed through untouched. (The event bus publishes on the raw client and handles
- * rejections itself.)
+ * The adapter calls these without handling the returned promise: publish (the publisher gives up
+ * on a command after a few reconnect attempts, bounded offline queue) and (p)subscribe /
+ * (p)unsubscribe on the subscriber connection (which is closed for good once the development
+ * retry limit is reached, rejecting the queued SUBSCRIBE with "Connection is closed"). An
+ * unhandled rejection takes the process down, so a view of the client logs the failure and
+ * resolves 0. Every other member is passed through untouched. (The event bus uses the raw
+ * clients and handles rejections itself.)
  */
-export function swallowPublishErrors<T extends object>(client: T): T {
+function swallowRejections<T extends object>(
+  client: T,
+  methods: ReadonlySet<string | symbol>,
+  describeFailure: string
+): T {
   return new Proxy(client, {
     get(target, property) {
       const value = Reflect.get(target, property, target);
-      if (property === 'publish') {
+      if (methods.has(property)) {
         return (...args: unknown[]) =>
           (value as (...a: unknown[]) => Promise<number>)
             .apply(target, args)
             .catch((error: Error) => {
-              logger.error(`Socket.IO publish failed (Redis unreachable): ${error.message}`);
+              logger.error(`${describeFailure} (Redis unreachable): ${error.message}`);
               return 0;
             });
       }
       return typeof value === 'function' && property !== 'constructor' ? value.bind(target) : value;
     },
   });
+}
+
+const PUBLISH_METHODS = new Set<string | symbol>(['publish']);
+const SUBSCRIBE_METHODS = new Set<string | symbol>([
+  'subscribe',
+  'psubscribe',
+  'unsubscribe',
+  'punsubscribe',
+]);
+
+/** Publisher view for the adapter: a failed publish is logged and resolves 0 (no receivers). */
+export function swallowPublishErrors<T extends object>(client: T): T {
+  return swallowRejections(client, PUBLISH_METHODS, 'Socket.IO publish failed');
+}
+
+/** Subscriber view for the adapter: a failed (un)subscribe is logged and resolves 0. */
+export function swallowSubscribeErrors<T extends object>(client: T): T {
+  return swallowRejections(client, SUBSCRIBE_METHODS, 'Socket.IO subscribe failed');
 }
 
 export class RedisIoAdapter extends IoAdapter {
@@ -54,7 +78,12 @@ export class RedisIoAdapter extends IoAdapter {
 
   createIOServer(port: number, options?: ServerOptions): Server {
     const server = super.createIOServer(port, options) as Server;
-    server.adapter(createAdapter(swallowPublishErrors(this.clients.pub), this.clients.sub));
+    server.adapter(
+      createAdapter(
+        swallowPublishErrors(this.clients.pub),
+        swallowSubscribeErrors(this.clients.sub)
+      )
+    );
     return server;
   }
 }

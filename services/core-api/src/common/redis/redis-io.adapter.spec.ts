@@ -10,8 +10,14 @@ import { AddressInfo } from 'net';
 import { Server } from 'socket.io';
 import { io as connectClient, Socket as ClientSocket } from 'socket.io-client';
 import { createAdapter } from '@socket.io/redis-adapter';
+import * as redisAdapterModule from '@socket.io/redis-adapter';
 import { adapterClients, createMockClient, MockRedisClient } from './testing/mock-redis';
-import { RedisIoAdapter, swallowPublishErrors, useRedisSocketAdapter } from './redis-io.adapter';
+import {
+  RedisIoAdapter,
+  swallowPublishErrors,
+  swallowSubscribeErrors,
+  useRedisSocketAdapter,
+} from './redis-io.adapter';
 import { ClusterRedisService } from './cluster-redis.service';
 
 interface Instance {
@@ -187,6 +193,36 @@ describe('Socket.IO Redis adapter across two instances', () => {
     });
   });
 
+  describe('swallowSubscribeErrors (a closed subscriber must not crash the process)', () => {
+    class FakeSub {
+      status = 'end';
+      subscribe = jest.fn().mockRejectedValue(new Error('Connection is closed.'));
+      psubscribe = jest.fn().mockRejectedValue(new Error('Connection is closed.'));
+      unsubscribe = jest.fn().mockResolvedValue(2);
+      on = jest.fn();
+    }
+
+    it('a rejected SUBSCRIBE / PSUBSCRIBE is logged and resolves 0', async () => {
+      const sub = new FakeSub();
+      const safe = swallowSubscribeErrors(sub);
+
+      await expect(safe.subscribe(['a', 'b'])).resolves.toBe(0);
+      await expect(safe.psubscribe('chan*')).resolves.toBe(0);
+      expect(sub.subscribe).toHaveBeenCalledWith(['a', 'b']);
+      expect(sub.psubscribe).toHaveBeenCalledWith('chan*');
+    });
+
+    it('a successful call and every other member pass through', async () => {
+      const sub = new FakeSub();
+      const safe = swallowSubscribeErrors(sub);
+
+      await expect(safe.unsubscribe('a')).resolves.toBe(2);
+      safe.on('message', () => undefined);
+      expect(sub.on).toHaveBeenCalledWith('message', expect.any(Function));
+      expect(safe.status).toBe('end');
+    });
+  });
+
   describe('wiring', () => {
     it('createIOServer installs the Redis adapter on the server', async () => {
       const dataset = createMockClient();
@@ -200,6 +236,39 @@ describe('Socket.IO Redis adapter across two instances', () => {
 
       expect(server.of('/chat').adapter.constructor.name).toBe('RedisAdapter');
       await new Promise((resolve) => server.close(() => resolve(undefined)));
+    });
+
+    it('createIOServer hands createAdapter the wrapped publisher and subscriber', async () => {
+      const spy = jest.spyOn(redisAdapterModule, 'createAdapter');
+      const dataset = createMockClient();
+      const pub = dataset as never as { publish: jest.Mock };
+      const sub = dataset.duplicate() as never as {
+        subscribe: jest.Mock;
+        psubscribe: jest.Mock;
+      };
+      const closedError = new Error('Connection is closed.');
+      sub.subscribe = jest.fn().mockRejectedValue(closedError);
+      sub.psubscribe = jest.fn().mockRejectedValue(closedError);
+      const adapter = new RedisIoAdapter(createServer() as never, {
+        pub: pub as never,
+        sub: sub as never,
+      });
+
+      const server = adapter.createIOServer(0) as Server;
+
+      try {
+        const [pubArg, subArg] = spy.mock.calls[0] as unknown as [
+          unknown,
+          { subscribe: (...a: unknown[]) => Promise<unknown> },
+        ];
+        expect(pubArg).not.toBe(pub);
+        expect(subArg).not.toBe(sub);
+        // the wrapped subscriber turns the rejection into a resolved 0 instead of an unhandled one
+        await expect(subArg.subscribe('chan')).resolves.toBe(0);
+      } finally {
+        spy.mockRestore();
+        await new Promise((resolve) => server.close(() => resolve(undefined)));
+      }
     });
 
     it('useRedisSocketAdapter installs the adapter only when REDIS_URL is set', () => {
