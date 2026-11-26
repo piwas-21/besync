@@ -49,20 +49,6 @@ const service = {
   updateReport: jest.fn().mockResolvedValue({ id: 'r' }),
 };
 
-/**
- * The mock-backed RedisService, with its lifecycle hooks neutralised. Without this, `app.init()`
- * runs the real onModuleInit, which swaps the mock client for a real ioredis connection to
- * localhost:6379: every spec then pays a network handshake (slow and variable under machine load,
- * and noisy when something answers with NOAUTH) and the rate-limit windows no longer live in the
- * mock dataset the spec thinks it uses.
- */
-function createOfflineRedisService(): RedisService {
-  const redis = createMockRedisService();
-  redis.onModuleInit = async () => undefined;
-  redis.onModuleDestroy = async () => undefined;
-  return redis;
-}
-
 async function buildApp(adminIds: string | undefined) {
   const moduleRef = await Test.createTestingModule({
     imports: [
@@ -75,7 +61,7 @@ async function buildApp(adminIds: string | undefined) {
       TestJwtStrategy,
       AdminGuard,
       UserThrottlerGuard,
-      { provide: RedisService, useFactory: createOfflineRedisService },
+      { provide: RedisService, useFactory: () => createMockRedisService() },
       SlidingWindowService,
       { provide: SafetyService, useValue: service },
       { provide: ConfigService, useValue: { get: () => adminIds } },
