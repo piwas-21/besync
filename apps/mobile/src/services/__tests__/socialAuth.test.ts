@@ -26,6 +26,7 @@ const mockGetSocialNonce = jest.fn();
 jest.mock('../../api/auth', () => ({
   authApi: { getSocialNonce: (...args: unknown[]) => mockGetSocialNonce(...args) },
 }));
+jest.mock('expo-crypto', () => ({ randomUUID: () => 'local-uuid' }));
 jest.mock('expo-web-browser', () => ({ maybeCompleteAuthSession: jest.fn() }));
 jest.mock('expo-application', () => ({ applicationId: 'app.besync.mobile' }));
 
@@ -35,6 +36,8 @@ import {
   isGoogleConfigured,
   signInWithApple,
   signInWithGoogle,
+  prefetchSocialNonce,
+  resetSocialNonceCache,
   signInWithProvider,
 } from '../socialAuth';
 
@@ -50,6 +53,7 @@ const setPlatform = (os: 'ios' | 'android' | 'web') => {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  resetSocialNonceCache();
   mockGetSocialNonce.mockResolvedValue({ nonce: 'srv-nonce', expiresIn: 300 });
   for (const name of GOOGLE_VARS) delete process.env[name];
   setPlatform('ios');
@@ -88,6 +92,7 @@ describe('availability gating', () => {
 
 describe('signInWithApple', () => {
   it('requests email and full name and returns the identity token with the name', async () => {
+    await prefetchSocialNonce('login');
     mockSignInAsync.mockResolvedValue({
       identityToken: 'apple.jwt',
       fullName: { givenName: 'Ada', familyName: 'Lovelace' },
@@ -103,14 +108,17 @@ describe('signInWithApple', () => {
     expect(mockGetSocialNonce).toHaveBeenCalledWith('login');
   });
 
-  it('asks for a nonce with the given purpose', async () => {
+  it('uses the nonce prefetched for the given purpose', async () => {
+    await prefetchSocialNonce('delete');
     mockSignInAsync.mockResolvedValue({ identityToken: 'apple.jwt', fullName: null });
     await signInWithProvider('apple', 'delete');
     expect(mockGetSocialNonce).toHaveBeenCalledWith('delete');
+    expect(mockSignInAsync).toHaveBeenCalledWith(expect.objectContaining({ nonce: 'srv-nonce' }));
   });
 
   it('signs in without a nonce when the nonce request fails', async () => {
     mockGetSocialNonce.mockRejectedValue(new Error('offline'));
+    await prefetchSocialNonce('login');
     mockSignInAsync.mockResolvedValue({ identityToken: 'apple.jwt', fullName: null });
     const credential = await signInWithApple();
     expect(credential).toEqual({ provider: 'apple', idToken: 'apple.jwt', displayName: undefined });
@@ -146,6 +154,7 @@ describe('signInWithGoogle', () => {
   });
 
   it('uses code + PKCE with the reversed client id redirect on iOS and returns the ID token', async () => {
+    await prefetchSocialNonce('login');
     mockPromptAsync.mockResolvedValue({ type: 'success', params: { code: 'auth-code' } });
     mockExchangeCodeAsync.mockResolvedValue({ idToken: 'google.jwt' });
 
@@ -179,6 +188,7 @@ describe('signInWithGoogle', () => {
   });
 
   it('asks for the ID token directly with the server nonce on web', async () => {
+    await prefetchSocialNonce('login');
     setPlatform('web');
     process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID = 'web.apps.googleusercontent.com';
     mockPromptAsync.mockResolvedValue({ type: 'success', params: { id_token: 'web.jwt' } });
@@ -190,12 +200,33 @@ describe('signInWithGoogle', () => {
     expect(mockExchangeCodeAsync).not.toHaveBeenCalled();
   });
 
-  it('signs in without a nonce when the nonce request fails (native and web)', async () => {
+  it('native: signs in without a nonce when the nonce request failed', async () => {
     mockGetSocialNonce.mockRejectedValue(new Error('offline'));
+    await prefetchSocialNonce('login');
     mockPromptAsync.mockResolvedValue({ type: 'success', params: { code: 'c' } });
     mockExchangeCodeAsync.mockResolvedValue({ idToken: 'g' });
     expect(await signInWithGoogle()).toEqual({ provider: 'google', idToken: 'g' });
     expect(mockAuthRequestCtor.mock.calls[0][0].extraParams).toEqual({ prompt: 'select_account' });
+  });
+
+  it('web: sends a local nonce to Google but not to the server when none is ready', async () => {
+    setPlatform('web');
+    process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID = 'web.apps.googleusercontent.com';
+    mockGetSocialNonce.mockRejectedValue(new Error('503'));
+    await prefetchSocialNonce('login');
+    mockPromptAsync.mockResolvedValue({ type: 'success', params: { id_token: 'web.jwt' } });
+    expect(await signInWithGoogle()).toEqual({ provider: 'google', idToken: 'web.jwt' });
+    expect(mockAuthRequestCtor.mock.calls[0][0].extraParams.nonce).toBe('local-uuid');
+  });
+
+  it('does not wait for the network on click: no nonce ready means no nonce, and a fetch starts', async () => {
+    mockPromptAsync.mockResolvedValue({ type: 'success', params: { code: 'c' } });
+    mockExchangeCodeAsync.mockResolvedValue({ idToken: 'g' });
+    const pending = signInWithGoogle();
+    expect(mockPromptAsync).toHaveBeenCalledTimes(1); // reached synchronously
+    await pending;
+    expect(mockAuthRequestCtor.mock.calls[0][0].extraParams.nonce).toBeUndefined();
+    expect(mockGetSocialNonce).toHaveBeenCalledTimes(1); // refill for the next attempt
   });
 
   it.each(['cancel', 'dismiss'])('returns null when the user ends the flow (%s)', async (type) => {
@@ -215,5 +246,52 @@ describe('signInWithGoogle', () => {
   it('rejects a malformed iOS client id instead of building a broken redirect', async () => {
     process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID = 'not-a-google-client-id';
     await expect(signInWithGoogle()).rejects.toMatchObject({ code: 'GOOGLE_BAD_CLIENT_ID' });
+  });
+});
+
+describe('nonce prefetch', () => {
+  beforeEach(() => {
+    process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID = '123-abc.apps.googleusercontent.com';
+    mockPromptAsync.mockResolvedValue({ type: 'success', params: { code: 'c' } });
+    mockExchangeCodeAsync.mockResolvedValue({ idToken: 'g' });
+  });
+
+  it('fetches once while a fresh nonce is cached', async () => {
+    await prefetchSocialNonce('login');
+    await prefetchSocialNonce('login');
+    expect(mockGetSocialNonce).toHaveBeenCalledTimes(1);
+  });
+
+  it('refetches after the nonce was used (single use)', async () => {
+    mockGetSocialNonce
+      .mockResolvedValueOnce({ nonce: 'n1', expiresIn: 300 })
+      .mockResolvedValueOnce({ nonce: 'n2', expiresIn: 300 });
+    await prefetchSocialNonce('login');
+    expect((await signInWithGoogle())?.nonce).toBe('n1');
+    await prefetchSocialNonce('login'); // lets the refill finish
+    expect((await signInWithGoogle())?.nonce).toBe('n2');
+  });
+
+  it('refetches when the cached nonce is older than 4 minutes and never sends the stale one', async () => {
+    jest.useFakeTimers();
+    try {
+      mockGetSocialNonce
+        .mockResolvedValueOnce({ nonce: 'old', expiresIn: 300 })
+        .mockResolvedValueOnce({ nonce: 'new', expiresIn: 300 });
+      await prefetchSocialNonce('login');
+      jest.setSystemTime(Date.now() + 5 * 60 * 1000);
+      await prefetchSocialNonce('login');
+      expect(mockGetSocialNonce).toHaveBeenCalledTimes(2);
+      expect((await signInWithGoogle())?.nonce).toBe('new');
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('keeps nonces per purpose', async () => {
+    mockGetSocialNonce.mockImplementation(async (purpose: string) => ({ nonce: `n-${purpose}`, expiresIn: 300 }));
+    await prefetchSocialNonce('login');
+    await prefetchSocialNonce('delete');
+    expect((await signInWithProvider('google', 'delete'))?.nonce).toBe('n-delete');
   });
 });

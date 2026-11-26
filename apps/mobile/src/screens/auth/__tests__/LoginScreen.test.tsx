@@ -10,6 +10,8 @@ jest.mock('../../../contexts/AuthContext', () => ({
 jest.mock('../../../services/socialAuth', () => ({
   isGoogleConfigured: () => true,
   isAppleAvailable: async () => false,
+  prefetchSocialNonce: jest.fn(async () => undefined),
+  NONCE_MAX_AGE_MS: 240000,
   signInWithProvider: jest.fn(async () => ({ provider: 'google', idToken: 'google.jwt' })),
 }));
 jest.mock('expo-apple-authentication', () => ({

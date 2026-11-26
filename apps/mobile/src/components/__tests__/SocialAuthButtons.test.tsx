@@ -5,6 +5,8 @@ jest.mock('../../services/socialAuth', () => ({
   isGoogleConfigured: () => false,
   isAppleAvailable: async () => true,
   signInWithProvider: jest.fn(),
+  prefetchSocialNonce: jest.fn(async () => undefined),
+  NONCE_MAX_AGE_MS: 240000,
 }));
 jest.mock('expo-apple-authentication', () => ({
   AppleAuthenticationButton: () => null,

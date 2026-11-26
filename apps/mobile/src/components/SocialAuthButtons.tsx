@@ -15,7 +15,12 @@ import React from 'react';
 import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import { COLORS, FONT_SIZES, SPACING } from '../constants';
-import { SocialCredential, signInWithProvider } from '../services/socialAuth';
+import {
+  NONCE_MAX_AGE_MS,
+  prefetchSocialNonce,
+  SocialCredential,
+  signInWithProvider,
+} from '../services/socialAuth';
 import { useSocialAvailability } from '../hooks/useSocialAvailability';
 import type { SocialNoncePurpose } from '../api/auth';
 import type { SocialProviderName } from '../services/socialAuthErrors';
@@ -43,6 +48,13 @@ export const SocialAuthButtons: React.FC<Props> = ({
 }) => {
   const { apple: appleAvailable, google: googleAvailable, any } = useSocialAvailability();
   const [busy, setBusy] = React.useState<SocialProviderName | null>(null);
+
+  // Have a server nonce ready before the click (a popup must open without awaiting the network).
+  React.useEffect(() => {
+    void prefetchSocialNonce(purpose);
+    const timer = setInterval(() => void prefetchSocialNonce(purpose), NONCE_MAX_AGE_MS / 2);
+    return () => clearInterval(timer);
+  }, [purpose]);
 
   React.useEffect(() => {
     onBusyChange?.(busy !== null);
