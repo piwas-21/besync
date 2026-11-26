@@ -5,6 +5,7 @@
  */
 
 import { Test, TestingModule } from '@nestjs/testing';
+import { UnauthorizedException } from '@nestjs/common';
 import { GdprController } from './gdpr.controller';
 import { GdprService } from '../services/gdpr.service';
 import { JwtAuthGuard } from '../guards/jwt-auth.guard';
@@ -13,6 +14,7 @@ const mockGdprService = {
   getUserData: jest.fn(),
   requestDataExport: jest.fn(),
   recordConsent: jest.fn(),
+  getConsent: jest.fn(),
   requestAccountDeletion: jest.fn(),
 };
 
@@ -85,13 +87,13 @@ describe('GdprController', () => {
       marketingEmails: false,
     };
 
-    it('should record consent with IP address', async () => {
+    it('should record consent for the signed-in user', async () => {
       const expected = { success: true, consentedAt: new Date() };
       mockGdprService.recordConsent.mockResolvedValue(expected);
 
-      const result = await controller.recordConsent(mockReq as any, consentDto as any, '192.168.1.1');
+      const result = await controller.recordConsent(mockReq as any, consentDto as any);
 
-      expect(mockGdprService.recordConsent).toHaveBeenCalledWith('user-123', consentDto, '192.168.1.1');
+      expect(mockGdprService.recordConsent).toHaveBeenCalledWith('user-123', consentDto);
       expect(result.success).toBe(true);
     });
 
@@ -103,9 +105,21 @@ describe('GdprController', () => {
       };
       mockGdprService.recordConsent.mockResolvedValue({ success: true, consentedAt: new Date() });
 
-      await controller.recordConsent(mockReq as any, minimalConsent as any, '10.0.0.1');
+      await controller.recordConsent(mockReq as any, minimalConsent as any);
 
-      expect(mockGdprService.recordConsent).toHaveBeenCalledWith('user-123', minimalConsent, '10.0.0.1');
+      expect(mockGdprService.recordConsent).toHaveBeenCalledWith('user-123', minimalConsent);
+    });
+  });
+
+  describe('getConsent (Art. 7)', () => {
+    it('returns the latest stored consent of the signed-in user', async () => {
+      const state = { privacyPolicy: { granted: true, version: '2026-11', recordedAt: new Date() } };
+      mockGdprService.getConsent.mockResolvedValue(state);
+
+      const result = await controller.getConsent(mockReq as any);
+
+      expect(mockGdprService.getConsent).toHaveBeenCalledWith('user-123');
+      expect(result).toBe(state);
     });
   });
 
@@ -119,10 +133,27 @@ describe('GdprController', () => {
       };
       mockGdprService.requestAccountDeletion.mockResolvedValue(expected);
 
-      const result = await controller.requestDeletion(mockReq as any);
+      const proof = { password: 'my-password' };
 
-      expect(mockGdprService.requestAccountDeletion).toHaveBeenCalledWith('user-123');
+      const result = await controller.requestDeletion(mockReq as any, proof);
+
+      expect(mockGdprService.requestAccountDeletion).toHaveBeenCalledWith('user-123', proof);
       expect(result.success).toBe(true);
+    });
+
+    it('forwards a social token proof untouched', async () => {
+      mockGdprService.requestAccountDeletion.mockResolvedValue({ success: true });
+      const proof = { socialProvider: 'google', idToken: 'abc' };
+
+      await controller.requestDeletion(mockReq as any, proof as any);
+
+      expect(mockGdprService.requestAccountDeletion).toHaveBeenCalledWith('user-123', proof);
+    });
+
+    it('lets the service reject wrong or missing proof (401/403) without swallowing it', async () => {
+      mockGdprService.requestAccountDeletion.mockRejectedValue(new UnauthorizedException('Incorrect password'));
+
+      await expect(controller.requestDeletion(mockReq as any, {})).rejects.toThrow(UnauthorizedException);
     });
   });
 });

@@ -1,36 +1,24 @@
 /**
  * GDPR Service - Unit Tests
  *
- * R4: Service layer tests for GDPR data export, deletion, and consent.
+ * Deletion (re-auth, soft delete, session revoke), consent persistence, export delegation.
+ * The export contents are covered by gdpr-export.service.spec.ts, the proof checks by
+ * deletion-reauth.service.spec.ts and the hard delete by account-purge.job.spec.ts.
  */
 
 import { Test, TestingModule } from '@nestjs/testing';
-import { NotFoundException } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { ForbiddenException, NotFoundException, UnauthorizedException } from '@nestjs/common';
 import { GdprService } from '../services/gdpr.service';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 import { AuthService } from './auth.service';
+import { DeletionReauthService } from './deletion-reauth.service';
+import { GdprExportService } from './gdpr-export.service';
 
 const mockUser = {
   id: 'user-123',
   email: 'test@besync.app',
-  phoneNumber: '+31612345678',
-  emailVerified: true,
-  phoneVerified: false,
   accountStatus: 'ACTIVE' as const,
-  subscriptionTier: 'FREE' as const,
-  subscriptionExpires: null,
-  createdAt: new Date('2026-01-01'),
-  updatedAt: new Date('2026-02-07'),
-  profile: {
-    id: 'user-123',
-    userId: 'user-123',
-    displayName: 'Test User',
-    dateOfBirth: new Date('1995-06-15'),
-    gender: 'MALE',
-    bio: 'Hello world',
-    datingMode: 'OPEN_TO_EITHER',
-    karmaScore: 1050,
-  },
 };
 
 const mockPrisma = {
@@ -38,29 +26,28 @@ const mockPrisma = {
     findUnique: jest.fn(),
     update: jest.fn(),
   },
-  like: {
-    findMany: jest.fn(),
-  },
-  block: {
-    findMany: jest.fn(),
-  },
-  profile: {
-    findUnique: jest.fn(),
-  },
-  subscription: {
-    findMany: jest.fn(),
-  },
-  deviceToken: {
-    findMany: jest.fn(),
-    deleteMany: jest.fn(),
-  },
-  notificationPreference: {
-    findUnique: jest.fn(),
-    deleteMany: jest.fn(),
-  },
+  deviceToken: { deleteMany: jest.fn() },
+  notificationPreference: { deleteMany: jest.fn() },
+  consentRecord: { createMany: jest.fn(), findMany: jest.fn() },
 };
 
 const mockAuthService = { revokeAllSessions: jest.fn() };
+const mockReauth = { assertRecentAuth: jest.fn() };
+const mockExporter = { build: jest.fn() };
+
+async function createService(env: Record<string, string | undefined> = {}): Promise<GdprService> {
+  const module: TestingModule = await Test.createTestingModule({
+    providers: [
+      GdprService,
+      { provide: PrismaService, useValue: mockPrisma },
+      { provide: AuthService, useValue: mockAuthService },
+      { provide: DeletionReauthService, useValue: mockReauth },
+      { provide: GdprExportService, useValue: mockExporter },
+      { provide: ConfigService, useValue: { get: (key: string) => env[key] } },
+    ],
+  }).compile();
+  return module.get<GdprService>(GdprService);
+}
 
 describe('GdprService', () => {
   let service: GdprService;
@@ -68,21 +55,12 @@ describe('GdprService', () => {
   beforeEach(async () => {
     jest.clearAllMocks();
     mockAuthService.revokeAllSessions.mockResolvedValue(undefined);
-    mockPrisma.subscription.findMany.mockResolvedValue([]);
-    mockPrisma.deviceToken.findMany.mockResolvedValue([]);
+    mockReauth.assertRecentAuth.mockResolvedValue(undefined);
     mockPrisma.deviceToken.deleteMany.mockResolvedValue({ count: 0 });
-    mockPrisma.notificationPreference.findUnique.mockResolvedValue(null);
     mockPrisma.notificationPreference.deleteMany.mockResolvedValue({ count: 0 });
-
-    const module: TestingModule = await Test.createTestingModule({
-      providers: [
-        GdprService,
-        { provide: PrismaService, useValue: mockPrisma },
-        { provide: AuthService, useValue: mockAuthService },
-      ],
-    }).compile();
-
-    service = module.get<GdprService>(GdprService);
+    mockPrisma.consentRecord.createMany.mockResolvedValue({ count: 0 });
+    mockPrisma.consentRecord.findMany.mockResolvedValue([]);
+    service = await createService();
   });
 
   it('should be defined', () => {
@@ -90,190 +68,21 @@ describe('GdprService', () => {
   });
 
   // ============================================
-  // GET USER DATA (Art. 15)
+  // GET USER DATA (Art. 15) - delegates to the exporter
   // ============================================
   describe('getUserData', () => {
-    it('should return all user data in structured format', async () => {
-      mockPrisma.user.findUnique.mockResolvedValue(mockUser);
-      mockPrisma.like.findMany.mockResolvedValue([]);
-      mockPrisma.block.findMany.mockResolvedValue([]);
-      mockPrisma.profile.findUnique.mockResolvedValue({ ...mockUser.profile, photos: [] });
+    it('returns what the export service builds for this user', async () => {
+      const built = { exportedAt: 'now' };
+      mockExporter.build.mockResolvedValue(built);
 
-      const result = await service.getUserData('user-123');
-
-      expect(result).toHaveProperty('exportedAt');
-      expect(result).toHaveProperty('gdprArticle', 'Art. 15 / Art. 20');
-      expect(result).toHaveProperty('user');
-      expect(result).toHaveProperty('profile');
-      expect(result).toHaveProperty('interactions');
-      expect(result).toHaveProperty('photos');
+      await expect(service.getUserData('user-123')).resolves.toBe(built);
+      expect(mockExporter.build).toHaveBeenCalledWith('user-123');
     });
 
-    it('should include sent and received likes', async () => {
-      const sentLikes = [
-        { fromUserId: 'user-123', toUserId: 'user-456', createdAt: new Date(), expiresAt: new Date() },
-      ];
-      const receivedLikes = [
-        { fromUserId: 'user-789', toUserId: 'user-123', createdAt: new Date(), expiresAt: new Date() },
-      ];
-      mockPrisma.user.findUnique.mockResolvedValue(mockUser);
-      mockPrisma.like.findMany
-        .mockResolvedValueOnce(sentLikes)
-        .mockResolvedValueOnce(receivedLikes);
-      mockPrisma.block.findMany.mockResolvedValue([]);
-      mockPrisma.profile.findUnique.mockResolvedValue({ ...mockUser.profile, photos: [] });
-
-      const result = await service.getUserData('user-123') as any;
-
-      expect(result.interactions.sentLikes).toHaveLength(1);
-      expect(result.interactions.receivedLikes).toHaveLength(1);
-    });
-
-    it('should include blocked users', async () => {
-      const blocks = [
-        { blockerUserId: 'user-123', blockedUserId: 'user-bad', createdAt: new Date() },
-      ];
-      mockPrisma.user.findUnique.mockResolvedValue(mockUser);
-      mockPrisma.like.findMany.mockResolvedValue([]);
-      mockPrisma.block.findMany.mockResolvedValue(blocks);
-      mockPrisma.profile.findUnique.mockResolvedValue({ ...mockUser.profile, photos: [] });
-
-      const result = await service.getUserData('user-123') as any;
-
-      expect(result.interactions.blockedUsers).toHaveLength(1);
-      expect(result.interactions.blockedUsers[0].blockedUserId).toBe('user-bad');
-    });
-
-    it('should include subscription (premium pass) rows', async () => {
-      const start = new Date('2026-11-01');
-      const end = new Date('2026-12-01');
-      mockPrisma.user.findUnique.mockResolvedValue(mockUser);
-      mockPrisma.like.findMany.mockResolvedValue([]);
-      mockPrisma.block.findMany.mockResolvedValue([]);
-      mockPrisma.profile.findUnique.mockResolvedValue({ ...mockUser.profile, photos: [] });
-      mockPrisma.subscription.findMany.mockResolvedValue([
-        {
-          id: 'sub-1',
-          userId: 'user-123',
-          tier: 'MONTHLY',
-          status: 'ACTIVE',
-          store: 'APP_STORE',
-          productId: 'premium_1m',
-          storeTransactionId: 'tx-1',
-          environment: 'PRODUCTION',
-          startDate: start,
-          endDate: end,
-          totalDays: 30,
-          remainingDays: 30,
-          isFrozen: false,
-          frozenAt: null,
-          freezeCount: 0,
-          autoRenewalEnabled: false,
-          amount: { toString: () => '4.99' },
-          currency: 'EUR',
-          createdAt: start,
-        },
-      ]);
-
-      const result = await service.getUserData('user-123') as any;
-
-      expect(mockPrisma.subscription.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({ where: { userId: 'user-123' } }),
-      );
-      expect(result.subscriptions).toHaveLength(1);
-      expect(result.subscriptions[0]).toMatchObject({
-        tier: 'MONTHLY',
-        status: 'ACTIVE',
-        store: 'APP_STORE',
-        productId: 'premium_1m',
-        storeTransactionId: 'tx-1',
-        amount: '4.99',
-        currency: 'EUR',
-      });
-      expect(result.subscriptions[0]).not.toHaveProperty('userId');
-    });
-
-    it('should export an empty subscriptions list when the user never purchased', async () => {
-      mockPrisma.user.findUnique.mockResolvedValue(mockUser);
-      mockPrisma.like.findMany.mockResolvedValue([]);
-      mockPrisma.block.findMany.mockResolvedValue([]);
-      mockPrisma.profile.findUnique.mockResolvedValue({ ...mockUser.profile, photos: [] });
-
-      const result = await service.getUserData('user-123') as any;
-
-      expect(result.subscriptions).toEqual([]);
-    });
-
-    it('should export device tokens and notification preferences', async () => {
-      const registered = new Date('2026-11-01');
-      const seen = new Date('2026-11-20');
-      mockPrisma.user.findUnique.mockResolvedValue(mockUser);
-      mockPrisma.like.findMany.mockResolvedValue([]);
-      mockPrisma.block.findMany.mockResolvedValue([]);
-      mockPrisma.profile.findUnique.mockResolvedValue({ ...mockUser.profile, photos: [] });
-      mockPrisma.deviceToken.findMany.mockResolvedValue([
-        {
-          id: 'd1',
-          userId: 'user-123',
-          token: 'ExponentPushToken[abc]',
-          platform: 'ios',
-          createdAt: registered,
-          lastSeenAt: seen,
-        },
-      ]);
-      mockPrisma.notificationPreference.findUnique.mockResolvedValue({
-        userId: 'user-123',
-        newMatch: true,
-        newMessage: false,
-      });
-
-      const result = (await service.getUserData('user-123')) as any;
-
-      expect(mockPrisma.deviceToken.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({ where: { userId: 'user-123' } }),
-      );
-      expect(result.notifications.preferences).toEqual({ newMatch: true, newMessage: false });
-      expect(result.notifications.devices).toEqual([
-        {
-          token: 'ExponentPushToken[abc]',
-          platform: 'ios',
-          registeredAt: registered,
-          lastSeenAt: seen,
-        },
-      ]);
-      expect(result.notifications.devices[0]).not.toHaveProperty('userId');
-    });
-
-    it('should export default preferences (all on) when none are stored', async () => {
-      mockPrisma.user.findUnique.mockResolvedValue(mockUser);
-      mockPrisma.like.findMany.mockResolvedValue([]);
-      mockPrisma.block.findMany.mockResolvedValue([]);
-      mockPrisma.profile.findUnique.mockResolvedValue({ ...mockUser.profile, photos: [] });
-
-      const result = (await service.getUserData('user-123')) as any;
-
-      expect(result.notifications).toEqual({
-        preferences: { newMatch: true, newMessage: true },
-        devices: [],
-      });
-    });
-
-    it('should throw NotFoundException when user not found', async () => {
-      mockPrisma.user.findUnique.mockResolvedValue(null);
+    it('propagates NotFoundException for an unknown user', async () => {
+      mockExporter.build.mockRejectedValue(new NotFoundException('User not found'));
 
       await expect(service.getUserData('nonexistent')).rejects.toThrow(NotFoundException);
-    });
-
-    it('should handle user without profile', async () => {
-      mockPrisma.user.findUnique.mockResolvedValue({ ...mockUser, profile: null });
-      mockPrisma.like.findMany.mockResolvedValue([]);
-      mockPrisma.block.findMany.mockResolvedValue([]);
-      mockPrisma.profile.findUnique.mockResolvedValue(null);
-
-      const result = await service.getUserData('user-123') as any;
-
-      expect(result.profile).toBeNull();
-      expect(result.photos).toEqual([]);
     });
   });
 
@@ -302,11 +111,43 @@ describe('GdprService', () => {
   // ACCOUNT DELETION (Art. 17)
   // ============================================
   describe('requestAccountDeletion', () => {
+    const proof = { password: 'my-password' };
+
+    it('checks the proof of recent authentication FIRST, with the caller id and the proof', async () => {
+      mockPrisma.user.update.mockResolvedValue({});
+
+      await service.requestAccountDeletion('user-123', proof);
+
+      expect(mockReauth.assertRecentAuth).toHaveBeenCalledWith('user-123', proof);
+      expect(mockReauth.assertRecentAuth.mock.invocationCallOrder[0]).toBeLessThan(
+        mockAuthService.revokeAllSessions.mock.invocationCallOrder[0] as number,
+      );
+    });
+
+    it.each([
+      ['wrong or missing proof (401)', new UnauthorizedException('Incorrect password')],
+      ['an unlinked social account (403)', new ForbiddenException('not linked')],
+    ])('deletes NOTHING when the proof fails: %s', async (_label, error) => {
+      mockReauth.assertRecentAuth.mockRejectedValue(error);
+
+      await expect(service.requestAccountDeletion('user-123', proof)).rejects.toThrow(error);
+
+      expect(mockPrisma.user.update).not.toHaveBeenCalled();
+      expect(mockAuthService.revokeAllSessions).not.toHaveBeenCalled();
+      expect(mockPrisma.deviceToken.deleteMany).not.toHaveBeenCalled();
+    });
+
+    it('a locked-out user (429) deletes nothing either', async () => {
+      mockReauth.assertRecentAuth.mockRejectedValue(Object.assign(new Error('Too many'), { status: 429 }));
+
+      await expect(service.requestAccountDeletion('user-123', proof)).rejects.toMatchObject({ status: 429 });
+      expect(mockAuthService.revokeAllSessions).not.toHaveBeenCalled();
+    });
+
     it('should soft-delete user immediately', async () => {
-      mockPrisma.user.findUnique.mockResolvedValue(mockUser);
       mockPrisma.user.update.mockResolvedValue({ ...mockUser, accountStatus: 'DELETED' });
 
-      const result = await service.requestAccountDeletion('user-123');
+      const result = await service.requestAccountDeletion('user-123', proof);
 
       expect(result.success).toBe(true);
       expect(result.scheduledAt).toBeInstanceOf(Date);
@@ -321,11 +162,10 @@ describe('GdprService', () => {
     });
 
     it('should mark DELETED and revoke every session (tokenVersion, refresh tokens, sockets) in ONE transaction', async () => {
-      mockPrisma.user.findUnique.mockResolvedValue(mockUser);
       const deleteUpdate = Promise.resolve({ ...mockUser, accountStatus: 'DELETED' });
       mockPrisma.user.update.mockReturnValue(deleteUpdate);
 
-      await service.requestAccountDeletion('user-123');
+      await service.requestAccountDeletion('user-123', proof);
 
       // the status update is handed to revokeAllSessions to run inside its transaction
       expect(mockAuthService.revokeAllSessions).toHaveBeenCalledWith('user-123', [deleteUpdate]);
@@ -333,28 +173,18 @@ describe('GdprService', () => {
     });
 
     it('should fail the deletion (and clear nothing else) when the revoke fails', async () => {
-      mockPrisma.user.findUnique.mockResolvedValue(mockUser);
       mockPrisma.user.update.mockResolvedValue({});
       mockAuthService.revokeAllSessions.mockRejectedValue(new Error('tx failed'));
 
-      await expect(service.requestAccountDeletion('user-123')).rejects.toThrow('tx failed');
+      await expect(service.requestAccountDeletion('user-123', proof)).rejects.toThrow('tx failed');
 
       expect(mockPrisma.deviceToken.deleteMany).not.toHaveBeenCalled();
     });
 
-    it('should not revoke anything when the user does not exist', async () => {
-      mockPrisma.user.findUnique.mockResolvedValue(null);
-
-      await expect(service.requestAccountDeletion('nonexistent')).rejects.toThrow(NotFoundException);
-
-      expect(mockAuthService.revokeAllSessions).not.toHaveBeenCalled();
-    });
-
     it('should clear device tokens and notification preferences', async () => {
-      mockPrisma.user.findUnique.mockResolvedValue(mockUser);
       mockPrisma.user.update.mockResolvedValue({ ...mockUser, accountStatus: 'DELETED' });
 
-      await service.requestAccountDeletion('user-123');
+      await service.requestAccountDeletion('user-123', proof);
 
       expect(mockPrisma.deviceToken.deleteMany).toHaveBeenCalledWith({ where: { userId: 'user-123' } });
       expect(mockPrisma.notificationPreference.deleteMany).toHaveBeenCalledWith({
@@ -362,29 +192,36 @@ describe('GdprService', () => {
       });
     });
 
-    it('should not touch push data when the user does not exist', async () => {
-      mockPrisma.user.findUnique.mockResolvedValue(null);
+    it('should set a 30-day completion date by default and say so', async () => {
+      mockPrisma.user.update.mockResolvedValue({});
 
-      await expect(service.requestAccountDeletion('nonexistent')).rejects.toThrow(NotFoundException);
-
-      expect(mockPrisma.deviceToken.deleteMany).not.toHaveBeenCalled();
-      expect(mockPrisma.notificationPreference.deleteMany).not.toHaveBeenCalled();
-    });
-
-    it('should set 30-day completion date', async () => {
-      mockPrisma.user.findUnique.mockResolvedValue(mockUser);
-      mockPrisma.user.update.mockResolvedValue({ ...mockUser, accountStatus: 'DELETED' });
-
-      const result = await service.requestAccountDeletion('user-123');
+      const result = await service.requestAccountDeletion('user-123', proof);
 
       const daysDiff = (result.completionDate.getTime() - result.scheduledAt.getTime()) / (1000 * 60 * 60 * 24);
       expect(Math.round(daysDiff)).toBe(30);
+      expect(result.message).toContain('30 days');
     });
 
-    it('should throw NotFoundException when user not found', async () => {
-      mockPrisma.user.findUnique.mockResolvedValue(null);
+    it('uses ACCOUNT_PURGE_AFTER_DAYS for both the completion date and the promise in the message', async () => {
+      const custom = await createService({ ACCOUNT_PURGE_AFTER_DAYS: '14' });
+      mockPrisma.user.update.mockResolvedValue({});
 
-      await expect(service.requestAccountDeletion('nonexistent')).rejects.toThrow(NotFoundException);
+      const result = await custom.requestAccountDeletion('user-123', proof);
+
+      const daysDiff = (result.completionDate.getTime() - result.scheduledAt.getTime()) / (1000 * 60 * 60 * 24);
+      expect(Math.round(daysDiff)).toBe(14);
+      expect(result.message).toContain('14 days');
+    });
+
+    it('refuses to boot with an invalid ACCOUNT_PURGE_AFTER_DAYS', async () => {
+      await expect(createService({ ACCOUNT_PURGE_AFTER_DAYS: '0' })).rejects.toThrow(/ACCOUNT_PURGE_AFTER_DAYS/);
+    });
+
+    it('propagates NotFoundException from the proof check for an unknown user', async () => {
+      mockReauth.assertRecentAuth.mockRejectedValue(new NotFoundException('User not found'));
+
+      await expect(service.requestAccountDeletion('nonexistent', proof)).rejects.toThrow(NotFoundException);
+      expect(mockAuthService.revokeAllSessions).not.toHaveBeenCalled();
     });
   });
 
@@ -392,29 +229,109 @@ describe('GdprService', () => {
   // CONSENT (Art. 7)
   // ============================================
   describe('recordConsent', () => {
-    it('should record consent successfully', async () => {
-      mockPrisma.user.update.mockResolvedValue(mockUser);
-
-      const result = await service.recordConsent(
-        'user-123',
-        { privacyPolicy: true, termsOfService: true, dataProcessing: true },
-        '192.168.1.1',
-      );
+    it('persists one row per answered type (not just a log line)', async () => {
+      const result = await service.recordConsent('user-123', {
+        privacyPolicy: true,
+        termsOfService: true,
+        dataProcessing: true,
+        marketingEmails: false,
+      });
 
       expect(result.success).toBe(true);
       expect(result.consentedAt).toBeInstanceOf(Date);
+      expect(mockPrisma.consentRecord.createMany).toHaveBeenCalledTimes(1);
+      const { data } = mockPrisma.consentRecord.createMany.mock.calls[0][0];
+      expect(data).toEqual([
+        expect.objectContaining({ userId: 'user-123', type: 'PRIVACY_POLICY', granted: true }),
+        expect.objectContaining({ userId: 'user-123', type: 'TERMS_OF_SERVICE', granted: true }),
+        expect.objectContaining({ userId: 'user-123', type: 'DATA_PROCESSING', granted: true }),
+        expect.objectContaining({ userId: 'user-123', type: 'MARKETING_EMAILS', granted: false }),
+      ]);
     });
 
-    it('should accept optional marketing consent', async () => {
-      mockPrisma.user.update.mockResolvedValue(mockUser);
+    it('does not invent an answer for marketing emails when the user did not give one', async () => {
+      await service.recordConsent('user-123', {
+        privacyPolicy: true,
+        termsOfService: true,
+        dataProcessing: true,
+      });
 
-      const result = await service.recordConsent(
-        'user-123',
-        { privacyPolicy: true, termsOfService: true, dataProcessing: true, marketingEmails: true },
-        '10.0.0.1',
-      );
+      const { data } = mockPrisma.consentRecord.createMany.mock.calls[0][0];
+      expect(data.map((row: { type: string }) => row.type)).toEqual([
+        'PRIVACY_POLICY',
+        'TERMS_OF_SERVICE',
+        'DATA_PROCESSING',
+      ]);
+    });
 
-      expect(result.success).toBe(true);
+    it('stores the policy version the client saw, or the current one by default', async () => {
+      await service.recordConsent('user-123', {
+        privacyPolicy: true,
+        termsOfService: true,
+        dataProcessing: true,
+        version: '2026-01',
+      });
+      await service.recordConsent('user-123', {
+        privacyPolicy: true,
+        termsOfService: true,
+        dataProcessing: true,
+      });
+
+      expect(mockPrisma.consentRecord.createMany.mock.calls[0][0].data[0].version).toBe('2026-01');
+      expect(mockPrisma.consentRecord.createMany.mock.calls[1][0].data[0].version).toBe('2026-11');
+    });
+
+    it('records a WITHDRAWAL (granted false) as a new row too', async () => {
+      await service.recordConsent('user-123', {
+        privacyPolicy: true,
+        termsOfService: true,
+        dataProcessing: false,
+      });
+
+      const { data } = mockPrisma.consentRecord.createMany.mock.calls[0][0];
+      expect(data[2]).toMatchObject({ type: 'DATA_PROCESSING', granted: false });
+    });
+
+    it('stamps every row with the same time as the response', async () => {
+      const result = await service.recordConsent('user-123', {
+        privacyPolicy: true,
+        termsOfService: true,
+        dataProcessing: true,
+      });
+
+      const { data } = mockPrisma.consentRecord.createMany.mock.calls[0][0];
+      for (const row of data) expect(row.createdAt).toBe(result.consentedAt);
+    });
+
+    it('fails (and reports no success) when the rows cannot be stored', async () => {
+      mockPrisma.consentRecord.createMany.mockRejectedValue(new Error('db down'));
+
+      await expect(
+        service.recordConsent('user-123', { privacyPolicy: true, termsOfService: true, dataProcessing: true }),
+      ).rejects.toThrow('db down');
+    });
+  });
+
+  describe('getConsent', () => {
+    it('returns the newest answer per type, null for a type never answered', async () => {
+      const old = new Date('2026-01-01');
+      const recent = new Date('2026-06-01');
+      mockPrisma.consentRecord.findMany.mockResolvedValue([
+        { type: 'DATA_PROCESSING', granted: false, version: '2026-06', createdAt: recent },
+        { type: 'DATA_PROCESSING', granted: true, version: '2026-01', createdAt: old },
+        { type: 'PRIVACY_POLICY', granted: true, version: '2026-01', createdAt: old },
+      ]);
+
+      const state = await service.getConsent('user-123');
+
+      expect(mockPrisma.consentRecord.findMany).toHaveBeenCalledWith({
+        where: { userId: 'user-123' },
+        orderBy: { createdAt: 'desc' },
+      });
+      expect(state.dataProcessing).toEqual({ granted: false, version: '2026-06', recordedAt: recent });
+      expect(state.privacyPolicy).toEqual({ granted: true, version: '2026-01', recordedAt: old });
+      expect(state.termsOfService).toBeNull();
+      expect(state.marketingEmails).toBeNull();
     });
   });
 });

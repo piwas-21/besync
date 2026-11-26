@@ -89,6 +89,9 @@ model User {
   deviceTokens           DeviceToken[]
   notificationPreference NotificationPreference?
 
+  // GDPR Art. 7: append-only consent history
+  consentRecords ConsentRecord[]
+
   @@map("users")
 }
 
@@ -359,6 +362,30 @@ model Block {
 
   @@unique([blockerUserId, blockedUserId])
   @@map("blocks")
+}
+
+// GDPR Art. 7: every consent change is a new row (append-only history). The CURRENT state of a
+// type is its newest row. Rows are deleted with the user (cascade) when the account is purged.
+model ConsentRecord {
+  id        String      @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  userId    String      @map("user_id") @db.Uuid
+  type      ConsentType
+  granted   Boolean
+  // Version label of the policy/terms text the user saw (e.g. "2026-11")
+  version   String      @db.VarChar(32)
+  createdAt DateTime    @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, type, createdAt])
+  @@map("consent_records")
+}
+
+enum ConsentType {
+  PRIVACY_POLICY
+  TERMS_OF_SERVICE
+  DATA_PROCESSING
+  MARKETING_EMAILS
 }
 
 // ============================================

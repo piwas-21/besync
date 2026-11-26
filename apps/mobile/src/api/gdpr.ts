@@ -20,6 +20,16 @@ export interface DataExportResponse {
   estimatedReadyAt: string;
 }
 
+/**
+ * Proof of recent authentication, required to delete an account: the current password, or (for an
+ * account that only signs in with Google/Apple) a fresh ID token of the linked provider.
+ */
+export interface DeletionProof {
+  password?: string;
+  socialProvider?: 'google' | 'apple';
+  idToken?: string;
+}
+
 export interface DeletionResponse {
   success: boolean;
   scheduledAt: string;
@@ -53,10 +63,11 @@ export const gdprApi = {
   },
 
   /**
-   * Request account deletion (GDPR Art. 17)
+   * Request account deletion (GDPR Art. 17). The server answers 401/403 for a wrong or missing
+   * proof and 429 after too many wrong attempts.
    */
-  requestDeletion: async (): Promise<DeletionResponse> => {
-    const response = await apiClient.post<DeletionResponse>('/gdpr/delete');
+  requestDeletion: async (proof: DeletionProof): Promise<DeletionResponse> => {
+    const response = await apiClient.post<DeletionResponse>('/gdpr/delete', proof);
     return response.data;
   },
 };

@@ -117,6 +117,7 @@ export const SettingsScreen: React.FC<{ navigation?: any }> = ({ navigation }) =
   const [exporting, setExporting] = React.useState(false);
   const [deleteOpen, setDeleteOpen] = React.useState(false);
   const [deleteText, setDeleteText] = React.useState('');
+  const [deletePassword, setDeletePassword] = React.useState('');
   const [deleting, setDeleting] = React.useState(false);
 
   const handleLogout = () => {
@@ -156,17 +157,27 @@ export const SettingsScreen: React.FC<{ navigation?: any }> = ({ navigation }) =
   const closeDelete = () => {
     setDeleteOpen(false);
     setDeleteText('');
+    setDeletePassword('');
   };
 
+  const canConfirmDelete = deleteText === 'DELETE' && deletePassword.length > 0 && !deleting;
+
   const handleConfirmDelete = async () => {
-    if (deleteText !== 'DELETE' || deleting) return;
+    if (!canConfirmDelete) return;
     setDeleting(true);
     try {
-      await gdprApi.requestDeletion();
+      await gdprApi.requestDeletion({ password: deletePassword });
       closeDelete();
       await logout();
-    } catch {
-      Alert.alert('Error', 'Could not delete your account. Please try again.');
+    } catch (err) {
+      // 401 wrong password, 429 too many attempts: the server's message says what to do
+      const message = (err as { response?: { data?: { message?: unknown } } })?.response?.data?.message;
+      Alert.alert(
+        'Could not delete your account',
+        typeof message === 'string' && message.length > 0
+          ? message
+          : 'Something went wrong. Please try again.',
+      );
     } finally {
       setDeleting(false);
     }
@@ -318,8 +329,21 @@ export const SettingsScreen: React.FC<{ navigation?: any }> = ({ navigation }) =
             <Text style={styles.modalTitle}>Delete Account</Text>
             <Text style={styles.modalBody}>
               Your account will be deactivated immediately and your data permanently deleted within
-              30 days. Type DELETE to confirm.
+              30 days. Enter your password and type DELETE to confirm.
             </Text>
+            <TextInput
+              style={[styles.modalInput, styles.modalInputSpaced]}
+              value={deletePassword}
+              onChangeText={setDeletePassword}
+              secureTextEntry
+              autoCapitalize="none"
+              autoCorrect={false}
+              autoComplete="current-password"
+              textContentType="password"
+              placeholder="Password"
+              placeholderTextColor={COLORS.textMuted}
+              editable={!deleting}
+            />
             <TextInput
               style={styles.modalInput}
               value={deleteText}
@@ -328,19 +352,24 @@ export const SettingsScreen: React.FC<{ navigation?: any }> = ({ navigation }) =
               autoCorrect={false}
               placeholder="DELETE"
               placeholderTextColor={COLORS.textMuted}
+              editable={!deleting}
             />
+            <Text style={styles.modalHint}>
+              Signed up with Google or Apple and never set a password? Use "Forgot password" on the
+              sign-in screen to set one first, or contact support.
+            </Text>
             <View style={styles.modalActions}>
               <TouchableOpacity onPress={closeDelete} disabled={deleting}>
                 <Text style={styles.modalCancel}>Cancel</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 onPress={handleConfirmDelete}
-                disabled={deleteText !== 'DELETE' || deleting}
+                disabled={!canConfirmDelete}
               >
                 <Text
                   style={[
                     styles.modalDelete,
-                    (deleteText !== 'DELETE' || deleting) && styles.modalDisabled,
+                    !canConfirmDelete && styles.modalDisabled,
                   ]}
                 >
                   {deleting ? 'Deleting...' : 'Delete'}
@@ -387,6 +416,13 @@ const styles = StyleSheet.create({
     padding: SPACING.md,
     color: COLORS.textPrimary,
     fontSize: FONT_SIZES.md,
+  },
+  modalInputSpaced: { marginBottom: SPACING.sm },
+  modalHint: {
+    fontSize: FONT_SIZES.xs,
+    color: COLORS.textMuted,
+    marginTop: SPACING.md,
+    lineHeight: 16,
   },
   modalActions: {
     flexDirection: 'row',

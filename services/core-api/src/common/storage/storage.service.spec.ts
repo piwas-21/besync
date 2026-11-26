@@ -6,7 +6,7 @@
 
 import { Test, TestingModule } from '@nestjs/testing';
 import { ConfigService } from '@nestjs/config';
-import { CopyObjectCommand } from '@aws-sdk/client-s3';
+import { CopyObjectCommand, DeleteObjectCommand } from '@aws-sdk/client-s3';
 import { StorageService } from './storage.service';
 
 // Mock AWS SDK
@@ -190,6 +190,65 @@ describe('StorageService', () => {
       expect(keys.size).toBe(50);
       expect([...keys].every((k) => !k.startsWith('staging/'))).toBe(true);
       expect(keys.has(service.generateStagingKey('user-123', 'photo-456'))).toBe(false);
+    });
+  });
+
+  describe('deleteByPrefix', () => {
+    const send = () => (service as any).client.send as jest.Mock;
+    const page = (n: number, start = 0) => ({
+      Contents: Array.from({ length: n }, (_, i) => ({ Key: `photos/u1/${start + i}.jpg`, Size: 1 })),
+    });
+
+    beforeEach(() => {
+      send().mockReset();
+      (DeleteObjectCommand as unknown as jest.Mock).mockClear();
+    });
+
+    it('returns 0 and deletes nothing when the prefix is empty (re-run is safe)', async () => {
+      send().mockResolvedValueOnce({ Contents: [] });
+
+      await expect(service.deleteByPrefix('photos/u1/')).resolves.toBe(0);
+
+      expect(DeleteObjectCommand).not.toHaveBeenCalled();
+    });
+
+    it('deletes every object of a short listing in one round', async () => {
+      send().mockResolvedValueOnce(page(3)).mockResolvedValue({});
+
+      await expect(service.deleteByPrefix('photos/u1/')).resolves.toBe(3);
+
+      expect(DeleteObjectCommand).toHaveBeenCalledTimes(3);
+      expect(DeleteObjectCommand).toHaveBeenCalledWith({ Bucket: 'test-bucket', Key: 'photos/u1/0.jpg' });
+    });
+
+    it('keeps listing and deleting until a short page, so more than one page (1000+) is erased', async () => {
+      // send() order: list #1 (full page), 1000 deletes, list #2 (short page), 40 deletes
+      let call = 0;
+      send().mockImplementation(async () => {
+        const index = call++;
+        if (index === 0) return page(1000);
+        if (index === 1001) return page(40, 1000);
+        return {};
+      });
+
+      await expect(service.deleteByPrefix('photos/u1/')).resolves.toBe(1040);
+
+      expect(DeleteObjectCommand).toHaveBeenCalledTimes(1040);
+      expect(call).toBe(1 + 1000 + 1 + 40);
+    });
+
+    it('refuses unsafe prefixes (never a whole top-level folder)', async () => {
+      await expect(service.deleteByPrefix('photos/')).rejects.toThrow('unsafe prefix');
+      await expect(service.deleteByPrefix('photos//')).rejects.toThrow('unsafe prefix');
+      await expect(service.deleteByPrefix('photos/u1')).rejects.toThrow('unsafe prefix');
+      await expect(service.deleteByPrefix('')).rejects.toThrow('unsafe prefix');
+      expect(send()).not.toHaveBeenCalled();
+    });
+
+    it('propagates a failed delete (the caller retries; nothing is reported as done)', async () => {
+      send().mockResolvedValueOnce(page(2)).mockRejectedValue(new Error('R2 down'));
+
+      await expect(service.deleteByPrefix('photos/u1/')).rejects.toThrow('R2 down');
     });
   });
 
