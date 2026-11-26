@@ -9,7 +9,7 @@
 import * as crypto from 'crypto';
 import { Test, TestingModule } from '@nestjs/testing';
 import { ConfigService } from '@nestjs/config';
-import { Logger, NotFoundException } from '@nestjs/common';
+import { ConflictException, Logger, NotFoundException } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { MIN_SECRET_LENGTH, VaultDecryptionException, VaultService } from './vault.service';
@@ -60,7 +60,8 @@ describe('VaultService', () => {
     return {
       vault: {
         findUnique: jest.fn(),
-        upsert: jest.fn(),
+        create: jest.fn(),
+        updateMany: jest.fn(),
         delete: jest.fn(),
       },
     };
@@ -85,8 +86,8 @@ describe('VaultService', () => {
   ): Promise<string> {
     let captured = '';
     prismaMock.vault.findUnique.mockResolvedValue(null);
-    prismaMock.vault.upsert.mockImplementation(async (args: { create: { dealbreakersEncrypted: string } }) => {
-      captured = args.create.dealbreakersEncrypted;
+    prismaMock.vault.create.mockImplementation(async (args: { data: { dealbreakersEncrypted: string } }) => {
+      captured = args.data.dealbreakersEncrypted;
       return { ...mockPrismaVault, userId, dealbreakersEncrypted: captured };
     });
     await svc.upsertVault(userId, data);
@@ -139,10 +140,64 @@ describe('VaultService', () => {
       );
     });
 
-    it('throws a clear error when the previous secret is too short', () => {
+    it('accepts a short previous secret (legacy) and logs a warning', () => {
+      const warnSpy = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
       expect(() =>
         buildService({ VAULT_ENCRYPTION_SECRET: SECRET, VAULT_ENCRYPTION_SECRET_PREVIOUS: 'short' }),
-      ).toThrow(/VAULT_ENCRYPTION_SECRET_PREVIOUS must be at least 32 characters/);
+      ).not.toThrow();
+      expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('VAULT_ENCRYPTION_SECRET_PREVIOUS'));
+    });
+
+    it('treats an empty previous secret as unset', () => {
+      expect(() =>
+        buildService({ VAULT_ENCRYPTION_SECRET: SECRET, VAULT_ENCRYPTION_SECRET_PREVIOUS: '' }),
+      ).not.toThrow();
+    });
+
+    it('rejects known placeholder secrets in production', () => {
+      for (const placeholder of [
+        'your-64-char-hex-secret-change-this',
+        'dev-secret-for-local-testing-only-change-in-production-please',
+        'CHANGE_ME'.padEnd(40, 'x'),
+      ]) {
+        expect(() => buildService({ VAULT_ENCRYPTION_SECRET: placeholder, NODE_ENV: 'production' })).toThrow(
+          /placeholder/,
+        );
+      }
+    });
+
+    it('allows a long dev secret outside production', () => {
+      expect(() =>
+        buildService({
+          VAULT_ENCRYPTION_SECRET: 'dev-secret-for-local-testing-only-change-in-production-please',
+          NODE_ENV: 'development',
+        }),
+      ).not.toThrow();
+    });
+
+    it('the .env.example placeholder (CHANGE_ME) fails the length check', () => {
+      expect(() => buildService({ VAULT_ENCRYPTION_SECRET: 'CHANGE_ME' })).toThrow(/at least 32 characters/);
+    });
+
+    it('treats an empty salt as unset for both current and previous (same derivation)', async () => {
+      // Empty salts must behave exactly like the default salt: a row sealed with the
+      // default salt decrypts when both salt vars are the empty string.
+      const sealPrisma = buildPrismaMock();
+      const sealer = buildService({ VAULT_ENCRYPTION_SECRET: SECRET }, sealPrisma);
+      const sealed = await sealWith(sealer, sealPrisma, mockUserId, mockDealbreakers);
+
+      const p = buildPrismaMock();
+      const svc = buildService(
+        {
+          VAULT_ENCRYPTION_SECRET: OLD_SECRET,
+          VAULT_ENCRYPTION_SALT: '',
+          VAULT_ENCRYPTION_SECRET_PREVIOUS: SECRET,
+          VAULT_ENCRYPTION_SALT_PREVIOUS: '',
+        },
+        p,
+      );
+      p.vault.findUnique.mockResolvedValue({ ...mockPrismaVault, dealbreakersEncrypted: sealed });
+      expect((await svc.getVault(mockUserId))!.dealbreakers).toEqual(mockDealbreakers);
     });
 
     it('starts without a previous secret', () => {
@@ -180,7 +235,7 @@ describe('VaultService', () => {
   describe('upsertVault', () => {
     it('should create vault with encrypted dealbreakers', async () => {
       (prisma.vault.findUnique as jest.Mock).mockResolvedValue(null);
-      (prisma.vault.upsert as jest.Mock).mockResolvedValue({
+      (prisma.vault.create as jest.Mock).mockResolvedValue({
         ...mockPrismaVault,
         dealbreakersEncrypted: 'encrypted-data',
       });
@@ -189,10 +244,8 @@ describe('VaultService', () => {
 
       expect(result.userId).toBe(mockUserId);
       expect(result.dealbreakers).toEqual(mockDealbreakers);
-      expect(prisma.vault.upsert).toHaveBeenCalledWith({
-        where: { userId: mockUserId },
-        create: { userId: mockUserId, dealbreakersEncrypted: expect.any(String) },
-        update: { dealbreakersEncrypted: expect.any(String) },
+      expect(prisma.vault.create).toHaveBeenCalledWith({
+        data: { userId: mockUserId, dealbreakersEncrypted: expect.any(String) },
       });
     });
 
@@ -364,9 +417,9 @@ describe('VaultService', () => {
       const newSvc = buildService(env, newPrisma);
       newPrisma.vault.findUnique.mockResolvedValue({ ...mockPrismaVault, dealbreakersEncrypted: sealed });
       let rewritten = '';
-      newPrisma.vault.upsert.mockImplementation(async (args: { update: { dealbreakersEncrypted: string } }) => {
-        rewritten = args.update.dealbreakersEncrypted;
-        return { ...mockPrismaVault, dealbreakersEncrypted: rewritten };
+      newPrisma.vault.updateMany.mockImplementation(async (args: { data: { dealbreakersEncrypted: string } }) => {
+        rewritten = args.data.dealbreakersEncrypted;
+        return { count: 1 };
       });
 
       await newSvc.upsertVault(mockUserId, mockDealbreakers);
@@ -410,17 +463,12 @@ describe('VaultService', () => {
         ...mockPrismaVault,
         dealbreakersEncrypted: legacySeal(SECRET, mockDealbreakers),
       });
-      (prisma.vault.upsert as jest.Mock).mockImplementation(
-        async (args: { update: { dealbreakersEncrypted: string } }) => ({
-          ...mockPrismaVault,
-          dealbreakersEncrypted: args.update.dealbreakersEncrypted,
-        }),
-      );
+      (prisma.vault.updateMany as jest.Mock).mockResolvedValue({ count: 1 });
 
       const updated: DealbreakersDto = { physical: { minAge: 30 } };
       await service.upsertVault(mockUserId, updated);
 
-      const written = (prisma.vault.upsert as jest.Mock).mock.calls[0][0].update.dealbreakersEncrypted as string;
+      const written = (prisma.vault.updateMany as jest.Mock).mock.calls[0][0].data.dealbreakersEncrypted as string;
       expect(written.split(':')[0]).toBe('v1');
       (prisma.vault.findUnique as jest.Mock).mockResolvedValue({ ...mockPrismaVault, dealbreakersEncrypted: written });
       expect((await service.getVault(mockUserId))!.dealbreakers).toEqual(updated);
@@ -453,7 +501,8 @@ describe('VaultService', () => {
       await expect(service.upsertVault(mockUserId, mockDealbreakers)).rejects.toBeInstanceOf(
         VaultDecryptionException,
       );
-      expect(prisma.vault.upsert).not.toHaveBeenCalled();
+      expect(prisma.vault.updateMany).not.toHaveBeenCalled();
+      expect(prisma.vault.create).not.toHaveBeenCalled();
     });
 
     it('logs the failure without plaintext or key material', async () => {
@@ -473,6 +522,116 @@ describe('VaultService', () => {
       expect(logged).not.toContain('LONG_TERM');
       expect(logged).not.toContain(SECRET);
       expect(logged).not.toContain(sealed);
+    });
+  });
+
+  describe('rotating away from a short legacy secret', () => {
+    const SHORT_LEGACY_SECRET = 'short-legacy';
+
+    it('decrypts legacy rows via PREVIOUS and re-seals them under the current key', async () => {
+      const legacyRow = legacySeal(SHORT_LEGACY_SECRET, mockDealbreakers);
+      const p = buildPrismaMock();
+      const env = { VAULT_ENCRYPTION_SECRET: SECRET, VAULT_ENCRYPTION_SECRET_PREVIOUS: SHORT_LEGACY_SECRET };
+      jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+      const svc = buildService(env, p);
+      p.vault.findUnique.mockResolvedValue({ ...mockPrismaVault, dealbreakersEncrypted: legacyRow });
+      let resealed = '';
+      p.vault.updateMany.mockImplementation(async (args: { data: { dealbreakersEncrypted: string } }) => {
+        resealed = args.data.dealbreakersEncrypted;
+        return { count: 1 };
+      });
+
+      expect((await svc.getVault(mockUserId))!.dealbreakers).toEqual(mockDealbreakers);
+      await svc.upsertVault(mockUserId, mockDealbreakers);
+
+      expect(resealed.startsWith('v1:')).toBe(true);
+      const currentOnlyPrisma = buildPrismaMock();
+      const currentOnly = buildService({ VAULT_ENCRYPTION_SECRET: SECRET }, currentOnlyPrisma);
+      currentOnlyPrisma.vault.findUnique.mockResolvedValue({ ...mockPrismaVault, dealbreakersEncrypted: resealed });
+      expect((await currentOnly.getVault(mockUserId))!.dealbreakers).toEqual(mockDealbreakers);
+    });
+  });
+
+  describe('VAULT_ALLOW_LEGACY', () => {
+    it('refuses legacy rows when set to false, but still reads v1 rows', async () => {
+      const p = buildPrismaMock();
+      const svc = buildService({ VAULT_ENCRYPTION_SECRET: SECRET, VAULT_ALLOW_LEGACY: 'false' }, p);
+      p.vault.findUnique.mockResolvedValue({
+        ...mockPrismaVault,
+        dealbreakersEncrypted: legacySeal(SECRET, mockDealbreakers),
+      });
+      await expect(svc.getVault(mockUserId)).rejects.toBeInstanceOf(VaultDecryptionException);
+
+      const v1 = await sealWith(svc, p, mockUserId, mockDealbreakers);
+      p.vault.findUnique.mockResolvedValue({ ...mockPrismaVault, dealbreakersEncrypted: v1 });
+      expect((await svc.getVault(mockUserId))!.dealbreakers).toEqual(mockDealbreakers);
+    });
+
+    it('defaults to allowing legacy rows', async () => {
+      (prisma.vault.findUnique as jest.Mock).mockResolvedValue({
+        ...mockPrismaVault,
+        dealbreakersEncrypted: legacySeal(SECRET, mockDealbreakers),
+      });
+      expect((await service.getVault(mockUserId))!.dealbreakers).toEqual(mockDealbreakers);
+    });
+  });
+
+  describe('conditional overwrite (concurrent change protection)', () => {
+    const existingCt = () => legacySeal(SECRET, mockDealbreakers);
+
+    it('updates only where the ciphertext is still the one that was decrypted', async () => {
+      const ct = existingCt();
+      (prisma.vault.findUnique as jest.Mock).mockResolvedValue({ ...mockPrismaVault, dealbreakersEncrypted: ct });
+      (prisma.vault.updateMany as jest.Mock).mockResolvedValue({ count: 1 });
+
+      await service.upsertVault(mockUserId, mockDealbreakers);
+
+      expect(prisma.vault.updateMany).toHaveBeenCalledWith({
+        where: { userId: mockUserId, dealbreakersEncrypted: ct },
+        data: { dealbreakersEncrypted: expect.stringMatching(/^v1:/) },
+      });
+    });
+
+    it('retries once when the row changed concurrently, then succeeds', async () => {
+      (prisma.vault.findUnique as jest.Mock).mockResolvedValue({
+        ...mockPrismaVault,
+        dealbreakersEncrypted: existingCt(),
+      });
+      (prisma.vault.updateMany as jest.Mock).mockResolvedValueOnce({ count: 0 }).mockResolvedValueOnce({ count: 1 });
+
+      await expect(service.upsertVault(mockUserId, mockDealbreakers)).resolves.toBeDefined();
+      expect(prisma.vault.updateMany).toHaveBeenCalledTimes(2);
+    });
+
+    it('throws 409 when the row keeps changing', async () => {
+      (prisma.vault.findUnique as jest.Mock).mockResolvedValue({
+        ...mockPrismaVault,
+        dealbreakersEncrypted: existingCt(),
+      });
+      (prisma.vault.updateMany as jest.Mock).mockResolvedValue({ count: 0 });
+
+      const err = await service.upsertVault(mockUserId, mockDealbreakers).catch((e: unknown) => e);
+      expect(err).toBeInstanceOf(ConflictException);
+      expect(prisma.vault.updateMany).toHaveBeenCalledTimes(2);
+    });
+
+    it('retries as an update when a concurrent create wins (unique violation)', async () => {
+      (prisma.vault.findUnique as jest.Mock)
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce({ ...mockPrismaVault, dealbreakersEncrypted: existingCt() })
+        .mockResolvedValue(mockPrismaVault);
+      (prisma.vault.create as jest.Mock).mockRejectedValue({ code: 'P2002' });
+      (prisma.vault.updateMany as jest.Mock).mockResolvedValue({ count: 1 });
+
+      await expect(service.upsertVault(mockUserId, mockDealbreakers)).resolves.toBeDefined();
+      expect(prisma.vault.updateMany).toHaveBeenCalledTimes(1);
+    });
+
+    it('rethrows unexpected create errors', async () => {
+      (prisma.vault.findUnique as jest.Mock).mockResolvedValue(null);
+      (prisma.vault.create as jest.Mock).mockRejectedValue(new Error('db down'));
+
+      await expect(service.upsertVault(mockUserId, mockDealbreakers)).rejects.toThrow('db down');
     });
   });
 

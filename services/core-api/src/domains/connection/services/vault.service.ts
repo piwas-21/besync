@@ -14,11 +14,14 @@
  * - Key rotation: VAULT_ENCRYPTION_SECRET (current) plus optional
  *   VAULT_ENCRYPTION_SECRET_PREVIOUS (decrypt-only); every save re-encrypts
  *   with the current key
+ * - VAULT_ALLOW_LEGACY=false refuses legacy (non-AAD) rows once they are migrated
+ * - Saves are conditional on the row still holding the ciphertext we decrypted
  * - A row that cannot be decrypted is never overwritten and never read as `{}`
  * - GDPR compliant with full delete capability
  */
 
 import {
+  ConflictException,
   Injectable,
   InternalServerErrorException,
   Logger,
@@ -39,6 +42,13 @@ const AAD_CONTEXT = 'besync-vault-v1';
 const DEFAULT_SALT = 'besync-vault-salt';
 /** Minimum length of the configured secret (the key itself is scrypt-derived to 32 bytes). */
 export const MIN_SECRET_LENGTH = 32;
+/** Placeholder / sample values that must never be used as the production secret. */
+const PLACEHOLDER_PATTERNS: readonly RegExp[] = [
+  /change[-_ ]?(me|this)/i,
+  /^your[-_]/i,
+  /dev-secret-for-local-testing/i,
+  /^(secret|password|changeme|test|example)$/i,
+];
 
 /**
  * Thrown when stored vault ciphertext cannot be decrypted (tampering, wrong
@@ -56,6 +66,7 @@ type DecryptFailureReason =
   | 'bad_iv_length'
   | 'bad_tag_length'
   | 'authentication_failed'
+  | 'legacy_not_allowed'
   | 'invalid_payload';
 
 class VaultCryptoError extends Error {
@@ -63,6 +74,15 @@ class VaultCryptoError extends Error {
     super(reason);
     this.name = 'VaultCryptoError';
   }
+}
+
+const MAX_UPSERT_ATTEMPTS = 2;
+
+interface VaultRow {
+  id: string;
+  userId: string;
+  createdAt: Date;
+  updatedAt: Date;
 }
 
 interface DecryptResult {
@@ -76,35 +96,37 @@ export class VaultService {
   private readonly logger = new Logger(VaultService.name);
   private readonly currentKey: Buffer;
   private readonly previousKey: Buffer | null;
+  private readonly allowLegacy: boolean;
 
   constructor(
     private readonly prisma: PrismaService,
     private readonly configService: ConfigService,
   ) {
-    const salt =
-      this.configService.get<string>('VAULT_ENCRYPTION_SALT', DEFAULT_SALT) ?? DEFAULT_SALT;
-    this.currentKey = this.requireKey('VAULT_ENCRYPTION_SECRET', salt);
-
+    // Empty string counts as unset for both salts.
+    const salt = this.configService.get<string>('VAULT_ENCRYPTION_SALT') || DEFAULT_SALT;
     const previousSalt = this.configService.get<string>('VAULT_ENCRYPTION_SALT_PREVIOUS') || salt;
-    const previous = this.optionalKey('VAULT_ENCRYPTION_SECRET_PREVIOUS', previousSalt);
+
+    this.currentKey = this.deriveCurrentKey(salt);
+
+    const previousSecret = this.configService.get<string>('VAULT_ENCRYPTION_SECRET_PREVIOUS');
+    const previous = previousSecret ? this.derivePreviousKey(previousSecret, previousSalt) : null;
     this.previousKey = previous && !previous.equals(this.currentKey) ? previous : null;
+
+    // Legacy (non-AAD) rows stay readable unless explicitly disabled.
+    const legacyFlag = this.configService.get<string>('VAULT_ALLOW_LEGACY');
+    this.allowLegacy = !['false', '0'].includes((legacyFlag ?? '').trim().toLowerCase());
   }
 
-  /** Derive the current key; fail fast (OWASP A02) when missing or too short. */
-  private requireKey(envName: string, salt: string): Buffer {
-    const key = this.optionalKey(envName, salt);
-    if (!key) {
-      this.logger.error(`${envName} is not set — vault encryption will fail`);
-      throw new Error(`${envName} environment variable is required`);
-    }
-    return key;
-  }
-
-  /** Derive a 32-byte key from a configured secret, or null when unset. */
-  private optionalKey(envName: string, salt: string): Buffer | null {
+  /**
+   * Derive the current key; fail fast (OWASP A02) when missing, too short, or
+   * (in production) a known placeholder value.
+   */
+  private deriveCurrentKey(salt: string): Buffer {
+    const envName = 'VAULT_ENCRYPTION_SECRET';
     const secret = this.configService.get<string>(envName);
     if (!secret) {
-      return null;
+      this.logger.error(`${envName} is not set — vault encryption will fail`);
+      throw new Error(`${envName} environment variable is required`);
     }
     if (secret.length < MIN_SECRET_LENGTH) {
       throw new Error(
@@ -112,6 +134,31 @@ export class VaultService {
           `(it is derived to a ${KEY_LENGTH_BYTES}-byte AES-256 key)`,
       );
     }
+    if (
+      this.configService.get<string>('NODE_ENV') === 'production' &&
+      PLACEHOLDER_PATTERNS.some((pattern) => pattern.test(secret))
+    ) {
+      throw new Error(`${envName} is still set to a placeholder value; configure a real secret`);
+    }
+    return this.scrypt(envName, secret, salt);
+  }
+
+  /**
+   * The previous secret is decrypt-only and may be a short legacy secret
+   * (otherwise a deployment could never rotate away from it).
+   */
+  private derivePreviousKey(secret: string, salt: string): Buffer {
+    const envName = 'VAULT_ENCRYPTION_SECRET_PREVIOUS';
+    if (secret.length < MIN_SECRET_LENGTH) {
+      this.logger.warn(
+        `${envName} is shorter than ${MIN_SECRET_LENGTH} characters; ` +
+          'it is accepted for decrypting legacy rows only. Re-save vaults and remove it.',
+      );
+    }
+    return this.scrypt(envName, secret, salt);
+  }
+
+  private scrypt(envName: string, secret: string, salt: string): Buffer {
     const key = crypto.scryptSync(secret, salt, KEY_LENGTH_BYTES);
     if (key.length !== KEY_LENGTH_BYTES) {
       throw new Error(`${envName} did not derive a ${KEY_LENGTH_BYTES}-byte key`);
@@ -179,6 +226,10 @@ export class VaultService {
       isLegacy = true;
     } else {
       throw new VaultCryptoError('malformed_envelope');
+    }
+
+    if (isLegacy && !this.allowLegacy) {
+      throw new VaultCryptoError('legacy_not_allowed');
     }
 
     const iv = Buffer.from(ivB64, 'base64');
@@ -269,38 +320,55 @@ export class VaultService {
    * silently overwriting data we could not read.
    */
   async upsertVault(userId: string, dealbreakers: DealbreakersDto): Promise<VaultResponseDto> {
-    const existing = await this.prisma.vault.findUnique({
-      where: { userId },
-    });
-    if (existing) {
-      const { needsUpgrade } = this.decrypt(userId, existing.dealbreakersEncrypted);
-      if (needsUpgrade) {
-        this.logger.log(`Upgrading vault encryption for user ${userId}`);
+    // The overwrite is conditional on the row still holding the ciphertext we
+    // verified as decryptable; on a concurrent change we re-read once, then 409.
+    for (let attempt = 0; attempt < MAX_UPSERT_ATTEMPTS; attempt++) {
+      const existing = await this.prisma.vault.findUnique({ where: { userId } });
+      const encryptedData = this.encrypt(userId, dealbreakers);
+
+      let vault: VaultRow | null;
+      if (existing) {
+        const { needsUpgrade } = this.decrypt(userId, existing.dealbreakersEncrypted);
+        if (needsUpgrade) {
+          this.logger.log(`Upgrading vault encryption for user ${userId}`);
+        }
+        const { count } = await this.prisma.vault.updateMany({
+          where: { userId, dealbreakersEncrypted: existing.dealbreakersEncrypted },
+          data: { dealbreakersEncrypted: encryptedData },
+        });
+        vault = count === 1 ? await this.prisma.vault.findUnique({ where: { userId } }) : null;
+      } else {
+        vault = await this.createVault(userId, encryptedData);
+      }
+
+      if (vault) {
+        this.logger.log(`Vault updated for user ${userId}`);
+        return {
+          id: vault.id,
+          userId: vault.userId,
+          dealbreakers,
+          createdAt: vault.createdAt,
+          updatedAt: vault.updatedAt,
+        };
       }
     }
 
-    const encryptedData = this.encrypt(userId, dealbreakers);
+    this.logger.warn(`Vault save for user ${userId} lost a concurrent-update race`);
+    throw new ConflictException('Vault was modified concurrently, please retry');
+  }
 
-    const vault = await this.prisma.vault.upsert({
-      where: { userId },
-      create: {
-        userId,
-        dealbreakersEncrypted: encryptedData,
-      },
-      update: {
-        dealbreakersEncrypted: encryptedData,
-      },
-    });
-
-    this.logger.log(`Vault updated for user ${userId}`);
-
-    return {
-      id: vault.id,
-      userId: vault.userId,
-      dealbreakers,
-      createdAt: vault.createdAt,
-      updatedAt: vault.updatedAt,
-    };
+  /** Create the row; returns null when another request created it first. */
+  private async createVault(userId: string, encryptedData: string): Promise<VaultRow | null> {
+    try {
+      return await this.prisma.vault.create({
+        data: { userId, dealbreakersEncrypted: encryptedData },
+      });
+    } catch (error) {
+      if ((error as { code?: string } | null)?.code === 'P2002') {
+        return null;
+      }
+      throw error;
+    }
   }
 
   /**
