@@ -78,6 +78,8 @@ export function createAuthHarness(configValues: Record<string, string> = {}) {
   const blacklist = {
     blacklistToken: jest.fn().mockResolvedValue(undefined),
     isBlacklisted: jest.fn().mockResolvedValue(false),
+    revokeFamily: jest.fn().mockResolvedValue(undefined),
+    isFamilyRevoked: jest.fn().mockResolvedValue(false),
   };
   const backoff = {
     assertLoginAllowed: jest.fn().mockResolvedValue(undefined),

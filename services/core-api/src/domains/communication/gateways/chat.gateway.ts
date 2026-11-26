@@ -132,6 +132,11 @@ export class ChatGateway
         this.rejectConnection(client, 'Token has been revoked');
         return;
       }
+      // Family revoked after a reuse detection (compromised refresh chain)
+      if (payload.fid && (await this.tokenBlacklist.isFamilyRevoked(payload.fid))) {
+        this.rejectConnection(client, 'Session has been revoked');
+        return;
+      }
       if (!(await this.chatService.isAccountActive(userId))) {
         this.rejectConnection(client, 'Account is not active');
         return;

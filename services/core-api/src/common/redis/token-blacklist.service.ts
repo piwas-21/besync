@@ -17,6 +17,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { RedisService } from './redis.service';
 
 const BLACKLIST_PREFIX = 'token:blacklist:';
+const FAMILY_PREFIX = 'token:revoked-family:';
 
 @Injectable()
 export class TokenBlacklistService {
@@ -64,6 +65,43 @@ export class TokenBlacklistService {
       return await this.redisService.exists(`${BLACKLIST_PREFIX}${jti}`);
     } catch (error) {
       this.logger.error('jti blacklist check failed, relying on the tokenVersion check', error);
+      return false;
+    }
+  }
+
+  /**
+   * Mark a refresh-token family as revoked after a reuse detection, so access tokens carrying
+   * that family id (`fid`) stop working immediately instead of living out their TTL.
+   * @param expiresInSeconds - the access-token TTL (nothing older can still be valid)
+   */
+  async revokeFamily(familyId: string, expiresInSeconds: number): Promise<void> {
+    if (!this.redisService.isConnected()) {
+      this.logger.error(
+        'Redis not connected: revoked family not recorded; its access tokens live until they expire',
+      );
+      return;
+    }
+    try {
+      await this.redisService.set(`${FAMILY_PREFIX}${familyId}`, '1', expiresInSeconds);
+    } catch (error) {
+      this.logger.error('Failed to record revoked family; its access tokens live until they expire', error);
+    }
+  }
+
+  /**
+   * True when the family was revoked by a reuse detection. If Redis cannot answer this logs an
+   * error and returns false: the worst case is a thief's access token living at most
+   * JWT_ACCESS_TTL, while tokenVersion and refresh-token revocation still hold.
+   */
+  async isFamilyRevoked(familyId: string): Promise<boolean> {
+    if (!this.redisService.isConnected()) {
+      this.logger.error('Redis not connected: revoked-family check skipped');
+      return false;
+    }
+    try {
+      return await this.redisService.exists(`${FAMILY_PREFIX}${familyId}`);
+    } catch (error) {
+      this.logger.error('Revoked-family check failed, skipping it', error);
       return false;
     }
   }

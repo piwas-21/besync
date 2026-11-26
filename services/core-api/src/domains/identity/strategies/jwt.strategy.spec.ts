@@ -7,7 +7,10 @@ import { JwtStrategy } from './jwt.strategy';
 
 const config = { getOrThrow: jest.fn().mockReturnValue('test-secret') };
 const prisma = { user: { findUnique: jest.fn() } };
-const blacklist = { isBlacklisted: jest.fn().mockResolvedValue(false) };
+const blacklist = {
+  isBlacklisted: jest.fn().mockResolvedValue(false),
+  isFamilyRevoked: jest.fn().mockResolvedValue(false),
+};
 
 describe('JwtStrategy.validate', () => {
   let strategy: JwtStrategy;
@@ -15,6 +18,7 @@ describe('JwtStrategy.validate', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     blacklist.isBlacklisted.mockResolvedValue(false);
+    blacklist.isFamilyRevoked.mockResolvedValue(false);
     strategy = new JwtStrategy(config as any, prisma as any, blacklist as any);
   });
 
@@ -64,6 +68,37 @@ describe('JwtStrategy.validate', () => {
 
       await expect(strategy.validate({ sub: 'u1', tv: 4, jti: 'j1' })).rejects.toThrow(UnauthorizedException);
       expect(prisma.user.findUnique).toHaveBeenCalled();
+    });
+  });
+
+  describe('revoked refresh-token family (reuse detection)', () => {
+    const active = { id: 'u1', email: 'a@b.c', accountStatus: 'ACTIVE', tokenVersion: 0 };
+
+    it('rejects an access token whose fid is in the revoked-family set', async () => {
+      blacklist.isFamilyRevoked.mockResolvedValue(true);
+      prisma.user.findUnique.mockResolvedValue(active);
+
+      await expect(strategy.validate({ sub: 'u1', tv: 0, jti: 'j1', fid: 'fam-1' })).rejects.toThrow(
+        UnauthorizedException,
+      );
+      expect(blacklist.isFamilyRevoked).toHaveBeenCalledWith('fam-1');
+    });
+
+    it('accepts a token of a family that is not revoked', async () => {
+      blacklist.isFamilyRevoked.mockResolvedValue(false);
+      prisma.user.findUnique.mockResolvedValue(active);
+
+      await expect(strategy.validate({ sub: 'u1', tv: 0, jti: 'j1', fid: 'fam-2' })).resolves.toMatchObject({
+        id: 'u1',
+      });
+    });
+
+    it('skips the check for a token without fid', async () => {
+      prisma.user.findUnique.mockResolvedValue(active);
+
+      await strategy.validate({ sub: 'u1', tv: 0 });
+
+      expect(blacklist.isFamilyRevoked).not.toHaveBeenCalled();
     });
   });
 

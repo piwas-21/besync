@@ -20,6 +20,7 @@ interface JwtPayload {
   jti?: string; // JWT ID for blacklist tracking
   tv?: number; // tokenVersion at issue time
   sid?: string; // session (refresh-token family) id
+  fid?: string; // refresh-token family id (revoked-family check)
   iat?: number;
   exp?: number;
 }
@@ -46,6 +47,12 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       if (isBlacklisted) {
         throw new UnauthorizedException('Token has been revoked');
       }
+    }
+
+    // The refresh-token family was revoked after a reuse detection: its access tokens die now.
+    // (Redis down: logged and skipped; the token then lives at most JWT_ACCESS_TTL.)
+    if (payload.fid && (await this.tokenBlacklist.isFamilyRevoked(payload.fid))) {
+      throw new UnauthorizedException('Session has been revoked');
     }
 
     const user = await this.prisma.user.findUnique({

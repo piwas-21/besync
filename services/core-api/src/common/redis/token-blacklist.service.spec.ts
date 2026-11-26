@@ -48,6 +48,40 @@ describe('TokenBlacklistService', () => {
     });
   });
 
+  describe('revoked families (reuse detection)', () => {
+    it('records a family for the access-token TTL and reports it', async () => {
+      await service.revokeFamily('fam-1', 900);
+      expect(redis.set).toHaveBeenCalledWith('token:revoked-family:fam-1', '1', 900);
+
+      redis.exists.mockResolvedValue(true);
+      await expect(service.isFamilyRevoked('fam-1')).resolves.toBe(true);
+      expect(redis.exists).toHaveBeenCalledWith('token:revoked-family:fam-1');
+    });
+
+    it('reports an unknown family as not revoked', async () => {
+      await expect(service.isFamilyRevoked('fam-2')).resolves.toBe(false);
+    });
+
+    it('Redis down: logs an ERROR and skips (the thief access token then lives at most its TTL)', async () => {
+      redis.isConnected.mockReturnValue(false);
+
+      await expect(service.isFamilyRevoked('fam-1')).resolves.toBe(false);
+      await expect(service.revokeFamily('fam-1', 900)).resolves.toBeUndefined();
+
+      expect(redis.set).not.toHaveBeenCalled();
+      expect(errorSpy).toHaveBeenCalledTimes(2);
+    });
+
+    it('a failing Redis command never throws into the request', async () => {
+      redis.exists.mockRejectedValue(new Error('ECONNRESET'));
+      redis.set.mockRejectedValue(new Error('ECONNRESET'));
+
+      await expect(service.isFamilyRevoked('fam-1')).resolves.toBe(false);
+      await expect(service.revokeFamily('fam-1', 900)).resolves.toBeUndefined();
+      expect(errorSpy).toHaveBeenCalledTimes(2);
+    });
+  });
+
   it('does not throw (and logs) when a Redis command fails mid-request', async () => {
     redis.exists.mockRejectedValue(new Error('ECONNRESET'));
     await expect(service.isBlacklisted('j1')).resolves.toBe(false);

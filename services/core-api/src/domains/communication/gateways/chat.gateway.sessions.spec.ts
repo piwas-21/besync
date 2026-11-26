@@ -13,7 +13,7 @@ describe('ChatGateway session revocation', () => {
     getPresencePeerIds: jest.fn(),
   };
   const jwtService = { verify: jest.fn() };
-  const blacklist = { isBlacklisted: jest.fn() };
+  const blacklist = { isBlacklisted: jest.fn(), isFamilyRevoked: jest.fn() };
   const authService = { isSessionCurrent: jest.fn() };
   const notifications = { notifyNewMessage: jest.fn() };
   let sessionEvents: SessionEventsService;
@@ -27,6 +27,7 @@ describe('ChatGateway session revocation', () => {
     chatService.getPresencePeerIds.mockResolvedValue([]);
     chatService.isAccountActive.mockResolvedValue(true);
     blacklist.isBlacklisted.mockResolvedValue(false);
+    blacklist.isFamilyRevoked.mockResolvedValue(false);
     authService.isSessionCurrent.mockResolvedValue(true);
     sessionEvents = new SessionEventsService();
     gateway = new ChatGateway(
@@ -72,6 +73,26 @@ describe('ChatGateway session revocation', () => {
       expect(client.disconnect).not.toHaveBeenCalled();
       expect(client.userId).toBe('u1');
       expect(client.data.sid).toBe('sess-1');
+    });
+
+    it('rejects a token of a family revoked by a reuse detection (fid), before any database check', async () => {
+      jwtService.verify.mockReturnValue({ sub: 'u1', jti: 'j1', tv: 4, sid: 'fam-1', fid: 'fam-1' });
+      blacklist.isFamilyRevoked.mockResolvedValue(true);
+
+      await gateway.handleConnection(client);
+
+      expect(blacklist.isFamilyRevoked).toHaveBeenCalledWith('fam-1');
+      expect(client.disconnect).toHaveBeenCalled();
+      expect(client.join).not.toHaveBeenCalled();
+      expect(authService.isSessionCurrent).not.toHaveBeenCalled();
+    });
+
+    it('accepts a token whose family is not revoked', async () => {
+      jwtService.verify.mockReturnValue({ sub: 'u1', jti: 'j1', tv: 4, sid: 'fam-2', fid: 'fam-2' });
+
+      await gateway.handleConnection(client);
+
+      expect(client.disconnect).not.toHaveBeenCalled();
     });
 
     it('rejects a token whose tokenVersion was bumped (logout everywhere / password reset)', async () => {

@@ -84,6 +84,12 @@ interface IssuableUser {
   tokenVersion?: number | null;
 }
 
+/** A freshly issued raw refresh token plus the tokenVersion read under the user-row lock. */
+interface IssuedRefreshToken {
+  raw: string;
+  tokenVersion: number;
+}
+
 function isUniqueViolation(error: unknown): boolean {
   return (error as { code?: string } | null)?.code === 'P2002';
 }
@@ -504,20 +510,25 @@ export class AuthService {
       throw new UnauthorizedException('User not found or inactive');
     }
 
-    const refreshToken = replaced
+    const issued = replaced
       ? await this.retryAfterLostResponse(existing, user, now)
       : await this.rotate(existing, user, now);
-    if (refreshToken === null) {
+    if (issued === null) {
       // Lost the claim (concurrent use of the same token), the successor was already used or
-      // killed, or revokeAllSessions / logout / a password reset got in first: reuse.
+      // killed, or the token was revoked meanwhile (logout, logout-all, ...): reuse handling.
+      // If the family is already revoked this is a harmless 401 without side effects.
       return this.rejectReusedToken(existing.familyId, existing.userId, now);
     }
 
     await this.deleteExpiredRefreshTokens(user.id, now);
 
     return {
-      token: this.generateAccessToken(user, existing.familyId),
-      refreshToken,
+      // tokenVersion as read under the user-row lock
+      token: this.generateAccessToken(
+        { id: user.id, tokenVersion: issued.tokenVersion },
+        existing.familyId,
+      ),
+      refreshToken: issued.raw,
       expiresIn: this.accessTtlSeconds,
     };
   }
@@ -525,24 +536,42 @@ export class AuthService {
   /**
    * Lost-response retry (see refreshSession): inside the user-row lock, re-validate everything,
    * kill the unused successor and issue a fresh token from the presented token's position.
-   * Returns the raw token, or null when the retry is not allowed.
+   * Returns the new raw token (with the tokenVersion read under the lock), or null when the
+   * retry is not allowed.
    */
   private async retryAfterLostResponse(
     existing: { id: string; userId: string; familyId: string; familyExpiresAt: Date },
     user: IssuableUser,
     now: Date,
-  ): Promise<string | null> {
+  ): Promise<IssuedRefreshToken | null> {
     return this.prisma.$transaction(async (tx) => {
-      const current = await this.lockUserRow(tx, existing.userId);
-      if (
-        !current ||
-        current.account_status !== 'ACTIVE' ||
-        current.token_version !== (user.tokenVersion ?? 0)
-      ) {
-        return null;
-      }
-      return this.retryWithinLock(tx, existing, now);
+      const tokenVersion = await this.lockAndCheckUser(tx, existing.userId, user);
+      const raw = await this.retryWithinLock(tx, existing, now);
+      return raw === null ? null : { raw, tokenVersion };
     });
+  }
+
+  /**
+   * Under the user-row lock: the user must still be ACTIVE and its tokenVersion unchanged since
+   * the caller read it. A mismatch is NOT reuse: it means the session set changed under us
+   * (logout-all, password reset, deletion), so answer a plain 401 and revoke nothing (those
+   * operations already revoked what they meant to). Returns the tokenVersion read under the lock,
+   * which the new access token must carry.
+   */
+  private async lockAndCheckUser(
+    tx: Prisma.TransactionClient,
+    userId: string,
+    snapshot: IssuableUser,
+  ): Promise<number> {
+    const current = await this.lockUserRow(tx, userId);
+    if (
+      !current ||
+      current.account_status !== 'ACTIVE' ||
+      current.token_version !== (snapshot.tokenVersion ?? 0)
+    ) {
+      throw new UnauthorizedException('Session is no longer valid');
+    }
+    return current.token_version;
   }
 
   /**
@@ -602,52 +631,55 @@ export class AuthService {
   }
 
   /**
-   * A replaced / revoked refresh token was presented that is not a valid retry: reuse means
-   * compromise. Under the SAME user-row lock as rotation, retry and logout (so a concurrent
-   * transaction cannot slip a fresh token past this statement), revoke the whole family AND bump
-   * tokenVersion, which kills the thief's current access token (and every other access token of
-   * the user, which then simply refresh) as well. Sockets of the family are closed.
+   * A replaced / revoked refresh token was presented that is not a valid retry: reuse means this
+   * refresh-token family is compromised. Under the SAME user-row lock as rotation, retry and
+   * logout (so a concurrent transaction cannot slip a fresh token past this statement) revoke
+   * ONLY that family. tokenVersion is NOT touched (it stays reserved for password reset / change,
+   * logout-all and deletion), so other devices of the user are unaffected and a replay of a dead
+   * token can never log the user out elsewhere.
+   *
+   * The thief's already-issued access token (claim `fid` = the family id) is killed through the
+   * revoked-family set in Redis, with the access-token TTL; the JWT strategy and the chat
+   * handshake reject it. If Redis is down that check is skipped (and logged): the access token
+   * then lives at most JWT_ACCESS_TTL, refresh is already revoked.
+   *
+   * Side effects (Redis entry, socket close, warning) only happen when this call actually
+   * revoked something (count > 0). Replaying a token of an already revoked family is a plain 401.
    */
   private async rejectReusedToken(familyId: string, userId: string, now: Date): Promise<never> {
-    await this.prisma.$transaction(async (tx) => {
-      const locked = await this.lockUserRow(tx, userId);
-      await tx.refreshToken.updateMany({
+    const revoked = await this.prisma.$transaction(async (tx) => {
+      await this.lockUserRow(tx, userId);
+      const result = await tx.refreshToken.updateMany({
         where: { familyId, revokedAt: null },
         data: { revokedAt: now },
       });
-      if (locked) {
-        await tx.user.update({
-          where: { id: userId },
-          data: { tokenVersion: { increment: 1 } },
-        });
+      if (result.count > 0) {
+        await this.tokenBlacklist.revokeFamily(familyId, this.accessTtlSeconds);
       }
+      return result.count;
     });
-    this.sessionEvents.emitSessionRevoked({ userId, sessionId: familyId });
-    this.logger.warn(`Refresh token reuse detected for user ${userId}; family revoked`);
+    if (revoked > 0) {
+      this.sessionEvents.emitSessionRevoked({ userId, sessionId: familyId });
+      this.logger.warn(`Refresh token reuse detected for user ${userId}; family revoked`);
+    }
     throw new UnauthorizedException('Invalid refresh token');
   }
 
   /**
    * Issue the successor refresh token inside one transaction that first LOCKS the user row.
    * revokeAllSessions / logout / a password reset take that same lock, so they either finish
-   * before we look (tokenVersion changed or token revoked: refuse) or wait for us and then
-   * revoke the token we just created. Returns the raw token, or null when refused.
+   * before we look (token revoked: claim fails) or wait for us and then revoke the token we
+   * just created. Returns the raw token with the tokenVersion read under the lock, or null when
+   * the claim is lost and the token is not a valid lost-response retry either.
    */
   private async rotate(
     existing: { id: string; userId: string; familyId: string; familyExpiresAt: Date },
     user: IssuableUser,
     now: Date,
-  ): Promise<string | null> {
+  ): Promise<IssuedRefreshToken | null> {
     const newId = crypto.randomUUID();
     return this.prisma.$transaction(async (tx) => {
-      const current = await this.lockUserRow(tx, existing.userId);
-      if (
-        !current ||
-        current.account_status !== 'ACTIVE' ||
-        current.token_version !== (user.tokenVersion ?? 0)
-      ) {
-        return null;
-      }
+      const tokenVersion = await this.lockAndCheckUser(tx, existing.userId, user);
 
       // Atomic claim: only one request can win a given token
       const claim = await tx.refreshToken.updateMany({
@@ -658,10 +690,11 @@ export class AuthService {
         // Lost the claim: the token was rotated by a concurrent request while we waited for the
         // lock. Re-check under the lock whether it now qualifies as a lost-response retry (its
         // successor exists and is unused, inside the window) before treating it as reuse.
-        return this.retryWithinLock(tx, existing, now);
+        const raw = await this.retryWithinLock(tx, existing, now);
+        return raw === null ? null : { raw, tokenVersion };
       }
 
-      return this.storeRefreshToken(
+      const raw = await this.storeRefreshToken(
         existing.userId,
         existing.familyId,
         newId,
@@ -669,6 +702,7 @@ export class AuthService {
         now,
         tx,
       );
+      return { raw, tokenVersion };
     });
   }
 
@@ -860,8 +894,9 @@ export class AuthService {
   }
 
   /**
-   * Access JWT with a unique jti (blacklist), the user's tokenVersion (`tv`) and the
-   * session/family id (`sid`).
+   * Access JWT with a unique jti (blacklist), the user's tokenVersion (`tv`), the session id
+   * (`sid`, used by logout / socket close) and the refresh-token family id (`fid`, checked against
+   * the revoked-family set after a reuse detection). Both carry the family id.
    */
   private generateAccessToken(user: IssuableUser, sessionId: string): string {
     const jti = crypto.randomUUID();
@@ -870,6 +905,7 @@ export class AuthService {
       jti,
       tv: user.tokenVersion ?? 0,
       sid: sessionId,
+      fid: sessionId,
     });
   }
 
