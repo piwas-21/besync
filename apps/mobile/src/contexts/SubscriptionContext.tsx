@@ -2,10 +2,14 @@
  * BeSync Subscription Context
  * Holds the server's SubscriptionStatus. The UI trusts the server, never CustomerInfo.
  *
- * A "pending activation" (store charged, server not yet confirmed) is remembered
- * in memory for the life of the provider. AsyncStorage is not a dependency of
- * this app, so it does not survive an app restart; RevenueCat's own restore
- * covers that case.
+ * A "pending activation" (store charged, server not yet confirmed) is remembered in
+ * memory and also in SecureStore (key per user id), so it survives an app restart.
+ * The stored marker never makes the user Premium: on mount / user change it only sets
+ * activationPending and triggers the same server re-check (retryActivation) as a
+ * foreground. It is cleared when the server confirms an active pass. A definite "not
+ * entitled" after the retries keeps it (webhook lag is possible); it expires after
+ * PENDING_MAX_AGE_MS so it cannot retry forever. Logout keeps the marker under the old
+ * user's key (a new user reads their own key). Storage failures are best effort.
  */
 
 import React, {
@@ -21,10 +25,51 @@ import React, {
 import { AppState } from 'react-native';
 import { useAuth } from './AuthContext';
 import { retryPurchasesIdentity } from '../services/purchases';
+import { storage } from '../utils/storage';
 import { subscriptionApi, getSubscriptionErrorMessage, SubscriptionStatus } from '../api/subscription';
 
 const SYNC_ATTEMPTS = 3;
 const BACKOFF_BASE_MS = 1000;
+/** A stored marker older than this is dropped instead of retried. */
+const PENDING_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+// SecureStore keys allow only [A-Za-z0-9._-].
+const pendingKey = (userId: string) => `besync.premium-pending.${userId.replace(/[^A-Za-z0-9._-]/g, '_')}`;
+
+const warnStorage = (action: string) => {
+  if (__DEV__) console.warn(`[subscription] could not ${action} the pending activation marker`);
+};
+
+async function savePendingMarker(userId: string): Promise<void> {
+  try {
+    await storage.setItem(pendingKey(userId), String(Date.now()));
+  } catch {
+    warnStorage('save');
+  }
+}
+
+async function clearPendingMarker(userId: string): Promise<void> {
+  try {
+    await storage.deleteItem(pendingKey(userId));
+  } catch {
+    warnStorage('clear');
+  }
+}
+
+/** True when a fresh marker exists for this user. Expired or unreadable ones count as none. */
+async function hasPendingMarker(userId: string): Promise<boolean> {
+  try {
+    const raw = await storage.getItem(pendingKey(userId));
+    if (raw === null) return false;
+    const savedAt = Number(raw);
+    if (Number.isFinite(savedAt) && Date.now() - savedAt <= PENDING_MAX_AGE_MS) return true;
+    await clearPendingMarker(userId);
+    return false;
+  } catch {
+    warnStorage('read');
+    return false;
+  }
+}
+
 const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 interface SubscriptionContextType {
@@ -65,6 +110,16 @@ export const SubscriptionProvider: React.FC<{ children: ReactNode }> = ({ childr
     pendingRef.current = value;
     setActivationPending(value);
   }, []);
+
+  /** Pending state plus the stored marker for `forUser` (best effort, never throws). */
+  const markPending = useCallback(
+    async (value: boolean, forUser: string | undefined) => {
+      setPending(value);
+      if (!forUser) return;
+      await (value ? savePendingMarker(forUser) : clearPendingMarker(forUser));
+    },
+    [setPending]
+  );
 
   const run = useCallback(
     async (call: () => Promise<SubscriptionStatus>, rethrow: boolean): Promise<SubscriptionStatus | undefined> => {
@@ -109,12 +164,13 @@ export const SubscriptionProvider: React.FC<{ children: ReactNode }> = ({ childr
     // A retry is already running: join it and return its real outcome.
     if (retryingRef.current) return retryingRef.current;
 
+    const forUser = currentUser.current;
     const attemptAll = async (): Promise<boolean> => {
       for (let attempt = 0; attempt < SYNC_ATTEMPTS; attempt += 1) {
         try {
           const next = await run(subscriptionApi.sync, true);
           if (next?.isPremium) {
-            setPending(false);
+            await markPending(false, forUser);
             return true;
           }
         } catch {
@@ -125,7 +181,7 @@ export const SubscriptionProvider: React.FC<{ children: ReactNode }> = ({ childr
       // Last resort: a plain read in case the sync endpoint itself is failing.
       const latest = await run(subscriptionApi.getMe, false);
       if (latest?.isPremium) {
-        setPending(false);
+        await markPending(false, forUser);
         return true;
       }
       return false;
@@ -136,23 +192,29 @@ export const SubscriptionProvider: React.FC<{ children: ReactNode }> = ({ childr
     });
     retryingRef.current = current;
     return current;
-  }, [run, setPending]);
+  }, [run, markPending]);
 
   const activateAfterPurchase = useCallback(async () => {
-    setPending(true);
+    await markPending(true, currentUser.current);
     return retryActivation();
-  }, [retryActivation, setPending]);
+  }, [retryActivation, markPending]);
 
   // Load on login / session restore; clear on logout.
   useEffect(() => {
     if (userId) {
       refresh();
+      // A marker left by a killed app: flag it pending and re-check with the server once.
+      hasPendingMarker(userId).then((found) => {
+        if (!found || currentUser.current !== userId) return;
+        setPending(true);
+        retryActivation();
+      });
     } else {
       setStatus(null);
       setLoadFailed(false);
       setPending(false);
     }
-  }, [userId, refresh, setPending]);
+  }, [userId, refresh, setPending, retryActivation]);
 
   // On foreground: retry a swallowed RevenueCat login, retry a pending activation, refresh status.
   useEffect(() => {
