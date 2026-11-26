@@ -14,6 +14,7 @@ import {
   Delete,
   Body,
   Param,
+  ParseUUIDPipe,
   UseGuards,
   Request,
   HttpCode,
@@ -74,12 +75,19 @@ export class ProfileController {
 
   @Get(':id')
   @ApiOperation({ summary: 'Get user profile by ID (public view)' })
-  @ApiParam({ name: 'id', description: 'Profile ID (UUID)' })
-  @ApiResponse({ status: 200, description: 'Profile retrieved successfully' })
+  @ApiParam({ name: 'id', description: 'Profile ID or user ID (UUID)' })
+  @ApiResponse({ status: 200, description: 'Public profile retrieved successfully' })
+  @ApiResponse({ status: 400, description: 'Invalid UUID' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
-  @ApiResponse({ status: 404, description: 'Profile not found' })
-  async getProfile(@Param('id') id: string) {
-    return this.profileService.findById(id);
+  @ApiResponse({
+    status: 404,
+    description: 'Profile not found (also returned for inactive, deleted or blocked users)',
+  })
+  async getProfile(
+    @Request() req: any,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.profileService.findPublicById(req.user.sub, id);
   }
 
   // ============================================================

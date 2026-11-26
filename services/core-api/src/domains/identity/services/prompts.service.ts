@@ -23,12 +23,17 @@ import { PrismaService } from '../../../common/prisma/prisma.service';
 import { CreateProfilePromptDto } from '../dto/create-profile-prompt.dto';
 import { UpdateProfilePromptDto } from '../dto/update-profile-prompt.dto';
 import { PromptCategory } from '../../../../prisma/generated/prisma/client';
+import { PUBLIC_PROMPT_SELECT, toPublicPromptAnswer, type PublicPromptAnswer } from '../dto/public-profile.dto';
+import { ProfileService } from './profile.service';
 
 @Injectable()
 export class PromptsService {
   private readonly logger = new Logger(PromptsService.name);
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly profileService: ProfileService,
+  ) {}
 
   /**
    * Get all active prompts grouped by category
@@ -78,6 +83,28 @@ export class PromptsService {
     });
 
     return prompts;
+  }
+
+  /**
+   * Another user's prompt answers (GET /profiles/:id/prompts).
+   *
+   * `id` may be the profile id or the user id. Missing, inactive, deleted and
+   * blocked-either-way profiles are the same 404. Only public fields come back
+   * (no profileId/promptId/timestamps).
+   */
+  async findPublicProfilePrompts(
+    viewerId: string,
+    id: string,
+  ): Promise<PublicPromptAnswer[]> {
+    const target = await this.profileService.resolveVisibleProfile(viewerId, id);
+
+    const rows = await this.prisma.profilePrompt.findMany({
+      where: { profileId: target.id },
+      select: PUBLIC_PROMPT_SELECT,
+      orderBy: { order: 'asc' },
+    });
+
+    return rows.map(toPublicPromptAnswer);
   }
 
   /**

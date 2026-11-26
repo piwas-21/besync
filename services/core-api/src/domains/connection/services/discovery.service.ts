@@ -143,9 +143,15 @@ export class DiscoveryService {
    * Like a profile (creates a Like, checks for mutual match)
    */
   async likeProfile(
-    fromUserId: string,
-    toUserId: string,
+    rawFromUserId: string,
+    rawToUserId: string,
   ): Promise<{ success: boolean; isMatch: boolean; matchId?: string }> {
+    // UUIDs are case-insensitive in Postgres: "ABC-..." and "abc-..." are the same
+    // user. Compare and key everything on the lowercase form so the self check (and
+    // the ordered match ids below) cannot be dodged with an uppercase id.
+    const fromUserId = rawFromUserId.toLowerCase();
+    const toUserId = rawToUserId.toLowerCase();
+
     if (fromUserId === toUserId) {
       throw new BadRequestException('You cannot like yourself');
     }
@@ -159,6 +165,11 @@ export class DiscoveryService {
     // missing user, so a like can never reveal a block or recreate a match.
     if (!targetUser || targetUser.accountStatus !== 'ACTIVE' || targetUser.deletedAt) {
       throw new NotFoundException('User not found');
+    }
+
+    // Belt and braces: the row we actually found must not be the liker either.
+    if (targetUser.id.toLowerCase() === fromUserId) {
+      throw new BadRequestException('You cannot like yourself');
     }
 
     const block = await this.prisma.block.findFirst({
