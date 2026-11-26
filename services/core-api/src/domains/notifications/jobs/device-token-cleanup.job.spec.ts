@@ -1,3 +1,6 @@
+import { Logger } from '@nestjs/common';
+import { CronLockService } from '../../../common/redis/cron-lock.service';
+import { createDisconnectedRedisService } from '../../../common/redis/testing/mock-redis';
 import { DeviceTokenCleanupJob, DEVICE_TOKEN_CLEANUP_BATCH_SIZE } from './device-token-cleanup.job';
 import { deviceTokenCutoff, resolveDeviceTokenTtlDays } from '../config/device-token-config';
 
@@ -22,8 +25,13 @@ function build(rows: { id: string; lastSeenAt: Date }[], env: Record<string, str
       }),
     },
   };
-  const job = new DeviceTokenCleanupJob(prisma as never, { get: (k: string) => env[k] } as never);
-  return { job, prisma, table };
+  const cronLock = new CronLockService(createDisconnectedRedisService());
+  const job = new DeviceTokenCleanupJob(
+    prisma as never,
+    { get: (k: string) => env[k] } as never,
+    cronLock
+  );
+  return { job, prisma, table, cronLock };
 }
 
 describe('resolveDeviceTokenTtlDays', () => {
@@ -46,6 +54,8 @@ describe('resolveDeviceTokenTtlDays', () => {
 });
 
 describe('DeviceTokenCleanupJob', () => {
+  afterEach(() => jest.restoreAllMocks());
+
   it('deletes tokens not seen for more than 30 days and keeps fresh ones', async () => {
     const { job, table } = build([
       { id: 'old', lastSeenAt: new Date(NOW.getTime() - 31 * DAY) },
@@ -106,6 +116,35 @@ describe('DeviceTokenCleanupJob', () => {
     prisma.deviceToken.findMany.mockRejectedValue(new Error('db down'));
 
     await expect(job.handleCron()).resolves.toBeUndefined();
+  });
+
+  it('skips the run when another instance holds the lock, and logs it', async () => {
+    const { job, prisma, cronLock } = build([
+      { id: 'old', lastSeenAt: new Date(Date.now() - 90 * DAY) },
+    ]);
+    const lines: string[] = [];
+    jest
+      .spyOn(Logger.prototype, 'log')
+      .mockImplementation((m: unknown) => void lines.push(String(m)));
+    const held = await cronLock.acquire('device-token-cleanup');
+
+    await job.handleCron();
+
+    expect(prisma.deviceToken.findMany).not.toHaveBeenCalled();
+    expect(lines.join('\n')).toMatch(/skipped.*another instance/);
+    await cronLock.release(held!);
+  });
+
+  it('takes the lock for the run and releases it afterwards', async () => {
+    const { job, table, cronLock } = build([
+      { id: 'old', lastSeenAt: new Date(Date.now() - 90 * DAY) },
+    ]);
+    jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined);
+
+    await job.handleCron();
+
+    expect(table.size).toBe(0);
+    await expect(cronLock.acquire('device-token-cleanup')).resolves.not.toBeNull();
   });
 
   it('is registered as a daily job', () => {

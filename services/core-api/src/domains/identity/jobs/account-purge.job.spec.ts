@@ -16,6 +16,8 @@ import {
   PURGE_MAX_PER_RUN,
   USER_STORAGE_PREFIXES,
 } from './account-purge.job';
+import { CronLockService } from '../../../common/redis/cron-lock.service';
+import { createDisconnectedRedisService } from '../../../common/redis/testing/mock-redis';
 import { DELETE_REAUTH_SCOPE } from '../services/deletion-reauth.service';
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -136,14 +138,16 @@ function createHarness(initial: FakeUser[], env: Record<string, string> = {}) {
     reset: jest.fn(async () => undefined),
   };
   const config = { get: (key: string) => env[key] };
+  const cronLock = new CronLockService(createDisconnectedRedisService());
 
   const job = new AccountPurgeJob(
     prisma as never,
     storage as never,
     backoff as never,
-    config as never
+    config as never,
+    cronLock
   );
-  return { job, users, prisma, tx, storage, backoff, deletedLog, calls, state, r2InTx };
+  return { job, cronLock, users, prisma, tx, storage, backoff, deletedLog, calls, state, r2InTx };
 }
 
 describe('AccountPurgeJob', () => {
@@ -613,6 +617,38 @@ describe('AccountPurgeJob', () => {
       h.prisma.user.findMany.mockRejectedValue(new Error('db down'));
 
       await expect(h.job.handleCron()).resolves.toBeUndefined();
+    });
+
+    it('skips the run when another instance holds the lock, and logs it', async () => {
+      const logSpy = jest.spyOn(Logger.prototype, 'log');
+      const h = createHarness([deletedDaysAgo(1, 45)]);
+      const held = await h.cronLock.acquire('account-purge');
+
+      await h.job.handleCron();
+
+      expect(h.users.size).toBe(1);
+      expect(h.prisma.user.findMany).not.toHaveBeenCalled();
+      expect(logSpy).toHaveBeenCalledWith(expect.stringMatching(/skipped.*another instance/));
+      await h.cronLock.release(held!);
+    });
+
+    it('takes the lock for the run and releases it afterwards', async () => {
+      // handleCron uses the real clock, so the account must be long past any grace period
+      const h = createHarness([deletedDaysAgo(1, 45, { deletedAt: new Date('2020-01-01') })]);
+
+      await h.job.handleCron();
+
+      expect(h.users.size).toBe(0);
+      await expect(h.cronLock.acquire('account-purge')).resolves.not.toBeNull();
+    });
+
+    it('releases the lock when the run fails', async () => {
+      const h = createHarness([]);
+      h.prisma.user.findMany.mockRejectedValue(new Error('db down'));
+
+      await h.job.handleCron();
+
+      await expect(h.cronLock.acquire('account-purge')).resolves.not.toBeNull();
     });
 
     it('is registered as a daily job (03:00)', () => {

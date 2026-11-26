@@ -50,6 +50,7 @@ import { ConfigService } from '@nestjs/config';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 import type { Prisma } from '../../../../prisma/generated/prisma/client';
+import { CronLockService } from '../../../common/redis/cron-lock.service';
 import { LoginBackoffService } from '../../../common/redis/login-backoff.service';
 import { StorageService } from '../../../common/storage/storage.service';
 import { purgeCutoff, resolvePurgeAfterDays } from '../config/account-purge-config';
@@ -116,16 +117,23 @@ export class AccountPurgeJob {
     private readonly prisma: PrismaService,
     private readonly storage: StorageService,
     private readonly backoff: LoginBackoffService,
-    config: ConfigService
+    config: ConfigService,
+    private readonly cronLock: CronLockService
   ) {
     this.purgeAfterDays = resolvePurgeAfterDays(config.get<string>('ACCOUNT_PURGE_AFTER_DAYS'));
   }
 
-  /** Daily, at night. A failure is logged, never thrown into the scheduler. */
+  /**
+   * Daily, at night. Runs on one instance only: the others find the Redis lease held and skip.
+   * A failure is logged, never thrown into the scheduler.
+   */
   @Cron(CronExpression.EVERY_DAY_AT_3AM, { name: 'account-purge' })
   async handleCron(): Promise<void> {
     try {
-      await this.run();
+      const outcome = await this.cronLock.runExclusive('account-purge', () => this.run());
+      if (!outcome.acquired) {
+        this.logger.log('Account purge skipped: another instance holds the lock');
+      }
     } catch (error) {
       this.logger.error(`Account purge run failed: ${this.describe(error)}`);
     }

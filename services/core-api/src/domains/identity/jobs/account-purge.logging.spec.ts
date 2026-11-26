@@ -7,6 +7,8 @@
 
 import { Logger } from '@nestjs/common';
 import { StorageService } from '../../../common/storage/storage.service';
+import { CronLockService } from '../../../common/redis/cron-lock.service';
+import { createDisconnectedRedisService } from '../../../common/redis/testing/mock-redis';
 import { AccountPurgeJob } from './account-purge.job';
 
 jest.mock('@aws-sdk/client-s3', () => {
@@ -109,7 +111,8 @@ function build(
     prisma as never,
     storage,
     backoff as never,
-    { get: () => undefined } as never
+    { get: () => undefined } as never,
+    new CronLockService(createDisconnectedRedisService())
   );
   return { job, users };
 }

@@ -78,8 +78,22 @@ COPY prisma ./prisma
 COPY prisma.config.ts ./
 COPY src/common/config/load-env-files.ts ./src/common/config/load-env-files.ts
 
+# Run as the same non-root user and uid (1001) as the production image. prisma migrate deploy reads
+# /app (migrations, config) and talks to the database; the only thing it writes is its engines
+# directory (it checks and may download the schema engine there), so just that directory is owned
+# by the user and the rest of /app stays root-owned. The CLI is started directly instead of through `pnpm exec`: corepack's pnpm was
+# prepared in root's home, which this user cannot read (and could not download into). HOME is a
+# writable directory for any CLI cache; the Prisma update check is switched off.
+RUN addgroup -g 1001 -S nodejs && \
+    adduser -S nestjs -u 1001 && \
+    mkdir -p /home/nestjs && chown nestjs:nodejs /home/nestjs && \
+    chown -R nestjs:nodejs /app/node_modules/.pnpm/@prisma+engines*/node_modules/@prisma/engines
+ENV HOME=/home/nestjs \
+    CHECKPOINT_DISABLE=1
+USER nestjs
+
 # Needs DATABASE_URL in the environment
-CMD ["pnpm", "exec", "prisma", "migrate", "deploy"]
+CMD ["node_modules/.bin/prisma", "migrate", "deploy"]
 
 # ============================================
 # PRODUCTION STAGE

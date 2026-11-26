@@ -13,6 +13,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Cron, CronExpression } from '@nestjs/schedule';
+import { CronLockService } from '../../../common/redis/cron-lock.service';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 import { deviceTokenCutoff, resolveDeviceTokenTtlDays } from '../config/device-token-config';
 
@@ -28,16 +29,23 @@ export class DeviceTokenCleanupJob {
 
   constructor(
     private readonly prisma: PrismaService,
-    config: ConfigService
+    config: ConfigService,
+    private readonly cronLock: CronLockService
   ) {
     this.ttlDays = resolveDeviceTokenTtlDays(config.get<string>('DEVICE_TOKEN_TTL_DAYS'));
   }
 
-  /** Daily, at night. A failure is logged, never thrown into the scheduler. */
+  /**
+   * Daily, at night. Runs on one instance only: the others find the Redis lease held and skip.
+   * A failure is logged, never thrown into the scheduler.
+   */
   @Cron(CronExpression.EVERY_DAY_AT_4AM, { name: 'device-token-cleanup' })
   async handleCron(): Promise<void> {
     try {
-      await this.run();
+      const outcome = await this.cronLock.runExclusive('device-token-cleanup', () => this.run());
+      if (!outcome.acquired) {
+        this.logger.log('Device token cleanup skipped: another instance holds the lock');
+      }
     } catch (error) {
       const name = error instanceof Error ? error.name : typeof error;
       this.logger.error(`Device token cleanup failed: ${name}`);

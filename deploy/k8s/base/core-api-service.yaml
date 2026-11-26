@@ -11,6 +11,9 @@
 #   network. The CCM attaches the load balancer to the cluster's private network (the
 #   scw-loadbalancer-pn-ids annotation or the PN_ID of the CCM); if the backends show as down,
 #   check that first (DEPLOY.md, "Verify before launch").
+# - scw-loadbalancer-zone must be the zone of the reserved IP (Terraform var.zone, default nl-ams-1;
+#   the IP and the load balancer have to be in the same zone). It is set in each overlay
+#   (service-lb-ip.patch.yaml) next to the IP id; if you change var.zone, change it there too.
 # - No sticky sessions: Socket.IO rooms are shared through the Redis adapter.
 # - The public address is the reserved IP from Terraform (scaleway_lb_ip), set per environment in
 #   the overlay with the scw-loadbalancer-ip-ids annotation (service-lb-ip.patch.yaml).

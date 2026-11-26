@@ -73,6 +73,9 @@ Terraform orders everything itself: the private network and gateway first, then 
 - `db_high_availability` is on in production and off in staging. HA needs a non-development node type.
 - `redis_tls_enabled` is off by default: the API cannot load a private CA for Redis (see DEPLOY.md, follow-ups).
 
+- **Organization ID for IAM.** The IAM applications and policies (`iam.tf`) belong to the Scaleway organization, not to a Project. The provider takes the organization from the environment, so export `SCW_DEFAULT_ORGANIZATION_ID` (an ID, not a secret; console, Organization settings) next to `SCW_ACCESS_KEY` and `SCW_SECRET_KEY` before `terraform plan` / `apply`. Without it the IAM resources fail with an organization error (the alternative is an `organization_id` argument on each IAM resource, which this module does not set so one file works for both environments).
+- **Zone and the load balancer annotation.** `zone` (default `nl-ams-1`) is also the zone of the reserved load balancer IP (`lb.tf`). The Service must create its load balancer in the same zone, so the overlays in `deploy/k8s/overlays/*/service-lb-ip.patch.yaml` carry `service.beta.kubernetes.io/scw-loadbalancer-zone: nl-ams-1`. If you change `zone`, change that annotation in both overlays too.
+
 ## Things that force a replacement
 
 The cluster, the database private network attachment and Redis are attached to the private network when created. Changing `private_network` settings later replaces them (and their data). Do not edit those blocks on a live environment without a migration plan.

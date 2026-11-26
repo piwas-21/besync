@@ -9,4 +9,6 @@ kind: Service
 metadata:
   name: core-api
   annotations:
+    # Must equal the zone of the reserved IP (infra/scaleway variable `zone`, default nl-ams-1).
+    service.beta.kubernetes.io/scw-loadbalancer-zone: nl-ams-1
     service.beta.kubernetes.io/scw-loadbalancer-ip-ids: 00000000-0000-0000-0000-000000000000

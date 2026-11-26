@@ -114,7 +114,16 @@ jobs:
             echo "::error::The redacted kubeconfig has no user entry to attach the IAM key to"
             exit 1
           fi
-          kubectl config set-credentials "$kube_user" --kubeconfig "$kubeconfig" --token="$SCW_SECRET_KEY" > /dev/null
+          # Put the key into the kubeconfig without ever passing it as an argument: kubectl only
+          # converts the file to JSON (the path is the only argument), jq reads the key from its
+          # environment (env.SCW_SECRET_KEY, never an --arg) and writes a new 0600 file (umask 077).
+          # `kubectl config set-credentials --token` is deliberately not used: it takes the token as
+          # a command-line argument, which other processes on the runner can read.
+          kubectl config view --kubeconfig "$kubeconfig" --raw --output json \
+            | jq --arg user "$kube_user" '(.users[] | select(.name == $user) | .user) = {token: env.SCW_SECRET_KEY}' \
+            > "$kubeconfig.new"
+          chmod 600 "$kubeconfig.new"
+          mv "$kubeconfig.new" "$kubeconfig"
           echo "KUBECONFIG=$kubeconfig" >> "$GITHUB_ENV"
 
       - name: Render manifests with the new image tags
