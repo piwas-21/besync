@@ -292,7 +292,7 @@ export class ChatGateway
       this.logger.log(`Message sent in conversation ${data.conversationId}`);
       return { success: true, message };
     } catch (error: any) {
-      this.logger.error(`Send message error: ${error.message}`);
+      this.logSendFailure(error);
       const message = error.message || 'Failed to send message';
       const code = this.errorCode(error);
       client.emit(WS_EVENTS.ERROR, {
@@ -519,6 +519,22 @@ export class ChatGateway
     this.logger.warn(`Client ${client.id} connection rejected: ${message}`);
     client.emit(WS_EVENTS.ERROR, { message });
     client.disconnect();
+  }
+
+  /**
+   * Expected refusals (blocked, not a participant, match closed, invalid payload: an HttpException
+   * below 500) are normal traffic: WARN, so error dashboards only show unexpected failures.
+   */
+  private logSendFailure(error: unknown) {
+    const failure = error as { getStatus?: () => number; message?: string } | null;
+    const status = typeof failure?.getStatus === 'function' ? failure.getStatus() : undefined;
+    const expected = status !== undefined && status < 500;
+    const message = `Send message ${expected ? 'refused' : 'error'}: ${failure?.message}`;
+    if (expected) {
+      this.logger.warn(message);
+    } else {
+      this.logger.error(message);
+    }
   }
 
   /** Stable machine-readable code for the mobile client. */
