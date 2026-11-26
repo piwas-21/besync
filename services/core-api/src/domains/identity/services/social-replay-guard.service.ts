@@ -84,11 +84,18 @@ export class SocialReplayGuard {
   async issueNonce(purpose: SocialPurpose, userId?: string): Promise<IssuedNonce> {
     this.assertNonceStoreAvailable();
     const nonce = crypto.randomBytes(NONCE_BYTES).toString('base64url');
-    await this.records.create(
-      this.nonceKey(nonce),
+    const key = this.nonceKey(nonce);
+    const shared = await this.records.create(
+      key,
       { purpose, userId: userId ?? '' },
       SOCIAL_NONCE_TTL_SECONDS * 1000
     );
+    if (!shared && this.isProductionLike()) {
+      // The Redis write failed: a nonce only this instance knows would fail later on another one
+      // with a misleading 401. Drop the local copy and say so now.
+      await this.records.delete(key);
+      throw new ServiceUnavailableException(SOCIAL_NONCE_UNAVAILABLE_MESSAGE);
+    }
     return { nonce, expiresIn: SOCIAL_NONCE_TTL_SECONDS };
   }
 
@@ -123,8 +130,9 @@ export class SocialReplayGuard {
     if (!record || record.purpose !== ctx.purpose || record.userId !== (ctx.userId ?? '')) {
       throw replayError(SOCIAL_NONCE_INVALID_CODE, SOCIAL_NONCE_INVALID_MESSAGE);
     }
-    // Apple on a device that cannot embed a nonce says so in the (signed) token: nothing to compare.
-    if (profile.nonceSupported === false) return false;
+    // Apple on a device that cannot embed a nonce says so in the (signed) token: nothing to
+    // compare, unless the token carries a nonce claim after all.
+    if (profile.nonceSupported === false && profile.nonce === undefined) return false;
     if (profile.nonce !== nonce && profile.nonce !== sha256Hex(nonce)) {
       throw replayError(SOCIAL_NONCE_INVALID_CODE, SOCIAL_NONCE_INVALID_MESSAGE);
     }
@@ -150,9 +158,13 @@ export class SocialReplayGuard {
 
   /** Fail closed: a nonce kept in one instance's memory could be replayed through another. */
   private assertNonceStoreAvailable(): void {
-    if (isProductionLike(this.config.get<string>('NODE_ENV')) && !this.redis.isConnected()) {
+    if (this.isProductionLike() && !this.redis.isConnected()) {
       throw new ServiceUnavailableException(SOCIAL_NONCE_UNAVAILABLE_MESSAGE);
     }
+  }
+
+  private isProductionLike(): boolean {
+    return isProductionLike(this.config.get<string>('NODE_ENV'));
   }
 
   private nonceRequired(): boolean {

@@ -156,12 +156,16 @@ export class RecordStoreService {
 
   constructor(private readonly redis: RedisService) {}
 
-  /** Create (or overwrite) a record that disappears after `ttlMs`. */
-  async create(key: string, fields: RecordFields, ttlMs: number): Promise<void> {
+  /**
+   * Create (or overwrite) a record that disappears after `ttlMs`. Resolves true when it was stored
+   * in Redis (visible to every instance), false when only this process holds it (fallback).
+   */
+  async create(key: string, fields: RecordFields, ttlMs: number): Promise<boolean> {
     const stored = await this.tryRedis('create', () => this.redis.hsetWithTtl(key, fields, ttlMs));
-    if (stored?.value) return;
+    if (stored?.value) return true;
     this.sweep();
     this.memory.set(key, { fields: { ...fields }, expiresAt: Date.now() + ttlMs });
+    return false;
   }
 
   /** The record, or null when it does not exist (or has expired). */

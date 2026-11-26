@@ -39,7 +39,7 @@ import { RedisService } from '../../../common/redis/redis.service';
 import { isProductionLike } from '../config/runtime-env';
 import { DeleteAccountDto } from '../dto/gdpr.dto';
 import { SocialProvider, SocialPurpose } from '../dto/social-login.dto';
-import { SocialReplayGuard } from './social-replay-guard.service';
+import { SOCIAL_NONCE_REQUIRED_CODE, SocialReplayGuard } from './social-replay-guard.service';
 import { SocialTokenVerifier } from './social-token-verifier.service';
 
 /** Backoff scope for failed deletion proofs (identifier = user id). */
@@ -92,6 +92,17 @@ export function readIssuedAtSeconds(jwt: string): number | null {
   } catch {
     return null;
   }
+}
+
+/** The replay guard's "send a nonce" refusal: nothing was guessed, so it is not a wrong proof. */
+function isNonceRequiredError(error: unknown): boolean {
+  if (!(error instanceof UnauthorizedException)) return false;
+  const body = error.getResponse();
+  return (
+    typeof body === 'object' &&
+    body !== null &&
+    (body as { code?: unknown }).code === SOCIAL_NONCE_REQUIRED_CODE
+  );
 }
 
 @Injectable()
@@ -152,7 +163,13 @@ export class DeletionReauthService {
         );
       }
     } catch (error) {
-      if (error instanceof UnauthorizedException || error instanceof ForbiddenException) {
+      // An old app that sends no nonce while one is required made no guess: not counted, so
+      // retrying cannot lock the account out (like any other missing proof).
+      const nonceMissing = isNonceRequiredError(error);
+      if (
+        !nonceMissing &&
+        (error instanceof UnauthorizedException || error instanceof ForbiddenException)
+      ) {
         await this.backoff.recordFailure(DELETE_REAUTH_SCOPE, userId, DELETE_REAUTH_POLICY);
       }
       throw error;

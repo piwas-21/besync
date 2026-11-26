@@ -5,7 +5,7 @@
  * store uses); the Redis-down cases use a disconnected RedisService.
  */
 
-import { ServiceUnavailableException, UnauthorizedException } from '@nestjs/common';
+import { Logger, ServiceUnavailableException, UnauthorizedException } from '@nestjs/common';
 import * as crypto from 'crypto';
 import { RecordStoreService } from '../../../common/redis/record-store.service';
 import {
@@ -95,6 +95,32 @@ describe('SocialReplayGuard', () => {
       await expect(guard.issueNonce(SocialPurpose.LOGIN)).rejects.toThrow(
         ServiceUnavailableException
       );
+    });
+
+    it('fails closed (503) in production when Redis is connected but the nonce write fails, and keeps no local copy', async () => {
+      const redis = createMockRedisService();
+      jest.spyOn(redis, 'hsetWithTtl').mockRejectedValue(new Error('READONLY'));
+      const { guard, records } = build(redis, { NODE_ENV: 'production' });
+      jest.spyOn((records as unknown as { logger: Logger }).logger, 'error').mockImplementation();
+      const create = jest.spyOn(records, 'create');
+
+      await expect(guard.issueNonce(SocialPurpose.LOGIN)).rejects.toThrow(
+        ServiceUnavailableException
+      );
+
+      const key = create.mock.calls[0]?.[0] ?? '';
+      await expect(records.get(key)).resolves.toBeNull();
+    });
+
+    it('keeps the in-memory fallback in development when the nonce write fails', async () => {
+      const redis = createMockRedisService();
+      jest.spyOn(redis, 'hsetWithTtl').mockRejectedValue(new Error('READONLY'));
+      const { guard, records } = build(redis, { NODE_ENV: 'development' });
+      jest.spyOn((records as unknown as { logger: Logger }).logger, 'error').mockImplementation();
+
+      await expect(guard.issueNonce(SocialPurpose.LOGIN)).resolves.toMatchObject({
+        expiresIn: 300,
+      });
     });
 
     it('fails closed when NODE_ENV is unset (production-like)', async () => {
@@ -275,6 +301,19 @@ describe('SocialReplayGuard', () => {
           login(nonce)
         )
       ).resolves.toBeUndefined();
+    });
+
+    it('Apple without nonce support but WITH a nonce claim still has the claim compared', async () => {
+      const { guard } = build();
+      const { nonce } = await guard.issueNonce(SocialPurpose.LOGIN);
+
+      await expect(
+        guard.assertFresh(
+          profile({ provider: SocialProvider.APPLE, nonce: 'wrong', nonceSupported: false }),
+          'tok',
+          login(nonce)
+        )
+      ).rejects.toMatchObject({ response: { code: 'SOCIAL_NONCE_INVALID' } });
     });
 
     it('Apple without nonce support is refused when the nonce is required', async () => {

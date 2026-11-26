@@ -424,15 +424,18 @@ describe('DeletionReauthService', () => {
       expect(backoff.recordFailure).toHaveBeenCalledTimes(1);
     });
 
-    it('SOCIAL_NONCE_REQUIRED (flag on, no nonce) is a 401 and counted', async () => {
+    it('SOCIAL_NONCE_REQUIRED (flag on, old client) is a 401 that is NOT counted: retrying never locks the user out', async () => {
       replay.assertFresh.mockRejectedValue(
         new UnauthorizedException({ code: 'SOCIAL_NONCE_REQUIRED', message: 'update' })
       );
 
-      await expect(service.assertRecentAuth(USER_ID, proof())).rejects.toThrow(
-        UnauthorizedException
-      );
-      expect(backoff.recordFailure).toHaveBeenCalledTimes(1);
+      for (let attempt = 0; attempt < 10; attempt++) {
+        await expect(service.assertRecentAuth(USER_ID, proof())).rejects.toMatchObject({
+          response: { code: 'SOCIAL_NONCE_REQUIRED' },
+        });
+      }
+      expect(backoff.recordFailure).not.toHaveBeenCalled();
+      expect(backoff.reset).not.toHaveBeenCalled();
     });
 
     it('a 503 from the guard (Redis down) is not counted as a wrong proof', async () => {
