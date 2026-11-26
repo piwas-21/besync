@@ -102,6 +102,20 @@ describe('analytics with consent', () => {
     expect(mockInstances[0].capture).toHaveBeenCalledWith('verification_submitted', { method: 'phone' });
   });
 
+  it('sends no personal data: identify gets the user id alone, capture only the whitelisted properties', async () => {
+    await a.setAnalyticsConsent(true, 'u1');
+    a.track('app_open');
+    a.track('verification_submitted', { method: 'selfie' });
+    const c = mockInstances[0];
+    expect(c.identify.mock.calls).toEqual([['u1']]);
+    expect(c.capture.mock.calls).toEqual([
+      ['app_open', undefined],
+      ['verification_submitted', { method: 'selfie' }],
+    ]);
+    const serialized = JSON.stringify([c.identify.mock.calls, c.capture.mock.calls]);
+    expect(serialized).not.toMatch(/@|email|name|phone number/i);
+  });
+
   it('does not create a second client when already enabled', async () => {
     await a.setAnalyticsConsent(true, 'u1');
     await a.setAnalyticsConsent(true, 'u1');

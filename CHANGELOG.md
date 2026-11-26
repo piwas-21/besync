@@ -6,6 +6,7 @@ All notable changes to BeSync are documented here. Format: [Keep a Changelog](ht
 
 ### Added
 
+- Mobile: analytics test asserts no personal data is identified or captured (T-047); account deletion with a social re-auth token and the client and chat socket refusal-to-endSession wiring were already in place and tested.
 - Mobile: tests for Login busy coordination and chat join retry reset on foreground, Apple sign-in wrapper exposes its disabled state, unused default exports removed and knip export check enabled (T-044).
 - Mobile: a pending Premium activation is kept in SecureStore per user and re-checked with the server after an app restart (T-043).
 - Mobile: Login blocks the password and social sign-in buttons while the other is in flight; Profile shows an error when sign-out fails (T-042).
