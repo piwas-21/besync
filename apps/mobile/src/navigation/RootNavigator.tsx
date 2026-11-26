@@ -6,7 +6,7 @@
 import React, { useEffect, useState } from 'react';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { View, ActivityIndicator, StyleSheet } from 'react-native';
+import { View, ActivityIndicator, StyleSheet, Platform } from 'react-native';
 import { useAuth } from '../contexts/AuthContext';
 import { AuthStack } from './AuthStack';
 import { MainTabs } from './MainTabs';
@@ -51,7 +51,9 @@ export const RootNavigator: React.FC = () => {
 
   return (
     <NavigationContainer ref={navigationRef} onReady={() => setIsNavigationReady(true)}>
-      <PushTapHandler isAuthenticated={isAuthenticated} isNavigationReady={isNavigationReady} />
+      {Platform.OS !== 'web' && (
+        <PushTapHandler isAuthenticated={isAuthenticated} isNavigationReady={isNavigationReady} />
+      )}
       <Stack.Navigator screenOptions={{ headerShown: false }}>
         {isAuthenticated ? (
           <>
