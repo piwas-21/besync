@@ -22,7 +22,7 @@ describe('UserService.findById', () => {
       user: { findUnique: jest.fn().mockResolvedValue(stored) },
       photo: { findFirst: jest.fn() },
     };
-    service = new UserService(prisma);
+    service = new UserService(prisma, { revokeAllSessions: jest.fn() } as any);
   });
 
   it('derives photoVerified from the lead photo and hides internals', async () => {
@@ -47,5 +47,37 @@ describe('UserService.findById', () => {
     prisma.user.findUnique.mockResolvedValue(null);
 
     await expect(service.findById('nope')).rejects.toThrow(NotFoundException);
+  });
+});
+
+describe('UserService.softDelete', () => {
+  let prisma: any;
+  let authService: { revokeAllSessions: jest.Mock };
+  let service: UserService;
+
+  beforeEach(() => {
+    prisma = { user: { update: jest.fn().mockResolvedValue({}) }, photo: { findFirst: jest.fn() } };
+    authService = { revokeAllSessions: jest.fn().mockResolvedValue(undefined) };
+    service = new UserService(prisma, authService as any);
+  });
+
+  it('marks the account DELETED and then revokes every session (tokens + sockets)', async () => {
+    await service.softDelete('u1');
+
+    expect(prisma.user.update).toHaveBeenCalledWith({
+      where: { id: 'u1' },
+      data: { deletedAt: expect.any(Date), accountStatus: 'DELETED' },
+    });
+    expect(authService.revokeAllSessions).toHaveBeenCalledWith('u1');
+    expect(prisma.user.update.mock.invocationCallOrder[0]).toBeLessThan(
+      authService.revokeAllSessions.mock.invocationCallOrder[0]!,
+    );
+  });
+
+  it('revokes nothing when the update fails', async () => {
+    prisma.user.update.mockRejectedValue(new Error('db'));
+
+    await expect(service.softDelete('u1')).rejects.toThrow('db');
+    expect(authService.revokeAllSessions).not.toHaveBeenCalled();
   });
 });

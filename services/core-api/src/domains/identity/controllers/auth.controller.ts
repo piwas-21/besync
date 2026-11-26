@@ -12,6 +12,7 @@ import {
   Body,
   HttpCode,
   HttpStatus,
+  Ip,
   UseGuards,
   Get,
   Request,
@@ -44,8 +45,9 @@ export class AuthController {
   @ApiOperation({ summary: 'Login and get access token' })
   @ApiResponse({ status: 200, description: 'Login successful' })
   @ApiResponse({ status: 401, description: 'Invalid credentials' })
-  async login(@Body() dto: LoginDto) {
-    return this.authService.login(dto);
+  async login(@Body() dto: LoginDto, @Ip() ip: string) {
+    // Client IP (honours TRUST_PROXY) keys the per-account lockout
+    return this.authService.login(dto, ip);
   }
 
   @Post('social')

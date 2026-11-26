@@ -16,6 +16,8 @@ import {
 } from '@nestjs/common';
 import { createAuthHarness, mockUser, AuthHarness } from './auth.service.test-harness';
 
+const IP = '198.51.100.9';
+
 describe('AuthService', () => {
   let h: AuthHarness;
 
@@ -203,7 +205,7 @@ describe('AuthService', () => {
         h.prisma.user.findUnique.mockResolvedValue(null);
         const compareSpy = jest.spyOn(bcrypt, 'compare');
 
-        await h.service.login(loginDto).catch(() => undefined);
+        await h.service.login(loginDto, IP).catch(() => undefined);
 
         expect(compareSpy).toHaveBeenCalledTimes(1);
         // compared against a real cost-12 hash, not short-circuited
@@ -214,30 +216,38 @@ describe('AuthService', () => {
       it('should_normalise_the_email_for_lookup_and_backoff', async () => {
         h.prisma.user.findUnique.mockResolvedValue(null);
 
-        await h.service.login({ ...loginDto, email: ' Test@Example.COM ' }).catch(() => undefined);
+        await h.service.login({ ...loginDto, email: ' Test@Example.COM ' }, IP).catch(() => undefined);
 
         expect(h.prisma.user.findUnique).toHaveBeenCalledWith({ where: { email: 'test@example.com' } });
-        expect(h.backoff.assertNotLocked).toHaveBeenCalledWith('login', 'test@example.com');
+        expect(h.backoff.assertLoginAllowed).toHaveBeenCalledWith('test@example.com', '198.51.100.9');
+      });
+
+      it('should_key_the_lockout_on_a_placeholder_when_the_client_ip_is_unknown', async () => {
+        h.prisma.user.findUnique.mockResolvedValue(null);
+
+        await h.service.login(loginDto).catch(() => undefined);
+
+        expect(h.backoff.assertLoginAllowed).toHaveBeenCalledWith('test@example.com', 'unknown');
       });
 
       it('should_refuse_while_the_account_is_locked_without_touching_the_database', async () => {
-        h.backoff.assertNotLocked.mockRejectedValue(new HttpException('locked', 429));
+        h.backoff.assertLoginAllowed.mockRejectedValue(new HttpException('locked', 429));
 
-        await expect(h.service.login(loginDto)).rejects.toThrow(HttpException);
+        await expect(h.service.login(loginDto, IP)).rejects.toThrow(HttpException);
         expect(h.prisma.user.findUnique).not.toHaveBeenCalled();
       });
 
       it('should_count_a_wrong_password_and_an_unknown_email_as_failures', async () => {
         h.prisma.user.findUnique.mockResolvedValueOnce(null);
-        await h.service.login(loginDto).catch(() => undefined);
+        await h.service.login(loginDto, IP).catch(() => undefined);
 
         const wrong = await bcrypt.hash('other-password', 12);
         h.prisma.user.findUnique.mockResolvedValueOnce({ ...mockUser, passwordHash: wrong });
-        await h.service.login(loginDto).catch(() => undefined);
+        await h.service.login(loginDto, IP).catch(() => undefined);
 
-        expect(h.backoff.recordFailure).toHaveBeenCalledTimes(2);
-        expect(h.backoff.recordFailure).toHaveBeenCalledWith('login', 'test@example.com');
-        expect(h.backoff.reset).not.toHaveBeenCalled();
+        expect(h.backoff.recordLoginFailure).toHaveBeenCalledTimes(2);
+        expect(h.backoff.recordLoginFailure).toHaveBeenCalledWith('test@example.com', '198.51.100.9');
+        expect(h.backoff.recordLoginSuccess).not.toHaveBeenCalled();
       });
 
       it('should_clear_the_failure_counter_on_success', async () => {
@@ -245,10 +255,10 @@ describe('AuthService', () => {
         h.prisma.user.findUnique.mockResolvedValue({ ...mockUser, passwordHash: hashedPassword });
         h.prisma.user.update.mockResolvedValue(mockUser);
 
-        await h.service.login(loginDto);
+        await h.service.login(loginDto, IP);
 
-        expect(h.backoff.reset).toHaveBeenCalledWith('login', 'test@example.com');
-        expect(h.backoff.recordFailure).not.toHaveBeenCalled();
+        expect(h.backoff.recordLoginSuccess).toHaveBeenCalledWith('test@example.com', '198.51.100.9');
+        expect(h.backoff.recordLoginFailure).not.toHaveBeenCalled();
       });
     });
   });

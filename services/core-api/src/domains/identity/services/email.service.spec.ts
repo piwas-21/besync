@@ -4,7 +4,7 @@
 
 import { Logger } from '@nestjs/common';
 import * as nodemailer from 'nodemailer';
-import { EmailService, SMTP_NOT_CONFIGURED_MESSAGE } from './email.service';
+import { EmailService, SMTP_NOT_CONFIGURED_MESSAGE, describeMailError } from './email.service';
 
 jest.mock('nodemailer', () => ({
   createTransport: jest.fn(),
@@ -87,6 +87,38 @@ describe('EmailService', () => {
       expect.objectContaining({ host: 'smtp.example.test', port: 587, auth: { user: 'apikey', pass: 'pw' } }),
     );
     expect(mocked.createTestAccount).not.toHaveBeenCalled();
+  });
+
+  describe('error logging does not leak recipient addresses', () => {
+    const smtpError = Object.assign(new Error('550 5.1.1 <person@example.com> does not exist'), {
+      code: 'EENVELOPE',
+      responseCode: 550,
+      command: 'RCPT TO',
+      response: '550 5.1.1 <person@example.com> does not exist',
+      address: 'person@example.com',
+    });
+
+    it('logs the code and a message with the address removed, never the raw error', async () => {
+      sendMail.mockRejectedValue(smtpError);
+      const service = build('production', SMTP);
+      const errorSpy = jest.spyOn((service as any).logger, 'error').mockImplementation(() => undefined);
+
+      await expect(service.sendEmail({ ...mail, to: 'person@example.com' })).resolves.toBe(false);
+
+      expect(errorSpy).toHaveBeenCalledTimes(1);
+      expect(errorSpy.mock.calls[0]).toHaveLength(1); // no second argument (the raw error object)
+      const logged = String(errorSpy.mock.calls[0]![0]);
+      expect(logged).toContain('EENVELOPE');
+      expect(logged).toContain('550');
+      expect(logged).not.toContain('person@example.com');
+      expect(logged).not.toContain('person');
+    });
+
+    it('describeMailError copes with non-Error values', () => {
+      expect(describeMailError(undefined)).toBe('unknown error');
+      expect(describeMailError('boom to a@b.co')).toBe('unknown error');
+      expect(describeMailError({ message: 'x@y.zz refused' })).toBe('[address] refused');
+    });
   });
 
   it('never logs the preview URL (it contains the reset link) in production', async () => {

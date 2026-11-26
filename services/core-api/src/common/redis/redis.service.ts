@@ -15,6 +15,15 @@ import {
 import { ConfigService } from '@nestjs/config';
 import Redis from 'ioredis';
 
+/** INCR the key and set its expiry when it was just created, atomically. */
+export const INCR_WITH_TTL_SCRIPT = `
+local value = redis.call('INCR', KEYS[1])
+if value == 1 or redis.call('TTL', KEYS[1]) == -1 then
+  redis.call('EXPIRE', KEYS[1], tonumber(ARGV[1]))
+end
+return value
+`;
+
 @Injectable()
 export class RedisService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(RedisService.name);
@@ -109,11 +118,10 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
    */
   async incrWithTtl(key: string, ttlSeconds: number): Promise<number | null> {
     if (!this.isConnected()) return null;
-    const value = await this.client.incr(key);
-    if (value === 1) {
-      await this.client.expire(key, ttlSeconds);
-    }
-    return value;
+    // One Lua script = one atomic step: a crash or disconnect between INCR and EXPIRE can
+    // never leave a counter without an expiry (which would lock an account forever).
+    const value = await this.client.eval(INCR_WITH_TTL_SCRIPT, 1, key, String(ttlSeconds));
+    return Number(value);
   }
 
   /**

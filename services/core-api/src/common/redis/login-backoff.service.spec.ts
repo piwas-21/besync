@@ -43,6 +43,10 @@ function fakeRedis() {
     async del(key: string) {
       store.delete(key);
     },
+    async get(key: string) {
+      const entry = live(key);
+      return entry ? String(entry.value) : null;
+    },
     async ttl(key: string) {
       const entry = live(key);
       return entry ? Math.ceil((entry.expiresAt - now()) / 1000) : -2;
@@ -192,5 +196,133 @@ describe('LoginBackoffService', () => {
     await failTimes(service, LOGIN_MAX_FAILURES);
 
     await expect(service.assertNotLocked('login', EMAIL)).rejects.toThrow(HttpException);
+  });
+});
+
+describe('LoginBackoffService password login (per email + IP)', () => {
+  const VICTIM = 'victim@example.com';
+  const ATTACKER_IP = '203.0.113.66';
+  const VICTIM_IP = '198.51.100.7';
+
+  let redis: ReturnType<typeof fakeRedis>;
+  let service: LoginBackoffService;
+
+  beforeEach(() => {
+    jest.useFakeTimers();
+    jest.setSystemTime(new Date('2026-01-01T00:00:00Z'));
+    redis = fakeRedis();
+    service = new LoginBackoffService(redis as any);
+  });
+  afterEach(() => jest.useRealTimers());
+
+  const fail = async (email: string, ip: string, times: number) => {
+    for (let i = 0; i < times; i++) await service.recordLoginFailure(email, ip);
+  };
+  const manyIps = (i: number) => `10.0.${Math.floor(i / 4)}.${i % 4}`;
+
+  it('locks the attacking IP after 5 failures', async () => {
+    await fail(VICTIM, ATTACKER_IP, 5);
+
+    await expect(service.assertLoginAllowed(VICTIM, ATTACKER_IP)).rejects.toThrow(HttpException);
+  });
+
+  it('an attacker IP cannot lock the victim out from their own IP', async () => {
+    await fail(VICTIM, ATTACKER_IP, 5);
+
+    await expect(service.assertLoginAllowed(VICTIM, VICTIM_IP)).resolves.toBeUndefined();
+    // and the attacker's lockout of other accounts is unaffected too
+    await expect(service.assertLoginAllowed('other@example.com', ATTACKER_IP)).resolves.toBeUndefined();
+  });
+
+  it('failures from different IPs do not add up to a pair lock', async () => {
+    for (let i = 0; i < 10; i++) await fail(VICTIM, `198.51.100.${i}`, 1);
+
+    await expect(service.assertLoginAllowed(VICTIM, VICTIM_IP)).resolves.toBeUndefined();
+  });
+
+  it('a success clears this pair counters', async () => {
+    await fail(VICTIM, VICTIM_IP, 4);
+    await service.recordLoginSuccess(VICTIM, VICTIM_IP);
+    await fail(VICTIM, VICTIM_IP, 4);
+
+    await expect(service.assertLoginAllowed(VICTIM, VICTIM_IP)).resolves.toBeUndefined();
+  });
+
+  describe('email-wide ceiling (distributed guessing)', () => {
+    it('locks the email for everybody at 50 failures per hour, across IPs', async () => {
+      for (let i = 0; i < 50; i++) await fail(VICTIM, manyIps(i), 1);
+
+      const error = await service.assertLoginAllowed(VICTIM, VICTIM_IP).catch((e) => e);
+
+      expect(error).toBeInstanceOf(HttpException);
+      expect(error.getStatus()).toBe(429);
+    });
+
+    it('is far above the pair threshold: 49 failures from many IPs do not lock', async () => {
+      for (let i = 0; i < 49; i++) await fail(VICTIM, manyIps(i), 1);
+
+      await expect(service.assertLoginAllowed(VICTIM, VICTIM_IP)).resolves.toBeUndefined();
+    });
+  });
+
+  describe('clearLoginState (successful password reset)', () => {
+    it('lifts a pair lock for every IP', async () => {
+      await fail(VICTIM, ATTACKER_IP, 5);
+      await fail(VICTIM, VICTIM_IP, 5);
+      await expect(service.assertLoginAllowed(VICTIM, ATTACKER_IP)).rejects.toThrow(HttpException);
+      await expect(service.assertLoginAllowed(VICTIM, VICTIM_IP)).rejects.toThrow(HttpException);
+
+      await service.clearLoginState(VICTIM);
+
+      await expect(service.assertLoginAllowed(VICTIM, ATTACKER_IP)).resolves.toBeUndefined();
+      await expect(service.assertLoginAllowed(VICTIM, VICTIM_IP)).resolves.toBeUndefined();
+    });
+
+    it('lifts the email-wide lock too', async () => {
+      for (let i = 0; i < 50; i++) await fail(VICTIM, manyIps(i), 1);
+      await expect(service.assertLoginAllowed(VICTIM, VICTIM_IP)).rejects.toThrow(HttpException);
+
+      await service.clearLoginState(VICTIM);
+
+      await expect(service.assertLoginAllowed(VICTIM, VICTIM_IP)).resolves.toBeUndefined();
+    });
+
+    it('resets the failure counters, so the count starts from zero', async () => {
+      await fail(VICTIM, VICTIM_IP, 4);
+
+      await service.clearLoginState(VICTIM);
+      await fail(VICTIM, VICTIM_IP, 4);
+
+      await expect(service.assertLoginAllowed(VICTIM, VICTIM_IP)).resolves.toBeUndefined();
+    });
+
+    it('only touches that email', async () => {
+      await fail('other@example.com', ATTACKER_IP, 5);
+
+      await service.clearLoginState(VICTIM);
+
+      await expect(service.assertLoginAllowed('other@example.com', ATTACKER_IP)).rejects.toThrow(
+        HttpException,
+      );
+    });
+
+    it('works the same with Redis down (in-memory fallback)', async () => {
+      redis.connected = false;
+      await fail(VICTIM, ATTACKER_IP, 5);
+      await expect(service.assertLoginAllowed(VICTIM, ATTACKER_IP)).rejects.toThrow(HttpException);
+
+      await service.clearLoginState(VICTIM);
+
+      await expect(service.assertLoginAllowed(VICTIM, ATTACKER_IP)).resolves.toBeUndefined();
+    });
+  });
+
+  it('keeps email and IP out of the Redis keys', async () => {
+    await fail(VICTIM, ATTACKER_IP, 5);
+
+    for (const key of redis.store.keys()) {
+      expect(key).not.toContain('victim');
+      expect(key).not.toContain('203.0.113');
+    }
   });
 });

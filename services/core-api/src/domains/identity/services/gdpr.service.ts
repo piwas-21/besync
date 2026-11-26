@@ -12,6 +12,7 @@
 
 import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../../common/prisma/prisma.service';
+import { AuthService } from './auth.service';
 
 export interface DataExportResult {
   requestId: string;
@@ -40,7 +41,10 @@ export interface DeletionResult {
 export class GdprService {
   private readonly logger = new Logger(GdprService.name);
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly authService: AuthService,
+  ) {}
 
   /**
    * GDPR Art. 15 + Art. 20: Data Export (Right of Access / Data Portability)
@@ -228,6 +232,9 @@ export class GdprService {
         deletedAt: now,
       },
     });
+
+    // End every session now: tokenVersion bump + refresh tokens revoked + open sockets closed.
+    await this.authService.revokeAllSessions(userId);
 
     // Push tokens and notification preferences go right away (no pushes to a
     // deactivated account, and they are personal data).

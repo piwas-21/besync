@@ -17,6 +17,7 @@ const storedToken = (overrides: Record<string, unknown> = {}) => ({
   tokenHash: sha256(RAW),
   familyId: FAMILY,
   expiresAt: new Date(Date.now() + 60_000),
+  familyExpiresAt: new Date(Date.now() + 80 * 24 * 3600 * 1000),
   revokedAt: null,
   replacedById: null,
   ...overrides,
@@ -90,6 +91,8 @@ describe('AuthService sessions', () => {
     beforeEach(() => {
       h.prisma.refreshToken.findUnique.mockResolvedValue(storedToken());
       h.prisma.user.findUnique.mockResolvedValue({ ...mockUser, tokenVersion: 3 });
+      // the user row as seen under the lock inside the rotation transaction
+      h.prisma.$queryRaw.mockResolvedValue([{ token_version: 3, account_status: 'ACTIVE' }]);
     });
 
     it('rotates: revokes the presented token and issues a new pair in the same family', async () => {
@@ -168,6 +171,148 @@ describe('AuthService sessions', () => {
       h.prisma.user.findUnique.mockResolvedValue(null);
 
       await expect(h.service.refreshSession(RAW)).rejects.toThrow(UnauthorizedException);
+    });
+
+    describe('rotation grace (lost response / client retry)', () => {
+      const rotatedAgo = (ms: number) =>
+        storedToken({ revokedAt: new Date(Date.now() - ms), replacedById: 'rt-2' });
+
+      it('issues a fresh pair in the SAME family when the just-rotated token is presented again within 30 s', async () => {
+        h.prisma.refreshToken.findUnique.mockResolvedValue(rotatedAgo(5_000));
+
+        const result = await h.service.refreshSession(RAW);
+
+        expect(result.refreshToken).toEqual(expect.any(String));
+        expect(result.token).toBe('mock-jwt-token');
+        expect(h.jwt.sign).toHaveBeenCalledWith(expect.objectContaining({ sid: FAMILY, tv: 3 }));
+        const created = h.prisma.refreshToken.create.mock.calls[0]![0].data;
+        expect(created.familyId).toBe(FAMILY);
+        // nothing is revoked: the family stays alive
+        expect(h.prisma.refreshToken.updateMany).not.toHaveBeenCalled();
+      });
+
+      it('revokes the family once the grace window has passed', async () => {
+        h.prisma.refreshToken.findUnique.mockResolvedValue(rotatedAgo(31_000));
+
+        await expect(h.service.refreshSession(RAW)).rejects.toThrow(UnauthorizedException);
+
+        expect(h.prisma.refreshToken.updateMany).toHaveBeenCalledWith({
+          where: { familyId: FAMILY, revokedAt: null },
+          data: { revokedAt: expect.any(Date) },
+        });
+        expect(h.prisma.refreshToken.create).not.toHaveBeenCalled();
+      });
+
+      it('gives no grace to a token revoked by logout / reuse detection (no successor)', async () => {
+        h.prisma.refreshToken.findUnique.mockResolvedValue(
+          storedToken({ revokedAt: new Date(Date.now() - 1_000), replacedById: null }),
+        );
+
+        await expect(h.service.refreshSession(RAW)).rejects.toThrow(UnauthorizedException);
+        expect(h.prisma.refreshToken.create).not.toHaveBeenCalled();
+      });
+
+      it('gives no grace when the family was ended on purpose meanwhile (logout-all)', async () => {
+        h.prisma.refreshToken.findUnique.mockResolvedValue(rotatedAgo(2_000));
+        h.prisma.refreshToken.findFirst.mockResolvedValue({ id: 'killed-row' });
+
+        await expect(h.service.refreshSession(RAW)).rejects.toThrow(UnauthorizedException);
+
+        expect(h.prisma.refreshToken.create).not.toHaveBeenCalled();
+        expect(h.prisma.refreshToken.updateMany).toHaveBeenCalledWith({
+          where: { familyId: FAMILY, revokedAt: null },
+          data: { revokedAt: expect.any(Date) },
+        });
+      });
+
+      it('treats two concurrent requests with the same token as a retry, not theft', async () => {
+        // first read: still active; the claim is lost; second read: rotated a moment ago
+        h.prisma.refreshToken.findUnique
+          .mockResolvedValueOnce(storedToken())
+          .mockResolvedValueOnce(rotatedAgo(50));
+        h.prisma.refreshToken.updateMany.mockResolvedValueOnce({ count: 0 });
+
+        const result = await h.service.refreshSession(RAW);
+
+        expect(result.refreshToken).toEqual(expect.any(String));
+        expect(h.prisma.refreshToken.updateMany).toHaveBeenCalledTimes(1); // no family revoke
+      });
+    });
+
+    describe('absolute family lifetime', () => {
+      it('refuses a token whose family has reached its absolute end, however fresh the token', async () => {
+        h.prisma.refreshToken.findUnique.mockResolvedValue(
+          storedToken({ familyExpiresAt: new Date(Date.now() - 1_000) }),
+        );
+
+        await expect(h.service.refreshSession(RAW)).rejects.toThrow(/expired/);
+        expect(h.prisma.refreshToken.create).not.toHaveBeenCalled();
+      });
+
+      it('copies familyExpiresAt on rotation and never lets a token outlive its family', async () => {
+        const familyEnd = new Date(Date.now() + 2 * 24 * 3600 * 1000); // 2 days left, token TTL is 30 d
+        h.prisma.refreshToken.findUnique.mockResolvedValue(storedToken({ familyExpiresAt: familyEnd }));
+
+        await h.service.refreshSession(RAW);
+
+        const created = h.prisma.refreshToken.create.mock.calls[0]![0].data;
+        expect(created.familyExpiresAt).toEqual(familyEnd);
+        expect(created.expiresAt.getTime()).toBeLessThanOrEqual(familyEnd.getTime());
+      });
+
+      it('gives a new family 90 days from login (JWT_REFRESH_MAX_TTL)', async () => {
+        h.prisma.user.findUnique.mockResolvedValue(null);
+        h.prisma.user.create.mockResolvedValue(mockUser);
+
+        await h.service.register({ email: 'a@b.co', password: 'SecureP@ss123' });
+
+        const data = h.prisma.refreshToken.create.mock.calls[0]![0].data;
+        const days = (data.familyExpiresAt.getTime() - Date.now()) / (24 * 3600 * 1000);
+        expect(days).toBeGreaterThan(89.9);
+        expect(days).toBeLessThanOrEqual(90);
+      });
+    });
+
+    describe('race with revokeAllSessions / password reset', () => {
+      it('runs in a transaction that locks the user row before claiming the token', async () => {
+        await h.service.refreshSession(RAW);
+
+        const lockOrder = h.prisma.$queryRaw.mock.invocationCallOrder[0]!;
+        const claimOrder = h.prisma.refreshToken.updateMany.mock.invocationCallOrder[0]!;
+        expect(typeof h.prisma.$transaction.mock.calls[0]![0]).toBe('function');
+        expect(lockOrder).toBeLessThan(claimOrder);
+        expect(String(h.prisma.$queryRaw.mock.calls[0]![0].join(''))).toMatch(/FOR UPDATE/);
+      });
+
+      it('refuses and revokes the family when tokenVersion changed under the lock', async () => {
+        // revokeAllSessions committed between our read (tv 3) and the lock (tv 4)
+        h.prisma.$queryRaw.mockResolvedValue([{ token_version: 4, account_status: 'ACTIVE' }]);
+
+        await expect(h.service.refreshSession(RAW)).rejects.toThrow(UnauthorizedException);
+
+        expect(h.prisma.refreshToken.create).not.toHaveBeenCalled();
+        expect(h.prisma.refreshToken.updateMany).not.toHaveBeenCalledWith(
+          expect.objectContaining({ data: expect.objectContaining({ replacedById: expect.anything() }) }),
+        );
+        expect(h.prisma.refreshToken.updateMany).toHaveBeenCalledWith({
+          where: { familyId: FAMILY, revokedAt: null },
+          data: { revokedAt: expect.any(Date) },
+        });
+      });
+
+      it('refuses when the account was suspended under the lock', async () => {
+        h.prisma.$queryRaw.mockResolvedValue([{ token_version: 3, account_status: 'SUSPENDED' }]);
+
+        await expect(h.service.refreshSession(RAW)).rejects.toThrow(UnauthorizedException);
+        expect(h.prisma.refreshToken.create).not.toHaveBeenCalled();
+      });
+
+      it('refuses when the token was revoked before the claim (revokeAllSessions got there first)', async () => {
+        h.prisma.refreshToken.updateMany.mockResolvedValueOnce({ count: 0 });
+
+        await expect(h.service.refreshSession(RAW)).rejects.toThrow(UnauthorizedException);
+        expect(h.prisma.refreshToken.create).not.toHaveBeenCalled();
+      });
     });
   });
 
@@ -266,6 +411,27 @@ describe('AuthService sessions', () => {
       });
       expect(h.prisma.passwordResetToken.delete).toHaveBeenCalledWith({ where: { id: 'prt-1' } });
       expect(h.sessionEvents.emitSessionRevoked).toHaveBeenCalledWith({ userId: mockUser.id });
+    });
+
+    it('clears every login lock and counter of the email (all IPs) after a successful reset', async () => {
+      h.prisma.passwordResetToken.findUnique.mockResolvedValue({
+        id: 'prt-1',
+        userId: mockUser.id,
+        expiresAt: new Date(Date.now() + 60_000),
+      });
+      h.prisma.user.update.mockResolvedValue({ ...mockUser, email: 'Test@Example.com' });
+
+      await h.service.resetPassword(token, 'NewSecureP@ss1');
+
+      expect(h.backoff.clearLoginState).toHaveBeenCalledWith('test@example.com');
+    });
+
+    it('does not clear anything when the token is invalid', async () => {
+      h.prisma.passwordResetToken.findUnique.mockResolvedValue(null);
+
+      await expect(h.service.resetPassword(token, 'NewSecureP@ss1')).rejects.toThrow();
+
+      expect(h.backoff.clearLoginState).not.toHaveBeenCalled();
     });
   });
 

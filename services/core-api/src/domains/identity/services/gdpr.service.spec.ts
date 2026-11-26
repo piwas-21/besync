@@ -8,6 +8,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { NotFoundException } from '@nestjs/common';
 import { GdprService } from '../services/gdpr.service';
 import { PrismaService } from '../../../common/prisma/prisma.service';
+import { AuthService } from './auth.service';
 
 const mockUser = {
   id: 'user-123',
@@ -59,11 +60,14 @@ const mockPrisma = {
   },
 };
 
+const mockAuthService = { revokeAllSessions: jest.fn() };
+
 describe('GdprService', () => {
   let service: GdprService;
 
   beforeEach(async () => {
     jest.clearAllMocks();
+    mockAuthService.revokeAllSessions.mockResolvedValue(undefined);
     mockPrisma.subscription.findMany.mockResolvedValue([]);
     mockPrisma.deviceToken.findMany.mockResolvedValue([]);
     mockPrisma.deviceToken.deleteMany.mockResolvedValue({ count: 0 });
@@ -74,6 +78,7 @@ describe('GdprService', () => {
       providers: [
         GdprService,
         { provide: PrismaService, useValue: mockPrisma },
+        { provide: AuthService, useValue: mockAuthService },
       ],
     }).compile();
 
@@ -313,6 +318,26 @@ describe('GdprService', () => {
           deletedAt: expect.any(Date),
         },
       });
+    });
+
+    it('should revoke every session (tokenVersion bump, refresh tokens, sockets) after marking DELETED', async () => {
+      mockPrisma.user.findUnique.mockResolvedValue(mockUser);
+      mockPrisma.user.update.mockResolvedValue({ ...mockUser, accountStatus: 'DELETED' });
+
+      await service.requestAccountDeletion('user-123');
+
+      expect(mockAuthService.revokeAllSessions).toHaveBeenCalledWith('user-123');
+      expect(mockPrisma.user.update.mock.invocationCallOrder[0]!).toBeLessThan(
+        mockAuthService.revokeAllSessions.mock.invocationCallOrder[0]!,
+      );
+    });
+
+    it('should not revoke anything when the user does not exist', async () => {
+      mockPrisma.user.findUnique.mockResolvedValue(null);
+
+      await expect(service.requestAccountDeletion('nonexistent')).rejects.toThrow(NotFoundException);
+
+      expect(mockAuthService.revokeAllSessions).not.toHaveBeenCalled();
     });
 
     it('should clear device tokens and notification preferences', async () => {

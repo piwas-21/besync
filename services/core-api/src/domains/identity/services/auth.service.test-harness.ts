@@ -43,6 +43,7 @@ export function createAuthHarness(configValues: Record<string, string> = {}) {
     photo: { findFirst: jest.fn() },
     refreshToken: {
       findUnique: jest.fn(),
+      findFirst: jest.fn().mockResolvedValue(null),
       create: jest.fn().mockResolvedValue({}),
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
@@ -61,8 +62,14 @@ export function createAuthHarness(configValues: Record<string, string> = {}) {
       delete: jest.fn(),
       deleteMany: jest.fn(),
     },
-    $transaction: jest.fn((operations: Promise<unknown>[]) => Promise.all(operations)),
+    // Row lock in the refresh transaction: current tokenVersion / status of the user
+    $queryRaw: jest.fn().mockResolvedValue([{ token_version: 0, account_status: 'ACTIVE' }]),
+    // Array form resolves every operation; callback form runs against this same mock (the "tx")
+    $transaction: jest.fn(),
   };
+  prisma.$transaction.mockImplementation((arg: unknown) =>
+    Array.isArray(arg) ? Promise.all(arg) : (arg as (tx: unknown) => unknown)(prisma),
+  );
   const jwt = { sign: jest.fn().mockReturnValue('mock-jwt-token') };
   const email = {
     sendVerificationEmail: jest.fn().mockResolvedValue(true),
@@ -73,9 +80,10 @@ export function createAuthHarness(configValues: Record<string, string> = {}) {
     isBlacklisted: jest.fn().mockResolvedValue(false),
   };
   const backoff = {
-    assertNotLocked: jest.fn().mockResolvedValue(undefined),
-    recordFailure: jest.fn().mockResolvedValue(undefined),
-    reset: jest.fn().mockResolvedValue(undefined),
+    assertLoginAllowed: jest.fn().mockResolvedValue(undefined),
+    recordLoginFailure: jest.fn().mockResolvedValue(undefined),
+    recordLoginSuccess: jest.fn().mockResolvedValue(undefined),
+    clearLoginState: jest.fn().mockResolvedValue(undefined),
     consume: jest.fn().mockResolvedValue(true),
   };
   const sessionEvents = { emitSessionRevoked: jest.fn(), onSessionRevoked: jest.fn() };

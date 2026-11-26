@@ -6,11 +6,15 @@
 
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../../common/prisma/prisma.service';
+import { AuthService } from './auth.service';
 import { withDerivedPhotoVerified } from './photo-verification';
 
 @Injectable()
 export class UserService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly authService: AuthService,
+  ) {}
 
   async findById(id: string) {
     const user = await this.prisma.user.findUnique({
@@ -34,6 +38,9 @@ export class UserService {
         accountStatus: 'DELETED',
       },
     });
+
+    // End every session now: tokenVersion bump + refresh tokens revoked + open sockets closed.
+    await this.authService.revokeAllSessions(id);
 
     return { success: true, message: 'Account scheduled for deletion' };
   }

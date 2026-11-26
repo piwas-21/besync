@@ -28,6 +28,26 @@ export interface EmailOptions {
 export const SMTP_NOT_CONFIGURED_MESSAGE =
   'SMTP is not configured (set SMTP_HOST, SMTP_USER and SMTP_PASS): refusing to send email in production';
 
+const EMAIL_ADDRESS_PATTERN = /[^\s<>"',;:()[\]]+@[^\s<>"',;:()[\]]+/g;
+
+/**
+ * Loggable description of a mail transport error. SMTP errors often quote the recipient
+ * ("550 5.1.1 <person@example.com> does not exist"), so only the error code / response code and
+ * a message with every address removed are logged, never the raw error object (whose fields
+ * `address`, `command`, `response` can hold the recipient).
+ */
+export function describeMailError(error: unknown): string {
+  const err = error as { code?: unknown; responseCode?: unknown; message?: unknown } | null;
+  const parts: string[] = [];
+  if (typeof err?.code === 'string') parts.push(err.code);
+  if (typeof err?.responseCode === 'number') parts.push(String(err.responseCode));
+  const message = typeof err?.message === 'string' ? err.message : '';
+  if (message) {
+    parts.push(message.replace(EMAIL_ADDRESS_PATTERN, '[address]').slice(0, 200));
+  }
+  return parts.length > 0 ? parts.join(' ') : 'unknown error';
+}
+
 @Injectable()
 export class EmailService {
   private readonly logger = new Logger(EmailService.name);
@@ -96,7 +116,7 @@ export class EmailService {
         },
       });
     } catch (error) {
-      this.logger.error('Failed to create Ethereal account', error);
+      this.logger.error(`Failed to create Ethereal account: ${describeMailError(error)}`);
       return null;
     }
   }
@@ -142,7 +162,7 @@ export class EmailService {
 
       return true;
     } catch (error) {
-      this.logger.error('Failed to send email', error);
+      this.logger.error(`Failed to send email: ${describeMailError(error)}`);
       return false;
     }
   }

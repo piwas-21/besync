@@ -30,6 +30,7 @@ CREATE TABLE "refresh_tokens" (
     "user_id" UUID NOT NULL,
     "token_hash" VARCHAR(64) NOT NULL,
     "family_id" UUID NOT NULL,
+    "family_expires_at" TIMESTAMP(3) NOT NULL,
     "expires_at" TIMESTAMP(3) NOT NULL,
     "revoked_at" TIMESTAMP(3),
     "replaced_by_id" UUID,

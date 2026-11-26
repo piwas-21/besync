@@ -77,9 +77,10 @@ describe('AuthController', () => {
       const expected = { user: mockUser, token: 'jwt-token' };
       mockAuthService.login.mockResolvedValue(expected);
 
-      const result = await controller.login(dto as any);
+      const result = await controller.login(dto as any, '203.0.113.7');
 
-      expect(mockAuthService.login).toHaveBeenCalledWith(dto);
+      // the client IP (req.ip, honours TRUST_PROXY) keys the per-account lockout
+      expect(mockAuthService.login).toHaveBeenCalledWith(dto, '203.0.113.7');
       expect(result).toEqual(expected);
     });
   });

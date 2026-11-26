@@ -28,7 +28,7 @@ import * as crypto from 'crypto';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 import { TokenBlacklistService } from '../../../common/redis/token-blacklist.service';
 import { LoginBackoffService } from '../../../common/redis/login-backoff.service';
-import { EmailService } from './email.service';
+import { EmailService, describeMailError } from './email.service';
 import { SessionEventsService } from './session-events.service';
 import { SocialTokenVerifier, SocialProfile } from './social-token-verifier.service';
 import { RegisterDto } from '../dto/register.dto';
@@ -40,6 +40,7 @@ import { withDerivedPhotoVerified } from './photo-verification';
 import {
   DEFAULT_ACCESS_TTL,
   DEFAULT_REFRESH_TTL,
+  DEFAULT_REFRESH_MAX_TTL,
   parseDurationSeconds,
 } from '../config/jwt-config';
 
@@ -57,6 +58,11 @@ const MAIL_WINDOW_SECONDS = 60 * 60;
  * unknown so the response time does not reveal whether the account exists.
  */
 const DUMMY_PASSWORD_HASH = '$2b$12$eAuIvsdsCDA4MSl3Fphc4.aHVbP58FIYCywCXh0hMAUz47.smA.SW';
+
+const UNKNOWN_IP = 'unknown';
+
+/** A refresh token that was just rotated may be presented again (lost response, retry). */
+const ROTATION_GRACE_MS = 30_000;
 
 const GENERIC_REGISTER_ERROR =
   'We could not create an account with these details. If you already have an account, sign in or reset your password.';
@@ -92,6 +98,7 @@ export class AuthService {
   private readonly logger = new Logger(AuthService.name);
   private readonly accessTtlSeconds: number;
   private readonly refreshTtlSeconds: number;
+  private readonly refreshMaxSeconds: number;
 
   constructor(
     private readonly prisma: PrismaService,
@@ -108,6 +115,10 @@ export class AuthService {
     );
     this.refreshTtlSeconds = parseDurationSeconds(
       this.config.get<string>('JWT_REFRESH_TTL', DEFAULT_REFRESH_TTL),
+    );
+    this.refreshMaxSeconds = Math.max(
+      this.refreshTtlSeconds,
+      parseDurationSeconds(this.config.get<string>('JWT_REFRESH_MAX_TTL', DEFAULT_REFRESH_MAX_TTL)),
     );
   }
 
@@ -151,7 +162,7 @@ export class AuthService {
         verificationToken,
       );
     } catch (error) {
-      this.logger.error('Failed to send verification email', error);
+      this.logger.error(`Failed to send verification email: ${describeMailError(error)}`);
     }
 
     const session = await this.issueSession(user);
@@ -175,11 +186,14 @@ export class AuthService {
   /**
    * Login with email and password
    */
-  async login(dto: LoginDto) {
+  async login(dto: LoginDto, clientIp: string = UNKNOWN_IP) {
     const email = normalizeEmail(dto.email);
+    const ip = clientIp || UNKNOWN_IP;
 
-    // Per-account lockout first: counts unknown emails too, so it leaks nothing.
-    await this.backoff.assertNotLocked('login', email);
+    // Lockout first: keyed on (email, IP) so an attacker only locks their own address out of
+    // the victim's account, plus a high email-wide ceiling. Counts unknown emails too, so it
+    // leaks nothing.
+    await this.backoff.assertLoginAllowed(email, ip);
 
     const user = await this.prisma.user.findUnique({ where: { email } });
 
@@ -190,11 +204,11 @@ export class AuthService {
     );
 
     if (!user || !isPasswordValid) {
-      await this.backoff.recordFailure('login', email);
+      await this.backoff.recordLoginFailure(email, ip);
       throw new UnauthorizedException('Invalid credentials');
     }
 
-    await this.backoff.reset('login', email);
+    await this.backoff.recordLoginSuccess(email, ip);
     this.assertAccountActive(user.accountStatus);
 
     // Update last login
@@ -401,7 +415,7 @@ export class AuthService {
 
     // One transaction: new password + tokenVersion bump (kills every access token) + refresh
     // tokens revoked + the reset token consumed.
-    await this.prisma.$transaction([
+    const [updatedUser] = await this.prisma.$transaction([
       this.prisma.user.update({
         where: { id: resetToken.userId },
         data: { passwordHash, tokenVersion: { increment: 1 } },
@@ -414,13 +428,21 @@ export class AuthService {
     ]);
     this.sessionEvents.emitSessionRevoked({ userId: resetToken.userId });
 
+    // Proof of ownership: lift every login lock and counter of this email, for all IPs.
+    if (updatedUser?.email) {
+      await this.backoff.clearLoginState(normalizeEmail(updatedUser.email));
+    }
+
     return { success: true, message: 'Password has been reset successfully' };
   }
 
   /**
    * Exchange a refresh token for a new access token + a new refresh token.
-   * The presented token is revoked. Presenting a token that was already used (or
-   * revoked) is treated as theft: the whole family is revoked.
+   *
+   * The presented token is revoked (rotation). Presenting a token that was already rotated
+   * is theft unless it happens within a short grace window of the rotation (a lost response
+   * or a client retry): then a fresh pair in the same family is issued. Any other reuse revokes
+   * the whole family. A family also ends at its absolute lifetime (JWT_REFRESH_MAX_TTL).
    */
   async refreshSession(rawRefreshToken: string): Promise<SessionTokens> {
     const existing = await this.prisma.refreshToken.findUnique({
@@ -433,33 +455,22 @@ export class AuthService {
     const now = new Date();
 
     if (existing.revokedAt) {
-      await this.revokeFamily(existing.familyId, now);
-      this.logger.warn(`Refresh token reuse detected for user ${existing.userId}; family revoked`);
-      throw new UnauthorizedException('Invalid refresh token');
+      return this.handleReusedToken(existing, now);
     }
-    if (existing.expiresAt <= now) {
+    if (existing.expiresAt <= now || existing.familyExpiresAt <= now) {
       throw new UnauthorizedException('Refresh token has expired');
     }
 
-    // Atomic claim: only one concurrent request can win; the loser counts as reuse.
-    const newId = crypto.randomUUID();
-    const claim = await this.prisma.refreshToken.updateMany({
-      where: { id: existing.id, revokedAt: null },
-      data: { revokedAt: now, replacedById: newId },
-    });
-    if (claim.count !== 1) {
-      await this.revokeFamily(existing.familyId, now);
-      this.logger.warn(`Concurrent refresh token reuse for user ${existing.userId}; family revoked`);
-      throw new UnauthorizedException('Invalid refresh token');
+    const user = await this.loadActiveUserForRefresh(existing, now);
+    const refreshToken = await this.rotate(existing, user, now, 'rotate');
+    if (refreshToken === null) {
+      // Lost the claim (concurrent use), or revokeAllSessions / a password reset got in first.
+      return this.handleReusedToken(
+        (await this.prisma.refreshToken.findUnique({ where: { id: existing.id } })) ?? existing,
+        now,
+      );
     }
 
-    const user = await this.prisma.user.findUnique({ where: { id: existing.userId } });
-    if (!user || user.accountStatus !== 'ACTIVE') {
-      await this.revokeFamily(existing.familyId, now);
-      throw new UnauthorizedException('User not found or inactive');
-    }
-
-    const refreshToken = await this.storeRefreshToken(user.id, existing.familyId, newId);
     await this.deleteExpiredRefreshTokens(user.id, now);
 
     return {
@@ -467,6 +478,108 @@ export class AuthService {
       refreshToken,
       expiresIn: this.accessTtlSeconds,
     };
+  }
+
+  /**
+   * A token that is already revoked was presented. Within the rotation grace window of a
+   * normal rotation: issue a fresh pair in the same family. Otherwise: theft signal, revoke
+   * the family.
+   */
+  private async handleReusedToken(token: any, now: Date): Promise<SessionTokens> {
+    if (await this.isWithinRotationGrace(token, now)) {
+      if (token.familyExpiresAt <= now) {
+        throw new UnauthorizedException('Refresh token has expired');
+      }
+      const user = await this.loadActiveUserForRefresh(token, now);
+      const refreshToken = await this.rotate(token, user, now, 'grace');
+      if (refreshToken !== null) {
+        return {
+          token: this.generateAccessToken(user, token.familyId),
+          refreshToken,
+          expiresIn: this.accessTtlSeconds,
+        };
+      }
+    }
+    await this.revokeFamily(token.familyId, now);
+    this.logger.warn(`Refresh token reuse detected for user ${token.userId}; family revoked`);
+    throw new UnauthorizedException('Invalid refresh token');
+  }
+
+  /**
+   * True when `token` was replaced by a normal rotation less than 30 s ago and nothing in its
+   * family was ended on purpose (logout, log out everywhere, reuse detection: those rows are
+   * revoked without a successor).
+   */
+  private async isWithinRotationGrace(token: any, now: Date): Promise<boolean> {
+    if (!token.replacedById || !token.revokedAt) return false;
+    if (now.getTime() - token.revokedAt.getTime() > ROTATION_GRACE_MS) return false;
+    const ended = await this.prisma.refreshToken.findFirst({
+      where: { familyId: token.familyId, revokedAt: { not: null }, replacedById: null },
+      select: { id: true },
+    });
+    return !ended;
+  }
+
+  private async loadActiveUserForRefresh(token: { userId: string; familyId: string }, now: Date) {
+    const user = await this.prisma.user.findUnique({ where: { id: token.userId } });
+    if (!user || user.accountStatus !== 'ACTIVE') {
+      await this.revokeFamily(token.familyId, now);
+      throw new UnauthorizedException('User not found or inactive');
+    }
+    return user;
+  }
+
+  /**
+   * Issue the successor refresh token inside one transaction that first LOCKS the user row.
+   * revokeAllSessions / a password reset update that same row first, so they either finish
+   * before we look (tokenVersion changed or token revoked: refuse) or wait for us and then
+   * revoke the token we just created. Returns the raw token, or null when refused.
+   *
+   * 'rotate' claims the presented token (atomic revoke); 'grace' only adds a token to the family.
+   */
+  private async rotate(
+    existing: { id: string; userId: string; familyId: string; familyExpiresAt: Date },
+    user: IssuableUser & { accountStatus?: string },
+    now: Date,
+    mode: 'rotate' | 'grace',
+  ): Promise<string | null> {
+    const newId = crypto.randomUUID();
+    return this.prisma.$transaction(async (tx) => {
+      const locked = await tx.$queryRaw<Array<{ token_version: number; account_status: string }>>`
+        SELECT "token_version", "account_status"::text AS "account_status"
+        FROM "users" WHERE "id" = ${existing.userId}::uuid FOR UPDATE`;
+      const current = locked[0];
+      if (
+        !current ||
+        current.account_status !== 'ACTIVE' ||
+        current.token_version !== (user.tokenVersion ?? 0)
+      ) {
+        return null;
+      }
+
+      if (mode === 'rotate') {
+        const claim = await tx.refreshToken.updateMany({
+          where: { id: existing.id, revokedAt: null },
+          data: { revokedAt: now, replacedById: newId },
+        });
+        if (claim.count !== 1) return null;
+      } else {
+        const ended = await tx.refreshToken.findFirst({
+          where: { familyId: existing.familyId, revokedAt: { not: null }, replacedById: null },
+          select: { id: true },
+        });
+        if (ended) return null;
+      }
+
+      return this.storeRefreshToken(
+        existing.userId,
+        existing.familyId,
+        newId,
+        existing.familyExpiresAt,
+        now,
+        tx,
+      );
+    });
   }
 
   /**
@@ -565,8 +678,17 @@ export class AuthService {
   /** New session: fresh family id, access token + refresh token. */
   private async issueSession(user: IssuableUser): Promise<SessionTokens> {
     const familyId = crypto.randomUUID();
-    const refreshToken = await this.storeRefreshToken(user.id, familyId, crypto.randomUUID());
-    await this.deleteExpiredRefreshTokens(user.id, new Date());
+    const now = new Date();
+    // The family (the whole session chain) ends at an absolute time, however often it rotates.
+    const familyExpiresAt = new Date(now.getTime() + this.refreshMaxSeconds * 1000);
+    const refreshToken = await this.storeRefreshToken(
+      user.id,
+      familyId,
+      crypto.randomUUID(),
+      familyExpiresAt,
+      now,
+    );
+    await this.deleteExpiredRefreshTokens(user.id, now);
     return {
       token: this.generateAccessToken(user, familyId),
       refreshToken,
@@ -575,15 +697,27 @@ export class AuthService {
   }
 
   /** Store the hash of a new random refresh token and return the raw value. */
-  private async storeRefreshToken(userId: string, familyId: string, id: string): Promise<string> {
+  private async storeRefreshToken(
+    userId: string,
+    familyId: string,
+    id: string,
+    familyExpiresAt: Date,
+    now: Date,
+    db: Pick<PrismaService, 'refreshToken'> = this.prisma,
+  ): Promise<string> {
     const raw = crypto.randomBytes(32).toString('base64url');
-    await this.prisma.refreshToken.create({
+    // Never outlives its family
+    const expiresAt = new Date(
+      Math.min(now.getTime() + this.refreshTtlSeconds * 1000, familyExpiresAt.getTime()),
+    );
+    await db.refreshToken.create({
       data: {
         id,
         userId,
         familyId,
+        familyExpiresAt,
         tokenHash: hashToken(raw),
-        expiresAt: new Date(Date.now() + this.refreshTtlSeconds * 1000),
+        expiresAt,
       },
     });
     return raw;
@@ -625,10 +759,10 @@ export class AuthService {
   private sendInBackground(send: () => Promise<unknown>, label: string): void {
     try {
       Promise.resolve(send()).catch((error) =>
-        this.logger.error(`Failed to send ${label}`, error),
+        this.logger.error(`Failed to send ${label}: ${describeMailError(error)}`),
       );
     } catch (error) {
-      this.logger.error(`Failed to send ${label}`, error);
+      this.logger.error(`Failed to send ${label}: ${describeMailError(error)}`);
     }
   }
 

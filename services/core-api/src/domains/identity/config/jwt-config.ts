@@ -8,6 +8,8 @@ import { isProductionLike } from './runtime-env';
 
 export const DEFAULT_ACCESS_TTL = '15m';
 export const DEFAULT_REFRESH_TTL = '30d';
+/** Absolute lifetime of a refresh-token family from the login that created it. */
+export const DEFAULT_REFRESH_MAX_TTL = '90d';
 
 const MIN_SECRET_BYTES = 32;
 

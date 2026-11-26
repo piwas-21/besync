@@ -1,18 +1,24 @@
 /**
  * Login Backoff Service
  *
- * Per-account brute-force protection that does not depend on the caller's IP:
+ * Brute-force protection for password login that an attacker cannot turn into a lockout of
+ * somebody else's account:
  *
- *  - `recordFailure` counts failures per normalised identifier (email). The 5th failure
- *    inside the 15 minute window locks the identifier for 15 minutes; every further lockout
- *    inside 24 hours doubles that (15m, 30m, 1h, ... capped at 24h).
- *  - `assertNotLocked` throws 429 while locked. It runs before the account lookup and counts
- *    unknown emails too, so it reveals nothing about which accounts exist.
- *  - `consume` is a plain fixed-window limiter (used to cap reset / verification mails per
- *    address, answered silently).
+ *  - PAIR lock: failures are counted per (normalised email, client IP). The 5th failure inside
+ *    15 minutes locks that pair for 15 minutes; each further lockout inside 24 hours doubles it
+ *    (15m, 30m, 1h, ... capped at 24h). An attacker locks only their own IP out; the account
+ *    owner, signing in from another address, is unaffected.
+ *  - EMAIL ceiling: failures per email across all IPs, 50 per hour, locks the email for an hour.
+ *    A guard against distributed guessing, far too high to be a practical lockout lever.
+ *  - A successful login clears the pair's counters. A successful password reset (proof of
+ *    ownership) clears every lock and counter of that email, for all IPs.
  *
- * State lives in Redis (keys use a hash of the identifier, never the email). If Redis is not
- * connected an in-memory store takes over so the limit still holds per instance.
+ * `assertLoginAllowed` runs before the account lookup and counts unknown emails too, so it
+ * reveals nothing about which accounts exist. `consume` is a plain fixed-window limiter (reset /
+ * verification mails per address, answered silently).
+ *
+ * State lives in Redis (keys use a hash of the identifier, never the email or IP). If Redis is
+ * not connected an in-memory store takes over so the limits still hold per instance.
  *
  * @module Common/Redis
  */
@@ -21,13 +27,44 @@ import { HttpException, HttpStatus, Injectable, Logger } from '@nestjs/common';
 import * as crypto from 'crypto';
 import { RedisService } from './redis.service';
 
-export const LOGIN_MAX_FAILURES = 5;
-export const LOGIN_FAILURE_WINDOW_SECONDS = 15 * 60;
-export const LOGIN_BASE_LOCK_SECONDS = 15 * 60;
-export const LOGIN_MAX_LOCK_SECONDS = 24 * 60 * 60;
-/** How long the escalation level is remembered after the last lockout. */
-const LEVEL_MEMORY_SECONDS = 24 * 60 * 60;
+export interface BackoffPolicy {
+  maxFailures: number;
+  windowSeconds: number;
+  baseLockSeconds: number;
+  maxLockSeconds: number;
+}
 
+const DAY_SECONDS = 24 * 60 * 60;
+
+/** Per (email, IP): 5 failures / 15 min -> 15 min lock, doubling per repeat, max 24h. */
+export const PAIR_POLICY: BackoffPolicy = {
+  maxFailures: 5,
+  windowSeconds: 15 * 60,
+  baseLockSeconds: 15 * 60,
+  maxLockSeconds: DAY_SECONDS,
+};
+
+/** Per email, all IPs: 50 failures / hour -> 1 hour lock. */
+export const EMAIL_POLICY: BackoffPolicy = {
+  maxFailures: 50,
+  windowSeconds: 60 * 60,
+  baseLockSeconds: 60 * 60,
+  maxLockSeconds: DAY_SECONDS,
+};
+
+// Kept for existing callers / specs
+export const LOGIN_MAX_FAILURES = PAIR_POLICY.maxFailures;
+export const LOGIN_FAILURE_WINDOW_SECONDS = PAIR_POLICY.windowSeconds;
+export const LOGIN_BASE_LOCK_SECONDS = PAIR_POLICY.baseLockSeconds;
+export const LOGIN_MAX_LOCK_SECONDS = PAIR_POLICY.maxLockSeconds;
+
+/** How long the escalation level is remembered after a lockout. */
+const LEVEL_MEMORY_SECONDS = DAY_SECONDS;
+/** Lives longer than any lock, so a cleared generation never resurrects an old lock. */
+const GENERATION_TTL_SECONDS = 2 * DAY_SECONDS;
+
+const PAIR_SCOPE = 'login';
+const EMAIL_SCOPE = 'login-email';
 const KEY_PREFIX = 'auth:backoff:';
 const MEMORY_SWEEP_THRESHOLD = 5000;
 
@@ -42,6 +79,40 @@ export class LoginBackoffService {
   private readonly memory = new Map<string, MemoryEntry>();
 
   constructor(private readonly redis: RedisService) {}
+
+  // ============================================
+  // PASSWORD LOGIN
+  // ============================================
+
+  /** Throws 429 while the (email, IP) pair or the email as a whole is locked. */
+  async assertLoginAllowed(email: string, ip: string): Promise<void> {
+    await this.assertNotLocked(PAIR_SCOPE, await this.pairId(email, ip));
+    await this.assertNotLocked(EMAIL_SCOPE, email);
+  }
+
+  async recordLoginFailure(email: string, ip: string): Promise<void> {
+    await this.recordFailure(PAIR_SCOPE, await this.pairId(email, ip), PAIR_POLICY);
+    await this.recordFailure(EMAIL_SCOPE, email, EMAIL_POLICY);
+  }
+
+  /** Clears this pair's counters (the email-wide counter simply ages out). */
+  async recordLoginSuccess(email: string, ip: string): Promise<void> {
+    await this.reset(PAIR_SCOPE, await this.pairId(email, ip));
+  }
+
+  /**
+   * Proof of ownership (password reset): drop every lock and counter of the email, for every
+   * IP. Pair keys carry a per-email generation, so bumping it orphans all of them at once.
+   */
+  async clearLoginState(email: string): Promise<void> {
+    await this.incr(this.key('gen', email, 'gen'), GENERATION_TTL_SECONDS);
+    await this.reset(EMAIL_SCOPE, email);
+    await this.del(this.key(EMAIL_SCOPE, email, 'lock'));
+  }
+
+  // ============================================
+  // PRIMITIVES
+  // ============================================
 
   /** Throws 429 while the identifier is locked out. */
   async assertNotLocked(scope: string, identifier: string): Promise<void> {
@@ -58,23 +129,27 @@ export class LoginBackoffService {
     }
   }
 
-  /** Count a failed attempt; locks the identifier when the threshold is reached. */
-  async recordFailure(scope: string, identifier: string): Promise<void> {
+  /** Count a failed attempt; locks the identifier when the policy threshold is reached. */
+  async recordFailure(
+    scope: string,
+    identifier: string,
+    policy: BackoffPolicy = PAIR_POLICY,
+  ): Promise<void> {
     const failKey = this.key(scope, identifier, 'fail');
-    const failures = await this.incr(failKey, LOGIN_FAILURE_WINDOW_SECONDS);
-    if (failures < LOGIN_MAX_FAILURES) return;
+    const failures = await this.incr(failKey, policy.windowSeconds);
+    if (failures < policy.maxFailures) return;
 
     const level = await this.incr(this.key(scope, identifier, 'level'), LEVEL_MEMORY_SECONDS);
     const lockSeconds = Math.min(
-      LOGIN_BASE_LOCK_SECONDS * 2 ** Math.max(0, level - 1),
-      LOGIN_MAX_LOCK_SECONDS,
+      policy.baseLockSeconds * 2 ** Math.max(0, level - 1),
+      policy.maxLockSeconds,
     );
     await this.set(this.key(scope, identifier, 'lock'), lockSeconds);
     await this.del(failKey);
     this.logger.warn(`Account lockout for ${lockSeconds}s (scope=${scope}, level=${level})`);
   }
 
-  /** A successful login clears the failure counter and the escalation level. */
+  /** Clears the failure counter and the escalation level (the lock itself runs out). */
   async reset(scope: string, identifier: string): Promise<void> {
     await this.del(this.key(scope, identifier, 'fail'));
     await this.del(this.key(scope, identifier, 'level'));
@@ -93,6 +168,15 @@ export class LoginBackoffService {
     return count <= max;
   }
 
+  // ============================================
+  // INTERNALS
+  // ============================================
+
+  private async pairId(email: string, ip: string): Promise<string> {
+    const generation = await this.read(this.key('gen', email, 'gen'));
+    return `${email}|${ip}|${generation}`;
+  }
+
   private key(scope: string, identifier: string, kind: string): string {
     const digest = crypto.createHash('sha256').update(identifier).digest('hex');
     return `${KEY_PREFIX}${scope}:${kind}:${digest}`;
@@ -100,6 +184,20 @@ export class LoginBackoffService {
 
   private useRedis(): boolean {
     return this.redis.isConnected();
+  }
+
+  private async read(key: string): Promise<number> {
+    const entry = this.memory.get(key);
+    const fromMemory = entry && entry.expiresAt > Date.now() ? entry.value : 0;
+    if (this.useRedis()) {
+      try {
+        const raw = await this.redis.get(key);
+        return Math.max(fromMemory, raw === null ? 0 : Number(raw) || 0);
+      } catch (error) {
+        this.logger.error('Redis backoff read failed, using in-memory state', error);
+      }
+    }
+    return fromMemory;
   }
 
   private async incr(key: string, ttlSeconds: number): Promise<number> {
