@@ -140,15 +140,33 @@ export class PhotoService {
       throw new NotFoundException('Profile not found.');
     }
 
-    // An upload can be confirmed once: a second confirm would turn bytes that
-    // were re-PUT to the same (still presigned) staging key into a new photo.
-    if (profile.photos.some((p) => p.id === photoId)) {
-      throw new ConflictException('This upload was already confirmed.');
+    // Retry of a confirm whose response got lost: same user, same photo -> the
+    // existing photo. (Re-PUT bytes can never become a second photo: only one
+    // Photo row per id exists.)
+    const already = profile.photos.find((p) => p.id === photoId);
+    if (already) {
+      return this.toRecord(already);
+    }
+
+    // A photo id that belongs to someone else looks like any unknown id
+    const foreign = await this.prisma.photo.findUnique({
+      where: { id: photoId },
+      select: { profileId: true },
+    });
+    if (foreign) {
+      throw new NotFoundException('Photo not found.');
+    }
+
+    if (profile.photos.length >= MAX_PHOTOS) {
+      throw this.tooManyPhotos();
     }
 
     // Find the staged upload (try common extensions)
     const stagingKey = await this.resolveStagingKey(userId, photoId);
     if (!stagingKey) {
+      // A concurrent confirm of the same photo may have moved the object already
+      const winner = await this.findOwnPhoto(profile.id, photoId);
+      if (winner) return this.toRecord(winner);
       throw new NotFoundException(
         'Photo not found in storage. The upload may have failed or expired.',
       );
@@ -160,61 +178,127 @@ export class PhotoService {
     // and the staging object is removed right after the copy.
     const extension = stagingKey.slice(stagingKey.lastIndexOf('.') + 1);
     const finalKey = this.storage.generateFinalPhotoKey(userId, photoId, extension);
-    await this.storage.copyObject(stagingKey, finalKey);
+    try {
+      await this.storage.copyObject(stagingKey, finalKey);
+    } catch (error) {
+      // Staging object already consumed by a concurrent confirm of this photo
+      if (this.isNoSuchKey(error)) {
+        const winner = await this.findOwnPhoto(profile.id, photoId);
+        if (winner) return this.toRecord(winner);
+        throw new NotFoundException(
+          'Photo not found in storage. The upload may have failed or expired.',
+        );
+      }
+      throw error;
+    }
     await this.removeStagingObject(stagingKey);
 
-    // The profile always has a lead photo: the first photo is primary, and so is
-    // any photo uploaded to a profile that has none flagged (legacy data).
-    const currentPhotoCount = profile.photos.length;
-    const hasPrimary = profile.photos.some((p) => p.isPrimary);
-    const isPrimary = (options?.isPrimary ?? false) || !hasPrimary;
-    const order = currentPhotoCount;
-
-    // A new lead photo voids a verification made against the old one
-    if (isPrimary && currentPhotoCount > 0) {
-      await this.invalidatePhotoVerification(userId);
-    }
-
-    // Unset the old primary and create the new photo together: a failure must not
-    // leave the profile without a primary.
     let photo;
+    let leadChanged = false;
     try {
-      photo = await this.prisma.$transaction(async (tx) => {
-        if (isPrimary && currentPhotoCount > 0) {
-          await tx.photo.updateMany({
-            where: { profileId: profile.id, isPrimary: true },
-            data: { isPrimary: false },
-          });
-        }
-        return tx.photo.create({
-          data: {
-            id: photoId,
-            profileId: profile.id,
-            // Always the final, immutable object: this is what verification compares
-            url: this.storage.getPublicUrl(finalKey),
-            isPrimary,
-            isLive: options?.isLive ?? false,
-            order,
-          },
-        });
-      });
+      const created = await this.createPhotoRow(profile.id, photoId, finalKey, options);
+      photo = created.photo;
+      leadChanged = created.leadChanged;
     } catch (error) {
+      if (this.isUniqueViolation(error)) {
+        // A concurrent confirm of the same photo won; its row owns the object
+        // at its own final key, ours is a surplus copy.
+        await this.storage.deleteObject(finalKey).catch(() => undefined);
+        const winner = await this.findOwnPhoto(profile.id, photoId);
+        if (winner) return this.toRecord(winner);
+        throw new ConflictException('This upload was already confirmed.');
+      }
       await this.storage.deleteObject(finalKey).catch(() => undefined);
       throw error;
     }
 
+    // A new lead photo voids a verification made against the old one
+    if (leadChanged) {
+      await this.invalidatePhotoVerification(userId);
+    }
+
     this.logger.log(
-      `Photo confirmed: ${photoId} for user ${userId} (primary: ${isPrimary})`,
+      `Photo confirmed: ${photoId} for user ${userId} (primary: ${photo.isPrimary})`,
     );
 
+    return this.toRecord(photo);
+  }
+
+  /**
+   * Insert the photo under a per-profile lock so concurrent confirms are
+   * serialised: the MAX_PHOTOS cap and "exactly one primary" are decided on
+   * the rows as they are after any earlier confirm committed.
+   */
+  private async createPhotoRow(
+    profileId: string,
+    photoId: string,
+    finalKey: string,
+    options?: { isLive?: boolean; isPrimary?: boolean },
+  ) {
+    return this.prisma.$transaction(async (tx) => {
+      const lockKey = `photos:${profileId}`;
+      await tx.$queryRaw`SELECT 1 AS locked FROM (SELECT pg_advisory_xact_lock(hashtext(${lockKey}))) AS advisory`;
+
+      const count = await tx.photo.count({ where: { profileId } });
+      if (count >= MAX_PHOTOS) {
+        throw this.tooManyPhotos();
+      }
+
+      // The profile always has a lead photo: the first photo is primary, and so
+      // is any photo uploaded to a profile that has none flagged (legacy data).
+      const primaryCount = await tx.photo.count({ where: { profileId, isPrimary: true } });
+      const isPrimary = (options?.isPrimary ?? false) || primaryCount === 0;
+      const replacesLead = isPrimary && count > 0;
+
+      if (replacesLead && primaryCount > 0) {
+        await tx.photo.updateMany({
+          where: { profileId, isPrimary: true },
+          data: { isPrimary: false },
+        });
+      }
+      const photo = await tx.photo.create({
+        data: {
+          id: photoId,
+          profileId,
+          // Always the final, immutable object: this is what verification compares
+          url: this.storage.getPublicUrl(finalKey),
+          isPrimary,
+          isLive: options?.isLive ?? false,
+          order: count,
+        },
+      });
+      return { photo, leadChanged: replacesLead };
+    });
+  }
+
+  private tooManyPhotos(): BadRequestException {
+    return new BadRequestException(
+      `Maximum ${MAX_PHOTOS} photos allowed. Delete a photo before uploading a new one.`,
+    );
+  }
+
+  private async findOwnPhoto(profileId: string, photoId: string) {
+    return this.prisma.photo.findFirst({ where: { id: photoId, profileId } });
+  }
+
+  private toRecord(p: PhotoRecord): PhotoRecord {
     return {
-      id: photo.id,
-      url: photo.url,
-      isPrimary: photo.isPrimary,
-      isLive: photo.isLive,
-      order: photo.order,
-      createdAt: photo.createdAt,
+      id: p.id,
+      url: p.url,
+      isPrimary: p.isPrimary,
+      isLive: p.isLive,
+      order: p.order,
+      createdAt: p.createdAt,
     };
+  }
+
+  private isUniqueViolation(error: unknown): boolean {
+    return (error as { code?: string } | null)?.code === 'P2002';
+  }
+
+  private isNoSuchKey(error: unknown): boolean {
+    const e = error as { name?: string; Code?: string; code?: string } | null;
+    return e?.name === 'NoSuchKey' || e?.Code === 'NoSuchKey' || e?.code === 'NoSuchKey';
   }
 
   /**

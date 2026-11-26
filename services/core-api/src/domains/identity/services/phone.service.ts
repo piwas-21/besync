@@ -8,6 +8,7 @@
  */
 
 import {
+  BadGatewayException,
   BadRequestException,
   ConflictException,
   Injectable,
@@ -22,6 +23,13 @@ import { PrismaService } from '../../../common/prisma/prisma.service';
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const messagebirdModule = require('messagebird');
 const initMessageBird = messagebirdModule.default || messagebirdModule;
+
+/**
+ * A send failure where the provider explicitly refused (an error response with
+ * details, or HTTP 503) so no code was accepted for delivery. Anything else
+ * (timeouts, resets, unknown errors) is ambiguous: the code may have been sent.
+ */
+export class DefiniteSendFailure extends Error {}
 
 export type VerificationChannel = 'sms' | 'whatsapp';
 
@@ -100,10 +108,16 @@ export class PhoneService {
 
       this.logger.log(`Sending ${channel} verification to ${this.maskPhone(phoneNumber)}`);
 
-      this.client.verify.create(params, (err: Error | null, response: any) => {
+      this.client.verify.create(params, (err: any, response: any) => {
         if (err) {
           this.logger.error(`Failed to send verification: ${err.message}`);
-          reject(new Error('Failed to send verification code'));
+          const explicit =
+            (Array.isArray(err.errors) && err.errors.length > 0) || err.statusCode === 503;
+          reject(
+            explicit
+              ? new DefiniteSendFailure('Failed to send verification code')
+              : new Error('Failed to send verification code'),
+          );
           return;
         }
 
@@ -205,8 +219,17 @@ export class PhoneService {
     let result: SendOtpResult;
     try {
       result = await this.sendVerificationCode(phoneNumber, channel);
-    } catch {
-      throw new ServiceUnavailableException('Could not send the verification code. Try again later.');
+    } catch (error) {
+      if (error instanceof DefiniteSendFailure) {
+        throw new ServiceUnavailableException(
+          'Could not send the verification code. Try again later.',
+        );
+      }
+      // Timeout / unknown: the provider may still have sent a code. 502 (not 503)
+      // so neither the user nor the number quota is refunded.
+      throw new BadGatewayException(
+        'The verification code may not have been delivered. Wait a moment before requesting another.',
+      );
     }
 
     this.pruneExpired();

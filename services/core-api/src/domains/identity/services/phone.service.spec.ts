@@ -10,6 +10,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { ConfigService } from '@nestjs/config';
 import {
+  BadGatewayException,
   BadRequestException,
   ConflictException,
   NotFoundException,
@@ -430,14 +431,34 @@ describe('PhoneService', () => {
       now.mockRestore();
     });
 
-    it('turns a provider failure into 503', async () => {
+    it('turns an explicit provider error response into 503', async () => {
       mockMessageBird.verify.create.mockImplementation((_p: unknown, cb: any) =>
-        cb(new Error('boom'), null),
+        cb({ errors: [{ code: 2, description: 'rejected' }] }, null),
       );
 
       await expect(service.requestOtp(USER, PHONE, 'sms')).rejects.toThrow(
         ServiceUnavailableException,
       );
+    });
+
+    it('turns a provider HTTP 503 into 503', async () => {
+      mockMessageBird.verify.create.mockImplementation((_p: unknown, cb: any) =>
+        cb(Object.assign(new Error('unavailable'), { statusCode: 503 }), null),
+      );
+
+      await expect(service.requestOtp(USER, PHONE, 'sms')).rejects.toThrow(
+        ServiceUnavailableException,
+      );
+    });
+
+    it('turns a timeout / unknown error into 502 (ambiguous, never 503)', async () => {
+      mockMessageBird.verify.create.mockImplementation((_p: unknown, cb: any) =>
+        cb(Object.assign(new Error('timeout'), { code: 'ETIMEDOUT' }), null),
+      );
+
+      const result = service.requestOtp(USER, PHONE, 'sms');
+      await expect(result).rejects.toThrow(BadGatewayException);
+      await expect(result).rejects.not.toBeInstanceOf(ServiceUnavailableException);
     });
 
     it('only shows verification status to the user who started it', async () => {

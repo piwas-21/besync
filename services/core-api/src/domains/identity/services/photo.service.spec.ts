@@ -56,6 +56,8 @@ describe('PhotoService', () => {
       },
       photo: {
         create: jest.fn(),
+        count: jest.fn().mockResolvedValue(0),
+        findUnique: jest.fn().mockResolvedValue(null),
         findFirst: jest.fn(),
         findMany: jest.fn(),
         delete: jest.fn(),
@@ -64,6 +66,7 @@ describe('PhotoService', () => {
         updateMany: jest.fn(),
       },
     };
+    mockPrisma.$queryRaw = jest.fn().mockResolvedValue([]);
     mockPrisma.$transaction = jest.fn((cb: (tx: unknown) => unknown) => cb(mockPrisma));
 
     const mockStorage = {
@@ -169,8 +172,16 @@ describe('PhotoService', () => {
   });
 
   describe('confirmUpload (staging -> immutable final object)', () => {
+    /** Profile with these photos; the transactional counts follow the same rows. */
+    const withPhotos = (photos: any[]) => {
+      prisma.profile.findUnique.mockResolvedValue({ ...mockProfile, photos });
+      prisma.photo.count.mockImplementation(async ({ where }: any) =>
+        where.isPrimary ? photos.filter((p) => p.isPrimary).length : photos.length,
+      );
+    };
+
     beforeEach(() => {
-      prisma.profile.findUnique.mockResolvedValue(mockProfile);
+      withPhotos([]);
       prisma.photo.create.mockImplementation(({ data }: any) =>
         Promise.resolve({ ...photo(data.id), ...data, createdAt: new Date() }),
       );
@@ -210,14 +221,92 @@ describe('PhotoService', () => {
       expect(storage.generateFinalPhotoKey).toHaveBeenCalledWith(mockUserId, PHOTO_ID, 'png');
     });
 
-    it('refuses a second confirm of the same upload (re-PUT bytes cannot become a new photo)', async () => {
-      prisma.profile.findUnique.mockResolvedValue({
-        ...mockProfile,
-        photos: [photo(PHOTO_ID, { isPrimary: true })],
-      });
+    it('1a: a retry by the same user returns the existing photo (200), without touching storage', async () => {
+      withPhotos([photo(PHOTO_ID, { isPrimary: true })]);
+
+      const result = await service.confirmUpload(mockUserId, PHOTO_ID);
+
+      expect(result.id).toBe(PHOTO_ID);
+      expect(storage.copyObject).not.toHaveBeenCalled();
+      expect(prisma.photo.create).not.toHaveBeenCalled();
+    });
+
+    it('1a: a photo id owned by another user is 404', async () => {
+      prisma.photo.findUnique.mockResolvedValue({ profileId: 'someone-else' });
+
+      await expect(service.confirmUpload(mockUserId, PHOTO_ID)).rejects.toThrow(NotFoundException);
+      expect(storage.copyObject).not.toHaveBeenCalled();
+    });
+
+    it('1b: a P2002 from a concurrent confirm returns the winner photo, never a 500', async () => {
+      prisma.photo.create.mockRejectedValue({ code: 'P2002' });
+      prisma.photo.findFirst.mockResolvedValue(photo(PHOTO_ID, { isPrimary: true }));
+
+      const result = await service.confirmUpload(mockUserId, PHOTO_ID);
+
+      expect(result.id).toBe(PHOTO_ID);
+      expect(storage.deleteObject).toHaveBeenCalledWith(FINAL_KEY);
+    });
+
+    it('1b: a P2002 with no visible winner is 409', async () => {
+      prisma.photo.create.mockRejectedValue({ code: 'P2002' });
+      prisma.photo.findFirst.mockResolvedValue(null);
 
       await expect(service.confirmUpload(mockUserId, PHOTO_ID)).rejects.toThrow(ConflictException);
+    });
+
+    it('1b: NoSuchKey on copy (staging consumed by a concurrent confirm) returns the winner', async () => {
+      storage.copyObject.mockRejectedValue(Object.assign(new Error('gone'), { name: 'NoSuchKey' }));
+      prisma.photo.findFirst.mockResolvedValue(photo(PHOTO_ID, { isPrimary: true }));
+
+      const result = await service.confirmUpload(mockUserId, PHOTO_ID);
+
+      expect(result.id).toBe(PHOTO_ID);
+      expect(prisma.photo.create).not.toHaveBeenCalled();
+    });
+
+    it('1b: NoSuchKey on copy without a winner is 404, not 500', async () => {
+      storage.copyObject.mockRejectedValue(Object.assign(new Error('gone'), { name: 'NoSuchKey' }));
+      prisma.photo.findFirst.mockResolvedValue(null);
+
+      await expect(service.confirmUpload(mockUserId, PHOTO_ID)).rejects.toThrow(NotFoundException);
+    });
+
+    it('1b: staging object already gone but the photo exists (concurrent winner) returns it', async () => {
+      storage.objectExists.mockResolvedValue(false);
+      prisma.photo.findFirst.mockResolvedValue(photo(PHOTO_ID, { isPrimary: true }));
+
+      const result = await service.confirmUpload(mockUserId, PHOTO_ID);
+
+      expect(result.id).toBe(PHOTO_ID);
+    });
+
+    it('1c: a 7th photo is refused with 400 before any storage work', async () => {
+      withPhotos(Array.from({ length: 6 }, (_, i) => photo(`p${i}`, { order: i, isPrimary: i === 0 })));
+
+      await expect(service.confirmUpload(mockUserId, PHOTO_ID)).rejects.toThrow(
+        /Maximum 6 photos allowed/,
+      );
       expect(storage.copyObject).not.toHaveBeenCalled();
+    });
+
+    it('1c: the cap is re-checked inside the locked transaction (concurrent uploads) and the copy is removed', async () => {
+      prisma.photo.count.mockResolvedValue(6); // another confirm filled the profile meanwhile
+
+      await expect(service.confirmUpload(mockUserId, PHOTO_ID)).rejects.toThrow(BadRequestException);
+      expect(prisma.$queryRaw).toHaveBeenCalled(); // advisory lock taken
+      expect(prisma.photo.create).not.toHaveBeenCalled();
+      expect(storage.deleteObject).toHaveBeenCalledWith(FINAL_KEY);
+    });
+
+    it('1d: primary is decided inside the transaction: a primary created concurrently is not duplicated', async () => {
+      // stale snapshot says "no photos", but under the lock a primary already exists
+      prisma.photo.count.mockImplementation(async ({ where }: any) => (where.isPrimary ? 1 : 1));
+
+      const result = await service.confirmUpload(mockUserId, PHOTO_ID, { isPrimary: false });
+
+      expect(result.isPrimary).toBe(false);
+      expect(prisma.photo.updateMany).not.toHaveBeenCalled();
     });
 
     it('rejects a photo id that is not a UUID', async () => {
@@ -272,10 +361,7 @@ describe('PhotoService', () => {
       });
 
       it('a profile with photos but none flagged (legacy data) gets the new photo as primary', async () => {
-        prisma.profile.findUnique.mockResolvedValue({
-          ...mockProfile,
-          photos: [photo('old-1'), photo('old-2', { order: 1 })],
-        });
+        withPhotos([photo('old-1'), photo('old-2', { order: 1 })]);
 
         const result = await service.confirmUpload(mockUserId, PHOTO_ID, { isPrimary: false });
 
@@ -285,10 +371,7 @@ describe('PhotoService', () => {
       });
 
       it('an extra photo does not take over while a primary exists, and keeps the verification', async () => {
-        prisma.profile.findUnique.mockResolvedValue({
-          ...mockProfile,
-          photos: [photo('p1', { isPrimary: true })],
-        });
+        withPhotos([photo('p1', { isPrimary: true })]);
 
         const result = await service.confirmUpload(mockUserId, PHOTO_ID, { isPrimary: false });
 
@@ -298,10 +381,7 @@ describe('PhotoService', () => {
       });
 
       it('an upload that replaces the primary swaps it inside one transaction and clears the verification', async () => {
-        prisma.profile.findUnique.mockResolvedValue({
-          ...mockProfile,
-          photos: [photo('p1', { isPrimary: true })],
-        });
+        withPhotos([photo('p1', { isPrimary: true })]);
 
         const result = await service.confirmUpload(mockUserId, PHOTO_ID, { isPrimary: true });
 
