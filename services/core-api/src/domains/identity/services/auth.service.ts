@@ -431,7 +431,7 @@ export class AuthService {
     const [updatedUser] = await this.prisma.$transaction([
       this.prisma.user.update({
         where: { id: resetToken.userId },
-        data: { passwordHash, tokenVersion: { increment: 1 } },
+        data: { passwordHash, hasPassword: true, tokenVersion: { increment: 1 } },
       }),
       this.prisma.refreshToken.updateMany({
         where: { userId: resetToken.userId, revokedAt: null },
@@ -1056,6 +1056,8 @@ export class AuthService {
         data: {
           email,
           passwordHash,
+          // The stored hash is unguessable: deletion re-auth must use the social token instead.
+          hasPassword: false,
           // Only when the provider vouched for the address; never assumed.
           emailVerified: profile.emailVerified,
           lastLoginAt: new Date(),

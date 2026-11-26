@@ -37,6 +37,8 @@ const mockUser = {
   updatedAt: new Date(),
   lastLoginAt: null,
   deletedAt: null,
+  purgeStartedAt: null,
+  hasPassword: true,
   tokenVersion: 0,
   googleSub: null,
   appleSub: null,

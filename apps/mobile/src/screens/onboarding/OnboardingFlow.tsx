@@ -19,6 +19,7 @@ import {
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { AuthStackParamList } from '../../navigation/types';
 import { COLORS, SPACING, FONT_SIZES } from '../../constants';
+import { track } from '../../services/analytics';
 
 // Step components
 import { NameStep } from './steps/NameStep';
@@ -123,6 +124,7 @@ export const OnboardingFlow: React.FC<Props> = ({ navigation }) => {
   }, [currentStep, animateTransition]);
 
   const handleComplete = useCallback(() => {
+    track('onboarding_completed');
     // Navigate to main app — profile will be created via API
     // The AuthContext will handle the transition
     navigation.getParent()?.reset({

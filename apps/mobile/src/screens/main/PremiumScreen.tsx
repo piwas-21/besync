@@ -25,6 +25,7 @@ import {
   restorePurchases,
 } from '../../services/purchases';
 import { COLORS, SPACING, FONT_SIZES } from '../../constants';
+import { track } from '../../services/analytics';
 
 const formatDate = (iso: string | null): string =>
   iso ? new Date(iso).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' }) : '';
@@ -74,6 +75,15 @@ export const PremiumScreen: React.FC<{ navigation?: any }> = ({ navigation }) =>
     if (!hasPass) loadOffers();
   }, [hasPass, loadOffers]);
 
+  // Once per visit, and only after the status has loaded and shows no pass.
+  const paywallTracked = useRef(false);
+  useEffect(() => {
+    if (status && !hasPass && !paywallTracked.current) {
+      paywallTracked.current = true;
+      track('premium_paywall_viewed');
+    }
+  }, [status, hasPass]);
+
   // Returning to the screen retries a charge the server has not confirmed yet.
   useEffect(() => {
     if (activationPending) retryActivation();
@@ -102,6 +112,7 @@ export const PremiumScreen: React.FC<{ navigation?: any }> = ({ navigation }) =>
       const outcome = await purchasePackage(pkg);
       if (outcome === 'cancelled') return; // silent
       // Charged. From here on a failure must never look like a failed purchase.
+      track('premium_purchase_succeeded');
       const active = await activateAfterPurchase();
       if (active) setMessage('Thank you. Your pass is active.');
     });

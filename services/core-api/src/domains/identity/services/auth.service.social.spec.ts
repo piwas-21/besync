@@ -159,6 +159,7 @@ describe('AuthService social login', () => {
       expect(data.googleSub).toBe('google-sub-1');
       expect(data.emailVerified).toBe(true);
       expect(data.passwordHash).toMatch(/^\$2[aby]\$/);
+      expect(data.hasPassword).toBe(false); // social-only: deletion re-auth needs the provider token
       expect(result.isNewUser).toBe(true);
     });
 

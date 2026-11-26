@@ -14,10 +14,35 @@ export interface ConsentData {
   marketingEmails?: boolean;
 }
 
+export interface ConsentStatus {
+  granted: boolean;
+  version: string;
+  recordedAt: string;
+}
+
+/** Latest stored answer per consent type; null = never answered. */
+export interface ConsentState {
+  privacyPolicy: ConsentStatus | null;
+  termsOfService: ConsentStatus | null;
+  dataProcessing: ConsentStatus | null;
+  marketingEmails: ConsentStatus | null;
+  analytics: ConsentStatus | null;
+}
+
 export interface DataExportResponse {
   requestId: string;
   status: 'QUEUED' | 'PROCESSING' | 'READY' | 'EXPIRED';
   estimatedReadyAt: string;
+}
+
+/**
+ * Proof of recent authentication, required to delete an account: the current password, or (for an
+ * account that only signs in with Google/Apple) a fresh ID token of the linked provider.
+ */
+export interface DeletionProof {
+  password?: string;
+  socialProvider?: 'google' | 'apple';
+  idToken?: string;
 }
 
 export interface DeletionResponse {
@@ -53,10 +78,27 @@ export const gdprApi = {
   },
 
   /**
-   * Request account deletion (GDPR Art. 17)
+   * Current consent per type (GDPR Art. 7)
    */
-  requestDeletion: async (): Promise<DeletionResponse> => {
-    const response = await apiClient.post<DeletionResponse>('/gdpr/delete');
+  getConsent: async (): Promise<ConsentState> => {
+    const response = await apiClient.get<ConsentState>('/gdpr/consent');
+    return response.data;
+  },
+
+  /**
+   * Record the product-analytics answer only (opt-in; the other consent types are untouched).
+   */
+  recordAnalyticsConsent: async (granted: boolean): Promise<{ success: boolean }> => {
+    const response = await apiClient.post('/gdpr/consent', { analytics: granted });
+    return response.data;
+  },
+
+  /**
+   * Request account deletion (GDPR Art. 17). The server answers 401/403 for a wrong or missing
+   * proof and 429 after too many wrong attempts.
+   */
+  requestDeletion: async (proof: DeletionProof): Promise<DeletionResponse> => {
+    const response = await apiClient.post<DeletionResponse>('/gdpr/delete', proof);
     return response.data;
   },
 };

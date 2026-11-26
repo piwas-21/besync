@@ -46,7 +46,8 @@
           "defaultChannel": "default"
         }
       ],
-      "@sentry/react-native"
+      "@sentry/react-native",
+      "expo-localization"
     ]
   }
 }

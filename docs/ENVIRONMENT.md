@@ -89,6 +89,12 @@ CI runs `pnpm check:env-example` (core-api), which fails if an env var read in `
 | --- | --- | --- | --- |
 | `ADMIN_USER_IDS` | no | Comma-separated user UUIDs allowed to use `/safety/admin/*`. Empty means nobody is an admin. | Empty |
 
+### Account deletion (GDPR)
+
+| Variable | Required in production | Purpose | Safe default |
+| --- | --- | --- | --- |
+| `ACCOUNT_PURGE_AFTER_DAYS` | no | Grace period after "Delete account" before the daily purge job (03:00) hard-deletes the account, its database rows and its R2 files. Reactivation is only possible inside it. Whole number 1 to 3650; anything else stops the server at boot. Also the period promised in the deletion response. | `30` |
+
 ### Monitoring (Sentry)
 
 | Variable | Required in production | Purpose | Safe default |
@@ -121,6 +127,8 @@ CI runs `pnpm check:env-example` (core-api), which fails if an env var read in `
 | `EXPO_PUBLIC_SENTRY_DSN` | no | Crash reporting (EU project). Unset disables it. | Unset |
 | `EXPO_PUBLIC_SENTRY_ENVIRONMENT` | no | Environment tag. | `development` or `production`, chosen by `__DEV__` |
 | `EXPO_PUBLIC_SENTRY_TRACES_SAMPLE_RATE` | no | Tracing sample rate, 0 to 1. | `0.1` |
+| `EXPO_PUBLIC_POSTHOG_KEY` | no | PostHog project key for opt-in product analytics. Unset disables analytics completely (no SDK, no prompt, no Settings toggle). Even when set, nothing is sent until the user grants the server-side `analytics` consent. | Unset |
+| `EXPO_PUBLIC_POSTHOG_HOST` | no | PostHog ingestion host (EU cloud by default for GDPR). | `https://eu.i.posthog.com` |
 | `EXPO_PUBLIC_REVENUECAT_IOS_KEY` | no (needed for iOS purchases) | RevenueCat public iOS SDK key. Missing means the paywall shows "Purchases are not available in this build". | Unset |
 | `EXPO_PUBLIC_REVENUECAT_ANDROID_KEY` | no (needed for Android purchases) | RevenueCat public Android SDK key. Same behaviour as above. | Unset |
 | `SENTRY_DISABLE_AUTO_UPLOAD` | no | Build-time flag. `apps/mobile/eas.json` sets it to `true` for every profile. Export it in your shell for local Release builds. | `true` (set in `eas.json`) |

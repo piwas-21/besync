@@ -41,6 +41,17 @@ export interface StorageObject {
   lastModified: Date;
 }
 
+/** ListObjectsV2 returns at most this many keys per call. */
+const DELETE_PAGE_SIZE = 1000;
+const DELETE_CONCURRENCY = 25;
+/** Upper bound on list/delete rounds for one prefix (1000 objects each). */
+const MAX_DELETE_ROUNDS = 100;
+
+/** `photos/<id>/`: ends with a slash and names at least two path segments. */
+function isSafeFolderPrefix(prefix: string): boolean {
+  return prefix.endsWith('/') && prefix.split('/').filter(Boolean).length >= 2;
+}
+
 @Injectable()
 export class StorageService implements OnModuleInit {
   private readonly logger = new Logger(StorageService.name);
@@ -169,7 +180,8 @@ export class StorageService implements OnModuleInit {
     });
 
     await this.client.send(command);
-    this.logger.debug(`Deleted object: ${key}`);
+    // No key in the log: keys embed user ids (GDPR: logs must not carry personal identifiers)
+    this.logger.debug('Deleted object');
   }
 
   /**
@@ -187,25 +199,40 @@ export class StorageService implements OnModuleInit {
     });
 
     await this.client.send(command);
-    this.logger.debug(`Copied object: ${sourceKey} -> ${destinationKey}`);
+    this.logger.debug('Copied object'); // no keys: they embed user ids
   }
 
   /**
-   * Delete multiple objects by prefix.
+   * Delete EVERY object under a prefix (not just the first listing page).
    *
-   * Used by: GDPR "right to erasure" — delete all photos for a user.
+   * Used by: GDPR "right to erasure" (account purge) - delete all objects of a user.
+   * Safe to re-run: deleting nothing returns 0. The prefix must be a "folder" with at least two
+   * segments (e.g. `photos/<userId>/`), so an empty user id can never turn into `photos/`.
+   * Throws if a delete fails or the prefix keeps refilling (no unbounded loop); the caller retries.
    */
   async deleteByPrefix(prefix: string): Promise<number> {
-    const objects = await this.listObjects(prefix);
+    if (!isSafeFolderPrefix(prefix)) {
+      throw new Error('Refusing to bulk delete with an unsafe prefix');
+    }
 
-    if (objects.length === 0) return 0;
-
-    await Promise.all(objects.map((obj) => this.deleteObject(obj.key)));
-
-    this.logger.log(
-      `Bulk deleted ${objects.length} objects with prefix: ${prefix}`,
-    );
-    return objects.length;
+    let deleted = 0;
+    for (let round = 0; round < MAX_DELETE_ROUNDS; round++) {
+      const objects = await this.listObjects(prefix, DELETE_PAGE_SIZE);
+      for (let i = 0; i < objects.length; i += DELETE_CONCURRENCY) {
+        const chunk = objects.slice(i, i + DELETE_CONCURRENCY);
+        await Promise.all(chunk.map((obj) => this.deleteObject(obj.key)));
+      }
+      deleted += objects.length;
+      // A listing shorter than a full page was the last one
+      if (objects.length < DELETE_PAGE_SIZE) {
+        if (deleted > 0) {
+          // Count only: the prefix embeds a user id
+          this.logger.log(`Bulk deleted ${deleted} objects`);
+        }
+        return deleted;
+      }
+    }
+    throw new Error(`Bulk delete gave up after ${MAX_DELETE_ROUNDS} rounds`);
   }
 
   /**

@@ -27,6 +27,7 @@ import { gdprApi } from '../../api/gdpr';
 import { useAuth } from '../../contexts/AuthContext';
 import { useNotifications } from '../../hooks/useNotifications';
 import { useNotificationPreferences } from '../../hooks/useNotificationPreferences';
+import { useAnalyticsConsent } from '../../hooks/useAnalyticsConsent';
 import type { NotificationPreferences } from '../../api/notifications';
 
 interface SettingRowProps {
@@ -113,10 +114,24 @@ export const SettingsScreen: React.FC<{ navigation?: any }> = ({ navigation }) =
       ? 'Blocked in your phone settings'
       : undefined;
 
+  const analytics = useAnalyticsConsent();
+  const changeAnalytics = async (next: boolean) => {
+    const saved = await analytics.setGranted(next);
+    if (!saved) {
+      Alert.alert(
+        'Error',
+        next
+          ? 'Could not save your choice. Analytics stays off.'
+          : 'Analytics is off on this device, but we could not save it. Please try again.',
+      );
+    }
+  };
+
   const { logout } = useAuth();
   const [exporting, setExporting] = React.useState(false);
   const [deleteOpen, setDeleteOpen] = React.useState(false);
   const [deleteText, setDeleteText] = React.useState('');
+  const [deletePassword, setDeletePassword] = React.useState('');
   const [deleting, setDeleting] = React.useState(false);
 
   const handleLogout = () => {
@@ -156,17 +171,33 @@ export const SettingsScreen: React.FC<{ navigation?: any }> = ({ navigation }) =
   const closeDelete = () => {
     setDeleteOpen(false);
     setDeleteText('');
+    setDeletePassword('');
   };
 
+  const canConfirmDelete = deleteText === 'DELETE' && deletePassword.length > 0 && !deleting;
+
   const handleConfirmDelete = async () => {
-    if (deleteText !== 'DELETE' || deleting) return;
+    if (!canConfirmDelete) return;
     setDeleting(true);
     try {
-      await gdprApi.requestDeletion();
+      const result = await gdprApi.requestDeletion({ password: deletePassword });
       closeDelete();
+      // What the server promises (grace period and date), not a number baked into the app
+      const date = new Date(result.completionDate);
+      const when = Number.isNaN(date.getTime())
+        ? ''
+        : `\n\nYour data is permanently deleted on or after ${date.toLocaleDateString()}.`;
+      Alert.alert('Account deactivated', `${result.message}${when}`);
       await logout();
-    } catch {
-      Alert.alert('Error', 'Could not delete your account. Please try again.');
+    } catch (err) {
+      // 401 wrong password, 429 too many attempts: the server's message says what to do
+      const message = (err as { response?: { data?: { message?: unknown } } })?.response?.data?.message;
+      Alert.alert(
+        'Could not delete your account',
+        typeof message === 'string' && message.length > 0
+          ? message
+          : 'Something went wrong. Please try again.',
+      );
     } finally {
       setDeleting(false);
     }
@@ -267,6 +298,16 @@ export const SettingsScreen: React.FC<{ navigation?: any }> = ({ navigation }) =
             // TODO: Open terms
           }}
         />
+        {analytics.available && (
+          <SettingRow
+            icon="📊"
+            label="Share anonymous usage stats"
+            subtitle="Helps improve BeSync. Off by default."
+            value={analytics.granted}
+            onValueChange={changeAnalytics}
+            switchDisabled={!analytics.loaded || analytics.saving}
+          />
+        )}
         <SettingRow
           icon="📦"
           label="Export My Data"
@@ -317,9 +358,23 @@ export const SettingsScreen: React.FC<{ navigation?: any }> = ({ navigation }) =
           <View style={styles.modalCard}>
             <Text style={styles.modalTitle}>Delete Account</Text>
             <Text style={styles.modalBody}>
-              Your account will be deactivated immediately and your data permanently deleted within
-              30 days. Type DELETE to confirm.
+              Your account will be deactivated immediately and your data permanently deleted after a
+              short waiting period (you will see the exact date once it is done). Enter your
+              password and type DELETE to confirm.
             </Text>
+            <TextInput
+              style={[styles.modalInput, styles.modalInputSpaced]}
+              value={deletePassword}
+              onChangeText={setDeletePassword}
+              secureTextEntry
+              autoCapitalize="none"
+              autoCorrect={false}
+              autoComplete="current-password"
+              textContentType="password"
+              placeholder="Password"
+              placeholderTextColor={COLORS.textMuted}
+              editable={!deleting}
+            />
             <TextInput
               style={styles.modalInput}
               value={deleteText}
@@ -328,19 +383,24 @@ export const SettingsScreen: React.FC<{ navigation?: any }> = ({ navigation }) =
               autoCorrect={false}
               placeholder="DELETE"
               placeholderTextColor={COLORS.textMuted}
+              editable={!deleting}
             />
+            <Text style={styles.modalHint}>
+              Signed up with Google or Apple and never set a password? Use "Forgot password" on the
+              sign-in screen to set one first, or contact support.
+            </Text>
             <View style={styles.modalActions}>
               <TouchableOpacity onPress={closeDelete} disabled={deleting}>
                 <Text style={styles.modalCancel}>Cancel</Text>
               </TouchableOpacity>
               <TouchableOpacity
                 onPress={handleConfirmDelete}
-                disabled={deleteText !== 'DELETE' || deleting}
+                disabled={!canConfirmDelete}
               >
                 <Text
                   style={[
                     styles.modalDelete,
-                    (deleteText !== 'DELETE' || deleting) && styles.modalDisabled,
+                    !canConfirmDelete && styles.modalDisabled,
                   ]}
                 >
                   {deleting ? 'Deleting...' : 'Delete'}
@@ -387,6 +447,13 @@ const styles = StyleSheet.create({
     padding: SPACING.md,
     color: COLORS.textPrimary,
     fontSize: FONT_SIZES.md,
+  },
+  modalInputSpaced: { marginBottom: SPACING.sm },
+  modalHint: {
+    fontSize: FONT_SIZES.xs,
+    color: COLORS.textMuted,
+    marginTop: SPACING.md,
+    lineHeight: 16,
   },
   modalActions: {
     flexDirection: 'row',

@@ -30,6 +30,7 @@ import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { COLORS, SPACING, FONT_SIZES } from '../../constants';
 import { photosApi } from '../../api/photos';
 import { discoveryApi, DiscoveryProfile } from '../../api/discover';
+import { track } from '../../services/analytics';
 import { safetyApi, getSafetyErrorMessage } from '../../api/safety';
 import { ReportModal } from '../../components/ReportModal';
 import { IntentionBadge } from '../../components/IntentionBadge';
@@ -194,6 +195,7 @@ const DiscoverDeck: React.FC = () => {
       try {
         const result = await discoveryApi.like(profile.id);
         if (result.isMatch) {
+          track('match_created');
           setMatchNotification(profile.displayName);
           setTimeout(() => setMatchNotification(null), 3000);
         }
@@ -237,6 +239,7 @@ const DiscoverDeck: React.FC = () => {
             blockInFlight.current = true;
             try {
               await safetyApi.blockUser(profile.id);
+              track('block_submitted');
               removeProfile(profile.id);
             } catch (err) {
               Alert.alert(
