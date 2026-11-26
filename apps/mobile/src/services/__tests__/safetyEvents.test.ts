@@ -33,3 +33,21 @@ describe('safetyEvents', () => {
     expect(isUserBlocked('u1')).toBe(false);
   });
 });
+
+describe('clearBlockedUsers', () => {
+  it('forgets recorded blocks but keeps subscribers', () => {
+    const { emitUserBlocked, isUserBlocked, clearBlockedUsers, subscribeUserBlocked } =
+      require('../safetyEvents');
+    const seen: string[] = [];
+    const unsubscribe = subscribeUserBlocked((id: string) => seen.push(id));
+    emitUserBlocked('user-x');
+    expect(isUserBlocked('user-x')).toBe(true);
+
+    clearBlockedUsers();
+    expect(isUserBlocked('user-x')).toBe(false);
+
+    emitUserBlocked('user-y');
+    expect(seen).toEqual(['user-x', 'user-y']);
+    unsubscribe();
+  });
+});

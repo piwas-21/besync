@@ -30,6 +30,15 @@ export const subscribeUserBlocked = (listener: Listener): (() => void) => {
   };
 };
 
+/**
+ * Forget every recorded block. Called whenever the signed-in user changes
+ * (login, logout, 401) so one account's blocks never leak to the next.
+ * Subscribers stay registered; they only react to future events.
+ */
+export const clearBlockedUsers = (): void => {
+  blockedIds.clear();
+};
+
 /** Test helper. */
 export const resetSafetyEvents = (): void => {
   blockedIds.clear();

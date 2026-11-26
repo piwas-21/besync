@@ -9,6 +9,7 @@ import { setMonitoringUser, clearMonitoringUser } from '../services/monitoring';
 import { loginPurchases, logoutPurchases } from '../services/purchases';
 import { registerPushToken, unregisterPushToken } from '../services/notifications';
 import { resetAnalytics, syncAnalyticsConsent } from '../services/analytics';
+import { clearBlockedUsers } from '../services/safetyEvents';
 import authApi, { User, LoginCredentials, RegisterData, AuthResponse } from '../api/auth';
 import { onSessionEnded } from '../api/sessionEvents';
 
@@ -54,6 +55,11 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   useEffect(() => {
     if (userId) void syncAnalyticsConsent(String(userId));
     else resetAnalytics();
+  }, [userId]);
+
+  // The in-memory block cache belongs to one account: reset it whenever the user changes.
+  useEffect(() => {
+    clearBlockedUsers();
   }, [userId]);
 
   // Push: register this device after login / register / session restore. Does nothing
