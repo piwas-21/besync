@@ -140,6 +140,32 @@ describe('ChatGateway safety enforcement', () => {
     expect(emitToRoom).not.toHaveBeenCalled();
   });
 
+  it('send_message: an expected refusal is logged at WARN, not ERROR', async () => {
+    const warn = jest.spyOn(gateway['logger'], 'warn').mockImplementation(() => undefined);
+    const error = jest.spyOn(gateway['logger'], 'error').mockImplementation(() => undefined);
+    chatService.sendMessage.mockRejectedValue(UNAVAILABLE());
+
+    await gateway.handleSendMessage(client, { conversationId: 'c1', content: 'hi' } as never);
+
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('refused'));
+    expect(error).not.toHaveBeenCalled();
+  });
+
+  it('send_message: an unexpected failure is still logged at ERROR', async () => {
+    const warn = jest.spyOn(gateway['logger'], 'warn').mockImplementation(() => undefined);
+    const error = jest.spyOn(gateway['logger'], 'error').mockImplementation(() => undefined);
+    chatService.sendMessage.mockRejectedValue(new Error('database exploded'));
+
+    const result = (await gateway.handleSendMessage(client, {
+      conversationId: 'c1',
+      content: 'hi',
+    } as never)) as { error?: string };
+
+    expect(result.error).toBe('database exploded');
+    expect(error).toHaveBeenCalledWith(expect.stringContaining('database exploded'));
+    expect(warn).not.toHaveBeenCalled();
+  });
+
   it('send_message: broadcasts when allowed', async () => {
     chatService.sendMessage.mockResolvedValue({ id: 'm1' });
 

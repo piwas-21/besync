@@ -4,14 +4,17 @@
  * Endpoints for container health checks and service monitoring.
  */
 
-import { Controller, Get } from '@nestjs/common';
+import { Controller, Get, ServiceUnavailableException } from '@nestjs/common';
 import { ApiTags, ApiOperation } from '@nestjs/swagger';
+import { HealthService } from './health.service';
 
 @ApiTags('Health')
 @Controller('health')
 export class HealthController {
+  constructor(private readonly health: HealthService) {}
+
   @Get()
-  @ApiOperation({ summary: 'Basic health check' })
+  @ApiOperation({ summary: 'Liveness check (static, never touches a dependency)' })
   check() {
     return {
       status: 'healthy',
@@ -21,17 +24,19 @@ export class HealthController {
   }
 
   @Get('ready')
-  @ApiOperation({ summary: 'Readiness check for load balancers' })
-  ready() {
-    // TODO: Add database connectivity checks
-    return {
-      status: 'ready',
-      checks: {
-        postgres: 'ok',
-        neo4j: 'ok',
-        redis: 'ok',
-      },
-    };
+  @ApiOperation({
+    summary: 'Readiness check for load balancers',
+    description:
+      'Checks PostgreSQL (SELECT 1) and, when REDIS_URL is configured, Redis (PING), each with a ' +
+      'short timeout. 200 when ready, 503 when a required dependency is down. ' +
+      '`/health` stays a static liveness answer.',
+  })
+  async ready() {
+    const report = await this.health.checkReadiness();
+    if (report.status !== 'ready') {
+      throw new ServiceUnavailableException(report);
+    }
+    return report;
   }
 
   @Get('live')

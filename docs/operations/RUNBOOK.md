@@ -8,8 +8,10 @@ Target-neutral. No hosting platform is chosen yet (task T-032); the steps below 
 | --- | --- |
 | Image | Built from `services/core-api/Dockerfile` (production stage) |
 | Start command | `node dist/src/main.js` (the Docker `CMD`) |
-| Health check | `GET /api/v1/health` (expect HTTP 200) |
+| Liveness | `GET /api/v1/health` (expect HTTP 200). Static answer, never touches the database or Redis; used by the Docker `HEALTHCHECK`. A 200 only means the process is up |
+| Readiness | `GET /api/v1/health/ready`: runs `SELECT 1` on PostgreSQL and, when `REDIS_URL` is set, `PING` on Redis (1.5 s timeout each). 200 `{"status":"ready","checks":{"postgres":"ok","redis":"ok"}}`; 503 with `"not_ready"` and the failing check as `"down"`. Redis reports `not_configured` (and does not fail readiness) when `REDIS_URL` is unset |
 | Port | `PORT`, default `3000` |
+| Database | PostgreSQL 16 **with the `postgis` and `uuid-ossp` extensions** (see below and [ENVIRONMENT.md](../ENVIRONMENT.md#postgresql-requirements-postgis)) |
 | Swagger (`/docs`) | Development only; always off in production |
 | Production mode | Anything except `NODE_ENV=development` or `test` is production, including an unset `NODE_ENV` |
 | Logs | Single-line JSON on stdout in production (see Logs below) |
@@ -24,6 +26,8 @@ Full list, defaults and which variables are required in production: [ENVIRONMENT
 - `DATABASE_URL` (production)
 - `REDIS_URL` (production; shared rate limits, OTP and selfie state, socket rooms)
 
+Database requirement: the PostgreSQL server must offer the `postgis` and `uuid-ossp` extensions. The first migration runs `CREATE EXTENSION IF NOT EXISTS` for both, so either the migration role may create extensions or an admin must create them first (`CREATE EXTENSION IF NOT EXISTS postgis; CREATE EXTENSION IF NOT EXISTS "uuid-ossp";`). A plain PostgreSQL without PostGIS fails at the first migration. Check with `SELECT extname FROM pg_extension;`. Local and CI: `postgis/postgis:16-3.5-alpine`.
+
 Set `TRUST_PROXY` when running behind a load balancer. Photo, phone, selfie, Premium and email features need their own variables and stay disabled without them. Keep real values in the platform's secret store, never in the image or in git.
 
 ## Deploy
@@ -33,7 +37,7 @@ Set `TRUST_PROXY` when running behind a load balancer. Photo, phone, selfie, Pre
 2. Push it to the registry your platform pulls from.
 3. Apply database migrations first (next section). Migrations must be backward compatible with the previous image (see ROLLBACK.md).
 4. Start the new image with the production environment. Run at least one instance; several are supported because state is in Redis.
-5. Wait for `GET /api/v1/health` to return 200 before sending traffic. Configure the platform's readiness probe on this path.
+5. Wait for `GET /api/v1/health/ready` to return 200 before sending traffic, and configure the platform's readiness probe / load balancer target check on that path. Use `GET /api/v1/health` (liveness) only for restart decisions: restarting an instance because the database is down would not help.
 6. Watch error rate, 5xx rate and logs for 15 minutes ([ALERTS.md](ALERTS.md)). If it looks wrong, roll back.
 
 ## Migrations
@@ -45,13 +49,14 @@ docker build --target migrate -t besync-core-api-migrate:<sha> services/core-api
 docker run --rm -e DATABASE_URL=<connection string> besync-core-api-migrate:<sha>
 ```
 
-The container runs `pnpm exec prisma migrate deploy`. Build it from the same commit as the release image. Not yet exercised against a live database or a real `docker build`.
+The container runs `pnpm exec prisma migrate deploy`. Build it from the same commit as the release image. T-029 built both targets with a real `docker build` and ran the migrate image against an empty PostGIS database: all 10 migrations applied, and a second run printed "No pending migrations to apply" (see `docs/tasks/T-029.results.md`). On Docker Desktop for Windows or macOS, a database on the host is reachable as `host.docker.internal` from the container.
 
 Notes:
 
 - `migrate deploy` applies only the committed files in `services/core-api/prisma/migrations/` and never creates or resets anything. Never run `migrate dev` or `migrate reset` against a real database.
 - Take a database backup or snapshot before a release that contains a migration.
-- The migrations have so far been generated offline and not run against a live database (T-029 is the planned smoke test). Run the first deployment against a disposable copy.
+- The migrations were generated offline with `prisma migrate diff`; T-029 applied them to a real PostGIS database (empty database through the `migrate` image, and the dev database). The target database needs PostGIS (see Required environment). For the first deployment still migrate a disposable copy.
+- Smoke test: `SMOKE_BASE_URL=<api origin> pnpm smoke:e2e` (in `services/core-api`) registers two throw-away users and walks register, login, profile, discovery, match, chat over Socket.IO, Vault, block/report, refresh rotation and logout; non-local targets need `SMOKE_ALLOW_REMOTE=1`. **Do not point it at production casually**: it creates real accounts, files a real moderation report (the report lands in the moderation queue; set `SMOKE_SKIP_REPORT=1` to skip that step) and, if the API has a working mail transport, sends a real verification mail (the run FAILS when the API reports a sent mail unless `SMOKE_EXPECT_EMAIL=1`). For a local stack leave `SMTP_*` and `EMAIL_DEV_TRANSPORT` unset: mail is then disabled (registration reports `emailVerificationSent=false`) and nothing leaves the machine. At the end the script removes its two users: deleted from the database when `SMOKE_DATABASE_URL` is set, otherwise only deactivated through `POST /gdpr/delete` (purged after `ACCOUNT_PURGE_AFTER_DAYS`); `SMOKE_KEEP=1` keeps them. Load test: `pnpm load:test` (see `services/core-api/load/README.md`).
 
 ## Logs
 
@@ -66,7 +71,7 @@ For each: what you see, then the first checks.
 1. Read the first error lines in the container log. A boot failure names the missing or invalid variable (`JWT_SECRET`, `VAULT_ENCRYPTION_SECRET`, `DATABASE_URL`, `REDIS_URL`, `ACCOUNT_PURGE_AFTER_DAYS`, `DEVICE_TOKEN_TTL_DAYS`).
 2. An unset `NODE_ENV` is treated as production, so production rules apply to a forgotten variable.
 3. Confirm the container runs `node dist/src/main.js` and that the image was built from the commit you intended.
-4. If the process is up but health is not 200, check the database and Redis sections below.
+4. If the process is up but `/health/ready` answers 503, the body names the failing check (`postgres` or `redis` = `down`); see the database and Redis sections below. The API logs `Readiness: ... check failed: <reason>` at WARN.
 
 ### Database down or unreachable
 
