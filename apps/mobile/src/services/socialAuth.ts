@@ -68,6 +68,8 @@ const nonceKey = (purpose: SocialNoncePurpose): string =>
 
 const nonceCache = new Map<string, CachedNonce>();
 const nonceInFlight = new Map<string, Promise<void>>();
+/** Purposes a sign-in surface has asked for; an owner change refills the user-bound ones at once. */
+const registeredPurposes = new Set<SocialNoncePurpose>();
 
 /** Sets the signed-in user id (null when signed out); drops every user-bound nonce on a change. */
 export const setSocialNonceOwner = (userId: string | null): void => {
@@ -75,6 +77,9 @@ export const setSocialNonceOwner = (userId: string | null): void => {
   nonceOwner = userId;
   for (const key of [...nonceCache.keys()]) if (key !== 'login') nonceCache.delete(key);
   for (const key of [...nonceInFlight.keys()]) if (key !== 'login') nonceInFlight.delete(key);
+  // A mounted surface must not wait for its next tick to have a nonce for the new user.
+  if (userId === null) return;
+  for (const purpose of registeredPurposes) if (purpose !== 'login') void prefetchSocialNonce(purpose);
 };
 
 /**
@@ -85,6 +90,7 @@ export const setSocialNonceOwner = (userId: string | null): void => {
  * arrives after the signed-in user changed is discarded.
  */
 export const prefetchSocialNonce = (purpose: SocialNoncePurpose): Promise<void> => {
+  registeredPurposes.add(purpose);
   const key = nonceKey(purpose);
   const cached = nonceCache.get(key);
   if (cached && Date.now() - cached.fetchedAt < NONCE_MAX_AGE_MS) return Promise.resolve();
@@ -119,6 +125,7 @@ const takeNonce = (purpose: SocialNoncePurpose): string | undefined => {
 export const resetSocialNonceCache = (): void => {
   nonceCache.clear();
   nonceInFlight.clear();
+  registeredPurposes.clear();
   nonceOwner = null;
 };
 

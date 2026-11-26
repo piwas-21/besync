@@ -38,9 +38,7 @@ jest.mock('../../services/chatSocket', () => ({
   emitWithAck: (...args: unknown[]) => mockEmitWithAck(...args),
 }));
 
-import { useChatThread } from '../useChatThread';
-
-const MAX_JOIN_RETRIES = 5; // mirrors useChatThread
+import { MAX_JOIN_RETRIES, useChatThread } from '../useChatThread';
 
 const joinCalls = () => mockEmitWithAck.mock.calls.filter((c) => c[1] === JOIN).length;
 
