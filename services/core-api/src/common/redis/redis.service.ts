@@ -14,7 +14,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import Redis from 'ioredis';
-import { redisRetryDelayMs, resolveRedisUrl } from './redis-config';
+import { redisRetryDelayMs, resolveRedisCommandTimeoutMs, resolveRedisUrl } from './redis-config';
 
 /** INCR the key and set its expiry when it was just created, atomically. */
 export const INCR_WITH_TTL_SCRIPT = `
@@ -38,6 +38,8 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
     const redisUrl = resolveRedisUrl({ REDIS_URL: this.configService.get<string>('REDIS_URL') }) ?? DEFAULT_REDIS_URL;
 
     this.client = new Redis(redisUrl, {
+      // A command that takes longer is rejected: a slow Redis must not stall callers (or DB transactions).
+      commandTimeout: resolveRedisCommandTimeoutMs(this.configService.get<string>('REDIS_COMMAND_TIMEOUT_MS')),
       // Production: keep reconnecting (capped backoff) so a Redis restart does not leave this
       // instance on in-memory fallbacks until it is restarted itself.
       retryStrategy: (times) => {

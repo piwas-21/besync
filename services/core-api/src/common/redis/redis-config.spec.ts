@@ -6,6 +6,7 @@ import {
   assertRedisConfigured,
   isRedisConfigured,
   redisRetryDelayMs,
+  resolveRedisCommandTimeoutMs,
   resolveRedisUrl,
 } from './redis-config';
 
@@ -62,6 +63,20 @@ describe('redis-config', () => {
       expect(redisRetryDelayMs(3, env({ NODE_ENV: 'development' }))).toBe(300);
       expect(redisRetryDelayMs(4, env({ NODE_ENV: 'development' }))).toBeNull();
       expect(redisRetryDelayMs(4, env({ NODE_ENV: 'test' }))).toBeNull();
+    });
+  });
+
+  describe('resolveRedisCommandTimeoutMs', () => {
+    it('defaults to 2000 ms', () => {
+      expect(resolveRedisCommandTimeoutMs(undefined)).toBe(2000);
+    });
+
+    it('reads a positive whole number', () => {
+      expect(resolveRedisCommandTimeoutMs(' 500 ')).toBe(500);
+    });
+
+    it.each(['', '0', '-5', '1.5', 'soon'])('falls back to the default for %j', (value) => {
+      expect(resolveRedisCommandTimeoutMs(value)).toBe(2000);
     });
   });
 });

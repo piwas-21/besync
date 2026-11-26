@@ -46,6 +46,7 @@ Every variable listed in `services/core-api/.env.example` and `apps/mobile/.env.
 | Variable | Required in production | Purpose | Safe default |
 | --- | --- | --- | --- |
 | `REDIS_URL` | yes | Shared state for running several API instances: per-user rate-limit windows, phone OTP bindings, selfie verification requests, push-receipt checks, the access-token blacklist, per-account login lockout, and the Socket.IO Redis adapter plus cross-instance events (chat rooms, presence, forced disconnects on ban, block and logout). Production-like startup (any `NODE_ENV` except `development`/`test`) fails with a clear error if it is unset. Unset in development/test the API runs as ONE instance and keeps those states in process memory (token blacklist and login lockout still try `redis://localhost:6379`; revocation works without Redis because `tokenVersion` is checked in the database). In production the Redis clients reconnect forever; while Redis is unreachable each instance falls back to its own memory for the stores above, so limits and OTP caps hold per instance only. | Unset in development; `redis://redis:6379` style URL in production |
+| `REDIS_COMMAND_TIMEOUT_MS` | no | Per-command timeout (ms) of the main Redis client. A command that takes longer is rejected, so a slow Redis cannot stall requests or keep database transactions open. Positive whole number; invalid values fall back to the default. | `2000` |
 | `AI_SERVICE_URL` | yes (if alignment scoring is used) | Base URL of `services/ai-service`. | `http://localhost:8000` |
 | `AI_SERVICE_TIMEOUT` | no | Request timeout to the AI service in milliseconds. | `10000` |
 
@@ -117,6 +118,7 @@ CI runs `pnpm check:env-example` (core-api), which fails if an env var read in `
 | Variable | Required in production | Purpose | Safe default |
 | --- | --- | --- | --- |
 | `EXPO_ACCESS_TOKEN` | no | Expo access token. Only needed if "enhanced push security" is on in the Expo account. | Empty |
+| `DEVICE_TOKEN_TTL_DAYS` | no | Push device tokens whose last registration (`lastSeenAt`, refreshed on every register call) is older than this many days are deleted by a daily cleanup job (04:00, in batches, logs counts only). Whole number 1 to 3650; anything else stops the server at boot. | `30` |
 
 ## Mobile (`apps/mobile`)
 

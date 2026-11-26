@@ -152,7 +152,10 @@ export class AccountPurgeJob {
         const batch = await this.prisma.user.findMany({
           where: {
             accountStatus: 'DELETED',
-            deletedAt: { not: null, lte: cutoff },
+            deletedAt: { not: null },
+            // Past the grace period, OR already claimed: a purge that started must be resumed even
+            // when ACCOUNT_PURGE_AFTER_DAYS was raised since (beginPurge resumes whatever the clock says).
+            OR: [{ deletedAt: { lte: cutoff } }, { purgeStartedAt: { not: null } }],
             ...(exclude.length > 0 ? { id: { notIn: exclude } } : {}),
           },
           orderBy: { deletedAt: 'asc' },

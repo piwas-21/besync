@@ -93,3 +93,23 @@ describe('RedisService script and collection helpers', () => {
     await expect(down().hgetall('h')).resolves.toBeNull();
   });
 });
+
+describe('RedisService.onModuleInit options', () => {
+  it('passes commandTimeout from REDIS_COMMAND_TIMEOUT_MS (default 2000) to the client', async () => {
+    jest.resetModules();
+    const ctor = jest.fn().mockImplementation(() => ({
+      on: jest.fn(),
+      connect: jest.fn().mockResolvedValue(undefined),
+      quit: jest.fn(),
+    }));
+    jest.doMock('ioredis', () => ({ __esModule: true, default: ctor }));
+    const { RedisService: Fresh } = await import('./redis.service');
+
+    await new Fresh({ get: () => undefined } as any).onModuleInit();
+    await new Fresh({ get: (k: string) => (k === 'REDIS_COMMAND_TIMEOUT_MS' ? '750' : undefined) } as any).onModuleInit();
+
+    expect(ctor.mock.calls[0]![1]).toMatchObject({ commandTimeout: 2000 });
+    expect(ctor.mock.calls[1]![1]).toMatchObject({ commandTimeout: 750 });
+    jest.dontMock('ioredis');
+  });
+});

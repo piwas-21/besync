@@ -14,6 +14,8 @@ import {
   readIssuedAtSeconds,
   USE_PASSWORD_MESSAGE,
   USE_SOCIAL_MESSAGE,
+  WRONG_PASSWORD_LINKED_MESSAGE,
+  WRONG_PASSWORD_MESSAGE,
 } from './deletion-reauth.service';
 import { SocialProvider } from '../dto/social-login.dto';
 
@@ -110,6 +112,21 @@ describe('DeletionReauthService', () => {
 
       expect(backoff.recordFailure).toHaveBeenCalledWith(DELETE_REAUTH_SCOPE, USER_ID, DELETE_REAUTH_POLICY);
       expect(backoff.reset).not.toHaveBeenCalled();
+    });
+
+    it('a wrong password on an account with a linked provider points to "Forgot password"', async () => {
+      prisma.user.findUnique.mockResolvedValue(passwordAccount()); // googleSub set
+      await expect(service.assertRecentAuth(USER_ID, { password: 'wrong' })).rejects.toThrow(
+        WRONG_PASSWORD_LINKED_MESSAGE,
+      );
+      expect(WRONG_PASSWORD_LINKED_MESSAGE).toMatch(/Forgot password/);
+    });
+
+    it('a wrong password on an account without a linked provider keeps the plain message', async () => {
+      prisma.user.findUnique.mockResolvedValue({ ...passwordAccount(), googleSub: null, appleSub: null });
+      await expect(service.assertRecentAuth(USER_ID, { password: 'wrong' })).rejects.toThrow(
+        new UnauthorizedException(WRONG_PASSWORD_MESSAGE),
+      );
     });
 
     it('a wrong password is never rescued by a social token in the same request', async () => {
