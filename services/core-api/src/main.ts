@@ -16,6 +16,14 @@ import { Logger, ValidationPipe, VersioningType } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import helmet from '@fastify/helmet';
 import { AppModule } from './app.module';
+import {
+  JsonLogger,
+  PINO_REDACT_PATHS,
+  nestLevelsFrom,
+  resolveLogLevel,
+  runWithRequestId,
+  toPinoLevel,
+} from './common/logging';
 import { SentryExceptionFilter } from './common/monitoring';
 import { assertRedisConfigured } from './common/redis/redis-config';
 import { useRedisSocketAdapter } from './common/redis/redis-io.adapter';
@@ -28,6 +36,14 @@ import {
 } from './domains/identity/config/runtime-env';
 
 async function bootstrap() {
+  // Production-like: one JSON line per log (all Nest Logger call sites); development: readable text.
+  const productionLike = isProductionLike(process.env.NODE_ENV);
+  const logLevel = resolveLogLevel(process.env.LOG_LEVEL, productionLike);
+  const appLogger = productionLike
+    ? new JsonLogger(nestLevelsFrom(logLevel))
+    : nestLevelsFrom(logLevel);
+  if (productionLike) Logger.overrideLogger(appLogger);
+
   // Several instances share rate limits, OTP / selfie state, socket rooms and receipt checks
   // through Redis: a production-like start without REDIS_URL would silently split them.
   assertRedisConfigured(process.env);
@@ -44,10 +60,23 @@ async function bootstrap() {
   const app = await NestFactory.create<NestFastifyApplication>(
     AppModule,
     new FastifyAdapter({
-      logger: true,
+      // pino JSON request logs; no headers or bodies are serialised, redaction is defence in depth
+      logger: {
+        level: toPinoLevel(logLevel),
+        redact: { paths: PINO_REDACT_PATHS, censor: '[Redacted]' },
+      },
       trustProxy: toFastifyTrustProxy(parseTrustProxy(process.env.TRUST_PROXY)),
     }),
+    { logger: appLogger },
   );
+
+  // Correlate application logs with the request: the Fastify request id travels via AsyncLocalStorage
+  app
+    .getHttpAdapter()
+    .getInstance()
+    .addHook('onRequest', (request: { id: string }, _reply: unknown, done: () => void) => {
+      runWithRequestId(String(request.id), done);
+    });
 
   // Socket.IO rooms and broadcasts across instances (REDIS_URL set); must precede app.init()
   useRedisSocketAdapter(app);
@@ -116,6 +145,13 @@ async function bootstrap() {
   // Start the server
   const port = process.env.PORT || 3000;
   await app.listen(port, '0.0.0.0');
+
+  if (!isDev) {
+    new Logger('Bootstrap').log(
+      `BeSync Core API listening on port ${port} (api prefix /api/v1, health /api/v1/health)`,
+    );
+    return;
+  }
 
   console.log(`
   🚀 BeSync Core API is running!

@@ -98,6 +98,12 @@ CI runs `pnpm check:env-example` (core-api), which fails if an env var read in `
 | --- | --- | --- | --- |
 | `ACCOUNT_PURGE_AFTER_DAYS` | no | Grace period after "Delete account" before the daily purge job (03:00) hard-deletes the account, its database rows and its R2 files. Reactivation is only possible inside it. Whole number 1 to 3650; anything else stops the server at boot. Also the period promised in the deletion response. | `30` |
 
+### Logging
+
+| Variable | Required in production | Purpose | Safe default |
+| --- | --- | --- | --- |
+| `LOG_LEVEL` | no | Minimum level: `verbose`, `debug`, `info`, `warn`, `error` or `fatal`. Unknown values use the default. In production-like mode application and request logs are single-line JSON (application lines carry `level`, `time`, `context`, `msg`, `reqId`); in development application logs are readable text. Emails, tokens, auth headers, cookies and request bodies are redacted. | `info` in production, `debug` in development |
+
 ### Monitoring (Sentry)
 
 | Variable | Required in production | Purpose | Safe default |
