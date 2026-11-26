@@ -14,6 +14,21 @@ export interface ConsentData {
   marketingEmails?: boolean;
 }
 
+export interface ConsentStatus {
+  granted: boolean;
+  version: string;
+  recordedAt: string;
+}
+
+/** Latest stored answer per consent type; null = never answered. */
+export interface ConsentState {
+  privacyPolicy: ConsentStatus | null;
+  termsOfService: ConsentStatus | null;
+  dataProcessing: ConsentStatus | null;
+  marketingEmails: ConsentStatus | null;
+  analytics: ConsentStatus | null;
+}
+
 export interface DataExportResponse {
   requestId: string;
   status: 'QUEUED' | 'PROCESSING' | 'READY' | 'EXPIRED';
@@ -59,6 +74,22 @@ export const gdprApi = {
    */
   recordConsent: async (consent: ConsentData): Promise<{ success: boolean; consentedAt: string }> => {
     const response = await apiClient.post('/gdpr/consent', consent);
+    return response.data;
+  },
+
+  /**
+   * Current consent per type (GDPR Art. 7)
+   */
+  getConsent: async (): Promise<ConsentState> => {
+    const response = await apiClient.get<ConsentState>('/gdpr/consent');
+    return response.data;
+  },
+
+  /**
+   * Record the product-analytics answer only (opt-in; the other consent types are untouched).
+   */
+  recordAnalyticsConsent: async (granted: boolean): Promise<{ success: boolean }> => {
+    const response = await apiClient.post('/gdpr/consent', { analytics: granted });
     return response.data;
   },
 

@@ -20,6 +20,7 @@ import {
   ScrollView,
 } from 'react-native';
 import { COLORS, SPACING, FONT_SIZES } from '../constants';
+import { track } from '../services/analytics';
 import {
   safetyApi,
   getSafetyErrorMessage,
@@ -84,6 +85,7 @@ export const ReportModal: React.FC<ReportModalProps> = ({
         description: description.trim() || undefined,
         conversationId,
       });
+      track('report_submitted');
       resetState();
       Alert.alert(
         'Report Submitted',

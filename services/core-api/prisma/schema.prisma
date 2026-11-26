@@ -393,6 +393,7 @@ enum ConsentType {
   TERMS_OF_SERVICE
   DATA_PROCESSING
   MARKETING_EMAILS
+  ANALYTICS
 }
 
 // ============================================

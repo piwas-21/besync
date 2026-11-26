@@ -27,6 +27,7 @@ import { useChatThread } from '../../hooks/useChatThread';
 import { MessageBubble } from '../../components/chat/MessageBubble';
 import { ReportModal } from '../../components/ReportModal';
 import { safetyApi, getSafetyErrorMessage } from '../../api/safety';
+import { track } from '../../services/analytics';
 
 type ThreadRoute = RouteProp<RootStackParamList, 'ChatThread'>;
 type ThreadNav = NativeStackNavigationProp<RootStackParamList, 'ChatThread'>;
@@ -40,6 +41,7 @@ export const ChatThreadScreen: React.FC = () => {
   const { user } = useAuth();
   const { conversationId, otherUserId, otherUserName, otherUserPhotoUrl } = params;
   const insets = useSafeAreaInsets();
+  const firstMessageTracked = useRef(false);
 
   const {
     messages,
@@ -82,6 +84,7 @@ export const ChatThreadScreen: React.FC = () => {
             blockInFlight.current = true;
             try {
               await safetyApi.blockUser(otherUserId);
+              track('block_submitted');
               setSafetyBlocked(true);
             } catch (err) {
               Alert.alert(
@@ -125,8 +128,15 @@ export const ChatThreadScreen: React.FC = () => {
     setIsSending(true);
     const text = draft;
     notifyTyping(false);
+    const isFirstMessage = messages.length === 0;
     const ok = await sendMessage(text);
-    if (ok) setDraft('');
+    if (ok) {
+      setDraft('');
+      if (isFirstMessage && !firstMessageTracked.current) {
+        firstMessageTracked.current = true;
+        track('first_message_sent');
+      }
+    }
     setIsSending(false);
   };
 

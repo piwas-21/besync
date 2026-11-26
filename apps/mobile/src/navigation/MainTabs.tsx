@@ -12,6 +12,7 @@ import { ChatScreen } from '../screens/main/ChatScreen';
 import { DiscoverScreen } from '../screens/main/DiscoverScreen';
 import { COLORS, FONT_SIZES } from '../constants';
 import { Text, View, StyleSheet } from 'react-native';
+import { AnalyticsConsentPrompt } from '../components/AnalyticsConsentPrompt';
 
 const Tab = createBottomTabNavigator<MainTabParamList>();
 
@@ -24,6 +25,8 @@ const TabIcon: React.FC<{ icon: string; focused: boolean }> = ({ icon, focused }
 
 export const MainTabs: React.FC = () => {
   return (
+    <>
+    <AnalyticsConsentPrompt />
     <Tab.Navigator
       screenOptions={{
         headerShown: false,
@@ -71,6 +74,7 @@ export const MainTabs: React.FC = () => {
         }}
       />
     </Tab.Navigator>
+    </>
   );
 };
 

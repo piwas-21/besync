@@ -4,27 +4,43 @@
  * Request validation for GDPR compliance endpoints.
  */
 
-import { IsBoolean, IsEnum, IsNotEmpty, IsOptional, IsString, MaxLength } from 'class-validator';
+import { IsBoolean, IsEnum, IsNotEmpty, IsOptional, IsString, MaxLength, ValidateIf } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { SocialProvider } from './social-login.dto';
 
+/**
+ * The three core answers are required (registration flow), except when the body answers ONLY
+ * `analytics`: the opt-in toggle records that single type without touching the others.
+ */
+const requiredUnlessAnalyticsOnly =
+  (field: 'privacyPolicy' | 'termsOfService' | 'dataProcessing') => (o: RecordConsentDto) =>
+    o.analytics === undefined || o[field] !== undefined;
+
 export class RecordConsentDto {
-  @ApiProperty({ description: 'User accepts the Privacy Policy' })
+  @ApiPropertyOptional({ description: 'User accepts the Privacy Policy (required unless the body only answers analytics)' })
+  @ValidateIf(requiredUnlessAnalyticsOnly('privacyPolicy'))
   @IsBoolean()
-  privacyPolicy!: boolean;
+  privacyPolicy?: boolean;
 
-  @ApiProperty({ description: 'User accepts the Terms of Service' })
+  @ApiPropertyOptional({ description: 'User accepts the Terms of Service' })
+  @ValidateIf(requiredUnlessAnalyticsOnly('termsOfService'))
   @IsBoolean()
-  termsOfService!: boolean;
+  termsOfService?: boolean;
 
-  @ApiProperty({ description: 'User consents to personal data processing' })
+  @ApiPropertyOptional({ description: 'User consents to personal data processing' })
+  @ValidateIf(requiredUnlessAnalyticsOnly('dataProcessing'))
   @IsBoolean()
-  dataProcessing!: boolean;
+  dataProcessing?: boolean;
 
   @ApiPropertyOptional({ description: 'User opts in to marketing emails' })
   @IsOptional()
   @IsBoolean()
   marketingEmails?: boolean;
+
+  @ApiPropertyOptional({ description: 'User opts in to anonymous product analytics (off by default)' })
+  @IsOptional()
+  @IsBoolean()
+  analytics?: boolean;
 
   @ApiPropertyOptional({
     description: 'Version label of the policy/terms text the user saw (defaults to the current one)',

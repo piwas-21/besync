@@ -42,10 +42,14 @@ describe('RecordConsentDto', () => {
     expect(await errorsFor(RecordConsentDto, { ...base, marketingEmails: false, version: '2026-11' })).toEqual([]);
   });
 
-  it('rejects a missing required answer, a non-boolean and an oversized version', async () => {
-    expect(await errorsFor(RecordConsentDto, { privacyPolicy: true })).toEqual(
-      expect.arrayContaining(['termsOfService', 'dataProcessing']),
-    );
+  it('accepts an analytics-only answer (each type is recorded independently)', async () => {
+    expect(await errorsFor(RecordConsentDto, { analytics: true })).toEqual([]);
+    expect(await errorsFor(RecordConsentDto, { analytics: false })).toEqual([]);
+    expect(await errorsFor(RecordConsentDto, { analytics: 'yes' })).toContain('analytics');
+  });
+
+  it('rejects a non-boolean and an oversized version', async () => {
+    expect(await errorsFor(RecordConsentDto, { ...base, privacyPolicy: 'yes' })).toContain('privacyPolicy');
     expect(await errorsFor(RecordConsentDto, { ...base, marketingEmails: 'yes' })).toContain('marketingEmails');
     expect(await errorsFor(RecordConsentDto, { ...base, version: 'v'.repeat(33) })).toContain('version');
   });

@@ -149,10 +149,11 @@ export class GdprService {
   async recordConsent(
     userId: string,
     consent: {
-      privacyPolicy: boolean;
-      termsOfService: boolean;
-      dataProcessing: boolean;
+      privacyPolicy?: boolean;
+      termsOfService?: boolean;
+      dataProcessing?: boolean;
       marketingEmails?: boolean;
+      analytics?: boolean;
       version?: string;
     },
   ): Promise<{ success: boolean; consentedAt: Date }> {

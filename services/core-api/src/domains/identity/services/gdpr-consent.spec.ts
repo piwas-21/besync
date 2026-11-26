@@ -10,6 +10,7 @@ describe('summarizeConsent', () => {
       termsOfService: ConsentType.TERMS_OF_SERVICE,
       dataProcessing: ConsentType.DATA_PROCESSING,
       marketingEmails: ConsentType.MARKETING_EMAILS,
+      analytics: ConsentType.ANALYTICS,
     });
   });
 
@@ -19,6 +20,7 @@ describe('summarizeConsent', () => {
       termsOfService: null,
       dataProcessing: null,
       marketingEmails: null,
+      analytics: null,
     });
   });
 
