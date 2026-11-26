@@ -20,7 +20,7 @@ export { safetyApi } from './safety';
 export type { ReportReason, BlockResponse, BlockedUser, CreateReportData, ReportResponse } from './safety';
 
 export { profileApi } from './profile';
-export type { Profile, ProfilePhoto, CreateProfileData, UpdateProfileData } from './profile';
+export type { Profile, ProfilePhoto, PublicProfile, PublicProfilePrompt, CreateProfileData, UpdateProfileData } from './profile';
 
 export { subscriptionApi, getSubscriptionErrorMessage } from './subscription';
 export type { SubscriptionStatus } from './subscription';

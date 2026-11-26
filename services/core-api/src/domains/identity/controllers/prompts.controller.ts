@@ -25,6 +25,7 @@ import {
   Body,
   Param,
   ParseIntPipe,
+  ParseUUIDPipe,
   UseGuards,
   Request,
   HttpCode,
@@ -74,10 +75,18 @@ export class PromptsController {
 
   @Get('profiles/:id/prompts')
   @ApiOperation({ summary: 'Get prompt answers for a profile (public view)' })
-  @ApiParam({ name: 'id', description: 'Profile ID (UUID)' })
+  @ApiParam({ name: 'id', description: 'Profile ID or user ID (UUID)' })
   @ApiResponse({ status: 200, description: 'Prompt answers retrieved successfully' })
-  async getProfilePrompts(@Param('id') id: string) {
-    return this.promptsService.findProfilePrompts(id);
+  @ApiResponse({ status: 400, description: 'Invalid UUID' })
+  @ApiResponse({
+    status: 404,
+    description: 'Profile not found (also returned for inactive, deleted or blocked users)',
+  })
+  async getProfilePrompts(
+    @Request() req: any,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.promptsService.findPublicProfilePrompts(req.user.sub, id);
   }
 
   @Post('profiles/me/prompts')

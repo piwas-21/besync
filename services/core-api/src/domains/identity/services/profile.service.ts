@@ -16,6 +16,19 @@ import { PrismaService } from '../../../common/prisma/prisma.service';
 import { StorageService } from '../../../common/storage/storage.service';
 import { CreateProfileDto } from '../dto/create-profile.dto';
 import { UpdateProfileDto } from '../dto/update-profile.dto';
+import {
+  calculateAge,
+  PUBLIC_PROFILE_SELECT,
+  toPublicProfileView,
+  type PublicProfile,
+} from '../dto/public-profile.dto';
+
+/** Minimal shape needed to decide whether a viewer may see a profile. */
+interface ViewableProfile {
+  id: string;
+  userId: string;
+  user: { accountStatus: string; deletedAt: Date | null } | null;
+}
 
 @Injectable()
 export class ProfileService {
@@ -57,7 +70,7 @@ export class ProfileService {
 
     this.logger.log(`Profile created successfully for user ${userId}`);
 
-    return this.toPublicProfile(profile);
+    return this.toOwnerProfile(profile);
   }
 
   /**
@@ -81,7 +94,7 @@ export class ProfileService {
       throw new NotFoundException('Profile not found');
     }
 
-    return this.toPublicProfile(profile);
+    return this.toOwnerProfile(profile);
   }
 
   /**
@@ -123,31 +136,82 @@ export class ProfileService {
       },
     });
 
-    return this.toPublicProfile(profile);
+    return this.toOwnerProfile(profile);
   }
 
   /**
-   * Find profile by profile ID (public view)
+   * Public view of another user's profile (GET /profiles/:id).
+   *
+   * `id` may be the profile id or the user id (discovery hands out user ids).
+   * Missing, inactive, deleted and blocked-either-way profiles are all the same
+   * 404, so a block is never revealed. Only allow-listed fields are loaded and
+   * returned: no coordinates, routine patterns, voice signature or ghosting flags.
    */
-  async findById(id: string) {
-    const profile = await this.prisma.profile.findUnique({
-      where: { id },
-      include: {
-        photos: true,
-        prompts: {
-          include: {
-            prompt: { select: { id: true, text: true, category: true } },
-          },
-          orderBy: { order: 'asc' },
-        },
+  async findPublicById(viewerId: string, id: string): Promise<PublicProfile> {
+    const profile = await this.prisma.profile.findFirst({
+      where: { OR: [{ id }, { userId: id }] },
+      select: PUBLIC_PROFILE_SELECT,
+    });
+
+    await this.assertViewable(viewerId, profile);
+
+    return toPublicProfileView(profile as NonNullable<typeof profile>);
+  }
+
+  /**
+   * Resolve a profile (by profile id or user id) the viewer is allowed to see,
+   * or throw the uniform 404. Used by endpoints that expose parts of a profile.
+   */
+  async resolveVisibleProfile(
+    viewerId: string,
+    id: string,
+  ): Promise<{ id: string; userId: string }> {
+    const profile = await this.prisma.profile.findFirst({
+      where: { OR: [{ id }, { userId: id }] },
+      select: {
+        id: true,
+        userId: true,
+        user: { select: { accountStatus: true, deletedAt: true } },
       },
     });
 
-    if (!profile) {
+    await this.assertViewable(viewerId, profile);
+
+    const visible = profile as NonNullable<typeof profile>;
+    return { id: visible.id, userId: visible.userId };
+  }
+
+  /**
+   * Throw NotFound unless `profile` exists, its account is ACTIVE and not deleted,
+   * and there is no block between viewer and owner in either direction.
+   */
+  private async assertViewable(
+    viewerId: string,
+    profile: ViewableProfile | null,
+  ): Promise<void> {
+    if (
+      !profile ||
+      !profile.user ||
+      profile.user.accountStatus !== 'ACTIVE' ||
+      profile.user.deletedAt
+    ) {
       throw new NotFoundException('Profile not found');
     }
 
-    return this.toPublicProfile(profile);
+    if (profile.userId === viewerId) return;
+
+    const block = await this.prisma.block.findFirst({
+      where: {
+        OR: [
+          { blockerUserId: viewerId, blockedUserId: profile.userId },
+          { blockerUserId: profile.userId, blockedUserId: viewerId },
+        ],
+      },
+      select: { id: true },
+    });
+    if (block) {
+      throw new NotFoundException('Profile not found');
+    }
   }
 
   /**
@@ -163,26 +227,13 @@ export class ProfileService {
   }
 
   /**
-   * Convert profile to public view (calculates age, removes sensitive data)
+   * The owner's own view of their profile (age instead of date of birth).
+   * Only ever returned to the profile's owner; other users get {@link findPublicById}.
    */
-  private toPublicProfile(profile: any) {
+  private toOwnerProfile(profile: any) {
     const { dateOfBirth, ...rest } = profile;
-    const age = this.calculateAge(dateOfBirth);
+    const age = calculateAge(dateOfBirth);
     return { ...rest, age };
-  }
-
-  /**
-   * Calculate age from date of birth
-   */
-  private calculateAge(dateOfBirth: Date): number {
-    const today = new Date();
-    const birth = new Date(dateOfBirth);
-    let age = today.getFullYear() - birth.getFullYear();
-    const monthDiff = today.getMonth() - birth.getMonth();
-    if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birth.getDate())) {
-      age--;
-    }
-    return age;
   }
 
   // ============================================================

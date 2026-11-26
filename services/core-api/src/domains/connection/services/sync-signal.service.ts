@@ -5,30 +5,85 @@
  * Differentiators vs competitors:
  * - 1 FREE/day (Tinder: Premium only, Hinge: 1/week)
  * - Mandatory "Why" message (intentionality)
- * - Karma boost for sender (+0.2) and receiver (+0.5)
+ * - Karma boost for sender (+0.2) and receiver (+0.5), both bounded (see below)
  * - 7-day expiration (urgency without pressure)
+ *
+ * Errors are HTTP errors (nothing is returned as `success: false`):
+ * - 400 invalid message, or a signal to yourself
+ * - 403 sender has no verified email/phone (or the sender account is not active)
+ * - 404 target missing / inactive / deleted / blocked either way (all look the same)
+ * - 409 a signal to this user was already sent
+ * - 429 daily limit reached
+ *
+ * Abuse guards:
+ * - Same target rules as discovery `likeProfile`. Ids are compared lowercase (Postgres
+ *   treats UUID case-insensitively) and the looked-up target row must not be the sender.
+ * - The sender needs a verified email or phone.
+ * - The daily limit and the receiver's karma cap are checked and written inside one
+ *   transaction that holds a per-user advisory lock for the sender AND the receiver,
+ *   so parallel requests cannot slip past either count.
+ * - Karma is bounded (values below):
+ *   * senders whose account is younger than MIN_SENDER_ACCOUNT_AGE_DAYS (7) earn nobody
+ *     any karma (the signal itself is still delivered);
+ *   * a sender can boost a given receiver once, ever (one signal per pair, which covers
+ *     any "once per 30 days" rule);
+ *   * at most RECEIVER_DAILY_KARMA_SIGNAL_CAP (3) signals per receiver per rolling 24h
+ *     still earn that receiver karma;
+ *   * signals can raise a score by at most KARMA_SIGNAL_MAX_GAIN (+2.0) above the
+ *     default of 5.0, i.e. nothing pushes karma past KARMA_SIGNAL_CEILING (7.0). A score
+ *     already at or above the ceiling is left alone. The ceiling is far below the
+ *     Decimal(3,1) column max of 99.9, so a boost can never overflow the column.
  *
  * @module SyncSignalService
  */
 
-import { Injectable, Logger } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  ForbiddenException,
+  HttpException,
+  HttpStatus,
+  Injectable,
+  InternalServerErrorException,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../../../common/prisma/prisma.service';
+import {
+  MAX_SIGNAL_MESSAGE_LENGTH,
+  MIN_SIGNAL_MESSAGE_LENGTH,
+} from '../dto/sync-signal.dto';
 
 // Limits
 export const FREE_DAILY_LIMIT = 1;
 export const PREMIUM_DAILY_LIMIT = 5;
-const MIN_MESSAGE_LENGTH = 10;
 const SIGNAL_EXPIRY_DAYS = 7;
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 // Karma rewards
 const SENDER_KARMA_BOOST = 0.2;
 const RECEIVER_KARMA_BOOST = 0.5;
+/** Karma every profile starts with (schema default). */
+export const KARMA_DEFAULT = 5.0;
+/** Most karma that signals can ever add on top of the default. */
+export const KARMA_SIGNAL_MAX_GAIN = 2.0;
+/** Signals never push a karma score above this (5.0 default + 2.0 = 7.0). */
+export const KARMA_SIGNAL_CEILING = KARMA_DEFAULT + KARMA_SIGNAL_MAX_GAIN;
+/** Largest value the profiles.karma_score Decimal(3,1) column can hold. */
+export const KARMA_COLUMN_MAX = 99.9;
+/** Max signals per receiver per rolling 24h that still earn the receiver karma. */
+export const RECEIVER_DAILY_KARMA_SIGNAL_CAP = 3;
+/** Signals from accounts younger than this earn no karma for anyone. */
+export const MIN_SENDER_ACCOUNT_AGE_DAYS = 7;
+
+export const SIGNAL_VERIFICATION_REQUIRED_MESSAGE =
+  'Verify your email or phone number before sending Sync Signals';
+const ALREADY_SENT_MESSAGE = 'You have already sent a Sync Signal to this user';
 
 export interface SignalResult {
-  success: boolean;
-  signalId?: string;
-  error?: string;
-  remainingToday?: number;
+  success: true;
+  signalId: string;
+  remainingToday: number;
 }
 
 export interface ReceivedSignal {
@@ -40,6 +95,15 @@ export interface ReceivedSignal {
   senderPhoto?: string;
 }
 
+/** What the send transaction decided, returned to apply karma after it commits. */
+interface SendOutcome {
+  signalId: string;
+  todaySentCount: number;
+  receivedLast24h: number;
+}
+
+type SignalDb = Pick<PrismaService, 'syncSignal'>;
+
 @Injectable()
 export class SyncSignalService {
   private readonly logger = new Logger(SyncSignalService.name);
@@ -47,96 +111,140 @@ export class SyncSignalService {
   constructor(private readonly prisma: PrismaService) {}
 
   /**
-   * Send a Sync Signal to another user
+   * Send a Sync Signal to another user. Throws an HTTP exception on any failure.
    *
-   * @param senderId - ID of the sender
-   * @param receiverId - ID of the receiver
-   * @param message - Mandatory "Why" message (min 10 chars)
+   * @param rawSenderId - ID of the sender
+   * @param rawReceiverId - ID of the receiver (any UUID casing)
+   * @param message - Mandatory "Why" message (10-500 chars after trimming)
    * @param isPremium - Whether sender is premium (higher daily limit)
    */
   async sendSignal(
-    senderId: string,
-    receiverId: string,
+    rawSenderId: string,
+    rawReceiverId: string,
     message: string,
     isPremium: boolean = false,
   ): Promise<SignalResult> {
+    const senderId = rawSenderId.toLowerCase();
+    const requestedReceiverId = rawReceiverId.toLowerCase();
+
     // Validate message
-    if (!message || message.trim().length === 0) {
-      return { success: false, error: 'Sync Signal message is required' };
+    const trimmedMessage = typeof message === 'string' ? message.trim() : '';
+    if (trimmedMessage.length === 0) {
+      throw new BadRequestException('Sync Signal message is required');
+    }
+    if (trimmedMessage.length < MIN_SIGNAL_MESSAGE_LENGTH) {
+      throw new BadRequestException(
+        `Message must be at least ${MIN_SIGNAL_MESSAGE_LENGTH} characters`,
+      );
+    }
+    if (trimmedMessage.length > MAX_SIGNAL_MESSAGE_LENGTH) {
+      throw new BadRequestException(
+        `Message must be at most ${MAX_SIGNAL_MESSAGE_LENGTH} characters`,
+      );
     }
 
-    if (message.trim().length < MIN_MESSAGE_LENGTH) {
-      return {
-        success: false,
-        error: `Message must be at least ${MIN_MESSAGE_LENGTH} characters`,
-      };
-    }
+    const { senderCreatedAt, receiverId } = await this.assertCanSignal(
+      senderId,
+      requestedReceiverId,
+    );
 
-    // Check daily limit
-    const todaySentCount = await this.getTodaySentCount(senderId);
     const dailyLimit = isPremium ? PREMIUM_DAILY_LIMIT : FREE_DAILY_LIMIT;
 
-    if (todaySentCount >= dailyLimit) {
-      return {
-        success: false,
-        error: `You have reached your daily limit of ${dailyLimit} Sync Signal(s)`,
-        remainingToday: 0,
-      };
-    }
-
-    // Check for existing signal to this user
-    const existingSignal = await this.prisma.syncSignal.findFirst({
-      where: {
-        fromUserId: senderId,
-        toUserId: receiverId,
-      },
-    });
-
-    if (existingSignal) {
-      return {
-        success: false,
-        error: 'You have already sent a Sync Signal to this user',
-      };
-    }
-
-    // Create signal
+    let outcome: SendOutcome;
     try {
-      const signal = await this.prisma.syncSignal.create({
-        data: {
-          fromUserId: senderId,
-          toUserId: receiverId,
-          message: message.trim(),
-          expiresAt: new Date(Date.now() + SIGNAL_EXPIRY_DAYS * 24 * 60 * 60 * 1000),
-        },
+      outcome = await this.prisma.$transaction(async (tx) => {
+        // Serialise every send that touches either user: the daily-limit count and the
+        // receiver's 24h karma count below are only trustworthy while nobody else can
+        // create a signal for them.
+        await this.lockUsers(tx, [senderId, receiverId]);
+
+        const todaySentCount = await this.getTodaySentCount(senderId, tx);
+        if (todaySentCount >= dailyLimit) {
+          throw new HttpException(
+            `You have reached your daily limit of ${dailyLimit} Sync Signal(s)`,
+            HttpStatus.TOO_MANY_REQUESTS,
+          );
+        }
+
+        // Lifetime: one signal per pair
+        const existingSignal = await tx.syncSignal.findFirst({
+          where: { fromUserId: senderId, toUserId: receiverId },
+          select: { id: true },
+        });
+        if (existingSignal) {
+          throw new ConflictException(ALREADY_SENT_MESSAGE);
+        }
+
+        // Signals this receiver got in the last 24h (decides whether this one still
+        // earns them karma). Read before the create so it is not counted.
+        const receivedLast24h = await tx.syncSignal.count({
+          where: {
+            toUserId: receiverId,
+            createdAt: { gte: new Date(Date.now() - DAY_MS) },
+          },
+        });
+
+        const signal = await tx.syncSignal.create({
+          data: {
+            fromUserId: senderId,
+            toUserId: receiverId,
+            message: trimmedMessage,
+            expiresAt: new Date(Date.now() + SIGNAL_EXPIRY_DAYS * DAY_MS),
+          },
+        });
+
+        return { signalId: signal.id, todaySentCount, receivedLast24h };
       });
-
-      // Apply Karma boosts
-      await this.applyKarmaBoosts(senderId, receiverId);
-
-      this.logger.log(`Sync Signal sent: ${senderId} → ${receiverId}`);
-
-      return {
-        success: true,
-        signalId: signal.id,
-        remainingToday: dailyLimit - todaySentCount - 1,
-      };
     } catch (error) {
+      if (error instanceof HttpException) throw error;
+      if ((error as { code?: string } | null)?.code === 'P2002') {
+        throw new ConflictException(ALREADY_SENT_MESSAGE);
+      }
       this.logger.error(`Failed to send Sync Signal: ${error}`);
-      return {
-        success: false,
-        error: 'Failed to send Sync Signal. Please try again.',
-      };
+      throw new InternalServerErrorException('Failed to send Sync Signal. Please try again.');
     }
+
+    // Karma is a bonus: it must never turn a delivered signal into a failed send.
+    // (Outside the transaction on purpose: a failing statement would abort it.)
+    try {
+      if (this.senderOldEnoughForKarma(senderCreatedAt)) {
+        await this.applyKarmaBoosts(
+          senderId,
+          receiverId,
+          outcome.receivedLast24h < RECEIVER_DAILY_KARMA_SIGNAL_CAP,
+        );
+      }
+    } catch (error) {
+      this.logger.error(`Failed to apply Sync Signal karma: ${error}`);
+    }
+
+    this.logger.log(`Sync Signal sent: ${senderId} → ${receiverId}`);
+
+    return {
+      success: true,
+      signalId: outcome.signalId,
+      remainingToday: dailyLimit - outcome.todaySentCount - 1,
+    };
   }
 
   /**
-   * Get signals received by a user
+   * Get signals received by a user.
+   * Senders that are inactive/deleted, or in a block with the receiver (either
+   * direction), are filtered out.
    */
   async getReceivedSignals(userId: string): Promise<ReceivedSignal[]> {
     const signals = await this.prisma.syncSignal.findMany({
       where: {
         toUserId: userId,
         expiresAt: { gt: new Date() }, // Only non-expired
+        fromUser: {
+          accountStatus: 'ACTIVE',
+          deletedAt: null,
+          // sender blocked the receiver
+          blocks: { none: { blockedUserId: userId } },
+          // receiver blocked the sender
+          blockedBy: { none: { blockerUserId: userId } },
+        },
       },
       include: {
         fromUser: {
@@ -172,19 +280,98 @@ export class SyncSignalService {
    * Get remaining signals for today
    */
   async getRemainingSignals(userId: string, isPremium: boolean): Promise<number> {
-    const todaySentCount = await this.getTodaySentCount(userId);
+    const todaySentCount = await this.getTodaySentCount(userId, this.prisma);
     const dailyLimit = isPremium ? PREMIUM_DAILY_LIMIT : FREE_DAILY_LIMIT;
     return Math.max(0, dailyLimit - todaySentCount);
   }
 
   /**
+   * Same gate as discovery `likeProfile`, plus sender verification.
+   * Self -> 400; inactive or unverified sender -> 403;
+   * missing/inactive/deleted/blocked target -> 404.
+   * Returns the sender's account creation time and the target's canonical id.
+   */
+  private async assertCanSignal(
+    senderId: string,
+    requestedReceiverId: string,
+  ): Promise<{ senderCreatedAt: Date | null; receiverId: string }> {
+    if (senderId === requestedReceiverId) {
+      throw new BadRequestException('You cannot send a Sync Signal to yourself');
+    }
+
+    const sender = await this.prisma.user.findUnique({
+      where: { id: senderId },
+      select: {
+        accountStatus: true,
+        deletedAt: true,
+        emailVerified: true,
+        phoneVerified: true,
+        createdAt: true,
+      },
+    });
+
+    if (!sender || sender.accountStatus !== 'ACTIVE' || sender.deletedAt) {
+      throw new ForbiddenException('Your account cannot send Sync Signals');
+    }
+    if (!sender.emailVerified && !sender.phoneVerified) {
+      throw new ForbiddenException(SIGNAL_VERIFICATION_REQUIRED_MESSAGE);
+    }
+
+    const target = await this.prisma.user.findUnique({
+      where: { id: requestedReceiverId },
+      select: { id: true, accountStatus: true, deletedAt: true },
+    });
+
+    // Inactive accounts and blocked pairs (either direction) look the same as a
+    // missing user, so a signal can never reveal a block.
+    if (!target || target.accountStatus !== 'ACTIVE' || target.deletedAt) {
+      throw new NotFoundException('User not found');
+    }
+
+    // The row we actually found (canonical id) must not be the sender either.
+    const receiverId = target.id.toLowerCase();
+    if (receiverId === senderId) {
+      throw new BadRequestException('You cannot send a Sync Signal to yourself');
+    }
+
+    const block = await this.prisma.block.findFirst({
+      where: {
+        OR: [
+          { blockerUserId: senderId, blockedUserId: receiverId },
+          { blockerUserId: receiverId, blockedUserId: senderId },
+        ],
+      },
+      select: { id: true },
+    });
+    if (block) {
+      throw new NotFoundException('User not found');
+    }
+
+    return { senderCreatedAt: sender.createdAt ?? null, receiverId };
+  }
+
+  /**
+   * Take a transaction-scoped advisory lock per user, in sorted id order so two users
+   * signalling each other at the same moment cannot deadlock. Held until commit/rollback.
+   */
+  private async lockUsers(
+    tx: Pick<PrismaService, '$queryRaw'>,
+    userIds: string[],
+  ): Promise<void> {
+    for (const id of [...new Set(userIds)].sort()) {
+      const key = `syncsignal:${id}`;
+      await tx.$queryRaw`SELECT 1 AS locked FROM (SELECT pg_advisory_xact_lock(hashtext(${key}))) AS advisory`;
+    }
+  }
+
+  /**
    * Get count of signals sent today
    */
-  private async getTodaySentCount(userId: string): Promise<number> {
+  private async getTodaySentCount(userId: string, db: SignalDb): Promise<number> {
     const startOfDay = new Date();
     startOfDay.setHours(0, 0, 0, 0);
 
-    return this.prisma.syncSignal.count({
+    return db.syncSignal.count({
       where: {
         fromUserId: userId,
         createdAt: { gte: startOfDay },
@@ -192,27 +379,53 @@ export class SyncSignalService {
     });
   }
 
+  /** Accounts younger than MIN_SENDER_ACCOUNT_AGE_DAYS (or of unknown age) earn no karma. */
+  private senderOldEnoughForKarma(createdAt: Date | null): boolean {
+    if (!createdAt) return false;
+    return Date.now() - new Date(createdAt).getTime() >= MIN_SENDER_ACCOUNT_AGE_DAYS * DAY_MS;
+  }
+
   /**
-   * Apply Karma boosts to sender and receiver
+   * Apply Karma boosts to sender and receiver.
+   * The receiver boost is skipped once the receiver hit the daily cap.
    */
   private async applyKarmaBoosts(
     senderId: string,
     receiverId: string,
+    receiverEligible: boolean,
   ): Promise<void> {
-    // Boost sender's profile karma
-    await this.prisma.profile.update({
-      where: { userId: senderId },
-      data: { karmaScore: { increment: SENDER_KARMA_BOOST } },
-    });
+    await this.boostKarma(senderId, SENDER_KARMA_BOOST);
 
-    // Boost receiver's profile karma
-    await this.prisma.profile.update({
-      where: { userId: receiverId },
-      data: { karmaScore: { increment: RECEIVER_KARMA_BOOST } },
-    });
+    if (receiverEligible) {
+      await this.boostKarma(receiverId, RECEIVER_KARMA_BOOST);
+    }
 
     this.logger.log(
-      `Karma applied: sender +${SENDER_KARMA_BOOST}, receiver +${RECEIVER_KARMA_BOOST}`,
+      `Karma applied: sender +${SENDER_KARMA_BOOST}, receiver ${
+        receiverEligible ? `+${RECEIVER_KARMA_BOOST}` : 'capped (daily limit)'
+      }`,
     );
+  }
+
+  /**
+   * Add `boost` to a user's karma without ever exceeding the ceiling (and so never
+   * overflowing the Decimal(3,1) column). Two atomic conditional updates, no read first:
+   * a plain increment while there is room, otherwise a clamp up to the ceiling. A score
+   * already at/above the ceiling is left alone.
+   */
+  private async boostKarma(userId: string, boost: number): Promise<void> {
+    const ceiling = Math.min(KARMA_SIGNAL_CEILING, KARMA_COLUMN_MAX);
+    const room = Number((ceiling - boost).toFixed(1));
+
+    const incremented = await this.prisma.profile.updateMany({
+      where: { userId, karmaScore: { lte: room } },
+      data: { karmaScore: { increment: boost } },
+    });
+    if (incremented.count > 0) return;
+
+    await this.prisma.profile.updateMany({
+      where: { userId, karmaScore: { gt: room, lt: ceiling } },
+      data: { karmaScore: ceiling },
+    });
   }
 }
