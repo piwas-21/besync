@@ -1,6 +1,10 @@
 import type { LoggerService, LogLevel } from '@nestjs/common';
 import { currentRequestId } from './request-context';
-import { redactValue } from './redact';
+import { describeError, redactValue } from './redact';
+
+function looksLikeStack(text: string): boolean {
+  return text.includes('\n') || /^\s*at\s/.test(text);
+}
 
 type Write = (line: string) => void;
 
@@ -45,20 +49,25 @@ export class JsonLogger implements LoggerService {
 
   private emit(level: LogLevel, message: unknown, params: unknown[]): void {
     if (!this.levels.includes(level)) return;
-    // Nest convention: the last string parameter is the context; for errors a string before it is the stack.
     const strings = params.filter((p): p is string => typeof p === 'string');
-    const context = strings.length > 0 ? strings[strings.length - 1] : undefined;
     const isError = level === 'error' || level === 'fatal';
-    const stack = isError && strings.length > 1 ? strings[0] : undefined;
+    // Nest convention: the last string is the context; for errors an earlier string is the stack.
+    // A stack-looking string (multi-line or "at ...") is never taken as the context.
+    const stackText = isError ? strings.find(looksLikeStack) : undefined;
+    const plain = strings.filter((s) => s !== stackText);
+    const context = plain.length > 0 ? plain[plain.length - 1] : undefined;
+    const stack = isError ? (stackText ?? (strings.length > 1 ? strings[0] : undefined)) : undefined;
     const extra = params.filter((p) => typeof p !== 'string');
-    const msg = message instanceof Error ? message.message : message;
+    const errorInfo = message instanceof Error ? describeError(message) : undefined;
     const entry = {
       level: LEVEL_NAME[level],
       time: new Date().toISOString(),
       context,
       reqId: currentRequestId(),
-      msg: redactValue(msg),
-      ...(stack ? { stack: redactValue(stack) } : {}),
+      msg: errorInfo ? errorInfo.message : redactValue(message),
+      ...(errorInfo?.stack ? { stack: errorInfo.stack } : {}),
+      ...(errorInfo?.code !== undefined ? { code: errorInfo.code } : {}),
+      ...(stack && !errorInfo?.stack ? { stack: redactValue(stack) } : {}),
       ...(extra.length > 0 ? { data: redactValue(extra.length === 1 ? extra[0] : extra) } : {}),
     };
     this.write(JSON.stringify(entry));

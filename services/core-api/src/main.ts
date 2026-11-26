@@ -146,6 +146,13 @@ async function bootstrap() {
   const port = process.env.PORT || 3000;
   await app.listen(port, '0.0.0.0');
 
+  if (!isDev) {
+    new Logger('Bootstrap').log(
+      `BeSync Core API listening on port ${port} (api prefix /api/v1, health /api/v1/health)`,
+    );
+    return;
+  }
+
   console.log(`
   🚀 BeSync Core API is running!
   

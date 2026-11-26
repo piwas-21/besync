@@ -76,6 +76,39 @@ describe('JsonLogger', () => {
     expect(output).toContain('[Redacted]');
   });
 
+  it('keeps stack and code of an Error message and of an Error param', () => {
+    const { lines, logger } = capture();
+    const err = Object.assign(new Error('db down for a@b.io'), { code: 'P2002' });
+    logger.error(err, 'Filter');
+    logger.error('failed', err, 'Svc');
+    const first = JSON.parse(lines[0] ?? '{}');
+    expect(first).toMatchObject({ code: 'P2002', context: 'Filter', msg: 'db down for [Redacted]' });
+    expect(first.stack).toContain('Error:');
+    expect(first.stack).not.toContain('a@b.io');
+    const second = JSON.parse(lines[1] ?? '{}');
+    expect(second.context).toBe('Svc');
+    expect(second.data.stack).toContain('Error:');
+    expect(second.data.code).toBe('P2002');
+  });
+
+  it('treats a lone stack string as stack, not context', () => {
+    const { lines, logger } = capture();
+    logger.error('boom', 'Error: x\n    at foo (file.ts:1:1)');
+    const entry = JSON.parse(lines[0] ?? '{}');
+    expect(entry.context).toBeUndefined();
+    expect(entry.stack).toContain('at foo');
+  });
+
+  it('masks phone numbers but keeps non-secret codes', () => {
+    const { lines, logger } = capture();
+    logger.log('verify +31612345678 now', 'Phone');
+    logger.log('x', { code: 'P2002', otp: '123456' });
+    const output = lines.join('\n');
+    expect(output).not.toContain('+31612345678');
+    expect(output).not.toContain('123456');
+    expect(output).toContain('P2002');
+  });
+
   it('works through the Nest Logger facade', () => {
     const { lines, logger } = capture();
     Logger.overrideLogger(logger);

@@ -42,5 +42,5 @@ All notable changes to BeSync are documented here. Format: [Keep a Changelog](ht
 - Authentication hardening: Google `email_verified` and provider subject linking, `tokenVersion` revocation, short access tokens with rotating refresh tokens, Redis fail-closed, production-safe defaults for `NODE_ENV`, Swagger and SMTP, trusted proxy handling, per-account login backoff, email normalisation, JWT secret strength checks, less account enumeration, fewer PII logs (T-015).
 - Sync Signal guards for blocks, status, self and length; karma cap; public profile DTO without coordinates (T-016).
 - Vault hardening: authentication tag length, user id as additional data, key versions with a rotation path, no silent empty result on decrypt failure (T-017a).
-- Application and request logs never contain emails, phone numbers, tokens, Authorization or Cookie headers, request bodies or Vault contents (T-031).
+- Application and request logs mask emails, phone numbers, bearer tokens, JWTs and fields named like password, token, secret, otp, authorization, cookie, body or vault; request logs carry no headers or bodies (T-031).
 - Analytics security audit follow-ups (T-011).

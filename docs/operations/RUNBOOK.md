@@ -38,11 +38,14 @@ Set `TRUST_PROXY` when running behind a load balancer. Photo, phone, selfie, Pre
 
 ## Migrations
 
-Run once per release, from a one-off container or job using the same image and `DATABASE_URL`, before the new instances take traffic:
+The production image contains no Prisma CLI, schema or migrations (dev dependencies are pruned). `services/core-api/Dockerfile` therefore has a separate `migrate` stage. Run it once per release, as a one-off container or job, before the new instances take traffic:
 
 ```
-npx prisma migrate deploy
+docker build --target migrate -t besync-core-api-migrate:<sha> services/core-api
+docker run --rm -e DATABASE_URL=<connection string> besync-core-api-migrate:<sha>
 ```
+
+The container runs `pnpm exec prisma migrate deploy`. Build it from the same commit as the release image. Not yet exercised against a live database or a real `docker build`.
 
 Notes:
 
@@ -52,7 +55,7 @@ Notes:
 
 ## Logs
 
-Production logs are one JSON object per line. Application lines have `level`, `time`, `context`, `msg` and `reqId` when the log happens inside a request. Request logs come from Fastify (pino) and carry the same `reqId`. Set `LOG_LEVEL` (`info` by default in production) to change verbosity. Emails, phone numbers, tokens, Authorization and Cookie headers, request bodies and Vault contents are never written. To follow one request, search for its `reqId`.
+Production logs are one JSON object per line. Application lines have `level`, `time`, `context`, `msg` and `reqId` when the log happens inside a request. Request logs come from Fastify (pino) and carry the same `reqId`. Set `LOG_LEVEL` (`info` by default in production) to change verbosity. The logger masks emails, phone numbers (`+` followed by 8 to 15 digits), bearer tokens and JWTs in text, and masks values of fields named like password, token, secret, email, phone, otp, authorization, cookie, body or vault. Fastify request logs do not serialise headers or bodies and also redact Authorization and Cookie. Do not put personal data in log messages on purpose; masking is a safety net, not a guarantee for every free-text format. To follow one request, search for its `reqId`.
 
 ## Common incidents
 

@@ -67,6 +67,21 @@ RUN pnpm prisma:generate && pnpm run build
 RUN pnpm prune --prod
 
 # ============================================
+# MIGRATE STAGE (one-off job: docker build --target migrate)
+# The production image has no Prisma CLI or migrations; this stage does.
+# ============================================
+FROM base AS migrate
+
+RUN pnpm install --frozen-lockfile --ignore-scripts
+
+COPY prisma ./prisma
+COPY prisma.config.ts ./
+COPY src/common/config/load-env-files.ts ./src/common/config/load-env-files.ts
+
+# Needs DATABASE_URL in the environment
+CMD ["pnpm", "exec", "prisma", "migrate", "deploy"]
+
+# ============================================
 # PRODUCTION STAGE
 # ============================================
 FROM node:20-alpine AS production
