@@ -94,7 +94,8 @@ describe('email-collisions script', () => {
       await script.findCollisions(client);
 
       expect(client.query.mock.calls[0]?.[0]).toBe('BEGIN READ ONLY');
-      expect(statements).toEqual(['BEGIN', 'SELECT', 'ROLLBACK']);
+      expect(client.query.mock.calls[1]?.[0]).toBe("SET LOCAL statement_timeout = '30s'");
+      expect(statements).toEqual(['BEGIN', 'SET', 'SELECT', 'ROLLBACK']);
     });
 
     it('rolls back even when the query fails', async () => {

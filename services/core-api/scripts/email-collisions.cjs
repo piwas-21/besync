@@ -73,9 +73,17 @@ function buildReport(rows) {
   };
 }
 
+/**
+ * The query scans and groups the whole users table with no index on the normalised key, so on a
+ * large table it can run long; cap it so a support run cannot load the primary for minutes.
+ */
+const STATEMENT_TIMEOUT = '30s';
+
 async function findCollisions(client) {
   await client.query('BEGIN READ ONLY');
   try {
+    // SET LOCAL: scoped to this transaction, gone after ROLLBACK.
+    await client.query(`SET LOCAL statement_timeout = '${STATEMENT_TIMEOUT}'`);
     const { rows } = await client.query(COLLISION_QUERY);
     return buildReport(rows);
   } finally {
