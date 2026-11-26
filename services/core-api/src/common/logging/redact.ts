@@ -27,21 +27,34 @@ const SENSITIVE_KEYS = new Set([
   'verificationcode',
 ]);
 
-const EMAIL_RE = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
+// Local part capped at 64 and domain at 255 (RFC 5321): an unbounded run would be quadratic on hostile input.
+const EMAIL_RE = /[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,255}\.[A-Za-z]{2,}/g;
 const BEARER_RE = /\bBearer\s+[A-Za-z0-9._~+/=-]+/gi;
 const JWT_RE = /\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*/g;
 /**
  * Phone numbers: international (`+` then 8-15 digits) or national (leading 0, 9-15 digits, so
- * `0031...` too), with optional spaces, dots, dashes or brackets between digits. National
- * numbers must not sit inside another token (uuid segments, versions, IPs) and must not start a
- * dd-mm-yyyy / dd.mm.yyyy date or a uuid, and neither form may run into more digits or letters,
- * so epoch timestamps (they start with 1-9) and long numeric ids are left alone. `:` and `/`
- * may precede a number (`phone:06...`, `/users/06...`): a port never starts with 0. Every
- * quantifier is bounded and the lookaheads have a fixed length, so there is no ReDoS. When in
- * doubt this errs towards masking: a bare zero-led 9-15 digit number is masked even if it was an id.
+ * `0031...` too), with optional spaces, dots, dashes or brackets between digits. A national
+ * number may not continue another word (`\w` before it) or follow a decimal point after a digit
+ * (`1.0123456789` is a decimal; a decimal comma is ambiguous and masked, so comma lists never leak), but may follow `.`, `-`, `:`, `/` after a letter or after a
+ * digit-dash (`Tel.0612345678`, `user-0612345678`, `0612345678-0612345678`). It must not start a
+ * date (dd-mm-yyyy / dd.mm.yyyy with an optional HH:MM[:SS[.mmm]] time); a date shape that
+ * continues with more digits (`06-12-3456-78`, `06-12-3456 7890`) is NOT a date and is masked.
+ * Neither form may run into more digits or letters, so epoch timestamps (they start with 1-9) and
+ * long numeric ids are left alone. Ambiguous input is masked rather than leaked: a bare zero-led
+ * 9-15 digit number is masked even if it was an id. uuids (either case) are matched first as a
+ * whole by UUID_SRC and returned unchanged, so their digit-only segments are never mistaken for
+ * numbers (the uuid lookahead below is a second guard). Every quantifier is bounded and every
+ * lookahead has a bounded length, so there is no ReDoS.
  */
-const PHONE_RE =
-  /(?:\+\d(?:[ .()-]{0,2}\d){7,14}|(?<![\w.+-])(?!0\d[-.]\d{2}[-.]\d{4}(?!\d))(?!0[0-9a-f]{7}-[0-9a-f]{4}-[0-9a-f]{4}-)0\d(?:[ .()-]{0,2}\d){7,13})(?!\w)/g;
+const UUID_SRC =
+  '\\b[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\\b';
+const PHONE_SRC =
+  '\\+\\d(?:[ \u00a0./()-]{0,3}\\d){7,14}|(?<!\\w)(?<!\\d\\.)' +
+  // dd-mm-yyyy[ HH:MM[:SS[.mmm]]] not continued by more digits: that is a date, leave it alone
+  '(?!0\\d[-.]\\d{2}[-.]\\d{4}(?:[ T]\\d{2}:\\d{2}(?::\\d{2}(?:\\.\\d{1,3})?)?)?(?!\\w|[ .-]\\d))' +
+  '(?!0[0-9a-fA-F]{7}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-)' +
+  '0\\d(?:[ \u00a0./()-]{0,3}\\d){7,13}';
+const PHONE_RE = new RegExp(`(${UUID_SRC})|(?:${PHONE_SRC})(?!\\w)`, 'g');
 
 /** Pino `redact` paths for the Fastify request logger (headers and bodies are never logged). */
 export const PINO_REDACT_PATHS = [
@@ -62,7 +75,7 @@ export function redactString(text: string): string {
     .replace(BEARER_RE, `Bearer ${REDACTED}`)
     .replace(JWT_RE, REDACTED)
     .replace(EMAIL_RE, REDACTED)
-    .replace(PHONE_RE, REDACTED);
+    .replace(PHONE_RE, (match, uuid?: string) => (uuid ? match : REDACTED));
 }
 
 /** Error as a loggable object: name, message, stack and code (when present), all redacted. */
