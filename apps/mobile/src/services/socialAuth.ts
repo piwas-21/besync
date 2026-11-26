@@ -47,56 +47,79 @@ export interface SocialCredential {
   nonce?: string;
 }
 
-/** A cached nonce is dropped (and refetched) after this long; the server keeps it for 5 minutes. */
-export const NONCE_MAX_AGE_MS = 4 * 60 * 1000;
+/** A cached nonce is dropped (and refetched) after this long; the server keeps it for 5 minutes, so a taken nonce has 2 minutes left. */
+export const NONCE_MAX_AGE_MS = 3 * 60 * 1000;
 
 interface CachedNonce {
   nonce: string;
   fetchedAt: number;
 }
 
-const nonceCache = new Map<SocialNoncePurpose, CachedNonce>();
-const nonceInFlight = new Map<SocialNoncePurpose, Promise<void>>();
+/**
+ * Link and delete nonces are bound to the signed-in user on the server, so they are cached per
+ * (purpose, user); login nonces are anonymous. AuthContext tells us who is signed in.
+ */
+let nonceOwner: string | null = null;
+/** How often a mounted sign-in surface refreshes its nonce (well inside the max age). */
+export const NONCE_REFRESH_MS = 60 * 1000;
+
+const nonceKey = (purpose: SocialNoncePurpose): string =>
+  purpose === 'login' ? 'login' : `${purpose}:${nonceOwner ?? ''}`;
+
+const nonceCache = new Map<string, CachedNonce>();
+const nonceInFlight = new Map<string, Promise<void>>();
+
+/** Sets the signed-in user id (null when signed out); drops every user-bound nonce on a change. */
+export const setSocialNonceOwner = (userId: string | null): void => {
+  if (userId === nonceOwner) return;
+  nonceOwner = userId;
+  for (const key of [...nonceCache.keys()]) if (key !== 'login') nonceCache.delete(key);
+  for (const key of [...nonceInFlight.keys()]) if (key !== 'login') nonceInFlight.delete(key);
+};
 
 /**
  * Fetches a server nonce ahead of the click (call it when a sign-in surface mounts, and again
  * periodically): the click handler must reach the provider without awaiting the network, or web
  * browsers block the popup. A fresh cached nonce or a request in flight makes this a no-op; a
- * failed request is swallowed (sign-in then goes on without a server nonce).
+ * failed request is swallowed (sign-in then goes on without a server nonce). A response that
+ * arrives after the signed-in user changed is discarded.
  */
 export const prefetchSocialNonce = (purpose: SocialNoncePurpose): Promise<void> => {
-  const cached = nonceCache.get(purpose);
+  const key = nonceKey(purpose);
+  const cached = nonceCache.get(key);
   if (cached && Date.now() - cached.fetchedAt < NONCE_MAX_AGE_MS) return Promise.resolve();
-  const pending = nonceInFlight.get(purpose);
+  const pending = nonceInFlight.get(key);
   if (pending) return pending;
-  const request = authApi
+  const request: Promise<void> = authApi
     .getSocialNonce(purpose)
     .then(({ nonce }) => {
-      if (typeof nonce === 'string' && nonce.length > 0) {
-        nonceCache.set(purpose, { nonce, fetchedAt: Date.now() });
+      if (typeof nonce === 'string' && nonce.length > 0 && nonceKey(purpose) === key) {
+        nonceCache.set(key, { nonce, fetchedAt: Date.now() });
       }
     })
     .catch(() => undefined)
     .finally(() => {
-      nonceInFlight.delete(purpose);
+      if (nonceInFlight.get(key) === request) nonceInFlight.delete(key);
     });
-  nonceInFlight.set(purpose, request);
+  nonceInFlight.set(key, request);
   return request;
 };
 
 /** Synchronously takes the ready nonce (single use) and starts fetching the next one. */
 const takeNonce = (purpose: SocialNoncePurpose): string | undefined => {
-  const cached = nonceCache.get(purpose);
-  nonceCache.delete(purpose);
+  const key = nonceKey(purpose);
+  const cached = nonceCache.get(key);
+  nonceCache.delete(key);
   void prefetchSocialNonce(purpose);
   if (!cached || Date.now() - cached.fetchedAt >= NONCE_MAX_AGE_MS) return undefined;
   return cached.nonce;
 };
 
-/** Test helper: forget cached nonces. */
+/** Test helper: forget cached nonces and the signed-in user. */
 export const resetSocialNonceCache = (): void => {
   nonceCache.clear();
   nonceInFlight.clear();
+  nonceOwner = null;
 };
 
 

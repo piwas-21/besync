@@ -6,7 +6,8 @@ jest.mock('../../services/socialAuth', () => ({
   isAppleAvailable: async () => true,
   signInWithProvider: jest.fn(),
   prefetchSocialNonce: jest.fn(async () => undefined),
-  NONCE_MAX_AGE_MS: 240000,
+  NONCE_REFRESH_MS: 60000,
+  setSocialNonceOwner: jest.fn(),
 }));
 jest.mock('expo-apple-authentication', () => ({
   AppleAuthenticationButton: () => null,
@@ -14,6 +15,7 @@ jest.mock('expo-apple-authentication', () => ({
   AppleAuthenticationButtonStyle: { WHITE: 0 },
 }));
 
+import { prefetchSocialNonce } from '../../services/socialAuth';
 import { SocialAuthButtons } from '../SocialAuthButtons';
 
 jest.setTimeout(20000);
@@ -29,5 +31,24 @@ describe('Apple button wrapper accessibility', () => {
     const disabled = screen.getByTestId('apple-sign-in-wrapper');
     expect(disabled.props.accessibilityState).toEqual({ disabled: true });
     expect(disabled.props.pointerEvents).toBe('none');
+  });
+});
+
+describe('nonce prefetch', () => {
+  it('prefetches on mount and refreshes every 60 seconds until unmount', () => {
+    jest.useFakeTimers();
+    try {
+      (prefetchSocialNonce as jest.Mock).mockClear();
+      const { unmount } = render(<SocialAuthButtons purpose="delete" onCredential={jest.fn()} onError={jest.fn()} />);
+      expect(prefetchSocialNonce).toHaveBeenCalledWith('delete');
+      expect(prefetchSocialNonce).toHaveBeenCalledTimes(1);
+      jest.advanceTimersByTime(60_000);
+      expect(prefetchSocialNonce).toHaveBeenCalledTimes(2);
+      unmount();
+      jest.advanceTimersByTime(120_000);
+      expect(prefetchSocialNonce).toHaveBeenCalledTimes(2);
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });

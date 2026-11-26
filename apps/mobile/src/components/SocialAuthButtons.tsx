@@ -16,7 +16,7 @@ import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'rea
 import * as AppleAuthentication from 'expo-apple-authentication';
 import { COLORS, FONT_SIZES, SPACING } from '../constants';
 import {
-  NONCE_MAX_AGE_MS,
+  NONCE_REFRESH_MS,
   prefetchSocialNonce,
   SocialCredential,
   signInWithProvider,
@@ -52,7 +52,7 @@ export const SocialAuthButtons: React.FC<Props> = ({
   // Have a server nonce ready before the click (a popup must open without awaiting the network).
   React.useEffect(() => {
     void prefetchSocialNonce(purpose);
-    const timer = setInterval(() => void prefetchSocialNonce(purpose), NONCE_MAX_AGE_MS / 2);
+    const timer = setInterval(() => void prefetchSocialNonce(purpose), NONCE_REFRESH_MS);
     return () => clearInterval(timer);
   }, [purpose]);
 

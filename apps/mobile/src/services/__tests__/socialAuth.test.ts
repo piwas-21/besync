@@ -38,6 +38,7 @@ import {
   signInWithGoogle,
   prefetchSocialNonce,
   resetSocialNonceCache,
+  setSocialNonceOwner,
   signInWithProvider,
 } from '../socialAuth';
 
@@ -272,14 +273,14 @@ describe('nonce prefetch', () => {
     expect((await signInWithGoogle())?.nonce).toBe('n2');
   });
 
-  it('refetches when the cached nonce is older than 4 minutes and never sends the stale one', async () => {
+  it('refetches when the cached nonce is older than 3 minutes and never sends the stale one', async () => {
     jest.useFakeTimers();
     try {
       mockGetSocialNonce
         .mockResolvedValueOnce({ nonce: 'old', expiresIn: 300 })
         .mockResolvedValueOnce({ nonce: 'new', expiresIn: 300 });
       await prefetchSocialNonce('login');
-      jest.setSystemTime(Date.now() + 5 * 60 * 1000);
+      jest.setSystemTime(Date.now() + 4 * 60 * 1000);
       await prefetchSocialNonce('login');
       expect(mockGetSocialNonce).toHaveBeenCalledTimes(2);
       expect((await signInWithGoogle())?.nonce).toBe('new');
@@ -293,5 +294,40 @@ describe('nonce prefetch', () => {
     await prefetchSocialNonce('login');
     await prefetchSocialNonce('delete');
     expect((await signInWithProvider('google', 'delete'))?.nonce).toBe('n-delete');
+  });
+});
+
+describe('nonce ownership', () => {
+  beforeEach(() => {
+    process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID = '123-abc.apps.googleusercontent.com';
+    mockPromptAsync.mockResolvedValue({ type: 'success', params: { code: 'c' } });
+    mockExchangeCodeAsync.mockResolvedValue({ idToken: 'g' });
+    mockGetSocialNonce.mockImplementation(async (purpose: string) => ({ nonce: `n-${purpose}`, expiresIn: 300 }));
+  });
+
+  it('user B never gets the delete nonce prefetched for user A', async () => {
+    setSocialNonceOwner('A');
+    await prefetchSocialNonce('delete');
+    setSocialNonceOwner(null); // logout
+    setSocialNonceOwner('B');
+    expect((await signInWithProvider('google', 'delete'))?.nonce).toBeUndefined();
+  });
+
+  it('discards an in-flight refill that lands after the user changed', async () => {
+    let resolveFetch: (v: { nonce: string; expiresIn: number }) => void = () => undefined;
+    mockGetSocialNonce.mockImplementationOnce(() => new Promise((r) => { resolveFetch = r; }));
+    setSocialNonceOwner('A');
+    const refill = prefetchSocialNonce('delete');
+    setSocialNonceOwner('B');
+    resolveFetch({ nonce: 'A-late', expiresIn: 300 });
+    await refill;
+    expect((await signInWithProvider('google', 'delete'))?.nonce).toBeUndefined();
+  });
+
+  it('keeps the anonymous login nonce across user changes', async () => {
+    await prefetchSocialNonce('login');
+    setSocialNonceOwner('A');
+    setSocialNonceOwner(null);
+    expect((await signInWithProvider('google', 'login'))?.nonce).toBe('n-login');
   });
 });
