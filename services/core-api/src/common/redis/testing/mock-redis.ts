@@ -40,7 +40,15 @@ export function createMockRedisService(client: MockRedisClient = createMockClien
     );
   Object.assign(client, { status: 'ready', eval: evalWithExactTime });
   const service = new RedisService({ get: jest.fn() } as never);
-  Object.assign(service, { client });
+  // Lifecycle hooks neutralised: a spec that starts a Nest app (`app.init()`) would otherwise run
+  // the real onModuleInit, which swaps the mock client for a real ioredis connection to
+  // localhost:6379 (slow, machine-dependent, NOAUTH noise, and the data no longer lives in the
+  // mock dataset). RedisService's own lifecycle is tested against `new RedisService` directly.
+  Object.assign(service, {
+    client,
+    onModuleInit: async () => undefined,
+    onModuleDestroy: async () => undefined,
+  });
   return service;
 }
 
@@ -81,6 +89,11 @@ export function adapterClients(dataset: MockRedisClient, instances = 2) {
 /** A RedisService that is not connected: every consumer must use its in-memory fallback. */
 export function createDisconnectedRedisService(): RedisService {
   const service = new RedisService({ get: jest.fn() } as never);
-  Object.assign(service, { client: { status: 'end' } });
+  // Hooks neutralised as in createMockRedisService: `app.init()` must not dial a real Redis.
+  Object.assign(service, {
+    client: { status: 'end' },
+    onModuleInit: async () => undefined,
+    onModuleDestroy: async () => undefined,
+  });
   return service;
 }

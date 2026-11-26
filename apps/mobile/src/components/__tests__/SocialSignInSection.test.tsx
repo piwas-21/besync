@@ -77,6 +77,8 @@ beforeAll(async () => {
   fireEvent.press(await screen.findByLabelText('Continue with Google', {}, { timeout: 45000 }));
   await screen.findByText(/already exists/, {}, { timeout: 45000 }); // also loads the error-feedback path
   warmUp.unmount();
+  // The warm-up's rejection default must not leak into the tests; each test sets what it needs.
+  mockSocialLogin.mockReset();
 }, 60000);
 
 beforeEach(() => {
