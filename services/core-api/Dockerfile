@@ -9,11 +9,11 @@ FROM node:20-alpine AS base
 WORKDIR /app
 
 # Install pnpm and dependencies for node-gyp (native modules)
-RUN corepack enable && corepack prepare pnpm@8.15.0 --activate
+RUN corepack enable && corepack prepare pnpm@9.15.0 --activate
 RUN apk add --no-cache python3 make g++
 
 # Copy package files
-COPY package.json ./
+COPY package.json pnpm-lock.yaml ./
 
 # ============================================
 # DEVELOPMENT STAGE
@@ -21,12 +21,12 @@ COPY package.json ./
 FROM base AS development
 
 # Install all dependencies (including devDependencies)
-# In development, we use npm install as fallback since pnpm workspace
-# requires root lockfile which isn't available in isolated container build
-RUN pnpm install --ignore-scripts
+# core-api has its own pnpm-lock.yaml (see CLAUDE.md), so the install is reproducible.
+RUN pnpm install --frozen-lockfile --ignore-scripts
 
 # Copy source code
 COPY . .
+RUN pnpm prisma:generate
 
 # Expose ports
 EXPOSE 3000 9229
@@ -40,10 +40,11 @@ CMD ["pnpm", "run", "start:dev"]
 FROM base AS test
 
 # Install all dependencies
-RUN pnpm install --ignore-scripts
+RUN pnpm install --frozen-lockfile --ignore-scripts
 
 # Copy source code
 COPY . .
+RUN pnpm prisma:generate
 
 # Run tests with coverage
 CMD ["pnpm", "run", "test:cov"]
@@ -54,13 +55,13 @@ CMD ["pnpm", "run", "test:cov"]
 FROM base AS build
 
 # Install all dependencies
-RUN pnpm install --ignore-scripts
+RUN pnpm install --frozen-lockfile --ignore-scripts
 
 # Copy source code
 COPY . .
 
 # Build the application
-RUN pnpm run build
+RUN pnpm prisma:generate && pnpm run build
 
 # Prune dev dependencies
 RUN pnpm prune --prod
@@ -99,4 +100,4 @@ HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
     CMD curl -f http://localhost:3000/api/v1/health || exit 1
 
 # Start the application
-CMD ["node", "dist/main.js"]
+CMD ["node", "dist/src/main.js"]
