@@ -14,7 +14,9 @@ describe('SendSignalDto', () => {
   const errorsFor = (data: Record<string, unknown>) => validate(build(data));
 
   it('accepts a UUID and a 10-500 character message', async () => {
-    expect(await errorsFor({ toUserId: UUID, message: 'I love your hiking photos!' })).toHaveLength(0);
+    expect(await errorsFor({ toUserId: UUID, message: 'I love your hiking photos!' })).toHaveLength(
+      0
+    );
     expect(await errorsFor({ toUserId: UUID, message: 'x'.repeat(10) })).toHaveLength(0);
     expect(await errorsFor({ toUserId: UUID, message: 'x'.repeat(500) })).toHaveLength(0);
   });
@@ -37,7 +39,7 @@ describe('SendSignalDto', () => {
   it('does not let padding whitespace push a long message under the limit check', async () => {
     // 495 real chars + padding: valid once trimmed
     expect(
-      await errorsFor({ toUserId: UUID, message: ` ${'x'.repeat(495)} `.padEnd(600, ' ') }),
+      await errorsFor({ toUserId: UUID, message: ` ${'x'.repeat(495)} `.padEnd(600, ' ') })
     ).toHaveLength(0);
   });
 

@@ -48,7 +48,7 @@ describe('SoulVerificationService', () => {
     Promise.resolve({
       ok: true,
       arrayBuffer: () => Promise.resolve(new ArrayBuffer(100)),
-    }),
+    })
   ) as jest.Mock;
 
   beforeEach(async () => {
@@ -313,13 +313,17 @@ describe('SoulVerificationService', () => {
 
       const outcome = await service.submitSelfie(USER, request.id, selfie);
 
-      expect(outcome).toMatchObject({ id: request.id, status: VerificationStatus.VERIFIED, verified: true });
+      expect(outcome).toMatchObject({
+        id: request.id,
+        status: VerificationStatus.VERIFIED,
+        verified: true,
+      });
       expect(mockPrisma.user.update).toHaveBeenCalledWith({
         where: { id: USER },
         data: { photoVerified: true, photoVerifiedPhotoId: LEAD_ID },
       });
       expect((await service.getVerificationStatus(request.id))?.status).toBe(
-        VerificationStatus.VERIFIED,
+        VerificationStatus.VERIFIED
       );
     });
 
@@ -364,7 +368,7 @@ describe('SoulVerificationService', () => {
         await service.submitSelfie(USER, request.id, selfie);
 
         expect((await service.getVerificationStatus(request.id))?.status).toBe(
-          VerificationStatus.RETRY,
+          VerificationStatus.RETRY
         );
       });
 
@@ -400,12 +404,12 @@ describe('SoulVerificationService', () => {
           const request = await service.createVerificationRequest(USER);
 
           await expect(service.submitSelfie(USER, request.id, selfie)).rejects.toThrow(
-            /JPEG or PNG/,
+            /JPEG or PNG/
           );
           expect(mockSend).not.toHaveBeenCalled();
           expect(global.fetch).not.toHaveBeenCalled();
           expect((await service.getVerificationStatus(request.id))?.attempts).toBe(0);
-        },
+        }
       );
 
       it.each(['jpg', 'jpeg', 'png', 'JPG'])('a .%s lead photo is compared', async (ext) => {
@@ -435,19 +439,19 @@ describe('SoulVerificationService', () => {
         mockSend.mockClear();
 
         await expect(service.submitSelfie(USER, request.id, selfie)).rejects.toThrow(
-          /Too many attempts/,
+          /Too many attempts/
         );
         expect(mockSend).not.toHaveBeenCalled();
       });
 
       it('parallel uploads cannot exceed the cap', async () => {
         mockSend.mockImplementation(
-          () => new Promise((_, reject) => setImmediate(() => reject(new Error('aws down')))),
+          () => new Promise((_, reject) => setImmediate(() => reject(new Error('aws down'))))
         );
         const request = await service.createVerificationRequest(USER);
 
         const results = await Promise.allSettled(
-          Array.from({ length: 10 }, () => service.submitSelfie(USER, request.id, selfie)),
+          Array.from({ length: 10 }, () => service.submitSelfie(USER, request.id, selfie))
         );
 
         expect(mockSend).toHaveBeenCalledTimes(3);
@@ -460,7 +464,7 @@ describe('SoulVerificationService', () => {
 
         for (let i = 0; i < 5; i++) {
           await expect(service.submitSelfie(USER, request.id, selfie)).rejects.toThrow(
-            /profile photo/,
+            /profile photo/
           );
         }
         expect((await service.getVerificationStatus(request.id))?.attempts).toBe(0);
@@ -475,12 +479,7 @@ describe('SoulVerificationService', () => {
 
       expect(mockPrisma.photo.findFirst).toHaveBeenCalledWith({
         where: { profile: { userId: USER } },
-        orderBy: [
-          { isPrimary: 'desc' },
-          { order: 'asc' },
-          { createdAt: 'asc' },
-          { id: 'asc' },
-        ],
+        orderBy: [{ isPrimary: 'desc' }, { order: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }],
         select: { id: true, url: true },
       });
       // the stored final (immutable) URL, never a staging key
@@ -488,12 +487,24 @@ describe('SoulVerificationService', () => {
     });
 
     it.each([
-      ['faces do not match', () => mockSend.mockResolvedValue({ FaceMatches: [] }), VerificationStatus.FAILED],
-      ['similarity is too low', () => mockSend.mockResolvedValue({ FaceMatches: [{ Similarity: 50 }] }), VerificationStatus.FAILED],
+      [
+        'faces do not match',
+        () => mockSend.mockResolvedValue({ FaceMatches: [] }),
+        VerificationStatus.FAILED,
+      ],
+      [
+        'similarity is too low',
+        () => mockSend.mockResolvedValue({ FaceMatches: [{ Similarity: 50 }] }),
+        VerificationStatus.FAILED,
+      ],
       ['AWS fails', () => mockSend.mockRejectedValue(new Error('down')), VerificationStatus.ERROR],
       [
         'no face is found',
-        () => mockSend.mockRejectedValue({ name: 'InvalidParameterException', message: 'No face detected' }),
+        () =>
+          mockSend.mockRejectedValue({
+            name: 'InvalidParameterException',
+            message: 'No face detected',
+          }),
         VerificationStatus.RETRY,
       ],
     ])('does not persist anything when %s', async (_label, arrange, status) => {
@@ -514,7 +525,7 @@ describe('SoulVerificationService', () => {
 
       await expect(service.submitSelfie(USER, request.id, selfie)).rejects.toThrow('db down');
       expect((await service.getVerificationStatus(request.id))?.status).toBe(
-        VerificationStatus.PENDING,
+        VerificationStatus.PENDING
       );
     });
 
@@ -522,10 +533,10 @@ describe('SoulVerificationService', () => {
       const request = await service.createVerificationRequest('someone-else');
 
       await expect(service.submitSelfie(USER, request.id, selfie)).rejects.toThrow(
-        BadRequestException,
+        BadRequestException
       );
       await expect(service.submitSelfie(USER, 'unknown', selfie)).rejects.toThrow(
-        BadRequestException,
+        BadRequestException
       );
       expect(mockSend).not.toHaveBeenCalled();
       expect(mockPrisma.user.update).not.toHaveBeenCalled();
@@ -540,7 +551,7 @@ describe('SoulVerificationService', () => {
         await expect(service.submitSelfie(USER, request.id, selfie)).rejects.toThrow(/expired/);
         expect(mockSend).not.toHaveBeenCalled();
         expect((await service.getVerificationStatus(request.id))?.status).toBe(
-          VerificationStatus.EXPIRED,
+          VerificationStatus.EXPIRED
         );
       } finally {
         jest.useRealTimers();
@@ -573,7 +584,7 @@ describe('SoulVerificationService', () => {
 
         await expect(service.getVerificationStatus(request.id)).resolves.toBeNull();
         await expect(service.submitSelfie(USER, request.id, selfie)).rejects.toThrow(
-          /Invalid verification request/,
+          /Invalid verification request/
         );
       } finally {
         jest.useRealTimers();
@@ -590,10 +601,10 @@ describe('SoulVerificationService', () => {
       match();
 
       await expect(service.submitSelfie(USER, verified.id, selfie)).rejects.toThrow(
-        BadRequestException,
+        BadRequestException
       );
       await expect(service.submitSelfie(USER, failed.id, selfie)).rejects.toThrow(
-        BadRequestException,
+        BadRequestException
       );
       await expect(service.submitSelfie(USER, errored.id, selfie)).resolves.toMatchObject({
         verified: true,
@@ -604,13 +615,11 @@ describe('SoulVerificationService', () => {
       mockPrisma.photo.findFirst.mockResolvedValue(null);
       const request = await service.createVerificationRequest(USER);
 
-      await expect(service.submitSelfie(USER, request.id, selfie)).rejects.toThrow(
-        /profile photo/,
-      );
+      await expect(service.submitSelfie(USER, request.id, selfie)).rejects.toThrow(/profile photo/);
       expect(mockSend).not.toHaveBeenCalled();
       // and the request stays usable
       expect((await service.getVerificationStatus(request.id))?.status).toBe(
-        VerificationStatus.PENDING,
+        VerificationStatus.PENDING
       );
     });
   });
@@ -626,7 +635,7 @@ describe('SoulVerificationService', () => {
       new SoulVerificationService(
         { get: (key: string) => config[key] } as any,
         mockPrisma,
-        new RecordStoreService(redisService),
+        new RecordStoreService(redisService)
       );
     let instanceA: SoulVerificationService;
     let instanceB: SoulVerificationService;
@@ -656,7 +665,7 @@ describe('SoulVerificationService', () => {
       });
       // and instance A sees the new status
       expect((await instanceA.getVerificationStatus(request.id))?.status).toBe(
-        VerificationStatus.VERIFIED,
+        VerificationStatus.VERIFIED
       );
     });
 
@@ -666,20 +675,22 @@ describe('SoulVerificationService', () => {
       await instanceB.submitSelfie(USER, request.id, selfie);
       mockSend.mockClear();
 
-      await expect(instanceA.submitSelfie(USER, request.id, selfie)).rejects.toThrow(/already used/);
+      await expect(instanceA.submitSelfie(USER, request.id, selfie)).rejects.toThrow(
+        /already used/
+      );
       expect(mockSend).not.toHaveBeenCalled();
     });
 
     it('the per-request cap is shared: 10 parallel uploads over BOTH instances reach Rekognition 3 times', async () => {
       mockSend.mockImplementation(
-        () => new Promise((_, reject) => setImmediate(() => reject(new Error('aws down')))),
+        () => new Promise((_, reject) => setImmediate(() => reject(new Error('aws down'))))
       );
       const request = await instanceA.createVerificationRequest(USER);
 
       const results = await Promise.allSettled(
         Array.from({ length: 10 }, (_, i) =>
-          (i % 2 === 0 ? instanceA : instanceB).submitSelfie(USER, request.id, selfie),
-        ),
+          (i % 2 === 0 ? instanceA : instanceB).submitSelfie(USER, request.id, selfie)
+        )
       );
 
       expect(mockSend).toHaveBeenCalledTimes(3);
@@ -692,7 +703,7 @@ describe('SoulVerificationService', () => {
 
       for (const instance of [instanceA, instanceB]) {
         await expect(instance.submitSelfie(USER, request.id, selfie)).rejects.toThrow(
-          /Invalid verification request/,
+          /Invalid verification request/
         );
       }
       expect(mockSend).not.toHaveBeenCalled();
@@ -704,7 +715,9 @@ describe('SoulVerificationService', () => {
       const request = await instanceA.createVerificationRequest(USER);
 
       for (let i = 0; i < 5; i++) {
-        await expect(instanceB.submitSelfie(USER, request.id, selfie)).rejects.toThrow(/profile photo/);
+        await expect(instanceB.submitSelfie(USER, request.id, selfie)).rejects.toThrow(
+          /profile photo/
+        );
       }
 
       expect((await instanceA.getVerificationStatus(request.id))?.attempts).toBe(0);
@@ -715,7 +728,11 @@ describe('SoulVerificationService', () => {
 
       const client = (instanceA as any).records.redis.getClient();
       const key = `selfie:request:${request.id}`;
-      expect(await client.hgetall(key)).toMatchObject({ userId: USER, status: 'pending', attempts: '0' });
+      expect(await client.hgetall(key)).toMatchObject({
+        userId: USER,
+        status: 'pending',
+        attempts: '0',
+      });
       const ttlMs = await client.pttl(key);
       expect(ttlMs).toBeGreaterThan(15 * 60 * 1000);
       expect(ttlMs).toBeLessThanOrEqual(30 * 60 * 1000);

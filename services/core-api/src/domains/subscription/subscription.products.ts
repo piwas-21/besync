@@ -26,5 +26,7 @@ export const PREMIUM_PRODUCTS: Readonly<Record<string, PremiumProduct>> = {
 export function getPremiumProduct(productId: string | null | undefined): PremiumProduct | null {
   if (!productId) return null;
   const key = productId.split(':')[0] ?? '';
-  return Object.prototype.hasOwnProperty.call(PREMIUM_PRODUCTS, key) ? (PREMIUM_PRODUCTS[key] ?? null) : null;
+  return Object.prototype.hasOwnProperty.call(PREMIUM_PRODUCTS, key)
+    ? (PREMIUM_PRODUCTS[key] ?? null)
+    : null;
 }

@@ -41,9 +41,7 @@ describe('AuthController', () => {
 
     const module: TestingModule = await Test.createTestingModule({
       controllers: [AuthController],
-      providers: [
-        { provide: AuthService, useValue: mockAuthService },
-      ],
+      providers: [{ provide: AuthService, useValue: mockAuthService }],
     })
       .overrideGuard(JwtAuthGuard)
       .useValue({ canActivate: () => true })
@@ -191,7 +189,10 @@ describe('AuthController', () => {
 
   describe('logout', () => {
     it('should delegate to authService.logout with user ID, JTI, session id and refresh token', async () => {
-      mockAuthService.logout.mockResolvedValue({ success: true, message: 'Logged out successfully' });
+      mockAuthService.logout.mockResolvedValue({
+        success: true,
+        message: 'Logged out successfully',
+      });
 
       const result = await controller.logout(mockReq, { refreshToken: 'refresh-token-value-1234' });
 

@@ -1,9 +1,9 @@
 /**
  * Chat WebSocket Gateway
- * 
+ *
  * Real-time messaging using Socket.IO
  * Handles: message sending, typing indicators, read receipts
- * 
+ *
  * @module Communication/Chat
  */
 
@@ -28,12 +28,7 @@ import { AuthService } from '../../identity/services/auth.service';
 import { SessionEventsService } from '../../identity/services/session-events.service';
 import { resolveCorsOrigins } from '../../identity/config/runtime-env';
 import { NotificationsService } from '../../notifications/services/notifications.service';
-import {
-  SendMessageDto,
-  MarkReadDto,
-  TypingIndicatorDto,
-  JoinConversationDto,
-} from '../dto';
+import { SendMessageDto, MarkReadDto, TypingIndicatorDto, JoinConversationDto } from '../dto';
 
 // WebSocket events
 export const WS_EVENTS = {
@@ -75,15 +70,13 @@ interface AuthenticatedSocket extends Socket {
     // arrives (after ConfigModule loaded .env), not when this decorator runs at import.
     origin: (
       origin: string | undefined,
-      callback: (error: Error | null, allow?: boolean) => void,
+      callback: (error: Error | null, allow?: boolean) => void
     ) => callback(null, !origin || resolveCorsOrigins(process.env).includes(origin)),
     credentials: true,
   },
 })
 @UseFilters(SentryWsExceptionFilter)
-export class ChatGateway
-  implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect
-{
+export class ChatGateway implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect {
   @WebSocketServer()
   server!: Server;
 
@@ -100,7 +93,7 @@ export class ChatGateway
     private readonly safetyEvents: SafetyEventsService,
     private readonly notifications: NotificationsService,
     private readonly authService: AuthService,
-    private readonly sessionEvents: SessionEventsService,
+    private readonly sessionEvents: SessionEventsService
   ) {}
 
   afterInit() {
@@ -203,7 +196,7 @@ export class ChatGateway
   @SubscribeMessage(WS_EVENTS.APP_STATE)
   handleAppState(
     @ConnectedSocket() client: AuthenticatedSocket,
-    @MessageBody() data: { foreground?: unknown },
+    @MessageBody() data: { foreground?: unknown }
   ) {
     if (!client.userId) {
       return { error: 'Not authenticated' };
@@ -221,7 +214,7 @@ export class ChatGateway
   @SubscribeMessage(WS_EVENTS.JOIN_CONVERSATION)
   async handleJoinConversation(
     @ConnectedSocket() client: AuthenticatedSocket,
-    @MessageBody() data: JoinConversationDto,
+    @MessageBody() data: JoinConversationDto
   ) {
     const userId = client.userId;
     if (!userId) {
@@ -258,7 +251,7 @@ export class ChatGateway
   @SubscribeMessage(WS_EVENTS.LEAVE_CONVERSATION)
   handleLeaveConversation(
     @ConnectedSocket() client: AuthenticatedSocket,
-    @MessageBody() data: JoinConversationDto,
+    @MessageBody() data: JoinConversationDto
   ) {
     client.leave(`conversation:${data.conversationId}`);
     return { success: true };
@@ -270,7 +263,7 @@ export class ChatGateway
   @SubscribeMessage(WS_EVENTS.SEND_MESSAGE)
   async handleSendMessage(
     @ConnectedSocket() client: AuthenticatedSocket,
-    @MessageBody() data: SendMessageDto,
+    @MessageBody() data: SendMessageDto
   ) {
     const userId = client.userId;
     if (!userId) {
@@ -282,9 +275,7 @@ export class ChatGateway
       const message = await this.chatService.sendMessage(userId, data);
 
       // Broadcast to conversation room
-      this.server
-        .to(`conversation:${data.conversationId}`)
-        .emit(WS_EVENTS.NEW_MESSAGE, message);
+      this.server.to(`conversation:${data.conversationId}`).emit(WS_EVENTS.NEW_MESSAGE, message);
 
       // Push the recipient if they are not in the room (fire-and-forget)
       void this.pushIfRecipientAway(data.conversationId, userId);
@@ -311,7 +302,7 @@ export class ChatGateway
   @SubscribeMessage(WS_EVENTS.MARK_READ)
   async handleMarkRead(
     @ConnectedSocket() client: AuthenticatedSocket,
-    @MessageBody() data: MarkReadDto,
+    @MessageBody() data: MarkReadDto
   ) {
     const userId = client.userId;
     if (!userId) {
@@ -350,7 +341,7 @@ export class ChatGateway
   @SubscribeMessage(WS_EVENTS.TYPING)
   async handleTyping(
     @ConnectedSocket() client: AuthenticatedSocket,
-    @MessageBody() data: TypingIndicatorDto,
+    @MessageBody() data: TypingIndicatorDto
   ) {
     const userId = client.userId;
     if (!userId) {
@@ -371,13 +362,11 @@ export class ChatGateway
     }
 
     // Broadcast typing status to conversation room (except sender)
-    client
-      .to(`conversation:${data.conversationId}`)
-      .emit(WS_EVENTS.USER_TYPING, {
-        userId,
-        isTyping: data.isTyping,
-        conversationId: data.conversationId,
-      });
+    client.to(`conversation:${data.conversationId}`).emit(WS_EVENTS.USER_TYPING, {
+      userId,
+      isTyping: data.isTyping,
+      conversationId: data.conversationId,
+    });
 
     return { success: true };
   }
@@ -440,7 +429,7 @@ export class ChatGateway
    */
   private async broadcastPresence(
     userId: string,
-    event: typeof WS_EVENTS.USER_ONLINE | typeof WS_EVENTS.USER_OFFLINE,
+    event: typeof WS_EVENTS.USER_ONLINE | typeof WS_EVENTS.USER_OFFLINE
   ) {
     try {
       const peerIds = await this.chatService.getPresencePeerIds(userId);

@@ -6,12 +6,7 @@
  * @module Common/Redis
  */
 
-import {
-  Injectable,
-  OnModuleInit,
-  OnModuleDestroy,
-  Logger,
-} from '@nestjs/common';
+import { Injectable, OnModuleInit, OnModuleDestroy, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import Redis from 'ioredis';
 import { redisRetryDelayMs, resolveRedisCommandTimeoutMs, resolveRedisUrl } from './redis-config';
@@ -35,11 +30,15 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
   constructor(private readonly configService: ConfigService) {}
 
   async onModuleInit() {
-    const redisUrl = resolveRedisUrl({ REDIS_URL: this.configService.get<string>('REDIS_URL') }) ?? DEFAULT_REDIS_URL;
+    const redisUrl =
+      resolveRedisUrl({ REDIS_URL: this.configService.get<string>('REDIS_URL') }) ??
+      DEFAULT_REDIS_URL;
 
     this.client = new Redis(redisUrl, {
       // A command that takes longer is rejected: a slow Redis must not stall callers (or DB transactions).
-      commandTimeout: resolveRedisCommandTimeoutMs(this.configService.get<string>('REDIS_COMMAND_TIMEOUT_MS')),
+      commandTimeout: resolveRedisCommandTimeoutMs(
+        this.configService.get<string>('REDIS_COMMAND_TIMEOUT_MS')
+      ),
       // Production: keep reconnecting (capped backoff) so a Redis restart does not leave this
       // instance on in-memory fallbacks until it is restarted itself.
       retryStrategy: (times) => {
@@ -149,7 +148,7 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
   async runScript<T = unknown>(
     script: string,
     keys: readonly string[],
-    args: ReadonlyArray<string | number>,
+    args: ReadonlyArray<string | number>
   ): Promise<T | null> {
     if (!this.isConnected()) return null;
     const result = await this.client.eval(script, keys.length, ...keys, ...args.map(String));
@@ -171,11 +170,7 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
   }
 
   /** Create or overwrite a hash together with its expiry, in one MULTI. False when not connected. */
-  async hsetWithTtl(
-    key: string,
-    fields: Record<string, string>,
-    ttlMs: number,
-  ): Promise<boolean> {
+  async hsetWithTtl(key: string, fields: Record<string, string>, ttlMs: number): Promise<boolean> {
     if (!this.isConnected()) return false;
     const results = await this.client.multi().del(key).hset(key, fields).pexpire(key, ttlMs).exec();
     // exec() resolves even when one queued command failed: surface that, a record without

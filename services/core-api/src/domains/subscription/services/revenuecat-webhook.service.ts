@@ -14,7 +14,10 @@
 
 import { BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { PrismaService } from '../../../common/prisma/prisma.service';
-import { SubscriptionEnvironment, SubscriptionStatus } from '../../../../prisma/generated/prisma/enums';
+import {
+  SubscriptionEnvironment,
+  SubscriptionStatus,
+} from '../../../../prisma/generated/prisma/enums';
 import { getPremiumProduct } from '../subscription.products';
 import { EntitlementService, EntitlementTx, PendingRefund } from './entitlement.service';
 import { RevenueCatClient, RevenueCatPurchase, mapStore } from './revenuecat.client';
@@ -33,7 +36,9 @@ function asString(value: unknown): string | null {
 }
 
 function asUserIds(value: unknown): string[] {
-  return Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string' && UUID_RE.test(v)) : [];
+  return Array.isArray(value)
+    ? value.filter((v): v is string => typeof v === 'string' && UUID_RE.test(v))
+    : [];
 }
 
 /** Thrown inside the event transaction to roll it back and answer 200 without recording the event. */
@@ -50,14 +55,16 @@ export class RevenueCatWebhookService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly entitlement: EntitlementService,
-    private readonly revenueCat: RevenueCatClient,
+    private readonly revenueCat: RevenueCatClient
   ) {}
 
   async handle(payload: unknown): Promise<WebhookResult> {
     const event = this.parseEvent(payload);
 
     if (event.environment === 'SANDBOX' && !this.entitlement.isSandboxAllowed()) {
-      this.logger.warn(`Ignoring SANDBOX RevenueCat event ${event.id} (${event.type}) in production`);
+      this.logger.warn(
+        `Ignoring SANDBOX RevenueCat event ${event.id} (${event.type}) in production`
+      );
       return { status: 'ignored', reason: 'sandbox_in_production' };
     }
 
@@ -85,7 +92,7 @@ export class RevenueCatWebhookService {
     const transactionId = asString(event.transaction_id);
     if (!product || !store || !transactionId) {
       this.logger.warn(
-        `Ignoring purchase event ${event.id}: product=${String(event.product_id)} store=${String(event.store)} transaction=${String(transactionId)}`,
+        `Ignoring purchase event ${event.id}: product=${String(event.product_id)} store=${String(event.store)} transaction=${String(transactionId)}`
       );
       return { status: 'ignored', reason: 'unknown_product_or_store' };
     }
@@ -105,7 +112,9 @@ export class RevenueCatWebhookService {
         productId: product.productId,
         store,
         environment:
-          event.environment === 'SANDBOX' ? SubscriptionEnvironment.SANDBOX : SubscriptionEnvironment.PRODUCTION,
+          event.environment === 'SANDBOX'
+            ? SubscriptionEnvironment.SANDBOX
+            : SubscriptionEnvironment.PRODUCTION,
         amount,
         currency,
       });
@@ -135,7 +144,9 @@ export class RevenueCatWebhookService {
               productId: product.productId,
               store,
               environment:
-                event.environment === 'SANDBOX' ? SubscriptionEnvironment.SANDBOX : SubscriptionEnvironment.PRODUCTION,
+                event.environment === 'SANDBOX'
+                  ? SubscriptionEnvironment.SANDBOX
+                  : SubscriptionEnvironment.PRODUCTION,
             },
           }
         : { userId: null, appUserId };
@@ -169,7 +180,9 @@ export class RevenueCatWebhookService {
       return { status: 'ignored', reason: 'no_known_users' };
     }
     if (!this.revenueCat.isConfigured()) {
-      this.logger.warn(`TRANSFER event ${event.id} needs REVENUECAT_SECRET_API_KEY to reconcile; skipped`);
+      this.logger.warn(
+        `TRANSFER event ${event.id} needs REVENUECAT_SECRET_API_KEY to reconcile; skipped`
+      );
       return { status: 'ignored', reason: 'revenuecat_not_configured' };
     }
 
@@ -177,8 +190,12 @@ export class RevenueCatWebhookService {
     for (const userId of new Set([...fromIds, ...toIds])) {
       snapshots.set(userId, await this.revenueCat.getPurchases(userId));
     }
-    const transactionIds = [...snapshots.values()].flatMap((purchases) => purchases.map((p) => p.transactionId));
-    const ownedByReceivers = new Set(toIds.flatMap((id) => (snapshots.get(id) ?? []).map((p) => p.transactionId)));
+    const transactionIds = [...snapshots.values()].flatMap((purchases) =>
+      purchases.map((p) => p.transactionId)
+    );
+    const ownedByReceivers = new Set(
+      toIds.flatMap((id) => (snapshots.get(id) ?? []).map((p) => p.transactionId))
+    );
 
     return this.runOnce(event, toIds[0] ?? fromIds[0] ?? null, async (tx) => {
       // Lock EVERY user involved first, in one globally sorted call: the senders, the receivers
@@ -212,11 +229,14 @@ export class RevenueCatWebhookService {
   private async runOnce(
     event: RevenueCatEvent,
     appUserId: string | null,
-    work: (tx: EntitlementTx) => Promise<WebhookResult>,
+    work: (tx: EntitlementTx) => Promise<WebhookResult>
   ): Promise<WebhookResult> {
     try {
       return await this.prisma.$transaction(async (tx): Promise<WebhookResult> => {
-        const seen = await tx.paymentWebhookEvent.findUnique({ where: { id: event.id }, select: { id: true } });
+        const seen = await tx.paymentWebhookEvent.findUnique({
+          where: { id: event.id },
+          select: { id: true },
+        });
         if (seen) return { status: 'duplicate' };
         await tx.paymentWebhookEvent.create({
           data: { id: event.id, type: event.type, appUserId },
@@ -252,7 +272,10 @@ export class RevenueCatWebhookService {
       this.logger.warn(`RevenueCat event ${event.id}: app_user_id is not one of our user ids`);
       return null;
     }
-    const user = await this.prisma.user.findUnique({ where: { id: appUserId }, select: { id: true } });
+    const user = await this.prisma.user.findUnique({
+      where: { id: appUserId },
+      select: { id: true },
+    });
     if (!user) {
       this.logger.warn(`RevenueCat event ${event.id}: unknown user ${appUserId}`);
       return null;

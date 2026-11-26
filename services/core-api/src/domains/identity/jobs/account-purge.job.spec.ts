@@ -78,10 +78,12 @@ function createHarness(initial: FakeUser[], env: Record<string, string> = {}) {
     relationship: model('relationship'),
     paymentWebhookEvent: model('paymentWebhookEvent'),
     user: {
-      update: jest.fn(async ({ where, data }: { where: { id: string }; data: { purgeStartedAt: Date } }) => {
-        calls.push('user.update');
-        users.get(where.id)!.purgeStartedAt = data.purgeStartedAt;
-      }),
+      update: jest.fn(
+        async ({ where, data }: { where: { id: string }; data: { purgeStartedAt: Date } }) => {
+          calls.push('user.update');
+          users.get(where.id)!.purgeStartedAt = data.purgeStartedAt;
+        }
+      ),
       delete: jest.fn(async ({ where }: { where: { id: string } }) => {
         calls.push('user.delete');
         users.delete(where.id);
@@ -101,8 +103,9 @@ function createHarness(initial: FakeUser[], env: Record<string, string> = {}) {
             (u) =>
               u.accountStatus === args.where.accountStatus &&
               u.deletedAt !== null &&
-              (u.deletedAt.getTime() <= cutoff.getTime() || (resumable && Boolean(u.purgeStartedAt))) &&
-              !excluded.includes(u.id),
+              (u.deletedAt.getTime() <= cutoff.getTime() ||
+                (resumable && Boolean(u.purgeStartedAt))) &&
+              !excluded.includes(u.id)
           )
           .sort((a, b) => a.deletedAt!.getTime() - b.deletedAt!.getTime())
           .slice(0, args.take)
@@ -134,7 +137,12 @@ function createHarness(initial: FakeUser[], env: Record<string, string> = {}) {
   };
   const config = { get: (key: string) => env[key] };
 
-  const job = new AccountPurgeJob(prisma as never, storage as never, backoff as never, config as never);
+  const job = new AccountPurgeJob(
+    prisma as never,
+    storage as never,
+    backoff as never,
+    config as never
+  );
   return { job, users, prisma, tx, storage, backoff, deletedLog, calls, state, r2InTx };
 }
 
@@ -168,7 +176,10 @@ describe('AccountPurgeJob', () => {
 
     it('purges exactly at the boundary, not a second earlier', async () => {
       const atBoundary = deletedDaysAgo(1, 30);
-      const justInside = { ...deletedDaysAgo(2, 30), deletedAt: new Date(NOW.getTime() - 30 * DAY + 1000) };
+      const justInside = {
+        ...deletedDaysAgo(2, 30),
+        deletedAt: new Date(NOW.getTime() - 30 * DAY + 1000),
+      };
       const h = createHarness([atBoundary, justInside]);
 
       await h.job.run(NOW);
@@ -180,8 +191,18 @@ describe('AccountPurgeJob', () => {
     it('never touches ACTIVE or SUSPENDED accounts, even with an old deletedAt', async () => {
       const h = createHarness([
         { id: uuid(1), email: 'a@x.io', accountStatus: 'ACTIVE', deletedAt: null },
-        { id: uuid(2), email: 'b@x.io', accountStatus: 'ACTIVE', deletedAt: new Date(NOW.getTime() - 90 * DAY) },
-        { id: uuid(3), email: 'c@x.io', accountStatus: 'SUSPENDED', deletedAt: new Date(NOW.getTime() - 90 * DAY) },
+        {
+          id: uuid(2),
+          email: 'b@x.io',
+          accountStatus: 'ACTIVE',
+          deletedAt: new Date(NOW.getTime() - 90 * DAY),
+        },
+        {
+          id: uuid(3),
+          email: 'c@x.io',
+          accountStatus: 'SUSPENDED',
+          deletedAt: new Date(NOW.getTime() - 90 * DAY),
+        },
       ]);
 
       const summary = await h.job.run(NOW);
@@ -191,7 +212,9 @@ describe('AccountPurgeJob', () => {
     });
 
     it('honours ACCOUNT_PURGE_AFTER_DAYS', async () => {
-      const h = createHarness([deletedDaysAgo(1, 8), deletedDaysAgo(2, 6)], { ACCOUNT_PURGE_AFTER_DAYS: '7' });
+      const h = createHarness([deletedDaysAgo(1, 8), deletedDaysAgo(2, 6)], {
+        ACCOUNT_PURGE_AFTER_DAYS: '7',
+      });
 
       await h.job.run(NOW);
 
@@ -205,7 +228,7 @@ describe('AccountPurgeJob', () => {
           deletedDaysAgo(1, 45, { purgeStartedAt: new Date(NOW.getTime() - 2 * DAY) }),
           deletedDaysAgo(2, 45), // never claimed: stays inside the raised grace period
         ],
-        { ACCOUNT_PURGE_AFTER_DAYS: '90' },
+        { ACCOUNT_PURGE_AFTER_DAYS: '90' }
       );
 
       const summary = await h.job.run(NOW);
@@ -216,8 +239,12 @@ describe('AccountPurgeJob', () => {
     });
 
     it('refuses to start with an invalid ACCOUNT_PURGE_AFTER_DAYS (a typo must not purge early)', () => {
-      expect(() => createHarness([], { ACCOUNT_PURGE_AFTER_DAYS: '0' })).toThrow(/ACCOUNT_PURGE_AFTER_DAYS/);
-      expect(() => createHarness([], { ACCOUNT_PURGE_AFTER_DAYS: 'soon' })).toThrow(/ACCOUNT_PURGE_AFTER_DAYS/);
+      expect(() => createHarness([], { ACCOUNT_PURGE_AFTER_DAYS: '0' })).toThrow(
+        /ACCOUNT_PURGE_AFTER_DAYS/
+      );
+      expect(() => createHarness([], { ACCOUNT_PURGE_AFTER_DAYS: 'soon' })).toThrow(
+        /ACCOUNT_PURGE_AFTER_DAYS/
+      );
     });
   });
 
@@ -274,7 +301,7 @@ describe('AccountPurgeJob', () => {
   });
 
   describe('what is erased', () => {
-    it('deletes the user\'s R2 objects under photos/, staging/, voice/ and verification/', async () => {
+    it("deletes the user's R2 objects under photos/, staging/, voice/ and verification/", async () => {
       const h = createHarness([deletedDaysAgo(1, 45)]);
 
       const summary = await h.job.run(NOW);
@@ -325,7 +352,10 @@ describe('AccountPurgeJob', () => {
 
       await h.job.run(NOW);
 
-      expect(h.tx.user.update).toHaveBeenCalledWith({ where: { id: uuid(1) }, data: { purgeStartedAt: NOW } });
+      expect(h.tx.user.update).toHaveBeenCalledWith({
+        where: { id: uuid(1) },
+        data: { purgeStartedAt: NOW },
+      });
       expect(h.users.get(uuid(1))!.purgeStartedAt).toEqual(NOW);
     });
 
@@ -335,8 +365,12 @@ describe('AccountPurgeJob', () => {
       await h.job.run(NOW);
 
       expect(h.tx.soulIdChallenge.deleteMany).toHaveBeenCalledWith({ where: { userId: uuid(1) } });
-      expect(h.tx.emailVerificationToken.deleteMany).toHaveBeenCalledWith({ where: { userId: uuid(1) } });
-      expect(h.tx.passwordResetToken.deleteMany).toHaveBeenCalledWith({ where: { userId: uuid(1) } });
+      expect(h.tx.emailVerificationToken.deleteMany).toHaveBeenCalledWith({
+        where: { userId: uuid(1) },
+      });
+      expect(h.tx.passwordResetToken.deleteMany).toHaveBeenCalledWith({
+        where: { userId: uuid(1) },
+      });
       expect(h.tx.dailyPicks.deleteMany).toHaveBeenCalledWith({ where: { userId: uuid(1) } });
       expect(h.tx.shadowProfile.deleteMany).toHaveBeenCalledWith({ where: { userId: uuid(1) } });
       expect(h.tx.referral.deleteMany).toHaveBeenCalledWith({
@@ -375,7 +409,9 @@ describe('AccountPurgeJob', () => {
     });
 
     it('resumes an account whose purge already started (an earlier run died after the claim)', async () => {
-      const h = createHarness([deletedDaysAgo(1, 45, { purgeStartedAt: new Date(NOW.getTime() - DAY) })]);
+      const h = createHarness([
+        deletedDaysAgo(1, 45, { purgeStartedAt: new Date(NOW.getTime() - DAY) }),
+      ]);
 
       const summary = await h.job.run(NOW);
 
@@ -493,7 +529,11 @@ describe('AccountPurgeJob', () => {
     });
 
     it('a failing account does not stop the others, and is not retried within the same run', async () => {
-      const h = createHarness([deletedDaysAgo(1, 60), deletedDaysAgo(2, 50), deletedDaysAgo(3, 40)]);
+      const h = createHarness([
+        deletedDaysAgo(1, 60),
+        deletedDaysAgo(2, 50),
+        deletedDaysAgo(3, 40),
+      ]);
       h.tx.user.delete.mockImplementation(async ({ where }: { where: { id: string } }) => {
         if (where.id === uuid(1)) throw new Error('constraint');
         h.users.delete(where.id);
@@ -547,7 +587,9 @@ describe('AccountPurgeJob', () => {
 
       expect(summary).toMatchObject({ candidates: total, purged: total, failed: 0 });
       expect(h.users.size).toBe(0);
-      expect(h.prisma.user.findMany).toHaveBeenCalledWith(expect.objectContaining({ take: PURGE_BATCH_SIZE }));
+      expect(h.prisma.user.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ take: PURGE_BATCH_SIZE })
+      );
       // 3 batches with work + 1 empty listing that ends the run
       expect(h.prisma.user.findMany).toHaveBeenCalledTimes(4);
     });
@@ -555,7 +597,7 @@ describe('AccountPurgeJob', () => {
     it('stops at the per-run cap and leaves the rest for the next run', async () => {
       expect(PURGE_MAX_PER_RUN).toBe(1000);
       const h = createHarness(
-        Array.from({ length: PURGE_MAX_PER_RUN + 10 }, (_, i) => deletedDaysAgo(i + 1, 40)),
+        Array.from({ length: PURGE_MAX_PER_RUN + 10 }, (_, i) => deletedDaysAgo(i + 1, 40))
       );
 
       const summary = await h.job.run(NOW);
@@ -574,8 +616,14 @@ describe('AccountPurgeJob', () => {
     });
 
     it('is registered as a daily job (03:00)', () => {
-      const options = Reflect.getMetadata(SCHEDULE_CRON_OPTIONS, AccountPurgeJob.prototype.handleCron);
-      expect(options).toMatchObject({ cronTime: CronExpression.EVERY_DAY_AT_3AM, name: 'account-purge' });
+      const options = Reflect.getMetadata(
+        SCHEDULE_CRON_OPTIONS,
+        AccountPurgeJob.prototype.handleCron
+      );
+      expect(options).toMatchObject({
+        cronTime: CronExpression.EVERY_DAY_AT_3AM,
+        name: 'account-purge',
+      });
     });
 
     it('logs counts only: no user id, email or file name appears in any log line', async () => {
@@ -584,13 +632,18 @@ describe('AccountPurgeJob', () => {
       const errorSpy = jest.spyOn(Logger.prototype, 'error');
       const h = createHarness([deletedDaysAgo(1, 45), deletedDaysAgo(2, 45)]);
       h.storage.deleteByPrefix.mockImplementation(async (prefix: string) => {
-        if (prefix.includes(uuid(2))) throw Object.assign(new Error(`cannot delete ${prefix} of user2@example.com`), { code: 'X1' });
+        if (prefix.includes(uuid(2)))
+          throw Object.assign(new Error(`cannot delete ${prefix} of user2@example.com`), {
+            code: 'X1',
+          });
         return 1;
       });
 
       await h.job.run(NOW);
 
-      const lines = [...logSpy.mock.calls, ...warnSpy.mock.calls, ...errorSpy.mock.calls].map((c) => String(c[0]));
+      const lines = [...logSpy.mock.calls, ...warnSpy.mock.calls, ...errorSpy.mock.calls].map((c) =>
+        String(c[0])
+      );
       expect(lines.length).toBeGreaterThan(0);
       for (const line of lines) {
         expect(line).not.toContain(uuid(1));

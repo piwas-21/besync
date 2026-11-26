@@ -85,8 +85,7 @@ export interface PurgeSummary {
 type BeginOutcome = { status: 'skipped' } | { status: 'started'; email: string };
 
 type FinishOutcome =
-  | { status: 'skipped' }
-  | { status: 'purged'; pauseRows: number; anonymizedPaymentRows: number };
+  { status: 'skipped' } | { status: 'purged'; pauseRows: number; anonymizedPaymentRows: number };
 
 interface LockedUserRow {
   email: string;
@@ -117,7 +116,7 @@ export class AccountPurgeJob {
     private readonly prisma: PrismaService,
     private readonly storage: StorageService,
     private readonly backoff: LoginBackoffService,
-    config: ConfigService,
+    config: ConfigService
   ) {
     this.purgeAfterDays = resolvePurgeAfterDays(config.get<string>('ACCOUNT_PURGE_AFTER_DAYS'));
   }
@@ -176,7 +175,7 @@ export class AccountPurgeJob {
     this.logger.log(
       `Account purge finished: ${summary.purged} purged, ${summary.skipped} skipped, ${summary.failed} failed ` +
         `(of ${summary.candidates}); ${summary.r2Objects} storage objects, ${summary.pauseRows} pause rows deleted, ` +
-        `${summary.anonymizedPaymentRows} payment markers anonymised`,
+        `${summary.anonymizedPaymentRows} payment markers anonymised`
     );
     return summary;
   }
@@ -186,7 +185,7 @@ export class AccountPurgeJob {
     now: Date,
     cutoff: Date,
     summary: PurgeSummary,
-    exclude: string[],
+    exclude: string[]
   ): Promise<void> {
     // Never build an R2 prefix from anything but a UUID
     if (!UUID_RE.test(userId)) {
@@ -199,7 +198,7 @@ export class AccountPurgeJob {
       // A. claim the account (short transaction)
       const begun = await this.prisma.$transaction(
         (tx) => this.beginPurge(tx, userId, now, cutoff),
-        TX_OPTIONS,
+        TX_OPTIONS
       );
       if (begun.status === 'skipped') {
         summary.skipped += 1;
@@ -214,7 +213,10 @@ export class AccountPurgeJob {
       }
 
       // C. rows (short transaction)
-      const finished = await this.prisma.$transaction((tx) => this.finishPurge(tx, userId), TX_OPTIONS);
+      const finished = await this.prisma.$transaction(
+        (tx) => this.finishPurge(tx, userId),
+        TX_OPTIONS
+      );
       if (finished.status === 'skipped') {
         summary.skipped += 1;
         exclude.push(userId);
@@ -229,14 +231,16 @@ export class AccountPurgeJob {
     } catch (error) {
       summary.failed += 1;
       exclude.push(userId);
-      this.logger.error(`Account purge failed for one account (will retry next run): ${this.describe(error)}`);
+      this.logger.error(
+        `Account purge failed for one account (will retry next run): ${this.describe(error)}`
+      );
     }
   }
 
   /** `SELECT ... FOR UPDATE SKIP LOCKED`: undefined when the row is gone or another instance holds it. */
   private async lockUser(
     tx: Prisma.TransactionClient,
-    userId: string,
+    userId: string
   ): Promise<LockedUserRow | undefined> {
     const rows = await tx.$queryRaw<LockedUserRow[]>`
       SELECT "email", "account_status"::text AS "account_status", "deleted_at", "purge_started_at"
@@ -249,7 +253,7 @@ export class AccountPurgeJob {
     tx: Prisma.TransactionClient,
     userId: string,
     now: Date,
-    cutoff: Date,
+    cutoff: Date
   ): Promise<BeginOutcome> {
     const row = await this.lockUser(tx, userId);
     if (!row || row.account_status !== 'DELETED' || !row.deleted_at) {
@@ -278,7 +282,9 @@ export class AccountPurgeJob {
     await tx.passwordResetToken.deleteMany({ where: { userId } });
     await tx.dailyPicks.deleteMany({ where: { userId } });
     await tx.shadowProfile.deleteMany({ where: { userId } });
-    await tx.referral.deleteMany({ where: { OR: [{ referrerId: userId }, { refereeId: userId }] } });
+    await tx.referral.deleteMany({
+      where: { OR: [{ referrerId: userId }, { refereeId: userId }] },
+    });
     await tx.voiceSession.deleteMany({ where: { OR: [{ user1Id: userId }, { user2Id: userId }] } });
     await tx.relationship.deleteMany({ where: { OR: [{ user1Id: userId }, { user2Id: userId }] } });
 
@@ -303,7 +309,9 @@ export class AccountPurgeJob {
       await this.backoff.clearLoginState(email);
       await this.backoff.reset(DELETE_REAUTH_SCOPE, userId);
     } catch (error) {
-      this.logger.warn(`Redis cleanup after purge failed (keys expire by themselves): ${this.describe(error)}`);
+      this.logger.warn(
+        `Redis cleanup after purge failed (keys expire by themselves): ${this.describe(error)}`
+      );
     }
   }
 

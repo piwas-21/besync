@@ -48,7 +48,10 @@ const service = {
 
 async function buildApp() {
   const moduleRef = await Test.createTestingModule({
-    imports: [PassportModule.register({ defaultStrategy: 'jwt' }), JwtModule.register({ secret: SECRET })],
+    imports: [
+      PassportModule.register({ defaultStrategy: 'jwt' }),
+      JwtModule.register({ secret: SECRET }),
+    ],
     controllers: [PhoneController],
     providers: [
       TestJwtStrategy,
@@ -61,7 +64,7 @@ async function buildApp() {
 
   const app = moduleRef.createNestApplication<NestFastifyApplication>(new FastifyAdapter());
   app.useGlobalPipes(
-    new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }),
+    new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true })
   );
   await app.init();
   await app.getHttpAdapter().getInstance().ready();
@@ -266,7 +269,9 @@ describe('PhoneController', () => {
 
     it('answers 409 when the number belongs to another account', async () => {
       const { app, auth } = await buildApp();
-      service.confirmOtp.mockRejectedValue(new ConflictException('This phone number is already in use'));
+      service.confirmOtp.mockRejectedValue(
+        new ConflictException('This phone number is already in use')
+      );
 
       const res = await app.inject({
         method: 'POST',
@@ -290,14 +295,18 @@ describe('PhoneController', () => {
         expect((await verify(ME, { verificationId: 'vid-1', code: 'x' })).statusCode).toBe(400);
       }
       for (let i = 0; i < 5; i++) {
-        expect((await verify(ME, { verificationId: 'vid-1', code: '123456' })).statusCode).toBe(200);
+        expect((await verify(ME, { verificationId: 'vid-1', code: '123456' })).statusCode).toBe(
+          200
+        );
       }
       const res = await verify(ME, { verificationId: 'vid-1', code: '123456' });
 
       expect(res.statusCode).toBe(429);
       expect(service.confirmOtp).toHaveBeenCalledTimes(5);
       // another user is unaffected
-      expect((await verify(OTHER, { verificationId: 'vid-2', code: '123456' })).statusCode).toBe(200);
+      expect((await verify(OTHER, { verificationId: 'vid-2', code: '123456' })).statusCode).toBe(
+        200
+      );
       await app.close();
     });
 
@@ -322,7 +331,11 @@ describe('PhoneController', () => {
       const { app, auth } = await buildApp();
       service.getVerificationStatusFor.mockResolvedValue({ id: 'vid-1', status: 'sent' });
 
-      const res = await app.inject({ method: 'GET', url: '/phone/status/vid-1', headers: auth(ME) });
+      const res = await app.inject({
+        method: 'GET',
+        url: '/phone/status/vid-1',
+        headers: auth(ME),
+      });
 
       expect(res.statusCode).toBe(200);
       expect(service.getVerificationStatusFor).toHaveBeenCalledWith(ME, 'vid-1');

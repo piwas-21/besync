@@ -54,7 +54,7 @@ describe('RedisService script and collection helpers', () => {
   const down = () => createDisconnectedRedisService();
 
   it('runScript runs a Lua script with keys and args, and returns null when not connected', async () => {
-    const script = "return {KEYS[1], ARGV[1], ARGV[2]}";
+    const script = 'return {KEYS[1], ARGV[1], ARGV[2]}';
 
     await expect(connected().runScript(script, ['k'], ['a', 2])).resolves.toEqual(['k', 'a', '2']);
     await expect(down().runScript(script, ['k'], ['a'])).resolves.toBeNull();
@@ -87,7 +87,16 @@ describe('RedisService script and collection helpers', () => {
     // a failing queued command is surfaced (the caller then falls back), not swallowed
     const failing = createMockRedisService();
     jest.spyOn(failing.getClient(), 'multi').mockReturnValue({
-      del: () => ({ hset: () => ({ pexpire: () => ({ exec: async () => [[null, 1], [new Error('OOM'), null]] }) }) }),
+      del: () => ({
+        hset: () => ({
+          pexpire: () => ({
+            exec: async () => [
+              [null, 1],
+              [new Error('OOM'), null],
+            ],
+          }),
+        }),
+      }),
     } as never);
     await expect(failing.hsetWithTtl('h', { a: '1' }, 1000)).rejects.toThrow('OOM');
     await expect(down().hgetall('h')).resolves.toBeNull();
@@ -106,7 +115,9 @@ describe('RedisService.onModuleInit options', () => {
     const { RedisService: Fresh } = await import('./redis.service');
 
     await new Fresh({ get: () => undefined } as any).onModuleInit();
-    await new Fresh({ get: (k: string) => (k === 'REDIS_COMMAND_TIMEOUT_MS' ? '750' : undefined) } as any).onModuleInit();
+    await new Fresh({
+      get: (k: string) => (k === 'REDIS_COMMAND_TIMEOUT_MS' ? '750' : undefined),
+    } as any).onModuleInit();
 
     expect(ctor.mock.calls[0]![1]).toMatchObject({ commandTimeout: 2000 });
     expect(ctor.mock.calls[1]![1]).toMatchObject({ commandTimeout: 750 });

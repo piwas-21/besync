@@ -31,13 +31,7 @@ import {
   HttpCode,
   HttpStatus,
 } from '@nestjs/common';
-import {
-  ApiTags,
-  ApiOperation,
-  ApiBearerAuth,
-  ApiResponse,
-  ApiParam,
-} from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiBearerAuth, ApiResponse, ApiParam } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../guards/jwt-auth.guard';
 import { PromptsService } from '../services/prompts.service';
 import { CreateProfilePromptDto } from '../dto/create-profile-prompt.dto';
@@ -82,10 +76,7 @@ export class PromptsController {
     status: 404,
     description: 'Profile not found (also returned for inactive, deleted or blocked users)',
   })
-  async getProfilePrompts(
-    @Request() req: any,
-    @Param('id', ParseUUIDPipe) id: string,
-  ) {
+  async getProfilePrompts(@Request() req: any, @Param('id', ParseUUIDPipe) id: string) {
     return this.promptsService.findPublicProfilePrompts(req.user.sub, id);
   }
 
@@ -96,10 +87,7 @@ export class PromptsController {
   @ApiResponse({ status: 400, description: 'Validation error' })
   @ApiResponse({ status: 404, description: 'Profile or prompt not found' })
   @ApiResponse({ status: 409, description: 'Prompt already used at another position' })
-  async addPromptAnswer(
-    @Request() req: any,
-    @Body() dto: CreateProfilePromptDto,
-  ) {
+  async addPromptAnswer(@Request() req: any, @Body() dto: CreateProfilePromptDto) {
     return this.promptsService.upsertPromptAnswer(req.user.sub, dto);
   }
 
@@ -111,7 +99,7 @@ export class PromptsController {
   async updatePromptAnswer(
     @Request() req: any,
     @Param('order', ParseIntPipe) order: number,
-    @Body() dto: UpdateProfilePromptDto,
+    @Body() dto: UpdateProfilePromptDto
   ) {
     return this.promptsService.updateAnswer(req.user.sub, order, dto);
   }
@@ -122,10 +110,7 @@ export class PromptsController {
   @ApiParam({ name: 'order', description: 'Position to remove (0, 1, or 2)' })
   @ApiResponse({ status: 200, description: 'Prompt answer removed' })
   @ApiResponse({ status: 404, description: 'No prompt at this position' })
-  async removePromptAnswer(
-    @Request() req: any,
-    @Param('order', ParseIntPipe) order: number,
-  ) {
+  async removePromptAnswer(@Request() req: any, @Param('order', ParseIntPipe) order: number) {
     return this.promptsService.removePromptAnswer(req.user.sub, order);
   }
 }

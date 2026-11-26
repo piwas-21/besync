@@ -63,7 +63,16 @@ import { assertJwtSecret, parseDurationSeconds, DEFAULT_ACCESS_TTL } from './con
     // Daily account purge job (GDPR hard delete after the grace period)
     ScheduleModule.forRoot(),
   ],
-  controllers: [AuthController, UserController, ProfileController, PhoneController, SoulVerificationController, GdprController, PhotoController, PromptsController],
+  controllers: [
+    AuthController,
+    UserController,
+    ProfileController,
+    PhoneController,
+    SoulVerificationController,
+    GdprController,
+    PhotoController,
+    PromptsController,
+  ],
   providers: [
     AuthService,
     UserService,
@@ -105,4 +114,3 @@ import { assertJwtSecret, parseDurationSeconds, DEFAULT_ACCESS_TTL } from './con
   ],
 })
 export class IdentityModule {}
-

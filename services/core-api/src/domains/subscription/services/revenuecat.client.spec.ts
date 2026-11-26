@@ -14,13 +14,31 @@ const subscriber = {
   subscriber: {
     non_subscriptions: {
       premium_1m: [
-        { id: 'rc1', is_sandbox: false, purchase_date: '2026-11-01T10:00:00Z', store: 'app_store', store_transaction_id: 'tx-1' },
+        {
+          id: 'rc1',
+          is_sandbox: false,
+          purchase_date: '2026-11-01T10:00:00Z',
+          store: 'app_store',
+          store_transaction_id: 'tx-1',
+        },
       ],
       premium_3m: [
-        { id: 'rc2', is_sandbox: true, purchase_date: '2026-11-02T10:00:00Z', store: 'play_store', store_transaction_id: 'GPA.1' },
+        {
+          id: 'rc2',
+          is_sandbox: true,
+          purchase_date: '2026-11-02T10:00:00Z',
+          store: 'play_store',
+          store_transaction_id: 'GPA.1',
+        },
       ],
       gold_forever: [
-        { id: 'rc3', is_sandbox: false, purchase_date: '2026-11-02T10:00:00Z', store: 'app_store', store_transaction_id: 'tx-x' },
+        {
+          id: 'rc3',
+          is_sandbox: false,
+          purchase_date: '2026-11-02T10:00:00Z',
+          store: 'app_store',
+          store_transaction_id: 'tx-x',
+        },
       ],
     },
   },
@@ -55,11 +73,17 @@ describe('RevenueCatClient', () => {
     expect(init.headers.Authorization).toBe('Bearer sk_secret');
     expect(purchases).toEqual([
       {
-        productId: 'premium_1m', transactionId: 'tx-1', store: 'APP_STORE', environment: 'PRODUCTION',
+        productId: 'premium_1m',
+        transactionId: 'tx-1',
+        store: 'APP_STORE',
+        environment: 'PRODUCTION',
         purchasedAt: new Date('2026-11-01T10:00:00Z'),
       },
       {
-        productId: 'premium_3m', transactionId: 'GPA.1', store: 'PLAY_STORE', environment: 'SANDBOX',
+        productId: 'premium_3m',
+        transactionId: 'GPA.1',
+        store: 'PLAY_STORE',
+        environment: 'SANDBOX',
         purchasedAt: new Date('2026-11-02T10:00:00Z'),
       },
     ]);
@@ -85,7 +109,7 @@ describe('RevenueCatClient', () => {
             ],
           },
         },
-      }),
+      })
     );
     await expect(new RevenueCatClient(config('sk')).getPurchases('u')).resolves.toEqual([]);
   });
@@ -96,13 +120,30 @@ describe('RevenueCatClient', () => {
         subscriber: {
           non_subscriptions: {
             premium_1m: [
-              { id: 'rc-only-id', is_sandbox: false, purchase_date: '2026-11-01T10:00:00Z', store: 'app_store' },
-              { id: 'rc-null', is_sandbox: false, purchase_date: '2026-11-01T10:00:00Z', store: 'app_store', store_transaction_id: null },
-              { id: 'rc-ok', is_sandbox: false, purchase_date: '2026-11-01T10:00:00Z', store: 'app_store', store_transaction_id: 'store-tx' },
+              {
+                id: 'rc-only-id',
+                is_sandbox: false,
+                purchase_date: '2026-11-01T10:00:00Z',
+                store: 'app_store',
+              },
+              {
+                id: 'rc-null',
+                is_sandbox: false,
+                purchase_date: '2026-11-01T10:00:00Z',
+                store: 'app_store',
+                store_transaction_id: null,
+              },
+              {
+                id: 'rc-ok',
+                is_sandbox: false,
+                purchase_date: '2026-11-01T10:00:00Z',
+                store: 'app_store',
+                store_transaction_id: 'store-tx',
+              },
             ],
           },
         },
-      }),
+      })
     );
 
     const purchases = await new RevenueCatClient(config('sk')).getPurchases('u');
@@ -116,12 +157,20 @@ describe('RevenueCatClient', () => {
     await expect(client.getPurchases('u')).rejects.toThrow(BadGatewayException);
     fetchMock.mockRejectedValueOnce(new Error('ECONNRESET'));
     await expect(client.getPurchases('u')).rejects.toThrow(BadGatewayException);
-    fetchMock.mockResolvedValueOnce({ ok: true, status: 200, json: async () => { throw new Error('bad json'); } });
+    fetchMock.mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      json: async () => {
+        throw new Error('bad json');
+      },
+    });
     await expect(client.getPurchases('u')).rejects.toThrow(BadGatewayException);
   });
 
   it('refuses to call out without a key', async () => {
-    await expect(new RevenueCatClient(config(undefined)).getPurchases('u')).rejects.toThrow(BadGatewayException);
+    await expect(new RevenueCatClient(config(undefined)).getPurchases('u')).rejects.toThrow(
+      BadGatewayException
+    );
     expect(fetchMock).not.toHaveBeenCalled();
   });
 

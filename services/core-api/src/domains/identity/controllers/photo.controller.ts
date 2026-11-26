@@ -71,10 +71,7 @@ export class PhotoController {
     description: 'Presigned URL generated successfully',
   })
   @ApiResponse({ status: 400, description: 'Invalid content type or max photos reached' })
-  async requestUpload(
-    @CurrentUser('sub') userId: string,
-    @Body() dto: RequestUploadDto,
-  ) {
+  async requestUpload(@CurrentUser('sub') userId: string, @Body() dto: RequestUploadDto) {
     return this.photoService.requestUpload(userId, {
       contentType: dto.contentType,
       isLive: dto.isLive,
@@ -93,7 +90,7 @@ export class PhotoController {
   async confirmUpload(
     @CurrentUser('sub') userId: string,
     @Param('photoId') photoId: string,
-    @Body() dto: ConfirmUploadDto,
+    @Body() dto: ConfirmUploadDto
   ): Promise<PhotoRecord> {
     return this.photoService.confirmUpload(userId, photoId, {
       isPrimary: dto.isPrimary,
@@ -116,7 +113,7 @@ export class PhotoController {
   @ApiResponse({ status: 404, description: 'Photo not found' })
   async deletePhoto(
     @CurrentUser('sub') userId: string,
-    @Param('photoId') photoId: string,
+    @Param('photoId') photoId: string
   ): Promise<void> {
     return this.photoService.deletePhoto(userId, photoId);
   }
@@ -128,7 +125,7 @@ export class PhotoController {
   @ApiResponse({ status: 404, description: 'Photo not found' })
   async setPrimary(
     @CurrentUser('sub') userId: string,
-    @Param('photoId') photoId: string,
+    @Param('photoId') photoId: string
   ): Promise<PhotoRecord> {
     return this.photoService.setPrimary(userId, photoId);
   }
@@ -142,7 +139,7 @@ export class PhotoController {
   @ApiResponse({ status: 200, description: 'Photos reordered' })
   async reorderPhotos(
     @CurrentUser('sub') userId: string,
-    @Body() dto: ReorderPhotosDto,
+    @Body() dto: ReorderPhotosDto
   ): Promise<PhotoRecord[]> {
     return this.photoService.reorderPhotos(userId, dto.photoIds);
   }

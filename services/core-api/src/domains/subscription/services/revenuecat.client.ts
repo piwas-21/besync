@@ -7,7 +7,10 @@
 
 import { BadGatewayException, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { SubscriptionEnvironment, SubscriptionStore } from '../../../../prisma/generated/prisma/enums';
+import {
+  SubscriptionEnvironment,
+  SubscriptionStore,
+} from '../../../../prisma/generated/prisma/enums';
 import { getPremiumProduct } from '../subscription.products';
 
 const REVENUECAT_API_BASE = 'https://api.revenuecat.com/v1';
@@ -59,11 +62,14 @@ export class RevenueCatClient {
 
     let response: Response;
     try {
-      response = await fetch(`${REVENUECAT_API_BASE}/subscribers/${encodeURIComponent(appUserId)}`, {
-        method: 'GET',
-        headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
-        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-      });
+      response = await fetch(
+        `${REVENUECAT_API_BASE}/subscribers/${encodeURIComponent(appUserId)}`,
+        {
+          method: 'GET',
+          headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
+          signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+        }
+      );
     } catch (error) {
       this.logger.error(`RevenueCat request failed: ${(error as Error).message}`);
       throw new BadGatewayException('Could not reach the payment provider');
@@ -99,7 +105,7 @@ export class RevenueCatClient {
         const purchasedAt = new Date(entry?.purchase_date);
         if (typeof transactionId !== 'string' || !transactionId) {
           this.logger.warn(
-            `Skipping RevenueCat purchase ${String(entry?.id)} of ${productId}: no store_transaction_id`,
+            `Skipping RevenueCat purchase ${String(entry?.id)} of ${productId}: no store_transaction_id`
           );
           continue;
         }
@@ -111,7 +117,9 @@ export class RevenueCatClient {
           productId,
           transactionId,
           store,
-          environment: entry.is_sandbox ? SubscriptionEnvironment.SANDBOX : SubscriptionEnvironment.PRODUCTION,
+          environment: entry.is_sandbox
+            ? SubscriptionEnvironment.SANDBOX
+            : SubscriptionEnvironment.PRODUCTION,
           purchasedAt,
         });
       }

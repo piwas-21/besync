@@ -16,12 +16,7 @@
  * @module Connection/Discovery
  */
 
-import {
-  BadRequestException,
-  Injectable,
-  Logger,
-  NotFoundException,
-} from '@nestjs/common';
+import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 import { NotificationsService } from '../../notifications/services/notifications.service';
 import { isPhotoVerified, pickLeadPhoto } from '../../identity/services/photo-verification';
@@ -55,7 +50,7 @@ export class DiscoveryService {
 
   constructor(
     private readonly prisma: PrismaService,
-    private readonly notifications: NotificationsService,
+    private readonly notifications: NotificationsService
   ) {}
 
   /**
@@ -63,10 +58,7 @@ export class DiscoveryService {
    * Excludes: self, already liked, blocked, reported users.
    * Respects daily pick limits (anti-dopamine).
    */
-  async getDiscoveryFeed(
-    userId: string,
-    isPremium: boolean = false,
-  ): Promise<DiscoveryResult> {
+  async getDiscoveryFeed(userId: string, isPremium: boolean = false): Promise<DiscoveryResult> {
     const dailyLimit = isPremium ? PREMIUM_DAILY_PICKS : DEFAULT_DAILY_PICKS;
 
     // Get IDs to exclude: self, blocked, reported, already liked
@@ -129,7 +121,7 @@ export class DiscoveryService {
     const remainingPicks = Math.max(0, dailyLimit - likedIds.length);
 
     this.logger.log(
-      `Discovery feed for ${userId}: ${discoveryProfiles.length} profiles, ${remainingPicks}/${dailyLimit} picks remaining`,
+      `Discovery feed for ${userId}: ${discoveryProfiles.length} profiles, ${remainingPicks}/${dailyLimit} picks remaining`
     );
 
     return {
@@ -144,7 +136,7 @@ export class DiscoveryService {
    */
   async likeProfile(
     rawFromUserId: string,
-    rawToUserId: string,
+    rawToUserId: string
   ): Promise<{ success: boolean; isMatch: boolean; matchId?: string }> {
     // UUIDs are case-insensitive in Postgres: "ABC-..." and "abc-..." are the same
     // user. Compare and key everything on the lowercase form so the self check (and
@@ -299,17 +291,12 @@ export class DiscoveryService {
   private async getBlockedUserIds(userId: string): Promise<string[]> {
     const blocks = await this.prisma.block.findMany({
       where: {
-        OR: [
-          { blockerUserId: userId },
-          { blockedUserId: userId },
-        ],
+        OR: [{ blockerUserId: userId }, { blockedUserId: userId }],
       },
       select: { blockerUserId: true, blockedUserId: true },
     });
 
-    return blocks.map((b) =>
-      b.blockerUserId === userId ? b.blockedUserId : b.blockerUserId,
-    );
+    return blocks.map((b) => (b.blockerUserId === userId ? b.blockedUserId : b.blockerUserId));
   }
 
   private async getReportedUserIds(userId: string): Promise<string[]> {

@@ -30,7 +30,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
   constructor(
     private readonly config: ConfigService,
     private readonly prisma: PrismaService,
-    private readonly tokenBlacklist: TokenBlacklistService,
+    private readonly tokenBlacklist: TokenBlacklistService
   ) {
     super({
       jwtFromRequest: ExtractJwt.fromAuthHeaderAsBearerToken(),

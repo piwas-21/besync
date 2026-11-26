@@ -23,5 +23,3 @@ import { DiscoveryController } from './controllers/discovery.controller';
   exports: [AlignmentModule, SyncSignalService, VaultService, DiscoveryService],
 })
 export class ConnectionModule {}
-
-

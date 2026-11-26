@@ -32,10 +32,12 @@ export function swallowPublishErrors<T extends object>(client: T): T {
       const value = Reflect.get(target, property, target);
       if (property === 'publish') {
         return (...args: unknown[]) =>
-          (value as (...a: unknown[]) => Promise<number>).apply(target, args).catch((error: Error) => {
-            logger.error(`Socket.IO publish failed (Redis unreachable): ${error.message}`);
-            return 0;
-          });
+          (value as (...a: unknown[]) => Promise<number>)
+            .apply(target, args)
+            .catch((error: Error) => {
+              logger.error(`Socket.IO publish failed (Redis unreachable): ${error.message}`);
+              return 0;
+            });
       }
       return typeof value === 'function' && property !== 'constructor' ? value.bind(target) : value;
     },

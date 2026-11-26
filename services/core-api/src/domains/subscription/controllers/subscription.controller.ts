@@ -41,7 +41,10 @@ export class SubscriptionController {
   @Post('pause')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Pause Premium; remaining days are kept' })
-  @ApiResponse({ status: HttpStatus.CONFLICT, description: 'No active Premium, already paused or no pauses left' })
+  @ApiResponse({
+    status: HttpStatus.CONFLICT,
+    description: 'No active Premium, already paused or no pauses left',
+  })
   pause(@CurrentUser('id') userId: string): Promise<SubscriptionStatusDto> {
     return this.subscriptionService.pause(userId);
   }

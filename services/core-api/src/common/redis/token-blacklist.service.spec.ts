@@ -38,7 +38,9 @@ describe('TokenBlacklistService', () => {
 
     it('logs an ERROR (not a silent pass) when a jti check is skipped', async () => {
       await expect(service.isBlacklisted('j1')).resolves.toBe(false);
-      expect(errorSpy).toHaveBeenCalledWith(expect.stringMatching(/blacklist check skipped.*tokenVersion/i));
+      expect(errorSpy).toHaveBeenCalledWith(
+        expect.stringMatching(/blacklist check skipped.*tokenVersion/i)
+      );
     });
 
     it('logs an ERROR when a token could not be blacklisted at logout', async () => {

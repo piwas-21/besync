@@ -1,8 +1,8 @@
 /**
  * Chat Service
- * 
+ *
  * Handles message persistence, conversation management, and Digital Entropy
- * 
+ *
  * @module Communication/Chat
  */
 
@@ -46,13 +46,10 @@ export class ChatService {
   /**
    * Send a message in a conversation
    */
-  async sendMessage(
-    senderId: string,
-    dto: SendMessageDto,
-  ): Promise<MessageResponseDto> {
+  async sendMessage(senderId: string, dto: SendMessageDto): Promise<MessageResponseDto> {
     // Verify sender is part of the conversation
     const conversation = await this.getConversationWithParticipants(dto.conversationId);
-    
+
     if (!this.isParticipant(conversation, senderId)) {
       throw refusal('You are not a participant in this conversation', NOT_PARTICIPANT);
     }
@@ -92,7 +89,7 @@ export class ChatService {
     conversationId: string,
     limit: number = 50,
     before?: string,
-    beforeCreatedAt?: string,
+    beforeCreatedAt?: string
   ): Promise<MessageResponseDto[]> {
     // Verify user is participant
     const conversation = await this.getConversationWithParticipants(conversationId);
@@ -127,7 +124,7 @@ export class ChatService {
   private async resolveCursor(
     conversationId: string,
     before?: string,
-    beforeCreatedAt?: string,
+    beforeCreatedAt?: string
   ): Promise<{ createdAt: Date; id?: string } | null> {
     if (before) {
       // Scoped to the conversation so a cursor cannot probe other chats.
@@ -278,7 +275,7 @@ export class ChatService {
           id: conv.id,
           matchId: match.id,
           participants: [this.toParticipant(match.user1), this.toParticipant(match.user2)].sort(
-            (a, b) => Number(b.id === userId) - Number(a.id === userId),
+            (a, b) => Number(b.id === userId) - Number(a.id === userId)
           ),
           lastMessage: lastMessage ? this.toMessageResponse(lastMessage) : undefined,
           unreadCount: 0, // Would calculate in real implementation
@@ -322,7 +319,7 @@ export class ChatService {
       select: { blockerUserId: true, blockedUserId: true },
     });
     return new Set(
-      blocks.map((b) => (b.blockerUserId === userId ? b.blockedUserId : b.blockerUserId)),
+      blocks.map((b) => (b.blockerUserId === userId ? b.blockedUserId : b.blockerUserId))
     );
   }
 
@@ -415,8 +412,7 @@ export class ChatService {
         select: { id: true, accountStatus: true },
       }),
     ]);
-    const bothActive =
-      users.length === 2 && users.every((u) => u.accountStatus === 'ACTIVE');
+    const bothActive = users.length === 2 && users.every((u) => u.accountStatus === 'ACTIVE');
     if (block || !bothActive) {
       throw refusal('This conversation is no longer available', CONVERSATION_UNAVAILABLE);
     }
@@ -464,12 +460,9 @@ export class ChatService {
    */
   private isParticipant(
     conversation: { match: { user1Id: string; user2Id: string } },
-    userId: string,
+    userId: string
   ): boolean {
-    return (
-      conversation.match.user1Id === userId ||
-      conversation.match.user2Id === userId
-    );
+    return conversation.match.user1Id === userId || conversation.match.user2Id === userId;
   }
 
   /**

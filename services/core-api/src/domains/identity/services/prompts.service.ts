@@ -23,7 +23,11 @@ import { PrismaService } from '../../../common/prisma/prisma.service';
 import { CreateProfilePromptDto } from '../dto/create-profile-prompt.dto';
 import { UpdateProfilePromptDto } from '../dto/update-profile-prompt.dto';
 import { PromptCategory } from '../../../../prisma/generated/prisma/client';
-import { PUBLIC_PROMPT_SELECT, toPublicPromptAnswer, type PublicPromptAnswer } from '../dto/public-profile.dto';
+import {
+  PUBLIC_PROMPT_SELECT,
+  toPublicPromptAnswer,
+  type PublicPromptAnswer,
+} from '../dto/public-profile.dto';
 import { ProfileService } from './profile.service';
 
 @Injectable()
@@ -32,7 +36,7 @@ export class PromptsService {
 
   constructor(
     private readonly prisma: PrismaService,
-    private readonly profileService: ProfileService,
+    private readonly profileService: ProfileService
   ) {}
 
   /**
@@ -50,7 +54,7 @@ export class PromptsService {
         acc[category] = prompts.filter((p) => p.category === category);
         return acc;
       },
-      {} as Record<string, typeof prompts>,
+      {} as Record<string, typeof prompts>
     );
 
     return {
@@ -92,10 +96,7 @@ export class PromptsService {
    * blocked-either-way profiles are the same 404. Only public fields come back
    * (no profileId/promptId/timestamps).
    */
-  async findPublicProfilePrompts(
-    viewerId: string,
-    id: string,
-  ): Promise<PublicPromptAnswer[]> {
+  async findPublicProfilePrompts(viewerId: string, id: string): Promise<PublicPromptAnswer[]> {
     const target = await this.profileService.resolveVisibleProfile(viewerId, id);
 
     const rows = await this.prisma.profilePrompt.findMany({
@@ -158,13 +159,11 @@ export class PromptsService {
 
     if (existingWithPrompt && existingWithPrompt.order !== dto.order) {
       throw new ConflictException(
-        `This prompt is already used at position ${existingWithPrompt.order}. Remove it first or update that position.`,
+        `This prompt is already used at position ${existingWithPrompt.order}. Remove it first or update that position.`
       );
     }
 
-    this.logger.log(
-      `Upserting prompt answer for user ${userId} at position ${dto.order}`,
-    );
+    this.logger.log(`Upserting prompt answer for user ${userId} at position ${dto.order}`);
 
     // Upsert: create or update at this order position
     const result = await this.prisma.profilePrompt.upsert({
@@ -269,9 +268,7 @@ export class PromptsService {
       where: { id: existing.id },
     });
 
-    this.logger.log(
-      `Removed prompt answer at position ${order} for user ${userId}`,
-    );
+    this.logger.log(`Removed prompt answer at position ${order} for user ${userId}`);
 
     return { message: `Prompt answer at position ${order} removed` };
   }

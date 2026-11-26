@@ -20,13 +20,7 @@ import {
   HttpCode,
   HttpStatus,
 } from '@nestjs/common';
-import {
-  ApiTags,
-  ApiOperation,
-  ApiBearerAuth,
-  ApiResponse,
-  ApiParam,
-} from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiBearerAuth, ApiResponse, ApiParam } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../guards/jwt-auth.guard';
 import { ProfileService } from '../services/profile.service';
 import { CreateProfileDto } from '../dto/create-profile.dto';
@@ -66,10 +60,7 @@ export class ProfileController {
   @ApiResponse({ status: 400, description: 'Validation error' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 404, description: 'Profile not found' })
-  async updateMyProfile(
-    @Request() req: any,
-    @Body() updateProfileDto: UpdateProfileDto,
-  ) {
+  async updateMyProfile(@Request() req: any, @Body() updateProfileDto: UpdateProfileDto) {
     return this.profileService.update(req.user.sub, updateProfileDto);
   }
 
@@ -83,10 +74,7 @@ export class ProfileController {
     status: 404,
     description: 'Profile not found (also returned for inactive, deleted or blocked users)',
   })
-  async getProfile(
-    @Request() req: any,
-    @Param('id', ParseUUIDPipe) id: string,
-  ) {
+  async getProfile(@Request() req: any, @Param('id', ParseUUIDPipe) id: string) {
     return this.profileService.findPublicById(req.user.sub, id);
   }
 
@@ -99,15 +87,8 @@ export class ProfileController {
   @ApiOperation({ summary: 'Get presigned upload URL for voice prompt' })
   @ApiResponse({ status: 200, description: 'Upload URL generated' })
   @ApiResponse({ status: 404, description: 'Profile prompt not found' })
-  async getVoiceUploadUrl(
-    @Request() req: any,
-    @Body() dto: VoiceUploadRequestDto,
-  ) {
-    return this.profileService.getVoiceUploadUrl(
-      req.user.sub,
-      dto.promptId,
-      dto.duration,
-    );
+  async getVoiceUploadUrl(@Request() req: any, @Body() dto: VoiceUploadRequestDto) {
+    return this.profileService.getVoiceUploadUrl(req.user.sub, dto.promptId, dto.duration);
   }
 
   @Delete('me/voice-prompt/:promptId')
@@ -116,10 +97,7 @@ export class ProfileController {
   @ApiParam({ name: 'promptId', description: 'Profile prompt ID (UUID)' })
   @ApiResponse({ status: 204, description: 'Voice removed' })
   @ApiResponse({ status: 404, description: 'Profile prompt not found' })
-  async removeVoicePrompt(
-    @Request() req: any,
-    @Param('promptId') promptId: string,
-  ) {
+  async removeVoicePrompt(@Request() req: any, @Param('promptId') promptId: string) {
     await this.profileService.removeVoicePrompt(req.user.sub, promptId);
   }
 }

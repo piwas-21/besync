@@ -114,7 +114,7 @@ describe('UserThrottlerGuard / UserRateLimitRefundInterceptor across instances',
     const guardA = new UserThrottlerGuard(reflector, new SlidingWindowService(redisA));
     const guardB = new UserThrottlerGuard(
       reflector,
-      new SlidingWindowService(connectSecondInstance(redisA)),
+      new SlidingWindowService(connectSecondInstance(redisA))
     );
     return { guardA, guardB };
   };
@@ -142,7 +142,7 @@ describe('UserThrottlerGuard / UserRateLimitRefundInterceptor across instances',
     await expect(guardB.canActivate(context('x', { ip: '10.0.0.1' }).ctx)).resolves.toBe(true);
     await expect(guardB.canActivate(context('x', { ip: '10.0.0.1' }).ctx)).resolves.toBe(true);
     await expect(guardB.canActivate(context('x', { ip: '10.0.0.1' }).ctx)).rejects.toBeInstanceOf(
-      ThrottlerException,
+      ThrottlerException
     );
   });
 
@@ -150,7 +150,9 @@ describe('UserThrottlerGuard / UserRateLimitRefundInterceptor across instances',
     const { guardA, guardB } = twoInstances();
 
     const results = await Promise.allSettled(
-      Array.from({ length: 50 }, (_, i) => (i % 2 === 0 ? guardA : guardB).canActivate(context('u1').ctx)),
+      Array.from({ length: 50 }, (_, i) =>
+        (i % 2 === 0 ? guardA : guardB).canActivate(context('u1').ctx)
+      )
     );
 
     expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(2);
@@ -162,7 +164,9 @@ describe('UserThrottlerGuard / UserRateLimitRefundInterceptor across instances',
     } as any);
     const failWith = (request: ReturnType<typeof context>, status: number) =>
       lastValueFrom(
-        interceptor.intercept(request.ctx, { handle: () => throwError(() => new HttpException('x', status)) }),
+        interceptor.intercept(request.ctx, {
+          handle: () => throwError(() => new HttpException('x', status)),
+        })
       ).catch(() => undefined);
 
     it('a refundable failure on instance A gives the slot back for instance B', async () => {
@@ -170,7 +174,9 @@ describe('UserThrottlerGuard / UserRateLimitRefundInterceptor across instances',
       await guardA.canActivate(context('u1').ctx);
       const failing = context('u1');
       await guardA.canActivate(failing.ctx);
-      await expect(guardB.canActivate(context('u1').ctx)).rejects.toBeInstanceOf(ThrottlerException);
+      await expect(guardB.canActivate(context('u1').ctx)).rejects.toBeInstanceOf(
+        ThrottlerException
+      );
 
       await failWith(failing, 400);
       await new Promise((resolve) => setImmediate(resolve)); // the refund is fire-and-forget
@@ -187,14 +193,16 @@ describe('UserThrottlerGuard / UserRateLimitRefundInterceptor across instances',
       await failWith(failing, 500);
       await new Promise((resolve) => setImmediate(resolve));
 
-      await expect(guardB.canActivate(context('u1').ctx)).rejects.toBeInstanceOf(ThrottlerException);
+      await expect(guardB.canActivate(context('u1').ctx)).rejects.toBeInstanceOf(
+        ThrottlerException
+      );
     });
   });
 
   it('falls back to per-process limits when Redis is down (single instance keeps working)', async () => {
     const guard = new UserThrottlerGuard(
       reflector,
-      new SlidingWindowService(createDisconnectedRedisService()),
+      new SlidingWindowService(createDisconnectedRedisService())
     );
 
     await expect(guard.canActivate(context('u1').ctx)).resolves.toBe(true);

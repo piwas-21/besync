@@ -11,22 +11,8 @@
  * @module SyncSignalController
  */
 
-import {
-  Controller,
-  Post,
-  Get,
-  Body,
-  Query,
-  UseGuards,
-  Request,
-  HttpStatus,
-} from '@nestjs/common';
-import {
-  ApiTags,
-  ApiOperation,
-  ApiResponse,
-  ApiBearerAuth,
-} from '@nestjs/swagger';
+import { Controller, Post, Get, Body, Query, UseGuards, Request, HttpStatus } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../identity/guards/jwt-auth.guard';
 import { ListLimitQueryDto } from '../../../common/pagination/list-limit-query.dto';
 import {
@@ -99,17 +85,12 @@ export class SyncSignalController {
   })
   async sendSignal(
     @Request() req: AuthenticatedRequest,
-    @Body() dto: SendSignalDto,
+    @Body() dto: SendSignalDto
   ): Promise<SignalResponseDto> {
     const userId = req.user.sub;
     const isPremium = req.user.isPremium ?? false;
 
-    return this.syncSignalService.sendSignal(
-      userId,
-      dto.toUserId,
-      dto.message,
-      isPremium,
-    );
+    return this.syncSignalService.sendSignal(userId, dto.toUserId, dto.message, isPremium);
   }
 
   /**
@@ -128,7 +109,7 @@ export class SyncSignalController {
   })
   async getReceivedSignals(
     @Request() req: AuthenticatedRequest,
-    @Query() query: ListLimitQueryDto = {},
+    @Query() query: ListLimitQueryDto = {}
   ): Promise<ReceivedSignalDto[]> {
     const userId = req.user.sub;
     return this.syncSignalService.getReceivedSignals(userId, query.limit);
@@ -147,15 +128,10 @@ export class SyncSignalController {
     description: 'Remaining signals info',
     type: RemainingSignalsDto,
   })
-  async getRemainingSignals(
-    @Request() req: AuthenticatedRequest,
-  ): Promise<RemainingSignalsDto> {
+  async getRemainingSignals(@Request() req: AuthenticatedRequest): Promise<RemainingSignalsDto> {
     const userId = req.user.sub;
     const isPremium = req.user.isPremium ?? false;
-    const remaining = await this.syncSignalService.getRemainingSignals(
-      userId,
-      isPremium,
-    );
+    const remaining = await this.syncSignalService.getRemainingSignals(userId, isPremium);
 
     return {
       remaining,

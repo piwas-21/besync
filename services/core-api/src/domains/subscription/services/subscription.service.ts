@@ -9,9 +9,21 @@ import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 import { SubscriptionStatus } from '../../../../prisma/generated/prisma/enums';
 import { SubscriptionStatusDto } from '../dto/subscription-status.dto';
-import { DEFAULT_DAILY_PICKS, PREMIUM_DAILY_PICKS } from '../../connection/services/discovery.service';
-import { FREE_DAILY_LIMIT, PREMIUM_DAILY_LIMIT } from '../../connection/services/sync-signal.service';
-import { DAY_MS, daysUntil, freezeAllowance, isPremiumNow, passRemainingMs } from '../subscription.utils';
+import {
+  DEFAULT_DAILY_PICKS,
+  PREMIUM_DAILY_PICKS,
+} from '../../connection/services/discovery.service';
+import {
+  FREE_DAILY_LIMIT,
+  PREMIUM_DAILY_LIMIT,
+} from '../../connection/services/sync-signal.service';
+import {
+  DAY_MS,
+  daysUntil,
+  freezeAllowance,
+  isPremiumNow,
+  passRemainingMs,
+} from '../subscription.utils';
 import { EntitlementService, PurchaseOwnerChangedError } from './entitlement.service';
 import { RevenueCatClient } from './revenuecat.client';
 
@@ -22,7 +34,7 @@ export class SubscriptionService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly entitlement: EntitlementService,
-    private readonly revenueCat: RevenueCatClient,
+    private readonly revenueCat: RevenueCatClient
   ) {}
 
   async getStatus(userId: string, now: Date = new Date()): Promise<SubscriptionStatusDto> {
@@ -43,7 +55,8 @@ export class SubscriptionService {
     const frozenRows = rows.filter((r) => r.isFrozen && r.status === SubscriptionStatus.FROZEN);
     const frozenRow = frozenRows[0];
     const isFrozen = frozenRows.length > 0;
-    const isPremium = !isFrozen && isPremiumNow(user.subscriptionTier, user.subscriptionExpires, now);
+    const isPremium =
+      !isFrozen && isPremiumNow(user.subscriptionTier, user.subscriptionExpires, now);
     const expiresAt = isPremium ? user.subscriptionExpires : null;
 
     let remainingDays: number | null = null;
@@ -55,13 +68,15 @@ export class SubscriptionService {
       remainingDays = daysUntil(expiresAt, now);
     }
 
-    const current = rows.find((r) => r.status !== SubscriptionStatus.REFUNDED && r.status !== SubscriptionStatus.EXPIRED);
+    const current = rows.find(
+      (r) => r.status !== SubscriptionStatus.REFUNDED && r.status !== SubscriptionStatus.EXPIRED
+    );
 
     return {
       isPremium,
       tier: isPremium || isFrozen ? user.subscriptionTier : 'FREE',
       expiresAt,
-      store: isPremium || isFrozen ? (frozenRow ?? current)?.store ?? null : null,
+      store: isPremium || isFrozen ? ((frozenRow ?? current)?.store ?? null) : null,
       isFrozen,
       remainingDays,
       freezesLeft: freezeAllowance(pausesUsed, rows).left,
@@ -94,20 +109,26 @@ export class SubscriptionService {
       for (let attempt = 1; attempt <= 2; attempt += 1) {
         try {
           const result = await this.prisma.$transaction((tx) =>
-            this.entitlement.reconcilePurchases(tx, userId, purchases),
+            this.entitlement.reconcilePurchases(tx, userId, purchases)
           );
           if (result.granted > 0 || result.moved > 0) {
-            this.logger.log(`Sync for user ${userId}: granted=${result.granted} moved=${result.moved}`);
+            this.logger.log(
+              `Sync for user ${userId}: granted=${result.granted} moved=${result.moved}`
+            );
           }
           break;
         } catch (error) {
           if (error instanceof PurchaseOwnerChangedError) {
-            this.logger.warn(`Sync for user ${userId}: a purchase changed owner during the restore, attempt ${attempt}`);
+            this.logger.warn(
+              `Sync for user ${userId}: a purchase changed owner during the restore, attempt ${attempt}`
+            );
             if (attempt === 2) throw error; // restore not applied: the client must retry
             continue;
           }
           if ((error as { code?: string }).code !== 'P2002') throw error;
-          this.logger.log(`Sync for user ${userId} raced with a webhook (duplicate purchase), attempt ${attempt}`);
+          this.logger.log(
+            `Sync for user ${userId} raced with a webhook (duplicate purchase), attempt ${attempt}`
+          );
         }
       }
     }

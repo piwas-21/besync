@@ -42,7 +42,10 @@ describe('ChatController', () => {
 
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({
-      imports: [PassportModule.register({ defaultStrategy: 'jwt' }), JwtModule.register({ secret: SECRET })],
+      imports: [
+        PassportModule.register({ defaultStrategy: 'jwt' }),
+        JwtModule.register({ secret: SECRET }),
+      ],
       controllers: [ChatController],
       providers: [TestJwtStrategy, { provide: ChatService, useValue: service }],
     }).compile();
@@ -54,7 +57,7 @@ describe('ChatController', () => {
         forbidNonWhitelisted: true,
         transform: true,
         transformOptions: { enableImplicitConversion: true },
-      }),
+      })
     );
     await app.init();
     await app.getHttpAdapter().getInstance().ready();
@@ -89,7 +92,7 @@ describe('ChatController', () => {
         const res = await app.inject({
           method: 'GET',
           url: `/chat/conversations?${query}`,
-          headers
+          headers,
         });
         expect(res.statusCode).toBe(400);
         expect(service.getUserConversations).not.toHaveBeenCalled();
@@ -113,7 +116,7 @@ describe('ChatController', () => {
         CONVERSATION,
         20,
         MESSAGE,
-        '2026-01-01T10:00:00.000Z',
+        '2026-01-01T10:00:00.000Z'
       );
     });
 
@@ -138,7 +141,11 @@ describe('ChatController', () => {
     });
 
     it('rejects a non-UUID conversation id with 400', async () => {
-      const res = await app.inject({ method: 'GET', url: '/chat/conversations/nope/messages', headers });
+      const res = await app.inject({
+        method: 'GET',
+        url: '/chat/conversations/nope/messages',
+        headers,
+      });
 
       expect(res.statusCode).toBe(400);
     });
@@ -148,7 +155,11 @@ describe('ChatController', () => {
     it('creates the conversation for the logged-in user', async () => {
       service.createConversation.mockResolvedValue(CONVERSATION);
 
-      const res = await app.inject({ method: 'POST', url: `/chat/conversations/${MATCH}`, headers });
+      const res = await app.inject({
+        method: 'POST',
+        url: `/chat/conversations/${MATCH}`,
+        headers,
+      });
 
       expect(res.statusCode).toBe(201);
       expect(res.json()).toEqual({ conversationId: CONVERSATION });
@@ -157,10 +168,14 @@ describe('ChatController', () => {
 
     it('answers 403 when the service refuses (not a participant / match not active)', async () => {
       service.createConversation.mockRejectedValue(
-        new ForbiddenException({ message: 'no', code: 'CONVERSATION_UNAVAILABLE' }),
+        new ForbiddenException({ message: 'no', code: 'CONVERSATION_UNAVAILABLE' })
       );
 
-      const res = await app.inject({ method: 'POST', url: `/chat/conversations/${MATCH}`, headers });
+      const res = await app.inject({
+        method: 'POST',
+        url: `/chat/conversations/${MATCH}`,
+        headers,
+      });
 
       expect(res.statusCode).toBe(403);
     });

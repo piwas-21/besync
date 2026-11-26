@@ -34,13 +34,23 @@ const purchase = (transactionId: string, productId = 'premium_1m') => ({
 });
 
 const inTx = <T>(db: FakePrisma, fn: (tx: any) => Promise<T>) => db.$transaction(fn);
-const grant = (s: ReturnType<typeof setup>, userId: string, tx: string, when: Date, product = 'premium_1m') =>
-  inTx(s.db, (t) => s.service.grantPurchase(t, userId, purchase(tx, product), when));
+const grant = (
+  s: ReturnType<typeof setup>,
+  userId: string,
+  tx: string,
+  when: Date,
+  product = 'premium_1m'
+) => inTx(s.db, (t) => s.service.grantPurchase(t, userId, purchase(tx, product), when));
 const refund = (s: ReturnType<typeof setup>, tx: string, when: Date, pending?: any) =>
   inTx(s.db, (t) => s.service.refundPurchase(t, tx, when, pending));
 const pausesOf = (s: ReturnType<typeof setup>, id = U1) => s.service.pausesUsed(s.db as any, id);
 const seedPauses = (db: FakePrisma, userId: string, n: number) => {
-  for (let i = 1; i <= n; i += 1) db.events.set(`pause:${userId}:${i}`, { id: `pause:${userId}:${i}`, type: 'PREMIUM_PAUSE', appUserId: userId });
+  for (let i = 1; i <= n; i += 1)
+    db.events.set(`pause:${userId}:${i}`, {
+      id: `pause:${userId}:${i}`,
+      type: 'PREMIUM_PAUSE',
+      appUserId: userId,
+    });
 };
 const expiry = (db: FakePrisma, id = U1) => db.users.get(id)?.subscriptionExpires as Date | null;
 const row = (db: FakePrisma, tx: string) => db.rows().find((r) => r.storeTransactionId === tx)!;
@@ -53,11 +63,21 @@ describe('EntitlementService', () => {
 
       await expect(grant(s, U1, 'tx1', NOW)).resolves.toBe('granted');
 
-      expect(s.db.users.get(U1)).toMatchObject({ subscriptionTier: 'MONTHLY', subscriptionExpires: at(30) });
+      expect(s.db.users.get(U1)).toMatchObject({
+        subscriptionTier: 'MONTHLY',
+        subscriptionExpires: at(30),
+      });
       expect(s.db.rows(U1)).toHaveLength(1);
       expect(s.db.rows(U1)[0]).toMatchObject({
-        tier: 'MONTHLY', status: 'ACTIVE', store: 'APP_STORE', productId: 'premium_1m',
-        storeTransactionId: 'tx1', totalDays: 30, startDate: NOW, endDate: at(30), autoRenewalEnabled: false,
+        tier: 'MONTHLY',
+        status: 'ACTIVE',
+        store: 'APP_STORE',
+        productId: 'premium_1m',
+        storeTransactionId: 'tx1',
+        totalDays: 30,
+        startDate: NOW,
+        endDate: at(30),
+        autoRenewalEnabled: false,
       });
     });
 
@@ -65,7 +85,10 @@ describe('EntitlementService', () => {
       const s = setup();
       s.db.addUser(U1);
       await grant(s, U1, 'tx1', NOW, 'premium_3m');
-      expect(s.db.users.get(U1)).toMatchObject({ subscriptionTier: 'QUARTERLY', subscriptionExpires: at(90) });
+      expect(s.db.users.get(U1)).toMatchObject({
+        subscriptionTier: 'QUARTERLY',
+        subscriptionExpires: at(90),
+      });
     });
 
     it('stacks onto an unexpired subscription: expiry + days, passes back-to-back', async () => {
@@ -89,7 +112,11 @@ describe('EntitlementService', () => {
 
       expect(expiry(s.db)).toEqual(at(75));
       expect(row(s.db, 'a').status).toBe('EXPIRED');
-      expect(row(s.db, 'b')).toMatchObject({ status: 'ACTIVE', startDate: at(45), endDate: at(75) });
+      expect(row(s.db, 'b')).toMatchObject({
+        status: 'ACTIVE',
+        startDate: at(45),
+        endDate: at(75),
+      });
     });
 
     it('is idempotent on the store transaction id', async () => {
@@ -112,8 +139,12 @@ describe('EntitlementService', () => {
     it('stores amount and a valid currency, falls back to the default otherwise', async () => {
       const s = setup();
       s.db.addUser(U1);
-      await inTx(s.db, (t) => s.service.grantPurchase(t, U1, { ...purchase('tx1'), amount: 4.99, currency: 'usd' }, NOW));
-      await inTx(s.db, (t) => s.service.grantPurchase(t, U1, { ...purchase('tx2'), currency: 'EURO' }, NOW));
+      await inTx(s.db, (t) =>
+        s.service.grantPurchase(t, U1, { ...purchase('tx1'), amount: 4.99, currency: 'usd' }, NOW)
+      );
+      await inTx(s.db, (t) =>
+        s.service.grantPurchase(t, U1, { ...purchase('tx2'), currency: 'EURO' }, NOW)
+      );
       const [a, b] = s.db.rows(U1);
       expect(a).toMatchObject({ amount: 4.99, currency: 'USD' });
       expect(b).toMatchObject({ amount: null, currency: 'EUR' });
@@ -135,8 +166,17 @@ describe('EntitlementService', () => {
 
       // still paused: no expiry, both passes frozen, remaining days = saved 20 + new 30
       expect(expiry(s.db)).toBeNull();
-      expect(row(s.db, 'old')).toMatchObject({ isFrozen: true, status: 'FROZEN', frozenAt: at(10) });
-      expect(row(s.db, 'new')).toMatchObject({ isFrozen: true, status: 'FROZEN', frozenAt: at(10), remainingDays: 30 });
+      expect(row(s.db, 'old')).toMatchObject({
+        isFrozen: true,
+        status: 'FROZEN',
+        frozenAt: at(10),
+      });
+      expect(row(s.db, 'new')).toMatchObject({
+        isFrozen: true,
+        status: 'FROZEN',
+        frozenAt: at(10),
+        remainingDays: 30,
+      });
       const savedMs = s.db.rows(U1).reduce((n, r) => n + passRemainingMs(r as any, at(15)), 0);
       expect(savedMs).toBe(50 * DAY_MS);
 
@@ -155,7 +195,10 @@ describe('EntitlementService', () => {
       await expect(refund(s, 'tx1', at(1))).resolves.toBe('refunded');
 
       expect(row(s.db, 'tx1').status).toBe('REFUNDED');
-      expect(s.db.users.get(U1)).toMatchObject({ subscriptionTier: 'FREE', subscriptionExpires: null });
+      expect(s.db.users.get(U1)).toMatchObject({
+        subscriptionTier: 'FREE',
+        subscriptionExpires: null,
+      });
     });
 
     it('removes exactly what the refunded pass still has left (A day 5 left, B untouched)', async () => {
@@ -216,7 +259,11 @@ describe('EntitlementService', () => {
       await refund(s, 'A', at(41));
 
       expect(expiry(s.db)).toEqual(at(71));
-      expect(row(s.db, 'B')).toMatchObject({ startDate: at(41), endDate: at(71), status: 'ACTIVE' });
+      expect(row(s.db, 'B')).toMatchObject({
+        startDate: at(41),
+        endDate: at(71),
+        status: 'ACTIVE',
+      });
     });
 
     it('A, B, C: refund A day 20 -> expiry 80; refund B day 45 -> expiry 75 (not 65)', async () => {
@@ -244,7 +291,7 @@ describe('EntitlementService', () => {
 
       // A moves to U2 on day 10 with 20 days left
       await inTx(s.db, (t) =>
-        s.service.reconcilePurchases(t, U2, [{ ...rc('A'), purchasedAt: NOW }], at(10)),
+        s.service.reconcilePurchases(t, U2, [{ ...rc('A'), purchasedAt: NOW }], at(10))
       );
       expect(expiry(s.db, U1)).toEqual(at(70)); // B + C = 60 days from day 10
       expect(expiry(s.db, U2)).toEqual(at(30));
@@ -266,10 +313,17 @@ describe('EntitlementService', () => {
 
       await s.service.pause(U1, NOW);
 
-      expect(s.db.users.get(U1)).toMatchObject({ subscriptionTier: 'MONTHLY', subscriptionExpires: null });
+      expect(s.db.users.get(U1)).toMatchObject({
+        subscriptionTier: 'MONTHLY',
+        subscriptionExpires: null,
+      });
       expect(s.db.rows(U1)[0]).toMatchObject({
-        isFrozen: true, status: 'FROZEN', frozenAt: NOW, remainingDays: 10,
-        startDate: NOW, endDate: at(10),
+        isFrozen: true,
+        status: 'FROZEN',
+        frozenAt: NOW,
+        remainingDays: 10,
+        startDate: NOW,
+        endDate: at(10),
       });
       await expect(pausesOf(s)).resolves.toBe(1);
     });
@@ -384,15 +438,29 @@ describe('EntitlementService', () => {
       const s = setup();
       s.db.addUser(U1);
       s.db.addSubscription({
-        userId: U1, tier: 'MONTHLY', startDate: at(-10), endDate: at(20), totalDays: 30, remainingDays: 20,
-        storeTransactionId: 'legacy', store: 'APP_STORE', productId: 'premium_1m', freezeCount: 4,
+        userId: U1,
+        tier: 'MONTHLY',
+        startDate: at(-10),
+        endDate: at(20),
+        totalDays: 30,
+        remainingDays: 20,
+        storeTransactionId: 'legacy',
+        store: 'APP_STORE',
+        productId: 'premium_1m',
+        freezeCount: 4,
       });
       await expect(pausesOf(s)).resolves.toBe(0); // the log itself is empty
       const rows = s.db.rows(U1) as any[];
-      await expect(s.service.pauseCount(s.db as any, U1, rows)).resolves.toEqual({ used: 4, legacy: 4 });
+      await expect(s.service.pauseCount(s.db as any, U1, rows)).resolves.toEqual({
+        used: 4,
+        legacy: 4,
+      });
 
       await s.service.pause(U1, NOW); // 5th pause allowed
-      await expect(s.service.pauseCount(s.db as any, U1, rows)).resolves.toEqual({ used: 5, legacy: 0 });
+      await expect(s.service.pauseCount(s.db as any, U1, rows)).resolves.toEqual({
+        used: 5,
+        legacy: 0,
+      });
       await s.service.resume(U1, at(1));
       await expect(s.service.pause(U1, at(2))).rejects.toThrow(/all your pauses/);
     });
@@ -400,7 +468,9 @@ describe('EntitlementService', () => {
     it('a pause that raced (same n) fails instead of being counted twice', async () => {
       const s = setup();
       await active(s);
-      jest.spyOn(s.db.paymentWebhookEvent, 'create').mockRejectedValueOnce(Object.assign(new Error('unique'), { code: 'P2002' }));
+      jest
+        .spyOn(s.db.paymentWebhookEvent, 'create')
+        .mockRejectedValueOnce(Object.assign(new Error('unique'), { code: 'P2002' }));
       await expect(s.service.pause(U1, NOW)).rejects.toMatchObject({ code: 'P2002' });
       expect(s.db.rows(U1)[0]).toMatchObject({ status: 'ACTIVE', isFrozen: false }); // rolled back
     });
@@ -414,7 +484,12 @@ describe('EntitlementService', () => {
 
       await refund(s, 'A', at(100));
 
-      expect(row(s.db, 'B')).toMatchObject({ isFrozen: true, status: 'FROZEN', startDate: at(10), endDate: at(40) });
+      expect(row(s.db, 'B')).toMatchObject({
+        isFrozen: true,
+        status: 'FROZEN',
+        startDate: at(10),
+        endDate: at(40),
+      });
       expect(expiry(s.db)).toBeNull();
       await s.service.resume(U1, at(100));
       expect(expiry(s.db)).toEqual(at(130));
@@ -425,7 +500,10 @@ describe('EntitlementService', () => {
       await active(s);
       await s.service.pause(U1, NOW);
       await refund(s, 'A', at(3));
-      expect(s.db.users.get(U1)).toMatchObject({ subscriptionTier: 'FREE', subscriptionExpires: null });
+      expect(s.db.users.get(U1)).toMatchObject({
+        subscriptionTier: 'FREE',
+        subscriptionExpires: null,
+      });
       expect(s.db.rows(U1)[0]).toMatchObject({ status: 'REFUNDED', isFrozen: false });
     });
   });
@@ -450,7 +528,10 @@ describe('EntitlementService', () => {
 
       await expect(grant(s, U1, 'late', at(1))).resolves.toBe('duplicate');
 
-      expect(s.db.users.get(U1)).toMatchObject({ subscriptionTier: 'FREE', subscriptionExpires: null });
+      expect(s.db.users.get(U1)).toMatchObject({
+        subscriptionTier: 'FREE',
+        subscriptionExpires: null,
+      });
       expect(s.db.rows(U1)).toHaveLength(1);
     });
 
@@ -459,7 +540,9 @@ describe('EntitlementService', () => {
       s.db.addUser(U1);
       await refund(s, 'late', NOW, pending('late'));
 
-      const result = await inTx(s.db, (t) => s.service.reconcilePurchases(t, U1, [rc('late')], at(1)));
+      const result = await inTx(s.db, (t) =>
+        s.service.reconcilePurchases(t, U1, [rc('late')], at(1))
+      );
 
       expect(result).toEqual({ granted: 0, moved: 0 });
       expect(s.db.users.get(U1)?.subscriptionTier).toBe('FREE');
@@ -480,7 +563,8 @@ describe('EntitlementService', () => {
       const s = setup();
       await expect(refund(s, 'tx-anon', NOW, anonymous)).resolves.toBe('recorded_pending');
       expect(s.db.events.get(pendingRefundKey('tx-anon'))).toMatchObject({
-        type: 'PENDING_REFUND', appUserId: '$RCAnonymousID:abc',
+        type: 'PENDING_REFUND',
+        appUserId: '$RCAnonymousID:abc',
       });
       expect(s.db.rows()).toHaveLength(0);
     });
@@ -497,11 +581,16 @@ describe('EntitlementService', () => {
       await refund(s, 'tx-anon', NOW, anonymous);
 
       await expect(grant(s, U1, 'tx-anon', at(1))).resolves.toBe('refunded');
-      const synced = await inTx(s.db, (t) => s.service.reconcilePurchases(t, U1, [rc('tx-anon')], at(2)));
+      const synced = await inTx(s.db, (t) =>
+        s.service.reconcilePurchases(t, U1, [rc('tx-anon')], at(2))
+      );
 
       expect(synced).toEqual({ granted: 0, moved: 0 });
       expect(s.db.rows()).toHaveLength(0);
-      expect(s.db.users.get(U1)).toMatchObject({ subscriptionTier: 'FREE', subscriptionExpires: null });
+      expect(s.db.users.get(U1)).toMatchObject({
+        subscriptionTier: 'FREE',
+        subscriptionExpires: null,
+      });
     });
 
     it('other transactions are unaffected', async () => {
@@ -523,7 +612,11 @@ describe('EntitlementService', () => {
       const KEY = pendingRefundKey('tx-race');
 
       /** Runs `onAdvisory` when the advisory lock is requested = "while we wait for the lock". */
-      const onAdvisoryLock = (s: ReturnType<typeof setup>, onAdvisory: () => void, order: string[] = []) => {
+      const onAdvisoryLock = (
+        s: ReturnType<typeof setup>,
+        onAdvisory: () => void,
+        order: string[] = []
+      ) => {
         const original = s.db.$queryRaw;
         s.db.$queryRaw = async (...args: unknown[]) => {
           const sql = ((args[0] as readonly string[]) ?? []).join('?');
@@ -553,13 +646,20 @@ describe('EntitlementService', () => {
         const s = setup();
         s.db.addUser(U1);
         onAdvisoryLock(s, () => {
-          s.db.events.set(KEY, { id: KEY, type: 'PENDING_REFUND', appUserId: '$RCAnonymousID:abc' });
+          s.db.events.set(KEY, {
+            id: KEY,
+            type: 'PENDING_REFUND',
+            appUserId: '$RCAnonymousID:abc',
+          });
         });
 
         await expect(grant(s, U1, 'tx-race', NOW)).resolves.toBe('refunded');
 
         expect(s.db.rows()).toHaveLength(0);
-        expect(s.db.users.get(U1)).toMatchObject({ subscriptionTier: 'FREE', subscriptionExpires: null });
+        expect(s.db.users.get(U1)).toMatchObject({
+          subscriptionTier: 'FREE',
+          subscriptionExpires: null,
+        });
       });
 
       it('a ledger row committed while the grant waited for the lock: duplicate, no second row', async () => {
@@ -567,8 +667,15 @@ describe('EntitlementService', () => {
         s.db.addUser(U1);
         onAdvisoryLock(s, () => {
           s.db.addSubscription({
-            userId: U1, tier: 'MONTHLY', startDate: NOW, endDate: at(30), totalDays: 30, remainingDays: 30,
-            storeTransactionId: 'tx-race', store: 'APP_STORE', productId: 'premium_1m',
+            userId: U1,
+            tier: 'MONTHLY',
+            startDate: NOW,
+            endDate: at(30),
+            totalDays: 30,
+            remainingDays: 30,
+            storeTransactionId: 'tx-race',
+            store: 'APP_STORE',
+            productId: 'premium_1m',
           });
         });
 
@@ -581,14 +688,23 @@ describe('EntitlementService', () => {
         s.db.addUser(U1);
         onAdvisoryLock(s, () => {
           s.db.addSubscription({
-            userId: U1, tier: 'MONTHLY', startDate: NOW, endDate: at(30), totalDays: 30, remainingDays: 30,
-            storeTransactionId: 'tx-race', store: 'APP_STORE', productId: 'premium_1m',
+            userId: U1,
+            tier: 'MONTHLY',
+            startDate: NOW,
+            endDate: at(30),
+            totalDays: 30,
+            remainingDays: 30,
+            storeTransactionId: 'tx-race',
+            store: 'APP_STORE',
+            productId: 'premium_1m',
           });
         });
 
         const create = jest.spyOn(s.db.paymentWebhookEvent, 'create');
 
-        await expect(refund(s, 'tx-race', NOW, anonymous)).rejects.toThrow(PurchaseOwnerChangedError);
+        await expect(refund(s, 'tx-race', NOW, anonymous)).rejects.toThrow(
+          PurchaseOwnerChangedError
+        );
 
         expect(create).not.toHaveBeenCalled(); // no marker was written; the retry finds the row and refunds it
       });
@@ -642,11 +758,16 @@ describe('EntitlementService', () => {
       s.db.users.delete(U1);
 
       await expect(grant(s, U2, 'tx1', at(1))).resolves.toBe('duplicate'); // webhook (alias / re-login)
-      const synced = await inTx(s.db, (t) => s.service.reconcilePurchases(t, U2, [rc('tx1')], at(2))); // /sync
+      const synced = await inTx(s.db, (t) =>
+        s.service.reconcilePurchases(t, U2, [rc('tx1')], at(2))
+      ); // /sync
 
       expect(synced).toEqual({ granted: 0, moved: 0 });
       expect(s.db.rows()).toHaveLength(0);
-      expect(s.db.users.get(U2)).toMatchObject({ subscriptionTier: 'FREE', subscriptionExpires: null });
+      expect(s.db.users.get(U2)).toMatchObject({
+        subscriptionTier: 'FREE',
+        subscriptionExpires: null,
+      });
     });
 
     it('a refunded-before-known purchase (zero-day row) also stays consumed after the row is gone', async () => {
@@ -700,7 +821,9 @@ describe('EntitlementService', () => {
       s.db.addUser(U1);
       await grant(s, U1, 'tx1', NOW);
       await inTx(s.db, (t) => s.service.revokeTransferred(t, row(s.db, 'tx1') as any, at(10)));
-      const result = await inTx(s.db, (t) => s.service.reconcilePurchases(t, U1, [rc('tx1')], at(10)));
+      const result = await inTx(s.db, (t) =>
+        s.service.reconcilePurchases(t, U1, [rc('tx1')], at(10))
+      );
       expect(result).toEqual({ granted: 0, moved: 1 });
       expect(expiry(s.db)).toEqual(at(30));
     });
@@ -719,8 +842,12 @@ describe('EntitlementService', () => {
     it('late /sync restore of a 200-day-old purchase: full days (never granted twice thanks to the marker)', async () => {
       const s = setup();
       s.db.addUser(U1);
-      const first = await inTx(s.db, (t) => s.service.reconcilePurchases(t, U1, [lateAt(-200)], NOW));
-      const second = await inTx(s.db, (t) => s.service.reconcilePurchases(t, U1, [lateAt(-200)], at(1)));
+      const first = await inTx(s.db, (t) =>
+        s.service.reconcilePurchases(t, U1, [lateAt(-200)], NOW)
+      );
+      const second = await inTx(s.db, (t) =>
+        s.service.reconcilePurchases(t, U1, [lateAt(-200)], at(1))
+      );
       expect(first).toEqual({ granted: 1, moved: 0 });
       expect(second).toEqual({ granted: 0, moved: 0 });
       expect(expiry(s.db)).toEqual(at(30));
@@ -747,8 +874,8 @@ describe('EntitlementService', () => {
             rc('new', { purchasedAt: at(-5), productId: 'premium_1m' }),
             rc('old', { purchasedAt: at(-50), productId: 'premium_3m' }),
           ],
-          NOW,
-        ),
+          NOW
+        )
       );
       expect(row(s.db, 'old')).toMatchObject({ startDate: NOW, endDate: at(90) });
       expect(row(s.db, 'new')).toMatchObject({ startDate: at(90), endDate: at(120) });
@@ -758,7 +885,7 @@ describe('EntitlementService', () => {
       const s = setup();
       s.db.addUser(U1);
       await inTx(s.db, (t) =>
-        s.service.reconcilePurchases(t, U1, [rc('t-z'), rc('t-a'), rc('t-m')], NOW),
+        s.service.reconcilePurchases(t, U1, [rc('t-z'), rc('t-a'), rc('t-m')], NOW)
       );
       expect(s.db.advisoryLog).toEqual(['t-a', 't-m', 't-z'].map(pendingRefundKey));
     });
@@ -783,8 +910,12 @@ describe('EntitlementService', () => {
     it('grants missing purchases once and skips the ones already owned', async () => {
       const s = setup();
       s.db.addUser(U1);
-      const first = await inTx(s.db, (t) => s.service.reconcilePurchases(t, U1, [rc('a'), rc('b')], NOW));
-      const second = await inTx(s.db, (t) => s.service.reconcilePurchases(t, U1, [rc('a'), rc('b')], NOW));
+      const first = await inTx(s.db, (t) =>
+        s.service.reconcilePurchases(t, U1, [rc('a'), rc('b')], NOW)
+      );
+      const second = await inTx(s.db, (t) =>
+        s.service.reconcilePurchases(t, U1, [rc('a'), rc('b')], NOW)
+      );
       expect(first).toEqual({ granted: 2, moved: 0 });
       expect(second).toEqual({ granted: 0, moved: 0 });
       expect(expiry(s.db)).toEqual(at(60));
@@ -796,13 +927,18 @@ describe('EntitlementService', () => {
       s.db.addUser(U2);
       await grant(s, U1, 'moved', at(-10)); // 20 days left
 
-      const result = await inTx(s.db, (t) => s.service.reconcilePurchases(t, U2, [rc('moved')], NOW));
+      const result = await inTx(s.db, (t) =>
+        s.service.reconcilePurchases(t, U2, [rc('moved')], NOW)
+      );
 
       expect(result).toEqual({ granted: 0, moved: 1 });
       expect(s.db.rows(U2)).toHaveLength(1);
       expect(s.db.rows(U1)).toHaveLength(0);
       expect(expiry(s.db, U2)).toEqual(at(20));
-      expect(s.db.users.get(U1)).toMatchObject({ subscriptionTier: 'FREE', subscriptionExpires: null });
+      expect(s.db.users.get(U1)).toMatchObject({
+        subscriptionTier: 'FREE',
+        subscriptionExpires: null,
+      });
     });
 
     it('measures a pass of a PAUSED sender from its saved time, not from now', async () => {
@@ -815,7 +951,10 @@ describe('EntitlementService', () => {
       await inTx(s.db, (t) => s.service.reconcilePurchases(t, U2, [rc('A')], at(25)));
 
       expect(expiry(s.db, U2)).toEqual(at(25 + 20));
-      expect(s.db.users.get(U1)).toMatchObject({ subscriptionTier: 'FREE', subscriptionExpires: null });
+      expect(s.db.users.get(U1)).toMatchObject({
+        subscriptionTier: 'FREE',
+        subscriptionExpires: null,
+      });
     });
 
     it('a pass moved to a paused receiver stays paused with its time', async () => {
@@ -840,9 +979,14 @@ describe('EntitlementService', () => {
       await inTx(s.db, (t) => s.service.revokeTransferred(t, row(s.db, 'A') as any, at(10)));
 
       expect(row(s.db, 'A').status).toBe('EXPIRED');
-      expect(s.db.users.get(U1)).toMatchObject({ subscriptionTier: 'FREE', subscriptionExpires: null });
+      expect(s.db.users.get(U1)).toMatchObject({
+        subscriptionTier: 'FREE',
+        subscriptionExpires: null,
+      });
 
-      const result = await inTx(s.db, (t) => s.service.reconcilePurchases(t, U1, [rc('A')], at(30)));
+      const result = await inTx(s.db, (t) =>
+        s.service.reconcilePurchases(t, U1, [rc('A')], at(30))
+      );
 
       expect(result).toEqual({ granted: 0, moved: 1 });
       expect(row(s.db, 'A')).toMatchObject({ status: 'ACTIVE', userId: U1 });
@@ -881,8 +1025,14 @@ describe('EntitlementService', () => {
       const opted = setup({ NODE_ENV: 'production', REVENUECAT_ALLOW_SANDBOX: 'true' });
       opted.db.addUser(U1);
 
-      for (const [env, expected] of [[prod, 0], [dev, 1], [opted, 1]] as const) {
-        const result = await inTx(env.db, (t) => env.service.reconcilePurchases(t, U1, [sandbox], NOW));
+      for (const [env, expected] of [
+        [prod, 0],
+        [dev, 1],
+        [opted, 1],
+      ] as const) {
+        const result = await inTx(env.db, (t) =>
+          env.service.reconcilePurchases(t, U1, [sandbox], NOW)
+        );
         expect(result.granted).toBe(expected);
       }
       expect(dev.db.rows()[0]?.environment).toBe('SANDBOX');
@@ -907,7 +1057,9 @@ describe('EntitlementService', () => {
       await grant(s, 'u-4', 'Y', NOW);
       s.db.lockLog = [];
 
-      await inTx(s.db, (t) => s.service.lockPurchaseOwners(t, ['u-3', 'u-2'], ['Y', 'X', 'unknown']));
+      await inTx(s.db, (t) =>
+        s.service.lockPurchaseOwners(t, ['u-3', 'u-2'], ['Y', 'X', 'unknown'])
+      );
 
       expect(s.db.lockLog).toEqual(['u-1', 'u-2', 'u-3', 'u-4']);
     });
@@ -920,7 +1072,9 @@ describe('EntitlementService', () => {
       s.db.lockLog = [];
 
       // receiver u-3 takes X (u-1) and Y (u-2) and gets a new purchase
-      await inTx(s.db, (t) => s.service.reconcilePurchases(t, 'u-3', [rc('X'), rc('Y'), rc('Z')], at(1)));
+      await inTx(s.db, (t) =>
+        s.service.reconcilePurchases(t, 'u-3', [rc('X'), rc('Y'), rc('Z')], at(1))
+      );
 
       const firstSeen = [...new Set(s.db.lockLog)];
       expect(firstSeen).toEqual(['u-1', 'u-2', 'u-3']);
@@ -928,7 +1082,10 @@ describe('EntitlementService', () => {
     });
 
     it.each([
-      ['a pass of the same transaction commits for ANOTHER user while we wait for the advisory lock', false],
+      [
+        'a pass of the same transaction commits for ANOTHER user while we wait for the advisory lock',
+        false,
+      ],
       ['... and that user already has a live pass of their own (its expiry must stay)', true],
     ])('%s -> retryable 409, nothing written for that user', async (_label, withLivePass) => {
       const s = setup();
@@ -941,8 +1098,15 @@ describe('EntitlementService', () => {
         if (((args[0] as readonly string[]) ?? []).join('?').includes('pg_advisory_xact_lock')) {
           // a webhook grants X to u-1 and commits while we are waiting
           s.db.addSubscription({
-            userId: 'u-1', tier: 'MONTHLY', startDate: NOW, endDate: at(30), totalDays: 30, remainingDays: 30,
-            storeTransactionId: 'X', store: 'APP_STORE', productId: 'premium_1m',
+            userId: 'u-1',
+            tier: 'MONTHLY',
+            startDate: NOW,
+            endDate: at(30),
+            totalDays: 30,
+            remainingDays: 30,
+            storeTransactionId: 'X',
+            store: 'APP_STORE',
+            productId: 'premium_1m',
           });
         }
         return original(...args);
@@ -1037,7 +1201,12 @@ describe('EntitlementService', () => {
       };
     }
 
-    interface ModelPass { tx: string; rem: number; refunded: boolean; order: number }
+    interface ModelPass {
+      tx: string;
+      rem: number;
+      refunded: boolean;
+      order: number;
+    }
 
     it.each([1, 2, 3, 4, 5, 6, 7, 8])('seed %i', async (seed) => {
       const rand = rng(seed * 9973);
@@ -1077,13 +1246,20 @@ describe('EntitlementService', () => {
         // each pass keeps exactly its own time
         for (const p of model.filter((x) => !x.refunded && x.rem > 0)) {
           const r = s.db.rows(U1).find((x) => x.storeTransactionId === p.tx)!;
-          expect({ ctx, tx: p.tx, v: passRemainingMs(r as any, nowDate) }).toEqual({ ctx, tx: p.tx, v: p.rem });
+          expect({ ctx, tx: p.tx, v: passRemainingMs(r as any, nowDate) }).toEqual({
+            ctx,
+            tx: p.tx,
+            v: p.rem,
+          });
         }
 
         // live windows are back-to-back
         const ordered = [...live].sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
         for (let i = 1; i < ordered.length; i += 1) {
-          expect({ ctx, v: ordered[i]!.startDate.getTime() }).toEqual({ ctx, v: ordered[i - 1]!.endDate.getTime() });
+          expect({ ctx, v: ordered[i]!.startDate.getTime() }).toEqual({
+            ctx,
+            v: ordered[i - 1]!.endDate.getTime(),
+          });
         }
       };
 
@@ -1099,7 +1275,12 @@ describe('EntitlementService', () => {
           const product = rand() < 0.5 ? 'premium_1m' : 'premium_3m';
           const tx = `tx-${++seq}`;
           await grant(s, U1, tx, when, product);
-          model.push({ tx, rem: (product === 'premium_1m' ? 30 : 90) * DAY_MS, refunded: false, order: seq });
+          model.push({
+            tx,
+            rem: (product === 'premium_1m' ? 30 : 90) * DAY_MS,
+            refunded: false,
+            order: seq,
+          });
           check(`grant ${step}`);
         } else if (roll < 0.7) {
           const expectOk = !frozen && total() > 0 && freezesUsed < 5;

@@ -76,6 +76,6 @@ export function redactValue(value: unknown, depth = 0): unknown {
     Object.entries(value as Record<string, unknown>).map(([key, entry]) => [
       key,
       SENSITIVE_KEYS.has(normaliseKey(key)) ? REDACTED : redactValue(entry, depth + 1),
-    ]),
+    ])
   );
 }

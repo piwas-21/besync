@@ -1,4 +1,8 @@
-import { assertJwtSecret, parseDurationSeconds, resolveLostResponseWindowSeconds } from './jwt-config';
+import {
+  assertJwtSecret,
+  parseDurationSeconds,
+  resolveLostResponseWindowSeconds,
+} from './jwt-config';
 
 const STRONG = 'f3a9c1d27be84d56a0b1c2d3e4f5061728394a5b6c7d8e9f001122334455aabb';
 
@@ -8,7 +12,9 @@ describe('assertJwtSecret', () => {
   });
 
   it('rejects a short secret in production', () => {
-    expect(() => assertJwtSecret('short-secret-31-bytes-aaaaaaaaa', 'production')).toThrow(/at least 32 bytes/);
+    expect(() => assertJwtSecret('short-secret-31-bytes-aaaaaaaaa', 'production')).toThrow(
+      /at least 32 bytes/
+    );
   });
 
   it('accepts exactly 32 bytes, rejects 31', () => {
@@ -60,9 +66,7 @@ describe('resolveLostResponseWindowSeconds', () => {
 
   it('rejects more than 7 days, however long the refresh token lives', () => {
     expect(() => resolveLostResponseWindowSeconds('8d', 90 * DAY)).toThrow(/at most 7d/);
-    expect(() => resolveLostResponseWindowSeconds('604801', 90 * DAY)).toThrow(
-      /at most 7d/,
-    );
+    expect(() => resolveLostResponseWindowSeconds('604801', 90 * DAY)).toThrow(/at most 7d/);
   });
 
   it('rejects a value above JWT_REFRESH_TTL', () => {

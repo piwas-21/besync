@@ -16,10 +16,18 @@ export class SubscriptionStatusDto {
   @ApiProperty({ description: 'Paid tier with an unexpired subscription' })
   isPremium!: boolean;
 
-  @ApiProperty({ example: 'FREE', description: 'Effective tier (FREE when not premium and not paused)' })
+  @ApiProperty({
+    example: 'FREE',
+    description: 'Effective tier (FREE when not premium and not paused)',
+  })
   tier!: string;
 
-  @ApiProperty({ type: String, format: 'date-time', nullable: true, description: 'Premium end; null when free or paused' })
+  @ApiProperty({
+    type: String,
+    format: 'date-time',
+    nullable: true,
+    description: 'Premium end; null when free or paused',
+  })
   expiresAt!: Date | null;
 
   @ApiProperty({ enum: ['APP_STORE', 'PLAY_STORE'], nullable: true })
@@ -28,7 +36,11 @@ export class SubscriptionStatusDto {
   @ApiProperty({ description: 'Premium is paused (Flex pause); days are kept' })
   isFrozen!: boolean;
 
-  @ApiProperty({ type: Number, nullable: true, description: 'Days left: while premium or paused; null otherwise' })
+  @ApiProperty({
+    type: Number,
+    nullable: true,
+    description: 'Days left: while premium or paused; null otherwise',
+  })
   remainingDays!: number | null;
 
   @ApiProperty({ description: 'Pauses the user can still use' })

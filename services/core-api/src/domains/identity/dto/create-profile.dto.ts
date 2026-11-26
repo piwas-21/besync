@@ -1,8 +1,8 @@
 /**
  * Create Profile DTO
- * 
+ *
  * Validation for initial profile creation after registration
- * 
+ *
  * @module Identity/Profile
  */
 
@@ -37,17 +37,17 @@ enum DatingMode {
 class IsOver18Constraint implements ValidatorConstraintInterface {
   validate(dateOfBirth: string): boolean {
     if (!dateOfBirth) return false;
-    
+
     const birth = new Date(dateOfBirth);
     const today = new Date();
-    
+
     let age = today.getFullYear() - birth.getFullYear();
     const monthDiff = today.getMonth() - birth.getMonth();
-    
+
     if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birth.getDate())) {
       age--;
     }
-    
+
     return age >= 18;
   }
 
@@ -57,7 +57,7 @@ class IsOver18Constraint implements ValidatorConstraintInterface {
 }
 
 export class CreateProfileDto {
-  @ApiProperty({ 
+  @ApiProperty({
     example: 'John Doe',
     description: 'Display name shown to other users',
     minLength: 2,
@@ -68,7 +68,7 @@ export class CreateProfileDto {
   @MaxLength(100, { message: 'Display name cannot exceed 100 characters' })
   displayName!: string;
 
-  @ApiProperty({ 
+  @ApiProperty({
     example: '1995-05-15',
     description: 'Date of birth in ISO format (YYYY-MM-DD). Must be 18+',
   })
@@ -76,7 +76,7 @@ export class CreateProfileDto {
   @Validate(IsOver18Constraint)
   dateOfBirth!: string;
 
-  @ApiPropertyOptional({ 
+  @ApiPropertyOptional({
     example: 'male',
     description: 'Gender identity (free text)',
     maxLength: 50,
@@ -86,7 +86,7 @@ export class CreateProfileDto {
   @MaxLength(50, { message: 'Gender cannot exceed 50 characters' })
   gender?: string;
 
-  @ApiPropertyOptional({ 
+  @ApiPropertyOptional({
     example: 'Looking for genuine connections',
     description: 'Short bio about yourself',
     maxLength: 500,
@@ -96,7 +96,7 @@ export class CreateProfileDto {
   @MaxLength(500, { message: 'Bio cannot exceed 500 characters' })
   bio?: string;
 
-  @ApiPropertyOptional({ 
+  @ApiPropertyOptional({
     example: 52.3676,
     description: 'Latitude for location (-90 to 90)',
   })
@@ -106,7 +106,7 @@ export class CreateProfileDto {
   @Max(90, { message: 'Latitude must be between -90 and 90' })
   latitude?: number;
 
-  @ApiPropertyOptional({ 
+  @ApiPropertyOptional({
     example: 4.9041,
     description: 'Longitude for location (-180 to 180)',
   })
@@ -116,12 +116,16 @@ export class CreateProfileDto {
   @Max(180, { message: 'Longitude must be between -180 and 180' })
   longitude?: number;
 
-  @ApiPropertyOptional({ 
+  @ApiPropertyOptional({
     example: 'OPEN_TO_EITHER',
-    description: 'Dating intention: LONG_TERM_PARTNER, LONG_TERM, OPEN_TO_EITHER, SHORT_TERM, CASUAL, or FIGURING_OUT',
+    description:
+      'Dating intention: LONG_TERM_PARTNER, LONG_TERM, OPEN_TO_EITHER, SHORT_TERM, CASUAL, or FIGURING_OUT',
     enum: DatingMode,
   })
   @IsOptional()
-  @IsEnum(DatingMode, { message: 'Dating mode must be one of: LONG_TERM_PARTNER, LONG_TERM, OPEN_TO_EITHER, SHORT_TERM, CASUAL, FIGURING_OUT' })
+  @IsEnum(DatingMode, {
+    message:
+      'Dating mode must be one of: LONG_TERM_PARTNER, LONG_TERM, OPEN_TO_EITHER, SHORT_TERM, CASUAL, FIGURING_OUT',
+  })
   datingMode?: DatingMode;
 }

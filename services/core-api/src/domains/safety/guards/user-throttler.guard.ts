@@ -109,7 +109,7 @@ export class UserThrottlerGuard implements CanActivate {
   constructor(
     private readonly reflector: Reflector,
     /** Redis-backed windows shared by every instance (in-process fallback without Redis). */
-    private readonly windows: SlidingWindowService,
+    private readonly windows: SlidingWindowService
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -124,7 +124,9 @@ export class UserThrottlerGuard implements CanActivate {
 
     const result = await this.windows.tryConsume(key, options.limit, options.ttl);
     if (!result.allowed) {
-      const reply = context.switchToHttp().getResponse<{ header?: (k: string, v: unknown) => void }>();
+      const reply = context
+        .switchToHttp()
+        .getResponse<{ header?: (k: string, v: unknown) => void }>();
       reply.header?.('Retry-After', Math.ceil(result.retryAfterMs / 1000));
       throw new ThrottlerException();
     }
@@ -143,7 +145,7 @@ export class UserRateLimitRefundInterceptor implements NestInterceptor {
   intercept(context: ExecutionContext, next: CallHandler): Observable<unknown> {
     const options = this.reflector.getAllAndOverride<UserRateLimitOptions | undefined>(
       USER_RATE_LIMIT_KEY,
-      [context.getHandler(), context.getClass()],
+      [context.getHandler(), context.getClass()]
     );
     const statuses = options?.refundStatuses ?? DEFAULT_REFUND_STATUSES;
     const req = context.switchToHttp().getRequest<object>();
@@ -156,7 +158,7 @@ export class UserRateLimitRefundInterceptor implements NestInterceptor {
         }
         pendingRefunds.delete(req);
         return throwError(() => error);
-      }),
+      })
     );
   }
 }
@@ -166,5 +168,5 @@ export const UserRateLimit = (options: UserRateLimitOptions = REPORT_RATE_LIMIT)
   applyDecorators(
     SetMetadata(USER_RATE_LIMIT_KEY, options),
     UseGuards(UserThrottlerGuard),
-    UseInterceptors(UserRateLimitRefundInterceptor),
+    UseInterceptors(UserRateLimitRefundInterceptor)
   );

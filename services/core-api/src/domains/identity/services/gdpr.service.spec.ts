@@ -68,7 +68,9 @@ describe('GdprService', () => {
     mockPrisma.notificationPreference.deleteMany.mockResolvedValue({ count: 0 });
     mockPrisma.consentRecord.createMany.mockResolvedValue({ count: 0 });
     mockPrisma.consentRecord.findFirst.mockResolvedValue(null);
-    mockPrisma.$transaction.mockImplementation(async (fn: (tx: typeof mockTx) => unknown) => fn(mockTx));
+    mockPrisma.$transaction.mockImplementation(async (fn: (tx: typeof mockTx) => unknown) =>
+      fn(mockTx)
+    );
     service = await createService();
   });
 
@@ -129,7 +131,7 @@ describe('GdprService', () => {
 
       expect(mockReauth.assertRecentAuth).toHaveBeenCalledWith('user-123', proof);
       expect(mockReauth.assertRecentAuth.mock.invocationCallOrder[0]).toBeLessThan(
-        mockAuthService.revokeAllSessions.mock.invocationCallOrder[0] as number,
+        mockAuthService.revokeAllSessions.mock.invocationCallOrder[0] as number
       );
     });
 
@@ -147,9 +149,13 @@ describe('GdprService', () => {
     });
 
     it('a locked-out user (429) deletes nothing either', async () => {
-      mockReauth.assertRecentAuth.mockRejectedValue(Object.assign(new Error('Too many'), { status: 429 }));
+      mockReauth.assertRecentAuth.mockRejectedValue(
+        Object.assign(new Error('Too many'), { status: 429 })
+      );
 
-      await expect(service.requestAccountDeletion('user-123', proof)).rejects.toMatchObject({ status: 429 });
+      await expect(service.requestAccountDeletion('user-123', proof)).rejects.toMatchObject({
+        status: 429,
+      });
       expect(mockAuthService.revokeAllSessions).not.toHaveBeenCalled();
     });
 
@@ -195,7 +201,9 @@ describe('GdprService', () => {
 
       await service.requestAccountDeletion('user-123', proof);
 
-      expect(mockPrisma.deviceToken.deleteMany).toHaveBeenCalledWith({ where: { userId: 'user-123' } });
+      expect(mockPrisma.deviceToken.deleteMany).toHaveBeenCalledWith({
+        where: { userId: 'user-123' },
+      });
       expect(mockPrisma.notificationPreference.deleteMany).toHaveBeenCalledWith({
         where: { userId: 'user-123' },
       });
@@ -206,7 +214,8 @@ describe('GdprService', () => {
 
       const result = await service.requestAccountDeletion('user-123', proof);
 
-      const daysDiff = (result.completionDate.getTime() - result.scheduledAt.getTime()) / (1000 * 60 * 60 * 24);
+      const daysDiff =
+        (result.completionDate.getTime() - result.scheduledAt.getTime()) / (1000 * 60 * 60 * 24);
       expect(Math.round(daysDiff)).toBe(30);
       expect(result.message).toContain('30 days');
     });
@@ -217,19 +226,24 @@ describe('GdprService', () => {
 
       const result = await custom.requestAccountDeletion('user-123', proof);
 
-      const daysDiff = (result.completionDate.getTime() - result.scheduledAt.getTime()) / (1000 * 60 * 60 * 24);
+      const daysDiff =
+        (result.completionDate.getTime() - result.scheduledAt.getTime()) / (1000 * 60 * 60 * 24);
       expect(Math.round(daysDiff)).toBe(14);
       expect(result.message).toContain('14 days');
     });
 
     it('refuses to boot with an invalid ACCOUNT_PURGE_AFTER_DAYS', async () => {
-      await expect(createService({ ACCOUNT_PURGE_AFTER_DAYS: '0' })).rejects.toThrow(/ACCOUNT_PURGE_AFTER_DAYS/);
+      await expect(createService({ ACCOUNT_PURGE_AFTER_DAYS: '0' })).rejects.toThrow(
+        /ACCOUNT_PURGE_AFTER_DAYS/
+      );
     });
 
     it('propagates NotFoundException from the proof check for an unknown user', async () => {
       mockReauth.assertRecentAuth.mockRejectedValue(new NotFoundException('User not found'));
 
-      await expect(service.requestAccountDeletion('nonexistent', proof)).rejects.toThrow(NotFoundException);
+      await expect(service.requestAccountDeletion('nonexistent', proof)).rejects.toThrow(
+        NotFoundException
+      );
       expect(mockAuthService.revokeAllSessions).not.toHaveBeenCalled();
     });
   });
@@ -250,7 +264,9 @@ describe('GdprService', () => {
     });
 
     it('is REFUSED (409) once the purge job has started erasing, and changes nothing', async () => {
-      mockTx.$queryRaw.mockResolvedValue([{ account_status: 'DELETED', purge_started_at: new Date() }]);
+      mockTx.$queryRaw.mockResolvedValue([
+        { account_status: 'DELETED', purge_started_at: new Date() },
+      ]);
 
       await expect(service.reactivateAccount('user-123')).rejects.toThrow(ConflictException);
       await expect(service.reactivateAccount('user-123')).rejects.toThrow(/already being erased/);
@@ -269,7 +285,9 @@ describe('GdprService', () => {
     });
 
     it('refuses an account that is not deleted, and an unknown one', async () => {
-      mockTx.$queryRaw.mockResolvedValueOnce([{ account_status: 'ACTIVE', purge_started_at: null }]);
+      mockTx.$queryRaw.mockResolvedValueOnce([
+        { account_status: 'ACTIVE', purge_started_at: null },
+      ]);
       await expect(service.reactivateAccount('user-123')).rejects.toThrow(ConflictException);
 
       mockTx.$queryRaw.mockResolvedValueOnce([]);
@@ -360,7 +378,11 @@ describe('GdprService', () => {
       mockPrisma.consentRecord.createMany.mockRejectedValue(new Error('db down'));
 
       await expect(
-        service.recordConsent('user-123', { privacyPolicy: true, termsOfService: true, dataProcessing: true }),
+        service.recordConsent('user-123', {
+          privacyPolicy: true,
+          termsOfService: true,
+          dataProcessing: true,
+        })
       ).rejects.toThrow('db down');
     });
   });
@@ -369,7 +391,9 @@ describe('GdprService', () => {
     it('writes only the answered analytics row', async () => {
       await service.recordConsent('user-123', { analytics: true });
       const { data } = mockPrisma.consentRecord.createMany.mock.calls[0][0];
-      expect(data).toEqual([expect.objectContaining({ userId: 'user-123', type: 'ANALYTICS', granted: true })]);
+      expect(data).toEqual([
+        expect.objectContaining({ userId: 'user-123', type: 'ANALYTICS', granted: true }),
+      ]);
     });
   });
 
@@ -382,9 +406,14 @@ describe('GdprService', () => {
           type: 'DATA_PROCESSING',
           granted: false,
           version: '2026-06',
-          createdAt: recent
+          createdAt: recent,
         },
-        PRIVACY_POLICY: { type: 'PRIVACY_POLICY', granted: true, version: '2026-01', createdAt: old }
+        PRIVACY_POLICY: {
+          type: 'PRIVACY_POLICY',
+          granted: true,
+          version: '2026-01',
+          createdAt: old,
+        },
       };
       mockPrisma.consentRecord.findFirst.mockImplementation(
         async ({ where }: { where: { type: string } }) => newest[where.type] ?? null
@@ -398,7 +427,11 @@ describe('GdprService', () => {
         where: { userId: 'user-123', type: 'DATA_PROCESSING' },
         orderBy: { createdAt: 'desc' },
       });
-      expect(state.dataProcessing).toEqual({ granted: false, version: '2026-06', recordedAt: recent });
+      expect(state.dataProcessing).toEqual({
+        granted: false,
+        version: '2026-06',
+        recordedAt: recent,
+      });
       expect(state.privacyPolicy).toEqual({ granted: true, version: '2026-01', recordedAt: old });
       expect(state.termsOfService).toBeNull();
       expect(state.marketingEmails).toBeNull();

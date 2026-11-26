@@ -72,7 +72,7 @@ export class PhoneService {
   constructor(
     private readonly configService: ConfigService,
     private readonly prisma: PrismaService,
-    private readonly records: RecordStoreService,
+    private readonly records: RecordStoreService
   ) {
     const apiKey = this.configService.get<string>('MESSAGEBIRD_API_KEY');
     if (!apiKey) {
@@ -92,7 +92,7 @@ export class PhoneService {
    */
   async sendVerificationCode(
     phoneNumber: string,
-    channel: VerificationChannel = 'sms',
+    channel: VerificationChannel = 'sms'
   ): Promise<SendOtpResult> {
     return new Promise((resolve, reject) => {
       const params = {
@@ -113,7 +113,7 @@ export class PhoneService {
           reject(
             explicit
               ? new DefiniteSendFailure('Failed to send verification code')
-              : new Error('Failed to send verification code'),
+              : new Error('Failed to send verification code')
           );
           return;
         }
@@ -209,7 +209,7 @@ export class PhoneService {
   async requestOtp(
     userId: string,
     phoneNumber: string,
-    channel: VerificationChannel = 'sms',
+    channel: VerificationChannel = 'sms'
   ): Promise<SendOtpResult> {
     this.assertConfigured();
 
@@ -219,20 +219,20 @@ export class PhoneService {
     } catch (error) {
       if (error instanceof DefiniteSendFailure) {
         throw new ServiceUnavailableException(
-          'Could not send the verification code. Try again later.',
+          'Could not send the verification code. Try again later.'
         );
       }
       // Timeout / unknown: the provider may still have sent a code. 502 (not 503)
       // so neither the user nor the number quota is refunded.
       throw new BadGatewayException(
-        'The verification code may not have been delivered. Wait a moment before requesting another.',
+        'The verification code may not have been delivered. Wait a moment before requesting another.'
       );
     }
 
     await this.records.create(
       pendingKey(result.id),
       { userId, phoneNumber, attempts: '0' },
-      PENDING_TTL_MS,
+      PENDING_TTL_MS
     );
     return result;
   }
@@ -245,7 +245,7 @@ export class PhoneService {
   async confirmOtp(
     userId: string,
     verificationId: string,
-    code: string,
+    code: string
   ): Promise<VerifyCodeResult> {
     this.assertConfigured();
 
@@ -301,7 +301,10 @@ export class PhoneService {
   }
 
   /** Status of a verification the user started; unknown or foreign ids are a 404. */
-  async getVerificationStatusFor(userId: string, verificationId: string): Promise<VerificationStatus> {
+  async getVerificationStatusFor(
+    userId: string,
+    verificationId: string
+  ): Promise<VerificationStatus> {
     this.assertConfigured();
     // Same answer for "not yours" and "does not exist"
     const entry = await this.records.get(pendingKey(verificationId));

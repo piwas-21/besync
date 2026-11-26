@@ -49,10 +49,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../../../common/prisma/prisma.service';
-import {
-  MAX_SIGNAL_MESSAGE_LENGTH,
-  MIN_SIGNAL_MESSAGE_LENGTH,
-} from '../dto/sync-signal.dto';
+import { MAX_SIGNAL_MESSAGE_LENGTH, MIN_SIGNAL_MESSAGE_LENGTH } from '../dto/sync-signal.dto';
 
 // Limits
 /** Received signals returned when the client sends no limit. */
@@ -124,7 +121,7 @@ export class SyncSignalService {
     rawSenderId: string,
     rawReceiverId: string,
     message: string,
-    isPremium: boolean = false,
+    isPremium: boolean = false
   ): Promise<SignalResult> {
     const senderId = rawSenderId.toLowerCase();
     const requestedReceiverId = rawReceiverId.toLowerCase();
@@ -136,18 +133,18 @@ export class SyncSignalService {
     }
     if (trimmedMessage.length < MIN_SIGNAL_MESSAGE_LENGTH) {
       throw new BadRequestException(
-        `Message must be at least ${MIN_SIGNAL_MESSAGE_LENGTH} characters`,
+        `Message must be at least ${MIN_SIGNAL_MESSAGE_LENGTH} characters`
       );
     }
     if (trimmedMessage.length > MAX_SIGNAL_MESSAGE_LENGTH) {
       throw new BadRequestException(
-        `Message must be at most ${MAX_SIGNAL_MESSAGE_LENGTH} characters`,
+        `Message must be at most ${MAX_SIGNAL_MESSAGE_LENGTH} characters`
       );
     }
 
     const { senderCreatedAt, receiverId } = await this.assertCanSignal(
       senderId,
-      requestedReceiverId,
+      requestedReceiverId
     );
 
     const dailyLimit = isPremium ? PREMIUM_DAILY_LIMIT : FREE_DAILY_LIMIT;
@@ -164,7 +161,7 @@ export class SyncSignalService {
         if (todaySentCount >= dailyLimit) {
           throw new HttpException(
             `You have reached your daily limit of ${dailyLimit} Sync Signal(s)`,
-            HttpStatus.TOO_MANY_REQUESTS,
+            HttpStatus.TOO_MANY_REQUESTS
           );
         }
 
@@ -213,7 +210,7 @@ export class SyncSignalService {
         await this.applyKarmaBoosts(
           senderId,
           receiverId,
-          outcome.receivedLast24h < RECEIVER_DAILY_KARMA_SIGNAL_CAP,
+          outcome.receivedLast24h < RECEIVER_DAILY_KARMA_SIGNAL_CAP
         );
       }
     } catch (error) {
@@ -299,7 +296,7 @@ export class SyncSignalService {
    */
   private async assertCanSignal(
     senderId: string,
-    requestedReceiverId: string,
+    requestedReceiverId: string
   ): Promise<{ senderCreatedAt: Date | null; receiverId: string }> {
     if (senderId === requestedReceiverId) {
       throw new BadRequestException('You cannot send a Sync Signal to yourself');
@@ -360,10 +357,7 @@ export class SyncSignalService {
    * Take a transaction-scoped advisory lock per user, in sorted id order so two users
    * signalling each other at the same moment cannot deadlock. Held until commit/rollback.
    */
-  private async lockUsers(
-    tx: Pick<PrismaService, '$queryRaw'>,
-    userIds: string[],
-  ): Promise<void> {
+  private async lockUsers(tx: Pick<PrismaService, '$queryRaw'>, userIds: string[]): Promise<void> {
     for (const id of [...new Set(userIds)].sort()) {
       const key = `syncsignal:${id}`;
       await tx.$queryRaw`SELECT 1 AS locked FROM (SELECT pg_advisory_xact_lock(hashtext(${key}))) AS advisory`;
@@ -398,7 +392,7 @@ export class SyncSignalService {
   private async applyKarmaBoosts(
     senderId: string,
     receiverId: string,
-    receiverEligible: boolean,
+    receiverEligible: boolean
   ): Promise<void> {
     await this.boostKarma(senderId, SENDER_KARMA_BOOST);
 
@@ -409,7 +403,7 @@ export class SyncSignalService {
     this.logger.log(
       `Karma applied: sender +${SENDER_KARMA_BOOST}, receiver ${
         receiverEligible ? `+${RECEIVER_KARMA_BOOST}` : 'capped (daily limit)'
-      }`,
+      }`
     );
   }
 

@@ -52,6 +52,8 @@ describe('UserService.findById', () => {
 
 describe('UserService', () => {
   it('has no deletion method: account deletion must go through GdprService (re-auth required)', () => {
-    expect((UserService.prototype as unknown as Record<string, unknown>).softDelete).toBeUndefined();
+    expect(
+      (UserService.prototype as unknown as Record<string, unknown>).softDelete
+    ).toBeUndefined();
   });
 });

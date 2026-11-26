@@ -42,7 +42,10 @@ describe('NotificationsController', () => {
 
   beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({
-      imports: [PassportModule.register({ defaultStrategy: 'jwt' }), JwtModule.register({ secret: SECRET })],
+      imports: [
+        PassportModule.register({ defaultStrategy: 'jwt' }),
+        JwtModule.register({ secret: SECRET }),
+      ],
       controllers: [NotificationsController],
       providers: [TestJwtStrategy, { provide: NotificationSettingsService, useValue: settings }],
     }).compile();
@@ -54,7 +57,7 @@ describe('NotificationsController', () => {
         forbidNonWhitelisted: true,
         transform: true,
         transformOptions: { enableImplicitConversion: true },
-      }),
+      })
     );
     await app.init();
     await app.getHttpAdapter().getInstance().ready();
@@ -73,7 +76,11 @@ describe('NotificationsController', () => {
     ['GET', '/notifications/preferences'],
     ['PATCH', '/notifications/preferences'],
   ])('%s %s without a JWT returns 401', async (method, url) => {
-    const res = await app.inject({ method: method as any, url, payload: method === 'DELETE' ? undefined : {} });
+    const res = await app.inject({
+      method: method as any,
+      url,
+      payload: method === 'DELETE' ? undefined : {},
+    });
     expect(res.statusCode).toBe(401);
   });
 
@@ -90,7 +97,10 @@ describe('NotificationsController', () => {
 
       expect(res.statusCode).toBe(201);
       expect(res.json()).toEqual({ registered: true });
-      expect(settings.registerDevice).toHaveBeenCalledWith(ME, { token: TOKEN, platform: 'android' });
+      expect(settings.registerDevice).toHaveBeenCalledWith(ME, {
+        token: TOKEN,
+        platform: 'android',
+      });
     });
 
     it.each([
@@ -102,7 +112,12 @@ describe('NotificationsController', () => {
       ['a missing token', { platform: 'ios' }],
       ['an unknown field', { token: TOKEN, platform: 'ios', userId: 'someone-else' }],
     ])('rejects %s with 400', async (_name, payload) => {
-      const res = await app.inject({ method: 'POST', url: '/notifications/devices', headers, payload });
+      const res = await app.inject({
+        method: 'POST',
+        url: '/notifications/devices',
+        headers,
+        payload,
+      });
 
       expect(res.statusCode).toBe(400);
       expect(settings.registerDevice).not.toHaveBeenCalled();
@@ -110,7 +125,7 @@ describe('NotificationsController', () => {
   });
 
   describe('DELETE /notifications/devices/:token', () => {
-    it('removes the caller\'s token (204), decoding the URL', async () => {
+    it("removes the caller's token (204), decoding the URL", async () => {
       settings.removeDevice.mockResolvedValue(undefined);
 
       const res = await app.inject({
@@ -136,7 +151,7 @@ describe('NotificationsController', () => {
   });
 
   describe('GET /notifications/preferences', () => {
-    it('returns the caller\'s preferences', async () => {
+    it("returns the caller's preferences", async () => {
       settings.getPreferences.mockResolvedValue({ newMatch: true, newMessage: false });
 
       const res = await app.inject({ method: 'GET', url: '/notifications/preferences', headers });

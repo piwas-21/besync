@@ -80,12 +80,15 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
     private readonly settings: NotificationSettingsService,
     @Inject(EXPO_PUSH_CLIENT) private readonly expo: ExpoPushClient,
     /** Pending receipt checks live here (Redis; in-process fallback without it). */
-    private readonly queue: DelayedQueueService,
+    private readonly queue: DelayedQueueService
   ) {}
 
   onModuleInit(): void {
     // Every instance polls; the queue hands each due entry to exactly one of them.
-    this.receiptPoller = setInterval(() => void this.processDueReceipts(), RECEIPT_POLL_INTERVAL_MS);
+    this.receiptPoller = setInterval(
+      () => void this.processDueReceipts(),
+      RECEIPT_POLL_INTERVAL_MS
+    );
     this.receiptPoller.unref();
   }
 
@@ -141,7 +144,7 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
   private async deliver(
     userId: string,
     type: NotificationType,
-    data: NotificationData,
+    data: NotificationData
   ): Promise<void> {
     const tokens = (
       await this.prisma.deviceToken.findMany({
@@ -223,7 +226,7 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
     chunk: ExpoPushMessage[],
     tickets: ExpoPushTicket[],
     receiptTokens: Map<string, string>,
-    deadTokens: string[],
+    deadTokens: string[]
   ): void {
     tickets.forEach((ticket, index) => {
       const token = chunk[index]?.to;
@@ -246,7 +249,7 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
   // Without Redis the queue is in-process again (single instance; lost on restart).
   private async scheduleReceiptCheck(
     receiptTokens: ReadonlyMap<string, string>,
-    userId: string,
+    userId: string
   ): Promise<void> {
     const now = Date.now();
     const dueAt = now + RECEIPT_CHECK_DELAY_MS;
@@ -257,9 +260,9 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
           this.queue.schedule(
             RECEIPT_QUEUE,
             JSON.stringify({ id, u: userId, h: hashToken(token), at: now }),
-            dueAt,
-          ),
-        ),
+            dueAt
+          )
+        )
       );
     } catch (error) {
       this.logger.warn(`Scheduling receipt checks failed: ${this.describe(error)}`);
@@ -275,7 +278,12 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
     if (this.processingReceipts) return 0;
     this.processingReceipts = true;
     try {
-      const members = await this.queue.claimDue(RECEIPT_QUEUE, RECEIPT_BATCH_SIZE, RECEIPT_CLAIM_LEASE_MS, now);
+      const members = await this.queue.claimDue(
+        RECEIPT_QUEUE,
+        RECEIPT_BATCH_SIZE,
+        RECEIPT_CLAIM_LEASE_MS,
+        now
+      );
       if (members.length === 0) return 0;
 
       const finished: string[] = [];
@@ -336,7 +344,9 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
           if (receipt.details?.error === 'DeviceNotRegistered' && token) {
             deadTokens.push(token);
           } else {
-            this.logger.warn(`Expo push receipt error: ${receipt.details?.error ?? receipt.message}`);
+            this.logger.warn(
+              `Expo push receipt error: ${receipt.details?.error ?? receipt.message}`
+            );
           }
         }
       } catch (error) {
@@ -360,7 +370,7 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
   }
 
   private parseReceiptEntry(
-    member: string,
+    member: string
   ): { id: string; u: string; h: string; at: number } | null {
     try {
       const entry = JSON.parse(member) as { id?: unknown; u?: unknown; h?: unknown; at?: unknown };

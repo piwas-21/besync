@@ -68,7 +68,7 @@ export function createAuthHarness(configValues: Record<string, string> = {}) {
     $transaction: jest.fn(),
   };
   prisma.$transaction.mockImplementation((arg: unknown) =>
-    Array.isArray(arg) ? Promise.all(arg) : (arg as (tx: unknown) => unknown)(prisma),
+    Array.isArray(arg) ? Promise.all(arg) : (arg as (tx: unknown) => unknown)(prisma)
   );
   const jwt = { sign: jest.fn().mockReturnValue('mock-jwt-token') };
   const email = {
@@ -102,7 +102,7 @@ export function createAuthHarness(configValues: Record<string, string> = {}) {
     config as any,
     backoff as any,
     sessionEvents as any,
-    socialVerifier as any,
+    socialVerifier as any
   );
 
   return { service, prisma, jwt, email, blacklist, backoff, sessionEvents, socialVerifier };

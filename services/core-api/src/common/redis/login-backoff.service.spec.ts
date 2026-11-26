@@ -231,7 +231,9 @@ describe('LoginBackoffService password login (per email + IP)', () => {
 
     await expect(service.assertLoginAllowed(VICTIM, VICTIM_IP)).resolves.toBeUndefined();
     // and the attacker's lockout of other accounts is unaffected too
-    await expect(service.assertLoginAllowed('other@example.com', ATTACKER_IP)).resolves.toBeUndefined();
+    await expect(
+      service.assertLoginAllowed('other@example.com', ATTACKER_IP)
+    ).resolves.toBeUndefined();
   });
 
   it('failures from different IPs do not add up to a pair lock', async () => {
@@ -363,7 +365,7 @@ describe('LoginBackoffService password login (per email + IP)', () => {
       await service.clearLoginState(VICTIM);
 
       await expect(service.assertLoginAllowed('other@example.com', ATTACKER_IP)).rejects.toThrow(
-        HttpException,
+        HttpException
       );
     });
 

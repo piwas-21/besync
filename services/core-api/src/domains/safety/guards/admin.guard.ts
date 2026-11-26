@@ -5,12 +5,7 @@
  * is listed in env ADMIN_USER_IDS (comma-separated). Unset/empty => nobody.
  */
 
-import {
-  CanActivate,
-  ExecutionContext,
-  ForbiddenException,
-  Injectable,
-} from '@nestjs/common';
+import { CanActivate, ExecutionContext, ForbiddenException, Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 
 @Injectable()

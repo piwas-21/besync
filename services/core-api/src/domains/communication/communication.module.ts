@@ -1,8 +1,8 @@
 /**
  * Communication Domain Module
- * 
+ *
  * Handles: Real-time Chat, Slot System, Digital Entropy, Notifications
- * 
+ *
  * Features:
  * - WebSocket gateway for real-time messaging
  * - JWT authentication on WS connection
@@ -20,11 +20,7 @@ import { ChatController } from './controllers/chat.controller';
 import { ChatGateway } from './gateways/chat.gateway';
 
 @Module({
-  imports: [
-    PrismaModule,
-    IdentityModule,
-    SafetyModule,
-  ],
+  imports: [PrismaModule, IdentityModule, SafetyModule],
   controllers: [ChatController],
   providers: [ChatService, ChatGateway],
   exports: [ChatService, ChatGateway],

@@ -23,13 +23,25 @@ describe('JwtStrategy.validate', () => {
   });
 
   it('returns the user when the account is ACTIVE', async () => {
-    prisma.user.findUnique.mockResolvedValue({ id: 'u1', email: 'a@b.c', accountStatus: 'ACTIVE', tokenVersion: 0 });
+    prisma.user.findUnique.mockResolvedValue({
+      id: 'u1',
+      email: 'a@b.c',
+      accountStatus: 'ACTIVE',
+      tokenVersion: 0,
+    });
     await expect(strategy.validate({ sub: 'u1', tv: 0 })).resolves.toMatchObject({ id: 'u1' });
   });
 
   it('exposes the jti and the session id to the controllers (logout needs both)', async () => {
-    prisma.user.findUnique.mockResolvedValue({ id: 'u1', email: 'a@b.c', accountStatus: 'ACTIVE', tokenVersion: 0 });
-    await expect(strategy.validate({ sub: 'u1', tv: 0, jti: 'j1', sid: 's1' })).resolves.toMatchObject({
+    prisma.user.findUnique.mockResolvedValue({
+      id: 'u1',
+      email: 'a@b.c',
+      accountStatus: 'ACTIVE',
+      tokenVersion: 0,
+    });
+    await expect(
+      strategy.validate({ sub: 'u1', tv: 0, jti: 'j1', sid: 's1' })
+    ).resolves.toMatchObject({
       jti: 'j1',
       sid: 's1',
     });
@@ -38,9 +50,14 @@ describe('JwtStrategy.validate', () => {
   it.each(['SUSPENDED', 'BANNED', 'DELETED'])(
     'rejects a %s account with 401',
     async (accountStatus) => {
-      prisma.user.findUnique.mockResolvedValue({ id: 'u1', email: 'a@b.c', accountStatus, tokenVersion: 0 });
+      prisma.user.findUnique.mockResolvedValue({
+        id: 'u1',
+        email: 'a@b.c',
+        accountStatus,
+        tokenVersion: 0,
+      });
       await expect(strategy.validate({ sub: 'u1', tv: 0 })).rejects.toThrow(UnauthorizedException);
-    },
+    }
   );
 
   describe('tokenVersion', () => {
@@ -66,7 +83,9 @@ describe('JwtStrategy.validate', () => {
       blacklist.isBlacklisted.mockResolvedValue(false);
       prisma.user.findUnique.mockResolvedValue({ ...active, tokenVersion: 5 });
 
-      await expect(strategy.validate({ sub: 'u1', tv: 4, jti: 'j1' })).rejects.toThrow(UnauthorizedException);
+      await expect(strategy.validate({ sub: 'u1', tv: 4, jti: 'j1' })).rejects.toThrow(
+        UnauthorizedException
+      );
       expect(prisma.user.findUnique).toHaveBeenCalled();
     });
   });
@@ -78,9 +97,9 @@ describe('JwtStrategy.validate', () => {
       blacklist.isFamilyRevoked.mockResolvedValue(true);
       prisma.user.findUnique.mockResolvedValue(active);
 
-      await expect(strategy.validate({ sub: 'u1', tv: 0, jti: 'j1', fid: 'fam-1' })).rejects.toThrow(
-        UnauthorizedException,
-      );
+      await expect(
+        strategy.validate({ sub: 'u1', tv: 0, jti: 'j1', fid: 'fam-1' })
+      ).rejects.toThrow(UnauthorizedException);
       expect(blacklist.isFamilyRevoked).toHaveBeenCalledWith('fam-1');
     });
 
@@ -88,7 +107,9 @@ describe('JwtStrategy.validate', () => {
       blacklist.isFamilyRevoked.mockResolvedValue(false);
       prisma.user.findUnique.mockResolvedValue(active);
 
-      await expect(strategy.validate({ sub: 'u1', tv: 0, jti: 'j1', fid: 'fam-2' })).resolves.toMatchObject({
+      await expect(
+        strategy.validate({ sub: 'u1', tv: 0, jti: 'j1', fid: 'fam-2' })
+      ).resolves.toMatchObject({
         id: 'u1',
       });
     });
@@ -105,7 +126,9 @@ describe('JwtStrategy.validate', () => {
   it('rejects a blacklisted jti before touching the database', async () => {
     blacklist.isBlacklisted.mockResolvedValue(true);
 
-    await expect(strategy.validate({ sub: 'u1', tv: 0, jti: 'j1' })).rejects.toThrow(UnauthorizedException);
+    await expect(strategy.validate({ sub: 'u1', tv: 0, jti: 'j1' })).rejects.toThrow(
+      UnauthorizedException
+    );
     expect(prisma.user.findUnique).not.toHaveBeenCalled();
   });
 
@@ -115,7 +138,11 @@ describe('JwtStrategy.validate', () => {
     const validate = () => strategy.validate({ sub: 'u1', tv: 0 });
 
     it('is false for a FREE user', async () => {
-      prisma.user.findUnique.mockResolvedValue({ ...base, subscriptionTier: 'FREE', subscriptionExpires: null });
+      prisma.user.findUnique.mockResolvedValue({
+        ...base,
+        subscriptionTier: 'FREE',
+        subscriptionExpires: null,
+      });
       await expect(validate()).resolves.toMatchObject({ isPremium: false });
     });
 
@@ -147,12 +174,20 @@ describe('JwtStrategy.validate', () => {
     });
 
     it('is false for a paused subscription (tier kept, no expiry)', async () => {
-      prisma.user.findUnique.mockResolvedValue({ ...base, subscriptionTier: 'MONTHLY', subscriptionExpires: null });
+      prisma.user.findUnique.mockResolvedValue({
+        ...base,
+        subscriptionTier: 'MONTHLY',
+        subscriptionExpires: null,
+      });
       await expect(validate()).resolves.toMatchObject({ isPremium: false });
     });
 
     it('does not run an extra query to compute it', async () => {
-      prisma.user.findUnique.mockResolvedValue({ ...base, subscriptionTier: 'FREE', subscriptionExpires: null });
+      prisma.user.findUnique.mockResolvedValue({
+        ...base,
+        subscriptionTier: 'FREE',
+        subscriptionExpires: null,
+      });
       await validate();
       expect(prisma.user.findUnique).toHaveBeenCalledTimes(1);
     });

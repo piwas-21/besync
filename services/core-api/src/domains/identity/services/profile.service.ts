@@ -6,12 +6,7 @@
  * @module Identity/Profile
  */
 
-import {
-  Injectable,
-  NotFoundException,
-  ConflictException,
-  Logger,
-} from '@nestjs/common';
+import { Injectable, NotFoundException, ConflictException, Logger } from '@nestjs/common';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 import { StorageService } from '../../../common/storage/storage.service';
 import { CreateProfileDto } from '../dto/create-profile.dto';
@@ -36,7 +31,7 @@ export class ProfileService {
 
   constructor(
     private readonly prisma: PrismaService,
-    private readonly storage: StorageService,
+    private readonly storage: StorageService
   ) {}
 
   /**
@@ -164,7 +159,7 @@ export class ProfileService {
    */
   async resolveVisibleProfile(
     viewerId: string,
-    id: string,
+    id: string
   ): Promise<{ id: string; userId: string }> {
     const profile = await this.prisma.profile.findFirst({
       where: { OR: [{ id }, { userId: id }] },
@@ -185,10 +180,7 @@ export class ProfileService {
    * Throw NotFound unless `profile` exists, its account is ACTIVE and not deleted,
    * and there is no block between viewer and owner in either direction.
    */
-  private async assertViewable(
-    viewerId: string,
-    profile: ViewableProfile | null,
-  ): Promise<void> {
+  private async assertViewable(viewerId: string, profile: ViewableProfile | null): Promise<void> {
     if (
       !profile ||
       !profile.user ||
@@ -254,11 +246,7 @@ export class ProfileService {
     }
 
     const key = this.storage.generateVoiceKey(userId, promptId);
-    const { url, expiresIn } = await this.storage.getPresignedUploadUrl(
-      key,
-      'audio/mp4',
-      300,
-    );
+    const { url, expiresIn } = await this.storage.getPresignedUploadUrl(key, 'audio/mp4', 300);
     const voiceUrl = this.storage.getPublicUrl(key);
 
     // Save voice URL and duration to the prompt

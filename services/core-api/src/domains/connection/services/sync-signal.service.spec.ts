@@ -64,14 +64,14 @@ const activeUser = {
 function mockUsers(
   sender: Record<string, unknown> | null = activeUser,
   receiver: Record<string, unknown> | null = activeUser,
-  ids: { sender: string; receiver: string } = { sender: SENDER_ID, receiver: RECEIVER_ID },
+  ids: { sender: string; receiver: string } = { sender: SENDER_ID, receiver: RECEIVER_ID }
 ) {
   mockPrismaService.user.findUnique.mockImplementation(
     async ({ where }: { where: { id: string } }) => {
       if (where.id === ids.sender) return sender && { id: ids.sender, ...sender };
       if (where.id === ids.receiver) return receiver && { id: ids.receiver, ...receiver };
       return null;
-    },
+    }
   );
 }
 
@@ -79,7 +79,7 @@ function mockUsers(
 function mockCounts(sentToday: number, receivedLast24h = 0) {
   mockPrismaService.syncSignal.count.mockImplementation(
     async ({ where }: { where: Record<string, unknown> }) =>
-      'fromUserId' in where ? sentToday : receivedLast24h,
+      'fromUserId' in where ? sentToday : receivedLast24h
   );
 }
 
@@ -101,7 +101,7 @@ function mockSendHappyPath(opts: { sentToday?: number; receivedLast24h?: number 
 async function expectStatus(promise: Promise<unknown>, status: number) {
   const error = await promise.then(
     () => null,
-    (e: unknown) => e,
+    (e: unknown) => e
   );
   expect(error).toBeInstanceOf(HttpException);
   expect((error as HttpException).getStatus()).toBe(status);
@@ -114,7 +114,7 @@ describe('SyncSignalService', () => {
   beforeEach(async () => {
     jest.resetAllMocks();
     mockPrismaService.$transaction.mockImplementation(
-      async (fn: (tx: typeof mockPrismaService) => unknown) => fn(mockPrismaService),
+      async (fn: (tx: typeof mockPrismaService) => unknown) => fn(mockPrismaService)
     );
     mockPrismaService.$queryRaw.mockResolvedValue([]);
 
@@ -180,7 +180,7 @@ describe('SyncSignalService', () => {
     it('should reject a message over 500 characters with 400', async () => {
       const error = await expectStatus(
         service.sendSignal(SENDER_ID, RECEIVER_ID, 'x'.repeat(501)),
-        400,
+        400
       );
       expect(error.message).toContain('500 characters');
       expect(mockPrismaService.syncSignal.create).not.toHaveBeenCalled();
@@ -199,7 +199,7 @@ describe('SyncSignalService', () => {
 
       const error = await expectStatus(
         service.sendSignal(SENDER_ID, RECEIVER_ID, message, false),
-        429,
+        429
       );
 
       expect(error.message).toContain('daily limit');
@@ -220,7 +220,7 @@ describe('SyncSignalService', () => {
 
       const error = await expectStatus(
         service.sendSignal(SENDER_ID, RECEIVER_ID, message, true),
-        429,
+        429
       );
 
       expect(error.message).toContain('daily limit of 5');
@@ -231,7 +231,7 @@ describe('SyncSignalService', () => {
       mockPrismaService.syncSignal.findFirst.mockResolvedValue({ id: 'existing-signal' });
 
       await expect(service.sendSignal(SENDER_ID, RECEIVER_ID, message)).rejects.toThrow(
-        ConflictException,
+        ConflictException
       );
       expect(mockPrismaService.syncSignal.create).not.toHaveBeenCalled();
     });
@@ -241,7 +241,7 @@ describe('SyncSignalService', () => {
       mockPrismaService.syncSignal.create.mockRejectedValue({ code: 'P2002' });
 
       await expect(service.sendSignal(SENDER_ID, RECEIVER_ID, message)).rejects.toThrow(
-        ConflictException,
+        ConflictException
       );
       expect(mockPrismaService.profile.updateMany).not.toHaveBeenCalled();
     });
@@ -259,7 +259,7 @@ describe('SyncSignalService', () => {
 
     it('rejects signalling yourself with 400 before touching the database', async () => {
       await expect(service.sendSignal(SENDER_ID, SENDER_ID, message)).rejects.toThrow(
-        BadRequestException,
+        BadRequestException
       );
 
       expect(mockPrismaService.syncSignal.create).not.toHaveBeenCalled();
@@ -271,10 +271,10 @@ describe('SyncSignalService', () => {
       mockUsers(activeUser, activeUser, { sender: uuid, receiver: uuid });
 
       await expect(service.sendSignal(uuid, uuid.toUpperCase(), message)).rejects.toThrow(
-        BadRequestException,
+        BadRequestException
       );
       await expect(service.sendSignal(uuid.toUpperCase(), uuid, message)).rejects.toThrow(
-        BadRequestException,
+        BadRequestException
       );
 
       expect(mockPrismaService.syncSignal.create).not.toHaveBeenCalled();
@@ -288,11 +288,11 @@ describe('SyncSignalService', () => {
         async ({ where }: { where: { id: string } }) =>
           where.id === SENDER_ID
             ? { id: SENDER_ID, ...activeUser }
-            : { id: SENDER_ID.toUpperCase(), ...activeUser },
+            : { id: SENDER_ID.toUpperCase(), ...activeUser }
       );
 
       await expect(service.sendSignal(SENDER_ID, 'alias-of-sender', message)).rejects.toThrow(
-        BadRequestException,
+        BadRequestException
       );
       expect(mockPrismaService.syncSignal.create).not.toHaveBeenCalled();
     });
@@ -317,7 +317,7 @@ describe('SyncSignalService', () => {
       mockUsers(activeUser, null);
 
       await expect(service.sendSignal(SENDER_ID, RECEIVER_ID, message)).rejects.toThrow(
-        new NotFoundException('User not found'),
+        new NotFoundException('User not found')
       );
 
       expect(mockPrismaService.syncSignal.create).not.toHaveBeenCalled();
@@ -330,11 +330,11 @@ describe('SyncSignalService', () => {
         mockUsers(activeUser, { ...activeUser, accountStatus });
 
         await expect(service.sendSignal(SENDER_ID, RECEIVER_ID, message)).rejects.toThrow(
-          NotFoundException,
+          NotFoundException
         );
 
         expect(mockPrismaService.syncSignal.create).not.toHaveBeenCalled();
-      },
+      }
     );
 
     it('returns 404 when the target account is deleted', async () => {
@@ -342,7 +342,7 @@ describe('SyncSignalService', () => {
       mockUsers(activeUser, { ...activeUser, deletedAt: new Date() });
 
       await expect(service.sendSignal(SENDER_ID, RECEIVER_ID, message)).rejects.toThrow(
-        NotFoundException,
+        NotFoundException
       );
     });
 
@@ -351,7 +351,7 @@ describe('SyncSignalService', () => {
       mockPrismaService.block.findFirst.mockResolvedValue({ id: 'block-1' });
 
       await expect(service.sendSignal(SENDER_ID, RECEIVER_ID, message)).rejects.toThrow(
-        new NotFoundException('User not found'),
+        new NotFoundException('User not found')
       );
 
       expect(mockPrismaService.syncSignal.create).not.toHaveBeenCalled();
@@ -363,7 +363,7 @@ describe('SyncSignalService', () => {
       mockPrismaService.block.findFirst.mockResolvedValue({ id: 'block-1' });
 
       await expect(service.sendSignal(SENDER_ID, RECEIVER_ID, message)).rejects.toThrow(
-        NotFoundException,
+        NotFoundException
       );
 
       expect(mockPrismaService.block.findFirst).toHaveBeenCalledWith({
@@ -386,7 +386,7 @@ describe('SyncSignalService', () => {
       mockUsers({ ...activeUser, emailVerified: false, phoneVerified: false });
 
       await expect(service.sendSignal(SENDER_ID, RECEIVER_ID, message)).rejects.toThrow(
-        new ForbiddenException('Verify your email or phone number before sending Sync Signals'),
+        new ForbiddenException('Verify your email or phone number before sending Sync Signals')
       );
 
       expect(mockPrismaService.syncSignal.create).not.toHaveBeenCalled();
@@ -411,7 +411,7 @@ describe('SyncSignalService', () => {
       mockUsers({ ...activeUser, accountStatus: 'SUSPENDED' });
 
       await expect(service.sendSignal(SENDER_ID, RECEIVER_ID, message)).rejects.toThrow(
-        ForbiddenException,
+        ForbiddenException
       );
     });
 
@@ -420,15 +420,14 @@ describe('SyncSignalService', () => {
       mockUsers(null);
 
       await expect(service.sendSignal(SENDER_ID, RECEIVER_ID, message)).rejects.toThrow(
-        ForbiddenException,
+        ForbiddenException
       );
     });
   });
 
   describe('sendSignal locking', () => {
     const message = 'I love your hiking photos!';
-    const lockKeys = () =>
-      mockPrismaService.$queryRaw.mock.calls.map((c) => String(c[1]));
+    const lockKeys = () => mockPrismaService.$queryRaw.mock.calls.map((c) => String(c[1]));
 
     it('runs count + create inside one transaction holding both user locks', async () => {
       mockSendHappyPath();
@@ -438,7 +437,7 @@ describe('SyncSignalService', () => {
       expect(mockPrismaService.$transaction).toHaveBeenCalledTimes(1);
       expect(lockKeys()).toEqual([`syncsignal:${SENDER_ID}`, `syncsignal:${RECEIVER_ID}`]);
       expect(String(mockPrismaService.$queryRaw.mock.calls[0]![0].join('?'))).toContain(
-        'pg_advisory_xact_lock(hashtext(',
+        'pg_advisory_xact_lock(hashtext('
       );
     });
 
@@ -501,7 +500,7 @@ describe('SyncSignalService', () => {
                 lockQueues.delete(k);
                 resolve();
               };
-            }),
+            })
           );
           releasers.push(release);
           return [];
@@ -512,14 +511,14 @@ describe('SyncSignalService', () => {
             return signals.filter((s) =>
               'fromUserId' in where
                 ? s.fromUserId === where.fromUserId && s.createdAt >= where.createdAt.gte
-                : s.toUserId === where.toUserId && s.createdAt >= where.createdAt.gte,
+                : s.toUserId === where.toUserId && s.createdAt >= where.createdAt.gte
             ).length;
           },
           findFirst: async ({ where }: { where: Record<string, any> }) => {
             await tick();
             return (
               signals.find(
-                (s) => s.fromUserId === where.fromUserId && s.toUserId === where.toUserId,
+                (s) => s.fromUserId === where.fromUserId && s.toUserId === where.toUserId
               ) ?? null
             );
           },
@@ -564,7 +563,7 @@ describe('SyncSignalService', () => {
       const svc = module.get(SyncSignalService);
 
       const results = await Promise.allSettled(
-        receivers.map((r) => svc.sendSignal(SENDER, r, message, isPremium)),
+        receivers.map((r) => svc.sendSignal(SENDER, r, message, isPremium))
       );
       return { results, signals };
     }
@@ -611,7 +610,7 @@ describe('SyncSignalService', () => {
       await Promise.all(senders.map((s) => svc.sendSignal(s, 'the-receiver', message)));
 
       expect(boosted.filter((id) => id === 'the-receiver')).toHaveLength(
-        RECEIVER_DAILY_KARMA_SIGNAL_CAP,
+        RECEIVER_DAILY_KARMA_SIGNAL_CAP
       );
     });
   });
@@ -717,7 +716,7 @@ describe('SyncSignalService', () => {
       await service.sendSignal(SENDER_ID, RECEIVER_ID, message);
 
       expect(mockPrismaService.profile.updateMany).toHaveBeenCalledWith(
-        incrementCall(SENDER_ID, 0.2),
+        incrementCall(SENDER_ID, 0.2)
       );
     });
 
@@ -727,7 +726,7 @@ describe('SyncSignalService', () => {
       await service.sendSignal(SENDER_ID, RECEIVER_ID, message);
 
       expect(mockPrismaService.profile.updateMany).toHaveBeenCalledWith(
-        incrementCall(RECEIVER_ID, 0.5),
+        incrementCall(RECEIVER_ID, 0.5)
       );
     });
 
@@ -780,7 +779,7 @@ describe('SyncSignalService', () => {
       await service.sendSignal(SENDER_ID, RECEIVER_ID, message);
 
       expect(mockPrismaService.profile.updateMany).toHaveBeenCalledWith(
-        incrementCall(RECEIVER_ID, 0.5),
+        incrementCall(RECEIVER_ID, 0.5)
       );
     });
 

@@ -25,7 +25,7 @@ describe('resolvePurgeAfterDays', () => {
     'rejects %p (a typo must fail at boot, never purge early)',
     (value) => {
       expect(() => resolvePurgeAfterDays(value)).toThrow(/ACCOUNT_PURGE_AFTER_DAYS/);
-    },
+    }
   );
 });
 
@@ -34,7 +34,7 @@ describe('purge dates', () => {
     const now = new Date('2026-12-31T00:00:00.000Z');
     expect(purgeCutoff(now, 30).toISOString()).toBe('2026-12-01T00:00:00.000Z');
     expect(purgeDueAt(new Date('2026-12-01T00:00:00.000Z'), 30).toISOString()).toBe(
-      '2026-12-31T00:00:00.000Z',
+      '2026-12-31T00:00:00.000Z'
     );
   });
 });

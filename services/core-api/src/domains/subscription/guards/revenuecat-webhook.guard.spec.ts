@@ -10,8 +10,7 @@ const SECRET = 'whsec_test_secret_value';
 const ctx = (headers: Record<string, unknown>) =>
   ({ switchToHttp: () => ({ getRequest: () => ({ headers }) }) }) as unknown as ExecutionContext;
 
-const guardWith = (secret?: string) =>
-  new RevenueCatWebhookGuard({ get: () => secret } as any);
+const guardWith = (secret?: string) => new RevenueCatWebhookGuard({ get: () => secret } as any);
 
 describe('RevenueCatWebhookGuard', () => {
   it('allows the exact shared secret', () => {
@@ -36,7 +35,11 @@ describe('RevenueCatWebhookGuard', () => {
   });
 
   it.each([undefined, ''])('fails closed (401) when REVENUECAT_WEBHOOK_AUTH is %p', (secret) => {
-    expect(() => guardWith(secret).canActivate(ctx({ authorization: 'anything' }))).toThrow(UnauthorizedException);
-    expect(() => guardWith(secret).canActivate(ctx({ authorization: '' }))).toThrow(UnauthorizedException);
+    expect(() => guardWith(secret).canActivate(ctx({ authorization: 'anything' }))).toThrow(
+      UnauthorizedException
+    );
+    expect(() => guardWith(secret).canActivate(ctx({ authorization: '' }))).toThrow(
+      UnauthorizedException
+    );
   });
 });

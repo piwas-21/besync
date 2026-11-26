@@ -30,7 +30,7 @@ describe('toUploadHttpError', () => {
 
   it('maps any other multer error to a 400', () => {
     expect(toUploadHttpError(new multer.MulterError('LIMIT_FIELD_COUNT'))).toBeInstanceOf(
-      BadRequestException,
+      BadRequestException
     );
   });
 
@@ -42,7 +42,7 @@ describe('toUploadHttpError', () => {
 
   it('turns malformed multipart (plain errors) into a 400, not a 500', () => {
     expect(toUploadHttpError(new Error('Unexpected end of form'))).toBeInstanceOf(
-      BadRequestException,
+      BadRequestException
     );
   });
 });
@@ -54,7 +54,11 @@ describe('detectImageType', () => {
   it.each([
     ['jpeg', Buffer.from([0xff, 0xd8, 0xff, 0xdb, 0]), 'image/jpeg'],
     ['png', Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), 'image/png'],
-    ['webp', Buffer.concat([Buffer.from('RIFF'), Buffer.alloc(4), Buffer.from('WEBP')]), 'image/webp'],
+    [
+      'webp',
+      Buffer.concat([Buffer.from('RIFF'), Buffer.alloc(4), Buffer.from('WEBP')]),
+      'image/webp',
+    ],
     ['heic', heif('heic'), 'image/heic'],
     ['heif (mif1 brand)', heif('mif1'), 'image/heic'],
   ])('recognises %s from its first bytes', (_name, bytes, expected) => {

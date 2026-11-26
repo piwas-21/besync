@@ -51,7 +51,7 @@ export function pickLeadPhoto<T extends LeadPhotoCandidate>(photos: readonly T[]
 /** The derived verified state. */
 export function isPhotoVerified(
   user: { photoVerified?: boolean | null; photoVerifiedPhotoId?: string | null },
-  leadPhotoId: string | null | undefined,
+  leadPhotoId: string | null | undefined
 ): boolean {
   return (
     user.photoVerified === true &&
@@ -63,7 +63,7 @@ export function isPhotoVerified(
 /** The user's current lead photo straight from the database, or null if they have no photos. */
 export async function findLeadPhoto(
   db: PhotoDb,
-  userId: string,
+  userId: string
 ): Promise<{ id: string; url: string } | null> {
   return db.photo.findFirst({
     where: { profile: { userId } },

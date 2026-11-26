@@ -89,10 +89,7 @@ describe('StorageService', () => {
 
   describe('getPresignedUploadUrl', () => {
     it('should generate a presigned upload URL', async () => {
-      const result = await service.getPresignedUploadUrl(
-        'photos/user-1/photo-1.jpg',
-        'image/jpeg',
-      );
+      const result = await service.getPresignedUploadUrl('photos/user-1/photo-1.jpg', 'image/jpeg');
 
       expect(result).toHaveProperty('url');
       expect(result).toHaveProperty('key', 'photos/user-1/photo-1.jpg');
@@ -103,7 +100,7 @@ describe('StorageService', () => {
       const result = await service.getPresignedUploadUrl(
         'photos/user-1/photo-1.jpg',
         'image/jpeg',
-        600,
+        600
       );
 
       expect(result.expiresIn).toBe(600);
@@ -164,13 +161,13 @@ describe('StorageService', () => {
   describe('generateStagingKey', () => {
     it('builds the client-writable staging key', () => {
       expect(service.generateStagingKey('user-123', 'photo-456', 'png')).toBe(
-        'staging/user-123/photo-456.png',
+        'staging/user-123/photo-456.png'
       );
     });
 
     it('defaults to jpg', () => {
       expect(service.generateStagingKey('user-123', 'photo-456')).toBe(
-        'staging/user-123/photo-456.jpg',
+        'staging/user-123/photo-456.jpg'
       );
     });
   });
@@ -184,7 +181,7 @@ describe('StorageService', () => {
 
     it('is unguessable: every call yields a different key, and never the staging key', () => {
       const keys = new Set(
-        Array.from({ length: 50 }, () => service.generateFinalPhotoKey('user-123', 'photo-456')),
+        Array.from({ length: 50 }, () => service.generateFinalPhotoKey('user-123', 'photo-456'))
       );
 
       expect(keys.size).toBe(50);
@@ -196,7 +193,10 @@ describe('StorageService', () => {
   describe('deleteByPrefix', () => {
     const send = () => (service as any).client.send as jest.Mock;
     const page = (n: number, start = 0) => ({
-      Contents: Array.from({ length: n }, (_, i) => ({ Key: `photos/u1/${start + i}.jpg`, Size: 1 })),
+      Contents: Array.from({ length: n }, (_, i) => ({
+        Key: `photos/u1/${start + i}.jpg`,
+        Size: 1,
+      })),
     });
 
     beforeEach(() => {
@@ -218,7 +218,10 @@ describe('StorageService', () => {
       await expect(service.deleteByPrefix('photos/u1/')).resolves.toBe(3);
 
       expect(DeleteObjectCommand).toHaveBeenCalledTimes(3);
-      expect(DeleteObjectCommand).toHaveBeenCalledWith({ Bucket: 'test-bucket', Key: 'photos/u1/0.jpg' });
+      expect(DeleteObjectCommand).toHaveBeenCalledWith({
+        Bucket: 'test-bucket',
+        Key: 'photos/u1/0.jpg',
+      });
     });
 
     it('keeps listing and deleting until a short page, so more than one page (1000+) is erased', async () => {
@@ -274,14 +277,16 @@ describe('StorageService', () => {
       await service.copyObject('staging/user 1/photo+1.jpg', 'photos/user 1/final.jpg');
 
       expect((CopyObjectCommand as unknown as jest.Mock).mock.calls.at(-1)[0].CopySource).toBe(
-        'test-bucket/staging/user%201/photo%2B1.jpg',
+        'test-bucket/staging/user%201/photo%2B1.jpg'
       );
     });
 
     it('propagates storage failures so the caller does not reference a missing object', async () => {
       send().mockRejectedValue(new Error('NoSuchKey'));
 
-      await expect(service.copyObject('staging/a.jpg', 'photos/a.jpg')).rejects.toThrow('NoSuchKey');
+      await expect(service.copyObject('staging/a.jpg', 'photos/a.jpg')).rejects.toThrow(
+        'NoSuchKey'
+      );
     });
   });
 });

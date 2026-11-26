@@ -28,10 +28,7 @@ import {
   VERIFICATION_INITIATE_RATE_LIMIT,
   VERIFICATION_UPLOAD_RATE_LIMIT,
 } from '../../safety/guards/user-throttler.guard';
-import {
-  SoulVerificationService,
-  VerificationStatus,
-} from '../services/soul-verification.service';
+import { SoulVerificationService, VerificationStatus } from '../services/soul-verification.service';
 import {
   InitiateVerificationDto,
   VerificationRequestResponseDto,
@@ -67,7 +64,7 @@ export class SoulVerificationController {
   })
   async initiateVerification(
     @Request() req: { user: { sub: string } },
-    @Body() dto: InitiateVerificationDto,
+    @Body() dto: InitiateVerificationDto
   ): Promise<VerificationRequestResponseDto> {
     const userId = req.user.sub;
     const request = await this.verificationService.createVerificationRequest(userId);
@@ -109,7 +106,7 @@ export class SoulVerificationController {
   async uploadSelfie(
     @Request() req: { user: { sub: string } },
     @Body() dto: UploadSelfieDto,
-    @UploadedFile() file: Express.Multer.File | undefined,
+    @UploadedFile() file: Express.Multer.File | undefined
   ): Promise<VerificationResultDto> {
     if (!file?.buffer) {
       throw new BadRequestException('Selfie image is required');
@@ -118,7 +115,7 @@ export class SoulVerificationController {
     const outcome = await this.verificationService.submitSelfie(
       req.user.sub,
       dto.requestId,
-      file.buffer,
+      file.buffer
     );
 
     return {

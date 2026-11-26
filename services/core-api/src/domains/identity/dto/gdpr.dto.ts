@@ -4,7 +4,15 @@
  * Request validation for GDPR compliance endpoints.
  */
 
-import { IsBoolean, IsEnum, IsNotEmpty, IsOptional, IsString, MaxLength, ValidateIf } from 'class-validator';
+import {
+  IsBoolean,
+  IsEnum,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  MaxLength,
+  ValidateIf,
+} from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { SocialProvider } from './social-login.dto';
 
@@ -19,7 +27,10 @@ const requiredUnlessAnalyticsOnly = () => (o: RecordConsentDto) =>
   o.dataProcessing !== undefined;
 
 export class RecordConsentDto {
-  @ApiPropertyOptional({ description: 'User accepts the Privacy Policy (required unless the body only answers analytics)' })
+  @ApiPropertyOptional({
+    description:
+      'User accepts the Privacy Policy (required unless the body only answers analytics)',
+  })
   @ValidateIf(requiredUnlessAnalyticsOnly())
   @IsBoolean()
   privacyPolicy?: boolean;
@@ -39,13 +50,16 @@ export class RecordConsentDto {
   @IsBoolean()
   marketingEmails?: boolean;
 
-  @ApiPropertyOptional({ description: 'User opts in to anonymous product analytics (off by default)' })
+  @ApiPropertyOptional({
+    description: 'User opts in to anonymous product analytics (off by default)',
+  })
   @ValidateIf((o: RecordConsentDto) => o.analytics !== undefined) // null is rejected, not skipped
   @IsBoolean()
   analytics?: boolean;
 
   @ApiPropertyOptional({
-    description: 'Version label of the policy/terms text the user saw (defaults to the current one)',
+    description:
+      'Version label of the policy/terms text the user saw (defaults to the current one)',
     example: '2026-11',
   })
   @IsOptional()
@@ -76,7 +90,8 @@ export class DeleteAccountDto {
   socialProvider?: SocialProvider;
 
   @ApiPropertyOptional({
-    description: 'ID token from a sign-in you JUST completed with the linked provider (max 5 minutes old)',
+    description:
+      'ID token from a sign-in you JUST completed with the linked provider (max 5 minutes old)',
   })
   @IsOptional()
   @IsString()

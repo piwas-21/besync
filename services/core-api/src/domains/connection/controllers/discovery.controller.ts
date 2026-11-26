@@ -11,21 +11,8 @@
  * @module Connection/Discovery
  */
 
-import {
-  Controller,
-  Get,
-  Post,
-  Body,
-  UseGuards,
-  Request,
-  HttpStatus,
-} from '@nestjs/common';
-import {
-  ApiTags,
-  ApiOperation,
-  ApiResponse,
-  ApiBearerAuth,
-} from '@nestjs/swagger';
+import { Controller, Get, Post, Body, UseGuards, Request, HttpStatus } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../identity/guards/jwt-auth.guard';
 import { DiscoveryService } from '../services/discovery.service';
 import { LikeProfileDto, PassProfileDto } from '../dto/discovery.dto';
@@ -80,10 +67,7 @@ export class DiscoveryController {
     status: HttpStatus.OK,
     description: 'Like recorded, match status returned',
   })
-  async likeProfile(
-    @Request() req: AuthenticatedRequest,
-    @Body() dto: LikeProfileDto,
-  ) {
+  async likeProfile(@Request() req: AuthenticatedRequest, @Body() dto: LikeProfileDto) {
     const userId = req.user.sub;
     return this.discoveryService.likeProfile(userId, dto.toUserId);
   }
@@ -102,10 +86,7 @@ export class DiscoveryController {
     status: HttpStatus.OK,
     description: 'Pass recorded',
   })
-  async passProfile(
-    @Request() req: AuthenticatedRequest,
-    @Body() dto: PassProfileDto,
-  ) {
+  async passProfile(@Request() req: AuthenticatedRequest, @Body() dto: PassProfileDto) {
     const userId = req.user.sub;
     return this.discoveryService.passProfile(userId, dto.toUserId);
   }

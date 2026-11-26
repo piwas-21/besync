@@ -35,7 +35,10 @@ export class AuthController {
   @Post('register')
   @ApiOperation({ summary: 'Register a new user' })
   @ApiResponse({ status: 201, description: 'User registered successfully' })
-  @ApiResponse({ status: 400, description: 'Validation failed, or the account could not be created' })
+  @ApiResponse({
+    status: 400,
+    description: 'Validation failed, or the account could not be created',
+  })
   async register(@Body() dto: RegisterDto) {
     return this.authService.register(dto);
   }
@@ -107,7 +110,10 @@ export class AuthController {
   @Post('refresh')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Exchange a refresh token for a new access + refresh token (rotation)' })
-  @ApiResponse({ status: 200, description: 'New token pair; the presented refresh token is revoked' })
+  @ApiResponse({
+    status: 200,
+    description: 'New token pair; the presented refresh token is revoked',
+  })
   @ApiResponse({ status: 401, description: 'Invalid, expired or reused refresh token' })
   async refresh(@Body() dto: RefreshTokenDto) {
     return this.authService.refreshSession(dto.refreshToken);
@@ -143,4 +149,3 @@ export class AuthController {
     return this.authService.logoutAll(req.user.sub);
   }
 }
-

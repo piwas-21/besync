@@ -14,7 +14,7 @@ export class LikeProfileDto {
   })
   // Canonical lowercase: an uppercase UUID is the same user in Postgres.
   @Transform(({ value }: { value: unknown }) =>
-    typeof value === 'string' ? value.toLowerCase() : value,
+    typeof value === 'string' ? value.toLowerCase() : value
   )
   @IsUUID()
   toUserId!: string;

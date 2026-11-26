@@ -26,7 +26,7 @@ export function resolvePurgeAfterDays(raw: string | number | undefined | null): 
   const days = /^\d+$/.test(text) ? Number(text) : NaN;
   if (!Number.isInteger(days) || days < 1 || days > MAX_ACCOUNT_PURGE_AFTER_DAYS) {
     throw new Error(
-      `Invalid ACCOUNT_PURGE_AFTER_DAYS "${text}" (use a whole number of days from 1 to ${MAX_ACCOUNT_PURGE_AFTER_DAYS})`,
+      `Invalid ACCOUNT_PURGE_AFTER_DAYS "${text}" (use a whole number of days from 1 to ${MAX_ACCOUNT_PURGE_AFTER_DAYS})`
     );
   }
   return days;

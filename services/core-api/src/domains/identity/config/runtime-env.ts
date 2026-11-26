@@ -30,9 +30,7 @@ export function isProductionLike(nodeEnv: string | undefined): boolean {
  * Origins allowed by CORS, for REST and WebSocket alike.
  * Production-like: CORS_ORIGINS (comma separated), default https://besync.app.
  */
-export function resolveCorsOrigins(
-  env: NodeJS.ProcessEnv,
-): string[] {
+export function resolveCorsOrigins(env: NodeJS.ProcessEnv): string[] {
   if (!isProductionLike(env.NODE_ENV)) {
     return DEV_CORS_ORIGINS;
   }

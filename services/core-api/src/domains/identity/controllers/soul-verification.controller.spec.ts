@@ -17,10 +17,7 @@ import { RedisService } from '../../../common/redis/redis.service';
 import { SlidingWindowService } from '../../../common/redis/sliding-window.service';
 import { createMockRedisService } from '../../../common/redis/testing/mock-redis';
 import { SoulVerificationController } from './soul-verification.controller';
-import {
-  SoulVerificationService,
-  VerificationStatus,
-} from '../services/soul-verification.service';
+import { SoulVerificationService, VerificationStatus } from '../services/soul-verification.service';
 import {
   FastifyMultipartSupport,
   SELFIE_MAX_BYTES,
@@ -58,7 +55,11 @@ const SIGNATURES: Record<string, Buffer> = {
   'image/jpeg': Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10]),
   'image/png': Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00]),
   'image/webp': Buffer.concat([Buffer.from('RIFF'), Buffer.alloc(4), Buffer.from('WEBPVP8 ')]),
-  'image/heic': Buffer.concat([Buffer.from([0, 0, 0, 0x18]), Buffer.from('ftypheic'), Buffer.alloc(4)]),
+  'image/heic': Buffer.concat([
+    Buffer.from([0, 0, 0, 0x18]),
+    Buffer.from('ftypheic'),
+    Buffer.alloc(4),
+  ]),
 };
 
 /** A file of the given type, padded to `size` bytes. */
@@ -72,8 +73,8 @@ function multipart(fields: Record<string, string>, file?: FileSpec): Buffer {
   for (const [name, value] of Object.entries(fields)) {
     parts.push(
       Buffer.from(
-        `--${BOUNDARY}\r\nContent-Disposition: form-data; name="${name}"\r\n\r\n${value}\r\n`,
-      ),
+        `--${BOUNDARY}\r\nContent-Disposition: form-data; name="${name}"\r\n\r\n${value}\r\n`
+      )
     );
   }
   if (file) {
@@ -81,10 +82,10 @@ function multipart(fields: Record<string, string>, file?: FileSpec): Buffer {
       Buffer.from(
         `--${BOUNDARY}\r\nContent-Disposition: form-data; name="${file.field ?? 'selfie'}"; ` +
           `filename="${file.filename ?? 'selfie.jpg'}"\r\n` +
-          `Content-Type: ${file.contentType ?? 'image/jpeg'}\r\n\r\n`,
+          `Content-Type: ${file.contentType ?? 'image/jpeg'}\r\n\r\n`
       ),
       file.content,
-      Buffer.from('\r\n'),
+      Buffer.from('\r\n')
     );
   }
   parts.push(Buffer.from(`--${BOUNDARY}--\r\n`));
@@ -108,7 +109,10 @@ describe('SoulVerificationController', () => {
 
   beforeEach(async () => {
     const moduleRef = await Test.createTestingModule({
-      imports: [PassportModule.register({ defaultStrategy: 'jwt' }), JwtModule.register({ secret: SECRET })],
+      imports: [
+        PassportModule.register({ defaultStrategy: 'jwt' }),
+        JwtModule.register({ secret: SECRET }),
+      ],
       controllers: [SoulVerificationController],
       providers: [
         TestJwtStrategy,
@@ -121,7 +125,7 @@ describe('SoulVerificationController', () => {
 
     app = moduleRef.createNestApplication<NestFastifyApplication>(new FastifyAdapter());
     app.useGlobalPipes(
-      new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }),
+      new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true })
     );
     await app.init();
     await app.getHttpAdapter().getInstance().ready();
@@ -192,7 +196,7 @@ describe('SoulVerificationController', () => {
     it.each(['image/jpeg', 'image/png'])('accepts %s with matching bytes', async (contentType) => {
       const res = await upload(
         { requestId: 'req-1' },
-        { content: sample(contentType), contentType },
+        { content: sample(contentType), contentType }
       );
 
       expect(res.statusCode).toBe(200);
@@ -203,13 +207,13 @@ describe('SoulVerificationController', () => {
       async (contentType) => {
         const res = await upload(
           { requestId: 'req-1' },
-          { content: sample(contentType), contentType },
+          { content: sample(contentType), contentType }
         );
 
         expect(res.statusCode).toBe(400);
         expect(res.json().message).toMatch(/JPEG or PNG/);
         expect(service.submitSelfie).not.toHaveBeenCalled();
-      },
+      }
     );
 
     it.each([
@@ -218,7 +222,10 @@ describe('SoulVerificationController', () => {
       ['image/jpeg', 'image/heic'],
       ['image/png', 'image/webp'],
     ])('rejects a %s upload whose bytes are %s with 400', async (declared, actual) => {
-      const res = await upload({ requestId: 'req-1' }, { content: sample(actual), contentType: declared });
+      const res = await upload(
+        { requestId: 'req-1' },
+        { content: sample(actual), contentType: declared }
+      );
 
       expect(res.statusCode).toBe(400);
       expect(res.json().message).toMatch(/does not match/);
@@ -247,13 +254,13 @@ describe('SoulVerificationController', () => {
         expect(res.statusCode).toBe(400);
         expect(res.json().message).toMatch(/JPEG or PNG/);
         expect(service.submitSelfie).not.toHaveBeenCalled();
-      },
+      }
     );
 
     it('accepts a file of exactly 5 MB', async () => {
       const res = await upload(
         { requestId: 'req-1' },
-        { content: sample('image/jpeg', SELFIE_MAX_BYTES) },
+        { content: sample('image/jpeg', SELFIE_MAX_BYTES) }
       );
 
       expect(res.statusCode).toBe(200);
@@ -262,7 +269,7 @@ describe('SoulVerificationController', () => {
     it('rejects a file over 5 MB with 400 (not 413) and never calls the service', async () => {
       const res = await upload(
         { requestId: 'req-1' },
-        { content: sample('image/jpeg', SELFIE_MAX_BYTES + 1) },
+        { content: sample('image/jpeg', SELFIE_MAX_BYTES + 1) }
       );
 
       expect(res.statusCode).toBe(400);
@@ -341,7 +348,9 @@ describe('SoulVerificationController', () => {
 
     it('upload-selfie: 5 per hour, the 6th is 429 before any parsing or comparison', async () => {
       for (let i = 0; i < 5; i++) {
-        expect((await upload({ requestId: 'req-1' }, { content: sample('image/jpeg') })).statusCode).toBe(200);
+        expect(
+          (await upload({ requestId: 'req-1' }, { content: sample('image/jpeg') })).statusCode
+        ).toBe(200);
       }
       const res = await upload({ requestId: 'req-1' }, { content: sample('image/jpeg') });
 
@@ -351,22 +360,35 @@ describe('SoulVerificationController', () => {
 
     it('upload-selfie: rejected files (wrong type, bad bytes, too big) do not use up the quota', async () => {
       for (let i = 0; i < 4; i++) {
-        const badType = await upload({ requestId: 'req-1' }, { content: sample('image/jpeg'), contentType: 'text/plain' });
+        const badType = await upload(
+          { requestId: 'req-1' },
+          { content: sample('image/jpeg'), contentType: 'text/plain' }
+        );
         const badBytes = await upload({ requestId: 'req-1' }, { content: Buffer.from('nope') });
-        const tooBig = await upload({ requestId: 'req-1' }, { content: sample('image/jpeg', SELFIE_MAX_BYTES + 1) });
+        const tooBig = await upload(
+          { requestId: 'req-1' },
+          { content: sample('image/jpeg', SELFIE_MAX_BYTES + 1) }
+        );
         const heic = await upload(
           { requestId: 'req-1' },
-          { content: sample('image/heic'), contentType: 'image/heic' },
+          { content: sample('image/heic'), contentType: 'image/heic' }
         );
-        expect([badType.statusCode, badBytes.statusCode, tooBig.statusCode, heic.statusCode]).toEqual([
-          400, 400, 400, 400,
-        ]);
+        expect([
+          badType.statusCode,
+          badBytes.statusCode,
+          tooBig.statusCode,
+          heic.statusCode,
+        ]).toEqual([400, 400, 400, 400]);
       }
 
       for (let i = 0; i < 5; i++) {
-        expect((await upload({ requestId: 'req-1' }, { content: sample('image/jpeg') })).statusCode).toBe(200);
+        expect(
+          (await upload({ requestId: 'req-1' }, { content: sample('image/jpeg') })).statusCode
+        ).toBe(200);
       }
-      expect((await upload({ requestId: 'req-1' }, { content: sample('image/jpeg') })).statusCode).toBe(429);
+      expect(
+        (await upload({ requestId: 'req-1' }, { content: sample('image/jpeg') })).statusCode
+      ).toBe(429);
     });
 
     it('initiate and upload have separate counters', async () => {

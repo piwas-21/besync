@@ -37,7 +37,7 @@ describe('ChatGateway session revocation', () => {
       new SafetyEventsService(),
       notifications as any,
       authService as any,
-      sessionEvents,
+      sessionEvents
     );
     room = {
       emit: jest.fn(),
@@ -78,7 +78,13 @@ describe('ChatGateway session revocation', () => {
     });
 
     it('rejects a token of a family revoked by a reuse detection (fid), before any database check', async () => {
-      jwtService.verify.mockReturnValue({ sub: 'u1', jti: 'j1', tv: 4, sid: 'fam-1', fid: 'fam-1' });
+      jwtService.verify.mockReturnValue({
+        sub: 'u1',
+        jti: 'j1',
+        tv: 4,
+        sid: 'fam-1',
+        fid: 'fam-1',
+      });
       blacklist.isFamilyRevoked.mockResolvedValue(true);
 
       await gateway.handleConnection(client);
@@ -90,7 +96,13 @@ describe('ChatGateway session revocation', () => {
     });
 
     it('accepts a token whose family is not revoked', async () => {
-      jwtService.verify.mockReturnValue({ sub: 'u1', jti: 'j1', tv: 4, sid: 'fam-2', fid: 'fam-2' });
+      jwtService.verify.mockReturnValue({
+        sub: 'u1',
+        jti: 'j1',
+        tv: 4,
+        sid: 'fam-2',
+        fid: 'fam-2',
+      });
 
       await gateway.handleConnection(client);
 
@@ -128,7 +140,7 @@ describe('ChatGateway session revocation', () => {
       expect(server.to).toHaveBeenCalledWith('user:u9');
       expect(room.emit).toHaveBeenCalledWith(
         WS_EVENTS.ERROR,
-        expect.objectContaining({ code: SESSION_REVOKED }),
+        expect.objectContaining({ code: SESSION_REVOKED })
       );
       expect(server.in).toHaveBeenCalledWith('user:u9');
       expect(room.disconnectSockets).toHaveBeenCalledWith(true);
@@ -145,7 +157,7 @@ describe('ChatGateway session revocation', () => {
       expect(server.in).toHaveBeenCalledWith('user:u9');
       expect(mine.emit).toHaveBeenCalledWith(
         WS_EVENTS.ERROR,
-        expect.objectContaining({ code: SESSION_REVOKED }),
+        expect.objectContaining({ code: SESSION_REVOKED })
       );
       expect(mine.disconnect).toHaveBeenCalledWith(true);
       expect(otherDevice.disconnect).not.toHaveBeenCalled();
@@ -161,7 +173,9 @@ describe('ChatGateway session revocation', () => {
     it('never throws into the logout request when the socket server fails', async () => {
       room.fetchSockets.mockRejectedValue(new Error('adapter down'));
 
-      expect(() => sessionEvents.emitSessionRevoked({ userId: 'u9', sessionId: 's' })).not.toThrow();
+      expect(() =>
+        sessionEvents.emitSessionRevoked({ userId: 'u9', sessionId: 's' })
+      ).not.toThrow();
       await new Promise((resolve) => setImmediate(resolve));
     });
   });
@@ -171,7 +185,7 @@ describe('ChatGateway session revocation', () => {
     const corsOrigin = () =>
       Reflect.getMetadata('websockets:gateway_options', ChatGateway).cors.origin as (
         origin: string | undefined,
-        cb: (error: Error | null, allow?: boolean) => void,
+        cb: (error: Error | null, allow?: boolean) => void
       ) => void;
     const allowed = (origin: string | undefined) => {
       let result: boolean | undefined;

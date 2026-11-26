@@ -26,9 +26,11 @@ interface TestUser {
  */
 export async function registerAndLogin(
   app: NestFastifyApplication,
-  overrides?: { email?: string; password?: string },
+  overrides?: { email?: string; password?: string }
 ): Promise<TestUser> {
-  const email = overrides?.email ?? `e2e-${Date.now()}-${Math.random().toString(36).substring(7)}@test.besync.app`;
+  const email =
+    overrides?.email ??
+    `e2e-${Date.now()}-${Math.random().toString(36).substring(7)}@test.besync.app`;
   const password = overrides?.password ?? 'E2eTest!Pass123';
 
   // Register
@@ -40,9 +42,10 @@ export async function registerAndLogin(
   const accessToken: string = registerRes.body.accessToken ?? registerRes.body.token;
 
   if (!accessToken) {
-    throw new Error(`Registration did not return a token. Body: ${JSON.stringify(registerRes.body)}`);
+    throw new Error(
+      `Registration did not return a token. Body: ${JSON.stringify(registerRes.body)}`
+    );
   }
 
   return { accessToken, email, password };
 }
-

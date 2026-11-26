@@ -25,7 +25,12 @@ describe('RevenueCatWebhookController (HTTP)', () => {
       controllers: [RevenueCatWebhookController],
       providers: [
         RevenueCatWebhookGuard,
-        { provide: ConfigService, useValue: { get: (key: string) => (key === 'REVENUECAT_WEBHOOK_AUTH' ? SECRET : undefined) } },
+        {
+          provide: ConfigService,
+          useValue: {
+            get: (key: string) => (key === 'REVENUECAT_WEBHOOK_AUTH' ? SECRET : undefined),
+          },
+        },
         { provide: RevenueCatWebhookService, useValue: { handle } },
         { provide: APP_GUARD, useClass: ThrottlerGuard },
       ],
@@ -33,7 +38,9 @@ describe('RevenueCatWebhookController (HTTP)', () => {
 
     app = moduleRef.createNestApplication<NestFastifyApplication>(new FastifyAdapter());
     // Same pipe as main.ts: unknown properties must not break the webhook.
-    app.useGlobalPipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true }));
+    app.useGlobalPipes(
+      new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true, transform: true })
+    );
     await app.init();
     await app.getHttpAdapter().getInstance().ready();
   });
@@ -47,7 +54,10 @@ describe('RevenueCatWebhookController (HTTP)', () => {
     handle.mockResolvedValue({ status: 'processed' });
   });
 
-  const post = (headers: Record<string, string>, payload: unknown = { api_version: '1.0', event: { id: 'e', type: 'TEST', extra: 1 } }) =>
+  const post = (
+    headers: Record<string, string>,
+    payload: unknown = { api_version: '1.0', event: { id: 'e', type: 'TEST', extra: 1 } }
+  ) =>
     app.inject({ method: 'POST', url: '/webhooks/revenuecat', headers, payload: payload as any });
 
   it('401 without an Authorization header, service not called', async () => {
@@ -66,7 +76,10 @@ describe('RevenueCatWebhookController (HTTP)', () => {
     const res = await post({ authorization: SECRET });
     expect(res.statusCode).toBe(200);
     expect(res.json()).toEqual({ status: 'processed' });
-    expect(handle).toHaveBeenCalledWith({ api_version: '1.0', event: { id: 'e', type: 'TEST', extra: 1 } });
+    expect(handle).toHaveBeenCalledWith({
+      api_version: '1.0',
+      event: { id: 'e', type: 'TEST', extra: 1 },
+    });
   });
 
   it('is exempt from throttling (many requests in a row all succeed)', async () => {

@@ -6,15 +6,7 @@
  * @module Identity/Prompts
  */
 
-import {
-  IsString,
-  IsUUID,
-  IsInt,
-  Min,
-  Max,
-  MinLength,
-  MaxLength,
-} from 'class-validator';
+import { IsString, IsUUID, IsInt, Min, Max, MinLength, MaxLength } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
 
 export class CreateProfilePromptDto {

@@ -31,17 +31,15 @@ export function scrubEvent<T extends ErrorEvent>(event: T, _hint?: EventHint): T
   if (request) {
     const headers = Object.fromEntries(
       Object.entries(request.headers ?? {}).filter(
-        ([name]) => !SENSITIVE_HEADERS.has(name.toLowerCase()),
-      ),
+        ([name]) => !SENSITIVE_HEADERS.has(name.toLowerCase())
+      )
     );
     const { data: _data, cookies: _cookies, query_string: queryString, ...rest } = request;
     next.request = {
       ...rest,
       headers,
       ...(request.url ? { url: scrubUrl(request.url) } : {}),
-      ...(typeof queryString === 'string'
-        ? { query_string: scrubQueryString(queryString) }
-        : {}),
+      ...(typeof queryString === 'string' ? { query_string: scrubQueryString(queryString) } : {}),
     };
   }
 

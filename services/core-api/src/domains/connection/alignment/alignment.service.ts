@@ -24,91 +24,68 @@ export class AlignmentService {
 
   constructor(
     private readonly httpService: HttpService,
-    private readonly configService: ConfigService,
+    private readonly configService: ConfigService
   ) {
-    this.aiServiceUrl =
-      this.configService.get<string>('AI_SERVICE_URL') ||
-      'http://localhost:8000';
-    this.requestTimeout =
-      this.configService.get<number>('AI_SERVICE_TIMEOUT') || 10000;
+    this.aiServiceUrl = this.configService.get<string>('AI_SERVICE_URL') || 'http://localhost:8000';
+    this.requestTimeout = this.configService.get<number>('AI_SERVICE_TIMEOUT') || 10000;
     this.logger.log(`AlignmentService initialized, AI service: ${this.aiServiceUrl}`);
   }
 
   /**
    * Calculate alignment score between two profiles.
    */
-  async calculateAlignment(
-    dto: CalculateAlignmentDto,
-  ): Promise<AlignmentScoreDto> {
-    this.logger.log(
-      `Calculating alignment: ${dto.profile_a.id} ↔ ${dto.profile_b.id}`,
-    );
+  async calculateAlignment(dto: CalculateAlignmentDto): Promise<AlignmentScoreDto> {
+    this.logger.log(`Calculating alignment: ${dto.profile_a.id} ↔ ${dto.profile_b.id}`);
 
     try {
       const response = await firstValueFrom(
         this.httpService
-          .post<AlignmentScoreDto>(
-            `${this.aiServiceUrl}/api/matching/alignment`,
-            dto,
-          )
+          .post<AlignmentScoreDto>(`${this.aiServiceUrl}/api/matching/alignment`, dto)
           .pipe(
             timeout(this.requestTimeout),
             catchError((error: AxiosError) => {
               this.handleAxiosError(error, 'calculateAlignment');
               throw error;
-            }),
-          ),
+            })
+          )
       );
 
       this.logger.log(
-        `Alignment calculated: ${response.data.overall_score} (${response.data.compatibility_level})`,
+        `Alignment calculated: ${response.data.overall_score} (${response.data.compatibility_level})`
       );
       return response.data;
     } catch (error) {
       this.logger.error('Failed to calculate alignment', error);
-      throw new HttpException(
-        'Alignment service unavailable',
-        HttpStatus.SERVICE_UNAVAILABLE,
-      );
+      throw new HttpException('Alignment service unavailable', HttpStatus.SERVICE_UNAVAILABLE);
     }
   }
 
   /**
    * Check mutual alignment between two profiles.
    */
-  async getMutualAlignment(
-    dto: CalculateAlignmentDto,
-  ): Promise<MutualAlignmentDto> {
-    this.logger.log(
-      `Checking mutual alignment: ${dto.profile_a.id} ↔ ${dto.profile_b.id}`,
-    );
+  async getMutualAlignment(dto: CalculateAlignmentDto): Promise<MutualAlignmentDto> {
+    this.logger.log(`Checking mutual alignment: ${dto.profile_a.id} ↔ ${dto.profile_b.id}`);
 
     try {
       const response = await firstValueFrom(
         this.httpService
-          .post<MutualAlignmentDto>(
-            `${this.aiServiceUrl}/api/matching/mutual`,
-            dto,
-          )
+          .post<MutualAlignmentDto>(`${this.aiServiceUrl}/api/matching/mutual`, dto)
           .pipe(
             timeout(this.requestTimeout),
             catchError((error: AxiosError) => {
               this.handleAxiosError(error, 'getMutualAlignment');
               throw error;
-            }),
-          ),
+            })
+          )
       );
 
       this.logger.log(
-        `Mutual alignment: ${response.data.mutual_score} (strong: ${response.data.is_strong_match})`,
+        `Mutual alignment: ${response.data.mutual_score} (strong: ${response.data.is_strong_match})`
       );
       return response.data;
     } catch (error) {
       this.logger.error('Failed to check mutual alignment', error);
-      throw new HttpException(
-        'Alignment service unavailable',
-        HttpStatus.SERVICE_UNAVAILABLE,
-      );
+      throw new HttpException('Alignment service unavailable', HttpStatus.SERVICE_UNAVAILABLE);
     }
   }
 
@@ -121,25 +98,20 @@ export class AlignmentService {
     try {
       const response = await firstValueFrom(
         this.httpService
-          .get<Record<string, unknown>>(
-            `${this.aiServiceUrl}/api/matching/factors`,
-          )
+          .get<Record<string, unknown>>(`${this.aiServiceUrl}/api/matching/factors`)
           .pipe(
             timeout(this.requestTimeout),
             catchError((error: AxiosError) => {
               this.handleAxiosError(error, 'getFactorsInfo');
               throw error;
-            }),
-          ),
+            })
+          )
       );
 
       return response.data;
     } catch (error) {
       this.logger.error('Failed to fetch factors info', error);
-      throw new HttpException(
-        'Alignment service unavailable',
-        HttpStatus.SERVICE_UNAVAILABLE,
-      );
+      throw new HttpException('Alignment service unavailable', HttpStatus.SERVICE_UNAVAILABLE);
     }
   }
 
@@ -150,10 +122,8 @@ export class AlignmentService {
     try {
       const response = await firstValueFrom(
         this.httpService
-          .get<{ status: string; service: string }>(
-            `${this.aiServiceUrl}/health`,
-          )
-          .pipe(timeout(5000)),
+          .get<{ status: string; service: string }>(`${this.aiServiceUrl}/health`)
+          .pipe(timeout(5000))
       );
       return response.data;
     } catch {
@@ -167,7 +137,7 @@ export class AlignmentService {
   private handleAxiosError(error: AxiosError, operation: string): void {
     if (error.response) {
       this.logger.error(
-        `${operation} failed: ${error.response.status} - ${JSON.stringify(error.response.data)}`,
+        `${operation} failed: ${error.response.status} - ${JSON.stringify(error.response.data)}`
       );
     } else if (error.request) {
       this.logger.error(`${operation} failed: No response from ai-service`);
