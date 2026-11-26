@@ -37,7 +37,7 @@
 | T-030 | Preflight 3: bound unbounded findMany, basic load test / p95 baseline | M | not scored | planned | — | — | — | PREFLIGHT-2026-11-26.md |
 | T-031 | Preflight 4: JSON structured logs, alert rules doc, runbook + rollback, CHANGELOG | M | not scored | planned | — | — | — | PREFLIGHT-2026-11-26.md |
 | T-032 | Preflight 5: hosting target + secrets manager (user decision) | S | not scored | planned | user | — | — | PREFLIGHT-2026-11-26.md |
-| T-033 | Prod entrypoint broken: Dockerfile `CMD node dist/main.js` and `start:prod` `node dist/main`, but build emits dist/src/main.js (tsconfig include adds prisma/generated) | S | not scored | planned | — | — | — | — |
+| T-033 | Prod entrypoint fixed (dist/src/main.js in start:prod + Docker CMD); Dockerfile pnpm 9 + lockfile + prisma generate in all stages; CI builds and checks entrypoint. Evidence: clean-copy simulation of build stage then boot, health 200; real `docker build` not run (daemon off). Open MINORs: .dockerignore excludes test/, hardcoded pnpm version | S | D=2 risk=1 route=R0 workers=reviewer:sonnet/medium spawns=1 (2 rounds) | merged | session | — | — | — |
 | T-012 | Multi-instance readiness: Redis-backed throttler windows, OTP/selfie state, Socket.IO Redis adapter, cluster event bus, persisted push receipts | M | D=6 risk=2 route=R1 workers=implementer:sonnet/high, reviewer:opus/high spawns=4 (2 rounds) | merged | implementer | — | — | — |
 
 ## Decisions
