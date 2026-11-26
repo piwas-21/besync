@@ -25,5 +25,8 @@ export type { Profile, ProfilePhoto, PublicProfile, PublicProfilePrompt, CreateP
 export { subscriptionApi, getSubscriptionErrorMessage } from './subscription';
 export type { SubscriptionStatus } from './subscription';
 
+export { syncSignalApi } from './syncSignal';
+export type { SendSyncSignalResponse, ReceivedSyncSignal, RemainingSyncSignals } from './syncSignal';
+
 export { promptsApi } from './prompts';
 export type { Prompt, PromptCategory, ProfilePrompt, PromptsResponse, PromptCategoryGroup, CreateProfilePromptData, UpdateProfilePromptData } from './prompts';

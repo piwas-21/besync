@@ -33,6 +33,7 @@ import { discoveryApi, DiscoveryProfile } from '../../api/discover';
 import { track } from '../../services/analytics';
 import { safetyApi, getSafetyErrorMessage } from '../../api/safety';
 import { ReportModal } from '../../components/ReportModal';
+import { SyncSignalModal } from '../../components/SyncSignalModal';
 import { IntentionBadge } from '../../components/IntentionBadge';
 import { VoicePromptBubble } from '../../components/VoicePromptBubble';
 
@@ -133,6 +134,7 @@ export const DiscoverScreen: React.FC = () => {
 };
 
 const DiscoverDeck: React.FC = () => {
+  const navigation = useNavigation<any>();
   const [profiles, setProfiles] = useState<DiscoveryProfile[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [remainingPicks, setRemainingPicks] = useState(0);
@@ -141,6 +143,7 @@ const DiscoverDeck: React.FC = () => {
   const [matchNotification, setMatchNotification] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [reportOpen, setReportOpen] = useState(false);
+  const [signalOpen, setSignalOpen] = useState(false);
 
   const position = useRef(new Animated.ValueXY()).current;
   const rotation = position.x.interpolate({
@@ -488,6 +491,13 @@ const DiscoverDeck: React.FC = () => {
           <Text style={styles.safetyText}>Report</Text>
         </TouchableOpacity>
         <TouchableOpacity
+          onPress={() => setSignalOpen(true)}
+          accessibilityLabel="Send Sync Signal"
+          style={styles.safetyButton}
+        >
+          <Text style={[styles.safetyText, styles.signalText]}>Send Sync Signal</Text>
+        </TouchableOpacity>
+        <TouchableOpacity
           onPress={handleBlock}
           accessibilityLabel="Block"
           style={styles.safetyButton}
@@ -503,6 +513,31 @@ const DiscoverDeck: React.FC = () => {
           onReported={() => {
             setReportOpen(false);
             removeProfile(currentProfile.id);
+          }}
+          targetUserId={currentProfile.id}
+          targetUserName={currentProfile.displayName}
+        />
+      )}
+
+      {currentProfile && (
+        <SyncSignalModal
+          visible={signalOpen}
+          onClose={() => setSignalOpen(false)}
+          onSent={() => {
+            setSignalOpen(false);
+            Alert.alert('Sync Signal sent', `Your note is on its way to ${currentProfile.displayName}.`);
+          }}
+          onProfileUnavailable={() => {
+            setSignalOpen(false);
+            removeProfile(currentProfile.id);
+          }}
+          onOpenPremium={() => {
+            setSignalOpen(false);
+            navigation.navigate('Premium');
+          }}
+          onOpenVerification={() => {
+            setSignalOpen(false);
+            navigation.navigate('Verification');
           }}
           targetUserId={currentProfile.id}
           targetUserName={currentProfile.displayName}
@@ -756,6 +791,9 @@ const styles = StyleSheet.create({
   },
   safetyDanger: {
     color: COLORS.error,
+  },
+  signalText: {
+    color: COLORS.primary,
   },
   actionButtonIcon: {
     fontSize: 28,

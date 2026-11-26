@@ -16,6 +16,7 @@ import { EditPromptsScreen } from '../screens/main/EditPromptsScreen';
 import { ChatThreadScreen } from '../screens/main/ChatThreadScreen';
 import { SettingsScreen } from '../screens/main/SettingsScreen';
 import { BlockedUsersScreen } from '../screens/main/BlockedUsersScreen';
+import { SyncSignalsScreen } from '../screens/main/SyncSignalsScreen';
 import { PremiumScreen } from '../screens/main/PremiumScreen';
 import { TermsOfServiceScreen } from '../screens/legal/TermsOfServiceScreen';
 import { PrivacyPolicyScreen } from '../screens/legal/PrivacyPolicyScreen';
@@ -102,7 +103,17 @@ export const RootNavigator: React.FC = () => {
                 headerTintColor: COLORS.textPrimary,
               }}
             />
-            <Stack.Screen name="Premium" component={PremiumScreen} options={{ presentation: 'modal' }} />
+            <Stack.Screen
+              name="SyncSignals"
+              component={SyncSignalsScreen}
+              options={{
+                headerShown: true,
+                headerTitle: 'Sync Signals',
+                headerStyle: { backgroundColor: COLORS.background },
+                headerTintColor: COLORS.textPrimary,
+              }}
+            />
+            <Stack.Screen name="Premium"component={PremiumScreen} options={{ presentation: 'modal' }} />
             <Stack.Screen name="Terms" component={TermsOfServiceScreen} />
             <Stack.Screen name="Privacy" component={PrivacyPolicyScreen} />
             <Stack.Screen name="ChatThread" component={ChatThreadScreen} />

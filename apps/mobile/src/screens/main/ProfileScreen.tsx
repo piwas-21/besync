@@ -232,6 +232,18 @@ export const ProfileScreen: React.FC = () => {
 
         <TouchableOpacity
           style={[styles.settingsItem, { marginTop: SPACING.sm }]}
+          onPress={() => navigation.navigate('SyncSignals')}
+        >
+          <Text style={styles.settingsIcon}>💫</Text>
+          <View style={styles.settingsContent}>
+            <Text style={styles.settingsLabel}>Sync Signals</Text>
+            <Text style={styles.settingsHint}>Notes people sent you</Text>
+          </View>
+          <Text style={styles.settingsArrow}>›</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={[styles.settingsItem, { marginTop: SPACING.sm }]}
           onPress={() => navigation.navigate('Premium')}
         >
           <Text style={styles.settingsIcon}>💎</Text>

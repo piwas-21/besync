@@ -39,6 +39,7 @@ export type RootStackParamList = {
   Verification: undefined;
   Settings: undefined;
   BlockedUsers: undefined;
+  SyncSignals: undefined;
   Premium: undefined;
   Terms: undefined;
   Privacy: undefined;
