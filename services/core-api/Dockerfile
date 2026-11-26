@@ -26,6 +26,7 @@ RUN pnpm install --frozen-lockfile --ignore-scripts
 
 # Copy source code
 COPY . .
+RUN pnpm prisma:generate
 
 # Expose ports
 EXPOSE 3000 9229
@@ -43,6 +44,7 @@ RUN pnpm install --frozen-lockfile --ignore-scripts
 
 # Copy source code
 COPY . .
+RUN pnpm prisma:generate
 
 # Run tests with coverage
 CMD ["pnpm", "run", "test:cov"]
