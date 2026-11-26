@@ -24,6 +24,8 @@ interface Props {
   variant?: 'continue' | 'confirm';
   /** Greys the buttons out (for example while a request is in flight or a form is incomplete). */
   disabled?: boolean;
+  /** Reports whether a provider step or the credential handler is in flight. */
+  onBusyChange?: (busy: boolean) => void;
   onCredential: (credential: SocialCredential) => Promise<void> | void;
   onError: (error: unknown, provider: SocialProviderName) => void;
 }
@@ -31,11 +33,16 @@ interface Props {
 export const SocialAuthButtons: React.FC<Props> = ({
   variant = 'continue',
   disabled = false,
+  onBusyChange,
   onCredential,
   onError,
 }) => {
   const { apple: appleAvailable, google: googleAvailable, any } = useSocialAvailability();
   const [busy, setBusy] = React.useState<SocialProviderName | null>(null);
+
+  React.useEffect(() => {
+    onBusyChange?.(busy !== null);
+  }, [busy, onBusyChange]);
 
   const run = async (provider: SocialProviderName) => {
     if (busy || disabled) return;
