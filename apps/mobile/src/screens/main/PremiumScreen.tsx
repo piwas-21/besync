@@ -122,6 +122,7 @@ export const PremiumScreen: React.FC<{ navigation?: any }> = ({ navigation }) =>
       await restorePurchases();
       const next = await syncAfterPurchase();
       if (next && (next.isPremium || next.isFrozen)) setMessage('Premium restored.');
+      else if (activationPending) setMessage("Still confirming your payment — we'll keep checking.");
       else setMessage('No purchases found for this account.');
     });
 
@@ -181,7 +182,7 @@ export const PremiumScreen: React.FC<{ navigation?: any }> = ({ navigation }) =>
         ))
       )}
 
-      {purchasesEnabled && !activationPending && (
+      {purchasesEnabled && (
         <TouchableOpacity accessibilityRole="button" accessibilityState={{ disabled: busy }} onPress={handleRestore} disabled={busy} style={styles.linkButton}>
           <Text style={styles.link}>Restore purchases</Text>
         </TouchableOpacity>
