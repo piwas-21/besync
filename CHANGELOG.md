@@ -6,6 +6,7 @@ All notable changes to BeSync are documented here. Format: [Keep a Changelog](ht
 
 ### Added
 
+- GDPR data export lists received Sync Signals with timestamps and status only, without the sender's id or message (GDPR Art. 15(4)); the query no longer selects the sender (T-056).
 - GDPR data export lists received likes with their timestamp only, without the liker's id (GDPR Art. 15(4)); the query no longer selects the liker (T-052).
 - Mobile: the stub Home tab is removed; Discover is the first tab and initial route, leaving Discover, Chat and Profile (T-053).
 - Mobile cleanup: optional number/boolean analytics properties keep their rule, numeric literal unions are exact allow-lists, a mounted sign-in surface gets a nonce at once after the signed-in user changes, and two tests use an exported constant and a testID instead of copies and parent-walking (T-051).

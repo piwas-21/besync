@@ -132,8 +132,18 @@ export class GdprExportService {
         })
       ),
       findAllPaged((page) =>
+        // T-056 / GDPR Art. 15(4): the sender is another person's data. Never select fromUserId
+        // or message; `id` is only the paging cursor and is dropped in the mapping below.
         this.prisma.syncSignal.findMany({
           where: { toUserId: userId },
+          select: {
+            id: true,
+            createdAt: true,
+            expiresAt: true,
+            isRead: true,
+            readAt: true,
+            responded: true,
+          },
           orderBy: BY_CREATED,
           ...page,
         })
@@ -257,7 +267,6 @@ export class GdprExportService {
         })),
         // The sender's text is not the user's own data: only that a signal arrived
         received: receivedSignals.map((s) => ({
-          fromUserId: s.fromUserId,
           receivedAt: s.createdAt,
           expiresAt: s.expiresAt,
           isRead: s.isRead,

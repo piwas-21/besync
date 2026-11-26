@@ -286,9 +286,7 @@ describe('GdprExportService', () => {
         ])
         .mockResolvedValueOnce([
           {
-            fromUserId: OTHER_ID,
-            toUserId: USER_ID,
-            message: 'THEIR PRIVATE WORDS',
+            id: 'sig-r1',
             createdAt: created,
             expiresAt: later,
             isRead: false,
@@ -307,7 +305,6 @@ describe('GdprExportService', () => {
       });
       expect(result.syncSignals.received).toEqual([
         {
-          fromUserId: OTHER_ID,
           receivedAt: created,
           expiresAt: later,
           isRead: false,
@@ -315,7 +312,17 @@ describe('GdprExportService', () => {
           responded: false,
         },
       ]);
-      expect(JSON.stringify(result)).not.toContain('THEIR PRIVATE WORDS');
+      expect(JSON.stringify(result.syncSignals.received)).not.toContain('fromUserId');
+      expect(JSON.stringify(result.syncSignals.received)).not.toContain('sig-r1');
+      expect(result.syncSignals.received).toHaveLength(1);
+      expect(prisma.syncSignal.findMany.mock.calls[1][0].select).toEqual({
+        id: true,
+        createdAt: true,
+        expiresAt: true,
+        isRead: true,
+        readAt: true,
+        responded: true,
+      });
     });
   });
 
