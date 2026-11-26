@@ -71,7 +71,9 @@ export const PhotoManager: React.FC<PhotoManagerProps> = ({ manager }) => {
               style={styles.deleteButton}
               onPress={() => handleDelete(photo.id)}
               disabled={isBusy}
-              accessibilityLabel="Delete photo"
+              accessibilityLabel={`Delete photo ${index + 1} of ${photos.length}`}
+              accessibilityState={{ disabled: isBusy }}
+              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
             >
               <Text style={styles.deleteText}>✕</Text>
             </TouchableOpacity>
@@ -81,7 +83,9 @@ export const PhotoManager: React.FC<PhotoManagerProps> = ({ manager }) => {
                 onPress={() => void move(index, -1)}
                 disabled={isBusy || index === 0}
                 style={[styles.controlButton, index === 0 && styles.controlDisabled]}
-                accessibilityLabel="Move photo earlier"
+                accessibilityLabel={`Move photo ${index + 1} left`}
+                accessibilityState={{ disabled: isBusy || index === 0 }}
+                hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
               >
                 <Text style={styles.controlText}>◀</Text>
               </TouchableOpacity>
@@ -91,7 +95,9 @@ export const PhotoManager: React.FC<PhotoManagerProps> = ({ manager }) => {
                   onPress={() => void makePrimary(photo.id)}
                   disabled={isBusy}
                   style={styles.controlButton}
-                  accessibilityLabel="Make main photo"
+                  accessibilityLabel={`Make photo ${index + 1} the main photo`}
+                  accessibilityState={{ disabled: isBusy }}
+                  hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
                 >
                   <Text style={styles.controlText}>★</Text>
                 </TouchableOpacity>
@@ -104,7 +110,9 @@ export const PhotoManager: React.FC<PhotoManagerProps> = ({ manager }) => {
                   styles.controlButton,
                   index === photos.length - 1 && styles.controlDisabled,
                 ]}
-                accessibilityLabel="Move photo later"
+                accessibilityLabel={`Move photo ${index + 1} right`}
+                accessibilityState={{ disabled: isBusy || index === photos.length - 1 }}
+                hitSlop={{ top: 8, bottom: 8, left: 4, right: 4 }}
               >
                 <Text style={styles.controlText}>▶</Text>
               </TouchableOpacity>

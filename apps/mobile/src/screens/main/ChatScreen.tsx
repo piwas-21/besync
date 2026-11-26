@@ -87,7 +87,7 @@ export const ChatScreen: React.FC = () => {
     return (
       <TouchableOpacity
         accessibilityRole="button"
-        accessibilityLabel={`Open chat with ${other.name}`}
+        accessibilityLabel={`Open chat with ${other.name}. ${item.lastMessage ? `Last message: ${item.lastMessage.content}` : "No messages yet"}`}
         style={styles.conversationItem}
         onPress={() =>
           navigation.navigate('ChatThread', {

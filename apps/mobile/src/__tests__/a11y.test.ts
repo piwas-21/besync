@@ -4,6 +4,16 @@
  * (Touchables with text children are labelled by that text).
  * Opt out with a `// a11y-ignore: <reason>` comment on the line above or the
  * same line as the opening tag.
+ *
+ * Rules:
+ * - Touchable*, Pressable, Switch need accessibilityRole; a {...spread} does not
+ *   satisfy the role check (use an explicit role or an a11y-ignore comment).
+ * - Every Touchable/Pressable/Switch/TextInput needs a label, except Touchables
+ *   with a direct visible <Text> descendant (not inside another interactive element).
+ * - TextInput needs only a label (native text-field role must not be overridden).
+ * - Custom button components: every file is scanned, so the Touchable/Pressable
+ *   inside a component is checked where it is rendered. Usages of components named
+ *   <...Button> must also carry an accessibilityLabel or a visible <Text> child.
  */
 /* eslint-disable @typescript-eslint/no-require-imports */
 const fs = require('fs') as typeof import('fs');
@@ -40,7 +50,12 @@ interface Finding {
 /** True when the subtree renders a <Text> (visible text serves as the label). */
 function containsText(nodes: ReadonlyArray<ts.Node>): boolean {
   return nodes.some((n) => {
-    if (tsl.isJsxElement(n) && /Text$/.test(n.openingElement.tagName.getText())) return true;
+    if (tsl.isJsxElement(n)) {
+      const name = n.openingElement.tagName.getText();
+      if (/^(Animated\.)?Text$/.test(name)) return true;
+      // A nested interactive element is its own control; its text is not ours.
+      if (INTERACTIVE.has(name)) return false;
+    }
     let found = false;
     tsl.forEachChild(n, (c) => {
       if (!found && containsText([c])) found = true;
@@ -58,7 +73,8 @@ function scan(file: string): Finding[] {
 
   const check = (node: ts.JsxOpeningElement | ts.JsxSelfClosingElement): void => {
     const tag = node.tagName.getText(sf);
-    if (!INTERACTIVE.has(tag)) return;
+    const isCustomButton = /^[A-Z]\w*Button$/.test(tag);
+    if (!INTERACTIVE.has(tag) && !isCustomButton) return;
     const line = sf.getLineAndCharacterOfPosition(node.getStart(sf)).line;
     const marker = /a11y-ignore:\s*\S+/;
     if (marker.test(lines[line] ?? '') || marker.test(lines[line - 1] ?? '')) return;
@@ -69,11 +85,15 @@ function scan(file: string): Finding[] {
       if (tsl.isJsxAttribute(p)) attrs.add(p.name.getText(sf));
       else spread = true;
     });
-    if (spread) return;
 
     // TextInput already reports a native text-field role; overriding it with
     // accessibilityRole would hide it from screen readers, so only a label is required.
-    const hasRole = tag === 'TextInput' || attrs.has('accessibilityRole') || attrs.has('role');
+    // Custom buttons carry their role internally. A spread never satisfies the role check.
+    const hasRole =
+      tag === 'TextInput' ||
+      isCustomButton ||
+      attrs.has('accessibilityRole') ||
+      attrs.has('role');
     const hasTextChild =
       tsl.isJsxOpeningElement(node) &&
       tag !== 'TextInput' &&
@@ -84,7 +104,7 @@ function scan(file: string): Finding[] {
       attrs.has('accessibilityLabelledBy') ||
       hasTextChild;
     if (!hasRole) out.push({ file: rel, line: line + 1, tag, problem: 'missing accessibilityRole' });
-    if (!hasLabel) out.push({ file: rel, line: line + 1, tag, problem: 'missing accessibilityLabel' });
+    if (!hasLabel && !spread) out.push({ file: rel, line: line + 1, tag, problem: 'missing accessibilityLabel' });
   };
 
   const visit = (node: ts.Node): void => {
