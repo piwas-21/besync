@@ -26,6 +26,8 @@ const mockGetConsent = jest.fn();
 jest.mock('../../api/gdpr', () => ({ __esModule: true, default: { getConsent: () => mockGetConsent() } }));
 
 
+import type { AnalyticsPropertyRules } from '../analytics';
+
 type Analytics = typeof import('../analytics');
 let a: Analytics;
 
@@ -188,6 +190,48 @@ describe('runtime whitelist', () => {
   ])('drops a %s value under an allowed key', (_label, value) => {
     track('verification_submitted', { method: value });
     expect(mockInstances[0].capture.mock.calls).toEqual([['verification_submitted', undefined]]);
+  });
+
+  it('drops a phone-sized number and a boolean under an enum key', () => {
+    track('verification_submitted', { method: 4917012345678 });
+    track('verification_submitted', { method: true });
+    expect(mockInstances[0].capture.mock.calls).toEqual([
+      ['verification_submitted', undefined],
+      ['verification_submitted', undefined],
+    ]);
+  });
+
+  it('drops a string outside the enum, keeps every listed value', () => {
+    track('verification_submitted', { method: 'email' });
+    track('verification_submitted', { method: 'phone' });
+    track('verification_submitted', { method: 'selfie' });
+    expect(mockInstances[0].capture.mock.calls).toEqual([
+      ['verification_submitted', undefined],
+      ['verification_submitted', { method: 'phone' }],
+      ['verification_submitted', { method: 'selfie' }],
+    ]);
+  });
+
+  it('property rules: events without properties accept no key (type level)', () => {
+    const rules = {
+      app_open: {},
+      onboarding_completed: {},
+      profile_photo_added: {},
+      match_created: {},
+      first_message_sent: {},
+      report_submitted: {},
+      block_submitted: {},
+      premium_paywall_viewed: {},
+      premium_purchase_succeeded: {},
+      verification_submitted: { method: ['phone', 'selfie'] },
+    } as const satisfies AnalyticsPropertyRules;
+    // @ts-expect-error a property-less event cannot list keys
+    const badKey = { ...rules, app_open: { email: ['x'] } } as const satisfies AnalyticsPropertyRules;
+    // @ts-expect-error every property of an event needs a rule
+    const missing = { ...rules, verification_submitted: {} } as const satisfies AnalyticsPropertyRules;
+    // @ts-expect-error values must come from the property's literal union
+    const badValue = { ...rules, verification_submitted: { method: ['email'] } } as const satisfies AnalyticsPropertyRules;
+    expect([badKey, missing, badValue]).toHaveLength(3);
   });
 
   it('drops non-primitive values', () => {

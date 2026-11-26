@@ -33,44 +33,61 @@ export interface AnalyticsEvents {
 
 export type AnalyticsEventName = keyof AnalyticsEvents;
 
+/** Rule for one property: the exact values a literal union allows, or a kind for number/boolean. */
+type PropertyRule<V> = [V] extends [number] ? 'number' : [V] extends [boolean] ? 'boolean' : readonly V[];
+
 /**
- * Runtime whitelist: event name -> property keys it may carry. `satisfies` ties it to
- * `AnalyticsEvents`: a missing event or a key that is not in the event's property type fails tsc.
+ * Rules for every property of every event. Events without properties (`undefined`) must map to
+ * `{}`: any key there fails tsc. Every property of every event is a required key, so adding one
+ * to `AnalyticsEvents` without a rule fails tsc as well.
  */
-const ALLOWED_PROPERTY_KEYS = {
-  app_open: [],
-  onboarding_completed: [],
-  profile_photo_added: [],
-  match_created: [],
-  first_message_sent: [],
-  report_submitted: [],
-  block_submitted: [],
-  premium_paywall_viewed: [],
-  premium_purchase_succeeded: [],
-  verification_submitted: ['method'],
-} as const satisfies {
-  [E in AnalyticsEventName]: ReadonlyArray<keyof NonNullable<AnalyticsEvents[E]>>;
+export type AnalyticsPropertyRules = {
+  readonly [E in AnalyticsEventName]: AnalyticsEvents[E] extends undefined
+    ? { readonly [key: string]: never }
+    : { readonly [K in keyof AnalyticsEvents[E]]-?: PropertyRule<AnalyticsEvents[E][K]> };
 };
 
-/** Property values are short enums; anything longer is treated as free text and dropped. */
-const MAX_VALUE_LENGTH = 32;
-const EMAIL_SHAPED = /\S+@\S+/;
-const PHONE_SHAPED = /\+?\d[\d\s().-]{5,}\d/;
+/** Runtime whitelist: event -> property -> allowed values. Unlisted events, keys, values are dropped. */
+const ALLOWED_PROPERTIES = {
+  app_open: {},
+  onboarding_completed: {},
+  profile_photo_added: {},
+  match_created: {},
+  first_message_sent: {},
+  report_submitted: {},
+  block_submitted: {},
+  premium_paywall_viewed: {},
+  premium_purchase_succeeded: {},
+  verification_submitted: { method: ['phone', 'selfie'] },
+} as const satisfies AnalyticsPropertyRules;
+
+/**
+ * Numeric properties must stay below this magnitude: 5 digits can never be a phone number or an
+ * id-like value, while counts and small scores fit. (Nothing numeric exists yet; the bound is the
+ * guard for when one is added.)
+ */
+const MAX_NUMBER = 99_999;
 
 type SafeValue = string | number | boolean;
 
-function isSafeValue(value: unknown): value is SafeValue {
-  if (typeof value === 'number' || typeof value === 'boolean') return true;
-  if (typeof value !== 'string') return false;
-  return value.length <= MAX_VALUE_LENGTH && !EMAIL_SHAPED.test(value) && !PHONE_SHAPED.test(value);
+function isAllowedValue(rule: unknown, value: unknown): value is SafeValue {
+  if (Array.isArray(rule)) return rule.includes(value);
+  if (rule === 'number') return typeof value === 'number' && Number.isFinite(value) && Math.abs(value) <= MAX_NUMBER;
+  if (rule === 'boolean') return typeof value === 'boolean';
+  return false;
 }
 
-/** Keep only whitelisted keys with non-PII-looking values; undefined when nothing is left. */
+/**
+ * Keep only whitelisted keys whose value the rule allows (exact enum member, small number,
+ * boolean); undefined when nothing is left. Enum membership is stricter than any PII pattern, so
+ * email-, phone- and date-shaped strings are rejected simply for not being listed.
+ */
 function sanitizeProperties(event: AnalyticsEventName, properties: unknown): Record<string, SafeValue> | undefined {
   if (typeof properties !== 'object' || properties === null) return undefined;
-  const allowed: readonly string[] = ALLOWED_PROPERTY_KEYS[event];
+  const rules: Record<string, unknown> = ALLOWED_PROPERTIES[event];
   const entries = Object.entries(properties).filter(
-    (entry): entry is [string, SafeValue] => allowed.includes(entry[0]) && isSafeValue(entry[1]),
+    (entry): entry is [string, SafeValue] =>
+      Object.prototype.hasOwnProperty.call(rules, entry[0]) && isAllowedValue(rules[entry[0]], entry[1]),
   );
   return entries.length > 0 ? Object.fromEntries(entries) : undefined;
 }
@@ -201,7 +218,7 @@ export function track<E extends AnalyticsEventName>(
 ): void {
   const current = client;
   if (!current) return;
-  if (!Object.prototype.hasOwnProperty.call(ALLOWED_PROPERTY_KEYS, event)) {
+  if (!Object.prototype.hasOwnProperty.call(ALLOWED_PROPERTIES, event)) {
     // Not a whitelisted event (a cast got past the types): drop it. No event name, no properties.
     if (__DEV__) console.warn('[analytics] dropped an unknown event');
     return;
