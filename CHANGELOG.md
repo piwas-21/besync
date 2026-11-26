@@ -1,0 +1,46 @@
+# Changelog
+
+All notable changes to BeSync are documented here. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). No release has been published yet; everything below is unreleased. Task ids refer to `docs/tasks/LEDGER.md`.
+
+## [Unreleased]
+
+### Added
+
+- Faz 0 cleanup: CI pipeline, auth guard fixes, mobile type check, migration sync (T-002).
+- Safety: report and block API, enforcement, moderation queue (T-003); mobile report and block UI with a blocked list (T-003b); public profile screen with report and block, block propagation, legal rows in Settings (T-025).
+- Mobile chat thread screen with realtime messages (T-004).
+- Mobile photo picker and verification UI (T-005).
+- Push notifications through Expo, backend and mobile (T-006).
+- Premium through in-app purchase with RevenueCat: non-renewing passes, server-side pause, backend (T-007) and mobile (T-007M).
+- Crash and error reporting with Sentry, mobile and API (T-008); Sentry filter for WebSocket gateways (T-021).
+- Product analytics (PostHog EU) with opt-in consent stored server side (T-011).
+- Verification persistence and phone auth, chat API gaps, safety hardening (T-010).
+- Account deletion: re-authentication, session revocation, daily purge job for database rows and R2 files, complete data export, consent storage (T-017b).
+- Mobile Google and Apple sign-in, enabled by environment variables, with social re-authentication for deletion (T-026); backend accepts several Google and Apple client ids (T-027).
+- Mobile Sync Signal UI: send modal from Discover, received list in Profile (T-023).
+- Mobile unit tests with jest-expo for pure logic (T-020, T-022); CI runs them.
+- Multi-instance readiness: Redis-backed rate-limit windows, OTP and selfie state, Socket.IO Redis adapter, cluster event bus, persisted push receipts (T-012).
+- Structured JSON logging with request ids, redaction and the `LOG_LEVEL` variable; operations runbook, rollback procedure and alert definitions in `docs/operations/` (T-031).
+
+### Changed
+
+- Dependencies upgraded: core-api 209 to 0 advisories, mobile 171 to 5 (none critical); Expo patch versions aligned; Node engines `^20.19 || >=22.12` (T-028).
+- Production entrypoint is `dist/src/main.js`; the Docker build uses a pinned pnpm, the lockfile, and generates the Prisma client in every stage; CI builds and checks the entrypoint (T-033).
+- Configuration hardening: no localhost or default database password fallback, `CORS_ORIGINS` and AI service variables documented (T-019); documentation refresh (T-018).
+- Redis commands have a timeout and revocation writes happen after commit; purge handles stamped rows; photo operations share a per-profile lock; device tokens expire after a configurable period (T-021).
+- Lint warning cap lowered and `.gitattributes` sets LF endings (T-024); CI actions pinned by commit SHA (T-009a).
+- Premium money handling: pause count per user, only an event-id conflict counts as a duplicate, every store transaction is granted at most once, refunds recorded for anonymous app user ids (T-014).
+- Photo confirm is idempotent and concurrency safe with a photo limit; phone verification refunds only on a definite provider failure (T-009b).
+
+### Fixed
+
+- Discover gate no longer resets the deck on refocus; chat join retry budget; shared promise for Premium activation retry (T-009a).
+- Photo reorder and delete return 404 on a concurrent delete; index on `device_tokens.last_seen_at` (T-024).
+
+### Security
+
+- Authentication hardening: Google `email_verified` and provider subject linking, `tokenVersion` revocation, short access tokens with rotating refresh tokens, Redis fail-closed, production-safe defaults for `NODE_ENV`, Swagger and SMTP, trusted proxy handling, per-account login backoff, email normalisation, JWT secret strength checks, less account enumeration, fewer PII logs (T-015).
+- Sync Signal guards for blocks, status, self and length; karma cap; public profile DTO without coordinates (T-016).
+- Vault hardening: authentication tag length, user id as additional data, key versions with a rotation path, no silent empty result on decrypt failure (T-017a).
+- Application and request logs never contain emails, phone numbers, tokens, Authorization or Cookie headers, request bodies or Vault contents (T-031).
+- Analytics security audit follow-ups (T-011).
