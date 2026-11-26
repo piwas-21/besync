@@ -25,8 +25,6 @@ jest.mock('posthog-react-native', () => ({ __esModule: true, default: MockPostHo
 const mockGetConsent = jest.fn();
 jest.mock('../../api/gdpr', () => ({ __esModule: true, default: { getConsent: () => mockGetConsent() } }));
 
-const mockFetch = jest.fn();
-(globalThis as { fetch: unknown }).fetch = mockFetch;
 
 type Analytics = typeof import('../analytics');
 let a: Analytics;
@@ -35,7 +33,6 @@ beforeEach(() => {
   jest.resetModules();
   mockInstances.length = 0;
   mockOptInImpl = async () => undefined;
-  mockFetch.mockReset();
   mockGetConsent.mockReset();
   process.env.EXPO_PUBLIC_POSTHOG_KEY = 'phc_test';
   a = require('../analytics');
@@ -132,7 +129,7 @@ describe('analytics with consent', () => {
 });
 
 describe('revoking consent', () => {
-  it('opts out, clears queue, resets, shuts down; never fetches or flushes', async () => {
+  it('opts out, clears queue, resets, shuts down; never flushes, reloads flags or captures', async () => {
     await a.setAnalyticsConsent(true, 'u1');
     const c = mockInstances[0];
     c.capture.mockClear();
@@ -143,12 +140,13 @@ describe('revoking consent', () => {
     expect(c.setPersistedProperty).toHaveBeenCalledWith('queue', null);
     expect(c.reset).toHaveBeenCalledTimes(1);
     expect(c.shutdown).toHaveBeenCalledTimes(1);
+    expect(c.shutdown).toHaveBeenCalledWith(0); // 0 ms: nothing to wait for or flush
+    expect(c.capture).not.toHaveBeenCalled();
     // queue must be emptied BEFORE shutdown (shutdown flushes whatever is queued)
     expect(c.setPersistedProperty.mock.invocationCallOrder[0]).toBeLessThan(c.shutdown.mock.invocationCallOrder[0]);
     expect(c.flush).not.toHaveBeenCalled();
     expect(c.reloadFeatureFlags).not.toHaveBeenCalled();
     expect(c.reloadFeatureFlagsAsync).not.toHaveBeenCalled();
-    expect(mockFetch).not.toHaveBeenCalled();
   });
 
   it('track is a no-op immediately after revoke', async () => {
