@@ -37,6 +37,8 @@ import { SubscriptionProvider, useSubscription } from '../SubscriptionContext';
 
 const KEY1 = 'besync.premium-pending.user-1';
 const KEY2 = 'besync.premium-pending.user-2';
+const marker = (savedAt = Date.now(), rounds = 0) => JSON.stringify({ savedAt, rounds });
+const HOUR = 60 * 60 * 1000;
 const active = { isPremium: true };
 const inactive = { isPremium: false };
 
@@ -91,7 +93,7 @@ describe('SubscriptionContext pending marker', () => {
   });
 
   it('restores the marker on mount, flags pending and retries via the server only', async () => {
-    mockStore.set(KEY1, String(Date.now()));
+    mockStore.set(KEY1, marker());
     mockSync.mockResolvedValue(active);
     render(tree());
     await waitFor(() => expect(mockSync).toHaveBeenCalledTimes(1));
@@ -102,7 +104,7 @@ describe('SubscriptionContext pending marker', () => {
   it('keeps pending and never grants Premium from the marker when the server says no', async () => {
     jest.useFakeTimers();
     try {
-      mockStore.set(KEY1, String(Date.now()));
+      mockStore.set(KEY1, marker());
       render(tree());
       await act(async () => {
         await jest.advanceTimersByTimeAsync(10000);
@@ -117,7 +119,7 @@ describe('SubscriptionContext pending marker', () => {
   });
 
   it('drops an expired marker without retrying', async () => {
-    mockStore.set(KEY1, String(Date.now() - 8 * 24 * 60 * 60 * 1000));
+    mockStore.set(KEY1, marker(Date.now() - 49 * HOUR));
     render(tree());
     await waitFor(() => expect(mockStore.has(KEY1)).toBe(false));
     expect(mockSync).not.toHaveBeenCalled();
@@ -125,7 +127,7 @@ describe('SubscriptionContext pending marker', () => {
   });
 
   it('isolates the marker per user', async () => {
-    mockStore.set(KEY1, String(Date.now()));
+    mockStore.set(KEY1, marker());
     mockUser = { id: 'user-2' };
     render(tree());
     await waitFor(() => expect(mockGetMe).toHaveBeenCalled());
@@ -149,5 +151,83 @@ describe('SubscriptionContext pending marker', () => {
     });
     expect(ok).toBe(true);
     expect(ctx.activationPending).toBe(false);
+  });
+
+  it('still restores a 47h old marker', async () => {
+    mockStore.set(KEY1, marker(Date.now() - 47 * HOUR));
+    mockSync.mockResolvedValue(active);
+    render(tree());
+    await waitFor(() => expect(mockSync).toHaveBeenCalledTimes(1));
+  });
+
+  it('treats a future-dated marker as expired', async () => {
+    mockStore.set(KEY1, marker(Date.now() + 2 * HOUR));
+    render(tree());
+    await waitFor(() => expect(mockStore.has(KEY1)).toBe(false));
+    expect(mockSync).not.toHaveBeenCalled();
+    expect(ctx.activationPending).toBe(false);
+  });
+
+  it('gives up the marker after 2 complete not-entitled rounds', async () => {
+    jest.useFakeTimers();
+    try {
+      render(tree());
+      await act(async () => {
+        await jest.advanceTimersByTimeAsync(0);
+      });
+      let ok = true;
+      await act(async () => {
+        const p = ctx.activateAfterPurchase().then((v) => (ok = v));
+        await jest.advanceTimersByTimeAsync(10000);
+        await p;
+      });
+      expect(ok).toBe(false);
+      // Round 1 (in-session) done: marker kept with one failed round.
+      expect(JSON.parse(mockStore.get(KEY1) as string).rounds).toBe(1);
+      expect(ctx.activationPending).toBe(true);
+      await act(async () => {
+        const p = ctx.retryActivation();
+        await jest.advanceTimersByTimeAsync(10000);
+        await p;
+      });
+      // Round 2 done: marker cleared, pending false so the paywall comes back.
+      expect(mockStore.has(KEY1)).toBe(false);
+      expect(ctx.activationPending).toBe(false);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('does not carry pending or a stored marker over when the user changes in a mounted provider', async () => {
+    mockStore.set(KEY1, marker());
+    mockSync.mockResolvedValue(active);
+    const view = render(tree());
+    await waitFor(() => expect(mockSync).toHaveBeenCalledTimes(1));
+    mockStore.set(KEY1, marker());
+    mockSync.mockClear();
+    mockUser = { id: 'user-2' };
+    view.rerender(tree());
+    await waitFor(() => expect(mockGetMe).toHaveBeenCalledTimes(2));
+    await act(async () => undefined);
+    expect(mockSync).not.toHaveBeenCalled();
+    expect(ctx.activationPending).toBe(false);
+    expect(mockStore.has(KEY1)).toBe(true);
+  });
+
+  it('does not let the next user join the previous user retry', async () => {
+    mockStore.set(KEY1, marker());
+    mockSync.mockReturnValue(new Promise(() => undefined)); // A's retry never settles
+    const view = render(tree());
+    await waitFor(() => expect(mockSync).toHaveBeenCalledTimes(1));
+    mockUser = { id: 'user-2' };
+    view.rerender(tree());
+    await act(async () => undefined);
+    mockSync.mockResolvedValue(active);
+    let ok = false;
+    await act(async () => {
+      ok = await ctx.retryActivation();
+    });
+    expect(ok).toBe(true);
+    expect(mockSync).toHaveBeenCalledTimes(2);
   });
 });

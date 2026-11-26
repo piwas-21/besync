@@ -181,7 +181,7 @@ export const PremiumScreen: React.FC<{ navigation?: any }> = ({ navigation }) =>
         ))
       )}
 
-      {purchasesEnabled && !activationPending && (
+      {purchasesEnabled && (
         <TouchableOpacity accessibilityRole="button" accessibilityState={{ disabled: busy }} onPress={handleRestore} disabled={busy} style={styles.linkButton}>
           <Text style={styles.link}>Restore purchases</Text>
         </TouchableOpacity>
