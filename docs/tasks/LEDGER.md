@@ -26,6 +26,7 @@
 | T-019 | Config hardening: no localhost/default DB password fallback in prisma.service; add CORS_ORIGINS, AI_SERVICE_URL, AI_SERVICE_TIMEOUT to .env.example; re-sync docs after T-015 | S | D=3 risk=1 route=R1 workers=implementer:sonnet/medium, reviewer:opus/medium spawns=4 (2 rounds) | merged | — | — | — | — |
 | T-020 | Mobile unit-test setup (jest-expo) + tests: token refresh/storage, scrub, analytics, chat helper, session events; CI runs them | M | D=3 risk=0 route=R1 workers=test-engineer:sonnet/medium, reviewer:opus/medium spawns=2 | merged | test-engineer | — | — | — |
 | T-021 | Backend follow-ups batch (Redis commandTimeout + post-commit revoke write, purge stamped rows, reauth hint, photo lock for setPrimary/reorder/delete, prisma.config env, Sentry WS filter, device-token TTL, alignment import/real JwtStrategy test, lint warning cap) | M | D=4 risk=1 route=R1 workers=implementer:sonnet/medium | in_progress | implementer | — | — | — |
+| T-022 | Mobile tests: 401 interceptor, chat socket recovery, stronger analytics revoke | S | D=2 risk=0 route=R1 workers=test-engineer:sonnet/medium, reviewer:opus/low spawns=2 | merged | test-engineer | — | — | — |
 | T-012 | Multi-instance readiness: Redis-backed throttler windows, OTP/selfie state, Socket.IO Redis adapter, cluster event bus, persisted push receipts | M | D=6 risk=2 route=R1 workers=implementer:sonnet/high, reviewer:opus/high spawns=4 (2 rounds) | merged | implementer | — | — | — |
 
 ## Decisions
