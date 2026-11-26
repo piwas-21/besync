@@ -8,7 +8,8 @@ Target-neutral. No hosting platform is chosen yet (task T-032); the steps below 
 | --- | --- |
 | Image | Built from `services/core-api/Dockerfile` (production stage) |
 | Start command | `node dist/src/main.js` (the Docker `CMD`) |
-| Health check | `GET /api/v1/health` (expect HTTP 200) |
+| Liveness | `GET /api/v1/health` (expect HTTP 200). Static answer, never touches the database or Redis; used by the Docker `HEALTHCHECK`. A 200 only means the process is up |
+| Readiness | `GET /api/v1/health/ready`: runs `SELECT 1` on PostgreSQL and, when `REDIS_URL` is set, `PING` on Redis (1.5 s timeout each). 200 `{"status":"ready","checks":{"postgres":"ok","redis":"ok"}}`; 503 with `"not_ready"` and the failing check as `"down"`. Redis reports `not_configured` (and does not fail readiness) when `REDIS_URL` is unset |
 | Port | `PORT`, default `3000` |
 | Database | PostgreSQL 16 **with the `postgis` and `uuid-ossp` extensions** (see below and [ENVIRONMENT.md](../ENVIRONMENT.md#postgresql-requirements-postgis)) |
 | Swagger (`/docs`) | Development only; always off in production |
@@ -36,7 +37,7 @@ Set `TRUST_PROXY` when running behind a load balancer. Photo, phone, selfie, Pre
 2. Push it to the registry your platform pulls from.
 3. Apply database migrations first (next section). Migrations must be backward compatible with the previous image (see ROLLBACK.md).
 4. Start the new image with the production environment. Run at least one instance; several are supported because state is in Redis.
-5. Wait for `GET /api/v1/health` to return 200 before sending traffic. Configure the platform's readiness probe on this path.
+5. Wait for `GET /api/v1/health/ready` to return 200 before sending traffic, and configure the platform's readiness probe / load balancer target check on that path. Use `GET /api/v1/health` (liveness) only for restart decisions: restarting an instance because the database is down would not help.
 6. Watch error rate, 5xx rate and logs for 15 minutes ([ALERTS.md](ALERTS.md)). If it looks wrong, roll back.
 
 ## Migrations
@@ -55,7 +56,7 @@ Notes:
 - `migrate deploy` applies only the committed files in `services/core-api/prisma/migrations/` and never creates or resets anything. Never run `migrate dev` or `migrate reset` against a real database.
 - Take a database backup or snapshot before a release that contains a migration.
 - The migrations were generated offline with `prisma migrate diff`; T-029 applied them to a real PostGIS database (empty database through the `migrate` image, and the dev database). The target database needs PostGIS (see Required environment). For the first deployment still migrate a disposable copy.
-- Smoke test after a deploy: `SMOKE_BASE_URL=<api origin> pnpm smoke:e2e` (in `services/core-api`) registers two throw-away users and walks register, login, profile, discovery, match, chat over Socket.IO, Vault, block/report, refresh rotation and logout; non-local targets need `SMOKE_ALLOW_REMOTE=1` and leave the two users behind. Load test: `pnpm load:test` (see `services/core-api/load/README.md`).
+- Smoke test: `SMOKE_BASE_URL=<api origin> pnpm smoke:e2e` (in `services/core-api`) registers two throw-away users and walks register, login, profile, discovery, match, chat over Socket.IO, Vault, block/report, refresh rotation and logout; non-local targets need `SMOKE_ALLOW_REMOTE=1`. **Do not point it at production casually**: it creates real accounts, files a real moderation report (the report lands in the moderation queue; set `SMOKE_SKIP_REPORT=1` to skip that step) and, if the API has a working mail transport, sends a real verification mail (the run FAILS when the API reports a sent mail unless `SMOKE_EXPECT_EMAIL=1`). For a local stack start the API with `SMTP_HOST=127.0.0.1 SMTP_PORT=1` so nothing leaves the machine. At the end the script removes its two users: deleted from the database when `SMOKE_DATABASE_URL` is set, otherwise only deactivated through `POST /gdpr/delete` (purged after `ACCOUNT_PURGE_AFTER_DAYS`); `SMOKE_KEEP=1` keeps them. Load test: `pnpm load:test` (see `services/core-api/load/README.md`).
 
 ## Logs
 
@@ -70,7 +71,7 @@ For each: what you see, then the first checks.
 1. Read the first error lines in the container log. A boot failure names the missing or invalid variable (`JWT_SECRET`, `VAULT_ENCRYPTION_SECRET`, `DATABASE_URL`, `REDIS_URL`, `ACCOUNT_PURGE_AFTER_DAYS`, `DEVICE_TOKEN_TTL_DAYS`).
 2. An unset `NODE_ENV` is treated as production, so production rules apply to a forgotten variable.
 3. Confirm the container runs `node dist/src/main.js` and that the image was built from the commit you intended.
-4. If the process is up but health is not 200, check the database and Redis sections below.
+4. If the process is up but `/health/ready` answers 503, the body names the failing check (`postgres` or `redis` = `down`); see the database and Redis sections below. The API logs `Readiness: ... check failed: <reason>` at WARN.
 
 ### Database down or unreachable
 

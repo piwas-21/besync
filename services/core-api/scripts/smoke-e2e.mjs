@@ -5,7 +5,15 @@
  *   pnpm smoke:e2e
  *
  * Two fresh users are created on every run. Each step prints PASS / FAIL / SKIP with the HTTP
- * status; the exit code is 1 when any step FAILs (SKIP never fails the run).
+ * status; the exit code is 1 when any step FAILs (SKIP never fails the run). At the end the two
+ * users are removed again (see SMOKE_KEEP and "Cleanup" below).
+ *
+ * NO OUTBOUND MAIL. Start the API under test with `SMTP_HOST=127.0.0.1 SMTP_PORT=1` (plus
+ * SMTP_USER / SMTP_PASS set to any value; a closed local port). Never leave SMTP_HOST unset in
+ * development: the API then creates an Ethereal account and sends real mail to the internet. The
+ * script cannot see the API's environment, but it FAILS the registration step when the API
+ * reports `emailVerificationSent: true`, unless SMOKE_EXPECT_EMAIL=1 says a real mail server is
+ * intended. (`false` proves nothing about an unreachable relay; it is the expected local answer.)
  *
  * Configuration (environment, see load/README.md for the load test counterpart):
  *   SMOKE_BASE_URL          API origin, default http://localhost:3000 (the /api/v1 prefix is added)
@@ -16,7 +24,17 @@
  *                           throttle of 3 req/s and 20 req/10 s); use 0 against NODE_ENV=test
  *   SMOKE_STORAGE_CONFIGURED=1  also exercise photo upload (needs real R2 storage, off by default)
  *   SMOKE_ALLOW_REMOTE=1    allow a non-local SMOKE_BASE_URL / SMOKE_DATABASE_URL (creates users!)
+ *   SMOKE_EXPECT_EMAIL=1    the API is meant to send real mail: accept emailVerificationSent=true
+ *   SMOKE_SKIP_REPORT=1     skip the "report B" step. Reports are real moderation records: against
+ *                           a shared or production API they land in the moderation queue
+ *   SMOKE_KEEP=1            do not remove the smoke users at the end
  *   SMOKE_JSON_OUT          also write the results as JSON to this path
+ *
+ * Cleanup (end of the run, also after a failure, best effort): with SMOKE_DATABASE_URL the two
+ * users are deleted from the database (cascade removes their profiles, matches, messages, blocks
+ * and reports). Without it, each user is asked to delete the account through POST /gdpr/delete,
+ * which only DEACTIVATES it (personal data is purged after ACCOUNT_PURGE_AFTER_DAYS, default 30),
+ * and the script says so. Redis keys (rate limits) expire on their own.
  *
  * No secrets are stored here; the passwords of the throw-away users are random per run and never
  * printed. Requires Node 18+ (global fetch), `pg` and `socket.io-client` (already dependencies of
@@ -35,22 +53,34 @@ const DATABASE_URL = process.env.SMOKE_DATABASE_URL || '';
 const PACE_MS = Number(process.env.SMOKE_PACE_MS ?? 600);
 const STORAGE_CONFIGURED = process.env.SMOKE_STORAGE_CONFIGURED === '1';
 const ALLOW_REMOTE = process.env.SMOKE_ALLOW_REMOTE === '1';
+const EXPECT_EMAIL = process.env.SMOKE_EXPECT_EMAIL === '1';
+const SKIP_REPORT = process.env.SMOKE_SKIP_REPORT === '1';
+const KEEP_USERS = process.env.SMOKE_KEEP === '1';
 const SOCKET_TIMEOUT_MS = 6000;
 
 // ---------------------------------------------------------------------------------------------
 // Safety: this script registers users; refuse a non-local target unless explicitly allowed.
 // ---------------------------------------------------------------------------------------------
 
+// Exactly these names, no wildcard: `*.localhost` is not trusted (a resolver may map it elsewhere).
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]', '::1', 'host.docker.internal']);
 
 function assertLocal(label, raw) {
-  let host;
+  let url;
   try {
-    host = new URL(raw).hostname;
+    url = new URL(raw);
   } catch {
     throw new Error(`${label} is not a valid URL`);
   }
-  if (!LOCAL_HOSTS.has(host) && !host.endsWith('.localhost') && !ALLOW_REMOTE) {
+  // libpq-style `?host=` / `?hostaddr=` overrides the host part of the URL: the check below would
+  // be meaningless, so such URLs are refused outright (even with SMOKE_ALLOW_REMOTE).
+  for (const key of ['host', 'hostaddr']) {
+    if (url.searchParams.has(key)) {
+      throw new Error(`${label} has a "${key}" query parameter, which can redirect the connection; remove it`);
+    }
+  }
+  const host = url.hostname;
+  if (!LOCAL_HOSTS.has(host) && !ALLOW_REMOTE) {
     throw new Error(
       `${label} points at "${host}", which is not a local host. Set SMOKE_ALLOW_REMOTE=1 to run ` +
         'against it anyway (the smoke creates users and conversations).',
@@ -293,6 +323,7 @@ function bearer(user) {
 async function main() {
   assertLocal('SMOKE_BASE_URL', BASE_URL);
   if (DATABASE_URL) assertLocal('SMOKE_DATABASE_URL', DATABASE_URL);
+  armed = true;
 
   console.log(`BeSync smoke test against ${API} (run ${runId}, pace ${PACE_MS} ms)\n`);
 
@@ -313,6 +344,12 @@ async function main() {
       assert(!JSON.stringify(res.body).includes('passwordHash'), 'register response leaks passwordHash', res.status);
       user.id = res.body.user?.id;
       assert(user.id, 'register response has no user id', res.status);
+      assert(
+        res.body.emailVerificationSent !== true || EXPECT_EMAIL,
+        'the API reports emailVerificationSent=true: it has a working mail transport and just sent a real ' +
+          'mail. Start it with SMTP_HOST=127.0.0.1 SMTP_PORT=1 (or set SMOKE_EXPECT_EMAIL=1 on purpose)',
+        res.status,
+      );
       return { status: res.status, detail: `emailVerificationSent=${res.body.emailVerificationSent}` };
     });
   }
@@ -540,16 +577,26 @@ async function main() {
     assert(JSON.stringify(get.body?.dealbreakers) === JSON.stringify(dealbreakers), 'vault read does not match what was written', get.status);
     return { status: get.status, detail: 'round trip equals input' };
   });
-  await step('vault: another user cannot read it', async () => {
-    const res = expectStatus(await http('GET', '/vault', { token: bearer(B) }), 200, 204);
-    assert(!res.body?.dealbreakers, 'user B can see the vault of user A', res.status);
-    return { status: res.status };
+  await step('vault: users are isolated (own data only, auth required)', async () => {
+    expectStatus(await http('GET', '/vault'), 401);
+    const before = expectStatus(await http('GET', '/vault', { token: bearer(B) }), 200, 204);
+    assert(!before.body?.dealbreakers, "user B sees a vault before writing one (user A's?)", before.status);
+    const own = { physical: { minAge: 30, maxAge: 50 }, lifestyle: { acceptSmokers: true } };
+    expectStatus(await http('PUT', '/vault', { token: bearer(B), body: { dealbreakers: own } }), 200);
+    const readB = expectStatus(await http('GET', '/vault', { token: bearer(B) }), 200);
+    assert(JSON.stringify(readB.body?.dealbreakers) === JSON.stringify(own), "user B does not read back B's own vault", readB.status);
+    const readA = expectStatus(await http('GET', '/vault', { token: bearer(A) }), 200);
+    assert(JSON.stringify(readA.body?.dealbreakers) === JSON.stringify(dealbreakers), "user A's vault changed after B wrote theirs", readA.status);
+    return { status: readA.status, detail: 'B starts empty, B writes and reads only B, A unchanged' };
   });
 
   // -- 13. Block and report
   await step('block B (A) and the conversation closes', async () => {
+    // Listen before blocking: the eviction event can arrive before the HTTP answer
+    const evicted = waitForEvent(need(sockets.b, 'a connected socket for B'), 'error');
     const block = expectStatus(await http('POST', '/safety/blocks', { token: bearer(A), body: { blockedUserId: need(B.id, 'user B') } }), 200, 201);
-    const blocked = waitForEvent(need(sockets.b, 'a connected socket for B'), 'error', 3000).catch(() => null);
+    const eviction = await evicted;
+    assert(eviction?.code === 'CONVERSATION_UNAVAILABLE', `B's socket got an unexpected error event: ${JSON.stringify(eviction)}`);
     const list = expectStatus(await http('GET', '/safety/blocks', { token: bearer(A) }), 200);
     const entries = Array.isArray(list.body) ? list.body : list.body?.blocks;
     assert(JSON.stringify(entries).includes(B.id), 'block list does not contain user B', list.status);
@@ -557,8 +604,7 @@ async function main() {
     assert([403, 404].includes(history.status), `history of a blocked conversation answered ${history.status}`, history.status);
     const ack = await emitWithAck(sockets.b, 'send_message', { conversationId: A.conversationId, content: 'after block' });
     assert(ack?.error, 'B could still send a message after the block');
-    await blocked;
-    return { status: block.status, detail: `history ${history.status}, send refused (${ack.code ?? 'no code'})` };
+    return { status: block.status, detail: `B evicted (${eviction.code}), history ${history.status}, send refused (${ack.code ?? 'no code'})` };
   });
   await step('discovery feed excludes the blocked user', async () => {
     const res = expectStatus(await http('GET', '/discovery/feed', { token: bearer(A) }), 200);
@@ -570,6 +616,7 @@ async function main() {
     return { status: res.status };
   });
   await step('report B (also blocks)', async () => {
+    if (SKIP_REPORT) skip('SMOKE_SKIP_REPORT=1: a report is a real moderation record');
     const res = expectStatus(
       await http('POST', '/safety/reports', { token: bearer(A), body: { reportedUserId: need(B.id, 'user B'), reason: 'OTHER', description: `smoke ${runId}` } }),
       201,
@@ -616,9 +663,11 @@ async function main() {
 
   for (const socket of Object.values(sockets)) socket.close();
 
+  await cleanup();
+
   // -- Steps that need an external service never run in this smoke
   const external = [
-    ['email delivery', 'needs a real SMTP server; local stack points SMTP at a closed local port'],
+    ['email delivery', 'not exercised: needs a real SMTP server. The API must run with SMTP_HOST=127.0.0.1 SMTP_PORT=1; registration only checks that it did not report a sent mail'],
     ['phone verification (SMS)', 'needs MessageBird'],
     ['selfie verification', 'needs AWS Rekognition'],
     ['Premium purchase / webhook', 'needs RevenueCat'],
@@ -629,6 +678,59 @@ async function main() {
   for (const [name, reason] of external) record('SKIP', name, undefined, reason);
 
   summarize();
+}
+
+// ---------------------------------------------------------------------------------------------
+// Cleanup (best effort, runs once, also after a failure)
+// ---------------------------------------------------------------------------------------------
+
+let cleanedUp = false;
+// Set once the target guards passed: an aborted start (refused URL) must never touch anything.
+let armed = false;
+
+async function cleanup() {
+  if (cleanedUp || !armed) return;
+  cleanedUp = true;
+  for (const socket of Object.values(sockets)) socket.close();
+  const emails = [A.email, B.email];
+  if (KEEP_USERS) {
+    record('SKIP', 'cleanup', undefined, `SMOKE_KEEP=1: users remain (${emails.join(', ')})`);
+    return;
+  }
+  if (DATABASE_URL) {
+    try {
+      const { Client } = require('pg');
+      const client = new Client({ connectionString: DATABASE_URL });
+      await client.connect();
+      try {
+        const res = await client.query('DELETE FROM users WHERE email = ANY($1)', [emails]);
+        record('PASS', 'cleanup: smoke users deleted from the database', undefined, `${res.rowCount} user(s) removed, nothing remains (Redis rate-limit keys expire on their own)`);
+      } finally {
+        await client.end();
+      }
+    } catch (error) {
+      record('SKIP', 'cleanup', undefined, `incomplete (${redact(error.message)}); users may remain: ${emails.join(', ')}`);
+    }
+    return;
+  }
+  // No database access: ask the API (soft delete: the account is deactivated, purged later)
+  const deactivated = [];
+  const remaining = [];
+  for (const user of [A, B]) {
+    try {
+      const login = await http('POST', '/auth/login', { body: { email: user.email, password: user.password } });
+      if (login.status !== 200) throw new Error(`login ${login.status}`);
+      const del = await http('POST', '/gdpr/delete', { token: login.body.token, body: { password: user.password } });
+      if (![200, 201].includes(del.status)) throw new Error(`delete ${del.status}`);
+      deactivated.push(user.email);
+    } catch {
+      remaining.push(user.email);
+    }
+  }
+  const detail =
+    `${deactivated.length} account(s) deactivated through POST /gdpr/delete (rows remain until the purge job runs, ` +
+    'ACCOUNT_PURGE_AFTER_DAYS)' + (remaining.length ? `; NOT removed: ${remaining.join(', ')}` : '');
+  record(remaining.length ? 'SKIP' : 'PASS', 'cleanup: smoke users deactivated through the API', undefined, detail);
 }
 
 function summarize() {
@@ -642,7 +744,12 @@ function summarize() {
   process.exit(summary.fail > 0 ? 1 : 0);
 }
 
-main().catch((error) => {
+main().catch(async (error) => {
   console.error(`Smoke test aborted: ${redact(error.message)}`);
+  try {
+    await cleanup();
+  } catch {
+    // best effort
+  }
   process.exit(2);
 });
