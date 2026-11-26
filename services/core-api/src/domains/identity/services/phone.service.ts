@@ -23,25 +23,14 @@ import { RecordStoreService } from '../../../common/redis/record-store.service';
 // MessageBird SDK - handle both ESM and CJS exports
 import messagebirdModule = require('messagebird');
 
-/** Error object the SDK passes to its callbacks. */
-interface MessageBirdError {
-  message?: string;
+type MessageBirdClient = messagebirdModule.MessageBird;
+type MessageBirdFactory = (apiKey: string) => MessageBirdClient;
+/** The SDK attaches the API error details to the Error it passes to its callbacks. */
+type MessageBirdError = Error & {
   statusCode?: number;
   errors?: { code?: number; description?: string }[];
-}
-type MessageBirdCallback = (
-  err: MessageBirdError | null,
-  response: { id: string; status: string }
-) => void;
-/** The part of the SDK client this service uses (Verify API). */
-interface MessageBirdClient {
-  verify: {
-    create(params: Record<string, unknown>, callback: MessageBirdCallback): void;
-    verify(id: string, token: string, callback: MessageBirdCallback): void;
-    read(id: string, callback: MessageBirdCallback): void;
-  };
-}
-type MessageBirdFactory = (apiKey: string) => MessageBirdClient;
+};
+// Only the default-export interop is narrowed here; the client keeps the SDK's own types.
 const messagebirdExports = messagebirdModule as unknown as MessageBirdFactory & {
   default?: MessageBirdFactory;
 };
@@ -118,7 +107,6 @@ export class PhoneService {
   ): Promise<SendOtpResult> {
     return new Promise((resolve, reject) => {
       const params = {
-        recipient: phoneNumber,
         originator: 'BeSync',
         timeout: 300, // 5 minutes
         // Note: MessageBird uses 'template' param for WhatsApp in Conversations API
@@ -127,8 +115,9 @@ export class PhoneService {
 
       this.logger.log(`Sending ${channel} verification to ${this.maskPhone(phoneNumber)}`);
 
-      this.client!.verify.create(params, (err, response) => {
-        if (err) {
+      this.client!.verify.create(phoneNumber, params, (sdkError, response) => {
+        if (sdkError) {
+          const err: MessageBirdError = sdkError;
           this.logger.error(`Failed to send verification: ${err.message}`);
           const explicit =
             (Array.isArray(err.errors) && err.errors.length > 0) || err.statusCode === 503;
@@ -140,10 +129,10 @@ export class PhoneService {
           return;
         }
 
-        this.logger.log(`Verification sent: ${response.id}`);
+        this.logger.log(`Verification sent: ${response!.id}`);
         resolve({
-          id: response.id,
-          status: response.status,
+          id: response!.id,
+          status: response!.status,
           channel,
         });
       });
@@ -159,8 +148,9 @@ export class PhoneService {
    */
   async verifyCode(verificationId: string, code: string): Promise<VerifyCodeResult> {
     return new Promise((resolve) => {
-      this.client!.verify.verify(verificationId, code, (err, response) => {
-        if (err) {
+      this.client!.verify.verify(verificationId, code, (sdkError, response) => {
+        if (sdkError) {
+          const err: MessageBirdError = sdkError;
           const errorCode = err.errors?.[0]?.code;
           const errorDesc = err.errors?.[0]?.description || 'Unknown error';
 
@@ -191,7 +181,7 @@ export class PhoneService {
         this.logger.log(`Verification successful: ${verificationId}`);
         resolve({
           success: true,
-          status: response.status,
+          status: response!.status,
         });
       });
     });
@@ -205,16 +195,17 @@ export class PhoneService {
    */
   async getVerificationStatus(verificationId: string): Promise<VerificationStatus> {
     return new Promise((resolve, reject) => {
-      this.client!.verify.read(verificationId, (err, response) => {
-        if (err) {
+      this.client!.verify.read(verificationId, (sdkError, response) => {
+        if (sdkError) {
+          const err: MessageBirdError = sdkError;
           this.logger.error(`Failed to get status: ${err.errors?.[0]?.description}`);
           reject(new Error('Verification not found'));
           return;
         }
 
         resolve({
-          id: response.id,
-          status: response.status,
+          id: response!.id,
+          status: response!.status,
         });
       });
     });

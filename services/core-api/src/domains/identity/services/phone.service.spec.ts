@@ -16,6 +16,8 @@ import {
   NotFoundException,
   ServiceUnavailableException,
 } from '@nestjs/common';
+import type * as messagebird from 'messagebird';
+import type { VerifyParameter } from 'messagebird/types/verify';
 import { PhoneService } from './phone.service';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 import { RedisService } from '../../../common/redis/redis.service';
@@ -27,11 +29,18 @@ import {
 } from '../../../common/redis/testing/mock-redis';
 
 // Mock MessageBird client
+// Mock typed against the SDK signatures (messagebird/types), so a wrong call shape fails typecheck.
+// (the callback's payload is loosened so tests can pass partial responses and SDK error bodies)
+type SdkVerify = messagebird.MessageBird['verify'];
+type SdkCallback = (
+  err: Parameters<Parameters<SdkVerify['read']>[1]>[0] | Record<string, unknown>,
+  res: Record<string, unknown> | null
+) => void;
 const mockMessageBird = {
   verify: {
-    create: jest.fn(),
-    verify: jest.fn(),
-    read: jest.fn(),
+    create: jest.fn<void, [string, VerifyParameter, SdkCallback]>(),
+    verify: jest.fn<void, [string, string, SdkCallback]>(),
+    read: jest.fn<void, [string, SdkCallback]>(),
   },
 };
 
@@ -90,7 +99,7 @@ describe('PhoneService', () => {
         status: 'pending',
         recipient: testPhoneNumber,
       };
-      mockMessageBird.verify.create.mockImplementation((params, callback) => {
+      mockMessageBird.verify.create.mockImplementation((_recipient, _params, callback) => {
         callback(null, mockResponse);
       });
 
@@ -101,12 +110,10 @@ describe('PhoneService', () => {
         status: 'pending',
         channel: 'sms',
       });
+      // SDK signature: create(recipient, params, callback): the number is its own argument
       expect(mockMessageBird.verify.create).toHaveBeenCalledWith(
-        expect.objectContaining({
-          recipient: testPhoneNumber,
-          originator: 'BeSync',
-          timeout: 300,
-        }),
+        testPhoneNumber,
+        { originator: 'BeSync', timeout: 300 },
         expect.any(Function)
       );
     });
@@ -117,7 +124,7 @@ describe('PhoneService', () => {
         status: 'pending',
         recipient: testPhoneNumber,
       };
-      mockMessageBird.verify.create.mockImplementation((params, callback) => {
+      mockMessageBird.verify.create.mockImplementation((_recipient, _params, callback) => {
         callback(null, mockResponse);
       });
 
@@ -131,7 +138,7 @@ describe('PhoneService', () => {
     });
 
     it('should throw error when MessageBird API fails', async () => {
-      mockMessageBird.verify.create.mockImplementation((params, callback) => {
+      mockMessageBird.verify.create.mockImplementation((_recipient, _params, callback) => {
         callback(new Error('API Error'), null);
       });
 
@@ -146,7 +153,7 @@ describe('PhoneService', () => {
         status: 'pending',
         recipient: testPhoneNumber,
       };
-      mockMessageBird.verify.create.mockImplementation((params, callback) => {
+      mockMessageBird.verify.create.mockImplementation((_recipient, _params, callback) => {
         callback(null, mockResponse);
       });
 
@@ -253,7 +260,7 @@ describe('PhoneService', () => {
     const VERIFICATION_ID = 'verify-id-123';
 
     const providerSends = () =>
-      mockMessageBird.verify.create.mockImplementation((_p: unknown, cb: any) =>
+      mockMessageBird.verify.create.mockImplementation((_r: string, _p: unknown, cb: any) =>
         cb(null, { id: VERIFICATION_ID, status: 'sent' })
       );
     const providerAccepts = () =>
@@ -445,7 +452,7 @@ describe('PhoneService', () => {
     });
 
     it('turns an explicit provider error response into 503', async () => {
-      mockMessageBird.verify.create.mockImplementation((_p: unknown, cb: any) =>
+      mockMessageBird.verify.create.mockImplementation((_r: string, _p: unknown, cb: any) =>
         cb({ errors: [{ code: 2, description: 'rejected' }] }, null)
       );
 
@@ -455,7 +462,7 @@ describe('PhoneService', () => {
     });
 
     it('turns a provider HTTP 503 into 503', async () => {
-      mockMessageBird.verify.create.mockImplementation((_p: unknown, cb: any) =>
+      mockMessageBird.verify.create.mockImplementation((_r: string, _p: unknown, cb: any) =>
         cb(Object.assign(new Error('unavailable'), { statusCode: 503 }), null)
       );
 
@@ -465,7 +472,7 @@ describe('PhoneService', () => {
     });
 
     it('turns a timeout / unknown error into 502 (ambiguous, never 503)', async () => {
-      mockMessageBird.verify.create.mockImplementation((_p: unknown, cb: any) =>
+      mockMessageBird.verify.create.mockImplementation((_r: string, _p: unknown, cb: any) =>
         cb(Object.assign(new Error('timeout'), { code: 'ETIMEDOUT' }), null)
       );
 
