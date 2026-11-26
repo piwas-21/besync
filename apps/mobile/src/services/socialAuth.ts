@@ -26,7 +26,7 @@ import {
   isGoogleConfiguredFor,
   pickGoogleClientId,
 } from './socialAuthConfig';
-import type { SocialProviderName } from './socialAuthErrors';
+import { SocialAuthError, type SocialProviderName } from './socialAuthErrors';
 
 // Closes the auth popup on web after the redirect; a no-op on native.
 WebBrowser.maybeCompleteAuthSession();
@@ -39,15 +39,6 @@ export interface SocialCredential {
   displayName?: string;
 }
 
-/** A provider step that failed (not a cancel). `code` lets the error mapper tell it from a network error. */
-export class SocialAuthError extends Error {
-  readonly code: string;
-  constructor(code: string, message: string) {
-    super(message);
-    this.name = 'SocialAuthError';
-    this.code = code;
-  }
-}
 
 // Literal property access: Expo only inlines EXPO_PUBLIC_* values it can see statically.
 const googleClientIds = (): GoogleClientIds => ({

@@ -21,7 +21,7 @@ interface Props {
 }
 
 export const SocialSignInSection: React.FC<Props> = ({ withDivider = false }) => {
-  const { socialLogin, isLoading } = useAuth();
+  const { socialLogin } = useAuth();
   const { any } = useSocialAvailability();
   const [error, setError] = React.useState<string | null>(null);
 
@@ -55,7 +55,6 @@ export const SocialSignInSection: React.FC<Props> = ({ withDivider = false }) =>
         </View>
       )}
       <SocialAuthButtons
-        disabled={isLoading}
         onCredential={handleCredential}
         onError={handleError}
       />

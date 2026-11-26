@@ -16,15 +16,28 @@ export const PROVIDER_LABEL: Record<SocialProviderName, string> = {
   apple: 'Apple',
 };
 
+/** A provider step that failed (not a cancel). Tells it apart from a request that never reached the server. */
+export class SocialAuthError extends Error {
+  readonly code: string;
+  constructor(code: string, message: string) {
+    super(message);
+    this.name = 'SocialAuthError';
+    this.code = code;
+  }
+}
+
 interface ErrorShape {
   status?: number;
   message: string;
   hasResponse: boolean;
+  /** An HTTP request (axios) that got no answer: offline, timeout, DNS. */
+  isNetwork: boolean;
 }
 
 /** Reads status and server message from an axios-style error (or any thrown value). */
 const readError = (error: unknown): ErrorShape => {
   const candidate = error as {
+    isAxiosError?: unknown;
     message?: unknown;
     response?: { status?: unknown; data?: { message?: unknown } };
   } | null;
@@ -36,6 +49,7 @@ const readError = (error: unknown): ErrorShape => {
     status: typeof response?.status === 'number' ? response.status : undefined,
     message: typeof serverMessage === 'string' ? serverMessage : '',
     hasResponse: response !== undefined && response !== null,
+    isNetwork: candidate?.isAxiosError === true && (response === undefined || response === null),
   };
 };
 
@@ -46,19 +60,16 @@ export const serverMessageOf = (error: unknown): string | null => {
 };
 
 const GENERIC = 'Something went wrong. Please try again.';
+const CONNECTION = "We couldn't reach BeSync. Check your connection and try again.";
 
 /** Message for a failed POST /auth/social (or the provider step before it). */
 export const mapSocialLoginError = (error: unknown, provider: SocialProviderName): string => {
   const label = PROVIDER_LABEL[provider];
-  const { status, message, hasResponse } = readError(error);
+  const { status, message, hasResponse, isNetwork } = readError(error);
   const lower = message.toLowerCase();
 
   if (!hasResponse) {
-    // Provider SDK failure or no connection: both are "try again" for the user.
-    const sdk = (error as { code?: unknown } | null)?.code;
-    return sdk !== undefined
-      ? `${label} sign-in did not complete. Please try again.`
-      : "We couldn't reach BeSync. Check your connection and try again.";
+    return isNetwork ? CONNECTION : `${label} sign-in did not complete. Please try again.`;
   }
 
   if (status === 401 && lower.includes('not verified')) {
@@ -71,7 +82,7 @@ export const mapSocialLoginError = (error: unknown, provider: SocialProviderName
     return `${label} sign-in could not be verified. Please try again.`;
   }
   if (status === 409) {
-    return `An account with this email already exists. Sign in with your email and password, verify your email, and link ${label} from your settings.`;
+    return 'An account with this email already exists. Sign in with your password.';
   }
   if (status === 400 && lower.includes('not configured')) {
     return `Sign in with ${label} is not available right now.`;
@@ -90,9 +101,10 @@ export const mapSocialLoginError = (error: unknown, provider: SocialProviderName
 
 /** Message for a failed POST /gdpr/delete. The server's text says what to do, so it wins. */
 export const mapDeletionError = (error: unknown, provider?: SocialProviderName): string => {
-  const { status, message, hasResponse } = readError(error);
+  const { status, message, hasResponse, isNetwork } = readError(error);
   if (message.length > 0) return message;
   if (!hasResponse) {
+    if (isNetwork) return CONNECTION;
     return provider
       ? `${PROVIDER_LABEL[provider]} confirmation did not complete. Please try again.`
       : GENERIC;

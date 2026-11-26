@@ -1,4 +1,5 @@
 import {
+  SocialAuthError,
   deletionModeFromError,
   mapDeletionError,
   mapSocialLoginError,
@@ -7,6 +8,7 @@ import {
 } from '../socialAuthErrors';
 
 const http = (status: number, message?: unknown) => ({
+  isAxiosError: true,
   message: `Request failed with status code ${status}`,
   response: { status, data: message === undefined ? {} : { message } },
 });
@@ -27,9 +29,8 @@ describe('mapSocialLoginError', () => {
       http(409, 'An account with this email already exists. Sign in with your email and password...'),
       'google',
     );
-    expect(msg).toMatch(/already exists/);
-    expect(msg).toMatch(/email and password/);
-    expect(msg).toMatch(/Google/);
+    expect(msg).toBe('An account with this email already exists. Sign in with your password.');
+    expect(msg).not.toMatch(/settings|link/i);
   });
 
   it('asks for email access when the provider shared none', () => {
@@ -63,8 +64,9 @@ describe('mapSocialLoginError', () => {
   });
 
   it('tells a connection problem from a provider failure', () => {
-    expect(mapSocialLoginError(new Error('Network Error'), 'google')).toMatch(/reach BeSync/);
-    const sdk = Object.assign(new Error('boom'), { code: 'GOOGLE_AUTH_FAILED' });
+    const offline = { isAxiosError: true, code: 'ERR_NETWORK', message: 'Network Error' };
+    expect(mapSocialLoginError(offline, 'google')).toMatch(/reach BeSync/);
+    const sdk = new SocialAuthError('GOOGLE_AUTH_FAILED', 'boom');
     expect(mapSocialLoginError(sdk, 'google')).toBe('Google sign-in did not complete. Please try again.');
   });
 
@@ -90,8 +92,16 @@ describe('mapDeletionError', () => {
   it('has fallbacks without a message', () => {
     expect(mapDeletionError(http(429))).toMatch(/Too many attempts/);
     expect(mapDeletionError(http(500))).toBe('Something went wrong. Please try again.');
-    expect(mapDeletionError(new Error('Network Error'), 'apple')).toMatch(/Apple confirmation did not complete/);
-    expect(mapDeletionError(new Error('Network Error'))).toBe('Something went wrong. Please try again.');
+    expect(mapDeletionError(new SocialAuthError('APPLE_NO_TOKEN', 'x'), 'apple')).toMatch(
+      /Apple confirmation did not complete/,
+    );
+    expect(mapDeletionError(new Error('boom'))).toBe('Something went wrong. Please try again.');
+  });
+  it('shows a connection message, not a provider message, when the request never reached the server', () => {
+    const offline = { isAxiosError: true, code: 'ERR_NETWORK', message: 'Network Error' };
+    expect(mapDeletionError(offline, 'apple')).toMatch(/reach BeSync/);
+    expect(mapDeletionError(offline, 'google')).not.toMatch(/confirmation did not complete/);
+    expect(mapDeletionError(offline)).toMatch(/reach BeSync/);
   });
 });
 

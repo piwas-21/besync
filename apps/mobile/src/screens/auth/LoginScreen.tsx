@@ -26,13 +26,14 @@ import { SocialSignInSection } from '../../components/SocialSignInSection';
 type Props = NativeStackScreenProps<AuthStackParamList, 'Login'>;
 
 export const LoginScreen: React.FC<Props> = ({ navigation }) => {
-  const { login, isLoading } = useAuth();
+  const { login } = useAuth();
   const [error, setError] = React.useState<string | null>(null);
 
   const {
     control,
     handleSubmit,
-    formState: { errors },
+    // isSubmitting: this screen's own busy state (auth no longer swaps the whole navigator)
+    formState: { errors, isSubmitting: isLoading },
   } = useForm<LoginFormData>({
     resolver: zodResolver(loginSchema),
     defaultValues: {
