@@ -35,6 +35,9 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm prisma:generate
       - run: pnpm typecheck
+      - run: pnpm build
+      - name: Production entrypoint exists
+        run: node -e "require('fs').accessSync('dist/src/main.js')"
       - run: pnpm lint:check
       - run: pnpm check:env-example
       - run: pnpm test
