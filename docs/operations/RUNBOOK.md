@@ -10,6 +10,7 @@ Target-neutral. No hosting platform is chosen yet (task T-032); the steps below 
 | Start command | `node dist/src/main.js` (the Docker `CMD`) |
 | Health check | `GET /api/v1/health` (expect HTTP 200) |
 | Port | `PORT`, default `3000` |
+| Database | PostgreSQL 16 **with the `postgis` and `uuid-ossp` extensions** (see below and [ENVIRONMENT.md](../ENVIRONMENT.md#postgresql-requirements-postgis)) |
 | Swagger (`/docs`) | Development only; always off in production |
 | Production mode | Anything except `NODE_ENV=development` or `test` is production, including an unset `NODE_ENV` |
 | Logs | Single-line JSON on stdout in production (see Logs below) |
@@ -23,6 +24,8 @@ Full list, defaults and which variables are required in production: [ENVIRONMENT
 - `VAULT_ENCRYPTION_SECRET` (at least 32 characters, no placeholder in production)
 - `DATABASE_URL` (production)
 - `REDIS_URL` (production; shared rate limits, OTP and selfie state, socket rooms)
+
+Database requirement: the PostgreSQL server must offer the `postgis` and `uuid-ossp` extensions. The first migration runs `CREATE EXTENSION IF NOT EXISTS` for both, so either the migration role may create extensions or an admin must create them first (`CREATE EXTENSION IF NOT EXISTS postgis; CREATE EXTENSION IF NOT EXISTS "uuid-ossp";`). A plain PostgreSQL without PostGIS fails at the first migration. Check with `SELECT extname FROM pg_extension;`. Local and CI: `postgis/postgis:16-3.5-alpine`.
 
 Set `TRUST_PROXY` when running behind a load balancer. Photo, phone, selfie, Premium and email features need their own variables and stay disabled without them. Keep real values in the platform's secret store, never in the image or in git.
 
@@ -45,13 +48,14 @@ docker build --target migrate -t besync-core-api-migrate:<sha> services/core-api
 docker run --rm -e DATABASE_URL=<connection string> besync-core-api-migrate:<sha>
 ```
 
-The container runs `pnpm exec prisma migrate deploy`. Build it from the same commit as the release image. Not yet exercised against a live database or a real `docker build`.
+The container runs `pnpm exec prisma migrate deploy`. Build it from the same commit as the release image. T-029 built both targets with a real `docker build` and ran the migrate image against an empty PostGIS database: all 10 migrations applied, and a second run printed "No pending migrations to apply" (see `docs/tasks/T-029.results.md`). On Docker Desktop for Windows or macOS, a database on the host is reachable as `host.docker.internal` from the container.
 
 Notes:
 
 - `migrate deploy` applies only the committed files in `services/core-api/prisma/migrations/` and never creates or resets anything. Never run `migrate dev` or `migrate reset` against a real database.
 - Take a database backup or snapshot before a release that contains a migration.
-- The migrations have so far been generated offline and not run against a live database (T-029 is the planned smoke test). Run the first deployment against a disposable copy.
+- The migrations were generated offline with `prisma migrate diff`; T-029 applied them to a real PostGIS database (empty database through the `migrate` image, and the dev database). The target database needs PostGIS (see Required environment). For the first deployment still migrate a disposable copy.
+- Smoke test after a deploy: `SMOKE_BASE_URL=<api origin> pnpm smoke:e2e` (in `services/core-api`) registers two throw-away users and walks register, login, profile, discovery, match, chat over Socket.IO, Vault, block/report, refresh rotation and logout; non-local targets need `SMOKE_ALLOW_REMOTE=1` and leave the two users behind. Load test: `pnpm load:test` (see `services/core-api/load/README.md`).
 
 ## Logs
 

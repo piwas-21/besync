@@ -19,6 +19,15 @@ Every variable listed in `services/core-api/.env.example` and `apps/mobile/.env.
 | `VAULT_ENCRYPTION_SECRET` | yes | Derives the AES-256-GCM key for The Vault. Boot fails if unset or shorter than 32 characters. Production rejects placeholder values such as `CHANGE_ME`. | None. Generate 32 random bytes as hex. |
 | `PORT` | no | HTTP port. | `3000` |
 
+### PostgreSQL requirements (PostGIS)
+
+`DATABASE_URL` must point at **PostgreSQL 16 with the `postgis` and `uuid-ossp` extensions available**. The first migration (`20260121225730_initial_sprint1_schema`) runs `CREATE EXTENSION IF NOT EXISTS "postgis"` and `"uuid-ossp"`, and the tables use `uuid_generate_v4()` as default id. A plain `postgres` image or a managed instance without PostGIS fails at that first migration.
+
+- Local and CI: use the `postgis/postgis:16-3.5-alpine` image (`infrastructure/docker/docker-compose.yml` uses `postgis/postgis:16-3.4-alpine`; both work). `docker run -e POSTGRES_USER=... -e POSTGRES_PASSWORD=... -e POSTGRES_DB=besync -p 55432:5432 postgis/postgis:16-3.5-alpine`.
+- Managed Postgres (RDS, Cloud SQL, Supabase, Neon and similar): enable PostGIS for the database first, or make sure the role that runs `prisma migrate deploy` is allowed to `CREATE EXTENSION postgis` (normally a superuser or an admin role). `CREATE EXTENSION IF NOT EXISTS` is a no-op when the extension already exists, so pre-creating both extensions as an admin and then migrating with a normal role works too.
+- Check an existing database: `SELECT extname, extversion FROM pg_extension;` must list `postgis` and `uuid-ossp`.
+- Verified in T-029: the `migrate` image applied all 10 migrations to an empty PostGIS 16-3.5 database (35 public tables, same as the long-lived dev database), and a second run reported "No pending migrations to apply". Results: `docs/tasks/T-029.results.md`.
+
 ### Authentication and JWT
 
 | Variable | Required in production | Purpose | Safe default |
