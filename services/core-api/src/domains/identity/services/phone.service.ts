@@ -18,6 +18,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../../../common/prisma/prisma.service';
+import { RecordStoreService } from '../../../common/redis/record-store.service';
 
 // MessageBird SDK - handle both ESM and CJS exports
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -55,27 +56,23 @@ const PENDING_TTL_MS = 6 * 60 * 1000;
 /** Wrong codes allowed per verification before it must be requested again. */
 const MAX_VERIFY_ATTEMPTS = 5;
 
-interface PendingVerification {
-  userId: string;
-  phoneNumber: string;
-  expiresAt: number;
-  attempts: number;
-}
+/**
+ * Store key of a pending verification (verificationId -> who asked for it and for which number):
+ * a hash { userId, phoneNumber, attempts } with a TTL, kept in Redis so any instance can confirm a
+ * code another instance sent (in-process fallback without Redis). The attempt counter is reserved
+ * atomically in the store, so the cap holds across instances too.
+ */
+const pendingKey = (verificationId: string) => `phone:otp:${verificationId}`;
 
 @Injectable()
 export class PhoneService {
   private readonly logger = new Logger(PhoneService.name);
   private readonly client: any;
-  /**
-   * verificationId -> who asked for it and for which number. In memory (single
-   * instance, like the rest of the verification flow): a restart only means the
-   * user has to request a new code.
-   */
-  private readonly pending = new Map<string, PendingVerification>();
 
   constructor(
     private readonly configService: ConfigService,
     private readonly prisma: PrismaService,
+    private readonly records: RecordStoreService,
   ) {
     const apiKey = this.configService.get<string>('MESSAGEBIRD_API_KEY');
     if (!apiKey) {
@@ -232,13 +229,11 @@ export class PhoneService {
       );
     }
 
-    this.pruneExpired();
-    this.pending.set(result.id, {
-      userId,
-      phoneNumber,
-      expiresAt: Date.now() + PENDING_TTL_MS,
-      attempts: 0,
-    });
+    await this.records.create(
+      pendingKey(result.id),
+      { userId, phoneNumber, attempts: '0' },
+      PENDING_TTL_MS,
+    );
     return result;
   }
 
@@ -253,30 +248,36 @@ export class PhoneService {
     code: string,
   ): Promise<VerifyCodeResult> {
     this.assertConfigured();
-    const entry = this.getPendingFor(userId, verificationId);
-    if (!entry) {
-      throw new BadRequestException('Verification not found or expired. Request a new code.');
-    }
 
-    // Reserve the attempt NOW, before any await. Parallel guesses all run
-    // this synchronous block one after the other, so at most MAX_VERIFY_ATTEMPTS
-    // of them can ever reach MessageBird or the database.
-    const attempts = entry.attempts + 1;
-    if (attempts > MAX_VERIFY_ATTEMPTS) {
-      this.pending.delete(verificationId);
+    // Reserve the attempt NOW, before anything else, in ONE atomic step in the store:
+    // "is it yours, is there an attempt left, count it". Parallel guesses (on any
+    // number of instances) are serialised there, so at most MAX_VERIFY_ATTEMPTS of
+    // them can ever reach MessageBird or the database. Someone else's id does not
+    // count an attempt against the owner. Same answer for "not yours" and "unknown".
+    const reservation = await this.records.reserve(pendingKey(verificationId), {
+      counterField: 'attempts',
+      max: MAX_VERIFY_ATTEMPTS,
+      match: { userId },
+      deleteWhenFull: true,
+    });
+    if (reservation.outcome === 'full') {
       throw new BadRequestException('Too many attempts. Request a new code.');
     }
-    this.pending.set(verificationId, { ...entry, attempts });
+    if (reservation.outcome !== 'ok') {
+      throw new BadRequestException('Verification not found or expired. Request a new code.');
+    }
+    const attempts = Number(reservation.record.attempts);
+    const phoneNumber = reservation.record.phoneNumber ?? '';
 
     // Before the code is consumed, so a taken number does not burn the OTP.
-    await this.assertNumberAvailable(userId, entry.phoneNumber);
+    await this.assertNumberAvailable(userId, phoneNumber);
 
     const result = await this.verifyCode(verificationId, code);
     if (!result.success) {
       // The attempt was already counted. Nothing is written back after the
       // awaits: a late write could re-add an entry a success already removed.
-      if (attempts === MAX_VERIFY_ATTEMPTS) {
-        this.pending.delete(verificationId);
+      if (attempts >= MAX_VERIFY_ATTEMPTS) {
+        await this.records.delete(pendingKey(verificationId));
       }
       return result;
     }
@@ -284,7 +285,7 @@ export class PhoneService {
     try {
       await this.prisma.user.update({
         where: { id: userId },
-        data: { phoneVerified: true, phoneNumber: entry.phoneNumber },
+        data: { phoneVerified: true, phoneNumber },
       });
     } catch (error: unknown) {
       // Unique phone_number: someone else verified it between the check and now
@@ -294,7 +295,7 @@ export class PhoneService {
       throw error;
     }
 
-    this.pending.delete(verificationId);
+    await this.records.delete(pendingKey(verificationId));
     this.logger.log(`Phone verified for user ${userId}`);
     return result;
   }
@@ -302,7 +303,9 @@ export class PhoneService {
   /** Status of a verification the user started; unknown or foreign ids are a 404. */
   async getVerificationStatusFor(userId: string, verificationId: string): Promise<VerificationStatus> {
     this.assertConfigured();
-    if (!this.getPendingFor(userId, verificationId)) {
+    // Same answer for "not yours" and "does not exist"
+    const entry = await this.records.get(pendingKey(verificationId));
+    if (!entry || entry.userId !== userId) {
       throw new NotFoundException('Verification not found');
     }
     try {
@@ -310,17 +313,6 @@ export class PhoneService {
     } catch {
       throw new NotFoundException('Verification not found');
     }
-  }
-
-  private getPendingFor(userId: string, verificationId: string): PendingVerification | undefined {
-    const entry = this.pending.get(verificationId);
-    if (!entry) return undefined;
-    if (entry.expiresAt <= Date.now()) {
-      this.pending.delete(verificationId);
-      return undefined;
-    }
-    // Same answer for "not yours" and "does not exist"
-    return entry.userId === userId ? entry : undefined;
   }
 
   private async assertNumberAvailable(userId: string, phoneNumber: string): Promise<void> {
@@ -336,13 +328,6 @@ export class PhoneService {
   private assertConfigured(): void {
     if (!this.client) {
       throw new ServiceUnavailableException('Phone verification is not available');
-    }
-  }
-
-  private pruneExpired(): void {
-    const now = Date.now();
-    for (const [id, entry] of this.pending) {
-      if (entry.expiresAt <= now) this.pending.delete(id);
     }
   }
 

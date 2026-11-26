@@ -26,6 +26,9 @@ import { SafetyService } from '../services/safety.service';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { AdminGuard } from '../guards/admin.guard';
 import { UserThrottlerGuard } from '../guards/user-throttler.guard';
+import { RedisService } from '../../../common/redis/redis.service';
+import { SlidingWindowService } from '../../../common/redis/sliding-window.service';
+import { createMockRedisService } from '../../../common/redis/testing/mock-redis';
 
 const SECRET = 'test-secret';
 const ME = '11111111-1111-4111-8111-111111111111';
@@ -66,6 +69,8 @@ async function buildApp(adminIds: string | undefined) {
       TestJwtStrategy,
       AdminGuard,
       UserThrottlerGuard,
+      { provide: RedisService, useFactory: () => createMockRedisService() },
+      SlidingWindowService,
       { provide: SafetyService, useValue: service },
       { provide: ConfigService, useValue: { get: () => adminIds } },
     ],

@@ -18,6 +18,13 @@ import {
 } from '@nestjs/common';
 import { PhoneService } from './phone.service';
 import { PrismaService } from '../../../common/prisma/prisma.service';
+import { RedisService } from '../../../common/redis/redis.service';
+import { RecordStoreService } from '../../../common/redis/record-store.service';
+import {
+  connectSecondInstance,
+  createDisconnectedRedisService,
+  createMockRedisService,
+} from '../../../common/redis/testing/mock-redis';
 
 // Mock MessageBird client
 const mockMessageBird = {
@@ -42,14 +49,18 @@ const mockPrisma = {
 describe('PhoneService', () => {
   let service: PhoneService;
   let configService: ConfigService;
+  let redis: RedisService;
 
   beforeEach(async () => {
     jest.clearAllMocks();
+    redis = createMockRedisService();
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         PhoneService,
         { provide: PrismaService, useValue: mockPrisma },
+        { provide: RedisService, useValue: redis },
+        RecordStoreService,
         {
           provide: ConfigService,
           useValue: {
@@ -481,6 +492,8 @@ describe('PhoneService', () => {
         providers: [
           PhoneService,
           { provide: PrismaService, useValue: mockPrisma },
+          { provide: RedisService, useValue: redis },
+          RecordStoreService,
           { provide: ConfigService, useValue: { get: jest.fn() } },
         ],
       }).compile();
@@ -491,6 +504,141 @@ describe('PhoneService', () => {
       );
       await expect(unconfigured.confirmOtp(USER, VERIFICATION_ID, '123456')).rejects.toThrow(
         ServiceUnavailableException,
+      );
+    });
+
+    // ----------------------------------------------------------------
+    // Several API instances (T-012): state lives in Redis, not in the process
+    // ----------------------------------------------------------------
+    describe('with two instances on one Redis', () => {
+      const buildInstance = (redisService: RedisService) =>
+        new PhoneService(
+          { get: (key: string) => (key === 'MESSAGEBIRD_API_KEY' ? 'test-api-key' : undefined) } as any,
+          mockPrisma as any,
+          new RecordStoreService(redisService),
+        );
+      let instanceA: PhoneService;
+      let instanceB: PhoneService;
+
+      beforeEach(() => {
+        const redisA = createMockRedisService();
+        instanceA = buildInstance(redisA);
+        instanceB = buildInstance(connectSecondInstance(redisA));
+      });
+
+      it('a code requested on instance A can be confirmed on instance B', async () => {
+        providerAccepts();
+        await instanceA.requestOtp(USER, PHONE, 'sms');
+
+        await expect(instanceB.confirmOtp(USER, VERIFICATION_ID, '123456')).resolves.toEqual({
+          success: true,
+          status: 'verified',
+        });
+        expect(mockPrisma.user.update).toHaveBeenCalledWith({
+          where: { id: USER },
+          data: { phoneVerified: true, phoneNumber: PHONE },
+        });
+      });
+
+      it('instance B refuses another user, and the status check sees the binding too', async () => {
+        mockMessageBird.verify.read.mockImplementation((_id: string, cb: any) =>
+          cb(null, { id: VERIFICATION_ID, status: 'sent' }),
+        );
+        await instanceA.requestOtp(USER, PHONE, 'sms');
+
+        await expect(instanceB.confirmOtp(OTHER_USER, VERIFICATION_ID, '123456')).rejects.toThrow(
+          BadRequestException,
+        );
+        await expect(instanceB.getVerificationStatusFor(USER, VERIFICATION_ID)).resolves.toEqual({
+          id: VERIFICATION_ID,
+          status: 'sent',
+        });
+        await expect(instanceB.getVerificationStatusFor(OTHER_USER, VERIFICATION_ID)).rejects.toThrow(
+          NotFoundException,
+        );
+      });
+
+      it('a stranger guessing the id does not burn the owners attempts', async () => {
+        providerRejects();
+        await instanceA.requestOtp(USER, PHONE, 'sms');
+
+        for (let i = 0; i < 10; i++) {
+          await expect(instanceB.confirmOtp(OTHER_USER, VERIFICATION_ID, '000000')).rejects.toThrow(
+            BadRequestException,
+          );
+        }
+
+        // the owner still has all 5 attempts
+        for (let i = 0; i < 5; i++) {
+          await expect(instanceA.confirmOtp(USER, VERIFICATION_ID, '000000')).resolves.toMatchObject({
+            success: false,
+          });
+        }
+      });
+
+      it('20 parallel wrong guesses spread over BOTH instances reach the provider exactly 5 times', async () => {
+        mockMessageBird.verify.verify.mockImplementation((_id: string, _code: string, cb: any) =>
+          setImmediate(() => cb({ errors: [{ code: 10, description: 'token invalid' }] }, null)),
+        );
+        await instanceA.requestOtp(USER, PHONE, 'sms');
+
+        const results = await Promise.allSettled(
+          Array.from({ length: 20 }, (_, i) =>
+            (i % 2 === 0 ? instanceA : instanceB).confirmOtp(USER, VERIFICATION_ID, String(100000 + i)),
+          ),
+        );
+
+        expect(mockMessageBird.verify.verify).toHaveBeenCalledTimes(5);
+        expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(5);
+        const rejected = results.filter((r) => r.status === 'rejected') as PromiseRejectedResult[];
+        expect(rejected).toHaveLength(15);
+        expect(rejected.every((r) => r.reason instanceof BadRequestException)).toBe(true);
+        // and the verification is gone for both instances
+        await expect(instanceA.confirmOtp(USER, VERIFICATION_ID, '123456')).rejects.toThrow(BadRequestException);
+        await expect(instanceB.confirmOtp(USER, VERIFICATION_ID, '123456')).rejects.toThrow(BadRequestException);
+      });
+
+      it('a success on one instance consumes the code for the other', async () => {
+        providerAccepts();
+        await instanceA.requestOtp(USER, PHONE, 'sms');
+        await instanceA.confirmOtp(USER, VERIFICATION_ID, '123456');
+        mockMessageBird.verify.verify.mockClear();
+
+        await expect(instanceB.confirmOtp(USER, VERIFICATION_ID, '123456')).rejects.toThrow(
+          BadRequestException,
+        );
+        expect(mockMessageBird.verify.verify).not.toHaveBeenCalled();
+      });
+
+      it('the binding is stored with a TTL in Redis (no state left in the process)', async () => {
+        await instanceA.requestOtp(USER, PHONE, 'sms');
+
+        const client = (instanceA as any).records.redis.getClient();
+        expect(await client.hgetall(`phone:otp:${VERIFICATION_ID}`)).toEqual({
+          userId: USER,
+          phoneNumber: PHONE,
+          attempts: '0',
+        });
+        const ttlMs = await client.pttl(`phone:otp:${VERIFICATION_ID}`);
+        expect(ttlMs).toBeGreaterThan(5 * 60 * 1000);
+        expect(ttlMs).toBeLessThanOrEqual(6 * 60 * 1000);
+      });
+    });
+
+    it('still works on a single instance without Redis (in-process fallback)', async () => {
+      providerAccepts();
+      const local = new PhoneService(
+        { get: () => 'test-api-key' } as any,
+        mockPrisma as any,
+        new RecordStoreService(createDisconnectedRedisService()),
+      );
+      await local.requestOtp(USER, PHONE, 'sms');
+
+      await expect(local.confirmOtp(USER, VERIFICATION_ID, '123456')).resolves.toMatchObject({
+        success: true,
+      });
+      await expect(local.confirmOtp(USER, VERIFICATION_ID, '123456')).rejects.toThrow(
+        BadRequestException,
       );
     });
   });

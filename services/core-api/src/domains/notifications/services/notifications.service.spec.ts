@@ -8,8 +8,18 @@
 import {
   NotificationsService,
   RECEIPT_CHECK_DELAY_MS,
+  RECEIPT_CLAIM_LEASE_MS,
+  RECEIPT_MAX_AGE_MS,
+  RECEIPT_POLL_INTERVAL_MS,
 } from './notifications.service';
 import { NotificationType } from '../notification-content';
+import { DelayedQueueService } from '../../../common/redis/delayed-queue.service';
+import { RedisService } from '../../../common/redis/redis.service';
+import {
+  connectSecondInstance,
+  createDisconnectedRedisService,
+  createMockRedisService,
+} from '../../../common/redis/testing/mock-redis';
 
 const TOKEN_A = 'ExponentPushToken[aaaaaaaaaaaaaaaaaaaaaa]';
 const TOKEN_B = 'ExponentPushToken[bbbbbbbbbbbbbbbbbbbbbb]';
@@ -41,6 +51,14 @@ const errorTicket = (error: string) => ({
 
 describe('NotificationsService', () => {
   let service: NotificationsService;
+  let redis: RedisService;
+  const buildService = (redisService: RedisService) =>
+    new NotificationsService(
+      prisma as any,
+      settings as any,
+      expo as any,
+      new DelayedQueueService(redisService),
+    );
 
   beforeEach(() => {
     jest.resetAllMocks();
@@ -56,7 +74,8 @@ describe('NotificationsService', () => {
     );
     expo.chunkPushNotificationReceiptIds.mockImplementation((ids: string[]) => [ids]);
     expo.getPushNotificationReceiptsAsync.mockResolvedValue({});
-    service = new NotificationsService(prisma as any, settings as any, expo as any);
+    redis = createMockRedisService();
+    service = buildService(redis);
   });
 
   afterEach(() => {
@@ -262,40 +281,180 @@ describe('NotificationsService', () => {
       await service.checkReceipts(new Map([['r1', TOKEN_A]]));
 
       expo.getPushNotificationReceiptsAsync.mockRejectedValueOnce(new Error('expo down'));
-      await expect(service.checkReceipts(new Map([['r1', TOKEN_A]]))).resolves.toBeUndefined();
+      await expect(service.checkReceipts(new Map([['r1', TOKEN_A]]))).resolves.toEqual([]);
 
       expect(prisma.deviceToken.deleteMany).not.toHaveBeenCalled();
     });
 
-    it('checks receipts of a send after the delay', async () => {
-      jest.useFakeTimers({ doNotFake: ['setImmediate', 'nextTick'] });
-      expo.sendPushNotificationsAsync.mockResolvedValue([okTicket('r1')]);
-      expo.getPushNotificationReceiptsAsync.mockResolvedValue({
-        r1: { status: 'error', message: 'gone', details: { error: 'DeviceNotRegistered' } },
-      });
+    it('returns the ids whose lookup went through, so failed chunks can be retried', async () => {
+      expo.chunkPushNotificationReceiptIds.mockImplementation(() => [['r1'], ['r2']]);
+      expo.getPushNotificationReceiptsAsync
+        .mockResolvedValueOnce({})
+        .mockRejectedValueOnce(new Error('expo down'));
 
-      await service.send('u1', NotificationType.NEW_MATCH, { otherUserId: 'u2' });
-      expect(expo.getPushNotificationReceiptsAsync).not.toHaveBeenCalled();
-
-      jest.advanceTimersByTime(RECEIPT_CHECK_DELAY_MS);
-      await flush();
-
-      expect(expo.getPushNotificationReceiptsAsync).toHaveBeenCalledWith(['r1']);
-      expect(prisma.deviceToken.deleteMany).toHaveBeenCalledWith({
-        where: { token: { in: [TOKEN_A] } },
-      });
+      await expect(
+        service.checkReceipts(new Map([['r1', TOKEN_A], ['r2', TOKEN_B]])),
+      ).resolves.toEqual(['r1']);
     });
 
-    it('onModuleDestroy cancels pending receipt checks', async () => {
-      jest.useFakeTimers({ doNotFake: ['setImmediate', 'nextTick'] });
-      expo.sendPushNotificationsAsync.mockResolvedValue([okTicket('r1')]);
+    describe('persisted receipt queue (survives restarts, one instance per entry)', () => {
+      const sendOne = (svc: NotificationsService = service) =>
+        svc.send('u1', NotificationType.NEW_MATCH, { otherUserId: 'u2' });
+      const deadReceipt = {
+        r1: { status: 'error', message: 'gone', details: { error: 'DeviceNotRegistered' } },
+      };
 
-      await service.send('u1', NotificationType.NEW_MATCH, { otherUserId: 'u2' });
-      service.onModuleDestroy();
-      jest.advanceTimersByTime(RECEIPT_CHECK_DELAY_MS);
-      await flush();
+      beforeEach(() => {
+        jest.useFakeTimers({ doNotFake: ['setImmediate', 'nextTick'] });
+        jest.setSystemTime(new Date('2026-01-01T00:00:00Z'));
+        expo.sendPushNotificationsAsync.mockResolvedValue([okTicket('r1')]);
+        expo.getPushNotificationReceiptsAsync.mockResolvedValue(deadReceipt);
+      });
 
-      expect(expo.getPushNotificationReceiptsAsync).not.toHaveBeenCalled();
+      it('checks receipts of a send only once the 15-minute delay has passed', async () => {
+        await sendOne();
+
+        jest.advanceTimersByTime(RECEIPT_CHECK_DELAY_MS - 1);
+        await expect(service.processDueReceipts()).resolves.toBe(0);
+        expect(expo.getPushNotificationReceiptsAsync).not.toHaveBeenCalled();
+
+        jest.advanceTimersByTime(1);
+        await expect(service.processDueReceipts()).resolves.toBe(1);
+
+        expect(expo.getPushNotificationReceiptsAsync).toHaveBeenCalledWith(['r1']);
+        expect(prisma.deviceToken.deleteMany).toHaveBeenCalledWith({
+          where: { token: { in: [TOKEN_A] } },
+        });
+      });
+
+      it('a restart inside the window does not lose the check: a NEW service on the same Redis processes it', async () => {
+        await sendOne();
+        service.onModuleDestroy();
+        const afterRestart = buildService(redis);
+
+        jest.advanceTimersByTime(RECEIPT_CHECK_DELAY_MS);
+        await afterRestart.processDueReceipts();
+
+        expect(prisma.deviceToken.deleteMany).toHaveBeenCalledWith({
+          where: { token: { in: [TOKEN_A] } },
+        });
+      });
+
+      it('with two instances an entry is checked by exactly one of them, once', async () => {
+        const other = buildService(connectSecondInstance(redis));
+        await sendOne();
+        jest.advanceTimersByTime(RECEIPT_CHECK_DELAY_MS);
+
+        const [fromA, fromB] = await Promise.all([service.processDueReceipts(), other.processDueReceipts()]);
+
+        expect(fromA + fromB).toBe(1);
+        expect(expo.getPushNotificationReceiptsAsync).toHaveBeenCalledTimes(1);
+        // and it is gone for good
+        jest.advanceTimersByTime(10 * RECEIPT_CLAIM_LEASE_MS);
+        await service.processDueReceipts();
+        await other.processDueReceipts();
+        expect(expo.getPushNotificationReceiptsAsync).toHaveBeenCalledTimes(1);
+      });
+
+      it('an entry scheduled by one instance is processed by the other', async () => {
+        const other = buildService(connectSecondInstance(redis));
+        await sendOne(other);
+        jest.advanceTimersByTime(RECEIPT_CHECK_DELAY_MS);
+
+        await service.processDueReceipts();
+
+        expect(prisma.deviceToken.deleteMany).toHaveBeenCalledWith({
+          where: { token: { in: [TOKEN_A] } },
+        });
+      });
+
+      it('a failed Expo lookup keeps the entry: it comes back after the claim lease and is retried', async () => {
+        await sendOne();
+        jest.advanceTimersByTime(RECEIPT_CHECK_DELAY_MS);
+        expo.getPushNotificationReceiptsAsync.mockRejectedValueOnce(new Error('expo down'));
+
+        await expect(service.processDueReceipts()).resolves.toBe(0);
+        expect(prisma.deviceToken.deleteMany).not.toHaveBeenCalled();
+
+        jest.advanceTimersByTime(RECEIPT_CLAIM_LEASE_MS - 1);
+        await expect(service.processDueReceipts()).resolves.toBe(0); // still leased
+        jest.advanceTimersByTime(1);
+        await expect(service.processDueReceipts()).resolves.toBe(1);
+        expect(prisma.deviceToken.deleteMany).toHaveBeenCalledWith({
+          where: { token: { in: [TOKEN_A] } },
+        });
+      });
+
+      it('drops an entry older than Expo keeps receipts instead of retrying it forever', async () => {
+        await sendOne();
+        jest.advanceTimersByTime(RECEIPT_MAX_AGE_MS + 1);
+
+        await expect(service.processDueReceipts()).resolves.toBe(1);
+
+        expect(expo.getPushNotificationReceiptsAsync).not.toHaveBeenCalled();
+        await expect(service.processDueReceipts()).resolves.toBe(0);
+      });
+
+      it('drops a malformed entry', async () => {
+        const queue = new DelayedQueueService(redis);
+        await queue.schedule('push-receipts', 'not json', Date.now());
+        await queue.schedule('push-receipts', JSON.stringify({ id: 1 }), Date.now());
+
+        await expect(service.processDueReceipts()).resolves.toBe(2);
+
+        expect(expo.getPushNotificationReceiptsAsync).not.toHaveBeenCalled();
+      });
+
+      it('never throws when the queue is unavailable', async () => {
+        jest.spyOn((service as any).queue, 'claimDue').mockRejectedValue(new Error('redis down'));
+        jest.spyOn((service as any).logger, 'warn').mockImplementation(() => undefined);
+
+        await expect(service.processDueReceipts()).resolves.toBe(0);
+      });
+
+      it('a send is not broken when scheduling the check fails', async () => {
+        jest.spyOn((service as any).queue, 'schedule').mockRejectedValue(new Error('redis down'));
+        jest.spyOn((service as any).logger, 'warn').mockImplementation(() => undefined);
+
+        await expect(sendOne()).resolves.toBeUndefined();
+        expect(expo.sendPushNotificationsAsync).toHaveBeenCalled();
+      });
+
+      it('works on a single instance without Redis (in-process queue)', async () => {
+        const local = buildService(createDisconnectedRedisService());
+        await sendOne(local);
+        jest.advanceTimersByTime(RECEIPT_CHECK_DELAY_MS);
+
+        await expect(local.processDueReceipts()).resolves.toBe(1);
+
+        expect(prisma.deviceToken.deleteMany).toHaveBeenCalledWith({
+          where: { token: { in: [TOKEN_A] } },
+        });
+      });
+
+      it('onModuleInit polls for due receipts every minute; onModuleDestroy stops it', async () => {
+        await sendOne();
+        service.onModuleInit();
+
+        // poll one minute at a time, as the real timer does (each poll finishes before the next)
+        for (let elapsed = 0; elapsed < RECEIPT_CHECK_DELAY_MS; elapsed += RECEIPT_POLL_INTERVAL_MS) {
+          jest.advanceTimersByTime(RECEIPT_POLL_INTERVAL_MS);
+          await flush();
+        }
+
+        expect(expo.getPushNotificationReceiptsAsync).toHaveBeenCalledTimes(1);
+        expect(expo.getPushNotificationReceiptsAsync).toHaveBeenCalledWith(['r1']);
+
+        // after destroy no further polling happens
+        expo.getPushNotificationReceiptsAsync.mockClear();
+        service.onModuleDestroy();
+        await sendOne();
+        for (let elapsed = 0; elapsed < RECEIPT_CHECK_DELAY_MS + RECEIPT_POLL_INTERVAL_MS; elapsed += RECEIPT_POLL_INTERVAL_MS) {
+          jest.advanceTimersByTime(RECEIPT_POLL_INTERVAL_MS);
+          await flush();
+        }
+        expect(expo.getPushNotificationReceiptsAsync).not.toHaveBeenCalled();
+      });
     });
   });
 

@@ -25,13 +25,13 @@ import { ThrottlerException } from '@nestjs/throttler';
 import { JwtAuthGuard } from '../guards/jwt-auth.guard';
 import { CurrentUser } from '../decorators/current-user.decorator';
 import { PhoneService } from '../services/phone.service';
+import { SlidingWindowService } from '../../../common/redis/sliding-window.service';
 import {
   OTP_PHONE_GLOBAL_LIMIT,
   OTP_PHONE_USER_LIMIT,
   OTP_SEND_RATE_LIMIT,
   OTP_VERIFY_RATE_LIMIT,
   UserRateLimit,
-  SlidingWindowLimiter,
 } from '../../safety/guards/user-throttler.guard';
 import {
   SendOtpDto,
@@ -47,10 +47,11 @@ import {
 @UseGuards(JwtAuthGuard)
 @Controller('phone')
 export class PhoneController {
-  /** Codes requested per (user, number) and per number overall. */
-  private readonly phoneLimiter = new SlidingWindowLimiter();
-
-  constructor(private readonly phoneService: PhoneService) {}
+  constructor(
+    private readonly phoneService: PhoneService,
+    /** Codes requested per (user, number) and per number overall; shared across instances. */
+    private readonly windows: SlidingWindowService,
+  ) {}
 
   /**
    * Send OTP to phone number
@@ -81,7 +82,7 @@ export class PhoneController {
     @CurrentUser('id') userId: string,
     @Body() dto: SendOtpDto,
   ): Promise<OtpSentResponseDto> {
-    const refundPhoneQuota = this.consumePhoneQuota(userId, dto.phoneNumber);
+    const refundPhoneQuota = await this.consumePhoneQuota(userId, dto.phoneNumber);
 
     const channel = dto.channel || VerificationChannel.SMS;
     let result;
@@ -91,7 +92,7 @@ export class PhoneController {
       // No code left the building (provider down / not configured): the user's
       // quota (refunded by the interceptor on 503) and the number's must not be spent.
       if (error instanceof ServiceUnavailableException) {
-        refundPhoneQuota();
+        await refundPhoneQuota();
       }
       throw error;
     }
@@ -117,11 +118,11 @@ export class PhoneController {
    *
    * Returns a function that gives both hits back (used when no code was sent).
    */
-  private consumePhoneQuota(userId: string, phoneNumber: string): () => void {
+  private async consumePhoneQuota(userId: string, phoneNumber: string): Promise<() => Promise<void>> {
     const userKey = `${OTP_SEND_RATE_LIMIT.name}:user-phone:${userId}:${phoneNumber}`;
     const globalKey = `${OTP_SEND_RATE_LIMIT.name}:phone:${phoneNumber}`;
 
-    const perUserPhone = this.phoneLimiter.tryConsume(
+    const perUserPhone = await this.windows.tryConsume(
       userKey,
       OTP_PHONE_USER_LIMIT.limit,
       OTP_PHONE_USER_LIMIT.ttl,
@@ -130,20 +131,20 @@ export class PhoneController {
       throw new ThrottlerException();
     }
 
-    const global = this.phoneLimiter.tryConsume(
+    const global = await this.windows.tryConsume(
       globalKey,
       OTP_PHONE_GLOBAL_LIMIT.limit,
       OTP_PHONE_GLOBAL_LIMIT.ttl,
     );
     if (!global.allowed) {
       // This request is refused, so it must not use up the user's own quota
-      this.phoneLimiter.refund(userKey, perUserPhone.token as number);
+      await this.windows.refund(userKey, perUserPhone.token as string);
       throw new ThrottlerException();
     }
 
-    return () => {
-      this.phoneLimiter.refund(userKey, perUserPhone.token as number);
-      this.phoneLimiter.refund(globalKey, global.token as number);
+    return async () => {
+      await this.windows.refund(userKey, perUserPhone.token as string);
+      await this.windows.refund(globalKey, global.token as string);
     };
   }
 

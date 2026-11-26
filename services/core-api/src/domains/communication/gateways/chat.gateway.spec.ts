@@ -59,6 +59,8 @@ describe('ChatGateway safety enforcement', () => {
         fetchSockets: jest.fn().mockResolvedValue([]),
       }),
     };
+    // Bus-driven actions run on the instance's own sockets (`server.local`); same mock here
+    server.local = server;
     (gateway as any).server = server;
     client = {
       id: 's1',
@@ -561,8 +563,44 @@ describe('ChatGateway safety enforcement', () => {
       await gateway.handleConnection(second);
       await flush();
       jest.clearAllMocks();
+      // the closing socket has left its rooms; the other device (on any instance) is still in `user:u1`
+      const inRoom = server.in();
+      inRoom.fetchSockets.mockResolvedValue([{ data: { userId: 'u1' } }]);
+      server.in.mockClear();
 
-      gateway.handleDisconnect(client);
+      await gateway.handleDisconnect(client);
+      await flush();
+
+      expect(server.in).toHaveBeenCalledWith('user:u1');
+      expect(emitToRoom).not.toHaveBeenCalled();
+    });
+
+    it('presence is read from the user room through the adapter, not from a per-process registry', async () => {
+      await gateway.handleConnection(client);
+
+      await gateway.handleDisconnect(client);
+
+      expect(server.in).toHaveBeenCalledWith('user:u1');
+      expect((gateway as any).connectedUsers).toBeUndefined();
+    });
+
+    it('isUserOnline: true while any socket (on any instance) is in the user room, false when none', async () => {
+      const inRoom = server.in();
+      inRoom.fetchSockets.mockResolvedValue([{ data: { userId: 'u1' } }]);
+      await expect(gateway.isUserOnline('u1')).resolves.toBe(true);
+
+      inRoom.fetchSockets.mockResolvedValue([]);
+      await expect(gateway.isUserOnline('u1')).resolves.toBe(false);
+    });
+
+    it('when the online lookup fails the user stays online: no wrong offline event', async () => {
+      chatService.getPresencePeerIds.mockResolvedValue(['p1']);
+      await gateway.handleConnection(client);
+      await flush();
+      jest.clearAllMocks();
+      server.in().fetchSockets.mockRejectedValue(new Error('adapter down'));
+
+      await gateway.handleDisconnect(client);
       await flush();
 
       expect(emitToRoom).not.toHaveBeenCalled();

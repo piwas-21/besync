@@ -15,9 +15,10 @@
  * @module Notifications
  */
 
-import { Inject, Injectable, Logger, OnModuleDestroy } from '@nestjs/common';
+import { Inject, Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import type { Expo, ExpoPushMessage, ExpoPushTicket } from 'expo-server-sdk';
 import { PrismaService } from '../../../common/prisma/prisma.service';
+import { DelayedQueueService } from '../../../common/redis/delayed-queue.service';
 import {
   NotificationData,
   NotificationType,
@@ -40,6 +41,14 @@ export type ExpoPushClient = Pick<
 
 /** Expo recommends checking receipts ~15 minutes after sending. */
 export const RECEIPT_CHECK_DELAY_MS = 15 * 60 * 1000;
+/** How often each instance looks for receipt checks that are due. */
+export const RECEIPT_POLL_INTERVAL_MS = 60 * 1000;
+/** A claimed entry that was not finished (crash, Expo error) is retried after this long. */
+export const RECEIPT_CLAIM_LEASE_MS = 5 * 60 * 1000;
+/** Expo keeps receipts for 24h; older entries are dropped instead of retried. */
+export const RECEIPT_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+const RECEIPT_BATCH_SIZE = 500;
+const RECEIPT_QUEUE = 'push-receipts';
 const PUSH_TTL_SECONDS = 24 * 60 * 60; // matches the 24h message expiry
 const EXPO_TOKEN_SHAPE = /^(Exponent|Expo)PushToken\[[^\]\s]+\]$/;
 
@@ -54,19 +63,28 @@ export interface NewMessageEvent {
 }
 
 @Injectable()
-export class NotificationsService implements OnModuleDestroy {
+export class NotificationsService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(NotificationsService.name);
-  private readonly receiptTimers = new Set<NodeJS.Timeout>();
+  private receiptPoller?: NodeJS.Timeout;
+  private processingReceipts = false;
 
   constructor(
     private readonly prisma: PrismaService,
     private readonly settings: NotificationSettingsService,
     @Inject(EXPO_PUSH_CLIENT) private readonly expo: ExpoPushClient,
+    /** Pending receipt checks live here (Redis; in-process fallback without it). */
+    private readonly queue: DelayedQueueService,
   ) {}
 
+  onModuleInit(): void {
+    // Every instance polls; the queue hands each due entry to exactly one of them.
+    this.receiptPoller = setInterval(() => void this.processDueReceipts(), RECEIPT_POLL_INTERVAL_MS);
+    this.receiptPoller.unref();
+  }
+
   onModuleDestroy(): void {
-    this.receiptTimers.forEach((timer) => clearTimeout(timer));
-    this.receiptTimers.clear();
+    if (this.receiptPoller) clearInterval(this.receiptPoller);
+    this.receiptPoller = undefined;
   }
 
   // --- Triggers ---------------------------------------------------------
@@ -186,7 +204,7 @@ export class NotificationsService implements OnModuleDestroy {
     }
 
     if (deadTokens.length > 0) await this.removeTokens(deadTokens);
-    if (receiptTokens.size > 0) this.scheduleReceiptCheck(receiptTokens);
+    if (receiptTokens.size > 0) await this.scheduleReceiptCheck(receiptTokens);
   }
 
   private readTickets(
@@ -210,24 +228,75 @@ export class NotificationsService implements OnModuleDestroy {
 
   // --- Receipts ---------------------------------------------------------
 
-  // MVP: the 15-minute receipt check lives in process memory, so a restart or deploy
-  // inside that window drops it. A dead token is then only removed by a later ticket
-  // error. Follow-up: persist pending receipt ids (job queue / table).
-  private scheduleReceiptCheck(receiptTokens: Map<string, string>): void {
-    const timer = setTimeout(() => {
-      this.receiptTimers.delete(timer);
-      void this.checkReceipts(receiptTokens);
-    }, RECEIPT_CHECK_DELAY_MS);
-    timer.unref();
-    this.receiptTimers.add(timer);
+  // The 15-minute receipt check is persisted in a delayed queue (Redis sorted set by due time), so
+  // a restart or deploy inside that window no longer drops it, and with several instances exactly
+  // one of them checks each entry. Every instance runs processDueReceipts() on a short interval.
+  // Without Redis the queue is in-process again (single instance; lost on restart).
+  private async scheduleReceiptCheck(receiptTokens: ReadonlyMap<string, string>): Promise<void> {
+    const now = Date.now();
+    const dueAt = now + RECEIPT_CHECK_DELAY_MS;
+    try {
+      await Promise.all(
+        [...receiptTokens].map(([id, token]) =>
+          this.queue.schedule(RECEIPT_QUEUE, JSON.stringify({ id, token, at: now }), dueAt),
+        ),
+      );
+    } catch (error) {
+      this.logger.warn(`Scheduling receipt checks failed: ${this.describe(error)}`);
+    }
   }
 
-  /** Delete the tokens whose receipt says DeviceNotRegistered. Never throws. */
-  async checkReceipts(receiptTokens: ReadonlyMap<string, string>): Promise<void> {
+  /**
+   * Check the receipts that are due. A claimed entry is removed once its lookup succeeded (or it
+   * is malformed / older than Expo keeps receipts); a failed lookup leaves it claimed, so it comes
+   * back after the claim lease runs out. Never throws. Returns how many entries were finished.
+   */
+  async processDueReceipts(now: number = Date.now()): Promise<number> {
+    if (this.processingReceipts) return 0;
+    this.processingReceipts = true;
+    try {
+      const members = await this.queue.claimDue(RECEIPT_QUEUE, RECEIPT_BATCH_SIZE, RECEIPT_CLAIM_LEASE_MS, now);
+      if (members.length === 0) return 0;
+
+      const finished: string[] = [];
+      const toCheck = new Map<string, string>(); // receipt id -> token
+      const memberOfId = new Map<string, string>();
+      for (const member of members) {
+        const entry = this.parseReceiptEntry(member);
+        if (!entry || now - entry.at > RECEIPT_MAX_AGE_MS) {
+          finished.push(member);
+        } else {
+          toCheck.set(entry.id, entry.token);
+          memberOfId.set(entry.id, member);
+        }
+      }
+
+      const checked = toCheck.size > 0 ? await this.checkReceipts(toCheck) : [];
+      for (const id of checked) {
+        const member = memberOfId.get(id);
+        if (member) finished.push(member);
+      }
+      await this.queue.ack(RECEIPT_QUEUE, finished);
+      return finished.length;
+    } catch (error) {
+      this.logger.warn(`Processing receipt checks failed: ${this.describe(error)}`);
+      return 0;
+    } finally {
+      this.processingReceipts = false;
+    }
+  }
+
+  /**
+   * Delete the tokens whose receipt says DeviceNotRegistered. Never throws. Returns the receipt
+   * ids whose lookup went through (the others should be retried).
+   */
+  async checkReceipts(receiptTokens: ReadonlyMap<string, string>): Promise<string[]> {
     const deadTokens: string[] = [];
+    const checked: string[] = [];
     for (const ids of this.expo.chunkPushNotificationReceiptIds([...receiptTokens.keys()])) {
       try {
         const receipts = await this.expo.getPushNotificationReceiptsAsync(ids);
+        checked.push(...ids);
         for (const [id, receipt] of Object.entries(receipts)) {
           if (receipt.status !== 'error') continue;
           const token = receiptTokens.get(id);
@@ -242,6 +311,19 @@ export class NotificationsService implements OnModuleDestroy {
       }
     }
     if (deadTokens.length > 0) await this.removeTokens(deadTokens);
+    return checked;
+  }
+
+  private parseReceiptEntry(member: string): { id: string; token: string; at: number } | null {
+    try {
+      const entry = JSON.parse(member) as { id?: unknown; token?: unknown; at?: unknown };
+      if (typeof entry.id === 'string' && typeof entry.token === 'string' && typeof entry.at === 'number') {
+        return { id: entry.id, token: entry.token, at: entry.at };
+      }
+    } catch {
+      // fall through: dropped as malformed
+    }
+    return null;
   }
 
   private async removeTokens(tokens: string[]): Promise<void> {

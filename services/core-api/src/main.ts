@@ -17,6 +17,8 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import helmet from '@fastify/helmet';
 import { AppModule } from './app.module';
 import { SentryExceptionFilter } from './common/monitoring';
+import { assertRedisConfigured } from './common/redis/redis-config';
+import { useRedisSocketAdapter } from './common/redis/redis-io.adapter';
 import {
   isProductionLike,
   parseTrustProxy,
@@ -25,6 +27,10 @@ import {
 } from './domains/identity/config/runtime-env';
 
 async function bootstrap() {
+  // Several instances share rate limits, OTP / selfie state, socket rooms and receipt checks
+  // through Redis: a production-like start without REDIS_URL would silently split them.
+  assertRedisConfigured(process.env);
+
   // A production deployment without TRUST_PROXY usually sits behind a proxy it does not trust
   const proxyWarning = trustProxyWarning(process.env);
   if (proxyWarning) {
@@ -41,6 +47,9 @@ async function bootstrap() {
       trustProxy: parseTrustProxy(process.env.TRUST_PROXY),
     }),
   );
+
+  // Socket.IO rooms and broadcasts across instances (REDIS_URL set); must precede app.init()
+  useRedisSocketAdapter(app);
 
   // Report unexpected errors / 5xx to Sentry (client responses unchanged)
   if (monitoringEnabled) {

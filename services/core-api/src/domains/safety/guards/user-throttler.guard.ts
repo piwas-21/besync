@@ -11,7 +11,8 @@
  * validation / 404 unknown target) could never be given its quota back. This
  * guard keeps a rolling window of hits per key and an interceptor refunds the
  * hit when the handler fails with one of `refundStatuses` (default 400 and
- * 404). Like the default in-memory throttler storage, state is per process.
+ * 404). The windows live in Redis ({@link SlidingWindowService}), so the limits
+ * hold across instances; without Redis they fall back to per-process memory.
  */
 
 import {
@@ -29,6 +30,11 @@ import {
 import { Reflector } from '@nestjs/core';
 import { ThrottlerException } from '@nestjs/throttler';
 import { catchError, Observable, throwError } from 'rxjs';
+import { SlidingWindowService } from '../../../common/redis/sliding-window.service';
+
+// Kept here for existing importers; the class lives with the rest of the Redis helpers.
+export { SlidingWindowLimiter } from '../../../common/redis/sliding-window-limiter';
+export type { ConsumeResult } from '../../../common/redis/sliding-window-limiter';
 
 export interface UserRateLimitOptions {
   /** Namespace of the counter, also part of the storage key. */
@@ -94,83 +100,19 @@ export const VERIFICATION_UPLOAD_RATE_LIMIT: UserRateLimitOptions = {
 
 const DEFAULT_REFUND_STATUSES: readonly number[] = [400, 404];
 const USER_RATE_LIMIT_KEY = 'user-rate-limit';
-const SWEEP_EVERY = 500;
-
-interface WindowEntry {
-  hits: number[];
-  ttl: number;
-}
-
-export interface ConsumeResult {
-  allowed: boolean;
-  /** Milliseconds until a slot frees up (0 when allowed). */
-  retryAfterMs: number;
-  /** Timestamp token to hand back to refund(); only set when allowed. */
-  token?: number;
-}
-
-/** Rolling-window counter keyed by string. */
-export class SlidingWindowLimiter {
-  private readonly entries = new Map<string, WindowEntry>();
-  private calls = 0;
-
-  tryConsume(key: string, limit: number, ttl: number, now: number = Date.now()): ConsumeResult {
-    this.sweep(now);
-    const entry = this.entries.get(key);
-    const live = (entry?.hits ?? []).filter((t) => t > now - ttl);
-
-    if (live.length >= limit) {
-      this.entries.set(key, { hits: live, ttl });
-      const oldest = live[0] ?? now;
-      return { allowed: false, retryAfterMs: Math.max(0, oldest + ttl - now) };
-    }
-
-    this.entries.set(key, { hits: [...live, now], ttl });
-    return { allowed: true, retryAfterMs: 0, token: now };
-  }
-
-  /** Give one hit back (the one recorded with this token). */
-  refund(key: string, token: number): void {
-    const entry = this.entries.get(key);
-    if (!entry) return;
-    const index = entry.hits.indexOf(token);
-    if (index === -1) return;
-    const hits = [...entry.hits.slice(0, index), ...entry.hits.slice(index + 1)];
-    if (hits.length === 0) {
-      this.entries.delete(key);
-    } else {
-      this.entries.set(key, { hits, ttl: entry.ttl });
-    }
-  }
-
-  reset(): void {
-    this.entries.clear();
-    this.calls = 0;
-  }
-
-  /** Drop keys whose hits have all expired so the map cannot grow forever. */
-  private sweep(now: number): void {
-    this.calls += 1;
-    if (this.calls % SWEEP_EVERY !== 0) return;
-    for (const [key, entry] of this.entries) {
-      if (entry.hits.every((t) => t <= now - entry.ttl)) {
-        this.entries.delete(key);
-      }
-    }
-  }
-}
 
 /** Refund callbacks of the requests currently inside a rate-limited handler. */
-const pendingRefunds = new WeakMap<object, () => void>();
+const pendingRefunds = new WeakMap<object, () => Promise<void>>();
 
 @Injectable()
 export class UserThrottlerGuard implements CanActivate {
-  /** One window store per guard instance (Nest keeps one per module). */
-  private readonly limiter = new SlidingWindowLimiter();
+  constructor(
+    private readonly reflector: Reflector,
+    /** Redis-backed windows shared by every instance (in-process fallback without Redis). */
+    private readonly windows: SlidingWindowService,
+  ) {}
 
-  constructor(private readonly reflector: Reflector) {}
-
-  canActivate(context: ExecutionContext): boolean {
+  async canActivate(context: ExecutionContext): Promise<boolean> {
     const options =
       this.reflector.getAllAndOverride<UserRateLimitOptions | undefined>(USER_RATE_LIMIT_KEY, [
         context.getHandler(),
@@ -180,15 +122,15 @@ export class UserThrottlerGuard implements CanActivate {
     const req = context.switchToHttp().getRequest<Record<string, any>>();
     const key = `${options.name}:user:${req.user?.id ?? req.user?.sub ?? req.ip}`;
 
-    const result = this.limiter.tryConsume(key, options.limit, options.ttl);
+    const result = await this.windows.tryConsume(key, options.limit, options.ttl);
     if (!result.allowed) {
       const reply = context.switchToHttp().getResponse<{ header?: (k: string, v: unknown) => void }>();
       reply.header?.('Retry-After', Math.ceil(result.retryAfterMs / 1000));
       throw new ThrottlerException();
     }
 
-    const token = result.token as number;
-    pendingRefunds.set(req, () => this.limiter.refund(key, token));
+    const token = result.token as string;
+    pendingRefunds.set(req, () => this.windows.refund(key, token));
     return true;
   }
 }
@@ -209,7 +151,8 @@ export class UserRateLimitRefundInterceptor implements NestInterceptor {
     return next.handle().pipe(
       catchError((error: unknown) => {
         if (error instanceof HttpException && statuses.includes(error.getStatus())) {
-          pendingRefunds.get(req)?.();
+          // Fire and forget: the client error must go out even if Redis is slow (refund never throws)
+          void pendingRefunds.get(req)?.();
         }
         pendingRefunds.delete(req);
         return throwError(() => error);
