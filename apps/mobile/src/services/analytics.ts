@@ -40,6 +40,11 @@ const key = (): string | undefined => {
 
 const host = (): string => process.env.EXPO_PUBLIC_POSTHOG_HOST?.trim() || DEFAULT_HOST;
 
+/** The SDK's persisted-property setter (public on the core class), used only to drop the queue. */
+interface QueueStore {
+  setPersistedProperty(key: 'queue', value: null): void;
+}
+
 let client: PostHog | null = null;
 /** Incremented on every enable/disable so a slow async step can tell it has been superseded. */
 let generation = 0;
@@ -58,7 +63,13 @@ function createClient(apiKey: string): PostHog {
     disableGeoip: true,
     captureAppLifecycleEvents: false,
     enableSessionReplay: false,
+    // Feature flags are off on purpose: with them on, reset() (revoke / logout) fires a POST
+    // /flags with a fresh anonymous id and device properties, i.e. traffic AFTER withdrawal.
+    disableRemoteFeatureFlags: true,
     preloadFeatureFlags: false,
+    setDefaultPersonProperties: false,
+    // Send each event right away so (almost) nothing waits in the persisted queue.
+    flushAt: 1,
     errorTracking: { autocapture: false },
   });
 }
@@ -71,8 +82,11 @@ export function disableAnalytics(): void {
   if (!current) return;
   try {
     void current.optOut();
-    current.reset();
-    void current.shutdown();
+    // The SDK has no public "discard queue" call and shutdown() flushes whatever is queued, so
+    // empty the persisted event queue first: nothing captured before the revoke is sent after it.
+    (current as unknown as QueueStore).setPersistedProperty('queue', null);
+    current.reset(); // flags are disabled above, so this makes no request
+    void current.shutdown(0); // queue is empty: stops timers, flushes nothing
   } catch {
     // The client is already unreachable from here; nothing can be sent through it again.
   }

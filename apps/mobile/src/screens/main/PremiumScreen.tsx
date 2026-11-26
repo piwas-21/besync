@@ -75,10 +75,14 @@ export const PremiumScreen: React.FC<{ navigation?: any }> = ({ navigation }) =>
     if (!hasPass) loadOffers();
   }, [hasPass, loadOffers]);
 
+  // Once per visit, and only after the status has loaded and shows no pass.
+  const paywallTracked = useRef(false);
   useEffect(() => {
-    if (!hasPass) track('premium_paywall_viewed');
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    if (status && !hasPass && !paywallTracked.current) {
+      paywallTracked.current = true;
+      track('premium_paywall_viewed');
+    }
+  }, [status, hasPass]);
 
   // Returning to the screen retries a charge the server has not confirmed yet.
   useEffect(() => {

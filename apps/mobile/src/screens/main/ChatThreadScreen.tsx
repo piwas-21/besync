@@ -128,7 +128,8 @@ export const ChatThreadScreen: React.FC = () => {
     setIsSending(true);
     const text = draft;
     notifyTyping(false);
-    const isFirstMessage = messages.length === 0;
+    // Only once the history has loaded, and only if this user has not written here before.
+    const isFirstMessage = !isLoading && messages.every((m) => m.senderId !== user?.id);
     const ok = await sendMessage(text);
     if (ok) {
       setDraft('');

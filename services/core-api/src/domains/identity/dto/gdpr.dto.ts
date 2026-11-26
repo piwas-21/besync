@@ -12,23 +12,25 @@ import { SocialProvider } from './social-login.dto';
  * The three core answers are required (registration flow), except when the body answers ONLY
  * `analytics`: the opt-in toggle records that single type without touching the others.
  */
-const requiredUnlessAnalyticsOnly =
-  (field: 'privacyPolicy' | 'termsOfService' | 'dataProcessing') => (o: RecordConsentDto) =>
-    o.analytics === undefined || o[field] !== undefined;
+const requiredUnlessAnalyticsOnly = () => (o: RecordConsentDto) =>
+  o.analytics === undefined ||
+  o.privacyPolicy !== undefined ||
+  o.termsOfService !== undefined ||
+  o.dataProcessing !== undefined;
 
 export class RecordConsentDto {
   @ApiPropertyOptional({ description: 'User accepts the Privacy Policy (required unless the body only answers analytics)' })
-  @ValidateIf(requiredUnlessAnalyticsOnly('privacyPolicy'))
+  @ValidateIf(requiredUnlessAnalyticsOnly())
   @IsBoolean()
   privacyPolicy?: boolean;
 
   @ApiPropertyOptional({ description: 'User accepts the Terms of Service' })
-  @ValidateIf(requiredUnlessAnalyticsOnly('termsOfService'))
+  @ValidateIf(requiredUnlessAnalyticsOnly())
   @IsBoolean()
   termsOfService?: boolean;
 
   @ApiPropertyOptional({ description: 'User consents to personal data processing' })
-  @ValidateIf(requiredUnlessAnalyticsOnly('dataProcessing'))
+  @ValidateIf(requiredUnlessAnalyticsOnly())
   @IsBoolean()
   dataProcessing?: boolean;
 
@@ -38,7 +40,7 @@ export class RecordConsentDto {
   marketingEmails?: boolean;
 
   @ApiPropertyOptional({ description: 'User opts in to anonymous product analytics (off by default)' })
-  @IsOptional()
+  @ValidateIf((o: RecordConsentDto) => o.analytics !== undefined) // null is rejected, not skipped
   @IsBoolean()
   analytics?: boolean;
 
