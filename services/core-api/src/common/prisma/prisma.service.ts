@@ -22,9 +22,6 @@ function createPrismaClient() {
 type PrismaClientInstance = ReturnType<typeof createPrismaClient>;
 let sharedClient: PrismaClientInstance | undefined;
 
-// Export type for use elsewhere
-export type PrismaClientType = PrismaClientInstance;
-
 @Injectable()
 export class PrismaService implements OnModuleInit, OnModuleDestroy {
   private readonly client: PrismaClientInstance;

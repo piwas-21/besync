@@ -26,17 +26,3 @@ export class VoiceUploadRequestDto {
   @Max(30)
   duration!: number;
 }
-
-export class VoiceUploadResponseDto {
-  @ApiProperty({ description: 'Presigned upload URL for R2' })
-  uploadUrl!: string;
-
-  @ApiProperty({ description: 'Public CDN URL for the voice file after upload' })
-  voiceUrl!: string;
-
-  @ApiProperty({ description: 'Object key in R2' })
-  key!: string;
-
-  @ApiProperty({ description: 'URL expiration in seconds' })
-  expiresIn!: number;
-}
