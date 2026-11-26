@@ -9,32 +9,11 @@ import { Injectable, OnModuleInit, OnModuleDestroy, Logger } from '@nestjs/commo
 // Import from generated Prisma client (Prisma 7 output path)
 import { PrismaClient } from '../../../prisma/generated/prisma/client';
 import { PrismaPg } from '@prisma/adapter-pg';
+import { resolveDatabaseUrl } from './database-url';
 
-// Parse DATABASE_URL for explicit connection parameters
-const parseDbUrl = (url: string | undefined) => {
-  if (!url) {
-    return { host: 'localhost', port: 5432, user: 'besync', password: 'besync_dev', database: 'besync' };
-  }
-  try {
-    const parsed = new URL(url);
-    return {
-      host: parsed.hostname || 'localhost',
-      port: parseInt(parsed.port) || 5432,
-      user: parsed.username || 'besync',
-      password: parsed.password || 'besync_dev',
-      database: parsed.pathname.replace('/', '') || 'besync',
-    };
-  } catch {
-    return { host: 'localhost', port: 5432, user: 'besync', password: 'besync_dev', database: 'besync' };
-  }
-};
-
-const dbParams = parseDbUrl(process.env.DATABASE_URL);
-
-// Create singleton adapter with explicit connection parameters
-const adapter = new PrismaPg({ 
-  connectionString: `postgresql://${dbParams.user}:${dbParams.password}@${dbParams.host}:${dbParams.port}/${dbParams.database}`
-});
+// Production-like environments must set DATABASE_URL (throws at startup otherwise);
+// development/test fall back to DEV_DATABASE_URL or POSTGRES_* (see database-url.ts).
+const adapter = new PrismaPg({ connectionString: resolveDatabaseUrl(process.env) });
 
 // Create the Prisma client instance
 const prismaClient = new PrismaClient({ adapter });
