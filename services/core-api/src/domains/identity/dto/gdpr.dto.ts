@@ -14,7 +14,7 @@ import {
   ValidateIf,
 } from 'class-validator';
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { SocialProvider } from './social-login.dto';
+import { SOCIAL_NONCE_MAX_LENGTH, SocialProvider } from './social-login.dto';
 
 /**
  * The three core answers are required (registration flow), except when the body answers ONLY
@@ -98,4 +98,13 @@ export class DeleteAccountDto {
   @IsNotEmpty()
   @MaxLength(8192)
   idToken?: string;
+
+  @ApiPropertyOptional({
+    description:
+      'The single-use nonce from POST /auth/social/nonce (purpose "delete") that was handed to the provider for this sign-in',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(SOCIAL_NONCE_MAX_LENGTH)
+  nonce?: string;
 }

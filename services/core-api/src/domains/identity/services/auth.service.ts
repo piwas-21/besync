@@ -31,9 +31,10 @@ import { LoginBackoffService } from '../../../common/redis/login-backoff.service
 import { EmailService, describeMailError } from './email.service';
 import { SessionEventsService } from './session-events.service';
 import { SocialTokenVerifier, SocialProfile } from './social-token-verifier.service';
+import { SocialReplayGuard } from './social-replay-guard.service';
 import { RegisterDto } from '../dto/register.dto';
 import { LoginDto } from '../dto/login.dto';
-import { SocialLoginDto, SocialProvider } from '../dto/social-login.dto';
+import { SocialLoginDto, SocialProvider, SocialPurpose } from '../dto/social-login.dto';
 import { normalizeEmail } from '../dto/normalize-email';
 import { ConfigService } from '@nestjs/config';
 import { withDerivedPhotoVerified } from './photo-verification';
@@ -115,7 +116,8 @@ export class AuthService {
     private readonly config: ConfigService,
     private readonly backoff: LoginBackoffService,
     private readonly sessionEvents: SessionEventsService,
-    private readonly socialVerifier: SocialTokenVerifier
+    private readonly socialVerifier: SocialTokenVerifier,
+    private readonly socialReplay: SocialReplayGuard
   ) {
     this.accessTtlSeconds = parseDurationSeconds(
       this.config.get<string>('JWT_ACCESS_TTL', DEFAULT_ACCESS_TTL)
@@ -948,6 +950,11 @@ export class AuthService {
    */
   async socialLogin(dto: SocialLoginDto) {
     const profile = await this.socialVerifier.verify(dto.provider, dto.idToken, dto.displayName);
+    // Replay protection: before any database read or write.
+    await this.socialReplay.assertFresh(profile, dto.idToken, {
+      purpose: SocialPurpose.LOGIN,
+      nonce: dto.nonce,
+    });
 
     let user = await this.prisma.user.findUnique({ where: this.subWhere(profile) });
     let isNewUser = false;
@@ -992,6 +999,12 @@ export class AuthService {
    */
   async linkSocial(userId: string, dto: SocialLoginDto) {
     const profile = await this.socialVerifier.verify(dto.provider, dto.idToken, dto.displayName);
+    // Replay protection: before any database read or write; the nonce must belong to this user.
+    await this.socialReplay.assertFresh(profile, dto.idToken, {
+      purpose: SocialPurpose.LINK,
+      userId,
+      nonce: dto.nonce,
+    });
 
     const owner = await this.prisma.user.findUnique({ where: this.subWhere(profile) });
     if (owner && owner.id !== userId) {

@@ -129,6 +129,18 @@ redis.call('HSET', KEYS[1], ARGV[1], string.format('%d', value))
 return value
 `;
 
+/**
+ * Read and delete a record in one step: the first caller gets the fields, every later one an
+ * empty reply. Returns the flat field/value list (empty when the record is missing).
+ */
+export const RECORD_CONSUME_SCRIPT = `
+local fields = redis.call('HGETALL', KEYS[1])
+if #fields > 0 then
+  redis.call('DEL', KEYS[1])
+end
+return fields
+`;
+
 interface MemoryRecord {
   fields: RecordFields;
   expiresAt: number;
@@ -144,12 +156,16 @@ export class RecordStoreService {
 
   constructor(private readonly redis: RedisService) {}
 
-  /** Create (or overwrite) a record that disappears after `ttlMs`. */
-  async create(key: string, fields: RecordFields, ttlMs: number): Promise<void> {
+  /**
+   * Create (or overwrite) a record that disappears after `ttlMs`. Resolves true when it was stored
+   * in Redis (visible to every instance), false when only this process holds it (fallback).
+   */
+  async create(key: string, fields: RecordFields, ttlMs: number): Promise<boolean> {
     const stored = await this.tryRedis('create', () => this.redis.hsetWithTtl(key, fields, ttlMs));
-    if (stored?.value) return;
+    if (stored?.value) return true;
     this.sweep();
     this.memory.set(key, { fields: { ...fields }, expiresAt: Date.now() + ttlMs });
+    return false;
   }
 
   /** The record, or null when it does not exist (or has expired). */
@@ -163,6 +179,34 @@ export class RecordStoreService {
   async delete(key: string): Promise<void> {
     this.memory.delete(key);
     await this.tryRedis('delete', () => this.redis.del(key));
+  }
+
+  /**
+   * Claim `key` for `ttlMs`: true for exactly one caller (across instances), false for everyone
+   * else until the claim expires. Used to burn single-use values such as ID tokens.
+   */
+  async claimOnce(key: string, ttlMs: number): Promise<boolean> {
+    const stored = await this.tryRedis('claim', () => this.redis.setIfAbsent(key, '1', ttlMs));
+    if (stored && stored.value !== null) return stored.value;
+    if (this.live(key)) return false;
+    this.sweep();
+    this.memory.set(key, { fields: {}, expiresAt: Date.now() + ttlMs });
+    return true;
+  }
+
+  /**
+   * Read and delete a record in one atomic step (single-use records such as nonces): the first
+   * caller gets its fields, any later or concurrent caller gets null.
+   */
+  async consume(key: string): Promise<RecordFields | null> {
+    const stored = await this.tryRedis('consume', () =>
+      this.redis.runScript<Array<number | string>>(RECORD_CONSUME_SCRIPT, [key], [])
+    );
+    if (stored && stored.value !== null) return this.parseFields(stored.value);
+    const record = this.live(key);
+    if (!record) return null;
+    this.memory.delete(key);
+    return { ...record.fields };
   }
 
   /** Overwrite one field of an existing record; false when the record is gone. */
@@ -230,6 +274,15 @@ export class RecordStoreService {
       this.warnFallback();
       return undefined;
     }
+  }
+
+  private parseFields(reply: ReadonlyArray<number | string>): RecordFields | null {
+    if (reply.length === 0) return null;
+    const record: RecordFields = {};
+    for (let i = 0; i + 1 < reply.length; i += 2) {
+      record[String(reply[i])] = String(reply[i + 1]);
+    }
+    return record;
   }
 
   private parseReserve(reply: Array<number | string>): ReserveResult {
