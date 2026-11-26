@@ -59,7 +59,6 @@ export const EMAIL_WIDE = {
 
 // Kept for existing callers / specs
 export const LOGIN_MAX_FAILURES = PAIR_POLICY.maxFailures;
-export const LOGIN_FAILURE_WINDOW_SECONDS = PAIR_POLICY.windowSeconds;
 export const LOGIN_BASE_LOCK_SECONDS = PAIR_POLICY.baseLockSeconds;
 export const LOGIN_MAX_LOCK_SECONDS = PAIR_POLICY.maxLockSeconds;
 

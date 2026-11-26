@@ -61,9 +61,6 @@ const configureNow = (): boolean => {
   return configured;
 };
 
-/** Configure RevenueCat once. Returns false when purchases are disabled. */
-export const configurePurchases = (): boolean => configureNow();
-
 export const isPurchasesAvailable = (): boolean => configured || !!apiKey();
 
 /** Make RevenueCat's app user id equal desiredUserId. Throws if it cannot. */

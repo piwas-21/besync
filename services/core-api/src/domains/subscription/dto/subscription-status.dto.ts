@@ -40,11 +40,3 @@ export class SubscriptionStatusDto {
   @ApiProperty({ type: SubscriptionLimitsDto })
   limits!: SubscriptionLimitsDto;
 }
-
-export class RevenueCatWebhookResultDto {
-  @ApiProperty({ enum: ['processed', 'duplicate', 'ignored'] })
-  status!: 'processed' | 'duplicate' | 'ignored';
-
-  @ApiPropertyOptional()
-  reason?: string;
-}

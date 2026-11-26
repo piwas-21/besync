@@ -55,10 +55,6 @@ export class RecordConsentDto {
   version?: string;
 }
 
-export class DataExportRequestDto {
-  // No body required — user ID comes from JWT
-}
-
 /**
  * Proof of recent authentication for account deletion: the account password, OR (for accounts that
  * signed in with Google/Apple and have no password) a fresh ID token of the linked provider.

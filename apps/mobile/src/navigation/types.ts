@@ -13,16 +13,6 @@ export type AuthStackParamList = {
   Onboarding: undefined;
 };
 
-export type OnboardingStepParamList = {
-  NameStep: undefined;
-  BirthdayStep: undefined;
-  GenderStep: undefined;
-  IntentionStep: undefined;
-  BioStep: undefined;
-  PhotoStep: undefined;
-  CompletionStep: undefined;
-};
-
 export type MainTabParamList = {
   Home: undefined;
   Discover: undefined;
