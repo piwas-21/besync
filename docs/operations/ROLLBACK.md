@@ -1,6 +1,6 @@
 # Rollback: BeSync core API
 
-Target-neutral. See [RUNBOOK.md](RUNBOOK.md) for the deploy steps and [ALERTS.md](ALERTS.md) for the triggers.
+Target-neutral. See [RUNBOOK.md](RUNBOOK.md) for the deploy steps and [ALERTS.md](ALERTS.md) for the triggers. On Scaleway Kapsule the concrete image rollback commands (`kubectl rollout undo`, `set image` with an old commit tag) are in [DEPLOY.md](DEPLOY.md#rollback); migrations stay forward-only there too.
 
 ## When to roll back
 

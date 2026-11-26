@@ -1,0 +1,23 @@
+# Only core-api may call ai-service. Enforced when the cluster CNI supports NetworkPolicy
+# (Kapsule uses Cilium when created with cni = "cilium", as infra/scaleway does).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: ai-service-allow-core-api
+  labels:
+    app.kubernetes.io/name: ai-service
+    besync.app/phase: app
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: ai-service
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: core-api
+      ports:
+        - protocol: TCP
+          port: 8001

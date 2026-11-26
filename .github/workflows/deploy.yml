@@ -1,0 +1,225 @@
+name: Deploy
+
+# Manual deploy to Scaleway Kapsule (nl-ams). Never runs on push. Pick the environment when you
+# start the run; the GitHub Environment of the same name holds its secrets and variables, and its
+# "required reviewers" rule is the approval gate (turn it on for production).
+# Setup and rollback: docs/operations/DEPLOY.md
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: Environment to deploy the selected commit to
+        type: choice
+        required: true
+        default: staging
+        options:
+          - staging
+          - production
+
+permissions:
+  contents: read
+
+# One deploy per environment at a time; a second run waits instead of cancelling the first.
+concurrency:
+  group: deploy-${{ inputs.environment }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Deploy ${{ inputs.environment }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: ${{ inputs.environment }}
+    env:
+      DEPLOY_ENV: ${{ inputs.environment }}
+      # The deployer secret key (secrets.SCW_SECRET_KEY) is deliberately NOT here: it is passed only
+      # to the three steps that need it (validate, registry login, kubeconfig).
+      # Variables (not secret): IDs and names from `terraform output`.
+      SCW_REGION: nl-ams
+      SCW_K8S_CLUSTER_ID: ${{ vars.SCW_K8S_CLUSTER_ID }}
+      SCW_REGISTRY_NAMESPACE: ${{ vars.SCW_REGISTRY_NAMESPACE }}
+      API_BASE_URL: ${{ vars.API_BASE_URL }}
+      REGISTRY_HOST: rg.nl-ams.scw.cloud
+      IMAGE_TAG: ${{ github.sha }}
+    steps:
+      # Pins are the same commit as ci.yml.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Validate inputs and configuration
+        env:
+          # Secret key of the deployer IAM application (infra/scaleway/iam.tf). Only checked here.
+          SCW_SECRET_KEY: ${{ secrets.SCW_SECRET_KEY }}
+        run: |
+          set -euo pipefail
+          case "$DEPLOY_ENV" in
+            staging|production) ;;
+            *) echo "::error::Unknown environment '$DEPLOY_ENV'"; exit 1 ;;
+          esac
+          # Production only from main or a release tag. The GitHub Environment's deployment branch
+          # rule enforces the same (DEPLOY.md); this is the second lock.
+          if [ "$DEPLOY_ENV" = production ]; then
+            case "$GITHUB_REF" in
+              refs/heads/main|refs/tags/v*) ;;
+              *) echo "::error::Production deploys must run from main or a v* tag, not $GITHUB_REF"; exit 1 ;;
+            esac
+          fi
+          for name in SCW_SECRET_KEY SCW_K8S_CLUSTER_ID SCW_REGISTRY_NAMESPACE; do
+            if [ -z "${!name}" ]; then
+              echo "::error::$name is not set in the '$DEPLOY_ENV' GitHub Environment (see docs/operations/DEPLOY.md)"
+              exit 1
+            fi
+          done
+          echo "NAMESPACE=besync-$DEPLOY_ENV" >> "$GITHUB_ENV"
+          echo "IMAGE_PREFIX=$REGISTRY_HOST/$SCW_REGISTRY_NAMESPACE" >> "$GITHUB_ENV"
+
+      - name: Log in to the Scaleway registry
+        env:
+          SCW_SECRET_KEY: ${{ secrets.SCW_SECRET_KEY }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$SCW_SECRET_KEY" | docker login "$REGISTRY_HOST" --username nologin --password-stdin
+
+      - name: Build and push images
+        run: |
+          set -euo pipefail
+          docker build --target production -t "$IMAGE_PREFIX/core-api:$IMAGE_TAG" services/core-api
+          docker build --target migrate -t "$IMAGE_PREFIX/core-api-migrate:$IMAGE_TAG" services/core-api
+          docker build --target production -t "$IMAGE_PREFIX/ai-service:$IMAGE_TAG" services/ai-service
+          docker push "$IMAGE_PREFIX/core-api:$IMAGE_TAG"
+          docker push "$IMAGE_PREFIX/core-api-migrate:$IMAGE_TAG"
+          docker push "$IMAGE_PREFIX/ai-service:$IMAGE_TAG"
+
+      - name: Get kubeconfig
+        env:
+          SCW_SECRET_KEY: ${{ secrets.SCW_SECRET_KEY }}
+        run: |
+          set -euo pipefail
+          kubeconfig="$RUNNER_TEMP/kubeconfig"
+          umask 077
+          # Ask for the redacted kubeconfig (no legacy admin token inside) and authenticate with the
+          # IAM secret key of the deployer application instead. The key goes to curl on stdin, not
+          # on the command line.
+          response="$(printf 'X-Auth-Token: %s\n' "$SCW_SECRET_KEY" | curl --fail --silent --show-error \
+            --header @- \
+            "https://api.scaleway.com/k8s/v1/regions/$SCW_REGION/clusters/$SCW_K8S_CLUSTER_ID/kubeconfig?redacted=true")"
+          # The API answers with JSON holding the base64 file in `content`; accept a raw file too.
+          if printf '%s' "$response" | jq -e '.content' > /dev/null 2>&1; then
+            printf '%s' "$response" | jq -r '.content' | base64 --decode > "$kubeconfig"
+          else
+            printf '%s' "$response" > "$kubeconfig"
+          fi
+          kube_user="$(kubectl config view --kubeconfig "$kubeconfig" --output jsonpath='{.users[0].name}')"
+          if [ -z "$kube_user" ]; then
+            echo "::error::The redacted kubeconfig has no user entry to attach the IAM key to"
+            exit 1
+          fi
+          kubectl config set-credentials "$kube_user" --kubeconfig "$kubeconfig" --token="$SCW_SECRET_KEY" > /dev/null
+          echo "KUBECONFIG=$kubeconfig" >> "$GITHUB_ENV"
+
+      - name: Render manifests with the new image tags
+        run: |
+          set -euo pipefail
+          # Temporary kustomization next to the overlays that pins the three images to this commit.
+          render_dir="deploy/k8s/.ci-render"
+          mkdir -p "$render_dir"
+          cat > "$render_dir/kustomization.yaml" <<EOF
+          apiVersion: kustomize.config.k8s.io/v1beta1
+          kind: Kustomization
+          resources:
+            - ../overlays/$DEPLOY_ENV
+          images:
+            - name: besync/core-api
+              newName: $IMAGE_PREFIX/core-api
+              newTag: $IMAGE_TAG
+            - name: besync/core-api-migrate
+              newName: $IMAGE_PREFIX/core-api-migrate
+              newTag: $IMAGE_TAG
+            - name: besync/ai-service
+              newName: $IMAGE_PREFIX/ai-service
+              newTag: $IMAGE_TAG
+          EOF
+          kubectl kustomize "$render_dir" > "$RUNNER_TEMP/rendered.yaml"
+          # Every resource needs a besync.app/phase label, or it would be skipped below.
+          kinds="$(grep -c '^kind:' "$RUNNER_TEMP/rendered.yaml")"
+          phases="$(grep -c 'besync.app/phase:' "$RUNNER_TEMP/rendered.yaml")"
+          if [ "$kinds" != "$phases" ]; then
+            echo "::error::$kinds resources but $phases carry a besync.app/phase label"
+            exit 1
+          fi
+          # Placeholders that must be replaced in the overlay first (Project ID, load balancer IP ID).
+          if grep -q '00000000-0000-0000-0000-000000000000' "$RUNNER_TEMP/rendered.yaml"; then
+            echo "::error::The overlay still contains the all-zero placeholder ID (SecretStore projectId or scw-loadbalancer-ip-ids); see docs/operations/DEPLOY.md"
+            exit 1
+          fi
+          if grep -q 'REPLACE_WITH' "$RUNNER_TEMP/rendered.yaml"; then
+            echo "::error::The rendered manifests still contain a REPLACE_WITH placeholder"
+            exit 1
+          fi
+
+      - name: Apply namespace, config and secret mappings
+        run: |
+          set -euo pipefail
+          kubectl apply -f "$RUNNER_TEMP/rendered.yaml" -l besync.app/phase=config
+          # core-api-core holds JWT_SECRET, VAULT_ENCRYPTION_SECRET, DATABASE_URL and REDIS_URL.
+          # scw-registry is the image pull secret, built by External Secrets Operator from the
+          # READ-ONLY registry-puller key in Secret Manager. The deploy key is never put in the cluster.
+          kubectl --namespace "$NAMESPACE" wait --for=condition=Ready \
+            externalsecret/core-api-core externalsecret/scw-registry --timeout=180s
+          kubectl --namespace "$NAMESPACE" get externalsecrets
+
+      - name: Run database migrations
+        run: |
+          set -euo pipefail
+          # Jobs are immutable: remove the previous one, then create it with the new image.
+          kubectl --namespace "$NAMESPACE" delete job core-api-migrate --ignore-not-found --wait=true
+          kubectl apply -f "$RUNNER_TEMP/rendered.yaml" -l besync.app/phase=migrate
+          deadline=$((SECONDS + 900))
+          while true; do
+            succeeded="$(kubectl --namespace "$NAMESPACE" get job core-api-migrate -o jsonpath='{.status.succeeded}')"
+            failed="$(kubectl --namespace "$NAMESPACE" get job core-api-migrate -o jsonpath='{.status.failed}')"
+            if [ "${succeeded:-0}" -ge 1 ]; then
+              echo "Migration job completed"
+              break
+            fi
+            if [ "${failed:-0}" -ge 1 ] || [ "$SECONDS" -ge "$deadline" ]; then
+              echo "::error::Migration job failed or timed out; the API was NOT rolled out"
+              kubectl --namespace "$NAMESPACE" logs job/core-api-migrate --tail=200 || true
+              kubectl --namespace "$NAMESPACE" describe job core-api-migrate || true
+              exit 1
+            fi
+            sleep 5
+          done
+          kubectl --namespace "$NAMESPACE" logs job/core-api-migrate --tail=100
+
+      - name: Roll out the new images
+        run: |
+          set -euo pipefail
+          # The rendered manifests carry the new image tags, so this sets the images and starts the
+          # rolling update (maxUnavailable 0).
+          kubectl apply -f "$RUNNER_TEMP/rendered.yaml" -l besync.app/phase=app
+          kubectl --namespace "$NAMESPACE" rollout status deployment/ai-service --timeout=300s
+          kubectl --namespace "$NAMESPACE" rollout status deployment/core-api --timeout=600s
+          kubectl --namespace "$NAMESPACE" get deployments,pods,service
+
+      - name: Smoke test
+        if: ${{ vars.API_BASE_URL != '' }}
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --retry 10 --retry-delay 6 --retry-all-errors \
+            "$API_BASE_URL/api/v1/health/ready"
+
+      - name: Show cluster state after a failure
+        if: ${{ failure() && env.KUBECONFIG != '' }}
+        run: |
+          # No automatic rollback: a stuck rollout keeps the old pods serving (maxUnavailable 0).
+          # A migration that already ran stays (migrations are forward-only, ROLLBACK.md).
+          kubectl --namespace "$NAMESPACE" get pods || true
+          kubectl --namespace "$NAMESPACE" get events --sort-by=.lastTimestamp | tail -n 30 || true
+          echo "::warning::Deploy failed. To go back: kubectl -n $NAMESPACE rollout undo deployment/core-api (docs/operations/DEPLOY.md, Rollback)"
+
+      - name: Remove local credentials
+        if: always()
+        run: |
+          rm -rf "$RUNNER_TEMP/kubeconfig" "$RUNNER_TEMP/rendered.yaml" deploy/k8s/.ci-render
+          docker logout "$REGISTRY_HOST" || true

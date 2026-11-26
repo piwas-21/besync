@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: besync-staging
+  labels:
+    besync.app/phase: config
+    besync.app/environment: staging

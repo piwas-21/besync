@@ -1,0 +1,27 @@
+# Enable HTTPS on the core-api load balancer. NOT active until the `patches` line in
+# kustomization.yaml is uncommented. Steps (DEPLOY.md, "DNS and TLS"):
+#   1. Point the API hostname at the load balancer IP.
+#   2. Create a Let's Encrypt certificate on that load balancer for the hostname.
+#   3. Put the certificate ID below (an ID, not a secret), uncomment the patch, deploy.
+#
+# The certificate is bound to port 443 only (CCM per-port syntax `<port>:<certificate id>`; several
+# certificates: `443:<id>,<id>`). The 443 frontend terminates TLS and speaks plain HTTP to the pods,
+# like port 80. Port 80 stays available (redirect to HTTPS is configured on the load balancer
+# frontend, see DEPLOY.md).
+apiVersion: v1
+kind: Service
+metadata:
+  name: core-api
+  annotations:
+    service.beta.kubernetes.io/scw-loadbalancer-protocol-http: "80,443"
+    service.beta.kubernetes.io/scw-loadbalancer-certificate-ids: "443:REPLACE_WITH_LB_CERTIFICATE_ID"
+spec:
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+      protocol: TCP
+    - name: https
+      port: 443
+      targetPort: http
+      protocol: TCP
