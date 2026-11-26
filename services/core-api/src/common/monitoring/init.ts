@@ -26,8 +26,8 @@ function readPackageVersion(): string | undefined {
 }
 
 /**
- * Release tag for error reports: `SENTRY_RELEASE` when set, else the commit in `GIT_SHA` (set by
- * the build or deploy pipeline), else `besync-core-api@<package version>`.
+ * Release tag for error reports: `SENTRY_RELEASE` when set, else `besync-core-api@<GIT_SHA>` (the
+ * commit, set by the build or deploy pipeline), else `besync-core-api@<package version>`.
  */
 export function resolveRelease(
   env: NodeJS.ProcessEnv = process.env,
@@ -36,7 +36,7 @@ export function resolveRelease(
   const explicit = env.SENTRY_RELEASE?.trim();
   if (explicit) return explicit;
   const sha = env.GIT_SHA?.trim();
-  if (sha) return sha;
+  if (sha) return `${RELEASE_NAME}@${sha}`;
   const version = readVersion();
   return version ? `${RELEASE_NAME}@${version}` : undefined;
 }

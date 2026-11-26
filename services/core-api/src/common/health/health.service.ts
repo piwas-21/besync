@@ -57,8 +57,19 @@ export class HealthService {
 
   private async checkPostgres(): Promise<DependencyStatus> {
     try {
+      // Bounded in the database too (statement_timeout, local to this transaction): a hung query
+      // is cancelled server-side and gives its pool connection back, not just abandoned by the
+      // JS timer.
       await withTimeout(
-        Promise.resolve(this.prisma.$queryRaw`SELECT 1`),
+        Promise.resolve(
+          this.prisma.$transaction(
+            async (tx) => {
+              await tx.$queryRaw`SELECT set_config('statement_timeout', ${String(READINESS_CHECK_TIMEOUT_MS)}, true)`;
+              await tx.$queryRaw`SELECT 1`;
+            },
+            { maxWait: READINESS_CHECK_TIMEOUT_MS, timeout: READINESS_CHECK_TIMEOUT_MS * 2 }
+          )
+        ),
         READINESS_CHECK_TIMEOUT_MS
       );
       return 'ok';

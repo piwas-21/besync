@@ -121,7 +121,9 @@ describe('resolveRelease', () => {
   });
 
   it('falls back to GIT_SHA, then the package version', () => {
-    expect(resolveRelease(env({ GIT_SHA: 'abc123' }), () => '1.2.3')).toBe('abc123');
+    expect(resolveRelease(env({ GIT_SHA: 'abc123' }), () => '1.2.3')).toBe(
+      'besync-core-api@abc123'
+    );
     expect(resolveRelease(env({ SENTRY_RELEASE: '  ' }), () => '1.2.3')).toBe(
       'besync-core-api@1.2.3'
     );

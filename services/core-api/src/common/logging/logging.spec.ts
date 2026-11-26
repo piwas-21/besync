@@ -169,10 +169,30 @@ describe('redactValue', () => {
       'port 55432 db 0',
       'v0.0.1 and 0.123456789',
       'ip 192.168.0.1',
-      'host 127.0.0.1:0612345678',
+      'host 127.0.0.1:5432 and localhost:3000',
+      'at 08:30:00 on 05-01-2026 08:30',
+      'on 01.02.2026 10:30',
+      'id 01234567-8901-4abc-8def-0123456789ab',
+      'ip 10.0.0.1:8080',
       'count 1234567890123456',
     ])('leaves %s alone', (text) => {
       expect(redactValue(text)).toBe(text);
+    });
+
+    it.each([
+      ['phone:0612345678', 'phone:[Redacted]'],
+      ['tel:0612345678', 'tel:[Redacted]'],
+      ['GET /users/0612345678', 'GET /users/[Redacted]'],
+      ['"phone":"06 12345678"', '"phone":"[Redacted]"'],
+    ])('masks a number after a colon or slash: %s', (text, expected) => {
+      expect(redactValue(text)).toBe(expected);
+    });
+
+    it('stays linear on long digit and separator runs (no ReDoS)', () => {
+      const hostile = '0' + '1 '.repeat(50_000) + 'x';
+      const started = Date.now();
+      redactValue(hostile);
+      expect(Date.now() - started).toBeLessThan(1000);
     });
 
     it('does not swallow neighbouring numbers', () => {

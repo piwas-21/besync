@@ -10,6 +10,7 @@ import { AddressInfo } from 'net';
 import { Server } from 'socket.io';
 import { io as connectClient, Socket as ClientSocket } from 'socket.io-client';
 import { createAdapter } from '@socket.io/redis-adapter';
+import * as redisAdapterModule from '@socket.io/redis-adapter';
 import { adapterClients, createMockClient, MockRedisClient } from './testing/mock-redis';
 import {
   RedisIoAdapter,
@@ -235,6 +236,39 @@ describe('Socket.IO Redis adapter across two instances', () => {
 
       expect(server.of('/chat').adapter.constructor.name).toBe('RedisAdapter');
       await new Promise((resolve) => server.close(() => resolve(undefined)));
+    });
+
+    it('createIOServer hands createAdapter the wrapped publisher and subscriber', async () => {
+      const spy = jest.spyOn(redisAdapterModule, 'createAdapter');
+      const dataset = createMockClient();
+      const pub = dataset as never as { publish: jest.Mock };
+      const sub = dataset.duplicate() as never as {
+        subscribe: jest.Mock;
+        psubscribe: jest.Mock;
+      };
+      const closedError = new Error('Connection is closed.');
+      sub.subscribe = jest.fn().mockRejectedValue(closedError);
+      sub.psubscribe = jest.fn().mockRejectedValue(closedError);
+      const adapter = new RedisIoAdapter(createServer() as never, {
+        pub: pub as never,
+        sub: sub as never,
+      });
+
+      const server = adapter.createIOServer(0) as Server;
+
+      try {
+        const [pubArg, subArg] = spy.mock.calls[0] as unknown as [
+          unknown,
+          { subscribe: (...a: unknown[]) => Promise<unknown> },
+        ];
+        expect(pubArg).not.toBe(pub);
+        expect(subArg).not.toBe(sub);
+        // the wrapped subscriber turns the rejection into a resolved 0 instead of an unhandled one
+        await expect(subArg.subscribe('chan')).resolves.toBe(0);
+      } finally {
+        spy.mockRestore();
+        await new Promise((resolve) => server.close(() => resolve(undefined)));
+      }
     });
 
     it('useRedisSocketAdapter installs the adapter only when REDIS_URL is set', () => {
