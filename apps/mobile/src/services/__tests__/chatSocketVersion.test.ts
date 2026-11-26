@@ -45,7 +45,8 @@ const mockIo = jest.fn((..._args: unknown[]) => {
 jest.mock('socket.io-client', () => ({ io: (...a: unknown[]) => mockIo(...a) }));
 
 import { getChatSocket } from '../chatSocket';
-import { isUpdateRequired } from '../../api/appVersion';
+import { isUpdateRequired, markUpdateRequired } from '../../api/appVersion';
+import { endSession } from '../../api/sessionEvents';
 
 beforeEach(() => {
   mockFresh.mockResolvedValue('tok1');
@@ -66,5 +67,15 @@ describe('chatSocket app version', () => {
     await s.fire('connect_error', { data: { code: 'APP_UPDATE_REQUIRED' } });
     expect(isUpdateRequired()).toBe(true);
     expect(mockRefresh).not.toHaveBeenCalled();
+  });
+
+  it('recover: a refresh failing with the update flag set retires the socket without ending the session', async () => {
+    markUpdateRequired();
+    const sock = (await getChatSocket()) as unknown as FakeSocket;
+    mockRefresh.mockRejectedValue({ isAxiosError: true, response: { status: 426 } });
+    await sock.fire('disconnect', 'io server disconnect');
+    expect(mockRefresh).toHaveBeenCalledTimes(1);
+    expect(endSession).not.toHaveBeenCalled();
+    expect(sock.disconnect).toHaveBeenCalled(); // retired
   });
 });

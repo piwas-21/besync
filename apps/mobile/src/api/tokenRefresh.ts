@@ -28,6 +28,9 @@ export const isRefreshRejected = (error: unknown): boolean => {
   if (error instanceof NoRefreshTokenError) return true;
   if (!axios.isAxiosError(error)) return false;
   const status = error.response?.status;
+  // 426 + APP_UPDATE_REQUIRED is "this build is too old", not "the session is over": keep the
+  // tokens (the blocking screen handles it). A bare 426 (proxy) keeps the plain 4xx handling.
+  if (isUpdateRequiredResponse(status, error.response?.data)) return false;
   return status !== undefined && status >= 400 && status < 500;
 };
 

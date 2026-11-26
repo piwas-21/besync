@@ -10,7 +10,7 @@ import { io, Socket } from 'socket.io-client';
 import { API_BASE_URL } from '../constants';
 import { getFreshAccessToken, isRefreshRejected, refreshAccessToken } from '../api/tokenRefresh';
 import { endSession, isLoggingOut } from '../api/sessionEvents';
-import { appInfoAuth, isUpdateRequiredCode, markUpdateRequired } from '../api/appVersion';
+import { appInfoAuth, isUpdateRequired, isUpdateRequiredCode, markUpdateRequired } from '../api/appVersion';
 
 // Mirrors services/core-api WS_EVENTS
 export const WS_EVENTS = {
@@ -144,6 +144,10 @@ const createSocket = async (): Promise<Socket> => {
         // client (clear tokens, close the socket, tell AuthContext) so nothing keeps retrying.
         retireSocket(created);
         void endSession();
+      } else if (isUpdateRequired()) {
+        // This build is too old: the update screen blocks the app, retrying cannot help.
+        // Tokens are kept (no session teardown).
+        retireSocket(created);
       } else {
         // Offline / server error: try again shortly (bounded by the recovery counter).
         setTimeout(() => void recover(), RECOVERY_RETRY_MS * recoveries);

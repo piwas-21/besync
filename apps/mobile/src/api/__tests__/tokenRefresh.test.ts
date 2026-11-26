@@ -186,6 +186,20 @@ describe('refreshAccessToken app version (T-054)', () => {
   });
 });
 
+describe('isRefreshRejected with 426 (T-054)', () => {
+  it('426 + APP_UPDATE_REQUIRED is not a rejected session (tokens kept)', () => {
+    expect(
+      isRefreshRejected({
+        isAxiosError: true,
+        response: { status: 426, data: { code: 'APP_UPDATE_REQUIRED' } },
+      }),
+    ).toBe(false);
+  });
+  it('a bare 426 keeps the plain 4xx handling (rejected)', () => {
+    expect(isRefreshRejected({ isAxiosError: true, response: { status: 426, data: {} } })).toBe(true);
+  });
+});
+
 describe('getFreshAccessToken', () => {
   it('returns null with no stored token', async () => {
     mockGetAccess.mockResolvedValue(null);
