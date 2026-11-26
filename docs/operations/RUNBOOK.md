@@ -1,6 +1,6 @@
 # Runbook: BeSync core API
 
-Target-neutral. No hosting platform is chosen yet (task T-032); the steps below apply to any place that runs a Docker image. Related: [ROLLBACK.md](ROLLBACK.md), [ALERTS.md](ALERTS.md), [../ENVIRONMENT.md](../ENVIRONMENT.md).
+Mostly target-neutral: the steps below apply to any place that runs a Docker image. Hosting is Scaleway Kapsule (nl-ams); setup, deploy and rollback by image tag are in [DEPLOY.md](DEPLOY.md). Related: [ROLLBACK.md](ROLLBACK.md), [ALERTS.md](ALERTS.md), [../ENVIRONMENT.md](../ENVIRONMENT.md).
 
 ## Facts
 

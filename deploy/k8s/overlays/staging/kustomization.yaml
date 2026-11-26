@@ -1,0 +1,37 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+# Staging: 1 core-api replica, base resource sizes. Render with:
+#   kubectl kustomize deploy/k8s/overlays/staging
+namespace: besync-staging
+
+resources:
+  - ../../base
+  - namespace.yaml
+
+# Images keep their logical names here. The deploy workflow rewrites them to
+# <registry>/<name>:<git sha>; for a manual deploy see docs/operations/DEPLOY.md.
+
+configMapGenerator:
+  - name: core-api-config
+    behavior: merge
+    literals:
+      - SENTRY_ENVIRONMENT=staging
+      # Accept RevenueCat sandbox purchases (TestFlight / Play test builds). Never in production.
+      - REVENUECAT_ALLOW_SANDBOX=true
+      # PLACEHOLDER hostnames: replace with the real staging domain before the first deploy.
+      - CORS_ORIGINS=https://staging.besync.app
+      - EMAIL_VERIFICATION_URL=https://staging.besync.app/verify-email
+      - PASSWORD_RESET_URL=https://staging.besync.app/reset-password
+
+patches:
+  # The Scaleway Project that holds the STAGING secrets (Project ID, not a secret).
+  - target:
+      kind: SecretStore
+      name: scaleway
+    patch: |-
+      - op: replace
+        path: /spec/provider/scaleway/projectId
+        value: 00000000-0000-0000-0000-000000000000
+  # TLS on the load balancer: uncomment after creating the certificate (DEPLOY.md, "DNS and TLS").
+  # - path: service-tls.patch.yaml

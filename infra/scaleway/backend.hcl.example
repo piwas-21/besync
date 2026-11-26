@@ -1,0 +1,24 @@
+# Copy to backend.staging.hcl / backend.production.hcl (both are git-ignored) and fill in the
+# bucket. Use one state key per environment so the two environments never share state.
+#
+# The access key and secret key are NOT written here. Export the Scaleway API key of the
+# state-bucket user as the standard AWS variables before `terraform init`:
+#   export AWS_ACCESS_KEY_ID=<Scaleway access key>
+#   export AWS_SECRET_ACCESS_KEY=<Scaleway secret key>
+#
+# The bucket must be private, in nl-ams, with versioning on. It holds the Terraform state, which
+# contains the database and Redis passwords (a limitation of the Scaleway provider).
+bucket = "REPLACE_WITH_STATE_BUCKET_NAME"
+key    = "besync/ENVIRONMENT/terraform.tfstate"
+region = "nl-ams"
+
+endpoints = {
+  s3 = "https://s3.nl-ams.scw.cloud"
+}
+
+# Scaleway Object Storage is S3 compatible but is not AWS: skip the AWS-only checks.
+skip_credentials_validation = true
+skip_region_validation      = true
+skip_requesting_account_id  = true
+skip_metadata_api_check     = true
+skip_s3_checksum            = true

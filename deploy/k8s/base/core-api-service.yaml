@@ -1,0 +1,47 @@
+# Public entry point: a Scaleway Load Balancer created by the Scaleway cloud controller manager.
+#
+# - protocol-http "80": the load balancer works in HTTP mode, so it appends X-Forwarded-For (the
+#   app trusts one hop, TRUST_PROXY=1) and passes WebSocket upgrades (the mobile chat uses
+#   Socket.IO with websocket-only transport).
+# - timeout-client / timeout-server / timeout-tunnel: raised so idle WebSocket connections are not
+#   cut after the default of a few minutes (the load balancer tunnel timeout defaults to 15
+#   minutes). Socket.IO pings keep the tunnel alive well inside this.
+# - The nodes have no public IP, so the load balancer must reach them over the cluster's private
+#   network. The cloud controller is expected to attach it to that network on its own; if not, the
+#   backends show as down (see DEPLOY.md, "Verify before launch").
+# - No sticky sessions: Socket.IO rooms are shared through the Redis adapter.
+#
+# TLS is added in a second step, after the DNS name exists and a certificate has been created on
+# the load balancer: see the commented `service-tls.patch.yaml` line in each overlay and
+# docs/operations/DEPLOY.md. Until then the load balancer serves plain HTTP on port 80 only.
+#
+# Annotation names follow the Scaleway cloud controller manager documentation as remembered when
+# this was written; verify them against the version Kapsule runs (DEPLOY.md, "Verify before launch").
+apiVersion: v1
+kind: Service
+metadata:
+  name: core-api
+  labels:
+    app.kubernetes.io/name: core-api
+    besync.app/phase: app
+  annotations:
+    service.beta.kubernetes.io/scw-loadbalancer-protocol-http: "80"
+    service.beta.kubernetes.io/scw-loadbalancer-timeout-client: "1h"
+    service.beta.kubernetes.io/scw-loadbalancer-timeout-server: "1h"
+    service.beta.kubernetes.io/scw-loadbalancer-timeout-tunnel: "1h"
+    service.beta.kubernetes.io/scw-loadbalancer-timeout-connect: "5s"
+    service.beta.kubernetes.io/scw-loadbalancer-sticky-sessions: none
+    service.beta.kubernetes.io/scw-loadbalancer-health-check-type: http
+    service.beta.kubernetes.io/scw-loadbalancer-health-check-http-uri: /api/v1/health
+    service.beta.kubernetes.io/scw-loadbalancer-health-check-delay: 10s
+    service.beta.kubernetes.io/scw-loadbalancer-health-check-timeout: 5s
+    service.beta.kubernetes.io/scw-loadbalancer-health-check-max-retries: "3"
+spec:
+  type: LoadBalancer
+  selector:
+    app.kubernetes.io/name: core-api
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+      protocol: TCP

@@ -1,0 +1,13 @@
+# Keep at least one core-api pod during node drains and Kapsule upgrades.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: core-api
+  labels:
+    app.kubernetes.io/name: core-api
+    besync.app/phase: app
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: core-api

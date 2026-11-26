@@ -1,0 +1,47 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+# Shared manifests for core-api and ai-service. Overlays set the namespace, replica counts,
+# resources and per-environment config. Nothing here contains a secret value: secrets come from
+# Scaleway Secret Manager through External Secrets Operator (see externalsecrets.yaml).
+#
+# Resources carry a `besync.app/phase` label so the deploy workflow can apply them in order:
+#   config  namespace, ConfigMap, SecretStore, ExternalSecrets
+#   migrate the database migration Job
+#   app     Deployments, Services, NetworkPolicy, PodDisruptionBudget
+resources:
+  - secretstore.yaml
+  - externalsecrets.yaml
+  - migrate-job.yaml
+  - core-api-deployment.yaml
+  - core-api-service.yaml
+  - ai-service-deployment.yaml
+  - ai-service-service.yaml
+  - networkpolicy.yaml
+
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: besync
+    includeSelectors: false
+
+# Non-secret configuration. The name gets a content hash suffix, so a config change rolls the pods.
+# Overlays override single keys with `behavior: merge`.
+configMapGenerator:
+  - name: core-api-config
+    options:
+      labels:
+        besync.app/phase: config
+    literals:
+      - NODE_ENV=production
+      - PORT=3000
+      # One trusted proxy hop: the Scaleway load balancer in HTTP mode appends the client address to
+      # X-Forwarded-For. See docs/operations/DEPLOY.md before changing this.
+      - TRUST_PROXY=1
+      - LOG_LEVEL=info
+      - AI_SERVICE_URL=http://ai-service:8001
+      - AI_SERVICE_TIMEOUT=10000
+      - AWS_REGION=eu-central-1
+      - SENTRY_TRACES_SAMPLE_RATE=0.1
+      - REVENUECAT_ALLOW_SANDBOX=false
+      - VERIFICATION_DEV_AUTO_APPROVE=false
+      - EMAIL_FROM=noreply@besync.app

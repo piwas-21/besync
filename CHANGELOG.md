@@ -6,6 +6,7 @@ All notable changes to BeSync are documented here. Format: [Keep a Changelog](ht
 
 ### Added
 
+- Scaleway nl-ams deploy configuration, written but not applied: Terraform (`infra/scaleway`), kustomize manifests (`deploy/k8s`), manual deploy workflow and `docs/operations/DEPLOY.md` (T-038).
 - Faz 0 cleanup: CI pipeline, auth guard fixes, mobile type check, migration sync (T-002).
 - Safety: report and block API, enforcement, moderation queue (T-003); mobile report and block UI with a blocked list (T-003b); public profile screen with report and block, block propagation, legal rows in Settings (T-025).
 - Mobile chat thread screen with realtime messages (T-004).

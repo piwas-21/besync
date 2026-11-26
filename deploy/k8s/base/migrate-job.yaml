@@ -1,0 +1,53 @@
+# Database migration Job (Dockerfile target `migrate`, CMD `pnpm exec prisma migrate deploy`).
+#
+# Jobs are immutable, so the deploy workflow deletes this Job and applies it again for every
+# release with the new image tag, then waits for it to finish BEFORE the Deployments roll out.
+# `prisma migrate deploy` only applies pending migrations and is safe to repeat.
+#
+# Migrations are forward-only: see docs/operations/ROLLBACK.md.
+#
+# The migrate image has no non-root user (it is the pnpm build stage, and corepack's pnpm lives in
+# root's home), so it runs as root inside the container, with all capabilities dropped. It only
+# needs DATABASE_URL (the database user must be allowed to CREATE EXTENSION postgis and uuid-ossp
+# for the first migration).
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: core-api-migrate
+  labels:
+    app.kubernetes.io/name: core-api-migrate
+    besync.app/phase: migrate
+spec:
+  backoffLimit: 0
+  activeDeadlineSeconds: 900
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: core-api-migrate
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      imagePullSecrets:
+        - name: scw-registry
+      containers:
+        - name: migrate
+          image: besync/core-api-migrate:unset
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: core-api-core
+                  key: DATABASE_URL
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+            seccompProfile:
+              type: RuntimeDefault
