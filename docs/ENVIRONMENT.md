@@ -120,7 +120,8 @@ CI runs `pnpm check:env-example` (core-api), which fails if an env var read in `
 | --- | --- | --- | --- |
 | `SENTRY_DSN` | no | Enables error reporting. Use an EU project (DSN host ends in `.de.sentry.io`). | Unset (disabled) |
 | `SENTRY_ENVIRONMENT` | no | Environment tag. | `NODE_ENV` |
-| `SENTRY_RELEASE` | no | Release tag, for example `besync-core-api@0.0.1`. | Unset |
+| `SENTRY_RELEASE` | no | Release tag, for example `besync-core-api@0.0.1`. | `GIT_SHA` when set, else `besync-core-api@<version in package.json>` |
+| `GIT_SHA` | no | Commit of the build (set by CI or the deploy pipeline). Used as the Sentry release when `SENTRY_RELEASE` is unset. | Unset |
 | `SENTRY_TRACES_SAMPLE_RATE` | no | Tracing sample rate, 0 to 1. | `0.1` |
 
 ### Premium (RevenueCat)

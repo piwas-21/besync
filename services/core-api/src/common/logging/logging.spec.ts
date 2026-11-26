@@ -142,6 +142,44 @@ describe('redactValue', () => {
     expect(input.password).toBe('x');
   });
 
+  describe('phone numbers in free text', () => {
+    it.each([
+      '+31612345678',
+      '+31 6 1234 5678',
+      '+31-6-12345678',
+      '+44 (0)20 7946 0958',
+      '06 12345678',
+      '06-12345678',
+      '0612345678',
+      '06.12.34.56.78',
+      '0031612345678',
+    ])('masks %s', (phone) => {
+      expect(redactValue(`call ${phone} now`)).toBe('call [Redacted] now');
+      expect(redactValue(`call ${phone}`)).toBe('call [Redacted]');
+    });
+
+    it.each([
+      'ts 1700000000000',
+      'ts 1700000000',
+      'at 2026-11-26T10:20:30.123Z',
+      'at 2026-01-05 09:00:00',
+      'id 550e8400-e29b-41d4-a716-446655440000',
+      'id 0123-4567-89ab-cdef',
+      'user 12345678',
+      'port 55432 db 0',
+      'v0.0.1 and 0.123456789',
+      'ip 192.168.0.1',
+      'host 127.0.0.1:0612345678',
+      'count 1234567890123456',
+    ])('leaves %s alone', (text) => {
+      expect(redactValue(text)).toBe(text);
+    });
+
+    it('does not swallow neighbouring numbers', () => {
+      expect(redactValue('06 12345678 1700000000000')).toBe('[Redacted] 1700000000000');
+    });
+  });
+
   it('exposes pino paths for auth and cookie headers', () => {
     expect(PINO_REDACT_PATHS).toEqual(
       expect.arrayContaining(['req.headers.authorization', 'req.headers.cookie'])

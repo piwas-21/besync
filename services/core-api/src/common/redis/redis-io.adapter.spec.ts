@@ -11,7 +11,12 @@ import { Server } from 'socket.io';
 import { io as connectClient, Socket as ClientSocket } from 'socket.io-client';
 import { createAdapter } from '@socket.io/redis-adapter';
 import { adapterClients, createMockClient, MockRedisClient } from './testing/mock-redis';
-import { RedisIoAdapter, swallowPublishErrors, useRedisSocketAdapter } from './redis-io.adapter';
+import {
+  RedisIoAdapter,
+  swallowPublishErrors,
+  swallowSubscribeErrors,
+  useRedisSocketAdapter,
+} from './redis-io.adapter';
 import { ClusterRedisService } from './cluster-redis.service';
 
 interface Instance {
@@ -184,6 +189,36 @@ describe('Socket.IO Redis adapter across two instances', () => {
       // awaited calls (PUBSUB NUMSUB for fetchSockets) still REJECT, so callers can fall back
       await expect(safe.send_command('PUBSUB')).rejects.toThrow('Connection is closed');
       expect(safe.constructor.name).toBe('FakeClient'); // the adapter inspects it
+    });
+  });
+
+  describe('swallowSubscribeErrors (a closed subscriber must not crash the process)', () => {
+    class FakeSub {
+      status = 'end';
+      subscribe = jest.fn().mockRejectedValue(new Error('Connection is closed.'));
+      psubscribe = jest.fn().mockRejectedValue(new Error('Connection is closed.'));
+      unsubscribe = jest.fn().mockResolvedValue(2);
+      on = jest.fn();
+    }
+
+    it('a rejected SUBSCRIBE / PSUBSCRIBE is logged and resolves 0', async () => {
+      const sub = new FakeSub();
+      const safe = swallowSubscribeErrors(sub);
+
+      await expect(safe.subscribe(['a', 'b'])).resolves.toBe(0);
+      await expect(safe.psubscribe('chan*')).resolves.toBe(0);
+      expect(sub.subscribe).toHaveBeenCalledWith(['a', 'b']);
+      expect(sub.psubscribe).toHaveBeenCalledWith('chan*');
+    });
+
+    it('a successful call and every other member pass through', async () => {
+      const sub = new FakeSub();
+      const safe = swallowSubscribeErrors(sub);
+
+      await expect(safe.unsubscribe('a')).resolves.toBe(2);
+      safe.on('message', () => undefined);
+      expect(sub.on).toHaveBeenCalledWith('message', expect.any(Function));
+      expect(safe.status).toBe('end');
     });
   });
 

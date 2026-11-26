@@ -30,7 +30,15 @@ const SENSITIVE_KEYS = new Set([
 const EMAIL_RE = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
 const BEARER_RE = /\bBearer\s+[A-Za-z0-9._~+/=-]+/gi;
 const JWT_RE = /\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*/g;
-const PHONE_RE = /\+\d{8,15}\b/g;
+/**
+ * Phone numbers: international (`+` then 8-15 digits) or national (leading 0, 9-15 digits, so
+ * `0031...` too), with optional spaces, dots, dashes or brackets between digits. National
+ * numbers must not sit inside another token (uuid segments, dates, versions, host:port), and
+ * neither form may run into more digits or letters, so epoch timestamps (they start with 1-9)
+ * and long numeric ids are left alone.
+ */
+const PHONE_RE =
+  /(?:\+\d(?:[ .()-]{0,2}\d){7,14}|(?<![\w.:/+-])0\d(?:[ .()-]{0,2}\d){7,13})(?!\w)/g;
 
 /** Pino `redact` paths for the Fastify request logger (headers and bodies are never logged). */
 export const PINO_REDACT_PATHS = [
@@ -45,7 +53,7 @@ function normaliseKey(key: string): string {
   return key.toLowerCase().replace(/[-_]/g, '');
 }
 
-/** Masks emails, bearer tokens and JWTs inside free text. */
+/** Masks emails, bearer tokens, JWTs and phone numbers inside free text. */
 export function redactString(text: string): string {
   return text
     .replace(BEARER_RE, `Bearer ${REDACTED}`)

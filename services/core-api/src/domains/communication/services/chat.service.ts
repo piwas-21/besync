@@ -302,7 +302,7 @@ export class ChatService {
           status: 'ACTIVE',
         },
         select: { user1Id: true, user2Id: true },
-        orderBy: { matchedAt: 'desc' },
+        orderBy: [{ matchedAt: 'desc' }, { id: 'desc' }],
         take: PRESENCE_PEER_LIMIT,
       }),
       this.getBlockedPeerIds(userId),

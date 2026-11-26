@@ -4,7 +4,7 @@ import * as Sentry from '@sentry/node';
 import type { ErrorEvent } from '@sentry/node';
 import { scrubEvent } from './scrub';
 import { SentryExceptionFilter, shouldReportException } from './exception-filter';
-import { initMonitoring, parseSampleRate } from './init';
+import { initMonitoring, parseSampleRate, resolveRelease } from './init';
 
 jest.mock('@sentry/node', () => ({
   init: jest.fn(),
@@ -96,9 +96,42 @@ describe('initMonitoring', () => {
     expect(typeof opts.beforeSend).toBe('function');
   });
 
+  it('tags the release when the DSN is set', () => {
+    initMonitoring({
+      SENTRY_DSN: 'https://k@o.ingest.de.sentry.io/1',
+      SENTRY_RELEASE: 'besync-core-api@9.9.9',
+    } as NodeJS.ProcessEnv);
+    expect((Sentry.init as jest.Mock).mock.calls[0][0].release).toBe('besync-core-api@9.9.9');
+  });
+
   it('parses sample rate with fallback', () => {
     expect(parseSampleRate('0.5')).toBe(0.5);
     expect(parseSampleRate('abc')).toBe(0.1);
     expect(parseSampleRate('2')).toBe(0.1);
+  });
+});
+
+describe('resolveRelease', () => {
+  const env = (vars: Record<string, string>) => vars as NodeJS.ProcessEnv;
+
+  it('prefers SENTRY_RELEASE', () => {
+    expect(resolveRelease(env({ SENTRY_RELEASE: ' r1 ', GIT_SHA: 'abc123' }), () => '1.2.3')).toBe(
+      'r1'
+    );
+  });
+
+  it('falls back to GIT_SHA, then the package version', () => {
+    expect(resolveRelease(env({ GIT_SHA: 'abc123' }), () => '1.2.3')).toBe('abc123');
+    expect(resolveRelease(env({ SENTRY_RELEASE: '  ' }), () => '1.2.3')).toBe(
+      'besync-core-api@1.2.3'
+    );
+  });
+
+  it('is undefined when nothing is known', () => {
+    expect(resolveRelease(env({}), () => undefined)).toBeUndefined();
+  });
+
+  it('reads the real package.json version by default', () => {
+    expect(resolveRelease(env({}))).toMatch(/^besync-core-api@[0-9]+[.][0-9]+[.][0-9]+/);
   });
 });
