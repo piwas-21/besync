@@ -133,9 +133,14 @@ CI runs `pnpm check:env-example` (core-api), which fails if an env var read in `
 | `EXPO_PUBLIC_POSTHOG_HOST` | no | PostHog ingestion host (EU cloud by default for GDPR). | `https://eu.i.posthog.com` |
 | `EXPO_PUBLIC_REVENUECAT_IOS_KEY` | no (needed for iOS purchases) | RevenueCat public iOS SDK key. Missing means the paywall shows "Purchases are not available in this build". | Unset |
 | `EXPO_PUBLIC_REVENUECAT_ANDROID_KEY` | no (needed for Android purchases) | RevenueCat public Android SDK key. Same behaviour as above. | Unset |
+| `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID` | no (needed for Google sign-in on iOS) | Google OAuth iOS client id (`<id>.apps.googleusercontent.com`). Missing means no "Continue with Google" button on iOS. The reversed id must also be registered as an iOS URL scheme (human setup step). The ID token's audience is this id, so it must equal the backend `GOOGLE_CLIENT_ID`. | Unset |
+| `EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID` | no (needed for Google sign-in on Android) | Google OAuth Android client id (package `app.besync.mobile` + signing-key SHA-1 registered in Google Cloud). Missing means no Google button on Android. Same audience rule as above. | Unset |
+| `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID` | no (web only) | Google OAuth web client id for the web build. Missing means no Google button on web. | Unset |
 | `SENTRY_DISABLE_AUTO_UPLOAD` | no | Build-time flag. `apps/mobile/eas.json` sets it to `true` for every profile. Export it in your shell for local Release builds. | `true` (set in `eas.json`) |
 | `SENTRY_AUTH_TOKEN` | no (not configured yet) | Source-map upload token. Later step; store only as an EAS secret. | Unset |
 | `SENTRY_ORG` | no (not configured yet) | Sentry organisation for source-map upload. Later step. | Unset |
 | `SENTRY_PROJECT` | no (not configured yet) | Sentry project for source-map upload. Later step. | Unset |
+
+Sign in with Apple needs no mobile variable: the button shows on iOS devices that support it. Human setup: enable the Sign in with Apple capability on the App ID in the Apple Developer portal (the `expo-apple-authentication` plugin and `ios.usesAppleSignIn` in `app.json` add the entitlement, EAS syncs the capability) and set the backend `APPLE_CLIENT_ID` to the bundle id `app.besync.mobile`. Google and Apple sign-in need an EAS development build; Expo Go does not work. The backend (`POST /auth/social`) accepts a single `GOOGLE_CLIENT_ID` audience, so with separate iOS and Android client ids only the platform whose client id equals it can sign in until the backend accepts a list of audiences.
 
 Push notifications need no mobile variable. The app needs an EAS `projectId` (`eas init` in `apps/mobile`), which is written to `app.json`, not to `.env`.

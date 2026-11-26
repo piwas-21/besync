@@ -10,15 +10,24 @@ import { loginPurchases, logoutPurchases } from '../services/purchases';
 import { registerPushToken, unregisterPushToken } from '../services/notifications';
 import { resetAnalytics, syncAnalyticsConsent } from '../services/analytics';
 import { clearBlockedUsers } from '../services/safetyEvents';
-import authApi, { User, LoginCredentials, RegisterData, AuthResponse } from '../api/auth';
+import authApi, {
+  User,
+  LoginCredentials,
+  RegisterData,
+  AuthResponse,
+  SocialLoginData,
+  SocialAuthResponse,
+} from '../api/auth';
 import { onSessionEnded } from '../api/sessionEvents';
 
 interface AuthContextType {
   user: User | null;
-  isLoading: boolean;
+  /** True only while the stored session is restored at app start (the navigator shows a spinner). */
+  isRestoring: boolean;
   isAuthenticated: boolean;
   login: (credentials: LoginCredentials) => Promise<AuthResponse>;
   register: (data: RegisterData) => Promise<AuthResponse>;
+  socialLogin: (data: SocialLoginData) => Promise<SocialAuthResponse>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
 }
@@ -31,7 +40,7 @@ interface AuthProviderProps {
 
 export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
+  const [isRestoring, setIsRestoring] = useState(true);
 
   // The server refused to renew the session (REST client or chat socket): sign out in the UI.
   useEffect(() => onSessionEnded(() => setUser(null)), []);
@@ -82,7 +91,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         // Token expired or invalid
         setUser(null);
       } finally {
-        setIsLoading(false);
+        setIsRestoring(false);
       }
     };
 
@@ -90,40 +99,34 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   }, []);
 
   const login = useCallback(async (credentials: LoginCredentials): Promise<AuthResponse> => {
-    setIsLoading(true);
-    try {
-      const response = await authApi.login(credentials);
-      setUser(response.user);
-      return response;
-    } finally {
-      setIsLoading(false);
-    }
+    // No global busy flag: the screen that calls this owns its busy and error state
+    const response = await authApi.login(credentials);
+    setUser(response.user);
+    return response;
   }, []);
 
   const register = useCallback(async (data: RegisterData): Promise<AuthResponse> => {
-    setIsLoading(true);
-    try {
-      const response = await authApi.register(data);
-      setUser(response.user);
-      return response;
-    } finally {
-      setIsLoading(false);
-    }
+    const response = await authApi.register(data);
+    setUser(response.user);
+    return response;
+  }, []);
+
+  // Google / Apple: authApi.socialLogin stores the tokens atomically (same helper as login),
+  // then the session is set exactly like a password login.
+  const socialLogin = useCallback(async (data: SocialLoginData): Promise<SocialAuthResponse> => {
+    const response = await authApi.socialLogin(data);
+    setUser(response.user);
+    return response;
   }, []);
 
   const logout = useCallback(async () => {
-    setIsLoading(true);
-    try {
-      disconnectChatSocket();
-      // Stop pushes to this device. Awaited BEFORE authApi.logout(), which invalidates
-      // the JWT the DELETE needs. The request has its own 5 s timeout; if it fails the
-      // token stays "pending unregister" and is retried at the next login / app start.
-      await unregisterPushToken();
-      await authApi.logout();
-      setUser(null);
-    } finally {
-      setIsLoading(false);
-    }
+    disconnectChatSocket();
+    // Stop pushes to this device. Awaited BEFORE authApi.logout(), which invalidates
+    // the JWT the DELETE needs. The request has its own 5 s timeout; if it fails the
+    // token stays "pending unregister" and is retried at the next login / app start.
+    await unregisterPushToken();
+    await authApi.logout();
+    setUser(null);
   }, []);
 
   const refreshUser = useCallback(async () => {
@@ -139,10 +142,11 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
   const value: AuthContextType = {
     user,
-    isLoading,
+    isRestoring,
     isAuthenticated: !!user,
     login,
     register,
+    socialLogin,
     logout,
     refreshUser,
   };

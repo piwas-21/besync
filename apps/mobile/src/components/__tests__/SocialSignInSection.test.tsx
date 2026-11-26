@@ -1,0 +1,119 @@
+import React from 'react';
+import { Text } from 'react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+
+const mockSocialLogin = jest.fn();
+const mockGetCurrentUser = jest.fn();
+const mockHasStoredToken = jest.fn();
+
+jest.mock('../../api/auth', () => ({
+  __esModule: true,
+  default: {
+    hasStoredToken: (...a: unknown[]) => mockHasStoredToken(...a),
+    getCurrentUser: (...a: unknown[]) => mockGetCurrentUser(...a),
+    socialLogin: (...a: unknown[]) => mockSocialLogin(...a),
+    login: jest.fn(),
+    register: jest.fn(),
+    logout: jest.fn(),
+  },
+}));
+jest.mock('../../api/sessionEvents', () => ({ onSessionEnded: () => () => undefined }));
+jest.mock('../../services/chatSocket', () => ({ disconnectChatSocket: jest.fn() }));
+jest.mock('../../services/monitoring', () => ({
+  setMonitoringUser: jest.fn(),
+  clearMonitoringUser: jest.fn(),
+}));
+jest.mock('../../services/purchases', () => ({ loginPurchases: jest.fn(), logoutPurchases: jest.fn() }));
+jest.mock('../../services/notifications', () => ({
+  registerPushToken: jest.fn(),
+  unregisterPushToken: jest.fn(),
+}));
+jest.mock('../../services/analytics', () => ({
+  resetAnalytics: jest.fn(),
+  syncAnalyticsConsent: jest.fn(),
+}));
+jest.mock('../../services/safetyEvents', () => ({ clearBlockedUsers: jest.fn() }));
+
+// The provider step: Google is configured, Apple is not available, the user completes Google.
+jest.mock('../../services/socialAuth', () => ({
+  isGoogleConfigured: () => true,
+  isAppleAvailable: async () => false,
+  signInWithProvider: jest.fn(async () => ({ provider: 'google', idToken: 'google.jwt' })),
+}));
+jest.mock('expo-apple-authentication', () => ({
+  AppleAuthenticationButton: () => null,
+  AppleAuthenticationButtonType: { CONTINUE: 1 },
+  AppleAuthenticationButtonStyle: { WHITE: 0 },
+}));
+
+import { AuthProvider, useAuth } from '../../contexts/AuthContext';
+import { SocialSignInSection } from '../SocialSignInSection';
+
+/** Mirrors what RootNavigator does with the flag: a spinner replaces the whole app while restoring. */
+const Gate: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { isRestoring } = useAuth();
+  return isRestoring ? <Text testID="spinner">restoring</Text> : <>{children}</>;
+};
+
+const renderApp = () =>
+  render(
+    <AuthProvider>
+      <Gate>
+        <SocialSignInSection />
+      </Gate>
+    </AuthProvider>,
+  );
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockHasStoredToken.mockResolvedValue(false);
+});
+
+describe('social sign-in error feedback', () => {
+  it('shows the friendly 409 message and keeps the screen mounted', async () => {
+    mockSocialLogin.mockRejectedValue({
+      isAxiosError: true,
+      response: { status: 409, data: { message: 'An account with this email already exists...' } },
+    });
+    renderApp();
+
+    // generous timeout: the first render in a cold jest worker is slow
+    const button = await screen.findByLabelText('Continue with Google', {}, { timeout: 8000 });
+
+    fireEvent.press(button);
+
+    expect(
+      await screen.findByText(
+        'An account with this email already exists. Sign in with your password.',
+        {},
+        { timeout: 8000 },
+      ),
+    ).toBeTruthy();
+    // The spinner gate never kicked in: the section (and its error state) was not unmounted
+    expect(screen.queryByTestId('spinner')).toBeNull();
+    expect(screen.getByLabelText('Continue with Google')).toBeTruthy();
+    expect(mockSocialLogin).toHaveBeenCalledWith({ provider: 'google', idToken: 'google.jwt' });
+  });
+
+  it('does not raise the restore spinner while a social login is in flight', async () => {
+    let reject!: (e: unknown) => void;
+    mockSocialLogin.mockReturnValue(new Promise((_, r) => (reject = r)));
+    renderApp();
+
+    fireEvent.press(await screen.findByLabelText('Continue with Google'));
+    await waitFor(() => expect(mockSocialLogin).toHaveBeenCalled());
+    expect(screen.queryByTestId('spinner')).toBeNull(); // would have been shown with the old isLoading flag
+
+    await act(async () => reject({ isAxiosError: true, response: { status: 401, data: { message: 'Your Google account email is not verified' } } }));
+    expect(await screen.findByText(/Google email address is not verified/)).toBeTruthy();
+  });
+
+  it('shows the spinner only while restoring the stored session at start', async () => {
+    let resolveToken!: (v: boolean) => void;
+    mockHasStoredToken.mockReturnValue(new Promise<boolean>((r) => (resolveToken = r)));
+    renderApp();
+    expect(screen.getByTestId('spinner')).toBeTruthy();
+    await act(async () => resolveToken(false));
+    expect(screen.queryByTestId('spinner')).toBeNull();
+  });
+});

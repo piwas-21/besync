@@ -30,16 +30,18 @@ import { COLORS } from '../constants';
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
 export const RootNavigator: React.FC = () => {
-  const { isAuthenticated, isLoading } = useAuth();
+  const { isAuthenticated, isRestoring } = useAuth();
   const [isNavigationReady, setIsNavigationReady] = useState(false);
 
-  // The container unmounts while auth is loading (login / logout); it is ready again via onReady.
+  // The container unmounts while the stored session is restored; it is ready again via onReady.
+  // Login, register and social login do NOT swap the navigator: a screen that unmounted mid-request
+  // would lose its error state, so those screens keep their own busy state.
   useEffect(() => {
-    if (isLoading) setIsNavigationReady(false);
-  }, [isLoading]);
+    if (isRestoring) setIsNavigationReady(false);
+  }, [isRestoring]);
 
-  // Show loading screen while checking auth state
-  if (isLoading) {
+  // Show loading screen only while the stored session is being restored at app start
+  if (isRestoring) {
     return (
       <View style={styles.loadingContainer}>
         <ActivityIndicator size="large" color={COLORS.primary} />

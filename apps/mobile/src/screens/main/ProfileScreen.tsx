@@ -26,7 +26,8 @@ import { VoicePromptBubble } from '../../components/VoicePromptBubble';
 type ProfileNavigationProp = NativeStackNavigationProp<RootStackParamList>;
 
 export const ProfileScreen: React.FC = () => {
-  const { user, logout, isLoading: authLoading } = useAuth();
+  const { user, logout } = useAuth();
+  const [authLoading, setAuthLoading] = useState(false); // sign-out in flight
   const navigation = useNavigation<ProfileNavigationProp>();
 
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -62,7 +63,13 @@ export const ProfileScreen: React.FC = () => {
   };
 
   const handleLogout = async () => {
-    await logout();
+    if (authLoading) return;
+    setAuthLoading(true);
+    try {
+      await logout();
+    } finally {
+      setAuthLoading(false); // no-op once the screen is gone after a successful sign-out
+    }
   };
 
   // Loading state

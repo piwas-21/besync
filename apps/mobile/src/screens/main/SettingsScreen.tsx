@@ -19,11 +19,10 @@ import {
   Alert,
   Share,
   Linking,
-  Modal,
-  TextInput,
 } from 'react-native';
 import { COLORS, SPACING, FONT_SIZES } from '../../constants';
 import { gdprApi } from '../../api/gdpr';
+import { DeleteAccountModal } from '../../components/DeleteAccountModal';
 import { useAuth } from '../../contexts/AuthContext';
 import { useNotifications } from '../../hooks/useNotifications';
 import { useNotificationPreferences } from '../../hooks/useNotificationPreferences';
@@ -130,9 +129,6 @@ export const SettingsScreen: React.FC<{ navigation?: any }> = ({ navigation }) =
   const { logout } = useAuth();
   const [exporting, setExporting] = React.useState(false);
   const [deleteOpen, setDeleteOpen] = React.useState(false);
-  const [deleteText, setDeleteText] = React.useState('');
-  const [deletePassword, setDeletePassword] = React.useState('');
-  const [deleting, setDeleting] = React.useState(false);
 
   const handleLogout = () => {
     Alert.alert('Sign Out', 'Are you sure you want to sign out?', [
@@ -165,41 +161,6 @@ export const SettingsScreen: React.FC<{ navigation?: any }> = ({ navigation }) =
       Alert.alert('Error', 'Could not load your data. Please try again.');
     } finally {
       setExporting(false);
-    }
-  };
-
-  const closeDelete = () => {
-    setDeleteOpen(false);
-    setDeleteText('');
-    setDeletePassword('');
-  };
-
-  const canConfirmDelete = deleteText === 'DELETE' && deletePassword.length > 0 && !deleting;
-
-  const handleConfirmDelete = async () => {
-    if (!canConfirmDelete) return;
-    setDeleting(true);
-    try {
-      const result = await gdprApi.requestDeletion({ password: deletePassword });
-      closeDelete();
-      // What the server promises (grace period and date), not a number baked into the app
-      const date = new Date(result.completionDate);
-      const when = Number.isNaN(date.getTime())
-        ? ''
-        : `\n\nYour data is permanently deleted on or after ${date.toLocaleDateString()}.`;
-      Alert.alert('Account deactivated', `${result.message}${when}`);
-      await logout();
-    } catch (err) {
-      // 401 wrong password, 429 too many attempts: the server's message says what to do
-      const message = (err as { response?: { data?: { message?: unknown } } })?.response?.data?.message;
-      Alert.alert(
-        'Could not delete your account',
-        typeof message === 'string' && message.length > 0
-          ? message
-          : 'Something went wrong. Please try again.',
-      );
-    } finally {
-      setDeleting(false);
     }
   };
 
@@ -353,63 +314,7 @@ export const SettingsScreen: React.FC<{ navigation?: any }> = ({ navigation }) =
         <Text style={styles.version}>Version 1.0.0 (R2)</Text>
         <Text style={styles.tagline}>Real connections, not dopamine hits.</Text>
       </View>
-      <Modal visible={deleteOpen} transparent animationType="fade" onRequestClose={closeDelete}>
-        <View style={styles.modalBackdrop}>
-          <View style={styles.modalCard}>
-            <Text style={styles.modalTitle}>Delete Account</Text>
-            <Text style={styles.modalBody}>
-              Your account will be deactivated immediately and your data permanently deleted after a
-              short waiting period (you will see the exact date once it is done). Enter your
-              password and type DELETE to confirm.
-            </Text>
-            <TextInput
-              style={[styles.modalInput, styles.modalInputSpaced]}
-              value={deletePassword}
-              onChangeText={setDeletePassword}
-              secureTextEntry
-              autoCapitalize="none"
-              autoCorrect={false}
-              autoComplete="current-password"
-              textContentType="password"
-              placeholder="Password"
-              placeholderTextColor={COLORS.textMuted}
-              editable={!deleting}
-            />
-            <TextInput
-              style={styles.modalInput}
-              value={deleteText}
-              onChangeText={setDeleteText}
-              autoCapitalize="characters"
-              autoCorrect={false}
-              placeholder="DELETE"
-              placeholderTextColor={COLORS.textMuted}
-              editable={!deleting}
-            />
-            <Text style={styles.modalHint}>
-              Signed up with Google or Apple and never set a password? Use "Forgot password" on the
-              sign-in screen to set one first, or contact support.
-            </Text>
-            <View style={styles.modalActions}>
-              <TouchableOpacity onPress={closeDelete} disabled={deleting}>
-                <Text style={styles.modalCancel}>Cancel</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                onPress={handleConfirmDelete}
-                disabled={!canConfirmDelete}
-              >
-                <Text
-                  style={[
-                    styles.modalDelete,
-                    !canConfirmDelete && styles.modalDisabled,
-                  ]}
-                >
-                  {deleting ? 'Deleting...' : 'Delete'}
-                </Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </View>
-      </Modal>
+      <DeleteAccountModal visible={deleteOpen} onClose={() => setDeleteOpen(false)} />
     </ScrollView>
   );
 };
@@ -420,50 +325,6 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.background,
   },
   content: { paddingTop: SPACING.md },
-  modalBackdrop: {
-    flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.6)',
-    justifyContent: 'center',
-    padding: SPACING.lg,
-  },
-  modalCard: {
-    backgroundColor: COLORS.surface,
-    borderRadius: 16,
-    padding: SPACING.lg,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-  },
-  modalTitle: { fontSize: FONT_SIZES.lg, fontWeight: '700', color: '#FF5252' },
-  modalBody: {
-    fontSize: FONT_SIZES.sm,
-    color: COLORS.textSecondary,
-    marginVertical: SPACING.md,
-    lineHeight: 20,
-  },
-  modalInput: {
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: 10,
-    padding: SPACING.md,
-    color: COLORS.textPrimary,
-    fontSize: FONT_SIZES.md,
-  },
-  modalInputSpaced: { marginBottom: SPACING.sm },
-  modalHint: {
-    fontSize: FONT_SIZES.xs,
-    color: COLORS.textMuted,
-    marginTop: SPACING.md,
-    lineHeight: 16,
-  },
-  modalActions: {
-    flexDirection: 'row',
-    justifyContent: 'flex-end',
-    gap: SPACING.xl,
-    marginTop: SPACING.lg,
-  },
-  modalCancel: { color: COLORS.textSecondary, fontSize: FONT_SIZES.md },
-  modalDelete: { color: '#FF5252', fontSize: FONT_SIZES.md, fontWeight: '700' },
-  modalDisabled: { opacity: 0.4 },
   section: {
     marginBottom: SPACING.lg,
     backgroundColor: COLORS.surface,
