@@ -68,8 +68,24 @@ const nonceKey = (purpose: SocialNoncePurpose): string =>
 
 const nonceCache = new Map<string, CachedNonce>();
 const nonceInFlight = new Map<string, Promise<void>>();
-/** Purposes a sign-in surface has asked for; an owner change refills the user-bound ones at once. */
-const registeredPurposes = new Set<SocialNoncePurpose>();
+/** Live sign-in surfaces per purpose; an owner change refills only purposes with a count above zero. */
+const registeredPurposes = new Map<SocialNoncePurpose, number>();
+
+/**
+ * Registers a mounted sign-in surface for `purpose` (ref-counted) and returns its unregister
+ * function (call it on unmount; calling it twice is harmless).
+ */
+export const registerSocialNonceSurface = (purpose: SocialNoncePurpose): (() => void) => {
+  registeredPurposes.set(purpose, (registeredPurposes.get(purpose) ?? 0) + 1);
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    const left = (registeredPurposes.get(purpose) ?? 0) - 1;
+    if (left > 0) registeredPurposes.set(purpose, left);
+    else registeredPurposes.delete(purpose);
+  };
+};
 
 /** Sets the signed-in user id (null when signed out); drops every user-bound nonce on a change. */
 export const setSocialNonceOwner = (userId: string | null): void => {
@@ -79,7 +95,7 @@ export const setSocialNonceOwner = (userId: string | null): void => {
   for (const key of [...nonceInFlight.keys()]) if (key !== 'login') nonceInFlight.delete(key);
   // A mounted surface must not wait for its next tick to have a nonce for the new user.
   if (userId === null) return;
-  for (const purpose of registeredPurposes) if (purpose !== 'login') void prefetchSocialNonce(purpose);
+  for (const purpose of [...registeredPurposes.keys()]) if (purpose !== 'login') void prefetchSocialNonce(purpose);
 };
 
 /**
@@ -90,7 +106,6 @@ export const setSocialNonceOwner = (userId: string | null): void => {
  * arrives after the signed-in user changed is discarded.
  */
 export const prefetchSocialNonce = (purpose: SocialNoncePurpose): Promise<void> => {
-  registeredPurposes.add(purpose);
   const key = nonceKey(purpose);
   const cached = nonceCache.get(key);
   if (cached && Date.now() - cached.fetchedAt < NONCE_MAX_AGE_MS) return Promise.resolve();

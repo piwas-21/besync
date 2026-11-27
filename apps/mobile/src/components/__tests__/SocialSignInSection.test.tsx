@@ -39,6 +39,7 @@ jest.mock('../../services/socialAuth', () => ({
   isGoogleConfigured: () => true,
   isAppleAvailable: async () => false,
   prefetchSocialNonce: jest.fn(async () => undefined),
+  registerSocialNonceSurface: jest.fn(() => jest.fn()),
   NONCE_REFRESH_MS: 60000,
   setSocialNonceOwner: jest.fn(),
   signInWithProvider: jest.fn(async () => ({ provider: 'google', idToken: 'google.jwt' })),

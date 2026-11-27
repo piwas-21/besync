@@ -18,6 +18,7 @@ import { COLORS, FONT_SIZES, SPACING } from '../constants';
 import {
   NONCE_REFRESH_MS,
   prefetchSocialNonce,
+  registerSocialNonceSurface,
   SocialCredential,
   signInWithProvider,
 } from '../services/socialAuth';
@@ -51,9 +52,13 @@ export const SocialAuthButtons: React.FC<Props> = ({
 
   // Have a server nonce ready before the click (a popup must open without awaiting the network).
   React.useEffect(() => {
+    const unregister = registerSocialNonceSurface(purpose);
     void prefetchSocialNonce(purpose);
     const timer = setInterval(() => void prefetchSocialNonce(purpose), NONCE_REFRESH_MS);
-    return () => clearInterval(timer);
+    return () => {
+      clearInterval(timer);
+      unregister();
+    };
   }, [purpose]);
 
   React.useEffect(() => {

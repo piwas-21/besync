@@ -49,6 +49,7 @@ export const MainTabs: React.FC = () => {
         name="Discover"
         component={DiscoverScreen}
         options={{
+          tabBarAccessibilityLabel: 'Discover people tab',
           tabBarIcon: ({ focused }) => <TabIcon icon="💫" focused={focused} />,
         }}
       />
@@ -56,6 +57,7 @@ export const MainTabs: React.FC = () => {
         name="Chat"
         component={ChatScreen}
         options={{
+          tabBarAccessibilityLabel: 'Chats tab',
           tabBarIcon: ({ focused }) => <TabIcon icon="💬" focused={focused} />,
         }}
       />
@@ -63,6 +65,7 @@ export const MainTabs: React.FC = () => {
         name="Profile"
         component={ProfileScreen}
         options={{
+          tabBarAccessibilityLabel: 'My profile tab',
           tabBarIcon: ({ focused }) => <TabIcon icon="👤" focused={focused} />,
         }}
       />

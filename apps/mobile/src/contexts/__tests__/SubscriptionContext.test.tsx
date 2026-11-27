@@ -291,4 +291,12 @@ describe('SubscriptionContext pending marker', () => {
     expect(ok).toBe(true);
     expect(mockSync).toHaveBeenCalledTimes(2);
   });
+
+  it('clears the marker when the server reports a paused (frozen) pass', async () => {
+    mockStore.set(KEY1, marker());
+    mockSync.mockResolvedValue({ isPremium: false, isFrozen: true });
+    render(tree());
+    await waitFor(() => expect(mockStore.has(KEY1)).toBe(false));
+    await waitFor(() => expect(ctx.activationPending).toBe(false));
+  });
 });

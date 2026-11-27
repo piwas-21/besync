@@ -6,7 +6,7 @@
  * memory and also in SecureStore (key per user id), so it survives an app restart.
  * The stored marker never makes the user Premium: on mount / user change it only sets
  * activationPending and triggers the same server re-check (retryActivation) as a
- * foreground. It is cleared when the server confirms an active pass, when the
+ * foreground. It is cleared when the server reports a pass (active or paused), when the
  * give-up rule below holds, or after 48 hours (hard cap).
  * Give-up rule (a wrong give-up would show Buy again after a charge): a round counts
  * only when `sync` answered with isPremium === false (a definite answer; errors,
@@ -234,12 +234,13 @@ export const SubscriptionProvider: React.FC<{ children: ReactNode }> = ({ childr
       for (let attempt = 0; attempt < SYNC_ATTEMPTS; attempt += 1) {
         try {
           const next = await run(subscriptionApi.sync, true);
-          if (next?.isPremium) {
+          // A paused pass (isFrozen) already exists: settle the marker, nothing to count.
+          if (next?.isPremium || next?.isFrozen) {
             await markPending(false, forUser);
             return true;
           }
           // Only a server answer without any pass is definite (a paused pass is not "no").
-          if (next && !next.isFrozen) definiteNo = true;
+          if (next) definiteNo = true;
         } catch {
           // fall through to backoff
         }
@@ -247,7 +248,7 @@ export const SubscriptionProvider: React.FC<{ children: ReactNode }> = ({ childr
       }
       // Last resort: a plain read in case the sync endpoint itself is failing.
       const latest = await run(subscriptionApi.getMe, false);
-      if (latest?.isPremium) {
+      if (latest?.isPremium || latest?.isFrozen) {
         await markPending(false, forUser);
         return true;
       }
