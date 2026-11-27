@@ -49,6 +49,8 @@ export const PremiumScreen: React.FC<{ navigation?: any }> = ({ navigation }) =>
   } = useSubscription();
   // Contract: a paused pass comes back as isPremium false + isFrozen true.
   const hasPass = isPremium || !!status?.isFrozen;
+  const frozenRef = useRef(false);
+  frozenRef.current = !!status?.isFrozen;
   const purchasesEnabled = isPurchasesAvailable();
 
   const [packages, setPackages] = useState<PurchasesPackage[]>([]);
@@ -107,6 +109,10 @@ export const PremiumScreen: React.FC<{ navigation?: any }> = ({ navigation }) =>
     }
   };
 
+  // The confirmed pass may be a paused one (rebuy while paused); say so instead of "active".
+  const confirmedMessage = () =>
+    frozenRef.current ? 'Your pass is confirmed — Premium is paused.' : 'Thank you. Your pass is active.';
+
   const handleBuy = (pkg: PurchasesPackage) =>
     guard(async () => {
       const outcome = await purchasePackage(pkg);
@@ -114,7 +120,7 @@ export const PremiumScreen: React.FC<{ navigation?: any }> = ({ navigation }) =>
       // Charged. From here on a failure must never look like a failed purchase.
       track('premium_purchase_succeeded');
       const active = await activateAfterPurchase();
-      if (active) setMessage('Thank you. Your pass is active.');
+      if (active) setMessage(confirmedMessage());
     });
 
   const handleRestore = () =>
@@ -128,7 +134,7 @@ export const PremiumScreen: React.FC<{ navigation?: any }> = ({ navigation }) =>
 
   const handleRetryActivation = () => guard(async () => {
     const active = await retryActivation();
-    if (active) setMessage('Thank you. Your pass is active.');
+    if (active) setMessage(confirmedMessage());
     else setError("We could not confirm your pass yet. You have been charged, so please try again in a moment.");
   });
 

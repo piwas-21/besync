@@ -37,6 +37,7 @@ import {
   signInWithApple,
   signInWithGoogle,
   prefetchSocialNonce,
+  registerSocialNonceSurface,
   resetSocialNonceCache,
   setSocialNonceOwner,
   signInWithProvider,
@@ -331,6 +332,7 @@ describe('nonce ownership', () => {
       expiresIn: 300,
     }));
     setSocialNonceOwner('A');
+    registerSocialNonceSurface('delete');
     await prefetchSocialNonce('delete'); // surface mounted for A: n-delete-1
     setSocialNonceOwner('B');
     await prefetchSocialNonce('delete'); // joins the refill already started by the owner change
@@ -341,11 +343,27 @@ describe('nonce ownership', () => {
 
   it('does not refill user-bound purposes on logout or for purposes never registered', async () => {
     setSocialNonceOwner('A');
+    registerSocialNonceSurface('delete');
     await prefetchSocialNonce('delete');
     mockGetSocialNonce.mockClear();
     setSocialNonceOwner(null);
     setSocialNonceOwner('B'); // 'link' was never requested, 'delete' was
     expect(mockGetSocialNonce.mock.calls.map((c) => c[0])).toEqual(['delete']);
+  });
+
+  it('stops refilling a purpose once its last surface unregisters (ref-counted)', async () => {
+    setSocialNonceOwner('A');
+    const first = registerSocialNonceSurface('delete');
+    const second = registerSocialNonceSurface('delete');
+    first();
+    first(); // double release must not steal the second surface's count
+    mockGetSocialNonce.mockClear();
+    setSocialNonceOwner('B');
+    expect(mockGetSocialNonce.mock.calls.map((c) => c[0])).toEqual(['delete']);
+    second();
+    mockGetSocialNonce.mockClear();
+    setSocialNonceOwner('C');
+    expect(mockGetSocialNonce).not.toHaveBeenCalled();
   });
 
   it('keeps the anonymous login nonce across user changes', async () => {

@@ -6,6 +6,7 @@ jest.mock('../../services/socialAuth', () => ({
   isAppleAvailable: async () => true,
   signInWithProvider: jest.fn(),
   prefetchSocialNonce: jest.fn(async () => undefined),
+  registerSocialNonceSurface: jest.fn(() => jest.fn()),
   NONCE_REFRESH_MS: 60000,
   setSocialNonceOwner: jest.fn(),
 }));
@@ -15,7 +16,7 @@ jest.mock('expo-apple-authentication', () => ({
   AppleAuthenticationButtonStyle: { WHITE: 0 },
 }));
 
-import { prefetchSocialNonce } from '../../services/socialAuth';
+import { prefetchSocialNonce, registerSocialNonceSurface } from '../../services/socialAuth';
 import { SocialAuthButtons } from '../SocialAuthButtons';
 
 jest.setTimeout(20000);
@@ -50,5 +51,15 @@ describe('nonce prefetch', () => {
     } finally {
       jest.useRealTimers();
     }
+  });
+
+  it('registers its purpose while mounted and unregisters on unmount', () => {
+    const unregister = jest.fn();
+    (registerSocialNonceSurface as jest.Mock).mockClear().mockReturnValueOnce(unregister);
+    const { unmount } = render(<SocialAuthButtons purpose="link" onCredential={jest.fn()} onError={jest.fn()} />);
+    expect(registerSocialNonceSurface).toHaveBeenCalledWith('link');
+    expect(unregister).not.toHaveBeenCalled();
+    unmount();
+    expect(unregister).toHaveBeenCalledTimes(1);
   });
 });

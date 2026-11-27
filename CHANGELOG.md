@@ -6,6 +6,7 @@ All notable changes to BeSync are documented here. Format: [Keep a Changelog](ht
 
 ### Added
 
+- Mobile: sign-in nonce refills only follow live surfaces (ref-counted registration), the tabs carry explicit accessibility labels, and a pending Premium marker is cleared as soon as the server reports a paused pass (T-060).
 - Backend: `pnpm smoke:cluster` runs against two API instances sharing one database and Redis and checks that the chat Socket.IO adapter, the per-IP rate limit, social nonces and revoked refresh families are shared; runbook section added (T-058).
 - GDPR data export lists received Sync Signals with timestamps and status only, without the sender's id or message (GDPR Art. 15(4)); the query no longer selects the sender (T-056).
 - Backend: forced update. `MIN_SUPPORTED_APP_VERSION` (plus `_IOS`/`_ANDROID` overrides) makes the API answer 426 `APP_UPDATE_REQUIRED` to app builds below it, read from `X-App-Version`/`X-App-Platform` and the chat socket handshake `auth`; no header, health and webhooks are never blocked (T-054, backend part).

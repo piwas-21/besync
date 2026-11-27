@@ -8,7 +8,9 @@ const mockRefresh = jest.fn();
 jest.mock('../../api/tokenRefresh', () => ({
   getFreshAccessToken: () => mockFresh(),
   refreshAccessToken: () => mockRefresh(),
-  isRefreshRejected: () => false,
+  // The real predicate: a 426 APP_UPDATE_REQUIRED must not count as a rejected refresh.
+  isRefreshRejected: (e: unknown) =>
+    jest.requireActual<typeof import('../../api/tokenRefresh')>('../../api/tokenRefresh').isRefreshRejected(e),
 }));
 jest.mock('../../api/sessionEvents', () => ({
   endSession: jest.fn(async () => undefined),
@@ -72,7 +74,10 @@ describe('chatSocket app version', () => {
   it('recover: a refresh failing with the update flag set retires the socket without ending the session', async () => {
     markUpdateRequired();
     const sock = (await getChatSocket()) as unknown as FakeSocket;
-    mockRefresh.mockRejectedValue({ isAxiosError: true, response: { status: 426 } });
+    mockRefresh.mockRejectedValue({
+      isAxiosError: true,
+      response: { status: 426, data: { code: 'APP_UPDATE_REQUIRED' } },
+    });
     await sock.fire('disconnect', 'io server disconnect');
     expect(mockRefresh).toHaveBeenCalledTimes(1);
     expect(endSession).not.toHaveBeenCalled();
