@@ -1,13 +1,14 @@
 /**
  * Forced update over real HTTP (Fastify inject): the same prefix and versioning as main.ts, a
- * small controller per route family, and the guard registered through AppVersionModule.
+ * small controller per route family, the policy from AppVersionModule and the guard as APP_GUARD.
  */
 
 import { Controller, Get, INestApplication, Post, VersioningType } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
 import { FastifyAdapter, NestFastifyApplication } from '@nestjs/platform-fastify';
 import { Test } from '@nestjs/testing';
 import { AppVersionModule } from './app-version.module';
-import { isExemptPath } from './app-version.guard';
+import { AppVersionGuard, isExemptPath } from './app-version.guard';
 
 @Controller('users')
 class UsersController {
@@ -50,6 +51,8 @@ async function startApp(env: Partial<Record<(typeof ENV_KEYS)[number], string>>)
   const moduleRef = await Test.createTestingModule({
     imports: [AppVersionModule],
     controllers: [UsersController, HealthStubController, WebhooksStubController],
+    // as in AppModule (APP_GLOBAL_GUARDS): the module only provides the policy
+    providers: [{ provide: APP_GUARD, useClass: AppVersionGuard }],
   }).compile();
   const app = moduleRef.createNestApplication<NestFastifyApplication>(new FastifyAdapter());
   app.setGlobalPrefix('api');

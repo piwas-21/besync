@@ -7,6 +7,7 @@ All notable changes to BeSync are documented here. Format: [Keep a Changelog](ht
 ### Added
 
 - Mobile: sign-in nonce refills only follow live surfaces (ref-counted registration), the tabs carry explicit accessibility labels, and a pending Premium marker is cleared as soon as the server reports a paused pass (T-060).
+- Backend: the forced-update guard now runs before the rate limiter (an outdated build gets 426, not 429); `POST /subscription/sync` answers 503 when `REVENUECAT_SECRET_API_KEY` is missing in production-like mode instead of returning a stored status; log redaction masks phones after dotted or dashed number runs (`12.03.0612345678`, `01-02-2026.0612345678`) and keeps `01/02/2026-03/04/2026` readable (T-059).
 - Backend: `pnpm smoke:cluster` runs against two API instances sharing one database and Redis and checks that the chat Socket.IO adapter, the per-IP rate limit, social nonces and revoked refresh families are shared; runbook section added (T-058).
 - GDPR data export lists received Sync Signals with timestamps and status only, without the sender's id or message (GDPR Art. 15(4)); the query no longer selects the sender (T-056).
 - Backend: forced update. `MIN_SUPPORTED_APP_VERSION` (plus `_IOS`/`_ANDROID` overrides) makes the API answer 426 `APP_UPDATE_REQUIRED` to app builds below it, read from `X-App-Version`/`X-App-Platform` and the chat socket handshake `auth`; no header, health and webhooks are never blocked (T-054, backend part).

@@ -6,9 +6,8 @@
  */
 
 import { Module } from '@nestjs/common';
-import { APP_GUARD } from '@nestjs/core';
 import { ConfigModule } from '@nestjs/config';
-import { ThrottlerModule, ThrottlerGuard } from '@nestjs/throttler';
+import { ThrottlerModule } from '@nestjs/throttler';
 
 // Common modules
 import { PrismaModule } from './common/prisma/prisma.module';
@@ -17,6 +16,7 @@ import { RedisThrottlerStorage } from './common/redis/redis-throttler.storage';
 import { HealthModule } from './common/health/health.module';
 import { StorageModule } from './common/storage/storage.module';
 import { AppVersionModule } from './common/app-version/app-version.module';
+import { APP_GLOBAL_GUARDS } from './app.guards';
 
 // Domain modules
 import { IdentityModule } from './domains/identity/identity.module';
@@ -58,7 +58,7 @@ import { NotificationsModule } from './domains/notifications/notifications.modul
       },
     }),
 
-    // Forced update: 426 for app builds below MIN_SUPPORTED_APP_VERSION (HTTP guard + socket policy)
+    // Forced update policy for MIN_SUPPORTED_APP_VERSION (the HTTP guard is in APP_GLOBAL_GUARDS + socket policy)
     AppVersionModule,
 
     // Database
@@ -83,11 +83,8 @@ import { NotificationsModule } from './domains/notifications/notifications.modul
     NotificationsModule, // Expo push: device tokens, preferences, match/message pushes
   ],
   providers: [
-    // Global rate limiting — OWASP A07 brute force protection
-    {
-      provide: APP_GUARD,
-      useClass: ThrottlerGuard,
-    },
+    // Global guards in run order: forced update (426) before rate limiting (429), see app.guards.ts
+    ...APP_GLOBAL_GUARDS,
   ],
 })
 export class AppModule {}
