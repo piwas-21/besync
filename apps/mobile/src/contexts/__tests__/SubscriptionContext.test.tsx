@@ -292,11 +292,66 @@ describe('SubscriptionContext pending marker', () => {
     expect(mockSync).toHaveBeenCalledTimes(2);
   });
 
-  it('clears the marker when the server reports a paused (frozen) pass', async () => {
-    mockStore.set(KEY1, marker());
-    mockSync.mockResolvedValue({ isPremium: false, isFrozen: true });
+  const frozen = (remainingDays: number) => ({ isPremium: false, isFrozen: true, remainingDays, expiresAt: null });
+
+  it('keeps the marker when a paused pass did not grow compared with before the purchase', async () => {
+    mockGetMe.mockResolvedValue(frozen(10));
     render(tree());
-    await waitFor(() => expect(mockStore.has(KEY1)).toBe(false));
-    await waitFor(() => expect(ctx.activationPending).toBe(false));
+    await waitFor(() => expect(mockGetMe).toHaveBeenCalled());
+    mockSync.mockResolvedValue(frozen(10));
+    let ok = true;
+    await act(async () => {
+      ok = await ctx.activateAfterPurchase();
+    });
+    expect(ok).toBe(false);
+    expect(mockStore.has(KEY1)).toBe(true);
+    expect(ctx.activationPending).toBe(true);
+  });
+
+  it('clears the marker when a paused pass grew compared with before the purchase', async () => {
+    mockGetMe.mockResolvedValue(frozen(10));
+    render(tree());
+    await waitFor(() => expect(ctx.status?.remainingDays).toBe(10));
+    mockSync.mockResolvedValue(frozen(40));
+    let ok = false;
+    await act(async () => {
+      ok = await ctx.activateAfterPurchase();
+    });
+    expect(ok).toBe(true);
+    expect(mockStore.has(KEY1)).toBe(false);
+    expect(ctx.activationPending).toBe(false);
+  });
+
+  it('does not clear a restored marker on a paused pass alone (no baseline after a restart)', async () => {
+    mockStore.set(KEY1, marker());
+    mockSync.mockResolvedValue(frozen(40));
+    mockGetMe.mockResolvedValue(frozen(40));
+    render(tree());
+    await waitFor(() => expect(mockSync).toHaveBeenCalled());
+    await act(async () => {
+      await ctx.retryActivation();
+    });
+    expect(mockStore.has(KEY1)).toBe(true);
+  });
+
+  it('syncAfterPurchase settles the marker for a grown paused pass but not for an unchanged one', async () => {
+    mockGetMe.mockResolvedValue(frozen(10));
+    render(tree());
+    await waitFor(() => expect(ctx.status?.remainingDays).toBe(10));
+    mockSync.mockResolvedValue(inactive);
+    await act(async () => {
+      await ctx.activateAfterPurchase();
+    });
+    expect(mockStore.has(KEY1)).toBe(true);
+    mockSync.mockResolvedValue(frozen(10));
+    await act(async () => {
+      await ctx.syncAfterPurchase();
+    });
+    expect(mockStore.has(KEY1)).toBe(true);
+    mockSync.mockResolvedValue(frozen(40));
+    await act(async () => {
+      await ctx.syncAfterPurchase();
+    });
+    expect(mockStore.has(KEY1)).toBe(false);
   });
 });

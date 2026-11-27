@@ -6,7 +6,7 @@
  * memory and also in SecureStore (key per user id), so it survives an app restart.
  * The stored marker never makes the user Premium: on mount / user change it only sets
  * activationPending and triggers the same server re-check (retryActivation) as a
- * foreground. It is cleared when the server reports a pass (active or paused), when the
+ * foreground. It is cleared when the server reports an active pass (or a paused one that grew since the purchase), when the
  * give-up rule below holds, or after 48 hours (hard cap).
  * Give-up rule (a wrong give-up would show Buy again after a charge): a round counts
  * only when `sync` answered with isPremium === false (a definite answer; errors,
@@ -50,6 +50,18 @@ interface PendingMarker {
   /** Complete retry rounds that ended not entitled. */
   rounds: number;
 }
+
+/**
+ * True when a frozen pass is longer than the one known before the purchase (remainingDays or
+ * expiresAt grew), i.e. the purchase landed on it. No baseline means no proof: false.
+ */
+const passGrew = (before: SubscriptionStatus | null, next: SubscriptionStatus): boolean => {
+  if (!before) return false;
+  if (next.remainingDays != null && before.remainingDays != null && next.remainingDays > before.remainingDays) return true;
+  const a = before.expiresAt ? Date.parse(before.expiresAt) : NaN;
+  const b = next.expiresAt ? Date.parse(next.expiresAt) : NaN;
+  return Number.isFinite(a) && Number.isFinite(b) && b > a;
+};
 
 const warnStorage = (action: string) => {
   if (__DEV__) console.warn(`[subscription] could not ${action} the pending activation marker`);
@@ -132,6 +144,15 @@ export const SubscriptionProvider: React.FC<{ children: ReactNode }> = ({ childr
   const [loadFailed, setLoadFailed] = useState(false);
   const [activationPending, setActivationPending] = useState(false);
   const pendingRef = useRef(false);
+  const statusRef = useRef<SubscriptionStatus | null>(null);
+  // Status known before the purchase being activated (in memory only; none after a restart).
+  const baselineRef = useRef<SubscriptionStatus | null>(null);
+  /** The server confirms a pass: active, or paused and longer than before the purchase. */
+  const confirmsPass = useCallback(
+    (next: SubscriptionStatus | undefined): boolean =>
+      !!next && (next.isPremium || (next.isFrozen && passGrew(baselineRef.current, next))),
+    []
+  );
   // Users whose retry round already counted in this app launch (the provider lives for the launch).
   const countedThisLaunch = useRef<Set<string>>(new Set());
   // The in-flight retry, shared by every concurrent caller so they get the real outcome.
@@ -163,6 +184,7 @@ export const SubscriptionProvider: React.FC<{ children: ReactNode }> = ({ childr
       try {
         const next = await call();
         if (currentUser.current !== forUser) return undefined;
+        statusRef.current = next;
         setStatus(next);
         setLoadFailed(false);
         return next;
@@ -191,9 +213,9 @@ export const SubscriptionProvider: React.FC<{ children: ReactNode }> = ({ childr
     const forUser = currentUser.current;
     const next = await run(subscriptionApi.sync, true);
     // A manual restore that the server confirms settles a pending activation too.
-    if (next?.isPremium && pendingRef.current) await markPending(false, forUser);
+    if (confirmsPass(next) && pendingRef.current) await markPending(false, forUser);
     return next;
-  }, [run, markPending]);
+  }, [run, markPending, confirmsPass]);
   const pause = useCallback(async () => {
     await run(subscriptionApi.pause, true);
   }, [run]);
@@ -234,13 +256,13 @@ export const SubscriptionProvider: React.FC<{ children: ReactNode }> = ({ childr
       for (let attempt = 0; attempt < SYNC_ATTEMPTS; attempt += 1) {
         try {
           const next = await run(subscriptionApi.sync, true);
-          // A paused pass (isFrozen) already exists: settle the marker, nothing to count.
-          if (next?.isPremium || next?.isFrozen) {
+          // A paused pass only settles the marker when it grew since before the purchase.
+          if (confirmsPass(next)) {
             await markPending(false, forUser);
             return true;
           }
           // Only a server answer without any pass is definite (a paused pass is not "no").
-          if (next) definiteNo = true;
+          if (next && !next.isFrozen) definiteNo = true;
         } catch {
           // fall through to backoff
         }
@@ -248,7 +270,7 @@ export const SubscriptionProvider: React.FC<{ children: ReactNode }> = ({ childr
       }
       // Last resort: a plain read in case the sync endpoint itself is failing.
       const latest = await run(subscriptionApi.getMe, false);
-      if (latest?.isPremium || latest?.isFrozen) {
+      if (confirmsPass(latest)) {
         await markPending(false, forUser);
         return true;
       }
@@ -261,9 +283,10 @@ export const SubscriptionProvider: React.FC<{ children: ReactNode }> = ({ childr
     });
     retryingRef.current = current;
     return current;
-  }, [run, markPending, recordDefiniteRound]);
+  }, [run, markPending, recordDefiniteRound, confirmsPass]);
 
   const activateAfterPurchase = useCallback(async () => {
+    baselineRef.current = statusRef.current;
     await markPending(true, currentUser.current);
     return retryActivation();
   }, [retryActivation, markPending]);
@@ -273,6 +296,7 @@ export const SubscriptionProvider: React.FC<{ children: ReactNode }> = ({ childr
     if (userId) {
       // New user: never join or inherit the previous user's pending state or retry.
       retryingRef.current = null;
+      baselineRef.current = null;
       setPending(false);
       refresh();
       // A marker left by a killed app: flag it pending and re-check with the server once.
@@ -283,6 +307,8 @@ export const SubscriptionProvider: React.FC<{ children: ReactNode }> = ({ childr
       });
     } else {
       retryingRef.current = null;
+      baselineRef.current = null;
+      statusRef.current = null;
       setStatus(null);
       setLoadFailed(false);
       setPending(false);

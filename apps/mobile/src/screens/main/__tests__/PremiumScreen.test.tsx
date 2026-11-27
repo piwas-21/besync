@@ -1,5 +1,5 @@
 import React from 'react';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 const mockUseSubscription = jest.fn();
 jest.mock('../../../contexts/SubscriptionContext', () => ({
@@ -54,5 +54,24 @@ describe('PremiumScreen while activation is pending', () => {
     render(<PremiumScreen />);
     expect(screen.queryByText('Retry activation')).toBeNull();
     expect(await screen.findByText('Restore purchases')).toBeTruthy();
+  });
+
+  it('says the pass is paused, not active, when the confirmed pass is frozen', async () => {
+    const view = { current: base as typeof base };
+    let rerenderScreen = () => {};
+    mockUseSubscription.mockImplementation(() => view.current);
+    const retryActivation = jest.fn(async () => {
+      if (retryActivation.mock.calls.length === 1) return false; // the automatic check on mount
+      // The context applies the frozen status before the retry resolves.
+      view.current = { ...base, status: { isPremium: false, isFrozen: true }, activationPending: false };
+      await act(async () => rerenderScreen());
+      return true;
+    });
+    view.current = { ...base, retryActivation };
+    const { rerender } = render(<PremiumScreen />);
+    rerenderScreen = () => rerender(<PremiumScreen />);
+    fireEvent.press(await screen.findByText('Retry activation'));
+    expect(await screen.findByText('Your pass is confirmed — Premium is paused.')).toBeTruthy();
+    expect(screen.queryByText('Thank you. Your pass is active.')).toBeNull();
   });
 });
