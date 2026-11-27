@@ -35,7 +35,9 @@
  *                         script created.
  *   SMOKE_PACE_MS         pause before each paced HTTP call, default 600 (the throttler allows
  *                         3 req/s and 20 req/10 s per IP, and both instances share that counter)
- *   SMOKE_ALLOW_REMOTE=1  allow non-local URLs (creates users!)
+ *   SMOKE_ALLOW_REMOTE=1  allow non-local API URLs (creates users!)
+ *   SMOKE_ALLOW_REMOTE_DATA=1  separately allow a non-local SMOKE_DATABASE_URL / SMOKE_REDIS_URL
+ *                         (the cleanup DELETEs users in that database)
  *   SMOKE_KEEP=1          do not remove the smoke users at the end
  *   SMOKE_JSON_OUT        also write the results as JSON to this path
  *
@@ -63,6 +65,7 @@ const DATABASE_URL = process.env.SMOKE_DATABASE_URL || '';
 const REDIS_URL = process.env.SMOKE_REDIS_URL || '';
 const PACE_MS = Number(process.env.SMOKE_PACE_MS ?? 600);
 const ALLOW_REMOTE = process.env.SMOKE_ALLOW_REMOTE === '1';
+const ALLOW_REMOTE_DATA = process.env.SMOKE_ALLOW_REMOTE_DATA === '1';
 const KEEP_USERS = process.env.SMOKE_KEEP === '1';
 const SOCKET_TIMEOUT_MS = 6000;
 
@@ -77,7 +80,11 @@ const HAMMER_REQUESTS = 2 * SHORT_LIMIT + 2;
 // Exactly these names, no wildcard: `*.localhost` is not trusted (a resolver may map it elsewhere).
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]', '::1', 'host.docker.internal']);
 
-function assertLocal(label, raw) {
+/**
+ * `allowFlag` is the opt-in variable that permits a non-local target: SMOKE_ALLOW_REMOTE for the
+ * API URLs, SMOKE_ALLOW_REMOTE_DATA for the database and Redis (cleanup deletes users there).
+ */
+function assertLocal(label, raw, allowFlag = 'SMOKE_ALLOW_REMOTE') {
   let url;
   try {
     url = new URL(raw);
@@ -90,12 +97,26 @@ function assertLocal(label, raw) {
       throw new Error(`${label} has a "${key}" query parameter, which can redirect the connection; remove it`);
     }
   }
-  if (!LOCAL_HOSTS.has(url.hostname) && !ALLOW_REMOTE) {
+  const allowed = allowFlag === 'SMOKE_ALLOW_REMOTE_DATA' ? ALLOW_REMOTE_DATA : ALLOW_REMOTE;
+  if (!LOCAL_HOSTS.has(url.hostname) && !allowed) {
     throw new Error(
-      `${label} points at "${url.hostname}", which is not a local host. Set SMOKE_ALLOW_REMOTE=1 to ` +
-        'run against it anyway (the smoke creates users and conversations).',
+      `${label} points at "${url.hostname}", which is not a local host. Set ${allowFlag}=1 to ` +
+        'run against it anyway (the smoke creates users and conversations, and deletes them again).',
     );
   }
+}
+
+const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]', '::1']);
+
+/**
+ * Identity of an instance for the "two different instances" guard: every loopback spelling
+ * (localhost, 127.0.0.1, ::1) is one host, the port defaults by protocol, path and case are ignored.
+ */
+function instanceIdentity(raw) {
+  const url = new URL(raw);
+  const host = LOOPBACK_HOSTS.has(url.hostname.toLowerCase()) ? 'loopback' : url.hostname.toLowerCase();
+  const port = url.port || (url.protocol === 'https:' ? '443' : '80');
+  return `${url.protocol}//${host}:${port}`;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -505,7 +526,8 @@ async function checkRefreshFamily() {
     need(X.id, 'a registered user');
     // Own login session so the session behind the sockets stays intact
     const login = expectStatus(await http(A, 'POST', '/auth/login', { body: { email: X.email, password: X.password } }), 200);
-    const rt1 = login.body.refreshToken;
+    const rt1 = login.body?.refreshToken;
+    assert(rt1, 'login on A returned no refreshToken (is this the expected API version?)', login.status);
     const r2 = expectStatus(await http(A, 'POST', '/auth/refresh', { body: { refreshToken: rt1 } }), 200);
     const rt2 = r2.body.refreshToken;
     assert(rt2 && rt2 !== rt1, 'rotation on A did not return a new refresh token', r2.status);
@@ -657,9 +679,14 @@ async function main() {
     if (!instance.base) throw new Error(`SMOKE_BASE_URL_${label} is required (origin of instance ${label})`);
     assertLocal(`SMOKE_BASE_URL_${label}`, instance.base);
   }
-  assert(INSTANCES.A.base !== INSTANCES.B.base, 'SMOKE_BASE_URL_A and SMOKE_BASE_URL_B must be two different instances');
-  if (DATABASE_URL) assertLocal('SMOKE_DATABASE_URL', DATABASE_URL);
-  if (REDIS_URL) assertLocal('SMOKE_REDIS_URL', REDIS_URL);
+  // No endpoint tells two processes apart cheaply, so the guard is the normalised host + port
+  assert(
+    instanceIdentity(INSTANCES.A.base) !== instanceIdentity(INSTANCES.B.base),
+    'SMOKE_BASE_URL_A and SMOKE_BASE_URL_B point at the same instance (localhost, 127.0.0.1 and ::1 are one host); ' +
+      'a run against one instance would prove nothing about sharing',
+  );
+  if (DATABASE_URL) assertLocal('SMOKE_DATABASE_URL', DATABASE_URL, 'SMOKE_ALLOW_REMOTE_DATA');
+  if (REDIS_URL) assertLocal('SMOKE_REDIS_URL', REDIS_URL, 'SMOKE_ALLOW_REMOTE_DATA');
   armed = true;
 
   console.log(
