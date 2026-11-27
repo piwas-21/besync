@@ -228,6 +228,11 @@ describe('redactValue', () => {
       ['01-02-2026/03-04-2026', '01-02-2026/03-04-2026'],
       ['01/02/2026 - 03/04/2026', '01/02/2026 - 03/04/2026'],
       ['01.02.2026 10:00:05.123', '01.02.2026 10:00:05.123'],
+      ['01/02/2026-03/04/2026', '01/02/2026-03/04/2026'],
+      ['01.02.2026-03.04.2026', '01.02.2026-03.04.2026'],
+      ['1.0123456789', '1.0123456789'],
+      ['x=-1.0123456789', 'x=-1.0123456789'],
+      ['1.2.3', '1.2.3'],
     ])('keeps dates and date ranges readable: %s', (text, expected) => {
       expect(redactValue(text)).toBe(expected);
     });
@@ -244,6 +249,11 @@ describe('redactValue', () => {
       ['at 10.05-0612345678', 'at 10.05-[Redacted]'],
       ['01-02-2026 06-12345678', '01-02-2026 [Redacted]'],
       ['01/06/2026 06 12345678', '01/06/2026 [Redacted]'],
+      ['12.03.0612345678', '12.03.[Redacted]'],
+      ['01-02-2026.0612345678', '01-02-2026.[Redacted]'],
+      ['01.02.2026.0612345678', '01.02.2026.[Redacted]'],
+      ['ref 12.03.0612345678 end', 'ref 12.03.[Redacted] end'],
+      ['1.2.3.0612345678', '1.2.3.[Redacted]'],
     ])('still masks phone numbers next to date-like shapes: %s', (text, expected) => {
       expect(redactValue(text)).toBe(expected);
     });
@@ -253,6 +263,15 @@ describe('redactValue', () => {
       redactValue('06-12-3456 '.repeat(10_000));
       redactValue('0'.repeat(100_000));
       redactValue('06-'.repeat(33_000) + 'x');
+      expect(Date.now() - started).toBeLessThan(2000);
+    });
+
+    it('stays linear on hostile 200k inputs with dotted and dashed number runs', () => {
+      const started = Date.now();
+      redactValue('12.03.'.repeat(33_000) + 'x');
+      redactValue('01-02-2026.'.repeat(18_000) + 'x');
+      redactValue('01/02/2026-'.repeat(18_000) + 'x');
+      redactValue('1.'.repeat(100_000) + '0');
       expect(Date.now() - started).toBeLessThan(2000);
     });
 

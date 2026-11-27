@@ -5,9 +5,10 @@
  * Entitlement writes live in EntitlementService.
  */
 
-import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException, ServiceUnavailableException } from '@nestjs/common';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 import { SubscriptionStatus } from '../../../../prisma/generated/prisma/enums';
+import { isProductionLike } from '../../identity/config/runtime-env';
 import { SubscriptionStatusDto } from '../dto/subscription-status.dto';
 import {
   DEFAULT_DAILY_PICKS,
@@ -90,11 +91,16 @@ export class SubscriptionService {
 
   /**
    * Pulls the user's purchases from RevenueCat and grants any that are missing
-   * (restore purchases / webhook lag). Without REVENUECAT_SECRET_API_KEY it only
-   * returns the current status.
+   * (restore purchases / webhook lag). Without REVENUECAT_SECRET_API_KEY it answers 503 in
+   * production-like mode (the app treats a stored "not premium" as a definite answer and could give
+   * up a pending activation) and only returns the current status in development and test.
    */
   async sync(userId: string): Promise<SubscriptionStatusDto> {
     if (!this.revenueCat.isConfigured()) {
+      if (isProductionLike(process.env.NODE_ENV)) {
+        this.logger.error('REVENUECAT_SECRET_API_KEY is not set; sync cannot confirm purchases');
+        throw new ServiceUnavailableException('Purchase sync is temporarily unavailable');
+      }
       this.logger.warn('REVENUECAT_SECRET_API_KEY is not set; sync returns the current status');
       return this.getStatus(userId);
     }

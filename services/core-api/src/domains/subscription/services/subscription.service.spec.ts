@@ -2,7 +2,11 @@
  * SubscriptionService - status shape (incl. paused), sync and pause/resume wiring.
  */
 
-import { BadGatewayException, ConflictException } from '@nestjs/common';
+import {
+  BadGatewayException,
+  ConflictException,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { SubscriptionService } from './subscription.service';
 import { EntitlementService, PurchaseOwnerChangedError } from './entitlement.service';
 import { FakePrisma } from '../testing/fake-prisma';
@@ -203,14 +207,49 @@ describe('SubscriptionService pause / resume return the paused contract shape', 
 });
 
 describe('SubscriptionService.sync', () => {
-  it('without REVENUECAT_SECRET_API_KEY returns the current status and does not call out', async () => {
-    const { db, service, revenueCat } = setup({ configured: false });
+  const savedNodeEnv = process.env.NODE_ENV;
+  afterEach(() => {
+    if (savedNodeEnv === undefined) delete process.env.NODE_ENV;
+    else process.env.NODE_ENV = savedNodeEnv;
+  });
+
+  it.each(['test', 'development'])(
+    'without REVENUECAT_SECRET_API_KEY returns the current status in %s and does not call out',
+    async (nodeEnv) => {
+      process.env.NODE_ENV = nodeEnv;
+      const { db, service, revenueCat } = setup({ configured: false });
+      db.addUser(U1);
+
+      const status = await service.sync(U1);
+
+      expect(status.isPremium).toBe(false);
+      expect(revenueCat.getPurchases).not.toHaveBeenCalled();
+    }
+  );
+
+  it.each(['production', 'staging', undefined])(
+    'without REVENUECAT_SECRET_API_KEY answers 503 in production-like mode (NODE_ENV=%s), no status, no call out',
+    async (nodeEnv) => {
+      if (nodeEnv === undefined) delete process.env.NODE_ENV;
+      else process.env.NODE_ENV = nodeEnv;
+      const { db, service, revenueCat } = setup({ configured: false });
+      db.addUser(U1);
+      const statusSpy = jest.spyOn(service, 'getStatus');
+
+      await expect(service.sync(U1)).rejects.toThrow(ServiceUnavailableException);
+
+      expect(statusSpy).not.toHaveBeenCalled();
+      expect(revenueCat.getPurchases).not.toHaveBeenCalled();
+    }
+  );
+
+  it('with the key set still syncs in production', async () => {
+    process.env.NODE_ENV = 'production';
+    const { db, service, revenueCat } = setup({ configured: true });
     db.addUser(U1);
 
-    const status = await service.sync(U1);
-
-    expect(status.isPremium).toBe(false);
-    expect(revenueCat.getPurchases).not.toHaveBeenCalled();
+    await expect(service.sync(U1)).resolves.toMatchObject({ isPremium: false });
+    expect(revenueCat.getPurchases).toHaveBeenCalledWith(U1);
   });
 
   it('grants purchases RevenueCat knows about and is idempotent', async () => {

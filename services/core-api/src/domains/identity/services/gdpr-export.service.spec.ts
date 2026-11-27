@@ -297,8 +297,11 @@ describe('GdprExportService', () => {
 
       const result = await build();
 
-      expect(prisma.syncSignal.findMany.mock.calls[0][0].where).toEqual({ fromUserId: USER_ID });
-      expect(prisma.syncSignal.findMany.mock.calls[1][0].where).toEqual({ toUserId: USER_ID });
+      const signalQueries = prisma.syncSignal.findMany.mock.calls.map(([q]) => q);
+      const sentQuery = signalQueries.find((q) => q.where.fromUserId);
+      const receivedQuery = signalQueries.find((q) => q.where.toUserId);
+      expect(sentQuery.where).toEqual({ fromUserId: USER_ID });
+      expect(receivedQuery.where).toEqual({ toUserId: USER_ID });
       expect(result.syncSignals.sent[0]).toMatchObject({
         toUserId: OTHER_ID,
         message: 'I love your hiking photos',
@@ -315,7 +318,7 @@ describe('GdprExportService', () => {
       expect(JSON.stringify(result.syncSignals.received)).not.toContain('fromUserId');
       expect(JSON.stringify(result.syncSignals.received)).not.toContain('sig-r1');
       expect(result.syncSignals.received).toHaveLength(1);
-      expect(prisma.syncSignal.findMany.mock.calls[1][0].select).toEqual({
+      expect(receivedQuery.select).toEqual({
         id: true,
         createdAt: true,
         expiresAt: true,
