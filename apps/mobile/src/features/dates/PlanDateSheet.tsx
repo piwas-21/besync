@@ -15,15 +15,17 @@ interface Props {
   planner: DatePlanner;
   myUserId: string | undefined;
   otherName: string;
-  /** Injected for tests; the 15 evenings are counted from this instant in Amsterdam days. */
-  now?: Date;
+  /** Clock (injected in tests); read each time the sheet opens. */
+  getNow?: () => Date;
 }
 
 /**
  * Plan a date: your free evenings (today to +14, Amsterdam days), the evenings you share,
  * then day + time + place. Once proposed: the waiting or confirmed card, and safety.
  */
-export function PlanDateSheet({ visible, onClose, planner, myUserId, otherName, now }: Props) {
+const systemNow = (): Date => new Date();
+
+export function PlanDateSheet({ visible, onClose, planner, myUserId, otherName, getNow = systemNow }: Props) {
   const { space, colors, radius } = useTheme();
   const { availability, plan, loading, busy, error } = planner;
   const myDates = useMemo(() => availability?.myDates ?? [], [availability]);
@@ -34,13 +36,17 @@ export function PlanDateSheet({ visible, onClose, planner, myUserId, otherName, 
     setSelected(myDates);
   }, [myDates]);
 
-  // `now` only matters for tests; in the app the window is computed when the sheet renders.
-  const nowMs = now?.getTime();
+  // The 15 evenings start at the Amsterdam day the sheet opens: a thread left open past
+  // midnight must not offer yesterday.
+  const [openedAt, setOpenedAt] = useState(() => getNow().getTime());
+  useEffect(() => {
+    if (visible) setOpenedAt(getNow().getTime());
+  }, [visible, getNow]);
   const days = useMemo(() => {
-    const window = plannerDays(nowMs === undefined ? new Date() : new Date(nowMs));
+    const window = plannerDays(new Date(openedAt));
     const extra = myDates.filter((d) => d >= window[0] && !window.includes(d));
     return [...window, ...extra].sort();
-  }, [nowMs, myDates]);
+  }, [openedAt, myDates]);
   const overlap = (availability?.overlap ?? []).filter((d) => d >= days[0]);
   const active = isActivePlan(plan) ? plan : null;
   const ended = plan && !active ? plan.state : null;

@@ -52,7 +52,7 @@ jest.mock('../../../components/ReportModal', () => {
 });
 
 import { ChatThreadScreen } from '../ChatThreadScreen';
-import { rememberConversations } from '../../../features/chat/conversationStore';
+import { recallConversation, rememberConversations } from '../../../features/chat/conversationStore';
 
 const chatApi = jest.requireMock('../../../api/chat').chatApi as Record<string, jest.Mock>;
 const safetyApi = jest.requireMock('../../../api/safety').safetyApi as Record<string, jest.Mock>;
@@ -174,6 +174,7 @@ describe('ChatThreadScreen', () => {
     });
     expect(chatApi.closeConversation).toHaveBeenCalledWith('c1', 'thanks_not_a_match');
     expect(screen.getByTestId('thread-read-only')).toBeTruthy();
+    expect(recallConversation('c1')?.closed).toBe(true);
   });
 
   it('report still works from the menu and makes the thread unavailable', () => {

@@ -26,7 +26,12 @@ import { ReadyToMeetCard } from '../../features/chat/ReadyToMeetCard';
 import { SystemMessage } from '../../features/chat/SystemMessage';
 import { ThreadComposer } from '../../features/chat/ThreadComposer';
 import { ThreadHeader } from '../../features/chat/ThreadHeader';
-import { useThreadConversation } from '../../features/chat/conversationStore';
+import {
+  recallConversations,
+  rememberConversations,
+  useThreadConversation,
+} from '../../features/chat/conversationStore';
+import { markClosed } from '../../features/chat/sectionConversations';
 import { buildStarters, hasWritten, isActivePlan, isMyTurn, isReadyToMeet } from '../../features/chat/threadLogic';
 import { useThreadSafety } from '../../features/chat/useThreadSafety';
 import { PlanDateSheet } from '../../features/dates/PlanDateSheet';
@@ -78,18 +83,23 @@ export const ChatThreadScreen: React.FC = () => {
     [isLoading, messages, me, thread]
   );
 
+  /** Closed here: the thread turns read-only and the remembered list says so too. */
+  const markClosedHere = () => {
+    setClosedHere(true);
+    setCloseOpen(false);
+    rememberConversations(markClosed(recallConversations(), conversationId));
+  };
+
   const confirmClose = async (key: CloseMessageKey) => {
     if (closeBusy) return;
     setCloseBusy(true);
     setCloseError(null);
     try {
       await chatApi.closeConversation(conversationId, key);
-      setClosedHere(true);
-      setCloseOpen(false);
+      markClosedHere();
     } catch (err) {
       if ((err as { response?: { status?: number } } | null)?.response?.status === 404) {
-        setClosedHere(true); // already closed (maybe by them)
-        setCloseOpen(false);
+        markClosedHere(); // already closed (maybe by them)
       } else {
         setCloseError('Could not close this chat. Please try again.');
       }

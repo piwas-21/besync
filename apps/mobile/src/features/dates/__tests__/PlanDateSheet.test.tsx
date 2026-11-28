@@ -13,6 +13,7 @@ jest.mock('expo-haptics', () => ({
 
 /** 2026-11-29 12:00 Amsterdam: the window is 2026-11-29 .. 2026-12-13. */
 const NOW = new Date('2026-11-29T11:00:00.000Z');
+const getNow = () => NOW;
 
 const plan = (extra: Partial<DatePlan> = {}): DatePlan => ({
   id: 'p1',
@@ -51,7 +52,7 @@ const planner = (extra: Partial<DatePlanner> = {}): DatePlanner => ({
 });
 
 const show = (p: DatePlanner, myUserId = 'me') =>
-  render(<PlanDateSheet visible onClose={jest.fn()} planner={p} myUserId={myUserId} otherName="Sam" now={NOW} />);
+  render(<PlanDateSheet visible onClose={jest.fn()} planner={p} myUserId={myUserId} otherName="Sam" getNow={getNow} />);
 
 describe('PlanDateSheet: evenings and proposing', () => {
   it('offers the 15 Amsterdam evenings and saves the picked ones with setAvailability', () => {
@@ -68,6 +69,23 @@ describe('PlanDateSheet: evenings and proposing', () => {
     fireEvent.press(screen.getByTestId('evening-2026-12-04'));
     fireEvent.press(screen.getByRole('button', { name: 'Save my evenings' }));
     expect(p.setDates).toHaveBeenCalledWith(['2026-12-04', '2026-12-05']);
+  });
+
+  it('recounts the evenings each time it opens, so past Amsterdam midnight yesterday is gone', () => {
+    const clock = jest.fn(() => NOW);
+    const p = planner();
+    const ui = (visible: boolean) => (
+      <PlanDateSheet visible={visible} onClose={jest.fn()} planner={p} myUserId="me" otherName="Sam" getNow={clock} />
+    );
+    const { rerender } = render(ui(true));
+    expect(screen.getByTestId('evening-2026-11-29')).toBeTruthy();
+    rerender(ui(false));
+    // 00:30 in Amsterdam on 30 November
+    clock.mockReturnValue(new Date('2026-11-29T23:30:00.000Z'));
+    rerender(ui(true));
+    expect(screen.queryByTestId('evening-2026-11-29')).toBeNull();
+    expect(screen.getByTestId('evening-2026-11-30')).toBeTruthy();
+    expect(screen.getByTestId('evening-2026-12-14')).toBeTruthy();
   });
 
   it('stops at 7 evenings', () => {

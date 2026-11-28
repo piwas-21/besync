@@ -48,6 +48,7 @@ const list = [
   conversation('new'),
   talking('waiting', OLD, { yourTurn: true }),
   talking('theirs', RECENT),
+  talking('stale', OLD),
   talking('done', OLD, { closed: true, closedAt: OLD }),
 ];
 
@@ -76,9 +77,12 @@ describe('ChatScreen', () => {
     expect(recallConversation('waiting')?.yourTurn).toBe(true);
   });
 
-  it('offers Reply / Close kindly only on the quiet chat', async () => {
+  it('offers Reply / Close kindly on a quiet your-turn chat, only Close kindly on a quiet their-turn chat', async () => {
     await renderList();
-    expect(screen.getAllByRole('button', { name: /^Close the chat with .* kindly$/ })).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: /^Close the chat with .* kindly$/ })).toHaveLength(2);
+    expect(screen.getByRole('button', { name: 'Close the chat with Person stale kindly' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Reply to Person stale' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Reply to Person theirs' })).toBeNull();
     fireEvent.press(screen.getByRole('button', { name: 'Reply to Person waiting' }));
     expect(mockNavigate).toHaveBeenCalledWith('ChatThread', expect.objectContaining({ conversationId: 'waiting', otherUserName: 'Person waiting' }));
   });

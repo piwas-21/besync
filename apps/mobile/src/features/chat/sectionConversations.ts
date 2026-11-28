@@ -6,8 +6,12 @@
 import type { Conversation } from '../../api/chat';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-/** A chat with no new message for this long is "quiet": it offers Reply / Close kindly. */
-export const QUIET_AFTER_DAYS = 3;
+/**
+ * A chat with no new message for this long is "quiet": it offers Close kindly (and Reply when it
+ * is your turn). Same as QUIET_REMINDER_AFTER_DAYS in
+ * services/core-api/src/domains/communication/services/your-turn.service.ts; keep them equal.
+ */
+export const QUIET_AFTER_DAYS = 5;
 
 export type ConversationSection = 'yourTurn' | 'theirTurn' | 'closed';
 

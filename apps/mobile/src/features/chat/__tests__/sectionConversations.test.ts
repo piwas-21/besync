@@ -2,6 +2,7 @@ import {
   formatListTime,
   isQuiet,
   markClosed,
+  QUIET_AFTER_DAYS,
   sectionConversations,
   toListItems,
 } from '../sectionConversations';
@@ -56,9 +57,10 @@ describe('sectionConversations', () => {
 });
 
 describe('isQuiet', () => {
-  it('is quiet after 3 days without a message, never when closed or new', () => {
-    expect(isQuiet(talking('a', '2026-11-26T11:00:00.000Z'), NOW)).toBe(true);
-    expect(isQuiet(talking('a', '2026-11-27T13:00:00.000Z'), NOW)).toBe(false);
+  it('is quiet after 5 days without a message (the backend reminder), never when closed or new', () => {
+    expect(QUIET_AFTER_DAYS).toBe(5);
+    expect(isQuiet(talking('a', '2026-11-24T12:00:00.000Z'), NOW)).toBe(true);
+    expect(isQuiet(talking('a', '2026-11-24T13:00:00.000Z'), NOW)).toBe(false);
     expect(isQuiet(talking('a', '2026-11-01T00:00:00.000Z', { closed: true }), NOW)).toBe(false);
     expect(isQuiet(conversation('a'), NOW)).toBe(false);
   });

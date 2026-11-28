@@ -13,6 +13,11 @@ export function rememberConversations(list: readonly Conversation[]): void {
   remembered = new Map(list.map((c) => [c.id, c]));
 }
 
+/** Every remembered conversation (a new array). */
+export function recallConversations(): Conversation[] {
+  return [...remembered.values()];
+}
+
 export function recallConversation(id: string): Conversation | null {
   return remembered.get(id) ?? null;
 }

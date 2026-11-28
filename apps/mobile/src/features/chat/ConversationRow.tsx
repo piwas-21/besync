@@ -95,7 +95,7 @@ export function ConversationRow({ conversation, me, section, quiet, onOpen, onCl
         <View style={{ marginLeft: AVATAR + space.sm }}>
           <QuietActions
             name={other.name}
-            onReply={() => onOpen(conversation)}
+            onReply={section === 'yourTurn' ? () => onOpen(conversation) : undefined}
             onCloseKindly={() => onCloseKindly(conversation)}
           />
         </View>

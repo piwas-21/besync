@@ -4,7 +4,8 @@ import { Button, Text, useTheme } from '../../design';
 
 interface Props {
   name: string;
-  onReply: () => void;
+  /** Only when it is your turn; on their turn a quiet chat offers just Close kindly. */
+  onReply?: () => void;
   onCloseKindly: () => void;
 }
 
@@ -17,13 +18,15 @@ export function QuietActions({ name, onReply, onCloseKindly }: Props) {
         It has been quiet for a while.
       </Text>
       <View style={[styles.row, { marginTop: space.xs, gap: space.xs }]}>
-        <Button
-          label="Reply"
-          size="sm"
-          variant="secondary"
-          onPress={onReply}
-          accessibilityLabel={`Reply to ${name}`}
-        />
+        {onReply ? (
+          <Button
+            label="Reply"
+            size="sm"
+            variant="secondary"
+            onPress={onReply}
+            accessibilityLabel={`Reply to ${name}`}
+          />
+        ) : null}
         <Button
           label="Close kindly"
           size="sm"
