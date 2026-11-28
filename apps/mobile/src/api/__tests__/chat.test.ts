@@ -1,6 +1,14 @@
-jest.mock('../client', () => ({ __esModule: true, default: {} }));
+const mockGet = jest.fn();
+const mockPost = jest.fn();
+jest.mock('../client', () => ({
+  __esModule: true,
+  default: {
+    get: (...args: unknown[]) => mockGet(...args),
+    post: (...args: unknown[]) => mockPost(...args),
+  },
+}));
 
-import { getOtherParticipant } from '../chat';
+import { chatApi, CLOSE_MESSAGE_KEYS, getOtherParticipant } from '../chat';
 
 const conv = (participants: unknown) => ({ id: 'c1', participants }) as never;
 
@@ -37,5 +45,42 @@ describe('getOtherParticipant', () => {
   });
   it('falls back to default name when blank', () => {
     expect(getOtherParticipant(conv([{ id: 'x', name: '   ' }]), 'me').name).toBe('Your match');
+  });
+});
+
+describe('chatApi your turn and close kindly', () => {
+  beforeEach(() => jest.clearAllMocks());
+
+  it('reads the your-turn counter', async () => {
+    mockGet.mockResolvedValue({ data: { yourTurnCount: 3, yourTurnCap: 6 } });
+    await expect(chatApi.getYourTurn()).resolves.toEqual({ yourTurnCount: 3, yourTurnCap: 6 });
+    expect(mockGet).toHaveBeenCalledWith('/chat/your-turn');
+  });
+
+  it('closes with a message key', async () => {
+    const payload = { conversationId: 'c1', closedBy: 'me', message: { id: 'm1' } };
+    mockPost.mockResolvedValue({ data: payload });
+    await expect(chatApi.closeConversation('c1', 'not_ready')).resolves.toEqual(payload);
+    expect(mockPost).toHaveBeenCalledWith('/chat/conversations/c1/close', {
+      messageKey: 'not_ready',
+    });
+  });
+
+  it('closes without a key (server default) with an empty body', async () => {
+    mockPost.mockResolvedValue({ data: {} });
+    await chatApi.closeConversation('c1');
+    expect(mockPost).toHaveBeenCalledWith('/chat/conversations/c1/close', {});
+  });
+
+  it('offers the three server close keys with English copy', () => {
+    expect(CLOSE_MESSAGE_KEYS.map((k) => k.key)).toEqual([
+      'thanks_not_a_match',
+      'not_ready',
+      'met_someone',
+    ]);
+    CLOSE_MESSAGE_KEYS.forEach((k) => {
+      expect(k.label.length).toBeGreaterThan(0);
+      expect(k.message).toMatch(/wish you all the best/);
+    });
   });
 });

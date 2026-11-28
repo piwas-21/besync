@@ -1,9 +1,9 @@
 import React from 'react';
-import { AccessibilityInfo } from 'react-native';
+import { AccessibilityInfo, Modal } from 'react-native';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import * as Haptics from 'expo-haptics';
 import { withSpring } from 'react-native-reanimated';
-import { Badge, Button, Card, Chip, EmptyState, Icon, PressableScale, Skeleton, Text, ThemeProvider, useTheme } from '..';
+import { Badge, Button, Card, Chip, EmptyState, Icon, PressableScale, Sheet, Skeleton, Text, ThemeProvider, useTheme } from '..';
 
 jest.mock('react-native-reanimated', () => {
   const actual = jest.requireActual('react-native-reanimated');
@@ -124,6 +124,76 @@ describe('EmptyState', () => {
     fireEvent.press(screen.getByRole('button', { name: 'Settings' }));
     expect(a).toHaveBeenCalled();
     expect(b).toHaveBeenCalled();
+  });
+});
+
+describe('Sheet', () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it('renders its title and content when visible', () => {
+    render(
+      <Sheet visible onClose={jest.fn()} title="Send a Sync Signal">
+        <Text>Sheet body</Text>
+      </Sheet>,
+    );
+    expect(screen.getByRole('header', { name: 'Send a Sync Signal' })).toBeTruthy();
+    expect(screen.getByText('Sheet body')).toBeTruthy();
+  });
+
+  it('renders nothing when not visible', () => {
+    render(
+      <Sheet visible={false} onClose={jest.fn()} title="Hidden">
+        <Text>Sheet body</Text>
+      </Sheet>,
+    );
+    expect(screen.queryByText('Hidden')).toBeNull();
+    expect(screen.queryByText('Sheet body')).toBeNull();
+  });
+
+  it('closes through the labelled Close button', () => {
+    const onClose = jest.fn();
+    render(
+      <Sheet visible onClose={onClose} title="Report">
+        <Text>Body</Text>
+      </Sheet>,
+    );
+    fireEvent.press(screen.getByRole('button', { name: 'Close' }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('uses a custom close label', () => {
+    render(
+      <Sheet visible onClose={jest.fn()} title="Report" closeLabel="Close report">
+        <Text>Body</Text>
+      </Sheet>,
+    );
+    expect(screen.getByRole('button', { name: 'Close report' })).toBeTruthy();
+  });
+
+  it('slides in normally', async () => {
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+    render(
+      <ThemeProvider scheme="light">
+        <Sheet visible onClose={jest.fn()} title="Motion">
+          <Text>Body</Text>
+        </Sheet>
+      </ThemeProvider>,
+    );
+    await act(async () => {});
+    expect(screen.UNSAFE_getByType(Modal).props.animationType).toBe('slide');
+  });
+
+  it('does not animate under Reduce Motion', async () => {
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
+    render(
+      <ThemeProvider scheme="light">
+        <Sheet visible onClose={jest.fn()} title="Motion">
+          <Text>Body</Text>
+        </Sheet>
+      </ThemeProvider>,
+    );
+    await act(async () => {});
+    expect(screen.UNSAFE_getByType(Modal).props.animationType).toBe('none');
   });
 });
 

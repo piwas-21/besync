@@ -29,6 +29,8 @@ jest.mock('../../services/chatSocket', () => ({
     MARK_READ: 'mark_read',
     SEND_MESSAGE: 'send_message',
     TYPING: 'typing',
+    CONVERSATION_CLOSED: 'conversation_closed',
+    DATE_PLAN_UPDATED: 'date_plan_updated',
   },
   SocketAckError: class SocketAckError extends Error {
     code?: string;
@@ -436,5 +438,152 @@ describe('useChatThread reconnect gap and load-more guards', () => {
       await result.current.loadMore();
     });
     expect(chatApi.getMessages).toHaveBeenCalledTimes(3);
+  });
+});
+
+describe('useChatThread closed chats and date-plan messages', () => {
+  const at = (n: number) => new Date(Date.UTC(2026, 0, 1, 0, 0, n)).toISOString();
+  const sys = (n: number, extra: Record<string, unknown> = {}) => ({
+    id: `s${String(n).padStart(4, '0')}`,
+    conversationId: 'conv-1',
+    senderId: 'other',
+    content: `system ${n}`,
+    isVoiceNote: false,
+    isRead: true,
+    createdAt: at(n),
+    ...extra,
+  });
+  const joinOk = () => mockEmitWithAck.mockImplementation(async () => ({}));
+  /** The handler registered for a socket event (the latest registration). */
+  const handlerFor = (event: string) => {
+    const calls = mockSocket.on.mock.calls.filter((c: unknown[]) => c[0] === event);
+    return calls[calls.length - 1][1] as (payload: unknown) => void;
+  };
+  const reconnect = async () => {
+    await act(async () => appStateHandler?.('background'));
+    await act(async () => appStateHandler?.('active'));
+    await advance(0);
+  };
+  const goodbye = sys(5, { systemKey: 'not_ready' });
+
+  beforeEach(() => {
+    // Earlier describes leave a persistent getMessages implementation behind.
+    const { chatApi } = jest.requireMock('../../api');
+    chatApi.getMessages.mockReset();
+    chatApi.getMessages.mockResolvedValue([]);
+  });
+
+  it('adds the goodbye once and marks the thread closed on conversation_closed', async () => {
+    joinOk();
+    const { result } = renderHook(() => useChatThread('conv-1', 'me'));
+    await advance(0);
+    expect(result.current.closed).toBe(false);
+
+    const payload = { conversationId: 'conv-1', closedBy: 'other', message: goodbye };
+    act(() => handlerFor('conversation_closed')(payload));
+    act(() => handlerFor('conversation_closed')(payload)); // duplicate delivery
+
+    expect(result.current.closed).toBe(true);
+    expect(result.current.messages.filter((m) => m.id === goodbye.id)).toHaveLength(1);
+  });
+
+  it('ignores conversation_closed for another conversation', async () => {
+    joinOk();
+    const { result } = renderHook(() => useChatThread('conv-1', 'me'));
+    await advance(0);
+    act(() =>
+      handlerFor('conversation_closed')({
+        conversationId: 'conv-2',
+        closedBy: 'other',
+        message: { ...goodbye, conversationId: 'conv-2' },
+      })
+    );
+    expect(result.current.closed).toBe(false);
+    expect(result.current.messages).toHaveLength(0);
+  });
+
+  it('starts closed when the caller already knows the chat is closed', async () => {
+    joinOk();
+    const { result } = renderHook(() => useChatThread('conv-1', 'me', true));
+    await advance(0);
+    expect(result.current.closed).toBe(true);
+  });
+
+  it('knows the chat is closed from the goodbye in the history (closed while offline)', async () => {
+    joinOk();
+    const { chatApi } = jest.requireMock('../../api');
+    chatApi.getMessages.mockResolvedValueOnce([goodbye]);
+    const { result } = renderHook(() => useChatThread('conv-1', 'me'));
+    await advance(0);
+    expect(result.current.closed).toBe(true);
+  });
+
+  it('sets closed, without an error, when a send is refused with CONVERSATION_CLOSED', async () => {
+    joinOk();
+    const { result } = renderHook(() => useChatThread('conv-1', 'me'));
+    await advance(0);
+    const { SocketAckError } = jest.requireMock('../../services/chatSocket');
+    const refusal = new SocketAckError('This conversation was closed');
+    refusal.code = 'CONVERSATION_CLOSED';
+    mockEmitWithAck.mockImplementation(async (_sock: unknown, event: string) => {
+      if (event === 'send_message') throw refusal;
+      return {};
+    });
+
+    let sent = true;
+    await act(async () => {
+      sent = await result.current.sendMessage('hello');
+    });
+
+    expect(sent).toBe(false);
+    expect(result.current.closed).toBe(true);
+    expect(result.current.error).toBeNull();
+    expect(result.current.blockedReason).toBeNull();
+  });
+
+  it('adds a date-plan system message once, also across a reconnect catch-up', async () => {
+    joinOk();
+    const { chatApi } = jest.requireMock('../../api');
+    chatApi.getMessages.mockResolvedValueOnce([]);
+    const { result } = renderHook(() => useChatThread('conv-1', 'me'));
+    await advance(0);
+
+    const planMessage = sys(7, { systemKey: 'date_proposed', systemRef: 'plan-1' });
+    const payload = { conversationId: 'conv-1', plan: { id: 'plan-1' }, message: planMessage };
+    act(() => handlerFor('date_plan_updated')(payload));
+    act(() => handlerFor('date_plan_updated')(payload));
+    expect(result.current.messages.map((m) => m.id)).toEqual([planMessage.id]);
+
+    // The reconnect catch-up returns the same message from the server: still one copy.
+    chatApi.getMessages.mockResolvedValue([planMessage]);
+    await reconnect();
+    expect(result.current.messages.filter((m) => m.id === planMessage.id)).toHaveLength(1);
+    expect(result.current.closed).toBe(false); // a date message is not a goodbye
+  });
+
+  it('ignores date_plan_updated for another conversation or without a message', async () => {
+    joinOk();
+    const { result } = renderHook(() => useChatThread('conv-1', 'me'));
+    await advance(0);
+    act(() =>
+      handlerFor('date_plan_updated')({
+        conversationId: 'conv-2',
+        plan: { id: 'p' },
+        message: sys(8, { conversationId: 'conv-2' }),
+      })
+    );
+    act(() => handlerFor('date_plan_updated')({ conversationId: 'conv-1', plan: { id: 'p' } }));
+    expect(result.current.messages).toHaveLength(0);
+  });
+
+  it('detaches the new listeners on unmount', async () => {
+    joinOk();
+    const { unmount } = renderHook(() => useChatThread('conv-1', 'me'));
+    await advance(0);
+    unmount();
+    const offEvents = mockSocket.off.mock.calls.map((c: unknown[]) => c[0]);
+    expect(offEvents).toEqual(
+      expect.arrayContaining(['conversation_closed', 'date_plan_updated', 'new_message'])
+    );
   });
 });

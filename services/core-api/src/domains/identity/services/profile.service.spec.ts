@@ -340,8 +340,8 @@ describe('ProfileService', () => {
         bio: 'Looking for genuine connections',
         datingMode: 'OPEN_TO_EITHER',
         photos: [
-          { url: 'https://cdn/1.jpg', isPrimary: true, order: 0 },
-          { url: 'https://cdn/2.jpg', isPrimary: false, order: 1 },
+          { id: 'photo-1', url: 'https://cdn/1.jpg', isPrimary: true, order: 0 },
+          { id: 'photo-2', url: 'https://cdn/2.jpg', isPrimary: false, order: 1 },
         ],
         prompts: [
           {

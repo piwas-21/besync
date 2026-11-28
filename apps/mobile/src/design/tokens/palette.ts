@@ -48,3 +48,9 @@ export const vaultPalette = {
   vaultMuted: '#C9C4D6',
   seal: '#D9B26B',
 } as const;
+
+/** Colours that sit on top of a photo. Same in both schemes: the photo, not the theme, is the ground. */
+export const mediaPalette = {
+  onMedia: '#FFFFFF',
+  scrim: '#0B0C16',
+} as const;

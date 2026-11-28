@@ -70,7 +70,7 @@ export interface DiscoveryProfile {
   gender: string | null;
   bio: string | null;
   datingMode: string;
-  photos: { url: string; isPrimary: boolean; order: number }[];
+  photos: { id: string; url: string; isPrimary: boolean; order: number }[];
   karmaScore: number;
   badges: string[];
   distance?: number;
@@ -148,6 +148,7 @@ export class DiscoveryService {
       bio: p.bio,
       datingMode: p.datingMode,
       photos: p.photos.map((photo) => ({
+        id: photo.id,
         url: photo.url,
         isPrimary: photo.isPrimary,
         order: photo.order,

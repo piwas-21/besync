@@ -8,6 +8,8 @@
 import apiClient from './client';
 
 export interface DiscoveryPhoto {
+  /** Needed for a photo like (targetType 'photo'). Absent on servers that predate T-069. */
+  id?: string;
   url: string;
   isPrimary: boolean;
   order: number;
@@ -24,13 +26,6 @@ export interface DiscoveryProfile {
   karmaScore: number;
   badges: string[];
   distance?: number;
-  prompts?: {
-    id: string;
-    answer: string;
-    voiceUrl?: string | null;
-    voiceDuration?: number | null;
-    prompt: { text: string };
-  }[];
 }
 
 export interface DiscoveryFeedResponse {
@@ -39,11 +34,66 @@ export interface DiscoveryFeedResponse {
   dailyLimit: number;
 }
 
+export type LikeTargetType = 'photo' | 'prompt' | 'voice';
+
+/** What a like can carry: the thing that was liked and up to 300 code points of note. */
+export interface LikeContent {
+  targetType?: LikeTargetType;
+  targetId?: string;
+  /** Shown to the other person (and becomes the opening context on a match). */
+  note?: string;
+  /** Only the sender ever sees this. */
+  privateNote?: string;
+}
+
+/** Present on a match when one of the two likes carried a note. Never the private note. */
+export interface OpeningContext {
+  fromUserId: string;
+  note: string;
+  target: { type: LikeTargetType; id: string | null } | null;
+}
+
 export interface LikeResponse {
   success: boolean;
   isMatch: boolean;
   matchId?: string;
+  openingContext?: OpeningContext;
 }
+
+export interface LikeListTarget {
+  type: LikeTargetType;
+  id: string | null;
+}
+
+export interface ReceivedLike {
+  id: string;
+  fromUserId: string;
+  createdAt: string;
+  expiresAt: string;
+  target: LikeListTarget | null;
+  note: string | null;
+}
+
+export interface SentLike {
+  id: string;
+  toUserId: string;
+  createdAt: string;
+  expiresAt: string;
+  target: LikeListTarget | null;
+  note: string | null;
+  privateNote: string | null;
+}
+
+/** Drops empty and blank fields so the server never sees `note: ""`. */
+const compactContent = (content: LikeContent | undefined): LikeContent => {
+  const out: LikeContent = {};
+  if (!content) return out;
+  if (content.targetType) out.targetType = content.targetType;
+  if (content.targetId?.trim()) out.targetId = content.targetId;
+  if (content.note?.trim()) out.note = content.note.trim();
+  if (content.privateNote?.trim()) out.privateNote = content.privateNote.trim();
+  return out;
+};
 
 export const discoveryApi = {
   /**
@@ -55,11 +105,26 @@ export const discoveryApi = {
   },
 
   /**
-   * Like a profile
+   * Like a profile, optionally a specific photo / prompt / voice and with a note.
    */
-  like: async (toUserId: string): Promise<LikeResponse> => {
-    const response = await apiClient.post<LikeResponse>('/discovery/like', { toUserId });
+  like: async (toUserId: string, content?: LikeContent): Promise<LikeResponse> => {
+    const response = await apiClient.post<LikeResponse>('/discovery/like', {
+      toUserId,
+      ...compactContent(content),
+    });
     return response.data;
+  },
+
+  /** Likes you received (Premium: 403 PREMIUM_REQUIRED otherwise). */
+  getReceivedLikes: async (): Promise<ReceivedLike[]> => {
+    const response = await apiClient.get<{ likes: ReceivedLike[] }>('/discovery/likes/received');
+    return response.data.likes;
+  },
+
+  /** Likes you sent that are still open. */
+  getSentLikes: async (): Promise<SentLike[]> => {
+    const response = await apiClient.get<{ likes: SentLike[] }>('/discovery/likes/sent');
+    return response.data.likes;
   },
 
   /**

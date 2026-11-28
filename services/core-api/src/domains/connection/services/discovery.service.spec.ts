@@ -52,7 +52,9 @@ const mockProfiles = [
     gentlemanBadge: false,
     ladyBadge: true,
     ghostingFlag: false,
-    photos: [{ url: 'https://example.com/alice.jpg', isPrimary: true, order: 0 }],
+    photos: [
+      { id: 'photo-alice', url: 'https://example.com/alice.jpg', isPrimary: true, order: 0 },
+    ],
     user: { id: 'user-alice', subscriptionTier: 'FREE', soulIdVerified: true },
   },
   {
@@ -117,6 +119,16 @@ describe('DiscoveryService', () => {
       expect(result).toHaveProperty('remainingPicks');
       expect(result).toHaveProperty('dailyLimit');
       expect(result.profiles.length).toBe(2);
+    });
+
+    it('should expose the photo id so a photo like can target it', async () => {
+      mockPrisma.profile.findMany.mockResolvedValue([mockProfiles[0]]);
+
+      const result = await service.getDiscoveryFeed('user-me');
+
+      expect(result.profiles[0]?.photos).toEqual([
+        { id: 'photo-alice', url: 'https://example.com/alice.jpg', isPrimary: true, order: 0 },
+      ]);
     });
 
     it('should exclude users blocked in either direction', async () => {

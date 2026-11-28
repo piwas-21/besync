@@ -4,11 +4,13 @@
  * reconnect on app foreground. Handles server refusals (blocked/unmatched).
  */
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { Socket } from 'socket.io-client';
 import { chatApi, Message } from '../api';
+import type { ConversationClosedPayload } from '../api/chat';
+import type { DatePlan } from '../api/datePlan';
 import {
   getChatSocket,
   disconnectChatSocket,
@@ -28,6 +30,15 @@ const TYPING_EXPIRE_MS = 5000;
 // Permanent refusals only. The gateway's generic "Cannot join conversation" is also
 // returned for transient failures, so it is retried instead of treated as a refusal.
 const REFUSAL_CODE = 'CONVERSATION_UNAVAILABLE';
+// A send into a conversation that was closed kindly: not an error, the thread turns read-only.
+const CLOSED_CODE = 'CONVERSATION_CLOSED';
+// Goodbye system messages of "Close kindly". A closed conversation never reopens, so seeing one
+// in the history proves the state even when the live event was missed while offline.
+const CLOSE_SYSTEM_KEYS: ReadonlySet<string> = new Set([
+  'thanks_not_a_match',
+  'not_ready',
+  'met_someone',
+]);
 const REFUSAL_PATTERN =
   /forbidden|blocked|not a participant|not matched|unmatched|no longer available/i;
 
@@ -106,8 +117,24 @@ interface CatchUp {
   stale?: boolean;
 }
 
-export function useChatThread(conversationId: string, currentUserId?: string) {
+/** Payload of the `date_plan_updated` socket event (the plan never carries a check-in). */
+interface DatePlanUpdatedPayload {
+  conversationId: string;
+  plan: DatePlan;
+  message?: Message;
+}
+
+/**
+ * @param initiallyClosed the conversation is already closed (from the list); the hook also
+ * learns it from the live `conversation_closed` event, a refused send and the history itself.
+ */
+export function useChatThread(
+  conversationId: string,
+  currentUserId?: string,
+  initiallyClosed = false
+) {
   const [messages, setMessages] = useState<Message[]>([]);
+  const [closedLive, setClosedLive] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [hasMore, setHasMore] = useState(true);
@@ -377,6 +404,21 @@ export function useChatThread(conversationId: string, currentUserId?: string) {
       setMessages((prev) => mergeMessages(prev, [msg]));
       if (msg.senderId !== currentUserId) markUnreadAsRead([msg]);
     };
+    const onConversationClosed = (payload: ConversationClosedPayload) => {
+      if (payload?.conversationId !== conversationId) return;
+      setClosedLive(true);
+      if (payload.message) {
+        setMessages((prev) => mergeMessages(prev, [payload.message]));
+        if (payload.message.senderId !== currentUserId) markUnreadAsRead([payload.message]);
+      }
+    };
+    // date_plan_updated reaches every socket of both users, so it is filtered by conversation.
+    const onDatePlanUpdated = (payload: DatePlanUpdatedPayload) => {
+      if (payload?.conversationId !== conversationId || !payload.message) return;
+      const { message } = payload;
+      setMessages((prev) => mergeMessages(prev, [message]));
+      if (message.senderId !== currentUserId) markUnreadAsRead([message]);
+    };
     const onTyping = (p: { userId: string; isTyping: boolean; conversationId: string }) => {
       if (p.conversationId !== conversationId || p.userId === currentUserId) return;
       setIsOtherTyping(p.isTyping);
@@ -385,7 +427,11 @@ export function useChatThread(conversationId: string, currentUserId?: string) {
         typingExpireRef.current = setTimeout(() => setIsOtherTyping(false), TYPING_EXPIRE_MS);
       }
     };
-    const onServerError = (p: { message?: string } | string) => {
+    const onServerError = (p: { message?: string; code?: string } | string) => {
+      if (typeof p !== 'string' && p?.code === CLOSED_CODE) {
+        setClosedLive(true);
+        return;
+      }
       const text = typeof p === 'string' ? p : (p?.message ?? 'Chat error');
       if (REFUSAL_PATTERN.test(text)) block(text);
       else setError(text);
@@ -398,6 +444,8 @@ export function useChatThread(conversationId: string, currentUserId?: string) {
       old.off('disconnect', onDisconnect);
       old.off('connect_error', onDisconnect);
       old.off(WS_EVENTS.NEW_MESSAGE, onNewMessage);
+      old.off(WS_EVENTS.CONVERSATION_CLOSED, onConversationClosed);
+      old.off(WS_EVENTS.DATE_PLAN_UPDATED, onDatePlanUpdated);
       old.off(WS_EVENTS.USER_TYPING, onTyping);
       old.off(WS_EVENTS.ERROR, onServerError);
       boundSocketRef.current = null;
@@ -420,6 +468,8 @@ export function useChatThread(conversationId: string, currentUserId?: string) {
           sock.on('disconnect', onDisconnect);
           sock.on('connect_error', onDisconnect);
           sock.on(WS_EVENTS.NEW_MESSAGE, onNewMessage);
+          sock.on(WS_EVENTS.CONVERSATION_CLOSED, onConversationClosed);
+          sock.on(WS_EVENTS.DATE_PLAN_UPDATED, onDatePlanUpdated);
           sock.on(WS_EVENTS.USER_TYPING, onTyping);
           sock.on(WS_EVENTS.ERROR, onServerError);
         }
@@ -459,6 +509,11 @@ export function useChatThread(conversationId: string, currentUserId?: string) {
     canWatch,
     getForeground,
   ]);
+
+  // A live "closed" belongs to one conversation.
+  useEffect(() => {
+    setClosedLive(false);
+  }, [conversationId]);
 
   // Initial history (works even while the socket is down)
   useEffect(() => {
@@ -539,6 +594,11 @@ export function useChatThread(conversationId: string, currentUserId?: string) {
         setError(null);
         return true;
       } catch (err) {
+        if (err instanceof SocketAckError && err.code === CLOSED_CODE) {
+          // Closed kindly (maybe from another device): the thread turns read-only, no error.
+          setClosedLive(true);
+          return false;
+        }
         const msg = errorMessage(err, 'Failed to send message');
         if (isRefusal(err)) block(msg);
         else setError(msg);
@@ -567,8 +627,19 @@ export function useChatThread(conversationId: string, currentUserId?: string) {
     [conversationId]
   );
 
+  // Read-only: told by the caller, by a live event / refused send, or proven by the goodbye in
+  // the history (covers a close that happened while this device was offline).
+  const closed = useMemo(
+    () =>
+      initiallyClosed ||
+      closedLive ||
+      messages.some((m) => !!m.systemKey && CLOSE_SYSTEM_KEYS.has(m.systemKey)),
+    [initiallyClosed, closedLive, messages]
+  );
+
   return {
     messages,
+    closed,
     isLoading,
     isLoadingMore,
     hasMore,
