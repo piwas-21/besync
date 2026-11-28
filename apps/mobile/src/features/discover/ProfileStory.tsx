@@ -1,0 +1,165 @@
+import React, { useMemo } from 'react';
+import { ScrollView, View, useWindowDimensions } from 'react-native';
+import { Skeleton, Text, screenGutter, useTheme } from '../../design';
+import type { LikeTarget } from './likeTarget';
+import { FactsChips } from './FactsChips';
+import { StoryActionBar } from './StoryActionBar';
+import { StoryHero } from './StoryHero';
+import { StoryPhoto } from './StoryPhoto';
+import { StoryPrompt } from './StoryPrompt';
+import { StoryTopBar } from './StoryTopBar';
+import { StoryVoice } from './StoryVoice';
+import { WhyYouTwoCard } from './WhyYouTwoCard';
+import { buildFacts, buildStoryItems, type StoryItem, type StoryProfile } from './storyModel';
+import type { WhyReason } from './whyYouTwo';
+
+export interface StoryActions {
+  onPass: () => void;
+  onLike: () => void;
+  onSignal: () => void;
+}
+
+interface Props {
+  profile: StoryProfile;
+  reasons: readonly WhyReason[];
+  /** The public profile behind the card is still loading: prompts and voice are on their way. */
+  detailLoading?: boolean;
+  /** Where you are in today's set; empty on a plain profile. */
+  topLabel?: string;
+  /** Status bar height to keep the floating top bar clear of. */
+  insetTop: number;
+  onOverflow: () => void;
+  /** Turns on hearts and Reply buttons. Absent on a plain profile (nothing to like). */
+  onLikeTarget?: (target: LikeTarget) => void;
+  /** Turns on the sticky action bar. */
+  actions?: StoryActions;
+}
+
+const HERO_HEIGHT_RATIO = 0.68;
+const PHOTO_ASPECT_RATIO = 0.8;
+const SKELETON_HEIGHT = 96;
+const ACTION_BAR_ROOM = 112;
+
+/**
+ * One person as a story: photo-first hero, why you two, their words and photos, a few facts.
+ * Shared by Discover and the public profile; the like affordances and the action bar only
+ * appear when the caller passes the handlers.
+ */
+export function ProfileStory({
+  profile,
+  reasons,
+  detailLoading = false,
+  topLabel,
+  insetTop,
+  onOverflow,
+  onLikeTarget,
+  actions,
+}: Props) {
+  const { colors, radius, space } = useTheme();
+  const { height } = useWindowDimensions();
+  const items = useMemo(() => buildStoryItems(profile), [profile]);
+  const facts = useMemo(() => buildFacts(profile), [profile]);
+  const name = profile.displayName;
+  const first = profile.photos[0];
+
+  const photoTarget = (photo: { id?: string; url: string }, label: string): (() => void) | undefined =>
+    onLikeTarget && photo.id
+      ? () => onLikeTarget({ kind: 'photo', id: photo.id as string, url: photo.url, label })
+      : undefined;
+
+  const renderItem = (item: StoryItem) => {
+    switch (item.kind) {
+      case 'photo': {
+        const label = `${name} photo ${item.position}`;
+        return (
+          <StoryPhoto
+            key={`photo-${item.position}`}
+            url={item.photo.url}
+            label={label}
+            likeLabel={`Like ${name}'s photo ${item.position}`}
+            onLike={photoTarget(item.photo, label)}
+            style={{ aspectRatio: PHOTO_ASPECT_RATIO, borderRadius: radius.lg }}
+          />
+        );
+      }
+      case 'prompt':
+        return (
+          <StoryPrompt
+            key={`prompt-${item.prompt.id}`}
+            prompt={item.prompt}
+            onReply={
+              onLikeTarget
+                ? () =>
+                    onLikeTarget({
+                      kind: 'prompt',
+                      id: item.prompt.id,
+                      question: item.prompt.prompt.text,
+                      answer: item.prompt.answer,
+                    })
+                : undefined
+            }
+          />
+        );
+      case 'voice':
+        return (
+          <StoryVoice
+            key={`voice-${item.prompt.id}`}
+            prompt={item.prompt}
+            onReply={
+              onLikeTarget
+                ? () => onLikeTarget({ kind: 'voice', id: item.prompt.id, question: item.prompt.prompt.text })
+                : undefined
+            }
+          />
+        );
+    }
+  };
+
+  return (
+    <View style={{ flex: 1, backgroundColor: colors.bg }}>
+      <ScrollView
+        testID="profile-story"
+        contentContainerStyle={{ paddingBottom: actions ? ACTION_BAR_ROOM : space.xxl }}
+        showsVerticalScrollIndicator={false}
+      >
+        <StoryHero
+          profile={profile}
+          height={Math.round(height * HERO_HEIGHT_RATIO)}
+          onLikePhoto={first && onLikeTarget ? photoTarget(first, `${name} photo 1`) : undefined}
+        />
+        <View style={{ paddingHorizontal: screenGutter, paddingTop: space.lg }}>
+          {reasons.length > 0 ? (
+            <View style={{ marginBottom: space.lg }}>
+              <WhyYouTwoCard reasons={reasons} />
+            </View>
+          ) : null}
+          {profile.bio ? (
+            <Text variant="body" style={{ marginBottom: space.lg }}>
+              {profile.bio}
+            </Text>
+          ) : null}
+          {items.map((item) => (
+            <View key={itemKey(item)} style={{ marginBottom: space.lg }}>
+              {renderItem(item)}
+            </View>
+          ))}
+          {detailLoading ? (
+            <View accessible accessibilityLabel={`Loading more about ${name}`}>
+              <View style={{ marginBottom: space.lg }}>
+                <Skeleton height={SKELETON_HEIGHT} />
+              </View>
+              <Skeleton height={SKELETON_HEIGHT} />
+            </View>
+          ) : null}
+          <FactsChips facts={facts} />
+        </View>
+      </ScrollView>
+
+      <StoryTopBar label={topLabel} insetTop={insetTop} onOverflow={onOverflow} />
+      {actions ? <StoryActionBar name={name} {...actions} /> : null}
+    </View>
+  );
+}
+
+const itemKey = (item: StoryItem): string =>
+  item.kind === 'photo' ? `photo-${item.position}` : `${item.kind}-${item.prompt.id}`;
