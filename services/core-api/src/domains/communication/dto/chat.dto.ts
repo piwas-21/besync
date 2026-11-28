@@ -81,6 +81,10 @@ export class MessageResponseDto {
   expiresAt!: Date;
   /** T-073: key of a fixed system message (close kindly); `content` is its English fallback. */
   systemKey?: string | null;
+  /** T-071: what a system message is about (the date plan id). */
+  systemRef?: string | null;
+  /** T-071: for date_cancelled, the reason key the person chose. */
+  systemReason?: string | null;
 }
 
 /** Fixed, localisable "close kindly" messages: the key goes to the client, the text is the fallback. */

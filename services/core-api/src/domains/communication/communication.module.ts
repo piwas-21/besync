@@ -8,6 +8,7 @@
  * - JWT authentication on WS connection
  * - Typing indicators and read receipts
  * - 24-hour Digital Entropy (message expiration)
+ * - Date planner (T-071): shared evenings, date plans, check-ins
  */
 
 import { Module } from '@nestjs/common';
@@ -17,13 +18,24 @@ import { IdentityModule } from '../identity/identity.module';
 import { SafetyModule } from '../safety/safety.module';
 import { ChatService } from './services/chat.service';
 import { YourTurnService } from './services/your-turn.service';
+import { DatePlanService } from './services/date-plan.service';
+import { DateCheckInJob } from './jobs/date-check-in.job';
+import { DatePlannerCleanupJob } from './jobs/date-planner-cleanup.job';
 import { ChatController } from './controllers/chat.controller';
+import { DatePlanController } from './controllers/date-plan.controller';
 import { ChatGateway } from './gateways/chat.gateway';
 
 @Module({
   imports: [PrismaModule, IdentityModule, SafetyModule],
-  controllers: [ChatController],
-  providers: [ChatService, YourTurnService, ChatGateway],
+  controllers: [ChatController, DatePlanController],
+  providers: [
+    ChatService,
+    YourTurnService,
+    DatePlanService,
+    DateCheckInJob,
+    DatePlannerCleanupJob,
+    ChatGateway,
+  ],
   exports: [ChatService, YourTurnService, ChatGateway],
 })
 export class CommunicationModule {}

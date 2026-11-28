@@ -755,4 +755,23 @@ describe('ChatGateway safety enforcement', () => {
       expect(jest.getTimerCount()).toBe(0);
     });
   });
+  describe('emitDatePlanUpdated (T-071)', () => {
+    it('sends date_plan_updated to the conversation room and both users', () => {
+      const payload = { conversationId: 'c1', plan: { id: 'p1' } as never };
+
+      gateway.emitDatePlanUpdated(payload, ['u1', 'u2']);
+
+      expect(server.to).toHaveBeenCalledWith(['conversation:c1', 'user:u1', 'user:u2']);
+      expect(emitToRoom).toHaveBeenCalledWith('date_plan_updated', payload);
+    });
+
+    it('never throws when the socket server fails', () => {
+      server.to.mockImplementation(() => {
+        throw new Error('adapter down');
+      });
+      expect(() =>
+        gateway.emitDatePlanUpdated({ conversationId: 'c1', plan: {} as never }, ['u1'])
+      ).not.toThrow();
+    });
+  });
 });

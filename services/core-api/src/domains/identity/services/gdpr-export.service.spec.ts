@@ -87,6 +87,9 @@ function createPrisma() {
     syncSignal: { findMany: jest.fn().mockResolvedValue([]) },
     report: { findMany: jest.fn().mockResolvedValue([]) },
     consentRecord: { findMany: jest.fn().mockResolvedValue([]) },
+    dateAvailability: { findMany: jest.fn().mockResolvedValue([]) },
+    datePlan: { findMany: jest.fn().mockResolvedValue([]) },
+    dateCheckIn: { findMany: jest.fn().mockResolvedValue([]) },
   };
 }
 
@@ -626,6 +629,79 @@ describe('GdprExportService', () => {
       const result = await build();
 
       expect(result.user.linkedSignIn).toEqual({ google: true, apple: false });
+    });
+  });
+
+  describe('date planner (T-071)', () => {
+    it('exports own evenings, plans the user is part of and only their own check-ins', async () => {
+      const day = new Date('2026-12-05T00:00:00Z');
+      prisma.dateAvailability.findMany.mockResolvedValue([
+        { id: 'a1', conversationId: 'conv-1', userId: USER_ID, date: day, createdAt: created },
+      ]);
+      prisma.datePlan.findMany.mockResolvedValue([
+        {
+          id: 'plan-1',
+          conversationId: 'conv-1',
+          proposerId: OTHER_ID,
+          date: day,
+          time: '19:30',
+          startsAt: day,
+          place: 'Cafe Zuid',
+          note: null,
+          state: 'CANCELLED',
+          cancelReasonKey: 'reschedule',
+          cancelledBy: USER_ID,
+          createdAt: created,
+          updatedAt: later,
+          conversation: { match: { user1Id: USER_ID, user2Id: OTHER_ID } },
+        },
+      ]);
+      prisma.dateCheckIn.findMany.mockResolvedValue([
+        {
+          id: 'c1',
+          planId: 'plan-1',
+          userId: USER_ID,
+          at: later,
+          sentAt: later,
+          createdAt: created,
+        },
+      ]);
+
+      const result = await build();
+
+      expect(result.datePlanner.availability).toEqual([
+        { conversationId: 'conv-1', date: day, recordedAt: created },
+      ]);
+      expect(result.datePlanner.plans).toEqual([
+        {
+          id: 'plan-1',
+          conversationId: 'conv-1',
+          otherParticipantId: OTHER_ID,
+          proposedByMe: false,
+          date: day,
+          time: '19:30',
+          place: 'Cafe Zuid',
+          note: null,
+          state: 'CANCELLED',
+          cancelReasonKey: 'reschedule',
+          cancelledByMe: true,
+          createdAt: created,
+        },
+      ]);
+      expect(result.datePlanner.checkIns).toEqual([
+        { planId: 'plan-1', at: later, sent: true, recordedAt: created },
+      ]);
+      // Scoped to the requesting user
+      expect(prisma.dateAvailability.findMany.mock.calls[0][0].where).toEqual({ userId: USER_ID });
+      expect(prisma.dateCheckIn.findMany.mock.calls[0][0].where).toEqual({ userId: USER_ID });
+      expect(prisma.datePlan.findMany.mock.calls[0][0].where).toEqual({
+        conversation: { match: { OR: [{ user1Id: USER_ID }, { user2Id: USER_ID }] } },
+      });
+    });
+
+    it('is empty arrays for a user who never planned a date', async () => {
+      const result = await build();
+      expect(result.datePlanner).toEqual({ availability: [], plans: [], checkIns: [] });
     });
   });
 

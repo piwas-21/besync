@@ -39,6 +39,7 @@ import {
   TypingIndicatorDto,
   JoinConversationDto,
   ConversationClosedDto,
+  DatePlanUpdatedPayload,
 } from '../dto';
 
 /** Message of a caught value, when it has one (caught values are `unknown`). */
@@ -65,6 +66,8 @@ export const WS_EVENTS = {
   USER_OFFLINE: 'user_offline',
   /** T-073: `{ conversationId, closedBy, message }`: the conversation was closed kindly. */
   CONVERSATION_CLOSED: 'conversation_closed',
+  /** T-071: `{ conversationId, plan, message? }`: the date plan changed (proposed, answered, cancelled). */
+  DATE_PLAN_UPDATED: 'date_plan_updated',
   ERROR: 'error',
 } as const;
 
@@ -471,6 +474,20 @@ export class ChatGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
         .emit(WS_EVENTS.CONVERSATION_CLOSED, payload);
     } catch (error) {
       this.logger.warn(`Conversation-closed emit failed: ${messageOf(error)}`);
+    }
+  }
+
+  /**
+   * The date plan of a conversation changed: both users (every socket, also outside the room) get
+   * the plan and the system message. The payload never carries a check-in. Never throws.
+   */
+  emitDatePlanUpdated(payload: DatePlanUpdatedPayload, userIds: readonly string[]) {
+    try {
+      this.server
+        .to([`conversation:${payload.conversationId}`, ...userIds.map((id) => `user:${id}`)])
+        .emit(WS_EVENTS.DATE_PLAN_UPDATED, payload);
+    } catch (error) {
+      this.logger.warn(`Date-plan emit failed: ${messageOf(error)}`);
     }
   }
 

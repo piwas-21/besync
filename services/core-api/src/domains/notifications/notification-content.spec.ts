@@ -28,6 +28,24 @@ describe('QUIET_REMINDER content', () => {
   });
 });
 
+describe('DATE_CHECK_IN content (T-071)', () => {
+  it('is the fixed text; data holds no name, no other user id and no place', () => {
+    const content = buildPushContent(
+      NotificationType.DATE_CHECK_IN,
+      { otherUserId: 'u2', conversationId: 'c1', planId: 'p1' },
+      'Lotte'
+    );
+
+    expect(content.body).toBe('How is your date going? Tap to check in.');
+    expect(content.data).toEqual({ type: 'DATE_CHECK_IN', conversationId: 'c1', planId: 'p1' });
+    expect(JSON.stringify(content)).not.toMatch(/Lotte|u2/);
+  });
+
+  it('has no preference switch (the user asked for it)', () => {
+    expect(PREFERENCE_KEY[NotificationType.DATE_CHECK_IN]).toBeNull();
+  });
+});
+
 describe('firstName', () => {
   it.each([
     ['Anna Maria Jansen', 'Anna'],

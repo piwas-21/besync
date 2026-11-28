@@ -11,6 +11,8 @@ export enum NotificationType {
   NEW_MESSAGE = 'NEW_MESSAGE',
   /** T-073: one quiet nudge after a conversation waited 5 days on the user. */
   QUIET_REMINDER = 'QUIET_REMINDER',
+  /** T-071: the user's own "how is your date going?" check-in. Never names the person or the place. */
+  DATE_CHECK_IN = 'DATE_CHECK_IN',
 }
 
 /** Preference column that gates each notification type. */
@@ -19,6 +21,8 @@ export const PREFERENCE_KEY = {
   [NotificationType.NEW_MESSAGE]: 'newMessage',
   // Same opt-out as new messages: it is about a conversation, there is no separate switch
   [NotificationType.QUIET_REMINDER]: 'newMessage',
+  // A safety check-in the user asked for themselves: no switch can silence it
+  [NotificationType.DATE_CHECK_IN]: null,
 } as const;
 
 export interface NotificationData {
@@ -26,6 +30,8 @@ export interface NotificationData {
   otherUserId: string;
   matchId?: string;
   conversationId?: string;
+  /** DATE_CHECK_IN only: the plan the check-in belongs to. */
+  planId?: string;
 }
 
 export interface PushContent {
@@ -68,5 +74,13 @@ export function buildPushContent(
         body: `${otherFirstName} is waiting for your reply — answer or close kindly.`,
         data: base,
       };
+    case NotificationType.DATE_CHECK_IN: {
+      // Lock-screen safe: no name, no place, no time of the date. Only what the app needs to open
+      // the right chat (so the generic base data, which names the other person, is not used).
+      const checkIn: Record<string, string> = { type };
+      if (data.conversationId) checkIn.conversationId = data.conversationId;
+      if (data.planId) checkIn.planId = data.planId;
+      return { title: 'BeSync', body: 'How is your date going? Tap to check in.', data: checkIn };
+    }
   }
 }
