@@ -17,9 +17,6 @@ import {
   WS_EVENTS,
 } from '../services/chatSocket';
 
-// TODO(T-010): re-enable once the server cursor is time-ordered. The API filters
-// `id < before` on UUIDs, which are not chronological, so older pages are unreliable.
-const PAGINATION_ENABLED = false;
 const PAGE_SIZE = 50;
 const JOIN_RETRY_MS = 3000;
 export const MAX_JOIN_RETRIES = 5;
@@ -77,9 +74,12 @@ const isRefusal = (err: any): boolean =>
 const mergeMessages = (current: Message[], incoming: Message[]): Message[] => {
   const seen = new Set(current.map((m) => m.id));
   const added = incoming.filter((m) => !seen.has(m.id));
-  return [...current, ...added].sort(
-    (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-  );
+  // Same order as the server keyset: createdAt desc, then id desc for equal instants.
+  return [...current, ...added].sort((a, b) => {
+    const diff = new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+    if (diff !== 0) return diff;
+    return a.id < b.id ? 1 : a.id > b.id ? -1 : 0;
+  });
 };
 
 export function useChatThread(conversationId: string, currentUserId?: string) {
@@ -150,7 +150,7 @@ export function useChatThread(conversationId: string, currentUserId?: string) {
 
   const loadMore = useCallback(async () => {
     const list = messagesRef.current;
-    if (!PAGINATION_ENABLED || isLoadingMore || !hasMore || list.length === 0) return;
+    if (isLoadingMore || !hasMore || list.length === 0) return;
     setIsLoadingMore(true);
     try {
       const oldest = list[list.length - 1];

@@ -71,6 +71,67 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
+describe('useChatThread load older', () => {
+  const msg = (id: string, createdAt: string) => ({
+    id,
+    conversationId: 'conv-1',
+    senderId: 'other',
+    content: id,
+    createdAt,
+    isRead: true,
+  });
+  const ids = (list: { id: string }[]) => list.map((m) => m.id);
+  const fullPage = Array.from({ length: 50 }, (_, i) =>
+    msg(`m${String(100 - i).padStart(3, '0')}`, new Date(Date.UTC(2026, 0, 1, 0, 0, 100 - i)).toISOString())
+  );
+
+  it('prepends the next page using the oldest message id and drops duplicates', async () => {
+    const { chatApi } = jest.requireMock('../../api');
+    const older = [
+      fullPage[49], // duplicate across the page boundary
+      msg('m050', new Date(Date.UTC(2026, 0, 1, 0, 0, 50)).toISOString()),
+    ];
+    chatApi.getMessages.mockResolvedValueOnce(fullPage).mockResolvedValueOnce(older);
+
+    const { result } = renderHook(() => useChatThread('conv-1', 'me'));
+    await advance(0);
+    expect(result.current.messages).toHaveLength(50);
+    expect(result.current.hasMore).toBe(true);
+
+    await act(async () => {
+      await result.current.loadMore();
+    });
+
+    expect(chatApi.getMessages).toHaveBeenLastCalledWith('conv-1', 50, 'm051');
+    expect(result.current.messages).toHaveLength(51);
+    expect(new Set(ids(result.current.messages)).size).toBe(51);
+    expect(result.current.messages[50].id).toBe('m050');
+    expect(result.current.hasMore).toBe(false);
+  });
+
+  it('does not request older pages when the first page was short', async () => {
+    const { chatApi } = jest.requireMock('../../api');
+    chatApi.getMessages.mockResolvedValueOnce([fullPage[0]]);
+    const { result } = renderHook(() => useChatThread('conv-1', 'me'));
+    await advance(0);
+    expect(result.current.hasMore).toBe(false);
+    chatApi.getMessages.mockClear();
+    await act(async () => {
+      await result.current.loadMore();
+    });
+    expect(chatApi.getMessages).not.toHaveBeenCalled();
+  });
+
+  it('orders messages created in the same instant by id descending', async () => {
+    const { chatApi } = jest.requireMock('../../api');
+    const t = '2026-01-01T00:00:00.000Z';
+    chatApi.getMessages.mockResolvedValueOnce([msg('a', t), msg('c', t), msg('b', t)]);
+    const { result } = renderHook(() => useChatThread('conv-1', 'me'));
+    await advance(0);
+    expect(ids(result.current.messages)).toEqual(['c', 'b', 'a']);
+  });
+});
+
 describe('useChatThread join retry budget', () => {
   it('gives up after the bounded retries, and a foreground return grants a fresh budget', async () => {
     const { result } = renderHook(() => useChatThread('conv-1', 'me'));
