@@ -18,6 +18,9 @@ import {
 } from '../services/chatSocket';
 
 const PAGE_SIZE = 50;
+// A reconnect catch-up walks back at most this many pages (500 messages) looking for a
+// message it already has; beyond that the list is reset to the newest page.
+export const MAX_GAP_PAGES = 10;
 const JOIN_RETRY_MS = 3000;
 export const MAX_JOIN_RETRIES = 5;
 const TYPING_IDLE_MS = 2000;
@@ -70,6 +73,13 @@ const isRefusal = (err: any): boolean =>
   (err instanceof SocketAckError &&
     (err.code === REFUSAL_CODE || REFUSAL_PATTERN.test(err.message)));
 
+/** Permanent client errors (e.g. 400 for a deleted cursor message) are not worth retrying. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const isPermanentClientError = (err: any): boolean => {
+  const status = err?.response?.status;
+  return typeof status === 'number' && status >= 400 && status < 500 && status !== 408 && status !== 429;
+};
+
 /** Newest-first list, de-duplicated by id. */
 const mergeMessages = (current: Message[], incoming: Message[]): Message[] => {
   const seen = new Set(current.map((m) => m.id));
@@ -94,6 +104,7 @@ export function useChatThread(conversationId: string, currentUserId?: string) {
 
   const socketRef = useRef<Socket | null>(null);
   const messagesRef = useRef<Message[]>([]);
+  const loadingMoreRef = useRef(false);
   const typingExpireRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const typingIdleRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isTypingSentRef = useRef(false);
@@ -134,11 +145,36 @@ export function useChatThread(conversationId: string, currentUserId?: string) {
     [currentUserId]
   );
 
+  /**
+   * Newest page, plus (on a reconnect) the pages between it and what we already had.
+   * Paging runs from the oldest message backwards, so a hole between the old newest
+   * message and a fresh newest page would never be filled by loadMore. We therefore keep
+   * fetching older pages (server keyset `before`) until one contains a known message or
+   * a short page proves the start of the thread. Past MAX_GAP_PAGES the list is reset to
+   * the newest page instead and normal paging fills backwards (hasMore stays true).
+   */
+  const fetchCatchUp = useCallback(async (): Promise<{ page: Message[]; reset: boolean }> => {
+    const known = new Set(messagesRef.current.map((m) => m.id));
+    let collected = await chatApi.getMessages(conversationId, PAGE_SIZE);
+    if (known.size === 0) return { page: collected, reset: false };
+    let last = collected;
+    for (let n = 1; ; n += 1) {
+      if (last.length < PAGE_SIZE || last.some((m) => known.has(m.id))) {
+        return { page: collected, reset: false };
+      }
+      if (n >= MAX_GAP_PAGES) return { page: collected.slice(0, PAGE_SIZE), reset: true };
+      last = await chatApi.getMessages(conversationId, PAGE_SIZE, last[last.length - 1].id);
+      collected = [...collected, ...last];
+    }
+  }, [conversationId]);
+
   const loadHistory = useCallback(async () => {
     try {
-      const page = await chatApi.getMessages(conversationId, PAGE_SIZE);
-      setMessages((prev) => mergeMessages(prev, page));
-      setHasMore((prevHasMore) => (messagesRef.current.length === 0 ? page.length >= PAGE_SIZE : prevHasMore));
+      const wasEmpty = messagesRef.current.length === 0;
+      const { page, reset } = await fetchCatchUp();
+      setMessages((prev) => (reset ? mergeMessages([], page) : mergeMessages(prev, page)));
+      if (reset) setHasMore(true);
+      else setHasMore((prevHasMore) => (wasEmpty ? page.length >= PAGE_SIZE : prevHasMore));
       markUnreadAsRead(page);
     } catch (err) {
       if (isRefusal(err)) block(errorMessage(err, 'This conversation is not available.'));
@@ -146,23 +182,27 @@ export function useChatThread(conversationId: string, currentUserId?: string) {
     } finally {
       setIsLoading(false);
     }
-  }, [conversationId, block, markUnreadAsRead]);
+  }, [conversationId, fetchCatchUp, block, markUnreadAsRead]);
 
   const loadMore = useCallback(async () => {
     const list = messagesRef.current;
-    if (isLoadingMore || !hasMore || list.length === 0) return;
+    // A ref, not state: two onEndReached calls before a re-render must send one request.
+    if (loadingMoreRef.current || !hasMore || list.length === 0) return;
+    loadingMoreRef.current = true;
     setIsLoadingMore(true);
     try {
       const oldest = list[list.length - 1];
       const page = await chatApi.getMessages(conversationId, PAGE_SIZE, oldest.id);
       setMessages((prev) => mergeMessages(prev, page));
       setHasMore(page.length >= PAGE_SIZE);
-    } catch {
-      // keep hasMore so the user can retry by scrolling again
+    } catch (err) {
+      // Network / 5xx: keep hasMore so scrolling again retries. Permanent 4xx: stop.
+      if (isPermanentClientError(err)) setHasMore(false);
     } finally {
+      loadingMoreRef.current = false;
       setIsLoadingMore(false);
     }
-  }, [conversationId, hasMore, isLoadingMore]);
+  }, [conversationId, hasMore]);
 
   // Socket lifecycle
   useEffect(() => {

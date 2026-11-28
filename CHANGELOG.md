@@ -6,6 +6,7 @@ All notable changes to BeSync are documented here. Format: [Keep a Changelog](ht
 
 ### Added
 
+- Mobile: after a reconnect the chat fetches older pages until it reaches a message it already has (up to 500 messages, then it resets to the newest page), so long offline gaps no longer leave missing messages; load-older sends one request at a time and stops retrying after a permanent 4xx (T-066).
 - Mobile: chat history paging is on. Scrolling up loads older messages through the server's (createdAt, id) keyset cursor, merged without duplicates and in the server's order (T-065).
 - Removed unfinished stubs from the release path: `GET /users/:id` and `DELETE /users/:id` (they answered 200 "Not implemented yet"; account deletion runs through the GDPR flow) and the Settings rows that did nothing (Show Distance, Dating Preferences, Change Email, Change Password) (T-063).
 - Backend: a warn log without user ids when the blocked-users (200) or conversation (100) list hits its cap; no paging for beta (T-062).
