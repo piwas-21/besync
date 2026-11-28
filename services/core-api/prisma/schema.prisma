@@ -457,6 +457,9 @@ model Conversation {
   lastWingmanIntervention DateTime? @map("last_wingman_intervention")
   chatStallDetected       Boolean   @default(false) @map("chat_stall_detected")
 
+  // T-073: set when the one quiet "your turn" reminder push was handled (never reminded twice)
+  quietReminderSentAt DateTime? @map("quiet_reminder_sent_at")
+
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
@@ -472,6 +475,9 @@ model Message {
   senderId       String  @map("sender_id") @db.Uuid
   content        String  @db.Text
   isVoiceNote    Boolean @default(false) @map("is_voice_note")
+
+  // T-073: key of a fixed system message (close kindly); the client renders it, `content` is the English fallback
+  systemKey String? @map("system_key") @db.VarChar(40)
 
   // Digital Entropy - Digital Renaissance (24h auto-fade)
   expiresAt DateTime  @map("expires_at")

@@ -15,6 +15,7 @@ import { Controller, Post, Get, Body, Query, UseGuards, Request, HttpStatus } fr
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../identity/guards/jwt-auth.guard';
 import { ListLimitQueryDto } from '../../../common/pagination/list-limit-query.dto';
+import { YourTurnService } from '../../communication/services/your-turn.service';
 import {
   FREE_DAILY_LIMIT,
   PREMIUM_DAILY_LIMIT,
@@ -40,7 +41,10 @@ interface AuthenticatedRequest extends Request {
 @UseGuards(JwtAuthGuard)
 @Controller('sync-signal')
 export class SyncSignalController {
-  constructor(private readonly syncSignalService: SyncSignalService) {}
+  constructor(
+    private readonly syncSignalService: SyncSignalService,
+    private readonly yourTurn: YourTurnService
+  ) {}
 
   /**
    * Send a Sync Signal to another user
@@ -90,6 +94,8 @@ export class SyncSignalController {
     const userId = req.user.sub;
     const isPremium = req.user.isPremium ?? false;
 
+    // T-073: too many conversations waiting on this user -> 409 YOUR_TURN_LIMIT
+    await this.yourTurn.assertBelowCap(userId);
     return this.syncSignalService.sendSignal(userId, dto.toUserId, dto.message, isPremium);
   }
 

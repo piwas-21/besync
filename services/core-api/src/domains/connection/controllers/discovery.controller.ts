@@ -24,6 +24,7 @@ import {
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../identity/guards/jwt-auth.guard';
 import { DiscoveryService } from '../services/discovery.service';
+import { YourTurnService } from '../../communication/services/your-turn.service';
 import { LikeProfileDto, PassProfileDto } from '../dto/discovery.dto';
 
 interface AuthenticatedRequest extends Request {
@@ -39,7 +40,10 @@ interface AuthenticatedRequest extends Request {
 @UseGuards(JwtAuthGuard)
 @Controller('discovery')
 export class DiscoveryController {
-  constructor(private readonly discoveryService: DiscoveryService) {}
+  constructor(
+    private readonly discoveryService: DiscoveryService,
+    private readonly yourTurn: YourTurnService
+  ) {}
 
   /**
    * Get the discovery feed (card stack)
@@ -78,6 +82,8 @@ export class DiscoveryController {
   })
   async likeProfile(@Request() req: AuthenticatedRequest, @Body() dto: LikeProfileDto) {
     const userId = req.user.sub;
+    // T-073: too many conversations waiting on this user -> 409 YOUR_TURN_LIMIT
+    await this.yourTurn.assertBelowCap(userId);
     return this.discoveryService.likeProfile(userId, dto.toUserId, {
       targetType: dto.targetType,
       targetId: dto.targetId,

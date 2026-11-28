@@ -16,7 +16,11 @@ import {
 import { PrismaService } from '../../../common/prisma/prisma.service';
 import { pickOpeningContext } from '../../connection/services/like-opening-context';
 import type { Message } from '../../../../prisma/generated/prisma/client';
+import { isYourTurn } from './your-turn.service';
 import {
+  CLOSE_MESSAGES,
+  CloseMessageKey,
+  ConversationClosedDto,
   SendMessageDto,
   MessageResponseDto,
   MessageReadResultDto,
@@ -321,9 +325,63 @@ export class ChatService {
         unreadCount: 0, // Would calculate in real implementation
         createdAt: conv.createdAt,
         updatedAt: conv.updatedAt,
+        yourTurn: isYourTurn(lastMessage?.senderId, userId),
+        lastMessageAt: lastMessage?.createdAt ?? null,
         ...(openingContext ? { openingContext } : {}),
       };
     });
+  }
+
+  /**
+   * Close a conversation kindly (T-073): one final fixed message from the user, then the match is
+   * UNMATCHED for both (no block, no report). Not a participant, unknown id and an already closed
+   * (or blocked) conversation all answer 404, so nothing leaks. Never throws 403.
+   */
+  async closeConversation(
+    userId: string,
+    conversationId: string,
+    messageKey: CloseMessageKey = 'thanks_not_a_match'
+  ): Promise<ConversationClosedDto & { recipientId: string }> {
+    const conversation = await this.prisma.conversation.findUnique({
+      where: { id: conversationId },
+      select: { match: { select: { id: true, user1Id: true, user2Id: true, status: true } } },
+    });
+    const match = conversation?.match;
+    if (!match || (match.user1Id !== userId && match.user2Id !== userId)) {
+      throw new NotFoundException('Conversation not found');
+    }
+
+    const expiresAt = new Date();
+    expiresAt.setHours(expiresAt.getHours() + MESSAGE_EXPIRY_HOURS);
+
+    // Compare-and-set on ACTIVE: of two parallel closes only one writes the message.
+    const message = await this.prisma.$transaction(async (tx) => {
+      const { count } = await tx.match.updateMany({
+        where: { id: match.id, status: 'ACTIVE' },
+        data: { status: 'UNMATCHED' },
+      });
+      if (count === 0) return null;
+      return tx.message.create({
+        data: {
+          conversationId,
+          senderId: userId,
+          content: CLOSE_MESSAGES[messageKey],
+          systemKey: messageKey,
+          expiresAt,
+        },
+      });
+    });
+    if (!message) {
+      throw new NotFoundException('Conversation not found');
+    }
+
+    this.logger.log(`Conversation ${conversationId} closed kindly`);
+    return {
+      conversationId,
+      closedBy: userId,
+      message: this.toMessageResponse(message),
+      recipientId: match.user1Id === userId ? match.user2Id : match.user1Id,
+    };
   }
 
   /**
@@ -519,6 +577,7 @@ export class ChatService {
       isRead: message.isRead,
       createdAt: message.createdAt,
       expiresAt: message.expiresAt,
+      systemKey: message.systemKey ?? null,
     };
   }
 }

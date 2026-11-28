@@ -17,6 +17,7 @@ import {
   Min,
   Max,
   IsDateString,
+  IsIn,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
@@ -78,6 +79,36 @@ export class MessageResponseDto {
   isRead!: boolean;
   createdAt!: Date;
   expiresAt!: Date;
+  /** T-073: key of a fixed system message (close kindly); `content` is its English fallback. */
+  systemKey?: string | null;
+}
+
+/** Fixed, localisable "close kindly" messages: the key goes to the client, the text is the fallback. */
+export const CLOSE_MESSAGES = {
+  thanks_not_a_match:
+    'Thank you for talking with me. I do not think we are a match, and I wish you all the best.',
+  not_ready:
+    'Thank you for talking with me. I am not ready for this right now, and I wish you all the best.',
+  met_someone: 'Thank you for talking with me. I have met someone, and I wish you all the best.',
+} as const;
+export type CloseMessageKey = keyof typeof CLOSE_MESSAGES;
+export const CLOSE_MESSAGE_KEYS = Object.keys(CLOSE_MESSAGES) as CloseMessageKey[];
+
+export class CloseConversationDto {
+  @ApiPropertyOptional({
+    description: 'Fixed message to leave behind; default thanks_not_a_match',
+    enum: CLOSE_MESSAGE_KEYS,
+  })
+  @IsOptional()
+  @IsIn(CLOSE_MESSAGE_KEYS)
+  messageKey?: CloseMessageKey;
+}
+
+/** Result of closing a conversation, also the payload of the `conversation_closed` socket event. */
+export class ConversationClosedDto {
+  conversationId!: string;
+  closedBy!: string;
+  message!: MessageResponseDto;
 }
 
 /** Query of GET /chat/conversations/:conversationId/messages. */
@@ -134,6 +165,10 @@ export class ConversationResponseDto {
   unreadCount!: number;
   createdAt!: Date;
   updatedAt!: Date;
+  /** T-073: the latest message is from the other person (a reply is owed). */
+  yourTurn!: boolean;
+  /** T-073: createdAt of the latest message, null for a conversation without messages. */
+  lastMessageAt!: Date | null;
   /** T-070: the note (and what it was about) that started this match. Public note only. */
   openingContext?: {
     fromUserId: string;

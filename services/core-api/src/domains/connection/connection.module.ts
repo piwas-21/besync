@@ -9,6 +9,7 @@ import { ConfigModule } from '@nestjs/config';
 import { AlignmentModule } from './alignment';
 import { PrismaModule } from '../../common/prisma/prisma.module';
 import { IdentityModule } from '../identity/identity.module';
+import { YourTurnService } from '../communication/services/your-turn.service';
 import { SyncSignalService } from './services/sync-signal.service';
 import { SyncSignalController } from './controllers/sync-signal.controller';
 import { VaultService } from './services/vault.service';
@@ -19,7 +20,7 @@ import { DiscoveryController } from './controllers/discovery.controller';
 @Module({
   imports: [AlignmentModule, PrismaModule, ConfigModule, IdentityModule],
   controllers: [SyncSignalController, VaultController, DiscoveryController],
-  providers: [SyncSignalService, VaultService, DiscoveryService],
+  providers: [SyncSignalService, VaultService, DiscoveryService, YourTurnService],
   exports: [AlignmentModule, SyncSignalService, VaultService, DiscoveryService],
 })
 export class ConnectionModule {}

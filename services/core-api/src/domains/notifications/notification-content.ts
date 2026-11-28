@@ -9,12 +9,16 @@
 export enum NotificationType {
   NEW_MATCH = 'NEW_MATCH',
   NEW_MESSAGE = 'NEW_MESSAGE',
+  /** T-073: one quiet nudge after a conversation waited 5 days on the user. */
+  QUIET_REMINDER = 'QUIET_REMINDER',
 }
 
 /** Preference column that gates each notification type. */
 export const PREFERENCE_KEY = {
   [NotificationType.NEW_MATCH]: 'newMatch',
   [NotificationType.NEW_MESSAGE]: 'newMessage',
+  // Same opt-out as new messages: it is about a conversation, there is no separate switch
+  [NotificationType.QUIET_REMINDER]: 'newMessage',
 } as const;
 
 export interface NotificationData {
@@ -58,5 +62,11 @@ export function buildPushContent(
       return { title: 'BeSync', body: `New match: ${otherFirstName}`, data: base };
     case NotificationType.NEW_MESSAGE:
       return { title: 'BeSync', body: `New message from ${otherFirstName}`, data: base };
+    case NotificationType.QUIET_REMINDER:
+      return {
+        title: 'BeSync',
+        body: `${otherFirstName} is waiting for your reply — answer or close kindly.`,
+        data: base,
+      };
   }
 }

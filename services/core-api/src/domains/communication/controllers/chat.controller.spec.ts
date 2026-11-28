@@ -6,13 +6,15 @@
 
 import 'reflect-metadata';
 import { Test } from '@nestjs/testing';
-import { ForbiddenException, Injectable, ValidationPipe } from '@nestjs/common';
+import { ForbiddenException, Injectable, NotFoundException, ValidationPipe } from '@nestjs/common';
 import { FastifyAdapter, NestFastifyApplication } from '@nestjs/platform-fastify';
 import { PassportModule, PassportStrategy } from '@nestjs/passport';
 import { JwtModule, JwtService } from '@nestjs/jwt';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import { ChatController } from './chat.controller';
 import { ChatService } from '../services/chat.service';
+import { YourTurnService } from '../services/your-turn.service';
+import { ChatGateway } from '../gateways/chat.gateway';
 
 const SECRET = 'test-secret';
 const ME = '11111111-1111-4111-8111-111111111111';
@@ -34,7 +36,10 @@ const service = {
   getUserConversations: jest.fn().mockResolvedValue([]),
   getMessages: jest.fn().mockResolvedValue([]),
   createConversation: jest.fn(),
+  closeConversation: jest.fn(),
 };
+const yourTurn = { getStatus: jest.fn() };
+const gateway = { emitConversationClosed: jest.fn() };
 
 describe('ChatController', () => {
   let app: NestFastifyApplication;
@@ -47,7 +52,12 @@ describe('ChatController', () => {
         JwtModule.register({ secret: SECRET }),
       ],
       controllers: [ChatController],
-      providers: [TestJwtStrategy, { provide: ChatService, useValue: service }],
+      providers: [
+        TestJwtStrategy,
+        { provide: ChatService, useValue: service },
+        { provide: YourTurnService, useValue: yourTurn },
+        { provide: ChatGateway, useValue: gateway },
+      ],
     }).compile();
 
     app = moduleRef.createNestApplication<NestFastifyApplication>(new FastifyAdapter());
@@ -72,6 +82,8 @@ describe('ChatController', () => {
     ['GET', '/chat/conversations'],
     ['GET', `/chat/conversations/${CONVERSATION}/messages`],
     ['POST', `/chat/conversations/${MATCH}`],
+    ['POST', `/chat/conversations/${CONVERSATION}/close`],
+    ['GET', '/chat/your-turn'],
   ])('%s %s without JWT returns 401', async (method, url) => {
     const res = await app.inject({ method: method as any, url });
     expect(res.statusCode).toBe(401);
@@ -148,6 +160,67 @@ describe('ChatController', () => {
       });
 
       expect(res.statusCode).toBe(400);
+    });
+  });
+
+  describe('GET /chat/your-turn', () => {
+    it('returns the count and the cap', async () => {
+      yourTurn.getStatus.mockResolvedValue({ yourTurnCount: 4, yourTurnCap: 6 });
+      const res = await app.inject({ method: 'GET', url: '/chat/your-turn', headers });
+      expect(res.statusCode).toBe(200);
+      expect(res.json()).toEqual({ yourTurnCount: 4, yourTurnCap: 6 });
+      expect(yourTurn.getStatus).toHaveBeenCalledWith(ME);
+    });
+  });
+
+  describe('POST /chat/conversations/:id/close', () => {
+    const url = `/chat/conversations/${CONVERSATION}/close`;
+    const closed = {
+      conversationId: CONVERSATION,
+      closedBy: ME,
+      recipientId: 'other',
+      message: { id: MESSAGE, systemKey: 'not_ready' },
+    };
+
+    it('closes with the default key, emits the socket event, hides the recipient id', async () => {
+      service.closeConversation.mockResolvedValue(closed);
+
+      const res = await app.inject({ method: 'POST', url, headers });
+
+      expect(res.statusCode).toBe(200);
+      expect(service.closeConversation).toHaveBeenCalledWith(ME, CONVERSATION, undefined);
+      expect(res.json()).toEqual({
+        conversationId: CONVERSATION,
+        closedBy: ME,
+        message: closed.message,
+      });
+      expect(gateway.emitConversationClosed).toHaveBeenCalledWith(
+        { conversationId: CONVERSATION, closedBy: ME, message: closed.message },
+        'other'
+      );
+    });
+
+    it('passes a valid messageKey and rejects an unknown one with 400', async () => {
+      service.closeConversation.mockResolvedValue(closed);
+      await app.inject({ method: 'POST', url, headers, payload: { messageKey: 'not_ready' } });
+      expect(service.closeConversation).toHaveBeenCalledWith(ME, CONVERSATION, 'not_ready');
+
+      service.closeConversation.mockClear();
+      const bad = await app.inject({
+        method: 'POST',
+        url,
+        headers,
+        payload: { messageKey: 'rude' },
+      });
+      expect(bad.statusCode).toBe(400);
+      expect(service.closeConversation).not.toHaveBeenCalled();
+    });
+
+    it('answers 404 for a foreign or already closed conversation and emits nothing', async () => {
+      service.closeConversation.mockRejectedValue(new NotFoundException('Conversation not found'));
+      const res = await app.inject({ method: 'POST', url, headers });
+      expect(res.statusCode).toBe(404);
+      expect(gateway.emitConversationClosed).not.toHaveBeenCalled();
     });
   });
 
