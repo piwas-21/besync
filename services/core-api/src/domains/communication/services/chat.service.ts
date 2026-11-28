@@ -18,6 +18,7 @@ import { PrismaService } from '../../../common/prisma/prisma.service';
 import { pickOpeningContext } from '../../connection/services/like-opening-context';
 import type { Message } from '../../../../prisma/generated/prisma/client';
 import { isYourTurn } from './your-turn.service';
+import { cancelOpenDatePlans } from '../date-planner/cancel-open-plans';
 import {
   CLOSE_MESSAGES,
   CloseMessageKey,
@@ -395,6 +396,8 @@ export class ChatService {
         data: { status: 'UNMATCHED' },
       });
       if (count === 0) return null;
+      // T-071: a closed chat keeps no date plan: cancelled silently, check-ins and evenings gone
+      await cancelOpenDatePlans(tx, { conversationId });
       return tx.message.create({
         data: {
           conversationId,
@@ -633,16 +636,23 @@ export class ChatService {
    * Convert message to response DTO
    */
   private toMessageResponse(message: Message): MessageResponseDto {
-    return {
-      id: message.id,
-      conversationId: message.conversationId,
-      senderId: message.senderId,
-      content: message.content,
-      isVoiceNote: message.isVoiceNote,
-      isRead: message.isRead,
-      createdAt: message.createdAt,
-      expiresAt: message.expiresAt,
-      systemKey: message.systemKey ?? null,
-    };
+    return toMessageResponseDto(message);
   }
+}
+
+/** A stored message as the API returns it (also used for the date planner's system messages). */
+export function toMessageResponseDto(message: Message): MessageResponseDto {
+  return {
+    id: message.id,
+    conversationId: message.conversationId,
+    senderId: message.senderId,
+    content: message.content,
+    isVoiceNote: message.isVoiceNote,
+    isRead: message.isRead,
+    createdAt: message.createdAt,
+    expiresAt: message.expiresAt,
+    systemKey: message.systemKey ?? null,
+    systemRef: message.systemRef ?? null,
+    systemReason: message.systemReason ?? null,
+  };
 }

@@ -50,6 +50,12 @@ function build() {
         ...data,
       })),
     },
+    datePlan: {
+      findMany: jest.fn().mockResolvedValue([{ id: 'plan-1' }]),
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+    },
+    dateCheckIn: { deleteMany: jest.fn().mockResolvedValue({ count: 1 }) },
+    dateAvailability: { deleteMany: jest.fn().mockResolvedValue({ count: 2 }) },
   };
   const prisma = {
     match: { findMany: jest.fn() },
@@ -167,6 +173,24 @@ describe('closeConversation', () => {
   const activeConversation = {
     match: { id: 'match-1', user1Id: ME, user2Id: OTHER, status: 'ACTIVE' },
   };
+
+  it('T-071: cancels the open date plan, its check-ins and the shared evenings in the same transaction', async () => {
+    const { service, prisma, tx } = build();
+    prisma.conversation.findUnique.mockResolvedValue(activeConversation);
+
+    await service.closeConversation(ME, CONV);
+
+    expect(tx.datePlan.updateMany).toHaveBeenCalledWith({
+      where: { id: { in: ['plan-1'] }, state: { in: ['PROPOSED', 'CONFIRMED'] } },
+      data: { state: 'CANCELLED' },
+    });
+    expect(tx.dateCheckIn.deleteMany).toHaveBeenCalledWith({
+      where: { planId: { in: ['plan-1'] } },
+    });
+    expect(tx.dateAvailability.deleteMany).toHaveBeenCalledWith({
+      where: { conversationId: CONV },
+    });
+  });
 
   it('stores the fixed message with its key, unmatches, and names the recipient', async () => {
     const { service, prisma, tx } = build();

@@ -165,7 +165,8 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
     if (await this.isBlockedPair(userId, data.otherUserId)) return;
 
     const preferences = await this.settings.getPreferences(userId);
-    if (!preferences[PREFERENCE_KEY[type]]) return;
+    const preferenceKey = PREFERENCE_KEY[type];
+    if (preferenceKey && !preferences[preferenceKey]) return;
 
     const validTokens = tokens.filter((token) => EXPO_TOKEN_SHAPE.test(token));
     const invalidTokens = tokens.filter((token) => !EXPO_TOKEN_SHAPE.test(token));

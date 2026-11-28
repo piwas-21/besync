@@ -118,6 +118,34 @@ describe('NotificationsService', () => {
       });
     });
 
+    it('T-071: a date check-in says only "How is your date going?", with no name, place or other id', async () => {
+      settings.getPreferences.mockResolvedValue({ newMatch: false, newMessage: false });
+
+      await service.send('u1', NotificationType.DATE_CHECK_IN, {
+        otherUserId: 'u2',
+        conversationId: 'c1',
+        planId: 'p1',
+      });
+
+      // The user asked for it themselves: the message switch does not silence it
+      expect(expo.sendPushNotificationsAsync).toHaveBeenCalledTimes(1);
+      const [messages] = expo.sendPushNotificationsAsync.mock.calls[0];
+      expect(messages[0]).toMatchObject({
+        body: 'How is your date going? Tap to check in.',
+        data: { type: 'DATE_CHECK_IN', conversationId: 'c1', planId: 'p1' },
+      });
+      const text = JSON.stringify(messages[0]);
+      expect(text).not.toMatch(/Anna|u2|otherUser/);
+    });
+
+    it('T-071: a date check-in is still never sent between a blocked pair', async () => {
+      prisma.block.findFirst.mockResolvedValue({ id: 'b1' });
+
+      await service.send('u1', NotificationType.DATE_CHECK_IN, { otherUserId: 'u2' });
+
+      expect(expo.sendPushNotificationsAsync).not.toHaveBeenCalled();
+    });
+
     it('falls back to a neutral name when the sender has no profile', async () => {
       prisma.profile.findUnique.mockResolvedValue(null);
 

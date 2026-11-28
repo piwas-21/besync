@@ -125,6 +125,15 @@ export class PrismaService implements OnModuleInit, OnModuleDestroy {
   get consentRecord() {
     return this.client.consentRecord;
   }
+  get dateAvailability() {
+    return this.client.dateAvailability;
+  }
+  get datePlan() {
+    return this.client.datePlan;
+  }
+  get dateCheckIn() {
+    return this.client.dateCheckIn;
+  }
 
   // Expose transaction methods
   get $transaction() {

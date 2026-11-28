@@ -68,6 +68,9 @@ export class GdprExportService {
       reportsFiled,
       consentRows,
       vault,
+      availabilityRows,
+      datePlans,
+      checkInRows,
     ] = await Promise.all([
       // Complete sets, read in id-cursor pages so no single query is unbounded.
       findAllPaged((page) =>
@@ -155,6 +158,27 @@ export class GdprExportService {
         this.prisma.consentRecord.findMany({ where: { userId }, orderBy: BY_CREATED, ...page })
       ),
       this.readVault(userId),
+      // T-071: the user's own evenings, the plans they are part of and their own check-ins
+      findAllPaged((page) =>
+        this.prisma.dateAvailability.findMany({
+          where: { userId },
+          orderBy: BY_CREATED,
+          ...page,
+        })
+      ),
+      findAllPaged((page) =>
+        this.prisma.datePlan.findMany({
+          where: { conversation: { match: { OR: [{ user1Id: userId }, { user2Id: userId }] } } },
+          include: {
+            conversation: { select: { match: { select: { user1Id: true, user2Id: true } } } },
+          },
+          orderBy: BY_CREATED,
+          ...page,
+        })
+      ),
+      findAllPaged((page) =>
+        this.prisma.dateCheckIn.findMany({ where: { userId }, orderBy: BY_CREATED, ...page })
+      ),
     ]);
 
     const profile = user.profile;
@@ -323,6 +347,37 @@ export class GdprExportService {
         devices: deviceTokens.map((d) => ({
           platform: d.platform,
           registeredAt: d.createdAt,
+        })),
+      },
+      // T-071: only the user's own evenings and check-ins; plans are shared with the other person
+      datePlanner: {
+        availability: availabilityRows.map((a) => ({
+          conversationId: a.conversationId,
+          date: a.date,
+          recordedAt: a.createdAt,
+        })),
+        plans: datePlans.map((p) => ({
+          id: p.id,
+          conversationId: p.conversationId,
+          otherParticipantId:
+            p.conversation.match.user1Id === userId
+              ? p.conversation.match.user2Id
+              : p.conversation.match.user1Id,
+          proposedByMe: p.proposerId === userId,
+          date: p.date,
+          time: p.time,
+          place: p.place,
+          note: p.note,
+          state: p.state,
+          cancelReasonKey: p.cancelReasonKey,
+          cancelledByMe: p.cancelledBy === null ? null : p.cancelledBy === userId,
+          createdAt: p.createdAt,
+        })),
+        checkIns: checkInRows.map((c) => ({
+          planId: c.planId,
+          at: c.at,
+          sent: c.sentAt !== null,
+          recordedAt: c.createdAt,
         })),
       },
       consent: {
