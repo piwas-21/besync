@@ -50,6 +50,20 @@ describe('getPromptTip', () => {
     expect(getPromptTip('😀'.repeat(151), 'en').kind).toBe('long');
   });
 
+  it('treats zero-width-only input as empty', () => {
+    expect(getPromptTip('​‍﻿', 'en').kind).toBe('empty');
+  });
+
+  it('counts a decomposed e-acute as one character', () => {
+    // 39 decomposed é = 78 code points raw, 39 after NFC -> short
+    expect(getPromptTip('é'.repeat(39), 'en').kind).toBe('short');
+  });
+
+  it('handles 5000 characters', () => {
+    expect(getPromptTip('x'.repeat(5000), 'en').kind).toBe('long');
+    expect(getPromptTip('travel '.repeat(715), 'nl').kind).toBe('long');
+  });
+
   it('is pure: same input same output, input not mutated', () => {
     const input = 'I love to travel';
     const frozen = Object.freeze([input]);

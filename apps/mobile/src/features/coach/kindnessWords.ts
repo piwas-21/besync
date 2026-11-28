@@ -20,22 +20,29 @@ export const INSULT_WORDS: readonly string[] = [
   'treurig',
 ];
 
-// Words that aim a following insult at the reader.
-export const TARGET_WORDS: readonly string[] = [
-  'you',
-  'youre',
-  'ur',
-  'u',
-  'your',
-  'je',
-  'jij',
-  'jou',
-  'jouw',
+// "you idiot": these aim an insult that directly follows.
+export const DIRECT_TARGET_WORDS: readonly string[] = ['you', 'u', 'ur', 'youre'];
+
+// "you are stupid", "je bent dom": target + copula (+ one filler) + insult.
+export const COPULA_TARGET_WORDS: readonly string[] = ['you', 'u', 'je', 'jij', 'jou'];
+
+export const COPULA_WORDS: readonly string[] = ['are', 're', 'is', 'was', 'bent', 'ben'];
+
+export const FILLER_WORDS: readonly string[] = [
+  'so',
+  'really',
+  'very',
+  'a',
+  'an',
+  'zo',
+  'echt',
+  'heel',
+  'een',
 ];
 
-export const NEGATION_WORDS: readonly string[] = ['not', 'never', 'niet', 'geen', 'nooit'];
+export const NEGATION_WORDS: readonly string[] = ['not', 'no', 'never', 'niet', 'geen', 'nooit'];
 
-// Dismissive phrases only count in short messages (see kindness.ts).
+// Dismissive phrases only count when the message is nearly just the phrase.
 export const DISMISSIVE_PHRASES: readonly string[] = [
   'whatever',
   'boring',

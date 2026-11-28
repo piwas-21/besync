@@ -5,6 +5,10 @@ const nudgeCases: ReadonlyArray<readonly [string, string, KindnessReason]> = [
   // insults aimed at the reader
   ["EN: you're stupid", "You're stupid", 'insult'],
   ['EN: you are so ugly', 'you are so ugly', 'insult'],
+  ['EN: you are so stupid', 'you are so stupid', 'insult'],
+  ['NL: jij bent echt lelijk', 'jij bent echt lelijk', 'insult'],
+  ['EN: you idiot', 'you idiot', 'insult'],
+  ['zero-width inside word', 'you​ are stu​pid', 'insult'],
   ['EN: ur dumb', 'ur dumb', 'insult'],
   ['EN: standalone insult', 'stupid', 'insult'],
   ['EN: standalone with punctuation and emoji', 'Idiot!! 😡', 'insult'],
@@ -49,6 +53,15 @@ const quietCases: ReadonlyArray<readonly [string, string]> = [
   ['"boring" in a longer sentence', 'My old job was boring but I learned a lot from the team there'],
   ['substring is not a word: dominate', 'You dominate at chess'],
   ['substring is not a word: domestic', 'je domestic life sounds cozy'],
+  ['dismissive: phrase inside a friendly sentence', 'Whatever you want 😊'],
+  ['dismissive negated EN', 'Not boring at all!'],
+  ['dismissive negated NL', 'Niet saai!'],
+  ['insult word modifying a noun', 'Did you see that stupid movie?'],
+  ['insult after unrelated you', "You know what's stupid? Traffic"],
+  ['self insult after thanks', "Thank you, I'm stupid"],
+  ['NL question about stom', 'Vind je dat stom?'],
+  ['NL dom geluk', 'Heb je dom geluk gehad'],
+  ['stoom is not stom', 'je stoom machine is mooi'],
   ['photo talk without pressure', 'I love taking photos of the sea'],
   ['whole word: sendpics-like', 'I will spend pictures of the trip tomorrow'],
 ];
@@ -66,6 +79,21 @@ describe('checkKindness stays quiet (false positives)', () => {
     for (const locale of ['en', 'nl'] as const) {
       expect(checkKindness(text, locale)).toEqual({ nudge: false });
     }
+  });
+});
+
+describe('checkKindness long input', () => {
+  it('handles 5000 chars of plain text', () => {
+    expect(checkKindness('hello there '.repeat(417), 'en')).toEqual({ nudge: false });
+  });
+
+  it('still finds a phrase at the end of 5000+ chars', () => {
+    const text = `${'hello there '.repeat(417)}send pics`;
+    expect(checkKindness(text, 'en')).toEqual({ nudge: true, reason: 'pressure' });
+  });
+
+  it('handles 5000 repeated letters', () => {
+    expect(checkKindness('a'.repeat(5000), 'en')).toEqual({ nudge: false });
   });
 });
 

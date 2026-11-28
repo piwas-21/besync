@@ -1,5 +1,5 @@
 import { GENERIC_PHRASES } from './promptWords';
-import { codePointLength, containsPhrase, foldText, tokenize } from './normalize';
+import { codePointLength, containsPhrase, foldText, sanitizeText, tokenize } from './normalize';
 import type { CoachLocale, PromptTip, PromptTipKind } from './types';
 
 const LONG_ABOVE = 150;
@@ -25,7 +25,7 @@ function hasGenericPhrase(answer: string): boolean {
  * of `locale` (people mix languages); `locale` selects the text via messages.ts.
  */
 export function getPromptTip(answer: string, _locale: CoachLocale): PromptTip {
-  const trimmed = answer.trim();
+  const trimmed = sanitizeText(answer);
   if (trimmed.length === 0) return tip('empty');
   const length = codePointLength(trimmed);
   if (length > LONG_ABOVE) return tip('long');
