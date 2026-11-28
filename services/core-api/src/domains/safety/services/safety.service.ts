@@ -254,7 +254,8 @@ export class SafetyService {
 
     await db.match.updateMany({
       where: {
-        status: 'ACTIVE',
+        // A closed-kindly (UNMATCHED) chat is blocked too, so unblocking never re-exposes it
+        status: { in: ['ACTIVE', 'UNMATCHED'] },
         OR: [
           { user1Id: blockerId, user2Id: blockedUserId },
           { user1Id: blockedUserId, user2Id: blockerId },

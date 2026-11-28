@@ -586,7 +586,7 @@ describe('ChatService', () => {
       await service.getUserConversations(mockUserId, 7);
 
       expect((findManySpy.mock.calls[0]![0] as any).take).toBe(100);
-      expect((findManySpy.mock.calls[1]![0] as any).take).toBe(7);
+      expect((findManySpy.mock.calls[2]![0] as any).take).toBe(7);
     });
 
     it('should_exclude_non_active_participants_in_the_query', async () => {
@@ -652,7 +652,9 @@ describe('ChatService', () => {
 
       // Assert
       const findManyCall = findManySpy.mock.calls[0]![0] as { where: { status: unknown } };
-      expect(findManyCall.where.status).toEqual({ in: ['ACTIVE', 'UNMATCHED'] });
+      expect(findManyCall.where.status).toBe('ACTIVE');
+      const closedCall = findManySpy.mock.calls[1]![0] as { where: { status: unknown } };
+      expect(closedCall.where.status).toBe('UNMATCHED');
     });
 
     it('should_return_empty_array_when_no_conversations', async () => {

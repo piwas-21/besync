@@ -117,6 +117,28 @@ describe('getUserConversations: yourTurn / lastMessageAt', () => {
     await expect(service.getUserConversations(ME)).resolves.toEqual([]);
   });
 
+  it('100 newer closed chats cannot hide an older active one (active is fetched first)', async () => {
+    const { service, prisma } = build();
+    const active = listMatch([message(OTHER, new Date('2026-01-01T10:00:00Z'))]);
+    prisma.match.findMany.mockImplementation(
+      async ({ where, take }: { where: { status: string }; take: number }) =>
+        where.status === 'ACTIVE'
+          ? [active]
+          : Array.from({ length: take }, (_, i) => ({
+              ...listMatch([message(OTHER, new Date())]),
+              id: `closed-${i}`,
+              status: 'UNMATCHED',
+              conversation: { ...listMatch([]).conversation, id: `cc-${i}` },
+            }))
+    );
+
+    const list = await service.getUserConversations(ME, 100);
+
+    expect(list).toHaveLength(100);
+    expect(list[0]!.id).toBe(CONV);
+    expect(prisma.match.findMany.mock.calls[1]![0].take).toBe(99);
+  });
+
   it('closed chats stay listed for both users: closed + closedAt, never your turn, below active ones', async () => {
     const { service, prisma } = build();
     const goodbyeAt = new Date('2026-11-21T10:00:00Z');
@@ -127,14 +149,14 @@ describe('getUserConversations: yourTurn / lastMessageAt', () => {
     };
     closedMatch.conversation.id = 'conv-closed';
     const active = listMatch([message(OTHER, new Date('2026-11-20T10:00:00Z'))]);
-    // closed one is the most recently updated, so the query returns it first
-    prisma.match.findMany.mockResolvedValue([closedMatch, active]);
+    prisma.match.findMany.mockImplementation(async ({ where }: { where: { status: string } }) =>
+      where.status === 'ACTIVE' ? [active] : [closedMatch]
+    );
 
     const list = await service.getUserConversations(ME);
 
-    expect(prisma.match.findMany.mock.calls[0]![0].where.status).toEqual({
-      in: ['ACTIVE', 'UNMATCHED'],
-    });
+    expect(prisma.match.findMany.mock.calls[0]![0].where.status).toBe('ACTIVE');
+    expect(prisma.match.findMany.mock.calls[1]![0].where.status).toBe('UNMATCHED');
     expect(list.map((c) => c.id)).toEqual([CONV, 'conv-closed']);
     expect(list[0]).toMatchObject({ closed: false, closedAt: null, yourTurn: true });
     expect(list[1]).toMatchObject({ closed: true, closedAt: goodbyeAt, yourTurn: false });
@@ -267,6 +289,23 @@ describe('quiet reminder reset on reply', () => {
     prisma.conversation.findUnique.mockResolvedValue(open);
     prisma.message.findFirst.mockResolvedValue({ senderId: OTHER });
     await service.sendMessage(OTHER, { conversationId: CONV, content: 'still there?' });
+    expect(prisma.conversation.updateMany).not.toHaveBeenCalled();
+  });
+});
+
+describe('quiet reminder marker and a failed insert', () => {
+  it('keeps the marker when the message insert fails', async () => {
+    const { service, prisma } = build();
+    prisma.conversation.findUnique.mockResolvedValue({
+      id: CONV,
+      match: { id: 'm', user1Id: ME, user2Id: OTHER, status: 'ACTIVE' },
+    });
+    prisma.message.findFirst.mockResolvedValue({ senderId: OTHER });
+    prisma.message.create.mockRejectedValue(new Error('db down'));
+
+    await expect(
+      service.sendMessage(ME, { conversationId: CONV, content: 'sorry, here!' })
+    ).rejects.toThrow('db down');
     expect(prisma.conversation.updateMany).not.toHaveBeenCalled();
   });
 });

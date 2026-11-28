@@ -73,8 +73,6 @@ export class ChatService {
     }
     await this.assertConversationOpen(conversation);
 
-    await this.resetQuietReminderIfOwed(dto.conversationId, senderId);
-
     // Calculate expiry time (Digital Entropy - 24 hours)
     const expiresAt = new Date();
     expiresAt.setHours(expiresAt.getHours() + MESSAGE_EXPIRY_HOURS);
@@ -88,6 +86,9 @@ export class ChatService {
         expiresAt,
       },
     });
+
+    // The wait is over only once the reply is stored (a failed insert keeps the marker)
+    await this.resetQuietReminderIfOwed(dto.conversationId, senderId, message.id);
 
     // Update conversation timestamp
     await this.prisma.conversation.update({
@@ -255,12 +256,11 @@ export class ChatService {
       },
     };
 
-    const [matches, blockedIds] = await Promise.all([
+    const fetchMatches = (status: 'ACTIVE' | 'UNMATCHED', take: number) =>
       this.prisma.match.findMany({
         where: {
           OR: [{ user1Id: userId }, { user2Id: userId }],
-          // ACTIVE and closed-kindly (UNMATCHED) chats; closed ones stay readable for both users
-          status: { in: ['ACTIVE', 'UNMATCHED'] },
+          status,
           user1: activeUser,
           user2: activeUser,
         },
@@ -279,8 +279,21 @@ export class ChatService {
         orderBy: {
           conversation: { updatedAt: 'desc' },
         },
-        take: limit,
-      }),
+        take,
+      });
+
+    // ACTIVE chats first (up to the limit), closed-kindly (UNMATCHED) ones fill what is left:
+    // newer closed chats can never push an active conversation out of the list.
+    const listMatches = async () => {
+      const active = await fetchMatches('ACTIVE', limit);
+      if (active.length >= limit) return active;
+      const seen = new Set(active.map((m) => m.id));
+      const closed = await fetchMatches('UNMATCHED', limit - active.length);
+      return [...active, ...closed.filter((m) => !seen.has(m.id))];
+    };
+
+    const [matches, blockedIds] = await Promise.all([
+      listMatches(),
       this.getBlockedPeerIds(userId),
     ]);
 
@@ -555,14 +568,18 @@ export class ChatService {
   }
 
   /**
-   * A reminded user who writes back ends the wait: clear the marker so a later wait can be
+   * Called after the new message is stored. A reminded user who writes back ends the wait: clear the marker so a later wait can be
    * reminded again. Only when the sender was the one who owed the reply (the latest message is
    * from the other person); the waiting person adding messages does not reset it. Best effort.
    */
-  private async resetQuietReminderIfOwed(conversationId: string, senderId: string): Promise<void> {
+  private async resetQuietReminderIfOwed(
+    conversationId: string,
+    senderId: string,
+    newMessageId: string
+  ): Promise<void> {
     try {
       const last = await this.prisma.message.findFirst({
-        where: { conversationId },
+        where: { conversationId, id: { not: newMessageId } },
         orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
         select: { senderId: true },
       });

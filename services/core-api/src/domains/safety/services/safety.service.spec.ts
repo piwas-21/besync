@@ -80,12 +80,23 @@ describe('SafetyService', () => {
       expect(listener).toHaveBeenCalledWith({ blockerUserId: ME, blockedUserId: OTHER });
     });
 
+    it('also blocks a closed-kindly (UNMATCHED) match; unblocking leaves the match BLOCKED (close, block, unblock)', async () => {
+      await service.blockUser(ME, { blockedUserId: OTHER });
+      await service.unblockUser(ME, OTHER);
+
+      const call = prisma.match.updateMany.mock.calls[0]![0];
+      expect(call.where.status.in).toContain('UNMATCHED');
+      expect(call.data).toEqual({ status: 'BLOCKED' });
+      // unblock only deletes the block row; the match is not revived
+      expect(prisma.match.updateMany).toHaveBeenCalledTimes(1);
+    });
+
     it('turns an ACTIVE match between the pair (either order) into BLOCKED', async () => {
       await service.blockUser(ME, { blockedUserId: OTHER });
 
       expect(prisma.match.updateMany).toHaveBeenCalledWith({
         where: {
-          status: 'ACTIVE',
+          status: { in: ['ACTIVE', 'UNMATCHED'] },
           OR: [
             { user1Id: ME, user2Id: OTHER },
             { user1Id: OTHER, user2Id: ME },
