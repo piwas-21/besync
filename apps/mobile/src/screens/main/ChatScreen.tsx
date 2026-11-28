@@ -1,54 +1,79 @@
+// design: tokens-only
 /**
- * BeSync Chat Screen
- * Displays list of conversations and allows navigation to individual chats
+ * BeSync Chats
+ * New matches, then the chats waiting for you ("Your turn · n of 6"), then theirs, then the
+ * closed ones (read-only, last). Quiet chats offer Reply / Close kindly. FlashList v2.
  */
 
-import React, { useState, useCallback } from 'react';
-import {
-  View,
-  Text,
-  FlatList,
-  TouchableOpacity,
-  StyleSheet,
-  ActivityIndicator,
-  RefreshControl,
-} from 'react-native';
-import { COLORS, SPACING, FONT_SIZES } from '../../constants';
-import { chatApi, Conversation } from '../../api';
-import { getOtherParticipant } from '../../api/chat';
-import { useAuth } from '../../contexts/AuthContext';
-import { useNotifications } from '../../hooks/useNotifications';
+import React, { useCallback, useMemo, useState } from 'react';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { FlashList } from '@shopify/flash-list';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { chatApi, getOtherParticipant, type CloseMessageKey, type Conversation } from '../../api/chat';
+import { useAuth } from '../../contexts/AuthContext';
+import { useNotifications } from '../../hooks/useNotifications';
+import { useYourTurn } from '../../hooks/useYourTurn';
 import { RootStackParamList } from '../../navigation/types';
+import { Button, EmptyState, Text, useTheme } from '../../design';
+import { CloseKindlySheet } from '../../features/chat/CloseKindlySheet';
+import { ConversationRow } from '../../features/chat/ConversationRow';
+import { NewMatchesRow } from '../../features/chat/NewMatchesRow';
+import { YourTurnHeader } from '../../features/chat/YourTurnHeader';
+import { rememberConversations } from '../../features/chat/conversationStore';
+import {
+  markClosed,
+  sectionConversations,
+  toListItems,
+  type ChatListItem,
+} from '../../features/chat/sectionConversations';
+
+const errorMessage = (err: unknown, fallback: string): string => {
+  const data = (err as { response?: { data?: { message?: unknown } } } | null)?.response?.data;
+  return typeof data?.message === 'string' ? data.message : fallback;
+};
+
+const statusOf = (err: unknown): number | undefined =>
+  (err as { response?: { status?: number } } | null)?.response?.status;
 
 export const ChatScreen: React.FC = () => {
   const { user } = useAuth();
+  const me = user?.id;
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const insets = useSafeAreaInsets();
+  const { colors, space } = useTheme();
+  const yourTurn = useYourTurn();
   const [conversations, setConversations] = useState<Conversation[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [closing, setClosing] = useState<Conversation | null>(null);
+  const [closeBusy, setCloseBusy] = useState(false);
+  const [closeError, setCloseError] = useState<string | null>(null);
+
+  const applyList = useCallback((list: Conversation[]) => {
+    rememberConversations(list);
+    setConversations(list);
+  }, []);
 
   const loadConversations = useCallback(async () => {
     try {
       setError(null);
-      const data = await chatApi.getConversations();
-      setConversations(data);
-    } catch (err: any) {
-      console.error('Failed to load conversations:', err);
-      setError(err.response?.data?.message || 'Failed to load conversations');
+      applyList(await chatApi.getConversations());
+    } catch (err) {
+      setError(errorMessage(err, 'Could not load your chats.'));
     } finally {
       setIsLoading(false);
       setIsRefreshing(false);
     }
-  }, []);
+  }, [applyList]);
 
-  // Refetch whenever the list regains focus, so a conversation blocked or
-  // reported from the thread screen disappears on return.
+  // Refetch whenever the list regains focus, so a chat blocked, reported or closed from the
+  // thread screen updates on return.
   useFocusEffect(
     useCallback(() => {
-      loadConversations();
+      void loadConversations();
     }, [loadConversations])
   );
 
@@ -63,253 +88,133 @@ export const ChatScreen: React.FC = () => {
 
   const handleRefresh = () => {
     setIsRefreshing(true);
-    loadConversations();
+    void loadConversations();
+    void yourTurn.refresh();
   };
 
-  const formatTime = (dateString: string) => {
-    const date = new Date(dateString);
-    const now = new Date();
-    const diffMs = now.getTime() - date.getTime();
-    const diffHours = diffMs / (1000 * 60 * 60);
+  const openThread = useCallback(
+    (conversation: Conversation) => {
+      const other = getOtherParticipant(conversation, me);
+      navigation.navigate('ChatThread', {
+        conversationId: conversation.id,
+        otherUserId: other.id,
+        otherUserName: other.name,
+        otherUserPhotoUrl: other.photoUrl,
+      });
+    },
+    [me, navigation]
+  );
 
-    if (diffHours < 24) {
-      return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    } else if (diffHours < 48) {
-      return 'Yesterday';
-    } else {
-      return date.toLocaleDateString();
+  const startClose = useCallback((conversation: Conversation) => {
+    setCloseError(null);
+    setClosing(conversation);
+  }, []);
+
+  const confirmClose = async (key: CloseMessageKey) => {
+    if (!closing || closeBusy) return;
+    const target = closing;
+    setCloseBusy(true);
+    setCloseError(null);
+    try {
+      await chatApi.closeConversation(target.id, key);
+      applyList(markClosed(conversations, target.id));
+      setClosing(null);
+      void yourTurn.refresh();
+    } catch (err) {
+      if (statusOf(err) === 404) {
+        // Already closed (maybe by them): show the truth.
+        setClosing(null);
+        void loadConversations();
+      } else {
+        setCloseError(errorMessage(err, 'Could not close this chat. Please try again.'));
+      }
+    } finally {
+      setCloseBusy(false);
     }
   };
 
-  const renderConversation = ({ item }: { item: Conversation }) => {
-    const other = getOtherParticipant(item, user?.id);
+  const items = useMemo(() => toListItems(sectionConversations(conversations)), [conversations]);
 
-    return (
-      <TouchableOpacity
-        accessibilityRole="button"
-        accessibilityLabel={`Open chat with ${other.name}. ${item.lastMessage ? `Last message: ${item.lastMessage.content}` : "No messages yet"}`}
-        style={styles.conversationItem}
-        onPress={() =>
-          navigation.navigate('ChatThread', {
-            conversationId: item.id,
-            otherUserId: other.id,
-            otherUserName: other.name,
-            otherUserPhotoUrl: other.photoUrl,
-          })
-        }
-      >
-        <View style={styles.avatar}>
-          <Text style={styles.avatarText}>
-            {other.name.charAt(0).toUpperCase()}
+  const renderItem = ({ item }: { item: ChatListItem }) => {
+    switch (item.type) {
+      case 'newMatches':
+        return <NewMatchesRow conversations={item.conversations} me={me} onOpen={openThread} />;
+      case 'yourTurnHeader':
+        return <YourTurnHeader count={yourTurn.count} cap={yourTurn.cap} />;
+      case 'header':
+        return (
+          <Text
+            variant="label"
+            color="textSecondary"
+            accessibilityRole="header"
+            style={{ paddingHorizontal: space.lg, paddingTop: space.lg, paddingBottom: space.xs }}
+          >
+            {item.title}
           </Text>
-        </View>
-        <View style={styles.conversationContent}>
-          <View style={styles.conversationHeader}>
-            <Text style={styles.participantName} numberOfLines={1}>
-              {other.name}
-            </Text>
-            {item.lastMessage && (
-              <Text style={styles.timestamp}>
-                {formatTime(item.lastMessage.createdAt)}
-              </Text>
-            )}
-          </View>
-          <Text style={styles.lastMessage} numberOfLines={1}>
-            {item.lastMessage?.content || 'No messages yet'}
-          </Text>
-        </View>
-      </TouchableOpacity>
-    );
+        );
+      default:
+        return (
+          <ConversationRow
+            conversation={item.conversation}
+            me={me}
+            section={item.section}
+            quiet={item.quiet}
+            onOpen={openThread}
+            onCloseKindly={startClose}
+          />
+        );
+    }
   };
 
-  const renderEmptyState = () => (
-    <View style={styles.emptyState}>
-      <Text style={styles.emptyEmoji}>💬</Text>
-      <Text style={styles.emptyTitle}>No Conversations Yet</Text>
-      <Text style={styles.emptySubtitle}>
-        When you match with someone, your conversations will appear here
-      </Text>
-    </View>
-  );
-
-  if (isLoading) {
-    return (
-      <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color={COLORS.primary} />
-        <Text style={styles.loadingText}>Loading conversations...</Text>
-      </View>
-    );
-  }
-
-  if (error) {
-    return (
-      <View style={styles.errorContainer}>
-        <Text style={styles.errorEmoji}>⚠️</Text>
-        <Text style={styles.errorTitle}>Something went wrong</Text>
-        <Text style={styles.errorMessage}>{error}</Text>
-        <TouchableOpacity accessibilityRole="button" style={styles.retryButton} onPress={loadConversations}>
-          <Text style={styles.retryButtonText}>Try Again</Text>
-        </TouchableOpacity>
-      </View>
-    );
-  }
+  const closingName = closing ? getOtherParticipant(closing, me).name : '';
 
   return (
-    <View style={styles.container}>
-      <View style={styles.header}>
-        <Text style={styles.headerTitle}>Messages</Text>
+    <View style={[styles.container, { backgroundColor: colors.bg, paddingTop: insets.top }]}>
+      <View style={{ paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: space.xs }}>
+        <Text variant="title1" accessibilityRole="header">
+          Chats
+        </Text>
       </View>
-      <FlatList
-        data={conversations}
-        keyExtractor={(item) => item.id}
-        renderItem={renderConversation}
-        ListEmptyComponent={renderEmptyState}
-        refreshControl={
-          <RefreshControl
-            refreshing={isRefreshing}
-            onRefresh={handleRefresh}
-            tintColor={COLORS.primary}
-            colors={[COLORS.primary]}
-          />
-        }
-        contentContainerStyle={
-          conversations.length === 0 ? styles.emptyContainer : undefined
-        }
+      {isLoading ? (
+        <View style={styles.center}>
+          <ActivityIndicator size="large" color={colors.primary} accessibilityLabel="Loading chats" />
+        </View>
+      ) : error ? (
+        <View style={styles.center}>
+          <EmptyState title="Something went wrong" body={error} />
+          <Button label="Try again" onPress={() => void loadConversations()} />
+        </View>
+      ) : (
+        <FlashList
+          data={items}
+          keyExtractor={(item) => item.key}
+          getItemType={(item) => item.type}
+          renderItem={renderItem}
+          extraData={`${yourTurn.count}/${yourTurn.cap}`}
+          refreshing={isRefreshing}
+          onRefresh={handleRefresh}
+          ListEmptyComponent={
+            <EmptyState
+              title="No chats yet"
+              body="When you and someone like each other, your chat starts here."
+            />
+          }
+          contentContainerStyle={{ paddingBottom: space.xl }}
+        />
+      )}
+      <CloseKindlySheet
+        visible={!!closing}
+        name={closingName}
+        busy={closeBusy}
+        error={closeError}
+        onClose={() => setClosing(null)}
+        onConfirm={(key) => void confirmClose(key)}
       />
     </View>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: COLORS.background,
-  },
-  header: {
-    paddingHorizontal: SPACING.lg,
-    paddingTop: SPACING.xl,
-    paddingBottom: SPACING.md,
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
-  },
-  headerTitle: {
-    fontSize: FONT_SIZES.xxl,
-    fontWeight: '700',
-    color: COLORS.textPrimary,
-  },
-  loadingContainer: {
-    flex: 1,
-    backgroundColor: COLORS.background,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  loadingText: {
-    marginTop: SPACING.md,
-    color: COLORS.textSecondary,
-    fontSize: FONT_SIZES.md,
-  },
-  errorContainer: {
-    flex: 1,
-    backgroundColor: COLORS.background,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: SPACING.xl,
-  },
-  errorEmoji: {
-    fontSize: 48,
-    marginBottom: SPACING.lg,
-  },
-  errorTitle: {
-    fontSize: FONT_SIZES.xl,
-    fontWeight: '600',
-    color: COLORS.textPrimary,
-    marginBottom: SPACING.sm,
-  },
-  errorMessage: {
-    fontSize: FONT_SIZES.md,
-    color: COLORS.textSecondary,
-    textAlign: 'center',
-    marginBottom: SPACING.lg,
-  },
-  retryButton: {
-    backgroundColor: COLORS.primary,
-    paddingHorizontal: SPACING.lg,
-    paddingVertical: SPACING.sm,
-    borderRadius: 8,
-  },
-  retryButtonText: {
-    color: COLORS.textPrimary,
-    fontWeight: '600',
-    fontSize: FONT_SIZES.md,
-  },
-  emptyContainer: {
-    flex: 1,
-  },
-  emptyState: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: SPACING.xl,
-  },
-  emptyEmoji: {
-    fontSize: 64,
-    marginBottom: SPACING.lg,
-  },
-  emptyTitle: {
-    fontSize: FONT_SIZES.xl,
-    fontWeight: '600',
-    color: COLORS.textPrimary,
-    marginBottom: SPACING.sm,
-  },
-  emptySubtitle: {
-    fontSize: FONT_SIZES.md,
-    color: COLORS.textSecondary,
-    textAlign: 'center',
-  },
-  conversationItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: SPACING.lg,
-    paddingVertical: SPACING.md,
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
-  },
-  avatar: {
-    width: 50,
-    height: 50,
-    borderRadius: 25,
-    backgroundColor: COLORS.primary,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: SPACING.md,
-  },
-  avatarText: {
-    fontSize: FONT_SIZES.xl,
-    fontWeight: '600',
-    color: COLORS.textPrimary,
-  },
-  conversationContent: {
-    flex: 1,
-  },
-  conversationHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 4,
-  },
-  participantName: {
-    fontSize: FONT_SIZES.md,
-    fontWeight: '600',
-    color: COLORS.textPrimary,
-    flex: 1,
-    marginRight: SPACING.sm,
-  },
-  timestamp: {
-    fontSize: FONT_SIZES.sm,
-    color: COLORS.textMuted,
-  },
-  lastMessage: {
-    fontSize: FONT_SIZES.sm,
-    color: COLORS.textSecondary,
-  },
+  container: { flex: 1 },
+  center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
 });

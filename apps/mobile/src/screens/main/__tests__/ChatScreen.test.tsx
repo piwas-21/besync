@@ -1,0 +1,114 @@
+import React from 'react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
+import { conversation, talking } from '../../../features/chat/__tests__/fixtures';
+
+jest.mock('expo-haptics', () => ({
+  impactAsync: jest.fn(() => Promise.resolve()),
+  selectionAsync: jest.fn(() => Promise.resolve()),
+  ImpactFeedbackStyle: { Medium: 'medium' },
+}));
+// FlashList v2 needs native layout; in jest a FlatList renders the same items.
+jest.mock('@shopify/flash-list', () => {
+  const { FlatList } = jest.requireActual('react-native');
+  return { FlashList: FlatList };
+});
+jest.mock('expo-image', () => {
+  const { View } = jest.requireActual('react-native');
+  return { Image: View };
+});
+jest.mock('react-native-safe-area-context', () => require('react-native-safe-area-context/jest/mock').default);
+const mockNavigate = jest.fn();
+jest.mock('@react-navigation/native', () => {
+  const { useEffect } = jest.requireActual('react');
+  return {
+    useNavigation: () => ({ navigate: mockNavigate }),
+    useFocusEffect: (cb: () => void) => useEffect(cb, [cb]),
+  };
+});
+jest.mock('../../../contexts/AuthContext', () => ({ useAuth: () => ({ user: { id: 'me' } }) }));
+jest.mock('../../../hooks/useNotifications', () => ({
+  useNotifications: () => ({ askInContext: jest.fn(async () => undefined) }),
+}));
+jest.mock('../../../api/chat', () => {
+  const actual = jest.requireActual('../../../api/chat');
+  return {
+    ...actual,
+    chatApi: { getConversations: jest.fn(), getYourTurn: jest.fn(), closeConversation: jest.fn() },
+  };
+});
+
+import { ChatScreen } from '../ChatScreen';
+import { recallConversation } from '../../../features/chat/conversationStore';
+
+const chatApi = jest.requireMock('../../../api/chat').chatApi as Record<string, jest.Mock>;
+const OLD = '2026-11-01T09:00:00.000Z';
+const RECENT = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+
+const list = [
+  conversation('new'),
+  talking('waiting', OLD, { yourTurn: true }),
+  talking('theirs', RECENT),
+  talking('done', OLD, { closed: true, closedAt: OLD }),
+];
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  chatApi.getConversations.mockResolvedValue(list);
+  chatApi.getYourTurn.mockResolvedValue({ yourTurnCount: 1, yourTurnCap: 6 });
+  chatApi.closeConversation.mockResolvedValue({ conversationId: 'waiting', closedBy: 'me', message: {} });
+});
+
+const renderList = async () => {
+  render(<ChatScreen />);
+  await screen.findByText('Your turn · 1 of 6');
+};
+
+describe('ChatScreen', () => {
+  it('groups new matches, your turn (n of cap), their turn and closed chats', async () => {
+    await renderList();
+    expect(screen.getByText('New matches · 1')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'New match: Person new. Say hello' })).toBeTruthy();
+    expect(screen.getByText('Their turn')).toBeTruthy();
+    expect(screen.getByText('Closed kindly')).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Person waiting\. Your turn/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Person theirs\. Their turn/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Person done\. Closed, read only/ })).toBeTruthy();
+    expect(recallConversation('waiting')?.yourTurn).toBe(true);
+  });
+
+  it('offers Reply / Close kindly only on the quiet chat', async () => {
+    await renderList();
+    expect(screen.getAllByRole('button', { name: /^Close the chat with .* kindly$/ })).toHaveLength(1);
+    fireEvent.press(screen.getByRole('button', { name: 'Reply to Person waiting' }));
+    expect(mockNavigate).toHaveBeenCalledWith('ChatThread', expect.objectContaining({ conversationId: 'waiting', otherUserName: 'Person waiting' }));
+  });
+
+  it('closes kindly with the chosen key and shows the row as closed', async () => {
+    await renderList();
+    fireEvent.press(screen.getByRole('button', { name: 'Close the chat with Person waiting kindly' }));
+    const sheet = screen.getByTestId('close-kindly-sheet');
+    fireEvent.press(within(sheet).getByRole('button', { name: 'Not ready right now' }));
+    await act(async () => {
+      fireEvent.press(within(sheet).getByRole('button', { name: 'Close the chat with Person waiting kindly' }));
+    });
+    expect(chatApi.closeConversation).toHaveBeenCalledWith('waiting', 'not_ready');
+    expect(screen.getByRole('button', { name: /^Person waiting\. Closed, read only/ })).toBeTruthy();
+    expect(chatApi.getYourTurn).toHaveBeenCalledTimes(2);
+    expect(recallConversation('waiting')?.closed).toBe(true);
+  });
+
+  it('shows an empty state and a retryable error', async () => {
+    chatApi.getConversations.mockResolvedValueOnce([]);
+    render(<ChatScreen />);
+    expect(await screen.findByText('No chats yet')).toBeTruthy();
+    screen.unmount();
+
+    chatApi.getConversations.mockRejectedValueOnce(new Error('offline'));
+    render(<ChatScreen />);
+    expect(await screen.findByText('Could not load your chats.')).toBeTruthy();
+    await act(async () => {
+      fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
+    });
+    expect(await screen.findByText('Your turn · 1 of 6')).toBeTruthy();
+  });
+});
