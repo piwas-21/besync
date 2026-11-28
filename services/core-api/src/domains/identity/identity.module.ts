@@ -14,7 +14,6 @@ import { ConfigService } from '@nestjs/config';
 import { ScheduleModule } from '@nestjs/schedule';
 
 import { AuthController } from './controllers/auth.controller';
-import { UserController } from './controllers/user.controller';
 import { ProfileController } from './controllers/profile.controller';
 import { PhoneController } from './controllers/phone.controller';
 import { SoulVerificationController } from './controllers/soul-verification.controller';
@@ -67,7 +66,6 @@ import { assertJwtSecret, parseDurationSeconds, DEFAULT_ACCESS_TTL } from './con
   ],
   controllers: [
     AuthController,
-    UserController,
     ProfileController,
     PhoneController,
     SoulVerificationController,

@@ -6,6 +6,9 @@ All notable changes to BeSync are documented here. Format: [Keep a Changelog](ht
 
 ### Added
 
+- Removed unfinished stubs from the release path: `GET /users/:id` and `DELETE /users/:id` (they answered 200 "Not implemented yet"; account deletion runs through the GDPR flow) and the Settings rows that did nothing (Show Distance, Dating Preferences, Change Email, Change Password) (T-063).
+- Backend: a warn log without user ids when the blocked-users (200) or conversation (100) list hits its cap; no paging for beta (T-062).
+- Mobile: `expo-system-ui` so Android honours `userInterfaceStyle: light` (T-061).
 - Mobile: sign-in nonce refills only follow live surfaces (ref-counted registration), the tabs carry explicit accessibility labels, and a pending Premium marker is cleared as soon as the server reports a paused pass (T-060).
 - Backend: the forced-update guard now runs before the rate limiter (an outdated build gets 426, not 429); `POST /subscription/sync` answers 503 when `REVENUECAT_SECRET_API_KEY` is missing in production-like mode instead of returning a stored status; log redaction masks phones after dotted or dashed number runs (`12.03.0612345678`, `01-02-2026.0612345678`) and keeps `01/02/2026-03/04/2026` readable (T-059).
 - Backend: `pnpm smoke:cluster` runs against two API instances sharing one database and Redis and checks that the chat Socket.IO adapter, the per-IP rate limit, social nonces and revoked refresh families are shared; runbook section added (T-058).

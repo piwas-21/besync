@@ -29,8 +29,6 @@ import { useAnalyticsConsent } from '../../hooks/useAnalyticsConsent';
 import type { NotificationPreferences } from '../../api/notifications';
 
 export const SettingsScreen: React.FC<{ navigation?: any }> = ({ navigation }) => {
-  const [showDistance, setShowDistance] = React.useState(true);
-
   // Device permission (master row) and per-type preferences stored on the server.
   const push = useNotifications();
   const { preferences, isLoading: prefsLoading, setPreference } = useNotificationPreferences();
@@ -144,26 +142,6 @@ export const SettingsScreen: React.FC<{ navigation?: any }> = ({ navigation }) =
         />
       </View>
 
-      {/* Discovery Preferences */}
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Discovery</Text>
-        <SettingRow
-          icon="📍"
-          label="Show Distance"
-          subtitle="Display distance on your profile"
-          value={showDistance}
-          onValueChange={setShowDistance}
-        />
-        <SettingRow
-          icon="🎯"
-          label="Dating Preferences"
-          subtitle="Age range, gender preferences"
-          onPress={() => {
-            // TODO: Navigate to preferences screen
-          }}
-        />
-      </View>
-
       {/* Premium */}
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>Premium</Text>
@@ -229,20 +207,6 @@ export const SettingsScreen: React.FC<{ navigation?: any }> = ({ navigation }) =
       {/* Account */}
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>Account</Text>
-        <SettingRow
-          icon="✉️"
-          label="Change Email"
-          onPress={() => {
-            // TODO: Navigate to change email
-          }}
-        />
-        <SettingRow
-          icon="🔑"
-          label="Change Password"
-          onPress={() => {
-            // TODO: Navigate to change password
-          }}
-        />
         <SettingRow
           icon="🚪"
           label="Sign Out"
