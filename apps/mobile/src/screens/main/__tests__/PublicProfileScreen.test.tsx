@@ -72,6 +72,19 @@ describe('PublicProfileScreen', () => {
     expect(mockGoBack).toHaveBeenCalled();
   });
 
+  it('sets no state when it unmounts while the profile is still loading', async () => {
+    let resolveLoad: (value: unknown) => void = () => undefined;
+    mockGetProfile.mockReturnValue(new Promise((resolve) => (resolveLoad = resolve)));
+    const errors = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    const view = render(<PublicProfileScreen />);
+    view.unmount();
+    await act(async () => {
+      resolveLoad(publicProfile('u1'));
+    });
+    expect(errors).not.toHaveBeenCalled();
+    errors.mockRestore();
+  });
+
   it('offers a retry after a load error', async () => {
     mockGetProfile.mockRejectedValueOnce({ response: { status: 500 } });
     render(<PublicProfileScreen />);

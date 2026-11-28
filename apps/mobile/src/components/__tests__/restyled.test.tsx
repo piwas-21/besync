@@ -15,6 +15,8 @@ jest.mock('../../api/syncSignal', () => ({
   },
 }));
 
+import { createTheme } from '../../design/theme';
+import { ThemeContext } from '../../design/ThemeContext';
 import { IntentionBadge } from '../IntentionBadge';
 import { PromptCard } from '../PromptCard';
 import { SyncSignalModal } from '../SyncSignalModal';
@@ -31,6 +33,10 @@ const promptAnswer = {
   createdAt: '',
   updatedAt: '',
 } as unknown as ProfilePrompt;
+
+afterEach(() => {
+  jest.restoreAllMocks();
+});
 
 describe('IntentionBadge', () => {
   it('shows the short label at sm and the full label at md, with a descriptive a11y label', () => {
@@ -86,6 +92,59 @@ describe('VoicePromptBubble', () => {
     });
     expect(mockCreateAsync).toHaveBeenCalledWith({ uri: 'https://v/1.m4a' }, { shouldPlay: true });
     expect(screen.getByRole('button', { name: 'Pause voice prompt' })).toBeTruthy();
+  });
+});
+
+describe('VoicePromptBubble lifecycle and motion', () => {
+  const fakeSound = () => ({
+    setOnPlaybackStatusUpdate: jest.fn(),
+    pauseAsync: jest.fn(),
+    unloadAsync: jest.fn().mockResolvedValue(undefined),
+  });
+  const press = async () => {
+    await act(async () => {
+      fireEvent.press(screen.getByRole('button', { name: 'Play voice prompt' }));
+    });
+  };
+
+  it('does not loop the waveform under Reduce Motion', async () => {
+    const loop = jest.spyOn(Animated, 'loop');
+    mockCreateAsync.mockResolvedValue({ sound: fakeSound() });
+    render(
+      <ThemeContext.Provider value={createTheme('light', true)}>
+        <VoicePromptBubble voiceUrl="https://v/1.m4a" duration={5} />
+      </ThemeContext.Provider>,
+    );
+    await press();
+    expect(screen.getByRole('button', { name: 'Pause voice prompt' })).toBeTruthy();
+    expect(loop).not.toHaveBeenCalled();
+  });
+
+  it('stops the waveform and unloads the sound on unmount', async () => {
+    jest.spyOn(Animated, 'loop').mockReturnValue({ start: jest.fn(), stop: jest.fn(), reset: jest.fn() });
+    const stop = jest.spyOn(Animated.Value.prototype, 'stopAnimation');
+    const sound = fakeSound();
+    mockCreateAsync.mockResolvedValue({ sound });
+    const view = render(<VoicePromptBubble voiceUrl="https://v/1.m4a" duration={5} />);
+    await press();
+    stop.mockClear();
+    view.unmount();
+    expect(stop).toHaveBeenCalled();
+    expect(sound.unloadAsync).toHaveBeenCalled();
+  });
+
+  it('unloads a sound that finishes loading after the card is gone', async () => {
+    const sound = fakeSound();
+    let resolveLoad: (value: { sound: typeof sound }) => void = () => undefined;
+    mockCreateAsync.mockReturnValue(new Promise((resolve) => (resolveLoad = resolve)));
+    const view = render(<VoicePromptBubble voiceUrl="https://v/1.m4a" duration={5} />);
+    fireEvent.press(screen.getByRole('button', { name: 'Play voice prompt' }));
+    view.unmount();
+    await act(async () => {
+      resolveLoad({ sound });
+    });
+    expect(sound.unloadAsync).toHaveBeenCalled();
+    expect(sound.setOnPlaybackStatusUpdate).not.toHaveBeenCalled();
   });
 });
 

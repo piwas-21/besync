@@ -8,7 +8,7 @@
  * blocked either way) shows a calm "no longer available" state.
  */
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -37,24 +37,34 @@ export const PublicProfileScreen: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [overflowOpen, setOverflowOpen] = useState(false);
 
+  // Each load gets a number; leaving the screen (or loading again) retires the older ones.
+  const requestRef = useRef(0);
+
   const load = useCallback(async () => {
+    const request = (requestRef.current += 1);
+    const current = () => request === requestRef.current;
     setIsLoading(true);
     setError(null);
     setUnavailable(false);
     setProfile(null);
     try {
-      setProfile(await profileApi.getProfile(userId));
+      const loaded = await profileApi.getProfile(userId);
+      if (current()) setProfile(loaded);
     } catch (err) {
+      if (!current()) return;
       const status = (err as { response?: { status?: number } })?.response?.status;
       if (status === 404) setUnavailable(true);
       else setError('Failed to load this profile. Please try again.');
     } finally {
-      setIsLoading(false);
+      if (current()) setIsLoading(false);
     }
   }, [userId]);
 
   useEffect(() => {
     void load();
+    return () => {
+      requestRef.current += 1;
+    };
   }, [load]);
 
   const story = useMemo(() => (profile ? toPublicStoryProfile(profile) : null), [profile]);

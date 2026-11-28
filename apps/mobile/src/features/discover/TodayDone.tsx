@@ -1,8 +1,7 @@
-import React, { useState } from 'react';
-import { Alert, View } from 'react-native';
+import React from 'react';
+import { View } from 'react-native';
 import { Button, Icon, Text, screenGutter, useTheme } from '../../design';
 import { useSubscription } from '../../contexts/SubscriptionContext';
-import { getSubscriptionErrorMessage } from '../../api/subscription';
 
 interface Props {
   /** People per day on this plan (the feed's dailyLimit); 0 when unknown. */
@@ -15,9 +14,9 @@ interface Props {
 /** The calm end of the day. No clock, no streak: new people come tomorrow. */
 export function TodayDone({ dailyLimit, remainingPicks, onOpenChats, onOpenPremium }: Props) {
   const { space } = useTheme();
-  const { isPremium, status, pause } = useSubscription();
-  const [pausing, setPausing] = useState(false);
-  const paused = !!status?.isFrozen;
+  const { isPremium, status } = useSubscription();
+  // A paused pass is not "premium" to the server, but it is still theirs to manage (resume).
+  const hasPass = isPremium || !!status?.isFrozen;
 
   const body =
     remainingPicks > 0
@@ -25,29 +24,6 @@ export function TodayDone({ dailyLimit, remainingPicks, onOpenChats, onOpenPremi
       : dailyLimit > 0
         ? `You have seen today's ${dailyLimit} people. Spend the evening on the conversations you have.`
         : 'Spend the evening on the conversations you have.';
-
-  const confirmPause = () => {
-    Alert.alert(
-      'Pause your pass?',
-      'Your remaining Premium days are kept. You can resume any time in Premium.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Pause',
-          onPress: async () => {
-            setPausing(true);
-            try {
-              await pause();
-            } catch (err) {
-              Alert.alert('Error', getSubscriptionErrorMessage(err, 'Could not pause your pass. Please try again.'));
-            } finally {
-              setPausing(false);
-            }
-          },
-        },
-      ],
-    );
-  };
 
   return (
     <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: screenGutter }}>
@@ -62,15 +38,12 @@ export function TodayDone({ dailyLimit, remainingPicks, onOpenChats, onOpenPremi
         <Button label="Open your chats" onPress={onOpenChats} />
       </View>
       <View style={{ marginTop: space.xs }}>
-        {isPremium ? (
-          <Button label="Pause my pass" variant="quiet" size="sm" loading={pausing} onPress={confirmPause} />
-        ) : paused ? (
-          <Text variant="callout" color="textSecondary" style={{ textAlign: 'center' }}>
-            Your Premium pass is paused.
-          </Text>
-        ) : (
-          <Button label="See Premium" variant="quiet" size="sm" onPress={onOpenPremium} />
-        )}
+        <Button
+          label={hasPass ? 'Manage Premium' : 'See Premium'}
+          variant="quiet"
+          size="sm"
+          onPress={onOpenPremium}
+        />
       </View>
     </View>
   );

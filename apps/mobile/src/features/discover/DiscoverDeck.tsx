@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Alert, View, useWindowDimensions } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -23,6 +23,8 @@ interface Limit {
 
 const SEND_FAILED = "Couldn't send your like. Please try again.";
 const MATCH_BANNER_GAP = 64;
+const NOTICE_MS = 4000;
+const GONE_NOTICE = 'This profile is no longer available.';
 const HERO_PLACEHOLDER_RATIO = 0.55;
 
 /** The discovery deck: one person at a time as a story, with like, pass and Sync Signal. */
@@ -38,10 +40,17 @@ export function DiscoverDeck() {
   const [limit, setLimit] = useState<Limit | null>(null);
   const [signalOpen, setSignalOpen] = useState(false);
   const [overflowOpen, setOverflowOpen] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
 
   const { current, detail, like } = deck;
   const story = useMemo(() => (current ? toStoryProfile(current, detail) : null), [current, detail]);
   const reasons = useMemo(() => (story ? whyYouTwo(viewer, story) : []), [viewer, story]);
+
+  useEffect(() => {
+    if (!notice) return undefined;
+    const timer = setTimeout(() => setNotice(null), NOTICE_MS);
+    return () => clearTimeout(timer);
+  }, [notice]);
 
   const openChats = useCallback(() => {
     setLimit(null);
@@ -54,10 +63,40 @@ export function DiscoverDeck() {
       const outcome = await like(current, content);
       if (outcome.kind === 'failed') return SEND_FAILED;
       setLikeTarget(null);
+      if (outcome.kind === 'unavailable') setNotice(GONE_NOTICE);
       if (outcome.kind === 'yourTurnLimit') setLimit({ count: outcome.count, cap: outcome.cap });
       return null;
     },
     [current, like],
+  );
+
+  const banners = (
+    <>
+      {deck.matchName ? (
+        <View
+          pointerEvents="none"
+          style={{ position: 'absolute', top: insets.top + MATCH_BANNER_GAP, left: screenGutter, right: screenGutter }}
+        >
+          <Card tone="trust" padding="md" accessibilityLiveRegion="polite" accessibilityRole="alert">
+            <Text variant="headline" color="onTrustSoft" style={{ textAlign: 'center' }}>
+              It's a match with {deck.matchName}!
+            </Text>
+          </Card>
+        </View>
+      ) : null}
+      {notice ? (
+        <View
+          pointerEvents="none"
+          style={{ position: 'absolute', top: insets.top + MATCH_BANNER_GAP, left: screenGutter, right: screenGutter }}
+        >
+          <Card padding="md" accessibilityLiveRegion="polite" accessibilityRole="alert">
+            <Text variant="callout" style={{ textAlign: 'center' }}>
+              {notice}
+            </Text>
+          </Card>
+        </View>
+      ) : null}
+    </>
   );
 
   if (deck.status === 'loading') {
@@ -96,6 +135,7 @@ export function DiscoverDeck() {
           onOpenChats={() => navigation.navigate('Main', { screen: 'Chat' })}
           onOpenPremium={() => navigation.navigate('Premium')}
         />
+        {banners}
       </View>
     );
   }
@@ -118,18 +158,7 @@ export function DiscoverDeck() {
         }}
       />
 
-      {deck.matchName ? (
-        <View
-          pointerEvents="none"
-          style={{ position: 'absolute', top: insets.top + MATCH_BANNER_GAP, left: screenGutter, right: screenGutter }}
-        >
-          <Card tone="trust" padding="md" accessibilityLiveRegion="polite" accessibilityRole="alert">
-            <Text variant="headline" color="onTrustSoft" style={{ textAlign: 'center' }}>
-              It's a match with {deck.matchName}!
-            </Text>
-          </Card>
-        </View>
-      ) : null}
+      {banners}
 
       <LikeSheet
         visible={likeTarget !== null}
@@ -165,6 +194,7 @@ export function DiscoverDeck() {
         }}
         onProfileUnavailable={() => {
           setSignalOpen(false);
+          setNotice(GONE_NOTICE);
           deck.removeProfile(current.id);
         }}
         onYourTurnLimit={(found) => {

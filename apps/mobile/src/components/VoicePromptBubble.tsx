@@ -42,10 +42,11 @@ export function VoicePromptBubble({
   promptText,
   size = 'md',
 }: VoicePromptBubbleProps) {
-  const { colors, radius, space } = useTheme();
+  const { colors, radius, space, reduceMotion } = useTheme();
   const [isPlaying, setIsPlaying] = useState(false);
   const [progress, setProgress] = useState(0);
   const soundRef = useRef<Audio.Sound | null>(null);
+  const mountedRef = useRef(true);
   const animatedBars = useRef(
     Array.from({ length: WAVEFORM_BARS }, () => new Animated.Value(0.3)),
   ).current;
@@ -58,17 +59,22 @@ export function VoicePromptBubble({
     }),
   ).current;
 
-  // A playing sound must stop when the card goes away.
-  useEffect(
-    () => () => {
+  // The card can go away while a sound plays or the waveform loops: stop both.
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      animatedBars.forEach((bar) => bar.stopAnimation());
       void soundRef.current?.unloadAsync().catch(() => undefined);
-    },
-    [],
-  );
+    };
+  }, [animatedBars]);
 
   const animateWaveform = useCallback(
     (playing: boolean) => {
-      if (playing) {
+      if (playing && reduceMotion) {
+        // No looping motion: show the waveform at rest while playing (progress still fills it).
+        animatedBars.forEach((bar, i) => bar.setValue(barHeights[i]!));
+      } else if (playing) {
         const animations = animatedBars.map((bar, i) =>
           Animated.loop(
             Animated.sequence([
@@ -89,6 +95,10 @@ export function VoicePromptBubble({
       } else {
         animatedBars.forEach((bar, i) => {
           bar.stopAnimation();
+          if (reduceMotion || !mountedRef.current) {
+            bar.setValue(barHeights[i]! * 0.5);
+            return;
+          }
           Animated.timing(bar, {
             toValue: barHeights[i]! * 0.5,
             duration: 200,
@@ -97,7 +107,7 @@ export function VoicePromptBubble({
         });
       }
     },
-    [animatedBars, barHeights],
+    [animatedBars, barHeights, reduceMotion],
   );
 
   const togglePlayback = useCallback(async () => {
@@ -117,11 +127,17 @@ export function VoicePromptBubble({
         { uri: voiceUrl },
         { shouldPlay: true },
       );
+      if (!mountedRef.current) {
+        // The card went away while the sound was loading: do not leave it playing.
+        void sound.unloadAsync().catch(() => undefined);
+        return;
+      }
       soundRef.current = sound;
       setIsPlaying(true);
       animateWaveform(true);
 
       sound.setOnPlaybackStatusUpdate((status) => {
+        if (!mountedRef.current) return;
         if (status.isLoaded) {
           if (status.durationMillis) {
             setProgress(
@@ -137,7 +153,7 @@ export function VoicePromptBubble({
       });
     } catch (err) {
       console.error('Playback failed:', err);
-      setIsPlaying(false);
+      if (mountedRef.current) setIsPlaying(false);
     }
   }, [isPlaying, voiceUrl, animateWaveform]);
 
