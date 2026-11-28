@@ -1,0 +1,132 @@
+import React from 'react';
+import { StyleSheet, View } from 'react-native';
+import { Badge, Icon, PressableScale, Text, useTheme } from '../../design';
+import { minTouchTarget } from '../../design/tokens/layout';
+import { ChatAvatar } from './ChatAvatar';
+import type { SafetyAction } from './useThreadSafety';
+
+interface Props {
+  topInset: number;
+  name: string;
+  photoUrl?: string | null;
+  canOpenProfile: boolean;
+  isTyping: boolean;
+  yourTurn: boolean;
+  menuOpen: boolean;
+  canPlanDate: boolean;
+  canCloseKindly: boolean;
+  onBack: () => void;
+  onOpenProfile: () => void;
+  onPlanDate: () => void;
+  onToggleMenu: () => void;
+  onSafetyAction: (action: SafetyAction) => void;
+  onCloseKindly: () => void;
+}
+
+function HeaderAction({ icon, label, onPress, expanded }: { icon: 'chevron-left' | 'calendar' | 'more-horizontal'; label: string; onPress: () => void; expanded?: boolean }) {
+  return (
+    <PressableScale
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={expanded === undefined ? undefined : { expanded }}
+      onPress={onPress}
+      style={styles.action}
+    >
+      <Icon name={icon} size={22} />
+    </PressableScale>
+  );
+}
+
+export function ThreadHeader(props: Props) {
+  const { colors, space, radius, elevation } = useTheme();
+  const { name, menuOpen } = props;
+  return (
+    <View style={{ zIndex: 10 }}>
+      <View
+        style={[
+          styles.bar,
+          {
+            paddingTop: props.topInset + space.xs,
+            paddingHorizontal: space.xs,
+            paddingBottom: space.xs,
+            borderBottomColor: colors.border,
+            backgroundColor: colors.surface,
+          },
+        ]}
+      >
+        <HeaderAction icon="chevron-left" label="Back" onPress={props.onBack} />
+        <PressableScale
+          accessibilityRole="button"
+          accessibilityLabel={`View ${name}'s profile`}
+          disabled={!props.canOpenProfile}
+          onPress={props.onOpenProfile}
+          style={styles.profile}
+        >
+          <ChatAvatar name={name} photoUrl={props.photoUrl} size={36} />
+          <View style={{ flex: 1, marginLeft: space.xs }}>
+            <Text variant="headline" numberOfLines={1}>
+              {name}
+            </Text>
+            {props.isTyping ? (
+              <Text variant="caption" color="primary">
+                typing...
+              </Text>
+            ) : null}
+          </View>
+        </PressableScale>
+        {props.yourTurn ? <Badge label="Your turn" /> : null}
+        {props.canPlanDate ? <HeaderAction icon="calendar" label="Plan a date" onPress={props.onPlanDate} /> : null}
+        <HeaderAction icon="more-horizontal" label="More options" onPress={props.onToggleMenu} expanded={menuOpen} />
+      </View>
+      {menuOpen ? (
+        <View
+          style={[
+            styles.menu,
+            elevation.card,
+            {
+              top: props.topInset + minTouchTarget + space.sm,
+              right: space.md,
+              backgroundColor: colors.surface,
+              borderColor: colors.border,
+              borderRadius: radius.md,
+            },
+          ]}
+        >
+          {props.canCloseKindly ? (
+            <MenuItem label="Close kindly" onPress={props.onCloseKindly} />
+          ) : null}
+          <MenuItem label="Report" onPress={() => props.onSafetyAction('report')} />
+          <MenuItem label="Block" danger onPress={() => props.onSafetyAction('block')} />
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+function MenuItem({ label, onPress, danger = false }: { label: string; onPress: () => void; danger?: boolean }) {
+  const { space } = useTheme();
+  return (
+    <PressableScale
+      accessibilityRole="menuitem"
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={{ paddingHorizontal: space.md, minHeight: minTouchTarget, justifyContent: 'center' }}
+    >
+      <Text variant="body" color={danger ? 'danger' : 'text'}>
+        {label}
+      </Text>
+    </PressableScale>
+  );
+}
+
+const styles = StyleSheet.create({
+  bar: { flexDirection: 'row', alignItems: 'center', borderBottomWidth: StyleSheet.hairlineWidth },
+  action: {
+    minWidth: minTouchTarget,
+    minHeight: minTouchTarget,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  profile: { flex: 1, flexDirection: 'row', alignItems: 'center', minHeight: minTouchTarget },
+  menu: { position: 'absolute', borderWidth: 1, minWidth: 160 },
+});

@@ -1,231 +1,164 @@
+// design: tokens-only
 /**
  * BeSync Chat Thread Screen
- * Realtime conversation: history, live messages, typing, read state.
+ * Realtime conversation (history paging, reconnect catch-up, typing, read state: all in
+ * useChatThread), the opening context, keyed system messages, starters, the kindness nudge,
+ * "Ready to meet? Plan a date" (a Sheet, no new route), close kindly, report and block.
  */
 
-import React, { useState, useCallback, useRef, useEffect } from 'react';
-import {
-  View,
-  Text,
-  FlatList,
-  TextInput,
-  TouchableOpacity,
-  StyleSheet,
-  ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
-  Alert,
-  Image,
-} from 'react-native';
+import React, { useCallback, useRef, useState } from 'react';
+import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { COLORS, SPACING, FONT_SIZES } from '../../constants';
 import { RootStackParamList } from '../../navigation/types';
 import { useAuth } from '../../contexts/AuthContext';
 import { useChatThread } from '../../hooks/useChatThread';
+import { useDatePlan } from '../../hooks/useDatePlan';
+import { chatApi, type CloseMessageKey, type Message } from '../../api/chat';
 import { MessageBubble } from '../../components/chat/MessageBubble';
-import {
-  emitUserBlocked,
-  isUserBlocked,
-  subscribeUserBlocked,
-} from '../../services/safetyEvents';
 import { ReportModal } from '../../components/ReportModal';
-import { safetyApi, getSafetyErrorMessage } from '../../api/safety';
 import { track } from '../../services/analytics';
+import { Text, useTheme } from '../../design';
+import { CloseKindlySheet } from '../../features/chat/CloseKindlySheet';
+import { OpeningContextCard } from '../../features/chat/OpeningContextCard';
+import { ReadyToMeetCard } from '../../features/chat/ReadyToMeetCard';
+import { SystemMessage } from '../../features/chat/SystemMessage';
+import { ThreadComposer } from '../../features/chat/ThreadComposer';
+import { ThreadHeader } from '../../features/chat/ThreadHeader';
+import {
+  recallConversations,
+  rememberConversations,
+  useThreadConversation,
+} from '../../features/chat/conversationStore';
+import { markClosed } from '../../features/chat/sectionConversations';
+import { buildStarters, hasWritten, isActivePlan, isMyTurn, isReadyToMeet } from '../../features/chat/threadLogic';
+import { useThreadSafety } from '../../features/chat/useThreadSafety';
+import { PlanDateSheet } from '../../features/dates/PlanDateSheet';
 
 type ThreadRoute = RouteProp<RootStackParamList, 'ChatThread'>;
 type ThreadNav = NativeStackNavigationProp<RootStackParamList, 'ChatThread'>;
-export type SafetyAction = 'report' | 'block';
-
-const MAX_LENGTH = 2000;
 
 export const ChatThreadScreen: React.FC = () => {
   const navigation = useNavigation<ThreadNav>();
   const { params } = useRoute<ThreadRoute>();
   const { user } = useAuth();
+  const me = user?.id;
   const { conversationId, otherUserId, otherUserName, otherUserPhotoUrl } = params;
   const insets = useSafeAreaInsets();
+  const { colors, space } = useTheme();
   const firstMessageTracked = useRef(false);
+  const conversation = useThreadConversation(conversationId);
 
-  const {
-    messages,
-    isLoading,
-    isLoadingMore,
-    status,
-    isOtherTyping,
-    error,
-    blockedReason,
-    loadMore,
-    sendMessage,
-    notifyTyping,
-  } = useChatThread(conversationId, user?.id);
+  const thread = useChatThread(conversationId, me, conversation?.closed ?? false);
+  const { messages, isLoading, isLoadingMore, hasMore, status, isOtherTyping, error, blockedReason } = thread;
+  const planner = useDatePlan(conversationId, me);
+  const safety = useThreadSafety(otherUserId, otherUserName);
 
-  const [draft, setDraft] = useState('');
   const [menuOpen, setMenuOpen] = useState(false);
-  const [isSending, setIsSending] = useState(false);
+  const [planOpen, setPlanOpen] = useState(false);
+  const [closeOpen, setCloseOpen] = useState(false);
+  const [closeBusy, setCloseBusy] = useState(false);
+  const [closeError, setCloseError] = useState<string | null>(null);
+  const [closedHere, setClosedHere] = useState(false);
 
-  const [reportOpen, setReportOpen] = useState(false);
-  const [safetyBlocked, setSafetyBlocked] = useState(() => isUserBlocked(otherUserId));
-  const blockInFlight = useRef(false);
+  const unavailableReason = blockedReason ?? (safety.safetyBlocked ? 'You blocked this user.' : null);
+  const closed = thread.closed || closedHere;
+  const writable = !unavailableReason && !closed;
+  const activePlan = isActivePlan(planner.plan) ? planner.plan : null;
+  const showMeetCard = writable && !isLoading && (!!activePlan || isReadyToMeet(messages, me));
+  const starters = !isLoading && !hasWritten(messages, me) ? buildStarters(conversation?.openingContext, me) : [];
 
-  // Blocked/reported elsewhere (e.g. from the public profile screen) while this thread is open.
-  useEffect(() => {
-    if (!otherUserId) return undefined;
-    return subscribeUserBlocked((id) => {
-      if (id === otherUserId) setSafetyBlocked(true);
-    });
-  }, [otherUserId]);
-
-  const unavailableReason = blockedReason ?? (safetyBlocked ? 'You blocked this user.' : null);
-
-  const confirmBlock = useCallback(() => {
-    if (!otherUserId) {
-      Alert.alert('Error', 'Could not identify this user. Please try again later.');
-      return;
-    }
-    Alert.alert(
-      'Block User',
-      `Block ${otherUserName}? They won't be able to see your profile or contact you. You can unblock them in Settings.`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Block',
-          style: 'destructive',
-          onPress: async () => {
-            if (blockInFlight.current) return;
-            blockInFlight.current = true;
-            try {
-              await safetyApi.blockUser(otherUserId);
-              track('block_submitted');
-              emitUserBlocked(otherUserId);
-              setSafetyBlocked(true);
-            } catch (err) {
-              Alert.alert(
-                'Error',
-                getSafetyErrorMessage(err, 'Failed to block user. Please try again.')
-              );
-            } finally {
-              blockInFlight.current = false;
-            }
-          },
-        },
-      ]
-    );
-  }, [otherUserId, otherUserName]);
-
-  const onSafetyAction = useCallback(
-    (action: SafetyAction) => {
-      setMenuOpen(false);
-      if (!otherUserId) {
-        Alert.alert('Error', 'Could not identify this user. Please try again later.');
-        return;
-      }
-      if (action === 'report') {
-        setReportOpen(true);
-      } else {
-        confirmBlock();
-      }
-    },
-    [otherUserId, confirmBlock]
-  );
-
-  const inputDisabled = !!unavailableReason;
-
-  const handleChange = (text: string) => {
-    setDraft(text);
-    notifyTyping(text.length > 0);
-  };
-
-  const handleSend = async () => {
-    if (!draft.trim() || isSending || inputDisabled) return;
-    setIsSending(true);
-    const text = draft;
-    notifyTyping(false);
-    // Only once the history has loaded, and only if this user has not written here before.
-    const isFirstMessage = !isLoading && messages.every((m) => m.senderId !== user?.id);
-    const ok = await sendMessage(text);
-    if (ok) {
-      setDraft('');
-      if (isFirstMessage && !firstMessageTracked.current) {
+  const handleSend = useCallback(
+    async (text: string): Promise<boolean> => {
+      // Only once the history has loaded, and only if this user has not written here before.
+      const isFirstMessage = !isLoading && !hasWritten(messages, me);
+      const ok = await thread.sendMessage(text);
+      if (ok && isFirstMessage && !firstMessageTracked.current) {
         firstMessageTracked.current = true;
         track('first_message_sent');
       }
-    }
-    setIsSending(false);
+      return ok;
+    },
+    [isLoading, messages, me, thread]
+  );
+
+  /** Closed here: the thread turns read-only and the remembered list says so too. */
+  const markClosedHere = () => {
+    setClosedHere(true);
+    setCloseOpen(false);
+    rememberConversations(markClosed(recallConversations(), conversationId));
   };
+
+  const confirmClose = async (key: CloseMessageKey) => {
+    if (closeBusy) return;
+    setCloseBusy(true);
+    setCloseError(null);
+    try {
+      await chatApi.closeConversation(conversationId, key);
+      markClosedHere();
+    } catch (err) {
+      if ((err as { response?: { status?: number } } | null)?.response?.status === 404) {
+        markClosedHere(); // already closed (maybe by them)
+      } else {
+        setCloseError('Could not close this chat. Please try again.');
+      }
+    } finally {
+      setCloseBusy(false);
+    }
+  };
+
+  const renderItem = ({ item }: { item: Message }) =>
+    item.systemKey ? (
+      <SystemMessage message={item} mine={item.senderId === me} otherName={otherUserName} />
+    ) : (
+      <MessageBubble message={item} isMine={item.senderId === me} />
+    );
 
   const statusText =
     status === 'online' ? null : status === 'connecting' ? 'Connecting...' : 'Offline - reconnecting';
 
   return (
     <KeyboardAvoidingView
-      style={styles.container}
+      style={[styles.container, { backgroundColor: colors.bg }]}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      <View style={[styles.header, { paddingTop: insets.top + SPACING.sm }]}>
-        <TouchableOpacity
-          accessibilityRole="button"
-          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-          onPress={() => navigation.goBack()}
-          accessibilityLabel="Back"
-          style={styles.headerButton}
-        >
-          <Text style={styles.headerIcon}>{'<'}</Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={styles.headerProfile}
-          disabled={!otherUserId}
-          onPress={() => otherUserId && navigation.navigate('PublicProfile', { userId: otherUserId })}
-          accessibilityRole="button"
-          accessibilityLabel={`View ${otherUserName}'s profile`}
-        >
-          {otherUserPhotoUrl ? (
-            <Image source={{ uri: otherUserPhotoUrl }} style={styles.avatarImage} accessible={false} importantForAccessibility="no" />
-          ) : (
-            <View style={styles.avatar}>
-              <Text style={styles.avatarText}>{otherUserName.charAt(0).toUpperCase() || '?'}</Text>
-            </View>
-          )}
-          <View style={styles.headerTitleWrap}>
-            <Text style={styles.headerTitle} numberOfLines={1}>
-              {otherUserName}
-            </Text>
-            {isOtherTyping && <Text style={styles.typingText}>typing...</Text>}
-          </View>
-        </TouchableOpacity>
-        <TouchableOpacity
-          accessibilityRole="button"
-          accessibilityState={{ expanded: menuOpen }}
-          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-          onPress={() => setMenuOpen((o) => !o)}
-          accessibilityLabel="More options"
-          style={styles.headerButton}
-        >
-          <Text style={styles.headerIcon}>{'...'}</Text>
-        </TouchableOpacity>
-      </View>
+      <ThreadHeader
+        topInset={insets.top}
+        name={otherUserName}
+        photoUrl={otherUserPhotoUrl}
+        canOpenProfile={!!otherUserId}
+        isTyping={isOtherTyping}
+        yourTurn={writable && isMyTurn(messages, me)}
+        menuOpen={menuOpen}
+        canPlanDate={writable}
+        canCloseKindly={writable}
+        onBack={() => navigation.goBack()}
+        onOpenProfile={() => otherUserId && navigation.navigate('PublicProfile', { userId: otherUserId })}
+        onPlanDate={() => setPlanOpen(true)}
+        onToggleMenu={() => setMenuOpen((open) => !open)}
+        onSafetyAction={(action) => {
+          setMenuOpen(false);
+          safety.onSafetyAction(action);
+        }}
+        onCloseKindly={() => {
+          setMenuOpen(false);
+          setCloseError(null);
+          setCloseOpen(true);
+        }}
+      />
 
-      {menuOpen && (
-        <View style={[styles.menu, { top: insets.top + 56 }]}>
-          <TouchableOpacity accessibilityRole="menuitem" style={styles.menuItem} onPress={() => onSafetyAction('report')}>
-            <Text style={styles.menuText}>Report</Text>
-          </TouchableOpacity>
-          <TouchableOpacity accessibilityRole="menuitem" style={styles.menuItem} onPress={() => onSafetyAction('block')}>
-            <Text style={[styles.menuText, styles.menuDanger]}>Block</Text>
-          </TouchableOpacity>
+      {statusText && writable ? (
+        <View style={{ backgroundColor: colors.warnSoft, paddingVertical: space.xxs, alignItems: 'center' }}>
+          <Text variant="caption" color="onWarnSoft">
+            {statusText}
+          </Text>
         </View>
-      )}
-
-      {statusText && !unavailableReason && (
-        <View style={styles.banner}>
-          <Text style={styles.bannerText}>{statusText}</Text>
-        </View>
-      )}
+      ) : null}
 
       {isLoading ? (
         <View style={styles.center}>
-          <ActivityIndicator size="large" color={COLORS.primary} />
+          <ActivityIndicator size="large" color={colors.primary} accessibilityLabel="Loading messages" />
         </View>
       ) : (
         <FlatList
@@ -233,163 +166,98 @@ export const ChatThreadScreen: React.FC = () => {
           data={messages}
           inverted
           keyExtractor={(m) => m.id}
-          renderItem={({ item }) => (
-            <MessageBubble message={item} isMine={item.senderId === user?.id} />
-          )}
-          onEndReached={loadMore}
+          renderItem={renderItem}
+          onEndReached={thread.loadMore}
           onEndReachedThreshold={0.4}
+          contentContainerStyle={{ paddingVertical: space.xs }}
           ListFooterComponent={
-            isLoadingMore ? <ActivityIndicator color={COLORS.primary} style={styles.more} /> : null
+            <View>
+              {isLoadingMore ? (
+                <ActivityIndicator color={colors.primary} style={{ paddingVertical: space.md }} />
+              ) : null}
+              {!hasMore && conversation?.openingContext ? (
+                <OpeningContextCard context={conversation.openingContext} me={me} otherName={otherUserName} />
+              ) : null}
+            </View>
           }
           ListEmptyComponent={
-            <View style={styles.emptyInverted}>
-              <Text style={styles.emptyText}>Say hi to {otherUserName}</Text>
+            <View style={[styles.emptyInverted, { padding: space.xl }]}>
+              {conversation?.openingContext ? (
+                <OpeningContextCard context={conversation.openingContext} me={me} otherName={otherUserName} />
+              ) : null}
+              <Text variant="body" color="textSecondary">{`Say hi to ${otherUserName}`}</Text>
             </View>
           }
         />
       )}
 
-      {otherUserId && (
+      {otherUserId ? (
         <ReportModal
-          visible={reportOpen}
-          onClose={() => setReportOpen(false)}
-          onReported={() => {
-            setReportOpen(false);
-            emitUserBlocked(otherUserId);
-            setSafetyBlocked(true);
-          }}
+          visible={safety.reportOpen}
+          onClose={safety.closeReport}
+          onReported={safety.onReported}
           targetUserId={otherUserId}
           targetUserName={otherUserName}
           conversationId={conversationId}
         />
-      )}
+      ) : null}
 
-      {unavailableReason ? (
-        <View style={styles.blocked}>
-          <Text style={styles.blockedText}>
-            This conversation is unavailable. {unavailableReason}
+      {showMeetCard ? (
+        <ReadyToMeetCard plan={activePlan} otherName={otherUserName} onOpen={() => setPlanOpen(true)} />
+      ) : null}
+
+      {unavailableReason || closed ? (
+        <View
+          style={{
+            padding: space.md,
+            paddingBottom: space.md + insets.bottom,
+            borderTopWidth: StyleSheet.hairlineWidth,
+            borderTopColor: colors.border,
+            backgroundColor: colors.surface,
+          }}
+          testID="thread-read-only"
+        >
+          <Text variant="callout" color="textSecondary" style={styles.centerText}>
+            {unavailableReason
+              ? `This conversation is unavailable. ${unavailableReason}`
+              : 'This chat was closed kindly. You can still read it, but no new messages can be sent.'}
           </Text>
         </View>
       ) : (
-        <>
-          {error && <Text style={styles.errorText}>{error}</Text>}
-          <View style={styles.inputRow}>
-            <TextInput
-              accessibilityLabel="Message"
-              style={styles.input}
-              value={draft}
-              onChangeText={handleChange}
-              placeholder="Message"
-              placeholderTextColor={COLORS.textMuted}
-              maxLength={MAX_LENGTH}
-              multiline
-              editable={!inputDisabled}
-            />
-            <TouchableOpacity
-              accessibilityRole="button"
-              accessibilityState={{ disabled: !draft.trim() || isSending || status !== 'online' }}
-              style={[
-                styles.sendButton,
-                (!draft.trim() || isSending || status !== 'online') && styles.sendDisabled,
-              ]}
-              onPress={handleSend}
-              disabled={!draft.trim() || isSending || status !== 'online'}
-              accessibilityLabel="Send message"
-            >
-              <Text style={styles.sendText}>Send</Text>
-            </TouchableOpacity>
-          </View>
-        </>
+        <View style={{ paddingBottom: insets.bottom }}>
+          <ThreadComposer
+            online={status === 'online'}
+            error={error}
+            starters={starters}
+            onTyping={thread.notifyTyping}
+            onSend={handleSend}
+          />
+        </View>
       )}
+
+      <PlanDateSheet
+        visible={planOpen && writable}
+        onClose={() => setPlanOpen(false)}
+        planner={planner}
+        myUserId={me}
+        otherName={otherUserName}
+      />
+      <CloseKindlySheet
+        visible={closeOpen}
+        name={otherUserName}
+        busy={closeBusy}
+        error={closeError}
+        onClose={() => setCloseOpen(false)}
+        onConfirm={(key) => void confirmClose(key)}
+      />
     </KeyboardAvoidingView>
   );
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.background },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: SPACING.sm,
-    paddingTop: SPACING.xl,
-    paddingBottom: SPACING.sm,
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
-  },
-  headerButton: { padding: SPACING.sm },
-  headerIcon: { color: COLORS.textPrimary, fontSize: FONT_SIZES.xl, fontWeight: '700' },
-  avatar: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: COLORS.primary,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginHorizontal: SPACING.sm,
-  },
-  avatarImage: { width: 36, height: 36, borderRadius: 18, marginHorizontal: SPACING.sm },
-  avatarText: { color: COLORS.textPrimary, fontWeight: '600', fontSize: FONT_SIZES.md },
-  headerProfile: { flex: 1, flexDirection: 'row', alignItems: 'center' },
-  headerTitleWrap: { flex: 1 },
-  headerTitle: { color: COLORS.textPrimary, fontSize: FONT_SIZES.lg, fontWeight: '600' },
-  typingText: { color: COLORS.accent, fontSize: FONT_SIZES.xs },
-  menu: {
-    position: 'absolute',
-    right: SPACING.md,
-    zIndex: 10,
-    backgroundColor: COLORS.surface,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    minWidth: 140,
-  },
-  menuItem: { paddingHorizontal: SPACING.md, paddingVertical: SPACING.md },
-  menuText: { color: COLORS.textPrimary, fontSize: FONT_SIZES.md },
-  menuDanger: { color: COLORS.error },
-  banner: { backgroundColor: COLORS.warning, paddingVertical: 4, alignItems: 'center' },
-  bannerText: { color: COLORS.background, fontSize: FONT_SIZES.xs, fontWeight: '600' },
+  container: { flex: 1 },
   center: { flex: 1, justifyContent: 'center', alignItems: 'center' },
+  centerText: { textAlign: 'center' },
   list: { flex: 1 },
-  more: { paddingVertical: SPACING.md },
-  emptyInverted: { padding: SPACING.xl, alignItems: 'center', transform: [{ scaleY: -1 }] },
-  emptyText: { color: COLORS.textSecondary, fontSize: FONT_SIZES.md },
-  errorText: {
-    color: COLORS.error,
-    fontSize: FONT_SIZES.xs,
-    paddingHorizontal: SPACING.md,
-    paddingVertical: 2,
-  },
-  blocked: {
-    padding: SPACING.md,
-    borderTopWidth: 1,
-    borderTopColor: COLORS.border,
-    backgroundColor: COLORS.surface,
-  },
-  blockedText: { color: COLORS.textSecondary, fontSize: FONT_SIZES.sm, textAlign: 'center' },
-  inputRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    padding: SPACING.sm,
-    borderTopWidth: 1,
-    borderTopColor: COLORS.border,
-  },
-  input: {
-    flex: 1,
-    maxHeight: 120,
-    backgroundColor: COLORS.surface,
-    color: COLORS.textPrimary,
-    borderRadius: 20,
-    paddingHorizontal: SPACING.md,
-    paddingVertical: SPACING.sm,
-    fontSize: FONT_SIZES.md,
-  },
-  sendButton: {
-    marginLeft: SPACING.sm,
-    backgroundColor: COLORS.primary,
-    borderRadius: 20,
-    paddingHorizontal: SPACING.md,
-    paddingVertical: SPACING.sm + 2,
-  },
-  sendDisabled: { opacity: 0.4 },
-  sendText: { color: COLORS.textPrimary, fontWeight: '600', fontSize: FONT_SIZES.md },
+  emptyInverted: { alignItems: 'center', transform: [{ scaleY: -1 }] },
 });
