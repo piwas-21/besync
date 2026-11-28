@@ -88,9 +88,15 @@ export function amsterdamInstant(day: string, time: string): Date | null {
   const match = TIME_SHAPE.exec(time);
   if (!date || !match) return null;
   const wallAsUtc = date.getTime() + (Number(match[1]) * 60 + Number(match[2])) * 60 * 1000;
-  // The offset at the guess may differ from the offset at the real instant around a DST change
-  const first = wallAsUtc - offsetMs(new Date(wallAsUtc));
-  const second = wallAsUtc - offsetMs(new Date(first));
-  const candidate = new Date(second);
+  // The two offsets in force around that day (CET and CEST differ by one hour only on a change day)
+  const offsets = [offsetMs(new Date(wallAsUtc - DAY_MS)), offsetMs(new Date(wallAsUtc + DAY_MS))];
+  // An offset is right when the instant it gives really has that offset; with two valid ones the
+  // wall time is repeated (clocks go back) and the earlier instant, the first occurrence, wins.
+  const valid = offsets
+    .map((offset) => wallAsUtc - offset)
+    .filter((instant, i) => offsetMs(new Date(instant)) === offsets[i])
+    .sort((a, b) => a - b);
+  // None valid: the wall time was skipped (clocks go forward); use the offset from before the gap
+  const candidate = new Date(valid[0] ?? wallAsUtc - offsets[0]!);
   return Number.isNaN(candidate.getTime()) ? null : candidate;
 }

@@ -43,6 +43,7 @@ function listMatch(messages: ReturnType<typeof message>[]) {
 
 function build() {
   const tx = {
+    $queryRaw: jest.fn().mockResolvedValue([]),
     match: { updateMany: jest.fn().mockResolvedValue({ count: 1 }) },
     message: {
       create: jest.fn(async ({ data }: { data: Record<string, unknown> }) => ({
@@ -173,6 +174,28 @@ describe('closeConversation', () => {
   const activeConversation = {
     match: { id: 'match-1', user1Id: ME, user2Id: OTHER, status: 'ACTIVE' },
   };
+
+  it('T-071: takes the conversation row lock before the match and the plans (same order as the planner)', async () => {
+    const { service, prisma, tx } = build();
+    prisma.conversation.findUnique.mockResolvedValue(activeConversation);
+    const order: string[] = [];
+    tx.$queryRaw.mockImplementation(async () => {
+      order.push('lock');
+      return [];
+    });
+    tx.match.updateMany.mockImplementation(async () => {
+      order.push('match');
+      return { count: 1 };
+    });
+    tx.datePlan.updateMany.mockImplementation(async () => {
+      order.push('plans');
+      return { count: 1 };
+    });
+
+    await service.closeConversation(ME, CONV);
+
+    expect(order).toEqual(['lock', 'match', 'plans']);
+  });
 
   it('T-071: cancels the open date plan, its check-ins and the shared evenings in the same transaction', async () => {
     const { service, prisma, tx } = build();

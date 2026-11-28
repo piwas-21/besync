@@ -20,16 +20,20 @@ import {
   ConflictException,
   ForbiddenException,
   Injectable,
+  HttpException,
+  HttpStatus,
   Logger,
   NotFoundException,
   OnModuleInit,
 } from '@nestjs/common';
 import { PrismaService } from '../../../common/prisma/prisma.service';
+import { SlidingWindowService } from '../../../common/redis/sliding-window.service';
 import type { DatePlan, Prisma } from '../../../../prisma/generated/prisma/client';
 import { SafetyEventsService } from '../../safety/services/safety-events.service';
 import { CONVERSATION_CLOSED, toMessageResponseDto } from './chat.service';
 import {
   amsterdamInstant,
+  amsterdamToday,
   formatDay,
   parseDay,
   plannerWindow,
@@ -49,6 +53,11 @@ export const DATE_PLAN_NOT_OPEN = 'DATE_PLAN_NOT_OPEN';
 export const DATE_PLAN_NOT_CONFIRMED = 'DATE_PLAN_NOT_CONFIRMED';
 export const DATE_NOT_IN_OVERLAP = 'DATE_NOT_IN_OVERLAP';
 export const ONLY_OTHER_CAN_ANSWER = 'ONLY_OTHER_CAN_ANSWER';
+export const AVAILABILITY_CHANGE_LIMIT = 'AVAILABILITY_CHANGE_LIMIT';
+
+/** Changes to one's evenings per user and conversation per Amsterdam day (limits overlap probing). */
+export const AVAILABILITY_CHANGES_PER_DAY = 3;
+const AVAILABILITY_LIMIT_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 /** A plan stays readable this long after it was made. */
 export const PLAN_READ_DAYS = 14;
@@ -102,7 +111,8 @@ export class DatePlanService implements OnModuleInit {
 
   constructor(
     private readonly prisma: PrismaService,
-    private readonly safetyEvents: SafetyEventsService
+    private readonly safetyEvents: SafetyEventsService,
+    private readonly windows: SlidingWindowService
   ) {}
 
   onModuleInit(): void {
@@ -135,12 +145,39 @@ export class DatePlanService implements OnModuleInit {
       throw new BadRequestException('Dates must be unique');
     }
 
-    await this.prisma.$transaction(async (tx) => {
-      await tx.dateAvailability.deleteMany({ where: { conversationId, userId } });
-      await tx.dateAvailability.createMany({
-        data: days.map((date) => ({ conversationId, userId, date })),
+    // Seeing the overlap after every change would let a user probe the other set one day at a
+    // time: only a few changes per Amsterdam day. Counted once the input is valid.
+    const limitKey = `date-availability:${conversationId}:${userId}:${amsterdamToday(now)}`;
+    const slot = await this.windows.tryConsume(
+      limitKey,
+      AVAILABILITY_CHANGES_PER_DAY,
+      AVAILABILITY_LIMIT_WINDOW_MS
+    );
+    if (!slot.allowed) {
+      throw new HttpException(
+        {
+          statusCode: 429,
+          error: 'Too Many Requests',
+          message: 'You can change your evenings 3 times a day',
+          code: AVAILABILITY_CHANGE_LIMIT,
+        },
+        HttpStatus.TOO_MANY_REQUESTS
+      );
+    }
+
+    try {
+      await this.prisma.$transaction(async (tx) => {
+        await tx.dateAvailability.deleteMany({ where: { conversationId, userId } });
+        // skipDuplicates: two parallel replaces may both insert the same day (unique key)
+        await tx.dateAvailability.createMany({
+          data: days.map((date) => ({ conversationId, userId, date })),
+          skipDuplicates: true,
+        });
       });
-    });
+    } catch (error) {
+      if (slot.token) await this.windows.refund(limitKey, slot.token);
+      throw error;
+    }
     return this.availabilityFor(userId, otherUserId, conversationId, now);
   }
 
@@ -198,8 +235,10 @@ export class DatePlanService implements OnModuleInit {
     }
 
     const { plan, message } = await this.prisma.$transaction(async (tx) => {
-      // One proposal at a time per conversation: the row lock serialises two parallel proposals
-      await tx.$queryRaw`SELECT "id" FROM "conversations" WHERE "id" = ${conversationId}::uuid FOR UPDATE`;
+      // Lock order everywhere: conversation row first, then the plans. One proposal at a time.
+      await this.lockConversation(tx, conversationId);
+      // The checks above ran before the lock: a close or block may have won in between
+      await this.assertStillActive(tx, conversationId);
 
       const free = await tx.dateAvailability.findMany({
         where: { conversationId, date: day, userId: { in: [userId, otherUserId] } },
@@ -278,6 +317,7 @@ export class DatePlanService implements OnModuleInit {
     }
 
     const { plan, message } = await this.prisma.$transaction(async (tx) => {
+      await this.lockConversation(tx, conversationId);
       // Compare-and-set: of two parallel answers (or an answer and a cancel) only one wins
       const { count } = await tx.datePlan.updateMany({
         where: { id: planId, conversationId, state: 'PROPOSED' },
@@ -314,6 +354,7 @@ export class DatePlanService implements OnModuleInit {
     await this.findPlan(conversationId, planId);
 
     const { plan, message } = await this.prisma.$transaction(async (tx) => {
+      await this.lockConversation(tx, conversationId);
       const { count } = await tx.datePlan.updateMany({
         where: { id: planId, conversationId, state: { in: [...OPEN_PLAN_STATES] } },
         data: { state: 'CANCELLED', cancelReasonKey: reasonKey ?? null, cancelledBy: userId },
@@ -475,6 +516,24 @@ export class DatePlanService implements OnModuleInit {
       throw new NotFoundException('Conversation not found');
     }
     return otherUserId;
+  }
+
+  /** Row lock on the conversation: the first lock of every transaction that writes plans. */
+  private async lockConversation(tx: Prisma.TransactionClient, conversationId: string) {
+    await tx.$queryRaw`SELECT "id" FROM "conversations" WHERE "id" = ${conversationId}::uuid FOR UPDATE`;
+  }
+
+  /** Same answers as assertParticipant for the match state, read again under the lock. */
+  private async assertStillActive(tx: Prisma.TransactionClient, conversationId: string) {
+    const conversation = await tx.conversation.findUnique({
+      where: { id: conversationId },
+      select: { match: { select: { status: true } } },
+    });
+    const status = conversation?.match.status;
+    if (status === 'UNMATCHED') {
+      throw conflict('This conversation was closed', CONVERSATION_CLOSED);
+    }
+    if (status !== 'ACTIVE') throw new NotFoundException('Conversation not found');
   }
 
   private async findPlan(conversationId: string, planId: string): Promise<DatePlan> {

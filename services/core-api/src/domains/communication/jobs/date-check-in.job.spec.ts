@@ -62,7 +62,11 @@ describe('DateCheckInJob', () => {
     await job.run(NOW);
     expect(prisma.dateCheckIn.findMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { sentAt: null, at: { lte: NOW }, plan: { state: 'CONFIRMED' } },
+        where: {
+          sentAt: null,
+          at: { lte: NOW },
+          plan: { state: 'CONFIRMED', conversation: { match: { status: 'ACTIVE' } } },
+        },
         orderBy: { at: 'asc' },
         take: DATE_CHECK_IN_BATCH_LIMIT,
       })

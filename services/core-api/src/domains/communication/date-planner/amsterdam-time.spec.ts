@@ -77,6 +77,16 @@ describe('amsterdamInstant', () => {
     expect(amsterdamInstant('2026-10-25', '12:00')!.toISOString()).toBe('2026-10-25T11:00:00.000Z');
   });
 
+  it('takes the first occurrence of a repeated wall time (clocks go back 2026-10-25)', () => {
+    // 02:30 happens twice: 00:30Z (CEST) and 01:30Z (CET); the first one wins
+    expect(amsterdamInstant('2026-10-25', '02:30')!.toISOString()).toBe('2026-10-25T00:30:00.000Z');
+  });
+
+  it('moves a skipped wall time forward by the gap (clocks go forward 2027-03-28)', () => {
+    // 02:30 does not exist; 03:30 CEST = 01:30Z
+    expect(amsterdamInstant('2027-03-28', '02:30')!.toISOString()).toBe('2027-03-28T01:30:00.000Z');
+  });
+
   it('returns null for an invalid day or time', () => {
     expect(amsterdamInstant('2026-02-30', '19:30')).toBeNull();
     expect(amsterdamInstant('2026-12-05', '24:00')).toBeNull();

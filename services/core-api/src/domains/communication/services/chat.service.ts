@@ -391,6 +391,8 @@ export class ChatService {
 
     // Compare-and-set on ACTIVE: of two parallel closes only one writes the message.
     const message = await this.prisma.$transaction(async (tx) => {
+      // Same lock order as the date planner: conversation row first, then match and plans
+      await tx.$queryRaw`SELECT "id" FROM "conversations" WHERE "id" = ${conversationId}::uuid FOR UPDATE`;
       const { count } = await tx.match.updateMany({
         where: { id: match.id, status: 'ACTIVE' },
         data: { status: 'UNMATCHED' },

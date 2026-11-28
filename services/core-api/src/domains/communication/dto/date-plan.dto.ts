@@ -25,6 +25,10 @@ export const MAX_AVAILABILITY_DATES = 7;
 export const MAX_PLACE_LENGTH = 120;
 export const MAX_PLAN_NOTE_LENGTH = 300;
 
+/** ISO 8601 datetime with an explicit offset: a naive time would depend on the server zone. */
+export const OFFSET_DATETIME =
+  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/;
+
 export const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 export const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
 
@@ -92,6 +96,7 @@ export class SetCheckInDto {
     description: 'When to be asked how it is going (ISO 8601); between the start and 6 hours later',
   })
   @IsDateString()
+  @Matches(OFFSET_DATETIME, { message: 'at must carry an offset (Z or +HH:MM)' })
   at!: string;
 }
 

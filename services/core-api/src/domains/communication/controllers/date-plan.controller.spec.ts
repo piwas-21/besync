@@ -234,9 +234,19 @@ describe('DatePlanController', () => {
       expect(set.statusCode).toBe(200);
       expect(service.setCheckIn).toHaveBeenCalledWith(ME, CONV, PLAN, '2026-12-06T20:00:00Z');
 
-      expect(
-        (await call('PUT', `${BASE}/date-plan/${PLAN}/check-in`, { at: 'soon' })).statusCode
-      ).toBe(400);
+      // a time without Z or +HH:MM would depend on the server zone
+      for (const at of ['soon', '2026-12-06T20:00:00', '2026-12-06T20:00', '2026-12-06', '20:00']) {
+        const bad = await call('PUT', `${BASE}/date-plan/${PLAN}/check-in`, { at });
+        expect(bad.statusCode).toBe(400);
+      }
+      for (const at of [
+        '2026-12-06T20:00:00+01:00',
+        '2026-12-06T19:00:00.000Z',
+        '2026-12-06T20:00-05:00',
+      ]) {
+        const ok = await call('PUT', `${BASE}/date-plan/${PLAN}/check-in`, { at });
+        expect(ok.statusCode).toBe(200);
+      }
       expect((await call('DELETE', `${BASE}/date-plan/${PLAN}/check-in`)).statusCode).toBe(200);
       expect(gateway.emitDatePlanUpdated).not.toHaveBeenCalled();
     });

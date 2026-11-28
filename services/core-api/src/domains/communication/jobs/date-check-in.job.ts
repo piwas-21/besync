@@ -78,7 +78,7 @@ export class DateCheckInJob {
         where: {
           sentAt: null,
           at: { lte: now },
-          plan: { state: 'CONFIRMED' },
+          plan: { state: 'CONFIRMED', conversation: { match: { status: 'ACTIVE' } } },
         },
         orderBy: { at: 'asc' },
         take: DATE_CHECK_IN_BATCH_LIMIT,

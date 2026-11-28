@@ -4,7 +4,10 @@
 
 import { BadRequestException, ConflictException, NotFoundException } from '@nestjs/common';
 import { ForbiddenException } from '@nestjs/common';
+import { SlidingWindowService } from '../../../common/redis/sliding-window.service';
+import { createMockRedisService } from '../../../common/redis/testing/mock-redis';
 import {
+  AVAILABILITY_CHANGE_LIMIT,
   CHECK_IN_WINDOW_MS,
   DATE_NOT_IN_OVERLAP,
   DATE_PLAN_NOT_CONFIRMED,
@@ -27,8 +30,9 @@ import {
 function build(options: Parameters<typeof createPlannerHarness>[0] = {}) {
   const harness = createPlannerHarness(options);
   const safetyEvents = { onUserBlocked: jest.fn() };
-  const service = new DatePlanService(harness.prisma as never, safetyEvents as never);
-  return { ...harness, service, safetyEvents };
+  const windows = new SlidingWindowService(createMockRedisService());
+  const service = new DatePlanService(harness.prisma as never, safetyEvents as never, windows);
+  return { ...harness, service, safetyEvents, windows };
 }
 
 const free = (h: ReturnType<typeof build>, userId: string, ...days: string[]) =>
@@ -112,6 +116,98 @@ describe('availability', () => {
       h.service.setAvailability(ME, CONV, ['2026-12-07', '2026-12-07'], NOW)
     ).rejects.toThrow(BadRequestException);
     expect(h.availability.rows).toHaveLength(1);
+  });
+});
+
+describe('availability change limit', () => {
+  it('allows 3 changes per user and conversation per Amsterdam day, then 429', async () => {
+    const h = build();
+    for (const d of ['2026-12-06', '2026-12-07', '2026-12-08']) {
+      await h.service.setAvailability(ME, CONV, [d], NOW);
+    }
+    const error = await h.service.setAvailability(ME, CONV, ['2026-12-09'], NOW).catch((e) => e);
+    expect(error.getStatus()).toBe(429);
+    expect(error.getResponse()).toMatchObject({ code: AVAILABILITY_CHANGE_LIMIT });
+    expect(h.availability.rows.map((r) => (r.date as Date).toISOString().slice(0, 10))).toEqual([
+      '2026-12-08',
+    ]);
+    // the other person has their own allowance
+    await expect(
+      h.service.setAvailability(OTHER, CONV, ['2026-12-06'], NOW)
+    ).resolves.toBeDefined();
+  });
+
+  it('starts over on the next Amsterdam day', async () => {
+    const h = build();
+    for (const d of ['2026-12-06', '2026-12-07', '2026-12-08']) {
+      await h.service.setAvailability(ME, CONV, [d], NOW);
+    }
+    const nextDay = new Date('2026-12-05T23:30:00Z'); // 2026-12-06 00:30 in Amsterdam
+    await expect(
+      h.service.setAvailability(ME, CONV, ['2026-12-09'], nextDay)
+    ).resolves.toBeDefined();
+  });
+
+  it('does not count rejected input, and gives the slot back when the write fails', async () => {
+    const h = build();
+    for (let i = 0; i < 5; i++) {
+      await expect(h.service.setAvailability(ME, CONV, ['2026-02-30'], NOW)).rejects.toThrow(
+        BadRequestException
+      );
+    }
+    h.prisma.$transaction.mockRejectedValueOnce(new Error('db down'));
+    await expect(h.service.setAvailability(ME, CONV, ['2026-12-06'], NOW)).rejects.toThrow(
+      'db down'
+    );
+    for (const d of ['2026-12-06', '2026-12-07', '2026-12-08']) {
+      await expect(h.service.setAvailability(ME, CONV, [d], NOW)).resolves.toBeDefined();
+    }
+  });
+
+  it('is safe against parallel replaces: duplicates are skipped, not a 500', async () => {
+    const h = build();
+    await h.service.setAvailability(ME, CONV, ['2026-12-06'], NOW);
+    expect(h.prisma.dateAvailability.createMany).toHaveBeenCalledWith(
+      expect.objectContaining({ skipDuplicates: true })
+    );
+  });
+});
+
+describe('lock order', () => {
+  it('propose, accept, decline and cancel lock the conversation row before touching a plan', async () => {
+    const h = build();
+    free(h, ME, '2026-12-06');
+    free(h, OTHER, '2026-12-06');
+    const order: string[] = [];
+    h.prisma.$queryRaw.mockImplementation(async () => {
+      order.push('lock');
+      return [];
+    });
+    for (const method of ['updateMany', 'create'] as const) {
+      const original = h.prisma.datePlan[method] as jest.Mock;
+      const impl = original.getMockImplementation()!;
+      original.mockImplementation(async (arg: never) => {
+        order.push('plan');
+        return impl(arg);
+      });
+    }
+
+    const proposed = await h.service.propose(
+      ME,
+      CONV,
+      { date: '2026-12-06', time: '19:30', place: 'Cafe' },
+      NOW
+    );
+    await h.service.accept(OTHER, CONV, proposed.plan.id);
+    await h.service.cancel(ME, CONV, proposed.plan.id);
+    const second = h.plans.add(planRow({ proposerId: ME }));
+    await h.service.decline(OTHER, CONV, second.id as string);
+
+    // Each transaction starts with exactly one lock, followed by its plan writes
+    expect(order.filter((o) => o === 'lock')).toHaveLength(4);
+    expect(order[0]).toBe('lock');
+    const starts = order.flatMap((o, i) => (o === 'lock' ? [i] : []));
+    for (const start of starts) expect(order[start + 1]).toBe('plan');
   });
 });
 
@@ -202,6 +298,27 @@ describe('propose', () => {
     expect(
       h.plans.rows.filter((r) => ['PROPOSED', 'CONFIRMED'].includes(r.state as string))
     ).toEqual([expect.objectContaining({ id: change.plan.id })]);
+  });
+
+  it('re-reads the match under the lock: closed meanwhile is 409, blocked meanwhile is 404', async () => {
+    for (const [status, expected] of [
+      ['UNMATCHED', ConflictException],
+      ['BLOCKED', NotFoundException],
+    ] as const) {
+      const h = build();
+      free(h, ME, '2026-12-06');
+      free(h, OTHER, '2026-12-06');
+      // the first read (before the lock) still saw ACTIVE; the close or block commits after it
+      h.prisma.conversation.findUnique.mockImplementationOnce(async () => ({
+        match: { user1Id: ME, user2Id: OTHER, status: 'ACTIVE' },
+      }));
+      h.prisma.conversation.findUnique.mockImplementationOnce(async () => ({
+        match: { user1Id: ME, user2Id: OTHER, status },
+      }));
+      await expect(h.service.propose(ME, CONV, dto, NOW)).rejects.toBeInstanceOf(expected);
+      expect(h.plans.rows).toHaveLength(0);
+      expect(h.messages.rows).toHaveLength(0);
+    }
   });
 
   it('serialises on the conversation row', async () => {
