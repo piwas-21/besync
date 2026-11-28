@@ -16,6 +16,15 @@ export interface Theme {
   elevation: typeof elevation;
   motion: Motion;
   reduceMotion: boolean;
+  /** iOS Reduce Transparency: glass and blur fall back to solid surfaces. */
+  reduceTransparency: boolean;
+  /** Brand fonts loaded; until then Text uses the system font. */
+  fontsReady: boolean;
+}
+
+export interface ThemeFlags {
+  reduceTransparency?: boolean;
+  fontsReady?: boolean;
 }
 
 export function resolveScheme(
@@ -26,7 +35,7 @@ export function resolveScheme(
   return system === 'dark' ? 'dark' : 'light';
 }
 
-export function createTheme(scheme: ColorScheme, reduceMotion: boolean): Theme {
+export function createTheme(scheme: ColorScheme, reduceMotion: boolean, flags: ThemeFlags = {}): Theme {
   return {
     scheme,
     colors: colorSchemes[scheme],
@@ -36,5 +45,7 @@ export function createTheme(scheme: ColorScheme, reduceMotion: boolean): Theme {
     elevation,
     motion: reduceMotion ? reducedMotion : motion,
     reduceMotion,
+    reduceTransparency: flags.reduceTransparency ?? false,
+    fontsReady: flags.fontsReady ?? false,
   };
 }

@@ -1,7 +1,19 @@
 import React from 'react';
 import { AccessibilityInfo } from 'react-native';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import * as Haptics from 'expo-haptics';
+import { withSpring } from 'react-native-reanimated';
 import { Badge, Button, Card, Chip, EmptyState, Icon, PressableScale, Skeleton, Text, ThemeProvider, useTheme } from '..';
+
+jest.mock('react-native-reanimated', () => {
+  const actual = jest.requireActual('react-native-reanimated');
+  return { ...actual, withSpring: jest.fn(actual.withSpring) };
+});
+jest.mock('expo-haptics', () => ({
+  impactAsync: jest.fn(() => Promise.resolve()),
+  selectionAsync: jest.fn(() => Promise.resolve()),
+  ImpactFeedbackStyle: { Medium: 'medium' },
+}));
 
 function Probe() {
   const t = useTheme();
@@ -130,7 +142,7 @@ describe('theme and reduce motion', () => {
 
   it('PressableScale does not animate when reduce motion is on', async () => {
     jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
-    const timing = jest.spyOn(require('react-native').Animated, 'timing');
+    const timing = withSpring as jest.Mock;
     render(
       <ThemeProvider scheme="light">
         <PressableScale accessibilityRole="button" accessibilityLabel="Tap" onPress={jest.fn()}>
@@ -146,7 +158,7 @@ describe('theme and reduce motion', () => {
 
   it('PressableScale animates when reduce motion is off', async () => {
     jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
-    const timing = jest.spyOn(require('react-native').Animated, 'timing');
+    const timing = withSpring as jest.Mock;
     render(
       <ThemeProvider scheme="light">
         <PressableScale accessibilityRole="button" accessibilityLabel="Tap" onPress={jest.fn()}>
@@ -155,8 +167,30 @@ describe('theme and reduce motion', () => {
       </ThemeProvider>,
     );
     await act(async () => {});
+    timing.mockClear();
     fireEvent(screen.getByRole('button', { name: 'Tap' }), 'pressIn');
     expect(timing).toHaveBeenCalled();
+  });
+
+  it('commit haptic fires on press, none by default', () => {
+    const onPress = jest.fn();
+    render(
+      <>
+        <Button label="Send" onPress={onPress} haptic="commit" />
+        <Button label="Plain" onPress={onPress} />
+      </>,
+    );
+    fireEvent.press(screen.getByRole('button', { name: 'Send' }));
+    expect(Haptics.impactAsync).toHaveBeenCalledTimes(1);
+    fireEvent.press(screen.getByRole('button', { name: 'Plain' }));
+    expect(Haptics.impactAsync).toHaveBeenCalledTimes(1);
+    expect(onPress).toHaveBeenCalledTimes(2);
+  });
+
+  it('selection haptic uses the light tick', () => {
+    render(<PressableScale accessibilityRole="button" accessibilityLabel="Pick" haptic="selection" onPress={jest.fn()}><Text>Pick</Text></PressableScale>);
+    fireEvent.press(screen.getByRole('button', { name: 'Pick' }));
+    expect(Haptics.selectionAsync).toHaveBeenCalled();
   });
 });
 
