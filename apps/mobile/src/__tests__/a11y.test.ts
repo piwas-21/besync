@@ -28,6 +28,7 @@ const INTERACTIVE = new Set([
   'TouchableWithoutFeedback',
   'TouchableNativeFeedback',
   'Pressable',
+  'PressableScale',
   'Switch',
   'TextInput',
 ]);

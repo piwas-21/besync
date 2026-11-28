@@ -1,5 +1,5 @@
 import React from 'react';
-import { StyleSheet } from 'react-native';
+import { StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 import { useTheme } from '../ThemeContext';
 import { minTouchTarget } from '../tokens/layout';
 import { PressableScale } from './PressableScale';
@@ -10,26 +10,32 @@ interface Props {
   selected?: boolean;
   disabled?: boolean;
   onPress: () => void;
+  accessibilityHint?: string;
+  testID?: string;
+  style?: StyleProp<ViewStyle>;
 }
 
-export function Chip({ label, selected = false, disabled = false, onPress }: Props) {
+export function Chip({ label, selected = false, disabled = false, onPress, accessibilityHint, testID, style }: Props) {
   const { colors, radius, space } = useTheme();
   return (
     <PressableScale
       accessibilityRole="button"
       accessibilityLabel={label}
+      accessibilityHint={accessibilityHint}
+      testID={testID}
       accessibilityState={{ selected, disabled }}
       disabled={disabled}
       onPress={onPress}
-      style={[
+      style={({ pressed }) => [
         styles.base,
         {
           minHeight: minTouchTarget,
           borderRadius: radius.full,
           paddingHorizontal: space.md,
-          backgroundColor: selected ? colors.primarySoft : colors.surface,
+          backgroundColor: selected ? colors.primarySoft : pressed ? colors.surfaceMuted : colors.surface,
           borderColor: selected ? colors.primary : colors.border,
         },
+        style,
       ]}
     >
       <Text variant="callout" color={selected ? 'onPrimarySoft' : 'text'}>

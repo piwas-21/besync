@@ -35,7 +35,7 @@ export type ColorScheme = 'light' | 'dark';
 const p = lightPalette;
 const d = darkPalette;
 
-export const lightColors: ColorRoles = {
+export const lightColors: Readonly<ColorRoles> = {
   bg: p.ground,
   surface: p.surface,
   surfaceMuted: p.ground,
@@ -60,7 +60,7 @@ export const lightColors: ColorRoles = {
   ...vaultPalette,
 };
 
-export const darkColors: ColorRoles = {
+export const darkColors: Readonly<ColorRoles> = {
   bg: d.ground,
   surface: d.surface,
   surfaceMuted: d.surfaceMuted,
@@ -85,7 +85,7 @@ export const darkColors: ColorRoles = {
   ...vaultPalette,
 };
 
-export const colorSchemes: Record<ColorScheme, ColorRoles> = {
+export const colorSchemes: Readonly<Record<ColorScheme, Readonly<ColorRoles>>> = {
   light: lightColors,
   dark: darkColors,
 };

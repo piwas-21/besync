@@ -3,13 +3,15 @@ import { View, type StyleProp, type ViewProps, type ViewStyle } from 'react-nati
 import { useTheme } from '../ThemeContext';
 
 export type CardTone = 'default' | 'trust' | 'vault';
+export type CardPadding = 'md' | 'lg';
 
 interface Props extends ViewProps {
   tone?: CardTone;
+  padding?: CardPadding;
   style?: StyleProp<ViewStyle>;
 }
 
-export function Card({ tone = 'default', style, ...rest }: Props) {
+export function Card({ tone = 'default', padding = 'md', style, ...rest }: Props) {
   const { colors, radius, space, elevation } = useTheme();
   const background = tone === 'trust' ? colors.trustSoft : tone === 'vault' ? colors.vault : colors.surface;
   const border = tone === 'trust' ? colors.trust : tone === 'vault' ? colors.vaultSurface : colors.border;
@@ -23,7 +25,7 @@ export function Card({ tone = 'default', style, ...rest }: Props) {
           borderColor: border,
           borderWidth: 1,
           borderRadius: radius.lg,
-          padding: space.lg,
+          padding: padding === 'lg' ? space.xl : space.lg,
         },
         style,
       ]}

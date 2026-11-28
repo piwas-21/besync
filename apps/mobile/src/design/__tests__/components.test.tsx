@@ -43,8 +43,7 @@ describe('Button', () => {
       </>,
     );
     const minHeightOf = (name: string) => {
-      const view = screen.getByRole('button', { name }).children[0] as unknown as { props: { style: unknown } };
-      const flat = Object.assign({}, ...[view.props.style].flat(4).filter(Boolean));
+      const flat = Object.assign({}, ...[screen.getByRole('button', { name }).props.style].flat(4).filter(Boolean));
       return flat.minHeight as number;
     };
     expect(minHeightOf('Medium')).toBe(52);
@@ -76,6 +75,12 @@ describe('Badge, Text, Card, Icon, Skeleton', () => {
     expect(flat.fontSize).toBe(34);
     expect(node.props.maxFontSizeMultiplier).toBe(1.6);
     expect(node.props.allowFontScaling).toBe(true);
+  });
+
+  it('Card padding option', () => {
+    render(<Card padding="lg" testID="card"><Text>x</Text></Card>);
+    const flat = Object.assign({}, ...[screen.getByTestId('card').props.style].flat(3));
+    expect(flat.padding).toBe(24);
   });
 
   it('Card renders children and Icon hides without a label', () => {

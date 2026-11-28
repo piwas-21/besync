@@ -37,6 +37,7 @@ describe('tokens', () => {
     ['textSecondary', 'bg'],
     ['text', 'surface'],
     ['textMuted', 'bg'],
+    ['primary', 'bg'],
     ['onPrimary', 'primary'],
     ['onTrustSoft', 'trustSoft'],
     ['trust', 'trustSoft'],
