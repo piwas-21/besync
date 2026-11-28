@@ -5,6 +5,7 @@ All notable changes to BeSync are documented here. Format: [Keep a Changelog](ht
 ## [Unreleased]
 
 ### Added
+- Likes can target one photo, prompt or voice prompt with an optional note (<=300 code points, control/bidi characters stripped) and a private note only the liker sees (T-070). New `GET /discovery/likes/received` (Premium; never the private note) and `GET /discovery/likes/sent`; `openingContext` on the like response and the conversation list; GDPR export includes note fields. Migration `20261128120000_like_target_note` (4 nullable columns).
 - Mobile design foundation (T-067): `src/design/` tokens (semantic light and dark colours with WCAG contrast tests, type roles, 8pt spacing, radius, elevation, motion), ThemeProvider/useTheme with reduce-motion, and primitives Text, Button, PressableScale, Badge, Chip, Card, Skeleton, EmptyState, Icon.
 
 - Mobile: after a reconnect the chat fetches older pages until it reaches a message it already has (up to 500 messages, then it resets to the newest page), so long offline gaps no longer leave missing messages; load-older sends one request at a time and stops retrying after a permanent 4xx (T-066).
