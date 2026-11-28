@@ -212,7 +212,7 @@ export function useChatThread(conversationId: string, currentUserId?: string) {
     if (running?.conversationId === conversationId) {
       // Only a catch-up of a list we already show can miss messages sent meanwhile; the
       // first load of an empty thread overlapping its own join needs no second run.
-      if (running.catchUp) historyRerunRef.current = true;
+      if (running.catchUp || messagesRef.current.length > 0) historyRerunRef.current = true;
       return;
     }
     const token = { conversationId, catchUp: messagesRef.current.length > 0 };
