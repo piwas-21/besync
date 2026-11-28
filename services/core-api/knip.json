@@ -2,8 +2,7 @@
   "$schema": "https://unpkg.com/knip@5/schema.json",
   "entry": [
     "src/main.ts",
-    "load/run.js",
-    "scripts/*.{js,mjs}",
+    "scripts/*.{js,mjs,cjs}",
     "prisma/seed-prompts.ts",
     "test/*.e2e-spec.ts",
     "test/test-setup.ts"
