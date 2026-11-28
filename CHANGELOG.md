@@ -5,6 +5,7 @@ All notable changes to BeSync are documented here. Format: [Keep a Changelog](ht
 ## [Unreleased]
 
 ### Added
+- On-device prompt coach and kindness nudge rules (T-072): `src/features/coach/` returns only message keys (EN/NL), never rewrites text; nudges only for insults aimed at the reader, near-standalone dismissive replies (no negation) and pressure asks; nothing leaves the device.
 - Likes can target one photo, prompt or voice prompt with an optional note (<=300 code points, control/bidi characters stripped) and a private note only the liker sees (T-070). New `GET /discovery/likes/received` (Premium; never the private note) and `GET /discovery/likes/sent`; `openingContext` on the like response and the conversation list; GDPR export includes note fields. Migration `20261128120000_like_target_note` (4 nullable columns).
 - Mobile design foundation (T-067): `src/design/` tokens (semantic light and dark colours with WCAG contrast tests, type roles, 8pt spacing, radius, elevation, motion), ThemeProvider/useTheme with reduce-motion, and primitives Text, Button, PressableScale, Badge, Chip, Card, Skeleton, EmptyState, Icon.
 
