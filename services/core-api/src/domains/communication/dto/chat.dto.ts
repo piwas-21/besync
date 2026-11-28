@@ -134,4 +134,10 @@ export class ConversationResponseDto {
   unreadCount!: number;
   createdAt!: Date;
   updatedAt!: Date;
+  /** T-070: the note (and what it was about) that started this match. Public note only. */
+  openingContext?: {
+    fromUserId: string;
+    note: string;
+    target: { type: string; id: string | null } | null;
+  };
 }

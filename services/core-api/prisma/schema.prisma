@@ -303,6 +303,12 @@ model Like {
   // Auto-cleanup (Feature 9) - 72 hours
   expiresAt DateTime @map("expires_at")
 
+  // T-070: content-level like. targetId has no FK on purpose (the photo/prompt may be deleted later).
+  targetType  String? @map("target_type") @db.VarChar(16) // 'photo' | 'prompt' | 'voice'
+  targetId    String? @map("target_id") @db.Uuid
+  note        String? @db.VarChar(300) // visible to the receiver
+  privateNote String? @map("private_note") @db.VarChar(300) // visible to the liker only
+
   fromUser User @relation("SentLikes", fields: [fromUserId], references: [id], onDelete: Cascade)
   toUser   User @relation("ReceivedLikes", fields: [toUserId], references: [id], onDelete: Cascade)
 

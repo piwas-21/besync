@@ -57,6 +57,7 @@ describe('ChatService', () => {
         {
           provide: PrismaService,
           useValue: {
+            like: { findMany: jest.fn().mockResolvedValue([]) },
             conversation: {
               findUnique: jest.fn(),
               create: jest.fn(),
@@ -477,8 +478,49 @@ describe('ChatService', () => {
       warn.mockRestore();
     });
 
+    it('should_expose_the_earliest_public_note_as_openingContext_and_never_the_private_note', async () => {
+      jest.spyOn(prisma.match, 'findMany').mockResolvedValue([mockMatchWithConversation] as never);
+      const likeFindMany = jest.spyOn(prisma.like, 'findMany').mockResolvedValue([
+        {
+          fromUserId: mockOtherUserId,
+          toUserId: mockUserId,
+          note: 'Later note',
+          targetType: null,
+          targetId: null,
+          createdAt: new Date('2026-11-28T10:00:00Z'),
+        },
+        {
+          fromUserId: mockUserId,
+          toUserId: mockOtherUserId,
+          note: 'Love this trail',
+          targetType: 'photo',
+          targetId: 'photo-1',
+          createdAt: new Date('2026-11-28T09:00:00Z'),
+        },
+      ] as never);
+
+      const [conversation] = await service.getUserConversations(mockUserId);
+
+      expect(conversation!.openingContext).toEqual({
+        fromUserId: mockUserId,
+        note: 'Love this trail',
+        target: { type: 'photo', id: 'photo-1' },
+      });
+      const query = likeFindMany.mock.calls[0]![0] as { select: Record<string, boolean> };
+      expect(query.select).not.toHaveProperty('privateNote');
+      expect(JSON.stringify(conversation)).not.toContain('privateNote');
+    });
+
+    it('should_omit_openingContext_when_no_like_has_a_note', async () => {
+      jest.spyOn(prisma.match, 'findMany').mockResolvedValue([mockMatchWithConversation] as never);
+
+      const [conversation] = await service.getUserConversations(mockUserId);
+
+      expect(conversation).not.toHaveProperty('openingContext');
+    });
+
     it('should_return_participants_as_id_name_photo_objects_without_email', async () => {
-      jest.spyOn(prisma.match, 'findMany').mockResolvedValue([mockMatchWithConversation] as any);
+      jest.spyOn(prisma.match, 'findMany').mockResolvedValue([mockMatchWithConversation] as never);
 
       const [conversation] = await service.getUserConversations(mockUserId);
 
@@ -561,14 +603,14 @@ describe('ChatService', () => {
       ['I blocked them', { blockerUserId: mockUserId, blockedUserId: mockOtherUserId }],
       ['they blocked me', { blockerUserId: mockOtherUserId, blockedUserId: mockUserId }],
     ])('should_exclude_the_conversation_when_%s', async (_label, block) => {
-      jest.spyOn(prisma.match, 'findMany').mockResolvedValue([mockMatchWithConversation] as any);
+      jest.spyOn(prisma.match, 'findMany').mockResolvedValue([mockMatchWithConversation] as never);
       (prisma as any).block.findMany.mockResolvedValue([block]);
 
       await expect(service.getUserConversations(mockUserId)).resolves.toEqual([]);
     });
 
     it('should_keep_conversations_when_the_only_block_involves_other_people', async () => {
-      jest.spyOn(prisma.match, 'findMany').mockResolvedValue([mockMatchWithConversation] as any);
+      jest.spyOn(prisma.match, 'findMany').mockResolvedValue([mockMatchWithConversation] as never);
       (prisma as any).block.findMany.mockResolvedValue([]);
 
       await expect(service.getUserConversations(mockUserId)).resolves.toHaveLength(1);
@@ -576,7 +618,7 @@ describe('ChatService', () => {
 
     it('should_return_user_conversations', async () => {
       // Arrange
-      jest.spyOn(prisma.match, 'findMany').mockResolvedValue([mockMatchWithConversation] as any);
+      jest.spyOn(prisma.match, 'findMany').mockResolvedValue([mockMatchWithConversation] as never);
 
       // Act
       const result = await service.getUserConversations(mockUserId);
@@ -590,7 +632,7 @@ describe('ChatService', () => {
 
     it('should_include_last_message', async () => {
       // Arrange
-      jest.spyOn(prisma.match, 'findMany').mockResolvedValue([mockMatchWithConversation] as any);
+      jest.spyOn(prisma.match, 'findMany').mockResolvedValue([mockMatchWithConversation] as never);
 
       // Act
       const result = await service.getUserConversations(mockUserId);

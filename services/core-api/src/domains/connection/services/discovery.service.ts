@@ -18,6 +18,8 @@
 
 import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../../common/prisma/prisma.service';
+import type { LikeTargetType } from '../dto/discovery.dto';
+import { pickOpeningContext, type OpeningContext } from './like-opening-context';
 import { NotificationsService } from '../../notifications/services/notifications.service';
 import {
   isPhotoVerified,
@@ -38,9 +40,28 @@ interface BadgeSource {
   } | null;
 }
 
+export const LIKE_TARGET_INVALID = 'LIKE_TARGET_INVALID';
+
+/** Optional content of a like (T-070). All fields optional: no fields = whole-profile like. */
+export interface LikeContent {
+  targetType?: LikeTargetType;
+  targetId?: string;
+  note?: string;
+  privateNote?: string;
+}
+
+export interface LikeResult {
+  success: boolean;
+  isMatch: boolean;
+  matchId?: string;
+  /** Present on a match when one of the two likes carried a note. Never the private note. */
+  openingContext?: OpeningContext;
+}
+
 export const DEFAULT_DAILY_PICKS = 10;
 export const PREMIUM_DAILY_PICKS = 25;
 const DISCOVERY_PAGE_SIZE = 10;
+const LIKES_LIST_LIMIT = 100;
 
 export interface DiscoveryProfile {
   id: string;
@@ -153,8 +174,9 @@ export class DiscoveryService {
    */
   async likeProfile(
     rawFromUserId: string,
-    rawToUserId: string
-  ): Promise<{ success: boolean; isMatch: boolean; matchId?: string }> {
+    rawToUserId: string,
+    content: LikeContent = {}
+  ): Promise<LikeResult> {
     // UUIDs are case-insensitive in Postgres: "ABC-..." and "abc-..." are the same
     // user. Compare and key everything on the lowercase form so the self check (and
     // the ordered match ids below) cannot be dodged with an uppercase id.
@@ -194,21 +216,31 @@ export class DiscoveryService {
       throw new NotFoundException('User not found');
     }
 
+    const target = await this.resolveLikeTarget(toUserId, content);
+
     // Create the like with 72h expiry (Feature 9)
     const expiresAt = new Date(Date.now() + 72 * 60 * 60 * 1000);
 
-    await this.prisma.like.upsert({
+    // A repeated like replaces only the content fields it actually sends.
+    const contentFields = {
+      ...(target ? { targetType: target.type, targetId: target.id } : {}),
+      ...(content.note !== undefined ? { note: content.note } : {}),
+      ...(content.privateNote !== undefined ? { privateNote: content.privateNote } : {}),
+    };
+
+    const ownLike = await this.prisma.like.upsert({
       where: {
         fromUserId_toUserId: {
           fromUserId,
           toUserId,
         },
       },
-      update: { expiresAt },
+      update: { expiresAt, ...contentFields },
       create: {
         fromUserId,
         toUserId,
         expiresAt,
+        ...contentFields,
       },
     });
 
@@ -287,10 +319,150 @@ export class DiscoveryService {
           .notifyNewMatch(user1Id, user2Id, outcome.matchId)
           .catch((error: unknown) => this.logger.warn(`Match push failed: ${String(error)}`));
       }
-      return { success: true, isMatch: true, matchId: outcome.matchId };
+      const openingContext = pickOpeningContext([
+        {
+          fromUserId,
+          note: ownLike?.note ?? null,
+          targetType: ownLike?.targetType ?? null,
+          targetId: ownLike?.targetId ?? null,
+          createdAt: ownLike?.createdAt ?? new Date(),
+        },
+        {
+          fromUserId: toUserId,
+          note: mutualLike?.note ?? null,
+          targetType: mutualLike?.targetType ?? null,
+          targetId: mutualLike?.targetId ?? null,
+          createdAt: mutualLike?.createdAt ?? new Date(),
+        },
+      ]);
+      return {
+        success: true,
+        isMatch: true,
+        matchId: outcome.matchId,
+        ...(openingContext ? { openingContext } : {}),
+      };
     }
 
     return { success: true, isMatch: false };
+  }
+
+  /**
+   * Likes the user received that are still alive (72 h), newest first, without the
+   * private note (that one belongs to the sender). Blocked pairs are left out.
+   */
+  async getReceivedLikes(userId: string) {
+    const blockedIds = await this.getBlockedUserIds(userId);
+    const likes = await this.prisma.like.findMany({
+      where: {
+        toUserId: userId,
+        expiresAt: { gt: new Date() },
+        fromUserId: { notIn: blockedIds },
+        fromUser: { accountStatus: 'ACTIVE', deletedAt: null },
+      },
+      select: {
+        id: true,
+        fromUserId: true,
+        createdAt: true,
+        expiresAt: true,
+        targetType: true,
+        targetId: true,
+        note: true,
+      },
+      orderBy: { createdAt: 'desc' },
+      take: LIKES_LIST_LIMIT,
+    });
+    return {
+      likes: likes.map((l) => ({
+        id: l.id,
+        fromUserId: l.fromUserId,
+        createdAt: l.createdAt,
+        expiresAt: l.expiresAt,
+        target: l.targetType ? { type: l.targetType, id: l.targetId } : null,
+        note: l.note,
+      })),
+    };
+  }
+
+  /**
+   * The user's own live likes, including the private note only the liker may read.
+   */
+  async getSentLikes(userId: string) {
+    const likes = await this.prisma.like.findMany({
+      where: { fromUserId: userId, expiresAt: { gt: new Date() } },
+      select: {
+        id: true,
+        toUserId: true,
+        createdAt: true,
+        expiresAt: true,
+        targetType: true,
+        targetId: true,
+        note: true,
+        privateNote: true,
+      },
+      orderBy: { createdAt: 'desc' },
+      take: LIKES_LIST_LIMIT,
+    });
+    return {
+      likes: likes.map((l) => ({
+        id: l.id,
+        toUserId: l.toUserId,
+        createdAt: l.createdAt,
+        expiresAt: l.expiresAt,
+        target: l.targetType ? { type: l.targetType, id: l.targetId } : null,
+        note: l.note,
+        privateNote: l.privateNote,
+      })),
+    };
+  }
+
+  /**
+   * Check that the liked item belongs to the liked user and can be seen. Anything else is
+   * the same 400, so the response never says whether the id exists for another user.
+   */
+  private async resolveLikeTarget(
+    toUserId: string,
+    content: LikeContent
+  ): Promise<{ type: LikeTargetType; id: string | null } | null> {
+    const { targetType, targetId } = content;
+    if (!targetType) {
+      if (targetId) throw this.invalidTarget();
+      return null;
+    }
+    if (targetType === 'voice' && !targetId) {
+      const profile = await this.prisma.profile.findUnique({
+        where: { userId: toUserId },
+        select: { voiceNoteUrl: true },
+      });
+      if (!profile?.voiceNoteUrl) throw this.invalidTarget();
+      return { type: 'voice', id: null };
+    }
+    if (!targetId) throw this.invalidTarget();
+
+    const found =
+      targetType === 'photo'
+        ? await this.prisma.photo.findFirst({
+            where: { id: targetId, profile: { userId: toUserId } },
+            select: { id: true },
+          })
+        : await this.prisma.profilePrompt.findFirst({
+            where: {
+              id: targetId,
+              profile: { userId: toUserId },
+              ...(targetType === 'voice' ? { voiceUrl: { not: null } } : {}),
+            },
+            select: { id: true },
+          });
+    if (!found) throw this.invalidTarget();
+    return { type: targetType, id: targetId };
+  }
+
+  private invalidTarget(): BadRequestException {
+    return new BadRequestException({
+      statusCode: 400,
+      error: 'Bad Request',
+      message: 'That item cannot be liked',
+      code: LIKE_TARGET_INVALID,
+    });
   }
 
   /**

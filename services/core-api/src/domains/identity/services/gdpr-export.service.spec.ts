@@ -150,7 +150,15 @@ describe('GdprExportService', () => {
         .mockResolvedValueOnce([
           { fromUserId: USER_ID, toUserId: OTHER_ID, createdAt: created, expiresAt: later },
         ])
-        .mockResolvedValueOnce([{ id: 'like-r1', createdAt: created }]);
+        .mockResolvedValueOnce([
+          {
+            id: 'like-r1',
+            createdAt: created,
+            targetType: 'prompt',
+            targetId: 'prompt-1',
+            note: 'Same taste in books',
+          },
+        ]);
       prisma.block.findMany.mockResolvedValue([
         { blockerUserId: USER_ID, blockedUserId: 'user-bad', reason: 'rude', createdAt: created },
       ]);
@@ -158,12 +166,27 @@ describe('GdprExportService', () => {
       const result = await build();
 
       expect(result.interactions.sentLikes).toHaveLength(1);
-      expect(result.interactions.receivedLikes).toEqual([{ createdAt: created }]);
+      expect(result.interactions.receivedLikes).toEqual([
+        {
+          createdAt: created,
+          target: { type: 'prompt', id: 'prompt-1' },
+          note: 'Same taste in books',
+        },
+      ]);
       expect(JSON.stringify(result.interactions.receivedLikes)).not.toContain('fromUserId');
+      expect(JSON.stringify(result.interactions.receivedLikes)).not.toContain('privateNote');
       const receivedQuery = prisma.like.findMany.mock.calls
         .map(([q]) => q)
         .find((q) => q.where.toUserId);
-      expect(receivedQuery.select).toEqual({ id: true, createdAt: true });
+      expect(receivedQuery.select).toEqual({
+        id: true,
+        createdAt: true,
+        targetType: true,
+        targetId: true,
+        note: true,
+      });
+      expect(receivedQuery.select).not.toHaveProperty('privateNote');
+      expect(receivedQuery.select).not.toHaveProperty('fromUserId');
       expect(result.interactions.blockedUsers).toEqual([
         { blockedUserId: 'user-bad', reason: 'rude', createdAt: created },
       ]);
@@ -171,6 +194,36 @@ describe('GdprExportService', () => {
   });
 
   describe('paged reads (T-030)', () => {
+    it("exports the sender's own note and private note on sent likes", async () => {
+      prisma.like.findMany
+        .mockResolvedValueOnce([
+          {
+            fromUserId: USER_ID,
+            toUserId: OTHER_ID,
+            createdAt: created,
+            expiresAt: later,
+            targetType: 'photo',
+            targetId: 'photo-1',
+            note: 'Great smile',
+            privateNote: 'remind me: ask about Lisbon',
+          },
+        ])
+        .mockResolvedValueOnce([]);
+
+      const result = await build();
+
+      expect(result.interactions.sentLikes).toEqual([
+        {
+          toUserId: OTHER_ID,
+          createdAt: created,
+          expiresAt: later,
+          target: { type: 'photo', id: 'photo-1' },
+          note: 'Great smile',
+          privateNote: 'remind me: ask about Lisbon',
+        },
+      ]);
+    });
+
     it('reads likes in id-cursor pages and still exports every row', async () => {
       const page = (from: number, n: number) =>
         Array.from({ length: n }, (_, i) => ({

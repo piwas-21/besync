@@ -12,6 +12,8 @@ import { JwtAuthGuard } from '../../identity/guards/jwt-auth.guard';
 const mockDiscoveryService = {
   getDiscoveryFeed: jest.fn(),
   likeProfile: jest.fn(),
+  getReceivedLikes: jest.fn(),
+  getSentLikes: jest.fn(),
   passProfile: jest.fn(),
 };
 
@@ -97,8 +99,52 @@ describe('DiscoveryController', () => {
         { toUserId: 'user-target' } as any
       );
 
-      expect(mockDiscoveryService.likeProfile).toHaveBeenCalledWith('user-123', 'user-target');
+      expect(mockDiscoveryService.likeProfile).toHaveBeenCalledWith('user-123', 'user-target', {
+        targetType: undefined,
+        targetId: undefined,
+        note: undefined,
+        privateNote: undefined,
+      });
       expect(result).toEqual(expected);
+    });
+
+    it('should pass target and both notes to the service', async () => {
+      mockDiscoveryService.likeProfile.mockResolvedValue({ success: true, isMatch: false });
+
+      await controller.likeProfile(
+        mockReq as never,
+        {
+          toUserId: 'user-target',
+          targetType: 'photo',
+          targetId: 'photo-1',
+          note: 'Nice trail',
+          privateNote: 'met at the climbing gym?',
+        } as any
+      );
+
+      expect(mockDiscoveryService.likeProfile).toHaveBeenCalledWith('user-123', 'user-target', {
+        targetType: 'photo',
+        targetId: 'photo-1',
+        note: 'Nice trail',
+        privateNote: 'met at the climbing gym?',
+      });
+    });
+
+    it('should refuse the received-likes list without Premium', async () => {
+      await expect(
+        controller.receivedLikes({ user: { sub: 'u', isPremium: false } } as never)
+      ).rejects.toMatchObject({ response: { code: 'PREMIUM_REQUIRED' } });
+    });
+
+    it('should list received likes for Premium and sent likes for anyone', async () => {
+      mockDiscoveryService.getReceivedLikes.mockResolvedValue({ likes: [] });
+      mockDiscoveryService.getSentLikes.mockResolvedValue({ likes: [] });
+
+      await controller.receivedLikes({ user: { sub: 'u1', isPremium: true } } as never);
+      await controller.sentLikes({ user: { sub: 'u2' } } as never);
+
+      expect(mockDiscoveryService.getReceivedLikes).toHaveBeenCalledWith('u1');
+      expect(mockDiscoveryService.getSentLikes).toHaveBeenCalledWith('u2');
     });
 
     it('should return match info when mutual like', async () => {

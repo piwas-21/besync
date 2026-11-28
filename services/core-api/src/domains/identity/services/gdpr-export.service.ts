@@ -78,7 +78,7 @@ export class GdprExportService {
         // `id` is only the paging cursor and is dropped in the mapping below.
         this.prisma.like.findMany({
           where: { toUserId: userId },
-          select: { id: true, createdAt: true },
+          select: { id: true, createdAt: true, targetType: true, targetId: true, note: true },
           orderBy: BY_CREATED,
           ...page,
         })
@@ -226,10 +226,17 @@ export class GdprExportService {
           toUserId: l.toUserId,
           createdAt: l.createdAt,
           expiresAt: l.expiresAt,
+          // T-070: the user's own words, so both notes are theirs to export.
+          target: l.targetType ? { type: l.targetType, id: l.targetId } : null,
+          note: l.note,
+          privateNote: l.privateNote,
         })),
-        // Product decision 2026-11-26: received likes carry a timestamp only, no liker identity.
+        // Product decision 2026-11-26: no liker identity. T-070 adds target and the public
+        // note (the user's own received data); never the sender's private note.
         receivedLikes: receivedLikes.map((l) => ({
           createdAt: l.createdAt,
+          target: l.targetType ? { type: l.targetType, id: l.targetId } : null,
+          note: l.note,
         })),
         blockedUsers: blocks.map((b) => ({
           blockedUserId: b.blockedUserId,

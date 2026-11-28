@@ -35,6 +35,58 @@ describe('LikeProfileDto', () => {
     }
   );
 
+  describe('content-level like (T-070)', () => {
+    const base = { toUserId: '550e8400-e29b-41d4-a716-446655440000' };
+    const photoId = '660e8400-e29b-41d4-a716-446655440000';
+    const props = async (data: Record<string, unknown>) =>
+      (await errorsFor({ ...base, ...data })).map((e) => e.property);
+
+    it('accepts a target with a note and a private note', async () => {
+      expect(
+        await errorsFor({
+          ...base,
+          targetType: 'photo',
+          targetId: photoId,
+          note: 'Great trail',
+          privateNote: 'ask about Lisbon',
+        })
+      ).toHaveLength(0);
+    });
+
+    it('accepts voice without a targetId', async () => {
+      expect(await errorsFor({ ...base, targetType: 'voice' })).toHaveLength(0);
+    });
+
+    it('rejects an unknown targetType', async () => {
+      expect(await props({ targetType: 'video', targetId: photoId })).toContain('targetType');
+    });
+
+    it('rejects a targetId without a targetType', async () => {
+      expect(await props({ targetId: photoId })).toContain('targetType');
+    });
+
+    it('rejects a targetId that is not a UUID', async () => {
+      expect(await props({ targetType: 'photo', targetId: 'nope' })).toContain('targetId');
+    });
+
+    it.each(['note', 'privateNote'])('rejects a %s over 300 characters', async (field) => {
+      expect(await props({ [field]: 'x'.repeat(301) })).toContain(field);
+    });
+
+    it.each(['note', 'privateNote'])('accepts a %s of exactly 300 characters', async (field) => {
+      expect(await props({ [field]: 'x'.repeat(300) })).toHaveLength(0);
+    });
+
+    it.each(['note', 'privateNote'])('rejects a blank %s', async (field) => {
+      expect(await props({ [field]: '   ' })).toContain(field);
+    });
+
+    it('trims and strips control characters', () => {
+      const dto = plainToInstance(LikeProfileDto, { ...base, note: '  hi\u0000 there\u0007 ' });
+      expect(dto.note).toBe('hi there');
+    });
+  });
+
   it('rejects a missing toUserId', async () => {
     expect((await errorsFor({})).length).toBeGreaterThan(0);
   });
