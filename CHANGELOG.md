@@ -5,6 +5,7 @@ All notable changes to BeSync are documented here. Format: [Keep a Changelog](ht
 ## [Unreleased]
 
 ### Added
+- Mobile design foundation (T-067): `src/design/` tokens (semantic light and dark colours with WCAG contrast tests, type roles, 8pt spacing, radius, elevation, motion), ThemeProvider/useTheme with reduce-motion, and primitives Text, Button, PressableScale, Badge, Chip, Card, Skeleton, EmptyState, Icon.
 
 - Mobile: after a reconnect the chat fetches older pages until it reaches a message it already has (up to 500 messages, then it resets to the newest page), so long offline gaps no longer leave missing messages; load-older sends one request at a time and stops retrying after a permanent 4xx (T-066).
 - Mobile: chat history paging is on. Scrolling up loads older messages through the server's (createdAt, id) keyset cursor, merged without duplicates and in the server's order (T-065).
