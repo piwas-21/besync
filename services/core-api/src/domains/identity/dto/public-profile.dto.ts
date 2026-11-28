@@ -19,6 +19,8 @@
 import { isPhotoVerified, pickLeadPhoto } from '../services/photo-verification';
 
 export interface PublicProfilePhoto {
+  /** Photo id: the target of a photo like (POST /discovery/like targetType photo). */
+  id: string;
   url: string;
   isPrimary: boolean;
   order: number;
@@ -186,6 +188,7 @@ export function toPublicProfileView(
     bio: profile.bio ?? null,
     datingMode: profile.datingMode,
     photos: profile.photos.map((photo) => ({
+      id: photo.id,
       url: photo.url,
       isPrimary: photo.isPrimary,
       order: photo.order,

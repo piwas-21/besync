@@ -1,0 +1,107 @@
+import React from 'react';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useTheme } from '../ThemeContext';
+import { minTouchTarget } from '../tokens/layout';
+import { GlassSurface } from './GlassSurface';
+import { Icon } from './Icon';
+import { PressableScale } from './PressableScale';
+import { Text } from './Text';
+
+interface Props {
+  visible: boolean;
+  onClose: () => void;
+  title: string;
+  children?: React.ReactNode;
+  /** Label of the close button (screen readers). */
+  closeLabel?: string;
+  testID?: string;
+}
+
+const MAX_HEIGHT_RATIO = '88%';
+const HANDLE_WIDTH = 40;
+const HANDLE_HEIGHT = 4;
+
+/**
+ * Bottom sheet: an RN Modal with a glass (chrome) panel, a title and a labelled close button.
+ * Slides in unless Reduce Motion is on. Tapping the dimmed area closes it too (that tap is
+ * not a second control for screen readers: the Close button is the one they get).
+ */
+export function Sheet({ visible, onClose, title, children, closeLabel = 'Close', testID }: Props) {
+  const { colors, radius, space, reduceMotion } = useTheme();
+  return (
+    <Modal
+      visible={visible}
+      transparent
+      statusBarTranslucent
+      animationType={reduceMotion ? 'none' : 'slide'}
+      onRequestClose={onClose}
+    >
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        style={[styles.root, { backgroundColor: colors.overlay }]}
+      >
+        {/* a11y-ignore: the dimmed backdrop only repeats what the Close button does */}
+        <Pressable
+          accessible={false}
+          importantForAccessibility="no"
+          style={StyleSheet.absoluteFill}
+          onPress={onClose}
+        />
+        <GlassSurface
+          testID={testID}
+          style={{
+            maxHeight: MAX_HEIGHT_RATIO,
+            borderTopLeftRadius: radius.lg,
+            borderTopRightRadius: radius.lg,
+            overflow: 'hidden',
+            paddingTop: space.sm,
+          }}
+        >
+          <View
+            style={[
+              styles.handle,
+              { backgroundColor: colors.borderStrong, borderRadius: radius.full, marginBottom: space.xs },
+            ]}
+          />
+          <View style={[styles.header, { paddingHorizontal: space.lg }]}>
+            <Text variant="title2" accessibilityRole="header" style={styles.title}>
+              {title}
+            </Text>
+            <PressableScale
+              accessibilityRole="button"
+              accessibilityLabel={closeLabel}
+              onPress={onClose}
+              hitSlop={space.xs}
+              style={styles.close}
+            >
+              <Icon name="x" size={22} />
+            </PressableScale>
+          </View>
+          <ScrollView
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={{
+              paddingHorizontal: space.lg,
+              paddingTop: space.sm,
+              paddingBottom: space.xl,
+            }}
+          >
+            {children}
+          </ScrollView>
+        </GlassSurface>
+      </KeyboardAvoidingView>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: { flex: 1, justifyContent: 'flex-end' },
+  handle: { alignSelf: 'center', width: HANDLE_WIDTH, height: HANDLE_HEIGHT },
+  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  title: { flex: 1 },
+  close: {
+    minWidth: minTouchTarget,
+    minHeight: minTouchTarget,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+});

@@ -4,6 +4,7 @@
  */
 
 import apiClient from './client';
+import type { OpeningContext } from './discover';
 
 // Types
 
@@ -21,8 +22,17 @@ export interface Conversation {
   matchId: string;
   participants: ConversationParticipant[];
   lastMessage?: Message;
+  unreadCount: number;
   createdAt: string;
   updatedAt: string;
+  /** The other person wrote last and you have not answered (counts toward the your-turn cap). */
+  yourTurn: boolean;
+  /** Closed kindly by one of you: read-only. */
+  closed: boolean;
+  closedAt: string | null;
+  lastMessageAt: string | null;
+  /** The like note / target that started this match, when there was one. */
+  openingContext?: OpeningContext;
 }
 
 export interface OtherParticipant {
@@ -64,6 +74,53 @@ export interface Message {
   isRead: boolean;
   expiresAt: string;
   createdAt: string;
+  /** Key of a fixed system message (close kindly, date plan); `content` is its English fallback. */
+  systemKey?: string | null;
+  /** What a system message is about (the date plan id). */
+  systemRef?: string | null;
+  /** For date_cancelled: the reason key the person chose. */
+  systemReason?: string | null;
+}
+
+/** Fixed goodbye messages of "Close kindly" (mirrors the server list). */
+export type CloseMessageKey = 'thanks_not_a_match' | 'not_ready' | 'met_someone';
+
+export const CLOSE_MESSAGE_KEYS: readonly {
+  key: CloseMessageKey;
+  /** Short option label for the sheet. */
+  label: string;
+  /** The goodbye the other person reads (English fallback of the server text). */
+  message: string;
+}[] = [
+  {
+    key: 'thanks_not_a_match',
+    label: 'Thanks, but not a match',
+    message:
+      'Thank you for talking with me. I do not think we are a match, and I wish you all the best.',
+  },
+  {
+    key: 'not_ready',
+    label: 'Not ready right now',
+    message:
+      'Thank you for talking with me. I am not ready for this right now, and I wish you all the best.',
+  },
+  {
+    key: 'met_someone',
+    label: 'I met someone',
+    message: 'Thank you for talking with me. I have met someone, and I wish you all the best.',
+  },
+];
+
+/** Result of closing a conversation; also the payload of the `conversation_closed` socket event. */
+export interface ConversationClosedPayload {
+  conversationId: string;
+  closedBy: string;
+  message: Message;
+}
+
+export interface YourTurnState {
+  yourTurnCount: number;
+  yourTurnCap: number;
 }
 
 interface SendMessageData {
@@ -105,6 +162,24 @@ export const chatApi = {
   createConversation: async (matchId: string): Promise<{ conversationId: string }> => {
     const response = await apiClient.post<{ conversationId: string }>(
       `/chat/conversations/${matchId}`
+    );
+    return response.data;
+  },
+
+  /** How many conversations wait for your answer, and the cap. */
+  getYourTurn: async (): Promise<YourTurnState> => {
+    const response = await apiClient.get<YourTurnState>('/chat/your-turn');
+    return response.data;
+  },
+
+  /** Close a conversation kindly; the other person gets the fixed goodbye. 404 when already closed. */
+  closeConversation: async (
+    conversationId: string,
+    messageKey?: CloseMessageKey
+  ): Promise<ConversationClosedPayload> => {
+    const response = await apiClient.post<ConversationClosedPayload>(
+      `/chat/conversations/${conversationId}/close`,
+      messageKey ? { messageKey } : {}
     );
     return response.data;
   },

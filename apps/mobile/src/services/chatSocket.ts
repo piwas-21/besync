@@ -24,6 +24,10 @@ export const WS_EVENTS = {
   NEW_MESSAGE: 'new_message',
   MESSAGE_READ: 'message_read',
   USER_TYPING: 'user_typing',
+  /** `{ conversationId, closedBy, message }`: a conversation was closed kindly. */
+  CONVERSATION_CLOSED: 'conversation_closed',
+  /** `{ conversationId, plan, message? }`: the date plan changed (never carries a check-in). */
+  DATE_PLAN_UPDATED: 'date_plan_updated',
   ERROR: 'error',
 } as const;
 

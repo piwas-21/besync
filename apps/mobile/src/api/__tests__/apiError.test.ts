@@ -1,0 +1,44 @@
+import { getApiErrorCode, isYourTurnLimit } from '../apiError';
+
+const apiError = (status: number, data: unknown) => ({ response: { status, data } });
+
+describe('getApiErrorCode', () => {
+  it('reads response.data.code', () => {
+    expect(getApiErrorCode(apiError(409, { code: 'CONVERSATION_CLOSED' }))).toBe(
+      'CONVERSATION_CLOSED'
+    );
+  });
+
+  it.each([null, undefined, 'boom', new Error('x'), apiError(500, {}), apiError(500, undefined)])(
+    'is null for %p',
+    (err) => {
+      expect(getApiErrorCode(err)).toBeNull();
+    }
+  );
+
+  it('ignores a non-string code', () => {
+    expect(getApiErrorCode(apiError(400, { code: 42 }))).toBeNull();
+  });
+});
+
+describe('isYourTurnLimit', () => {
+  it('returns count and cap for the 409 YOUR_TURN_LIMIT', () => {
+    expect(
+      isYourTurnLimit(apiError(409, { code: 'YOUR_TURN_LIMIT', yourTurnCount: 6, cap: 6 }))
+    ).toEqual({ count: 6, cap: 6 });
+  });
+
+  it('falls back to the default cap when the body omits numbers', () => {
+    expect(isYourTurnLimit(apiError(409, { code: 'YOUR_TURN_LIMIT' }))).toEqual({
+      count: 6,
+      cap: 6,
+    });
+  });
+
+  it('is null for other errors', () => {
+    expect(isYourTurnLimit(apiError(409, { code: 'CONVERSATION_CLOSED' }))).toBeNull();
+    expect(isYourTurnLimit(apiError(400, { code: 'YOUR_TURN_LIMIT' }))).toBeNull();
+    expect(isYourTurnLimit(new Error('network'))).toBeNull();
+    expect(isYourTurnLimit(undefined)).toBeNull();
+  });
+});

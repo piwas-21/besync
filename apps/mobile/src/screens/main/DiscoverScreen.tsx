@@ -36,7 +36,6 @@ import { emitUserBlocked, subscribeUserBlocked } from '../../services/safetyEven
 import { ReportModal } from '../../components/ReportModal';
 import { SyncSignalModal } from '../../components/SyncSignalModal';
 import { IntentionBadge } from '../../components/IntentionBadge';
-import { VoicePromptBubble } from '../../components/VoicePromptBubble';
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 const SWIPE_THRESHOLD = SCREEN_WIDTH * 0.25;
@@ -440,23 +439,6 @@ const DiscoverDeck: React.FC = () => {
               <Text style={styles.cardBio} numberOfLines={3}>
                 {currentProfile.bio}
               </Text>
-            )}
-
-            {currentProfile?.prompts?.some(p => p.voiceUrl) && (
-              <View style={{ marginTop: 8 }}>
-                {currentProfile.prompts
-                  .filter(p => p.voiceUrl)
-                  .slice(0, 2)
-                  .map(p => (
-                    <VoicePromptBubble
-                      key={p.id}
-                      voiceUrl={p.voiceUrl!}
-                      duration={p.voiceDuration ?? 0}
-                      promptText={p.prompt.text}
-                      size="sm"
-                    />
-                  ))}
-              </View>
             )}
 
             <View style={styles.badgeRow}>

@@ -8,3 +8,4 @@ export { Skeleton } from './Skeleton';
 export { EmptyState } from './EmptyState';
 export { Icon } from './Icon';
 export { GlassSurface, glassMode } from './GlassSurface';
+export { Sheet } from './Sheet';

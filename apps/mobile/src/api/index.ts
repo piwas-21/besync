@@ -7,8 +7,39 @@ export { default as apiClient } from './client';
 export { authApi } from './auth';
 export type { LoginCredentials, RegisterData, AuthResponse, User } from './auth';
 
-export { chatApi } from './chat';
-export type { Conversation, Message } from './chat';
+export { chatApi, CLOSE_MESSAGE_KEYS } from './chat';
+export type {
+  Conversation,
+  Message,
+  CloseMessageKey,
+  ConversationClosedPayload,
+  YourTurnState,
+} from './chat';
+
+export { discoveryApi } from './discover';
+export type {
+  DiscoveryProfile,
+  DiscoveryPhoto,
+  DiscoveryFeedResponse,
+  LikeContent,
+  LikeTargetType,
+  LikeResponse,
+  OpeningContext,
+  ReceivedLike,
+  SentLike,
+} from './discover';
+
+export { datePlanApi } from './datePlan';
+export type {
+  DatePlan,
+  DatePlanState,
+  DatePlanResult,
+  Availability,
+  CancelReasonKey,
+  ProposeDatePlan,
+} from './datePlan';
+
+export { getApiErrorCode, isYourTurnLimit, YOUR_TURN_LIMIT } from './apiError';
 
 export { vaultApi } from './vault';
 export type { Dealbreakers, VaultResponse, PhysicalPreferences, LifestylePreferences, ValuesPreferences } from './vault';

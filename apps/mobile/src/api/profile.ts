@@ -53,7 +53,7 @@ export interface PublicProfile {
   gender: string | null;
   bio: string | null;
   datingMode: DatingMode;
-  photos: { url: string; isPrimary: boolean; order: number }[];
+  photos: { id?: string; url: string; isPrimary: boolean; order: number }[];
   prompts: PublicProfilePrompt[];
   karmaScore: number;
   /** e.g. 'verified', 'gentleman', 'lady' */
