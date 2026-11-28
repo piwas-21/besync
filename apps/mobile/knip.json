@@ -3,6 +3,6 @@
   "entry": ["index.ts", "App.tsx", "src/**/__tests__/**/*.{ts,tsx}"],
   "project": ["src/**/*.{ts,tsx}", "*.{ts,tsx}"],
   "ignoreExportsUsedInFile": true,
-  "ignoreDependencies": ["react-dom", "expo-updates"],
+  "ignoreDependencies": ["react-dom", "expo-updates", "@babel/runtime", "@shopify/flash-list", "expo-image"],
   "exclude": ["duplicates"]
 }

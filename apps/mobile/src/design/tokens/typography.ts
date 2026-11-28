@@ -1,12 +1,7 @@
 import type { TextStyle } from 'react-native';
 
+/** display = Fraunces (names, prompts), text = Inter (UI). Faces are resolved in src/design/fonts.ts. */
 export type FontFamilyKey = 'display' | 'text';
-
-/** One place to switch fonts: T-068 loads Fraunces/Inter and fills these in. undefined = system font. */
-export const fontFamilies: Record<FontFamilyKey, string | undefined> = {
-  display: undefined,
-  text: undefined,
-};
 
 export interface TypeRole {
   family: FontFamilyKey;

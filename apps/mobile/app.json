@@ -3,7 +3,10 @@
     "name": "mobile",
     "slug": "mobile",
     "version": "1.0.0",
-    "scheme": ["besync", "app.besync.mobile"],
+    "scheme": [
+      "besync",
+      "app.besync.mobile"
+    ],
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -51,7 +54,8 @@
       "@sentry/react-native",
       "expo-localization",
       "expo-web-browser",
-      "expo-apple-authentication"
+      "expo-apple-authentication",
+      "expo-font"
     ]
   }
 }

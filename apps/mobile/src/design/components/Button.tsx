@@ -2,7 +2,7 @@ import React from 'react';
 import { ActivityIndicator, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 import { useTheme } from '../ThemeContext';
 import { minTouchTarget } from '../tokens/layout';
-import { PressableScale } from './PressableScale';
+import { PressableScale, type HapticKind } from './PressableScale';
 import { Icon, type IconName } from './Icon';
 import { Text } from './Text';
 import type { ColorRole } from '../tokens/colors';
@@ -22,16 +22,23 @@ interface Props {
   accessibilityHint?: string;
   testID?: string;
   style?: StyleProp<ViewStyle>;
+  /** Use 'commit' for the one action that sends something (like, Sync Signal). */
+  haptic?: HapticKind;
 }
 
 const MIN_HEIGHT: Record<ButtonSize, number> = { md: 52, sm: minTouchTarget };
 
-export function Button({ label, onPress, variant = 'primary', size = 'md', icon, loading = false, disabled = false, accessibilityLabel, accessibilityHint, testID, style }: Props) {
+function foreground(variant: ButtonVariant, pressed: boolean): ColorRole {
+  if (variant === 'primary') return 'onPrimary';
+  if (variant === 'danger') return 'onDanger';
+  // Quiet pressed sits on primarySoft: its tested text role keeps contrast >= 4.5.
+  if (variant === 'quiet') return pressed ? 'onPrimarySoft' : 'primary';
+  return 'text';
+}
+
+export function Button({ label, onPress, variant = 'primary', size = 'md', icon, loading = false, disabled = false, accessibilityLabel, accessibilityHint, testID, style, haptic }: Props) {
   const { colors, radius, space } = useTheme();
   const blocked = disabled || loading;
-
-  const fg: ColorRole =
-    variant === 'primary' ? 'onPrimary' : variant === 'danger' ? 'onDanger' : variant === 'quiet' ? 'primary' : 'text';
   const restBg = variant === 'primary' ? colors.primary : variant === 'danger' ? colors.danger : 'transparent';
   const pressedBg =
     variant === 'primary' ? colors.primaryPressed : variant === 'danger' ? colors.danger : variant === 'quiet' ? colors.primarySoft : colors.surfaceMuted;
@@ -46,6 +53,7 @@ export function Button({ label, onPress, variant = 'primary', size = 'md', icon,
       accessibilityState={{ disabled: blocked, busy: loading }}
       disabled={blocked}
       onPress={onPress}
+      haptic={haptic}
       hitSlop={size === 'sm' ? space.xxs : 0}
       style={({ pressed }) => [
         styles.base,
@@ -62,20 +70,23 @@ export function Button({ label, onPress, variant = 'primary', size = 'md', icon,
         style,
       ]}
     >
-      {loading ? (
-        <ActivityIndicator color={colors[fg]} />
-      ) : (
-        <View style={styles.row}>
-          {icon ? <Icon name={icon} size={18} color={fg} /> : null}
-          <Text
-            variant="headline"
-            color={fg}
-            style={[{ marginLeft: icon ? space.xs : 0 }, variant === 'quiet' && styles.underline]}
-          >
-            {label}
-          </Text>
-        </View>
-      )}
+      {({ pressed }) => {
+        const fg = foreground(variant, pressed);
+        return loading ? (
+          <ActivityIndicator color={colors[fg]} />
+        ) : (
+          <View style={styles.row}>
+            {icon ? <Icon name={icon} size={18} color={fg} /> : null}
+            <Text
+              variant="headline"
+              color={fg}
+              style={[{ marginLeft: icon ? space.xs : 0 }, variant === 'quiet' && styles.underline]}
+            >
+              {label}
+            </Text>
+          </View>
+        );
+      }}
     </PressableScale>
   );
 }

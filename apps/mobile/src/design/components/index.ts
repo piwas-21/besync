@@ -7,3 +7,4 @@ export { Card } from './Card';
 export { Skeleton } from './Skeleton';
 export { EmptyState } from './EmptyState';
 export { Icon } from './Icon';
+export { GlassSurface, glassMode } from './GlassSurface';
