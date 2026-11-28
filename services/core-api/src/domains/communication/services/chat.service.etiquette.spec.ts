@@ -2,7 +2,7 @@
  * Chat Service - T-073 etiquette: yourTurn on the list, close kindly.
  */
 
-import { NotFoundException } from '@nestjs/common';
+import { ConflictException, NotFoundException } from '@nestjs/common';
 import { ChatService } from './chat.service';
 import { CLOSE_MESSAGES } from '../dto';
 
@@ -53,9 +53,30 @@ function build() {
   };
   const prisma = {
     match: { findMany: jest.fn() },
+    message: {
+      findFirst: jest.fn(),
+      findMany: jest.fn().mockResolvedValue([]),
+      create: jest.fn(async ({ data }: { data: Record<string, unknown> }) => ({
+        ...message(ME, new Date()),
+        ...data,
+      })),
+    },
     like: { findMany: jest.fn().mockResolvedValue([]) },
-    block: { findMany: jest.fn().mockResolvedValue([]) },
-    conversation: { findUnique: jest.fn() },
+    block: {
+      findMany: jest.fn().mockResolvedValue([]),
+      findFirst: jest.fn().mockResolvedValue(null),
+    },
+    user: {
+      findMany: jest.fn().mockResolvedValue([
+        { id: ME, accountStatus: 'ACTIVE' },
+        { id: OTHER, accountStatus: 'ACTIVE' },
+      ]),
+    },
+    conversation: {
+      findUnique: jest.fn(),
+      update: jest.fn().mockResolvedValue({}),
+      updateMany: jest.fn().mockResolvedValue({ count: 1 }),
+    },
     $transaction: jest.fn(async (fn: (t: typeof tx) => unknown) => fn(tx)),
   };
   return { service: new ChatService(prisma as never), prisma, tx };
@@ -96,11 +117,27 @@ describe('getUserConversations: yourTurn / lastMessageAt', () => {
     await expect(service.getUserConversations(ME)).resolves.toEqual([]);
   });
 
-  it('only ACTIVE matches are queried (a closed conversation drops out)', async () => {
+  it('closed chats stay listed for both users: closed + closedAt, never your turn, below active ones', async () => {
     const { service, prisma } = build();
-    prisma.match.findMany.mockResolvedValue([]);
-    await service.getUserConversations(ME);
-    expect(prisma.match.findMany.mock.calls[0]![0].where.status).toBe('ACTIVE');
+    const goodbyeAt = new Date('2026-11-21T10:00:00Z');
+    const closedMatch = {
+      ...listMatch([message(OTHER, goodbyeAt)]),
+      id: 'match-closed',
+      status: 'UNMATCHED',
+    };
+    closedMatch.conversation.id = 'conv-closed';
+    const active = listMatch([message(OTHER, new Date('2026-11-20T10:00:00Z'))]);
+    // closed one is the most recently updated, so the query returns it first
+    prisma.match.findMany.mockResolvedValue([closedMatch, active]);
+
+    const list = await service.getUserConversations(ME);
+
+    expect(prisma.match.findMany.mock.calls[0]![0].where.status).toEqual({
+      in: ['ACTIVE', 'UNMATCHED'],
+    });
+    expect(list.map((c) => c.id)).toEqual([CONV, 'conv-closed']);
+    expect(list[0]).toMatchObject({ closed: false, closedAt: null, yourTurn: true });
+    expect(list[1]).toMatchObject({ closed: true, closedAt: goodbyeAt, yourTurn: false });
   });
 });
 
@@ -168,5 +205,68 @@ describe('closeConversation', () => {
     tx.match.updateMany.mockResolvedValue({ count: 0 });
     await expect(service.closeConversation(ME, CONV)).rejects.toBeInstanceOf(NotFoundException);
     expect(tx.message.create).not.toHaveBeenCalled();
+  });
+});
+
+describe('closed conversations stay readable, not writable', () => {
+  const conversationOf = (status: string) => ({
+    id: CONV,
+    match: { id: 'match-1', user1Id: ME, user2Id: OTHER, status },
+  });
+
+  it('history of a closed conversation is readable by both users', async () => {
+    const { service, prisma } = build();
+    prisma.conversation.findUnique.mockResolvedValue(conversationOf('UNMATCHED'));
+    prisma.message.findMany.mockResolvedValue([message(ME, new Date())]);
+    await expect(service.getMessages(OTHER, CONV)).resolves.toHaveLength(1);
+    await expect(service.getMessages(ME, CONV)).resolves.toHaveLength(1);
+  });
+
+  it('a blocked conversation is still refused for reading', async () => {
+    const { service, prisma } = build();
+    prisma.conversation.findUnique.mockResolvedValue(conversationOf('BLOCKED'));
+    await expect(service.getMessages(ME, CONV)).rejects.toMatchObject({ status: 403 });
+  });
+
+  it('sending into a closed conversation is 409 CONVERSATION_CLOSED', async () => {
+    const { service, prisma } = build();
+    prisma.conversation.findUnique.mockResolvedValue(conversationOf('UNMATCHED'));
+    const error = await service
+      .sendMessage(OTHER, { conversationId: CONV, content: 'hello?' })
+      .catch((e: unknown) => e);
+    expect(error).toBeInstanceOf(ConflictException);
+    expect((error as ConflictException).getResponse()).toMatchObject({
+      code: 'CONVERSATION_CLOSED',
+    });
+    expect(prisma.message.create).not.toHaveBeenCalled();
+  });
+
+  it('a closed conversation can still be joined (read-only room)', async () => {
+    const { service, prisma } = build();
+    prisma.conversation.findUnique.mockResolvedValue(conversationOf('UNMATCHED'));
+    await expect(service.assertCanAccess(OTHER, CONV)).resolves.toBeUndefined();
+  });
+});
+
+describe('quiet reminder reset on reply', () => {
+  const open = { id: CONV, match: { id: 'm', user1Id: ME, user2Id: OTHER, status: 'ACTIVE' } };
+
+  it('clears the marker when the user who owed the reply writes back', async () => {
+    const { service, prisma } = build();
+    prisma.conversation.findUnique.mockResolvedValue(open);
+    prisma.message.findFirst.mockResolvedValue({ senderId: OTHER }); // other is waiting on ME
+    await service.sendMessage(ME, { conversationId: CONV, content: 'sorry, here!' });
+    expect(prisma.conversation.updateMany).toHaveBeenCalledWith({
+      where: { id: CONV, quietReminderSentAt: { not: null } },
+      data: { quietReminderSentAt: null },
+    });
+  });
+
+  it('does not clear it when the waiting person adds another message (same wait)', async () => {
+    const { service, prisma } = build();
+    prisma.conversation.findUnique.mockResolvedValue(open);
+    prisma.message.findFirst.mockResolvedValue({ senderId: OTHER });
+    await service.sendMessage(OTHER, { conversationId: CONV, content: 'still there?' });
+    expect(prisma.conversation.updateMany).not.toHaveBeenCalled();
   });
 });

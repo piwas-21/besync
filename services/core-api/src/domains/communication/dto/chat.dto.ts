@@ -167,6 +167,10 @@ export class ConversationResponseDto {
   updatedAt!: Date;
   /** T-073: the latest message is from the other person (a reply is owed). */
   yourTurn!: boolean;
+  /** Closed kindly: stays listed and readable, no new messages. */
+  closed!: boolean;
+  /** When it was closed (the goodbye message), null while open. */
+  closedAt!: Date | null;
   /** T-073: createdAt of the latest message, null for a conversation without messages. */
   lastMessageAt!: Date | null;
   /** T-070: the note (and what it was about) that started this match. Public note only. */

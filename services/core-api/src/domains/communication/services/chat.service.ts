@@ -10,6 +10,7 @@ import {
   Injectable,
   NotFoundException,
   BadRequestException,
+  ConflictException,
   ForbiddenException,
   Logger,
 } from '@nestjs/common';
@@ -30,6 +31,8 @@ import {
 
 export const CONVERSATION_UNAVAILABLE = 'CONVERSATION_UNAVAILABLE';
 export const NOT_PARTICIPANT = 'NOT_PARTICIPANT';
+/** Sending into a conversation that was closed kindly (it stays readable). */
+export const CONVERSATION_CLOSED = 'CONVERSATION_CLOSED';
 
 function refusal(message: string, code: string): ForbiddenException {
   return new ForbiddenException({ statusCode: 403, error: 'Forbidden', message, code });
@@ -60,7 +63,17 @@ export class ChatService {
       throw refusal('You are not a participant in this conversation', NOT_PARTICIPANT);
     }
 
+    if (conversation.match.status === 'UNMATCHED') {
+      throw new ConflictException({
+        statusCode: 409,
+        error: 'Conflict',
+        message: 'This conversation was closed',
+        code: CONVERSATION_CLOSED,
+      });
+    }
     await this.assertConversationOpen(conversation);
+
+    await this.resetQuietReminderIfOwed(dto.conversationId, senderId);
 
     // Calculate expiry time (Digital Entropy - 24 hours)
     const expiresAt = new Date();
@@ -104,7 +117,7 @@ export class ChatService {
       throw refusal('You are not a participant in this conversation', NOT_PARTICIPANT);
     }
 
-    await this.assertConversationOpen(conversation);
+    await this.assertConversationOpen(conversation, { allowClosed: true });
 
     const cursor = await this.resolveCursor(conversationId, before, beforeCreatedAt);
 
@@ -189,7 +202,7 @@ export class ChatService {
     if (match.user1Id !== userId && match.user2Id !== userId) {
       throw refusal('You are not a participant in this conversation', NOT_PARTICIPANT);
     }
-    await this.assertConversationOpen(message.conversation);
+    await this.assertConversationOpen(message.conversation, { allowClosed: true });
 
     // Only mark as read if not the sender
     if (message.senderId === userId) {
@@ -246,7 +259,8 @@ export class ChatService {
       this.prisma.match.findMany({
         where: {
           OR: [{ user1Id: userId }, { user2Id: userId }],
-          status: 'ACTIVE',
+          // ACTIVE and closed-kindly (UNMATCHED) chats; closed ones stay readable for both users
+          status: { in: ['ACTIVE', 'UNMATCHED'] },
           user1: activeUser,
           user2: activeUser,
         },
@@ -304,9 +318,10 @@ export class ChatService {
             },
           });
 
-    return visible.map((match) => {
+    const items = visible.map((match) => {
       const conv = match.conversation!;
       const lastMessage = conv.messages[0];
+      const closed = match.status === 'UNMATCHED';
       const openingContext = pickOpeningContext(
         noteLikes.filter(
           (l) =>
@@ -325,11 +340,17 @@ export class ChatService {
         unreadCount: 0, // Would calculate in real implementation
         createdAt: conv.createdAt,
         updatedAt: conv.updatedAt,
-        yourTurn: isYourTurn(lastMessage?.senderId, userId),
+        closed,
+        closedAt: closed ? (lastMessage?.createdAt ?? conv.updatedAt) : null,
+        // A closed chat never waits on anybody
+        yourTurn: !closed && isYourTurn(lastMessage?.senderId, userId),
         lastMessageAt: lastMessage?.createdAt ?? null,
         ...(openingContext ? { openingContext } : {}),
       };
     });
+
+    // Closed chats below the active ones; the updatedAt order is kept inside each group
+    return [...items.filter((c) => !c.closed), ...items.filter((c) => c.closed)];
   }
 
   /**
@@ -488,11 +509,15 @@ export class ChatService {
    * Safety enforcement: the match must be ACTIVE and neither participant
    * may have blocked the other.
    */
-  private async assertConversationOpen(conversation: {
-    match: { user1Id: string; user2Id: string; status: string };
-  }): Promise<void> {
+  private async assertConversationOpen(
+    conversation: {
+      match: { user1Id: string; user2Id: string; status: string };
+    },
+    options: { allowClosed?: boolean } = {}
+  ): Promise<void> {
     const { user1Id, user2Id, status } = conversation.match;
-    if (status !== 'ACTIVE') {
+    const closedOk = options.allowClosed === true && status === 'UNMATCHED';
+    if (status !== 'ACTIVE' && !closedOk) {
       throw refusal('This conversation is no longer available', CONVERSATION_UNAVAILABLE);
     }
 
@@ -526,7 +551,30 @@ export class ChatService {
     if (!this.isParticipant(conversation, userId)) {
       throw refusal('You are not a participant in this conversation', NOT_PARTICIPANT);
     }
-    await this.assertConversationOpen(conversation);
+    await this.assertConversationOpen(conversation, { allowClosed: true });
+  }
+
+  /**
+   * A reminded user who writes back ends the wait: clear the marker so a later wait can be
+   * reminded again. Only when the sender was the one who owed the reply (the latest message is
+   * from the other person); the waiting person adding messages does not reset it. Best effort.
+   */
+  private async resetQuietReminderIfOwed(conversationId: string, senderId: string): Promise<void> {
+    try {
+      const last = await this.prisma.message.findFirst({
+        where: { conversationId },
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        select: { senderId: true },
+      });
+      if (last && last.senderId !== senderId) {
+        await this.prisma.conversation.updateMany({
+          where: { id: conversationId, quietReminderSentAt: { not: null } },
+          data: { quietReminderSentAt: null },
+        });
+      }
+    } catch (error) {
+      this.logger.warn(`Quiet reminder reset failed: ${(error as Error)?.name ?? 'error'}`);
+    }
   }
 
   /** Conversation id for a pair of users, if any. */
