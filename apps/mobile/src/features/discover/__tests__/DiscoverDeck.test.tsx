@@ -1,0 +1,188 @@
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+
+import { mockGetFeed, mockGetProfile, mockLike, mockNavigate, renderDeck } from './deckHarness';
+import { track } from '../../../services/analytics';
+import { feedProfile, prompt, publicProfile, yourTurnError } from './fixtures';
+
+describe('DiscoverDeck story', () => {
+  it('renders the first photo through expo-image with a label that names the person', async () => {
+    await renderDeck();
+    const hero = screen.getByLabelText('Person 1 photo 1');
+    expect(hero).toBeTruthy();
+    expect(hero.props.source).toEqual({ uri: 'https://img/1-1.jpg' });
+    expect(screen.getByText('1 of 2 in today\'s set')).toBeTruthy();
+  });
+
+  it('shows why you two once the public profile has loaded, and hides it without reasons', async () => {
+    await renderDeck();
+    expect(await screen.findByText("You're both looking for: Long-term Relationship")).toBeTruthy();
+    expect(screen.getByText('You both answered "Question a"')).toBeTruthy();
+  });
+
+  it('keeps the card when the public profile fails to load, with feed data only', async () => {
+    mockGetProfile.mockRejectedValue({ response: { status: 500 } });
+    await renderDeck();
+    await waitFor(() => expect(mockGetProfile).toHaveBeenCalled());
+    expect(screen.getByLabelText('Person 1 photo 1')).toBeTruthy();
+    expect(screen.queryByText('Answer a')).toBeNull();
+  });
+
+  it('skips a card whose public profile is gone (404)', async () => {
+    mockGetProfile.mockImplementation((id: string) =>
+      id === '1' ? Promise.reject({ response: { status: 404 } }) : Promise.resolve(publicProfile(id)),
+    );
+    await renderDeck();
+    expect(await screen.findByLabelText('Person 2 photo 1')).toBeTruthy();
+    expect(screen.queryByLabelText('Person 1 photo 1')).toBeNull();
+  });
+
+  it('prefetches the next card while showing the current one', async () => {
+    await renderDeck();
+    await waitFor(() => expect(mockGetProfile).toHaveBeenCalledWith('2'));
+  });
+});
+
+describe('prompt reply and the like sheet', () => {
+  it('opens the sheet from Reply and sends a prompt like with both notes', async () => {
+    await renderDeck();
+    fireEvent.press(await screen.findByRole('button', { name: 'Reply to: Question a' }));
+    expect(screen.getByText('Reply to Person 1')).toBeTruthy();
+
+    fireEvent.changeText(screen.getByLabelText('Note to Person 1'), 'Same here!');
+    fireEvent.changeText(screen.getByLabelText('Private note, only you see this'), 'ask about Rome');
+    await act(async () => {
+      fireEvent.press(screen.getByRole('button', { name: 'Send' }));
+    });
+
+    expect(mockLike).toHaveBeenCalledWith('1', {
+      targetType: 'prompt',
+      targetId: 'a',
+      note: 'Same here!',
+      privateNote: 'ask about Rome',
+    });
+    // The card moved on after the like.
+    expect(await screen.findByLabelText('Person 2 photo 1')).toBeTruthy();
+  });
+
+  it('announces a match and records it', async () => {
+    mockLike.mockResolvedValue({ success: true, isMatch: true, matchId: 'm' });
+    await renderDeck();
+    fireEvent.press(await screen.findByRole('button', { name: 'Reply to: Question a' }));
+    await act(async () => {
+      fireEvent.press(screen.getByRole('button', { name: 'Send' }));
+    });
+    expect(await screen.findByText("It's a match with Person 1!")).toBeTruthy();
+    expect(track).toHaveBeenCalledWith('match_created');
+  });
+
+  it('warns about a hurtful note with "Are you sure?" and still lets it go out', async () => {
+    await renderDeck();
+    fireEvent.press(await screen.findByRole('button', { name: 'Reply to: Question a' }));
+    fireEvent.changeText(screen.getByLabelText('Note to Person 1'), 'you idiot');
+
+    await act(async () => {
+      fireEvent.press(screen.getByRole('button', { name: 'Send' }));
+    });
+    expect(screen.getByText(/Are you sure\?/)).toBeTruthy();
+    expect(mockLike).not.toHaveBeenCalled();
+
+    await act(async () => {
+      fireEvent.press(screen.getByRole('button', { name: 'Send anyway' }));
+    });
+    expect(mockLike).toHaveBeenCalledWith('1', expect.objectContaining({ note: 'you idiot' }));
+  });
+
+  it('keeps the sheet open with a message when the like fails', async () => {
+    mockLike.mockRejectedValue({ response: { status: 500 } });
+    await renderDeck();
+    fireEvent.press(await screen.findByRole('button', { name: 'Reply to: Question a' }));
+    await act(async () => {
+      fireEvent.press(screen.getByRole('button', { name: 'Send' }));
+    });
+    expect(await screen.findByText("Couldn't send your like. Please try again.")).toBeTruthy();
+    expect(screen.getByLabelText('Person 1 photo 1')).toBeTruthy();
+  });
+
+  it('tells the person when the profile is gone (404) before moving on', async () => {
+    mockLike.mockRejectedValue({ response: { status: 404 } });
+    await renderDeck();
+    fireEvent.press(await screen.findByRole('button', { name: 'Reply to: Question a' }));
+    await act(async () => {
+      fireEvent.press(screen.getByRole('button', { name: 'Send' }));
+    });
+    expect(await screen.findByText('This profile is no longer available.')).toBeTruthy();
+    expect(await screen.findByLabelText('Person 2 photo 1')).toBeTruthy();
+  });
+
+  it('shows the your-turn limit sheet with the count on a 409 YOUR_TURN_LIMIT', async () => {
+    mockLike.mockRejectedValue(yourTurnError(6, 6));
+    await renderDeck();
+    fireEvent.press(await screen.findByRole('button', { name: 'Reply to: Question a' }));
+    await act(async () => {
+      fireEvent.press(screen.getByRole('button', { name: 'Send' }));
+    });
+    expect(await screen.findByText('6 of 6 chats are waiting for your reply')).toBeTruthy();
+    fireEvent.press(screen.getByRole('button', { name: 'Go to chats' }));
+    expect(mockNavigate).toHaveBeenCalledWith('Main', { screen: 'Chat' });
+  });
+
+  it('sends a plain like from the action bar heart', async () => {
+    await renderDeck();
+    fireEvent.press(screen.getByRole('button', { name: 'Like Person 1' }));
+    await act(async () => {
+      fireEvent.press(screen.getByRole('button', { name: 'Send' }));
+    });
+    expect(mockLike).toHaveBeenCalledWith('1', {});
+  });
+});
+
+describe('photo likes', () => {
+  it('sends a photo like with the photo id from the heart on a later photo', async () => {
+    await renderDeck();
+    fireEvent.press(await screen.findByRole('button', { name: "Like Person 1's photo 2" }));
+    await act(async () => {
+      fireEvent.press(screen.getByRole('button', { name: 'Send' }));
+    });
+    expect(mockLike).toHaveBeenCalledWith('1', { targetType: 'photo', targetId: '1-p2' });
+  });
+
+  it('has no heart on a photo without an id', async () => {
+    mockGetFeed.mockResolvedValue({
+      profiles: [
+        feedProfile('1', {
+          photos: [
+            { url: 'https://img/a.jpg', isPrimary: true, order: 0 },
+            { url: 'https://img/b.jpg', isPrimary: false, order: 1 },
+          ],
+        }),
+      ],
+      remainingPicks: 5,
+      dailyLimit: 10,
+    });
+    mockGetProfile.mockResolvedValue(
+      publicProfile('1', {
+        photos: [
+          { url: 'https://img/a.jpg', isPrimary: true, order: 0 },
+          { url: 'https://img/b.jpg', isPrimary: false, order: 1 },
+        ],
+        prompts: [],
+      }),
+    );
+    await renderDeck();
+    await screen.findByLabelText('Person 1 photo 2');
+    expect(screen.queryByRole('button', { name: /^Like Person 1's/ })).toBeNull();
+  });
+
+  it('has a voice reply that sends a voice like with the prompt id', async () => {
+    mockGetProfile.mockResolvedValue(
+      publicProfile('1', { prompts: [prompt('v', { answer: '', voiceUrl: 'https://v/1.m4a', voiceDuration: 9 })] }),
+    );
+    await renderDeck();
+    fireEvent.press(await screen.findByRole('button', { name: 'Reply to voice answer: Question v' }));
+    await act(async () => {
+      fireEvent.press(screen.getByRole('button', { name: 'Send' }));
+    });
+    expect(mockLike).toHaveBeenCalledWith('1', { targetType: 'voice', targetId: 'v' });
+  });
+});
+

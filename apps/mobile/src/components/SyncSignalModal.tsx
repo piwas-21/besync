@@ -1,3 +1,4 @@
+// design: tokens-only
 /**
  * Sync Signal Modal
  *
@@ -7,19 +8,11 @@
  */
 
 import React, { useEffect, useState } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  Modal,
-  TouchableOpacity,
-  TextInput,
-  ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
-} from 'react-native';
-import { COLORS, SPACING, FONT_SIZES } from '../constants';
+import { View } from 'react-native';
+import { Button, Sheet, Text, useTheme } from '../design';
+import { NoteInput } from '../features/discover/NoteInput';
 import { syncSignalApi, RemainingSyncSignals } from '../api/syncSignal';
+import { isYourTurnLimit } from '../api/apiError';
 import {
   validateSignalMessage,
   mapSyncSignalError,
@@ -39,6 +32,8 @@ interface SyncSignalModalProps {
   onProfileUnavailable: () => void;
   onOpenPremium: () => void;
   onOpenVerification: () => void;
+  /** Called when too many chats wait for your reply (409 YOUR_TURN_LIMIT); the caller shows the limit sheet. */
+  onYourTurnLimit?: (limit: { count: number; cap: number }) => void;
 }
 
 export const SyncSignalModal: React.FC<SyncSignalModalProps> = ({
@@ -50,7 +45,9 @@ export const SyncSignalModal: React.FC<SyncSignalModalProps> = ({
   onProfileUnavailable,
   onOpenPremium,
   onOpenVerification,
+  onYourTurnLimit,
 }) => {
+  const { space } = useTheme();
   const [message, setMessage] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [remaining, setRemaining] = useState<RemainingSyncSignals | null>(null);
@@ -88,8 +85,12 @@ export const SyncSignalModal: React.FC<SyncSignalModalProps> = ({
       await syncSignalApi.send(targetUserId, validation.trimmed);
       onSent();
     } catch (err) {
-      const info = mapSyncSignalError(err, { isPremium: remaining?.isPremium });
-      setErrorInfo(info);
+      const limit = isYourTurnLimit(err);
+      if (limit && onYourTurnLimit) {
+        onYourTurnLimit(limit);
+      } else {
+        setErrorInfo(mapSyncSignalError(err, { isPremium: remaining?.isPremium }));
+      }
     } finally {
       setSubmitting(false);
     }
@@ -104,125 +105,73 @@ export const SyncSignalModal: React.FC<SyncSignalModalProps> = ({
 
   const hasLink = errorInfo?.action === 'premium' || errorInfo?.action === 'verification';
   const profileGone = errorInfo?.action === 'removeProfile';
+  const overLimit = validation.length > MAX_SIGNAL_MESSAGE_LENGTH;
 
   return (
-    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
-      <KeyboardAvoidingView
-        style={styles.overlay}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    <Sheet visible={visible} onClose={onClose} title="Send a Sync Signal" testID="sync-signal-sheet">
+      <Text variant="callout" color="textSecondary">
+        Tell {targetUserName} what caught your attention. A thoughtful note goes a long way.
+      </Text>
+      {remaining ? (
+        <Text variant="label" color="textSecondary" style={{ marginTop: space.xs }}>
+          {remaining.remaining} of {remaining.dailyLimit} left today
+        </Text>
+      ) : null}
+
+      <View style={{ marginTop: space.md }}>
+        <NoteInput
+          value={message}
+          onChangeText={setMessage}
+          onBlur={() => setTouched(true)}
+          accessibilityLabel="Sync Signal message"
+          placeholder={`Why are you reaching out? (at least ${MIN_SIGNAL_MESSAGE_LENGTH} characters)`}
+          lines={4}
+          editable={!submitting}
+        />
+      </View>
+      <Text
+        variant="caption"
+        color={overLimit ? 'danger' : 'textSecondary'}
+        style={{ alignSelf: 'flex-end', marginTop: space.xxs }}
       >
-        <View style={styles.sheet}>
-          <Text style={styles.title}>Send a Sync Signal</Text>
-          <Text style={styles.subtitle}>
-            Tell {targetUserName} what caught your attention. A thoughtful note goes a long way.
+        {validation.length}/{MAX_SIGNAL_MESSAGE_LENGTH}
+      </Text>
+      {showValidationError ? (
+        <Text variant="callout" color="danger" style={{ marginTop: space.xxs }}>
+          {validation.error}
+        </Text>
+      ) : null}
+
+      {errorInfo ? (
+        <View style={{ marginTop: space.sm }}>
+          <Text variant="callout" color="danger" accessibilityLiveRegion="polite">
+            {errorInfo.message}
           </Text>
-          {remaining && (
-            <Text style={styles.remaining}>
-              {remaining.remaining} of {remaining.dailyLimit} left today
-            </Text>
-          )}
-
-          <TextInput
-            style={styles.input}
-            value={message}
-            onChangeText={setMessage}
-            onBlur={() => setTouched(true)}
-            placeholder={`Why are you reaching out? (at least ${MIN_SIGNAL_MESSAGE_LENGTH} characters)`}
-            placeholderTextColor={COLORS.textSecondary}
-            multiline
-            maxLength={MAX_SIGNAL_MESSAGE_LENGTH + 100}
-            editable={!submitting}
-            accessibilityLabel="Sync Signal message"
-          />
-          <Text
-            style={[
-              styles.counter,
-              validation.length > MAX_SIGNAL_MESSAGE_LENGTH && styles.counterOver,
-            ]}
-          >
-            {validation.length}/{MAX_SIGNAL_MESSAGE_LENGTH}
-          </Text>
-          {showValidationError && <Text style={styles.error}>{validation.error}</Text>}
-
-          {errorInfo && (
-            <View style={styles.errorBox}>
-              <Text style={styles.error}>{errorInfo.message}</Text>
-              {hasLink && (
-                <TouchableOpacity onPress={handleErrorAction} accessibilityRole="link">
-                  <Text style={styles.link}>{errorInfo.actionLabel}</Text>
-                </TouchableOpacity>
-              )}
-              {profileGone && (
-                <TouchableOpacity onPress={handleErrorAction} accessibilityRole="button">
-                  <Text style={styles.link}>Continue</Text>
-                </TouchableOpacity>
-              )}
-            </View>
-          )}
-
-          <View style={styles.buttons}>
-            <TouchableOpacity accessibilityRole="button" style={styles.cancelButton} onPress={onClose} disabled={submitting}>
-              <Text style={styles.cancelText}>Cancel</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              accessibilityRole="button"
-              accessibilityState={{ disabled: !validation.valid || submitting || profileGone }}
-              style={[styles.sendButton, (!validation.valid || submitting || profileGone) && styles.sendDisabled]}
-              onPress={handleSend}
-              disabled={!validation.valid || submitting || profileGone}
-              accessibilityLabel="Send Sync Signal"
-            >
-              {submitting ? (
-                <ActivityIndicator color={COLORS.textPrimary} />
-              ) : (
-                <Text style={styles.sendText}>Send</Text>
-              )}
-            </TouchableOpacity>
-          </View>
+          {hasLink ? (
+            <Button
+              label={errorInfo.actionLabel ?? 'Continue'}
+              variant="quiet"
+              size="sm"
+              onPress={handleErrorAction}
+            />
+          ) : null}
+          {profileGone ? <Button label="Continue" variant="quiet" size="sm" onPress={handleErrorAction} /> : null}
         </View>
-      </KeyboardAvoidingView>
-    </Modal>
+      ) : null}
+
+      <View style={{ marginTop: space.lg }}>
+        <Button
+          label="Send"
+          accessibilityLabel="Send Sync Signal"
+          haptic="commit"
+          loading={submitting}
+          disabled={!validation.valid || profileGone}
+          onPress={() => void handleSend()}
+        />
+      </View>
+      <View style={{ marginTop: space.xs, alignItems: 'center' }}>
+        <Button label="Cancel" variant="quiet" size="sm" disabled={submitting} onPress={onClose} />
+      </View>
+    </Sheet>
   );
 };
-
-const styles = StyleSheet.create({
-  overlay: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.5)' },
-  sheet: {
-    backgroundColor: COLORS.background,
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    padding: SPACING.lg,
-  },
-  title: { fontSize: FONT_SIZES.xl, fontWeight: '700', color: COLORS.textPrimary },
-  subtitle: { fontSize: FONT_SIZES.sm, color: COLORS.textSecondary, marginTop: SPACING.xs },
-  remaining: { fontSize: FONT_SIZES.sm, color: COLORS.textSecondary, marginTop: SPACING.sm },
-  input: {
-    minHeight: 100,
-    marginTop: SPACING.md,
-    padding: SPACING.md,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    borderRadius: 12,
-    color: COLORS.textPrimary,
-    fontSize: FONT_SIZES.md,
-    textAlignVertical: 'top',
-  },
-  counter: { alignSelf: 'flex-end', marginTop: SPACING.xs, fontSize: FONT_SIZES.xs, color: COLORS.textSecondary },
-  counterOver: { color: COLORS.error },
-  error: { fontSize: FONT_SIZES.sm, color: COLORS.error, marginTop: SPACING.xs },
-  errorBox: { marginTop: SPACING.sm },
-  link: { fontSize: FONT_SIZES.sm, color: COLORS.primary, marginTop: SPACING.xs, textDecorationLine: 'underline' },
-  buttons: { flexDirection: 'row', justifyContent: 'flex-end', marginTop: SPACING.lg },
-  cancelButton: { paddingVertical: SPACING.sm, paddingHorizontal: SPACING.lg },
-  cancelText: { color: COLORS.textSecondary, fontSize: FONT_SIZES.md },
-  sendButton: {
-    backgroundColor: COLORS.primary,
-    borderRadius: 12,
-    paddingVertical: SPACING.sm,
-    paddingHorizontal: SPACING.xl,
-    minWidth: 90,
-    alignItems: 'center',
-  },
-  sendDisabled: { opacity: 0.5 },
-  sendText: { color: COLORS.textPrimary, fontSize: FONT_SIZES.md, fontWeight: '600' },
-});

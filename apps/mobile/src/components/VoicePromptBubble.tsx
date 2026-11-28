@@ -1,3 +1,4 @@
+// design: tokens-only
 /**
  * VoicePromptBubble — Waveform Playback Component
  *
@@ -7,16 +8,10 @@
  * @module Components
  */
 
-import React, { useState, useRef, useCallback } from 'react';
-import {
-  View,
-  TouchableOpacity,
-  Text,
-  StyleSheet,
-  Animated,
-} from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
+import React, { useState, useRef, useCallback, useEffect } from 'react';
+import { View, Animated } from 'react-native';
 import { Audio } from 'expo-av';
+import { Icon, PressableScale, Text, useTheme } from '../design';
 
 interface VoicePromptBubbleProps {
   /** URL to the voice audio file */
@@ -30,6 +25,16 @@ interface VoicePromptBubbleProps {
 }
 
 const WAVEFORM_BARS = 20;
+const PLAY_SIZE = { sm: 32, md: 44 } as const;
+const BAR_WIDTH = { sm: 2, md: 3 } as const;
+const MAX_BAR_HEIGHT = { sm: 16, md: 24 } as const;
+const MIN_BAR_HEIGHT = 4;
+
+const formatDuration = (secs: number) => {
+  const m = Math.floor(secs / 60);
+  const s = Math.floor(secs % 60);
+  return `${m}:${s.toString().padStart(2, '0')}`;
+};
 
 export function VoicePromptBubble({
   voiceUrl,
@@ -37,9 +42,11 @@ export function VoicePromptBubble({
   promptText,
   size = 'md',
 }: VoicePromptBubbleProps) {
+  const { colors, radius, space, reduceMotion } = useTheme();
   const [isPlaying, setIsPlaying] = useState(false);
   const [progress, setProgress] = useState(0);
   const soundRef = useRef<Audio.Sound | null>(null);
+  const mountedRef = useRef(true);
   const animatedBars = useRef(
     Array.from({ length: WAVEFORM_BARS }, () => new Animated.Value(0.3)),
   ).current;
@@ -52,15 +59,22 @@ export function VoicePromptBubble({
     }),
   ).current;
 
-  const formatDuration = (secs: number) => {
-    const m = Math.floor(secs / 60);
-    const s = secs % 60;
-    return `${m}:${s.toString().padStart(2, '0')}`;
-  };
+  // The card can go away while a sound plays or the waveform loops: stop both.
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      animatedBars.forEach((bar) => bar.stopAnimation());
+      void soundRef.current?.unloadAsync().catch(() => undefined);
+    };
+  }, [animatedBars]);
 
   const animateWaveform = useCallback(
     (playing: boolean) => {
-      if (playing) {
+      if (playing && reduceMotion) {
+        // No looping motion: show the waveform at rest while playing (progress still fills it).
+        animatedBars.forEach((bar, i) => bar.setValue(barHeights[i]!));
+      } else if (playing) {
         const animations = animatedBars.map((bar, i) =>
           Animated.loop(
             Animated.sequence([
@@ -81,6 +95,10 @@ export function VoicePromptBubble({
       } else {
         animatedBars.forEach((bar, i) => {
           bar.stopAnimation();
+          if (reduceMotion || !mountedRef.current) {
+            bar.setValue(barHeights[i]! * 0.5);
+            return;
+          }
           Animated.timing(bar, {
             toValue: barHeights[i]! * 0.5,
             duration: 200,
@@ -89,7 +107,7 @@ export function VoicePromptBubble({
         });
       }
     },
-    [animatedBars, barHeights],
+    [animatedBars, barHeights, reduceMotion],
   );
 
   const togglePlayback = useCallback(async () => {
@@ -109,11 +127,17 @@ export function VoicePromptBubble({
         { uri: voiceUrl },
         { shouldPlay: true },
       );
+      if (!mountedRef.current) {
+        // The card went away while the sound was loading: do not leave it playing.
+        void sound.unloadAsync().catch(() => undefined);
+        return;
+      }
       soundRef.current = sound;
       setIsPlaying(true);
       animateWaveform(true);
 
       sound.setOnPlaybackStatusUpdate((status) => {
+        if (!mountedRef.current) return;
         if (status.isLoaded) {
           if (status.durationMillis) {
             setProgress(
@@ -129,124 +153,78 @@ export function VoicePromptBubble({
       });
     } catch (err) {
       console.error('Playback failed:', err);
-      setIsPlaying(false);
+      if (mountedRef.current) setIsPlaying(false);
     }
   }, [isPlaying, voiceUrl, animateWaveform]);
 
   const isSm = size === 'sm';
-  const barWidth = isSm ? 2 : 3;
-  const maxBarHeight = isSm ? 16 : 24;
+  const playSize = PLAY_SIZE[size];
 
   return (
-    <View style={[styles.container, isSm && styles.containerSm]}>
-      {promptText && (
-        <Text style={[styles.promptText, isSm && styles.promptTextSm]} numberOfLines={1}>
+    <View
+      style={{
+        backgroundColor: colors.primarySoft,
+        borderRadius: isSm ? radius.sm : radius.md,
+        padding: isSm ? space.xs : space.sm,
+        marginTop: space.xs,
+      }}
+    >
+      {promptText ? (
+        <Text variant={isSm ? 'caption' : 'label'} color="onPrimarySoft" numberOfLines={1} style={{ marginBottom: space.xs }}>
           {promptText}
         </Text>
-      )}
-      <View style={styles.player}>
-        <TouchableOpacity
+      ) : null}
+      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+        <PressableScale
           accessibilityRole="button"
           accessibilityLabel={isPlaying ? 'Pause voice prompt' : 'Play voice prompt'}
-          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          hitSlop={space.xs}
           onPress={togglePlayback}
-          style={[styles.playButton, isSm && styles.playButtonSm]}
-          activeOpacity={0.7}
+          style={{
+            width: playSize,
+            height: playSize,
+            borderRadius: radius.full,
+            backgroundColor: colors.primary,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
         >
-          <Ionicons
-            name={isPlaying ? 'pause' : 'play'}
-            size={isSm ? 14 : 18}
-            color="#fff"
-          />
-        </TouchableOpacity>
+          <Icon name={isPlaying ? 'pause' : 'play'} size={isSm ? 14 : 18} color="onPrimary" />
+        </PressableScale>
 
-        <View style={styles.waveform}>
+        <View
+          style={{
+            flex: 1,
+            flexDirection: 'row',
+            alignItems: 'center',
+            height: MAX_BAR_HEIGHT[size],
+            marginHorizontal: space.xs,
+          }}
+        >
           {animatedBars.map((bar, i) => {
             const filled = i / WAVEFORM_BARS <= progress;
             return (
               <Animated.View
                 key={i}
-                style={[
-                  styles.bar,
-                  {
-                    width: barWidth,
-                    height: bar.interpolate({
-                      inputRange: [0, 1],
-                      outputRange: [4, maxBarHeight],
-                    }),
-                    backgroundColor: filled ? '#8B5CF6' : '#C4B5FD',
-                  },
-                ]}
+                style={{
+                  width: BAR_WIDTH[size],
+                  marginRight: space.xxs / 2,
+                  borderRadius: radius.sm,
+                  height: bar.interpolate({
+                    inputRange: [0, 1],
+                    outputRange: [MIN_BAR_HEIGHT, MAX_BAR_HEIGHT[size]],
+                  }),
+                  backgroundColor: filled ? colors.primary : colors.borderStrong,
+                }}
               />
             );
           })}
         </View>
 
-        <Text style={[styles.duration, isSm && styles.durationSm]}>
+        <Text variant="caption" color="onPrimarySoft" style={{ minWidth: space.xxl, textAlign: 'right' }}>
           {formatDuration(duration)}
         </Text>
       </View>
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    backgroundColor: '#F5F3FF',
-    borderRadius: 16,
-    padding: 12,
-    marginTop: 8,
-  },
-  containerSm: {
-    padding: 8,
-    borderRadius: 12,
-  },
-  promptText: {
-    fontSize: 12,
-    color: '#6D28D9',
-    fontWeight: '600',
-    marginBottom: 6,
-  },
-  promptTextSm: {
-    fontSize: 10,
-    marginBottom: 4,
-  },
-  player: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  playButton: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    backgroundColor: '#8B5CF6',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  playButtonSm: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-  },
-  waveform: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 2,
-    height: 24,
-  },
-  bar: {
-    borderRadius: 2,
-  },
-  duration: {
-    fontSize: 12,
-    color: '#6D28D9',
-    fontWeight: '500',
-    minWidth: 32,
-    textAlign: 'right',
-  },
-  durationSm: {
-    fontSize: 10,
-  },
-});

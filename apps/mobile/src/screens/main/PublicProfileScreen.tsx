@@ -1,256 +1,122 @@
+// design: tokens-only
 /**
  * BeSync Public Profile Screen
  *
  * Read-only view of another user's profile (GET /profiles/:id, public DTO: no
- * location, no distance; prompts are included in that response). Offers Report
- * and Block. 404 (missing, inactive or blocked either way) shows a calm
- * "no longer available" state.
+ * location, no distance; prompts are included in that response), shown as the same story
+ * as Discover but without like or pass. Offers Report and Block. 404 (missing, inactive or
+ * blocked either way) shows a calm "no longer available" state.
  */
 
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  View,
-  Text,
-  Image,
-  ScrollView,
-  StyleSheet,
-  ActivityIndicator,
-  TouchableOpacity,
-  Alert,
-  Dimensions,
-} from 'react-native';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { View } from 'react-native';
 import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { COLORS, SPACING, FONT_SIZES } from '../../constants';
 import { RootStackParamList } from '../../navigation/types';
-import { profileApi, PublicProfile, PublicProfilePrompt } from '../../api/profile';
-import { safetyApi, getSafetyErrorMessage } from '../../api/safety';
-import { emitUserBlocked } from '../../services/safetyEvents';
-import { track } from '../../services/analytics';
-import { IntentionBadge } from '../../components/IntentionBadge';
-import { PromptCard } from '../../components/PromptCard';
-import { ReportModal } from '../../components/ReportModal';
-import type { ProfilePrompt } from '../../api/prompts';
+import { profileApi, PublicProfile } from '../../api/profile';
+import { EmptyState, Skeleton, screenGutter, useTheme } from '../../design';
+import { ProfileStory } from '../../features/discover/ProfileStory';
+import { SafetyOverflowSheet } from '../../features/discover/SafetyOverflowSheet';
+import { toPublicStoryProfile } from '../../features/discover/storyModel';
+import { useViewerContext } from '../../features/discover/useViewerContext';
+import { whyYouTwo } from '../../features/discover/whyYouTwo';
 
 type Nav = NativeStackNavigationProp<RootStackParamList, 'PublicProfile'>;
 type Route = RouteProp<RootStackParamList, 'PublicProfile'>;
-
-const PHOTO_SIZE = Dimensions.get('window').width;
-
-/** PromptCard expects the own-profile shape; fill the fields the public DTO omits. */
-const toPromptCardData = (p: PublicProfilePrompt): ProfilePrompt => ({
-  id: p.id,
-  profileId: '',
-  promptId: p.prompt.id,
-  answer: p.answer,
-  order: p.order,
-  prompt: p.prompt as ProfilePrompt['prompt'],
-  createdAt: '',
-  updatedAt: '',
-});
 
 export const PublicProfileScreen: React.FC = () => {
   const navigation = useNavigation<Nav>();
   const { params } = useRoute<Route>();
   const { userId } = params;
+  const { colors } = useTheme();
+  const viewer = useViewerContext();
 
   const [profile, setProfile] = useState<PublicProfile | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [unavailable, setUnavailable] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [reportOpen, setReportOpen] = useState(false);
-  const blockInFlight = useRef(false);
+  const [overflowOpen, setOverflowOpen] = useState(false);
+
+  // Each load gets a number; leaving the screen (or loading again) retires the older ones.
+  const requestRef = useRef(0);
 
   const load = useCallback(async () => {
+    const request = (requestRef.current += 1);
+    const current = () => request === requestRef.current;
     setIsLoading(true);
     setError(null);
     setUnavailable(false);
     setProfile(null);
     try {
-      setProfile(await profileApi.getProfile(userId));
+      const loaded = await profileApi.getProfile(userId);
+      if (current()) setProfile(loaded);
     } catch (err) {
+      if (!current()) return;
       const status = (err as { response?: { status?: number } })?.response?.status;
       if (status === 404) setUnavailable(true);
       else setError('Failed to load this profile. Please try again.');
     } finally {
-      setIsLoading(false);
+      if (current()) setIsLoading(false);
     }
   }, [userId]);
 
   useEffect(() => {
     void load();
+    return () => {
+      requestRef.current += 1;
+    };
   }, [load]);
 
-  const handleBlock = () => {
-    if (!profile || blockInFlight.current) return;
-    Alert.alert(
-      'Block User',
-      `Block ${profile.displayName}? They won't be able to see your profile or contact you. You can unblock them in Settings.`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Block',
-          style: 'destructive',
-          onPress: async () => {
-            if (blockInFlight.current) return;
-            blockInFlight.current = true;
-            try {
-              await safetyApi.blockUser(profile.id);
-              track('block_submitted');
-              emitUserBlocked(profile.id);
-              navigation.goBack();
-            } catch (err) {
-              Alert.alert(
-                'Error',
-                getSafetyErrorMessage(err, 'Failed to block user. Please try again.'),
-              );
-            } finally {
-              blockInFlight.current = false;
-            }
-          },
-        },
-      ],
-    );
-  };
+  const story = useMemo(() => (profile ? toPublicStoryProfile(profile) : null), [profile]);
+  const reasons = useMemo(() => (story ? whyYouTwo(viewer, story) : []), [viewer, story]);
+
+  const centered = { flex: 1, backgroundColor: colors.bg, justifyContent: 'center' } as const;
 
   if (isLoading) {
     return (
-      <View style={styles.center}>
-        <ActivityIndicator size="large" color={COLORS.primary} />
+      <View
+        accessible
+        accessibilityLabel="Loading profile"
+        style={{ flex: 1, backgroundColor: colors.bg, padding: screenGutter }}
+      >
+        <Skeleton height={320} />
       </View>
     );
   }
 
-  if (unavailable || error || !profile) {
+  if (unavailable || error || !profile || !story) {
     return (
-      <View style={styles.center}>
-        <Text style={styles.message}>
-          {unavailable ? 'This profile is no longer available' : error}
-        </Text>
+      <View style={centered}>
         {unavailable ? (
-          <TouchableOpacity accessibilityRole="button" style={styles.button} onPress={() => navigation.goBack()}>
-            <Text style={styles.buttonText}>Go back</Text>
-          </TouchableOpacity>
+          <EmptyState
+            title="This profile is no longer available"
+            primaryAction={{ label: 'Go back', onPress: () => navigation.goBack() }}
+          />
         ) : (
-          <TouchableOpacity accessibilityRole="button" style={styles.button} onPress={load}>
-            <Text style={styles.buttonText}>Try Again</Text>
-          </TouchableOpacity>
+          <EmptyState
+            title={error ?? 'Failed to load this profile. Please try again.'}
+            primaryAction={{ label: 'Try again', onPress: () => void load() }}
+          />
         )}
       </View>
     );
   }
-
-  const photos = [...profile.photos].sort((a, b) => a.order - b.order);
-  const verified = profile.badges.includes('verified');
 
   return (
-    <View style={styles.container}>
-      <ScrollView contentContainerStyle={styles.content}>
-        {photos.length > 0 && (
-          <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false}>
-            {photos.map((photo, index) => (
-              <Image
-                key={photo.url}
-                source={{ uri: photo.url }}
-                style={styles.photo}
-                accessibilityLabel={`${profile.displayName} photo ${index + 1}`}
-              />
-            ))}
-          </ScrollView>
-        )}
-
-        <View style={styles.body}>
-          <View style={styles.nameRow}>
-            <Text style={styles.name}>{profile.displayName}</Text>
-            <Text style={styles.age}>, {profile.age}</Text>
-            {verified && (
-              <View style={styles.verifiedBadge} accessibilityLabel="Verified">
-                <Text style={styles.verifiedText}>Verified</Text>
-              </View>
-            )}
-          </View>
-
-          {profile.datingMode ? <IntentionBadge mode={profile.datingMode} size="md" /> : null}
-
-          {profile.bio ? <Text style={styles.bio}>{profile.bio}</Text> : null}
-
-          {profile.prompts.map((p) => (
-            <PromptCard key={p.id} promptAnswer={toPromptCardData(p)} />
-          ))}
-
-          <View style={styles.safetyRow}>
-            <TouchableOpacity
-              accessibilityRole="button"
-              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-              style={styles.safetyButton}
-              onPress={() => setReportOpen(true)}
-              accessibilityLabel="Report"
-            >
-              <Text style={styles.safetyText}>Report</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              accessibilityRole="button"
-              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-              style={styles.safetyButton}
-              onPress={handleBlock}
-              accessibilityLabel="Block"
-            >
-              <Text style={[styles.safetyText, styles.safetyDanger]}>Block</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </ScrollView>
-
-      <ReportModal
-        visible={reportOpen}
-        onClose={() => setReportOpen(false)}
-        onReported={() => {
-          setReportOpen(false);
-          emitUserBlocked(profile.id);
-          navigation.goBack();
-        }}
-        targetUserId={profile.id}
-        targetUserName={profile.displayName}
+    <View style={{ flex: 1, backgroundColor: colors.bg }}>
+      <ProfileStory
+        profile={story}
+        reasons={reasons}
+        insetTop={0}
+        onOverflow={() => setOverflowOpen(true)}
+      />
+      <SafetyOverflowSheet
+        visible={overflowOpen}
+        onClose={() => setOverflowOpen(false)}
+        userId={profile.id}
+        userName={profile.displayName}
+        onDone={() => navigation.goBack()}
       />
     </View>
   );
 };
-
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.background },
-  content: { paddingBottom: SPACING.xl },
-  center: {
-    flex: 1,
-    backgroundColor: COLORS.background,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: SPACING.lg,
-  },
-  message: { fontSize: FONT_SIZES.lg, color: COLORS.textPrimary, textAlign: 'center' },
-  button: {
-    marginTop: SPACING.md,
-    paddingVertical: SPACING.sm,
-    paddingHorizontal: SPACING.lg,
-    backgroundColor: COLORS.primary,
-    borderRadius: 12,
-  },
-  buttonText: { color: COLORS.textPrimary, fontWeight: '600' },
-  photo: { width: PHOTO_SIZE, height: PHOTO_SIZE * 1.2 },
-  body: { padding: SPACING.md },
-  nameRow: { flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', marginBottom: SPACING.sm },
-  name: { fontSize: FONT_SIZES.xxl, fontWeight: '700', color: COLORS.textPrimary },
-  age: { fontSize: FONT_SIZES.xl, color: COLORS.textSecondary },
-  verifiedBadge: {
-    marginLeft: SPACING.sm,
-    paddingHorizontal: SPACING.sm,
-    paddingVertical: 2,
-    borderRadius: 10,
-    backgroundColor: COLORS.primary + '30',
-  },
-  verifiedText: { fontSize: FONT_SIZES.xs, color: COLORS.primary, fontWeight: '600' },
-  bio: { fontSize: FONT_SIZES.md, color: COLORS.textPrimary, marginVertical: SPACING.md },
-  safetyRow: { flexDirection: 'row', justifyContent: 'center', marginTop: SPACING.lg },
-  safetyButton: { paddingVertical: SPACING.sm, paddingHorizontal: SPACING.lg },
-  safetyText: { fontSize: FONT_SIZES.md, color: COLORS.textSecondary },
-  safetyDanger: { color: COLORS.error },
-});

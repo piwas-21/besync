@@ -1,16 +1,17 @@
+// design: tokens-only
 /**
  * BeSync Intention Badge Component
  *
- * Visual pill badge displaying a user's dating intention.
- * Color-coded per intention type for instant visual recognition.
+ * Pill showing a user's dating intention, on the design tokens (one calm colour for every
+ * intention: the words carry the meaning, not a rainbow).
  *
  * @module Components
  */
 
 import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { View } from 'react-native';
 import { INTENTION_CONFIG, type DatingMode } from '../constants/intentionBadge';
-import { FONT_SIZES, SPACING } from '../constants';
+import { Text, useTheme } from '../design';
 
 interface IntentionBadgeProps {
   mode: string;
@@ -18,60 +19,27 @@ interface IntentionBadgeProps {
 }
 
 export const IntentionBadge: React.FC<IntentionBadgeProps> = ({ mode, size = 'sm' }) => {
+  const { colors, radius, space } = useTheme();
   const config = INTENTION_CONFIG[mode as DatingMode];
   if (!config) return null;
 
-  const isMd = size === 'md';
+  const label = size === 'md' ? config.label : config.shortLabel;
 
   return (
     <View
-      style={[
-        styles.badge,
-        { backgroundColor: config.bgColor },
-        isMd && styles.badgeMd,
-      ]}
+      accessible
+      accessibilityLabel={`Looking for: ${config.label}`}
+      style={{
+        alignSelf: 'flex-start',
+        backgroundColor: colors.primarySoft,
+        borderRadius: radius.full,
+        paddingHorizontal: size === 'md' ? space.md : space.sm,
+        paddingVertical: space.xxs,
+      }}
     >
-      <Text style={[styles.icon, isMd && styles.iconMd]}>{config.icon}</Text>
-      <Text
-        style={[
-          styles.label,
-          { color: config.color },
-          isMd && styles.labelMd,
-        ]}
-      >
-        {isMd ? config.label : config.shortLabel}
+      <Text variant={size === 'md' ? 'callout' : 'label'} color="onPrimarySoft">
+        {label}
       </Text>
     </View>
   );
 };
-
-const styles = StyleSheet.create({
-  badge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: SPACING.sm,
-    paddingVertical: 4,
-    borderRadius: 12,
-    gap: 4,
-  },
-  badgeMd: {
-    paddingHorizontal: SPACING.md,
-    paddingVertical: SPACING.xs,
-    borderRadius: 16,
-    gap: SPACING.xs,
-  },
-  icon: {
-    fontSize: 12,
-  },
-  iconMd: {
-    fontSize: 16,
-  },
-  label: {
-    fontSize: FONT_SIZES.xs,
-    fontWeight: '600',
-  },
-  labelMd: {
-    fontSize: FONT_SIZES.sm,
-    fontWeight: '700',
-  },
-});
