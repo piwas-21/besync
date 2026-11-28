@@ -265,6 +265,13 @@ export class ChatService {
       this.getBlockedPeerIds(userId),
     ]);
 
+    if (matches.length >= limit) {
+      // The list was cut at the limit; no paging yet (decision 2026-11-28). No user id in the log.
+      this.logger.warn(
+        `getUserConversations hit its limit (${limit}); the conversation list may be truncated`
+      );
+    }
+
     return matches
       .filter((m) => m.conversation)
       .filter((m) => !blockedIds.has(m.user1Id === userId ? m.user2Id : m.user1Id))

@@ -2,7 +2,7 @@
  * Safety Service - unit tests
  */
 
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Logger, NotFoundException } from '@nestjs/common';
 import { SafetyService } from './safety.service';
 import { SafetyEventsService } from './safety-events.service';
 import { ModerationActionDto, ReportReasonDto, ReviewStatusDto } from '../dto/safety.dto';
@@ -125,6 +125,22 @@ describe('SafetyService', () => {
         take: 200,
       });
       expect(prisma.block.findMany.mock.calls[1][0].take).toBe(5);
+    });
+
+    it('warns without user ids when the list hits its limit, and stays quiet below it', async () => {
+      const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+      const row = { blockedUserId: OTHER, createdAt: CREATED, blocked: { profile: null } };
+      prisma.block.findMany.mockResolvedValue([row, row]);
+
+      await service.listBlocks(ME, 2);
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(String(warn.mock.calls[0]?.[0])).toContain('limit (2)');
+      expect(String(warn.mock.calls[0]?.[0])).not.toContain(ME);
+
+      warn.mockClear();
+      await service.listBlocks(ME, 3);
+      expect(warn).not.toHaveBeenCalled();
+      warn.mockRestore();
     });
   });
 
