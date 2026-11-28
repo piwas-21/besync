@@ -5,6 +5,8 @@
  */
 
 import { Test, TestingModule } from '@nestjs/testing';
+import { ConflictException } from '@nestjs/common';
+import { YourTurnService } from '../../communication/services/your-turn.service';
 import { DiscoveryController } from './discovery.controller';
 import { DiscoveryService } from '../services/discovery.service';
 import { JwtAuthGuard } from '../../identity/guards/jwt-auth.guard';
@@ -16,6 +18,8 @@ const mockDiscoveryService = {
   getSentLikes: jest.fn(),
   passProfile: jest.fn(),
 };
+
+const mockYourTurn = { assertBelowCap: jest.fn() };
 
 const mockReq = {
   user: { sub: 'user-123', email: 'test@besync.app', isPremium: false },
@@ -33,13 +37,37 @@ describe('DiscoveryController', () => {
 
     const module: TestingModule = await Test.createTestingModule({
       controllers: [DiscoveryController],
-      providers: [{ provide: DiscoveryService, useValue: mockDiscoveryService }],
+      providers: [
+        { provide: DiscoveryService, useValue: mockDiscoveryService },
+        { provide: YourTurnService, useValue: mockYourTurn },
+      ],
     })
       .overrideGuard(JwtAuthGuard)
       .useValue({ canActivate: () => true })
       .compile();
 
     controller = module.get<DiscoveryController>(DiscoveryController);
+  });
+
+  it('likeProfile is refused with 409 YOUR_TURN_LIMIT at the cap and never reaches the service', async () => {
+    mockYourTurn.assertBelowCap.mockRejectedValueOnce(
+      new ConflictException({ code: 'YOUR_TURN_LIMIT', yourTurnCount: 6, cap: 6 })
+    );
+
+    await expect(
+      controller.likeProfile(mockReq as never, { toUserId: 'user-9' } as never)
+    ).rejects.toMatchObject({ status: 409 });
+    expect(mockYourTurn.assertBelowCap).toHaveBeenCalledWith('user-123');
+    expect(mockDiscoveryService.likeProfile).not.toHaveBeenCalled();
+  });
+
+  it('likeProfile goes through below the cap', async () => {
+    mockYourTurn.assertBelowCap.mockResolvedValueOnce(undefined);
+    mockDiscoveryService.likeProfile.mockResolvedValue({ success: true, isMatch: false });
+
+    await controller.likeProfile(mockReq as never, { toUserId: 'user-9' } as never);
+
+    expect(mockDiscoveryService.likeProfile).toHaveBeenCalled();
   });
 
   it('should be defined', () => {

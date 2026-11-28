@@ -11,7 +11,10 @@ import {
   Controller,
   Get,
   Post,
+  Body,
   Param,
+  HttpCode,
+  HttpStatus,
   ParseUUIDPipe,
   Query,
   UseGuards,
@@ -21,7 +24,9 @@ import { ApiTags, ApiOperation, ApiBearerAuth, ApiResponse, ApiParam } from '@ne
 import { JwtAuthGuard } from '../../identity/guards/jwt-auth.guard';
 import type { AuthenticatedRequest } from '../../identity/types/authenticated-request';
 import { ChatService } from '../services/chat.service';
-import { GetMessagesQueryDto } from '../dto';
+import { YourTurnService } from '../services/your-turn.service';
+import { ChatGateway } from '../gateways/chat.gateway';
+import { CloseConversationDto, GetMessagesQueryDto } from '../dto';
 import { ListLimitQueryDto } from '../../../common/pagination/list-limit-query.dto';
 
 @ApiTags('Chat')
@@ -29,7 +34,11 @@ import { ListLimitQueryDto } from '../../../common/pagination/list-limit-query.d
 @UseGuards(JwtAuthGuard)
 @ApiBearerAuth()
 export class ChatController {
-  constructor(private readonly chatService: ChatService) {}
+  constructor(
+    private readonly chatService: ChatService,
+    private readonly yourTurn: YourTurnService,
+    private readonly gateway: ChatGateway
+  ) {}
 
   @Get('conversations')
   @ApiOperation({ summary: 'Get user conversations' })
@@ -39,6 +48,16 @@ export class ChatController {
   })
   async getConversations(@Request() req: AuthenticatedRequest, @Query() query: ListLimitQueryDto) {
     return this.chatService.getUserConversations(req.user.sub, query.limit);
+  }
+
+  @Get('your-turn')
+  @ApiOperation({
+    summary:
+      'How many conversations wait for the user, and the cap (likes and Sync Signals stop at it)',
+  })
+  @ApiResponse({ status: 200, description: '{ yourTurnCount, yourTurnCap }' })
+  async getYourTurn(@Request() req: AuthenticatedRequest) {
+    return this.yourTurn.getStatus(req.user.sub);
   }
 
   @Get('conversations/:conversationId/messages')
@@ -59,6 +78,29 @@ export class ChatController {
       query.before,
       query.beforeCreatedAt
     );
+  }
+
+  @Post('conversations/:conversationId/close')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary:
+      'Close a conversation kindly: one final fixed message, then closed for both (no block)',
+  })
+  @ApiParam({ name: 'conversationId', description: 'Conversation UUID' })
+  @ApiResponse({ status: 200, description: '{ conversationId, closedBy, message }' })
+  @ApiResponse({ status: 404, description: 'Unknown, foreign or already closed conversation' })
+  async closeConversation(
+    @Request() req: AuthenticatedRequest,
+    @Param('conversationId', ParseUUIDPipe) conversationId: string,
+    @Body() dto: CloseConversationDto
+  ) {
+    const { recipientId, ...closed } = await this.chatService.closeConversation(
+      req.user.sub,
+      conversationId,
+      dto.messageKey
+    );
+    this.gateway.emitConversationClosed(closed, recipientId);
+    return closed;
   }
 
   @Post('conversations/:matchId')

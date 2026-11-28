@@ -586,7 +586,7 @@ describe('ChatService', () => {
       await service.getUserConversations(mockUserId, 7);
 
       expect((findManySpy.mock.calls[0]![0] as any).take).toBe(100);
-      expect((findManySpy.mock.calls[1]![0] as any).take).toBe(7);
+      expect((findManySpy.mock.calls[2]![0] as any).take).toBe(7);
     });
 
     it('should_exclude_non_active_participants_in_the_query', async () => {
@@ -643,7 +643,7 @@ describe('ChatService', () => {
       expect(result[0]!.lastMessage?.content).toBe('Hello!');
     });
 
-    it('should_only_return_active_matches', async () => {
+    it('should_only_return_active_or_closed_kindly_matches', async () => {
       // Arrange
       const findManySpy = jest.spyOn(prisma.match, 'findMany').mockResolvedValue([]);
 
@@ -651,8 +651,10 @@ describe('ChatService', () => {
       await service.getUserConversations(mockUserId);
 
       // Assert
-      const findManyCall = findManySpy.mock.calls[0]![0] as { where: { status: string } };
+      const findManyCall = findManySpy.mock.calls[0]![0] as { where: { status: unknown } };
       expect(findManyCall.where.status).toBe('ACTIVE');
+      const closedCall = findManySpy.mock.calls[1]![0] as { where: { status: unknown } };
+      expect(closedCall.where.status).toBe('UNMATCHED');
     });
 
     it('should_return_empty_array_when_no_conversations', async () => {

@@ -2,7 +2,31 @@
  * Notification content - privacy and naming rules
  */
 
-import { NotificationType, buildPushContent, firstName } from './notification-content';
+import {
+  NotificationType,
+  PREFERENCE_KEY,
+  buildPushContent,
+  firstName,
+} from './notification-content';
+
+describe('QUIET_REMINDER content', () => {
+  it('names the person waiting, has no message text, and follows the message opt-out', () => {
+    const content = buildPushContent(
+      NotificationType.QUIET_REMINDER,
+      { otherUserId: 'u2', conversationId: 'c1' },
+      'Lotte'
+    );
+
+    expect(content.body).toBe('Lotte is waiting for your reply — answer or close kindly.');
+    expect(content.data).toEqual({
+      type: 'QUIET_REMINDER',
+      otherUserId: 'u2',
+      otherUserName: 'Lotte',
+      conversationId: 'c1',
+    });
+    expect(PREFERENCE_KEY[NotificationType.QUIET_REMINDER]).toBe('newMessage');
+  });
+});
 
 describe('firstName', () => {
   it.each([

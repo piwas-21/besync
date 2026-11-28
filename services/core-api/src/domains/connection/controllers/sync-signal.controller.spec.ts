@@ -6,12 +6,16 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { SyncSignalController } from './sync-signal.controller';
 import { SyncSignalService } from '../services/sync-signal.service';
 import { JwtAuthGuard } from '../../identity/guards/jwt-auth.guard';
+import { ConflictException } from '@nestjs/common';
+import { YourTurnService } from '../../communication/services/your-turn.service';
 
 const mockSyncSignalService = {
   sendSignal: jest.fn(),
   getReceivedSignals: jest.fn(),
   getRemainingSignals: jest.fn(),
 };
+
+const mockYourTurn = { assertBelowCap: jest.fn() };
 
 const freeReq: any = { user: { sub: 'user-1', email: 'a@besync.app', isPremium: false } };
 const premiumReq: any = { user: { sub: 'user-2', email: 'b@besync.app', isPremium: true } };
@@ -24,7 +28,10 @@ describe('SyncSignalController', () => {
 
     const module: TestingModule = await Test.createTestingModule({
       controllers: [SyncSignalController],
-      providers: [{ provide: SyncSignalService, useValue: mockSyncSignalService }],
+      providers: [
+        { provide: SyncSignalService, useValue: mockSyncSignalService },
+        { provide: YourTurnService, useValue: mockYourTurn },
+      ],
     })
       .overrideGuard(JwtAuthGuard)
       .useValue({ canActivate: () => true })
@@ -53,6 +60,18 @@ describe('SyncSignalController', () => {
       'A thoughtful note',
       true
     );
+  });
+
+  it('refuses with 409 YOUR_TURN_LIMIT before sending when the cap is reached', async () => {
+    mockYourTurn.assertBelowCap.mockRejectedValueOnce(
+      new ConflictException({ code: 'YOUR_TURN_LIMIT', yourTurnCount: 6, cap: 6 })
+    );
+
+    await expect(
+      controller.sendSignal(freeReq, { toUserId: 'user-9', message: 'A thoughtful note' })
+    ).rejects.toMatchObject({ status: 409 });
+    expect(mockYourTurn.assertBelowCap).toHaveBeenCalledWith('user-1');
+    expect(mockSyncSignalService.sendSignal).not.toHaveBeenCalled();
   });
 
   it('getRemainingSignals reports 1/day for free and 5/day for premium', async () => {

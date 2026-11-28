@@ -33,7 +33,13 @@ import {
   AppVersionPolicy,
 } from '../../../common/app-version/app-version.policy';
 import { NotificationsService } from '../../notifications/services/notifications.service';
-import { SendMessageDto, MarkReadDto, TypingIndicatorDto, JoinConversationDto } from '../dto';
+import {
+  SendMessageDto,
+  MarkReadDto,
+  TypingIndicatorDto,
+  JoinConversationDto,
+  ConversationClosedDto,
+} from '../dto';
 
 /** Message of a caught value, when it has one (caught values are `unknown`). */
 function messageOf(error: unknown): string | undefined {
@@ -57,6 +63,8 @@ export const WS_EVENTS = {
   USER_TYPING: 'user_typing',
   USER_ONLINE: 'user_online',
   USER_OFFLINE: 'user_offline',
+  /** T-073: `{ conversationId, closedBy, message }`: the conversation was closed kindly. */
+  CONVERSATION_CLOSED: 'conversation_closed',
   ERROR: 'error',
 } as const;
 
@@ -445,6 +453,24 @@ export class ChatGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
       return this.server.local.in(room).fetchSockets();
     } finally {
       if (timer) clearTimeout(timer);
+    }
+  }
+
+  /**
+   * A conversation was closed kindly: both users (every socket, also outside the room) and the
+   * conversation room get the final message and the closed state. Never throws.
+   */
+  emitConversationClosed(payload: ConversationClosedDto, recipientId: string) {
+    try {
+      this.server
+        .to([
+          `conversation:${payload.conversationId}`,
+          `user:${recipientId}`,
+          `user:${payload.closedBy}`,
+        ])
+        .emit(WS_EVENTS.CONVERSATION_CLOSED, payload);
+    } catch (error) {
+      this.logger.warn(`Conversation-closed emit failed: ${messageOf(error)}`);
     }
   }
 
