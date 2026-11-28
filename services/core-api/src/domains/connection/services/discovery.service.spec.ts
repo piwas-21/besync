@@ -5,7 +5,7 @@
  */
 
 import { Test, TestingModule } from '@nestjs/testing';
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Logger, NotFoundException } from '@nestjs/common';
 import { DiscoveryService } from './discovery.service';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 import { NotificationsService } from '../../notifications/services/notifications.service';
@@ -352,15 +352,30 @@ describe('DiscoveryService', () => {
         mockPrisma.profile.findUnique.mockResolvedValue({ voiceNoteUrl: 'https://cdn/v.m4a' });
       });
 
-      it('old body (no content) still works and writes no content columns', async () => {
+      it('old body (no content) still works and stores a whole-profile like', async () => {
         const result = await service.likeProfile('user-me', 'user-target');
 
         expect(result).toEqual({ success: true, isMatch: false });
         const arg = mockPrisma.like.upsert.mock.calls[0][0];
-        expect(arg.create).not.toHaveProperty('note');
-        expect(arg.create).not.toHaveProperty('targetType');
-        expect(arg.update).not.toHaveProperty('privateNote');
+        const empty = { targetType: null, targetId: null, note: null, privateNote: null };
+        expect(arg.create).toMatchObject(empty);
+        expect(arg.update).toMatchObject(empty);
         expect(mockPrisma.photo.findFirst).not.toHaveBeenCalled();
+      });
+
+      it('a repeated like overwrites all content fields and resets createdAt', async () => {
+        const before = Date.now();
+        await service.likeProfile('user-me', 'user-target', { note: 'Only a note' });
+
+        const arg = mockPrisma.like.upsert.mock.calls[0][0];
+        expect(arg.update).toMatchObject({
+          note: 'Only a note',
+          targetType: null,
+          targetId: null,
+          privateNote: null,
+        });
+        expect(arg.update.createdAt.getTime()).toBeGreaterThanOrEqual(before);
+        expect(arg.update.expiresAt.getTime()).toBeGreaterThan(before);
       });
 
       it('stores the target and both notes', async () => {
@@ -497,6 +512,46 @@ describe('DiscoveryService', () => {
       beforeEach(() => {
         mockPrisma.block.findMany.mockResolvedValue([]);
       });
+
+      it('sent likes skip blocked, deactivated and deleted recipients', async () => {
+        mockPrisma.block.findMany.mockResolvedValue([
+          { blockerUserId: 'user-me', blockedUserId: 'user-blocked' },
+        ]);
+        mockPrisma.like.findMany.mockResolvedValue([]);
+
+        await service.getSentLikes('user-me');
+
+        const where = mockPrisma.like.findMany.mock.calls[0][0].where;
+        expect(where.toUserId).toEqual({ notIn: ['user-blocked'] });
+        expect(where.toUser).toEqual({ accountStatus: 'ACTIVE', deletedAt: null });
+      });
+
+      it.each(['getReceivedLikes', 'getSentLikes'] as const)(
+        '%s warns without user ids when the list hits the cap',
+        async (method) => {
+          const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+          mockPrisma.like.findMany.mockResolvedValue(
+            Array.from({ length: 100 }, (_, i) => ({
+              id: `l${i}`,
+              fromUserId: 'user-a',
+              toUserId: 'user-a',
+              createdAt: new Date(),
+              expiresAt: new Date(),
+              targetType: null,
+              targetId: null,
+              note: null,
+              privateNote: null,
+            }))
+          );
+
+          await service[method]('user-me');
+
+          expect(warn).toHaveBeenCalledTimes(1);
+          expect(String(warn.mock.calls[0]?.[0])).toContain('limit (100)');
+          expect(String(warn.mock.calls[0]?.[0])).not.toContain('user-me');
+          warn.mockRestore();
+        }
+      );
 
       it('received likes select target and note but never privateNote', async () => {
         mockPrisma.like.findMany.mockResolvedValue([

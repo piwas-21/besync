@@ -221,11 +221,15 @@ export class DiscoveryService {
     // Create the like with 72h expiry (Feature 9)
     const expiresAt = new Date(Date.now() + 72 * 60 * 60 * 1000);
 
-    // A repeated like replaces only the content fields it actually sends.
+    // A repeated like is a fresh like: all content fields are overwritten (null when absent)
+    // and createdAt restarts, so an old target or note never resurfaces.
+    const now = new Date();
     const contentFields = {
-      ...(target ? { targetType: target.type, targetId: target.id } : {}),
-      ...(content.note !== undefined ? { note: content.note } : {}),
-      ...(content.privateNote !== undefined ? { privateNote: content.privateNote } : {}),
+      targetType: target?.type ?? null,
+      targetId: target?.id ?? null,
+      note: content.note ?? null,
+      privateNote: content.privateNote ?? null,
+      createdAt: now,
     };
 
     const ownLike = await this.prisma.like.upsert({
@@ -371,6 +375,7 @@ export class DiscoveryService {
       orderBy: { createdAt: 'desc' },
       take: LIKES_LIST_LIMIT,
     });
+    this.warnIfCapped('getReceivedLikes', likes.length);
     return {
       likes: likes.map((l) => ({
         id: l.id,
@@ -387,8 +392,14 @@ export class DiscoveryService {
    * The user's own live likes, including the private note only the liker may read.
    */
   async getSentLikes(userId: string) {
+    const blockedIds = await this.getBlockedUserIds(userId);
     const likes = await this.prisma.like.findMany({
-      where: { fromUserId: userId, expiresAt: { gt: new Date() } },
+      where: {
+        fromUserId: userId,
+        expiresAt: { gt: new Date() },
+        toUserId: { notIn: blockedIds },
+        toUser: { accountStatus: 'ACTIVE', deletedAt: null },
+      },
       select: {
         id: true,
         toUserId: true,
@@ -402,6 +413,7 @@ export class DiscoveryService {
       orderBy: { createdAt: 'desc' },
       take: LIKES_LIST_LIMIT,
     });
+    this.warnIfCapped('getSentLikes', likes.length);
     return {
       likes: likes.map((l) => ({
         id: l.id,
@@ -454,6 +466,13 @@ export class DiscoveryService {
           });
     if (!found) throw this.invalidTarget();
     return { type: targetType, id: targetId };
+  }
+
+  /** List cut at the cap; no paging yet. No user id in the log. */
+  private warnIfCapped(method: string, count: number): void {
+    if (count >= LIKES_LIST_LIMIT) {
+      this.logger.warn(`${method} hit its limit (${LIKES_LIST_LIMIT}); the list may be truncated`);
+    }
   }
 
   private invalidTarget(): BadRequestException {

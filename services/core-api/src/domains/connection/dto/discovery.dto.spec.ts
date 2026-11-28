@@ -77,8 +77,27 @@ describe('LikeProfileDto', () => {
       expect(await props({ [field]: 'x'.repeat(300) })).toHaveLength(0);
     });
 
-    it.each(['note', 'privateNote'])('rejects a blank %s', async (field) => {
-      expect(await props({ [field]: '   ' })).toContain(field);
+    it.each(['note', 'privateNote'])('treats a blank %s as absent', async (field) => {
+      const dto = plainToInstance(LikeProfileDto, { ...base, [field]: ' \u200B\u0000  ' });
+      expect(await validate(dto)).toHaveLength(0);
+      expect(dto[field as 'note']).toBeUndefined();
+    });
+
+    it('counts code points, not UTF-16 units (emoji and variation selectors)', async () => {
+      const heart = '\u2764\uFE0F'; // 2 code points, 2 units
+      const emoji = '\u{1F600}'; // 1 code point, 2 units
+      expect(await props({ note: emoji.repeat(300) })).toHaveLength(0);
+      expect(await props({ note: emoji.repeat(301) })).toContain('note');
+      expect(await props({ privateNote: heart.repeat(150) })).toHaveLength(0);
+      expect(await props({ privateNote: heart.repeat(151) })).toContain('privateNote');
+    });
+
+    it('strips bidi, zero-width and control characters; U+2028/2029 become newlines', () => {
+      const dto = plainToInstance(LikeProfileDto, {
+        ...base,
+        note: 'a\u202Eb\u200Bc\u2060d\uFEFFe\u2066f\u2069g\u0085h\ri\tj\u2028k\u2029l\nm',
+      });
+      expect(dto.note).toBe('abcdefghi\tj\nk\nl\nm');
     });
 
     it('trims and strips control characters', () => {
