@@ -6,6 +6,7 @@ All notable changes to BeSync are documented here. Format: [Keep a Changelog](ht
 
 ### Added
 
+- Mobile: chat history paging is on. Scrolling up loads older messages through the server's (createdAt, id) keyset cursor, merged without duplicates and in the server's order (T-065).
 - Removed unfinished stubs from the release path: `GET /users/:id` and `DELETE /users/:id` (they answered 200 "Not implemented yet"; account deletion runs through the GDPR flow) and the Settings rows that did nothing (Show Distance, Dating Preferences, Change Email, Change Password) (T-063).
 - Backend: a warn log without user ids when the blocked-users (200) or conversation (100) list hits its cap; no paging for beta (T-062).
 - Mobile: `expo-system-ui` so Android honours `userInterfaceStyle: light` (T-061).
