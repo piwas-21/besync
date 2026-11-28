@@ -541,6 +541,45 @@ describe('useChatThread closed chats and date-plan messages', () => {
     expect(result.current.blockedReason).toBeNull();
   });
 
+  it('sends nothing and no typing indicator once the chat is closed', async () => {
+    joinOk();
+    const { result } = renderHook(() => useChatThread('conv-1', 'me', true));
+    await advance(0);
+    mockEmitWithAck.mockClear();
+    mockSocket.emit.mockClear();
+
+    let sent = true;
+    await act(async () => {
+      sent = await result.current.sendMessage('hello?');
+    });
+    act(() => result.current.notifyTyping(true));
+
+    expect(sent).toBe(false);
+    expect(mockEmitWithAck.mock.calls.filter((c) => c[1] === 'send_message')).toHaveLength(0);
+    expect(mockSocket.emit.mock.calls.filter((c) => c[0] === 'typing')).toHaveLength(0);
+  });
+
+  it('stops sending after a live conversation_closed', async () => {
+    joinOk();
+    const { result } = renderHook(() => useChatThread('conv-1', 'me'));
+    await advance(0);
+    act(() =>
+      handlerFor('conversation_closed')({
+        conversationId: 'conv-1',
+        closedBy: 'other',
+        message: goodbye,
+      })
+    );
+    mockEmitWithAck.mockClear();
+
+    let sent = true;
+    await act(async () => {
+      sent = await result.current.sendMessage('too late');
+    });
+    expect(sent).toBe(false);
+    expect(mockEmitWithAck.mock.calls.filter((c) => c[1] === 'send_message')).toHaveLength(0);
+  });
+
   it('adds a date-plan system message once, also across a reconnect catch-up', async () => {
     joinOk();
     const { chatApi } = jest.requireMock('../../api');

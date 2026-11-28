@@ -23,7 +23,11 @@ const FEATURES = path.join(SRC, 'features');
 const MARKER = '// design: tokens-only';
 const HEX_COLOR = /^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
 const FUNCTIONAL_COLOR = /\b(?:rgb|rgba|hsl|hsla)\s*\(/i;
-const TYPE_SIZE_PROPS = new Set(['fontSize', 'lineHeight']);
+/** A hex colour anywhere in a template's static text (`border: 1px solid #fff`). */
+const EMBEDDED_HEX = /#(?:[0-9a-f]{8}|[0-9a-f]{6}|[0-9a-f]{3,4})\b/i;
+/** `fontSize: 14` written inside a string or template. */
+const EMBEDDED_TYPE_SIZE = /\b(?:fontSize|lineHeight)\s*:\s*-?\d/;
+const TYPE_SIZE_PROPS =new Set(['fontSize', 'lineHeight']);
 
 interface Violation {
   line: number;
@@ -44,11 +48,25 @@ function findTokenViolations(text: string, fileName = 'file.tsx'): Violation[] {
     (tsl.isPrefixUnaryExpression(node) && tsl.isNumericLiteral(node.operand));
 
   const visit = (node: ts.Node): void => {
-    if (tsl.isStringLiteral(node) || tsl.isNoSubstitutionTemplateLiteral(node)) {
+    if (tsl.isStringLiteral(node)) {
+      // A plain string is a colour only as a whole ("#fff"): "see #123" is copy, not a style.
       const value = node.text.trim();
       if (HEX_COLOR.test(value) || FUNCTIONAL_COLOR.test(value)) {
         at(node, `colour literal "${value}": use a colour role from useTheme()`);
       }
+      if (EMBEDDED_TYPE_SIZE.test(value)) at(node, 'type size inside a string: use a type role');
+    }
+    // A template is built to be a style string, so its static parts are searched as a whole.
+    if (tsl.isNoSubstitutionTemplateLiteral(node) || tsl.isTemplateExpression(node)) {
+      const parts = tsl.isTemplateExpression(node)
+        ? [node.head.text, ...node.templateSpans.map((span) => span.literal.text)]
+        : [node.text];
+      const text = parts.join(' ');
+      const colour = EMBEDDED_HEX.exec(text)?.[0] ?? FUNCTIONAL_COLOR.exec(text)?.[0];
+      if (colour) {
+        at(node, `colour literal "${colour}" in a template: use a colour role from useTheme()`);
+      }
+      if (EMBEDDED_TYPE_SIZE.test(text)) at(node, 'type size inside a template: use a type role');
     }
     if (
       tsl.isPropertyAssignment(node) &&
@@ -118,6 +136,27 @@ describe('design token guard: rule', () => {
 
   it.each(['rgba(0, 0, 0, 0.5)', 'rgb(1,2,3)', 'hsl(10 20% 30%)'])('flags %s', (value) => {
     expect(findTokenViolations(`const c = { backgroundColor: "${value}" };`)).toHaveLength(1);
+  });
+
+  it.each([
+    'const a = `#ff0000`;',
+    'const a = `border: 1px solid #FFF`;',
+    'const a = `color: ${c}; background: #FF00FF80`;',
+    'const a = `rgba(0, 0, 0, ${alpha})`;',
+    'const a = `rgb(${r}, 0, 0)`;',
+    'const a = `fontSize: 14`;',
+    'const a = `font: ${x}; lineHeight: 20`;',
+  ])('flags a template literal: %s', (code) => {
+    expect(findTokenViolations(code)).toHaveLength(1);
+  });
+
+  it('flags a type size written inside a plain string', () => {
+    expect(findTokenViolations("const a = 'fontSize: 14';")).toHaveLength(1);
+  });
+
+  it('accepts templates without colour or type-size literals', () => {
+    const ok = 'const a = `Hello ${name}`; const b = `item ${id} of ${n}`; const c = `${x}px`;';
+    expect(findTokenViolations(ok)).toEqual([]);
   });
 
   it('reports the line of the violation', () => {

@@ -177,6 +177,19 @@ export function useChatThread(
   const canWatch = useCallback(() => appActiveRef.current && focusedRef.current, []);
   messagesRef.current = messages;
 
+  // Read-only: told by the caller, by a live event / refused send, or proven by the goodbye in
+  // the history (covers a close that happened while this device was offline).
+  const closed = useMemo(
+    () =>
+      initiallyClosed ||
+      closedLive ||
+      messages.some((m) => !!m.systemKey && CLOSE_SYSTEM_KEYS.has(m.systemKey)),
+    [initiallyClosed, closedLive, messages]
+  );
+  // A ref, so sendMessage / notifyTyping keep their identity and still see the latest state.
+  const closedRef = useRef(closed);
+  closedRef.current = closed;
+
   const block = useCallback((reason: string) => {
     blockedRef.current = true;
     setBlockedReason(reason);
@@ -579,7 +592,8 @@ export function useChatThread(
     async (content: string): Promise<boolean> => {
       const text = content.trim();
       const sock = socketRef.current;
-      if (!text || blockedRef.current) return false;
+      // A closed chat is read-only: nothing is sent (the server would refuse it anyway).
+      if (!text || blockedRef.current || closedRef.current) return false;
       if (!sock?.connected || !joinedRef.current) {
         // No REST send endpoint exists, so sending requires the socket.
         setError("You're offline. Reconnecting...");
@@ -611,7 +625,7 @@ export function useChatThread(
   const notifyTyping = useCallback(
     (isTyping: boolean) => {
       const sock = socketRef.current;
-      if (!sock?.connected || blockedRef.current) return;
+      if (!sock?.connected || blockedRef.current || closedRef.current) return;
       if (typingIdleRef.current) clearTimeout(typingIdleRef.current);
       if (isTyping) {
         if (!isTypingSentRef.current) {
@@ -625,16 +639,6 @@ export function useChatThread(
       }
     },
     [conversationId]
-  );
-
-  // Read-only: told by the caller, by a live event / refused send, or proven by the goodbye in
-  // the history (covers a close that happened while this device was offline).
-  const closed = useMemo(
-    () =>
-      initiallyClosed ||
-      closedLive ||
-      messages.some((m) => !!m.systemKey && CLOSE_SYSTEM_KEYS.has(m.systemKey)),
-    [initiallyClosed, closedLive, messages]
   );
 
   return {

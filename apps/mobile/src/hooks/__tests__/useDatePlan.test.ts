@@ -1,6 +1,20 @@
+import { AppState } from 'react-native';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 
-const mockSocket = { on: jest.fn(), off: jest.fn() };
+const newSocket = () => ({ on: jest.fn(), off: jest.fn() });
+let mockSocket = newSocket();
+const mockFocusHandlers: (() => void)[] = [];
+const mockNavigation = {
+  addListener: (event: string, cb: () => void) => {
+    if (event === 'focus') mockFocusHandlers.push(cb);
+    return () => {
+      const i = mockFocusHandlers.indexOf(cb);
+      if (i >= 0) mockFocusHandlers.splice(i, 1);
+    };
+  },
+};
+
+jest.mock('@react-navigation/native', () => ({ useNavigation: () => mockNavigation }));
 
 jest.mock('../../api/datePlan', () => ({
   datePlanApi: {
@@ -43,13 +57,15 @@ const plan = (extra: Record<string, unknown> = {}) => ({
 const availability = { myDates: ['2026-12-05'], overlap: ['2026-12-05'] };
 const apiError = (status: number, code: string) => ({ response: { status, data: { code } } });
 
-const socketHandler = () => {
-  const calls = mockSocket.on.mock.calls.filter((c: unknown[]) => c[0] === 'date_plan_updated');
+const socketHandler = (sock: ReturnType<typeof newSocket> = mockSocket) => {
+  const calls = sock.on.mock.calls.filter((c: unknown[]) => c[0] === 'date_plan_updated');
   return calls[calls.length - 1][1] as (payload: unknown) => void;
 };
 
 const render = (myUserId: string | undefined = 'me') =>
   renderHook(() => useDatePlan('c1', myUserId));
+
+let appStateHandler: ((state: string) => void) | undefined;
 
 /** Rendered and loaded, with the socket listener attached. */
 const renderLoaded = async (myUserId: string | undefined = 'me') => {
@@ -61,6 +77,13 @@ const renderLoaded = async (myUserId: string | undefined = 'me') => {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockSocket = newSocket();
+  mockFocusHandlers.length = 0;
+  appStateHandler = undefined;
+  jest.spyOn(AppState, 'addEventListener').mockImplementation(((_: string, h: (s: string) => void) => {
+    appStateHandler = h;
+    return { remove: jest.fn() };
+  }) as unknown as typeof AppState.addEventListener);
   mockApi.getAvailability.mockResolvedValue(availability);
   mockApi.getPlan.mockResolvedValue(plan());
 });
@@ -122,6 +145,110 @@ describe('useDatePlan socket updates', () => {
 
     unmount();
     expect(mockSocket.off).toHaveBeenCalledWith('date_plan_updated', expect.any(Function));
+  });
+});
+
+describe('useDatePlan socket replacement (stacked threads)', () => {
+  it('binds the listeners again to the new socket on focus and reloads the plan', async () => {
+    const { result } = await renderLoaded();
+    const first = mockSocket;
+
+    // Thread B opened and unmounted: the shared socket was dropped and is rebuilt on demand.
+    mockSocket = newSocket();
+    mockApi.getPlan.mockClear();
+    mockApi.getPlan.mockResolvedValue(plan({ place: 'Reloaded' }));
+    await act(async () => mockFocusHandlers.forEach((h) => h()));
+
+    expect(first.off).toHaveBeenCalledWith('date_plan_updated', expect.any(Function));
+    expect(mockSocket.on).toHaveBeenCalledWith('date_plan_updated', expect.any(Function));
+    await waitFor(() => expect(result.current.plan?.place).toBe('Reloaded'));
+
+    act(() =>
+      socketHandler()({ conversationId: 'c1', plan: plan({ state: 'CONFIRMED', place: 'Park' }) })
+    );
+    expect(result.current.plan).toMatchObject({ state: 'CONFIRMED', place: 'Park' });
+  });
+
+  it('binds again when the app returns to the foreground', async () => {
+    await renderLoaded();
+    mockSocket = newSocket();
+    await act(async () => appStateHandler?.('active'));
+    expect(mockSocket.on).toHaveBeenCalledWith('date_plan_updated', expect.any(Function));
+  });
+
+  it('does not bind twice to the same socket', async () => {
+    await renderLoaded();
+    await act(async () => mockFocusHandlers.forEach((h) => h()));
+    const bound = mockSocket.on.mock.calls.filter((c: unknown[]) => c[0] === 'date_plan_updated');
+    expect(bound).toHaveLength(1);
+  });
+
+  it('removes the focus listener on unmount', async () => {
+    const { unmount } = await renderLoaded();
+    expect(mockFocusHandlers).toHaveLength(1);
+    unmount();
+    expect(mockFocusHandlers).toHaveLength(0);
+  });
+});
+
+describe('useDatePlan in-flight guard', () => {
+  it('sends one request for a double tap', async () => {
+    mockApi.getPlan.mockResolvedValue(null);
+    const { result } = await renderLoaded();
+    let resolve!: (v: unknown) => void;
+    mockApi.propose.mockImplementation(() => new Promise((r) => (resolve = r)));
+    const input = { date: '2026-12-05', time: '19:30', place: 'Cafe' };
+
+    let results: boolean[] = [];
+    await act(async () => {
+      const first = result.current.propose(input);
+      const second = result.current.propose(input);
+      resolve({ plan: plan({ proposedBy: 'me' }) });
+      results = await Promise.all([first, second]);
+    });
+
+    expect(mockApi.propose).toHaveBeenCalledTimes(1);
+    expect(results).toEqual([true, false]);
+    expect(result.current.busy).toBe(false);
+  });
+
+  it('allows a new action once the previous one finished', async () => {
+    mockApi.getPlan.mockResolvedValue(null);
+    const { result } = await renderLoaded();
+    mockApi.propose.mockResolvedValue({ plan: plan() });
+    const input = { date: '2026-12-05', time: '19:30', place: 'Cafe' };
+    await act(async () => {
+      await result.current.propose(input);
+    });
+    await act(async () => {
+      await result.current.propose(input);
+    });
+    expect(mockApi.propose).toHaveBeenCalledTimes(2);
+  });
+
+  it('resets busy and the guard when the conversation changes', async () => {
+    mockApi.getPlan.mockResolvedValue(null);
+    const { result, rerender } = renderHook(
+      (p: { id: string }) => useDatePlan(p.id, 'me'),
+      { initialProps: { id: 'c1' } }
+    );
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    mockApi.propose.mockImplementation(() => new Promise(() => undefined)); // never settles
+    const input = { date: '2026-12-05', time: '19:30', place: 'Cafe' };
+    act(() => {
+      void result.current.propose(input);
+    });
+    expect(result.current.busy).toBe(true);
+
+    rerender({ id: 'c2' });
+    await waitFor(() => expect(result.current.busy).toBe(false));
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    mockApi.propose.mockResolvedValue({ plan: plan({ conversationId: 'c2' }) });
+    await act(async () => {
+      await result.current.propose(input);
+    });
+    expect(mockApi.propose).toHaveBeenLastCalledWith('c2', input);
   });
 });
 

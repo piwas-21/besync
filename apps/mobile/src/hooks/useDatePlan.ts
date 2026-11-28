@@ -5,6 +5,9 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { AppState } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
+import type { Socket } from 'socket.io-client';
 import { getApiErrorCode } from '../api/apiError';
 import {
   datePlanApi,
@@ -67,6 +70,9 @@ export function useDatePlan(conversationId: string, myUserId: string | undefined
   const conversationRef = useRef(conversationId);
   conversationRef.current = conversationId;
   const planRef = useRef<DatePlan | null>(null);
+  // The action that is running (a double tap must send one request); reset per conversation.
+  const inFlightRef = useRef<object | null>(null);
+  const navigation = useNavigation();
   planRef.current = plan;
 
   const isCurrent = useCallback(
@@ -91,7 +97,10 @@ export function useDatePlan(conversationId: string, myUserId: string | undefined
     }
   }, [conversationId, isCurrent]);
 
+  // A new conversation starts from scratch: nothing of the old one (or its pending action) leaks.
   useEffect(() => {
+    inFlightRef.current = null;
+    setBusy(false);
     setLoading(true);
     setAvailability(null);
     setPlan(null);
@@ -100,38 +109,62 @@ export function useDatePlan(conversationId: string, myUserId: string | undefined
   }, [conversationId, refresh]);
 
   // Live updates. The event reaches every socket of the user, so other conversations are ignored.
+  // Same mechanism as useChatThread.attach(): the shared socket is torn down when another thread
+  // closes (disconnectChatSocket) and rebuilt on demand, so the listeners are bound to whatever
+  // getChatSocket() returns now, again on app foreground and screen focus, and the plan is read
+  // again afterwards (an update may have been missed meanwhile).
   useEffect(() => {
     let cancelled = false;
-    let unbind: (() => void) | null = null;
+    let bound: Socket | null = null;
     const onUpdated = (payload: DatePlanUpdatedPayload) => {
       if (payload?.conversationId !== conversationId || !payload.plan) return;
       setPlan((current) => withOwnCheckIn(payload.plan, current));
     };
-    // After a reconnect an update may have been missed: read the truth again.
     const onConnect = () => {
       void refresh();
     };
-    getChatSocket()
-      .then((sock) => {
+    const unbind = () => {
+      bound?.off(WS_EVENTS.DATE_PLAN_UPDATED, onUpdated);
+      bound?.off('connect', onConnect);
+      bound = null;
+    };
+    const attach = async (resume: boolean) => {
+      try {
+        const sock = await getChatSocket();
         if (cancelled) return;
-        sock.on(WS_EVENTS.DATE_PLAN_UPDATED, onUpdated);
-        sock.on('connect', onConnect);
-        unbind = () => {
-          sock.off(WS_EVENTS.DATE_PLAN_UPDATED, onUpdated);
-          sock.off('connect', onConnect);
-        };
-      })
-      .catch(() => undefined); // no socket: the plan still loads and changes over REST
+        const replaced = bound !== null && bound !== sock;
+        if (bound !== sock) {
+          unbind();
+          sock.on(WS_EVENTS.DATE_PLAN_UPDATED, onUpdated);
+          sock.on('connect', onConnect);
+          bound = sock;
+        }
+        if (resume || replaced) void refresh();
+      } catch {
+        // no socket: the plan still loads and changes over REST
+      }
+    };
+    void attach(false);
+
+    const appSub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') void attach(true);
+    });
+    const offFocus = navigation.addListener('focus', () => void attach(true));
     return () => {
       cancelled = true;
-      unbind?.();
+      appSub.remove();
+      offFocus();
+      unbind();
     };
-  }, [conversationId, refresh]);
+  }, [conversationId, refresh, navigation]);
 
-  /** Runs one action; true when it went through. */
+  /** Runs one action; true when it went through. A second call while one runs does nothing. */
   const run = useCallback(
     async <T>(action: () => Promise<T>, onDone: (result: T) => void): Promise<boolean> => {
+      if (inFlightRef.current) return false;
       const id = conversationId;
+      const token = {};
+      inFlightRef.current = token;
       setBusy(true);
       setError(null);
       try {
@@ -147,7 +180,10 @@ export function useDatePlan(conversationId: string, myUserId: string | undefined
         }
         return false;
       } finally {
-        if (isCurrent(id)) setBusy(false);
+        if (inFlightRef.current === token) {
+          inFlightRef.current = null;
+          if (isCurrent(id)) setBusy(false);
+        }
       }
     },
     [conversationId, isCurrent, refresh]
