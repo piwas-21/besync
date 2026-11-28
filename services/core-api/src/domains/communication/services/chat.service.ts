@@ -14,6 +14,7 @@ import {
   Logger,
 } from '@nestjs/common';
 import { PrismaService } from '../../../common/prisma/prisma.service';
+import { pickOpeningContext } from '../../connection/services/like-opening-context';
 import type { Message } from '../../../../prisma/generated/prisma/client';
 import {
   SendMessageDto,
@@ -272,25 +273,57 @@ export class ChatService {
       );
     }
 
-    return matches
+    const visible = matches
       .filter((m) => m.conversation)
-      .filter((m) => !blockedIds.has(m.user1Id === userId ? m.user2Id : m.user1Id))
-      .map((match) => {
-        const conv = match.conversation!;
-        const lastMessage = conv.messages[0];
+      .filter((m) => !blockedIds.has(m.user1Id === userId ? m.user2Id : m.user1Id));
 
-        return {
-          id: conv.id,
-          matchId: match.id,
-          participants: [this.toParticipant(match.user1), this.toParticipant(match.user2)].sort(
-            (a, b) => Number(b.id === userId) - Number(a.id === userId)
-          ),
-          lastMessage: lastMessage ? this.toMessageResponse(lastMessage) : undefined,
-          unreadCount: 0, // Would calculate in real implementation
-          createdAt: conv.createdAt,
-          updatedAt: conv.updatedAt,
-        };
-      });
+    // T-070: the note of the like that led to the match is the conversation's opening context.
+    // Only the public `note` column is selected; the private note is never read here.
+    const noteLikes =
+      visible.length === 0
+        ? []
+        : await this.prisma.like.findMany({
+            where: {
+              note: { not: null },
+              OR: visible.flatMap((m) => [
+                { fromUserId: m.user1Id, toUserId: m.user2Id },
+                { fromUserId: m.user2Id, toUserId: m.user1Id },
+              ]),
+            },
+            select: {
+              fromUserId: true,
+              toUserId: true,
+              note: true,
+              targetType: true,
+              targetId: true,
+              createdAt: true,
+            },
+          });
+
+    return visible.map((match) => {
+      const conv = match.conversation!;
+      const lastMessage = conv.messages[0];
+      const openingContext = pickOpeningContext(
+        noteLikes.filter(
+          (l) =>
+            (l.fromUserId === match.user1Id && l.toUserId === match.user2Id) ||
+            (l.fromUserId === match.user2Id && l.toUserId === match.user1Id)
+        )
+      );
+
+      return {
+        id: conv.id,
+        matchId: match.id,
+        participants: [this.toParticipant(match.user1), this.toParticipant(match.user2)].sort(
+          (a, b) => Number(b.id === userId) - Number(a.id === userId)
+        ),
+        lastMessage: lastMessage ? this.toMessageResponse(lastMessage) : undefined,
+        unreadCount: 0, // Would calculate in real implementation
+        createdAt: conv.createdAt,
+        updatedAt: conv.updatedAt,
+        ...(openingContext ? { openingContext } : {}),
+      };
+    });
   }
 
   /**

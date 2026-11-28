@@ -5,7 +5,7 @@
  */
 
 import { Test, TestingModule } from '@nestjs/testing';
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Logger, NotFoundException } from '@nestjs/common';
 import { DiscoveryService } from './discovery.service';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 import { NotificationsService } from '../../notifications/services/notifications.service';
@@ -13,7 +13,10 @@ import { NotificationsService } from '../../notifications/services/notifications
 const mockPrisma: any = {
   profile: {
     findMany: jest.fn(),
+    findUnique: jest.fn(),
   },
+  photo: { findFirst: jest.fn() },
+  profilePrompt: { findFirst: jest.fn() },
   user: {
     findUnique: jest.fn(),
   },
@@ -327,6 +330,270 @@ describe('DiscoveryService', () => {
       expect(result.success).toBe(true);
       expect(result.isMatch).toBe(true);
       expect(result.matchId).toBe('match-001');
+    });
+
+    describe('content-level like (T-070)', () => {
+      const PHOTO = '660e8400-e29b-41d4-a716-446655440000';
+      const codeOf = async (p: Promise<unknown>) => {
+        try {
+          await p;
+        } catch (e) {
+          return (e as BadRequestException).getResponse() as { code?: string };
+        }
+        return undefined;
+      };
+
+      beforeEach(() => {
+        mockPrisma.user.findUnique.mockResolvedValue(activeTarget);
+        mockPrisma.like.upsert.mockResolvedValue({ id: 'like-1', createdAt: new Date() });
+        mockPrisma.like.findUnique.mockResolvedValue(null);
+        mockPrisma.photo.findFirst.mockResolvedValue({ id: PHOTO });
+        mockPrisma.profilePrompt.findFirst.mockResolvedValue({ id: 'prompt-1' });
+        mockPrisma.profile.findUnique.mockResolvedValue({ voiceNoteUrl: 'https://cdn/v.m4a' });
+      });
+
+      it('old body (no content) still works and stores a whole-profile like', async () => {
+        const result = await service.likeProfile('user-me', 'user-target');
+
+        expect(result).toEqual({ success: true, isMatch: false });
+        const arg = mockPrisma.like.upsert.mock.calls[0][0];
+        const empty = { targetType: null, targetId: null, note: null, privateNote: null };
+        expect(arg.create).toMatchObject(empty);
+        expect(arg.update).toMatchObject(empty);
+        expect(mockPrisma.photo.findFirst).not.toHaveBeenCalled();
+      });
+
+      it('a repeated like overwrites all content fields and resets createdAt', async () => {
+        const before = Date.now();
+        await service.likeProfile('user-me', 'user-target', { note: 'Only a note' });
+
+        const arg = mockPrisma.like.upsert.mock.calls[0][0];
+        expect(arg.update).toMatchObject({
+          note: 'Only a note',
+          targetType: null,
+          targetId: null,
+          privateNote: null,
+        });
+        expect(arg.update.createdAt.getTime()).toBeGreaterThanOrEqual(before);
+        expect(arg.update.expiresAt.getTime()).toBeGreaterThan(before);
+      });
+
+      it('stores the target and both notes', async () => {
+        await service.likeProfile('user-me', 'user-target', {
+          targetType: 'photo',
+          targetId: PHOTO,
+          note: 'Great trail',
+          privateNote: 'ask about Lisbon',
+        });
+
+        expect(mockPrisma.photo.findFirst).toHaveBeenCalledWith({
+          where: { id: PHOTO, profile: { userId: 'user-target' } },
+          select: { id: true },
+        });
+        expect(mockPrisma.like.upsert.mock.calls[0][0].create).toMatchObject({
+          targetType: 'photo',
+          targetId: PHOTO,
+          note: 'Great trail',
+          privateNote: 'ask about Lisbon',
+        });
+      });
+
+      it("rejects another user's photo with LIKE_TARGET_INVALID and writes nothing", async () => {
+        mockPrisma.photo.findFirst.mockResolvedValue(null);
+
+        const body = await codeOf(
+          service.likeProfile('user-me', 'user-target', { targetType: 'photo', targetId: PHOTO })
+        );
+
+        expect(body?.code).toBe('LIKE_TARGET_INVALID');
+        expect(mockPrisma.like.upsert).not.toHaveBeenCalled();
+      });
+
+      it('rejects a missing or removed prompt with LIKE_TARGET_INVALID', async () => {
+        mockPrisma.profilePrompt.findFirst.mockResolvedValue(null);
+
+        const body = await codeOf(
+          service.likeProfile('user-me', 'user-target', { targetType: 'prompt', targetId: PHOTO })
+        );
+
+        expect(body?.code).toBe('LIKE_TARGET_INVALID');
+      });
+
+      it('answers identically for a foreign id and a nonexistent id', async () => {
+        mockPrisma.photo.findFirst.mockResolvedValue(null);
+        const first = await codeOf(
+          service.likeProfile('user-me', 'user-target', { targetType: 'photo', targetId: PHOTO })
+        );
+        const second = await codeOf(
+          service.likeProfile('user-me', 'user-target', {
+            targetType: 'photo',
+            targetId: '770e8400-e29b-41d4-a716-446655440000',
+          })
+        );
+        expect(first).toEqual(second);
+      });
+
+      it('rejects photo/prompt without an id', async () => {
+        const body = await codeOf(
+          service.likeProfile('user-me', 'user-target', { targetType: 'photo' })
+        );
+        expect(body?.code).toBe('LIKE_TARGET_INVALID');
+      });
+
+      it('accepts voice without an id when the profile has a voice note', async () => {
+        await service.likeProfile('user-me', 'user-target', { targetType: 'voice' });
+
+        expect(mockPrisma.like.upsert.mock.calls[0][0].create).toMatchObject({
+          targetType: 'voice',
+          targetId: null,
+        });
+      });
+
+      it('rejects voice when the profile has no voice note', async () => {
+        mockPrisma.profile.findUnique.mockResolvedValue({ voiceNoteUrl: null });
+
+        const body = await codeOf(
+          service.likeProfile('user-me', 'user-target', { targetType: 'voice' })
+        );
+        expect(body?.code).toBe('LIKE_TARGET_INVALID');
+      });
+
+      it('requires a voice answer when voice comes with an id', async () => {
+        await service.likeProfile('user-me', 'user-target', {
+          targetType: 'voice',
+          targetId: PHOTO,
+        });
+
+        expect(mockPrisma.profilePrompt.findFirst.mock.calls[0][0].where).toMatchObject({
+          voiceUrl: { not: null },
+        });
+      });
+
+      it('returns the note of the mutual like as openingContext, never a private note', async () => {
+        mockPrisma.like.upsert.mockResolvedValue({
+          id: 'like-1',
+          createdAt: new Date('2026-11-28T10:00:00Z'),
+          note: null,
+          privateNote: 'secret',
+        });
+        mockPrisma.like.findUnique.mockResolvedValue({
+          id: 'like-m',
+          expiresAt: future(),
+          createdAt: new Date('2026-11-28T09:00:00Z'),
+          fromUserId: 'user-target',
+          note: 'Love your dog',
+          targetType: 'photo',
+          targetId: PHOTO,
+          privateNote: 'their secret',
+        });
+        mockPrisma.match.upsert.mockResolvedValue({ id: 'match-001', status: 'ACTIVE' });
+
+        const result = await service.likeProfile('user-me', 'user-target');
+
+        expect(result.openingContext).toEqual({
+          fromUserId: 'user-target',
+          note: 'Love your dog',
+          target: { type: 'photo', id: PHOTO },
+        });
+        expect(JSON.stringify(result)).not.toContain('secret');
+      });
+
+      it('omits openingContext when neither like has a note', async () => {
+        mockPrisma.like.findUnique.mockResolvedValue({ id: 'like-m', expiresAt: future() });
+        mockPrisma.match.upsert.mockResolvedValue({ id: 'match-001', status: 'ACTIVE' });
+
+        const result = await service.likeProfile('user-me', 'user-target');
+
+        expect(result).not.toHaveProperty('openingContext');
+      });
+    });
+
+    describe('likes listings (T-070)', () => {
+      beforeEach(() => {
+        mockPrisma.block.findMany.mockResolvedValue([]);
+      });
+
+      it('sent likes skip blocked, deactivated and deleted recipients', async () => {
+        mockPrisma.block.findMany.mockResolvedValue([
+          { blockerUserId: 'user-me', blockedUserId: 'user-blocked' },
+        ]);
+        mockPrisma.like.findMany.mockResolvedValue([]);
+
+        await service.getSentLikes('user-me');
+
+        const where = mockPrisma.like.findMany.mock.calls[0][0].where;
+        expect(where.toUserId).toEqual({ notIn: ['user-blocked'] });
+        expect(where.toUser).toEqual({ accountStatus: 'ACTIVE', deletedAt: null });
+      });
+
+      it.each(['getReceivedLikes', 'getSentLikes'] as const)(
+        '%s warns without user ids when the list hits the cap',
+        async (method) => {
+          const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+          mockPrisma.like.findMany.mockResolvedValue(
+            Array.from({ length: 100 }, (_, i) => ({
+              id: `l${i}`,
+              fromUserId: 'user-a',
+              toUserId: 'user-a',
+              createdAt: new Date(),
+              expiresAt: new Date(),
+              targetType: null,
+              targetId: null,
+              note: null,
+              privateNote: null,
+            }))
+          );
+
+          await service[method]('user-me');
+
+          expect(warn).toHaveBeenCalledTimes(1);
+          expect(String(warn.mock.calls[0]?.[0])).toContain('limit (100)');
+          expect(String(warn.mock.calls[0]?.[0])).not.toContain('user-me');
+          warn.mockRestore();
+        }
+      );
+
+      it('received likes select target and note but never privateNote', async () => {
+        mockPrisma.like.findMany.mockResolvedValue([
+          {
+            id: 'l1',
+            fromUserId: 'user-a',
+            createdAt: new Date(),
+            expiresAt: new Date(),
+            targetType: 'prompt',
+            targetId: 'p1',
+            note: 'Hi',
+          },
+        ]);
+
+        const result = await service.getReceivedLikes('user-me');
+
+        const select = mockPrisma.like.findMany.mock.calls[0][0].select;
+        expect(select).toMatchObject({ targetType: true, targetId: true, note: true });
+        expect(select).not.toHaveProperty('privateNote');
+        expect(result.likes[0]).toMatchObject({ target: { type: 'prompt', id: 'p1' }, note: 'Hi' });
+        expect(JSON.stringify(result)).not.toContain('privateNote');
+      });
+
+      it('sent likes include the private note for the liker', async () => {
+        mockPrisma.like.findMany.mockResolvedValue([
+          {
+            id: 'l1',
+            toUserId: 'user-a',
+            createdAt: new Date(),
+            expiresAt: new Date(),
+            targetType: null,
+            targetId: null,
+            note: null,
+            privateNote: 'mine',
+          },
+        ]);
+
+        const result = await service.getSentLikes('user-me');
+
+        expect(mockPrisma.like.findMany.mock.calls[0][0].where.fromUserId).toBe('user-me');
+        expect(result.likes[0]).toMatchObject({ privateNote: 'mine', target: null });
+      });
     });
 
     describe('new-match push', () => {

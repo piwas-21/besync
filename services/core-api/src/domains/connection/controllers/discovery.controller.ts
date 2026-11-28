@@ -11,7 +11,16 @@
  * @module Connection/Discovery
  */
 
-import { Controller, Get, Post, Body, UseGuards, Request, HttpStatus } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  UseGuards,
+  Request,
+  HttpStatus,
+  ForbiddenException,
+} from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../identity/guards/jwt-auth.guard';
 import { DiscoveryService } from '../services/discovery.service';
@@ -69,7 +78,40 @@ export class DiscoveryController {
   })
   async likeProfile(@Request() req: AuthenticatedRequest, @Body() dto: LikeProfileDto) {
     const userId = req.user.sub;
-    return this.discoveryService.likeProfile(userId, dto.toUserId);
+    return this.discoveryService.likeProfile(userId, dto.toUserId, {
+      targetType: dto.targetType,
+      targetId: dto.targetId,
+      note: dto.note,
+      privateNote: dto.privateNote,
+    });
+  }
+
+  /**
+   * Likes the user received (Premium "who liked you"). Carries target and note, never
+   * the sender's private note.
+   */
+  @Get('likes/received')
+  @ApiOperation({ summary: 'Received likes with target and note (Premium)' })
+  async receivedLikes(@Request() req: AuthenticatedRequest) {
+    if (!req.user.isPremium) {
+      throw new ForbiddenException({
+        statusCode: 403,
+        error: 'Forbidden',
+        message: 'Premium is required to see who liked you',
+        code: 'PREMIUM_REQUIRED',
+      });
+    }
+    return this.discoveryService.getReceivedLikes(req.user.sub);
+  }
+
+  /**
+   * The user's own live likes. The only endpoint that returns `privateNote`, and only to
+   * the liker.
+   */
+  @Get('likes/sent')
+  @ApiOperation({ summary: 'Own sent likes, including the private note' })
+  async sentLikes(@Request() req: AuthenticatedRequest) {
+    return this.discoveryService.getSentLikes(req.user.sub);
   }
 
   /**
