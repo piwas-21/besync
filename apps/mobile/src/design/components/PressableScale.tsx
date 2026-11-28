@@ -16,10 +16,15 @@ export interface PressableScaleProps extends PressableProps {
   haptic?: HapticKind;
 }
 
+/** Haptics are a nicety: a missing native module (sync throw) or a rejected promise never breaks a press. */
 function playHaptic(kind: HapticKind | undefined): void {
   if (!kind) return;
-  const run = kind === 'commit' ? Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium) : Haptics.selectionAsync();
-  run.catch(() => undefined);
+  try {
+    const run = kind === 'commit' ? Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium) : Haptics.selectionAsync();
+    run.catch(() => undefined);
+  } catch {
+    // no haptics available
+  }
 }
 
 /** The whole element scales on press (UI thread, spring); instant under Reduce Motion. */

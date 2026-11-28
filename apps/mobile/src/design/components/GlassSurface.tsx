@@ -1,7 +1,7 @@
 import React from 'react';
 import { Platform, View, type StyleProp, type ViewStyle } from 'react-native';
 import { BlurView } from 'expo-blur';
-import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
+import type { GlassViewProps } from 'expo-glass-effect';
 import { useTheme } from '../ThemeContext';
 
 interface Props {
@@ -22,25 +22,39 @@ export function glassMode(platform: string, liquidAvailable: boolean, reduceTran
   return liquidAvailable ? 'liquid' : 'blur';
 }
 
-/** The native module is missing in Expo Go and in builds made before it was added: never crash on that. */
-function liquidGlassAvailable(): boolean {
-  if (Platform.OS !== 'ios') return false;
-  try {
-    return isLiquidGlassAvailable();
-  } catch {
-    return false;
+type GlassViewComponent = React.ComponentType<GlassViewProps>;
+let glassCache: { view: GlassViewComponent | null } | null = null;
+
+/**
+ * expo-glass-effect registers its native view when the module is first evaluated, so it is
+ * loaded lazily: an iOS build or Expo Go without the native module must fall back, not crash.
+ */
+function loadLiquidGlass(): GlassViewComponent | null {
+  if (glassCache) return glassCache.view;
+  let view: GlassViewComponent | null = null;
+  if (Platform.OS === 'ios') {
+    try {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const mod = require('expo-glass-effect') as typeof import('expo-glass-effect');
+      view = mod.isLiquidGlassAvailable() ? (mod.GlassView as GlassViewComponent) : null;
+    } catch {
+      view = null;
+    }
   }
+  glassCache = { view };
+  return view;
 }
 
 export function GlassSurface({ children, style, testID }: Props) {
   const { colors, scheme, reduceTransparency } = useTheme();
-  const mode = glassMode(Platform.OS, liquidGlassAvailable(), reduceTransparency);
+  const LiquidGlass = loadLiquidGlass();
+  const mode = glassMode(Platform.OS, LiquidGlass !== null, reduceTransparency);
 
-  if (mode === 'liquid') {
+  if (mode === 'liquid' && LiquidGlass) {
     return (
-      <GlassView testID={testID} glassEffectStyle="regular" colorScheme={scheme} style={style}>
+      <LiquidGlass testID={testID} glassEffectStyle="regular" colorScheme={scheme} style={style}>
         {children}
-      </GlassView>
+      </LiquidGlass>
     );
   }
   if (mode === 'blur') {

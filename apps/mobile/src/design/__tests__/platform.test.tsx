@@ -70,3 +70,18 @@ describe('quiet button pressed contrast', () => {
     expect(contrastRatio(c.onPrimarySoft, c.primarySoft)).toBeGreaterThanOrEqual(4.5);
   });
 });
+
+describe('Text with a loaded face', () => {
+  it('drops a caller fontWeight so no synthetic bold is applied', () => {
+    render(
+      <ThemeProvider scheme="light" fontsReady>
+        <Text variant="body" style={{ fontWeight: '700', marginTop: 4 }}>Weighted</Text>
+      </ThemeProvider>,
+    );
+    const node = screen.getByText('Weighted');
+    const flat = Object.assign({}, ...[node.props.style].flat(Infinity).filter(Boolean));
+    expect(flat.fontFamily).toBe('Inter_400Regular');
+    expect(flat.fontWeight).toBeUndefined();
+    expect(flat.marginTop).toBe(4);
+  });
+});

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Text as RNText, type TextProps } from 'react-native';
+import { StyleSheet, Text as RNText, type TextProps } from 'react-native';
 import { useTheme } from '../ThemeContext';
 import type { ColorRole } from '../tokens/colors';
 import { displayRoles, type TypeRoleName } from '../tokens/typography';
@@ -15,6 +15,9 @@ export function Text({ variant = 'body', color = 'text', style, allowFontScaling
   const role = type[variant];
   const isDisplay = displayRoles.includes(variant);
   const fontFamily = resolveFontFamily(role.family, role.fontWeight, fontsReady);
+  // A loaded face carries its own weight: a caller's fontWeight would add a synthetic bold (iOS)
+  // or pick a mismatched face (Android), so it is dropped. Use a different variant instead.
+  const callerStyle = fontFamily ? omitFontWeight(StyleSheet.flatten(style)) : style;
   return (
     <RNText
       {...rest}
@@ -30,8 +33,14 @@ export function Text({ variant = 'body', color = 'text', style, allowFontScaling
           letterSpacing: role.letterSpacing,
           color: colors[color],
         },
-        style,
+        callerStyle,
       ]}
     />
   );
+}
+
+function omitFontWeight<T extends { fontWeight?: unknown } | undefined>(flat: T): T {
+  if (!flat || flat.fontWeight === undefined) return flat;
+  const { fontWeight: _dropped, ...restStyle } = flat;
+  return restStyle as T;
 }

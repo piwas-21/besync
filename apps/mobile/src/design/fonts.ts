@@ -14,6 +14,7 @@ export const fontAssets = {
 
 type FaceWeight = '400' | '500' | '600';
 
+/** Fraunces ships only 400 and 600 here; a 500 display weight deliberately uses Regular. */
 const FACES: Record<FontFamilyKey, Record<FaceWeight, keyof typeof fontAssets>> = {
   display: { '400': 'Fraunces_400Regular', '500': 'Fraunces_400Regular', '600': 'Fraunces_600SemiBold' },
   text: { '400': 'Inter_400Regular', '500': 'Inter_500Medium', '600': 'Inter_600SemiBold' },
