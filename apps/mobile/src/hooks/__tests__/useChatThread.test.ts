@@ -225,6 +225,118 @@ describe('useChatThread reconnect gap and load-more guards', () => {
     expect(result.current.hasMore).toBe(true);
   });
 
+  const newMessageHandler = () => {
+    const calls = mockSocket.on.mock.calls.filter((c: unknown[]) => c[0] === 'new_message');
+    return calls[calls.length - 1][1] as (m: unknown) => void;
+  };
+
+  it('keeps a socket message that arrives during the gap loop when the list is reset', async () => {
+    joinOk();
+    const { chatApi } = jest.requireMock('../../api');
+    chatApi.getMessages.mockResolvedValueOnce(range(100, 51));
+    const { result } = renderHook(() => useChatThread('conv-1', 'me'));
+    await advance(0);
+
+    const get = serverWith(range(2000, 1));
+    get.mockClear();
+    const base = get.getMockImplementation() as (...a: unknown[]) => Promise<unknown>;
+    get.mockImplementation(async (...a: unknown[]) => {
+      if (get.mock.calls.length === 3) act(() => newMessageHandler()({ ...mk(3000), senderId: 'me' }));
+      return base(...a);
+    });
+    await reconnect();
+
+    expect(get).toHaveBeenCalledTimes(MAX_GAP_PAGES);
+    expect(result.current.messages.map((m) => m.id)).toEqual([
+      mk(3000).id,
+      ...range(2000, 1951).map((m) => m.id),
+    ]);
+  });
+
+  it('discards a loadMore that was in flight when the list was reset', async () => {
+    joinOk();
+    const { chatApi } = jest.requireMock('../../api');
+    chatApi.getMessages.mockResolvedValueOnce(range(100, 51));
+    const { result } = renderHook(() => useChatThread('conv-1', 'me'));
+    await advance(0);
+
+    let resolve!: (v: unknown) => void;
+    chatApi.getMessages.mockImplementationOnce(() => new Promise((r) => (resolve = r)));
+    let pending!: Promise<void>;
+    act(() => {
+      pending = result.current.loadMore();
+    });
+    serverWith(range(2000, 1));
+    await reconnect();
+    await act(async () => {
+      resolve([mk(50)]);
+      await pending;
+    });
+
+    expect(result.current.messages.map((m) => m.id)).toEqual(range(2000, 1951).map((m) => m.id));
+    expect(result.current.hasMore).toBe(true);
+  });
+
+  it('runs overlapping loadHistory calls once', async () => {
+    joinOk();
+    const { chatApi } = jest.requireMock('../../api');
+    let resolve!: (v: unknown) => void;
+    chatApi.getMessages.mockImplementationOnce(() => new Promise((r) => (resolve = r)));
+    renderHook(() => useChatThread('conv-1', 'me'));
+    await advance(0); // initial load pending; the join also asks for history
+    expect(chatApi.getMessages).toHaveBeenCalledTimes(1);
+    await act(async () => resolve([]));
+  });
+
+  it('merges nothing into the new conversation after a switch mid-loop', async () => {
+    joinOk();
+    const { chatApi } = jest.requireMock('../../api');
+    chatApi.getMessages.mockResolvedValueOnce(range(100, 51));
+    const { result, rerender } = renderHook((p: { id: string }) => useChatThread(p.id, 'me'), {
+      initialProps: { id: 'conv-1' },
+    });
+    await advance(0);
+
+    const get = serverWith(range(2000, 1));
+    get.mockClear();
+    const base = get.getMockImplementation() as (...a: unknown[]) => Promise<unknown>;
+    let release!: () => void;
+    get.mockImplementation(async (...a: unknown[]) => {
+      if (a[0] === 'conv-2') return [];
+      if (get.mock.calls.length === 3) await new Promise<void>((r) => (release = r));
+      return base(...a);
+    });
+    await act(async () => appStateHandler?.('background'));
+    await act(async () => appStateHandler?.('active'));
+    await advance(0); // conv-1 catch-up is parked on its third request
+    rerender({ id: 'conv-2' });
+    get.mockImplementation(async () => []);
+    await advance(0);
+    await act(async () => release());
+    await advance(0);
+
+    const gapIds = result.current.messages.filter((m) => m.id > mk(100).id);
+    expect(gapIds).toHaveLength(0);
+  });
+
+  it('keeps the pages collected when a later gap page fails', async () => {
+    joinOk();
+    const { chatApi } = jest.requireMock('../../api');
+    chatApi.getMessages.mockResolvedValueOnce(range(100, 51));
+    const { result } = renderHook(() => useChatThread('conv-1', 'me'));
+    await advance(0);
+
+    chatApi.getMessages
+      .mockResolvedValueOnce(range(260, 211))
+      .mockResolvedValueOnce(range(210, 161))
+      .mockRejectedValueOnce(new Error('boom'));
+    await reconnect();
+
+    expect(result.current.messages.map((m) => m.id)).toEqual(range(260, 161).map((m) => m.id));
+    expect(result.current.hasMore).toBe(true);
+    expect(result.current.error).toBe('boom');
+  });
+
   it('sends one request for two loadMore calls before a re-render', async () => {
     const { chatApi } = jest.requireMock('../../api');
     chatApi.getMessages.mockResolvedValueOnce(range(100, 51));

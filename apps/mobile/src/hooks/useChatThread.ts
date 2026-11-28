@@ -80,17 +80,29 @@ const isPermanentClientError = (err: any): boolean => {
   return typeof status === 'number' && status >= 400 && status < 500 && status !== 408 && status !== 429;
 };
 
+/** Same order as the server keyset: createdAt desc, then id desc for equal instants. */
+const compareNewestFirst = (a: Message, b: Message): number => {
+  const diff = new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+  if (diff !== 0) return diff;
+  return a.id < b.id ? 1 : a.id > b.id ? -1 : 0;
+};
+
 /** Newest-first list, de-duplicated by id. */
 const mergeMessages = (current: Message[], incoming: Message[]): Message[] => {
   const seen = new Set(current.map((m) => m.id));
   const added = incoming.filter((m) => !seen.has(m.id));
-  // Same order as the server keyset: createdAt desc, then id desc for equal instants.
-  return [...current, ...added].sort((a, b) => {
-    const diff = new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
-    if (diff !== 0) return diff;
-    return a.id < b.id ? 1 : a.id > b.id ? -1 : 0;
-  });
+  return [...current, ...added].sort(compareNewestFirst);
 };
+
+interface CatchUp {
+  page: Message[];
+  /** Replace the list with `page` (plus live arrivals) instead of merging into it. */
+  reset: boolean;
+  /** Ids held when the catch-up started; anything else in the list arrived during it. */
+  known: Set<string>;
+  failure?: unknown;
+  stale?: boolean;
+}
 
 export function useChatThread(conversationId: string, currentUserId?: string) {
   const [messages, setMessages] = useState<Message[]>([]);
@@ -105,6 +117,14 @@ export function useChatThread(conversationId: string, currentUserId?: string) {
   const socketRef = useRef<Socket | null>(null);
   const messagesRef = useRef<Message[]>([]);
   const loadingMoreRef = useRef(false);
+  // List generation: bumped by every loadHistory start and by a reset. A loadMore (or a
+  // loadHistory) whose generation changed while awaiting discards its result.
+  const generationRef = useRef(0);
+  // At most one loadHistory per conversation at a time (join retry + reconnect overlap).
+  const historyInFlightRef = useRef<{ conversationId: string } | null>(null);
+  const mountedRef = useRef(true);
+  const conversationRef = useRef(conversationId);
+  conversationRef.current = conversationId;
   const typingExpireRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const typingIdleRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const isTypingSentRef = useRef(false);
@@ -153,34 +173,73 @@ export function useChatThread(conversationId: string, currentUserId?: string) {
    * a short page proves the start of the thread. Past MAX_GAP_PAGES the list is reset to
    * the newest page instead and normal paging fills backwards (hasMore stays true).
    */
-  const fetchCatchUp = useCallback(async (): Promise<{ page: Message[]; reset: boolean }> => {
-    const known = new Set(messagesRef.current.map((m) => m.id));
-    let collected = await chatApi.getMessages(conversationId, PAGE_SIZE);
-    if (known.size === 0) return { page: collected, reset: false };
-    let last = collected;
-    for (let n = 1; ; n += 1) {
-      if (last.length < PAGE_SIZE || last.some((m) => known.has(m.id))) {
-        return { page: collected, reset: false };
+  const fetchCatchUp = useCallback(
+    async (isCurrent: () => boolean): Promise<CatchUp> => {
+      const known = new Set(messagesRef.current.map((m) => m.id));
+      let collected = await chatApi.getMessages(conversationId, PAGE_SIZE);
+      if (known.size === 0) return { page: collected, reset: false, known };
+      let last = collected;
+      for (let n = 1; ; n += 1) {
+        if (!isCurrent()) return { page: [], reset: false, known, stale: true };
+        if (last.length < PAGE_SIZE || last.some((m) => known.has(m.id))) {
+          return { page: collected, reset: false, known };
+        }
+        if (n >= MAX_GAP_PAGES) {
+          return { page: collected.slice(0, PAGE_SIZE), reset: true, known };
+        }
+        try {
+          last = await chatApi.getMessages(conversationId, PAGE_SIZE, last[last.length - 1].id);
+        } catch (failure) {
+          // Keep what was collected: resetting to it leaves no hole, and paging goes on.
+          return { page: collected, reset: true, known, failure };
+        }
+        collected = [...collected, ...last];
       }
-      if (n >= MAX_GAP_PAGES) return { page: collected.slice(0, PAGE_SIZE), reset: true };
-      last = await chatApi.getMessages(conversationId, PAGE_SIZE, last[last.length - 1].id);
-      collected = [...collected, ...last];
-    }
-  }, [conversationId]);
+    },
+    [conversationId]
+  );
 
   const loadHistory = useCallback(async () => {
+    // One loadHistory per conversation at a time (join retry and reconnect can overlap).
+    if (historyInFlightRef.current?.conversationId === conversationId) return;
+    const token = { conversationId };
+    historyInFlightRef.current = token;
+    generationRef.current += 1;
+    const isCurrent = () => mountedRef.current && conversationRef.current === conversationId;
+    let stale = false;
     try {
       const wasEmpty = messagesRef.current.length === 0;
-      const { page, reset } = await fetchCatchUp();
-      setMessages((prev) => (reset ? mergeMessages([], page) : mergeMessages(prev, page)));
-      if (reset) setHasMore(true);
-      else setHasMore((prevHasMore) => (wasEmpty ? page.length >= PAGE_SIZE : prevHasMore));
+      const { page, reset, known, failure, stale: abandoned } = await fetchCatchUp(isCurrent);
+      if (abandoned || !isCurrent()) {
+        stale = true;
+        return;
+      }
+      if (reset) {
+        // Keep live arrivals (not held when the catch-up began) and anything newer.
+        setMessages((prev) =>
+          mergeMessages(
+            page,
+            prev.filter((m) => !known.has(m.id) || compareNewestFirst(m, page[0]) < 0)
+          )
+        );
+        generationRef.current += 1; // a loadMore in flight belongs to the old list
+        setHasMore(true);
+      } else {
+        setMessages((prev) => mergeMessages(prev, page));
+        setHasMore((prevHasMore) => (wasEmpty ? page.length >= PAGE_SIZE : prevHasMore));
+      }
       markUnreadAsRead(page);
+      if (failure) throw failure;
     } catch (err) {
+      if (!isCurrent()) {
+        stale = true;
+        return;
+      }
       if (isRefusal(err)) block(errorMessage(err, 'This conversation is not available.'));
       else setError(errorMessage(err, 'Failed to load messages'));
     } finally {
-      setIsLoading(false);
+      if (historyInFlightRef.current === token) historyInFlightRef.current = null;
+      if (!stale) setIsLoading(false);
     }
   }, [conversationId, fetchCatchUp, block, markUnreadAsRead]);
 
@@ -188,21 +247,36 @@ export function useChatThread(conversationId: string, currentUserId?: string) {
     const list = messagesRef.current;
     // A ref, not state: two onEndReached calls before a re-render must send one request.
     if (loadingMoreRef.current || !hasMore || list.length === 0) return;
+    if (historyInFlightRef.current?.conversationId === conversationId) return; // catch-up runs
     loadingMoreRef.current = true;
     setIsLoadingMore(true);
+    const generation = generationRef.current;
+    const isCurrent = () =>
+      mountedRef.current &&
+      conversationRef.current === conversationId &&
+      generationRef.current === generation;
     try {
       const oldest = list[list.length - 1];
       const page = await chatApi.getMessages(conversationId, PAGE_SIZE, oldest.id);
+      // The list was replaced or reloaded meanwhile: this page no longer fits it.
+      if (!isCurrent()) return;
       setMessages((prev) => mergeMessages(prev, page));
       setHasMore(page.length >= PAGE_SIZE);
     } catch (err) {
       // Network / 5xx: keep hasMore so scrolling again retries. Permanent 4xx: stop.
-      if (isPermanentClientError(err)) setHasMore(false);
+      if (isCurrent() && isPermanentClientError(err)) setHasMore(false);
     } finally {
       loadingMoreRef.current = false;
-      setIsLoadingMore(false);
+      if (mountedRef.current) setIsLoadingMore(false);
     }
   }, [conversationId, hasMore]);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   // Socket lifecycle
   useEffect(() => {
