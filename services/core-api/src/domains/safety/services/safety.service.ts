@@ -67,6 +67,13 @@ export class SafetyService {
       },
     });
 
+    if (blocks.length >= limit) {
+      // The list was cut at the limit; no paging yet (decision 2026-11-28). No user id in the log.
+      this.logger.warn(
+        `listBlocks hit its limit (${limit}); the blocked-users list may be truncated`
+      );
+    }
+
     return blocks.map((b) => ({
       blockedUserId: b.blockedUserId,
       displayName: b.blocked?.profile?.displayName ?? null,

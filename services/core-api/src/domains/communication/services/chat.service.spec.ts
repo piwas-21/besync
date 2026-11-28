@@ -7,7 +7,7 @@
  */
 
 import { Test, TestingModule } from '@nestjs/testing';
-import { BadRequestException, ForbiddenException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Logger, NotFoundException } from '@nestjs/common';
 import { ChatService } from './chat.service';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 
@@ -459,6 +459,23 @@ describe('ChatService', () => {
         profile: { displayName: 'Alex', photos: [{ url: 'https://cdn/alex.jpg' }] },
       },
     };
+
+    it('should_warn_without_user_ids_when_the_list_hits_its_limit', async () => {
+      const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+      jest
+        .spyOn(prisma.match, 'findMany')
+        .mockResolvedValue([mockMatchWithConversation, mockMatchWithConversation] as never);
+
+      await service.getUserConversations(mockUserId, 2);
+      expect(warn).toHaveBeenCalledTimes(1);
+      expect(String(warn.mock.calls[0]?.[0])).toContain('limit (2)');
+      expect(String(warn.mock.calls[0]?.[0])).not.toContain(mockUserId);
+
+      warn.mockClear();
+      await service.getUserConversations(mockUserId, 3);
+      expect(warn).not.toHaveBeenCalled();
+      warn.mockRestore();
+    });
 
     it('should_return_participants_as_id_name_photo_objects_without_email', async () => {
       jest.spyOn(prisma.match, 'findMany').mockResolvedValue([mockMatchWithConversation] as any);
