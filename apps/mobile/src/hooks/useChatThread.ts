@@ -77,7 +77,9 @@ const isRefusal = (err: any): boolean =>
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const isPermanentClientError = (err: any): boolean => {
   const status = err?.response?.status;
-  return typeof status === 'number' && status >= 400 && status < 500 && status !== 408 && status !== 429;
+  return (
+    typeof status === 'number' && status >= 400 && status < 500 && status !== 408 && status !== 429
+  );
 };
 
 /** Same order as the server keyset: createdAt desc, then id desc for equal instants. */
@@ -117,11 +119,16 @@ export function useChatThread(conversationId: string, currentUserId?: string) {
   const socketRef = useRef<Socket | null>(null);
   const messagesRef = useRef<Message[]>([]);
   const loadingMoreRef = useRef(false);
-  // List generation: bumped by every loadHistory start and by a reset. A loadMore (or a
-  // loadHistory) whose generation changed while awaiting discards its result.
+  // List generation: bumped when a catch-up resets the list. A loadMore whose generation
+  // changed while awaiting discards its result (it belongs to the old list); a loadMore
+  // across a non-reset catch-up still merges, since its older page is still valid.
   const generationRef = useRef(0);
   // At most one loadHistory per conversation at a time (join retry + reconnect overlap).
-  const historyInFlightRef = useRef<{ conversationId: string } | null>(null);
+  const historyInFlightRef = useRef<{ conversationId: string; catchUp: boolean } | null>(null);
+  // A loadHistory asked for while one runs (e.g. a reconnect mid catch-up) runs once more afterwards,
+  // so messages sent during the disconnect are not lost at the top of the list.
+  const historyRerunRef = useRef(false);
+  const loadHistoryRef = useRef<(() => Promise<void>) | null>(null);
   const mountedRef = useRef(true);
   const conversationRef = useRef(conversationId);
   conversationRef.current = conversationId;
@@ -201,10 +208,16 @@ export function useChatThread(conversationId: string, currentUserId?: string) {
 
   const loadHistory = useCallback(async () => {
     // One loadHistory per conversation at a time (join retry and reconnect can overlap).
-    if (historyInFlightRef.current?.conversationId === conversationId) return;
-    const token = { conversationId };
+    const running = historyInFlightRef.current;
+    if (running?.conversationId === conversationId) {
+      // Only a catch-up of a list we already show can miss messages sent meanwhile; the
+      // first load of an empty thread overlapping its own join needs no second run.
+      if (running.catchUp) historyRerunRef.current = true;
+      return;
+    }
+    const token = { conversationId, catchUp: messagesRef.current.length > 0 };
     historyInFlightRef.current = token;
-    generationRef.current += 1;
+    historyRerunRef.current = false;
     const isCurrent = () => mountedRef.current && conversationRef.current === conversationId;
     let stale = false;
     try {
@@ -240,8 +253,13 @@ export function useChatThread(conversationId: string, currentUserId?: string) {
     } finally {
       if (historyInFlightRef.current === token) historyInFlightRef.current = null;
       if (!stale) setIsLoading(false);
+      if (historyRerunRef.current && isCurrent()) {
+        historyRerunRef.current = false;
+        void loadHistoryRef.current?.();
+      }
     }
   }, [conversationId, fetchCatchUp, block, markUnreadAsRead]);
+  loadHistoryRef.current = loadHistory;
 
   const loadMore = useCallback(async () => {
     const list = messagesRef.current;
@@ -368,7 +386,7 @@ export function useChatThread(conversationId: string, currentUserId?: string) {
       }
     };
     const onServerError = (p: { message?: string } | string) => {
-      const text = typeof p === 'string' ? p : p?.message ?? 'Chat error';
+      const text = typeof p === 'string' ? p : (p?.message ?? 'Chat error');
       if (REFUSAL_PATTERN.test(text)) block(text);
       else setError(text);
     };
@@ -432,7 +450,15 @@ export function useChatThread(conversationId: string, currentUserId?: string) {
       // Leaving the thread closes the socket; the next thread reconnects lazily.
       disconnectChatSocket();
     };
-  }, [conversationId, currentUserId, loadHistory, markUnreadAsRead, block, canWatch, getForeground]);
+  }, [
+    conversationId,
+    currentUserId,
+    loadHistory,
+    markUnreadAsRead,
+    block,
+    canWatch,
+    getForeground,
+  ]);
 
   // Initial history (works even while the socket is down)
   useEffect(() => {
@@ -493,7 +519,6 @@ export function useChatThread(conversationId: string, currentUserId?: string) {
       offFocus();
     };
   }, [navigation, stopWatching, resumeWatching]);
-
 
   const sendMessage = useCallback(
     async (content: string): Promise<boolean> => {

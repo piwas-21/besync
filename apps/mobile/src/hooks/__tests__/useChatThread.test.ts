@@ -54,8 +54,15 @@ beforeEach(() => {
   jest.clearAllMocks();
   appStateHandler = undefined;
   // jest-expo mocks currentState as a function; the hook needs a real 'active'.
-  Object.defineProperty(AppState, 'currentState', { value: 'active', configurable: true, writable: true });
-  jest.spyOn(AppState, 'addEventListener').mockImplementation(((_: string, h: (s: string) => void) => {
+  Object.defineProperty(AppState, 'currentState', {
+    value: 'active',
+    configurable: true,
+    writable: true,
+  });
+  jest.spyOn(AppState, 'addEventListener').mockImplementation(((
+    _: string,
+    h: (s: string) => void
+  ) => {
     appStateHandler = h;
     return { remove: jest.fn() };
   }) as unknown as typeof AppState.addEventListener);
@@ -82,7 +89,10 @@ describe('useChatThread load older', () => {
   });
   const ids = (list: { id: string }[]) => list.map((m) => m.id);
   const fullPage = Array.from({ length: 50 }, (_, i) =>
-    msg(`m${String(100 - i).padStart(3, '0')}`, new Date(Date.UTC(2026, 0, 1, 0, 0, 100 - i)).toISOString())
+    msg(
+      `m${String(100 - i).padStart(3, '0')}`,
+      new Date(Date.UTC(2026, 0, 1, 0, 0, 100 - i)).toISOString()
+    )
   );
 
   it('prepends the next page using the oldest message id and drops duplicates', async () => {
@@ -171,7 +181,8 @@ describe('useChatThread reconnect gap and load-more guards', () => {
     isRead: true,
   });
   /** Messages hi..lo, newest first. */
-  const range = (hi: number, lo: number) => Array.from({ length: hi - lo + 1 }, (_, i) => mk(hi - i));
+  const range = (hi: number, lo: number) =>
+    Array.from({ length: hi - lo + 1 }, (_, i) => mk(hi - i));
 
   // Joins succeed, so a reconnect triggers loadHistory.
   const joinOk = () => mockEmitWithAck.mockImplementation(async () => ({}));
@@ -241,7 +252,8 @@ describe('useChatThread reconnect gap and load-more guards', () => {
     get.mockClear();
     const base = get.getMockImplementation() as (...a: unknown[]) => Promise<unknown>;
     get.mockImplementation(async (...a: unknown[]) => {
-      if (get.mock.calls.length === 3) act(() => newMessageHandler()({ ...mk(3000), senderId: 'me' }));
+      if (get.mock.calls.length === 3)
+        act(() => newMessageHandler()({ ...mk(3000), senderId: 'me' }));
       return base(...a);
     });
     await reconnect();
@@ -286,6 +298,48 @@ describe('useChatThread reconnect gap and load-more guards', () => {
     await advance(0); // initial load pending; the join also asks for history
     expect(chatApi.getMessages).toHaveBeenCalledTimes(1);
     await act(async () => resolve([]));
+  });
+
+  it('runs a reconnect that arrives during a catch-up once more afterwards', async () => {
+    joinOk();
+    const { chatApi } = jest.requireMock('../../api');
+    chatApi.getMessages.mockResolvedValueOnce([mk(1)]);
+    const { result } = renderHook(() => useChatThread('conv-1', 'me'));
+    await advance(0);
+
+    // A catch-up of the shown list starts and stays pending.
+    let resolveCatchUp!: (v: unknown) => void;
+    chatApi.getMessages.mockClear();
+    chatApi.getMessages
+      .mockImplementationOnce(() => new Promise((r) => (resolveCatchUp = r)))
+      .mockImplementation(async () => [mk(3), mk(2), mk(1)]);
+    await reconnect();
+    expect(chatApi.getMessages).toHaveBeenCalledTimes(1);
+
+    await reconnect(); // a second reconnect while the catch-up is still running
+    expect(chatApi.getMessages).toHaveBeenCalledTimes(1);
+
+    await act(async () => resolveCatchUp([mk(2), mk(1)]));
+    await advance(0);
+    // The queued run fetched again and picked up the message sent meanwhile.
+    expect(chatApi.getMessages).toHaveBeenCalledTimes(2);
+    expect(result.current.messages.map((m: { id: string }) => m.id)).toEqual([
+      'm0003',
+      'm0002',
+      'm0001',
+    ]);
+  });
+
+  it('does not run the first load of an empty thread twice when its join overlaps', async () => {
+    joinOk();
+    const { chatApi } = jest.requireMock('../../api');
+    let resolve!: (v: unknown) => void;
+    chatApi.getMessages.mockImplementationOnce(() => new Promise((r) => (resolve = r)));
+    renderHook(() => useChatThread('conv-1', 'me'));
+    await advance(0);
+    await act(async () => resolve([mk(1)]));
+    await advance(0);
+    expect(chatApi.getMessages).toHaveBeenCalledTimes(1);
   });
 
   it('merges nothing into the new conversation after a switch mid-loop', async () => {
