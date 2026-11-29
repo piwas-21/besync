@@ -1,6 +1,7 @@
 import React from 'react';
 import { View } from 'react-native';
 import { getCoachMessage } from '../coach/messages';
+import { getLocale } from '../../i18n';
 import type { KindnessReason } from '../coach/types';
 import { Button, Text, useTheme } from '../../design';
 
@@ -26,7 +27,7 @@ export function KindnessNudge({ reason, onSendAnyway, onEdit }: Props) {
       }}
     >
       <Text variant="callout" color="onWarnSoft">
-        {getCoachMessage(`coach.kindness.${reason}`, 'en')}
+        {getCoachMessage(`coach.kindness.${reason}`, getLocale())}
       </Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs, marginTop: space.xs }}>
         <Button label="Edit message" size="sm" variant="secondary" onPress={onEdit} />

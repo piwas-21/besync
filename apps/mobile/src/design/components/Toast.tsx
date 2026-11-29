@@ -1,0 +1,129 @@
+// design: tokens-only
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { AccessibilityInfo, StyleSheet, View } from 'react-native';
+import Animated, { FadeInUp } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useTheme } from '../ThemeContext';
+import type { ColorRole } from '../tokens/colors';
+import { screenGutter } from '../tokens/layout';
+import { Icon, type IconName } from './Icon';
+import { Text } from './Text';
+
+export type ToastTone = 'neutral' | 'success' | 'error';
+
+export interface ToastOptions {
+  message: string;
+  tone?: ToastTone;
+  /** How long it stays; default 4000 ms. */
+  durationMs?: number;
+}
+
+export interface ToastApi {
+  show(opts: ToastOptions): void;
+}
+
+const DEFAULT_DURATION_MS = 4000;
+
+/** Without a provider (a test, a storybook) showing a toast does nothing instead of crashing. */
+const NOOP_API: ToastApi = { show: () => undefined };
+const ToastContext = createContext<ToastApi>(NOOP_API);
+
+interface ActiveToast {
+  id: number;
+  message: string;
+  tone: ToastTone;
+}
+
+const TONES: Record<ToastTone, { bg: ColorRole; fg: ColorRole; icon: IconName }> = {
+  neutral: { bg: 'text', fg: 'bg', icon: 'info' },
+  success: { bg: 'trustSoft', fg: 'onTrustSoft', icon: 'check-circle' },
+  error: { bg: 'danger', fg: 'onDanger', icon: 'alert-circle' },
+};
+
+/** Show a short, non-blocking message. One toast at a time: a new one replaces the one on screen. */
+export function useToast(): ToastApi {
+  return useContext(ToastContext);
+}
+
+export function ToastProvider({ children }: { children: React.ReactNode }) {
+  const [active, setActive] = useState<ActiveToast | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const counter = useRef(0);
+
+  const clearTimer = useCallback(() => {
+    if (timer.current !== null) clearTimeout(timer.current);
+    timer.current = null;
+  }, []);
+
+  const show = useCallback(
+    ({ message, tone = 'neutral', durationMs }: ToastOptions) => {
+      if (message.trim() === '') return;
+      clearTimer();
+      counter.current += 1;
+      const id = counter.current;
+      setActive({ id, message, tone });
+      AccessibilityInfo.announceForAccessibility(message);
+      const duration = durationMs !== undefined && durationMs > 0 ? durationMs : DEFAULT_DURATION_MS;
+      timer.current = setTimeout(() => {
+        timer.current = null;
+        setActive((current) => (current?.id === id ? null : current));
+      }, duration);
+    },
+    [clearTimer],
+  );
+
+  useEffect(() => clearTimer, [clearTimer]);
+
+  const api = useMemo<ToastApi>(() => ({ show }), [show]);
+  return (
+    <ToastContext.Provider value={api}>
+      {children}
+      <ToastHost toast={active} />
+    </ToastContext.Provider>
+  );
+}
+
+/**
+ * Sits at the top (the tab bar and the keyboard stay free); touches pass through the empty area.
+ * Needs a SafeAreaProvider above it (App.tsx mounts one).
+ */
+function ToastHost({ toast }: { toast: ActiveToast | null }) {
+  const { colors, radius, space, reduceMotion, motion } = useTheme();
+  const insets = useSafeAreaInsets();
+  if (toast === null) return null;
+  const tone = TONES[toast.tone];
+  return (
+    <View
+      testID="toast-host"
+      pointerEvents="none"
+      style={[styles.host, { top: insets.top + space.xs, paddingHorizontal: screenGutter }]}
+    >
+      <Animated.View
+        key={toast.id}
+        testID="toast"
+        accessibilityLiveRegion="polite"
+        entering={reduceMotion ? undefined : FadeInUp.duration(motion.durations.base)}
+        style={[
+          styles.toast,
+          {
+            backgroundColor: colors[tone.bg],
+            borderRadius: radius.md,
+            paddingHorizontal: space.md,
+            paddingVertical: space.sm,
+          },
+        ]}
+      >
+        <Icon name={tone.icon} size={20} color={tone.fg} />
+        <Text variant="callout" color={tone.fg} style={[styles.message, { marginLeft: space.xs }]}>
+          {toast.message}
+        </Text>
+      </Animated.View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  host: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
+  toast: { flexDirection: 'row', alignItems: 'center', maxWidth: '100%' },
+  message: { flexShrink: 1 },
+});

@@ -6,6 +6,7 @@ export { Chip } from './Chip';
 export { Card } from './Card';
 export { Skeleton } from './Skeleton';
 export { EmptyState } from './EmptyState';
-export { Icon } from './Icon';
+export { Icon, type IconName } from './Icon';
 export { GlassSurface, glassMode } from './GlassSurface';
 export { Sheet } from './Sheet';
+export { ToastProvider, useToast } from './Toast';

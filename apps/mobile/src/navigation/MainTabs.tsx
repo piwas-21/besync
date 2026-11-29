@@ -1,89 +1,73 @@
+// design: tokens-only
 /**
- * BeSync Main Tab Navigator
- * Updated for R2: Core Mobile Features
+ * BeSync Main Tab Navigator: Discover, Chats, Profile on a glass tab bar. The Chats tab carries
+ * the your-turn count as a badge (hidden at 0); the count refreshes whenever this screen gains
+ * focus and every time a tab is pressed.
  */
 
-import React from 'react';
-import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import React, { useCallback } from 'react';
+import { createBottomTabNavigator, type BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { MainTabParamList } from './types';
 import { ProfileScreen } from '../screens/main/ProfileScreen';
 import { ChatScreen } from '../screens/main/ChatScreen';
 import { DiscoverScreen } from '../screens/main/DiscoverScreen';
-import { COLORS, FONT_SIZES } from '../constants';
-import { Text, View, StyleSheet } from 'react-native';
 import { AnalyticsConsentPrompt } from '../components/AnalyticsConsentPrompt';
+import { Icon, type IconName } from '../design';
+import { useYourTurn } from '../hooks/useYourTurn';
+import { t, tp } from '../i18n';
+import { GlassTabBar } from './GlassTabBar';
 
 const Tab = createBottomTabNavigator<MainTabParamList>();
 
-// Simple icon component
-const TabIcon: React.FC<{ icon: string; focused: boolean }> = ({ icon, focused }) => (
-  <View style={styles.iconContainer}>
-    <Text style={[styles.icon, focused && styles.iconFocused]}>{icon}</Text>
-  </View>
-);
+const renderTabBar = (props: BottomTabBarProps) => <GlassTabBar {...props} />;
+
+const tabIcon =
+  (name: IconName) =>
+  ({ focused }: { focused: boolean }) => <Icon name={name} size={24} color={focused ? 'primary' : 'textMuted'} />;
 
 export const MainTabs: React.FC = () => {
+  const { count, refresh } = useYourTurn();
+  const refreshOnPress = useCallback(() => {
+    void refresh();
+  }, [refresh]);
+  const listeners = { tabPress: refreshOnPress };
+
   return (
     <>
-    <AnalyticsConsentPrompt />
-    <Tab.Navigator
-      initialRouteName="Discover"
-      screenOptions={{
-        headerShown: false,
-        tabBarStyle: {
-          backgroundColor: COLORS.surface,
-          borderTopColor: COLORS.border,
-          height: 80,
-          paddingBottom: 20,
-          paddingTop: 10,
-        },
-        tabBarActiveTintColor: COLORS.primary,
-        tabBarInactiveTintColor: COLORS.textMuted,
-        tabBarLabelStyle: {
-          fontSize: FONT_SIZES.xs,
-          fontWeight: '500',
-        },
-      }}
-    >
-      <Tab.Screen
-        name="Discover"
-        component={DiscoverScreen}
-        options={{
-          tabBarAccessibilityLabel: 'Discover people tab',
-          tabBarIcon: ({ focused }) => <TabIcon icon="💫" focused={focused} />,
-        }}
-      />
-      <Tab.Screen
-        name="Chat"
-        component={ChatScreen}
-        options={{
-          tabBarAccessibilityLabel: 'Chats tab',
-          tabBarIcon: ({ focused }) => <TabIcon icon="💬" focused={focused} />,
-        }}
-      />
-      <Tab.Screen
-        name="Profile"
-        component={ProfileScreen}
-        options={{
-          tabBarAccessibilityLabel: 'My profile tab',
-          tabBarIcon: ({ focused }) => <TabIcon icon="👤" focused={focused} />,
-        }}
-      />
-    </Tab.Navigator>
+      <AnalyticsConsentPrompt />
+      <Tab.Navigator initialRouteName="Discover" tabBar={renderTabBar} screenOptions={{ headerShown: false }}>
+        <Tab.Screen
+          name="Discover"
+          component={DiscoverScreen}
+          listeners={listeners}
+          options={{
+            title: t('tabs.discover.label'),
+            tabBarAccessibilityLabel: t('tabs.discover.a11y'),
+            tabBarIcon: tabIcon('compass'),
+          }}
+        />
+        <Tab.Screen
+          name="Chat"
+          component={ChatScreen}
+          listeners={listeners}
+          options={{
+            title: t('tabs.chat.label'),
+            tabBarAccessibilityLabel: count > 0 ? tp('tabs.chat.waiting', count) : t('tabs.chat.a11y'),
+            tabBarBadge: count > 0 ? count : undefined,
+            tabBarIcon: tabIcon('message-circle'),
+          }}
+        />
+        <Tab.Screen
+          name="Profile"
+          component={ProfileScreen}
+          listeners={listeners}
+          options={{
+            title: t('tabs.profile.label'),
+            tabBarAccessibilityLabel: t('tabs.profile.a11y'),
+            tabBarIcon: tabIcon('user'),
+          }}
+        />
+      </Tab.Navigator>
     </>
   );
 };
-
-const styles = StyleSheet.create({
-  iconContainer: {
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  icon: {
-    fontSize: 24,
-    opacity: 0.5,
-  },
-  iconFocused: {
-    opacity: 1,
-  },
-});

@@ -30,6 +30,9 @@ export type RootStackParamList = {
   BlockedUsers: undefined;
   SyncSignals: undefined;
   Premium: undefined;
+  /** Part B registers the screens for these two; the types exist now so B and C both type-check. */
+  Onboarding: undefined;
+  LikesReceived: undefined;
   Terms: undefined;
   Privacy: undefined;
   PublicProfile: { userId: string };
