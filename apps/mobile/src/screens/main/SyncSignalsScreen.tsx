@@ -1,3 +1,4 @@
+// design: tokens-only
 /**
  * BeSync Sync Signals Screen
  * Lists Sync Signals the user received (sender name, photo and their message).
@@ -5,26 +6,19 @@
  */
 
 import React, { useState, useCallback } from 'react';
-import {
-  View,
-  Text,
-  Image,
-  FlatList,
-  StyleSheet,
-  ActivityIndicator,
-  RefreshControl,
-  TouchableOpacity,
-} from 'react-native';
+import { ActivityIndicator, FlatList, Image, RefreshControl, TouchableOpacity, View } from 'react-native';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
-import { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { RootStackParamList } from '../../navigation/types';
-import { COLORS, SPACING, FONT_SIZES } from '../../constants';
-import { syncSignalApi, ReceivedSyncSignal } from '../../api/syncSignal';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import type { RootStackParamList } from '../../navigation/types';
+import { syncSignalApi, type ReceivedSyncSignal } from '../../api/syncSignal';
+import { Button, Card, EmptyState, Text, useTheme } from '../../design';
+import { t } from '../../i18n';
 
-const FALLBACK_NAME = 'Someone';
+const AVATAR = 56;
 
 export const SyncSignalsScreen: React.FC = () => {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const { colors, space, radius } = useTheme();
   const [signals, setSignals] = useState<ReceivedSyncSignal[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -35,7 +29,7 @@ export const SyncSignalsScreen: React.FC = () => {
       setError(null);
       setSignals(await syncSignalApi.getReceived());
     } catch {
-      setError('Failed to load Sync Signals');
+      setError(t('syncSignals.loadFailed'));
     } finally {
       setIsLoading(false);
       setIsRefreshing(false);
@@ -45,66 +39,95 @@ export const SyncSignalsScreen: React.FC = () => {
   useFocusEffect(
     useCallback(() => {
       void load();
-    }, [load])
+    }, [load]),
   );
+
+  const centered = {
+    flex: 1,
+    backgroundColor: colors.bg,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: space.lg,
+  } as const;
 
   if (isLoading) {
     return (
-      <View style={styles.center}>
-        <ActivityIndicator size="large" color={COLORS.primary} />
+      <View style={centered}>
+        <ActivityIndicator size="large" color={colors.primary} accessibilityLabel={t('syncSignals.loading')} />
       </View>
     );
   }
 
   if (error) {
     return (
-      <View style={styles.center}>
-        <Text style={styles.message}>{error}</Text>
-        <TouchableOpacity accessibilityRole="button" style={styles.retryButton} onPress={load}>
-          <Text style={styles.retryText}>Try Again</Text>
-        </TouchableOpacity>
+      <View style={centered}>
+        <Text variant="headline" accessibilityRole="alert" style={{ textAlign: 'center' }}>
+          {error}
+        </Text>
+        <View style={{ marginTop: space.md }}>
+          <Button label={t('syncSignals.retry')} onPress={load} />
+        </View>
       </View>
     );
   }
 
   const renderItem = ({ item }: { item: ReceivedSyncSignal }) => {
-    const name = item.senderName || FALLBACK_NAME;
+    const name = item.senderName || t('syncSignals.someone');
     return (
       <TouchableOpacity
-        style={styles.card}
         activeOpacity={0.7}
         onPress={() => navigation.navigate('PublicProfile', { userId: item.fromUserId })}
         accessibilityRole="button"
-        accessibilityLabel={`View ${name}'s profile`}
+        accessibilityLabel={t('syncSignals.viewProfile', { name })}
+        style={{ marginBottom: space.sm }}
       >
-        {item.senderPhoto ? (
-          <Image source={{ uri: item.senderPhoto }} style={styles.avatar} accessible={false} importantForAccessibility="no" />
-        ) : (
-          <View style={[styles.avatar, styles.avatarFallback]}>
-            <Text style={styles.avatarText}>{name.charAt(0).toUpperCase()}</Text>
+        <Card style={{ flexDirection: 'row' }}>
+          {item.senderPhoto ? (
+            <Image
+              source={{ uri: item.senderPhoto }}
+              style={{ width: AVATAR, height: AVATAR, borderRadius: radius.full }}
+              accessible={false}
+              importantForAccessibility="no"
+            />
+          ) : (
+            <View
+              style={{
+                width: AVATAR,
+                height: AVATAR,
+                borderRadius: radius.full,
+                backgroundColor: colors.primarySoft,
+                justifyContent: 'center',
+                alignItems: 'center',
+              }}
+            >
+              <Text variant="title2" color="onPrimarySoft">
+                {name.charAt(0).toUpperCase()}
+              </Text>
+            </View>
+          )}
+          <View style={{ flex: 1, marginLeft: space.md }}>
+            <Text variant="headline">{name}</Text>
+            <Text variant="body" style={{ marginTop: space.xxs }}>
+              {item.message}
+            </Text>
+            <Text variant="caption" color="textMuted" style={{ marginTop: space.xxs }}>
+              {new Date(item.createdAt).toLocaleDateString()}
+            </Text>
           </View>
-        )}
-        <View style={styles.content}>
-          <Text style={styles.name}>{name}</Text>
-          <Text style={styles.signalMessage}>{item.message}</Text>
-          <Text style={styles.date}>{new Date(item.createdAt).toLocaleDateString()}</Text>
-        </View>
+        </Card>
       </TouchableOpacity>
     );
   };
 
   return (
     <FlatList
-      style={styles.list}
+      style={{ flex: 1, backgroundColor: colors.bg }}
       data={signals}
       keyExtractor={(item) => item.id}
       renderItem={renderItem}
-      contentContainerStyle={signals.length === 0 ? styles.emptyContainer : styles.listContent}
+      contentContainerStyle={signals.length === 0 ? { flexGrow: 1, justifyContent: 'center' } : { padding: space.md }}
       ListEmptyComponent={
-        <View style={styles.center}>
-          <Text style={styles.message}>No Sync Signals yet</Text>
-          <Text style={styles.hint}>When someone sends you one, it will show up here.</Text>
-        </View>
+        <EmptyState title={t('syncSignals.emptyTitle')} body={t('syncSignals.emptyBody')} />
       }
       refreshControl={
         <RefreshControl
@@ -113,47 +136,10 @@ export const SyncSignalsScreen: React.FC = () => {
             setIsRefreshing(true);
             void load();
           }}
-          tintColor={COLORS.primary}
-          colors={[COLORS.primary]}
+          tintColor={colors.primary}
+          colors={[colors.primary]}
         />
       }
     />
   );
 };
-
-const styles = StyleSheet.create({
-  list: { flex: 1, backgroundColor: COLORS.background },
-  listContent: { padding: SPACING.md },
-  emptyContainer: { flexGrow: 1 },
-  center: {
-    flex: 1,
-    backgroundColor: COLORS.background,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: SPACING.lg,
-  },
-  message: { fontSize: FONT_SIZES.lg, color: COLORS.textPrimary, textAlign: 'center' },
-  hint: { fontSize: FONT_SIZES.sm, color: COLORS.textSecondary, marginTop: SPACING.sm, textAlign: 'center' },
-  retryButton: {
-    marginTop: SPACING.md,
-    paddingVertical: SPACING.sm,
-    paddingHorizontal: SPACING.lg,
-    backgroundColor: COLORS.primary,
-    borderRadius: 12,
-  },
-  retryText: { color: COLORS.textPrimary, fontWeight: '600' },
-  card: {
-    flexDirection: 'row',
-    backgroundColor: COLORS.surface,
-    borderRadius: 16,
-    padding: SPACING.md,
-    marginBottom: SPACING.sm,
-  },
-  avatar: { width: 56, height: 56, borderRadius: 28 },
-  avatarFallback: { backgroundColor: COLORS.surfaceLight, justifyContent: 'center', alignItems: 'center' },
-  avatarText: { color: COLORS.textPrimary, fontSize: FONT_SIZES.xl, fontWeight: '700' },
-  content: { flex: 1, marginLeft: SPACING.md },
-  name: { fontSize: FONT_SIZES.md, fontWeight: '600', color: COLORS.textPrimary },
-  signalMessage: { fontSize: FONT_SIZES.md, color: COLORS.textPrimary, marginTop: SPACING.xs },
-  date: { fontSize: FONT_SIZES.xs, color: COLORS.textMuted, marginTop: SPACING.xs },
-});

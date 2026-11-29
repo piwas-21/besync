@@ -1,205 +1,115 @@
-/** Styles of EditPromptsScreen, moved out to keep the screen small (its full restyle is deferred to T-077). */
+// design: tokens-only
+/** Layout styles of EditPromptsScreen: built from the active theme (colours, spacing, radii, type). */
 import { StyleSheet } from 'react-native';
-import { COLORS, SPACING, FONT_SIZES } from '../../constants';
+import { resolveFontFamily, type Theme } from '../../design';
 
-export const editPromptsStyles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: COLORS.background,
-    padding: SPACING.lg,
-  },
-  loadingContainer: {
-    flex: 1,
-    backgroundColor: COLORS.background,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  loadingText: {
-    color: COLORS.textSecondary,
-    marginTop: SPACING.md,
-    fontSize: FONT_SIZES.md,
-  },
+const MIN_TOUCH = 44;
 
-  // Header
-  headerSection: {
-    marginBottom: SPACING.xl,
-    marginTop: SPACING.md,
-  },
-  title: {
-    fontSize: FONT_SIZES.xxl,
-    fontWeight: '700',
-    color: COLORS.textPrimary,
-    marginBottom: SPACING.xs,
-  },
-  subtitle: {
-    fontSize: FONT_SIZES.md,
-    color: COLORS.textSecondary,
-  },
+export const makeEditPromptsStyles = ({ colors, space, radius, type, fontsReady }: Theme) =>
+  StyleSheet.create({
+    container: {
+      flex: 1,
+      backgroundColor: colors.bg,
+      padding: space.lg,
+    },
+    centered: {
+      flex: 1,
+      backgroundColor: colors.bg,
+      justifyContent: 'center',
+      alignItems: 'center',
+    },
+    loadingText: { marginTop: space.md },
 
-  // Filled slot
-  filledSlot: {
-    backgroundColor: COLORS.surface,
-    borderRadius: 12,
-    padding: SPACING.lg,
-    marginBottom: SPACING.md,
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-  },
-  filledSlotContent: {
-    flex: 1,
-    marginRight: SPACING.md,
-  },
-  filledQuestion: {
-    fontSize: FONT_SIZES.sm,
-    color: COLORS.textSecondary,
-    marginBottom: SPACING.xs,
-    fontWeight: '500',
-  },
-  filledAnswer: {
-    fontSize: FONT_SIZES.md,
-    color: COLORS.textPrimary,
-    lineHeight: 22,
-  },
-  slotActions: {
-    flexDirection: 'column',
-    gap: SPACING.xs,
-  },
-  editButton: {
-    padding: SPACING.xs,
-  },
-  editButtonText: {
-    fontSize: 18,
-  },
-  removeButton: {
-    padding: SPACING.xs,
-  },
-  removeButtonText: {
-    fontSize: 16,
-    color: COLORS.error,
-    fontWeight: '600',
-  },
+    // Header
+    headerSection: { marginBottom: space.xl, marginTop: space.md },
+    headerTitle: { marginBottom: space.xxs },
 
-  // Empty slot
-  emptySlot: {
-    borderWidth: 2,
-    borderColor: COLORS.border,
-    borderStyle: 'dashed',
-    borderRadius: 12,
-    padding: SPACING.xl,
-    marginBottom: SPACING.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  emptySlotIcon: {
-    fontSize: 28,
-    color: COLORS.primary,
-    marginBottom: SPACING.xs,
-  },
-  emptySlotText: {
-    fontSize: FONT_SIZES.md,
-    color: COLORS.textSecondary,
-  },
+    // Filled slot
+    filledSlot: {
+      backgroundColor: colors.surface,
+      borderColor: colors.border,
+      borderWidth: 1,
+      borderRadius: radius.md,
+      padding: space.lg,
+      marginBottom: space.md,
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+    },
+    filledSlotContent: { flex: 1, marginRight: space.md },
+    filledQuestion: { marginBottom: space.xxs },
+    slotActions: { flexDirection: 'column' },
+    slotAction: {
+      minWidth: MIN_TOUCH,
+      minHeight: MIN_TOUCH,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
 
-  // Prompt picker
-  pickerHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: SPACING.lg,
-    marginTop: SPACING.sm,
-  },
-  pickerTitle: {
-    fontSize: FONT_SIZES.lg,
-    fontWeight: '600',
-    color: COLORS.textPrimary,
-  },
-  pickerSubtitle: {
-    fontSize: FONT_SIZES.md,
-    color: COLORS.textSecondary,
-    marginBottom: SPACING.xl,
-    textAlign: 'center',
-  },
-  pickerSpacer: {
-    width: 60,
-  },
-  cancelText: {
-    fontSize: FONT_SIZES.md,
-    color: COLORS.primary,
-    fontWeight: '500',
-  },
-  saveText: {
-    fontSize: FONT_SIZES.md,
-    color: COLORS.primary,
-    fontWeight: '700',
-  },
-  saveDisabled: {
-    opacity: 0.4,
-  },
-  bottomSpacer: {
-    height: SPACING.xxl,
-  },
+    // Empty slot
+    emptySlot: {
+      borderWidth: 2,
+      borderColor: colors.borderStrong,
+      borderStyle: 'dashed',
+      borderRadius: radius.md,
+      padding: space.xl,
+      marginBottom: space.md,
+      minHeight: MIN_TOUCH,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
 
-  // Category sections in picker
-  categorySection: {
-    marginBottom: SPACING.xl,
-  },
-  categoryHeader: {
-    fontSize: FONT_SIZES.lg,
-    fontWeight: '600',
-    color: COLORS.textPrimary,
-    marginBottom: SPACING.md,
-  },
-  promptOption: {
-    backgroundColor: COLORS.surface,
-    borderRadius: 10,
-    padding: SPACING.lg,
-    marginBottom: SPACING.sm,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  promptOptionText: {
-    fontSize: FONT_SIZES.md,
-    color: COLORS.textPrimary,
-    flex: 1,
-    marginRight: SPACING.md,
-  },
-  promptOptionArrow: {
-    fontSize: 22,
-    color: COLORS.primary,
-    fontWeight: '700',
-  },
+    // Header row of the picker and the editor
+    pickerHeader: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      marginBottom: space.lg,
+      marginTop: space.xs,
+    },
+    headerAction: { minHeight: MIN_TOUCH, minWidth: 72, justifyContent: 'center' },
+    headerActionEnd: { alignItems: 'flex-end' },
+    saveDisabled: { opacity: 0.4 },
+    pickerSubtitle: { marginBottom: space.xl, textAlign: 'center' },
+    bottomSpacer: { height: space.xxl },
 
-  // Answer editor
-  editorContainer: {
-    flex: 1,
-  },
-  editorPrompt: {
-    backgroundColor: COLORS.surface,
-    borderRadius: 12,
-    padding: SPACING.lg,
-    marginBottom: SPACING.lg,
-  },
-  editorPromptText: {
-    fontSize: FONT_SIZES.lg,
-    color: COLORS.textPrimary,
-    fontWeight: '500',
-    lineHeight: 26,
-  },
-  textInput: {
-    backgroundColor: COLORS.surface,
-    borderRadius: 12,
-    padding: SPACING.lg,
-    fontSize: FONT_SIZES.md,
-    color: COLORS.textPrimary,
-    minHeight: 120,
-    textAlignVertical: 'top',
-    lineHeight: 22,
-  },
-  charCount: {
-    fontSize: FONT_SIZES.sm,
-    color: COLORS.textMuted,
-    textAlign: 'right',
-    marginTop: SPACING.sm,
-  },
-});
+    // Category sections in picker
+    categorySection: { marginBottom: space.xl },
+    categoryHeader: { marginBottom: space.md },
+    promptOption: {
+      backgroundColor: colors.surface,
+      borderColor: colors.border,
+      borderWidth: 1,
+      borderRadius: radius.md,
+      padding: space.lg,
+      marginBottom: space.xs,
+      minHeight: MIN_TOUCH,
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+    },
+    promptOptionText: { flex: 1, marginRight: space.md },
+
+    // Answer editor
+    editorContainer: { flex: 1 },
+    editorPrompt: {
+      backgroundColor: colors.surface,
+      borderColor: colors.border,
+      borderWidth: 1,
+      borderRadius: radius.md,
+      padding: space.lg,
+      marginBottom: space.lg,
+    },
+    textInput: {
+      backgroundColor: colors.surface,
+      borderColor: colors.borderStrong,
+      borderWidth: 1,
+      borderRadius: radius.md,
+      padding: space.lg,
+      color: colors.text,
+      fontFamily: resolveFontFamily(type.body.family, type.body.fontWeight, fontsReady),
+      fontSize: type.body.fontSize,
+      minHeight: 120,
+      textAlignVertical: 'top',
+    },
+    charCount: { textAlign: 'right', marginTop: space.xs },
+  });

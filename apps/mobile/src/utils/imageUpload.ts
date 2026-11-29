@@ -6,6 +6,7 @@
 
 import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
 import { ALLOWED_PHOTO_TYPES } from '../api/photos';
+import { t } from '../i18n';
 
 export const MAX_IMAGE_EDGE = 1440;
 export const JPEG_QUALITY = 0.8;
@@ -32,7 +33,7 @@ export const assertAllowedImageType = (image: PickedImage): void => {
   const ext = image.uri.split('?')[0].split('.').pop()?.toLowerCase() ?? '';
   const type = mime ?? EXTENSION_TYPES[ext];
   if (!type || !(ALLOWED_PHOTO_TYPES as readonly string[]).includes(type)) {
-    throw new Error('Unsupported image type. Please choose a JPEG, PNG, WebP or HEIC photo.');
+    throw new Error(t('errors.image.unsupported'));
   }
 };
 

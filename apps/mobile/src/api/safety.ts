@@ -4,6 +4,7 @@
  */
 
 import apiClient from './client';
+import { t } from '../i18n';
 
 export type ReportReason =
   | 'FAKE_PROFILE'
@@ -69,7 +70,7 @@ export const safetyApi = {
 export const getSafetyErrorMessage = (err: unknown, fallback: string): string => {
   const status = (err as { response?: { status?: number } })?.response?.status;
   if (status === 429) {
-    return "You've sent a lot of reports recently. Please try again later.";
+    return t('errors.report.limit');
   }
   return fallback;
 };
