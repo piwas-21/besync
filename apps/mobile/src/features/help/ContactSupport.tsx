@@ -9,19 +9,21 @@ import { t } from '../../i18n';
 export function ContactSupport() {
   const { space } = useTheme();
   const [failed, setFailed] = React.useState(false);
+  const mounted = React.useRef(true);
+  React.useEffect(() => () => {
+    mounted.current = false;
+  }, []);
 
+  // No canOpenURL gate: on Android 11+ it returns false for mailto without a <queries> entry.
+  // openURL rejects when nothing can handle the link, which shows the address instead.
   const open = async () => {
     const url = buildMailtoUrl(SUPPORT_EMAIL, t('help.contact.subject'));
     try {
-      if (await Linking.canOpenURL(url)) {
-        await Linking.openURL(url);
-        setFailed(false);
-        return;
-      }
+      await Linking.openURL(url);
+      if (mounted.current) setFailed(false);
     } catch {
-      // Fall through to the visible address.
+      if (mounted.current) setFailed(true);
     }
-    setFailed(true);
   };
 
   return (

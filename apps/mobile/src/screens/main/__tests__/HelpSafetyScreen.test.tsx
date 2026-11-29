@@ -14,13 +14,11 @@ jest.mock('react-native-safe-area-context', () => ({
 import { setLocaleForTests } from '../../../i18n';
 import { HelpSafetyScreen } from '../HelpSafetyScreen';
 
-let canOpen: jest.SpyInstance;
 let openUrl: jest.SpyInstance;
 
 beforeEach(() => {
   jest.clearAllMocks();
   setLocaleForTests('en');
-  canOpen = jest.spyOn(Linking, 'canOpenURL').mockResolvedValue(true);
   openUrl = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
 });
 
@@ -70,16 +68,6 @@ describe('HelpSafetyScreen', () => {
     });
     expect(openUrl).toHaveBeenCalledWith('mailto:support@besync.app?subject=BeSync%20support');
     expect(screen.queryByText(/could not open your email app/)).toBeNull();
-  });
-
-  it('shows the address when no mail app can open it', async () => {
-    canOpen.mockResolvedValue(false);
-    render(<HelpSafetyScreen />);
-    await act(async () => {
-      fireEvent.press(screen.getByRole('button', { name: 'Email support' }));
-    });
-    expect(openUrl).not.toHaveBeenCalled();
-    expect(screen.getByText('We could not open your email app. Write to us at support@besync.app.')).toBeTruthy();
   });
 
   it('shows the address when opening is rejected', async () => {

@@ -1,4 +1,7 @@
-export const help = {
+import type { Translations } from '../types';
+import type { help as en } from '../en/help';
+
+export const help: Translations<typeof en> = {
   'help.button': 'Hulp en veiligheid',
   'help.button.hint': 'Opent veiligheidstips en ondersteuning',
   'help.intro': 'Tips om veilig af te spreken, en hoe BeSync omgaat met verificatie, meldingen, blokkades en je gegevens.',
@@ -12,7 +15,7 @@ export const help = {
   'help.tips.call': 'Eerst bellen of videobellen is niet verplicht, maar kan helpen om je op je gemak te voelen.',
 
   'help.verification.title': 'Hoe verificatie werkt',
-  'help.verification.email': 'E-mail: het adres waarmee je inlogt.',
+  'help.verification.email': 'E-mail: we sturen een link naar het adres waarmee je inlogt; tik erop om het te bevestigen.',
   'help.verification.phone': 'Telefoon: we sturen een code van 6 cijfers per sms of WhatsApp en jij voert die in de app in.',
   'help.verification.selfie':
     'Selfie: je maakt een live selfie en wij vergelijken die met je profielfoto. De selfie wordt direct na de controle verwijderd.',
@@ -30,9 +33,9 @@ export const help = {
 
   'help.checkin.title': 'Date-check-in',
   'help.checkin.what':
-    'Zodra een date is bevestigd, kies je een check-in-tijd kort na de start. Je krijgt dan één melding met de vraag hoe je date gaat.',
+    'Zodra een date is bevestigd, kies je een check-in-tijd kort na de start. Als meldingen aanstaan, krijg je dan één melding met de vraag hoe je date gaat.',
   'help.checkin.private':
-    'Alleen jij ziet dit. De melding noemt de ander of de plek niet, en BeSync neemt namens jou contact op met niemand.',
+    'Alleen jij ziet dit. De melding noemt de ander of de plek niet, en BeSync neemt niet namens jou contact op met anderen.',
   'help.checkin.share':
     'Je kunt ook de dag, tijd en plek met een vriend(in) delen. Dat gaat via het deelmenu van je telefoon.',
 

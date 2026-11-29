@@ -13,7 +13,7 @@ export const help = {
   'help.tips.call': 'A phone or video call before meeting is optional, but it can help you feel at ease.',
 
   'help.verification.title': 'How verification works',
-  'help.verification.email': 'Email: the address you sign in with.',
+  'help.verification.email': 'Email: we send a link to the address you sign in with; tap it to confirm.',
   'help.verification.phone': 'Phone: we send a 6-digit code by SMS or WhatsApp and you enter it in the app.',
   'help.verification.selfie':
     'Selfie: you take a live selfie and we compare it with your profile photo. The selfie is deleted right after the check.',
@@ -31,7 +31,7 @@ export const help = {
 
   'help.checkin.title': 'Date check-in',
   'help.checkin.what':
-    'After a date is confirmed you can pick a check-in time shortly after the start. You then get one notification asking how your date is going.',
+    'After a date is confirmed you can pick a check-in time shortly after the start. If notifications are on, you then get one notification asking how your date is going.',
   'help.checkin.private':
     'Only you see it. The notification does not name the other person or the place, and BeSync does not contact anyone for you.',
   'help.checkin.share': 'You can also share the day, time and place with a friend. It uses your phone share sheet.',
