@@ -32,6 +32,18 @@ describe('WelcomeScreen', () => {
   it('offers email sign-up (not phone) and opens the Register form', () => {
     renderScreen();
     expect(screen.queryByText(/phone/i)).toBeNull();
+    // Visible text is not everything: no element may announce a phone option through its accessibility
+    // label, hint or value either (the icon stand-in passes these props through).
+    const announcesPhone = screen.UNSAFE_root.findAll(
+      (node) =>
+        typeof node.type === 'string' &&
+        [node.props.accessibilityLabel, node.props.accessibilityHint, node.props['aria-label']].some(
+          (v) => typeof v === 'string' && /phone/i.test(v),
+        ),
+    );
+    expect(announcesPhone).toHaveLength(0);
+    expect(screen.queryByLabelText(/phone/i)).toBeNull();
+    expect(screen.queryByRole('button', { name: /phone/i })).toBeNull();
     fireEvent.press(screen.getByLabelText('Create account with email'));
     expect(navigation.navigate).toHaveBeenCalledWith('Register');
   });

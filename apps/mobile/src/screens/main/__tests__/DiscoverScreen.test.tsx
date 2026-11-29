@@ -27,7 +27,9 @@ jest.mock('../../../features/discover/DiscoverDeck', () => ({
 }));
 
 import { DiscoverScreen } from '../DiscoverScreen';
-import { resetOnboardingAutoOpen } from '../../../features/discover/onboardingAutoOpen';
+import * as autoOpen from '../../../features/discover/onboardingAutoOpen';
+
+const { resetOnboardingAutoOpen } = autoOpen;
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -90,12 +92,21 @@ describe('DiscoverScreen photo gate', () => {
   it('does not open Onboarding by itself without a signed-in user id (and records nothing)', async () => {
     mockList.mockRejectedValue({ response: { status: 404 } });
     mockUserId = null;
+    const claim = jest.spyOn(autoOpen, 'claimOnboardingAutoOpen');
     const first = render(<DiscoverScreen />);
     await screen.findByRole('button', { name: 'Create profile' });
     expect(mockNavigate).not.toHaveBeenCalled();
     first.unmount();
 
-    // A real user later still gets their one automatic open: nothing was recorded for ''.
+    // A second mount without a user must not open either: with a '' fallback the first mount would
+    // have claimed the key and opened, so this is the guard itself being tested.
+    render(<DiscoverScreen />).unmount();
+    expect(mockNavigate).not.toHaveBeenCalled();
+    // Nothing was recorded at all: the memory is never even asked about a missing person.
+    expect(claim).not.toHaveBeenCalled();
+    claim.mockRestore();
+
+    // A real user later still gets their one automatic open.
     mockUserId = 'user-1';
     render(<DiscoverScreen />);
     await screen.findByRole('button', { name: 'Create profile' });
