@@ -44,11 +44,34 @@ describe('DiscoverScreen photo gate', () => {
     expect(mockNavigate).toHaveBeenCalledWith('EditProfile', { mode: 'edit' });
   });
 
-  it('asks to create a profile when there is none yet (404)', async () => {
+  it('asks to create a profile when there is none yet (404) and the button opens Onboarding', async () => {
     mockList.mockRejectedValue({ response: { status: 404 } });
     render(<DiscoverScreen />);
     fireEvent.press(await screen.findByRole('button', { name: 'Create profile' }));
-    expect(mockNavigate).toHaveBeenCalledWith('EditProfile', { mode: 'create' });
+    expect(mockNavigate).toHaveBeenLastCalledWith('Onboarding');
+    expect(mockNavigate).not.toHaveBeenCalledWith('EditProfile', expect.anything());
+  });
+
+  it('opens Onboarding by itself, once, when the profile is missing (no redirect loop)', async () => {
+    mockList.mockRejectedValue({ response: { status: 404 } });
+    const { rerender } = render(<DiscoverScreen />);
+    await screen.findByRole('button', { name: 'Create profile' });
+    expect(mockNavigate).toHaveBeenCalledTimes(1);
+    expect(mockNavigate).toHaveBeenCalledWith('Onboarding');
+    rerender(<DiscoverScreen />);
+    await screen.findByRole('button', { name: 'Create profile' });
+    expect(mockNavigate).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not open Onboarding for a missing photo or an error', async () => {
+    mockList.mockResolvedValueOnce([]);
+    const first = render(<DiscoverScreen />);
+    await screen.findByText('Add a photo to start discovering');
+    first.unmount();
+    mockList.mockRejectedValueOnce({ response: { status: 500 } });
+    render(<DiscoverScreen />);
+    await screen.findByText("Couldn't load Discover");
+    expect(mockNavigate).not.toHaveBeenCalled();
   });
 
   it('fails closed with a retry on any other error, and opens after a good retry', async () => {

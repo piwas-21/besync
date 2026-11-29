@@ -7,7 +7,7 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { discoveryApi, type DiscoveryProfile, type LikeContent } from '../../api/discover';
 import { profileApi, type PublicProfile } from '../../api/profile';
-import { isYourTurnLimit } from '../../api/apiError';
+import { isProfilePaused, isYourTurnLimit } from '../../api/apiError';
 import { track } from '../../services/analytics';
 import { subscribeUserBlocked } from '../../services/safetyEvents';
 
@@ -63,6 +63,8 @@ function reducer(state: DeckState, action: DeckAction): DeckState {
 export type LikeOutcome =
   | { kind: 'sent'; isMatch: boolean }
   | { kind: 'yourTurnLimit'; count: number; cap: number }
+  /** 409 PROFILE_PAUSED: your own profile is paused; the card stays where it is. */
+  | { kind: 'paused' }
   | { kind: 'unavailable' }
   | { kind: 'failed' };
 
@@ -159,6 +161,7 @@ export function useDiscoverDeck() {
     } catch (err) {
       const limit = isYourTurnLimit(err);
       if (limit) return { kind: 'yourTurnLimit', ...limit };
+      if (isProfilePaused(err)) return { kind: 'paused' };
       if (statusOf(err) === 404) {
         if (mounted.current) dispatch({ type: 'remove', id: profile.id });
         return { kind: 'unavailable' };

@@ -1,8 +1,20 @@
-import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
-import { mockGetFeed, mockGetProfile, mockLike, mockNavigate, renderDeck } from './deckHarness';
+import {
+  mockGetFeed,
+  mockGetProfile,
+  mockLike,
+  mockNavigate,
+  mockPass,
+  mockPassPause,
+  mockPassResume,
+  mockPauseSet,
+  renderDeck,
+} from './deckHarness';
+import { ToastProvider } from '../../../design';
+import { DiscoverDeck } from '../DiscoverDeck';
 import { track } from '../../../services/analytics';
-import { feedProfile, prompt, publicProfile, yourTurnError } from './fixtures';
+import { feedProfile, pausedError, prompt, publicProfile, yourTurnError } from './fixtures';
 
 describe('DiscoverDeck story', () => {
   it('renders the first photo through expo-image with a label that names the person', async () => {
@@ -124,6 +136,69 @@ describe('prompt reply and the like sheet', () => {
     expect(await screen.findByText('6 of 6 chats are waiting for your reply')).toBeTruthy();
     fireEvent.press(screen.getByRole('button', { name: 'Go to chats' }));
     expect(mockNavigate).toHaveBeenCalledWith('Main', { screen: 'Chat' });
+  });
+
+  describe('while your profile is paused (409 PROFILE_PAUSED)', () => {
+    const PAUSED = 'Your profile is paused — resume to like';
+
+    const likeWhilePaused = async () => {
+      mockLike.mockRejectedValue(pausedError());
+      render(
+        <ToastProvider>
+          <DiscoverDeck />
+        </ToastProvider>,
+      );
+      await screen.findByTestId('profile-story');
+      fireEvent.press(screen.getByRole('button', { name: 'Like Person 1' }));
+      await act(async () => {
+        fireEvent.press(screen.getByRole('button', { name: 'Send' }));
+      });
+    };
+
+    it('shows the notice and stays on the same card (no advance, no removal, no pass)', async () => {
+      await likeWhilePaused();
+      expect(await screen.findByText(PAUSED)).toBeTruthy();
+      expect(screen.getByLabelText('Person 1 photo 1')).toBeTruthy();
+      expect(screen.queryByLabelText('Person 2 photo 1')).toBeNull();
+      expect(screen.getByText("1 of 2 in today's set")).toBeTruthy();
+      expect(mockPass).not.toHaveBeenCalled();
+      // Not the generic failure copy, and the like sheet is closed.
+      expect(screen.queryByText("Couldn't send your like. Please try again.")).toBeNull();
+      expect(screen.queryByTestId('like-sheet')).toBeNull();
+    });
+
+    it('Resume turns the profile pause off, hides the notice and keeps the card', async () => {
+      await likeWhilePaused();
+      await screen.findByText(PAUSED);
+      await act(async () => {
+        fireEvent.press(screen.getByRole('button', { name: 'Resume' }));
+      });
+      expect(mockPauseSet).toHaveBeenCalledWith(false);
+      expect(screen.queryByText(PAUSED)).toBeNull();
+      expect(await screen.findByText('Your profile is visible again. You can like now.')).toBeTruthy();
+      expect(screen.getByLabelText('Person 1 photo 1')).toBeTruthy();
+      expect(mockPassPause).not.toHaveBeenCalled();
+      expect(mockPassResume).not.toHaveBeenCalled();
+    });
+
+    it('keeps the notice and shows an error toast when Resume fails', async () => {
+      mockPauseSet.mockRejectedValue(new Error('offline'));
+      await likeWhilePaused();
+      await screen.findByText(PAUSED);
+      await act(async () => {
+        fireEvent.press(screen.getByRole('button', { name: 'Resume' }));
+      });
+      expect(screen.getByText(PAUSED)).toBeTruthy();
+      expect(await screen.findByText("Couldn't change this. Please try again.")).toBeTruthy();
+    });
+
+    it('"Not now" closes the notice without resuming', async () => {
+      await likeWhilePaused();
+      await screen.findByText(PAUSED);
+      fireEvent.press(screen.getByRole('button', { name: 'Not now' }));
+      expect(screen.queryByText(PAUSED)).toBeNull();
+      expect(mockPauseSet).not.toHaveBeenCalled();
+    });
   });
 
   it('sends a plain like from the action bar heart', async () => {

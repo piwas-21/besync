@@ -11,6 +11,11 @@ export const mockGetMyProfile = jest.fn();
 export const mockBlockUser = jest.fn();
 export const mockSend = jest.fn();
 export const mockUseSubscription = jest.fn();
+export const mockPauseGet = jest.fn();
+export const mockPauseSet = jest.fn();
+/** The Premium freeze: the profile pause must never reach it. */
+export const mockPassPause = jest.fn();
+export const mockPassResume = jest.fn();
 
 jest.mock('@react-navigation/native', () => ({
   useNavigation: () => ({ navigate: mockNavigate, goBack: jest.fn() }),
@@ -54,6 +59,18 @@ jest.mock('../../../api/syncSignal', () => ({
     send: (...a: unknown[]) => mockSend(...a),
   },
 }));
+jest.mock('../../../api/profilePause', () => ({
+  profilePauseApi: {
+    get: (...a: unknown[]) => mockPauseGet(...a),
+    set: (...a: unknown[]) => mockPauseSet(...a),
+  },
+}));
+jest.mock('../../../api/subscription', () => ({
+  subscriptionApi: {
+    pause: (...a: unknown[]) => mockPassPause(...a),
+    resume: (...a: unknown[]) => mockPassResume(...a),
+  },
+}));
 jest.mock('../../../services/analytics', () => ({ track: jest.fn() }));
 jest.mock('../../../contexts/AuthContext', () => ({
   useAuth: () => ({ user: { id: 'me', photoVerified: true } }),
@@ -87,4 +104,8 @@ beforeEach(() => {
   mockLike.mockResolvedValue({ success: true, isMatch: false });
   mockPass.mockResolvedValue({ success: true });
   mockUseSubscription.mockReturnValue({ isPremium: false, status: { isFrozen: false } });
+  mockPauseGet.mockResolvedValue({ paused: false, pausedAt: null });
+  mockPauseSet.mockImplementation((paused: boolean) =>
+    Promise.resolve({ paused, pausedAt: paused ? '2026-11-29T10:00:00.000Z' : null }),
+  );
 });

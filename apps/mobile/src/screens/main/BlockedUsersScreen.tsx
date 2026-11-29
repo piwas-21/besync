@@ -1,27 +1,23 @@
+// design: tokens-only
 /**
  * BeSync Blocked Users Screen
- * Lists users the current user has blocked, with Unblock.
+ * Lists users the current user has blocked, with Unblock. The unblock confirm stays a native
+ * Alert (it is a choice); a failed unblock is a toast.
  */
 
 import React, { useState, useCallback } from 'react';
-import {
-  View,
-  Text,
-  FlatList,
-  TouchableOpacity,
-  StyleSheet,
-  ActivityIndicator,
-  RefreshControl,
-  Alert,
-} from 'react-native';
+import { ActivityIndicator, Alert, FlatList, RefreshControl, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
-import { COLORS, SPACING, FONT_SIZES } from '../../constants';
+import { Button, EmptyState, Text, screenGutter, useTheme, useToast } from '../../design';
+import { t } from '../../i18n';
 import { markUserUnblocked } from '../../services/safetyEvents';
 import { safetyApi, BlockedUser, getSafetyErrorMessage } from '../../api/safety';
 
-const FALLBACK_NAME = 'Blocked user';
+const AVATAR_SIZE = 44;
 
 export const BlockedUsersScreen: React.FC = () => {
+  const { colors, radius, space } = useTheme();
+  const toast = useToast();
   const [blocks, setBlocks] = useState<BlockedUser[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -33,7 +29,7 @@ export const BlockedUsersScreen: React.FC = () => {
       setError(null);
       setBlocks(await safetyApi.listBlocks());
     } catch {
-      setError('Failed to load blocked users');
+      setError(t('settings.blocked.loadFailed'));
     } finally {
       setIsLoading(false);
       setIsRefreshing(false);
@@ -47,11 +43,11 @@ export const BlockedUsersScreen: React.FC = () => {
   );
 
   const unblock = (item: BlockedUser) => {
-    const name = item.displayName?.trim() || FALLBACK_NAME;
-    Alert.alert('Unblock', `Unblock ${name}? They may be able to see your profile again.`, [
-      { text: 'Cancel', style: 'cancel' },
+    const name = item.displayName?.trim() || t('settings.blocked.fallbackName');
+    Alert.alert(t('settings.blocked.unblockTitle'), t('settings.blocked.unblockMessage', { name }), [
+      { text: t('common.cancel'), style: 'cancel' },
       {
-        text: 'Unblock',
+        text: t('settings.blocked.unblock'),
         onPress: async () => {
           setPendingId(item.blockedUserId);
           try {
@@ -59,7 +55,10 @@ export const BlockedUsersScreen: React.FC = () => {
             markUserUnblocked(item.blockedUserId);
             setBlocks((prev) => prev.filter((b) => b.blockedUserId !== item.blockedUserId));
           } catch (err) {
-            Alert.alert('Error', getSafetyErrorMessage(err, 'Failed to unblock. Please try again.'));
+            toast.show({
+              message: getSafetyErrorMessage(err, t('settings.blocked.unblockFailed')),
+              tone: 'error',
+            });
           } finally {
             setPendingId(null);
           }
@@ -68,131 +67,91 @@ export const BlockedUsersScreen: React.FC = () => {
     ]);
   };
 
+  const centered = { flex: 1, backgroundColor: colors.bg, justifyContent: 'center' } as const;
+
   if (isLoading) {
     return (
-      <View style={styles.center}>
-        <ActivityIndicator size="large" color={COLORS.primary} />
+      <View style={[centered, { alignItems: 'center' }]}>
+        <ActivityIndicator size="large" color={colors.primary} accessibilityLabel={t('settings.blocked.loading')} />
       </View>
     );
   }
 
   if (error) {
     return (
-      <View style={styles.center}>
-        <Text style={styles.emptyTitle}>Something went wrong</Text>
-        <Text style={styles.emptySubtitle}>{error}</Text>
-        <TouchableOpacity accessibilityRole="button" style={styles.retryButton} onPress={load}>
-          <Text style={styles.retryText}>Try Again</Text>
-        </TouchableOpacity>
+      <View style={centered}>
+        <EmptyState
+          title={t('settings.blocked.errorTitle')}
+          body={error}
+          primaryAction={{ label: t('settings.blocked.retry'), onPress: () => void load() }}
+        />
       </View>
     );
   }
 
   return (
     <FlatList
-      style={styles.container}
+      style={{ flex: 1, backgroundColor: colors.bg }}
       data={blocks}
       keyExtractor={(item) => item.blockedUserId}
-      contentContainerStyle={blocks.length === 0 ? styles.emptyContainer : undefined}
+      contentContainerStyle={blocks.length === 0 ? { flex: 1, justifyContent: 'center' } : undefined}
       refreshControl={
         <RefreshControl
           refreshing={isRefreshing}
           onRefresh={() => {
             setIsRefreshing(true);
-            load();
+            void load();
           }}
-          tintColor={COLORS.primary}
-          colors={[COLORS.primary]}
+          tintColor={colors.primary}
+          colors={[colors.primary]}
         />
       }
       ListEmptyComponent={
-        <View style={styles.center}>
-          <Text style={styles.emptyTitle}>No blocked users</Text>
-          <Text style={styles.emptySubtitle}>People you block will appear here.</Text>
-        </View>
+        <EmptyState title={t('settings.blocked.emptyTitle')} body={t('settings.blocked.emptyBody')} />
       }
       renderItem={({ item }) => {
-        const name = item.displayName?.trim() || FALLBACK_NAME;
+        const name = item.displayName?.trim() || t('settings.blocked.fallbackName');
+        const pending = pendingId === item.blockedUserId;
         return (
-          <View style={styles.row}>
-            <View style={styles.avatar}>
-              <Text style={styles.avatarText}>{name.charAt(0).toUpperCase()}</Text>
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              paddingHorizontal: screenGutter,
+              paddingVertical: space.sm,
+              borderBottomWidth: 1,
+              borderBottomColor: colors.border,
+            }}
+          >
+            <View
+              style={{
+                width: AVATAR_SIZE,
+                height: AVATAR_SIZE,
+                borderRadius: radius.full,
+                backgroundColor: colors.surface,
+                borderColor: colors.border,
+                borderWidth: 1,
+                justifyContent: 'center',
+                alignItems: 'center',
+                marginRight: space.md,
+              }}
+            >
+              <Text variant="headline">{name.charAt(0).toUpperCase()}</Text>
             </View>
-            <Text style={styles.name} numberOfLines={1}>
+            <Text variant="body" numberOfLines={1} style={{ flex: 1 }}>
               {name}
             </Text>
-            <TouchableOpacity
-              accessibilityRole="button"
-              accessibilityState={{ disabled: pendingId === item.blockedUserId }}
-              style={[styles.unblockButton, pendingId === item.blockedUserId && styles.disabled]}
+            <Button
+              label={t('settings.blocked.unblock')}
+              accessibilityLabel={t('settings.blocked.unblockLabel', { name })}
+              variant="secondary"
+              size="sm"
+              disabled={pending}
               onPress={() => unblock(item)}
-              disabled={pendingId === item.blockedUserId}
-              accessibilityLabel={`Unblock ${name}`}
-            >
-              <Text style={styles.unblockText}>Unblock</Text>
-            </TouchableOpacity>
+            />
           </View>
         );
       }}
     />
   );
 };
-
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.background },
-  center: {
-    flex: 1,
-    backgroundColor: COLORS.background,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: SPACING.xl,
-  },
-  emptyContainer: { flex: 1 },
-  emptyTitle: {
-    fontSize: FONT_SIZES.xl,
-    fontWeight: '600',
-    color: COLORS.textPrimary,
-    marginBottom: SPACING.sm,
-  },
-  emptySubtitle: {
-    fontSize: FONT_SIZES.md,
-    color: COLORS.textSecondary,
-    textAlign: 'center',
-  },
-  retryButton: {
-    marginTop: SPACING.lg,
-    backgroundColor: COLORS.primary,
-    paddingHorizontal: SPACING.lg,
-    paddingVertical: SPACING.sm,
-    borderRadius: 8,
-  },
-  retryText: { color: COLORS.textPrimary, fontWeight: '600', fontSize: FONT_SIZES.md },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: SPACING.lg,
-    paddingVertical: SPACING.md,
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
-  },
-  avatar: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    backgroundColor: COLORS.surface,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: SPACING.md,
-  },
-  avatarText: { color: COLORS.textPrimary, fontSize: FONT_SIZES.lg, fontWeight: '600' },
-  name: { flex: 1, color: COLORS.textPrimary, fontSize: FONT_SIZES.md, fontWeight: '500' },
-  unblockButton: {
-    borderWidth: 1,
-    borderColor: COLORS.primary,
-    borderRadius: 8,
-    paddingHorizontal: SPACING.md,
-    paddingVertical: SPACING.xs,
-  },
-  unblockText: { color: COLORS.primary, fontSize: FONT_SIZES.sm, fontWeight: '600' },
-  disabled: { opacity: 0.5 },
-});

@@ -7,12 +7,13 @@
  * the story and the sheets live in features/discover.
  */
 
-import React, { useState, useRef, useCallback } from 'react';
+import React, { useState, useRef, useCallback, useEffect } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { photosApi } from '../../api/photos';
 import { EmptyState, useTheme } from '../../design';
 import { DiscoverDeck } from '../../features/discover/DiscoverDeck';
+import { t } from '../../i18n';
 
 type PhotoGate = 'checking' | 'open' | 'needs-photo' | 'needs-profile' | 'error';
 
@@ -27,6 +28,15 @@ export const DiscoverScreen: React.FC = () => {
   // True once any check has produced a gate. Until then every check is explicit,
   // so an interrupted first check can never leave the spinner up forever.
   const resolvedRef = useRef(false);
+  // The needs-profile gate opens Onboarding by itself once per session. The visible button is the
+  // way back in, so leaving Onboarding never bounces the person straight into it again.
+  const onboardingOpenedRef = useRef(false);
+
+  useEffect(() => {
+    if (gate !== 'needs-profile' || onboardingOpenedRef.current) return;
+    onboardingOpenedRef.current = true;
+    navigation.navigate('Onboarding');
+  }, [gate, navigation]);
 
   useFocusEffect(
     useCallback(() => {
@@ -70,9 +80,9 @@ export const DiscoverScreen: React.FC = () => {
     return (
       <View style={centered}>
         <EmptyState
-          title="Couldn't load Discover"
-          body="Check your connection and try again."
-          primaryAction={{ label: 'Try again', onPress: () => setAttempt((n) => n + 1) }}
+          title={t('discover.loadFailed.title')}
+          body={t('discover.loadFailed.body')}
+          primaryAction={{ label: t('discover.tryAgain'), onPress: () => setAttempt((n) => n + 1) }}
         />
       </View>
     );
@@ -81,7 +91,7 @@ export const DiscoverScreen: React.FC = () => {
   if (gate === 'checking') {
     return (
       <View style={centered}>
-        <ActivityIndicator size="large" color={colors.primary} accessibilityLabel="Loading Discover" />
+        <ActivityIndicator size="large" color={colors.primary} accessibilityLabel={t('discover.loading')} />
       </View>
     );
   }
@@ -90,11 +100,14 @@ export const DiscoverScreen: React.FC = () => {
     return (
       <View style={centered}>
         <EmptyState
-          title="Add a photo to start discovering"
-          body="Profiles need at least one photo before you can see and be seen."
+          title={t('discover.gate.title')}
+          body={t('discover.gate.body')}
           primaryAction={{
-            label: gate === 'needs-profile' ? 'Create profile' : 'Add a photo',
-            onPress: () => navigation.navigate('EditProfile', { mode: gate === 'needs-profile' ? 'create' : 'edit' }),
+            label: gate === 'needs-profile' ? t('discover.gate.createProfile') : t('discover.gate.addPhoto'),
+            onPress: () =>
+              gate === 'needs-profile'
+                ? navigation.navigate('Onboarding')
+                : navigation.navigate('EditProfile', { mode: 'edit' }),
           }}
         />
       </View>

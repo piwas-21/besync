@@ -1,7 +1,40 @@
 import type { Translations } from '../types';
 import type { discover as en } from '../en/discover';
 
-// Stub from T-076 part A: the part that owns this namespace replaces the file.
 export const discover: Translations<typeof en> = {
-  'discover.stub': 'Tijdelijk',
+  'discover.gate.title': 'Voeg een foto toe om mensen te ontdekken',
+  'discover.gate.body': 'Profielen hebben minstens één foto nodig voordat je mensen ziet en gezien wordt.',
+  'discover.gate.createProfile': 'Profiel maken',
+  'discover.gate.addPhoto': 'Foto toevoegen',
+  'discover.loadFailed.title': 'Ontdekken kon niet worden geladen',
+  'discover.loadFailed.body': 'Controleer je verbinding en probeer het opnieuw.',
+  'discover.tryAgain': 'Probeer opnieuw',
+  'discover.loading': 'Ontdekken wordt geladen',
+  'discover.deck.finding': 'We zoeken mensen voor je',
+  'discover.deck.errorTitle': 'Mensen laden is niet gelukt',
+  'discover.deck.topLabel': '{position} van {total} in de selectie van vandaag',
+  'discover.deck.match': 'Het is een match met {name}!',
+  'discover.deck.sendFailed': 'Je like kon niet worden verstuurd. Probeer het opnieuw.',
+  'discover.deck.gone': 'Dit profiel is niet meer beschikbaar.',
+  'discover.signal.sent': 'Sync Signal verstuurd. Je bericht is onderweg naar {name}.',
+  'discover.signal.title': 'Stuur een Sync Signal',
+  'discover.signal.thisPerson': 'deze persoon',
+  'discover.signal.intro': 'Vertel {name} wat je opviel. Een doordacht bericht maakt veel verschil.',
+  'discover.signal.remaining': 'Nog {remaining} van {limit} over vandaag',
+  'discover.signal.placeholder': 'Waarom neem je contact op? (minstens {min} tekens)',
+  'discover.signal.inputLabel': 'Bericht voor je Sync Signal',
+  'discover.signal.send': 'Versturen',
+  'discover.signal.sendLabel': 'Sync Signal versturen',
+  'discover.signal.continue': 'Doorgaan',
+  'discover.today.title': 'Dat was de selectie van vandaag — morgen nieuwe mensen',
+  'discover.today.picksLeft': {
+    one: 'Je hebt nog {count} keuze over. Nieuwe mensen verschijnen zodra ze zich aanmelden, en morgen komt er een nieuwe selectie.',
+    other:
+      'Je hebt nog {count} keuzes over. Nieuwe mensen verschijnen zodra ze zich aanmelden, en morgen komt er een nieuwe selectie.',
+  },
+  'discover.today.seen': 'Je hebt de {limit} mensen van vandaag gezien. Besteed de avond aan de gesprekken die je hebt.',
+  'discover.today.evening': 'Besteed de avond aan de gesprekken die je hebt.',
+  'discover.today.openChats': 'Open je chats',
+  'discover.today.managePremium': 'Premium beheren',
+  'discover.today.seePremium': 'Bekijk Premium',
 };
