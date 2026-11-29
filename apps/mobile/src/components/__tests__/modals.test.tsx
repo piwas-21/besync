@@ -1,5 +1,5 @@
 import React from 'react';
-import { Alert } from 'react-native';
+import { Alert, StyleSheet } from 'react-native';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 const mockSetGranted = jest.fn();
@@ -215,6 +215,16 @@ describe('ReportModal', () => {
     expect(mockReportUser).toHaveBeenCalledWith(expect.objectContaining({ reason: 'SPAM', description: undefined }));
     expect(Alert.alert).toHaveBeenCalledWith('Could not submit report', expect.any(String));
     expect(props.onReported).not.toHaveBeenCalled();
+  });
+
+  it('keeps the NL header title shrinkable on one line beside a 44pt Cancel', () => {
+    setLocaleForTests('nl');
+    render(<ReportModal {...props} />);
+    const title = screen.getByTestId('report-title');
+    expect(title.props.numberOfLines).toBe(1);
+    expect(StyleSheet.flatten(title.props.style)).toMatchObject({ flex: 1, flexShrink: 1, textAlign: 'center' });
+    const cancel = screen.getByLabelText('Annuleren');
+    expect(StyleSheet.flatten(cancel.props.style)).toMatchObject({ minHeight: 44, minWidth: 44 });
   });
 
   it('reads Dutch in NL, with the default user name translated', () => {

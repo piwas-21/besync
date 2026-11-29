@@ -9,7 +9,7 @@
 
 import React, { useState } from 'react';
 import { Alert, KeyboardAvoidingView, Modal, Platform, ScrollView, View } from 'react-native';
-import { Button, Icon, PressableScale, Text, useTheme, type IconName } from '../design';
+import { Button, Icon, PressableScale, Text, minTouchTarget, useTheme, type IconName } from '../design';
 import { t, type TranslationKey } from '../i18n';
 import { track } from '../services/analytics';
 import { MultilineField } from '../features/account/MultilineField';
@@ -115,19 +115,24 @@ export const ReportModal: React.FC<ReportModalProps> = ({
             borderBottomColor: colors.border,
           }}
         >
-          <View style={{ flex: 1, alignItems: 'flex-start' }}>
-            <Button
-              variant="quiet"
-              size="sm"
-              label={t('report.cancel')}
-              onPress={handleClose}
-              disabled={submitting}
-            />
-          </View>
-          <Text variant="headline" accessibilityRole="header">
+          <Button
+            variant="quiet"
+            size="sm"
+            label={t('report.cancel')}
+            onPress={handleClose}
+            disabled={submitting}
+            style={{ paddingHorizontal: space.xs }}
+          />
+          <Text
+            variant="headline"
+            accessibilityRole="header"
+            numberOfLines={1}
+            testID="report-title"
+            style={{ flex: 1, flexShrink: 1, textAlign: 'center', paddingHorizontal: space.xs }}
+          >
             {t('report.title')}
           </Text>
-          <View style={{ flex: 1 }} />
+          <View style={{ width: minTouchTarget }} />
         </View>
 
         <ScrollView

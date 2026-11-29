@@ -15,17 +15,17 @@ interface Props {
   onMove: (index: number, delta: -1 | 1) => void;
 }
 
-/** Visible chip; with HIT_SLOP on every side the touch area is 32 + 2 * 6 = 44 square. */
-const CHIP = 32;
-const HIT_SLOP = 6;
+/** Visible chip; with HIT_SLOP on every side the touch area is 28 + 2 * 8 = 44 square. */
+const CHIP = 28;
+const HIT_SLOP = 8;
 const SCRIM_OPACITY = 0.7;
 const SCRIM_OPACITY_DISABLED = 0.4;
 
 /**
  * One photo in the grid: the image, the "Main" badge (primary photo) or a make-main star (others)
  * top-left, a delete button top-right and the two move chevrons at the bottom. Chips sit
- * `space.xs` (8) in from the edges so their hit slop stays inside the cell, and no two touch
- * areas overlap in a cell as narrow as ~100pt.
+ * `space.xxs` (4) in from the edges; with a ~84pt cell (320pt phone) the neighbouring hit areas
+ * then meet at 40/44pt without overlapping (two 44pt areas cannot fit side by side there).
  */
 export function PhotoCell({ photo, index, total, busy, onDelete, onMakePrimary, onMove }: Props) {
   const { colors, space, radius } = useTheme();
@@ -73,7 +73,7 @@ export function PhotoCell({ photo, index, total, busy, onDelete, onMakePrimary, 
         resizeMode="cover"
         accessibilityLabel={t('photos.photoLabel', { n })}
       />
-      <View style={{ position: 'absolute', top: space.xs, left: space.xs }}>
+      <View style={{ position: 'absolute', top: space.xxs, left: space.xxs }}>
         {photo.isPrimary ? (
           <View
             style={{
@@ -91,15 +91,15 @@ export function PhotoCell({ photo, index, total, busy, onDelete, onMakePrimary, 
           chip('star', t('photos.makeMain', { n }), () => onMakePrimary(photo.id), busy)
         )}
       </View>
-      <View style={{ position: 'absolute', top: space.xs, right: space.xs }}>
+      <View style={{ position: 'absolute', top: space.xxs, right: space.xxs }}>
         {chip('x', t('photos.deleteLabel', { n, total }), () => onDelete(photo.id), busy)}
       </View>
       <View
         style={{
           position: 'absolute',
-          bottom: space.xs,
-          left: space.xs,
-          right: space.xs,
+          bottom: space.xxs,
+          left: space.xxs,
+          right: space.xxs,
           flexDirection: 'row',
           justifyContent: 'space-between',
         }}
