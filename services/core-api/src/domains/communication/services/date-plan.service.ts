@@ -38,6 +38,11 @@ import {
   parseDay,
   plannerWindow,
 } from '../date-planner/amsterdam-time';
+import {
+  AVAILABILITY_DISTINCT_DATES_PER_DAY,
+  AvailabilityDateCap,
+  DateCapReservation,
+} from '../date-planner/availability-date-cap.service';
 import { cancelOpenDatePlans, OPEN_PLAN_STATES } from '../date-planner/cancel-open-plans';
 import {
   AvailabilityView,
@@ -54,6 +59,7 @@ export const DATE_PLAN_NOT_CONFIRMED = 'DATE_PLAN_NOT_CONFIRMED';
 export const DATE_NOT_IN_OVERLAP = 'DATE_NOT_IN_OVERLAP';
 export const ONLY_OTHER_CAN_ANSWER = 'ONLY_OTHER_CAN_ANSWER';
 export const AVAILABILITY_CHANGE_LIMIT = 'AVAILABILITY_CHANGE_LIMIT';
+export const AVAILABILITY_DATE_LIMIT = 'AVAILABILITY_DATE_LIMIT';
 
 /** Changes to one's evenings per user and conversation per Amsterdam day (limits overlap probing). */
 export const AVAILABILITY_CHANGES_PER_DAY = 3;
@@ -72,6 +78,8 @@ export interface DatePlanChange {
   message: MessageResponseDto;
   /** Both participants, for the socket event. */
   participantIds: [string, string];
+  /** The person who made the change (the one who is never pushed). */
+  actorId: string;
 }
 
 type PlanWithCheckIns = DatePlan & { checkIns?: { at: Date; sentAt: Date | null }[] };
@@ -112,7 +120,8 @@ export class DatePlanService implements OnModuleInit {
   constructor(
     private readonly prisma: PrismaService,
     private readonly safetyEvents: SafetyEventsService,
-    private readonly windows: SlidingWindowService
+    private readonly windows: SlidingWindowService,
+    private readonly dateCap: AvailabilityDateCap
   ) {}
 
   onModuleInit(): void {
@@ -165,6 +174,11 @@ export class DatePlanService implements OnModuleInit {
       );
     }
 
+    // Distinct dates per day: atomic check-and-count, after the change slot so a request that hit
+    // the change limit adds nothing; a rejected or failed request gives back both.
+    const capKey = `${conversationId}:${userId}:${amsterdamToday(now)}`;
+    const reservation = await this.reserveDates(capKey, dates, limitKey, slot.token);
+
     try {
       await this.prisma.$transaction(async (tx) => {
         await tx.dateAvailability.deleteMany({ where: { conversationId, userId } });
@@ -176,9 +190,66 @@ export class DatePlanService implements OnModuleInit {
       });
     } catch (error) {
       if (slot.token) await this.windows.refund(limitKey, slot.token);
+      await this.releaseUnstoredDates(capKey, reservation, userId, conversationId);
       throw error;
     }
     return this.availabilityFor(userId, otherUserId, conversationId, now);
+  }
+
+  /**
+   * After a failed write: give back only the dates this request added that are not in the set the
+   * user has stored now (those may have been counted by an earlier request). If the stored set
+   * cannot be read, nothing is released: the strict side.
+   */
+  private async releaseUnstoredDates(
+    capKey: string,
+    reservation: DateCapReservation,
+    userId: string,
+    conversationId: string
+  ): Promise<void> {
+    try {
+      const rows = await this.prisma.dateAvailability.findMany({
+        where: { conversationId, userId },
+        select: { date: true },
+      });
+      const stored = new Set(rows.map((r) => formatDay(r.date)));
+      const added = reservation.added.filter((day) => !stored.has(day));
+      await this.dateCap.release(capKey, { added, store: reservation.store });
+    } catch (error) {
+      this.logger.warn(`Date cap release skipped: ${(error as Error)?.name ?? 'error'}`);
+    }
+  }
+
+  /** Count the dates toward today's cap; over the cap gives the change slot back and throws 429. */
+  private async reserveDates(
+    capKey: string,
+    dates: readonly string[],
+    limitKey: string,
+    slotToken: string | undefined
+  ) {
+    const giveBackSlot = async () => {
+      if (slotToken) await this.windows.refund(limitKey, slotToken);
+    };
+    let reservation;
+    try {
+      reservation = await this.dateCap.reserve(capKey, dates, AVAILABILITY_DISTINCT_DATES_PER_DAY);
+    } catch (error) {
+      await giveBackSlot();
+      throw error;
+    }
+    if (!reservation.allowed) {
+      await giveBackSlot();
+      throw new HttpException(
+        {
+          statusCode: 429,
+          error: 'Too Many Requests',
+          message: `You can pick at most ${AVAILABILITY_DISTINCT_DATES_PER_DAY} different evenings a day`,
+          code: AVAILABILITY_DATE_LIMIT,
+        },
+        HttpStatus.TOO_MANY_REQUESTS
+      );
+    }
+    return reservation;
   }
 
   async getAvailability(
@@ -581,6 +652,7 @@ export class DatePlanService implements OnModuleInit {
       plan: toDatePlanView(plan, false),
       message: toMessageResponseDto(message),
       participantIds: [userId, otherUserId],
+      actorId: userId,
     };
   }
 }

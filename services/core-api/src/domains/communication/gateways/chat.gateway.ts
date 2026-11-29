@@ -33,6 +33,7 @@ import {
   AppVersionPolicy,
 } from '../../../common/app-version/app-version.policy';
 import { NotificationsService } from '../../notifications/services/notifications.service';
+import type { DatePlanPushKind } from '../../notifications/notification-content';
 import {
   SendMessageDto,
   MarkReadDto,
@@ -526,17 +527,45 @@ export class ChatGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
    */
   private async pushIfRecipientAway(conversationId: string, senderId: string) {
     try {
-      // A sender who is no longer ACTIVE (suspended/banned mid-session) triggers nothing.
-      if (!(await this.chatService.isAccountActive(senderId))) return;
-      const sockets = await this.fetchRoomSockets(`conversation:${conversationId}`);
-      const presentUserIds = sockets
-        .filter((socket) => socket.data?.foreground === true)
-        .map((socket) => socket.data?.userId)
-        .filter((id): id is string => typeof id === 'string');
+      const presentUserIds = await this.presentUserIdsFor(conversationId, senderId);
+      if (!presentUserIds) return;
       await this.notifications.notifyNewMessage({ conversationId, senderId, presentUserIds });
     } catch (error) {
       this.logger.warn(`Message push skipped for ${conversationId}: ${messageOf(error)}`);
     }
+  }
+
+  /**
+   * Push the other participant after a date-plan change (T-074), under the same presence rule as
+   * messages. Fire-and-forget: never throws, so it cannot change the HTTP answer.
+   */
+  async pushDatePlanChange(event: {
+    conversationId: string;
+    planId: string;
+    kind: DatePlanPushKind;
+    actorId: string;
+  }): Promise<void> {
+    try {
+      const presentUserIds = await this.presentUserIdsFor(event.conversationId, event.actorId);
+      if (!presentUserIds) return;
+      await this.notifications.notifyDatePlan({ ...event, presentUserIds });
+    } catch (error) {
+      this.logger.warn(`Date-plan push skipped for ${event.conversationId}: ${messageOf(error)}`);
+    }
+  }
+
+  /**
+   * Users watching the conversation right now (a socket in its room that reported foreground), or
+   * null when the acting user is no longer ACTIVE (suspended/banned mid-session): that triggers
+   * nothing.
+   */
+  private async presentUserIdsFor(conversationId: string, actorId: string) {
+    if (!(await this.chatService.isAccountActive(actorId))) return null;
+    const sockets = await this.fetchRoomSockets(`conversation:${conversationId}`);
+    return sockets
+      .filter((socket) => socket.data?.foreground === true)
+      .map((socket) => socket.data?.userId)
+      .filter((id): id is string => typeof id === 'string');
   }
 
   /** Tell the user why and close all of their sockets (suspended / banned). */

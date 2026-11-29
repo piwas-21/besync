@@ -15,6 +15,7 @@ import {
   DatePlanService,
   ONLY_OTHER_CAN_ANSWER,
 } from './date-plan.service';
+import { AvailabilityDateCap } from '../date-planner/availability-date-cap.service';
 import { CONVERSATION_CLOSED } from './chat.service';
 import {
   CONV,
@@ -30,9 +31,16 @@ import {
 function build(options: Parameters<typeof createPlannerHarness>[0] = {}) {
   const harness = createPlannerHarness(options);
   const safetyEvents = { onUserBlocked: jest.fn() };
-  const windows = new SlidingWindowService(createMockRedisService());
-  const service = new DatePlanService(harness.prisma as never, safetyEvents as never, windows);
-  return { ...harness, service, safetyEvents, windows };
+  const redis = createMockRedisService();
+  const windows = new SlidingWindowService(redis);
+  const dateCap = new AvailabilityDateCap(redis);
+  const service = new DatePlanService(
+    harness.prisma as never,
+    safetyEvents as never,
+    windows,
+    dateCap
+  );
+  return { ...harness, service, safetyEvents, windows, dateCap, redis };
 }
 
 const free = (h: ReturnType<typeof build>, userId: string, ...days: string[]) =>

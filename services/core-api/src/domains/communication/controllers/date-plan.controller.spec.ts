@@ -37,6 +37,7 @@ const change = {
   plan: planView,
   message: { id: 'm1', systemKey: 'date_proposed', systemRef: PLAN },
   participantIds: [ME, OTHER],
+  actorId: ME,
 };
 const service = {
   setAvailability: jest.fn(),
@@ -49,7 +50,7 @@ const service = {
   setCheckIn: jest.fn(),
   removeCheckIn: jest.fn(),
 };
-const gateway = { emitDatePlanUpdated: jest.fn() };
+const gateway = { emitDatePlanUpdated: jest.fn(), pushDatePlanChange: jest.fn() };
 
 describe('DatePlanController', () => {
   let app: NestFastifyApplication;
@@ -91,6 +92,7 @@ describe('DatePlanController', () => {
     service.accept.mockResolvedValue(change);
     service.decline.mockResolvedValue(change);
     service.cancel.mockResolvedValue(change);
+    gateway.pushDatePlanChange.mockResolvedValue(undefined);
   });
 
   const call = (method: 'GET' | 'POST' | 'PUT' | 'DELETE', url: string, payload?: object) =>
@@ -220,6 +222,72 @@ describe('DatePlanController', () => {
 
     it('a non-UUID plan id is 400', async () => {
       expect((await call('POST', `${BASE}/date-plan/nope/accept`)).statusCode).toBe(400);
+    });
+  });
+
+  describe('push for the other participant (T-074)', () => {
+    const body = { date: '2026-12-06', time: '19:30', place: 'Cafe Zuid' };
+    const pushFor = (kind: string, actorId = ME) => ({
+      conversationId: CONV,
+      planId: PLAN,
+      kind,
+      actorId,
+    });
+
+    it.each([
+      ['propose', 'POST', `${BASE}/date-plan`, body, 'proposed'],
+      ['accept', 'POST', `${BASE}/date-plan/${PLAN}/accept`, undefined, 'accepted'],
+      ['decline', 'POST', `${BASE}/date-plan/${PLAN}/decline`, undefined, 'declined'],
+      ['cancel', 'POST', `${BASE}/date-plan/${PLAN}/cancel`, {}, 'cancelled'],
+    ] as const)(
+      'AC6: %s asks for one %s push, with the actor as the caller',
+      async (_n, m, url, payload, kind) => {
+        const res = await call(m, url, payload);
+
+        expect(res.statusCode).toBeLessThan(300);
+        expect(gateway.pushDatePlanChange).toHaveBeenCalledTimes(1);
+        expect(gateway.pushDatePlanChange).toHaveBeenCalledWith(pushFor(kind));
+      }
+    );
+
+    it('the actor is the one the service names, not the first participant', async () => {
+      service.accept.mockResolvedValue({ ...change, participantIds: [ME, OTHER], actorId: OTHER });
+      const res = await call('POST', `${BASE}/date-plan/${PLAN}/accept`);
+      expect(gateway.pushDatePlanChange).toHaveBeenCalledWith(pushFor('accepted', OTHER));
+      expect(res.json()).not.toHaveProperty('actorId');
+    });
+
+    it.each([
+      ['rejects', () => gateway.pushDatePlanChange.mockRejectedValue(new Error('push down'))],
+      [
+        'throws',
+        () =>
+          gateway.pushDatePlanChange.mockImplementation(() => {
+            throw new Error('push down');
+          }),
+      ],
+    ])('AC10: when the push %s the action still returns its result', async (_n, arrange) => {
+      const unhandled = jest.fn();
+      process.on('unhandledRejection', unhandled);
+      arrange();
+
+      const res = await call('POST', `${BASE}/date-plan/${PLAN}/accept`);
+      await new Promise((resolve) => setImmediate(resolve));
+      process.off('unhandledRejection', unhandled);
+
+      expect(res.statusCode).toBe(200);
+      expect(res.json()).toEqual({ plan: planView, message: change.message });
+      expect(unhandled).not.toHaveBeenCalled();
+    });
+
+    it('sends no push for a refused action, a check-in or a read', async () => {
+      service.accept.mockRejectedValue(new NotFoundException());
+      await call('POST', `${BASE}/date-plan/${PLAN}/accept`);
+      service.setCheckIn.mockResolvedValue({ ...planView, checkIn: null });
+      await call('PUT', `${BASE}/date-plan/${PLAN}/check-in`, { at: '2026-12-06T20:00:00Z' });
+      service.getCurrentPlan.mockResolvedValue(null);
+      await call('GET', `${BASE}/date-plan`);
+      expect(gateway.pushDatePlanChange).not.toHaveBeenCalled();
     });
   });
 

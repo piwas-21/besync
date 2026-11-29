@@ -19,6 +19,7 @@ import { SafetyModule } from '../safety/safety.module';
 import { ChatService } from './services/chat.service';
 import { YourTurnService } from './services/your-turn.service';
 import { DatePlanService } from './services/date-plan.service';
+import { AvailabilityDateCap } from './date-planner/availability-date-cap.service';
 import { DateCheckInJob } from './jobs/date-check-in.job';
 import { DatePlannerCleanupJob } from './jobs/date-planner-cleanup.job';
 import { ChatController } from './controllers/chat.controller';
@@ -32,6 +33,7 @@ import { ChatGateway } from './gateways/chat.gateway';
     ChatService,
     YourTurnService,
     DatePlanService,
+    AvailabilityDateCap,
     DateCheckInJob,
     DatePlannerCleanupJob,
     ChatGateway,
