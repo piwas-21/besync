@@ -9,7 +9,7 @@ interface Props {
   onChange: (mode: DatingMode) => void;
 }
 
-/** The "Looking for" choice: one radio chip per dating mode; the chosen one takes the mode's colour. */
+/** The "Looking for" choice: one radio chip per dating mode; the chosen one takes the primary tint. */
 export function IntentionChips({ value, onChange }: Props) {
   const { colors, space, radius } = useTheme();
   return (
@@ -33,13 +33,13 @@ export function IntentionChips({ value, onChange }: Props) {
               paddingHorizontal: space.sm,
               borderRadius: radius.md,
               borderWidth: 1,
-              borderColor: selected ? option.config.color : colors.border,
-              backgroundColor: selected ? option.config.bgColor : colors.surface,
+              borderColor: selected ? colors.primary : colors.border,
+              backgroundColor: selected ? colors.primarySoft : colors.surface,
             }}
           >
             <Text variant="callout">{option.config.icon}</Text>
-            {/* The mode colour marks the chip's border and tint; the label stays a readable text role. */}
-            <Text variant="label" color={selected ? 'text' : 'textSecondary'}>
+            {/* The primary colour marks the chip's border and tint; the label stays a readable text role. */}
+            <Text variant="label" color={selected ? 'onPrimarySoft' : 'textSecondary'}>
               {label}
             </Text>
           </PressableScale>

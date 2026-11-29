@@ -9,7 +9,7 @@
 
 import React, { useState } from 'react';
 import { Alert, KeyboardAvoidingView, Modal, Platform, ScrollView, View } from 'react-native';
-import { Button, Icon, PressableScale, Text, minTouchTarget, useTheme, type IconName } from '../design';
+import { Button, Icon, PressableScale, Text, useTheme, type IconName } from '../design';
 import { t, type TranslationKey } from '../i18n';
 import { track } from '../services/analytics';
 import { MultilineField } from '../features/account/MultilineField';
@@ -39,6 +39,9 @@ const REPORT_REASONS: { value: ReportReason; label: TranslationKey; icon: IconNa
   { value: 'SCAM', label: 'report.reason.SCAM', icon: 'shield-off' },
   { value: 'OTHER', label: 'report.reason.OTHER', icon: 'edit-3' },
 ];
+
+/** Both header side slots share this width, so the title stays centred whatever the Cancel label's length. */
+const HEADER_SIDE = 96;
 
 export const ReportModal: React.FC<ReportModalProps> = ({
   visible,
@@ -107,7 +110,6 @@ export const ReportModal: React.FC<ReportModalProps> = ({
           style={{
             flexDirection: 'row',
             alignItems: 'center',
-            justifyContent: 'space-between',
             paddingHorizontal: space.md,
             paddingTop: space.md,
             paddingBottom: space.xs,
@@ -115,24 +117,26 @@ export const ReportModal: React.FC<ReportModalProps> = ({
             borderBottomColor: colors.border,
           }}
         >
-          <Button
-            variant="quiet"
-            size="sm"
-            label={t('report.cancel')}
-            onPress={handleClose}
-            disabled={submitting}
-            style={{ paddingHorizontal: space.xs }}
-          />
+          <View style={{ width: HEADER_SIDE, alignItems: 'flex-start' }}>
+            <Button
+              variant="quiet"
+              size="sm"
+              label={t('report.cancel')}
+              onPress={handleClose}
+              disabled={submitting}
+              style={{ paddingHorizontal: space.xs }}
+            />
+          </View>
           <Text
             variant="headline"
             accessibilityRole="header"
-            numberOfLines={1}
+            numberOfLines={2}
             testID="report-title"
-            style={{ flex: 1, flexShrink: 1, textAlign: 'center', paddingHorizontal: space.xs }}
+            style={{ flex: 1, textAlign: 'center' }}
           >
             {t('report.title')}
           </Text>
-          <View style={{ width: minTouchTarget }} />
+          <View style={{ width: HEADER_SIDE }} />
         </View>
 
         <ScrollView

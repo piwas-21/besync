@@ -1,6 +1,6 @@
 import { getLocales } from 'expo-localization';
 import { en, nl } from '../dictionary';
-import { getLocale, setLocaleForTests, t, tp } from '..';
+import { formatDate, getLocale, setLocaleForTests, t, tp } from '..';
 
 jest.mock('expo-localization', () => ({ getLocales: jest.fn() }));
 const mockGetLocales = getLocales as jest.MockedFunction<typeof getLocales>;
@@ -107,5 +107,13 @@ describe('t, tp and the locale', () => {
     expect(tp('tabs.chat.waiting', 0)).toBe('Chats, 0 wachten op jouw antwoord');
     setLocaleForTests('en');
     expect(tp('tabs.chat.waiting', 2)).toBe('Chats, 2 waiting for your reply');
+  });
+
+  it('formats dates in the app language, not the device region', () => {
+    const day = new Date(2026, 10, 1, 12);
+    setLocaleForTests('en');
+    expect(formatDate(day)).toBe('11/1/2026');
+    setLocaleForTests('nl');
+    expect(formatDate(day)).toBe('1-11-2026');
   });
 });

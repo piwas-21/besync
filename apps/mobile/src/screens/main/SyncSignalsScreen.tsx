@@ -12,7 +12,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../../navigation/types';
 import { syncSignalApi, type ReceivedSyncSignal } from '../../api/syncSignal';
 import { Button, Card, EmptyState, Text, useTheme } from '../../design';
-import { t } from '../../i18n';
+import { formatDate, t } from '../../i18n';
 
 const AVATAR = 56;
 
@@ -111,7 +111,7 @@ export const SyncSignalsScreen: React.FC = () => {
               {item.message}
             </Text>
             <Text variant="caption" color="textMuted" style={{ marginTop: space.xxs }}>
-              {new Date(item.createdAt).toLocaleDateString()}
+              {formatDate(item.createdAt)}
             </Text>
           </View>
         </Card>

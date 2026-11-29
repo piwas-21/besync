@@ -20,10 +20,12 @@ export function VerificationRow({ icon, label, hint, accessibilityLabel, done, p
 
   return (
     <PressableScale
-      accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel}
-      accessibilityHint={hint}
-      accessibilityState={{ disabled: done }}
+      accessible
+      // A verified row is information, not an action: no button role and no hint to read.
+      accessibilityRole={done ? 'text' : 'button'}
+      accessibilityLabel={t('verification.hub.rowA11y', { label: accessibilityLabel, status })}
+      accessibilityHint={done ? undefined : hint}
+      accessibilityState={done ? undefined : { disabled: false }}
       disabled={done}
       onPress={onPress}
     >

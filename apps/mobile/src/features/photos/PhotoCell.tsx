@@ -1,5 +1,5 @@
 import React from 'react';
-import { Image, StyleSheet, View } from 'react-native';
+import { Image, View } from 'react-native';
 import { Icon, PressableScale, Text, useTheme, type IconName } from '../../design';
 import { t } from '../../i18n';
 import type { PhotoRecord } from '../../api/photos';
@@ -15,17 +15,18 @@ interface Props {
   onMove: (index: number, delta: -1 | 1) => void;
 }
 
-/** Visible chip; with HIT_SLOP on every side the touch area is 28 + 2 * 8 = 44 square. */
+/** Visible chip (28) centred in a 44pt touch target that sits wholly inside the cell (no hitSlop: the cell clips it). */
 const CHIP = 28;
-const HIT_SLOP = 8;
+const TOUCH = 44;
 const SCRIM_OPACITY = 0.7;
 const SCRIM_OPACITY_DISABLED = 0.4;
 
 /**
  * One photo in the grid: the image, the "Main" badge (primary photo) or a make-main star (others)
- * top-left, a delete button top-right and the two move chevrons at the bottom. Chips sit
- * `space.xxs` (4) in from the edges; with a ~84pt cell (320pt phone) the neighbouring hit areas
- * then meet at 40/44pt without overlapping (two 44pt areas cannot fit side by side there).
+ * top-left, a delete button top-right and the two move chevrons at the bottom. Every control is a
+ * 44pt target flush with the cell corners (the 28pt chip is centred in it), so the touch area is
+ * 44 x 44 inside the cell bounds. On a >= 375pt phone the cell is ~100pt wide and the two bottom
+ * targets (88pt) fit side by side.
  */
 export function PhotoCell({ photo, index, total, busy, onDelete, onMakePrimary, onMove }: Props) {
   const { colors, space, radius } = useTheme();
@@ -38,15 +39,18 @@ export function PhotoCell({ photo, index, total, busy, onDelete, onMakePrimary, 
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}
-      hitSlop={HIT_SLOP}
-      style={{ width: CHIP, height: CHIP, alignItems: 'center', justifyContent: 'center' }}
+      style={{ width: TOUCH, height: TOUCH, alignItems: 'center', justifyContent: 'center' }}
     >
       {/* The alpha sits on the background only, so the icon keeps full contrast. */}
       <View
         pointerEvents="none"
         style={[
-          StyleSheet.absoluteFill,
           {
+            position: 'absolute',
+            top: (TOUCH - CHIP) / 2,
+            left: (TOUCH - CHIP) / 2,
+            width: CHIP,
+            height: CHIP,
             borderRadius: radius.full,
             backgroundColor: colors.scrim,
             opacity: disabled ? SCRIM_OPACITY_DISABLED : SCRIM_OPACITY,
@@ -73,7 +77,7 @@ export function PhotoCell({ photo, index, total, busy, onDelete, onMakePrimary, 
         resizeMode="cover"
         accessibilityLabel={t('photos.photoLabel', { n })}
       />
-      <View style={{ position: 'absolute', top: space.xxs, left: space.xxs }}>
+      <View style={{ position: 'absolute', top: 0, left: 0, minHeight: TOUCH, justifyContent: 'center', paddingLeft: space.xxs }}>
         {photo.isPrimary ? (
           <View
             style={{
@@ -91,15 +95,15 @@ export function PhotoCell({ photo, index, total, busy, onDelete, onMakePrimary, 
           chip('star', t('photos.makeMain', { n }), () => onMakePrimary(photo.id), busy)
         )}
       </View>
-      <View style={{ position: 'absolute', top: space.xxs, right: space.xxs }}>
+      <View style={{ position: 'absolute', top: 0, right: 0 }}>
         {chip('x', t('photos.deleteLabel', { n, total }), () => onDelete(photo.id), busy)}
       </View>
       <View
         style={{
           position: 'absolute',
-          bottom: space.xxs,
-          left: space.xxs,
-          right: space.xxs,
+          bottom: 0,
+          left: 0,
+          right: 0,
           flexDirection: 'row',
           justifyContent: 'space-between',
         }}

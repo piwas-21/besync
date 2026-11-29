@@ -12,6 +12,7 @@ export const verification: Translations<typeof en> = {
   'verification.hub.selfie.label': 'Selfie',
   'verification.hub.selfie.hint': 'Vergelijk een live selfie met je profielfoto',
   'verification.hub.selfie.a11y': 'Selfieverificatie',
+  'verification.hub.rowA11y': '{label}, {status}',
   'verification.status.done': 'Geverifieerd',
   'verification.status.pending': 'Verstuurd, wacht op bevestiging',
   'verification.status.todo': 'Verifiëren',

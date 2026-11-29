@@ -217,12 +217,18 @@ describe('ReportModal', () => {
     expect(props.onReported).not.toHaveBeenCalled();
   });
 
-  it('keeps the NL header title shrinkable on one line beside a 44pt Cancel', () => {
+  it('centres the NL header title between two equal-width side slots and wraps instead of truncating', () => {
     setLocaleForTests('nl');
     render(<ReportModal {...props} />);
     const title = screen.getByTestId('report-title');
-    expect(title.props.numberOfLines).toBe(1);
-    expect(StyleSheet.flatten(title.props.style)).toMatchObject({ flex: 1, flexShrink: 1, textAlign: 'center' });
+    expect(title.props.numberOfLines).toBe(2);
+    expect(StyleSheet.flatten(title.props.style)).toMatchObject({ flex: 1, textAlign: 'center' });
+    let row = title.parent;
+    while (row && row.children.length < 3) row = row.parent;
+    const [left, , right] = row!.children as unknown as { props: { style: unknown } }[];
+    const leftW = (StyleSheet.flatten(left.props.style) as { width: number }).width;
+    const rightW = (StyleSheet.flatten(right.props.style) as { width: number }).width;
+    expect(leftW).toBe(rightW);
     const cancel = screen.getByLabelText('Annuleren');
     expect(StyleSheet.flatten(cancel.props.style)).toMatchObject({ minHeight: 44, minWidth: 44 });
   });
