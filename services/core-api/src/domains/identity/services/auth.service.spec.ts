@@ -15,8 +15,15 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { createAuthHarness, mockUser, AuthHarness } from './auth.service.test-harness';
+import { TEST_BCRYPT_ROUNDS } from '../testing/fast-bcrypt';
+
+// Real bcrypt at a capped work factor: cost-12 hashing made these specs time out under load (T-077).
+jest.mock('bcrypt', () => jest.requireActual('../testing/fast-bcrypt').fastBcrypt());
 
 const IP = '198.51.100.9';
+const PASSWORD = 'SecureP@ss123';
+const STORED_HASH = bcrypt.hashSync(PASSWORD, TEST_BCRYPT_ROUNDS);
+const OTHER_HASH = bcrypt.hashSync('other-password', TEST_BCRYPT_ROUNDS);
 
 describe('AuthService', () => {
   let h: AuthHarness;
@@ -136,12 +143,11 @@ describe('AuthService', () => {
   describe('login', () => {
     const loginDto = {
       email: 'test@example.com',
-      password: 'SecureP@ss123',
+      password: PASSWORD,
     };
 
     it('should_return_user_and_tokens_when_credentials_valid', async () => {
-      const hashedPassword = await bcrypt.hash(loginDto.password, 12);
-      h.prisma.user.findUnique.mockResolvedValue({ ...mockUser, passwordHash: hashedPassword });
+      h.prisma.user.findUnique.mockResolvedValue({ ...mockUser, passwordHash: STORED_HASH });
       h.prisma.user.update.mockResolvedValue(mockUser);
 
       const result = await h.service.login(loginDto);
@@ -153,10 +159,9 @@ describe('AuthService', () => {
     });
 
     it('should_put_the_current_tokenVersion_in_the_access_token', async () => {
-      const hashedPassword = await bcrypt.hash(loginDto.password, 12);
       h.prisma.user.findUnique.mockResolvedValue({
         ...mockUser,
-        passwordHash: hashedPassword,
+        passwordHash: STORED_HASH,
         tokenVersion: 4,
       });
       h.prisma.user.update.mockResolvedValue(mockUser);
@@ -169,10 +174,9 @@ describe('AuthService', () => {
     it.each(['SUSPENDED', 'BANNED', 'DELETED'] as const)(
       'should_reject_login_when_account_is_%s',
       async (accountStatus) => {
-        const hashedPassword = await bcrypt.hash(loginDto.password, 12);
         h.prisma.user.findUnique.mockResolvedValue({
           ...mockUser,
-          passwordHash: hashedPassword,
+          passwordHash: STORED_HASH,
           accountStatus,
         });
 
@@ -188,18 +192,16 @@ describe('AuthService', () => {
     });
 
     it('should_throw_unauthorized_when_password_invalid', async () => {
-      const wrongHashedPassword = await bcrypt.hash('wrongpassword', 12);
       h.prisma.user.findUnique.mockResolvedValue({
         ...mockUser,
-        passwordHash: wrongHashedPassword,
+        passwordHash: OTHER_HASH,
       });
 
       await expect(h.service.login(loginDto)).rejects.toThrow(UnauthorizedException);
     });
 
     it('should_update_last_login_timestamp', async () => {
-      const hashedPassword = await bcrypt.hash(loginDto.password, 12);
-      h.prisma.user.findUnique.mockResolvedValue({ ...mockUser, passwordHash: hashedPassword });
+      h.prisma.user.findUnique.mockResolvedValue({ ...mockUser, passwordHash: STORED_HASH });
       h.prisma.user.update.mockResolvedValue(mockUser);
 
       await h.service.login(loginDto);
@@ -211,8 +213,7 @@ describe('AuthService', () => {
     });
 
     it('should_not_return_password_hash_in_response', async () => {
-      const hashedPassword = await bcrypt.hash(loginDto.password, 12);
-      h.prisma.user.findUnique.mockResolvedValue({ ...mockUser, passwordHash: hashedPassword });
+      h.prisma.user.findUnique.mockResolvedValue({ ...mockUser, passwordHash: STORED_HASH });
       h.prisma.user.update.mockResolvedValue(mockUser);
 
       const result = await h.service.login(loginDto);
@@ -265,12 +266,18 @@ describe('AuthService', () => {
       });
 
       it('should_count_a_wrong_password_and_an_unknown_email_as_failures', async () => {
+        // Unknown email: the service compares against its cost-12 dummy hash, which no cap can
+        // speed up. That compare has its own test above; here only its (false) result matters.
+        const compareSpy = jest.spyOn(bcrypt, 'compare').mockImplementationOnce(async () => false);
         h.prisma.user.findUnique.mockResolvedValueOnce(null);
         await h.service.login(loginDto, IP).catch(() => undefined);
 
-        const wrong = await bcrypt.hash('other-password', 12);
-        h.prisma.user.findUnique.mockResolvedValueOnce({ ...mockUser, passwordHash: wrong });
+        // Wrong password: a real compare against a low-cost hash of another password.
+        h.prisma.user.findUnique.mockResolvedValueOnce({ ...mockUser, passwordHash: OTHER_HASH });
         await h.service.login(loginDto, IP).catch(() => undefined);
+
+        expect(compareSpy).toHaveBeenCalledTimes(2);
+        compareSpy.mockRestore();
 
         expect(h.backoff.recordLoginFailure).toHaveBeenCalledTimes(2);
         expect(h.backoff.recordLoginFailure).toHaveBeenCalledWith(
@@ -281,8 +288,7 @@ describe('AuthService', () => {
       });
 
       it('should_clear_the_failure_counter_on_success', async () => {
-        const hashedPassword = await bcrypt.hash(loginDto.password, 12);
-        h.prisma.user.findUnique.mockResolvedValue({ ...mockUser, passwordHash: hashedPassword });
+        h.prisma.user.findUnique.mockResolvedValue({ ...mockUser, passwordHash: STORED_HASH });
         h.prisma.user.update.mockResolvedValue(mockUser);
 
         await h.service.login(loginDto, IP);
