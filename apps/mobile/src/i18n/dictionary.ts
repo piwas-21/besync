@@ -16,6 +16,17 @@ import { settings as en_settings } from './en/settings';
 import { pause as en_pause } from './en/pause';
 import { discover as en_discover } from './en/discover';
 import { auth as en_auth } from './en/auth';
+import { verification as en_verification } from './en/verification';
+import { legal as en_legal } from './en/legal';
+import { appUpdate as en_appUpdate } from './en/appUpdate';
+import { consent as en_consent } from './en/consent';
+import { account as en_account } from './en/account';
+import { report as en_report } from './en/report';
+import { photos as en_photos } from './en/photos';
+import { editProfile as en_editProfile } from './en/editProfile';
+import { syncSignals as en_syncSignals } from './en/syncSignals';
+import { validation as en_validation } from './en/validation';
+import { errors as en_errors } from './en/errors';
 import { common as nl_common } from './nl/common';
 import { tabs as nl_tabs } from './nl/tabs';
 import { safety as nl_safety } from './nl/safety';
@@ -29,6 +40,17 @@ import { settings as nl_settings } from './nl/settings';
 import { pause as nl_pause } from './nl/pause';
 import { discover as nl_discover } from './nl/discover';
 import { auth as nl_auth } from './nl/auth';
+import { verification as nl_verification } from './nl/verification';
+import { legal as nl_legal } from './nl/legal';
+import { appUpdate as nl_appUpdate } from './nl/appUpdate';
+import { consent as nl_consent } from './nl/consent';
+import { account as nl_account } from './nl/account';
+import { report as nl_report } from './nl/report';
+import { photos as nl_photos } from './nl/photos';
+import { editProfile as nl_editProfile } from './nl/editProfile';
+import { syncSignals as nl_syncSignals } from './nl/syncSignals';
+import { validation as nl_validation } from './nl/validation';
+import { errors as nl_errors } from './nl/errors';
 
 export const en = {
   ...en_common,
@@ -44,6 +66,17 @@ export const en = {
   ...en_pause,
   ...en_discover,
   ...en_auth,
+  ...en_verification,
+  ...en_legal,
+  ...en_appUpdate,
+  ...en_consent,
+  ...en_account,
+  ...en_report,
+  ...en_photos,
+  ...en_editProfile,
+  ...en_syncSignals,
+  ...en_validation,
+  ...en_errors,
 } as const;
 
 export type Dictionary = typeof en;
@@ -62,4 +95,15 @@ export const nl: Translations<Dictionary> = {
   ...nl_pause,
   ...nl_discover,
   ...nl_auth,
+  ...nl_verification,
+  ...nl_legal,
+  ...nl_appUpdate,
+  ...nl_consent,
+  ...nl_account,
+  ...nl_report,
+  ...nl_photos,
+  ...nl_editProfile,
+  ...nl_syncSignals,
+  ...nl_validation,
+  ...nl_errors,
 };

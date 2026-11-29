@@ -1,0 +1,45 @@
+/** Verification hub, phone OTP and selfie check (T-082). */
+export const verification = {
+  'verification.back': 'Back',
+  'verification.failed': 'Verification failed. Please try again.',
+
+  'verification.hub.intro': 'Verified profiles build trust. Complete both checks to show your badges.',
+  'verification.hub.phone.label': 'Phone',
+  'verification.hub.phone.hint': 'Confirm your number with a one-time code',
+  'verification.hub.phone.a11y': 'Phone verification',
+  'verification.hub.selfie.label': 'Selfie',
+  'verification.hub.selfie.hint': 'Match a live selfie to your profile photo',
+  'verification.hub.selfie.a11y': 'Selfie verification',
+  'verification.status.done': 'Verified',
+  'verification.status.pending': 'Submitted, pending confirmation',
+  'verification.status.todo': 'Verify',
+
+  'verification.phone.title': 'Verify your phone',
+  'verification.phone.label': 'Phone number',
+  'verification.phone.placeholder': '+31612345678',
+  'verification.phone.invalid': 'Use international format, e.g. +31612345678',
+  'verification.phone.sendFailed': 'Could not send the code. Please try again.',
+  'verification.phone.send': 'Send code',
+  'verification.phone.channel': 'Send the code by',
+  'verification.phone.sms': 'SMS',
+  'verification.phone.whatsapp': 'WhatsApp',
+  'verification.phone.codeLabel': '6-digit code',
+  'verification.phone.codeA11y': 'Verification code',
+  'verification.phone.codePlaceholder': '123456',
+  'verification.phone.codeInvalid': 'Enter the 6-digit code.',
+  'verification.phone.codeWrong': 'That code is not correct.',
+  'verification.phone.verify': 'Verify',
+  'verification.phone.resend': 'Resend code',
+  'verification.phone.resendIn': 'Resend code in {seconds}s',
+  'verification.phone.change': 'Use a different number',
+
+  'verification.selfie.title': 'Verify your selfie',
+  'verification.selfie.body':
+    'Take a live selfie. We compare it with your profile photo to confirm it is really you. The selfie is deleted right after the check.',
+  'verification.selfie.take': 'Take selfie',
+  'verification.selfie.noMatch': 'We could not match your selfie. Please try again.',
+  'verification.selfie.permissionTitle': 'Camera permission needed',
+  'verification.selfie.permissionBody':
+    'BeSync needs camera access to take your verification selfie. You can enable it in Settings.',
+  'verification.selfie.openSettings': 'Open Settings',
+} as const;

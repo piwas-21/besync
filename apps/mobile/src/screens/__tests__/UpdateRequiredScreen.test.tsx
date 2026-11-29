@@ -2,6 +2,9 @@ import React from 'react';
 import { Linking, Platform } from 'react-native';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { UpdateRequiredScreen } from '../UpdateRequiredScreen';
+import { ThemeContext } from '../../design/ThemeContext';
+import { createTheme } from '../../design';
+import { setLocaleForTests } from '../../i18n';
 
 const setOS = (os: string) => {
   Object.defineProperty(Platform, 'OS', { configurable: true, get: () => os });
@@ -12,8 +15,10 @@ let openURL: jest.SpyInstance;
 beforeEach(() => {
   openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(true as never);
   delete process.env.EXPO_PUBLIC_IOS_APP_STORE_ID;
+  setLocaleForTests('en');
 });
 afterEach(() => {
+  setLocaleForTests(null);
   openURL.mockRestore();
   setOS(originalOS);
 });
@@ -51,6 +56,27 @@ describe('UpdateRequiredScreen', () => {
     render(<UpdateRequiredScreen />);
     fireEvent.press(screen.getByRole('button', { name: 'Update BeSync' }));
     expect(openURL).toHaveBeenCalledWith('https://apps.apple.com/app/id12345');
+  });
+
+  it('renders in Dutch with a header and a working store button', () => {
+    setOS('android');
+    setLocaleForTests('nl');
+    render(<UpdateRequiredScreen />);
+    expect(screen.getByRole('header', { name: 'Update vereist' })).toBeTruthy();
+    expect(screen.getByText('Werk BeSync bij om verder te gaan.')).toBeTruthy();
+    fireEvent.press(screen.getByRole('button', { name: 'BeSync bijwerken' }));
+    expect(openURL).toHaveBeenCalledWith('market://details?id=app.besync.mobile');
+  });
+
+  it.each(['light', 'dark'] as const)('paints the %s theme background', (scheme) => {
+    setOS('android');
+    const theme = createTheme(scheme, false);
+    render(
+      <ThemeContext.Provider value={theme}>
+        <UpdateRequiredScreen />
+      </ThemeContext.Provider>,
+    );
+    expect(screen.getByTestId('update-required-screen').props.style).toMatchObject({ backgroundColor: theme.colors.bg });
   });
 
   it('shows a Reload button on web that reloads the page', () => {
