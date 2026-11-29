@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { Sheet, Text, useTheme } from '../../design';
 import { isActivePlan } from '../chat/threadLogic';
-import { DATE_ERROR_COPY, type DatePlanner } from './dateCopy';
+import { dateErrorMessage, type DatePlanner } from './dateCopy';
 import { DatePlanCard } from './DatePlanCard';
 import { DateSafety } from './DateSafety';
 import { EveningPicker } from './EveningPicker';
@@ -59,7 +59,7 @@ export function PlanDateSheet({ visible, onClose, planner, myUserId, otherName, 
           style={{ backgroundColor: colors.warnSoft, borderRadius: radius.md, padding: space.sm, marginBottom: space.md }}
         >
           <Text variant="callout" color="onWarnSoft">
-            {DATE_ERROR_COPY[error]}
+            {dateErrorMessage(error)}
           </Text>
         </View>
       ) : null}

@@ -22,6 +22,7 @@ import { getChatSocket, WS_EVENTS } from '../services/chatSocket';
 /** Why the last action failed; the screen turns the key into kind copy. */
 export type DatePlanErrorKey =
   | 'availability_limit'
+  | 'availability_date_limit'
   | 'date_not_in_overlap'
   | 'plan_not_open'
   | 'only_other_can_answer'
@@ -37,6 +38,8 @@ interface DatePlanUpdatedPayload {
 export const mapDatePlanError = (err: unknown): DatePlanErrorKey => {
   const code = getApiErrorCode(err);
   const status = (err as { response?: { status?: number } } | null)?.response?.status;
+  // 429 AVAILABILITY_DATE_LIMIT (T-074): the day's cap of 10 different evenings, not the 3 changes.
+  if (code === 'AVAILABILITY_DATE_LIMIT' && status === 429) return 'availability_date_limit';
   if (code === 'AVAILABILITY_CHANGE_LIMIT' || status === 429) return 'availability_limit';
   switch (code) {
     case 'DATE_NOT_IN_OVERLAP':
