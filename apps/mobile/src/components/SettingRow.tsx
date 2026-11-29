@@ -1,10 +1,12 @@
+// design: tokens-only
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Switch } from 'react-native';
-import { COLORS, SPACING, FONT_SIZES } from '../constants';
+import { StyleSheet, Switch, View } from 'react-native';
+import { Icon, PressableScale, Text, minTouchTarget, useTheme, type IconName } from '../design';
 
 export interface SettingRowProps {
   label: string;
-  icon: string;
+  /** A Feather icon name. */
+  icon: IconName;
   onPress?: () => void;
   value?: boolean;
   onValueChange?: (val: boolean) => void;
@@ -12,6 +14,8 @@ export interface SettingRowProps {
   destructive?: boolean;
   subtitle?: string;
 }
+
+const ICON_SIZE = 20;
 
 /**
  * A settings list row. A toggle row (value + onValueChange) is itself the
@@ -29,24 +33,42 @@ export const SettingRow: React.FC<SettingRowProps> = ({
   destructive,
   subtitle,
 }) => {
+  const { colors, space } = useTheme();
   const isToggle = onValueChange !== undefined && value !== undefined;
   const handlePress = isToggle ? () => onValueChange(!value) : onPress;
   const disabled = isToggle ? !!switchDisabled : !onPress;
+  const tone = destructive ? 'danger' : 'text';
 
   return (
-    <TouchableOpacity
+    <PressableScale
       accessibilityRole={isToggle ? 'switch' : 'button'}
       accessibilityLabel={label}
       accessibilityState={isToggle ? { checked: value, disabled } : { disabled }}
-      style={styles.settingRow}
       onPress={handlePress}
       disabled={disabled}
+      style={[
+        styles.row,
+        {
+          minHeight: minTouchTarget,
+          paddingVertical: space.sm,
+          paddingHorizontal: space.md,
+          borderBottomColor: colors.border,
+        },
+      ]}
     >
-      <View style={styles.settingLeft}>
-        <Text style={styles.settingIcon}>{icon}</Text>
-        <View>
-          <Text style={[styles.settingLabel, destructive && styles.destructiveText]}>{label}</Text>
-          {subtitle && <Text style={styles.settingSubtitle}>{subtitle}</Text>}
+      <View style={styles.left}>
+        <View style={{ width: space.xl, alignItems: 'center', marginRight: space.sm }}>
+          <Icon name={icon} size={ICON_SIZE} color={tone} />
+        </View>
+        <View style={styles.texts}>
+          <Text variant="body" color={tone}>
+            {label}
+          </Text>
+          {subtitle ? (
+            <Text variant="caption" color="textSecondary" style={{ marginTop: space.xxs }}>
+              {subtitle}
+            </Text>
+          ) : null}
         </View>
       </View>
       {isToggle ? (
@@ -57,53 +79,23 @@ export const SettingRow: React.FC<SettingRowProps> = ({
           value={value}
           onValueChange={onValueChange}
           disabled={switchDisabled}
-          trackColor={{ false: COLORS.border, true: COLORS.primary }}
-          thumbColor="#FFFFFF"
+          trackColor={{ false: colors.borderStrong, true: colors.primary }}
+          thumbColor={colors.onPrimary}
         />
       ) : onPress ? (
-        <Text style={styles.chevron}>›</Text>
+        <Icon name="chevron-right" size={ICON_SIZE} color="textMuted" />
       ) : null}
-    </TouchableOpacity>
+    </PressableScale>
   );
 };
 
 const styles = StyleSheet.create({
-  settingRow: {
+  row: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingVertical: SPACING.md,
-    paddingHorizontal: SPACING.md,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: COLORS.border,
   },
-  settingLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: SPACING.sm,
-    flex: 1,
-  },
-  settingIcon: {
-    fontSize: 20,
-    width: 28,
-    textAlign: 'center',
-  },
-  settingLabel: {
-    fontSize: FONT_SIZES.md,
-    color: COLORS.textPrimary,
-    fontWeight: '500',
-  },
-  settingSubtitle: {
-    fontSize: FONT_SIZES.xs,
-    color: COLORS.textMuted,
-    marginTop: 2,
-  },
-  destructiveText: {
-    color: '#FF5252',
-  },
-  chevron: {
-    fontSize: 24,
-    color: COLORS.textMuted,
-    fontWeight: '300',
-  },
+  left: { flexDirection: 'row', alignItems: 'center', flex: 1 },
+  texts: { flex: 1 },
 });

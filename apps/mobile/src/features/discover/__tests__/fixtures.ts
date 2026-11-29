@@ -47,3 +47,5 @@ export const publicProfile = (id: string, over: Partial<PublicProfile> = {}): Pu
 export const yourTurnError = (count = 6, cap = 6) => ({
   response: { status: 409, data: { code: 'YOUR_TURN_LIMIT', yourTurnCount: count, cap } },
 });
+
+export const pausedError = () => ({ response: { status: 409, data: { code: 'PROFILE_PAUSED' } } });
