@@ -17,6 +17,7 @@ import { EditProfileScreen } from '../screens/main/EditProfileScreen';
 import { EditPromptsScreen } from '../screens/main/EditPromptsScreen';
 import { ChatThreadScreen } from '../screens/main/ChatThreadScreen';
 import { SettingsScreen } from '../screens/main/SettingsScreen';
+import { HelpSafetyScreen } from '../screens/main/HelpSafetyScreen';
 import { BlockedUsersScreen } from '../screens/main/BlockedUsersScreen';
 import { PublicProfileScreen } from '../screens/main/PublicProfileScreen';
 import { SyncSignalsScreen } from '../screens/main/SyncSignalsScreen';
@@ -122,6 +123,7 @@ export const RootNavigator: React.FC = () => {
                 options={stackHeader(colors, 'nav.syncSignals')}
               />
               <Stack.Screen name="Premium" component={PremiumScreen} options={{ presentation: 'modal' }} />
+              <Stack.Screen name="HelpSafety" component={HelpSafetyScreen} options={stackHeader(colors, 'nav.help')} />
               <Stack.Screen name="Terms" component={TermsOfServiceScreen} />
               <Stack.Screen name="Privacy" component={PrivacyPolicyScreen} />
               <Stack.Screen name="ChatThread" component={ChatThreadScreen} />

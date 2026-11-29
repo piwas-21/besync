@@ -16,4 +16,5 @@ export const tabs = {
   'nav.syncSignals': 'Sync Signals',
   'nav.publicProfile': 'Profile',
   'nav.verification': 'Verification',
+  'nav.help': 'Help & safety',
 } as const;

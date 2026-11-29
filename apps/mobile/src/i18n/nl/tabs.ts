@@ -19,4 +19,5 @@ export const tabs: Translations<typeof en> = {
   'nav.syncSignals': 'Sync Signals',
   'nav.publicProfile': 'Profiel',
   'nav.verification': 'Verificatie',
+  'nav.help': 'Hulp en veiligheid',
 };
