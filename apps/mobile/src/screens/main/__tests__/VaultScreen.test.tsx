@@ -50,6 +50,7 @@ describe('VaultScreen', () => {
     const first = render(<VaultScreen />);
     expect(await screen.findByText('The Vault')).toBeTruthy();
     expect(screen.getByText('25')).toBeTruthy();
+    expect(screen.getByText('Last updated: 11/2/2026')).toBeTruthy();
     expect(screen.getByRole('switch', { name: 'Accept smokers' }).props.value).toBe(false);
     await waitFor(() => expect(screen.getByTestId('vault-unlock')).toBeTruthy());
     fireEvent.press(screen.getByRole('button', { name: 'Got it' }));

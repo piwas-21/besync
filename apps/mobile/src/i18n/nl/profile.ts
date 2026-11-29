@@ -39,6 +39,7 @@ export const profile: Translations<typeof en> = {
   'profile.row.verification.hint': 'Verifieer je telefoon en selfie',
   'profile.row.vault': 'De Vault',
   'profile.row.vault.hint': 'Beheer je dealbreakers',
+  'vault.lastUpdated': 'Laatst bijgewerkt: {date}',
   'profile.row.settings': 'Instellingen',
   'profile.row.settings.hint': 'Meldingen, privacy en geblokkeerde gebruikers',
 };

@@ -115,5 +115,6 @@ describe('t, tp and the locale', () => {
     expect(formatDate(day)).toBe('11/1/2026');
     setLocaleForTests('nl');
     expect(formatDate(day)).toBe('1-11-2026');
+    expect(formatDate(day, { year: 'numeric', month: 'long', day: 'numeric' })).toBe('1 november 2026');
   });
 });

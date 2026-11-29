@@ -59,7 +59,7 @@ export function tp(key: PluralKey, count: number, params?: TranslationParams): s
 
 const DATE_LOCALE: Readonly<Record<CoachLocale, string>> = { en: 'en-US', nl: 'nl-NL' };
 
-/** A short date in the app language (not the device region format): 11/1/2026 in EN, 1-11-2026 in NL. */
-export function formatDate(value: string | number | Date): string {
-  return new Date(value).toLocaleDateString(DATE_LOCALE[getLocale()]);
+/** A date in the app language (not the device region format): 11/1/2026 in EN, 1-11-2026 in NL; pass Intl options for another style. */
+export function formatDate(value: string | number | Date, options?: Intl.DateTimeFormatOptions): string {
+  return new Date(value).toLocaleDateString(DATE_LOCALE[getLocale()], options);
 }

@@ -40,8 +40,16 @@ const REPORT_REASONS: { value: ReportReason; label: TranslationKey; icon: IconNa
   { value: 'OTHER', label: 'report.reason.OTHER', icon: 'edit-3' },
 ];
 
-/** Both header side slots share this width, so the title stays centred whatever the Cancel label's length. */
-const HEADER_SIDE = 96;
+/**
+ * Cancel sizes to its content (measured); a spacer of the same width balances the right side, so the
+ * title stays centred in flow, the header grows with a wrapped title, and nothing overlaps whatever the
+ * label length or text size. Cancel keeps a 44pt target.
+ */
+const HEADER_MIN = 44;
+/** Smallest title width worth keeping beside Cancel; below it the header stacks Cancel above the title. */
+const TITLE_MIN = 120;
+/** Header text scales to 1.5x at most, like native nav bars (a fixed-height row); body text stays uncapped. */
+const HEADER_FONT_CAP = 1.5;
 
 export const ReportModal: React.FC<ReportModalProps> = ({
   visible,
@@ -56,6 +64,10 @@ export const ReportModal: React.FC<ReportModalProps> = ({
   const [selectedReason, setSelectedReason] = useState<ReportReason | null>(null);
   const [description, setDescription] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [cancelWidth, setCancelWidth] = useState(0);
+  const [rowWidth, setRowWidth] = useState<number | null>(null);
+  const side = Math.max(HEADER_MIN, cancelWidth);
+  const stacked = rowWidth !== null && rowWidth - 2 * side < TITLE_MIN;
 
   const resetState = () => {
     setSelectedReason(null);
@@ -107,9 +119,11 @@ export const ReportModal: React.FC<ReportModalProps> = ({
         style={{ flex: 1, backgroundColor: colors.bg }}
       >
         <View
+          testID="report-header"
+          onLayout={(e) => setRowWidth(e.nativeEvent.layout.width - 2 * space.md)}
           style={{
-            flexDirection: 'row',
-            alignItems: 'center',
+            flexDirection: stacked ? 'column' : 'row',
+            alignItems: stacked ? 'stretch' : 'center',
             paddingHorizontal: space.md,
             paddingTop: space.md,
             paddingBottom: space.xs,
@@ -117,26 +131,32 @@ export const ReportModal: React.FC<ReportModalProps> = ({
             borderBottomColor: colors.border,
           }}
         >
-          <View style={{ width: HEADER_SIDE, alignItems: 'flex-start' }}>
+          <View
+            testID="report-cancel-slot"
+            onLayout={(e) => setCancelWidth(e.nativeEvent.layout.width)}
+            style={{ alignSelf: 'flex-start', minWidth: HEADER_MIN, minHeight: HEADER_MIN, justifyContent: 'center', alignItems: 'flex-start' }}
+          >
             <Button
               variant="quiet"
               size="sm"
               label={t('report.cancel')}
               onPress={handleClose}
               disabled={submitting}
-              style={{ paddingHorizontal: space.xs }}
+              maxFontSizeMultiplier={HEADER_FONT_CAP}
+              style={{ paddingHorizontal: space.xs, minHeight: HEADER_MIN }}
             />
           </View>
           <Text
             variant="headline"
             accessibilityRole="header"
             numberOfLines={2}
+            maxFontSizeMultiplier={HEADER_FONT_CAP}
             testID="report-title"
-            style={{ flex: 1, textAlign: 'center' }}
+            style={stacked ? { textAlign: 'center', paddingHorizontal: space.xs } : { flex: 1, textAlign: 'center', paddingHorizontal: space.xs }}
           >
             {t('report.title')}
           </Text>
-          <View style={{ width: HEADER_SIDE }} />
+          {stacked ? null : <View testID="report-spacer-slot" style={{ width: side }} />}
         </View>
 
         <ScrollView

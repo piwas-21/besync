@@ -1,6 +1,6 @@
 import React from 'react';
 import { Alert, StyleSheet } from 'react-native';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 import { PhotoManager } from '../PhotoManager';
 import { ThemeContext } from '../../design/ThemeContext';
@@ -111,6 +111,48 @@ describe('PhotoManager', () => {
       expect(style.width).toBeGreaterThanOrEqual(44);
       expect(style.height).toBeGreaterThanOrEqual(44);
     }
+  });
+
+  it.each([84, 88, 91, 100])('lays out non-overlapping target edges on a %ipt cell', (cellWidth) => {
+    render(<PhotoManager manager={makeManager()} />);
+    act(() => {
+      fireEvent(screen.getByTestId('photo-cell-1'), 'layout', {
+        nativeEvent: { layout: { width: cellWidth, height: cellWidth * (4 / 3), x: 0, y: 0 } },
+      });
+    });
+    const flat = (label: string) => StyleSheet.flatten(screen.getByLabelText(label).props.style) as { width: number };
+    const side = (label: string): Record<string, unknown> => {
+      let node = screen.getByLabelText(label).parent;
+      while (node) {
+        const style = StyleSheet.flatten(node.props.style) as Record<string, unknown> | undefined;
+        if (style?.position === 'absolute') return style;
+        node = node.parent;
+      }
+      return {};
+    };
+    const star = flat('Make photo 2 the main photo').width;
+    const del = flat('Delete photo 2 of 3').width;
+    const left = flat('Move photo 2 left').width;
+    const right = flat('Move photo 2 right').width;
+    expect(star).toBe(Math.min(44, Math.floor(cellWidth / 2)));
+    // Containers are flush with the cell corners (no padding), so edges are [0, star] and [cellWidth - del, cellWidth].
+    expect(side('Make photo 2 the main photo').paddingLeft).toBeUndefined();
+    expect(side('Make photo 2 the main photo').left).toBe(0);
+    expect(side('Delete photo 2 of 3').right).toBe(0);
+    expect(star).toBeLessThanOrEqual(cellWidth - del);
+    expect(left).toBeLessThanOrEqual(cellWidth - right);
+  });
+
+  it('estimates the target size from the window before the cell is measured', () => {
+    const spy = jest
+      .spyOn(require('react-native'), 'useWindowDimensions')
+      .mockReturnValue({ width: 240, height: 500, scale: 1, fontScale: 1 });
+    render(<PhotoManager manager={makeManager()} />);
+    const w = (StyleSheet.flatten(screen.getByLabelText('Delete photo 2 of 3').props.style) as { width: number }).width;
+    spy.mockRestore();
+    // 0.31 * (240 - 2 * space.lg) is ~58pt, so the target is floor(58 / 2).
+    expect(w).toBeLessThan(44);
+    expect(w).toBeGreaterThanOrEqual(26);
   });
 
   it('puts make-main on the top row so the bottom row holds only the two chevrons', () => {
