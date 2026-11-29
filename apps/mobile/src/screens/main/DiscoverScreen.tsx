@@ -23,7 +23,7 @@ type PhotoGate = 'checking' | 'open' | 'needs-photo' | 'needs-profile' | 'error'
 export const DiscoverScreen: React.FC = () => {
   const navigation = useNavigation<any>();
   const { colors } = useTheme();
-  const userId = useAuth().user?.id ?? '';
+  const userId = useAuth().user?.id;
   const [gate, setGate] = useState<PhotoGate>('checking');
   const [attempt, setAttempt] = useState(0);
   // The attempt value of the last check. A changed attempt means an explicit retry.
@@ -36,7 +36,8 @@ export const DiscoverScreen: React.FC = () => {
   // module-level, so a remounted screen does not open it again). The visible button is the way back
   // in, so leaving Onboarding never bounces the person straight into it again.
   useEffect(() => {
-    if (gate !== 'needs-profile' || !claimOnboardingAutoOpen(userId)) return;
+    // Without a user id nothing is claimed or opened.
+    if (gate !== 'needs-profile' || !userId || !claimOnboardingAutoOpen(userId)) return;
     navigation.navigate('Onboarding');
   }, [gate, navigation, userId]);
 

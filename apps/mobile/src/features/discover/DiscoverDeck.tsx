@@ -199,7 +199,17 @@ export function DiscoverDeck() {
         visible={likeTarget !== null}
         target={likeTarget}
         name={current.displayName}
-        onClose={() => setLikeTarget(null)}
+        onClose={(notes) => {
+          // Closed without sending: edits to a prefilled draft stay (an emptied one is dropped).
+          if (prefill && current && likeTarget) {
+            setDraft(
+              notes.note || notes.privateNote
+                ? { profileId: current.id, target: likeTarget, note: notes.note, privateNote: notes.privateNote }
+                : null,
+            );
+          }
+          setLikeTarget(null);
+        }}
         onSubmit={submitLike}
         prefill={prefill}
       />

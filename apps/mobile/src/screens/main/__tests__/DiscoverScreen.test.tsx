@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 
 const mockNavigate = jest.fn();
 const mockList = jest.fn();
-let mockUserId = 'user-1';
+let mockUserId: string | null = 'user-1';
 
 jest.mock('@react-navigation/native', () => {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -15,7 +15,7 @@ jest.mock('@react-navigation/native', () => {
   };
 });
 jest.mock('../../../contexts/AuthContext', () => ({
-  useAuth: () => ({ user: { id: mockUserId } }),
+  useAuth: () => ({ user: mockUserId ? { id: mockUserId } : null }),
 }));
 jest.mock('../../../api/photos', () => ({ photosApi: { list: (...a: unknown[]) => mockList(...a) } }));
 jest.mock('../../../features/discover/DiscoverDeck', () => ({
@@ -85,6 +85,21 @@ describe('DiscoverScreen photo gate', () => {
     fireEvent.press(screen.getByRole('button', { name: 'Create profile' }));
     expect(mockNavigate).toHaveBeenCalledTimes(2);
     expect(mockNavigate).toHaveBeenLastCalledWith('Onboarding');
+  });
+
+  it('does not open Onboarding by itself without a signed-in user id (and records nothing)', async () => {
+    mockList.mockRejectedValue({ response: { status: 404 } });
+    mockUserId = null;
+    const first = render(<DiscoverScreen />);
+    await screen.findByRole('button', { name: 'Create profile' });
+    expect(mockNavigate).not.toHaveBeenCalled();
+    first.unmount();
+
+    // A real user later still gets their one automatic open: nothing was recorded for ''.
+    mockUserId = 'user-1';
+    render(<DiscoverScreen />);
+    await screen.findByRole('button', { name: 'Create profile' });
+    expect(mockNavigate).toHaveBeenCalledTimes(1);
   });
 
   it('opens Onboarding once for a different person who signs in on the same device', async () => {
