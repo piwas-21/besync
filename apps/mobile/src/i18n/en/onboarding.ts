@@ -3,7 +3,7 @@ export const onboarding = {
   'onboarding.welcome.taglineStart': "Don't just match.",
   'onboarding.welcome.taglineEnd': 'Be Sync.',
   'onboarding.welcome.mission': 'Find connections that matter. No ads, no games, just real people.',
-  'onboarding.welcome.phone': 'Continue with phone',
+  'onboarding.welcome.createAccount': 'Create account with email',
   'onboarding.welcome.or': 'or',
   'onboarding.welcome.email': 'Sign in with email',
   'onboarding.welcome.legal': 'By continuing, you agree to our Terms of Service and Privacy Policy.',

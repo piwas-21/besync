@@ -15,6 +15,7 @@ export const lightPalette = {
   warnSoft: '#FFF6E5',
   warnText: '#5A4310',
   danger: '#B3261E',
+  dangerSoft: '#FDECEA',
   white: '#FFFFFF',
 } as const;
 
@@ -36,6 +37,7 @@ export const darkPalette = {
   warnSoft: '#3A2E12',
   warnText: '#F2D9A0',
   danger: '#F2877E',
+  dangerSoft: '#3A1B19',
   onDanger: '#1A0B0A',
   onSync: '#15172A',
 } as const;

@@ -4,6 +4,11 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-
 const mockLogin = jest.fn();
 const mockSocialLogin = jest.fn();
 
+jest.mock('@expo/vector-icons', () => {
+  const { Text } = require('react-native');
+  return { Feather: () => <Text>icon</Text> };
+});
+
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
