@@ -3,8 +3,8 @@
  * BeSync Passes (Premium)
  *
  * Ethical paywall: one-time passes that do not renew, no countdowns, nothing pre-selected, no
- * "best value", prices only from the store, plain close button, restore, legal links, and what
- * stays free forever. Premium users see their expiry and can pause/resume. All status comes from
+ * "best value", prices only from the store, plain close button, restore, legal links, and an
+ * honest Free vs Premium table (T-123). Premium users see their expiry and can pause/resume. All status comes from
  * the server. T-076 restyled this screen only: the purchase, restore, activation and pause
  * handlers are unchanged.
  */
@@ -24,7 +24,7 @@ import { track } from '../../services/analytics';
 import { Button, PressableScale, Text, useTheme } from '../../design';
 import { formatDate as formatAppDate, t, tp, type TranslationKey } from '../../i18n';
 import { PassOption } from '../../features/premium/PassOption';
-import { FreeForeverList } from '../../features/premium/FreeForeverList';
+import { BenefitsTable } from '../../features/premium/BenefitsTable';
 import { orderPasses } from '../../features/premium/passOrder';
 
 const formatDate = (iso: string | null): string =>
@@ -201,13 +201,17 @@ export const PremiumScreen: React.FC<{ navigation?: Nav }> = ({ navigation }) =>
         ))
       )}
 
+      <Text variant="callout" color="textSecondary" style={{ marginTop: space.sm }}>
+        {t('premium.oneTime')}
+      </Text>
+
       {purchasesEnabled && (
         <View style={[styles.centerRow, { marginTop: space.sm }]}>
           <Button label={t('premium.restore')} variant="quiet" size="sm" onPress={handleRestore} disabled={busy} />
         </View>
       )}
 
-      <FreeForeverList />
+      <BenefitsTable />
     </>
   );
 
@@ -243,6 +247,8 @@ export const PremiumScreen: React.FC<{ navigation?: Nav }> = ({ navigation }) =>
             />
           )}
         </View>
+
+        <BenefitsTable />
       </>
     );
   };
