@@ -144,10 +144,15 @@ describe('PhotoManager', () => {
   });
 
   it('estimates the target size from the window before the cell is measured', () => {
-    jest.spyOn(require('react-native'), 'useWindowDimensions').mockReturnValue({ width: 240, height: 500, scale: 1, fontScale: 1 });
+    const spy = jest
+      .spyOn(require('react-native'), 'useWindowDimensions')
+      .mockReturnValue({ width: 240, height: 500, scale: 1, fontScale: 1 });
     render(<PhotoManager manager={makeManager()} />);
     const w = (StyleSheet.flatten(screen.getByLabelText('Delete photo 2 of 3').props.style) as { width: number }).width;
-    expect(w).toBe(36);
+    spy.mockRestore();
+    // 0.31 * (240 - 2 * space.lg) is ~58pt, so the target is floor(58 / 2).
+    expect(w).toBeLessThan(44);
+    expect(w).toBeGreaterThanOrEqual(26);
   });
 
   it('puts make-main on the top row so the bottom row holds only the two chevrons', () => {

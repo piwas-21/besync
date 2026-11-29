@@ -217,24 +217,43 @@ describe('ReportModal', () => {
     expect(props.onReported).not.toHaveBeenCalled();
   });
 
-  it('centres the NL header title independent of the Cancel label and wraps instead of truncating', () => {
-    setLocaleForTests('nl');
-    render(<ReportModal {...props} />);
-    const title = screen.getByTestId('report-title');
-    expect(title.props.numberOfLines).toBe(2);
-    expect(StyleSheet.flatten(title.props.style)).toMatchObject({ textAlign: 'center' });
-    // In flow (not absolute): the header grows with a wrapped title.
-    expect(StyleSheet.flatten(title.props.style)).toMatchObject({ flex: 1 });
-    expect(StyleSheet.flatten(title.props.style).position).toBeUndefined();
-    // A wide Cancel (large text) gives the right spacer the same width, so the title stays centred.
+  const layoutHeader = (headerWidth: number, cancelWidth: number) =>
     act(() => {
+      fireEvent(screen.getByTestId('report-header'), 'layout', {
+        nativeEvent: { layout: { width: headerWidth, height: 60, x: 0, y: 0 } },
+      });
       fireEvent(screen.getByTestId('report-cancel-slot'), 'layout', {
-        nativeEvent: { layout: { width: 150, height: 44, x: 0, y: 0 } },
+        nativeEvent: { layout: { width: cancelWidth, height: 44, x: 0, y: 0 } },
       });
     });
-    expect(StyleSheet.flatten(screen.getByTestId('report-spacer-slot').props.style)).toMatchObject({ width: 150 });
+  const flat = (id: string) => StyleSheet.flatten(screen.getByTestId(id).props.style);
+
+  it('one row on a 375pt phone: equal slots, title flex 1 with at least 120pt, capped header text', () => {
+    setLocaleForTests('nl');
+    render(<ReportModal {...props} />);
+    layoutHeader(375, 80); // row = 375 - 2 * 16 = 343
+    const title = screen.getByTestId('report-title');
+    expect(title.props.numberOfLines).toBe(2);
+    expect(title.props.maxFontSizeMultiplier).toBe(1.5);
+    expect(flat('report-title')).toMatchObject({ flex: 1, textAlign: 'center' });
+    expect(flat('report-title').position).toBeUndefined();
+    expect(flat('report-header').flexDirection).toBe('row');
+    expect(flat('report-spacer-slot')).toMatchObject({ width: 80 });
+    expect(343 - 2 * 80).toBeGreaterThanOrEqual(120);
     const cancel = screen.getByLabelText('Annuleren');
     expect(StyleSheet.flatten(cancel.props.style)).toMatchObject({ minHeight: 44, minWidth: 44 });
+  });
+
+  it('stacks Cancel above a full-width title when a wide Cancel would leave the title under 120pt', () => {
+    setLocaleForTests('nl');
+    render(<ReportModal {...props} />);
+    layoutHeader(320, 150); // row = 288, 288 - 300 < 120
+    expect(flat('report-header')).toMatchObject({ flexDirection: 'column', alignItems: 'stretch' });
+    expect(screen.queryByTestId('report-spacer-slot')).toBeNull();
+    expect(flat('report-title').flex).toBeUndefined();
+    expect(flat('report-title')).toMatchObject({ textAlign: 'center' });
+    expect(screen.getByTestId('report-title').props.numberOfLines).toBe(2);
+    expect(flat('report-cancel-slot')).toMatchObject({ alignSelf: 'flex-start', minHeight: 44 });
   });
 
   it('reads Dutch in NL, with the default user name translated', () => {

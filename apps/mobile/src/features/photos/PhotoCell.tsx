@@ -22,8 +22,8 @@ const TOUCH = 44;
 /** Largest target that never overlaps its row neighbour: 44pt, or half the cell when it is narrower than 88pt. */
 export const touchSize = (cellWidth: number): number => Math.min(TOUCH, Math.floor(cellWidth / 2));
 
-/** The grid cell is 31% of a container narrower than the screen; 30% of the window is a safe first-frame estimate. */
-const ESTIMATE_RATIO = 0.3;
+/** The grid cell is 31% of the container; the screens that host PhotoManager pad it by space.lg per side. */
+const CELL_RATIO = 0.31;
 const SCRIM_OPACITY = 0.7;
 const SCRIM_OPACITY_DISABLED = 0.4;
 
@@ -40,7 +40,7 @@ export function PhotoCell({ photo, index, total, busy, onDelete, onMakePrimary, 
   const n = index + 1;
   const { width: windowWidth } = useWindowDimensions();
   const [cellWidth, setCellWidth] = useState<number | null>(null);
-  const touch = touchSize(cellWidth ?? windowWidth * ESTIMATE_RATIO);
+  const touch = touchSize(cellWidth ?? CELL_RATIO * (windowWidth - 2 * space.lg));
   const onLayout = (e: LayoutChangeEvent) => setCellWidth(e.nativeEvent.layout.width);
 
   const chip = (icon: IconName, label: string, onPress: () => void, disabled: boolean) => (

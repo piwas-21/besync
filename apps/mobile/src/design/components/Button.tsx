@@ -24,6 +24,8 @@ interface Props {
   style?: StyleProp<ViewStyle>;
   /** Use 'commit' for the one action that sends something (like, Sync Signal). */
   haptic?: HapticKind;
+  /** Cap label scaling for chrome with a fixed row (nav-bar style); omit for the default. */
+  maxFontSizeMultiplier?: number;
 }
 
 const MIN_HEIGHT: Record<ButtonSize, number> = { md: 52, sm: minTouchTarget };
@@ -36,7 +38,7 @@ function foreground(variant: ButtonVariant, pressed: boolean): ColorRole {
   return 'text';
 }
 
-export function Button({ label, onPress, variant = 'primary', size = 'md', icon, loading = false, disabled = false, accessibilityLabel, accessibilityHint, testID, style, haptic }: Props) {
+export function Button({ label, onPress, variant = 'primary', size = 'md', icon, loading = false, disabled = false, accessibilityLabel, accessibilityHint, testID, style, haptic, maxFontSizeMultiplier }: Props) {
   const { colors, radius, space } = useTheme();
   const blocked = disabled || loading;
   const restBg = variant === 'primary' ? colors.primary : variant === 'danger' ? colors.danger : 'transparent';
@@ -80,6 +82,7 @@ export function Button({ label, onPress, variant = 'primary', size = 'md', icon,
             <Text
               variant="headline"
               color={fg}
+              maxFontSizeMultiplier={maxFontSizeMultiplier}
               style={[{ marginLeft: icon ? space.xs : 0 }, variant === 'quiet' && styles.underline]}
             >
               {label}
