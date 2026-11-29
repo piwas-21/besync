@@ -1,27 +1,36 @@
+/* eslint-disable @typescript-eslint/no-require-imports */
+/**
+ * PremiumScreen: the purchase state machine (pending activation, restore, retry, paused pass)
+ * and the screen as "Passes" (T-076): order, store prices only, nothing preselected, the
+ * one-time promise, what stays free, and no upsell from chats.
+ */
 import React from 'react';
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 
 const mockUseSubscription = jest.fn();
 jest.mock('../../../contexts/SubscriptionContext', () => ({
   useSubscription: () => mockUseSubscription(),
 }));
+const mockGetOfferingPackages = jest.fn();
+const mockPurchasePackage = jest.fn();
 jest.mock('../../../services/purchases', () => ({
   PURCHASES_UNAVAILABLE_MESSAGE: 'unavailable',
   isPurchasesAvailable: () => true,
-  getOfferingPackages: jest.fn().mockResolvedValue([]),
-  purchasePackage: jest.fn(),
+  getOfferingPackages: (...a: unknown[]) => mockGetOfferingPackages(...a),
+  purchasePackage: (...a: unknown[]) => mockPurchasePackage(...a),
   restorePurchases: jest.fn(),
 }));
 jest.mock('../../../services/analytics', () => ({ track: jest.fn() }));
 
 import { PremiumScreen } from '../PremiumScreen';
+import { setLocaleForTests } from '../../../i18n';
 
-const base = {
+const paywall = {
   status: { isPremium: false, isFrozen: false },
   isLoading: false,
   loadFailed: false,
   isPremium: false,
-  activationPending: true,
+  activationPending: false,
   refresh: jest.fn(),
   syncAfterPurchase: jest.fn(),
   activateAfterPurchase: jest.fn(),
@@ -29,10 +38,24 @@ const base = {
   pause: jest.fn(),
   resume: jest.fn(),
 };
+const pending = { ...paywall, activationPending: true };
+
+const storePackage = (identifier: string, title: string, priceString: string) => ({
+  identifier: `$rc_${identifier}`,
+  product: { identifier, title, description: '', priceString, price: 999 },
+});
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  setLocaleForTests('en');
+  mockUseSubscription.mockReturnValue(paywall);
+  mockGetOfferingPackages.mockResolvedValue([]);
+});
+afterEach(() => setLocaleForTests(null));
 
 describe('PremiumScreen while activation is pending', () => {
   it('keeps Restore purchases visible and enabled', async () => {
-    mockUseSubscription.mockReturnValue(base);
+    mockUseSubscription.mockReturnValue(pending);
     render(<PremiumScreen />);
     const restore = await screen.findByText('Restore purchases');
     expect(restore).toBeTruthy();
@@ -42,7 +65,7 @@ describe('PremiumScreen while activation is pending', () => {
 
   it('does not claim "No purchases found" when a Restore finds nothing while pending', async () => {
     const syncAfterPurchase = jest.fn().mockResolvedValue({ isPremium: false, isFrozen: false });
-    mockUseSubscription.mockReturnValue({ ...base, syncAfterPurchase });
+    mockUseSubscription.mockReturnValue({ ...pending, syncAfterPurchase });
     render(<PremiumScreen />);
     fireEvent.press(await screen.findByText('Restore purchases'));
     expect(await screen.findByText(/Still confirming your payment/)).toBeTruthy();
@@ -50,28 +73,126 @@ describe('PremiumScreen while activation is pending', () => {
   });
 
   it('shows no pending notice once the marker is cleared', async () => {
-    mockUseSubscription.mockReturnValue({ ...base, activationPending: false });
     render(<PremiumScreen />);
     expect(screen.queryByText('Retry activation')).toBeNull();
     expect(await screen.findByText('Restore purchases')).toBeTruthy();
   });
 
   it('says the pass is paused, not active, when the confirmed pass is frozen', async () => {
-    const view = { current: base as typeof base };
-    let rerenderScreen = () => {};
-    mockUseSubscription.mockImplementation(() => view.current);
-    const retryActivation = jest.fn(async () => {
-      if (retryActivation.mock.calls.length === 1) return false; // the automatic check on mount
-      // The context applies the frozen status before the retry resolves.
-      view.current = { ...base, status: { isPremium: false, isFrozen: true }, activationPending: false };
-      await act(async () => rerenderScreen());
-      return true;
-    });
-    view.current = { ...base, retryActivation };
+    // The tapped retry stays open until the test resolves it, so the frozen status can reach the
+    // screen first (as the context does) without an act() nested inside the handler (T-078).
+    let resolveRetry: (active: boolean) => void = () => {};
+    const retryActivation = jest
+      .fn<Promise<boolean>, []>()
+      .mockResolvedValueOnce(false) // the automatic check on mount
+      .mockImplementationOnce(() => new Promise<boolean>((resolve) => (resolveRetry = resolve)));
+    mockUseSubscription.mockReturnValue({ ...pending, retryActivation });
     const { rerender } = render(<PremiumScreen />);
-    rerenderScreen = () => rerender(<PremiumScreen />);
+
     fireEvent.press(await screen.findByText('Retry activation'));
+    expect(retryActivation).toHaveBeenCalledTimes(2);
+
+    mockUseSubscription.mockReturnValue({
+      ...paywall,
+      retryActivation,
+      status: { isPremium: false, isFrozen: true },
+    });
+    rerender(<PremiumScreen />);
+    await act(async () => resolveRetry(true));
+
     expect(await screen.findByText('Your pass is confirmed — Premium is paused.')).toBeTruthy();
     expect(screen.queryByText('Thank you. Your pass is active.')).toBeNull();
+  });
+});
+
+describe('PremiumScreen as Passes', () => {
+  it('lists premium_1m then premium_3m (unknown last) with only the store price, nothing preselected', async () => {
+    mockGetOfferingPackages.mockResolvedValue([
+      storePackage('premium_3m', '3-month pass', '€24,99'),
+      storePackage('legacy_pass', 'Old pass', '€1,00'),
+      storePackage('premium_1m', '1-month pass', '€9,99'),
+    ]);
+    render(<PremiumScreen />);
+    const options = await screen.findAllByTestId('pass-option');
+    expect(options.map((o) => o.props.accessibilityLabel)).toEqual([
+      'Buy 1-month pass for €9,99. One-time, does not renew.',
+      'Buy 3-month pass for €24,99. One-time, does not renew.',
+      'Buy Old pass for €1,00. One-time, does not renew.',
+    ]);
+    for (const option of options) {
+      expect(option.props.accessibilityState).toMatchObject({ selected: false });
+      expect(within(option).getByText('One-time. Does not renew.')).toBeTruthy();
+    }
+    expect(screen.getByText('€9,99')).toBeTruthy();
+    expect(screen.queryByText(/best value|save \d|%|ends in|hurry/i)).toBeNull();
+  });
+
+  it('buys exactly the package that was tapped', async () => {
+    mockGetOfferingPackages.mockResolvedValue([
+      storePackage('premium_3m', '3-month pass', '€24,99'),
+      storePackage('premium_1m', '1-month pass', '€9,99'),
+    ]);
+    mockPurchasePackage.mockResolvedValue('cancelled');
+    render(<PremiumScreen />);
+    const [first] = await screen.findAllByTestId('pass-option');
+    await act(async () => {
+      fireEvent.press(first!);
+    });
+    expect(mockPurchasePackage).toHaveBeenCalledWith(expect.objectContaining({ identifier: '$rc_premium_1m' }));
+  });
+
+  it('shows what stays free forever', async () => {
+    render(<PremiumScreen />);
+    const list = await screen.findByTestId('free-forever');
+    for (const item of [
+      'Verification',
+      'Safety tools: block and report',
+      'Messaging your matches',
+      'Likes with notes',
+      'Date planning',
+    ]) {
+      expect(within(list).getByText(item)).toBeTruthy();
+    }
+  });
+
+  it('shows the paused pass with its remaining days and a Resume button', async () => {
+    mockUseSubscription.mockReturnValue({
+      ...paywall,
+      status: { isPremium: false, isFrozen: true, remainingDays: 12, freezesLeft: 1, expiresAt: null },
+    });
+    render(<PremiumScreen />);
+    expect(await screen.findByText('Your pass is paused with 12 days remaining.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Resume' })).toBeTruthy();
+    expect(screen.queryByTestId('pass-option')).toBeNull();
+  });
+});
+
+describe('no upsell inside chats', () => {
+  const fs = require('fs') as typeof import('fs');
+  const path = require('path') as typeof import('path');
+  const SRC = path.resolve(__dirname, '../../..');
+  const listSource = (dir: string): string[] =>
+    fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+      const p = path.join(dir, e.name);
+      if (e.isDirectory()) return e.name === '__tests__' ? [] : listSource(p);
+      return /\.tsx?$/.test(e.name) ? [p] : [];
+    });
+  const NAVIGATES_TO_PREMIUM = /navigate\(\s*['"]Premium['"]|name:\s*['"]Premium['"]|['"]Premium['"]\s+as\s+never/;
+
+  it('no file in features/chat (nor the chat screens) navigates to Premium', () => {
+    const files = [
+      ...listSource(path.join(SRC, 'features', 'chat')),
+      path.join(SRC, 'screens', 'main', 'ChatScreen.tsx'),
+      path.join(SRC, 'screens', 'main', 'ChatThreadScreen.tsx'),
+    ];
+    expect(files.length).toBeGreaterThan(5);
+    const offenders = files.filter((f) => NAVIGATES_TO_PREMIUM.test(fs.readFileSync(f, 'utf8')));
+    expect(offenders).toEqual([]);
+  });
+
+  it('the scan rule catches a navigation to Premium', () => {
+    expect(NAVIGATES_TO_PREMIUM.test("navigation.navigate('Premium')")).toBe(true);
+    expect(NAVIGATES_TO_PREMIUM.test('navigate( "Premium" , undefined)')).toBe(true);
+    expect(NAVIGATES_TO_PREMIUM.test("navigation.navigate('Settings')")).toBe(false);
   });
 });

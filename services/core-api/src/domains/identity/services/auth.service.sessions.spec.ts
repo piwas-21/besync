@@ -6,6 +6,9 @@
 import * as crypto from 'crypto';
 import { UnauthorizedException } from '@nestjs/common';
 import { createAuthHarness, mockUser, AuthHarness } from './auth.service.test-harness';
+
+// Real bcrypt at a capped work factor: cost-12 hashing made auth specs time out under load (T-077).
+jest.mock('bcrypt', () => jest.requireActual('../testing/fast-bcrypt').fastBcrypt());
 import { JwtStrategy } from '../strategies/jwt.strategy';
 
 const sha256 = (value: string) => crypto.createHash('sha256').update(value).digest('hex');
