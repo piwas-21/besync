@@ -22,11 +22,27 @@ import {
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth, ApiResponse, ApiParam } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../guards/jwt-auth.guard';
+import { UserRateLimit, type UserRateLimitOptions } from '../../safety/guards/user-throttler.guard';
 import type { AuthenticatedRequest } from '../types/authenticated-request';
 import { ProfileService } from '../services/profile.service';
 import { CreateProfileDto } from '../dto/create-profile.dto';
 import { UpdateProfileDto } from '../dto/update-profile.dto';
 import { VoiceUploadRequestDto } from '../dto/voice-prompt.dto';
+import {
+  buildProfileOptions,
+  type ProfileOptionsResponse,
+} from '../constants/profile-options.response';
+
+/**
+ * Viewing other people's profiles, per user. Bounded on purpose: browsing and the received-likes list (one view per liker) need a few hundred views
+ * an hour, while probing a profile's position (T-114: the public distance depends on the viewer's
+ * own stored position) needs many. Failed lookups (400/404) do not count.
+ */
+export const PROFILE_VIEW_RATE_LIMIT: UserRateLimitOptions = {
+  name: 'profile-view',
+  limit: 300,
+  ttl: 10 * 60 * 1000,
+};
 
 @ApiTags('Profiles')
 @Controller('profiles')
@@ -56,7 +72,13 @@ export class ProfileController {
   }
 
   @Patch('me')
-  @ApiOperation({ summary: 'Update my profile' })
+  @ApiOperation({
+    summary: 'Update my profile',
+    description:
+      'Partial update. Includes the profile details (height, job, city, lifestyle, languages, ' +
+      'interests, looking for, star sign): null clears a scalar, null or [] clears a list. ' +
+      'religion and politics are rejected here (400): use PUT /profiles/me/sensitive/:field.',
+  })
   @ApiResponse({ status: 200, description: 'Profile updated successfully' })
   @ApiResponse({ status: 400, description: 'Validation error' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
@@ -68,7 +90,22 @@ export class ProfileController {
     return this.profileService.update(req.user.sub, updateProfileDto);
   }
 
+  // Declared before ':id' so "options" is never parsed as a profile id.
+  @Get('options')
+  @ApiOperation({
+    summary: 'Option lists and limits for the profile details (keys only)',
+    description:
+      'Enums, interest/looking-for/language keys and limits for PATCH /profiles/me. Labels, ' +
+      'emoji and translations live in the mobile i18n files. `version` changes with any list.',
+  })
+  @ApiResponse({ status: 200, description: 'Option lists and limits' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  getOptions(): ProfileOptionsResponse {
+    return buildProfileOptions();
+  }
+
   @Get(':id')
+  @UserRateLimit(PROFILE_VIEW_RATE_LIMIT)
   @ApiOperation({ summary: 'Get user profile by ID (public view)' })
   @ApiParam({ name: 'id', description: 'Profile ID or user ID (UUID)' })
   @ApiResponse({ status: 200, description: 'Public profile retrieved successfully' })

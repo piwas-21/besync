@@ -57,6 +57,15 @@ describe('RecordConsentDto', () => {
     ).toEqual([]);
   });
 
+  it('refuses the special-category consents (T-114: only the sensitive-field endpoints record them)', async () => {
+    expect(await errorsFor(RecordConsentDto, { ...base, sensitiveReligion: true })).toContain(
+      'sensitiveReligion'
+    );
+    expect(await errorsFor(RecordConsentDto, { ...base, sensitivePolitics: true })).toContain(
+      'sensitivePolitics'
+    );
+  });
+
   it('accepts an analytics-only answer (each type is recorded independently)', async () => {
     expect(await errorsFor(RecordConsentDto, { analytics: true })).toEqual([]);
     expect(await errorsFor(RecordConsentDto, { analytics: false })).toEqual([]);

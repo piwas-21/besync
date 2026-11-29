@@ -17,6 +17,24 @@ import {
   toPublicProfileView,
   type PublicProfile,
 } from '../dto/public-profile.dto';
+import { publicDistanceKm } from '../../../common/geo/distance';
+
+/** Scalar detail columns: the DTO value (incl. null = clear) is written as is. */
+const DETAIL_SCALAR_FIELDS = [
+  'heightCm',
+  'jobTitle',
+  'homeCity',
+  'educationLevel',
+  'exercise',
+  'drinking',
+  'smoking',
+  'kidsHas',
+  'kidsWants',
+  'starSign',
+] as const;
+
+/** List detail columns: null and [] both store an empty list. */
+const DETAIL_LIST_FIELDS = ['languages', 'interests', 'lookingFor'] as const;
 
 /** Minimal shape needed to decide whether a viewer may see a profile. */
 interface ViewableProfile {
@@ -117,6 +135,13 @@ export class ProfileService {
     if (dto.longitude !== undefined) updateData.longitude = dto.longitude;
     if (dto.datingMode !== undefined) updateData.datingMode = dto.datingMode;
 
+    for (const field of DETAIL_SCALAR_FIELDS) {
+      if (dto[field] !== undefined) updateData[field] = dto[field];
+    }
+    for (const field of DETAIL_LIST_FIELDS) {
+      if (dto[field] !== undefined) updateData[field] = dto[field] ?? [];
+    }
+
     const profile = await this.prisma.profile.update({
       where: { userId },
       data: updateData,
@@ -150,7 +175,32 @@ export class ProfileService {
 
     await this.assertViewable(viewerId, profile);
 
-    return toPublicProfileView(profile as NonNullable<typeof profile>);
+    const visible = profile as NonNullable<typeof profile>;
+    const distanceKm =
+      visible.userId === viewerId
+        ? undefined
+        : await this.distanceBetween(viewerId, visible.userId);
+
+    return toPublicProfileView(visible, new Date(), distanceKm);
+  }
+
+  /**
+   * Coarse public distance (see common/geo/distance.ts), undefined when a position is unknown.
+   * The coordinates are loaded by this internal query only, never by the public select, and
+   * only the rounded kilometre figure leaves this method.
+   */
+  private async distanceBetween(
+    viewerId: string,
+    targetUserId: string
+  ): Promise<number | undefined> {
+    const rows = await this.prisma.profile.findMany({
+      where: { userId: { in: [viewerId, targetUserId] } },
+      select: { userId: true, latitude: true, longitude: true },
+    });
+    return publicDistanceKm(
+      rows.find((row) => row.userId === viewerId),
+      rows.find((row) => row.userId === targetUserId)
+    );
   }
 
   /**

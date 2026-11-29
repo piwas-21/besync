@@ -300,13 +300,161 @@ describe('DiscoveryService', () => {
 
         await service.getDiscoveryFeed('user-me');
 
-        const include = mockPrisma.profile.findMany.mock.calls[0][0].include;
-        expect(include.photos.select).toMatchObject({ id: true, createdAt: true, isPrimary: true });
-        expect(include.user.select).toMatchObject({
+        const select = mockPrisma.profile.findMany.mock.calls[0][0].select;
+        expect(select.photos.select).toMatchObject({ id: true, createdAt: true, isPrimary: true });
+        expect(select.user.select).toMatchObject({
           photoVerified: true,
           photoVerifiedPhotoId: true,
           soulIdVerified: true,
         });
+      });
+    });
+
+    describe('details and distance (T-114)', () => {
+      const AMSTERDAM = { latitude: 52.3676, longitude: 4.9041 };
+      const UTRECHT = { latitude: 52.0907, longitude: 5.1214 };
+
+      /** Every key at any depth. */
+      const keysOf = (value: unknown, seen: string[] = []): string[] => {
+        if (Array.isArray(value)) value.forEach((v) => keysOf(v, seen));
+        else if (value && typeof value === 'object' && !(value instanceof Date)) {
+          for (const [k, v] of Object.entries(value)) {
+            seen.push(k);
+            keysOf(v, seen);
+          }
+        }
+        return seen;
+      };
+
+      beforeEach(() => {
+        mockPrisma.profile.findUnique.mockResolvedValue(AMSTERDAM);
+      });
+
+      afterEach(() => {
+        mockPrisma.profile.findUnique.mockReset();
+      });
+
+      it('selects with an explicit allow-list (no include, no private columns)', async () => {
+        mockPrisma.profile.findMany.mockResolvedValue([]);
+
+        await service.getDiscoveryFeed('user-me');
+
+        const args = mockPrisma.profile.findMany.mock.calls[0][0];
+        expect(args.include).toBeUndefined();
+        expect(args.select).toMatchObject({ userId: true, heightCm: true, religionVisible: true });
+        for (const key of [
+          'routinePatterns',
+          'routineHash',
+          'voiceSignature',
+          'ghostingFlag',
+          'voiceNoteUrl',
+          'livePhotoUrl',
+        ]) {
+          expect(args.select).not.toHaveProperty(key);
+        }
+      });
+
+      it('loads the viewer position once, not per card', async () => {
+        mockPrisma.profile.findMany.mockResolvedValue(mockProfiles);
+
+        await service.getDiscoveryFeed('user-me');
+
+        expect(mockPrisma.profile.findUnique).toHaveBeenCalledTimes(1);
+        expect(mockPrisma.profile.findUnique).toHaveBeenCalledWith({
+          where: { userId: 'user-me' },
+          select: { latitude: true, longitude: true },
+        });
+      });
+
+      it('gives every card a details object, empty when nothing is set', async () => {
+        mockPrisma.profile.findMany.mockResolvedValue(mockProfiles);
+
+        const result = await service.getDiscoveryFeed('user-me');
+
+        expect(result.profiles.map((p) => p.details)).toEqual([{}, {}]);
+      });
+
+      it('shows set details and honours the religion/politics visibility rules', async () => {
+        mockPrisma.profile.findMany.mockResolvedValue([
+          {
+            ...mockProfiles[0],
+            heightCm: 170,
+            interests: ['hiking'],
+            religion: 'AGNOSTIC',
+            religionVisible: true,
+            politics: 'LEFT',
+            politicsVisible: false,
+          },
+        ]);
+
+        const [card] = (await service.getDiscoveryFeed('user-me')).profiles;
+
+        expect(card!.details).toEqual({
+          heightCm: 170,
+          interests: ['hiking'],
+          religion: 'AGNOSTIC',
+        });
+      });
+
+      it('adds distanceKm in whole km (renamed from distance) when both positions are known', async () => {
+        mockPrisma.profile.findMany.mockResolvedValue([{ ...mockProfiles[0], ...UTRECHT }]);
+
+        const [card] = (await service.getDiscoveryFeed('user-me')).profiles;
+
+        expect(card!.distanceKm).toBeGreaterThanOrEqual(34);
+        expect(card!.distanceKm).toBeLessThanOrEqual(36);
+        expect(Number.isInteger(card!.distanceKm)).toBe(true);
+        expect(card).not.toHaveProperty('distance');
+      });
+
+      it('omits distanceKm when the viewer or the card has no position', async () => {
+        mockPrisma.profile.findMany.mockResolvedValue([
+          { ...mockProfiles[0], ...UTRECHT },
+          { ...mockProfiles[1], latitude: null, longitude: null },
+        ]);
+        mockPrisma.profile.findUnique.mockResolvedValue({ latitude: null, longitude: null });
+
+        const result = await service.getDiscoveryFeed('user-me');
+        expect(result.profiles.every((p) => !('distanceKm' in p))).toBe(true);
+
+        mockPrisma.profile.findUnique.mockResolvedValue(null);
+        const noProfile = await service.getDiscoveryFeed('user-me');
+        expect(noProfile.profiles.every((p) => !('distanceKm' in p))).toBe(true);
+      });
+
+      it('caps far away cards at 100', async () => {
+        mockPrisma.profile.findMany.mockResolvedValue([
+          { ...mockProfiles[0], latitude: 40.7128, longitude: -74.006 },
+        ]);
+
+        const [card] = (await service.getDiscoveryFeed('user-me')).profiles;
+
+        expect(card!.distanceKm).toBe(100);
+      });
+
+      it('never leaks lat/lng/latitude/longitude at any depth, even when rows carry them', async () => {
+        mockPrisma.profile.findMany.mockResolvedValue(
+          mockProfiles.map((p) => ({
+            ...p,
+            ...UTRECHT,
+            heightCm: 180,
+            religion: 'AGNOSTIC',
+            religionVisible: true,
+          }))
+        );
+
+        const result = await service.getDiscoveryFeed('user-me');
+
+        const keys = keysOf(result);
+        for (const forbidden of ['lat', 'lng', 'latitude', 'longitude']) {
+          expect(keys).not.toContain(forbidden);
+        }
+        const json = JSON.stringify(result);
+        expect(json).not.toContain('52.0907');
+        expect(json).not.toContain('5.1214');
+        // the visible flags are inputs to the rule, never part of the output
+        expect(keys).not.toContain('religionVisible');
+        expect(keys).not.toContain('politicsVisible');
       });
     });
 

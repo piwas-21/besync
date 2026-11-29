@@ -9,6 +9,9 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { ProfileController } from './profile.controller';
 import { ProfileService } from '../services/profile.service';
 import { JwtAuthGuard } from '../guards/jwt-auth.guard';
+import { RedisService } from '../../../common/redis/redis.service';
+import { SlidingWindowService } from '../../../common/redis/sliding-window.service';
+import { createMockRedisService } from '../../../common/redis/testing/mock-redis';
 
 const mockProfileService = {
   findByUserId: jest.fn(),
@@ -25,7 +28,11 @@ describe('ProfileController', () => {
 
     const module: TestingModule = await Test.createTestingModule({
       controllers: [ProfileController],
-      providers: [{ provide: ProfileService, useValue: mockProfileService }],
+      providers: [
+        { provide: ProfileService, useValue: mockProfileService },
+        { provide: RedisService, useFactory: () => createMockRedisService() },
+        SlidingWindowService,
+      ],
     })
       .overrideGuard(JwtAuthGuard)
       .useValue({ canActivate: () => true })

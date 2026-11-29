@@ -154,6 +154,28 @@ model Profile {
   // Voice Signature - Sensory Profile
   voiceSignature String? @map("voice_signature") @db.Text // Audio fingerprint
 
+  // Profile details v1 (T-114). Everything optional: a profile without them stays valid.
+  heightCm        Int?            @map("height_cm")
+  jobTitle        String?         @map("job_title") @db.VarChar(100)
+  homeCity        String?         @map("home_city") @db.VarChar(85)
+  educationLevel  EducationLevel? @map("education_level")
+  exercise        ExerciseHabit?
+  drinking        DrinkingHabit?
+  smoking         SmokingHabit?
+  kidsHas         KidsStatus?     @map("kids_has")
+  kidsWants       KidsPlan?       @map("kids_wants")
+  // Server-side taxonomies (see identity/constants/profile-options.ts): text[] validated in code
+  languages       String[]        @default([])
+  interests       String[]        @default([])
+  lookingFor      String[]        @default([]) @map("looking_for")
+  // GDPR Art. 9 special-category data: written ONLY through the sensitive endpoint with an explicit
+  // consent record (SENSITIVE_RELIGION / SENSITIVE_POLITICS); null while no consent is granted.
+  religion        Religion?
+  religionVisible Boolean         @default(false) @map("religion_visible")
+  politics        Politics?
+  politicsVisible Boolean         @default(false) @map("politics_visible")
+  starSign        StarSign?       @map("star_sign")
+
   // Timestamps
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
@@ -418,6 +440,9 @@ enum ConsentType {
   DATA_PROCESSING
   MARKETING_EMAILS
   ANALYTICS
+  // T-114: explicit consent for special-category profile data (GDPR Art. 9)
+  SENSITIVE_RELIGION
+  SENSITIVE_POLITICS
 }
 
 // ============================================
@@ -743,6 +768,91 @@ enum SubscriptionStatus {
   FROZEN
   EXPIRED
   REFUNDED
+}
+
+// Profile details v1 (T-114). Option lists are served by GET /profiles/options.
+enum EducationLevel {
+  SECONDARY
+  VOCATIONAL
+  BACHELORS
+  MASTERS
+  PHD
+}
+
+enum ExerciseHabit {
+  ACTIVE
+  SOMETIMES
+  RARELY
+  NEVER
+}
+
+enum DrinkingHabit {
+  NEVER
+  RARELY
+  SOCIALLY
+  REGULARLY
+  SOBER
+}
+
+enum SmokingHabit {
+  NEVER
+  SOCIALLY
+  REGULARLY
+  TRYING_TO_QUIT
+}
+
+enum KidsStatus {
+  NONE
+  HAS_KIDS
+}
+
+enum KidsPlan {
+  WANTS
+  DOES_NOT_WANT
+  OPEN
+  NOT_SURE
+}
+
+// Special-category data (GDPR Art. 9): only written with consent
+enum Religion {
+  AGNOSTIC
+  ATHEIST
+  BUDDHIST
+  CHRISTIAN
+  HINDU
+  JEWISH
+  MUSLIM
+  SIKH
+  SPIRITUAL
+  OTHER
+  PREFER_NOT_TO_SAY
+}
+
+// Special-category data (GDPR Art. 9): only written with consent
+enum Politics {
+  LEFT
+  CENTRE_LEFT
+  CENTRE
+  CENTRE_RIGHT
+  RIGHT
+  APOLITICAL
+  OTHER
+  PREFER_NOT_TO_SAY
+}
+
+enum StarSign {
+  ARIES
+  TAURUS
+  GEMINI
+  CANCER
+  LEO
+  VIRGO
+  LIBRA
+  SCORPIO
+  SAGITTARIUS
+  CAPRICORN
+  AQUARIUS
+  PISCES
 }
 
 enum DatingMode {

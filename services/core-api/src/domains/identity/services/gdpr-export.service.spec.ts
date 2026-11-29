@@ -466,6 +466,35 @@ describe('GdprExportService', () => {
       expect(result.user.id).toBe(USER_ID);
     });
 
+    it('exports every profile detail incl. the special-category values and visibility flags (T-114)', async () => {
+      const details = {
+        heightCm: 181,
+        jobTitle: 'Chef',
+        homeCity: 'Utrecht',
+        educationLevel: 'BACHELORS',
+        exercise: 'ACTIVE',
+        drinking: 'SOCIALLY',
+        smoking: 'NEVER',
+        kidsHas: 'NONE',
+        kidsWants: 'OPEN',
+        starSign: 'LEO',
+        languages: ['nl', 'en'],
+        interests: ['hiking'],
+        lookingFor: ['kindness'],
+        religion: 'AGNOSTIC',
+        religionVisible: true,
+        politics: 'CENTRE',
+        politicsVisible: false,
+      };
+      const base = baseUser();
+      prisma.user.findUnique.mockResolvedValue({
+        ...base,
+        profile: { ...base.profile, ...details },
+      });
+
+      expect((await build()).profile).toMatchObject(details);
+    });
+
     it('exports the location as stored', async () => {
       expect((await build()).profile.location).toEqual({ latitude: 52.37, longitude: 4.89 });
     });
@@ -601,6 +630,24 @@ describe('GdprExportService', () => {
         recordedAt: later,
       });
       expect(result.consent.current.privacyPolicy).toBeNull();
+    });
+
+    it('includes the special-category consents (grant and withdrawal) in history and state (T-114)', async () => {
+      prisma.consentRecord.findMany.mockResolvedValue([
+        { type: 'SENSITIVE_RELIGION', granted: true, version: '2026-11', createdAt: created },
+        { type: 'SENSITIVE_RELIGION', granted: false, version: '2026-11', createdAt: later },
+        { type: 'SENSITIVE_POLITICS', granted: true, version: '2026-11', createdAt: later },
+      ]);
+
+      const result = await build();
+
+      expect(result.consent.history.map((h: { type: string }) => h.type)).toEqual([
+        'SENSITIVE_RELIGION',
+        'SENSITIVE_RELIGION',
+        'SENSITIVE_POLITICS',
+      ]);
+      expect(result.consent.current.sensitiveReligion).toMatchObject({ granted: false });
+      expect(result.consent.current.sensitivePolitics).toMatchObject({ granted: true });
     });
   });
 

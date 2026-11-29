@@ -7,6 +7,8 @@
  * just call counts.
  */
 
+import { readFileSync } from 'fs';
+import { join } from 'path';
 import { Logger } from '@nestjs/common';
 import { CronExpression } from '@nestjs/schedule';
 import { SCHEDULE_CRON_OPTIONS } from '@nestjs/schedule/dist/schedule.constants';
@@ -394,6 +396,26 @@ describe('AccountPurgeJob', () => {
       await h.job.run(NOW);
 
       expect(h.tx.user.delete).toHaveBeenCalledWith({ where: { id: uuid(1) } });
+    });
+
+    it('erases religion/politics and their consent history with the user (T-114: cascade, no separate delete)', async () => {
+      const h = createHarness([deletedDaysAgo(1, 45)]);
+
+      await h.job.run(NOW);
+
+      // The special-category columns live on Profile and the consent history in ConsentRecord:
+      // both rows are removed by the database cascade of the single user.delete, so the purge
+      // needs (and has) no extra statement for them.
+      expect(h.tx.user.delete).toHaveBeenCalledTimes(1);
+      const schema = readFileSync(join(__dirname, '../../../../prisma/schema.prisma'), 'utf8');
+      const modelBody = (name: string) =>
+        schema.match(new RegExp(String.raw`model ${name} \{[\s\S]*?\n\}`))![0];
+      expect(modelBody('Profile')).toMatch(/religion\s+Religion\?/);
+      expect(modelBody('Profile')).toMatch(/politics\s+Politics\?/);
+      expect(modelBody('Profile')).toMatch(
+        /fields: \[userId\], references: \[id\], onDelete: Cascade/
+      );
+      expect(modelBody('ConsentRecord')).toMatch(/onDelete: Cascade/);
     });
 
     it('finishes in a SHORT transaction that re-checks the status: an account flipped meanwhile is not deleted', async () => {
