@@ -25,7 +25,8 @@ interface Props {
   visible: boolean;
   target: LikeTarget | null;
   name: string;
-  onClose: () => void;
+  /** The sheet was closed without sending; gets the notes as they stand now. */
+  onClose: (notes: LikeNotes) => void;
   /** Sends the like. Resolves with an error message to show, or null when it went through. */
   onSubmit: (content: LikeContent) => Promise<string | null>;
   /** Notes to start with (a like that was refused while paused); empty fields when absent. */
@@ -135,7 +136,7 @@ export function LikeSheet({ visible, target, name, onClose, onSubmit, prefill }:
   };
 
   return (
-    <Sheet visible={visible} onClose={onClose} title={likeSheetTitle(target, name)} testID="like-sheet">
+    <Sheet visible={visible} onClose={() => onClose({ note, privateNote })} title={likeSheetTitle(target, name)} testID="like-sheet">
       <TargetPreview target={target} name={name} />
 
       <View style={{ marginTop: space.lg }}>

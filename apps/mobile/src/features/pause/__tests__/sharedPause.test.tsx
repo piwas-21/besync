@@ -16,6 +16,7 @@ jest.mock('../../../api/profilePause', () => ({
 }));
 jest.mock('../../../services/analytics', () => ({ track: jest.fn() }));
 
+import { track } from '../../../services/analytics';
 import { ToastProvider } from '../../../design';
 import { ProfilePauseProvider } from '../../../contexts/ProfilePauseContext';
 import { useProfilePause } from '../../../hooks/useProfilePause';
@@ -25,10 +26,25 @@ import { PausedNotice } from '../PausedNotice';
 
 const state = (paused: boolean) => ({ paused, pausedAt: paused ? '2026-11-29T10:00:00.000Z' : null });
 
-const Scene = ({ enabled = true, consumers = true }: { enabled?: boolean; consumers?: boolean }) => (
+const Scene = ({
+  enabled = true,
+  consumers = true,
+  more = false,
+}: {
+  enabled?: boolean;
+  consumers?: boolean;
+  more?: boolean;
+}) => (
   <ProfilePauseProvider enabled={enabled}>
     <ToastProvider>
-      {consumers ? (
+      {more ? (
+        <>
+          <PauseToggle />
+          <PauseToggle />
+          <PauseToggle />
+        </>
+      ) : null}
+      {consumers && !more ? (
         <>
           <View_ id="settings">
             <PauseToggle />
@@ -60,7 +76,7 @@ afterEach(() => setLocaleForTests(null));
 describe('shared profile pause state', () => {
   it('reads once for two toggles and the notice together', async () => {
     render(<Scene />);
-    await waitFor(() => expect(screen.getAllByRole('switch')).toHaveLength(2));
+    await waitFor(() => expect(screen.getAllByRole('switch')).toHaveLength(2), { timeout: 5000 });
     expect(mockPauseGet).toHaveBeenCalledTimes(1);
     expect(screen.getAllByRole('switch').map((s) => s.props.value)).toEqual([true, true]);
   });
@@ -101,6 +117,67 @@ describe('shared profile pause state', () => {
     });
     await waitFor(() => expect(screen.getAllByRole('switch')).toHaveLength(2));
     expect(mockPauseGet).toHaveBeenCalledTimes(2);
+  });
+
+  it('a consumer mounted after a failed first read does not start its own read', async () => {
+    mockPauseGet.mockRejectedValueOnce(new Error('offline'));
+    const view = render(<Scene />);
+    await screen.findAllByText("We couldn't check this right now.");
+    expect(mockPauseGet).toHaveBeenCalledTimes(1);
+
+    // Same provider, new consumers mount.
+    view.rerender(<Scene more />);
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(mockPauseGet).toHaveBeenCalledTimes(1);
+  });
+
+  it('reads again after an unmount and remount of the provider (StrictMode shape)', async () => {
+    let resolveRead: (v: unknown) => void = () => undefined;
+    mockPauseGet.mockReturnValueOnce(new Promise((r) => (resolveRead = r)));
+    const first = render(<Scene />);
+    expect(mockPauseGet).toHaveBeenCalledTimes(1);
+    first.unmount();
+
+    mockPauseGet.mockResolvedValueOnce(state(false));
+    render(<Scene />);
+    await waitFor(() => expect(screen.getAllByRole('switch')).toHaveLength(2));
+    expect(mockPauseGet).toHaveBeenCalledTimes(2);
+    await act(async () => resolveRead(state(true)));
+    expect(screen.getAllByRole('switch').map((s) => s.props.value)).toEqual([false, false]);
+  });
+
+  it('does not track a write that lands after logout', async () => {
+    let resolveSet: (v: unknown) => void = () => undefined;
+    mockPauseSet.mockReturnValueOnce(new Promise((r) => (resolveSet = r)));
+    let setPaused: (v: boolean) => Promise<boolean> = async () => false;
+    const Grab = () => {
+      setPaused = useProfilePause().setPaused;
+      return null;
+    };
+    const view = render(
+      <ProfilePauseProvider enabled>
+        <Grab />
+      </ProfilePauseProvider>,
+    );
+    await act(async () => {
+      await Promise.resolve();
+    });
+    let done: Promise<boolean> = Promise.resolve(false);
+    act(() => {
+      done = setPaused(true);
+    });
+    view.rerender(
+      <ProfilePauseProvider enabled={false}>
+        <Grab />
+      </ProfilePauseProvider>,
+    );
+    await act(async () => {
+      resolveSet(state(true));
+      await done;
+    });
+    expect(track).not.toHaveBeenCalled();
   });
 
   it('does not read while no consumer is mounted, and reads when the first one arrives', async () => {

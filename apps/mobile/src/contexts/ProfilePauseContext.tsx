@@ -36,6 +36,8 @@ export function ProfilePauseProvider({ enabled, children }: Props) {
   /** Always the latest value, so concurrent writes roll back to the right one. */
   const valueRef = useRef<boolean | null>(null);
   const inflightRef = useRef(false);
+  /** True after a failed read: new consumers do not start their own read, refresh() is the one retry. */
+  const failedRef = useRef(false);
   /** Bumped by every write so a slow read cannot overwrite a newer choice. */
   const writeRef = useRef(0);
   /** Bumped when the provider is disabled or unmounted: answers of an older epoch are dropped. */
@@ -52,6 +54,7 @@ export function ProfilePauseProvider({ enabled, children }: Props) {
     if (enabled) return;
     epochRef.current += 1;
     inflightRef.current = false;
+    failedRef.current = false;
     valueRef.current = null;
     setPausedState(null);
     setLoading(true);
@@ -60,7 +63,9 @@ export function ProfilePauseProvider({ enabled, children }: Props) {
 
   useEffect(
     () => () => {
+      // Abandon the running read too, so a remount (StrictMode) starts a fresh one.
       epochRef.current += 1;
+      inflightRef.current = false;
     },
     [],
   );
@@ -68,6 +73,7 @@ export function ProfilePauseProvider({ enabled, children }: Props) {
   const startRead = useCallback(() => {
     if (!enabledRef.current || inflightRef.current) return;
     inflightRef.current = true;
+    failedRef.current = false;
     const epoch = epochRef.current;
     const startedAt = writeRef.current;
     setLoading(true);
@@ -78,7 +84,9 @@ export function ProfilePauseProvider({ enabled, children }: Props) {
         if (epochRef.current === epoch && writeRef.current === startedAt) apply(state.paused);
       })
       .catch((err: unknown) => {
-        if (epochRef.current === epoch) setError(err);
+        if (epochRef.current !== epoch) return;
+        failedRef.current = true;
+        setError(err);
       })
       .finally(() => {
         if (epochRef.current !== epoch) return;
@@ -88,7 +96,7 @@ export function ProfilePauseProvider({ enabled, children }: Props) {
   }, [apply]);
 
   const ensureLoaded = useCallback(() => {
-    if (valueRef.current === null) startRead();
+    if (valueRef.current === null && !failedRef.current) startRead();
   }, [startRead]);
 
   const setPaused = useCallback(
@@ -102,7 +110,8 @@ export function ProfilePauseProvider({ enabled, children }: Props) {
       try {
         const state = await profilePauseApi.set(next);
         if (epochRef.current === epoch && writeRef.current === ticket) apply(state.paused);
-        track(state.paused ? 'profile_paused' : 'profile_resumed');
+        // A write that lands after logout (or unmount) is neither applied nor tracked.
+        if (epochRef.current === epoch) track(state.paused ? 'profile_paused' : 'profile_resumed');
         return true;
       } catch (err) {
         if (epochRef.current === epoch && writeRef.current === ticket) {

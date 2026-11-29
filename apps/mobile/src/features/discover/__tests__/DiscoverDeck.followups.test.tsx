@@ -69,6 +69,20 @@ describe('a like refused while paused keeps its notes', () => {
     expect(screen.getByLabelText('Private note, only you see this').props.value).toBe('');
   });
 
+  it('keeps edits made to the prefilled notes when the sheet is closed without sending', async () => {
+    await likeWithNotes();
+    fireEvent.press(screen.getByRole('button', { name: 'Like Person 1' }));
+    fireEvent.changeText(screen.getByLabelText('Note to Person 1'), 'edited note');
+    fireEvent.changeText(screen.getByLabelText('Private note, only you see this'), '');
+    fireEvent.press(screen.getByRole('button', { name: 'Close' }));
+    expect(screen.queryByTestId('like-sheet')).toBeNull();
+
+    fireEvent.press(screen.getByRole('button', { name: 'Like Person 1' }));
+    expect(screen.getByLabelText('Note to Person 1').props.value).toBe('edited note');
+    expect(screen.getByLabelText('Private note, only you see this').props.value).toBe('');
+    expect(mockLike).toHaveBeenCalledTimes(1);
+  });
+
   it('opens empty on a different card', async () => {
     await likeWithNotes();
     await act(async () => {
