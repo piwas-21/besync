@@ -11,13 +11,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { discoveryApi, type ReceivedLike } from '../../api/discover';
 import { profileApi, type Profile, type PublicProfile } from '../../api/profile';
-import { getApiErrorCode, isYourTurnLimit } from '../../api/apiError';
+import { getApiErrorCode, isYourTurnLimit, PROFILE_PAUSED } from '../../api/apiError';
 import { track } from '../../services/analytics';
 
 export const PROFILE_CONCURRENCY = 4;
 const PREMIUM_REQUIRED = 'PREMIUM_REQUIRED';
-/** Refusal code of a like while your own profile is paused (T-075). */
-const PROFILE_PAUSED = 'PROFILE_PAUSED';
 
 export type LikesStatus = 'loading' | 'locked' | 'error' | 'ready';
 /** A loaded liker, or 'failed' when the profile could not be fetched (the row stays, unnamed). */
