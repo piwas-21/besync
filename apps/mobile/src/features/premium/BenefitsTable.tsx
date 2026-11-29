@@ -44,7 +44,13 @@ function Cell({ value }: { value: BenefitValue }) {
 
 export function BenefitsTable() {
   const { colors, space } = useTheme();
+  // The last opened row stays in state so the sheet keeps its text during the close animation.
   const [open, setOpen] = useState<Benefit | null>(null);
+  const [visible, setVisible] = useState(false);
+  const show = (row: Benefit) => {
+    setOpen(row);
+    setVisible(true);
+  };
 
   return (
     <Card style={{ marginTop: space.xl }} testID="benefits-table">
@@ -91,7 +97,7 @@ export function BenefitsTable() {
             testID={`benefit-info-${row.id}`}
             accessibilityRole="button"
             accessibilityLabel={t('premium.benefits.about', { label: t(row.labelKey) })}
-            onPress={() => setOpen(row)}
+            onPress={() => show(row)}
             style={styles.info}
           >
             <Icon name="info" size={18} color="textSecondary" />
@@ -100,8 +106,8 @@ export function BenefitsTable() {
       ))}
 
       <Sheet
-        visible={open !== null}
-        onClose={() => setOpen(null)}
+        visible={visible}
+        onClose={() => setVisible(false)}
         title={open ? t(open.labelKey) : ''}
         closeLabel={t('common.close')}
         testID="benefit-sheet"
