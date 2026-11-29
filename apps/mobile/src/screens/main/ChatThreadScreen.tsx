@@ -19,6 +19,7 @@ import { useDatePlan } from '../../hooks/useDatePlan';
 import { chatApi, type CloseMessageKey, type Message } from '../../api/chat';
 import { MessageBubble } from '../../components/chat/MessageBubble';
 import { ReportModal } from '../../components/ReportModal';
+import { isUnknownThreadName } from '../../features/chat/threadName';
 import { track } from '../../services/analytics';
 import { Text, useTheme } from '../../design';
 import { CloseKindlySheet } from '../../features/chat/CloseKindlySheet';
@@ -186,7 +187,11 @@ export const ChatThreadScreen: React.FC = () => {
               {conversation?.openingContext ? (
                 <OpeningContextCard context={conversation.openingContext} me={me} otherName={otherUserName} />
               ) : null}
-              <Text variant="body" color="textSecondary">{t('chat.thread.sayHi', { name: otherUserName })}</Text>
+              <Text variant="body" color="textSecondary">
+                {isUnknownThreadName(otherUserName)
+                  ? t('chat.thread.sayHiNeutral')
+                  : t('chat.thread.sayHi', { name: otherUserName })}
+              </Text>
             </View>
           }
         />
