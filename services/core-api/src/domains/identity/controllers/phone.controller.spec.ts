@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Phone Controller - HTTP tests
  *
  * Real Fastify app, real JwtAuthGuard + UserThrottlerGuard + ValidationPipe,
@@ -60,7 +60,7 @@ async function buildApp() {
     providers: [
       TestJwtStrategy,
       { provide: PhoneService, useValue: service },
-      // real Lua scripts on an in-memory Redis, a fresh dataset per app
+      // real Lua scripts on an in-memory Redis, flushed before each test
       { provide: RedisService, useFactory: () => createMockRedisService() },
       SlidingWindowService,
     ],
@@ -90,7 +90,7 @@ describe('PhoneController', () => {
     harness = await buildApp();
   });
   afterAll(async () => {
-    await harness.app.close();
+    await harness?.app.close();
   });
   beforeEach(async () => {
     await harness.flushRedis();

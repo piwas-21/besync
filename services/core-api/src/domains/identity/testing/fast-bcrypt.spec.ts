@@ -11,7 +11,7 @@ describe('fastBcrypt', () => {
     expect(await realBcrypt.compare('pw', hash)).toBe(true);
   });
 
-  it('leaves a numeric cost below the cap unchanged', async () => {
+  it('leaves a numeric cost at the cap unchanged', async () => {
     const hash = await fast.hash('pw', 4);
 
     expect(hash).toMatch(/^\$2[aby]\$04\$/);

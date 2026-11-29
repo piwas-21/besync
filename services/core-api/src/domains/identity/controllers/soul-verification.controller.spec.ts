@@ -142,7 +142,7 @@ describe('SoulVerificationController', () => {
       (moduleRef.get(RedisService).getClient() as unknown as MockRedisClient).flushall();
   });
   afterAll(async () => {
-    await app.close();
+    await app?.close();
   });
   beforeEach(async () => {
     await flushRedis();
