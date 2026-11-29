@@ -15,11 +15,11 @@ jest.mock('expo-image', () => {
 jest.mock('react-native-safe-area-context', () => require('react-native-safe-area-context/jest/mock').default);
 const mockNavigate = jest.fn();
 const mockGoBack = jest.fn();
+const defaultParams = { conversationId: 'c1', otherUserId: 'them', otherUserName: 'Sam', otherUserPhotoUrl: 'https://x/p.jpg' };
+let mockParams: Record<string, unknown> = defaultParams;
 jest.mock('@react-navigation/native', () => ({
   useNavigation: () => ({ navigate: mockNavigate, goBack: mockGoBack }),
-  useRoute: () => ({
-    params: { conversationId: 'c1', otherUserId: 'them', otherUserName: 'Sam', otherUserPhotoUrl: 'https://x/p.jpg' },
-  }),
+  useRoute: () => ({ params: mockParams }),
 }));
 jest.mock('../../../contexts/AuthContext', () => ({ useAuth: () => ({ user: { id: 'me' } }) }));
 const mockThread = jest.fn();
@@ -89,6 +89,7 @@ const planner = (extra: Record<string, unknown> = {}) => ({
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockParams = defaultParams;
   rememberConversations([
     conversation('c1', {
       participants: [{ id: 'me' }, { id: 'them', name: 'Sam' }],
@@ -100,6 +101,25 @@ beforeEach(() => {
 });
 
 describe('ChatThreadScreen', () => {
+  describe('empty thread greeting (T-100)', () => {
+    const emptyThread = () => mockThread.mockReturnValue(thread({ messages: [] }));
+
+    it('addresses the other person by name', () => {
+      emptyThread();
+      render(<ChatThreadScreen />);
+      expect(screen.getByText('Say hi to Sam')).toBeTruthy();
+      expect(screen.queryByText('Say hi')).toBeNull();
+    });
+
+    it.each([['Your match'], ['Chat'], ['']])('uses the neutral copy while the name is the placeholder "%s"', (name) => {
+      emptyThread();
+      mockParams = { ...defaultParams, otherUserName: name };
+      render(<ChatThreadScreen />);
+      expect(screen.getByText('Say hi')).toBeTruthy();
+      expect(screen.queryByText(/Say hi to/)).toBeNull();
+    });
+  });
+
   it('shows the opening context, the your-turn chip and starters; passes the closed flag to the hook', () => {
     render(<ChatThreadScreen />);
     expect(screen.getByTestId('opening-context')).toBeTruthy();

@@ -104,13 +104,16 @@ describe('DiscoverScreen photo gate', () => {
     expect(mockNavigate).not.toHaveBeenCalled();
     // Nothing was recorded at all: the memory is never even asked about a missing person.
     expect(claim).not.toHaveBeenCalled();
-    claim.mockRestore();
 
-    // A real user later still gets their one automatic open.
+    // A real user later still gets their one automatic open, and the same spy sees that single claim
+    // (so it is shown to intercept the call the screen makes).
     mockUserId = 'user-1';
     render(<DiscoverScreen />);
     await screen.findByRole('button', { name: 'Create profile' });
     expect(mockNavigate).toHaveBeenCalledTimes(1);
+    expect(claim).toHaveBeenCalledTimes(1);
+    expect(claim).toHaveBeenCalledWith('user-1');
+    claim.mockRestore();
   });
 
   it('opens Onboarding once for a different person who signs in on the same device', async () => {

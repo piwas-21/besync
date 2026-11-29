@@ -239,9 +239,20 @@ describe('ReportModal', () => {
     expect(flat('report-title').position).toBeUndefined();
     expect(flat('report-header').flexDirection).toBe('row');
     expect(flat('report-spacer-slot')).toMatchObject({ width: 80 });
-    expect(343 - 2 * 80).toBeGreaterThanOrEqual(120);
-    const cancel = screen.getByLabelText('Annuleren');
+    const cancel = screen.getByLabelText('Annuleer');
     expect(StyleSheet.flatten(cancel.props.style)).toMatchObject({ minHeight: 44, minWidth: 44 });
+  });
+
+  it('keeps one row until the title would drop under 120pt (boundary of the real layout logic)', () => {
+    setLocaleForTests('nl');
+    render(<ReportModal {...props} />);
+    // row = header - 32 (space.md each side); title = row - 2 * cancel slot (80) = header - 192.
+    layoutHeader(312, 80); // title exactly 120pt
+    expect(flat('report-header').flexDirection).toBe('row');
+    expect(screen.getByTestId('report-spacer-slot')).toBeTruthy();
+    layoutHeader(311, 80); // 119pt
+    expect(flat('report-header').flexDirection).toBe('column');
+    expect(screen.queryByTestId('report-spacer-slot')).toBeNull();
   });
 
   it('stacks Cancel above a full-width title when a wide Cancel would leave the title under 120pt', () => {

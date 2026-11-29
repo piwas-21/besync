@@ -3,7 +3,7 @@ import type { report as en } from '../en/report';
 
 export const report: Translations<typeof en> = {
   'report.title': 'Gebruiker melden',
-  'report.cancel': 'Annuleren',
+  'report.cancel': 'Annuleer',
   'report.thisUser': 'deze persoon',
   'report.intro': 'Waarom meld je {name}? Deze persoon wordt ook geblokkeerd.',
   'report.reason.FAKE_PROFILE': 'Nepprofiel',

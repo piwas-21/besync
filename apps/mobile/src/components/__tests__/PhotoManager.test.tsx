@@ -150,9 +150,8 @@ describe('PhotoManager', () => {
     render(<PhotoManager manager={makeManager()} />);
     const w = (StyleSheet.flatten(screen.getByLabelText('Delete photo 2 of 3').props.style) as { width: number }).width;
     spy.mockRestore();
-    // 0.31 * (240 - 2 * space.lg) is ~58pt, so the target is floor(58 / 2).
-    expect(w).toBeLessThan(44);
-    expect(w).toBeGreaterThanOrEqual(26);
+    // space.lg is 20: cell estimate 0.31 * (240 - 2 * 20) = 62pt, so the target is floor(62 / 2) = 31.
+    expect(w).toBe(31);
   });
 
   it('puts make-main on the top row so the bottom row holds only the two chevrons', () => {

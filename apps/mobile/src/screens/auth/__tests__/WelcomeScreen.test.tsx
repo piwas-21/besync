@@ -37,7 +37,12 @@ describe('WelcomeScreen', () => {
     const announcesPhone = screen.UNSAFE_root.findAll(
       (node) =>
         typeof node.type === 'string' &&
-        [node.props.accessibilityLabel, node.props.accessibilityHint, node.props['aria-label']].some(
+        [
+          node.props.accessibilityLabel,
+          node.props.accessibilityHint,
+          node.props['aria-label'],
+          node.props.accessibilityValue?.text,
+        ].some(
           (v) => typeof v === 'string' && /phone/i.test(v),
         ),
     );

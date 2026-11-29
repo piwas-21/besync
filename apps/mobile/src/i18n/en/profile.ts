@@ -36,7 +36,6 @@ export const profile = {
   'profile.row.verification.hint': 'Verify your phone and selfie',
   'profile.row.vault': 'The Vault',
   'profile.row.vault.hint': 'Manage your dealbreakers',
-  'vault.lastUpdated': 'Last updated: {date}',
   'profile.row.settings': 'Settings',
   'profile.row.settings.hint': 'Notifications, privacy and blocked users',
 } as const;
