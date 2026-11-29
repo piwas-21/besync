@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Phone Controller - HTTP tests
  *
  * Real Fastify app, real JwtAuthGuard + UserThrottlerGuard + ValidationPipe,
@@ -22,7 +22,11 @@ import { PhoneController } from './phone.controller';
 import { PhoneService } from '../services/phone.service';
 import { RedisService } from '../../../common/redis/redis.service';
 import { SlidingWindowService } from '../../../common/redis/sliding-window.service';
-import { createMockRedisService } from '../../../common/redis/testing/mock-redis';
+import { createMockRedisService, MockRedisClient } from '../../../common/redis/testing/mock-redis';
+
+// The quota tests fire up to ~15 requests each through real Lua scripts on a mock Redis; unloaded
+// that is well under a second, but with several jest runs at once it can pass the default 5 s (T-095).
+jest.setTimeout(30_000);
 
 const SECRET = 'test-secret';
 const ME = '11111111-1111-4111-8111-111111111111';
@@ -69,15 +73,28 @@ async function buildApp() {
   await app.init();
   await app.getHttpAdapter().getInstance().ready();
   const jwt = moduleRef.get(JwtService);
+  const flushRedis = () =>
+    (moduleRef.get(RedisService).getClient() as unknown as MockRedisClient).flushall();
   const auth = (id: string) => ({ authorization: `Bearer ${jwt.sign({ sub: id })}` });
   const sendOtp = (id: string, payload: Record<string, unknown>) =>
     app.inject({ method: 'POST', url: '/phone/send-otp', headers: auth(id), payload });
-  return { app, auth, sendOtp };
+  return { app, auth, sendOtp, flushRedis };
 }
 
 describe('PhoneController', () => {
-  beforeEach(() => {
-    jest.clearAllMocks();
+  // One Nest app for the whole file (building one per test timed out under parallel load, T-095);
+  // the only per-test state is the in-memory Redis dataset, flushed before each test.
+  let harness: Awaited<ReturnType<typeof buildApp>>;
+
+  beforeAll(async () => {
+    harness = await buildApp();
+  });
+  afterAll(async () => {
+    await harness.app.close();
+  });
+  beforeEach(async () => {
+    await harness.flushRedis();
+    Object.values(service).forEach((fn) => fn.mockReset());
     service.requestOtp.mockResolvedValue({ id: 'vid-1', status: 'sent', channel: 'sms' });
   });
 
@@ -87,7 +104,7 @@ describe('PhoneController', () => {
       ['POST', '/phone/verify', { verificationId: 'vid-1', code: '123456' }],
       ['GET', '/phone/status/vid-1', undefined],
     ])('%s %s without a JWT returns 401 and reaches no service', async (method, url, payload) => {
-      const { app } = await buildApp();
+      const { app } = harness;
 
       const res = await app.inject({ method: method as any, url, payload });
 
@@ -95,24 +112,22 @@ describe('PhoneController', () => {
       expect(service.requestOtp).not.toHaveBeenCalled();
       expect(service.confirmOtp).not.toHaveBeenCalled();
       expect(service.getVerificationStatusFor).not.toHaveBeenCalled();
-      await app.close();
     });
   });
 
   describe('POST /phone/send-otp', () => {
     it('binds the code to the logged-in user', async () => {
-      const { app, sendOtp } = await buildApp();
+      const { sendOtp } = harness;
 
       const res = await sendOtp(ME, { phoneNumber: PHONE, channel: 'whatsapp' });
 
       expect(res.statusCode).toBe(200);
       expect(res.json()).toMatchObject({ id: 'vid-1', status: 'sent', channel: 'sms' });
       expect(service.requestOtp).toHaveBeenCalledWith(ME, PHONE, 'whatsapp');
-      await app.close();
     });
 
     it('allows 3 codes per 10 minutes per user, the 4th is 429', async () => {
-      const { app, sendOtp } = await buildApp();
+      const { sendOtp } = harness;
 
       for (const phone of [PHONE, '+31611111111', '+31622222222']) {
         expect((await sendOtp(ME, { phoneNumber: phone })).statusCode).toBe(200);
@@ -124,11 +139,10 @@ describe('PhoneController', () => {
       expect(service.requestOtp).toHaveBeenCalledTimes(3);
       // another user is unaffected
       expect((await sendOtp(OTHER, { phoneNumber: '+31644444444' })).statusCode).toBe(200);
-      await app.close();
     });
 
     it('one account hammering a victim number cannot lock it out for everyone else', async () => {
-      const { app, sendOtp } = await buildApp();
+      const { sendOtp } = harness;
 
       for (let i = 0; i < 3; i++) {
         expect((await sendOtp(ME, { phoneNumber: PHONE })).statusCode).toBe(200);
@@ -137,11 +151,10 @@ describe('PhoneController', () => {
       expect((await sendOtp(ME, { phoneNumber: PHONE })).statusCode).toBe(429);
       // ... while the number's owner can still get a code
       expect((await sendOtp(OTHER, { phoneNumber: PHONE })).statusCode).toBe(200);
-      await app.close();
     });
 
     it('a higher per-number ceiling (10 / 10 min) still stops a spread-out flood', async () => {
-      const { app, auth } = await buildApp();
+      const { app, auth } = harness;
       const users = Array.from({ length: 4 }, (_, i) => `${i}0000000-0000-4000-8000-000000000000`);
       const send = (id: string) =>
         app.inject({
@@ -168,11 +181,10 @@ describe('PhoneController', () => {
         payload: { phoneNumber: OTHER_PHONE },
       });
       expect(other.statusCode).toBe(200);
-      await app.close();
     });
 
     it('a provider outage (503) does not use up the user quota nor the number quota', async () => {
-      const { app, sendOtp } = await buildApp();
+      const { sendOtp } = harness;
       service.requestOtp.mockRejectedValue(new ServiceUnavailableException('provider down'));
 
       for (let i = 0; i < 6; i++) {
@@ -185,33 +197,30 @@ describe('PhoneController', () => {
         expect((await sendOtp(ME, { phoneNumber: PHONE })).statusCode).toBe(200);
       }
       expect((await sendOtp(ME, { phoneNumber: PHONE })).statusCode).toBe(429);
-      await app.close();
     });
 
     it('an ambiguous provider failure (502, e.g. timeout) does not refund user or number quota', async () => {
-      const { app, sendOtp } = await buildApp();
+      const { sendOtp } = harness;
       service.requestOtp.mockRejectedValue(new BadGatewayException('maybe sent'));
 
       for (let i = 0; i < 3; i++) {
         expect((await sendOtp(ME, { phoneNumber: PHONE })).statusCode).toBe(502);
       }
       expect((await sendOtp(ME, { phoneNumber: PHONE })).statusCode).toBe(429);
-      await app.close();
     });
 
     it('other failures (500) still count', async () => {
-      const { app, sendOtp } = await buildApp();
+      const { sendOtp } = harness;
       service.requestOtp.mockRejectedValue(new Error('boom'));
 
       for (let i = 0; i < 3; i++) {
         expect((await sendOtp(ME, { phoneNumber: PHONE })).statusCode).toBe(500);
       }
       expect((await sendOtp(ME, { phoneNumber: PHONE })).statusCode).toBe(429);
-      await app.close();
     });
 
     it('a request refused by the per-number ceiling (429) does not use up the user quota', async () => {
-      const { app, auth } = await buildApp();
+      const { app, auth } = harness;
       const send = (id: string, phoneNumber: string) =>
         app.inject({
           method: 'POST',
@@ -233,11 +242,10 @@ describe('PhoneController', () => {
       expect((await send(users[3]!, OTHER_PHONE)).statusCode).toBe(200);
       expect((await send(users[3]!, '+31699999999')).statusCode).toBe(200);
       expect((await send(users[3]!, '+31688888888')).statusCode).toBe(429);
-      await app.close();
     });
 
     it('invalid numbers (400) do not use up the quota', async () => {
-      const { app, sendOtp } = await buildApp();
+      const { sendOtp } = harness;
 
       for (let i = 0; i < 6; i++) {
         expect((await sendOtp(ME, { phoneNumber: 'not-a-number' })).statusCode).toBe(400);
@@ -245,13 +253,12 @@ describe('PhoneController', () => {
       for (const phone of [PHONE, '+31611111111', '+31622222222']) {
         expect((await sendOtp(ME, { phoneNumber: phone })).statusCode).toBe(200);
       }
-      await app.close();
     });
   });
 
   describe('POST /phone/verify', () => {
     it('confirms for the logged-in user and returns the provider result', async () => {
-      const { app, auth } = await buildApp();
+      const { app, auth } = harness;
       service.confirmOtp.mockResolvedValue({ success: true, status: 'verified' });
 
       const res = await app.inject({
@@ -264,11 +271,10 @@ describe('PhoneController', () => {
       expect(res.statusCode).toBe(200);
       expect(res.json()).toEqual({ success: true, status: 'verified' });
       expect(service.confirmOtp).toHaveBeenCalledWith(ME, 'vid-1', '123456');
-      await app.close();
     });
 
     it('answers 409 when the number belongs to another account', async () => {
-      const { app, auth } = await buildApp();
+      const { app, auth } = harness;
       service.confirmOtp.mockRejectedValue(
         new ConflictException('This phone number is already in use')
       );
@@ -281,11 +287,10 @@ describe('PhoneController', () => {
       });
 
       expect(res.statusCode).toBe(409);
-      await app.close();
     });
 
     it('allows 10 checks per 10 minutes per user, the 11th is 429 (failures count too)', async () => {
-      const { app, auth } = await buildApp();
+      const { app, auth } = harness;
       service.confirmOtp.mockResolvedValue({ success: false, status: 'failed', error: 'Invalid' });
       const verify = (id: string, payload: Record<string, unknown>) =>
         app.inject({ method: 'POST', url: '/phone/verify', headers: auth(id), payload });
@@ -307,11 +312,10 @@ describe('PhoneController', () => {
       expect((await verify(OTHER, { verificationId: 'vid-2', code: '123456' })).statusCode).toBe(
         200
       );
-      await app.close();
     });
 
     it('validates the code format (400)', async () => {
-      const { app, auth } = await buildApp();
+      const { app, auth } = harness;
 
       const res = await app.inject({
         method: 'POST',
@@ -322,13 +326,12 @@ describe('PhoneController', () => {
 
       expect(res.statusCode).toBe(400);
       expect(service.confirmOtp).not.toHaveBeenCalled();
-      await app.close();
     });
   });
 
   describe('GET /phone/status/:id', () => {
     it('is scoped to the logged-in user', async () => {
-      const { app, auth } = await buildApp();
+      const { app, auth } = harness;
       service.getVerificationStatusFor.mockResolvedValue({ id: 'vid-1', status: 'sent' });
 
       const res = await app.inject({
@@ -339,7 +342,6 @@ describe('PhoneController', () => {
 
       expect(res.statusCode).toBe(200);
       expect(service.getVerificationStatusFor).toHaveBeenCalledWith(ME, 'vid-1');
-      await app.close();
     });
   });
 });

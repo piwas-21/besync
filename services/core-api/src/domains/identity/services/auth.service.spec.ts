@@ -32,6 +32,15 @@ describe('AuthService', () => {
     h = createAuthHarness();
   });
 
+  // Spies are restored even when an assertion fails, so a failure cannot leak a stub into later tests.
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  // Unknown email: the service compares against its cost-12 dummy hash (~350 ms, no cap can speed
+  // it up). Specs that do not assert on that compare stub it out.
+  const stubDummyCompare = () => jest.spyOn(bcrypt, 'compare').mockResolvedValue(false as never);
+
   // ============================================
   // REGISTER TESTS
   // ============================================
@@ -186,6 +195,7 @@ describe('AuthService', () => {
     );
 
     it('should_throw_unauthorized_when_user_not_found', async () => {
+      stubDummyCompare();
       h.prisma.user.findUnique.mockResolvedValue(null);
 
       await expect(h.service.login(loginDto)).rejects.toThrow(UnauthorizedException);
@@ -231,10 +241,10 @@ describe('AuthService', () => {
         expect(compareSpy).toHaveBeenCalledTimes(1);
         // compared against a real cost-12 hash, not short-circuited
         expect(compareSpy.mock.calls[0]![1]).toMatch(/^\$2[aby]\$12\$/);
-        compareSpy.mockRestore();
       });
 
       it('should_normalise_the_email_for_lookup_and_backoff', async () => {
+        stubDummyCompare();
         h.prisma.user.findUnique.mockResolvedValue(null);
 
         await h.service
@@ -251,6 +261,7 @@ describe('AuthService', () => {
       });
 
       it('should_key_the_lockout_on_a_placeholder_when_the_client_ip_is_unknown', async () => {
+        stubDummyCompare();
         h.prisma.user.findUnique.mockResolvedValue(null);
 
         await h.service.login(loginDto).catch(() => undefined);
@@ -277,7 +288,6 @@ describe('AuthService', () => {
         await h.service.login(loginDto, IP).catch(() => undefined);
 
         expect(compareSpy).toHaveBeenCalledTimes(2);
-        compareSpy.mockRestore();
 
         expect(h.backoff.recordLoginFailure).toHaveBeenCalledTimes(2);
         expect(h.backoff.recordLoginFailure).toHaveBeenCalledWith(

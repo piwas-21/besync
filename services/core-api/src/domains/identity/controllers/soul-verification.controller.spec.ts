@@ -15,13 +15,17 @@ import { JwtModule, JwtService } from '@nestjs/jwt';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import { RedisService } from '../../../common/redis/redis.service';
 import { SlidingWindowService } from '../../../common/redis/sliding-window.service';
-import { createMockRedisService } from '../../../common/redis/testing/mock-redis';
+import { createMockRedisService, MockRedisClient } from '../../../common/redis/testing/mock-redis';
 import { SoulVerificationController } from './soul-verification.controller';
 import { SoulVerificationService, VerificationStatus } from '../services/soul-verification.service';
 import {
   FastifyMultipartSupport,
   SELFIE_MAX_BYTES,
 } from '../interceptors/selfie-upload.interceptor';
+
+// Multipart uploads and the hourly-quota tests go through the real pipeline and Lua scripts on a
+// mock Redis; with several jest runs at once they can pass the default 5 s (T-095).
+jest.setTimeout(30_000);
 
 const SECRET = 'test-secret';
 const ME = '11111111-1111-4111-8111-111111111111';
@@ -107,7 +111,11 @@ describe('SoulVerificationController', () => {
       payload: multipart(fields, file),
     });
 
-  beforeEach(async () => {
+  let flushRedis: () => Promise<unknown>;
+
+  // One Nest app for the whole file (building one per test timed out under parallel load, T-095);
+  // the only per-test state is the in-memory Redis dataset, flushed before each test.
+  beforeAll(async () => {
     const moduleRef = await Test.createTestingModule({
       imports: [
         PassportModule.register({ defaultStrategy: 'jwt' }),
@@ -130,12 +138,15 @@ describe('SoulVerificationController', () => {
     await app.init();
     await app.getHttpAdapter().getInstance().ready();
     headers = { authorization: `Bearer ${moduleRef.get(JwtService).sign({ sub: ME })}` };
+    flushRedis = () =>
+      (moduleRef.get(RedisService).getClient() as unknown as MockRedisClient).flushall();
   });
-  afterEach(async () => {
+  afterAll(async () => {
     await app.close();
   });
-  beforeEach(() => {
-    jest.clearAllMocks();
+  beforeEach(async () => {
+    await flushRedis();
+    Object.values(service).forEach((fn) => fn.mockReset());
     service.submitSelfie.mockResolvedValue({
       id: 'req-1',
       status: VerificationStatus.VERIFIED,
