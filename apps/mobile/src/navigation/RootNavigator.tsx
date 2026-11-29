@@ -9,6 +9,7 @@ import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator, type NativeStackNavigationOptions } from '@react-navigation/native-stack';
 import { View, ActivityIndicator, StyleSheet, Platform } from 'react-native';
 import { useAuth } from '../contexts/AuthContext';
+import { ProfilePauseProvider } from '../contexts/ProfilePauseContext';
 import { AuthStack } from './AuthStack';
 import { MainTabs } from './MainTabs';
 import { VaultScreen } from '../screens/main/VaultScreen';
@@ -74,71 +75,73 @@ export const RootNavigator: React.FC = () => {
   }
 
   return (
-    <NavigationContainer ref={navigationRef} onReady={() => setIsNavigationReady(true)}>
-      {Platform.OS !== 'web' && (
-        <PushTapHandler isAuthenticated={isAuthenticated} isNavigationReady={isNavigationReady} />
-      )}
-      <Stack.Navigator screenOptions={{ headerShown: false }}>
-        {isAuthenticated ? (
-          <>
-            <Stack.Screen name="Main" component={MainTabs} />
-            {/* Profile setup after sign-in: no swipe-back, it resets to Main when done. */}
-            <Stack.Screen
-              name="Onboarding"
-              component={OnboardingFlow}
-              options={{ gestureEnabled: false, animation: reduceMotion ? 'none' : 'fade' }}
-            />
-            <Stack.Screen
-              name="LikesReceived"
-              component={LikesReceivedScreen}
-              options={stackHeader(colors, 'likes.title')}
-            />
-            <Stack.Screen
-              name="Vault"
-              component={VaultScreen}
-              options={stackHeader(colors, 'nav.vault', { presentation: 'modal' })}
-            />
-            <Stack.Screen
-              name="EditProfile"
-              component={EditProfileScreen}
-              options={{ headerShown: false, presentation: 'modal' }}
-            />
-            <Stack.Screen
-              name="EditPrompts"
-              component={EditPromptsScreen}
-              options={stackHeader(colors, 'nav.editPrompts', { presentation: 'modal' })}
-            />
-            <Stack.Screen name="Settings" component={SettingsScreen} options={stackHeader(colors, 'nav.settings')} />
-            <Stack.Screen
-              name="BlockedUsers"
-              component={BlockedUsersScreen}
-              options={stackHeader(colors, 'nav.blockedUsers')}
-            />
-            <Stack.Screen
-              name="SyncSignals"
-              component={SyncSignalsScreen}
-              options={stackHeader(colors, 'nav.syncSignals')}
-            />
-            <Stack.Screen name="Premium" component={PremiumScreen} options={{ presentation: 'modal' }} />
-            <Stack.Screen name="Terms" component={TermsOfServiceScreen} />
-            <Stack.Screen name="Privacy" component={PrivacyPolicyScreen} />
-            <Stack.Screen name="ChatThread" component={ChatThreadScreen} />
-            <Stack.Screen
-              name="PublicProfile"
-              component={PublicProfileScreen}
-              options={stackHeader(colors, 'nav.publicProfile')}
-            />
-            <Stack.Screen
-              name="Verification"
-              component={VerificationScreen}
-              options={stackHeader(colors, 'nav.verification')}
-            />
-          </>
-        ) : (
-          <Stack.Screen name="Auth" component={AuthStack} />
+    <ProfilePauseProvider enabled={isAuthenticated}>
+      <NavigationContainer ref={navigationRef} onReady={() => setIsNavigationReady(true)}>
+        {Platform.OS !== 'web' && (
+          <PushTapHandler isAuthenticated={isAuthenticated} isNavigationReady={isNavigationReady} />
         )}
-      </Stack.Navigator>
-    </NavigationContainer>
+        <Stack.Navigator screenOptions={{ headerShown: false }}>
+          {isAuthenticated ? (
+            <>
+              <Stack.Screen name="Main" component={MainTabs} />
+              {/* Profile setup after sign-in: no swipe-back, it resets to Main when done. */}
+              <Stack.Screen
+                name="Onboarding"
+                component={OnboardingFlow}
+                options={{ gestureEnabled: false, animation: reduceMotion ? 'none' : 'fade' }}
+              />
+              <Stack.Screen
+                name="LikesReceived"
+                component={LikesReceivedScreen}
+                options={stackHeader(colors, 'likes.title')}
+              />
+              <Stack.Screen
+                name="Vault"
+                component={VaultScreen}
+                options={stackHeader(colors, 'nav.vault', { presentation: 'modal' })}
+              />
+              <Stack.Screen
+                name="EditProfile"
+                component={EditProfileScreen}
+                options={{ headerShown: false, presentation: 'modal' }}
+              />
+              <Stack.Screen
+                name="EditPrompts"
+                component={EditPromptsScreen}
+                options={stackHeader(colors, 'nav.editPrompts', { presentation: 'modal' })}
+              />
+              <Stack.Screen name="Settings" component={SettingsScreen} options={stackHeader(colors, 'nav.settings')} />
+              <Stack.Screen
+                name="BlockedUsers"
+                component={BlockedUsersScreen}
+                options={stackHeader(colors, 'nav.blockedUsers')}
+              />
+              <Stack.Screen
+                name="SyncSignals"
+                component={SyncSignalsScreen}
+                options={stackHeader(colors, 'nav.syncSignals')}
+              />
+              <Stack.Screen name="Premium" component={PremiumScreen} options={{ presentation: 'modal' }} />
+              <Stack.Screen name="Terms" component={TermsOfServiceScreen} />
+              <Stack.Screen name="Privacy" component={PrivacyPolicyScreen} />
+              <Stack.Screen name="ChatThread" component={ChatThreadScreen} />
+              <Stack.Screen
+                name="PublicProfile"
+                component={PublicProfileScreen}
+                options={stackHeader(colors, 'nav.publicProfile')}
+              />
+              <Stack.Screen
+                name="Verification"
+                component={VerificationScreen}
+                options={stackHeader(colors, 'nav.verification')}
+              />
+            </>
+          ) : (
+            <Stack.Screen name="Auth" component={AuthStack} />
+          )}
+        </Stack.Navigator>
+      </NavigationContainer>
+    </ProfilePauseProvider>
   );
 };
 

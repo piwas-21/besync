@@ -2,6 +2,7 @@ import React from 'react';
 import { View } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { Badge, Icon, Text, useTheme } from '../../design';
+import { t } from '../../i18n';
 import { IntentionBadge } from '../../components/IntentionBadge';
 import { StoryPhoto } from './StoryPhoto';
 import type { StoryProfile } from './storyModel';
@@ -43,7 +44,7 @@ export function StoryHero({ profile, height, onLikePhoto }: Props) {
   const { colors, space } = useTheme();
   const first = profile.photos[0];
   const verified = profile.badges.includes('verified');
-  const label = `${profile.displayName} photo 1`;
+  const label = t('discover.story.photoLabel', { name: profile.displayName, position: 1 });
 
   const identity = (
     <>

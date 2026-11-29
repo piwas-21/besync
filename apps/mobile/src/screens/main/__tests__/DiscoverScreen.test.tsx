@@ -3,6 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 
 const mockNavigate = jest.fn();
 const mockList = jest.fn();
+let mockUserId = 'user-1';
 
 jest.mock('@react-navigation/native', () => {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -13,6 +14,9 @@ jest.mock('@react-navigation/native', () => {
     useFocusEffect: (cb: () => void | (() => void)) => React.useEffect(cb, [cb]),
   };
 });
+jest.mock('../../../contexts/AuthContext', () => ({
+  useAuth: () => ({ user: { id: mockUserId } }),
+}));
 jest.mock('../../../api/photos', () => ({ photosApi: { list: (...a: unknown[]) => mockList(...a) } }));
 jest.mock('../../../features/discover/DiscoverDeck', () => ({
   DiscoverDeck: () => {
@@ -23,9 +27,12 @@ jest.mock('../../../features/discover/DiscoverDeck', () => ({
 }));
 
 import { DiscoverScreen } from '../DiscoverScreen';
+import { resetOnboardingAutoOpen } from '../../../features/discover/onboardingAutoOpen';
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockUserId = 'user-1';
+  resetOnboardingAutoOpen();
 });
 
 describe('DiscoverScreen photo gate', () => {
@@ -61,6 +68,41 @@ describe('DiscoverScreen photo gate', () => {
     rerender(<DiscoverScreen />);
     await screen.findByRole('button', { name: 'Create profile' });
     expect(mockNavigate).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not open Onboarding again when the screen is mounted anew for the same person', async () => {
+    mockList.mockRejectedValue({ response: { status: 404 } });
+    const first = render(<DiscoverScreen />);
+    await screen.findByRole('button', { name: 'Create profile' });
+    expect(mockNavigate).toHaveBeenCalledTimes(1);
+    first.unmount();
+
+    render(<DiscoverScreen />);
+    await screen.findByRole('button', { name: 'Create profile' });
+    expect(mockNavigate).toHaveBeenCalledTimes(1);
+
+    // The visible button still works.
+    fireEvent.press(screen.getByRole('button', { name: 'Create profile' }));
+    expect(mockNavigate).toHaveBeenCalledTimes(2);
+    expect(mockNavigate).toHaveBeenLastCalledWith('Onboarding');
+  });
+
+  it('opens Onboarding once for a different person who signs in on the same device', async () => {
+    mockList.mockRejectedValue({ response: { status: 404 } });
+    const first = render(<DiscoverScreen />);
+    await screen.findByRole('button', { name: 'Create profile' });
+    expect(mockNavigate).toHaveBeenCalledTimes(1);
+    first.unmount();
+
+    mockUserId = 'user-2';
+    const second = render(<DiscoverScreen />);
+    await screen.findByRole('button', { name: 'Create profile' });
+    expect(mockNavigate).toHaveBeenCalledTimes(2);
+    second.unmount();
+
+    render(<DiscoverScreen />);
+    await screen.findByRole('button', { name: 'Create profile' });
+    expect(mockNavigate).toHaveBeenCalledTimes(2);
   });
 
   it('does not open Onboarding for a missing photo or an error', async () => {

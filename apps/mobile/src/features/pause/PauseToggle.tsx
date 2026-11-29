@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { ActivityIndicator, Switch, View } from 'react-native';
 import { Button, Text, useTheme, useToast } from '../../design';
 import { useProfilePause } from '../../hooks/useProfilePause';
@@ -7,12 +7,13 @@ import { t } from '../../i18n';
 /**
  * "Hide me from new people" (T-076): the free profile pause. It is a different thing from the
  * Premium pass freeze and never touches it: this only calls the profile pause API.
+ * The state is shared (ProfilePauseProvider), so Settings and Today-done always agree.
  * While the server has not answered, the switch is not drawn (an unknown state must not look "off").
  */
-function PauseToggleRow({ onRetry }: { onRetry: () => void }) {
+export function PauseToggle() {
   const { colors, space } = useTheme();
   const toast = useToast();
-  const { paused, known, loading, setPaused } = useProfilePause();
+  const { paused, known, loading, setPaused, refresh } = useProfilePause();
 
   const change = async (next: boolean) => {
     const saved = await setPaused(next);
@@ -57,16 +58,9 @@ function PauseToggleRow({ onRetry }: { onRetry: () => void }) {
           <Text variant="callout" color="danger" accessibilityLiveRegion="polite">
             {t('pause.unknown')}
           </Text>
-          <Button label={t('pause.retry')} variant="quiet" size="sm" onPress={onRetry} />
+          <Button label={t('pause.retry')} variant="quiet" size="sm" onPress={refresh} />
         </View>
       ) : null}
     </View>
   );
-}
-
-/** The shared switch row for Settings and Today-done. */
-export function PauseToggle() {
-  // The hook has no refetch, so a retry remounts the row (and the hook with it).
-  const [attempt, setAttempt] = useState(0);
-  return <PauseToggleRow key={attempt} onRetry={() => setAttempt((n) => n + 1)} />;
 }

@@ -4,7 +4,6 @@ export const pause = {
     'While this is on, new people will not see you and you cannot send new likes. Chats you already have continue as normal.',
   'pause.state.on': 'Your profile is hidden from new people.',
   'pause.state.off': 'Your profile is visible to new people.',
-  'pause.checking': 'Checking your visibility…',
   'pause.checkingLabel': 'Checking whether your profile is hidden',
   'pause.unknown': "We couldn't check this right now.",
   'pause.retry': 'Try again',

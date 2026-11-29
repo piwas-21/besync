@@ -11,8 +11,10 @@ import React, { useState, useRef, useCallback, useEffect } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { photosApi } from '../../api/photos';
+import { useAuth } from '../../contexts/AuthContext';
 import { EmptyState, useTheme } from '../../design';
 import { DiscoverDeck } from '../../features/discover/DiscoverDeck';
+import { claimOnboardingAutoOpen } from '../../features/discover/onboardingAutoOpen';
 import { t } from '../../i18n';
 
 type PhotoGate = 'checking' | 'open' | 'needs-photo' | 'needs-profile' | 'error';
@@ -21,6 +23,7 @@ type PhotoGate = 'checking' | 'open' | 'needs-photo' | 'needs-profile' | 'error'
 export const DiscoverScreen: React.FC = () => {
   const navigation = useNavigation<any>();
   const { colors } = useTheme();
+  const userId = useAuth().user?.id ?? '';
   const [gate, setGate] = useState<PhotoGate>('checking');
   const [attempt, setAttempt] = useState(0);
   // The attempt value of the last check. A changed attempt means an explicit retry.
@@ -28,15 +31,14 @@ export const DiscoverScreen: React.FC = () => {
   // True once any check has produced a gate. Until then every check is explicit,
   // so an interrupted first check can never leave the spinner up forever.
   const resolvedRef = useRef(false);
-  // The needs-profile gate opens Onboarding by itself once per session. The visible button is the
-  // way back in, so leaving Onboarding never bounces the person straight into it again.
-  const onboardingOpenedRef = useRef(false);
 
+  // The needs-profile gate opens Onboarding by itself once per person per app run (the memory is
+  // module-level, so a remounted screen does not open it again). The visible button is the way back
+  // in, so leaving Onboarding never bounces the person straight into it again.
   useEffect(() => {
-    if (gate !== 'needs-profile' || onboardingOpenedRef.current) return;
-    onboardingOpenedRef.current = true;
+    if (gate !== 'needs-profile' || !claimOnboardingAutoOpen(userId)) return;
     navigation.navigate('Onboarding');
-  }, [gate, navigation]);
+  }, [gate, navigation, userId]);
 
   useFocusEffect(
     useCallback(() => {

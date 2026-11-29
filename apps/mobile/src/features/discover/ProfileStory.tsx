@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { ScrollView, View, useWindowDimensions } from 'react-native';
 import { Skeleton, Text, screenGutter, useTheme } from '../../design';
+import { t } from '../../i18n';
 import type { LikeTarget } from './likeTarget';
 import { FactsChips } from './FactsChips';
 import { StoryActionBar } from './StoryActionBar';
@@ -70,13 +71,13 @@ export function ProfileStory({
   const renderItem = (item: StoryItem) => {
     switch (item.kind) {
       case 'photo': {
-        const label = `${name} photo ${item.position}`;
+        const label = t('discover.story.photoLabel', { name, position: item.position });
         return (
           <StoryPhoto
             key={`photo-${item.position}`}
             url={item.photo.url}
             label={label}
-            likeLabel={`Like ${name}'s photo ${item.position}`}
+            likeLabel={t('discover.story.likePhoto', { name, position: item.position })}
             onLike={photoTarget(item.photo, label)}
             style={{ aspectRatio: PHOTO_ASPECT_RATIO, borderRadius: radius.lg }}
           />
@@ -125,7 +126,7 @@ export function ProfileStory({
         <StoryHero
           profile={profile}
           height={Math.round(height * HERO_HEIGHT_RATIO)}
-          onLikePhoto={first && onLikeTarget ? photoTarget(first, `${name} photo 1`) : undefined}
+          onLikePhoto={first && onLikeTarget ? photoTarget(first, t('discover.story.photoLabel', { name, position: 1 })) : undefined}
         />
         <View style={{ paddingHorizontal: screenGutter, paddingTop: space.lg }}>
           {reasons.length > 0 ? (
@@ -144,7 +145,7 @@ export function ProfileStory({
             </View>
           ))}
           {detailLoading ? (
-            <View accessible accessibilityLabel={`Loading more about ${name}`}>
+            <View accessible accessibilityLabel={t('discover.story.loadingMore', { name })}>
               <View style={{ marginBottom: space.lg }}>
                 <Skeleton height={SKELETON_HEIGHT} />
               </View>

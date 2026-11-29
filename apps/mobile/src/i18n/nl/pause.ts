@@ -7,7 +7,6 @@ export const pause: Translations<typeof en> = {
     'Zolang dit aan staat, zien nieuwe mensen jou niet en kun je geen nieuwe likes sturen. Chats die je al hebt, gaan gewoon door.',
   'pause.state.on': 'Je profiel is verborgen voor nieuwe mensen.',
   'pause.state.off': 'Je profiel is zichtbaar voor nieuwe mensen.',
-  'pause.checking': 'Je zichtbaarheid wordt gecontroleerd…',
   'pause.checkingLabel': 'Controleren of je profiel verborgen is',
   'pause.unknown': 'We kunnen dit nu niet controleren.',
   'pause.retry': 'Probeer opnieuw',

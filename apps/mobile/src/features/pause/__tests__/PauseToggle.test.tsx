@@ -24,14 +24,17 @@ jest.mock('../../../api/subscription', () => ({
 jest.mock('../../../services/analytics', () => ({ track: jest.fn() }));
 
 import { ToastProvider } from '../../../design';
+import { ProfilePauseProvider } from '../../../contexts/ProfilePauseContext';
 import { PauseToggle } from '../PauseToggle';
 import { setLocaleForTests } from '../../../i18n';
 
 const renderToggle = () =>
   render(
-    <ToastProvider>
-      <PauseToggle />
-    </ToastProvider>,
+    <ProfilePauseProvider enabled>
+      <ToastProvider>
+        <PauseToggle />
+      </ToastProvider>
+    </ProfilePauseProvider>,
   );
 
 const state = (paused: boolean) => ({ paused, pausedAt: paused ? '2026-11-29T10:00:00.000Z' : null });

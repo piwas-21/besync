@@ -13,10 +13,10 @@ import {
   mockPauseSet,
   mockSend,
   mockUseSubscription,
+  DiscoverDeck,
   renderDeck,
 } from './deckHarness';
 import { ToastProvider } from '../../../design';
-import { DiscoverDeck } from '../DiscoverDeck';
 import { track } from '../../../services/analytics';
 import { subscribeUserBlocked } from '../../../services/safetyEvents';
 import { pausedError, yourTurnError } from './fixtures';

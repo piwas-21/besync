@@ -47,6 +47,15 @@ describe('dictionary parity', () => {
   });
 });
 
+describe('removed keys', () => {
+  it('has no pause.checking in either language (pause.checkingLabel stays)', () => {
+    expect(Object.keys(en)).not.toContain('pause.checking');
+    expect(Object.keys(nl)).not.toContain('pause.checking');
+    expect(Object.keys(en)).toContain('pause.checkingLabel');
+    expect(Object.keys(nl)).toContain('pause.checkingLabel');
+  });
+});
+
 describe('t, tp and the locale', () => {
   it('returns English text and fills placeholders', () => {
     setLocaleForTests('en');
