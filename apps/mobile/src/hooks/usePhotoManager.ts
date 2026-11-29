@@ -7,6 +7,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, Linking } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
+import { t } from '../i18n';
 import { track } from '../services/analytics';
 import { photosApi, MAX_PHOTOS, type PhotoRecord } from '../api/photos';
 import { assertAllowedImageType, prepareImageForUpload } from '../utils/imageUpload';
@@ -26,13 +27,12 @@ const sortPhotos = (photos: PhotoRecord[]): PhotoRecord[] =>
   [...photos].sort((a, b) => a.order - b.order);
 
 const showPermissionDenied = (source: PhotoSource) => {
-  const what = source === 'camera' ? 'camera' : 'photo library';
   Alert.alert(
-    'Permission needed',
-    `BeSync needs access to your ${what} to add a photo. You can enable it in Settings.`,
+    t('photos.permissionTitle'),
+    t(source === 'camera' ? 'photos.permissionCamera' : 'photos.permissionLibrary'),
     [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Open Settings', onPress: () => void Linking.openSettings() },
+      { text: t('photos.cancel'), style: 'cancel' },
+      { text: t('photos.openSettings'), onPress: () => void Linking.openSettings() },
     ],
   );
 };
@@ -62,7 +62,7 @@ export const usePhotoManager = (options: UsePhotoManagerOptions = {}) => {
       if (status === 404) {
         setPhotos([]);
       } else {
-        setError(extractMessage(err, 'Could not load photos.'));
+        setError(extractMessage(err, t('photos.loadFailed')));
       }
     } finally {
       setIsLoading(false);
@@ -76,7 +76,7 @@ export const usePhotoManager = (options: UsePhotoManagerOptions = {}) => {
   const pick = useCallback(
     async (source: PhotoSource) => {
       if (photos.length >= MAX_PHOTOS) {
-        Alert.alert('Photo limit', `You can add up to ${MAX_PHOTOS} photos.`);
+        Alert.alert(t('photos.limitTitle'), t('photos.limitBody', { max: MAX_PHOTOS }));
         return;
       }
 
@@ -106,9 +106,9 @@ export const usePhotoManager = (options: UsePhotoManagerOptions = {}) => {
         track('profile_photo_added');
         await refresh();
       } catch (err) {
-        const message = extractMessage(err, 'Upload failed. Please try again.');
+        const message = extractMessage(err, t('photos.uploadFailed'));
         setError(message);
-        Alert.alert('Upload failed', message);
+        Alert.alert(t('photos.uploadFailedTitle'), message);
       } finally {
         setIsBusy(false);
       }
@@ -126,7 +126,7 @@ export const usePhotoManager = (options: UsePhotoManagerOptions = {}) => {
       } catch (err) {
         const message = extractMessage(err, fallback);
         setError(message);
-        Alert.alert('Error', message);
+        Alert.alert(t('photos.errorTitle'), message);
       } finally {
         setIsBusy(false);
       }
@@ -135,13 +135,13 @@ export const usePhotoManager = (options: UsePhotoManagerOptions = {}) => {
   );
 
   const remove = useCallback(
-    (photoId: string) => runAction(() => photosApi.remove(photoId), 'Could not delete photo.'),
+    (photoId: string) => runAction(() => photosApi.remove(photoId), t('photos.deleteFailed')),
     [runAction],
   );
 
   const makePrimary = useCallback(
     (photoId: string) =>
-      runAction(() => photosApi.setPrimary(photoId), 'Could not set primary photo.'),
+      runAction(() => photosApi.setPrimary(photoId), t('photos.primaryFailed')),
     [runAction],
   );
 
@@ -151,7 +151,7 @@ export const usePhotoManager = (options: UsePhotoManagerOptions = {}) => {
       if (target < 0 || target >= photos.length) return Promise.resolve();
       const ids = photos.map((p) => p.id);
       const reordered = ids.map((id, i) => (i === index ? ids[target] : i === target ? ids[index] : id));
-      return runAction(() => photosApi.reorder(reordered), 'Could not reorder photos.');
+      return runAction(() => photosApi.reorder(reordered), t('photos.reorderFailed'));
     },
     [photos, runAction],
   );

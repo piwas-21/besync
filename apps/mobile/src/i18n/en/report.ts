@@ -1,2 +1,25 @@
-/** T-082: filled by its part. */
-export const report = {} as const;
+/** Report-user modal (T-082). */
+export const report = {
+  'report.title': 'Report User',
+  'report.cancel': 'Cancel',
+  'report.thisUser': 'this user',
+  'report.intro': 'Why are you reporting {name}? They will also be blocked.',
+  'report.reason.FAKE_PROFILE': 'Fake Profile',
+  'report.reason.HARASSMENT': 'Harassment',
+  'report.reason.INAPPROPRIATE_CONTENT': 'Inappropriate Content',
+  'report.reason.SPAM': 'Spam',
+  'report.reason.UNDERAGE': 'Appears Underage',
+  'report.reason.SCAM': 'Scam / Catfish',
+  'report.reason.OTHER': 'Other',
+  'report.detailsLabel': 'Additional details',
+  'report.detailsOptional': 'Additional details (optional)',
+  'report.detailsPlaceholder': 'Tell us more...',
+  'report.submit': 'Submit Report',
+  'report.submitting': 'Submitting...',
+  'report.noReasonTitle': 'Select a reason',
+  'report.noReasonBody': 'Please select why you are reporting this user.',
+  'report.doneTitle': 'Report Submitted',
+  'report.doneBody': 'Thank you for keeping BeSync safe. {name} has also been blocked.',
+  'report.failedTitle': 'Could not submit report',
+  'report.failedFallback': 'Failed to submit report. Please try again.',
+} as const;

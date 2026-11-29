@@ -1,3 +1,4 @@
+// design: tokens-only
 /**
  * Report Modal
  *
@@ -7,20 +8,11 @@
  */
 
 import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  Modal,
-  TouchableOpacity,
-  TextInput,
-  Alert,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-} from 'react-native';
-import { COLORS, SPACING, FONT_SIZES } from '../constants';
+import { Alert, KeyboardAvoidingView, Modal, Platform, ScrollView, View } from 'react-native';
+import { Button, Icon, PressableScale, Text, useTheme, type IconName } from '../design';
+import { t, type TranslationKey } from '../i18n';
 import { track } from '../services/analytics';
+import { MultilineField } from '../features/account/MultilineField';
 import {
   safetyApi,
   getSafetyErrorMessage,
@@ -38,14 +30,14 @@ interface ReportModalProps {
   conversationId?: string;
 }
 
-const REPORT_REASONS: { value: ReportReason; label: string; icon: string }[] = [
-  { value: 'FAKE_PROFILE', label: 'Fake Profile', icon: '🎭' },
-  { value: 'HARASSMENT', label: 'Harassment', icon: '⚠️' },
-  { value: 'INAPPROPRIATE_CONTENT', label: 'Inappropriate Content', icon: '🚫' },
-  { value: 'SPAM', label: 'Spam', icon: '📧' },
-  { value: 'UNDERAGE', label: 'Appears Underage', icon: '🔞' },
-  { value: 'SCAM', label: 'Scam / Catfish', icon: '🎣' },
-  { value: 'OTHER', label: 'Other', icon: '📝' },
+const REPORT_REASONS: { value: ReportReason; label: TranslationKey; icon: IconName }[] = [
+  { value: 'FAKE_PROFILE', label: 'report.reason.FAKE_PROFILE', icon: 'user-x' },
+  { value: 'HARASSMENT', label: 'report.reason.HARASSMENT', icon: 'alert-triangle' },
+  { value: 'INAPPROPRIATE_CONTENT', label: 'report.reason.INAPPROPRIATE_CONTENT', icon: 'eye-off' },
+  { value: 'SPAM', label: 'report.reason.SPAM', icon: 'mail' },
+  { value: 'UNDERAGE', label: 'report.reason.UNDERAGE', icon: 'alert-octagon' },
+  { value: 'SCAM', label: 'report.reason.SCAM', icon: 'shield-off' },
+  { value: 'OTHER', label: 'report.reason.OTHER', icon: 'edit-3' },
 ];
 
 export const ReportModal: React.FC<ReportModalProps> = ({
@@ -53,9 +45,11 @@ export const ReportModal: React.FC<ReportModalProps> = ({
   onClose,
   onReported,
   targetUserId,
-  targetUserName = 'this user',
+  targetUserName,
   conversationId,
 }) => {
+  const { colors, space, radius } = useTheme();
+  const name = targetUserName ?? t('report.thisUser');
   const [selectedReason, setSelectedReason] = useState<ReportReason | null>(null);
   const [description, setDescription] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -73,7 +67,7 @@ export const ReportModal: React.FC<ReportModalProps> = ({
 
   const handleReport = async () => {
     if (!selectedReason) {
-      Alert.alert('Select a reason', 'Please select why you are reporting this user.');
+      Alert.alert(t('report.noReasonTitle'), t('report.noReasonBody'));
       return;
     }
 
@@ -87,16 +81,13 @@ export const ReportModal: React.FC<ReportModalProps> = ({
       });
       track('report_submitted');
       resetState();
-      Alert.alert(
-        'Report Submitted',
-        `Thank you for keeping BeSync safe. ${targetUserName} has also been blocked.`,
-      );
+      Alert.alert(t('report.doneTitle'), t('report.doneBody', { name }));
       onReported();
     } catch (err) {
       setSubmitting(false);
       Alert.alert(
-        'Could not submit report',
-        getSafetyErrorMessage(err, 'Failed to submit report. Please try again.'),
+        t('report.failedTitle'),
+        getSafetyErrorMessage(err, t('report.failedFallback')),
       );
     }
   };
@@ -110,165 +101,93 @@ export const ReportModal: React.FC<ReportModalProps> = ({
     >
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        style={styles.modalContainer}
+        style={{ flex: 1, backgroundColor: colors.bg }}
       >
-        <View style={styles.header}>
-          <TouchableOpacity accessibilityRole="button" onPress={handleClose} disabled={submitting}>
-            <Text style={styles.cancelText}>Cancel</Text>
-          </TouchableOpacity>
-          <Text style={styles.headerTitle}>Report User</Text>
-          <View style={{ width: 60 }} />
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            paddingHorizontal: space.md,
+            paddingTop: space.md,
+            paddingBottom: space.xs,
+            borderBottomWidth: 1,
+            borderBottomColor: colors.border,
+          }}
+        >
+          <Button
+            variant="quiet"
+            size="sm"
+            label={t('report.cancel')}
+            onPress={handleClose}
+            disabled={submitting}
+          />
+          <Text variant="headline" accessibilityRole="header">
+            {t('report.title')}
+          </Text>
+          <View style={{ width: 80 }} />
         </View>
 
-        <ScrollView style={styles.content}>
-          <Text style={styles.description}>
-            Why are you reporting {targetUserName}? They will also be blocked.
+        <ScrollView
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={{ padding: space.lg, gap: space.xs }}
+        >
+          <Text color="textSecondary" style={{ marginBottom: space.sm }}>
+            {t('report.intro', { name })}
           </Text>
 
-          {REPORT_REASONS.map((reason) => (
-            <TouchableOpacity
-              accessibilityRole="radio"
-              accessibilityLabel={reason.label}
-              accessibilityState={{ checked: selectedReason === reason.value }}
-              key={reason.value}
-              style={[
-                styles.reasonRow,
-                selectedReason === reason.value && styles.reasonRowSelected,
-              ]}
-              onPress={() => setSelectedReason(reason.value)}
-            >
-              <Text style={styles.reasonIcon}>{reason.icon}</Text>
-              <Text style={styles.reasonLabel}>{reason.label}</Text>
-              {selectedReason === reason.value && <Text style={styles.checkmark}>✓</Text>}
-            </TouchableOpacity>
-          ))}
+          {REPORT_REASONS.map((reason) => {
+            const selected = selectedReason === reason.value;
+            const label = t(reason.label);
+            return (
+              <PressableScale
+                key={reason.value}
+                accessibilityRole="radio"
+                accessibilityLabel={label}
+                accessibilityState={{ checked: selected }}
+                onPress={() => setSelectedReason(reason.value)}
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  minHeight: 52,
+                  gap: space.sm,
+                  paddingHorizontal: space.md,
+                  borderRadius: radius.md,
+                  borderWidth: selected ? 2 : 1,
+                  borderColor: selected ? colors.primary : colors.border,
+                  backgroundColor: selected ? colors.primarySoft : colors.surface,
+                }}
+              >
+                <Icon name={reason.icon} size={20} color={selected ? 'onPrimarySoft' : 'textSecondary'} />
+                <Text style={{ flex: 1 }} color={selected ? 'onPrimarySoft' : 'text'}>
+                  {label}
+                </Text>
+                {selected ? <Icon name="check" size={20} color="onPrimarySoft" /> : null}
+              </PressableScale>
+            );
+          })}
 
-          <Text style={styles.optionalLabel}>Additional details (optional)</Text>
-          <TextInput
-            accessibilityLabel="Additional details"
-            style={styles.descriptionInput}
-            placeholder="Tell us more..."
-            placeholderTextColor={COLORS.textMuted}
-            value={description}
-            onChangeText={setDescription}
-            multiline
-            numberOfLines={3}
-            maxLength={REPORT_DESCRIPTION_MAX}
-          />
+          <View style={{ marginTop: space.md }}>
+            <MultilineField
+              label={t('report.detailsOptional')}
+              accessibilityLabel={t('report.detailsLabel')}
+              placeholder={t('report.detailsPlaceholder')}
+              value={description}
+              onChangeText={setDescription}
+              maxLength={REPORT_DESCRIPTION_MAX}
+            />
+          </View>
 
-          <TouchableOpacity
-            accessibilityRole="button"
-            accessibilityState={{ disabled: submitting }}
-            style={[styles.submitButton, submitting && styles.submitDisabled]}
-            onPress={handleReport}
+          <Button
+            variant="danger"
+            label={submitting ? t('report.submitting') : t('report.submit')}
+            onPress={() => void handleReport()}
             disabled={submitting}
-          >
-            <Text style={styles.submitText}>
-              {submitting ? 'Submitting...' : 'Submit Report'}
-            </Text>
-          </TouchableOpacity>
+            loading={submitting}
+            style={{ marginTop: space.md, marginBottom: space.xl }}
+          />
         </ScrollView>
       </KeyboardAvoidingView>
     </Modal>
   );
 };
-
-const styles = StyleSheet.create({
-  modalContainer: {
-    flex: 1,
-    backgroundColor: COLORS.background,
-  },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: SPACING.lg,
-    paddingTop: SPACING.lg,
-    paddingBottom: SPACING.md,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: COLORS.border,
-  },
-  cancelText: {
-    color: COLORS.primary,
-    fontSize: FONT_SIZES.md,
-  },
-  headerTitle: {
-    fontSize: FONT_SIZES.lg,
-    fontWeight: '600',
-    color: COLORS.textPrimary,
-  },
-  content: {
-    flex: 1,
-    padding: SPACING.lg,
-  },
-  description: {
-    fontSize: FONT_SIZES.md,
-    color: COLORS.textSecondary,
-    marginBottom: SPACING.lg,
-    lineHeight: 22,
-  },
-  reasonRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: SPACING.md,
-    paddingHorizontal: SPACING.md,
-    backgroundColor: COLORS.surface,
-    borderRadius: 12,
-    marginBottom: SPACING.xs,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-  },
-  reasonRowSelected: {
-    borderColor: COLORS.primary,
-    backgroundColor: 'rgba(99, 102, 241, 0.08)',
-  },
-  reasonIcon: {
-    fontSize: 20,
-    marginRight: SPACING.sm,
-    width: 28,
-    textAlign: 'center',
-  },
-  reasonLabel: {
-    flex: 1,
-    fontSize: FONT_SIZES.md,
-    color: COLORS.textPrimary,
-  },
-  checkmark: {
-    color: COLORS.primary,
-    fontSize: 18,
-    fontWeight: '700',
-  },
-  optionalLabel: {
-    fontSize: FONT_SIZES.sm,
-    color: COLORS.textMuted,
-    marginTop: SPACING.lg,
-    marginBottom: SPACING.xs,
-  },
-  descriptionInput: {
-    backgroundColor: COLORS.surface,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    padding: SPACING.md,
-    color: COLORS.textPrimary,
-    fontSize: FONT_SIZES.md,
-    minHeight: 80,
-    textAlignVertical: 'top',
-  },
-  submitButton: {
-    backgroundColor: '#FF5252',
-    borderRadius: 14,
-    paddingVertical: SPACING.md,
-    alignItems: 'center',
-    marginTop: SPACING.lg,
-    marginBottom: SPACING.xl,
-  },
-  submitDisabled: {
-    opacity: 0.6,
-  },
-  submitText: {
-    color: '#FFFFFF',
-    fontSize: FONT_SIZES.md,
-    fontWeight: '600',
-  },
-});
