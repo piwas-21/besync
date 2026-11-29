@@ -5,7 +5,7 @@ export const onboarding: Translations<typeof en> = {
   'onboarding.welcome.taglineStart': 'Niet zomaar matchen.',
   'onboarding.welcome.taglineEnd': 'Be Sync.',
   'onboarding.welcome.mission': 'Vind contact dat ertoe doet. Geen advertenties, geen spelletjes, gewoon echte mensen.',
-  'onboarding.welcome.phone': 'Doorgaan met telefoon',
+  'onboarding.welcome.createAccount': 'Account maken met e-mail',
   'onboarding.welcome.or': 'of',
   'onboarding.welcome.email': 'Inloggen met e-mail',
   'onboarding.welcome.legal': 'Door verder te gaan, ga je akkoord met onze Gebruiksvoorwaarden en ons Privacybeleid.',

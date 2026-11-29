@@ -3,7 +3,7 @@
  * BeSync Welcome Screen: the brand-first entry point, "Don't just match. Be Sync."
  *
  * Calm by design: no urgency, no "X people are swiping", no social-proof tricks. A gentle fade-in
- * that does not move under Reduce Motion. Sign-in paths: phone (register), Apple / Google (social
+ * that does not move under Reduce Motion. Sign-in paths: email sign-up (register), Apple / Google (social
  * sign-in, unchanged), email.
  */
 
@@ -70,8 +70,8 @@ export const WelcomeScreen: React.FC<Props> = ({ navigation }) => {
 
         <View style={{ gap: space.sm }}>
           <Button
-            label={t('onboarding.welcome.phone')}
-            icon="smartphone"
+            label={t('onboarding.welcome.createAccount')}
+            icon="mail"
             onPress={() => navigation.navigate('Register')}
           />
 

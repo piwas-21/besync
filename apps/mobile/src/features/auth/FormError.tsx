@@ -21,7 +21,7 @@ export function FormError({ message }: Props) {
         borderRadius: radius.sm,
         borderWidth: 1,
         borderColor: colors.danger,
-        backgroundColor: colors.surface,
+        backgroundColor: colors.dangerSoft,
       }}
     >
       <Icon name="alert-circle" size={18} color="danger" />

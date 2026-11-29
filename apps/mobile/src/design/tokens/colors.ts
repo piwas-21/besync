@@ -20,6 +20,7 @@ export interface ColorRoles {
   warnSoft: string;
   onWarnSoft: string;
   danger: string;
+  dangerSoft: string;
   onDanger: string;
   overlay: string;
   vault: string;
@@ -59,6 +60,7 @@ export const lightColors: Readonly<ColorRoles> = {
   warnSoft: p.warnSoft,
   onWarnSoft: p.warnText,
   danger: p.danger,
+  dangerSoft: p.dangerSoft,
   onDanger: p.white,
   overlay: 'rgba(21, 23, 42, 0.5)',
   ...vaultPalette,
@@ -85,6 +87,7 @@ export const darkColors: Readonly<ColorRoles> = {
   warnSoft: d.warnSoft,
   onWarnSoft: d.warnText,
   danger: d.danger,
+  dangerSoft: d.dangerSoft,
   onDanger: d.onDanger,
   overlay: 'rgba(0, 0, 0, 0.65)',
   ...vaultPalette,

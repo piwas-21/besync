@@ -2,6 +2,11 @@ import React from 'react';
 import { StyleSheet } from 'react-native';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
+jest.mock('@expo/vector-icons', () => {
+  const { Text } = require('react-native');
+  return { Feather: () => <Text>icon</Text> };
+});
+
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
 }));
@@ -60,6 +65,16 @@ describe('FormError', () => {
     render(<FormError message="Too many attempts" />);
     expect(screen.getByRole('alert')).toBeTruthy();
     expect(screen.getByText('Too many attempts')).toBeTruthy();
+  });
+
+  it.each(['light', 'dark'] as const)('uses the danger-soft background in %s', (scheme) => {
+    const theme = createTheme(scheme, false);
+    render(
+      <ThemeContext.Provider value={theme}>
+        <FormError message="Bad" />
+      </ThemeContext.Provider>,
+    );
+    expect(StyleSheet.flatten(screen.getByRole('alert').props.style).backgroundColor).toBe(theme.colors.dangerSoft);
   });
 });
 
