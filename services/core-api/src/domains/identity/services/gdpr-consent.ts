@@ -17,9 +17,24 @@ export const CONSENT_FIELDS = {
   dataProcessing: ConsentType.DATA_PROCESSING,
   marketingEmails: ConsentType.MARKETING_EMAILS,
   analytics: ConsentType.ANALYTICS,
+  // T-114: special-category profile data (GDPR Art. 9). Only the sensitive-field endpoints write
+  // these (together with the value itself); they are NOT answerable through POST /gdpr/consent.
+  sensitiveReligion: ConsentType.SENSITIVE_RELIGION,
+  sensitivePolitics: ConsentType.SENSITIVE_POLITICS,
 } as const;
 
 export type ConsentField = keyof typeof CONSENT_FIELDS;
+
+/** The consent types a user answers through POST /gdpr/consent. */
+export const RECORDABLE_CONSENT_FIELDS = [
+  'privacyPolicy',
+  'termsOfService',
+  'dataProcessing',
+  'marketingEmails',
+  'analytics',
+] as const satisfies readonly ConsentField[];
+
+export type RecordableConsentField = (typeof RECORDABLE_CONSENT_FIELDS)[number];
 
 export interface ConsentRow {
   type: ConsentType;
@@ -47,6 +62,8 @@ export function summarizeConsent(rows: readonly ConsentRow[]): ConsentState {
     dataProcessing: null,
     marketingEmails: null,
     analytics: null,
+    sensitiveReligion: null,
+    sensitivePolitics: null,
   } as ConsentState;
 
   for (const field of Object.keys(CONSENT_FIELDS) as ConsentField[]) {

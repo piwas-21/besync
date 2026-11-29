@@ -27,6 +27,10 @@ import { ProfileService } from '../services/profile.service';
 import { CreateProfileDto } from '../dto/create-profile.dto';
 import { UpdateProfileDto } from '../dto/update-profile.dto';
 import { VoiceUploadRequestDto } from '../dto/voice-prompt.dto';
+import {
+  buildProfileOptions,
+  type ProfileOptionsResponse,
+} from '../constants/profile-options.response';
 
 @ApiTags('Profiles')
 @Controller('profiles')
@@ -56,7 +60,13 @@ export class ProfileController {
   }
 
   @Patch('me')
-  @ApiOperation({ summary: 'Update my profile' })
+  @ApiOperation({
+    summary: 'Update my profile',
+    description:
+      'Partial update. Includes the profile details (height, job, city, lifestyle, languages, ' +
+      'interests, looking for, star sign): null clears a scalar, null or [] clears a list. ' +
+      'religion and politics are rejected here (400): use PUT /profiles/me/sensitive/:field.',
+  })
   @ApiResponse({ status: 200, description: 'Profile updated successfully' })
   @ApiResponse({ status: 400, description: 'Validation error' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
@@ -66,6 +76,20 @@ export class ProfileController {
     @Body() updateProfileDto: UpdateProfileDto
   ) {
     return this.profileService.update(req.user.sub, updateProfileDto);
+  }
+
+  // Declared before ':id' so "options" is never parsed as a profile id.
+  @Get('options')
+  @ApiOperation({
+    summary: 'Option lists and limits for the profile details (keys only)',
+    description:
+      'Enums, interest/looking-for/language keys and limits for PATCH /profiles/me. Labels, ' +
+      'emoji and translations live in the mobile i18n files. `version` changes with any list.',
+  })
+  @ApiResponse({ status: 200, description: 'Option lists and limits' })
+  @ApiResponse({ status: 401, description: 'Unauthorized' })
+  getOptions(): ProfileOptionsResponse {
+    return buildProfileOptions();
   }
 
   @Get(':id')

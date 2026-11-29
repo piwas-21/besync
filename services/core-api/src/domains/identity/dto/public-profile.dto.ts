@@ -5,7 +5,7 @@
  * Mirrors the discovery profile shape: `id` is the user id (the id every other
  * endpoint - likes, signals, blocks, reports - keys on).
  *
- * Never exposed here: coordinates or any location, date of birth (age only),
+ * Never exposed here: coordinates or any location (only the coarse `distanceKm`), date of birth (age only),
  * routine patterns/hash, voice signature, voice-note/live-photo URLs, Spotify/music
  * DNA, ghosting flags, internal profile id, timestamps, account/verification
  * internals (only the derived `verified` badge).
@@ -17,6 +17,12 @@
  */
 
 import { isPhotoVerified, pickLeadPhoto } from '../services/photo-verification';
+import {
+  PUBLIC_DETAILS_SELECT,
+  toPublicProfileDetails,
+  type ProfileDetailsSource,
+  type PublicProfileDetails,
+} from './public-profile-details';
 
 export interface PublicProfilePhoto {
   /** Photo id: the target of a photo like (POST /discovery/like targetType photo). */
@@ -47,6 +53,10 @@ export interface PublicProfile {
   prompts: PublicPromptAnswer[];
   karmaScore: number;
   badges: string[];
+  /** Profile details v1 (T-114): only the keys that are set; `{}` when none. */
+  details: PublicProfileDetails;
+  /** Whole km, 0 = under 1 km, 100 = 100+ km. Absent when either position is unknown. */
+  distanceKm?: number;
 }
 
 /** Profile columns a public view needs (and nothing else). */
@@ -62,6 +72,7 @@ export const PUBLIC_PROFILE_SELECT = {
   gentlemanBadge: true,
   ladyBadge: true,
   badges: true,
+  ...PUBLIC_DETAILS_SELECT,
   photos: {
     orderBy: { order: 'asc' as const },
     // id + createdAt: needed to pick the lead photo the verified badge is bound to
@@ -133,7 +144,7 @@ export function toPublicPromptAnswer(row: {
   };
 }
 
-interface PublicProfileSource {
+interface PublicProfileSource extends ProfileDetailsSource {
   userId: string;
   displayName: string;
   dateOfBirth: Date;
@@ -179,7 +190,8 @@ function extractBadges(profile: PublicProfileSource): string[] {
 /** Build the public view of a profile loaded with {@link PUBLIC_PROFILE_SELECT}. */
 export function toPublicProfileView(
   profile: PublicProfileSource,
-  now: Date = new Date()
+  now: Date = new Date(),
+  distanceKm?: number
 ): PublicProfile {
   return {
     id: profile.userId,
@@ -197,5 +209,7 @@ export function toPublicProfileView(
     prompts: profile.prompts.map(toPublicPromptAnswer),
     karmaScore: Number(profile.karmaScore),
     badges: extractBadges(profile),
+    details: toPublicProfileDetails(profile),
+    ...(distanceKm === undefined ? {} : { distanceKm }),
   };
 }

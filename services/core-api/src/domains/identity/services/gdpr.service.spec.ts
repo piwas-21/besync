@@ -422,7 +422,7 @@ describe('GdprService', () => {
       const state = await service.getConsent('user-123');
 
       // one bounded read per consent type, never the whole history
-      expect(mockPrisma.consentRecord.findFirst).toHaveBeenCalledTimes(5);
+      expect(mockPrisma.consentRecord.findFirst).toHaveBeenCalledTimes(7);
       expect(mockPrisma.consentRecord.findFirst).toHaveBeenCalledWith({
         where: { userId: 'user-123', type: 'DATA_PROCESSING' },
         orderBy: { createdAt: 'desc' },
@@ -435,6 +435,43 @@ describe('GdprService', () => {
       expect(state.privacyPolicy).toEqual({ granted: true, version: '2026-01', recordedAt: old });
       expect(state.termsOfService).toBeNull();
       expect(state.marketingEmails).toBeNull();
+      // T-114: the special-category consents are part of the state (null = never answered)
+      expect(state.sensitiveReligion).toBeNull();
+      expect(state.sensitivePolitics).toBeNull();
+    });
+
+    it('reports a granted sensitive consent', async () => {
+      const at = new Date('2026-11-29');
+      mockPrisma.consentRecord.findFirst.mockImplementation(
+        async ({ where }: { where: { type: string } }) =>
+          where.type === 'SENSITIVE_POLITICS'
+            ? { type: 'SENSITIVE_POLITICS', granted: true, version: '2026-11', createdAt: at }
+            : null
+      );
+
+      const state = await service.getConsent('user-123');
+
+      expect(state.sensitivePolitics).toEqual({
+        granted: true,
+        version: '2026-11',
+        recordedAt: at,
+      });
+      expect(state.sensitiveReligion).toBeNull();
+    });
+  });
+
+  describe('recordConsent never writes the special-category types (T-114)', () => {
+    it('ignores sensitiveReligion / sensitivePolitics even if a caller passes them', async () => {
+      mockPrisma.consentRecord.createMany.mockResolvedValue({ count: 1 });
+
+      await service.recordConsent('user-123', {
+        privacyPolicy: true,
+        sensitiveReligion: true,
+        sensitivePolitics: true,
+      } as never);
+
+      const rows = mockPrisma.consentRecord.createMany.mock.calls[0][0].data as { type: string }[];
+      expect(rows.map((r) => r.type)).toEqual(['PRIVACY_POLICY']);
     });
   });
 });

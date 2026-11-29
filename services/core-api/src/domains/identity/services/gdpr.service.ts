@@ -18,9 +18,9 @@ import { DeletionReauthService } from './deletion-reauth.service';
 import { GdprExportService } from './gdpr-export.service';
 import {
   CONSENT_FIELDS,
-  ConsentField,
   ConsentState,
   CURRENT_CONSENT_VERSION,
+  RECORDABLE_CONSENT_FIELDS,
   summarizeConsent,
 } from './gdpr-consent';
 import { purgeDueAt, resolvePurgeAfterDays } from '../config/account-purge-config';
@@ -165,7 +165,7 @@ export class GdprService {
     const now = new Date();
     const version = consent.version ?? CURRENT_CONSENT_VERSION;
 
-    const answered = (Object.keys(CONSENT_FIELDS) as ConsentField[]).filter(
+    const answered = RECORDABLE_CONSENT_FIELDS.filter(
       (field) => typeof consent[field] === 'boolean'
     );
 

@@ -33,6 +33,12 @@ import {
   pickLeadPhoto,
   type LeadPhotoCandidate,
 } from '../../identity/services/photo-verification';
+import {
+  PUBLIC_DETAILS_SELECT,
+  toPublicProfileDetails,
+  type PublicProfileDetails,
+} from '../../identity/dto/public-profile-details';
+import { publicDistanceKm } from '../../../common/geo/distance';
 
 /** The profile fields the badge rules read (a Prisma profile row with photos and user). */
 interface BadgeSource {
@@ -80,7 +86,10 @@ export interface DiscoveryProfile {
   photos: { id: string; url: string; isPrimary: boolean; order: number }[];
   karmaScore: number;
   badges: string[];
-  distance?: number;
+  /** Profile details v1 (T-114): only the keys that are set; `{}` when none. */
+  details: PublicProfileDetails;
+  /** Whole km, 0 = under 1 km, 100 = 100+ km. Absent when either position is unknown. */
+  distanceKm?: number;
 }
 
 export interface DiscoveryResult {
@@ -107,10 +116,14 @@ export class DiscoveryService {
     const dailyLimit = isPremium ? PREMIUM_DAILY_PICKS : DEFAULT_DAILY_PICKS;
 
     // Get IDs to exclude: self, blocked, reported, already liked
-    const [blockedIds, reportedIds, likedIds] = await Promise.all([
+    const [blockedIds, reportedIds, likedIds, viewerPosition] = await Promise.all([
       this.getBlockedUserIds(userId),
       this.getReportedUserIds(userId),
       this.getLikedUserIds(userId),
+      this.prisma.profile.findUnique({
+        where: { userId },
+        select: { latitude: true, longitude: true },
+      }),
     ]);
 
     const excludeIds = new Set([userId, ...blockedIds, ...reportedIds, ...likedIds]);
@@ -126,7 +139,22 @@ export class DiscoveryService {
           profilePausedAt: null,
         },
       },
-      include: {
+      // Explicit allow-list: only these columns are loaded; coordinates are read for the coarse
+      // distance only and are never mapped into the response.
+      select: {
+        userId: true,
+        displayName: true,
+        dateOfBirth: true,
+        gender: true,
+        bio: true,
+        datingMode: true,
+        karmaScore: true,
+        gentlemanBadge: true,
+        ladyBadge: true,
+        badges: true,
+        latitude: true,
+        longitude: true,
+        ...PUBLIC_DETAILS_SELECT,
         photos: {
           orderBy: { order: 'asc' },
           // id + createdAt: needed to pick the lead photo the badge is bound to
@@ -149,22 +177,27 @@ export class DiscoveryService {
       ],
     });
 
-    const discoveryProfiles: DiscoveryProfile[] = profiles.map((p) => ({
-      id: p.userId,
-      displayName: p.displayName,
-      age: this.calculateAge(p.dateOfBirth),
-      gender: p.gender,
-      bio: p.bio,
-      datingMode: p.datingMode,
-      photos: p.photos.map((photo) => ({
-        id: photo.id,
-        url: photo.url,
-        isPrimary: photo.isPrimary,
-        order: photo.order,
-      })),
-      karmaScore: Number(p.karmaScore),
-      badges: this.extractBadges(p),
-    }));
+    const discoveryProfiles: DiscoveryProfile[] = profiles.map((p) => {
+      const distanceKm = publicDistanceKm(viewerPosition, p);
+      return {
+        id: p.userId,
+        displayName: p.displayName,
+        age: this.calculateAge(p.dateOfBirth),
+        gender: p.gender,
+        bio: p.bio,
+        datingMode: p.datingMode,
+        photos: p.photos.map((photo) => ({
+          id: photo.id,
+          url: photo.url,
+          isPrimary: photo.isPrimary,
+          order: photo.order,
+        })),
+        karmaScore: Number(p.karmaScore),
+        badges: this.extractBadges(p),
+        details: toPublicProfileDetails(p),
+        ...(distanceKm === undefined ? {} : { distanceKm }),
+      };
+    });
 
     const remainingPicks = Math.max(0, dailyLimit - likedIds.length);
 

@@ -71,6 +71,7 @@ describe('ProfileService', () => {
             profile: {
               findUnique: jest.fn(),
               findFirst: jest.fn(),
+              findMany: jest.fn().mockResolvedValue([]),
               create: jest.fn(),
               update: jest.fn(),
             },
@@ -423,6 +424,7 @@ describe('ProfileService', () => {
         ],
         karmaScore: 5.5,
         badges: ['gentleman', 'verified', 'early-adopter'],
+        details: {}, // T-114: no details set, no distance (positions unknown)
       });
     });
 
@@ -486,6 +488,15 @@ describe('ProfileService', () => {
       ]) {
         expect(args.select).not.toHaveProperty(key);
       }
+      // T-114: the details are selected explicitly, incl. the flags that gate religion/politics
+      expect(args.select).toMatchObject({
+        heightCm: true,
+        interests: true,
+        religion: true,
+        religionVisible: true,
+        politics: true,
+        politicsVisible: true,
+      });
     });
 
     it('should_accept_a_user_id_as_well_as_a_profile_id', async () => {

@@ -15,6 +15,7 @@ import { ScheduleModule } from '@nestjs/schedule';
 
 import { AuthController } from './controllers/auth.controller';
 import { ProfileController } from './controllers/profile.controller';
+import { ProfileSensitiveController } from './controllers/profile-sensitive.controller';
 import { ProfilePauseController } from './controllers/profile-pause.controller';
 import { PhoneController } from './controllers/phone.controller';
 import { SoulVerificationController } from './controllers/soul-verification.controller';
@@ -25,6 +26,7 @@ import { PromptsController } from './controllers/prompts.controller';
 import { AuthService } from './services/auth.service';
 import { UserService } from './services/user.service';
 import { ProfileService } from './services/profile.service';
+import { SensitiveProfileService } from './services/sensitive-profile.service';
 import { ProfilePauseService } from './services/profile-pause.service';
 import { SoulIdService } from './services/soul-id.service';
 import { EmailService } from './services/email.service';
@@ -69,6 +71,7 @@ import { assertJwtSecret, parseDurationSeconds, DEFAULT_ACCESS_TTL } from './con
   controllers: [
     AuthController,
     ProfileController,
+    ProfileSensitiveController,
     ProfilePauseController,
     PhoneController,
     SoulVerificationController,
@@ -80,6 +83,7 @@ import { assertJwtSecret, parseDurationSeconds, DEFAULT_ACCESS_TTL } from './con
     AuthService,
     UserService,
     ProfileService,
+    SensitiveProfileService,
     ProfilePauseService,
     SoulIdService,
     EmailService,
