@@ -8,6 +8,9 @@ jest.mock('expo-haptics', () => ({
   ImpactFeedbackStyle: { Medium: 'medium' },
 }));
 
+// Cold start: the first render in a fresh jest worker is slow when many workers compete for the CPU.
+jest.setTimeout(30000);
+
 const setup = (extra: Partial<React.ComponentProps<typeof ThreadComposer>> = {}) => {
   const onSend = jest.fn(async () => true);
   const onTyping = jest.fn();

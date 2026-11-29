@@ -1,6 +1,6 @@
 import React from 'react';
 import { Text, View } from 'react-native';
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, configure, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
 const mockPauseGet = jest.fn();
 const mockPauseSet = jest.fn();
@@ -23,6 +23,13 @@ import { useProfilePause } from '../../../hooks/useProfilePause';
 import { setLocaleForTests } from '../../../i18n';
 import { PauseToggle } from '../PauseToggle';
 import { PausedNotice } from '../PausedNotice';
+
+// Cold start: the first render in a fresh jest worker (RN, design system, i18n) can take several seconds
+// when many workers compete for the CPU, so the default 1 s waitFor and 5 s test limits are too tight.
+// Every wait here ends as soon as its condition holds; the larger limits only matter on a loaded machine.
+jest.setTimeout(30000);
+beforeAll(() => configure({ asyncUtilTimeout: 10000 }));
+afterAll(() => configure({ asyncUtilTimeout: 1000 }));
 
 const state = (paused: boolean) => ({ paused, pausedAt: paused ? '2026-11-29T10:00:00.000Z' : null });
 
@@ -76,7 +83,7 @@ afterEach(() => setLocaleForTests(null));
 describe('shared profile pause state', () => {
   it('reads once for two toggles and the notice together', async () => {
     render(<Scene />);
-    await waitFor(() => expect(screen.getAllByRole('switch')).toHaveLength(2), { timeout: 5000 });
+    await waitFor(() => expect(screen.getAllByRole('switch')).toHaveLength(2));
     expect(mockPauseGet).toHaveBeenCalledTimes(1);
     expect(screen.getAllByRole('switch').map((s) => s.props.value)).toEqual([true, true]);
   });
@@ -131,6 +138,30 @@ describe('shared profile pause state', () => {
       await Promise.resolve();
     });
     expect(mockPauseGet).toHaveBeenCalledTimes(1);
+  });
+
+  it('refresh() issues exactly one GET even with several consumers mounted after a failed read', async () => {
+    mockPauseGet.mockRejectedValueOnce(new Error('offline'));
+    const view = render(<Scene />);
+    await screen.findAllByText("We couldn't check this right now.");
+    view.rerender(<Scene more />);
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(screen.getAllByRole('button', { name: 'Try again' })).toHaveLength(3);
+
+    const before = mockPauseGet.mock.calls.length;
+    mockPauseGet.mockResolvedValueOnce(state(false));
+    await act(async () => {
+      fireEvent.press(screen.getAllByRole('button', { name: 'Try again' })[0]);
+    });
+    await waitFor(() => expect(screen.getAllByRole('switch')).toHaveLength(3));
+    expect(mockPauseGet.mock.calls.length - before).toBe(1);
+    // And nothing reads on its own afterwards.
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(mockPauseGet.mock.calls.length - before).toBe(1);
   });
 
   it('reads again after an unmount and remount of the provider (StrictMode shape)', async () => {

@@ -83,6 +83,21 @@ describe('a like refused while paused keeps its notes', () => {
     expect(mockLike).toHaveBeenCalledTimes(1);
   });
 
+  it('drops the draft when the sheet is closed with both notes emptied', async () => {
+    await likeWithNotes();
+    fireEvent.press(screen.getByRole('button', { name: 'Like Person 1' }));
+    fireEvent.changeText(screen.getByLabelText('Note to Person 1'), '');
+    fireEvent.changeText(screen.getByLabelText('Private note, only you see this'), '');
+    fireEvent.press(screen.getByRole('button', { name: 'Close' }));
+    expect(screen.queryByTestId('like-sheet')).toBeNull();
+
+    // Reopening shows no prefill: the emptied draft is gone, not reverted to the original notes.
+    fireEvent.press(screen.getByRole('button', { name: 'Like Person 1' }));
+    expect(screen.getByLabelText('Note to Person 1').props.value).toBe('');
+    expect(screen.getByLabelText('Private note, only you see this').props.value).toBe('');
+    expect(mockLike).toHaveBeenCalledTimes(1);
+  });
+
   it('opens empty on a different card', async () => {
     await likeWithNotes();
     await act(async () => {

@@ -1,6 +1,13 @@
 // Test harness, not a test: import it first so its jest.mock calls apply to the modules loaded after it.
 import React from 'react';
-import { render, screen } from '@testing-library/react-native';
+import { configure, render, screen } from '@testing-library/react-native';
+
+// Cold start: the first deck render in a fresh jest worker is slow when many workers compete for the CPU,
+// so every suite using this harness gets a generous test limit and findBy/waitFor window. Waits still end
+// as soon as their condition holds.
+jest.setTimeout(30000);
+beforeAll(() => configure({ asyncUtilTimeout: 10000 }));
+afterAll(() => configure({ asyncUtilTimeout: 1000 }));
 
 export const mockNavigate = jest.fn();
 export const mockGetFeed = jest.fn();
