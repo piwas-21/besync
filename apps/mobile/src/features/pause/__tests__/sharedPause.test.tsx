@@ -1,6 +1,6 @@
 import React from 'react';
 import { Text, View } from 'react-native';
-import { act, configure, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, configure, fireEvent, render, resetToDefaults, screen, waitFor } from '@testing-library/react-native';
 
 const mockPauseGet = jest.fn();
 const mockPauseSet = jest.fn();
@@ -25,11 +25,10 @@ import { PauseToggle } from '../PauseToggle';
 import { PausedNotice } from '../PausedNotice';
 
 // Cold start: the first render in a fresh jest worker (RN, design system, i18n) can take several seconds
-// when many workers compete for the CPU, so the default 1 s waitFor and 5 s test limits are too tight.
-// Every wait here ends as soon as its condition holds; the larger limits only matter on a loaded machine.
-jest.setTimeout(30000);
+// when many workers compete for the CPU, so the default 1 s waitFor window is too tight (the 30 s test limit
+// is the jest `testTimeout`). Every wait here ends as soon as its condition holds.
 beforeAll(() => configure({ asyncUtilTimeout: 10000 }));
-afterAll(() => configure({ asyncUtilTimeout: 1000 }));
+afterAll(() => resetToDefaults());
 
 const state = (paused: boolean) => ({ paused, pausedAt: paused ? '2026-11-29T10:00:00.000Z' : null });
 
