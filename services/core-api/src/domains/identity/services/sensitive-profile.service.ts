@@ -65,10 +65,12 @@ export class SensitiveProfileService {
 
     const columns = COLUMNS[field];
     const visible = dto.visible ?? false;
-    const consentedAt = new Date();
 
-    await this.prisma.$transaction(async (tx) => {
-      await this.assertProfile(tx, userId);
+    const consentedAt = await this.prisma.$transaction(async (tx) => {
+      await this.lockProfile(tx, userId);
+      // One timestamp, taken inside the lock: the consent row and the answer carry the same
+      // moment, and a later withdrawal always gets a later createdAt than this grant.
+      const consentedAt = new Date();
       await tx.consentRecord.create({
         data: {
           userId,
@@ -82,6 +84,7 @@ export class SensitiveProfileService {
         where: { userId },
         data: { [columns.value]: dto.value, [columns.visible]: visible },
       });
+      return consentedAt;
     });
 
     this.logger.log(`Sensitive field ${field} stored for user ${userId}`);
@@ -93,7 +96,7 @@ export class SensitiveProfileService {
     const columns = COLUMNS[field];
 
     await this.prisma.$transaction(async (tx) => {
-      const profile = await this.assertProfile(tx, userId);
+      const profile = await this.lockProfile(tx, userId);
       const stored = profile[columns.value] !== null || profile[columns.visible] === true;
       if (!stored) return; // never stored or already withdrawn: no extra history row
 
@@ -103,6 +106,7 @@ export class SensitiveProfileService {
           type: columns.consent,
           granted: false,
           version: CURRENT_CONSENT_VERSION,
+          createdAt: new Date(), // taken inside the lock, like the grant
         },
       });
       await tx.profile.update({
@@ -114,8 +118,14 @@ export class SensitiveProfileService {
     this.logger.log(`Sensitive field ${field} withdrawn for user ${userId}`);
   }
 
-  private async assertProfile(
-    tx: Pick<PrismaService, 'profile'>,
+  /**
+   * Lock the profile row for the rest of the transaction (same pattern as auth.service's
+   * token_version lock) and read what is stored. A concurrent PUT and DELETE of the same user
+   * therefore run one after the other: the newest consent record always matches the stored value.
+   * Throws the 404 when the user has no profile.
+   */
+  private async lockProfile(
+    tx: Pick<PrismaService, 'profile' | '$queryRaw'>,
     userId: string
   ): Promise<{
     religion: string | null;
@@ -123,6 +133,11 @@ export class SensitiveProfileService {
     politics: string | null;
     politicsVisible: boolean;
   }> {
+    const locked = await tx.$queryRaw<Array<{ one: number }>>`
+      SELECT 1 AS "one" FROM "profiles" WHERE "user_id" = ${userId}::uuid FOR UPDATE`;
+    if (locked.length === 0) {
+      throw new NotFoundException('Profile not found');
+    }
     const profile = await tx.profile.findUnique({
       where: { userId },
       select: { religion: true, religionVisible: true, politics: true, politicsVisible: true },

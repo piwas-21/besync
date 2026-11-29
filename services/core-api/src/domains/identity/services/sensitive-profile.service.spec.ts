@@ -12,6 +12,7 @@ const USER = 'user-1';
 
 function createPrisma() {
   const tx = {
+    $queryRaw: jest.fn().mockResolvedValue([{ one: 1 }]),
     profile: {
       findUnique: jest.fn(),
       update: jest.fn().mockResolvedValue({}),
@@ -115,7 +116,7 @@ describe('SensitiveProfileService', () => {
     });
 
     it('is a 404 without a profile and writes no consent record', async () => {
-      h.tx.profile.findUnique.mockResolvedValue(null);
+      h.tx.$queryRaw.mockResolvedValue([]);
 
       await expect(
         service.set(USER, 'religion', { consent: true, value: 'AGNOSTIC' })
@@ -150,6 +151,7 @@ describe('SensitiveProfileService', () => {
           type: ConsentType.SENSITIVE_POLITICS,
           granted: false,
           version: CURRENT_CONSENT_VERSION,
+          createdAt: expect.any(Date),
         },
       });
       expect(h.tx.profile.update).toHaveBeenCalledWith({
@@ -175,8 +177,64 @@ describe('SensitiveProfileService', () => {
     });
 
     it('is a 404 without a profile', async () => {
-      h.tx.profile.findUnique.mockResolvedValue(null);
+      h.tx.$queryRaw.mockResolvedValue([]);
       await expect(service.withdraw(USER, 'religion')).rejects.toThrow(NotFoundException);
+      expect(h.tx.consentRecord.create).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('row lock and timestamps (concurrent PUT / DELETE)', () => {
+    const lockSql = () => (h.tx.$queryRaw.mock.calls[0]![0] as readonly string[]).join('?');
+
+    it('set takes the profile row lock FIRST, then reads, inserts the consent row and updates', async () => {
+      await service.set(USER, 'religion', { consent: true, value: 'AGNOSTIC' });
+
+      expect(lockSql()).toMatch(/FROM "profiles" WHERE "user_id" = \?::uuid FOR UPDATE/);
+      expect(h.tx.$queryRaw.mock.calls[0]![1]).toBe(USER);
+      const order = (fn: jest.Mock) => fn.mock.invocationCallOrder[0]!;
+      expect(order(h.tx.$queryRaw)).toBeLessThan(order(h.tx.profile.findUnique));
+      expect(order(h.tx.profile.findUnique)).toBeLessThan(order(h.tx.consentRecord.create));
+      expect(order(h.tx.consentRecord.create)).toBeLessThan(order(h.tx.profile.update));
+    });
+
+    it('withdraw takes the profile row lock FIRST, then reads, inserts the consent row and updates', async () => {
+      h.tx.profile.findUnique.mockResolvedValue(stored({ religion: 'JEWISH' }));
+
+      await service.withdraw(USER, 'religion');
+
+      expect(lockSql()).toContain('FOR UPDATE');
+      const order = (fn: jest.Mock) => fn.mock.invocationCallOrder[0]!;
+      expect(order(h.tx.$queryRaw)).toBeLessThan(order(h.tx.profile.findUnique));
+      expect(order(h.tx.profile.findUnique)).toBeLessThan(order(h.tx.consentRecord.create));
+      expect(order(h.tx.consentRecord.create)).toBeLessThan(order(h.tx.profile.update));
+    });
+
+    it('withdraw of nothing stored still locks (then writes nothing)', async () => {
+      await service.withdraw(USER, 'politics');
+
+      expect(h.tx.$queryRaw).toHaveBeenCalledTimes(1);
+      expect(h.tx.consentRecord.create).not.toHaveBeenCalled();
+    });
+
+    it('both the granted and the withdrawn record carry an explicit createdAt from inside the transaction', async () => {
+      jest.useFakeTimers();
+      try {
+        jest.setSystemTime(new Date('2026-11-29T12:00:00.000Z'));
+        const granted = await service.set(USER, 'religion', { consent: true, value: 'AGNOSTIC' });
+        expect(h.tx.consentRecord.create.mock.calls[0]![0].data.createdAt).toEqual(
+          new Date('2026-11-29T12:00:00.000Z')
+        );
+        expect(granted.consentedAt).toEqual(new Date('2026-11-29T12:00:00.000Z'));
+
+        jest.setSystemTime(new Date('2026-11-29T12:00:05.000Z'));
+        h.tx.profile.findUnique.mockResolvedValue(stored({ religion: 'AGNOSTIC' }));
+        await service.withdraw(USER, 'religion');
+        const withdrawn = h.tx.consentRecord.create.mock.calls[1]![0].data;
+        expect(withdrawn.granted).toBe(false);
+        expect(withdrawn.createdAt).toEqual(new Date('2026-11-29T12:00:05.000Z'));
+      } finally {
+        jest.useRealTimers();
+      }
     });
   });
 

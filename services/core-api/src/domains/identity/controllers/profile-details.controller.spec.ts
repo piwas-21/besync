@@ -8,11 +8,17 @@ import 'reflect-metadata';
 import { ValidationPipe } from '@nestjs/common';
 import { FastifyAdapter, NestFastifyApplication } from '@nestjs/platform-fastify';
 import { Test } from '@nestjs/testing';
-import { ProfileController } from './profile.controller';
+import { ProfileController, PROFILE_VIEW_RATE_LIMIT } from './profile.controller';
 import { ProfileSensitiveController } from './profile-sensitive.controller';
 import { ProfileService } from '../services/profile.service';
 import { SensitiveProfileService } from '../services/sensitive-profile.service';
 import { JwtAuthGuard } from '../guards/jwt-auth.guard';
+import { Reflector } from '@nestjs/core';
+import { ThrottlerException } from '@nestjs/throttler';
+import { UserThrottlerGuard } from '../../safety/guards/user-throttler.guard';
+import { RedisService } from '../../../common/redis/redis.service';
+import { SlidingWindowService } from '../../../common/redis/sliding-window.service';
+import { createMockRedisService } from '../../../common/redis/testing/mock-redis';
 
 const VIEWER = 'viewer-1';
 const UUID = '550e8400-e29b-41d4-a716-446655440000';
@@ -33,6 +39,8 @@ describe('Profile details routes (T-114)', () => {
       providers: [
         { provide: ProfileService, useValue: profileService },
         { provide: SensitiveProfileService, useValue: sensitiveService },
+        { provide: RedisService, useFactory: () => createMockRedisService() },
+        SlidingWindowService,
       ],
     })
       .overrideGuard(JwtAuthGuard)
@@ -96,6 +104,39 @@ describe('Profile details routes (T-114)', () => {
 
       const bad = await app.inject({ method: 'GET', url: '/profiles/not-a-uuid' });
       expect(bad.statusCode).toBe(400);
+    });
+  });
+
+  describe('per-user rate limit on GET /profiles/:id', () => {
+    const context = (sub: string) =>
+      ({
+        getHandler: () => ProfileController.prototype.getProfile,
+        getClass: () => ProfileController,
+        switchToHttp: () => ({
+          getRequest: () => ({ user: { sub } }),
+          getResponse: () => ({ header: jest.fn() }),
+        }),
+      }) as never;
+
+    it('is a modest 100 views per 10 minutes per user, and the route is wired to it', async () => {
+      expect(PROFILE_VIEW_RATE_LIMIT).toMatchObject({ limit: 100, ttl: 10 * 60 * 1000 });
+
+      const guard = new UserThrottlerGuard(
+        new Reflector(),
+        new SlidingWindowService(createMockRedisService())
+      );
+      for (let i = 0; i < PROFILE_VIEW_RATE_LIMIT.limit; i++) {
+        await expect(guard.canActivate(context('user-a'))).resolves.toBe(true);
+      }
+      // read from the real handler's metadata: the 101st view is throttled, another user is not
+      await expect(guard.canActivate(context('user-a'))).rejects.toThrow(ThrottlerException);
+      await expect(guard.canActivate(context('user-b'))).resolves.toBe(true);
+    });
+
+    it('only the profile view carries the limit, not GET /profiles/options', () => {
+      const guardsOf = (handler: unknown) => Reflect.getMetadata('__guards__', handler as object);
+      expect(guardsOf(ProfileController.prototype.getProfile)).toContain(UserThrottlerGuard);
+      expect(guardsOf(ProfileController.prototype.getOptions)).toBeUndefined();
     });
   });
 

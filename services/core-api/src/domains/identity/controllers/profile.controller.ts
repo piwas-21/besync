@@ -22,6 +22,7 @@ import {
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth, ApiResponse, ApiParam } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../guards/jwt-auth.guard';
+import { UserRateLimit, type UserRateLimitOptions } from '../../safety/guards/user-throttler.guard';
 import type { AuthenticatedRequest } from '../types/authenticated-request';
 import { ProfileService } from '../services/profile.service';
 import { CreateProfileDto } from '../dto/create-profile.dto';
@@ -31,6 +32,17 @@ import {
   buildProfileOptions,
   type ProfileOptionsResponse,
 } from '../constants/profile-options.response';
+
+/**
+ * Viewing other people's profiles, per user. Modest on purpose: browsing needs a few dozen views
+ * an hour, while probing a profile's position (T-114: the public distance depends on the viewer's
+ * own stored position) needs many. Failed lookups (400/404) do not count.
+ */
+export const PROFILE_VIEW_RATE_LIMIT: UserRateLimitOptions = {
+  name: 'profile-view',
+  limit: 100,
+  ttl: 10 * 60 * 1000,
+};
 
 @ApiTags('Profiles')
 @Controller('profiles')
@@ -93,6 +105,7 @@ export class ProfileController {
   }
 
   @Get(':id')
+  @UserRateLimit(PROFILE_VIEW_RATE_LIMIT)
   @ApiOperation({ summary: 'Get user profile by ID (public view)' })
   @ApiParam({ name: 'id', description: 'Profile ID or user ID (UUID)' })
   @ApiResponse({ status: 200, description: 'Public profile retrieved successfully' })
