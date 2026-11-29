@@ -379,7 +379,8 @@ export class DiscoveryService {
         toUserId: userId,
         expiresAt: { gt: new Date() },
         fromUserId: { notIn: blockedIds },
-        fromUser: { accountStatus: 'ACTIVE', deletedAt: null },
+        // T-075: a paused sender's pending likes are hidden (not deleted) until they resume
+        fromUser: { accountStatus: 'ACTIVE', deletedAt: null, profilePausedAt: null },
       },
       select: {
         id: true,

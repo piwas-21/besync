@@ -668,11 +668,24 @@ describe('SyncSignalService', () => {
       expect(args.where.fromUser).toEqual({
         accountStatus: 'ACTIVE',
         deletedAt: null,
+        profilePausedAt: null,
         // the sender blocked the receiver
         blocks: { none: { blockedUserId: userId } },
         // the receiver blocked the sender
         blockedBy: { none: { blockerUserId: userId } },
       });
+    });
+
+    it('hides a paused sender via the query only; nothing is deleted, so resuming restores it (T-075)', async () => {
+      mockPrismaService.syncSignal.findMany.mockResolvedValue([]);
+
+      await service.getReceivedSignals(userId);
+      await service.getReceivedSignals(userId); // after the sender resumed: same query, no state
+
+      for (const call of mockPrismaService.syncSignal.findMany.mock.calls) {
+        expect(call[0].where.fromUser.profilePausedAt).toBeNull();
+      }
+      expect(mockPrismaService.syncSignal.create).not.toHaveBeenCalled();
     });
 
     it('bounds the read: newest first, default 100, explicit limit honoured', async () => {

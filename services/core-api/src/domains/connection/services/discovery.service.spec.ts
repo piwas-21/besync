@@ -651,6 +651,23 @@ describe('DiscoveryService', () => {
         expect(JSON.stringify(result)).not.toContain('privateNote');
       });
 
+      it('leaves a paused liker out of received likes without deleting anything (T-075)', async () => {
+        mockPrisma.block.findMany.mockResolvedValue([]);
+        mockPrisma.like.findMany.mockResolvedValue([]);
+
+        await service.getReceivedLikes('user-me');
+        await service.getReceivedLikes('user-me'); // after the liker resumed: same filter
+
+        for (const call of mockPrisma.like.findMany.mock.calls) {
+          expect(call[0].where.fromUser).toEqual({
+            accountStatus: 'ACTIVE',
+            deletedAt: null,
+            profilePausedAt: null,
+          });
+        }
+        expect(mockPrisma.like.upsert).not.toHaveBeenCalled();
+      });
+
       it('sent likes include the private note for the liker', async () => {
         mockPrisma.like.findMany.mockResolvedValue([
           {

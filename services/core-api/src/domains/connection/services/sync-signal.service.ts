@@ -243,6 +243,8 @@ export class SyncSignalService {
         fromUser: {
           accountStatus: 'ACTIVE',
           deletedAt: null,
+          // T-075: a paused sender's pending signals are hidden (not deleted) until they resume
+          profilePausedAt: null,
           // sender blocked the receiver
           blocks: { none: { blockedUserId: userId } },
           // receiver blocked the sender
