@@ -38,6 +38,7 @@ const mockUser = {
   lastLoginAt: null,
   deletedAt: null,
   purgeStartedAt: null,
+  profilePausedAt: null,
   hasPassword: true,
   tokenVersion: 0,
   googleSub: null,

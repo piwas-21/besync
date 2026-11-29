@@ -1,4 +1,4 @@
-import { getApiErrorCode, isYourTurnLimit } from '../apiError';
+import { getApiErrorCode, isProfilePaused, isYourTurnLimit } from '../apiError';
 
 const apiError = (status: number, data: unknown) => ({ response: { status, data } });
 
@@ -40,5 +40,21 @@ describe('isYourTurnLimit', () => {
     expect(isYourTurnLimit(apiError(400, { code: 'YOUR_TURN_LIMIT' }))).toBeNull();
     expect(isYourTurnLimit(new Error('network'))).toBeNull();
     expect(isYourTurnLimit(undefined)).toBeNull();
+  });
+});
+
+describe('isProfilePaused', () => {
+  it('is true for the 409 PROFILE_PAUSED', () => {
+    expect(isProfilePaused(apiError(409, { code: 'PROFILE_PAUSED' }))).toBe(true);
+  });
+
+  it.each([
+    apiError(404, { code: 'PROFILE_PAUSED' }),
+    apiError(409, { code: 'YOUR_TURN_LIMIT' }),
+    apiError(409, {}),
+    new Error('x'),
+    null,
+  ])('is false for %p', (err) => {
+    expect(isProfilePaused(err)).toBe(false);
   });
 });

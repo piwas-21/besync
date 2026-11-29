@@ -22,7 +22,7 @@ import {
 interface ViewableProfile {
   id: string;
   userId: string;
-  user: { accountStatus: string; deletedAt: Date | null } | null;
+  user: { accountStatus: string; deletedAt: Date | null; profilePausedAt?: Date | null } | null;
 }
 
 @Injectable()
@@ -166,7 +166,7 @@ export class ProfileService {
       select: {
         id: true,
         userId: true,
-        user: { select: { accountStatus: true, deletedAt: true } },
+        user: { select: { accountStatus: true, deletedAt: true, profilePausedAt: true } },
       },
     });
 
@@ -204,6 +204,21 @@ export class ProfileService {
     if (block) {
       throw new NotFoundException('Profile not found');
     }
+
+    // T-075: a paused profile is only visible to its owner and to people it is matched with;
+    // everyone else gets the same 404 as for an unavailable profile.
+    if (profile.user.profilePausedAt && !(await this.isMatched(viewerId, profile.userId))) {
+      throw new NotFoundException('Profile not found');
+    }
+  }
+
+  private async isMatched(viewerId: string, ownerId: string): Promise<boolean> {
+    const [user1Id, user2Id] = [viewerId, ownerId].map((id) => id.toLowerCase()).sort();
+    const match = await this.prisma.match.findFirst({
+      where: { user1Id, user2Id, status: { in: ['ACTIVE', 'UNMATCHED'] } },
+      select: { id: true },
+    });
+    return match !== null;
   }
 
   /**

@@ -799,6 +799,30 @@ describe('ChatService', () => {
       expect(create).not.toHaveBeenCalled();
     });
 
+    it('keeps chat send and read working when one participant has a paused profile (T-075)', async () => {
+      const findMany = (prisma as unknown as { user: { findMany: jest.Mock } }).user.findMany;
+      jest.spyOn(prisma.conversation, 'findUnique').mockResolvedValue(mockConversation as never);
+      jest.spyOn(prisma.message, 'create').mockResolvedValue(mockMessage as never);
+      jest.spyOn(prisma.conversation, 'update').mockResolvedValue(mockConversation as never);
+      jest.spyOn(prisma.message, 'findMany').mockResolvedValue([mockMessage] as never);
+      findMany.mockResolvedValue([
+        { id: mockUserId, accountStatus: 'ACTIVE', profilePausedAt: new Date() },
+        { id: mockOtherUserId, accountStatus: 'ACTIVE', profilePausedAt: null },
+      ]);
+
+      for (const sender of [mockUserId, mockOtherUserId]) {
+        await expect(
+          service.sendMessage(sender, { conversationId: mockConversationId, content: 'hi' })
+        ).resolves.toHaveProperty('id');
+        await expect(service.getMessages(sender, mockConversationId)).resolves.toHaveLength(1);
+      }
+      // The access check reads account status only; a pause can never be consulted there.
+      expect(findMany.mock.calls[0][0].select).toEqual({
+        id: true,
+        accountStatus: true,
+      });
+    });
+
     it.each(['SUSPENDED', 'BANNED', 'DELETED'])(
       'should_refuse_send_when_other_participant_is_%s',
       async (accountStatus) => {
