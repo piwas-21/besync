@@ -1,11 +1,12 @@
+// design: tokens-only
 /**
  * BeSync Root Navigator
- * Switches between Auth and Main stacks based on auth state
+ * Switches between Auth and Main stacks based on auth state. Header colours come from the theme.
  */
 
 import React, { useEffect, useState, useSyncExternalStore } from 'react';
 import { NavigationContainer } from '@react-navigation/native';
-import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { createNativeStackNavigator, type NativeStackNavigationOptions } from '@react-navigation/native-stack';
 import { View, ActivityIndicator, StyleSheet, Platform } from 'react-native';
 import { useAuth } from '../contexts/AuthContext';
 import { AuthStack } from './AuthStack';
@@ -25,14 +26,29 @@ import { VerificationScreen } from '../screens/verification/VerificationScreen';
 import { RootStackParamList } from './types';
 import { navigationRef } from './navigationRef';
 import { PushTapHandler } from './PushTapHandler';
-import { COLORS } from '../constants';
+import { useTheme, type ColorRoles } from '../design';
+import { t, type TranslationKey } from '../i18n';
 import { isUpdateRequired, subscribeUpdateRequired } from '../api/appVersion';
 import { UpdateRequiredScreen } from '../screens/UpdateRequiredScreen';
 
 const Stack = createNativeStackNavigator<RootStackParamList>();
 
+/** A visible header on the theme surface: used by every screen that shows a title bar. */
+const stackHeader = (
+  colors: ColorRoles,
+  title: TranslationKey,
+  extra: NativeStackNavigationOptions = {},
+): NativeStackNavigationOptions => ({
+  headerShown: true,
+  headerTitle: t(title),
+  headerStyle: { backgroundColor: colors.bg },
+  headerTintColor: colors.text,
+  ...extra,
+});
+
 export const RootNavigator: React.FC = () => {
   const { isAuthenticated, isRestoring } = useAuth();
+  const { colors } = useTheme();
   const [isNavigationReady, setIsNavigationReady] = useState(false);
   const updateRequired = useSyncExternalStore(subscribeUpdateRequired, isUpdateRequired);
 
@@ -49,8 +65,8 @@ export const RootNavigator: React.FC = () => {
   // Show loading screen only while the stored session is being restored at app start
   if (isRestoring) {
     return (
-      <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color={COLORS.primary} />
+      <View style={[styles.loadingContainer, { backgroundColor: colors.bg }]}>
+        <ActivityIndicator size="large" color={colors.primary} />
       </View>
     );
   }
@@ -64,65 +80,31 @@ export const RootNavigator: React.FC = () => {
         {isAuthenticated ? (
           <>
             <Stack.Screen name="Main" component={MainTabs} />
-            <Stack.Screen 
-              name="Vault" 
+            <Stack.Screen
+              name="Vault"
               component={VaultScreen}
-              options={{
-                headerShown: true,
-                headerTitle: 'The Vault',
-                headerStyle: { backgroundColor: COLORS.background },
-                headerTintColor: COLORS.textPrimary,
-                presentation: 'modal',
-              }}
-            />
-            <Stack.Screen 
-              name="EditProfile" 
-              component={EditProfileScreen}
-              options={{
-                headerShown: false,
-                presentation: 'modal',
-              }}
-            />
-            <Stack.Screen 
-              name="EditPrompts" 
-              component={EditPromptsScreen}
-              options={{
-                headerShown: true,
-                headerTitle: 'My Prompts',
-                headerStyle: { backgroundColor: COLORS.background },
-                headerTintColor: COLORS.textPrimary,
-                presentation: 'modal',
-              }}
+              options={stackHeader(colors, 'nav.vault', { presentation: 'modal' })}
             />
             <Stack.Screen
-              name="Settings"
-              component={SettingsScreen}
-              options={{
-                headerShown: true,
-                headerTitle: 'Settings',
-                headerStyle: { backgroundColor: COLORS.background },
-                headerTintColor: COLORS.textPrimary,
-              }}
+              name="EditProfile"
+              component={EditProfileScreen}
+              options={{ headerShown: false, presentation: 'modal' }}
             />
+            <Stack.Screen
+              name="EditPrompts"
+              component={EditPromptsScreen}
+              options={stackHeader(colors, 'nav.editPrompts', { presentation: 'modal' })}
+            />
+            <Stack.Screen name="Settings" component={SettingsScreen} options={stackHeader(colors, 'nav.settings')} />
             <Stack.Screen
               name="BlockedUsers"
               component={BlockedUsersScreen}
-              options={{
-                headerShown: true,
-                headerTitle: 'Blocked users',
-                headerStyle: { backgroundColor: COLORS.background },
-                headerTintColor: COLORS.textPrimary,
-              }}
+              options={stackHeader(colors, 'nav.blockedUsers')}
             />
             <Stack.Screen
               name="SyncSignals"
               component={SyncSignalsScreen}
-              options={{
-                headerShown: true,
-                headerTitle: 'Sync Signals',
-                headerStyle: { backgroundColor: COLORS.background },
-                headerTintColor: COLORS.textPrimary,
-              }}
+              options={stackHeader(colors, 'nav.syncSignals')}
             />
             <Stack.Screen name="Premium" component={PremiumScreen} options={{ presentation: 'modal' }} />
             <Stack.Screen name="Terms" component={TermsOfServiceScreen} />
@@ -131,22 +113,12 @@ export const RootNavigator: React.FC = () => {
             <Stack.Screen
               name="PublicProfile"
               component={PublicProfileScreen}
-              options={{
-                headerShown: true,
-                headerTitle: 'Profile',
-                headerStyle: { backgroundColor: COLORS.background },
-                headerTintColor: COLORS.textPrimary,
-              }}
+              options={stackHeader(colors, 'nav.publicProfile')}
             />
             <Stack.Screen
               name="Verification"
               component={VerificationScreen}
-              options={{
-                headerShown: true,
-                headerTitle: 'Verification',
-                headerStyle: { backgroundColor: COLORS.background },
-                headerTintColor: COLORS.textPrimary,
-              }}
+              options={stackHeader(colors, 'nav.verification')}
             />
           </>
         ) : (
@@ -160,7 +132,6 @@ export const RootNavigator: React.FC = () => {
 const styles = StyleSheet.create({
   loadingContainer: {
     flex: 1,
-    backgroundColor: COLORS.background,
     justifyContent: 'center',
     alignItems: 'center',
   },

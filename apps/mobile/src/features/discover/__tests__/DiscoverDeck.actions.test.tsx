@@ -11,6 +11,7 @@ import {
   mockUseSubscription,
   renderDeck,
 } from './deckHarness';
+import { ToastProvider } from '../../../design';
 import { DiscoverDeck } from '../DiscoverDeck';
 import { track } from '../../../services/analytics';
 import { subscribeUserBlocked } from '../../../services/safetyEvents';
@@ -85,6 +86,29 @@ describe('safety overflow', () => {
     expect(track).toHaveBeenCalledWith('block_submitted');
     expect(seen).toHaveBeenCalledWith('1');
     expect(await screen.findByLabelText('Person 2 photo 1')).toBeTruthy();
+  });
+
+  it('a failed block shows a toast (not an Alert) and keeps the sheet open to retry', async () => {
+    mockBlockUser.mockRejectedValue(new Error('offline'));
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    render(
+      <ToastProvider>
+        <DiscoverDeck />
+      </ToastProvider>,
+    );
+    await screen.findByTestId('profile-story');
+    fireEvent.press(screen.getByRole('button', { name: 'More options' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Block Person 1' }));
+    await act(async () => {
+      await alert.mock.calls[0]![2]!.find((b) => b.text === 'Block')!.onPress!();
+    });
+
+    expect(alert).toHaveBeenCalledTimes(1);
+    expect(await screen.findByText('Failed to block user. Please try again.')).toBeTruthy();
+    expect(screen.getByTestId('safety-overflow-sheet')).toBeTruthy();
+    expect(track).not.toHaveBeenCalledWith('block_submitted');
+    // Still on the same person.
+    expect(screen.getByLabelText('Person 1 photo 1')).toBeTruthy();
   });
 
   it('drops a card blocked elsewhere (safety event)', async () => {

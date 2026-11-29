@@ -3,7 +3,20 @@ import { AccessibilityInfo, Modal } from 'react-native';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import * as Haptics from 'expo-haptics';
 import { withSpring } from 'react-native-reanimated';
-import { Badge, Button, Card, Chip, EmptyState, Icon, PressableScale, Sheet, Skeleton, Text, ThemeProvider, useTheme } from '..';
+import {
+  Badge,
+  Button,
+  Card,
+  Chip,
+  EmptyState,
+  Icon,
+  PressableScale,
+  Sheet,
+  Skeleton,
+  Text,
+  ThemeProvider,
+  useTheme,
+} from '..';
 
 jest.mock('react-native-reanimated', () => {
   const actual = jest.requireActual('react-native-reanimated');
@@ -263,4 +276,3 @@ describe('theme and reduce motion', () => {
     expect(Haptics.selectionAsync).toHaveBeenCalled();
   });
 });
-

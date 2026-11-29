@@ -1,12 +1,12 @@
 /**
- * Report / block from the chat thread (moved unchanged out of ChatThreadScreen): the confirm
- * dialog, one block request at a time, the shared safety event and the analytics event.
+ * Report / block from the chat thread (moved out of ChatThreadScreen): the report form, and the
+ * shared block flow (useBlockUser: confirm, one request at a time, safety event, analytics, toast).
  */
 
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert } from 'react-native';
-import { safetyApi, getSafetyErrorMessage } from '../../api/safety';
-import { track } from '../../services/analytics';
+import { useCallback, useEffect, useState } from 'react';
+import { useToast } from '../../design';
+import { t } from '../../i18n';
+import { useBlockUser } from '../safety/useBlockUser';
 import { emitUserBlocked, isUserBlocked, subscribeUserBlocked } from '../../services/safetyEvents';
 
 export type SafetyAction = 'report' | 'block';
@@ -14,7 +14,8 @@ export type SafetyAction = 'report' | 'block';
 export function useThreadSafety(otherUserId: string | null | undefined, otherUserName: string) {
   const [reportOpen, setReportOpen] = useState(false);
   const [safetyBlocked, setSafetyBlocked] = useState(() => !!otherUserId && isUserBlocked(otherUserId));
-  const blockInFlight = useRef(false);
+  const { confirmBlock: block } = useBlockUser();
+  const toast = useToast();
 
   // Blocked/reported elsewhere (e.g. from the public profile screen) while this thread is open.
   useEffect(() => {
@@ -25,47 +26,19 @@ export function useThreadSafety(otherUserId: string | null | undefined, otherUse
   }, [otherUserId]);
 
   const confirmBlock = useCallback(() => {
-    if (!otherUserId) return;
-    Alert.alert(
-      'Block User',
-      `Block ${otherUserName}? They won't be able to see your profile or contact you. You can unblock them in Settings.`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Block',
-          style: 'destructive',
-          onPress: async () => {
-            if (blockInFlight.current) return;
-            blockInFlight.current = true;
-            try {
-              await safetyApi.blockUser(otherUserId);
-              track('block_submitted');
-              emitUserBlocked(otherUserId);
-              setSafetyBlocked(true);
-            } catch (err) {
-              Alert.alert(
-                'Error',
-                getSafetyErrorMessage(err, 'Failed to block user. Please try again.')
-              );
-            } finally {
-              blockInFlight.current = false;
-            }
-          },
-        },
-      ]
-    );
-  }, [otherUserId, otherUserName]);
+    if (otherUserId) block(otherUserId, otherUserName, () => setSafetyBlocked(true));
+  }, [block, otherUserId, otherUserName]);
 
   const onSafetyAction = useCallback(
     (action: SafetyAction) => {
       if (!otherUserId) {
-        Alert.alert('Error', 'Could not identify this user. Please try again later.');
+        toast.show({ message: t('safety.unknownUser'), tone: 'error' });
         return;
       }
       if (action === 'report') setReportOpen(true);
       else confirmBlock();
     },
-    [otherUserId, confirmBlock]
+    [otherUserId, confirmBlock, toast]
   );
 
   const onReported = useCallback(() => {

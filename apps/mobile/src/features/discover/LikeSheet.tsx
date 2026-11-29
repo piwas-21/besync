@@ -5,6 +5,7 @@ import type { LikeContent } from '../../api/discover';
 import { Button, Card, Sheet, Text, useTheme } from '../../design';
 import { checkKindness } from '../coach/kindness';
 import { getCoachMessage } from '../coach/messages';
+import { getLocale } from '../../i18n';
 import { NoteInput } from './NoteInput';
 import {
   NOTE_MAX,
@@ -106,10 +107,10 @@ export function LikeSheet({ visible, target, name, onClose, onSubmit }: Props) {
   const send = async () => {
     if (submitting) return;
     if (!confirmed) {
-      const verdict = checkKindness(note, 'en');
+      const verdict = checkKindness(note, getLocale());
       if (verdict.nudge && verdict.reason) {
         setWarnedNote(note);
-        setWarning(getCoachMessage(`coach.kindness.${verdict.reason}`, 'en'));
+        setWarning(getCoachMessage(`coach.kindness.${verdict.reason}`, getLocale()));
         return;
       }
     }
