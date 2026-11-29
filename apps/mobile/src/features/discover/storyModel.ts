@@ -1,5 +1,6 @@
 import type { DiscoveryProfile } from '../../api/discover';
 import type { PublicProfile, PublicProfilePrompt } from '../../api/profile';
+import type { PublicProfileDetails } from '../profileDetails/types';
 
 export interface StoryPhotoData {
   /** Needed for a photo like; absent on servers that predate T-069. */
@@ -19,6 +20,10 @@ export interface StoryProfile {
   /** Primary photo first, the rest by order. */
   photos: readonly StoryPhotoData[];
   prompts: readonly PublicProfilePrompt[];
+  /** Profile details v1; `{}` on a server that predates them. */
+  details: PublicProfileDetails;
+  /** Rounded public distance (0 = under 1 km, 100 = 100+); null when the server sent none. */
+  distanceKm: number | null;
 }
 
 export type StoryItem =
@@ -54,6 +59,8 @@ export function toStoryProfile(feed: DiscoveryProfile, detail: PublicProfile | n
     badges: source.badges,
     photos: orderPhotos(source.photos),
     prompts: detail ? [...detail.prompts].sort((a, b) => a.order - b.order) : [],
+    details: { ...(source.details ?? feed.details ?? {}) },
+    distanceKm: source.distanceKm ?? feed.distanceKm ?? null,
   };
 }
 
@@ -68,6 +75,8 @@ export function toPublicStoryProfile(profile: PublicProfile): StoryProfile {
     badges: profile.badges,
     photos: orderPhotos(profile.photos),
     prompts: [...profile.prompts].sort((a, b) => a.order - b.order),
+    details: { ...(profile.details ?? {}) },
+    distanceKm: profile.distanceKm ?? null,
   };
 }
 

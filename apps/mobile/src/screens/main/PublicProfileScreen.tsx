@@ -2,8 +2,8 @@
 /**
  * BeSync Public Profile Screen
  *
- * Read-only view of another user's profile (GET /profiles/:id, public DTO: no
- * location, no distance; prompts are included in that response), shown as the same story
+ * Read-only view of another user's profile (GET /profiles/:id, public DTO: no exact
+ * location, only the rounded distanceKm and profile details; prompts are included in that response), shown as the same story
  * as Discover but without like or pass. Offers Report and Block. 404 (missing, inactive or
  * blocked either way) shows a calm "no longer available" state.
  */
