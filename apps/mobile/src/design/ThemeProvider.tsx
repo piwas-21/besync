@@ -22,17 +22,35 @@ function useA11yFlag(read: () => Promise<boolean>, event: A11yEvent): boolean {
         if (active) setValue(v);
       })
       .catch(() => undefined);
-    const sub = AccessibilityInfo.addEventListener(event, setValue);
+    let sub: { remove: () => void } | undefined;
+    try {
+      sub = AccessibilityInfo.addEventListener(event, setValue);
+    } catch {
+      sub = undefined; // event not supported on this platform (e.g. web)
+    }
     return () => {
       active = false;
-      sub.remove();
+      sub?.remove();
     };
   }, [read, event]);
   return value;
 }
 
-const readReduceMotion = () => AccessibilityInfo.isReduceMotionEnabled();
-const readReduceTransparency = () => AccessibilityInfo.isReduceTransparencyEnabled();
+/**
+ * Not every platform implements every setting (react-native-web has no Reduce Transparency):
+ * a missing reader means "off", never a crash of the whole tree.
+ */
+function safeRead(reader: (() => Promise<boolean>) | undefined): Promise<boolean> {
+  if (typeof reader !== 'function') return Promise.resolve(false);
+  try {
+    return reader.call(AccessibilityInfo);
+  } catch {
+    return Promise.resolve(false);
+  }
+}
+
+const readReduceMotion = () => safeRead(AccessibilityInfo.isReduceMotionEnabled);
+const readReduceTransparency = () => safeRead(AccessibilityInfo.isReduceTransparencyEnabled);
 
 export function ThemeProvider({ scheme = 'system', fontsReady = false, children }: Props) {
   const system = useColorScheme();
