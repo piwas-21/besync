@@ -98,10 +98,14 @@
 | T-090 | Remaining literal English copy outside T-082: ErrorBoundary, SettingRow, MessageBubble, VoicePromptBubble, services/purchases.ts errors, features/dates/dateCopy.ts, ChatScreen/ChatThreadScreen/PublicProfileScreen fallbacks → t() EN/NL; global jest mock for @expo/vector-icons to silence Icon act() warnings (overlaps T-083) | S | — | planned | — | — | — | docs/tasks/T-082.md |
 | T-095 | Test infra (core-api): phone.controller.spec and soul-verification.controller.spec (Fastify app built per test, many inject calls) time out at 5 s when 3 identity jest runs run at once (seen in T-077 stress run; green in normal and mobile-parallel runs). Share one app per describe or raise those tests' timeout | S | — | planned | — | — | — | — |
 | T-096 | T-077 follow-ups (reviewer MINORs): auth.service.spec backoff-count test restores its compare spy only after its assertion passes (try/finally or afterEach restoreAllMocks); 4 unknown-email login tests still run one real cost-12 dummy compare (~350 ms idle) — stub where the dummy hash is not asserted; fast-bcrypt caps only a numeric cost (a future `hash(pw, genSalt(12))` would bypass it) | S | — | planned | — | — | — | — |
-## Next session (2026-11-30)
+## Next session (written 2026-11-29)
 
-- State: `develop` local only, nothing pushed. T-074 and T-080 are merged and verified (mobile tsc, test:ci 937/937 and knip all exit 0). Both sessions are archived.
-- Next: T-082 merged (152f20d + constants cleanup). T-077 + T-078 merged (b44e692). Still planned: T-083, T-085, T-088, T-089, T-090, T-095, T-096.
+- State: `develop` local only, nothing pushed, no PR. Verified on `develop` at 39d6d7d by the orchestrator: mobile `tsc --noEmit` 0, `pnpm test:ci` 1071/1071 (90 suites) 0, `knip` 0; core-api build 0, lint:check 0, identity tests 888/888 0. Merged today: T-074, T-080, T-077 + T-078 (b44e692), T-082 (A 2fe6a05, C 714895c, B 152f20d, cleanup 39d6d7d; no old `COLORS` left in screens). Device check of T-082 not done (partial).
+- Next, one session per batch, at most 2 open at once:
+  1. T-095 + T-096 (core-api test infra; identity specs only).
+  2. T-083 + T-085 + T-088 + T-089 (small mobile follow-ups with disjoint files: auth screens; availability picker 429 copy + DATE_PLAN push routing; ProfilePauseContext/Discover; PhotoCell/Report header).
+  3. T-090 (remaining literal English copy) only after batch 2 is merged: it touches `features/dates/dateCopy.ts` and chat screens that batch 2 may also touch.
+- Follow-up IDs: give each session its own range (next free: T-097) to avoid ledger collisions.
 - Local preview: Postgres `besync-pg` and Redis `besync-redis` containers; demo data via `services/core-api/scripts/dev-seed-demo.mjs`; phone via Expo Go (`EXPO_OFFLINE=1 npx expo start --lan`).
 
 ## Decisions
