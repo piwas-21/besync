@@ -1,6 +1,7 @@
 import React from 'react';
 import { View } from 'react-native';
 import { Button, Chip, Text, useTheme } from '../../design';
+import { t } from '../../i18n';
 import { formatDay, MAX_EVENINGS } from './dateUtils';
 
 interface Props {
@@ -20,16 +21,16 @@ export function EveningPicker({ days, selected, overlap, dirty, busy, onToggle, 
   return (
     <View>
       <Text variant="headline" accessibilityRole="header">
-        When are you free?
+        {t('dates.evening.title')}
       </Text>
       <Text variant="callout" color="textSecondary" style={{ marginTop: space.xxs }}>
-        {`Pick up to ${MAX_EVENINGS} evenings. They only see the evenings you both picked.`}
+        {t('dates.evening.hint', { max: MAX_EVENINGS })}
       </Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs, marginTop: space.sm }}>
         {days.map((day) => {
           const isSelected = selected.includes(day);
           const shared = overlap.includes(day);
-          const label = shared ? `${formatDay(day)} · both free` : formatDay(day);
+          const label = shared ? t('dates.evening.bothFree', { day: formatDay(day) }) : formatDay(day);
           return (
             <Chip
               key={day}
@@ -43,7 +44,7 @@ export function EveningPicker({ days, selected, overlap, dirty, busy, onToggle, 
         })}
       </View>
       <Button
-        label="Save my evenings"
+        label={t('dates.evening.save')}
         onPress={onSave}
         loading={busy}
         disabled={!dirty || selected.length === 0}

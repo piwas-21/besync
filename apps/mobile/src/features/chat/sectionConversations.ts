@@ -4,6 +4,7 @@
  */
 
 import type { Conversation } from '../../api/chat';
+import { t } from '../../i18n';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 /**
@@ -101,7 +102,6 @@ export function markClosed(
 }
 
 const pad = (n: number): string => String(n).padStart(2, '0');
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 /** Row time: "14:05" today, "Yesterday", else "5 Dec" (device time). */
 export function formatListTime(iso: string, now: Date = new Date()): string {
@@ -109,6 +109,6 @@ export function formatListTime(iso: string, now: Date = new Date()): string {
   if (Number.isNaN(date.getTime())) return '';
   const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
   if (date.getTime() >= startOfToday) return `${pad(date.getHours())}:${pad(date.getMinutes())}`;
-  if (date.getTime() >= startOfToday - DAY_MS) return 'Yesterday';
-  return `${date.getDate()} ${MONTHS[date.getMonth()]}`;
+  if (date.getTime() >= startOfToday - DAY_MS) return t('chat.time.yesterday');
+  return `${date.getDate()} ${t('dates.months').split(',')[date.getMonth()]}`;
 }

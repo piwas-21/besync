@@ -1,6 +1,7 @@
 import React from 'react';
 import { ScrollView } from 'react-native';
 import { Chip, useTheme } from '../../design';
+import { t } from '../../i18n';
 
 interface Props {
   starters: string[];
@@ -20,7 +21,7 @@ export function Starters({ starters, onPick }: Props) {
       testID="starters"
     >
       {starters.map((text) => (
-        <Chip key={text} label={text} onPress={() => onPick(text)} accessibilityHint="Puts this text in your message" />
+        <Chip key={text} label={text} onPress={() => onPick(text)} accessibilityHint={t('chat.starter.hint')} />
       ))}
     </ScrollView>
   );

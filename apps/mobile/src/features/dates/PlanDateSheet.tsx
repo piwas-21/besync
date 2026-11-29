@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { Sheet, Text, useTheme } from '../../design';
+import { t } from '../../i18n';
 import { isActivePlan } from '../chat/threadLogic';
 import { dateErrorMessage, type DatePlanner } from './dateCopy';
 import { DatePlanCard } from './DatePlanCard';
@@ -52,7 +53,7 @@ export function PlanDateSheet({ visible, onClose, planner, myUserId, otherName, 
   const ended = plan && !active ? plan.state : null;
 
   return (
-    <Sheet visible={visible} onClose={onClose} title="Plan a date" testID="plan-date-sheet">
+    <Sheet visible={visible} onClose={onClose} title={t('dates.sheet.title')} testID="plan-date-sheet">
       {error ? (
         <View
           accessibilityRole="alert"
@@ -65,7 +66,7 @@ export function PlanDateSheet({ visible, onClose, planner, myUserId, otherName, 
       ) : null}
 
       {loading ? (
-        <ActivityIndicator color={colors.primary} accessibilityLabel="Loading the date plan" />
+        <ActivityIndicator color={colors.primary} accessibilityLabel={t('dates.sheet.loading')} />
       ) : active ? (
         <View>
           <DatePlanCard
@@ -92,8 +93,8 @@ export function PlanDateSheet({ visible, onClose, planner, myUserId, otherName, 
           {ended ? (
             <Text variant="callout" color="textSecondary" style={{ marginBottom: space.md }}>
               {ended === 'DECLINED'
-                ? 'The last plan did not work out. You can suggest another evening.'
-                : 'The last plan was cancelled. You can suggest another evening.'}
+                ? t('dates.sheet.endedDeclined')
+                : t('dates.sheet.endedCancelled')}
             </Text>
           ) : null}
           <EveningPicker

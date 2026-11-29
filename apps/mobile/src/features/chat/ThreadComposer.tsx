@@ -4,6 +4,7 @@ import { checkKindness } from '../coach/kindness';
 import type { KindnessReason } from '../coach/types';
 import { Icon, PressableScale, Text, useTheme } from '../../design';
 import { minTouchTarget } from '../../design/tokens/layout';
+import { getLocale, t } from '../../i18n';
 import { KindnessNudge } from './KindnessNudge';
 import { Starters } from './Starters';
 
@@ -40,7 +41,7 @@ export function ThreadComposer({ online, error, starters, onTyping, onSend }: Pr
   const send = async (checked: boolean) => {
     if (!canSend) return;
     if (!checked) {
-      const result = checkKindness(draft, 'en');
+      const result = checkKindness(draft, getLocale());
       if (result.nudge && result.reason) {
         setNudge(result.reason);
         return;
@@ -67,7 +68,7 @@ export function ThreadComposer({ online, error, starters, onTyping, onSend }: Pr
       ) : null}
       <View style={[styles.row, { padding: space.xs }]}>
         <TextInput
-          accessibilityLabel="Message"
+          accessibilityLabel={t('chat.composer.message')}
           style={[
             styles.input,
             {
@@ -82,14 +83,14 @@ export function ThreadComposer({ online, error, starters, onTyping, onSend }: Pr
           ]}
           value={draft}
           onChangeText={change}
-          placeholder="Message"
+          placeholder={t('chat.composer.message')}
           placeholderTextColor={colors.textMuted}
           maxLength={MAX_LENGTH}
           multiline
         />
         <PressableScale
           accessibilityRole="button"
-          accessibilityLabel="Send message"
+          accessibilityLabel={t('chat.composer.send')}
           accessibilityState={{ disabled: !canSend }}
           disabled={!canSend}
           onPress={() => void send(false)}

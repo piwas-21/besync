@@ -20,6 +20,17 @@ const nlEntries = nl as Record<string, AnyEntry>;
 afterEach(() => setLocaleForTests(null));
 
 describe('dictionary parity', () => {
+  it.each([
+    ['dates.weekdays', 7],
+    ['dates.months', 12],
+  ])('%s has %i comma-separated entries in EN and NL', (key, count) => {
+    for (const dict of [enEntries, nlEntries]) {
+      const parts = (dict[key] as string).split(',');
+      expect(parts).toHaveLength(count);
+      expect(parts.every((p) => p.trim().length > 0)).toBe(true);
+    }
+  });
+
   it('NL has exactly the EN keys', () => {
     expect(Object.keys(nlEntries).sort()).toEqual(Object.keys(enEntries).sort());
   });

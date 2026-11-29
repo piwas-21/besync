@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { View } from 'react-native';
 import type { CancelReasonKey, DatePlan } from '../../api/datePlan';
 import { Button, Card, Chip, Text, useTheme } from '../../design';
+import { t } from '../../i18n';
 import { cancelReasons } from './dateCopy';
 import { formatDay } from './dateUtils';
 
@@ -18,8 +19,8 @@ interface Props {
 }
 
 function headline(plan: DatePlan, mine: boolean, otherName: string): string {
-  if (plan.state === 'CONFIRMED') return 'It is a date';
-  return mine ? `Waiting for ${otherName}` : `${otherName} suggested a date`;
+  if (plan.state === 'CONFIRMED') return t('dates.card.itIsADate');
+  return mine ? t('dates.card.waiting', { name: otherName }) : t('dates.card.suggested', { name: otherName });
 }
 
 /** The waiting or confirmed plan: answer it (other person), or cancel it with a reason. */
@@ -48,14 +49,14 @@ export function DatePlanCard({ plan, canAnswer, mine, otherName, busy, onAccept,
 
       {canAnswer ? (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs, marginTop: space.md }}>
-          <Button label="Yes, let's meet" haptic="commit" loading={busy} onPress={onAccept} />
-          <Button label="Not this time" variant="secondary" disabled={busy} onPress={onDecline} />
+          <Button label={t('dates.card.accept')} haptic="commit" loading={busy} onPress={onAccept} />
+          <Button label={t('dates.card.decline')} variant="secondary" disabled={busy} onPress={onDecline} />
         </View>
       ) : null}
 
       {canCancel && !cancelling ? (
         <Button
-          label="Cancel the date"
+          label={t('dates.card.cancel')}
           variant="quiet"
           size="sm"
           onPress={() => setCancelling(true)}
@@ -66,7 +67,7 @@ export function DatePlanCard({ plan, canAnswer, mine, otherName, busy, onAccept,
       {canCancel && cancelling ? (
         <View style={{ marginTop: space.md }}>
           <Text variant="label" color="textSecondary">
-            {`Tell ${otherName} why (optional)`}
+            {t('dates.card.tellWhy', { name: otherName })}
           </Text>
           <View style={{ gap: space.xs, marginTop: space.xs }}>
             {cancelReasons().map((r) => (
@@ -79,8 +80,8 @@ export function DatePlanCard({ plan, canAnswer, mine, otherName, busy, onAccept,
             ))}
           </View>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs, marginTop: space.sm }}>
-            <Button label="Cancel date" variant="danger" loading={busy} onPress={() => onCancel(reason)} />
-            <Button label="Keep it" variant="secondary" onPress={() => setCancelling(false)} />
+            <Button label={t('dates.card.cancelConfirm')} variant="danger" loading={busy} onPress={() => onCancel(reason)} />
+            <Button label={t('dates.card.keep')} variant="secondary" onPress={() => setCancelling(false)} />
           </View>
         </View>
       ) : null}

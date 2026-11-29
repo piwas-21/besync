@@ -2,6 +2,8 @@ import React, { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { CLOSE_MESSAGE_KEYS, type CloseMessageKey } from '../../api/chat';
 import { Button, Card, Chip, Sheet, Text, useTheme } from '../../design';
+import { t } from '../../i18n';
+import { closeMessageLabel, closeMessageText } from './systemCopy';
 
 interface Props {
   visible: boolean;
@@ -21,18 +23,18 @@ export function CloseKindlySheet({ visible, name, busy = false, error, onClose, 
     if (visible) setSelected(CLOSE_MESSAGE_KEYS[0].key);
   }, [visible]);
 
-  const message = CLOSE_MESSAGE_KEYS.find((k) => k.key === selected)?.message ?? '';
+  const message = closeMessageText(selected);
 
   return (
-    <Sheet visible={visible} onClose={onClose} title="Close kindly" testID="close-kindly-sheet">
+    <Sheet visible={visible} onClose={onClose} title={t('chat.close.title')} testID="close-kindly-sheet">
       <Text variant="body" color="textSecondary">
-        {`${name} gets a short, kind goodbye and the chat turns read-only for both of you.`}
+        {t('chat.close.body', { name })}
       </Text>
       <View style={{ marginTop: space.md, gap: space.xs }}>
         {CLOSE_MESSAGE_KEYS.map((option) => (
           <Chip
             key={option.key}
-            label={option.label}
+            label={closeMessageLabel(option.key)}
             selected={option.key === selected}
             onPress={() => setSelected(option.key)}
           />
@@ -40,7 +42,7 @@ export function CloseKindlySheet({ visible, name, busy = false, error, onClose, 
       </View>
       <Card style={{ marginTop: space.md }}>
         <Text variant="caption" color="textMuted">
-          {`What ${name} will read`}
+          {t('chat.close.willRead', { name })}
         </Text>
         <Text variant="body" style={{ marginTop: space.xxs }}>
           {message}
@@ -52,13 +54,13 @@ export function CloseKindlySheet({ visible, name, busy = false, error, onClose, 
         </Text>
       ) : null}
       <Button
-        label="Close kindly"
+        label={t('chat.close.title')}
         onPress={() => onConfirm(selected)}
         loading={busy}
         style={{ marginTop: space.lg }}
-        accessibilityLabel={`Close the chat with ${name} kindly`}
+        accessibilityLabel={t('chat.close.a11y', { name })}
       />
-      <Button label="Keep chatting" variant="quiet" size="sm" onPress={onClose} style={{ marginTop: space.xs }} />
+      <Button label={t('chat.close.keep')} variant="quiet" size="sm" onPress={onClose} style={{ marginTop: space.xs }} />
     </Sheet>
   );
 }

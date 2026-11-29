@@ -2,6 +2,7 @@ import React from 'react';
 import { View } from 'react-native';
 import type { DatePlan } from '../../api/datePlan';
 import { Button, Card, Icon, Text, useTheme } from '../../design';
+import { t } from '../../i18n';
 import { formatDay } from '../dates/dateUtils';
 
 interface Props {
@@ -15,13 +16,13 @@ interface Props {
 export function ReadyToMeetCard({ plan, otherName, onOpen }: Props) {
   const { space } = useTheme();
   const title = !plan
-    ? 'Ready to meet?'
+    ? t('chat.ready.title')
     : plan.state === 'CONFIRMED'
-      ? 'It is a date'
-      : 'Date suggested';
+      ? t('chat.ready.titleConfirmed')
+      : t('chat.ready.titleProposed');
   const body = plan
     ? `${formatDay(plan.date)} · ${plan.time} · ${plan.place}`
-    : `Pick a few free evenings. Only the ones you and ${otherName} share show up.`;
+    : t('chat.ready.body', { name: otherName });
 
   return (
     <Card tone={plan?.state === 'CONFIRMED' ? 'trust' : 'default'} style={{ marginHorizontal: space.sm, marginBottom: space.xs }} testID="ready-to-meet">
@@ -35,7 +36,7 @@ export function ReadyToMeetCard({ plan, otherName, onOpen }: Props) {
         {body}
       </Text>
       <Button
-        label={plan ? 'View the plan' : 'Plan a date'}
+        label={plan ? t('chat.ready.viewPlan') : t('chat.ready.planDate')}
         size="sm"
         variant={plan ? 'secondary' : 'primary'}
         onPress={onOpen}

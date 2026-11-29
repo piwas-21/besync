@@ -6,6 +6,7 @@
  */
 
 import type { DatePlan } from '../../api/datePlan';
+import { t } from '../../i18n';
 
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
@@ -17,8 +18,6 @@ export const MAX_EVENINGS = 7;
 /** Check-in offsets after the start (the server allows start .. start + 6h). */
 export const CHECK_IN_HOURS = [1, 2, 3] as const;
 
-const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 const pad = (n: number): string => String(n).padStart(2, '0');
 
@@ -61,7 +60,9 @@ export function plannerDays(now: Date = new Date()): string[] {
 export function formatDay(day: string): string {
   const [y, m, d] = day.split('-').map(Number);
   const date = new Date(Date.UTC(y, m - 1, d));
-  return `${WEEKDAYS[date.getUTCDay()]} ${date.getUTCDate()} ${MONTHS[date.getUTCMonth()]}`;
+  const weekday = t('dates.weekdays').split(',')[date.getUTCDay()];
+  const month = t('dates.months').split(',')[date.getUTCMonth()];
+  return `${weekday} ${date.getUTCDate()} ${month}`;
 }
 
 /** Start times on offer: 18:00 to 21:30 every 30 minutes. */
@@ -112,5 +113,5 @@ export const sameDays = (a: readonly string[], b: readonly string[]): boolean =>
  * (no name, photo or profile) leaves the device through it.
  */
 export function shareText(plan: Pick<DatePlan, 'date' | 'time' | 'place'>): string {
-  return `I have a date on ${formatDay(plan.date)} at ${plan.time}, at ${plan.place}. I will let you know when I am home.`;
+  return t('dates.share.text', { day: formatDay(plan.date), time: plan.time, place: plan.place });
 }
