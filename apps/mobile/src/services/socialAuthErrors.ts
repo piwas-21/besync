@@ -9,7 +9,12 @@
  *    POST /auth/social, /auth/social/link and /gdpr/delete (body `code`).
  *  - POST /gdpr/delete: 401 wrong KIND of proof (USE_PASSWORD / USE_SOCIAL), stale token,
  *    403 provider not linked, 429 locked after too many wrong proofs.
+ *
+ * The texts shown to the person come from the dictionary (`errors.*`). The server's own English
+ * texts below are only used to recognise a refusal when its `code` is missing; they are never shown.
  */
+
+import { t, type TranslationKey } from '../i18n';
 
 export type SocialProviderName = 'google' | 'apple';
 
@@ -28,10 +33,20 @@ export class SocialAuthError extends Error {
   }
 }
 
-const REPLAY_MESSAGES: Record<string, string> = {
-  SOCIAL_TOKEN_REUSED: 'This sign-in was already used. Please sign in again.',
-  SOCIAL_NONCE_INVALID: 'Sign-in expired or did not match. Please try again.',
-  SOCIAL_NONCE_REQUIRED: 'Please update the app to continue.',
+/** Replay-protection code -> the text the server sends for it and the message slot shown to the person. */
+const REPLAY_REFUSALS: Record<string, { serverText: string; key: TranslationKey }> = {
+  SOCIAL_TOKEN_REUSED: {
+    serverText: 'This sign-in was already used. Please sign in again.',
+    key: 'errors.social.tokenReused',
+  },
+  SOCIAL_NONCE_INVALID: {
+    serverText: 'Sign-in expired or did not match. Please try again.',
+    key: 'errors.social.nonceInvalid',
+  },
+  SOCIAL_NONCE_REQUIRED: {
+    serverText: 'Please update the app to continue.',
+    key: 'errors.social.nonceRequired',
+  },
 };
 
 interface ErrorShape {
@@ -70,15 +85,17 @@ export const serverMessageOf = (error: unknown): string | null => {
   return message.length > 0 ? message : null;
 };
 
-const GENERIC = 'Something went wrong. Please try again.';
-const CONNECTION = "We couldn't reach BeSync. Check your connection and try again.";
+const generic = (): string => t('errors.generic');
+const connection = (): string => t('errors.connection');
 
 /** User text for a replay-protection refusal (401 with a known code), else null. */
 const replayMessageOf = (error: ErrorShape): string | null => {
   if (error.status !== 401) return null;
-  if (error.code && REPLAY_MESSAGES[error.code]) return REPLAY_MESSAGES[error.code];
+  const byCode = error.code ? REPLAY_REFUSALS[error.code] : undefined;
+  if (byCode) return t(byCode.key);
   // The server's message is the same text; match it when the code is not in the body.
-  return Object.values(REPLAY_MESSAGES).find((text) => text === error.message) ?? null;
+  const byText = Object.values(REPLAY_REFUSALS).find((refusal) => refusal.serverText === error.message);
+  return byText ? t(byText.key) : null;
 };
 
 /** Message for a failed POST /auth/social (or the provider step before it). */
@@ -91,34 +108,34 @@ export const mapSocialLoginError = (error: unknown, provider: SocialProviderName
   if (replay) return replay;
 
   if (!hasResponse) {
-    return isNetwork ? CONNECTION : `${label} sign-in did not complete. Please try again.`;
+    return isNetwork ? connection() : t('errors.social.incomplete', { provider: label });
   }
 
   if (status === 401 && lower.includes('not verified')) {
-    return `Your ${label} email address is not verified. Verify it with ${label} and try again.`;
+    return t('errors.social.emailNotVerified', { provider: label });
   }
   if (status === 401 && lower.includes('email')) {
-    return `${label} did not share an email address. Allow email access for BeSync and try again.`;
+    return t('errors.social.emailNotShared', { provider: label });
   }
   if (status === 401) {
-    return `${label} sign-in could not be verified. Please try again.`;
+    return t('errors.social.notVerified', { provider: label });
   }
   if (status === 409) {
-    return 'An account with this email already exists. Sign in with your password.';
+    return t('errors.social.accountExists');
   }
   if (status === 400 && lower.includes('not configured')) {
-    return `Sign in with ${label} is not available right now.`;
+    return t('errors.social.unavailable', { provider: label });
   }
   if (status === 400 && lower.includes('email')) {
-    return `We need your email address to create your account. Allow email access in your ${label} settings and try again.`;
+    return t('errors.social.emailNeeded', { provider: label });
   }
   if (status === 403) {
-    return 'This account is not active. Contact support if you think this is a mistake.';
+    return t('errors.social.inactive');
   }
   if (status === 429) {
-    return 'Too many attempts. Please wait a few minutes and try again.';
+    return t('errors.social.tooMany');
   }
-  return GENERIC;
+  return generic();
 };
 
 /** Message for a failed POST /gdpr/delete. The server's text says what to do, so it wins. */
@@ -129,13 +146,13 @@ export const mapDeletionError = (error: unknown, provider?: SocialProviderName):
   if (replay) return replay;
   if (message.length > 0) return message;
   if (!hasResponse) {
-    if (isNetwork) return CONNECTION;
+    if (isNetwork) return connection();
     return provider
-      ? `${PROVIDER_LABEL[provider]} confirmation did not complete. Please try again.`
-      : GENERIC;
+      ? t('errors.deletion.incomplete', { provider: PROVIDER_LABEL[provider] })
+      : generic();
   }
-  if (status === 429) return 'Too many attempts. Please wait a while and try again.';
-  return GENERIC;
+  if (status === 429) return t('errors.deletion.tooMany');
+  return generic();
 };
 
 export type DeletionMode = 'password' | 'social';

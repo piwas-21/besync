@@ -5,6 +5,7 @@
  */
 
 import apiClient from './client';
+import { t } from '../i18n';
 
 export const MAX_PHOTOS = 6;
 
@@ -52,7 +53,7 @@ export const photosApi = {
       body: blob,
     });
     if (!putResponse.ok) {
-      throw new Error(`Upload failed (${putResponse.status})`);
+      throw new Error(t('errors.upload.failed', { status: putResponse.status }));
     }
   },
 

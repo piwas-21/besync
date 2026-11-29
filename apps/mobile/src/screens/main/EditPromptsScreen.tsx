@@ -1,3 +1,4 @@
+// design: tokens-only
 /**
  * Edit Prompts Screen
  *
@@ -9,10 +10,9 @@
  * Flow: Browse categories → select prompt → write answer → save
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   View,
-  Text,
   ScrollView,
   TouchableOpacity,
   TextInput,
@@ -21,12 +21,11 @@ import {
   KeyboardAvoidingView,
   Platform,
 } from 'react-native';
-import { COLORS } from '../../constants';
 import { promptsApi, ProfilePrompt, PromptCategoryGroup, Prompt } from '../../api/prompts';
-import { useToast } from '../../design';
+import { Icon, Text, useTheme, useToast } from '../../design';
 import { t } from '../../i18n';
 import { PromptCoachHint } from '../../features/prompts/PromptCoachHint';
-import { editPromptsStyles as styles } from './editPrompts.styles';
+import { makeEditPromptsStyles } from './editPrompts.styles';
 
 const MAX_PROMPTS = 3;
 const MAX_ANSWER_LENGTH = 300;
@@ -39,6 +38,9 @@ const serverMessage = (error: unknown): string | null => {
 
 export const EditPromptsScreen: React.FC = () => {
   const toast = useToast();
+  const theme = useTheme();
+  const { colors } = theme;
+  const styles = useMemo(() => makeEditPromptsStyles(theme), [theme]);
 
   // State
   const [myPrompts, setMyPrompts] = useState<ProfilePrompt[]>([]);
@@ -154,9 +156,11 @@ export const EditPromptsScreen: React.FC = () => {
   // Loading state
   if (isLoading) {
     return (
-      <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color={COLORS.primary} />
-        <Text style={styles.loadingText}>{t('prompts.loading')}</Text>
+      <View style={styles.centered}>
+        <ActivityIndicator size="large" color={colors.primary} />
+        <Text variant="body" color="textSecondary" style={styles.loadingText}>
+          {t('prompts.loading')}
+        </Text>
       </View>
     );
   }
@@ -168,18 +172,24 @@ export const EditPromptsScreen: React.FC = () => {
     return (
       <ScrollView style={styles.container}>
         <View style={styles.pickerHeader}>
-          <TouchableOpacity accessibilityRole="button" onPress={handleCancel}>
-            <Text style={styles.cancelText}>{t('prompts.back')}</Text>
+          <TouchableOpacity accessibilityRole="button" onPress={handleCancel} style={styles.headerAction}>
+            <Text variant="callout" color="primary">
+              {t('prompts.back')}
+            </Text>
           </TouchableOpacity>
-          <Text style={styles.pickerTitle}>{t('prompts.pickerTitle')}</Text>
-          <View style={styles.pickerSpacer} />
+          <Text variant="headline" accessibilityRole="header">
+            {t('prompts.pickerTitle')}
+          </Text>
+          <View style={styles.headerAction} />
         </View>
 
-        <Text style={styles.pickerSubtitle}>{t('prompts.pickerSubtitle')}</Text>
+        <Text variant="body" color="textSecondary" style={styles.pickerSubtitle}>
+          {t('prompts.pickerSubtitle')}
+        </Text>
 
         {categories.map((cat) => (
           <View key={cat.category} style={styles.categorySection}>
-            <Text style={styles.categoryHeader}>
+            <Text variant="headline" style={styles.categoryHeader}>
               {cat.emoji} {cat.label}
             </Text>
             {cat.prompts
@@ -191,8 +201,10 @@ export const EditPromptsScreen: React.FC = () => {
                   style={styles.promptOption}
                   onPress={() => handlePromptSelect(prompt)}
                 >
-                  <Text style={styles.promptOptionText}>{prompt.text}</Text>
-                  <Text style={styles.promptOptionArrow}>+</Text>
+                  <Text variant="body" style={styles.promptOptionText}>
+                    {prompt.text}
+                  </Text>
+                  <Icon name="plus" size={22} color="primary" />
                 </TouchableOpacity>
               ))}
           </View>
@@ -213,25 +225,30 @@ export const EditPromptsScreen: React.FC = () => {
       >
         <ScrollView style={styles.editorContainer} keyboardShouldPersistTaps="handled">
           <View style={styles.pickerHeader}>
-            <TouchableOpacity accessibilityRole="button" onPress={handleCancel}>
-              <Text style={styles.cancelText}>{t('prompts.cancel')}</Text>
+            <TouchableOpacity accessibilityRole="button" onPress={handleCancel} style={styles.headerAction}>
+              <Text variant="callout" color="primary">
+                {t('prompts.cancel')}
+              </Text>
             </TouchableOpacity>
-            <Text style={styles.pickerTitle}>{t('prompts.answerTitle')}</Text>
+            <Text variant="headline" accessibilityRole="header">
+              {t('prompts.answerTitle')}
+            </Text>
             <TouchableOpacity
               accessibilityRole="button"
               accessibilityLabel={isSaving ? t('prompts.saving') : t('prompts.save')}
               accessibilityState={{ disabled: saveBlocked, busy: isSaving }}
               onPress={handleSave}
               disabled={saveBlocked}
+              style={[styles.headerAction, styles.headerActionEnd]}
             >
-              <Text style={[styles.saveText, saveBlocked && styles.saveDisabled]}>
+              <Text variant="headline" color="primary" style={saveBlocked ? styles.saveDisabled : undefined}>
                 {isSaving ? '…' : t('prompts.save')}
               </Text>
             </TouchableOpacity>
           </View>
 
           <View style={styles.editorPrompt}>
-            <Text style={styles.editorPromptText}>{selectedPrompt.text}</Text>
+            <Text variant="prompt">{selectedPrompt.text}</Text>
           </View>
 
           <TextInput
@@ -240,13 +257,14 @@ export const EditPromptsScreen: React.FC = () => {
             multiline
             maxLength={MAX_ANSWER_LENGTH}
             placeholder={t('prompts.answerPlaceholder')}
-            placeholderTextColor={COLORS.textMuted}
+            placeholderTextColor={colors.textMuted}
+            selectionColor={colors.primary}
             value={answerText}
             onChangeText={setAnswerText}
             autoFocus
           />
 
-          <Text style={styles.charCount}>
+          <Text variant="caption" color="textMuted" style={styles.charCount}>
             {t('prompts.count', { count: answerText.length, max: MAX_ANSWER_LENGTH })}
           </Text>
 
@@ -260,8 +278,12 @@ export const EditPromptsScreen: React.FC = () => {
   return (
     <ScrollView style={styles.container}>
       <View style={styles.headerSection}>
-        <Text style={styles.title}>{t('prompts.title')}</Text>
-        <Text style={styles.subtitle}>{t('prompts.subtitle', { max: MAX_PROMPTS })}</Text>
+        <Text variant="title1" accessibilityRole="header" style={styles.headerTitle}>
+          {t('prompts.title')}
+        </Text>
+        <Text variant="body" color="textSecondary">
+          {t('prompts.subtitle', { max: MAX_PROMPTS })}
+        </Text>
       </View>
 
       {/* 3 prompt slots */}
@@ -272,27 +294,27 @@ export const EditPromptsScreen: React.FC = () => {
           return (
             <View key={slot} style={styles.filledSlot}>
               <View style={styles.filledSlotContent}>
-                <Text style={styles.filledQuestion}>{existing.prompt.text}</Text>
-                <Text style={styles.filledAnswer}>{existing.answer}</Text>
+                <Text variant="callout" color="textSecondary" style={styles.filledQuestion}>
+                  {existing.prompt.text}
+                </Text>
+                <Text variant="body">{existing.answer}</Text>
               </View>
               <View style={styles.slotActions}>
                 <TouchableOpacity
                   accessibilityRole="button"
                   accessibilityLabel={t('prompts.edit', { text: existing.prompt.text })}
-                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                  style={styles.editButton}
+                  style={styles.slotAction}
                   onPress={() => handleSlotPress(slot)}
                 >
-                  <Text style={styles.editButtonText}>✏️</Text>
+                  <Icon name="edit-2" size={18} />
                 </TouchableOpacity>
                 <TouchableOpacity
                   accessibilityRole="button"
                   accessibilityLabel={t('prompts.remove', { text: existing.prompt.text })}
-                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-                  style={styles.removeButton}
+                  style={styles.slotAction}
                   onPress={() => handleRemove(slot)}
                 >
-                  <Text style={styles.removeButtonText}>✕</Text>
+                  <Icon name="x" size={18} color="danger" />
                 </TouchableOpacity>
               </View>
             </View>
@@ -306,8 +328,10 @@ export const EditPromptsScreen: React.FC = () => {
             style={styles.emptySlot}
             onPress={() => handleSlotPress(slot)}
           >
-            <Text style={styles.emptySlotIcon}>+</Text>
-            <Text style={styles.emptySlotText}>{t('prompts.add')}</Text>
+            <Icon name="plus" size={28} color="primary" />
+            <Text variant="body" color="textSecondary">
+              {t('prompts.add')}
+            </Text>
           </TouchableOpacity>
         );
       })}
