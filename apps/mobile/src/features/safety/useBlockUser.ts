@@ -14,10 +14,9 @@ import { emitUserBlocked } from '../../services/safetyEvents';
 
 export interface BlockUser {
   /**
-   * Ask, then block. `onBlocked` runs after the block went through. `onFailed` runs after the
-   * request failed (the toast is already shown): a caller whose modal would hide the toast closes it there.
+   * Ask, then block. `onBlocked` runs after the block went through; a failure shows a toast instead.
    */
-  confirmBlock(userId: string, userName: string, onBlocked?: () => void, onFailed?: () => void): void;
+  confirmBlock(userId: string, userName: string, onBlocked?: () => void): void;
   /** True while a block request is running. */
   blocking: boolean;
 }
@@ -28,7 +27,7 @@ export function useBlockUser(): BlockUser {
   const inFlight = useRef(false);
 
   const confirmBlock = useCallback(
-    (userId: string, userName: string, onBlocked?: () => void, onFailed?: () => void) => {
+    (userId: string, userName: string, onBlocked?: () => void) => {
       if (inFlight.current) return;
       const block = async () => {
         if (inFlight.current) return;
@@ -41,7 +40,6 @@ export function useBlockUser(): BlockUser {
           onBlocked?.();
         } catch (err) {
           toast.show({ message: getSafetyErrorMessage(err, t('safety.block.failed')), tone: 'error' });
-          onFailed?.();
         } finally {
           inFlight.current = false;
           setBlocking(false);

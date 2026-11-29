@@ -5,7 +5,7 @@
  * focus and every time a tab is pressed.
  */
 
-import React, { useCallback } from 'react';
+import React, { useMemo } from 'react';
 import { createBottomTabNavigator, type BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { MainTabParamList } from './types';
 import { ProfileScreen } from '../screens/main/ProfileScreen';
@@ -27,10 +27,7 @@ const tabIcon =
 
 export const MainTabs: React.FC = () => {
   const { count, refresh } = useYourTurn();
-  const refreshOnPress = useCallback(() => {
-    void refresh();
-  }, [refresh]);
-  const listeners = { tabPress: refreshOnPress };
+  const listeners = useMemo(() => ({ tabPress: () => void refresh() }), [refresh]);
 
   return (
     <>

@@ -44,8 +44,7 @@ export function SafetyOverflowSheet({ visible, onClose, userId, userName, onDone
           label={t('safety.sheet.block')}
           variant="danger"
           accessibilityLabel={t('safety.sheet.blockLabel', { name: userName })}
-          // A failed block closes the sheet too: the toast would sit behind this modal otherwise.
-          onPress={() => confirmBlock(userId, userName, finish, onClose)}
+          onPress={() => confirmBlock(userId, userName, finish)}
         />
       </View>
       {/* Opened from inside the sheet so the two modals stack instead of fighting over the screen. */}

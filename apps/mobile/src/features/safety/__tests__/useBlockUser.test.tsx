@@ -17,13 +17,12 @@ import { resetSafetyEvents, subscribeUserBlocked } from '../../../services/safet
 import { useBlockUser } from '../useBlockUser';
 
 const onBlocked = jest.fn();
-const onFailed = jest.fn();
 
 function Harness() {
   const { confirmBlock, blocking } = useBlockUser();
   return (
     <>
-      <Text onPress={() => confirmBlock('u1', 'Sam', onBlocked, onFailed)}>ask</Text>
+      <Text onPress={() => confirmBlock('u1', 'Sam', onBlocked)}>ask</Text>
       <Text>{blocking ? 'blocking' : 'idle'}</Text>
     </>
   );
@@ -99,7 +98,6 @@ describe('useBlockUser', () => {
     expect(track).toHaveBeenCalledWith('block_submitted');
     expect(seen).toHaveBeenCalledWith('u1');
     expect(onBlocked).toHaveBeenCalledTimes(1);
-    expect(onFailed).not.toHaveBeenCalled();
     expect(screen.getByText('idle')).toBeTruthy();
   });
 
@@ -127,7 +125,6 @@ describe('useBlockUser', () => {
     expect(track).not.toHaveBeenCalled();
     expect(seen).not.toHaveBeenCalled();
     expect(onBlocked).not.toHaveBeenCalled();
-    expect(onFailed).toHaveBeenCalledTimes(1);
     expect(screen.getByText('idle')).toBeTruthy();
 
     fireEvent.press(screen.getByText('ask'));

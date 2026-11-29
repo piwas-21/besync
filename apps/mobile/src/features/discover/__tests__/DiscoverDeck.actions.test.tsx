@@ -88,7 +88,7 @@ describe('safety overflow', () => {
     expect(await screen.findByLabelText('Person 2 photo 1')).toBeTruthy();
   });
 
-  it('a failed block shows a toast (not an Alert) and closes the sheet so the toast is visible', async () => {
+  it('a failed block shows a toast (not an Alert) and keeps the sheet open to retry', async () => {
     mockBlockUser.mockRejectedValue(new Error('offline'));
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     render(
@@ -105,7 +105,7 @@ describe('safety overflow', () => {
 
     expect(alert).toHaveBeenCalledTimes(1);
     expect(await screen.findByText('Failed to block user. Please try again.')).toBeTruthy();
-    expect(screen.queryByTestId('safety-overflow-sheet')).toBeNull();
+    expect(screen.getByTestId('safety-overflow-sheet')).toBeTruthy();
     expect(track).not.toHaveBeenCalledWith('block_submitted');
     // Still on the same person.
     expect(screen.getByLabelText('Person 1 photo 1')).toBeTruthy();

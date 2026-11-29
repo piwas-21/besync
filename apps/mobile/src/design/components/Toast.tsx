@@ -1,8 +1,9 @@
 // design: tokens-only
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { AccessibilityInfo, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, Platform, StyleSheet, View } from 'react-native';
 import Animated, { FadeInUp } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { FullWindowOverlay } from 'react-native-screens';
 import { useTheme } from '../ThemeContext';
 import type { ColorRole } from '../tokens/colors';
 import { screenGutter } from '../tokens/layout';
@@ -62,7 +63,8 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
       counter.current += 1;
       const id = counter.current;
       setActive({ id, message, tone });
-      AccessibilityInfo.announceForAccessibility(message);
+      // iOS speaks a toast only when told to; Android announces the live region on its own (twice otherwise).
+      if (Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(message);
       const duration = durationMs !== undefined && durationMs > 0 ? durationMs : DEFAULT_DURATION_MS;
       timer.current = setTimeout(() => {
         timer.current = null;
@@ -86,13 +88,18 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
 /**
  * Sits at the top (the tab bar and the keyboard stay free); touches pass through the empty area.
  * Needs a SafeAreaProvider above it (App.tsx mounts one).
+ *
+ * iOS: native-stack `presentation: 'modal'` screens (Vault, EditProfile, EditPrompts, Premium) and RN
+ * Modals are separate view controllers that would cover an ordinary absolute view, so the host is
+ * drawn in react-native-screens' FullWindowOverlay (a view on the window itself, above every modal).
+ * Android and web draw it as a normal overlay: their modals do not cover the app view.
  */
 function ToastHost({ toast }: { toast: ActiveToast | null }) {
   const { colors, radius, space, reduceMotion, motion } = useTheme();
   const insets = useSafeAreaInsets();
   if (toast === null) return null;
   const tone = TONES[toast.tone];
-  return (
+  const host = (
     <View
       testID="toast-host"
       pointerEvents="none"
@@ -120,6 +127,7 @@ function ToastHost({ toast }: { toast: ActiveToast | null }) {
       </Animated.View>
     </View>
   );
+  return Platform.OS === 'ios' ? <FullWindowOverlay>{host}</FullWindowOverlay> : host;
 }
 
 const styles = StyleSheet.create({

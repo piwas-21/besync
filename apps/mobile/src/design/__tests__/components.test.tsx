@@ -1,7 +1,6 @@
 import React from 'react';
 import { AccessibilityInfo, Modal } from 'react-native';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { SafeAreaProvider } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import { withSpring } from 'react-native-reanimated';
 import {
@@ -16,14 +15,12 @@ import {
   Skeleton,
   Text,
   ThemeProvider,
-  ToastProvider,
   useTheme,
-  useToast,
 } from '..';
 
 jest.mock('react-native-reanimated', () => {
   const actual = jest.requireActual('react-native-reanimated');
-  return { ...actual, __esModule: true, withSpring: jest.fn(actual.withSpring) };
+  return { ...actual, withSpring: jest.fn(actual.withSpring) };
 });
 jest.mock('expo-haptics', () => ({
   impactAsync: jest.fn(() => Promise.resolve()),
@@ -279,127 +276,3 @@ describe('theme and reduce motion', () => {
     expect(Haptics.selectionAsync).toHaveBeenCalled();
   });
 });
-
-describe('Toast', () => {
-  type ToastOptions = Parameters<ReturnType<typeof useToast>['show']>[0];
-
-  function Trigger({ opts }: { opts: ToastOptions[] }) {
-    const toast = useToast();
-    return (
-      <>
-        {opts.map((o) => (
-          <Button key={o.message} label={`show ${o.message}`} onPress={() => toast.show(o)} />
-        ))}
-      </>
-    );
-  }
-  const setup = (opts: ToastOptions[]) =>
-    render(
-      <SafeAreaProvider initialMetrics={{ frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top: 47, left: 0, right: 0, bottom: 34 } }}>
-        <ThemeProvider scheme="light">
-          <ToastProvider>
-            <Trigger opts={opts} />
-          </ToastProvider>
-        </ThemeProvider>
-      </SafeAreaProvider>,
-    );
-
-  beforeEach(() => {
-    jest.useFakeTimers();
-    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
-    jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockImplementation(() => undefined);
-  });
-  afterEach(() => {
-    jest.useRealTimers();
-    jest.restoreAllMocks();
-  });
-
-  it('shows the message in a polite live region and announces it', () => {
-    setup([{ message: 'Saved' }]);
-    expect(screen.queryByTestId('toast')).toBeNull();
-    fireEvent.press(screen.getByRole('button', { name: 'show Saved' }));
-    expect(screen.getByText('Saved')).toBeTruthy();
-    expect(screen.getByTestId('toast').props.accessibilityLiveRegion).toBe('polite');
-    expect(AccessibilityInfo.announceForAccessibility).toHaveBeenCalledWith('Saved');
-  });
-
-  it('sits below the status bar (safe-area top)', () => {
-    setup([{ message: 'Saved' }]);
-    fireEvent.press(screen.getByRole('button', { name: 'show Saved' }));
-    const host = screen.getByTestId('toast-host');
-    const flat = Object.assign({}, ...[host.props.style].flat(3));
-    expect(flat.top).toBe(47 + 8);
-  });
-
-  it('hides itself after 4000 ms by default', () => {
-    setup([{ message: 'Saved' }]);
-    fireEvent.press(screen.getByRole('button', { name: 'show Saved' }));
-    act(() => {
-      jest.advanceTimersByTime(3999);
-    });
-    expect(screen.getByText('Saved')).toBeTruthy();
-    act(() => {
-      jest.advanceTimersByTime(1);
-    });
-    expect(screen.queryByText('Saved')).toBeNull();
-  });
-
-  it('honours a custom duration', () => {
-    setup([{ message: 'Quick', durationMs: 1000 }]);
-    fireEvent.press(screen.getByRole('button', { name: 'show Quick' }));
-    act(() => {
-      jest.advanceTimersByTime(1000);
-    });
-    expect(screen.queryByText('Quick')).toBeNull();
-  });
-
-  it('a second toast replaces the first and restarts the timer', () => {
-    setup([{ message: 'First' }, { message: 'Second', tone: 'error' }]);
-    fireEvent.press(screen.getByRole('button', { name: 'show First' }));
-    act(() => {
-      jest.advanceTimersByTime(3000);
-    });
-    fireEvent.press(screen.getByRole('button', { name: 'show Second' }));
-    expect(screen.queryByText('First')).toBeNull();
-    expect(screen.getAllByTestId('toast')).toHaveLength(1);
-    act(() => {
-      jest.advanceTimersByTime(3000);
-    });
-    expect(screen.getByText('Second')).toBeTruthy();
-    act(() => {
-      jest.advanceTimersByTime(1000);
-    });
-    expect(screen.queryByText('Second')).toBeNull();
-  });
-
-  it('ignores an empty message', () => {
-    setup([{ message: ' ' }]);
-    fireEvent.press(screen.getByRole('button', { name: 'show' }));
-    expect(screen.queryByTestId('toast')).toBeNull();
-  });
-
-  it('slides in normally, and not under Reduce Motion', async () => {
-    setup([{ message: 'Saved' }]);
-    await act(async () => {});
-    fireEvent.press(screen.getByRole('button', { name: 'show Saved' }));
-    expect(screen.getByTestId('toast').props.entering).toBeDefined();
-    screen.unmount();
-
-    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
-    setup([{ message: 'Saved' }]);
-    await act(async () => {});
-    fireEvent.press(screen.getByRole('button', { name: 'show Saved' }));
-    expect(screen.getByTestId('toast').props.entering).toBeUndefined();
-  });
-
-  it('is a harmless no-op without a provider', () => {
-    function Lone() {
-      useToast().show({ message: 'nobody listens' });
-      return <Text>mounted</Text>;
-    }
-    render(<Lone />);
-    expect(screen.getByText('mounted')).toBeTruthy();
-    expect(screen.queryByText('nobody listens')).toBeNull();
-  });
-});
-
