@@ -1,10 +1,11 @@
+// design: tokens-only
 /**
  * "Continue with Apple" / "Continue with Google" buttons.
  *
  * Renders only what is usable: Apple on iOS devices that support it (the official
- * AppleAuthenticationButton, as the App Store guidelines require), Google when a client id for this
- * platform is configured. With neither, it renders nothing, so the screen looks exactly as it did
- * before social sign-in existed.
+ * AppleAuthenticationButton, as the App Store guidelines require; BLACK on a light theme, WHITE on
+ * a dark one), Google when a client id for this platform is configured. With neither, it renders
+ * nothing, so the screen looks exactly as it did before social sign-in existed.
  *
  * The component only obtains the provider token. What happens with it (sign in, or confirm an
  * account deletion) is the caller's `onCredential`; anything thrown there or by the provider step
@@ -12,9 +13,10 @@
  */
 
 import React from 'react';
-import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import * as AppleAuthentication from 'expo-apple-authentication';
-import { COLORS, FONT_SIZES, SPACING } from '../constants';
+import { PressableScale, Text, useTheme } from '../design';
+import { t } from '../i18n';
 import {
   NONCE_REFRESH_MS,
   prefetchSocialNonce,
@@ -47,6 +49,7 @@ export const SocialAuthButtons: React.FC<Props> = ({
   onCredential,
   onError,
 }) => {
+  const { colors, space, radius, scheme } = useTheme();
   const { apple: appleAvailable, google: googleAvailable, any } = useSocialAvailability();
   const [busy, setBusy] = React.useState<SocialProviderName | null>(null);
 
@@ -81,10 +84,14 @@ export const SocialAuthButtons: React.FC<Props> = ({
   if (!any) return null;
 
   const inactive = disabled || busy !== null;
-  const googleLabel = variant === 'confirm' ? 'Confirm with Google' : 'Continue with Google';
+  const googleLabel = variant === 'confirm' ? t('auth.social.confirmGoogle') : t('auth.social.continueGoogle');
+  const appleStyle =
+    scheme === 'dark'
+      ? AppleAuthentication.AppleAuthenticationButtonStyle.WHITE
+      : AppleAuthentication.AppleAuthenticationButtonStyle.BLACK;
 
   return (
-    <View style={styles.container}>
+    <View style={{ gap: space.sm }}>
       {appleAvailable && (
         <View
           testID="apple-sign-in-wrapper"
@@ -94,8 +101,8 @@ export const SocialAuthButtons: React.FC<Props> = ({
         >
           <AppleAuthentication.AppleAuthenticationButton
             buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE}
-            buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.WHITE}
-            cornerRadius={12}
+            buttonStyle={appleStyle}
+            cornerRadius={radius.lg}
             style={styles.appleButton}
             onPress={() => void run('apple')}
           />
@@ -103,8 +110,18 @@ export const SocialAuthButtons: React.FC<Props> = ({
       )}
 
       {googleAvailable && (
-        <TouchableOpacity
-          style={[styles.googleButton, inactive && styles.inactive]}
+        <PressableScale
+          style={[
+            styles.googleButton,
+            {
+              backgroundColor: colors.surface,
+              borderColor: colors.borderStrong,
+              borderRadius: radius.lg,
+              paddingHorizontal: space.lg,
+              gap: space.xs,
+            },
+            inactive && styles.inactive,
+          ]}
           onPress={() => void run('google')}
           disabled={inactive}
           accessibilityRole="button"
@@ -112,49 +129,32 @@ export const SocialAuthButtons: React.FC<Props> = ({
           accessibilityState={{ disabled: inactive }}
         >
           {busy === 'google' ? (
-            <ActivityIndicator color={COLORS.textPrimary} />
+            <ActivityIndicator color={colors.text} />
           ) : (
             <>
-              <Text style={styles.googleIcon}>G</Text>
-              <Text style={styles.googleText}>{googleLabel}</Text>
+              <Text variant="headline" accessibilityElementsHidden importantForAccessibility="no">
+                G
+              </Text>
+              <Text variant="headline">{googleLabel}</Text>
             </>
           )}
-        </TouchableOpacity>
+        </PressableScale>
       )}
     </View>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    gap: SPACING.md,
-  },
   appleButton: {
     width: '100%',
     height: 52,
   },
   googleButton: {
-    backgroundColor: COLORS.surface,
-    borderRadius: 12,
-    paddingVertical: SPACING.md,
-    paddingHorizontal: SPACING.lg,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: SPACING.sm,
-    borderWidth: 1,
-    borderColor: COLORS.border,
+    borderWidth: 1.5,
     minHeight: 52,
-  },
-  googleIcon: {
-    fontSize: 18,
-    color: COLORS.textPrimary,
-    fontWeight: '700',
-  },
-  googleText: {
-    color: COLORS.textPrimary,
-    fontSize: FONT_SIZES.md,
-    fontWeight: '500',
   },
   inactive: {
     opacity: 0.5,

@@ -15,6 +15,7 @@ import { profile as en_profile } from './en/profile';
 import { settings as en_settings } from './en/settings';
 import { pause as en_pause } from './en/pause';
 import { discover as en_discover } from './en/discover';
+import { auth as en_auth } from './en/auth';
 import { common as nl_common } from './nl/common';
 import { tabs as nl_tabs } from './nl/tabs';
 import { safety as nl_safety } from './nl/safety';
@@ -27,6 +28,7 @@ import { profile as nl_profile } from './nl/profile';
 import { settings as nl_settings } from './nl/settings';
 import { pause as nl_pause } from './nl/pause';
 import { discover as nl_discover } from './nl/discover';
+import { auth as nl_auth } from './nl/auth';
 
 export const en = {
   ...en_common,
@@ -41,6 +43,7 @@ export const en = {
   ...en_settings,
   ...en_pause,
   ...en_discover,
+  ...en_auth,
 } as const;
 
 export type Dictionary = typeof en;
@@ -58,4 +61,5 @@ export const nl: Translations<Dictionary> = {
   ...nl_settings,
   ...nl_pause,
   ...nl_discover,
+  ...nl_auth,
 };
