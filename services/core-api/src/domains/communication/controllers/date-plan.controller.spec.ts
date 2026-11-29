@@ -49,7 +49,7 @@ const service = {
   setCheckIn: jest.fn(),
   removeCheckIn: jest.fn(),
 };
-const gateway = { emitDatePlanUpdated: jest.fn() };
+const gateway = { emitDatePlanUpdated: jest.fn(), pushDatePlanChange: jest.fn() };
 
 describe('DatePlanController', () => {
   let app: NestFastifyApplication;
@@ -91,6 +91,7 @@ describe('DatePlanController', () => {
     service.accept.mockResolvedValue(change);
     service.decline.mockResolvedValue(change);
     service.cancel.mockResolvedValue(change);
+    gateway.pushDatePlanChange.mockResolvedValue(undefined);
   });
 
   const call = (method: 'GET' | 'POST' | 'PUT' | 'DELETE', url: string, payload?: object) =>
@@ -220,6 +221,42 @@ describe('DatePlanController', () => {
 
     it('a non-UUID plan id is 400', async () => {
       expect((await call('POST', `${BASE}/date-plan/nope/accept`)).statusCode).toBe(400);
+    });
+  });
+
+  describe('push for the other participant (T-074)', () => {
+    const body = { date: '2026-12-06', time: '19:30', place: 'Cafe Zuid' };
+    const pushFor = (kind: string) => ({
+      conversationId: CONV,
+      planId: PLAN,
+      kind,
+      actorId: ME,
+    });
+
+    it.each([
+      ['propose', 'POST', `${BASE}/date-plan`, body, 'proposed'],
+      ['accept', 'POST', `${BASE}/date-plan/${PLAN}/accept`, undefined, 'accepted'],
+      ['decline', 'POST', `${BASE}/date-plan/${PLAN}/decline`, undefined, 'declined'],
+      ['cancel', 'POST', `${BASE}/date-plan/${PLAN}/cancel`, {}, 'cancelled'],
+    ] as const)(
+      'AC6: %s asks for one %s push, with the actor as the caller',
+      async (_n, m, url, payload, kind) => {
+        const res = await call(m, url, payload);
+
+        expect(res.statusCode).toBeLessThan(300);
+        expect(gateway.pushDatePlanChange).toHaveBeenCalledTimes(1);
+        expect(gateway.pushDatePlanChange).toHaveBeenCalledWith(pushFor(kind));
+      }
+    );
+
+    it('sends no push for a refused action, a check-in or a read', async () => {
+      service.accept.mockRejectedValue(new NotFoundException());
+      await call('POST', `${BASE}/date-plan/${PLAN}/accept`);
+      service.setCheckIn.mockResolvedValue({ ...planView, checkIn: null });
+      await call('PUT', `${BASE}/date-plan/${PLAN}/check-in`, { at: '2026-12-06T20:00:00Z' });
+      service.getCurrentPlan.mockResolvedValue(null);
+      await call('GET', `${BASE}/date-plan`);
+      expect(gateway.pushDatePlanChange).not.toHaveBeenCalled();
     });
   });
 

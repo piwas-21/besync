@@ -27,6 +27,7 @@ import { JwtAuthGuard } from '../../identity/guards/jwt-auth.guard';
 import type { AuthenticatedRequest } from '../../identity/types/authenticated-request';
 import { ChatGateway } from '../gateways/chat.gateway';
 import { DatePlanChange, DatePlanService } from '../services/date-plan.service';
+import type { DatePlanPushKind } from '../../notifications/notification-content';
 import { CancelDatePlanDto, ProposeDatePlanDto, SetAvailabilityDto, SetCheckInDto } from '../dto';
 
 @ApiTags('Chat')
@@ -79,7 +80,10 @@ export class DatePlanController {
     @Param('conversationId', ParseUUIDPipe) conversationId: string,
     @Body() dto: ProposeDatePlanDto
   ) {
-    return this.publish(await this.datePlans.propose(req.user.sub, conversationId, dto));
+    return this.publish(
+      await this.datePlans.propose(req.user.sub, conversationId, dto),
+      'proposed'
+    );
   }
 
   @Post('date-plan/:planId/accept')
@@ -90,7 +94,10 @@ export class DatePlanController {
     @Param('conversationId', ParseUUIDPipe) conversationId: string,
     @Param('planId', ParseUUIDPipe) planId: string
   ) {
-    return this.publish(await this.datePlans.accept(req.user.sub, conversationId, planId));
+    return this.publish(
+      await this.datePlans.accept(req.user.sub, conversationId, planId),
+      'accepted'
+    );
   }
 
   @Post('date-plan/:planId/decline')
@@ -101,7 +108,10 @@ export class DatePlanController {
     @Param('conversationId', ParseUUIDPipe) conversationId: string,
     @Param('planId', ParseUUIDPipe) planId: string
   ) {
-    return this.publish(await this.datePlans.decline(req.user.sub, conversationId, planId));
+    return this.publish(
+      await this.datePlans.decline(req.user.sub, conversationId, planId),
+      'declined'
+    );
   }
 
   @Post('date-plan/:planId/cancel')
@@ -114,7 +124,8 @@ export class DatePlanController {
     @Body() dto: CancelDatePlanDto
   ) {
     return this.publish(
-      await this.datePlans.cancel(req.user.sub, conversationId, planId, dto.reasonKey)
+      await this.datePlans.cancel(req.user.sub, conversationId, planId, dto.reasonKey),
+      'cancelled'
     );
   }
 
@@ -141,13 +152,22 @@ export class DatePlanController {
     return { plan: await this.datePlans.removeCheckIn(req.user.sub, conversationId, planId) };
   }
 
-  /** Tell both participants over the socket, then return the result to the caller. */
-  private publish(change: DatePlanChange) {
+  /**
+   * Tell both participants over the socket, push the other one if they are away, then return the
+   * result to the caller. The push is fire-and-forget.
+   */
+  private publish(change: DatePlanChange, kind: DatePlanPushKind) {
     const { participantIds, ...result } = change;
     this.gateway.emitDatePlanUpdated(
       { conversationId: result.plan.conversationId, plan: result.plan, message: result.message },
       participantIds
     );
+    void this.gateway.pushDatePlanChange({
+      conversationId: result.plan.conversationId,
+      planId: result.plan.id,
+      kind,
+      actorId: participantIds[0],
+    });
     return result;
   }
 }

@@ -46,6 +46,45 @@ describe('DATE_CHECK_IN content (T-071)', () => {
   });
 });
 
+describe('DATE_PLAN content (T-074)', () => {
+  const BODIES = {
+    proposed: 'You have a new date proposal. Open the chat to answer.',
+    accepted: 'Your date is confirmed.',
+    declined: 'Your date proposal was not accepted this time.',
+    cancelled: 'A planned date was cancelled.',
+  } as const;
+
+  it.each(Object.entries(BODIES))(
+    'AC9: %s has the fixed lock-screen text and only type, kind, conversation and plan in data',
+    (kind, body) => {
+      const content = buildPushContent(
+        NotificationType.DATE_PLAN,
+        {
+          otherUserId: 'u2',
+          conversationId: 'c1',
+          planId: 'p1',
+          kind: kind as keyof typeof BODIES,
+        },
+        'Lotte'
+      );
+
+      expect(content.title).toBe('BeSync');
+      expect(content.body).toBe(body);
+      expect(content.data).toEqual({
+        type: 'DATE_PLAN',
+        kind,
+        conversationId: 'c1',
+        planId: 'p1',
+      });
+      expect(JSON.stringify(content)).not.toMatch(/Lotte|u2|otherUser|Cafe|\d{1,2}:\d{2}|\d{4}-/);
+    }
+  );
+
+  it('is gated by the newMessage switch', () => {
+    expect(PREFERENCE_KEY[NotificationType.DATE_PLAN]).toBe('newMessage');
+  });
+});
+
 describe('firstName', () => {
   it.each([
     ['Anna Maria Jansen', 'Anna'],

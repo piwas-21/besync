@@ -626,6 +626,124 @@ describe('NotificationsService', () => {
     });
   });
 
+  describe('notifyDatePlan (T-074)', () => {
+    const conversation = (status = 'ACTIVE') => ({
+      match: { user1Id: 'u1', user2Id: 'u2', status },
+    });
+    const event = (over: Record<string, unknown> = {}) => ({
+      conversationId: 'c1',
+      planId: 'p1',
+      kind: 'proposed' as const,
+      actorId: 'u1',
+      presentUserIds: [] as string[],
+      ...over,
+    });
+    const pushed = () => expo.sendPushNotificationsAsync.mock.calls;
+
+    beforeEach(() => {
+      prisma.conversation.findUnique.mockResolvedValue(conversation());
+    });
+
+    it('AC6: pushes the other participant, never the actor, with no name or other-user id', async () => {
+      await service.notifyDatePlan(event());
+
+      expect(prisma.deviceToken.findMany).toHaveBeenCalledTimes(1);
+      expect(prisma.deviceToken.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { userId: 'u2' } })
+      );
+      const [messages] = pushed()[0];
+      expect(messages[0]).toMatchObject({
+        title: 'BeSync',
+        body: 'You have a new date proposal. Open the chat to answer.',
+        data: { type: 'DATE_PLAN', kind: 'proposed', conversationId: 'c1', planId: 'p1' },
+      });
+      expect(Object.keys(messages[0].data).sort()).toEqual([
+        'conversationId',
+        'kind',
+        'planId',
+        'type',
+      ]);
+      expect(JSON.stringify(messages[0])).not.toMatch(/Anna|Maria|Jansen|u1|u2/);
+    });
+
+    it('AC6: the other direction (actor is user2) reaches user1', async () => {
+      await service.notifyDatePlan(event({ actorId: 'u2', kind: 'accepted' }));
+
+      expect(prisma.deviceToken.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { userId: 'u1' } })
+      );
+      expect(pushed()[0][0][0].body).toBe('Your date is confirmed.');
+    });
+
+    it('AC7: no push when the recipient is watching the conversation', async () => {
+      await service.notifyDatePlan(event({ presentUserIds: ['u1', 'u2'] }));
+      expect(pushed()).toHaveLength(0);
+    });
+
+    it('AC7: pushes when only the actor is watching', async () => {
+      await service.notifyDatePlan(event({ presentUserIds: ['u1'] }));
+      expect(pushed()).toHaveLength(1);
+    });
+
+    it('AC8: no push when newMessage is off (newMatch alone does not matter)', async () => {
+      settings.getPreferences.mockResolvedValue({ newMatch: true, newMessage: false });
+      await service.notifyDatePlan(event());
+      expect(pushed()).toHaveLength(0);
+    });
+
+    it('AC8: no push for a blocked pair, either direction (block lookup covers both)', async () => {
+      prisma.block.findFirst.mockResolvedValue({ id: 'b1' });
+      await service.notifyDatePlan(event());
+      expect(prisma.block.findFirst).toHaveBeenCalledWith({
+        where: {
+          OR: [
+            { blockerUserId: 'u2', blockedUserId: 'u1' },
+            { blockerUserId: 'u1', blockedUserId: 'u2' },
+          ],
+        },
+        select: { id: true },
+      });
+      expect(pushed()).toHaveLength(0);
+    });
+
+    it.each([
+      ['SUSPENDED', { accountStatus: 'SUSPENDED', deletedAt: null }],
+      ['BANNED', { accountStatus: 'BANNED', deletedAt: null }],
+      ['deleted', { accountStatus: 'ACTIVE', deletedAt: new Date() }],
+    ])('AC8: no push to a %s recipient', async (_name, user) => {
+      prisma.user.findUnique.mockResolvedValue(user);
+      await service.notifyDatePlan(event());
+      expect(pushed()).toHaveLength(0);
+    });
+
+    it.each([
+      ['an unknown conversation', null],
+      ['a match that is no longer ACTIVE', conversation('UNMATCHED')],
+    ])('AC8: no push for %s', async (_name, value) => {
+      prisma.conversation.findUnique.mockResolvedValue(value);
+      await service.notifyDatePlan(event());
+      expect(pushed()).toHaveLength(0);
+    });
+
+    it('does not push when the actor is not a participant', async () => {
+      await service.notifyDatePlan(event({ actorId: 'u9' }));
+      expect(pushed()).toHaveLength(0);
+    });
+
+    it.each([
+      [
+        'a conversation lookup',
+        () => prisma.conversation.findUnique.mockRejectedValue(new Error('db')),
+      ],
+      ['a token lookup', () => prisma.deviceToken.findMany.mockRejectedValue(new Error('db'))],
+      ['a user lookup', () => prisma.user.findUnique.mockRejectedValue(new Error('db'))],
+      ['Expo', () => expo.sendPushNotificationsAsync.mockRejectedValue(new Error('expo down'))],
+    ])('AC10: swallows a failing %s', async (_name, arrange) => {
+      arrange();
+      await expect(service.notifyDatePlan(event())).resolves.toBeUndefined();
+    });
+  });
+
   describe('notifyNewMessage', () => {
     const conversation = (status = 'ACTIVE') => ({
       match: { user1Id: 'u1', user2Id: 'u2', status },

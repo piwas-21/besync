@@ -13,7 +13,18 @@ export enum NotificationType {
   QUIET_REMINDER = 'QUIET_REMINDER',
   /** T-071: the user's own "how is your date going?" check-in. Never names the person or the place. */
   DATE_CHECK_IN = 'DATE_CHECK_IN',
+  /** T-074: the other person proposed, answered or cancelled a date. Never names anyone or anything. */
+  DATE_PLAN = 'DATE_PLAN',
 }
+
+export type DatePlanPushKind = 'proposed' | 'accepted' | 'declined' | 'cancelled';
+
+const DATE_PLAN_BODY: Record<DatePlanPushKind, string> = {
+  proposed: 'You have a new date proposal. Open the chat to answer.',
+  accepted: 'Your date is confirmed.',
+  declined: 'Your date proposal was not accepted this time.',
+  cancelled: 'A planned date was cancelled.',
+};
 
 /** Preference column that gates each notification type. */
 export const PREFERENCE_KEY = {
@@ -23,6 +34,8 @@ export const PREFERENCE_KEY = {
   [NotificationType.QUIET_REMINDER]: 'newMessage',
   // A safety check-in the user asked for themselves: no switch can silence it
   [NotificationType.DATE_CHECK_IN]: null,
+  // Same opt-out as new messages: the date planner lives in the chat, there is no separate switch
+  [NotificationType.DATE_PLAN]: 'newMessage',
 } as const;
 
 export interface NotificationData {
@@ -30,8 +43,10 @@ export interface NotificationData {
   otherUserId: string;
   matchId?: string;
   conversationId?: string;
-  /** DATE_CHECK_IN only: the plan the check-in belongs to. */
+  /** DATE_CHECK_IN and DATE_PLAN: the plan the push belongs to. */
   planId?: string;
+  /** DATE_PLAN only: what happened to the plan. */
+  kind?: DatePlanPushKind;
 }
 
 export interface PushContent {
@@ -81,6 +96,14 @@ export function buildPushContent(
       if (data.conversationId) checkIn.conversationId = data.conversationId;
       if (data.planId) checkIn.planId = data.planId;
       return { title: 'BeSync', body: 'How is your date going? Tap to check in.', data: checkIn };
+    }
+    case NotificationType.DATE_PLAN: {
+      // Lock-screen safe like DATE_CHECK_IN: no name, place, time or note, and no otherUser* data
+      const kind = data.kind ?? 'proposed';
+      const plan: Record<string, string> = { type, kind };
+      if (data.conversationId) plan.conversationId = data.conversationId;
+      if (data.planId) plan.planId = data.planId;
+      return { title: 'BeSync', body: DATE_PLAN_BODY[kind], data: plan };
     }
   }
 }

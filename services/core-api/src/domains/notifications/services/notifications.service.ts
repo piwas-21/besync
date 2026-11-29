@@ -21,6 +21,7 @@ import type { Expo, ExpoPushMessage, ExpoPushTicket } from 'expo-server-sdk';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 import { DelayedQueueService } from '../../../common/redis/delayed-queue.service';
 import {
+  DatePlanPushKind,
   NotificationData,
   NotificationType,
   PREFERENCE_KEY,
@@ -66,6 +67,16 @@ export interface NewMessageEvent {
    * Users who are watching this conversation right now: a socket in the room that
    * also reported foreground. Anyone else gets a push.
    */
+  presentUserIds: readonly string[];
+}
+
+export interface DatePlanPushEvent {
+  conversationId: string;
+  planId: string;
+  kind: DatePlanPushKind;
+  /** The person who proposed, answered or cancelled; the other participant is notified. */
+  actorId: string;
+  /** Same meaning as in {@link NewMessageEvent}. */
   presentUserIds: readonly string[];
 }
 
@@ -127,6 +138,34 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
       });
     } catch (error) {
       this.logger.warn(`New-message notification failed: ${this.describe(error)}`);
+    }
+  }
+
+  /**
+   * The other participant of the person who changed a date plan, unless they are watching the
+   * conversation. Silent cancellations (block, close) never come through here. Never throws.
+   */
+  async notifyDatePlan(event: DatePlanPushEvent): Promise<void> {
+    try {
+      const conversation = await this.prisma.conversation.findUnique({
+        where: { id: event.conversationId },
+        select: { match: { select: { user1Id: true, user2Id: true, status: true } } },
+      });
+      if (!conversation || conversation.match.status !== 'ACTIVE') return;
+
+      const { user1Id, user2Id } = conversation.match;
+      if (event.actorId !== user1Id && event.actorId !== user2Id) return;
+      const recipientId = event.actorId === user1Id ? user2Id : user1Id;
+      if (event.presentUserIds.includes(recipientId)) return;
+
+      await this.send(recipientId, NotificationType.DATE_PLAN, {
+        otherUserId: event.actorId,
+        conversationId: event.conversationId,
+        planId: event.planId,
+        kind: event.kind,
+      });
+    } catch (error) {
+      this.logger.warn(`Date-plan notification failed: ${this.describe(error)}`);
     }
   }
 

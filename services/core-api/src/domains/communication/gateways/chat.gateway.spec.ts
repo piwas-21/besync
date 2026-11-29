@@ -32,7 +32,7 @@ describe('ChatGateway safety enforcement', () => {
     markAsRead: jest.fn(),
     getPresencePeerIds: jest.fn(),
   };
-  const notifications = { notifyNewMessage: jest.fn() };
+  const notifications = { notifyNewMessage: jest.fn(), notifyDatePlan: jest.fn() };
   const jwtService = { verify: jest.fn() };
   const blacklist = { isBlacklisted: jest.fn() };
   const authService = { isSessionCurrent: jest.fn() };
@@ -46,6 +46,7 @@ describe('ChatGateway safety enforcement', () => {
     jest.clearAllMocks();
     chatService.getPresencePeerIds.mockResolvedValue([]);
     notifications.notifyNewMessage.mockResolvedValue(undefined);
+    notifications.notifyDatePlan.mockResolvedValue(undefined);
     authService.isSessionCurrent.mockResolvedValue(true);
     events = new SafetyEventsService();
     gateway = new ChatGateway(
@@ -179,6 +180,69 @@ describe('ChatGateway safety enforcement', () => {
     expect(result).toEqual({ success: true, message: { id: 'm1' } });
     expect(emitToRoom).toHaveBeenCalledWith(WS_EVENTS.NEW_MESSAGE, { id: 'm1' });
     expect(client.emit).not.toHaveBeenCalled();
+  });
+
+  describe('push notification for a date-plan change (T-074)', () => {
+    const inRoom = (sockets: { userId?: unknown; foreground?: unknown }[]) =>
+      server.in.mockReturnValue({
+        fetchSockets: jest.fn().mockResolvedValue(sockets.map((data) => ({ data }))),
+      });
+    const event = { conversationId: 'c1', planId: 'p1', kind: 'proposed', actorId: 'u1' } as const;
+
+    beforeEach(() => {
+      chatService.isAccountActive.mockResolvedValue(true);
+    });
+
+    it('AC7: passes the users with a foreground socket in the conversation room as present', async () => {
+      inRoom([
+        { userId: 'u1', foreground: true },
+        { userId: 'u2', foreground: true },
+      ]);
+
+      await gateway.pushDatePlanChange(event);
+
+      expect(server.in).toHaveBeenCalledWith('conversation:c1');
+      expect(notifications.notifyDatePlan).toHaveBeenCalledWith({
+        ...event,
+        presentUserIds: ['u1', 'u2'],
+      });
+    });
+
+    it('AC7: a recipient in the room but not foreground, or not connected, is not present', async () => {
+      inRoom([
+        { userId: 'u1', foreground: true },
+        { userId: 'u2', foreground: false },
+      ]);
+      await gateway.pushDatePlanChange(event);
+      expect(notifications.notifyDatePlan).toHaveBeenLastCalledWith(
+        expect.objectContaining({ presentUserIds: ['u1'] })
+      );
+
+      inRoom([]);
+      await gateway.pushDatePlanChange(event);
+      expect(notifications.notifyDatePlan).toHaveBeenLastCalledWith(
+        expect.objectContaining({ presentUserIds: [] })
+      );
+    });
+
+    it('AC8: an actor who is no longer ACTIVE triggers nothing', async () => {
+      chatService.isAccountActive.mockResolvedValue(false);
+      inRoom([]);
+
+      await gateway.pushDatePlanChange(event);
+
+      expect(chatService.isAccountActive).toHaveBeenCalledWith('u1');
+      expect(notifications.notifyDatePlan).not.toHaveBeenCalled();
+    });
+
+    it('AC10: never throws, whatever fails', async () => {
+      inRoom([]);
+      notifications.notifyDatePlan.mockRejectedValue(new Error('push failed'));
+      await expect(gateway.pushDatePlanChange(event)).resolves.toBeUndefined();
+
+      chatService.isAccountActive.mockRejectedValue(new Error('db down'));
+      await expect(gateway.pushDatePlanChange(event)).resolves.toBeUndefined();
+    });
   });
 
   describe('push notification for a new message', () => {
