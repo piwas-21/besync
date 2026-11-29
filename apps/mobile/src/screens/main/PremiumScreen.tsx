@@ -22,13 +22,13 @@ import {
 } from '../../services/purchases';
 import { track } from '../../services/analytics';
 import { Button, PressableScale, Text, useTheme } from '../../design';
-import { t, tp, type TranslationKey } from '../../i18n';
+import { formatDate as formatAppDate, t, tp, type TranslationKey } from '../../i18n';
 import { PassOption } from '../../features/premium/PassOption';
 import { FreeForeverList } from '../../features/premium/FreeForeverList';
 import { orderPasses } from '../../features/premium/passOrder';
 
 const formatDate = (iso: string | null): string =>
-  iso ? new Date(iso).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' }) : '';
+  iso ? formatAppDate(iso, { year: 'numeric', month: 'long', day: 'numeric' }) : '';
 
 const errorMessage = (err: unknown): string =>
   err instanceof Error && err.message ? err.message : t('toast.genericError');

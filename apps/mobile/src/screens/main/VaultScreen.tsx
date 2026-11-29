@@ -11,6 +11,7 @@ import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../../contexts/AuthContext';
 import { Button, Icon, Text, useTheme } from '../../design';
+import { formatDate, t } from '../../i18n';
 import { useVaultDealbreakers } from '../../features/vault/useVaultDealbreakers';
 import { useVaultUnlock } from '../../features/vault/useVaultUnlock';
 import { VaultUnlock } from '../../features/vault/VaultUnlock';
@@ -120,7 +121,7 @@ export function VaultScreen() {
           <View style={{ marginTop: space.sm }}>
             <VaultLink label="Clear All Preferences" onPress={v.clear} />
             <Text variant="caption" color="vaultMuted" style={[styles.centerText, { marginTop: space.sm }]}>
-              {`Last updated: ${new Date(v.vault.updatedAt).toLocaleDateString()}`}
+              {t('vault.lastUpdated', { date: formatDate(v.vault.updatedAt) })}
             </Text>
           </View>
         ) : null}

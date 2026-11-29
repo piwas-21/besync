@@ -217,18 +217,16 @@ describe('ReportModal', () => {
     expect(props.onReported).not.toHaveBeenCalled();
   });
 
-  it('centres the NL header title between two equal-width side slots and wraps instead of truncating', () => {
+  it('centres the NL header title independent of the Cancel label and wraps instead of truncating', () => {
     setLocaleForTests('nl');
     render(<ReportModal {...props} />);
     const title = screen.getByTestId('report-title');
     expect(title.props.numberOfLines).toBe(2);
-    expect(StyleSheet.flatten(title.props.style)).toMatchObject({ flex: 1, textAlign: 'center' });
-    let row = title.parent;
-    while (row && row.children.length < 3) row = row.parent;
-    const [left, , right] = row!.children as unknown as { props: { style: unknown } }[];
-    const leftW = (StyleSheet.flatten(left.props.style) as { width: number }).width;
-    const rightW = (StyleSheet.flatten(right.props.style) as { width: number }).width;
-    expect(leftW).toBe(rightW);
+    expect(StyleSheet.flatten(title.props.style)).toMatchObject({ textAlign: 'center' });
+    // The title sits in an absolutely positioned box with equal left/right insets, so Cancel's width cannot shift it.
+    const box = StyleSheet.flatten(screen.getByTestId('report-title-box').props.style) as { position: string; left: number; right: number };
+    expect(box.position).toBe('absolute');
+    expect(box.left).toBe(box.right);
     const cancel = screen.getByLabelText('Annuleren');
     expect(StyleSheet.flatten(cancel.props.style)).toMatchObject({ minHeight: 44, minWidth: 44 });
   });

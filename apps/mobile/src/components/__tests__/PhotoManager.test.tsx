@@ -1,6 +1,6 @@
 import React from 'react';
 import { Alert, StyleSheet } from 'react-native';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 import { PhotoManager } from '../PhotoManager';
 import { ThemeContext } from '../../design/ThemeContext';
@@ -111,6 +111,24 @@ describe('PhotoManager', () => {
       expect(style.width).toBeGreaterThanOrEqual(44);
       expect(style.height).toBeGreaterThanOrEqual(44);
     }
+  });
+
+  it('never lets two targets in a row overlap on a narrow (320pt phone) cell, keeps 44pt from 88pt', () => {
+    render(<PhotoManager manager={makeManager()} />);
+    const widthOf = (label: string) =>
+      (StyleSheet.flatten(screen.getByLabelText(label).props.style) as { width: number }).width;
+    const layout = (width: number) =>
+      act(() => {
+        fireEvent(screen.getByTestId('photo-cell-1'), 'layout', {
+          nativeEvent: { layout: { width, height: width * (4 / 3), x: 0, y: 0 } },
+        });
+      });
+    layout(84);
+    expect(widthOf('Move photo 2 left') + widthOf('Move photo 2 right')).toBeLessThanOrEqual(84);
+    expect(widthOf('Make photo 2 the main photo') + widthOf('Delete photo 2 of 3')).toBeLessThanOrEqual(84);
+    layout(100);
+    expect(widthOf('Move photo 2 left')).toBe(44);
+    expect(widthOf('Delete photo 2 of 3')).toBe(44);
   });
 
   it('puts make-main on the top row so the bottom row holds only the two chevrons', () => {

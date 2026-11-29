@@ -40,8 +40,12 @@ const REPORT_REASONS: { value: ReportReason; label: TranslationKey; icon: IconNa
   { value: 'OTHER', label: 'report.reason.OTHER', icon: 'edit-3' },
 ];
 
-/** Both header side slots share this width, so the title stays centred whatever the Cancel label's length. */
+/**
+ * The title is absolutely centred between side paddings (so it stays centred whatever the Cancel label's
+ * length or the text size); Cancel sizes to its content and keeps a 44pt target.
+ */
 const HEADER_SIDE = 96;
+const HEADER_MIN = 44;
 
 export const ReportModal: React.FC<ReportModalProps> = ({
   visible,
@@ -117,26 +121,38 @@ export const ReportModal: React.FC<ReportModalProps> = ({
             borderBottomColor: colors.border,
           }}
         >
-          <View style={{ width: HEADER_SIDE, alignItems: 'flex-start' }}>
+          <View style={{ minHeight: HEADER_MIN, justifyContent: 'center', alignItems: 'flex-start', zIndex: 1 }}>
             <Button
               variant="quiet"
               size="sm"
               label={t('report.cancel')}
               onPress={handleClose}
               disabled={submitting}
-              style={{ paddingHorizontal: space.xs }}
+              style={{ paddingHorizontal: space.xs, minHeight: HEADER_MIN }}
             />
           </View>
-          <Text
-            variant="headline"
-            accessibilityRole="header"
-            numberOfLines={2}
-            testID="report-title"
-            style={{ flex: 1, textAlign: 'center' }}
+          <View
+            testID="report-title-box"
+            pointerEvents="none"
+            style={{
+              position: 'absolute',
+              left: HEADER_SIDE,
+              right: HEADER_SIDE,
+              top: space.md,
+              bottom: space.xs,
+              justifyContent: 'center',
+            }}
           >
-            {t('report.title')}
-          </Text>
-          <View style={{ width: HEADER_SIDE }} />
+            <Text
+              variant="headline"
+              accessibilityRole="header"
+              numberOfLines={2}
+              testID="report-title"
+              style={{ textAlign: 'center' }}
+            >
+              {t('report.title')}
+            </Text>
+          </View>
         </View>
 
         <ScrollView

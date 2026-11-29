@@ -1,4 +1,4 @@
-import { t } from '../../i18n';
+import { formatDate, t } from '../../i18n';
 
 /**
  * Body of the "Account deactivated" alert: the server's message, plus (when the completion date
@@ -8,6 +8,6 @@ export function deletionDoneText(message: string, completionDate: string): strin
   const date = new Date(completionDate);
   const when = Number.isNaN(date.getTime())
     ? ''
-    : `\n\n${t('account.delete.doneWhen', { date: date.toLocaleDateString() })}`;
+    : `\n\n${t('account.delete.doneWhen', { date: formatDate(date) })}`;
   return `${message}${when}`;
 }
