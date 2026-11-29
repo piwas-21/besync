@@ -10,6 +10,7 @@ export const verification = {
   'verification.hub.selfie.label': 'Selfie',
   'verification.hub.selfie.hint': 'Match a live selfie to your profile photo',
   'verification.hub.selfie.a11y': 'Selfie verification',
+  'verification.hub.rowA11y': '{label}, {status}',
   'verification.status.done': 'Verified',
   'verification.status.pending': 'Submitted, pending confirmation',
   'verification.status.todo': 'Verify',

@@ -56,3 +56,10 @@ export function tp(key: PluralKey, count: number, params?: TranslationParams): s
   if (typeof entry === 'string' || entry === undefined) return key;
   return interpolate(count === 1 ? entry.one : entry.other, { ...params, count });
 }
+
+const DATE_LOCALE: Readonly<Record<CoachLocale, string>> = { en: 'en-US', nl: 'nl-NL' };
+
+/** A short date in the app language (not the device region format): 11/1/2026 in EN, 1-11-2026 in NL. */
+export function formatDate(value: string | number | Date): string {
+  return new Date(value).toLocaleDateString(DATE_LOCALE[getLocale()]);
+}

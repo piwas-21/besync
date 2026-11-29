@@ -47,19 +47,30 @@ describe('VerificationScreen', () => {
   it('lists both checks as to do, and opens the phone step and back', () => {
     render(<VerificationScreen />);
     expect(screen.getByText('Verified profiles build trust. Complete both checks to show your badges.')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Selfie verification' }).props.accessibilityState.disabled).toBe(false);
-    fireEvent.press(screen.getByRole('button', { name: 'Phone verification' }));
+    expect(screen.getByRole('button', { name: 'Selfie verification, Verify' }).props.accessibilityState.disabled).toBe(false);
+    fireEvent.press(screen.getByRole('button', { name: 'Phone verification, Verify' }));
     expect(screen.getByRole('header', { name: 'Verify your phone' })).toBeTruthy();
     fireEvent.press(screen.getByRole('button', { name: 'Back' }));
     expect(screen.getByText('Confirm your number with a one-time code')).toBeTruthy();
   });
 
-  it('shows verified checks as done and disabled (phone, and selfie via soulId)', () => {
+  it('shows verified checks as done: status in the label, no button role, no hint', () => {
     mockUser = { phoneVerified: true, soulIdVerified: true };
     render(<VerificationScreen />);
     expect(screen.getAllByText('Verified')).toHaveLength(2);
-    expect(screen.getByRole('button', { name: 'Phone verification' }).props.accessibilityState.disabled).toBe(true);
-    expect(screen.getByRole('button', { name: 'Selfie verification' }).props.accessibilityState.disabled).toBe(true);
+    for (const name of ['Phone verification, Verified', 'Selfie verification, Verified']) {
+      const row = screen.getByLabelText(name);
+      expect(row.props.accessibilityRole).not.toBe('button');
+      expect(row.props.accessibilityHint).toBeUndefined();
+    }
+    expect(screen.queryByRole('button', { name: /verification/ })).toBeNull();
+  });
+
+  it('keeps the hint and button role on a row that still needs action, and reads the status in NL', () => {
+    setLocaleForTests('nl');
+    render(<VerificationScreen />);
+    const row = screen.getByRole('button', { name: 'Telefoonverificatie, Verifiëren' });
+    expect(row.props.accessibilityHint).toBe('Bevestig je nummer met een eenmalige code');
   });
 
   it('marks the selfie as submitted after a good upload, tracks it and refreshes the user', async () => {
@@ -68,7 +79,7 @@ describe('VerificationScreen', () => {
     mockInitiate.mockResolvedValue({ id: 'req1' });
     mockUpload.mockResolvedValue({ verified: true });
     render(<VerificationScreen />);
-    fireEvent.press(screen.getByRole('button', { name: 'Selfie verification' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Selfie verification, Verify' }));
     fireEvent.press(screen.getByRole('button', { name: 'Take selfie' }));
     await waitFor(() => expect(mockUpload).toHaveBeenCalledWith('req1', 'file://prepared.jpg'));
     expect(await screen.findByText('Submitted, pending confirmation')).toBeTruthy();
@@ -82,7 +93,7 @@ describe('VerificationScreen', () => {
     mockInitiate.mockResolvedValue({ id: 'req1' });
     mockUpload.mockResolvedValueOnce({ verified: false, reason: 'Face not visible' });
     render(<VerificationScreen />);
-    fireEvent.press(screen.getByRole('button', { name: 'Selfie verification' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Selfie verification, Verify' }));
     fireEvent.press(screen.getByRole('button', { name: 'Take selfie' }));
     expect(await screen.findByText('Face not visible')).toBeTruthy();
 
@@ -96,7 +107,7 @@ describe('VerificationScreen', () => {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     const openSettings = jest.spyOn(Linking, 'openSettings').mockResolvedValue(undefined);
     render(<VerificationScreen />);
-    fireEvent.press(screen.getByRole('button', { name: 'Selfie verification' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Selfie verification, Verify' }));
     fireEvent.press(screen.getByRole('button', { name: 'Take selfie' }));
     await waitFor(() => expect(alert).toHaveBeenCalledTimes(1));
     const [title, body, buttons] = alert.mock.calls[0];
@@ -114,7 +125,7 @@ describe('VerificationScreen', () => {
     setLocaleForTests('nl');
     render(<VerificationScreen />);
     expect(screen.getByText('Bevestig je nummer met een eenmalige code')).toBeTruthy();
-    fireEvent.press(screen.getByRole('button', { name: 'Selfieverificatie' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Selfieverificatie, Verifiëren' }));
     expect(screen.getByRole('header', { name: 'Verifieer je selfie' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Selfie maken' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Terug' })).toBeTruthy();

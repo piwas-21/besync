@@ -1,5 +1,6 @@
 import React from 'react';
 import { ScrollView, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PressableScale, Text, Icon, minTouchTarget, useTheme } from '../../design';
 import { t } from '../../i18n';
 import type { LegalBlock, LegalDocumentContent } from './documents';
@@ -13,16 +14,18 @@ interface Props {
 /** A legal document: header with a back control and the title, then the sections as scrolling text. */
 export function LegalDocumentView({ document, onBack }: Props) {
   const { colors, space } = useTheme();
+  const insets = useSafeAreaInsets();
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <View
+        testID="legal-header"
         style={{
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'space-between',
           paddingHorizontal: space.lg,
-          paddingTop: space.x3 + space.xxs,
+          paddingTop: insets.top + space.sm,
           paddingBottom: space.sm,
           borderBottomWidth: 1,
           borderBottomColor: colors.border,

@@ -1,4 +1,5 @@
 export const profile = {
+  'intention.badgeA11y': 'Looking for: {label}',
   'profile.loading': 'Loading your profile',
   'profile.loadFailed.title': "Couldn't load your profile",
   'profile.loadFailed.body': 'Check your connection and try again.',

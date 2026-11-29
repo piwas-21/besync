@@ -106,10 +106,10 @@ describe('PhotoManager', () => {
     for (const label of labels) {
       const props = screen.getByLabelText(label).props;
       const style = StyleSheet.flatten(props.style) as { width: number; height: number };
-      const slop = props.hitSlop as number | { top: number; bottom: number; left: number; right: number };
-      const s = typeof slop === 'number' ? { top: slop, bottom: slop, left: slop, right: slop } : slop;
-      expect(style.width + s.left + s.right).toBeGreaterThanOrEqual(44);
-      expect(style.height + s.top + s.bottom).toBeGreaterThanOrEqual(44);
+      // The cell clips overflow, so the 44pt must be the control itself, not hitSlop.
+      expect(props.hitSlop).toBeUndefined();
+      expect(style.width).toBeGreaterThanOrEqual(44);
+      expect(style.height).toBeGreaterThanOrEqual(44);
     }
   });
 

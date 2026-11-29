@@ -12,6 +12,7 @@ import React from 'react';
 import { View } from 'react-native';
 import { INTENTION_CONFIG, type DatingMode } from '../constants/intentionBadge';
 import { Text, useTheme } from '../design';
+import { t } from '../i18n';
 
 interface IntentionBadgeProps {
   mode: string;
@@ -23,12 +24,13 @@ export const IntentionBadge: React.FC<IntentionBadgeProps> = ({ mode, size = 'sm
   const config = INTENTION_CONFIG[mode as DatingMode];
   if (!config) return null;
 
-  const label = size === 'md' ? config.label : config.shortLabel;
+  const datingMode = mode as DatingMode;
+  const label = size === 'md' ? t(`onboarding.intention.${datingMode}.label`) : t(`editProfile.intention.${datingMode}`);
 
   return (
     <View
       accessible
-      accessibilityLabel={`Looking for: ${config.label}`}
+      accessibilityLabel={t('intention.badgeA11y', { label: t(`onboarding.intention.${datingMode}.label`) })}
       style={{
         alignSelf: 'flex-start',
         backgroundColor: colors.primarySoft,

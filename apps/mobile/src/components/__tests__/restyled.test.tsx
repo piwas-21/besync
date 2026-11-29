@@ -16,6 +16,7 @@ jest.mock('../../api/syncSignal', () => ({
 }));
 
 import { createTheme } from '../../design/theme';
+import { setLocaleForTests } from '../../i18n';
 import { ThemeContext } from '../../design/ThemeContext';
 import { IntentionBadge } from '../IntentionBadge';
 import { PromptCard } from '../PromptCard';
@@ -34,7 +35,9 @@ const promptAnswer = {
   updatedAt: '',
 } as unknown as ProfilePrompt;
 
+beforeEach(() => setLocaleForTests('en'));
 afterEach(() => {
+  setLocaleForTests(null);
   jest.restoreAllMocks();
 });
 
@@ -43,8 +46,17 @@ describe('IntentionBadge', () => {
     const { rerender } = render(<IntentionBadge mode="LONG_TERM" />);
     expect(screen.getByText('Long-term')).toBeTruthy();
     rerender(<IntentionBadge mode="LONG_TERM" size="md" />);
-    expect(screen.getByText('Long-term Relationship')).toBeTruthy();
-    expect(screen.getByLabelText('Looking for: Long-term Relationship')).toBeTruthy();
+    expect(screen.getByText('Long-term relationship')).toBeTruthy();
+    expect(screen.getByLabelText('Looking for: Long-term relationship')).toBeTruthy();
+  });
+
+  it('reads Dutch in NL (short, full and a11y label)', () => {
+    setLocaleForTests('nl');
+    const { rerender } = render(<IntentionBadge mode="LONG_TERM" />);
+    expect(screen.getByText('Langdurig')).toBeTruthy();
+    rerender(<IntentionBadge mode="LONG_TERM" size="md" />);
+    expect(screen.getByText('Langdurige relatie')).toBeTruthy();
+    expect(screen.getByLabelText('Zoekt: Langdurige relatie')).toBeTruthy();
   });
 
   it('renders nothing for an unknown mode', () => {

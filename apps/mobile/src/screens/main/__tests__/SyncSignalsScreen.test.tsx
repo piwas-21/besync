@@ -66,6 +66,16 @@ describe('SyncSignalsScreen', () => {
     expect(mockNavigate).toHaveBeenLastCalledWith('PublicProfile', { userId: 'u2' });
   });
 
+  it.each([
+    ['en', '11/1/2026'],
+    ['nl', '1-11-2026'],
+  ] as const)('dates follow the app language (%s)', async (locale, expected) => {
+    setLocaleForTests(locale);
+    mockGetReceived.mockResolvedValue([{ ...SIGNALS[0], createdAt: new Date(2026, 10, 1, 12).toISOString() }]);
+    await renderScreen();
+    expect(screen.getByText(expected)).toBeTruthy();
+  });
+
   it('shows the calm empty state', async () => {
     mockGetReceived.mockResolvedValue([]);
     await renderScreen();

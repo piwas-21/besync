@@ -2,6 +2,7 @@ import type { Translations } from '../types';
 import type { profile as en } from '../en/profile';
 
 export const profile: Translations<typeof en> = {
+  'intention.badgeA11y': 'Zoekt: {label}',
   'profile.loading': 'Je profiel wordt geladen',
   'profile.loadFailed.title': 'Je profiel kon niet worden geladen',
   'profile.loadFailed.body': 'Controleer je verbinding en probeer het opnieuw.',

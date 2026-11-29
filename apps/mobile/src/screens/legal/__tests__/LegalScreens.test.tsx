@@ -1,4 +1,5 @@
 import React from 'react';
+import { StyleSheet } from 'react-native';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import { PrivacyPolicyScreen } from '../PrivacyPolicyScreen';
 import { TermsOfServiceScreen } from '../TermsOfServiceScreen';
@@ -7,9 +8,17 @@ import { ThemeContext } from '../../../design/ThemeContext';
 import { createTheme } from '../../../design';
 import { setLocaleForTests, t } from '../../../i18n';
 
+let mockTop = 47;
+jest.mock('react-native-safe-area-context', () => ({
+  useSafeAreaInsets: () => ({ top: mockTop, bottom: 0, left: 0, right: 0 }),
+}));
+
 jest.setTimeout(20000);
 
-beforeEach(() => setLocaleForTests('en'));
+beforeEach(() => {
+  mockTop = 47;
+  setLocaleForTests('en');
+});
 afterEach(() => setLocaleForTests(null));
 
 describe('legal screens', () => {
@@ -59,5 +68,12 @@ describe('legal screens', () => {
     );
     const root = toJSON() as unknown as { props: { style: { backgroundColor?: string } } };
     expect(root.props.style).toMatchObject({ backgroundColor: theme.colors.bg });
+  });
+
+  it.each([0, 20, 59])('pads the header below a %ipt top inset', (top) => {
+    mockTop = top;
+    render(<PrivacyPolicyScreen />);
+    const { paddingTop } = StyleSheet.flatten(screen.getByTestId('legal-header').props.style) as { paddingTop: number };
+    expect(paddingTop).toBe(top + createTheme('light', false).space.sm);
   });
 });
