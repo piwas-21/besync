@@ -24,9 +24,10 @@ const getConversations = chatApi.getConversations as jest.Mock;
 const getOther = getOtherParticipant as jest.Mock;
 
 const flush = () => new Promise((resolve) => setImmediate(resolve));
+const threadRoute = (key: string, conversationId: string) => ({ key, name: 'ChatThread', params: { conversationId } });
 const onThread = (conversationId: string, key = `key-${conversationId}`) => {
   nav.getCurrentRoute.mockReturnValue({ key, name: 'ChatThread', params: { conversationId } });
-  nav.getRootState.mockReturnValue({ routes: [{ key: 'main' }, { key }] });
+  nav.getRootState.mockReturnValue({ routes: [{ key: 'main' }, threadRoute(key, conversationId)] });
 };
 
 beforeEach(() => {
@@ -64,7 +65,7 @@ describe('openPlanThread (T-100)', () => {
     openPlanThread('c1', 'me');
     // a screen (for example a profile) is pushed over the thread before the lookup resolves
     nav.getCurrentRoute.mockReturnValue({ key: 'profile', name: 'UserProfile', params: {} });
-    nav.getRootState.mockReturnValue({ routes: [{ key: 'main' }, { key: 'key-c1' }, { key: 'profile' }] });
+    nav.getRootState.mockReturnValue({ routes: [{ key: 'main' }, threadRoute('key-c1', 'c1'), { key: 'profile' }] });
     await flush();
     expect(nav.dispatch).toHaveBeenCalledWith(expect.objectContaining({ source: 'key-c1' }));
   });
@@ -73,9 +74,27 @@ describe('openPlanThread (T-100)', () => {
     getConversations.mockResolvedValue([{ id: 'c1' }]);
     onThread('c1');
     openPlanThread('c1', 'me');
-    nav.getRootState.mockReturnValue({ routes: [{ key: 'root', state: { routes: [{ key: 'key-c1' }] } }] });
+    nav.getRootState.mockReturnValue({ routes: [{ key: 'root', state: { routes: [threadRoute('key-c1', 'c1')] } }] });
     await flush();
     expect(nav.dispatch).toHaveBeenCalledWith(expect.objectContaining({ source: 'key-c1' }));
+  });
+
+  it('does nothing when the same route key now carries another conversation (NAVIGATE reuses the key)', async () => {
+    getConversations.mockResolvedValue([{ id: 'c1' }]);
+    onThread('c1', 'K');
+    openPlanThread('c1', 'me');
+    // a second push opens c2: same key K, params swapped
+    onThread('c2', 'K');
+    await flush();
+    expect(nav.dispatch).not.toHaveBeenCalled();
+  });
+
+  it('does not look anything up when navigate did not land on the thread', () => {
+    nav.getCurrentRoute.mockReturnValue({ key: 'main', name: 'Main', params: undefined });
+    openPlanThread('c1', 'me');
+    expect(nav.navigate).toHaveBeenCalled();
+    expect(getConversations).not.toHaveBeenCalled();
+    expect(nav.dispatch).not.toHaveBeenCalled();
   });
 
   it('keeps the fallback when the other participant has no id', async () => {

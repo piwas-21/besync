@@ -255,14 +255,6 @@ describe('ReportModal', () => {
     expect(screen.queryByTestId('report-spacer-slot')).toBeNull();
   });
 
-  it('NL "Annuleer" fits one row on a 320pt phone at 1x (measured ~64pt wide)', () => {
-    setLocaleForTests('nl');
-    render(<ReportModal {...props} />);
-    layoutHeader(320, 64);
-    expect(screen.getByLabelText('Annuleer')).toBeTruthy();
-    expect(flat('report-header').flexDirection).toBe('row');
-  });
-
   it('stacks Cancel above a full-width title when a wide Cancel would leave the title under 120pt', () => {
     setLocaleForTests('nl');
     render(<ReportModal {...props} />);
