@@ -118,8 +118,8 @@ describe('Profile details routes (T-114)', () => {
         }),
       }) as never;
 
-    it('is a modest 100 views per 10 minutes per user, and the route is wired to it', async () => {
-      expect(PROFILE_VIEW_RATE_LIMIT).toMatchObject({ limit: 100, ttl: 10 * 60 * 1000 });
+    it('is 300 views per 10 minutes per user, and the route is wired to it', async () => {
+      expect(PROFILE_VIEW_RATE_LIMIT).toMatchObject({ limit: 300, ttl: 10 * 60 * 1000 });
 
       const guard = new UserThrottlerGuard(
         new Reflector(),
@@ -128,7 +128,7 @@ describe('Profile details routes (T-114)', () => {
       for (let i = 0; i < PROFILE_VIEW_RATE_LIMIT.limit; i++) {
         await expect(guard.canActivate(context('user-a'))).resolves.toBe(true);
       }
-      // read from the real handler's metadata: the 101st view is throttled, another user is not
+      // read from the real handler's metadata: the 301st view is throttled, another user is not
       await expect(guard.canActivate(context('user-a'))).rejects.toThrow(ThrottlerException);
       await expect(guard.canActivate(context('user-b'))).resolves.toBe(true);
     });
