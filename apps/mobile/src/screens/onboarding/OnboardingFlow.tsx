@@ -1,36 +1,32 @@
+// design: tokens-only
 /**
- * BeSync Progressive Onboarding Flow
- * Single-question-per-screen pattern (4/5 competitors use this)
- * 
- * Quality Gate Enhancement: BeSync uses intentional friction with 
- * mission-aligned microcopy. Each step feels purposeful, not tedious.
- * Anti-dopamine: No gamification, no urgency, no manipulation.
+ * BeSync Progressive Onboarding Flow: one question per screen, run after sign-in inside the
+ * authenticated RootStack (T-076). Steps: name, birthday, gender, intention (required), bio
+ * (skippable), photo (required), selfie (skippable, "Verify later"), done.
+ *
+ * Intentional, mission-aligned friction; no gamification, urgency or streaks. The step change is a
+ * short fade and slide; under Reduce Motion it is an instant switch (nothing slides).
  */
 
-import React, { useState, useRef, useCallback } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  SafeAreaView,
-  Animated,
-  Dimensions,
-} from 'react-native';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Animated, BackHandler, StyleSheet, View } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { AuthStackParamList } from '../../navigation/types';
-import { COLORS, SPACING, FONT_SIZES } from '../../constants';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { RootStackParamList } from '../../navigation/types';
+import { Text, useTheme } from '../../design';
+import { t } from '../../i18n';
 import { track } from '../../services/analytics';
 
-// Step components
 import { NameStep } from './steps/NameStep';
 import { BirthdayStep } from './steps/BirthdayStep';
 import { GenderStep } from './steps/GenderStep';
 import { IntentionStep } from './steps/IntentionStep';
 import { BioStep } from './steps/BioStep';
 import { PhotoStep } from './steps/PhotoStep';
+import { SelfieStep } from './steps/SelfieStep';
 import { CompletionStep } from './steps/CompletionStep';
 
-type Props = NativeStackScreenProps<AuthStackParamList, 'Onboarding'>;
+type Props = NativeStackScreenProps<RootStackParamList, 'Onboarding'>;
 
 export interface OnboardingData {
   displayName: string;
@@ -48,176 +44,133 @@ const STEPS = [
   { key: 'intention', component: IntentionStep, required: true },
   { key: 'bio', component: BioStep, required: false },
   { key: 'photo', component: PhotoStep, required: true },
+  { key: 'selfie', component: SelfieStep, required: false },
   { key: 'completion', component: CompletionStep, required: false },
 ] as const;
 
-const { width } = Dimensions.get('window');
+const LAST = STEPS.length - 1;
+/** The completion screen is not a question, so it is not counted. */
+const TOTAL_QUESTIONS = STEPS.length - 1;
+const SLIDE_DISTANCE = 24;
+
+const EMPTY_DATA: OnboardingData = {
+  displayName: '',
+  dateOfBirth: '',
+  gender: '',
+  datingMode: '',
+  bio: '',
+  photoUri: null,
+};
 
 export const OnboardingFlow: React.FC<Props> = ({ navigation }) => {
+  const { colors, space, radius, reduceMotion, motion } = useTheme();
+  const insets = useSafeAreaInsets();
   const [currentStep, setCurrentStep] = useState(0);
-  const [formData, setFormData] = useState<OnboardingData>({
-    displayName: '',
-    dateOfBirth: '',
-    gender: '',
-    datingMode: '',
-    bio: '',
-    photoUri: null,
-  });
+  const [formData, setFormData] = useState<OnboardingData>(EMPTY_DATA);
+  const opacity = useRef(new Animated.Value(1)).current;
+  const slide = useRef(new Animated.Value(0)).current;
 
-  const fadeAnim = useRef(new Animated.Value(1)).current;
-  const slideAnim = useRef(new Animated.Value(0)).current;
-
-  const totalSteps = STEPS.length - 1; // Exclude completion from count
-
-  const animateTransition = useCallback((direction: 'next' | 'back') => {
-    const toValue = direction === 'next' ? -width : width;
-    
-    Animated.parallel([
-      Animated.timing(fadeAnim, {
-        toValue: 0,
-        duration: 150,
-        useNativeDriver: true,
-      }),
-      Animated.timing(slideAnim, {
-        toValue: toValue * 0.3,
-        duration: 150,
-        useNativeDriver: true,
-      }),
-    ]).start(() => {
-      slideAnim.setValue(direction === 'next' ? width * 0.3 : -width * 0.3);
+  const animateIn = useCallback(
+    (direction: 1 | -1) => {
+      if (reduceMotion) return;
+      opacity.setValue(0);
+      slide.setValue(SLIDE_DISTANCE * direction);
       Animated.parallel([
-        Animated.timing(fadeAnim, {
-          toValue: 1,
-          duration: 200,
-          useNativeDriver: true,
-        }),
-        Animated.timing(slideAnim, {
-          toValue: 0,
-          duration: 200,
-          useNativeDriver: true,
-        }),
+        Animated.timing(opacity, { toValue: 1, duration: motion.durations.base, useNativeDriver: true }),
+        Animated.timing(slide, { toValue: 0, duration: motion.durations.base, useNativeDriver: true }),
       ]).start();
-    });
-  }, [fadeAnim, slideAnim]);
+    },
+    [reduceMotion, motion, opacity, slide],
+  );
 
-  const handleNext = useCallback((data: Partial<OnboardingData>) => {
-    setFormData(prev => ({ ...prev, ...data }));
-    
-    if (currentStep < STEPS.length - 1) {
-      animateTransition('next');
-      setCurrentStep(prev => prev + 1);
-    }
-  }, [currentStep, animateTransition]);
+  const goTo = useCallback(
+    (direction: 1 | -1) => {
+      setCurrentStep((prev) => Math.min(LAST, Math.max(0, prev + direction)));
+      animateIn(direction);
+    },
+    [animateIn],
+  );
+
+  const handleNext = useCallback(
+    (data: Partial<OnboardingData>) => {
+      setFormData((prev) => ({ ...prev, ...data }));
+      if (currentStep < LAST) goTo(1);
+    },
+    [currentStep, goTo],
+  );
 
   const handleBack = useCallback(() => {
-    if (currentStep > 0) {
-      animateTransition('back');
-      setCurrentStep(prev => prev - 1);
-    }
-  }, [currentStep, animateTransition]);
+    if (currentStep > 0) goTo(-1);
+  }, [currentStep, goTo]);
+
+  // Android hardware back steps back inside the flow; it never pops the Onboarding route.
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      handleBack();
+      return true;
+    });
+    return () => sub.remove();
+  }, [handleBack]);
 
   const handleSkip = useCallback(() => {
-    if (currentStep < STEPS.length - 1) {
-      animateTransition('next');
-      setCurrentStep(prev => prev + 1);
-    }
-  }, [currentStep, animateTransition]);
+    if (currentStep < LAST) goTo(1);
+  }, [currentStep, goTo]);
 
   const handleComplete = useCallback(() => {
     track('onboarding_completed');
-    // Navigate to main app — profile will be created via API
-    // The AuthContext will handle the transition
-    navigation.getParent()?.reset({
-      index: 0,
-      routes: [{ name: 'Main' as never }],
-    });
+    navigation.reset({ index: 0, routes: [{ name: 'Main' }] });
   }, [navigation]);
 
-  const CurrentStepComponent = STEPS[currentStep].component;
-  const isCompletionStep = currentStep === STEPS.length - 1;
-  const isSkippable = !STEPS[currentStep].required;
+  const step = STEPS[currentStep];
+  const CurrentStepComponent = step.component;
+  const isCompletionStep = currentStep === LAST;
+  const progressLabel = t('onboarding.progress', { current: currentStep + 1, total: TOTAL_QUESTIONS });
 
   return (
-    <SafeAreaView style={styles.container}>
-      {/* Progress Indicator (not shown on completion) */}
+    <View style={[styles.container, { backgroundColor: colors.bg, paddingTop: insets.top, paddingBottom: insets.bottom }]}>
       {!isCompletionStep && (
-        <View style={styles.progressContainer}>
-          <View style={styles.progressBar}>
-            {Array.from({ length: totalSteps }).map((_, i) => (
+        <View
+          accessible
+          accessibilityRole="progressbar"
+          accessibilityLabel={progressLabel}
+          accessibilityValue={{ min: 1, max: TOTAL_QUESTIONS, now: currentStep + 1 }}
+          style={[styles.progress, { paddingHorizontal: space.lg, paddingTop: space.md, gap: space.md }]}
+        >
+          <View style={[styles.track, { gap: space.xxs }]}>
+            {Array.from({ length: TOTAL_QUESTIONS }, (_, i) => (
               <View
                 key={i}
                 style={[
-                  styles.progressDot,
-                  i <= currentStep && styles.progressDotActive,
-                  i < currentStep && styles.progressDotComplete,
+                  styles.segment,
+                  { borderRadius: radius.full, backgroundColor: i <= currentStep ? colors.primary : colors.border },
                 ]}
               />
             ))}
           </View>
-          <Text style={styles.stepCounter}>
-            {currentStep + 1} of {totalSteps}
+          <Text variant="caption" color="textSecondary">
+            {progressLabel}
           </Text>
         </View>
       )}
 
-      {/* Step Content */}
-      <Animated.View
-        style={[
-          styles.stepContent,
-          {
-            opacity: fadeAnim,
-            transform: [{ translateX: slideAnim }],
-          },
-        ]}
-      >
+      <Animated.View style={[styles.flex, { opacity, transform: [{ translateX: slide }] }]}>
         <CurrentStepComponent
+          key={step.key}
           data={formData}
           onNext={handleNext}
           onBack={currentStep > 0 ? handleBack : undefined}
-          onSkip={isSkippable ? handleSkip : undefined}
+          onSkip={step.required ? undefined : handleSkip}
           onComplete={isCompletionStep ? handleComplete : undefined}
         />
       </Animated.View>
-    </SafeAreaView>
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: COLORS.background,
-  },
-  progressContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: SPACING.lg,
-    paddingTop: SPACING.md,
-    paddingBottom: SPACING.sm,
-  },
-  progressBar: {
-    flexDirection: 'row',
-    gap: 6,
-    flex: 1,
-  },
-  progressDot: {
-    flex: 1,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: COLORS.surfaceLight,
-  },
-  progressDotActive: {
-    backgroundColor: COLORS.primary,
-  },
-  progressDotComplete: {
-    backgroundColor: COLORS.primaryLight,
-  },
-  stepCounter: {
-    color: COLORS.textMuted,
-    fontSize: FONT_SIZES.sm,
-    marginLeft: SPACING.md,
-  },
-  stepContent: {
-    flex: 1,
-  },
+  container: { flex: 1 },
+  flex: { flex: 1 },
+  progress: { flexDirection: 'row', alignItems: 'center' },
+  track: { flex: 1, flexDirection: 'row' },
+  segment: { flex: 1, height: 4 },
 });

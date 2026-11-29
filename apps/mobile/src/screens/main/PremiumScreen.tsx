@@ -1,20 +1,16 @@
+// design: tokens-only
 /**
- * BeSync Premium Screen
+ * BeSync Passes (Premium)
  *
- * Ethical paywall: one-time passes that do not renew, no countdowns, nothing
- * pre-selected, plain close button, restore, legal links. Premium users see
- * their expiry and can pause/resume. All status comes from the server.
+ * Ethical paywall: one-time passes that do not renew, no countdowns, nothing pre-selected, no
+ * "best value", prices only from the store, plain close button, restore, legal links, and what
+ * stays free forever. Premium users see their expiry and can pause/resume. All status comes from
+ * the server. T-076 restyled this screen only: the purchase, restore, activation and pause
+ * handlers are unchanged.
  */
 
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
-  ActivityIndicator,
-  ScrollView,
-} from 'react-native';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 import { useSubscription } from '../../contexts/SubscriptionContext';
 import {
   PURCHASES_UNAVAILABLE_MESSAGE,
@@ -24,16 +20,37 @@ import {
   purchasePackage,
   restorePurchases,
 } from '../../services/purchases';
-import { COLORS, SPACING, FONT_SIZES } from '../../constants';
 import { track } from '../../services/analytics';
+import { Button, PressableScale, Text, useTheme } from '../../design';
+import { t, tp, type TranslationKey } from '../../i18n';
+import { PassOption } from '../../features/premium/PassOption';
+import { FreeForeverList } from '../../features/premium/FreeForeverList';
+import { orderPasses } from '../../features/premium/passOrder';
 
 const formatDate = (iso: string | null): string =>
   iso ? new Date(iso).toLocaleDateString(undefined, { year: 'numeric', month: 'long', day: 'numeric' }) : '';
 
 const errorMessage = (err: unknown): string =>
-  err instanceof Error && err.message ? err.message : 'Something went wrong. Please try again.';
+  err instanceof Error && err.message ? err.message : t('toast.genericError');
 
-export const PremiumScreen: React.FC<{ navigation?: any }> = ({ navigation }) => {
+interface Nav {
+  goBack: () => void;
+  navigate: (route: 'Terms' | 'Privacy') => void;
+}
+
+function LegalLink({ label, onPress }: { label: TranslationKey; onPress: () => void }) {
+  const { space } = useTheme();
+  return (
+    <PressableScale accessibilityRole="link" accessibilityLabel={t(label)} onPress={onPress} style={{ padding: space.xs }}>
+      <Text variant="caption" color="primary" style={styles.underline}>
+        {t(label)}
+      </Text>
+    </PressableScale>
+  );
+}
+
+export const PremiumScreen: React.FC<{ navigation?: Nav }> = ({ navigation }) => {
+  const { colors, space } = useTheme();
   const {
     status,
     isLoading,
@@ -59,6 +76,7 @@ export const PremiumScreen: React.FC<{ navigation?: any }> = ({ navigation }) =>
   const busyRef = useRef(false);
   const [message, setMessage] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const orderedPackages = useMemo(() => orderPasses(packages), [packages]);
 
   const loadOffers = useCallback(async () => {
     if (!purchasesEnabled) return;
@@ -111,7 +129,7 @@ export const PremiumScreen: React.FC<{ navigation?: any }> = ({ navigation }) =>
 
   // The confirmed pass may be a paused one (rebuy while paused); say so instead of "active".
   const confirmedMessage = () =>
-    frozenRef.current ? 'Your pass is confirmed — Premium is paused.' : 'Thank you. Your pass is active.';
+    frozenRef.current ? t('premium.confirmedPaused') : t('premium.confirmedActive');
 
   const handleBuy = (pkg: PurchasesPackage) =>
     guard(async () => {
@@ -127,72 +145,69 @@ export const PremiumScreen: React.FC<{ navigation?: any }> = ({ navigation }) =>
     guard(async () => {
       await restorePurchases();
       const next = await syncAfterPurchase();
-      if (next && (next.isPremium || next.isFrozen)) setMessage('Premium restored.');
-      else if (activationPending) setMessage("Still confirming your payment — we'll keep checking.");
-      else setMessage('No purchases found for this account.');
+      if (next && (next.isPremium || next.isFrozen)) setMessage(t('premium.restored'));
+      else if (activationPending) setMessage(t('premium.stillConfirming'));
+      else setMessage(t('premium.noPurchases'));
     });
 
   const handleRetryActivation = () => guard(async () => {
     const active = await retryActivation();
     if (active) setMessage(confirmedMessage());
-    else setError("We could not confirm your pass yet. You have been charged, so please try again in a moment.");
+    else setError(t('premium.notConfirmed'));
   });
 
   const close = () => navigation?.goBack();
 
+  const notice = (text: string) => (
+    <Text variant="body" color="textSecondary" style={{ marginVertical: space.md }}>
+      {text}
+    </Text>
+  );
+
   const renderPaywall = () => (
     <>
-      <Text style={styles.title}>BeSync Premium</Text>
-      <Text style={styles.body}>
-        More daily picks and Sync Signals. One-time purchase. Does not renew.
+      <Text variant="title1" accessibilityRole="header">
+        {t('premium.title')}
+      </Text>
+      <Text variant="body" color="textSecondary" style={{ marginTop: space.xs, marginBottom: space.lg }}>
+        {t('premium.body')}
       </Text>
 
       {activationPending ? (
         <>
-          <Text style={styles.notice}>Payment received — activating your pass…</Text>
-          <TouchableOpacity
-            accessibilityRole="button"
-            accessibilityState={{ disabled: busy }}
-            style={styles.primaryButton}
-            onPress={handleRetryActivation}
-            disabled={busy}
-          >
-            <Text style={styles.primaryText}>Retry activation</Text>
-          </TouchableOpacity>
+          {notice(t('premium.activating'))}
+          <Button label={t('premium.retryActivation')} onPress={handleRetryActivation} disabled={busy} />
         </>
       ) : !purchasesEnabled ? (
-        <Text style={styles.notice}>{PURCHASES_UNAVAILABLE_MESSAGE}.</Text>
+        notice(`${PURCHASES_UNAVAILABLE_MESSAGE}.`)
       ) : offersLoading ? (
-        <ActivityIndicator color={COLORS.primary} style={styles.spacer} />
-      ) : packages.length === 0 ? (
-        <Text style={styles.notice}>No passes are available right now.</Text>
+        <ActivityIndicator
+          color={colors.primary}
+          accessibilityLabel={t('premium.loadingOffers')}
+          style={{ marginVertical: space.md }}
+        />
+      ) : orderedPackages.length === 0 ? (
+        notice(t('premium.noOffers'))
       ) : (
-        packages.map((pkg) => (
-          <TouchableOpacity
+        orderedPackages.map((pkg) => (
+          <PassOption
             key={pkg.identifier}
-            style={styles.offer}
-            onPress={() => handleBuy(pkg)}
+            title={pkg.product.title}
+            description={pkg.product.description || undefined}
+            priceString={pkg.product.priceString}
             disabled={busy}
-            accessibilityRole="button"
-            accessibilityLabel={`Buy ${pkg.product.title} for ${pkg.product.priceString}`}
-          >
-            <View style={styles.offerText}>
-              <Text style={styles.offerTitle}>{pkg.product.title}</Text>
-              {pkg.product.description ? (
-                <Text style={styles.offerDesc}>{pkg.product.description}</Text>
-              ) : null}
-              <Text style={styles.offerHint}>One-time purchase. Does not renew.</Text>
-            </View>
-            <Text style={styles.price}>{pkg.product.priceString}</Text>
-          </TouchableOpacity>
+            onPress={() => handleBuy(pkg)}
+          />
         ))
       )}
 
       {purchasesEnabled && (
-        <TouchableOpacity accessibilityRole="button" accessibilityState={{ disabled: busy }} onPress={handleRestore} disabled={busy} style={styles.linkButton}>
-          <Text style={styles.link}>Restore purchases</Text>
-        </TouchableOpacity>
+        <View style={[styles.centerRow, { marginTop: space.sm }]}>
+          <Button label={t('premium.restore')} variant="quiet" size="sm" onPress={handleRestore} disabled={busy} />
+        </View>
       )}
+
+      <FreeForeverList />
     </>
   );
 
@@ -200,79 +215,84 @@ export const PremiumScreen: React.FC<{ navigation?: any }> = ({ navigation }) =>
     if (!status) return null;
     return (
       <>
-        <Text style={styles.title}>{status.isFrozen ? 'Your Premium is paused' : 'You have Premium'}</Text>
-        {status.isFrozen ? (
-          <Text style={styles.body}>
-            Your pass is paused with {status.remainingDays ?? 0} days remaining.
-          </Text>
-        ) : (
-          <Text style={styles.body}>
-            Active until {formatDate(status.expiresAt)}. It will not renew automatically.
-          </Text>
-        )}
-        <Text style={styles.hint}>Pauses left: {status.freezesLeft}</Text>
+        <Text variant="title1" accessibilityRole="header">
+          {status.isFrozen ? t('premium.paused.title') : t('premium.active.title')}
+        </Text>
+        <Text variant="body" color="textSecondary" style={{ marginTop: space.xs, marginBottom: space.md }}>
+          {status.isFrozen
+            ? tp('premium.paused.body', status.remainingDays ?? 0)
+            : t('premium.active.body', { date: formatDate(status.expiresAt) })}
+        </Text>
+        <Text variant="caption" color="textSecondary">
+          {t('premium.pausesLeft', { count: status.freezesLeft })}
+        </Text>
 
-        {status.isFrozen ? (
-          <TouchableOpacity
-            accessibilityRole="button"
-            accessibilityState={{ disabled: busy }}
-            style={styles.primaryButton}
-            onPress={() => guard(resume, 'Your pass is active again.')}
-            disabled={busy}
-          >
-            <Text style={styles.primaryText}>Resume</Text>
-          </TouchableOpacity>
-        ) : (
-          <TouchableOpacity
-            accessibilityRole="button"
-            accessibilityState={{ disabled: busy || status.freezesLeft <= 0 }}
-            style={styles.secondaryButton}
-            onPress={() => guard(pause, 'Your pass is paused. The remaining days are kept.')}
-            disabled={busy || status.freezesLeft <= 0}
-          >
-            <Text style={styles.secondaryText}>Pause my pass</Text>
-          </TouchableOpacity>
-        )}
+        <View style={{ marginTop: space.lg }}>
+          {status.isFrozen ? (
+            <Button
+              label={t('premium.resume')}
+              onPress={() => guard(resume, t('premium.resumed'))}
+              disabled={busy}
+            />
+          ) : (
+            <Button
+              label={t('premium.pause')}
+              variant="secondary"
+              onPress={() => guard(pause, t('premium.pausedNow'))}
+              disabled={busy || status.freezesLeft <= 0}
+            />
+          )}
+        </View>
       </>
     );
   };
 
   return (
-    <View style={styles.container}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={close} accessibilityRole="button" accessibilityLabel="Close">
-          <Text style={styles.closeText}>Close</Text>
-        </TouchableOpacity>
+    <View style={[styles.container, { backgroundColor: colors.bg }]}>
+      <View style={[styles.header, { paddingTop: space.lg, paddingHorizontal: space.md }]}>
+        <Button label={t('common.close')} variant="quiet" size="sm" onPress={close} />
       </View>
-      <ScrollView contentContainerStyle={styles.content}>
+      <ScrollView contentContainerStyle={{ padding: space.lg, paddingBottom: space.x4 }}>
         {loadFailed && !status && (
-          <View style={styles.banner}>
-            <Text style={styles.hint}>Couldn't check your Premium status — </Text>
-            <TouchableOpacity onPress={refresh} accessibilityRole="button">
-              <Text style={styles.link}>Retry</Text>
-            </TouchableOpacity>
+          <View style={[styles.banner, { marginBottom: space.md, gap: space.xs }]}>
+            <Text variant="callout" color="textSecondary">
+              {t('premium.statusFailed')}
+            </Text>
+            <Button label={t('premium.retry')} variant="quiet" size="sm" onPress={refresh} />
           </View>
         )}
         {isLoading && !status ? (
-          <ActivityIndicator color={COLORS.primary} style={styles.spacer} />
+          <ActivityIndicator color={colors.primary} style={{ marginVertical: space.md }} />
         ) : hasPass ? (
           renderPremium()
         ) : (
           renderPaywall()
         )}
 
-        {busy && <ActivityIndicator color={COLORS.primary} style={styles.spacer} />}
-        {message && <Text style={styles.success}>{message}</Text>}
-        {error && <Text style={styles.error}>{error}</Text>}
+        {busy && (
+          <ActivityIndicator
+            color={colors.primary}
+            accessibilityLabel={t('premium.busy')}
+            style={{ marginVertical: space.md }}
+          />
+        )}
+        {message && (
+          <Text variant="callout" color="trust" accessibilityLiveRegion="polite" style={{ marginTop: space.md }}>
+            {message}
+          </Text>
+        )}
+        {error && (
+          <Text variant="callout" color="danger" accessibilityLiveRegion="polite" style={{ marginTop: space.md }}>
+            {error}
+          </Text>
+        )}
 
-        <View style={styles.legalRow}>
-          <TouchableOpacity accessibilityRole="link" onPress={() => navigation?.navigate('Terms')}>
-            <Text style={styles.link}>Terms of Service</Text>
-          </TouchableOpacity>
-          <Text style={styles.hint}>  ·  </Text>
-          <TouchableOpacity accessibilityRole="link" onPress={() => navigation?.navigate('Privacy')}>
-            <Text style={styles.link}>Privacy Policy</Text>
-          </TouchableOpacity>
+        <View style={[styles.centerRow, { marginTop: space.xl }]}>
+          <LegalLink label="premium.terms" onPress={() => navigation?.navigate('Terms')} />
+          <Text variant="caption" color="textSecondary">
+            ·
+          </Text>
+          <LegalLink label="premium.privacy" onPress={() => navigation?.navigate('Privacy')} />
         </View>
       </ScrollView>
     </View>
@@ -280,52 +300,9 @@ export const PremiumScreen: React.FC<{ navigation?: any }> = ({ navigation }) =>
 };
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.background },
-  header: { paddingTop: SPACING.xl, paddingHorizontal: SPACING.md, alignItems: 'flex-end' },
-  closeText: { color: COLORS.textSecondary, fontSize: FONT_SIZES.md, padding: SPACING.sm },
-  content: { padding: SPACING.lg },
-  title: { color: COLORS.textPrimary, fontSize: FONT_SIZES.xxl, fontWeight: '700', marginBottom: SPACING.sm },
-  body: { color: COLORS.textSecondary, fontSize: FONT_SIZES.md, marginBottom: SPACING.lg },
-  hint: { color: COLORS.textMuted, fontSize: FONT_SIZES.sm },
-  notice: { color: COLORS.textSecondary, fontSize: FONT_SIZES.md, marginVertical: SPACING.md },
-  spacer: { marginVertical: SPACING.md },
-  offer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: COLORS.surface,
-    borderColor: COLORS.border,
-    borderWidth: 1,
-    borderRadius: 12,
-    padding: SPACING.md,
-    marginBottom: SPACING.sm,
-  },
-  offerText: { flex: 1, paddingRight: SPACING.md },
-  offerTitle: { color: COLORS.textPrimary, fontSize: FONT_SIZES.lg, fontWeight: '600' },
-  offerDesc: { color: COLORS.textSecondary, fontSize: FONT_SIZES.sm, marginTop: SPACING.xs },
-  offerHint: { color: COLORS.textMuted, fontSize: FONT_SIZES.xs, marginTop: SPACING.xs },
-  price: { color: COLORS.textPrimary, fontSize: FONT_SIZES.lg, fontWeight: '600' },
-  linkButton: { alignSelf: 'center', padding: SPACING.md },
-  link: { color: COLORS.primaryLight, fontSize: FONT_SIZES.sm },
-  primaryButton: {
-    backgroundColor: COLORS.primary,
-    borderRadius: 12,
-    padding: SPACING.md,
-    alignItems: 'center',
-    marginTop: SPACING.md,
-  },
-  primaryText: { color: '#FFFFFF', fontSize: FONT_SIZES.md, fontWeight: '600' },
-  secondaryButton: {
-    borderColor: COLORS.border,
-    borderWidth: 1,
-    borderRadius: 12,
-    padding: SPACING.md,
-    alignItems: 'center',
-    marginTop: SPACING.md,
-  },
-  secondaryText: { color: COLORS.textPrimary, fontSize: FONT_SIZES.md },
-  success: { color: COLORS.success, fontSize: FONT_SIZES.sm, marginTop: SPACING.md },
-  error: { color: COLORS.error, fontSize: FONT_SIZES.sm, marginTop: SPACING.md },
-  banner: { flexDirection: 'row', alignItems: 'center', marginBottom: SPACING.md },
-  legalRow: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', marginTop: SPACING.xl },
+  container: { flex: 1 },
+  header: { alignItems: 'flex-end' },
+  banner: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap' },
+  centerRow: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center' },
+  underline: { textDecorationLine: 'underline' },
 });

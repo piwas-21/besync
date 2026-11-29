@@ -1,154 +1,65 @@
+// design: tokens-only
 /**
- * Completion Step — "Welcome to BeSync 🎉"
- * Celebratory, on-brand. Reinforces mission alignment.
- * Anti-dopamine: No confetti. Subtle glow/pulse animation.
+ * Completion Step: "Welcome to BeSync". Calm and on-brand: no confetti, a gentle fade and scale
+ * (nothing moves under Reduce Motion).
  */
 
 import React, { useEffect, useRef } from 'react';
-import {
-  View,
-  Text,
-  TouchableOpacity,
-  StyleSheet,
-  Animated,
-} from 'react-native';
+import { Animated, StyleSheet, View } from 'react-native';
 import { StepProps } from './types';
-import { COLORS, SPACING, FONT_SIZES } from '../../../constants';
+import { StepActions } from './StepLayout';
+import { Card, Icon, Text, useTheme } from '../../../design';
+import { t } from '../../../i18n';
 
 export const CompletionStep: React.FC<StepProps> = ({ data, onComplete }) => {
-  const scaleAnim = useRef(new Animated.Value(0.8)).current;
-  const fadeAnim = useRef(new Animated.Value(0)).current;
+  const { colors, space, radius, reduceMotion, motion } = useTheme();
+  const scale = useRef(new Animated.Value(reduceMotion ? 1 : 0.9)).current;
+  const opacity = useRef(new Animated.Value(reduceMotion ? 1 : 0)).current;
 
   useEffect(() => {
-    Animated.sequence([
-      Animated.delay(200),
-      Animated.parallel([
-        Animated.spring(scaleAnim, {
-          toValue: 1,
-          friction: 6,
-          tension: 40,
-          useNativeDriver: true,
-        }),
-        Animated.timing(fadeAnim, {
-          toValue: 1,
-          duration: 600,
-          useNativeDriver: true,
-        }),
-      ]),
-    ]).start();
-  }, [scaleAnim, fadeAnim]);
+    if (reduceMotion) {
+      scale.setValue(1);
+      opacity.setValue(1);
+      return undefined;
+    }
+    const animation = Animated.parallel([
+      Animated.spring(scale, { toValue: 1, friction: 7, tension: 40, useNativeDriver: true }),
+      Animated.timing(opacity, { toValue: 1, duration: motion.durations.slow, useNativeDriver: true }),
+    ]);
+    animation.start();
+    return () => animation.stop();
+  }, [reduceMotion, motion, scale, opacity]);
 
   return (
-    <View style={styles.container}>
-      <View style={styles.spacer} />
-      
-      <Animated.View
-        style={[
-          styles.celebrationSection,
-          {
-            opacity: fadeAnim,
-            transform: [{ scale: scaleAnim }],
-          },
-        ]}
-      >
-        <Text style={styles.celebrationEmoji}>🎉</Text>
-        <Text style={styles.welcomeTitle}>Welcome to BeSync</Text>
-        <Text style={styles.welcomeName}>{data.displayName}!</Text>
-        
-        <View style={styles.missionCard}>
-          <Text style={styles.missionText}>
-            Quality over quantity — always.
-          </Text>
-          <Text style={styles.missionSubtext}>
-            You're now part of a community that values{'\n'}
-            genuine connections over endless swiping.
-          </Text>
-        </View>
-      </Animated.View>
-
-      <View style={styles.actionSection}>
-        <TouchableOpacity
-          style={styles.exploreButton}
-          onPress={onComplete}
-          accessibilityLabel="Explore BeSync"
-          accessibilityRole="button"
+    <View style={[styles.container, { paddingHorizontal: space.lg, paddingTop: space.xl, paddingBottom: space.lg }]}>
+      <Animated.View style={[styles.center, { opacity, transform: [{ scale }] }]}>
+        <View
+          style={{ backgroundColor: colors.primarySoft, borderRadius: radius.full, padding: space.lg, marginBottom: space.lg }}
         >
-          <Text style={styles.exploreText}>Explore BeSync</Text>
-        </TouchableOpacity>
-      </View>
+          <Icon name="heart" size={36} color="onPrimarySoft" />
+        </View>
+        <Text variant="display" accessibilityRole="header" style={styles.textCenter}>
+          {t('onboarding.done.title')}
+        </Text>
+        <Text variant="title2" color="primary" style={[styles.textCenter, { marginTop: space.xs }]}>
+          {t('onboarding.done.greeting', { name: data.displayName })}
+        </Text>
+        <Card style={{ marginTop: space.xl, alignSelf: 'stretch' }}>
+          <Text variant="headline" style={styles.textCenter}>
+            {t('onboarding.done.mission')}
+          </Text>
+          <Text variant="callout" color="textSecondary" style={[styles.textCenter, { marginTop: space.xs }]}>
+            {t('onboarding.done.body')}
+          </Text>
+        </Card>
+      </Animated.View>
+      <StepActions onContinue={() => onComplete?.()} continueLabel={t('onboarding.done.cta')} />
     </View>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    justifyContent: 'space-between',
-    paddingHorizontal: SPACING.lg,
-    paddingTop: SPACING.xxl,
-    paddingBottom: SPACING.lg,
-  },
-  spacer: {
-    flex: 0.2,
-  },
-  celebrationSection: {
-    alignItems: 'center',
-    flex: 1,
-    justifyContent: 'center',
-  },
-  celebrationEmoji: {
-    fontSize: 64,
-    marginBottom: SPACING.lg,
-  },
-  welcomeTitle: {
-    fontSize: 28,
-    fontWeight: '700',
-    color: COLORS.textPrimary,
-    textAlign: 'center',
-  },
-  welcomeName: {
-    fontSize: FONT_SIZES.xxl,
-    fontWeight: '600',
-    color: COLORS.primary,
-    marginTop: SPACING.xs,
-  },
-  missionCard: {
-    backgroundColor: COLORS.surface,
-    borderRadius: 16,
-    padding: SPACING.lg,
-    marginTop: SPACING.xl,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    width: '100%',
-  },
-  missionText: {
-    fontSize: FONT_SIZES.lg,
-    fontWeight: '600',
-    color: COLORS.primaryLight,
-    textAlign: 'center',
-    fontStyle: 'italic',
-  },
-  missionSubtext: {
-    fontSize: FONT_SIZES.sm,
-    color: COLORS.textMuted,
-    textAlign: 'center',
-    marginTop: SPACING.sm,
-    lineHeight: 20,
-  },
-  actionSection: {
-    gap: SPACING.md,
-  },
-  exploreButton: {
-    backgroundColor: COLORS.primary,
-    borderRadius: 12,
-    paddingVertical: SPACING.md,
-    alignItems: 'center',
-    minHeight: 56,
-    justifyContent: 'center',
-  },
-  exploreText: {
-    color: COLORS.textPrimary,
-    fontSize: FONT_SIZES.lg,
-    fontWeight: '700',
-  },
+  container: { flex: 1, justifyContent: 'space-between' },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  textCenter: { textAlign: 'center' },
 });
