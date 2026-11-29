@@ -16,7 +16,14 @@
  * @module Connection/Discovery
  */
 
-import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
+import { PROFILE_PAUSED } from '../../identity/dto/profile-pause.dto';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 import type { LikeTargetType } from '../dto/discovery.dto';
 import { pickOpeningContext, type OpeningContext } from './like-opening-context';
@@ -115,6 +122,8 @@ export class DiscoveryService {
         user: {
           accountStatus: 'ACTIVE',
           deletedAt: null,
+          // T-075: paused profiles are hidden from new people
+          profilePausedAt: null,
         },
       },
       include: {
@@ -188,6 +197,9 @@ export class DiscoveryService {
       throw new BadRequestException('You cannot like yourself');
     }
 
+    // T-075: a paused user browses but must resume before liking anyone new.
+    await this.assertSenderNotPaused(fromUserId);
+
     // Check if the target user exists
     const targetUser = await this.prisma.user.findUnique({
       where: { id: toUserId },
@@ -195,7 +207,12 @@ export class DiscoveryService {
 
     // Inactive accounts and blocked pairs (either direction) look the same as a
     // missing user, so a like can never reveal a block or recreate a match.
-    if (!targetUser || targetUser.accountStatus !== 'ACTIVE' || targetUser.deletedAt) {
+    if (
+      !targetUser ||
+      targetUser.accountStatus !== 'ACTIVE' ||
+      targetUser.deletedAt ||
+      targetUser.profilePausedAt
+    ) {
       throw new NotFoundException('User not found');
     }
 
@@ -467,6 +484,21 @@ export class DiscoveryService {
           });
     if (!found) throw this.invalidTarget();
     return { type: targetType, id: targetId };
+  }
+
+  private async assertSenderNotPaused(userId: string): Promise<void> {
+    const sender = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { profilePausedAt: true },
+    });
+    if (sender?.profilePausedAt) {
+      throw new ConflictException({
+        statusCode: 409,
+        error: 'Conflict',
+        message: 'Your profile is paused. Resume it to like new people.',
+        code: PROFILE_PAUSED,
+      });
+    }
   }
 
   /** List cut at the cap; no paging yet. No user id in the log. */

@@ -28,6 +28,8 @@ export interface AnalyticsEvents {
   block_submitted: undefined;
   premium_paywall_viewed: undefined;
   premium_purchase_succeeded: undefined;
+  profile_paused: undefined;
+  profile_resumed: undefined;
   verification_submitted: { method: 'phone' | 'selfie' };
 }
 
@@ -72,6 +74,8 @@ const ALLOWED_PROPERTIES = {
   block_submitted: {},
   premium_paywall_viewed: {},
   premium_purchase_succeeded: {},
+  profile_paused: {},
+  profile_resumed: {},
   verification_submitted: { method: ['phone', 'selfie'] },
 } as const satisfies AnalyticsPropertyRules;
 

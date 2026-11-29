@@ -4,6 +4,8 @@
  */
 
 export const YOUR_TURN_LIMIT = 'YOUR_TURN_LIMIT';
+/** 409 code of a new like / Sync Signal sent while your own profile is paused (T-075). */
+export const PROFILE_PAUSED = 'PROFILE_PAUSED';
 /** Server cap on conversations waiting for your answer; used only when a response omits it. */
 const DEFAULT_YOUR_TURN_CAP = 6;
 
@@ -37,3 +39,7 @@ export const isYourTurnLimit = (err: unknown): { count: number; cap: number } | 
     cap: typeof cap === 'number' ? cap : DEFAULT_YOUR_TURN_CAP,
   };
 };
+
+/** True for the 409 PROFILE_PAUSED: the UI says "Your profile is paused - resume to like". */
+export const isProfilePaused = (err: unknown): boolean =>
+  responseOf(err)?.status === 409 && getApiErrorCode(err) === PROFILE_PAUSED;

@@ -77,6 +77,9 @@ describe('ProfileService', () => {
             block: {
               findFirst: jest.fn(),
             },
+            match: {
+              findFirst: jest.fn(),
+            },
             profilePrompt: {
               findFirst: jest.fn(),
               update: jest.fn(),
@@ -325,6 +328,44 @@ describe('ProfileService', () => {
 
     beforeEach(() => {
       jest.spyOn(prisma.block, 'findFirst').mockResolvedValue(null);
+    });
+
+    describe('paused profile (T-075)', () => {
+      const pausedRow = () => ({
+        ...publicRow,
+        user: { ...publicRow.user, profilePausedAt: new Date() },
+      });
+
+      it('is a 404 for a viewer without a match', async () => {
+        jest.spyOn(prisma.profile, 'findFirst').mockResolvedValue(pausedRow());
+        const matchSpy = jest.spyOn(prisma.match, 'findFirst').mockResolvedValue(null);
+
+        await expect(service.findPublicById(VIEWER, 'profile-123')).rejects.toThrow(
+          new NotFoundException('Profile not found')
+        );
+        expect(matchSpy).toHaveBeenCalledWith(
+          expect.objectContaining({
+            where: { user1Id: OWNER, user2Id: VIEWER, status: 'ACTIVE' },
+          })
+        );
+      });
+
+      it('stays visible to a matched viewer', async () => {
+        jest.spyOn(prisma.profile, 'findFirst').mockResolvedValue(pausedRow());
+        jest.spyOn(prisma.match, 'findFirst').mockResolvedValue({ id: 'm-1' } as never);
+
+        await expect(service.findPublicById(VIEWER, 'profile-123')).resolves.toMatchObject({
+          id: OWNER,
+        });
+      });
+
+      it('stays visible to the owner without a match lookup', async () => {
+        jest.spyOn(prisma.profile, 'findFirst').mockResolvedValue(pausedRow());
+        const matchSpy = jest.spyOn(prisma.match, 'findFirst');
+
+        await expect(service.findPublicById(OWNER, 'profile-123')).resolves.toBeDefined();
+        expect(matchSpy).not.toHaveBeenCalled();
+      });
     });
 
     it('should_return_the_public_profile_shape', async () => {

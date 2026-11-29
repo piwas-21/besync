@@ -202,6 +202,8 @@ export class GdprExportService {
         createdAt: user.createdAt,
         updatedAt: user.updatedAt,
         lastLoginAt: user.lastLoginAt,
+        // T-075: when the profile pause started (null = visible)
+        profilePausedAt: user.profilePausedAt,
       },
       // Verification STATUS only: never the selfie image or the Soul ID token
       verification: {

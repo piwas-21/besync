@@ -110,6 +110,16 @@ describe('DiscoveryService', () => {
       mockPrisma.like.findMany.mockResolvedValue([]);
     });
 
+    it('leaves paused users out of the feed (T-075)', async () => {
+      mockPrisma.profile.findMany.mockResolvedValue([]);
+
+      await service.getDiscoveryFeed('user-me');
+
+      expect(mockPrisma.profile.findMany.mock.calls[0][0].where.user).toEqual(
+        expect.objectContaining({ profilePausedAt: null })
+      );
+    });
+
     it('should return profiles for discovery', async () => {
       mockPrisma.profile.findMany.mockResolvedValue(mockProfiles);
 
@@ -156,7 +166,11 @@ describe('DiscoveryService', () => {
       await service.getDiscoveryFeed('user-me');
 
       const where = mockPrisma.profile.findMany.mock.calls[0][0].where;
-      expect(where.user).toEqual({ accountStatus: 'ACTIVE', deletedAt: null });
+      expect(where.user).toEqual({
+        accountStatus: 'ACTIVE',
+        deletedAt: null,
+        profilePausedAt: null,
+      });
     });
 
     it('should return 10 daily picks for free users', async () => {
@@ -329,6 +343,56 @@ describe('DiscoveryService', () => {
       expect(result.success).toBe(true);
       expect(result.isMatch).toBe(false);
       expect(mockPrisma.like.upsert).toHaveBeenCalled();
+    });
+
+    describe('profile pause (T-075)', () => {
+      const codeOf = async (p: Promise<unknown>) => {
+        try {
+          await p;
+        } catch (e) {
+          return e as { getStatus(): number; getResponse(): { code?: string; message?: string } };
+        }
+        return undefined;
+      };
+
+      it('refuses a like to a paused user with the same 404 as a missing user', async () => {
+        mockPrisma.user.findUnique.mockImplementation(async ({ where }: any) =>
+          where.id === 'user-target'
+            ? { ...activeTarget, profilePausedAt: new Date() }
+            : activeTarget
+        );
+        const paused = await codeOf(service.likeProfile('user-me', 'user-target'));
+
+        mockPrisma.user.findUnique.mockImplementation(async ({ where }: any) =>
+          where.id === 'user-target' ? null : activeTarget
+        );
+        const missing = await codeOf(service.likeProfile('user-me', 'user-target'));
+
+        expect(paused?.getStatus()).toBe(404);
+        expect(paused?.getResponse()).toEqual(missing?.getResponse());
+        expect(mockPrisma.like.upsert).not.toHaveBeenCalled();
+      });
+
+      it('refuses a new like from a paused user with 409 PROFILE_PAUSED', async () => {
+        mockPrisma.user.findUnique.mockImplementation(async ({ where }: any) =>
+          where.id === 'user-me' ? { profilePausedAt: new Date() } : activeTarget
+        );
+        const error = await codeOf(service.likeProfile('user-me', 'user-target'));
+
+        expect(error?.getStatus()).toBe(409);
+        expect(error?.getResponse().code).toBe('PROFILE_PAUSED');
+        expect(mockPrisma.like.upsert).not.toHaveBeenCalled();
+      });
+
+      it('still likes normally when neither side is paused', async () => {
+        mockPrisma.user.findUnique.mockResolvedValue({ ...activeTarget, profilePausedAt: null });
+        mockPrisma.like.upsert.mockResolvedValue({ id: 'like-1' });
+        mockPrisma.like.findUnique.mockResolvedValue(null);
+
+        await expect(service.likeProfile('user-me', 'user-target')).resolves.toMatchObject({
+          success: true,
+        });
+      });
     });
 
     it('should detect mutual match', async () => {

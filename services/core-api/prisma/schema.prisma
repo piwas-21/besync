@@ -72,6 +72,10 @@ model User {
   // account. Once set, reactivation is refused and the purge is only ever resumed, never undone.
   purgeStartedAt DateTime? @map("purge_started_at")
 
+  // T-075: free profile pause ("hide me from new people"); null = visible. Separate from the
+  // Premium Flex pause. Existing matches and chats are untouched.
+  profilePausedAt DateTime? @map("profile_paused_at")
+
   // Relations
   profile            Profile?
   sentLikes          Like[]             @relation("SentLikes")

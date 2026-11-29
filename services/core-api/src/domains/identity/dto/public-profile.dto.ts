@@ -82,6 +82,7 @@ export const PUBLIC_PROFILE_SELECT = {
     select: {
       accountStatus: true,
       deletedAt: true,
+      profilePausedAt: true,
       photoVerified: true,
       photoVerifiedPhotoId: true,
       soulIdVerified: true,

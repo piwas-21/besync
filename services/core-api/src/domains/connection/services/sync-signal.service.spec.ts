@@ -346,6 +346,28 @@ describe('SyncSignalService', () => {
       );
     });
 
+    it('returns the same 404 for a paused target as for a missing one (T-075)', async () => {
+      mockSendHappyPath();
+      mockUsers(activeUser, { ...activeUser, profilePausedAt: new Date() });
+      const paused = await expectStatus(service.sendSignal(SENDER_ID, RECEIVER_ID, message), 404);
+
+      mockUsers(activeUser, null);
+      const missing = await expectStatus(service.sendSignal(SENDER_ID, RECEIVER_ID, message), 404);
+
+      expect(paused.getResponse()).toEqual(missing.getResponse());
+      expect(mockPrismaService.syncSignal.create).not.toHaveBeenCalled();
+    });
+
+    it('returns 409 PROFILE_PAUSED when the sender is paused (T-075)', async () => {
+      mockSendHappyPath();
+      mockUsers({ ...activeUser, profilePausedAt: new Date() }, activeUser);
+
+      const error = await expectStatus(service.sendSignal(SENDER_ID, RECEIVER_ID, message), 409);
+
+      expect(error.getResponse()).toMatchObject({ code: 'PROFILE_PAUSED' });
+      expect(mockPrismaService.syncSignal.create).not.toHaveBeenCalled();
+    });
+
     it('returns the same 404 when either side blocked the other', async () => {
       mockSendHappyPath();
       mockPrismaService.block.findFirst.mockResolvedValue({ id: 'block-1' });
