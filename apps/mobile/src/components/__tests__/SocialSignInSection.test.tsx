@@ -47,7 +47,7 @@ jest.mock('../../services/socialAuth', () => ({
 jest.mock('expo-apple-authentication', () => ({
   AppleAuthenticationButton: () => null,
   AppleAuthenticationButtonType: { CONTINUE: 1 },
-  AppleAuthenticationButtonStyle: { WHITE: 0 },
+  AppleAuthenticationButtonStyle: { WHITE: 0, BLACK: 1 },
 }));
 
 import { AuthProvider, useAuth } from '../../contexts/AuthContext';

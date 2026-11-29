@@ -1,3 +1,4 @@
+// design: tokens-only
 /**
  * Social sign-in for the Welcome and Login screens: the provider buttons plus the friendly error
  * message. A successful provider step goes through AuthContext.socialLogin, which stores the
@@ -7,10 +8,12 @@
  */
 
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useAuth } from '../contexts/AuthContext';
 import { useSocialAvailability } from '../hooks/useSocialAvailability';
-import { COLORS, FONT_SIZES, SPACING } from '../constants';
+import { Text, useTheme } from '../design';
+import { t } from '../i18n';
+import { FormError } from '../features/auth/FormError';
 import type { SocialCredential } from '../services/socialAuth';
 import { SocialProviderName, mapSocialLoginError } from '../services/socialAuthErrors';
 import { SocialAuthButtons } from './SocialAuthButtons';
@@ -31,6 +34,7 @@ export const SocialSignInSection: React.FC<Props> = ({
 }) => {
   const { socialLogin } = useAuth();
   const { any } = useSocialAvailability();
+  const { colors, space } = useTheme();
   const [error, setError] = React.useState<string | null>(null);
 
   const handleCredential = async (credential: SocialCredential) => {
@@ -50,19 +54,17 @@ export const SocialSignInSection: React.FC<Props> = ({
   if (!any) return null;
 
   return (
-    <View style={styles.container}>
+    <View style={{ gap: space.sm }}>
       {withDivider && (
-        <View style={styles.divider}>
-          <View style={styles.dividerLine} />
-          <Text style={styles.dividerText}>or</Text>
-          <View style={styles.dividerLine} />
+        <View style={[styles.divider, { marginVertical: space.xxs }]}>
+          <View style={[styles.line, { backgroundColor: colors.border }]} />
+          <Text variant="caption" color="textSecondary" style={{ marginHorizontal: space.md }}>
+            {t('auth.or')}
+          </Text>
+          <View style={[styles.line, { backgroundColor: colors.border }]} />
         </View>
       )}
-      {error && (
-        <View style={styles.errorContainer} accessibilityRole="alert">
-          <Text style={styles.errorText}>{error}</Text>
-        </View>
-      )}
+      {error && <FormError message={error} />}
       <SocialAuthButtons
         disabled={disabled}
         onBusyChange={onBusyChange}
@@ -74,33 +76,6 @@ export const SocialSignInSection: React.FC<Props> = ({
 };
 
 const styles = StyleSheet.create({
-  container: {
-    gap: SPACING.md,
-  },
-  divider: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginVertical: SPACING.xs,
-  },
-  dividerLine: {
-    flex: 1,
-    height: 1,
-    backgroundColor: COLORS.border,
-  },
-  dividerText: {
-    color: COLORS.textMuted,
-    fontSize: FONT_SIZES.sm,
-    marginHorizontal: SPACING.md,
-  },
-  errorContainer: {
-    backgroundColor: 'rgba(239, 68, 68, 0.1)',
-    borderRadius: 8,
-    padding: SPACING.md,
-    borderWidth: 1,
-    borderColor: COLORS.error,
-  },
-  errorText: {
-    color: COLORS.error,
-    fontSize: FONT_SIZES.sm,
-  },
+  divider: { flexDirection: 'row', alignItems: 'center' },
+  line: { flex: 1, height: StyleSheet.hairlineWidth },
 });
