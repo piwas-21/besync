@@ -112,6 +112,12 @@ describe('ProfileScreen with a profile', () => {
     else expect(mockNavigate).toHaveBeenCalledWith(route);
   });
 
+  it('has a help button that opens Help & safety', async () => {
+    await renderProfile();
+    fireEvent.press(await screen.findByRole('button', { name: 'Help and safety' }));
+    expect(mockNavigate).toHaveBeenCalledWith('HelpSafety');
+  });
+
   it('signs out with one press', async () => {
     mockLogout.mockResolvedValue(undefined);
     await renderProfile();
@@ -141,6 +147,7 @@ describe('ProfileScreen without a profile', () => {
     // The account stays reachable.
     expect(screen.getByText('sam@example.com')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Sign out' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Help and safety' })).toBeTruthy();
   });
 
   it('offers a retry, not "create a profile", when loading failed for another reason', async () => {
@@ -165,5 +172,6 @@ describe('ProfileScreen in Dutch', () => {
     expect(await screen.findByRole('button', { name: 'Mensen die jou leuk vonden' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Passen' })).toBeTruthy();
     expect(screen.getByLabelText('E-mail geverifieerd')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Hulp en veiligheid' })).toBeTruthy();
   });
 });

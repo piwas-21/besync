@@ -10,6 +10,7 @@ import React from 'react';
 import { ActivityIndicator, ScrollView, View } from 'react-native';
 import { screenGutter, useTheme } from '../../design';
 import { useAuth } from '../../contexts/AuthContext';
+import { HelpAction } from '../../features/profile/HelpAction';
 import { NoProfileView } from '../../features/profile/NoProfileView';
 import { ProfileHeader } from '../../features/profile/ProfileHeader';
 import { ProfileMenu } from '../../features/profile/ProfileMenu';
@@ -36,6 +37,7 @@ export const ProfileScreen: React.FC = () => {
       style={{ flex: 1, backgroundColor: colors.bg }}
       contentContainerStyle={{ padding: screenGutter, paddingBottom: space.xxl }}
     >
+      <HelpAction />
       {state.status === 'ready' ? (
         <>
           <ProfileHeader profile={state.profile} />
