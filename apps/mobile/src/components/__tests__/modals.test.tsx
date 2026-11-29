@@ -1,0 +1,237 @@
+import React from 'react';
+import { Alert, StyleSheet } from 'react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
+
+const mockSetGranted = jest.fn();
+const mockConsent = jest.fn();
+const mockLogout = jest.fn();
+const mockUser = jest.fn();
+const mockRequestDeletion = jest.fn();
+const mockReportUser = jest.fn();
+const mockSocialAvailable = jest.fn();
+
+jest.mock('../../hooks/useAnalyticsConsent', () => ({ useAnalyticsConsent: () => mockConsent() }));
+jest.mock('../../contexts/AuthContext', () => ({
+  useAuth: () => ({ user: mockUser(), logout: mockLogout }),
+}));
+jest.mock('../../hooks/useSocialAvailability', () => ({
+  useSocialAvailability: () => ({ any: mockSocialAvailable() }),
+}));
+jest.mock('../../api/gdpr', () => ({
+  gdprApi: { requestDeletion: (...a: unknown[]) => mockRequestDeletion(...a) },
+}));
+jest.mock('../../api/safety', () => ({
+  ...jest.requireActual('../../api/safety'),
+  safetyApi: { reportUser: (...a: unknown[]) => mockReportUser(...a) },
+}));
+jest.mock('../../services/analytics', () => ({ track: jest.fn() }));
+jest.mock('../SocialAuthButtons', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const { Pressable, Text } = require('react-native');
+  return {
+    SocialAuthButtons: ({ onCredential }: { onCredential: (c: unknown) => void }) => (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="mock-confirm-google"
+        onPress={() => onCredential({ provider: 'google', idToken: 'tok', nonce: 'n1' })}
+      >
+        <Text>confirm</Text>
+      </Pressable>
+    ),
+  };
+});
+
+import { AnalyticsConsentPrompt } from '../AnalyticsConsentPrompt';
+import { DeleteAccountModal } from '../DeleteAccountModal';
+import { ReportModal } from '../ReportModal';
+import { ThemeContext } from '../../design/ThemeContext';
+import { createTheme } from '../../design';
+import { setLocaleForTests } from '../../i18n';
+
+jest.setTimeout(20000);
+
+const withTheme = (scheme: 'light' | 'dark', node: React.ReactElement) => (
+  <ThemeContext.Provider value={createTheme(scheme, false)}>{node}</ThemeContext.Provider>
+);
+
+beforeEach(() => {
+  setLocaleForTests('en');
+  jest.clearAllMocks();
+  mockConsent.mockReturnValue({ available: true, loaded: true, answered: false, saving: false, setGranted: mockSetGranted });
+  mockUser.mockReturnValue({ id: 'u1', hasPassword: true });
+  mockSocialAvailable.mockReturnValue(true);
+  mockSetGranted.mockResolvedValue(true);
+  mockLogout.mockResolvedValue(undefined);
+  jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+});
+afterEach(() => {
+  setLocaleForTests(null);
+  jest.restoreAllMocks();
+});
+
+describe('AnalyticsConsentPrompt', () => {
+  it.each(['light', 'dark'] as const)('asks neutrally in the %s theme and stores "Allow"', async (scheme) => {
+    render(withTheme(scheme, <AnalyticsConsentPrompt />));
+    expect(screen.getByText('Help improve BeSync?')).toBeTruthy();
+    expect(screen.getByText('Anonymous usage stats. Off by default.')).toBeTruthy();
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText('Allow anonymous usage stats'));
+    });
+    expect(mockSetGranted).toHaveBeenCalledWith(true);
+  });
+
+  it('stores "No thanks" as a decline', async () => {
+    render(<AnalyticsConsentPrompt />);
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText('No thanks'));
+    });
+    expect(mockSetGranted).toHaveBeenCalledWith(false);
+  });
+
+  it('is silent once answered, and reads Dutch in NL', () => {
+    mockConsent.mockReturnValue({ available: true, loaded: true, answered: true, saving: false, setGranted: mockSetGranted });
+    const { unmount } = render(<AnalyticsConsentPrompt />);
+    expect(screen.queryByText('Help improve BeSync?')).toBeNull();
+    unmount();
+    mockConsent.mockReturnValue({ available: true, loaded: true, answered: false, saving: false, setGranted: mockSetGranted });
+    setLocaleForTests('nl');
+    render(<AnalyticsConsentPrompt />);
+    expect(screen.getByText('Help je mee BeSync te verbeteren?')).toBeTruthy();
+    expect(screen.getByLabelText('Nee, bedankt')).toBeTruthy();
+  });
+});
+
+describe('DeleteAccountModal', () => {
+  const open = (scheme: 'light' | 'dark' = 'light') =>
+    render(withTheme(scheme, <DeleteAccountModal visible onClose={jest.fn()} />));
+
+  it.each(['light', 'dark'] as const)('renders the password form in the %s theme', (scheme) => {
+    open(scheme);
+    expect(screen.getByText('Delete Account')).toBeTruthy();
+    expect(screen.getByLabelText('Password')).toBeTruthy();
+    expect(screen.getByLabelText('Type DELETE to confirm')).toBeTruthy();
+  });
+
+  it('keeps Delete disabled until DELETE and a password are entered, then sends the password', async () => {
+    mockRequestDeletion.mockResolvedValue({ message: 'Deactivated.', completionDate: '2030-01-15T00:00:00.000Z' });
+    const onClose = jest.fn();
+    render(<DeleteAccountModal visible onClose={onClose} />);
+    expect(screen.getByLabelText('Delete').props.accessibilityState.disabled).toBe(true);
+    fireEvent.changeText(screen.getByLabelText('Password'), 'hunter2');
+    fireEvent.changeText(screen.getByLabelText('Type DELETE to confirm'), 'delete');
+    expect(screen.getByLabelText('Delete').props.accessibilityState.disabled).toBe(true);
+    fireEvent.changeText(screen.getByLabelText('Type DELETE to confirm'), 'DELETE');
+    expect(screen.getByLabelText('Delete').props.accessibilityState.disabled).toBe(false);
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText('Delete'));
+    });
+    expect(mockRequestDeletion).toHaveBeenCalledWith({ password: 'hunter2' });
+    expect(onClose).toHaveBeenCalled();
+    expect(Alert.alert).toHaveBeenCalledWith('Account deactivated', expect.stringContaining('Deactivated.'));
+    expect((Alert.alert as jest.Mock).mock.calls[0][1]).toContain('permanently deleted on or after');
+    expect(mockLogout).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the server error and does not log out', async () => {
+    mockRequestDeletion.mockRejectedValue({ response: { status: 401, data: { message: 'Wrong password.' } } });
+    render(<DeleteAccountModal visible onClose={jest.fn()} />);
+    fireEvent.changeText(screen.getByLabelText('Password'), 'nope');
+    fireEvent.changeText(screen.getByLabelText('Type DELETE to confirm'), 'DELETE');
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText('Delete'));
+    });
+    expect(Alert.alert).toHaveBeenCalledWith('Could not delete your account', 'Wrong password.');
+    expect(mockLogout).not.toHaveBeenCalled();
+  });
+
+  it('confirms a social-only account with the provider credential', async () => {
+    mockUser.mockReturnValue({ id: 'u1', hasPassword: false });
+    mockRequestDeletion.mockResolvedValue({ message: 'Done.', completionDate: 'not a date' });
+    render(<DeleteAccountModal visible onClose={jest.fn()} />);
+    expect(screen.queryByLabelText('Password')).toBeNull();
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText('mock-confirm-google'));
+    });
+    expect(mockRequestDeletion).toHaveBeenCalledWith({ socialProvider: 'google', idToken: 'tok', nonce: 'n1' });
+    expect(Alert.alert).toHaveBeenCalledWith('Account deactivated', 'Done.');
+  });
+
+  it('reads Dutch in NL', () => {
+    setLocaleForTests('nl');
+    open();
+    expect(screen.getByText('Account verwijderen')).toBeTruthy();
+    expect(screen.getByLabelText('Wachtwoord')).toBeTruthy();
+    expect(screen.getByLabelText('Typ DELETE om te bevestigen')).toBeTruthy();
+  });
+});
+
+describe('ReportModal', () => {
+  const props = { visible: true, onClose: jest.fn(), onReported: jest.fn(), targetUserId: 'u9' };
+
+  it.each(['light', 'dark'] as const)('renders every reason in the %s theme', (scheme) => {
+    render(withTheme(scheme, <ReportModal {...props} targetUserName="Sam" />));
+    expect(screen.getByText('Report User')).toBeTruthy();
+    expect(screen.getByText('Why are you reporting Sam? They will also be blocked.')).toBeTruthy();
+    expect(screen.getAllByRole('radio')).toHaveLength(7);
+  });
+
+  it('asks for a reason before submitting', () => {
+    render(<ReportModal {...props} />);
+    fireEvent.press(screen.getByLabelText('Submit Report'));
+    expect(Alert.alert).toHaveBeenCalledWith('Select a reason', 'Please select why you are reporting this user.');
+    expect(mockReportUser).not.toHaveBeenCalled();
+  });
+
+  it('submits the reason, trimmed description and conversation id', async () => {
+    mockReportUser.mockResolvedValue({});
+    const onReported = jest.fn();
+    render(<ReportModal {...props} onReported={onReported} targetUserName="Sam" conversationId="c1" />);
+    fireEvent.press(screen.getByLabelText('Harassment'));
+    expect(screen.getByLabelText('Harassment').props.accessibilityState.checked).toBe(true);
+    fireEvent.changeText(screen.getByLabelText('Additional details'), '  rude  ');
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText('Submit Report'));
+    });
+    expect(mockReportUser).toHaveBeenCalledWith({
+      reportedUserId: 'u9',
+      reason: 'HARASSMENT',
+      description: 'rude',
+      conversationId: 'c1',
+    });
+    expect(Alert.alert).toHaveBeenCalledWith(
+      'Report Submitted',
+      'Thank you for keeping BeSync safe. Sam has also been blocked.',
+    );
+    expect(onReported).toHaveBeenCalledTimes(1);
+  });
+
+  it('sends no description when empty and shows the fallback on failure', async () => {
+    mockReportUser.mockRejectedValue(new Error('boom'));
+    render(<ReportModal {...props} />);
+    fireEvent.press(screen.getByLabelText('Spam'));
+    await act(async () => {
+      fireEvent.press(screen.getByLabelText('Submit Report'));
+    });
+    expect(mockReportUser).toHaveBeenCalledWith(expect.objectContaining({ reason: 'SPAM', description: undefined }));
+    expect(Alert.alert).toHaveBeenCalledWith('Could not submit report', expect.any(String));
+    expect(props.onReported).not.toHaveBeenCalled();
+  });
+
+  it('keeps the NL header title shrinkable on one line beside a 44pt Cancel', () => {
+    setLocaleForTests('nl');
+    render(<ReportModal {...props} />);
+    const title = screen.getByTestId('report-title');
+    expect(title.props.numberOfLines).toBe(1);
+    expect(StyleSheet.flatten(title.props.style)).toMatchObject({ flex: 1, flexShrink: 1, textAlign: 'center' });
+    const cancel = screen.getByLabelText('Annuleren');
+    expect(StyleSheet.flatten(cancel.props.style)).toMatchObject({ minHeight: 44, minWidth: 44 });
+  });
+
+  it('reads Dutch in NL, with the default user name translated', () => {
+    setLocaleForTests('nl');
+    render(<ReportModal {...props} />);
+    expect(screen.getByText('Gebruiker melden')).toBeTruthy();
+    expect(screen.getByText('Waarom meld je deze persoon? Deze persoon wordt ook geblokkeerd.')).toBeTruthy();
+    expect(screen.getByLabelText('Nepprofiel')).toBeTruthy();
+  });
+});
