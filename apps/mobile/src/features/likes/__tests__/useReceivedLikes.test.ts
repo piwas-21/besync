@@ -161,4 +161,50 @@ describe('useReceivedLikes', () => {
     expect(ok).toBe(false);
     expect(result.current.likes.map((l) => l.id)).toEqual(['like-2']);
   });
+
+  it('asks again for a user whose profile was dropped (404) when a later reload lists them', async () => {
+    mockGetProfile.mockImplementation(async (id: string) => {
+      if (id === 'u1') throw apiError(404);
+      return person(id);
+    });
+    const { result } = await loaded(1);
+    await act(async () => {
+      result.current.requestProfiles(['u1']);
+    });
+    await waitFor(() => expect(result.current.likes).toEqual([]));
+    expect(mockGetProfile).toHaveBeenCalledTimes(1);
+
+    mockGetProfile.mockImplementation(async (id: string) => person(id));
+    mockGetReceivedLikes.mockResolvedValue([like(1)]);
+    await act(async () => {
+      await result.current.reload();
+    });
+    await act(async () => {
+      result.current.requestProfiles(['u1']);
+    });
+    await waitFor(() => expect(result.current.likers.u1).toEqual(person('u1')));
+    expect(mockGetProfile).toHaveBeenCalledTimes(2);
+  });
+
+  it('ignores an older reload that resolves after a newer one', async () => {
+    let resolveOld: (v: unknown) => void = () => undefined;
+    mockGetReceivedLikes
+      .mockImplementationOnce(() => new Promise((resolve) => (resolveOld = resolve)))
+      .mockResolvedValueOnce([like(2)]);
+    const { result } = renderHook(() => useReceivedLikes());
+    let older: Promise<void> = Promise.resolve();
+    act(() => {
+      older = result.current.reload();
+    });
+    await act(async () => {
+      await result.current.reload();
+    });
+    expect(result.current.likes.map((l) => l.id)).toEqual(['like-2']);
+    await act(async () => {
+      resolveOld([like(1)]);
+      await older;
+    });
+    expect(result.current.likes.map((l) => l.id)).toEqual(['like-2']);
+    expect(result.current.status).toBe('ready');
+  });
 });

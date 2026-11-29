@@ -1,5 +1,5 @@
 import React from 'react';
-import { Animated } from 'react-native';
+import { Animated, BackHandler } from 'react-native';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
 jest.mock('react-native-safe-area-context', () => require('react-native-safe-area-context/jest/mock').default);
@@ -196,5 +196,30 @@ describe('OnboardingFlow', () => {
     await waitFor(() => expect(timing).toHaveBeenCalled());
     await act(async () => undefined);
     timing.mockRestore();
+  });
+
+  it('Android hardware back steps back inside the flow and never leaves onboarding', () => {
+    const remove = jest.fn();
+    const spy = jest.spyOn(BackHandler, 'addEventListener').mockReturnValue({ remove });
+    const { unmount } = render(<OnboardingFlow {...props} />);
+    const handler = spy.mock.calls.find(([name]) => name === 'hardwareBackPress')?.[1] as () => boolean;
+    expect(handler).toBeDefined();
+    // Step 0: swallowed, stays here.
+    expect(handler()).toBe(true);
+    expect(screen.getByLabelText('Step 1 of 7')).toBeTruthy();
+
+    fireEvent.changeText(screen.getByLabelText('Display name'), 'Alex');
+    press('Continue');
+    expect(screen.getByLabelText('Step 2 of 7')).toBeTruthy();
+    const latest = spy.mock.calls.filter(([name]) => name === 'hardwareBackPress').pop()?.[1] as () => boolean;
+    act(() => {
+      expect(latest()).toBe(true);
+    });
+    expect(screen.getByLabelText('Step 1 of 7')).toBeTruthy();
+    expect(reset).not.toHaveBeenCalled();
+
+    unmount();
+    expect(remove).toHaveBeenCalled();
+    spy.mockRestore();
   });
 });

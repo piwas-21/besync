@@ -8,8 +8,8 @@
  * short fade and slide; under Reduce Motion it is an instant switch (nothing slides).
  */
 
-import React, { useCallback, useRef, useState } from 'react';
-import { Animated, StyleSheet, View } from 'react-native';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Animated, BackHandler, StyleSheet, View } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { RootStackParamList } from '../../navigation/types';
@@ -102,6 +102,15 @@ export const OnboardingFlow: React.FC<Props> = ({ navigation }) => {
   const handleBack = useCallback(() => {
     if (currentStep > 0) goTo(-1);
   }, [currentStep, goTo]);
+
+  // Android hardware back steps back inside the flow; it never pops the Onboarding route.
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      handleBack();
+      return true;
+    });
+    return () => sub.remove();
+  }, [handleBack]);
 
   const handleSkip = useCallback(() => {
     if (currentStep < LAST) goTo(1);
