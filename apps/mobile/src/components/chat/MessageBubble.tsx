@@ -7,6 +7,7 @@ import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import type { Message } from '../../api';
 import { Text, useTheme } from '../../design';
+import { t } from '../../i18n';
 
 interface MessageBubbleProps {
   message: Message;
@@ -17,8 +18,8 @@ export const formatTimeLeft = (expiresAt: string, now: number = Date.now()): str
   const ms = new Date(expiresAt).getTime() - now;
   if (Number.isNaN(ms) || ms <= 0) return null;
   const hours = Math.floor(ms / 3600000);
-  if (hours >= 1) return `${hours}h left`;
-  return `${Math.max(1, Math.ceil(ms / 60000))}m left`;
+  if (hours >= 1) return t('chat.message.hoursLeft', { hours });
+  return t('chat.message.minutesLeft', { minutes: Math.max(1, Math.ceil(ms / 60000)) });
 };
 
 const pad = (n: number): string => String(n).padStart(2, '0');
@@ -28,7 +29,8 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({ message, isMine })
   const created = new Date(message.createdAt);
   const time = Number.isNaN(created.getTime()) ? '' : `${pad(created.getHours())}:${pad(created.getMinutes())}`;
   const left = formatTimeLeft(message.expiresAt);
-  const meta = `${time}${left ? ` · ${left}` : ''}${isMine ? (message.isRead ? ' · Read' : ' · Sent') : ''}`;
+  const state = isMine ? t(message.isRead ? 'chat.message.read' : 'chat.message.sent') : null;
+  const meta = [time, left, state].filter(Boolean).join(' · ');
 
   return (
     <View

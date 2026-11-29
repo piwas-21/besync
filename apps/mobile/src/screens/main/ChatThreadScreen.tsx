@@ -13,6 +13,7 @@ import { useNavigation, useRoute, RouteProp } from '@react-navigation/native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RootStackParamList } from '../../navigation/types';
 import { useAuth } from '../../contexts/AuthContext';
+import { t } from '../../i18n';
 import { useChatThread } from '../../hooks/useChatThread';
 import { useDatePlan } from '../../hooks/useDatePlan';
 import { chatApi, type CloseMessageKey, type Message } from '../../api/chat';
@@ -62,7 +63,7 @@ export const ChatThreadScreen: React.FC = () => {
   const [closeError, setCloseError] = useState<string | null>(null);
   const [closedHere, setClosedHere] = useState(false);
 
-  const unavailableReason = blockedReason ?? (safety.safetyBlocked ? 'You blocked this user.' : null);
+  const unavailableReason = blockedReason ?? (safety.safetyBlocked ? t('chat.thread.youBlocked') : null);
   const closed = thread.closed || closedHere;
   const writable = !unavailableReason && !closed;
   const activePlan = isActivePlan(planner.plan) ? planner.plan : null;
@@ -101,7 +102,7 @@ export const ChatThreadScreen: React.FC = () => {
       if ((err as { response?: { status?: number } } | null)?.response?.status === 404) {
         markClosedHere(); // already closed (maybe by them)
       } else {
-        setCloseError('Could not close this chat. Please try again.');
+        setCloseError(t('chat.close.failed'));
       }
     } finally {
       setCloseBusy(false);
@@ -116,7 +117,7 @@ export const ChatThreadScreen: React.FC = () => {
     );
 
   const statusText =
-    status === 'online' ? null : status === 'connecting' ? 'Connecting...' : 'Offline - reconnecting';
+    status === 'online' ? null : status === 'connecting' ? t('chat.thread.connecting') : t('chat.thread.offline');
 
   return (
     <KeyboardAvoidingView
@@ -158,7 +159,7 @@ export const ChatThreadScreen: React.FC = () => {
 
       {isLoading ? (
         <View style={styles.center}>
-          <ActivityIndicator size="large" color={colors.primary} accessibilityLabel="Loading messages" />
+          <ActivityIndicator size="large" color={colors.primary} accessibilityLabel={t('chat.thread.loading')} />
         </View>
       ) : (
         <FlatList
@@ -185,7 +186,7 @@ export const ChatThreadScreen: React.FC = () => {
               {conversation?.openingContext ? (
                 <OpeningContextCard context={conversation.openingContext} me={me} otherName={otherUserName} />
               ) : null}
-              <Text variant="body" color="textSecondary">{`Say hi to ${otherUserName}`}</Text>
+              <Text variant="body" color="textSecondary">{t('chat.thread.sayHi', { name: otherUserName })}</Text>
             </View>
           }
         />
@@ -219,8 +220,8 @@ export const ChatThreadScreen: React.FC = () => {
         >
           <Text variant="callout" color="textSecondary" style={styles.centerText}>
             {unavailableReason
-              ? `This conversation is unavailable. ${unavailableReason}`
-              : 'This chat was closed kindly. You can still read it, but no new messages can be sent.'}
+              ? t('chat.thread.unavailable', { reason: unavailableReason })
+              : t('chat.thread.closedReadOnly')}
           </Text>
         </View>
       ) : (

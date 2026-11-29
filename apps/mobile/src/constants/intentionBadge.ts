@@ -2,7 +2,7 @@
  * BeSync Intention Badge Constants
  *
  * Centralized configuration for dating intention modes (icon and order; colours come from the
- * design tokens, texts from the dictionary).
+ * design tokens, texts from the dictionary: `onboarding.intention.*` / `editProfile.intention.*`).
  * Used by IntentionBadge component, EditProfileScreen, IntentionStep, etc.
  */
 
@@ -16,34 +16,26 @@ export type DatingMode =
 
 export interface IntentionConfig {
   icon: string;
-  /** English text for the one non-UI consumer (features/discover/whyYouTwo, T-090); screens use the `onboarding.intention.*` / `editProfile.intention.*` keys. */
-  label: string;
 }
 
 export const INTENTION_CONFIG: Record<DatingMode, IntentionConfig> = {
   LONG_TERM_PARTNER: {
     icon: '💍',
-    label: 'Life Partner',
   },
   LONG_TERM: {
     icon: '💜',
-    label: 'Long-term Relationship',
   },
   OPEN_TO_EITHER: {
     icon: '💙',
-    label: 'Long-term, Open to Short',
   },
   SHORT_TERM: {
     icon: '⚡',
-    label: 'Short-term, Open to Long',
   },
   CASUAL: {
     icon: '🌊',
-    label: 'Fun, Casual Dates',
   },
   FIGURING_OUT: {
     icon: '🔮',
-    label: 'Figuring It Out',
   },
 };
 

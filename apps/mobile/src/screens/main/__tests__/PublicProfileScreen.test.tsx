@@ -56,7 +56,7 @@ describe('PublicProfileScreen', () => {
     expect(screen.getByText('Answer a')).toBeTruthy();
     expect(screen.getByText('Verified')).toBeTruthy();
     expect(screen.getByText('Woman')).toBeTruthy();
-    expect(await screen.findByText("You're both looking for: Long-term Relationship")).toBeTruthy();
+    expect(await screen.findByText("You're both looking for: Long-term relationship")).toBeTruthy();
 
     expect(screen.queryByRole('button', { name: 'Not for me' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Send a Sync Signal' })).toBeNull();

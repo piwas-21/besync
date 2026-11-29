@@ -4,4 +4,7 @@ export const common = {
   'common.ok': 'OK',
   'common.error': 'Error',
   'common.tryAgain': 'Please try again.',
+  'common.somethingWrong': 'Something went wrong',
+  'common.retry': 'Try again',
+  'errorBoundary.body': 'We hit an unexpected problem. Please try again.',
 } as const;

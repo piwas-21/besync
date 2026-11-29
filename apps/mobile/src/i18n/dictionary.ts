@@ -28,6 +28,7 @@ import { syncSignals as en_syncSignals } from './en/syncSignals';
 import { validation as en_validation } from './en/validation';
 import { errors as en_errors } from './en/errors';
 import { dates as en_dates } from './en/dates';
+import { chat as en_chat } from './en/chat';
 import { common as nl_common } from './nl/common';
 import { tabs as nl_tabs } from './nl/tabs';
 import { safety as nl_safety } from './nl/safety';
@@ -53,6 +54,7 @@ import { syncSignals as nl_syncSignals } from './nl/syncSignals';
 import { validation as nl_validation } from './nl/validation';
 import { errors as nl_errors } from './nl/errors';
 import { dates as nl_dates } from './nl/dates';
+import { chat as nl_chat } from './nl/chat';
 
 export const en = {
   ...en_common,
@@ -80,6 +82,7 @@ export const en = {
   ...en_validation,
   ...en_errors,
   ...en_dates,
+  ...en_chat,
 } as const;
 
 export type Dictionary = typeof en;
@@ -110,4 +113,5 @@ export const nl: Translations<Dictionary> = {
   ...nl_validation,
   ...nl_errors,
   ...nl_dates,
+  ...nl_chat,
 };

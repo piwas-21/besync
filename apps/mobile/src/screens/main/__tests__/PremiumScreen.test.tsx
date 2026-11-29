@@ -14,7 +14,7 @@ jest.mock('../../../contexts/SubscriptionContext', () => ({
 const mockGetOfferingPackages = jest.fn();
 const mockPurchasePackage = jest.fn();
 jest.mock('../../../services/purchases', () => ({
-  PURCHASES_UNAVAILABLE_MESSAGE: 'unavailable',
+  purchasesUnavailableMessage: () => 'unavailable',
   isPurchasesAvailable: () => true,
   getOfferingPackages: (...a: unknown[]) => mockGetOfferingPackages(...a),
   purchasePackage: (...a: unknown[]) => mockPurchasePackage(...a),
