@@ -1,6 +1,7 @@
 import React from 'react';
 import { View } from 'react-native';
 import { Text, useTheme } from '../../design';
+import { t } from '../../i18n';
 
 interface Props {
   count: number;
@@ -17,9 +18,9 @@ export function YourTurnHeader({ count, cap }: Props) {
         variant="label"
         color="textSecondary"
         accessibilityRole="header"
-        accessibilityLabel={`Your turn, ${count} of ${cap} people are waiting for your answer`}
+        accessibilityLabel={t('chat.yourTurn.a11y', { count, cap })}
       >
-        {`Your turn · ${count} of ${cap}`}
+        {t('chat.yourTurn.label', { count, cap })}
       </Text>
       {atCap ? (
         <View
@@ -32,7 +33,7 @@ export function YourTurnHeader({ count, cap }: Props) {
           }}
         >
           <Text variant="callout" color="onWarnSoft">
-            {`${cap} people are waiting for you. Answer or close a chat kindly before you like someone new.`}
+            {t('chat.yourTurn.cap', { cap })}
           </Text>
         </View>
       ) : null}

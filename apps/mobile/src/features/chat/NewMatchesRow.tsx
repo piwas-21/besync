@@ -2,6 +2,7 @@ import React from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { getOtherParticipant, type Conversation } from '../../api/chat';
 import { PressableScale, Text, useTheme } from '../../design';
+import { t } from '../../i18n';
 import { ChatAvatar } from './ChatAvatar';
 
 interface Props {
@@ -23,7 +24,7 @@ export function NewMatchesRow({ conversations, me, onOpen }: Props) {
         accessibilityRole="header"
         style={{ paddingHorizontal: space.lg, marginBottom: space.xs }}
       >
-        {`New matches · ${conversations.length}`}
+        {t('chat.newMatches.title', { count: conversations.length })}
       </Text>
       <ScrollView
         horizontal
@@ -36,7 +37,7 @@ export function NewMatchesRow({ conversations, me, onOpen }: Props) {
             <PressableScale
               key={conversation.id}
               accessibilityRole="button"
-              accessibilityLabel={`New match: ${other.name}. Say hello`}
+              accessibilityLabel={t('chat.newMatches.a11y', { name: other.name })}
               onPress={() => onOpen(conversation)}
               style={[styles.item, { width: AVATAR + space.xs }]}
             >

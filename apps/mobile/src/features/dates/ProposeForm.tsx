@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { TextInput, View } from 'react-native';
 import type { ProposeDatePlan } from '../../api/datePlan';
 import { Button, Chip, Text, useTheme } from '../../design';
+import { t } from '../../i18n';
 import { minTouchTarget } from '../../design/tokens/layout';
 import { formatDay, TIME_SLOTS } from './dateUtils';
 
@@ -24,7 +25,7 @@ export function ProposeForm({ overlap, otherName, busy, onPropose }: Props) {
   if (overlap.length === 0) {
     return (
       <Text variant="callout" color="textSecondary" testID="no-overlap">
-        {`No shared evening yet. When ${otherName} picks evenings too, the ones you share show up here.`}
+        {t('dates.propose.noOverlap', { name: otherName })}
       </Text>
     );
   }
@@ -35,7 +36,7 @@ export function ProposeForm({ overlap, otherName, busy, onPropose }: Props) {
   return (
     <View>
       <Text variant="headline" accessibilityRole="header">
-        You are both free
+        {t('dates.propose.bothFree')}
       </Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs, marginTop: space.xs }}>
         {overlap.map((day) => (
@@ -43,7 +44,7 @@ export function ProposeForm({ overlap, otherName, busy, onPropose }: Props) {
         ))}
       </View>
       <Text variant="label" color="textSecondary" style={{ marginTop: space.md }}>
-        Time
+        {t('dates.propose.time')}
       </Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs, marginTop: space.xs }}>
         {TIME_SLOTS.map((slot) => (
@@ -51,14 +52,14 @@ export function ProposeForm({ overlap, otherName, busy, onPropose }: Props) {
         ))}
       </View>
       <Text variant="label" color="textSecondary" style={{ marginTop: space.md }}>
-        Place
+        {t('dates.propose.place')}
       </Text>
       <TextInput
-        accessibilityLabel="Place"
+        accessibilityLabel={t('dates.propose.place')}
         value={place}
         onChangeText={setPlace}
         maxLength={PLACE_MAX}
-        placeholder="A public place, like a cafe"
+        placeholder={t('dates.propose.placeholder')}
         placeholderTextColor={colors.textMuted}
         style={{
           marginTop: space.xs,
@@ -73,7 +74,7 @@ export function ProposeForm({ overlap, otherName, busy, onPropose }: Props) {
         }}
       />
       <Button
-        label="Suggest this date"
+        label={t('dates.propose.submit')}
         haptic="commit"
         loading={busy}
         disabled={!ready}

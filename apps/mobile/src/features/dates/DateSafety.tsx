@@ -2,6 +2,7 @@ import React from 'react';
 import { Share, View } from 'react-native';
 import type { DatePlan } from '../../api/datePlan';
 import { Button, Card, Chip, Text, useTheme } from '../../design';
+import { t, tp } from '../../i18n';
 import { checkInOptions, sameInstant, shareText } from './dateUtils';
 
 interface Props {
@@ -27,21 +28,21 @@ export function DateSafety({ plan, busy, onSetCheckIn, onRemoveCheckIn }: Props)
   return (
     <Card style={{ marginTop: space.md }} testID="date-safety">
       <Text variant="headline" accessibilityRole="header">
-        Stay safe
+        {t('dates.safety.title')}
       </Text>
       <Text variant="callout" color="textSecondary" style={{ marginTop: space.xxs }}>
-        Meet in a public place and tell a friend where you will be.
+        {t('dates.safety.text')}
       </Text>
       <Button
-        label="Share with a friend"
+        label={t('dates.safety.share')}
         icon="share-2"
         variant="secondary"
         onPress={share}
-        accessibilityHint="Shares the day, time and place only"
+        accessibilityHint={t('dates.safety.shareHint')}
         style={{ marginTop: space.sm }}
       />
       <Text variant="label" color="textSecondary" style={{ marginTop: space.md }}>
-        Check in with me at
+        {t('dates.safety.checkInLabel')}
       </Text>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs, marginTop: space.xs }}>
         {options.map((option) => (
@@ -51,7 +52,7 @@ export function DateSafety({ plan, busy, onSetCheckIn, onRemoveCheckIn }: Props)
             selected={current?.at === option.at}
             disabled={busy}
             onPress={() => onSetCheckIn(option.at)}
-            accessibilityHint={`We check in on you ${option.hours} hour${option.hours === 1 ? '' : 's'} after the start`}
+            accessibilityHint={tp('dates.safety.checkInHint', option.hours)}
           />
         ))}
       </View>
@@ -59,11 +60,13 @@ export function DateSafety({ plan, busy, onSetCheckIn, onRemoveCheckIn }: Props)
         <View style={{ marginTop: space.sm }}>
           <Text variant="callout">
             {plan.checkIn.sent
-              ? 'We checked in on you.'
-              : `We will check in on you${current ? ` at ${current.label}` : ''}.`}
+              ? t('dates.safety.checkedIn')
+              : current
+                ? t('dates.safety.willCheckAt', { time: current.label })
+                : t('dates.safety.willCheck')}
           </Text>
           <Button
-            label="Remove check-in"
+            label={t('dates.safety.remove')}
             variant="quiet"
             size="sm"
             disabled={busy}

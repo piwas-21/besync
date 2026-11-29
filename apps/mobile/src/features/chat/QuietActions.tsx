@@ -1,6 +1,7 @@
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Button, Text, useTheme } from '../../design';
+import { t } from '../../i18n';
 
 interface Props {
   name: string;
@@ -15,24 +16,24 @@ export function QuietActions({ name, onReply, onCloseKindly }: Props) {
   return (
     <View style={{ marginTop: space.xs }}>
       <Text variant="caption" color="textSecondary">
-        It has been quiet for a while.
+        {t('chat.quiet.text')}
       </Text>
       <View style={[styles.row, { marginTop: space.xs, gap: space.xs }]}>
         {onReply ? (
           <Button
-            label="Reply"
+            label={t('chat.quiet.reply')}
             size="sm"
             variant="secondary"
             onPress={onReply}
-            accessibilityLabel={`Reply to ${name}`}
+            accessibilityLabel={t('chat.quiet.replyA11y', { name })}
           />
         ) : null}
         <Button
-          label="Close kindly"
+          label={t('chat.close.title')}
           size="sm"
           variant="quiet"
           onPress={onCloseKindly}
-          accessibilityLabel={`Close the chat with ${name} kindly`}
+          accessibilityLabel={t('chat.close.a11y', { name })}
         />
       </View>
     </View>

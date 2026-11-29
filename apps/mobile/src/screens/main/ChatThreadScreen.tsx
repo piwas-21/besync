@@ -38,6 +38,17 @@ import { buildStarters, hasWritten, isActivePlan, isMyTurn, isReadyToMeet } from
 import { useThreadSafety } from '../../features/chat/useThreadSafety';
 import { PlanDateSheet } from '../../features/dates/PlanDateSheet';
 
+/**
+ * The server's refusal text is English; never show it. Known reasons map to a key, anything
+ * else gets a neutral localized line.
+ */
+function blockedReasonText(reason: string): string {
+  if (/unmatched|not matched/i.test(reason)) return t('chat.thread.reason.unmatched');
+  if (/blocked/i.test(reason)) return t('chat.thread.reason.blocked');
+  if (/no longer available|not available/i.test(reason)) return t('chat.thread.reason.unavailable');
+  return t('chat.thread.reason.unknown');
+}
+
 type ThreadRoute = RouteProp<RootStackParamList, 'ChatThread'>;
 type ThreadNav = NativeStackNavigationProp<RootStackParamList, 'ChatThread'>;
 
@@ -64,7 +75,11 @@ export const ChatThreadScreen: React.FC = () => {
   const [closeError, setCloseError] = useState<string | null>(null);
   const [closedHere, setClosedHere] = useState(false);
 
-  const unavailableReason = blockedReason ?? (safety.safetyBlocked ? t('chat.thread.youBlocked') : null);
+  const unavailableReason = blockedReason
+    ? blockedReasonText(blockedReason)
+    : safety.safetyBlocked
+      ? t('chat.thread.youBlocked')
+      : null;
   const closed = thread.closed || closedHere;
   const writable = !unavailableReason && !closed;
   const activePlan = isActivePlan(planner.plan) ? planner.plan : null;

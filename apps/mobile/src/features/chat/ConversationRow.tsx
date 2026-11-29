@@ -2,6 +2,7 @@ import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { getOtherParticipant, type Conversation } from '../../api/chat';
 import { Badge, PressableScale, Text, useTheme } from '../../design';
+import { t } from '../../i18n';
 import { minTouchTarget } from '../../design/tokens/layout';
 import { ChatAvatar } from './ChatAvatar';
 import { QuietActions } from './QuietActions';
@@ -19,10 +20,10 @@ interface Props {
 
 function previewOf(conversation: Conversation, me: string | undefined, otherName: string): string {
   const last = conversation.lastMessage;
-  if (!last) return 'No messages yet';
+  if (!last) return t('chat.row.noMessages');
   const system = systemMessageCopy(last, last.senderId === me, otherName);
   if (system) return system.title;
-  return last.senderId === me ? `You: ${last.content}` : last.content;
+  return last.senderId === me ? t('chat.row.you', { text: last.content }) : last.content;
 }
 
 export function ConversationRow({ conversation, me, section, quiet, onOpen, onCloseKindly }: Props) {
@@ -32,11 +33,15 @@ export function ConversationRow({ conversation, me, section, quiet, onOpen, onCl
   const preview = previewOf(conversation, me, other.name);
   const time = conversation.lastMessageAt ?? conversation.lastMessage?.createdAt;
   const unread = !closed && conversation.unreadCount > 0;
-  const status = closed ? 'Closed, read only' : section === 'yourTurn' ? 'Your turn' : 'Their turn';
+  const status = closed
+    ? t('chat.row.statusClosed')
+    : section === 'yourTurn'
+      ? t('chat.row.statusYourTurn')
+      : t('chat.row.statusTheirTurn');
   const label = [
     other.name,
     status,
-    unread ? `${conversation.unreadCount} unread` : null,
+    unread ? t('chat.row.unread', { count: conversation.unreadCount }) : null,
     preview,
   ]
     .filter(Boolean)
@@ -52,7 +57,7 @@ export function ConversationRow({ conversation, me, section, quiet, onOpen, onCl
       <PressableScale
         accessibilityRole="button"
         accessibilityLabel={label}
-        accessibilityHint={closed ? 'Opens the chat to read it' : 'Opens the chat'}
+        accessibilityHint={closed ? t('chat.row.hintClosed') : t('chat.row.hintOpen')}
         onPress={() => onOpen(conversation)}
         style={styles.row}
         testID={`conversation-${conversation.id}`}
@@ -86,7 +91,7 @@ export function ConversationRow({ conversation, me, section, quiet, onOpen, onCl
           </View>
           {closed ? (
             <View style={{ marginTop: space.xxs }}>
-              <Badge label="Closed" />
+              <Badge label={t('chat.row.badgeClosed')} />
             </View>
           ) : null}
         </View>

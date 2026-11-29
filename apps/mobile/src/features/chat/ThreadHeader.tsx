@@ -2,6 +2,7 @@ import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Badge, Icon, PressableScale, Text, useTheme } from '../../design';
 import { minTouchTarget } from '../../design/tokens/layout';
+import { t } from '../../i18n';
 import { ChatAvatar } from './ChatAvatar';
 import type { SafetyAction } from './useThreadSafety';
 
@@ -54,10 +55,10 @@ export function ThreadHeader(props: Props) {
           },
         ]}
       >
-        <HeaderAction icon="chevron-left" label="Back" onPress={props.onBack} />
+        <HeaderAction icon="chevron-left" label={t('chat.header.back')} onPress={props.onBack} />
         <PressableScale
           accessibilityRole="button"
-          accessibilityLabel={`View ${name}'s profile`}
+          accessibilityLabel={t('chat.header.viewProfile', { name })}
           disabled={!props.canOpenProfile}
           onPress={props.onOpenProfile}
           style={styles.profile}
@@ -69,14 +70,14 @@ export function ThreadHeader(props: Props) {
             </Text>
             {props.isTyping ? (
               <Text variant="caption" color="primary">
-                typing...
+                {t('chat.header.typing')}
               </Text>
             ) : null}
           </View>
         </PressableScale>
-        {props.yourTurn ? <Badge label="Your turn" /> : null}
-        {props.canPlanDate ? <HeaderAction icon="calendar" label="Plan a date" onPress={props.onPlanDate} /> : null}
-        <HeaderAction icon="more-horizontal" label="More options" onPress={props.onToggleMenu} expanded={menuOpen} />
+        {props.yourTurn ? <Badge label={t('chat.row.statusYourTurn')} /> : null}
+        {props.canPlanDate ? <HeaderAction icon="calendar" label={t('chat.ready.planDate')} onPress={props.onPlanDate} /> : null}
+        <HeaderAction icon="more-horizontal" label={t('chat.header.more')} onPress={props.onToggleMenu} expanded={menuOpen} />
       </View>
       {menuOpen ? (
         <View
@@ -93,10 +94,10 @@ export function ThreadHeader(props: Props) {
           ]}
         >
           {props.canCloseKindly ? (
-            <MenuItem label="Close kindly" onPress={props.onCloseKindly} />
+            <MenuItem label={t('chat.close.title')} onPress={props.onCloseKindly} />
           ) : null}
-          <MenuItem label="Report" onPress={() => props.onSafetyAction('report')} />
-          <MenuItem label="Block" danger onPress={() => props.onSafetyAction('block')} />
+          <MenuItem label={t('chat.header.report')} onPress={() => props.onSafetyAction('report')} />
+          <MenuItem label={t('chat.header.block')} danger onPress={() => props.onSafetyAction('block')} />
         </View>
       ) : null}
     </View>
