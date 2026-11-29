@@ -1,3 +1,4 @@
+import React from 'react';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 
 const mockGet = jest.fn();
@@ -14,7 +15,11 @@ jest.mock('../../services/analytics', () => ({
   track: (...a: unknown[]) => mockTrack(...a),
 }));
 
+import { ProfilePauseProvider } from '../../contexts/ProfilePauseContext';
 import { useProfilePause } from '../useProfilePause';
+
+const wrapper = ({ children }: { children: React.ReactNode }) =>
+  React.createElement(ProfilePauseProvider, { enabled: true, children });
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -24,7 +29,7 @@ beforeEach(() => {
 describe('useProfilePause', () => {
   it('loads the current state', async () => {
     mockGet.mockResolvedValue({ paused: true, pausedAt: '2026-11-29T10:00:00Z' });
-    const { result } = renderHook(() => useProfilePause());
+    const { result } = renderHook(() => useProfilePause(), { wrapper });
     expect(result.current.loading).toBe(true);
 
     await waitFor(() => expect(result.current.loading).toBe(false));
@@ -35,7 +40,7 @@ describe('useProfilePause', () => {
   it('flips optimistically, then keeps the server answer and tracks it', async () => {
     let resolveSet: (v: unknown) => void = () => undefined;
     mockSet.mockReturnValue(new Promise((r) => (resolveSet = r)));
-    const { result } = renderHook(() => useProfilePause());
+    const { result } = renderHook(() => useProfilePause(), { wrapper });
     await waitFor(() => expect(result.current.loading).toBe(false));
 
     let done: Promise<boolean> = Promise.resolve(false);
@@ -56,7 +61,7 @@ describe('useProfilePause', () => {
   it('tracks profile_resumed when resuming', async () => {
     mockGet.mockResolvedValue({ paused: true, pausedAt: '2026-11-29T10:00:00Z' });
     mockSet.mockResolvedValue({ paused: false, pausedAt: null });
-    const { result } = renderHook(() => useProfilePause());
+    const { result } = renderHook(() => useProfilePause(), { wrapper });
     await waitFor(() => expect(result.current.paused).toBe(true));
 
     await act(async () => {
@@ -69,7 +74,7 @@ describe('useProfilePause', () => {
   it('rolls back and exposes the error when the request fails', async () => {
     const failure = { response: { status: 500, data: {} } };
     mockSet.mockRejectedValue(failure);
-    const { result } = renderHook(() => useProfilePause());
+    const { result } = renderHook(() => useProfilePause(), { wrapper });
     await waitFor(() => expect(result.current.loading).toBe(false));
 
     let ok = true;
@@ -86,7 +91,7 @@ describe('useProfilePause', () => {
   it('stays unknown (not "off") and sets error when the initial read fails', async () => {
     const failure = new Error('offline');
     mockGet.mockRejectedValue(failure);
-    const { result } = renderHook(() => useProfilePause());
+    const { result } = renderHook(() => useProfilePause(), { wrapper });
     expect(result.current).toMatchObject({ paused: null, known: false });
 
     await waitFor(() => expect(result.current.loading).toBe(false));
@@ -97,7 +102,7 @@ describe('useProfilePause', () => {
   it('becomes known after a later successful write', async () => {
     mockGet.mockRejectedValue(new Error('offline'));
     mockSet.mockResolvedValue({ paused: true, pausedAt: '2026-11-29T10:00:00Z' });
-    const { result } = renderHook(() => useProfilePause());
+    const { result } = renderHook(() => useProfilePause(), { wrapper });
     await waitFor(() => expect(result.current.loading).toBe(false));
 
     await act(async () => {
@@ -109,7 +114,7 @@ describe('useProfilePause', () => {
   it('rolls back to the right value when concurrent writes fail', async () => {
     const rejects: ((e: unknown) => void)[] = [];
     mockSet.mockImplementation(() => new Promise((_, reject) => rejects.push(reject)));
-    const { result } = renderHook(() => useProfilePause());
+    const { result } = renderHook(() => useProfilePause(), { wrapper });
     await waitFor(() => expect(result.current.paused).toBe(false));
 
     let first: Promise<boolean> = Promise.resolve(true);

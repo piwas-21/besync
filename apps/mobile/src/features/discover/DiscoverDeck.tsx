@@ -7,6 +7,7 @@ import { Card, EmptyState, Skeleton, Text, screenGutter, useTheme, useToast } fr
 import { t } from '../../i18n';
 import { PausedNotice } from '../pause/PausedNotice';
 import { SyncSignalModal } from '../../components/SyncSignalModal';
+import { BannerStack } from './BannerStack';
 import { LikeSheet } from './LikeSheet';
 import { ProfileStory } from './ProfileStory';
 import { SafetyOverflowSheet } from './SafetyOverflowSheet';
@@ -16,11 +17,19 @@ import { toStoryProfile } from './storyModel';
 import { useDiscoverDeck } from './useDiscoverDeck';
 import { useViewerContext } from './useViewerContext';
 import { whyYouTwo } from './whyYouTwo';
-import type { LikeTarget } from './likeTarget';
+import { sameLikeTarget, type LikeTarget } from './likeTarget';
 
 interface Limit {
   count: number;
   cap: number;
+}
+
+/** A like that was refused while paused: its notes come back when the same like is opened again. */
+interface LikeDraft {
+  profileId: string;
+  target: LikeTarget;
+  note: string;
+  privateNote: string;
 }
 
 const MATCH_BANNER_GAP = 64;
@@ -43,10 +52,21 @@ export function DiscoverDeck() {
   const [overflowOpen, setOverflowOpen] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [pausedNotice, setPausedNotice] = useState(false);
+  const [draft, setDraft] = useState<LikeDraft | null>(null);
 
   const { current, detail, like } = deck;
   const story = useMemo(() => (current ? toStoryProfile(current, detail) : null), [current, detail]);
+  const prefill =
+    draft && current && likeTarget && draft.profileId === current.id && sameLikeTarget(draft.target, likeTarget)
+      ? draft
+      : null;
   const reasons = useMemo(() => (story ? whyYouTwo(viewer, story) : []), [viewer, story]);
+
+  // The draft belongs to one card: a different card starts empty.
+  const currentId = current?.id;
+  useEffect(() => {
+    setDraft((previous) => (previous && previous.profileId !== currentId ? null : previous));
+  }, [currentId]);
 
   useEffect(() => {
     if (!notice) return undefined;
@@ -64,23 +84,36 @@ export function DiscoverDeck() {
       if (!current) return t('discover.deck.sendFailed');
       const outcome = await like(current, content);
       if (outcome.kind === 'failed') return t('discover.deck.sendFailed');
+      const sentFrom = likeTarget;
       setLikeTarget(null);
-      // Paused: the card stays; the notice offers Resume.
-      if (outcome.kind === 'paused') setPausedNotice(true);
+      if (outcome.kind === 'paused') {
+        // The card stays and the notice offers Resume. The sheet closes (it would cover the
+        // notice), so the notes are kept for when the same like is opened again.
+        setPausedNotice(true);
+        if (sentFrom) {
+          setDraft({
+            profileId: current.id,
+            target: sentFrom,
+            note: content.note ?? '',
+            privateNote: content.privateNote ?? '',
+          });
+        }
+        return null;
+      }
+      // Sent, or the person is gone: nothing to keep. (The your-turn limit keeps an existing draft.)
+      if (outcome.kind !== 'yourTurnLimit') setDraft(null);
       if (outcome.kind === 'unavailable') setNotice(t('discover.deck.gone'));
       if (outcome.kind === 'yourTurnLimit') setLimit({ count: outcome.count, cap: outcome.cap });
       return null;
     },
-    [current, like],
+    [current, like, likeTarget],
   );
 
-  const banners = (
-    <>
+  const showBanners = Boolean(deck.matchName) || Boolean(notice) || pausedNotice;
+  const banners = showBanners ? (
+    <BannerStack top={insets.top + MATCH_BANNER_GAP}>
       {deck.matchName ? (
-        <View
-          pointerEvents="none"
-          style={{ position: 'absolute', top: insets.top + MATCH_BANNER_GAP, left: screenGutter, right: screenGutter }}
-        >
+        <View pointerEvents="none" testID="match-banner">
           <Card tone="trust" padding="md" accessibilityLiveRegion="polite" accessibilityRole="alert">
             <Text variant="headline" color="onTrustSoft" style={{ textAlign: 'center' }}>
               {t('discover.deck.match', { name: deck.matchName })}
@@ -89,10 +122,7 @@ export function DiscoverDeck() {
         </View>
       ) : null}
       {notice ? (
-        <View
-          pointerEvents="none"
-          style={{ position: 'absolute', top: insets.top + MATCH_BANNER_GAP, left: screenGutter, right: screenGutter }}
-        >
+        <View pointerEvents="none" testID="gone-notice">
           <Card padding="md" accessibilityLiveRegion="polite" accessibilityRole="alert">
             <Text variant="callout" style={{ textAlign: 'center' }}>
               {notice}
@@ -100,11 +130,9 @@ export function DiscoverDeck() {
           </Card>
         </View>
       ) : null}
-      {pausedNotice ? (
-        <PausedNotice top={insets.top + MATCH_BANNER_GAP} onDone={() => setPausedNotice(false)} />
-      ) : null}
-    </>
-  );
+      {pausedNotice ? <PausedNotice onDone={() => setPausedNotice(false)} /> : null}
+    </BannerStack>
+  ) : null;
 
   if (deck.status === 'loading') {
     return (
@@ -173,6 +201,7 @@ export function DiscoverDeck() {
         name={current.displayName}
         onClose={() => setLikeTarget(null)}
         onSubmit={submitLike}
+        prefill={prefill}
       />
 
       <YourTurnLimitSheet

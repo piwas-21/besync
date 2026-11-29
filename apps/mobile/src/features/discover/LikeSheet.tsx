@@ -1,11 +1,11 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { Image } from 'expo-image';
 import type { LikeContent } from '../../api/discover';
 import { Button, Card, Sheet, Text, useTheme } from '../../design';
 import { checkKindness } from '../coach/kindness';
 import { getCoachMessage } from '../coach/messages';
-import { getLocale } from '../../i18n';
+import { getLocale, t } from '../../i18n';
 import { NoteInput } from './NoteInput';
 import {
   NOTE_MAX,
@@ -16,6 +16,11 @@ import {
   type LikeTarget,
 } from './likeTarget';
 
+export interface LikeNotes {
+  note: string;
+  privateNote: string;
+}
+
 interface Props {
   visible: boolean;
   target: LikeTarget | null;
@@ -23,6 +28,8 @@ interface Props {
   onClose: () => void;
   /** Sends the like. Resolves with an error message to show, or null when it went through. */
   onSubmit: (content: LikeContent) => Promise<string | null>;
+  /** Notes to start with (a like that was refused while paused); empty fields when absent. */
+  prefill?: LikeNotes | null;
 }
 
 const PREVIEW_SIZE = 72;
@@ -32,7 +39,7 @@ function TargetPreview({ target, name }: { target: LikeTarget; name: string }) {
   if (target.kind === 'profile') {
     return (
       <Text variant="callout" color="textSecondary">
-        Say hello to {name}. A note is optional, but it makes it easier to start talking.
+        {t('discover.like.hello', { name })}
       </Text>
     );
   }
@@ -46,7 +53,7 @@ function TargetPreview({ target, name }: { target: LikeTarget; name: string }) {
           style={{ width: PREVIEW_SIZE, height: PREVIEW_SIZE, borderRadius: radius.md }}
         />
         <Text variant="callout" color="textSecondary" style={{ flex: 1, marginLeft: space.md }}>
-          You are liking this photo.
+          {t('discover.like.photoHint')}
         </Text>
       </View>
     );
@@ -62,7 +69,7 @@ function TargetPreview({ target, name }: { target: LikeTarget; name: string }) {
         </Text>
       ) : (
         <Text variant="body" color="textSecondary" style={{ marginTop: space.xxs }}>
-          Voice answer
+          {t('discover.like.voiceAnswer')}
         </Text>
       )}
     </Card>
@@ -73,7 +80,7 @@ function TargetPreview({ target, name }: { target: LikeTarget; name: string }) {
  * The like, with an optional note the other person sees and a private note only you see.
  * A hurtful-sounding note gets one "Are you sure?" and can still be sent.
  */
-export function LikeSheet({ visible, target, name, onClose, onSubmit }: Props) {
+export function LikeSheet({ visible, target, name, onClose, onSubmit, prefill }: Props) {
   const { colors, radius, space } = useTheme();
   const [note, setNote] = useState('');
   const [privateNote, setPrivateNote] = useState('');
@@ -81,11 +88,13 @@ export function LikeSheet({ visible, target, name, onClose, onSubmit }: Props) {
   const [warning, setWarning] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const prefillRef = useRef(prefill);
+  prefillRef.current = prefill;
 
   useEffect(() => {
     if (!visible) return;
-    setNote('');
-    setPrivateNote('');
+    setNote(prefillRef.current?.note ?? '');
+    setPrivateNote(prefillRef.current?.privateNote ?? '');
     setWarnedNote(null);
     setWarning(null);
     setError(null);
@@ -131,30 +140,32 @@ export function LikeSheet({ visible, target, name, onClose, onSubmit }: Props) {
 
       <View style={{ marginTop: space.lg }}>
         <Text variant="label" color="textSecondary" style={{ marginBottom: space.xs }}>
-          Add a note (optional)
+          {t('discover.like.noteLabel')}
         </Text>
         <NoteInput
           value={note}
           onChangeText={changeNote}
-          accessibilityLabel={`Note to ${name}`}
-          placeholder={replying ? 'Say what you thought…' : `What stood out about ${name}?`}
+          accessibilityLabel={t('discover.like.noteA11y', { name })}
+          placeholder={
+            replying ? t('discover.like.notePlaceholderReply') : t('discover.like.notePlaceholder', { name })
+          }
           autoFocus={replying}
           editable={!submitting}
         />
         <Text variant="caption" color="textSecondary" style={{ alignSelf: 'flex-end', marginTop: space.xxs }}>
-          {count}/{NOTE_MAX}
+          {t('discover.like.counter', { count, max: NOTE_MAX })}
         </Text>
       </View>
 
       <View style={{ marginTop: space.md }}>
         <Text variant="label" color="textSecondary" style={{ marginBottom: space.xs }}>
-          Private note, only you see this
+          {t('discover.like.privateLabel')}
         </Text>
         <NoteInput
           value={privateNote}
           onChangeText={(text) => setPrivateNote(limitCodePoints(text))}
-          accessibilityLabel="Private note, only you see this"
-          placeholder="A reminder for yourself"
+          accessibilityLabel={t('discover.like.privateLabel')}
+          placeholder={t('discover.like.privatePlaceholder')}
           lines={2}
           editable={!submitting}
         />
@@ -182,7 +193,7 @@ export function LikeSheet({ visible, target, name, onClose, onSubmit }: Props) {
 
       <View style={{ marginTop: space.lg }}>
         <Button
-          label={confirmed ? 'Send anyway' : 'Send'}
+          label={confirmed ? t('discover.like.sendAnyway') : t('discover.like.send')}
           onPress={() => void send()}
           loading={submitting}
           haptic="commit"

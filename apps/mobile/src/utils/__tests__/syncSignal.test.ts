@@ -5,6 +5,8 @@ import {
   MAX_SIGNAL_MESSAGE_LENGTH,
 } from '../syncSignal';
 
+import { setLocaleForTests } from '../../i18n';
+
 const httpError = (status: number, message?: string) => ({
   response: { status, data: message ? { message } : undefined },
 });
@@ -84,5 +86,36 @@ describe('mapSyncSignalError', () => {
     expect(mapSyncSignalError(httpError(500)).message).toMatch(/try again/i);
     expect(mapSyncSignalError(new Error('network')).action).toBe('none');
     expect(mapSyncSignalError(undefined).action).toBe('none');
+  });
+});
+
+describe('Sync Signal texts in Dutch', () => {
+  beforeEach(() => setLocaleForTests('nl'));
+  afterEach(() => setLocaleForTests(null));
+
+  it('validation errors', () => {
+    expect(validateSignalMessage('').error).toBe('Schrijf een kort bericht over waarom je contact opneemt.');
+    expect(validateSignalMessage('abc').error).toBe(
+      `Je bericht moet minstens ${MIN_SIGNAL_MESSAGE_LENGTH} tekens bevatten.`,
+    );
+    expect(validateSignalMessage('a'.repeat(MAX_SIGNAL_MESSAGE_LENGTH + 1)).error).toBe(
+      `Je bericht mag maximaal ${MAX_SIGNAL_MESSAGE_LENGTH} tekens bevatten.`,
+    );
+  });
+
+  it('error messages and action labels', () => {
+    expect(mapSyncSignalError(httpError(429), { isPremium: false })).toMatchObject({
+      message: 'Je hebt de Sync Signals van vandaag gebruikt.',
+      actionLabel: 'Lees meer over Premium',
+    });
+    expect(mapSyncSignalError(httpError(403))).toMatchObject({ actionLabel: 'Ga naar verificatie' });
+    expect(mapSyncSignalError(httpError(404)).message).toBe('Dit profiel is niet meer beschikbaar.');
+    expect(mapSyncSignalError(httpError(500)).message).toBe('Er ging iets mis. Probeer het opnieuw.');
+  });
+
+  it('recognises the account-restricted 403 from the server text and answers in Dutch', () => {
+    expect(mapSyncSignalError(httpError(403, 'Your account cannot send Sync Signals')).message).toBe(
+      'Met je account kun je nu geen Sync Signals sturen.',
+    );
   });
 });

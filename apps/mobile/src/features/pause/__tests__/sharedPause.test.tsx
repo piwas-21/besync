@@ -1,0 +1,163 @@
+import React from 'react';
+import { Text, View } from 'react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+
+const mockPauseGet = jest.fn();
+const mockPauseSet = jest.fn();
+
+jest.mock('react-native-safe-area-context', () => ({
+  useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
+}));
+jest.mock('../../../api/profilePause', () => ({
+  profilePauseApi: {
+    get: (...a: unknown[]) => mockPauseGet(...a),
+    set: (...a: unknown[]) => mockPauseSet(...a),
+  },
+}));
+jest.mock('../../../services/analytics', () => ({ track: jest.fn() }));
+
+import { ToastProvider } from '../../../design';
+import { ProfilePauseProvider } from '../../../contexts/ProfilePauseContext';
+import { useProfilePause } from '../../../hooks/useProfilePause';
+import { setLocaleForTests } from '../../../i18n';
+import { PauseToggle } from '../PauseToggle';
+import { PausedNotice } from '../PausedNotice';
+
+const state = (paused: boolean) => ({ paused, pausedAt: paused ? '2026-11-29T10:00:00.000Z' : null });
+
+const Scene = ({ enabled = true, consumers = true }: { enabled?: boolean; consumers?: boolean }) => (
+  <ProfilePauseProvider enabled={enabled}>
+    <ToastProvider>
+      {consumers ? (
+        <>
+          <View_ id="settings">
+            <PauseToggle />
+          </View_>
+          <View_ id="today">
+            <PauseToggle />
+          </View_>
+          <PausedNotice onDone={jest.fn()} />
+        </>
+      ) : null}
+    </ToastProvider>
+  </ProfilePauseProvider>
+);
+
+// A plain wrapper so each toggle can be found on its own.
+function View_({ id, children }: { id: string; children: React.ReactNode }) {
+  return <View testID={id}>{children}</View>;
+}
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  setLocaleForTests('en');
+  mockPauseGet.mockResolvedValue(state(true));
+  mockPauseSet.mockImplementation((paused: boolean) => Promise.resolve(state(paused)));
+});
+
+afterEach(() => setLocaleForTests(null));
+
+describe('shared profile pause state', () => {
+  it('reads once for two toggles and the notice together', async () => {
+    render(<Scene />);
+    await waitFor(() => expect(screen.getAllByRole('switch')).toHaveLength(2));
+    expect(mockPauseGet).toHaveBeenCalledTimes(1);
+    expect(screen.getAllByRole('switch').map((s) => s.props.value)).toEqual([true, true]);
+  });
+
+  it('Resume in the notice flips both toggles at once, without another read', async () => {
+    render(<Scene />);
+    await waitFor(() => expect(screen.getAllByRole('switch')).toHaveLength(2));
+
+    await act(async () => {
+      fireEvent.press(screen.getByRole('button', { name: 'Resume' }));
+    });
+
+    expect(mockPauseSet).toHaveBeenCalledWith(false);
+    expect(screen.getAllByRole('switch').map((s) => s.props.value)).toEqual([false, false]);
+    expect(mockPauseGet).toHaveBeenCalledTimes(1);
+  });
+
+  it('a toggle in one place shows in the other', async () => {
+    mockPauseGet.mockResolvedValue(state(false));
+    render(<Scene />);
+    await waitFor(() => expect(screen.getAllByRole('switch')).toHaveLength(2));
+    await act(async () => {
+      fireEvent(screen.getAllByRole('switch')[0], 'valueChange', true);
+    });
+    expect(screen.getAllByRole('switch').map((s) => s.props.value)).toEqual([true, true]);
+  });
+
+  it('refresh() after a failed first read reads again and draws the switch', async () => {
+    mockPauseGet.mockRejectedValueOnce(new Error('offline'));
+    render(<Scene />);
+    expect((await screen.findAllByText("We couldn't check this right now.")).length).toBe(2);
+    expect(screen.queryByRole('switch')).toBeNull();
+    expect(mockPauseGet).toHaveBeenCalledTimes(1);
+
+    mockPauseGet.mockResolvedValueOnce(state(false));
+    await act(async () => {
+      fireEvent.press(screen.getAllByRole('button', { name: 'Try again' })[0]);
+    });
+    await waitFor(() => expect(screen.getAllByRole('switch')).toHaveLength(2));
+    expect(mockPauseGet).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not read while no consumer is mounted, and reads when the first one arrives', async () => {
+    const view = render(<Scene consumers={false} />);
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(mockPauseGet).not.toHaveBeenCalled();
+
+    view.rerender(<Scene consumers />);
+    await waitFor(() => expect(screen.getAllByRole('switch')).toHaveLength(2));
+    expect(mockPauseGet).toHaveBeenCalledTimes(1);
+  });
+
+  it('drops the state when the provider is disabled (logout) and reads fresh after the next sign-in', async () => {
+    const view = render(<Scene />);
+    await waitFor(() => expect(screen.getAllByRole('switch')).toHaveLength(2));
+
+    view.rerender(<Scene enabled={false} consumers={false} />);
+    mockPauseGet.mockResolvedValue(state(false));
+    view.rerender(<Scene enabled consumers />);
+    await waitFor(() => expect(screen.getAllByRole('switch')).toHaveLength(2));
+    expect(mockPauseGet).toHaveBeenCalledTimes(2);
+    expect(screen.getAllByRole('switch').map((s) => s.props.value)).toEqual([false, false]);
+  });
+
+  it('ignores a read that lands after logout', async () => {
+    let resolveRead: (v: unknown) => void = () => undefined;
+    mockPauseGet.mockReturnValue(new Promise((r) => (resolveRead = r)));
+    const Probe = () => {
+      const { paused, known } = useProfilePause();
+      return <Text>{`${known}:${String(paused)}`}</Text>;
+    };
+    const view = render(
+      <ProfilePauseProvider enabled>
+        <Probe />
+      </ProfilePauseProvider>,
+    );
+    view.rerender(
+      <ProfilePauseProvider enabled={false}>
+        <Probe />
+      </ProfilePauseProvider>,
+    );
+    await act(async () => {
+      resolveRead(state(true));
+      await Promise.resolve();
+    });
+    expect(screen.getByText('false:null')).toBeTruthy();
+  });
+
+  it('refuses to be used without a provider', () => {
+    const spy = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    const Lonely = () => {
+      useProfilePause();
+      return null;
+    };
+    expect(() => render(<Lonely />)).toThrow(/ProfilePauseProvider/);
+    spy.mockRestore();
+  });
+});

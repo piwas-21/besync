@@ -55,6 +55,7 @@ jest.mock('../../../components/DeleteAccountModal', () => ({
 }));
 
 import { ToastProvider } from '../../../design';
+import { ProfilePauseProvider } from '../../../contexts/ProfilePauseContext';
 import { setLocaleForTests } from '../../../i18n';
 import { SettingsScreen } from '../SettingsScreen';
 
@@ -63,9 +64,11 @@ const state = (paused: boolean) => ({ paused, pausedAt: paused ? '2026-11-29T10:
 /** Renders and lets the first reads (pause state, consent) settle, so no update lands outside act. */
 const renderSettings = async () => {
   render(
-    <ToastProvider>
-      <SettingsScreen />
-    </ToastProvider>,
+    <ProfilePauseProvider enabled>
+      <ToastProvider>
+        <SettingsScreen />
+      </ToastProvider>
+    </ProfilePauseProvider>,
   );
   await act(async () => {
     await Promise.resolve();

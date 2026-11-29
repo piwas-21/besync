@@ -1,5 +1,6 @@
 import React from 'react';
 import { View } from 'react-native';
+import { t } from '../../i18n';
 import { Button, GlassSurface, Icon, PressableScale, screenGutter, useTheme } from '../../design';
 
 interface Props {
@@ -31,14 +32,14 @@ export function StoryActionBar({ name, onPass, onLike, onSignal }: Props) {
     >
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
         <Button
-          label="Not for me"
+          label={t('discover.story.pass')}
           variant="secondary"
           onPress={onPass}
           style={{ paddingHorizontal: space.md }}
         />
         <PressableScale
           accessibilityRole="button"
-          accessibilityLabel={`Like ${name}`}
+          accessibilityLabel={t('discover.story.like', { name })}
           onPress={onLike}
           style={{
             width: LIKE_SIZE,
@@ -55,8 +56,8 @@ export function StoryActionBar({ name, onPass, onLike, onSignal }: Props) {
           <Icon name="heart" size={22} color="primary" />
         </PressableScale>
         <Button
-          label="Send a Sync Signal"
-          accessibilityLabel="Send a Sync Signal"
+          label={t('discover.story.signal')}
+          accessibilityLabel={t('discover.story.signal')}
           haptic="commit"
           onPress={onSignal}
           style={{ flex: 1, paddingHorizontal: space.md }}

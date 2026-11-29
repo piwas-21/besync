@@ -79,9 +79,17 @@ jest.mock('../../../contexts/SubscriptionContext', () => ({
   useSubscription: () => mockUseSubscription(),
 }));
 
-import { DiscoverDeck } from '../DiscoverDeck';
+import { DiscoverDeck as Deck } from '../DiscoverDeck';
+import { ProfilePauseProvider } from '../../../contexts/ProfilePauseContext';
 import { resetSafetyEvents } from '../../../services/safetyEvents';
 import { feedProfile, publicProfile } from './fixtures';
+
+/** The deck as the app mounts it: under the shared profile pause state. */
+export const DiscoverDeck = () => (
+  <ProfilePauseProvider enabled>
+    <Deck />
+  </ProfilePauseProvider>
+);
 
 export const feed = (ids: string[], remainingPicks = 8) => ({
   profiles: ids.map((id) => feedProfile(id)),
