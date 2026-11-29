@@ -141,18 +141,35 @@ describe('PremiumScreen as Passes', () => {
     expect(mockPurchasePackage).toHaveBeenCalledWith(expect.objectContaining({ identifier: '$rc_premium_1m' }));
   });
 
-  it('shows what stays free forever', async () => {
+  it('shows the Free vs Premium table and the one-time sentence, with no prices of its own', async () => {
     render(<PremiumScreen />);
-    const list = await screen.findByTestId('free-forever');
+    const table = await screen.findByTestId('benefits-table');
     for (const item of [
+      'Daily picks',
       'Verification',
-      'Safety tools: block and report',
+      'Block and report',
       'Messaging your matches',
       'Likes with notes',
       'Date planning',
     ]) {
-      expect(within(list).getByText(item)).toBeTruthy();
+      expect(within(table).getByText(item)).toBeTruthy();
     }
+    expect(screen.getByLabelText('Daily picks: free 10, Premium 25')).toBeTruthy();
+    expect(
+      screen.getByText('Passes are paid once and never renew. There is no subscription to cancel.'),
+    ).toBeTruthy();
+    expect(within(table).queryByText(/[€$£]|best value/i)).toBeNull();
+  });
+
+  it('keeps the table visible for pass holders', async () => {
+    mockUseSubscription.mockReturnValue({
+      ...paywall,
+      isPremium: true,
+      status: { isPremium: true, isFrozen: false, freezesLeft: 1, expiresAt: '2030-01-01T00:00:00Z' },
+    });
+    render(<PremiumScreen />);
+    expect(await screen.findByTestId('benefits-table')).toBeTruthy();
+    expect(screen.queryByTestId('pass-option')).toBeNull();
   });
 
   it('shows the paused pass with its remaining days and a Resume button', async () => {
