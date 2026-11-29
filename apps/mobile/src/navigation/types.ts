@@ -10,7 +10,6 @@ export type AuthStackParamList = {
   Login: undefined;
   Register: undefined;
   ForgotPassword: undefined;
-  Onboarding: undefined;
 };
 
 export type MainTabParamList = {
@@ -30,8 +29,9 @@ export type RootStackParamList = {
   BlockedUsers: undefined;
   SyncSignals: undefined;
   Premium: undefined;
-  /** Part B registers the screens for these two; the types exist now so B and C both type-check. */
+  /** Profile setup after sign-in; opened once per session by the needs-profile gate. */
   Onboarding: undefined;
+  /** People who liked you (a pass is needed to see them; free users get a locked view). */
   LikesReceived: undefined;
   Terms: undefined;
   Privacy: undefined;

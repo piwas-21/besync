@@ -20,6 +20,8 @@ import { BlockedUsersScreen } from '../screens/main/BlockedUsersScreen';
 import { PublicProfileScreen } from '../screens/main/PublicProfileScreen';
 import { SyncSignalsScreen } from '../screens/main/SyncSignalsScreen';
 import { PremiumScreen } from '../screens/main/PremiumScreen';
+import { LikesReceivedScreen } from '../screens/main/LikesReceivedScreen';
+import { OnboardingFlow } from '../screens/onboarding/OnboardingFlow';
 import { TermsOfServiceScreen } from '../screens/legal/TermsOfServiceScreen';
 import { PrivacyPolicyScreen } from '../screens/legal/PrivacyPolicyScreen';
 import { VerificationScreen } from '../screens/verification/VerificationScreen';
@@ -48,7 +50,7 @@ const stackHeader = (
 
 export const RootNavigator: React.FC = () => {
   const { isAuthenticated, isRestoring } = useAuth();
-  const { colors } = useTheme();
+  const { colors, reduceMotion } = useTheme();
   const [isNavigationReady, setIsNavigationReady] = useState(false);
   const updateRequired = useSyncExternalStore(subscribeUpdateRequired, isUpdateRequired);
 
@@ -80,6 +82,17 @@ export const RootNavigator: React.FC = () => {
         {isAuthenticated ? (
           <>
             <Stack.Screen name="Main" component={MainTabs} />
+            {/* Profile setup after sign-in: no swipe-back, it resets to Main when done. */}
+            <Stack.Screen
+              name="Onboarding"
+              component={OnboardingFlow}
+              options={{ gestureEnabled: false, animation: reduceMotion ? 'none' : 'fade' }}
+            />
+            <Stack.Screen
+              name="LikesReceived"
+              component={LikesReceivedScreen}
+              options={stackHeader(colors, 'likes.title')}
+            />
             <Stack.Screen
               name="Vault"
               component={VaultScreen}

@@ -1,168 +1,51 @@
+// design: tokens-only
 /**
- * Bio Step — "Tell us about you"
- * Encouraging, not pushy. Skippable. Shows character count.
- * Enhancement: "A thoughtful bio attracts thoughtful people."
+ * Bio Step: "Tell us about you". Encouraging, never pushy. Skippable; shows the character count.
  */
 
 import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  StyleSheet,
-} from 'react-native';
+import { TextInput } from 'react-native';
 import { StepProps } from './types';
-import { COLORS, SPACING, FONT_SIZES } from '../../../constants';
+import { StepActions, StepLayout, useFieldStyle } from './StepLayout';
+import { Text, useTheme } from '../../../design';
+import { t } from '../../../i18n';
 
 const MAX_BIO_LENGTH = 300;
 
 export const BioStep: React.FC<StepProps> = ({ data, onNext, onBack, onSkip }) => {
+  const { colors, space, type } = useTheme();
   const [bio, setBio] = useState(data.bio);
-
-  const handleContinue = () => {
-    onNext({ bio: bio.trim() });
-  };
+  const fieldStyle = useFieldStyle(false, 'left');
 
   return (
-    <View style={styles.container}>
-      <View style={styles.questionSection}>
-        <Text style={styles.emoji}>✍️</Text>
-        <Text style={styles.question}>Tell us about you</Text>
-        <Text style={styles.hint}>
-          A thoughtful bio attracts thoughtful people.{'\n'}
-          What makes you, you?
-        </Text>
-      </View>
-
-      <View style={styles.inputSection}>
-        <TextInput
-          accessibilityLabel="Bio"
-          style={styles.textArea}
-          placeholder="I'm passionate about..."
-          placeholderTextColor={COLORS.textMuted}
-          value={bio}
-          onChangeText={(text) => setBio(text.slice(0, MAX_BIO_LENGTH))}
-          multiline
-          numberOfLines={5}
-          textAlignVertical="top"
-          maxLength={MAX_BIO_LENGTH}
+    <StepLayout
+      icon="edit-3"
+      title={t('onboarding.bio.title')}
+      hint={t('onboarding.bio.hint')}
+      actions={
+        <StepActions
+          onContinue={() => onNext({ bio: bio.trim() })}
+          continueLabel={bio.trim() ? t('onboarding.continue') : t('onboarding.bio.continueEmpty')}
+          onBack={onBack}
+          onSkip={onSkip}
         />
-        <Text style={styles.charCount}>
-          {bio.length}/{MAX_BIO_LENGTH}
-        </Text>
-      </View>
-
-      <View style={styles.actionSection}>
-        <TouchableOpacity
-          accessibilityRole="button"
-          style={styles.continueButton}
-          onPress={handleContinue}
-        >
-          <Text style={styles.continueText}>
-            {bio.trim() ? 'Continue' : 'Continue without bio'}
-          </Text>
-        </TouchableOpacity>
-
-        <View style={styles.bottomRow}>
-          {onBack && (
-            <TouchableOpacity accessibilityRole="button" style={styles.backButton} onPress={onBack}>
-              <Text style={styles.backText}>← Back</Text>
-            </TouchableOpacity>
-          )}
-          {onSkip && (
-            <TouchableOpacity accessibilityRole="button" style={styles.skipButton} onPress={onSkip}>
-              <Text style={styles.skipText}>Skip for now</Text>
-            </TouchableOpacity>
-          )}
-        </View>
-      </View>
-    </View>
+      }
+    >
+      <TextInput
+        accessibilityLabel={t('onboarding.bio.label')}
+        style={[fieldStyle, { minHeight: 140, fontSize: type.body.fontSize, lineHeight: type.body.lineHeight }]}
+        placeholder={t('onboarding.bio.placeholder')}
+        placeholderTextColor={colors.textMuted}
+        value={bio}
+        onChangeText={(text) => setBio(text.slice(0, MAX_BIO_LENGTH))}
+        multiline
+        numberOfLines={5}
+        textAlignVertical="top"
+        maxLength={MAX_BIO_LENGTH}
+      />
+      <Text variant="caption" color="textMuted" style={{ textAlign: 'right', marginTop: space.xxs }}>
+        {t('onboarding.bio.count', { count: bio.length, max: MAX_BIO_LENGTH })}
+      </Text>
+    </StepLayout>
   );
 };
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    justifyContent: 'space-between',
-    paddingHorizontal: SPACING.lg,
-    paddingTop: SPACING.xxl,
-    paddingBottom: SPACING.lg,
-  },
-  questionSection: {
-    alignItems: 'center',
-  },
-  emoji: {
-    fontSize: 48,
-    marginBottom: SPACING.md,
-  },
-  question: {
-    fontSize: FONT_SIZES.xxl,
-    fontWeight: '700',
-    color: COLORS.textPrimary,
-    textAlign: 'center',
-  },
-  hint: {
-    fontSize: FONT_SIZES.sm,
-    color: COLORS.textMuted,
-    textAlign: 'center',
-    marginTop: SPACING.sm,
-    lineHeight: 20,
-  },
-  inputSection: {
-    paddingHorizontal: SPACING.sm,
-  },
-  textArea: {
-    backgroundColor: COLORS.surface,
-    borderRadius: 12,
-    padding: SPACING.md,
-    fontSize: FONT_SIZES.md,
-    color: COLORS.textPrimary,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    minHeight: 120,
-    lineHeight: 22,
-  },
-  charCount: {
-    color: COLORS.textMuted,
-    fontSize: FONT_SIZES.xs,
-    textAlign: 'right',
-    marginTop: SPACING.xs,
-  },
-  actionSection: {
-    gap: SPACING.sm,
-  },
-  continueButton: {
-    backgroundColor: COLORS.primary,
-    borderRadius: 12,
-    paddingVertical: SPACING.md,
-    alignItems: 'center',
-    minHeight: 52,
-    justifyContent: 'center',
-  },
-  continueText: {
-    color: COLORS.textPrimary,
-    fontSize: FONT_SIZES.md,
-    fontWeight: '600',
-  },
-  bottomRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
-  backButton: {
-    paddingVertical: SPACING.sm,
-    paddingHorizontal: SPACING.md,
-  },
-  backText: {
-    color: COLORS.textMuted,
-    fontSize: FONT_SIZES.sm,
-  },
-  skipButton: {
-    paddingVertical: SPACING.sm,
-    paddingHorizontal: SPACING.md,
-  },
-  skipText: {
-    color: COLORS.textMuted,
-    fontSize: FONT_SIZES.sm,
-  },
-});

@@ -1,7 +1,84 @@
 import type { Translations } from '../types';
 import type { onboarding as en } from '../en/onboarding';
 
-// Stub from T-076 part A: the part that owns this namespace replaces the file.
 export const onboarding: Translations<typeof en> = {
-  'onboarding.stub': 'Tijdelijk',
+  'onboarding.welcome.taglineStart': 'Niet zomaar matchen.',
+  'onboarding.welcome.taglineEnd': 'Be Sync.',
+  'onboarding.welcome.mission': 'Vind contact dat ertoe doet. Geen advertenties, geen spelletjes, gewoon echte mensen.',
+  'onboarding.welcome.phone': 'Doorgaan met telefoon',
+  'onboarding.welcome.or': 'of',
+  'onboarding.welcome.email': 'Inloggen met e-mail',
+  'onboarding.welcome.legal': 'Door verder te gaan, ga je akkoord met onze Gebruiksvoorwaarden en ons Privacybeleid.',
+
+  'onboarding.progress': 'Stap {current} van {total}',
+  'onboarding.continue': 'Doorgaan',
+  'onboarding.back': 'Terug',
+  'onboarding.skip': 'Nu overslaan',
+
+  'onboarding.name.title': 'Hoe mogen mensen je noemen?',
+  'onboarding.name.hint': 'Zo zie je eruit op BeSync. Je kunt het later nog aanpassen.',
+  'onboarding.name.label': 'Weergavenaam',
+  'onboarding.name.placeholder': 'Je weergavenaam',
+  'onboarding.name.tooShort': 'Vul minstens 2 tekens in.',
+  'onboarding.name.tooLong': 'Je naam mag maximaal 30 tekens lang zijn.',
+
+  'onboarding.birthday.title': 'Wanneer ben je jarig?',
+  'onboarding.birthday.hint': 'Je moet 18 jaar of ouder zijn voor BeSync. Je leeftijd staat op je profiel.',
+  'onboarding.birthday.day': 'Dag',
+  'onboarding.birthday.month': 'Maand',
+  'onboarding.birthday.year': 'Jaar',
+  'onboarding.birthday.dayLabel': 'Geboortedag',
+  'onboarding.birthday.monthLabel': 'Geboortemaand',
+  'onboarding.birthday.yearLabel': 'Geboortejaar',
+  'onboarding.birthday.dayPlaceholder': 'DD',
+  'onboarding.birthday.monthPlaceholder': 'MM',
+  'onboarding.birthday.yearPlaceholder': 'JJJJ',
+  'onboarding.birthday.invalid': 'Vul een geldige datum in.',
+  'onboarding.birthday.under18': 'Je moet 18 jaar of ouder zijn voor BeSync.',
+
+  'onboarding.gender.title': 'Hoe identificeer je jezelf?',
+  'onboarding.gender.hint': 'Zo laten we je aan de juiste mensen zien.',
+  'onboarding.gender.man': 'Man',
+  'onboarding.gender.woman': 'Vrouw',
+  'onboarding.gender.nonBinary': 'Non-binair',
+  'onboarding.gender.preferNot': 'Zeg ik liever niet',
+
+  'onboarding.intention.title': 'Wat zoek je op BeSync?',
+  'onboarding.intention.hint': 'Zo vinden we mensen die hetzelfde willen. Je kunt dit altijd aanpassen.',
+  'onboarding.intention.LONG_TERM_PARTNER.label': 'Levenspartner',
+  'onboarding.intention.LONG_TERM_PARTNER.description': 'Klaar voor iemand voor altijd',
+  'onboarding.intention.LONG_TERM.label': 'Langdurige relatie',
+  'onboarding.intention.LONG_TERM.description': 'Op zoek naar een betekenisvolle band',
+  'onboarding.intention.OPEN_TO_EITHER.label': 'Langdurig, open voor kort',
+  'onboarding.intention.OPEN_TO_EITHER.description': 'Open voor waar het heen gaat',
+  'onboarding.intention.SHORT_TERM.label': 'Kort, open voor langdurig',
+  'onboarding.intention.SHORT_TERM.description': 'Voor nu lekker luchtig',
+  'onboarding.intention.CASUAL.label': 'Leuke, losse dates',
+  'onboarding.intention.CASUAL.description': 'Leuke dates, geen druk',
+  'onboarding.intention.FIGURING_OUT.label': 'Ik ben er nog niet uit',
+  'onboarding.intention.FIGURING_OUT.description': 'Ik ontdek nog wat ik wil',
+
+  'onboarding.bio.title': 'Vertel iets over jezelf',
+  'onboarding.bio.hint': 'Een doordachte bio trekt doordachte mensen aan. Wat maakt jou jou?',
+  'onboarding.bio.label': 'Bio',
+  'onboarding.bio.placeholder': 'Ik word blij van...',
+  'onboarding.bio.count': '{count}/{max}',
+  'onboarding.bio.continueEmpty': 'Doorgaan zonder bio',
+
+  'onboarding.photo.title': 'Voeg een foto toe',
+  'onboarding.photo.hint': 'Met een foto herkennen anderen de echte jij. Voeg er minstens een toe om verder te gaan (maximaal 6).',
+  'onboarding.photo.tip': 'Kies een duidelijke foto van je gezicht. Geen zonnebril, geen groepsfoto.',
+  'onboarding.photo.saveFailed': 'Je profiel kon niet worden opgeslagen. Controleer je verbinding en probeer het opnieuw.',
+
+  'onboarding.selfie.title': 'Laat zien dat jij het echt bent',
+  'onboarding.selfie.hint':
+    'Met een snelle selfie krijg je een geverifieerd-badge, zodat mensen weten dat je echt bent. Je kunt dit ook later doen via Instellingen.',
+  'onboarding.selfie.later': 'Later verifiëren',
+  'onboarding.selfie.sent': 'Bedankt. Je selfie is verstuurd ter controle.',
+
+  'onboarding.done.title': 'Welkom bij BeSync',
+  'onboarding.done.greeting': 'Fijn dat je er bent, {name}.',
+  'onboarding.done.mission': 'Kwaliteit boven kwantiteit, altijd.',
+  'onboarding.done.body': 'Je hoort nu bij een community die echt contact belangrijker vindt dan eindeloos swipen.',
+  'onboarding.done.cta': 'Ontdek BeSync',
 };
