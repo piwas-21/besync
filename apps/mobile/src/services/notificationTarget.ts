@@ -6,7 +6,7 @@
  *
  * NEW_MESSAGE -> the conversation thread; NEW_MATCH -> the Chat tab;
  * DATE_PLAN (T-074: kind, conversationId, planId, no names) -> the conversation thread.
- * DATE_CHECK_IN is not routed here (it needs its own screen decision).
+ * DATE_CHECK_IN (conversationId, planId, no names) -> the same thread, which shows the date plan.
  */
 
 export type NotificationTarget =
@@ -20,7 +20,7 @@ export type NotificationTarget =
   /** The payload carries no name: the handler resolves it or falls back to a neutral title. */
   | { kind: 'datePlan'; conversationId: string };
 
-const FALLBACK_NAME = 'Chat';
+export const FALLBACK_NAME = 'Chat';
 
 const text = (value: unknown): string | null =>
   typeof value === 'string' && value.length > 0 ? value : null;
@@ -42,7 +42,9 @@ export function parseNotificationTarget(data: unknown): NotificationTarget | nul
 
   // Any `kind` (proposed/accepted/declined/cancelled, or one a newer server adds) opens the same
   // thread, so it is not validated: only the conversation matters for routing.
-  if (payload.type === 'DATE_PLAN') {
+  // DATE_CHECK_IN carries conversationId and planId only and opens the same thread; without a
+  // conversationId there is nothing to open, so it is ignored.
+  if (payload.type === 'DATE_PLAN' || payload.type === 'DATE_CHECK_IN') {
     const conversationId = text(payload.conversationId);
     return conversationId ? { kind: 'datePlan', conversationId } : null;
   }

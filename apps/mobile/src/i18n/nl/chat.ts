@@ -9,6 +9,7 @@ export const chat: Translations<typeof en> = {
   'chat.close.failed': 'Deze chat kon niet worden gesloten. Probeer het opnieuw.',
   'chat.thread.loading': 'Berichten laden',
   'chat.thread.sayHi': 'Zeg hoi tegen {name}',
+  'chat.thread.sayHiNeutral': 'Zeg hoi',
   'chat.thread.connecting': 'Verbinden...',
   'chat.thread.offline': 'Offline - opnieuw verbinden',
   'chat.thread.youBlocked': 'Je hebt deze gebruiker geblokkeerd.',

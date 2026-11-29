@@ -7,6 +7,7 @@ export const chat = {
   'chat.close.failed': 'Could not close this chat. Please try again.',
   'chat.thread.loading': 'Loading messages',
   'chat.thread.sayHi': 'Say hi to {name}',
+  'chat.thread.sayHiNeutral': 'Say hi',
   'chat.thread.connecting': 'Connecting...',
   'chat.thread.offline': 'Offline - reconnecting',
   'chat.thread.youBlocked': 'You blocked this user.',
