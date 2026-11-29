@@ -28,7 +28,7 @@ export const chat = {
   'why.prompt': 'You both answered "{question}"',
   'chat.thread.reason.unmatched': 'You are no longer matched.',
   'chat.thread.reason.blocked': 'One of you blocked the other.',
-  'chat.thread.reason.unavailable': 'It is no longer available.',
+  'chat.thread.reason.unavailable': 'You can no longer send messages here.',
   'chat.thread.reason.unknown': 'You cannot send messages here right now.',
   'chat.system.dateProposedMine': 'You suggested a date',
   'chat.system.dateProposedTheirs': '{name} suggested a date',

@@ -83,7 +83,7 @@ describe('T-110 chat copy follows the app language', () => {
   it('OpeningContextCard and ReadyToMeetCard', () => {
     render(<OpeningContextCard context={{ fromUserId: 'them', note: 'Leuk', target: { type: 'prompt', id: 'p' } }} me="me" otherName="Sam" />);
     expect(screen.getByText('Sam vond jouw antwoord leuk')).toBeTruthy();
-    expect(screen.getByText('Bericht van Sam')).toBeTruthy();
+    expect(screen.getByText('Berichtje van Sam')).toBeTruthy();
     render(<ReadyToMeetCard plan={null} otherName="Sam" onOpen={jest.fn()} />);
     expect(screen.getByText('Klaar om af te spreken?')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Plan een date' })).toBeTruthy();

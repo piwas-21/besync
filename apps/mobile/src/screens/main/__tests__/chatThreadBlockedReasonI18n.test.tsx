@@ -75,8 +75,8 @@ describe('T-110 ChatThreadScreen unavailable copy in Dutch', () => {
   afterEach(() => setLocaleForTests(null));
 
   it.each([
-    ['This conversation is no longer available', 'Dit gesprek is niet beschikbaar. Het is niet meer beschikbaar.'],
-    ['This conversation is not available.', 'Dit gesprek is niet beschikbaar. Het is niet meer beschikbaar.'],
+    ['This conversation is no longer available', 'Dit gesprek is niet beschikbaar. Je kunt hier geen berichten meer sturen.'],
+    ['This conversation is not available.', 'Dit gesprek is niet beschikbaar. Je kunt hier geen berichten meer sturen.'],
     ['User is blocked', 'Dit gesprek is niet beschikbaar. Een van jullie heeft de ander geblokkeerd.'],
     ['You are not matched with this user', 'Dit gesprek is niet beschikbaar. Jullie hebben geen match meer.'],
     ['Forbidden resource', 'Dit gesprek is niet beschikbaar. Je kunt hier nu geen berichten sturen.'],
