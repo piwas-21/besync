@@ -1,5 +1,5 @@
 import React from 'react';
-import { Image, View } from 'react-native';
+import { Image, StyleSheet, View } from 'react-native';
 import { Icon, PressableScale, Text, useTheme, type IconName } from '../../design';
 import { t } from '../../i18n';
 import type { PhotoRecord } from '../../api/photos';
@@ -15,41 +15,45 @@ interface Props {
   onMove: (index: number, delta: -1 | 1) => void;
 }
 
+/** Visible chip; with HIT_SLOP on every side the touch area is 32 + 2 * 6 = 44 square. */
 const CHIP = 32;
+const HIT_SLOP = 6;
 const SCRIM_OPACITY = 0.7;
+const SCRIM_OPACITY_DISABLED = 0.4;
 
-/** One photo in the grid: the image, the "Main" badge, a delete button and move / make-main controls. */
+/**
+ * One photo in the grid: the image, the "Main" badge (primary photo) or a make-main star (others)
+ * top-left, a delete button top-right and the two move chevrons at the bottom. Chips sit
+ * `space.xs` (8) in from the edges so their hit slop stays inside the cell, and no two touch
+ * areas overlap in a cell as narrow as ~100pt.
+ */
 export function PhotoCell({ photo, index, total, busy, onDelete, onMakePrimary, onMove }: Props) {
   const { colors, space, radius } = useTheme();
   const n = index + 1;
-  const isFirst = index === 0;
-  const isLast = index === total - 1;
 
-  const chip = (opacity = 1) => ({
-    width: CHIP,
-    height: CHIP,
-    borderRadius: radius.full,
-    backgroundColor: colors.scrim,
-    opacity,
-    alignItems: 'center' as const,
-    justifyContent: 'center' as const,
-  });
-  const control = (
-    icon: IconName,
-    label: string,
-    onPress: () => void,
-    disabled: boolean,
-  ) => (
+  const chip = (icon: IconName, label: string, onPress: () => void, disabled: boolean) => (
     <PressableScale
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ disabled }}
       disabled={disabled}
       onPress={onPress}
-      hitSlop={{ top: 6, bottom: 6, left: 2, right: 2 }}
-      style={chip(disabled ? 0.3 : SCRIM_OPACITY)}
+      hitSlop={HIT_SLOP}
+      style={{ width: CHIP, height: CHIP, alignItems: 'center', justifyContent: 'center' }}
     >
-      <Icon name={icon} size={16} color="onMedia" />
+      {/* The alpha sits on the background only, so the icon keeps full contrast. */}
+      <View
+        pointerEvents="none"
+        style={[
+          StyleSheet.absoluteFill,
+          {
+            borderRadius: radius.full,
+            backgroundColor: colors.scrim,
+            opacity: disabled ? SCRIM_OPACITY_DISABLED : SCRIM_OPACITY,
+          },
+        ]}
+      />
+      <Icon name={icon} size={16} color={disabled ? 'textMuted' : 'onMedia'} />
     </PressableScale>
   );
 
@@ -69,51 +73,39 @@ export function PhotoCell({ photo, index, total, busy, onDelete, onMakePrimary, 
         resizeMode="cover"
         accessibilityLabel={t('photos.photoLabel', { n })}
       />
-      {photo.isPrimary ? (
-        <View
-          style={{
-            position: 'absolute',
-            top: space.xs,
-            left: space.xs,
-            backgroundColor: colors.primary,
-            borderRadius: radius.sm,
-            paddingHorizontal: space.xs,
-            paddingVertical: space.xxs / 2,
-          }}
-        >
-          <Text variant="caption" color="onPrimary">
-            {t('photos.main')}
-          </Text>
-        </View>
-      ) : null}
-      <View style={{ position: 'absolute', top: space.xxs, right: space.xxs }}>
-        <PressableScale
-          accessibilityRole="button"
-          accessibilityLabel={t('photos.deleteLabel', { n, total })}
-          accessibilityState={{ disabled: busy }}
-          disabled={busy}
-          onPress={() => onDelete(photo.id)}
-          hitSlop={6}
-          style={chip(SCRIM_OPACITY)}
-        >
-          <Icon name="x" size={16} color="onMedia" />
-        </PressableScale>
+      <View style={{ position: 'absolute', top: space.xs, left: space.xs }}>
+        {photo.isPrimary ? (
+          <View
+            style={{
+              backgroundColor: colors.primary,
+              borderRadius: radius.sm,
+              paddingHorizontal: space.xs,
+              paddingVertical: space.xxs / 2,
+            }}
+          >
+            <Text variant="caption" color="onPrimary">
+              {t('photos.main')}
+            </Text>
+          </View>
+        ) : (
+          chip('star', t('photos.makeMain', { n }), () => onMakePrimary(photo.id), busy)
+        )}
+      </View>
+      <View style={{ position: 'absolute', top: space.xs, right: space.xs }}>
+        {chip('x', t('photos.deleteLabel', { n, total }), () => onDelete(photo.id), busy)}
       </View>
       <View
         style={{
           position: 'absolute',
-          bottom: space.xxs,
-          left: space.xxs,
-          right: space.xxs,
+          bottom: space.xs,
+          left: space.xs,
+          right: space.xs,
           flexDirection: 'row',
           justifyContent: 'space-between',
         }}
       >
-        {control('chevron-left', t('photos.moveLeft', { n }), () => onMove(index, -1), busy || isFirst)}
-        {!photo.isPrimary
-          ? control('star', t('photos.makeMain', { n }), () => onMakePrimary(photo.id), busy)
-          : null}
-        {control('chevron-right', t('photos.moveRight', { n }), () => onMove(index, 1), busy || isLast)}
+        {chip('chevron-left', t('photos.moveLeft', { n }), () => onMove(index, -1), busy || index === 0)}
+        {chip('chevron-right', t('photos.moveRight', { n }), () => onMove(index, 1), busy || index === total - 1)}
       </View>
     </View>
   );

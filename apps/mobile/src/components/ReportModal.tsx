@@ -115,17 +115,19 @@ export const ReportModal: React.FC<ReportModalProps> = ({
             borderBottomColor: colors.border,
           }}
         >
-          <Button
-            variant="quiet"
-            size="sm"
-            label={t('report.cancel')}
-            onPress={handleClose}
-            disabled={submitting}
-          />
+          <View style={{ flex: 1, alignItems: 'flex-start' }}>
+            <Button
+              variant="quiet"
+              size="sm"
+              label={t('report.cancel')}
+              onPress={handleClose}
+              disabled={submitting}
+            />
+          </View>
           <Text variant="headline" accessibilityRole="header">
             {t('report.title')}
           </Text>
-          <View style={{ width: 80 }} />
+          <View style={{ flex: 1 }} />
         </View>
 
         <ScrollView
