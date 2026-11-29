@@ -31,6 +31,9 @@ import { dates as en_dates } from './en/dates';
 import { chat as en_chat } from './en/chat';
 import { vault as en_vault } from './en/vault';
 import { help as en_help } from './en/help';
+import { profileOptions as en_profileOptions } from './en/profileOptions';
+import { detailsEdit as en_detailsEdit } from './en/detailsEdit';
+import { detailsView as en_detailsView } from './en/detailsView';
 import { common as nl_common } from './nl/common';
 import { tabs as nl_tabs } from './nl/tabs';
 import { safety as nl_safety } from './nl/safety';
@@ -59,6 +62,9 @@ import { dates as nl_dates } from './nl/dates';
 import { chat as nl_chat } from './nl/chat';
 import { vault as nl_vault } from './nl/vault';
 import { help as nl_help } from './nl/help';
+import { profileOptions as nl_profileOptions } from './nl/profileOptions';
+import { detailsEdit as nl_detailsEdit } from './nl/detailsEdit';
+import { detailsView as nl_detailsView } from './nl/detailsView';
 
 export const en = {
   ...en_common,
@@ -89,6 +95,9 @@ export const en = {
   ...en_chat,
   ...en_vault,
   ...en_help,
+  ...en_profileOptions,
+  ...en_detailsEdit,
+  ...en_detailsView,
 } as const;
 
 export type Dictionary = typeof en;
@@ -122,4 +131,7 @@ export const nl: Translations<Dictionary> = {
   ...nl_chat,
   ...nl_vault,
   ...nl_help,
+  ...nl_profileOptions,
+  ...nl_detailsEdit,
+  ...nl_detailsView,
 };

@@ -6,6 +6,12 @@
 import apiClient from './client';
 
 import { type DatingMode } from '../constants/intentionBadge';
+import type {
+  ProfileOptions,
+  PublicProfileDetails,
+  SensitiveField,
+  SensitiveFieldState,
+} from '../features/profileDetails/types';
 
 // Types
 export interface ProfilePromptData {
@@ -33,6 +39,25 @@ export interface Profile {
   prompts?: ProfilePromptData[];
   createdAt: string;
   updatedAt: string;
+  // Profile details v1 (T-114): the owner's raw columns. Optional so an older server still parses.
+  heightCm?: number | null;
+  jobTitle?: string | null;
+  homeCity?: string | null;
+  educationLevel?: string | null;
+  exercise?: string | null;
+  drinking?: string | null;
+  smoking?: string | null;
+  kidsHas?: string | null;
+  kidsWants?: string | null;
+  starSign?: string | null;
+  languages?: string[];
+  interests?: string[];
+  lookingFor?: string[];
+  /** Special category (art. 9): only written through {@link profileApi.putSensitive}. */
+  religion?: string | null;
+  religionVisible?: boolean;
+  politics?: string | null;
+  politicsVisible?: boolean;
 }
 
 export interface ProfilePhoto {
@@ -58,6 +83,10 @@ export interface PublicProfile {
   karmaScore: number;
   /** e.g. 'verified', 'gentleman', 'lady' */
   badges: string[];
+  /** Only keys that are set (T-114). Absent on servers that predate T-114. */
+  details?: PublicProfileDetails;
+  /** Whole km, 0 = under 1 km, 100 = 100+ km; absent when either position is unknown. */
+  distanceKm?: number;
 }
 
 export interface PublicProfilePrompt {
@@ -87,6 +116,23 @@ export interface UpdateProfileData {
   latitude?: number;
   longitude?: number;
   datingMode?: DatingMode;
+  /**
+   * Details v1: send only the changed keys; `null` clears a scalar, `[]` clears a list.
+   * `heightCm` must be a number. Never religion/politics here (the server answers 400).
+   */
+  heightCm?: number | null;
+  jobTitle?: string | null;
+  homeCity?: string | null;
+  educationLevel?: string | null;
+  exercise?: string | null;
+  drinking?: string | null;
+  smoking?: string | null;
+  kidsHas?: string | null;
+  kidsWants?: string | null;
+  starSign?: string | null;
+  languages?: string[];
+  interests?: string[];
+  lookingFor?: string[];
 }
 
 // Profile API Functions
@@ -122,6 +168,34 @@ export const profileApi = {
   getProfile: async (id: string): Promise<PublicProfile> => {
     const response = await apiClient.get<PublicProfile>(`/profiles/${id}`);
     return response.data;
+  },
+
+  /** Option keys, lists and limits (T-114). Labels come from i18n, never from the server. */
+  getOptions: async (): Promise<ProfileOptions> => {
+    const response = await apiClient.get<ProfileOptions>('/profiles/options');
+    return response.data;
+  },
+
+  /**
+   * Stores religion or politics after the explicit art. 9 consent step. `consent` is always the
+   * literal `true` (the caller only reaches this after the person agreed), also for PREFER_NOT_TO_SAY.
+   */
+  putSensitive: async (
+    field: SensitiveField,
+    value: string,
+    visible: boolean,
+  ): Promise<SensitiveFieldState> => {
+    const response = await apiClient.put<SensitiveFieldState>(`/profiles/me/sensitive/${field}`, {
+      consent: true,
+      value,
+      visible,
+    });
+    return response.data;
+  },
+
+  /** Withdraws consent and erases the value (idempotent, 204). */
+  deleteSensitive: async (field: SensitiveField): Promise<void> => {
+    await apiClient.delete(`/profiles/me/sensitive/${field}`);
   },
 
   /**

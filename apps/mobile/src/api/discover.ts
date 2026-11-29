@@ -6,6 +6,7 @@
  */
 
 import apiClient from './client';
+import type { PublicProfileDetails } from '../features/profileDetails/types';
 
 export interface DiscoveryPhoto {
   /** Needed for a photo like (targetType 'photo'). Absent on servers that predate T-069. */
@@ -25,7 +26,10 @@ export interface DiscoveryProfile {
   photos: DiscoveryPhoto[];
   karmaScore: number;
   badges: string[];
-  distance?: number;
+  /** Only keys that are set (T-114). Absent on servers that predate T-114. */
+  details?: PublicProfileDetails;
+  /** Whole km, 0 = under 1 km, 100 = 100+ km; absent when either position is unknown (T-114). */
+  distanceKm?: number;
 }
 
 export interface DiscoveryFeedResponse {
