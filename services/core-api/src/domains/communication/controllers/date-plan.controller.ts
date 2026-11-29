@@ -15,6 +15,7 @@ import {
   Get,
   HttpCode,
   HttpStatus,
+  Logger,
   Param,
   ParseUUIDPipe,
   Post,
@@ -27,6 +28,7 @@ import { JwtAuthGuard } from '../../identity/guards/jwt-auth.guard';
 import type { AuthenticatedRequest } from '../../identity/types/authenticated-request';
 import { ChatGateway } from '../gateways/chat.gateway';
 import { DatePlanChange, DatePlanService } from '../services/date-plan.service';
+import type { DatePlanPushKind } from '../../notifications/notification-content';
 import { CancelDatePlanDto, ProposeDatePlanDto, SetAvailabilityDto, SetCheckInDto } from '../dto';
 
 @ApiTags('Chat')
@@ -35,6 +37,8 @@ import { CancelDatePlanDto, ProposeDatePlanDto, SetAvailabilityDto, SetCheckInDt
 @ApiBearerAuth()
 @ApiParam({ name: 'conversationId', description: 'Conversation UUID' })
 export class DatePlanController {
+  private readonly logger = new Logger(DatePlanController.name);
+
   constructor(
     private readonly datePlans: DatePlanService,
     private readonly gateway: ChatGateway
@@ -79,7 +83,10 @@ export class DatePlanController {
     @Param('conversationId', ParseUUIDPipe) conversationId: string,
     @Body() dto: ProposeDatePlanDto
   ) {
-    return this.publish(await this.datePlans.propose(req.user.sub, conversationId, dto));
+    return this.publish(
+      await this.datePlans.propose(req.user.sub, conversationId, dto),
+      'proposed'
+    );
   }
 
   @Post('date-plan/:planId/accept')
@@ -90,7 +97,10 @@ export class DatePlanController {
     @Param('conversationId', ParseUUIDPipe) conversationId: string,
     @Param('planId', ParseUUIDPipe) planId: string
   ) {
-    return this.publish(await this.datePlans.accept(req.user.sub, conversationId, planId));
+    return this.publish(
+      await this.datePlans.accept(req.user.sub, conversationId, planId),
+      'accepted'
+    );
   }
 
   @Post('date-plan/:planId/decline')
@@ -101,7 +111,10 @@ export class DatePlanController {
     @Param('conversationId', ParseUUIDPipe) conversationId: string,
     @Param('planId', ParseUUIDPipe) planId: string
   ) {
-    return this.publish(await this.datePlans.decline(req.user.sub, conversationId, planId));
+    return this.publish(
+      await this.datePlans.decline(req.user.sub, conversationId, planId),
+      'declined'
+    );
   }
 
   @Post('date-plan/:planId/cancel')
@@ -114,7 +127,8 @@ export class DatePlanController {
     @Body() dto: CancelDatePlanDto
   ) {
     return this.publish(
-      await this.datePlans.cancel(req.user.sub, conversationId, planId, dto.reasonKey)
+      await this.datePlans.cancel(req.user.sub, conversationId, planId, dto.reasonKey),
+      'cancelled'
     );
   }
 
@@ -141,13 +155,37 @@ export class DatePlanController {
     return { plan: await this.datePlans.removeCheckIn(req.user.sub, conversationId, planId) };
   }
 
-  /** Tell both participants over the socket, then return the result to the caller. */
-  private publish(change: DatePlanChange) {
-    const { participantIds, ...result } = change;
+  /**
+   * Tell both participants over the socket, push the other one if they are away, then return the
+   * result to the caller. The push is fire-and-forget.
+   */
+  private publish(change: DatePlanChange, kind: DatePlanPushKind) {
+    const { participantIds, actorId, ...result } = change;
     this.gateway.emitDatePlanUpdated(
       { conversationId: result.plan.conversationId, plan: result.plan, message: result.message },
       participantIds
     );
+    this.pushInBackground({
+      conversationId: result.plan.conversationId,
+      planId: result.plan.id,
+      kind,
+      actorId,
+    });
     return result;
+  }
+
+  /** The gateway never throws; this also covers a rejection or throw it did not expect. */
+  private pushInBackground(event: Parameters<ChatGateway['pushDatePlanChange']>[0]): void {
+    try {
+      void Promise.resolve(this.gateway.pushDatePlanChange(event)).catch((error: unknown) =>
+        this.logPushFailure(error)
+      );
+    } catch (error) {
+      this.logPushFailure(error);
+    }
+  }
+
+  private logPushFailure(error: unknown): void {
+    this.logger.warn(`Date-plan push failed: ${error instanceof Error ? error.name : 'error'}`);
   }
 }
