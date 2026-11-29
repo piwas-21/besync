@@ -29,6 +29,7 @@ import { validation as en_validation } from './en/validation';
 import { errors as en_errors } from './en/errors';
 import { dates as en_dates } from './en/dates';
 import { chat as en_chat } from './en/chat';
+import { vault as en_vault } from './en/vault';
 import { common as nl_common } from './nl/common';
 import { tabs as nl_tabs } from './nl/tabs';
 import { safety as nl_safety } from './nl/safety';
@@ -55,6 +56,7 @@ import { validation as nl_validation } from './nl/validation';
 import { errors as nl_errors } from './nl/errors';
 import { dates as nl_dates } from './nl/dates';
 import { chat as nl_chat } from './nl/chat';
+import { vault as nl_vault } from './nl/vault';
 
 export const en = {
   ...en_common,
@@ -83,6 +85,7 @@ export const en = {
   ...en_errors,
   ...en_dates,
   ...en_chat,
+  ...en_vault,
 } as const;
 
 export type Dictionary = typeof en;
@@ -114,4 +117,5 @@ export const nl: Translations<Dictionary> = {
   ...nl_errors,
   ...nl_dates,
   ...nl_chat,
+  ...nl_vault,
 };
