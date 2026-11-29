@@ -83,13 +83,55 @@ describe('useProfilePause', () => {
     expect(mockTrack).not.toHaveBeenCalled();
   });
 
-  it('keeps the default and sets error when the initial read fails', async () => {
+  it('stays unknown (not "off") and sets error when the initial read fails', async () => {
     const failure = new Error('offline');
     mockGet.mockRejectedValue(failure);
     const { result } = renderHook(() => useProfilePause());
+    expect(result.current).toMatchObject({ paused: null, known: false });
 
     await waitFor(() => expect(result.current.loading).toBe(false));
-    expect(result.current.paused).toBe(false);
+    expect(result.current).toMatchObject({ paused: null, known: false });
     expect(result.current.error).toBe(failure);
+  });
+
+  it('becomes known after a later successful write', async () => {
+    mockGet.mockRejectedValue(new Error('offline'));
+    mockSet.mockResolvedValue({ paused: true, pausedAt: '2026-11-29T10:00:00Z' });
+    const { result } = renderHook(() => useProfilePause());
+    await waitFor(() => expect(result.current.loading).toBe(false));
+
+    await act(async () => {
+      await result.current.setPaused(true);
+    });
+    expect(result.current).toMatchObject({ paused: true, known: true });
+  });
+
+  it('rolls back to the right value when concurrent writes fail', async () => {
+    const rejects: ((e: unknown) => void)[] = [];
+    mockSet.mockImplementation(() => new Promise((_, reject) => rejects.push(reject)));
+    const { result } = renderHook(() => useProfilePause());
+    await waitFor(() => expect(result.current.paused).toBe(false));
+
+    let first: Promise<boolean> = Promise.resolve(true);
+    let second: Promise<boolean> = Promise.resolve(true);
+    act(() => {
+      first = result.current.setPaused(true);
+    });
+    act(() => {
+      second = result.current.setPaused(false);
+    });
+    expect(result.current.paused).toBe(false);
+
+    await act(async () => {
+      rejects[1]({ response: { status: 500 } }); // the later write fails: back to the first's value
+      await second;
+    });
+    expect(result.current.paused).toBe(true);
+
+    await act(async () => {
+      rejects[0]({ response: { status: 500 } }); // the earlier one fails after: stale, no change
+      await first;
+    });
+    expect(result.current.paused).toBe(true);
   });
 });

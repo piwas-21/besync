@@ -417,7 +417,8 @@ export class DiscoveryService {
         fromUserId: userId,
         expiresAt: { gt: new Date() },
         toUserId: { notIn: blockedIds },
-        toUser: { accountStatus: 'ACTIVE', deletedAt: null },
+        // T-075: no "listed but 404": a paused recipient's entry returns when they resume
+        toUser: { accountStatus: 'ACTIVE', deletedAt: null, profilePausedAt: null },
       },
       select: {
         id: true,

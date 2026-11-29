@@ -599,7 +599,11 @@ describe('DiscoveryService', () => {
 
         const where = mockPrisma.like.findMany.mock.calls[0][0].where;
         expect(where.toUserId).toEqual({ notIn: ['user-blocked'] });
-        expect(where.toUser).toEqual({ accountStatus: 'ACTIVE', deletedAt: null });
+        expect(where.toUser).toEqual({
+          accountStatus: 'ACTIVE',
+          deletedAt: null,
+          profilePausedAt: null,
+        });
       });
 
       it.each(['getReceivedLikes', 'getSentLikes'] as const)(
@@ -666,6 +670,19 @@ describe('DiscoveryService', () => {
           });
         }
         expect(mockPrisma.like.upsert).not.toHaveBeenCalled();
+      });
+
+      it('leaves paused recipients out of sent likes (T-075)', async () => {
+        mockPrisma.block.findMany.mockResolvedValue([]);
+        mockPrisma.like.findMany.mockResolvedValue([]);
+
+        await service.getSentLikes('user-me');
+
+        expect(mockPrisma.like.findMany.mock.calls[0][0].where.toUser).toEqual({
+          accountStatus: 'ACTIVE',
+          deletedAt: null,
+          profilePausedAt: null,
+        });
       });
 
       it('sent likes include the private note for the liker', async () => {
