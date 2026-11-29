@@ -45,8 +45,15 @@ export interface NotificationData {
   conversationId?: string;
   /** DATE_CHECK_IN and DATE_PLAN: the plan the push belongs to. */
   planId?: string;
-  /** DATE_PLAN only: what happened to the plan. */
+  /** DATE_PLAN only (required there): what happened to the plan. */
   kind?: DatePlanPushKind;
+}
+
+/** What a DATE_PLAN push needs: the plan, the conversation and what happened. */
+export interface DatePlanNotificationData extends NotificationData {
+  conversationId: string;
+  planId: string;
+  kind: DatePlanPushKind;
 }
 
 export interface PushContent {
@@ -99,7 +106,9 @@ export function buildPushContent(
     }
     case NotificationType.DATE_PLAN: {
       // Lock-screen safe like DATE_CHECK_IN: no name, place, time or note, and no otherUser* data
-      const kind = data.kind ?? 'proposed';
+      const { kind } = data;
+      // No guess: a DATE_PLAN push without a kind is a bug; send() catches this and sends nothing
+      if (!kind) throw new Error('DATE_PLAN content needs a kind');
       const plan: Record<string, string> = { type, kind };
       if (data.conversationId) plan.conversationId = data.conversationId;
       if (data.planId) plan.planId = data.planId;

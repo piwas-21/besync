@@ -21,6 +21,7 @@ import type { Expo, ExpoPushMessage, ExpoPushTicket } from 'expo-server-sdk';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 import { DelayedQueueService } from '../../../common/redis/delayed-queue.service';
 import {
+  DatePlanNotificationData,
   DatePlanPushKind,
   NotificationData,
   NotificationType,
@@ -158,12 +159,13 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
       const recipientId = event.actorId === user1Id ? user2Id : user1Id;
       if (event.presentUserIds.includes(recipientId)) return;
 
-      await this.send(recipientId, NotificationType.DATE_PLAN, {
+      const data: DatePlanNotificationData = {
         otherUserId: event.actorId,
         conversationId: event.conversationId,
         planId: event.planId,
         kind: event.kind,
-      });
+      };
+      await this.send(recipientId, NotificationType.DATE_PLAN, data);
     } catch (error) {
       this.logger.warn(`Date-plan notification failed: ${this.describe(error)}`);
     }

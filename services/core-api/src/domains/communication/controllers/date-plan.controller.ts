@@ -15,6 +15,7 @@ import {
   Get,
   HttpCode,
   HttpStatus,
+  Logger,
   Param,
   ParseUUIDPipe,
   Post,
@@ -36,6 +37,8 @@ import { CancelDatePlanDto, ProposeDatePlanDto, SetAvailabilityDto, SetCheckInDt
 @ApiBearerAuth()
 @ApiParam({ name: 'conversationId', description: 'Conversation UUID' })
 export class DatePlanController {
+  private readonly logger = new Logger(DatePlanController.name);
+
   constructor(
     private readonly datePlans: DatePlanService,
     private readonly gateway: ChatGateway
@@ -157,17 +160,32 @@ export class DatePlanController {
    * result to the caller. The push is fire-and-forget.
    */
   private publish(change: DatePlanChange, kind: DatePlanPushKind) {
-    const { participantIds, ...result } = change;
+    const { participantIds, actorId, ...result } = change;
     this.gateway.emitDatePlanUpdated(
       { conversationId: result.plan.conversationId, plan: result.plan, message: result.message },
       participantIds
     );
-    void this.gateway.pushDatePlanChange({
+    this.pushInBackground({
       conversationId: result.plan.conversationId,
       planId: result.plan.id,
       kind,
-      actorId: participantIds[0],
+      actorId,
     });
     return result;
+  }
+
+  /** The gateway never throws; this also covers a rejection or throw it did not expect. */
+  private pushInBackground(event: Parameters<ChatGateway['pushDatePlanChange']>[0]): void {
+    try {
+      void Promise.resolve(this.gateway.pushDatePlanChange(event)).catch((error: unknown) =>
+        this.logPushFailure(error)
+      );
+    } catch (error) {
+      this.logPushFailure(error);
+    }
+  }
+
+  private logPushFailure(error: unknown): void {
+    this.logger.warn(`Date-plan push failed: ${error instanceof Error ? error.name : 'error'}`);
   }
 }

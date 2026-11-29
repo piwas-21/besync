@@ -41,6 +41,7 @@ import {
 import {
   AVAILABILITY_DISTINCT_DATES_PER_DAY,
   AvailabilityDateCap,
+  DateCapReservation,
 } from '../date-planner/availability-date-cap.service';
 import { cancelOpenDatePlans, OPEN_PLAN_STATES } from '../date-planner/cancel-open-plans';
 import {
@@ -77,6 +78,8 @@ export interface DatePlanChange {
   message: MessageResponseDto;
   /** Both participants, for the socket event. */
   participantIds: [string, string];
+  /** The person who made the change (the one who is never pushed). */
+  actorId: string;
 }
 
 type PlanWithCheckIns = DatePlan & { checkIns?: { at: Date; sentAt: Date | null }[] };
@@ -187,10 +190,34 @@ export class DatePlanService implements OnModuleInit {
       });
     } catch (error) {
       if (slot.token) await this.windows.refund(limitKey, slot.token);
-      await this.dateCap.release(capKey, reservation.added);
+      await this.releaseUnstoredDates(capKey, reservation, userId, conversationId);
       throw error;
     }
     return this.availabilityFor(userId, otherUserId, conversationId, now);
+  }
+
+  /**
+   * After a failed write: give back only the dates this request added that are not in the set the
+   * user has stored now (those may have been counted by an earlier request). If the stored set
+   * cannot be read, nothing is released: the strict side.
+   */
+  private async releaseUnstoredDates(
+    capKey: string,
+    reservation: DateCapReservation,
+    userId: string,
+    conversationId: string
+  ): Promise<void> {
+    try {
+      const rows = await this.prisma.dateAvailability.findMany({
+        where: { conversationId, userId },
+        select: { date: true },
+      });
+      const stored = new Set(rows.map((r) => formatDay(r.date)));
+      const added = reservation.added.filter((day) => !stored.has(day));
+      await this.dateCap.release(capKey, { added, store: reservation.store });
+    } catch (error) {
+      this.logger.warn(`Date cap release skipped: ${(error as Error)?.name ?? 'error'}`);
+    }
   }
 
   /** Count the dates toward today's cap; over the cap gives the change slot back and throws 429. */
@@ -625,6 +652,7 @@ export class DatePlanService implements OnModuleInit {
       plan: toDatePlanView(plan, false),
       message: toMessageResponseDto(message),
       participantIds: [userId, otherUserId],
+      actorId: userId,
     };
   }
 }

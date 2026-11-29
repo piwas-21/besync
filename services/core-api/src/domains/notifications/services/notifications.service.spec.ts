@@ -666,6 +666,13 @@ describe('NotificationsService', () => {
       expect(JSON.stringify(messages[0])).not.toMatch(/Anna|Maria|Jansen|u1|u2/);
     });
 
+    it('sends nothing for a DATE_PLAN without a kind (and does not throw)', async () => {
+      await expect(
+        service.send('u2', NotificationType.DATE_PLAN, { otherUserId: 'u1', planId: 'p1' })
+      ).resolves.toBeUndefined();
+      expect(pushed()).toHaveLength(0);
+    });
+
     it('AC6: the other direction (actor is user2) reaches user1', async () => {
       await service.notifyDatePlan(event({ actorId: 'u2', kind: 'accepted' }));
 

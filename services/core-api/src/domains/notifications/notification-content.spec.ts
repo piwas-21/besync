@@ -80,6 +80,12 @@ describe('DATE_PLAN content (T-074)', () => {
     }
   );
 
+  it('needs a kind: there is no default', () => {
+    expect(() =>
+      buildPushContent(NotificationType.DATE_PLAN, { otherUserId: 'u2' }, 'Lotte')
+    ).toThrow('DATE_PLAN content needs a kind');
+  });
+
   it('is gated by the newMessage switch', () => {
     expect(PREFERENCE_KEY[NotificationType.DATE_PLAN]).toBe('newMessage');
   });

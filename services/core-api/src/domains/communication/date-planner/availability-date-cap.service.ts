@@ -52,6 +52,8 @@ export interface DateCapReservation {
   allowed: boolean;
   /** The dates this request added to the day's count (for release on a failed write). */
   added: readonly string[];
+  /** Which store counted them: a release only goes back to that store. */
+  store: 'redis' | 'memory';
 }
 
 @Injectable()
@@ -79,8 +81,8 @@ export class AvailabilityDateCap {
         if (reply) {
           const [flag, ...rest] = reply;
           return Number(flag) === 1
-            ? { allowed: true, added: rest.map(String) }
-            : { allowed: false, added: [] };
+            ? { allowed: true, added: rest.map(String), store: 'redis' }
+            : { allowed: false, added: [], store: 'redis' };
         }
       } catch (error) {
         this.logger.error('Redis date cap failed, using in-memory fallback', error);
@@ -91,12 +93,19 @@ export class AvailabilityDateCap {
   }
 
   /** Take back the dates a request added (its write failed). Never throws. */
-  async release(key: string, added: readonly string[]): Promise<void> {
+  async release(
+    key: string,
+    reservation: Pick<DateCapReservation, 'added' | 'store'>
+  ): Promise<void> {
+    const { added, store } = reservation;
     if (added.length === 0) return;
-    const current = this.memory.get(key);
-    if (current) {
-      const dates = new Set([...current.dates].filter((d) => !added.includes(d)));
-      this.memory.set(key, { dates, expiresAt: current.expiresAt });
+    if (store === 'memory') {
+      const current = this.memory.get(key);
+      if (current) {
+        const dates = new Set([...current.dates].filter((d) => !added.includes(d)));
+        this.memory.set(key, { dates, expiresAt: current.expiresAt });
+      }
+      return;
     }
     if (!this.redis.isConnected()) return;
     try {
@@ -116,12 +125,12 @@ export class AvailabilityDateCap {
     const entry = this.memory.get(key);
     const live = entry && entry.expiresAt > now ? entry.dates : new Set<string>();
     const added = dates.filter((d) => !live.has(d));
-    if (live.size + added.length > limit) return { allowed: false, added: [] };
+    if (live.size + added.length > limit) return { allowed: false, added: [], store: 'memory' };
     this.memory.set(key, {
       dates: new Set([...live, ...added]),
       expiresAt: now + TTL_SECONDS * 1000,
     });
-    return { allowed: true, added };
+    return { allowed: true, added, store: 'memory' };
   }
 
   private sweep(now: number): void {

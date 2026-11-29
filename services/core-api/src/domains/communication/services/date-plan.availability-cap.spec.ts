@@ -103,6 +103,45 @@ describe('availability distinct date cap', () => {
     ).resolves.toBeDefined();
   });
 
+  describe('a failed write', () => {
+    const key = `date-avail-dates:${CONV}:${ME}:${TODAY}`;
+    const members = (h: Built) =>
+      (h.redis.getClient() as { smembers(k: string): Promise<string[]> }).smembers(key);
+
+    it('releases only added dates that are not in the stored set', async () => {
+      const h = build();
+      await h.service.setAvailability(ME, CONV, FIRST, NOW); // 7 stored and counted
+      h.prisma.$transaction.mockRejectedValueOnce(new Error('db down'));
+      // 5 already counted + stored, 2 new; the write fails and the stored set stays FIRST
+      const next = [...FIRST.slice(0, 5), addDays(TODAY, 8), addDays(TODAY, 9)];
+      await expect(h.service.setAvailability(ME, CONV, next, NOW)).rejects.toThrow('db down');
+
+      // the 2 new ones are gone again; the 7 from the earlier request are still counted
+      expect((await members(h)).sort()).toEqual([...FIRST].sort());
+    });
+
+    it('keeps an added date that the stored set now holds (a parallel write won)', async () => {
+      const h = build();
+      const parallel = addDays(TODAY, 8);
+      h.prisma.$transaction.mockImplementationOnce(async () => {
+        h.availability.add({ conversationId: CONV, userId: ME, date: new Date(parallel) });
+        throw new Error('db down');
+      });
+      await expect(
+        h.service.setAvailability(ME, CONV, [...FIRST.slice(0, 2), parallel], NOW)
+      ).rejects.toThrow('db down');
+      expect(await members(h)).toEqual(expect.arrayContaining([parallel]));
+    });
+
+    it('releases nothing when the stored set cannot be read', async () => {
+      const h = build();
+      h.prisma.$transaction.mockRejectedValueOnce(new Error('db down'));
+      h.prisma.dateAvailability.findMany.mockRejectedValueOnce(new Error('read failed'));
+      await expect(h.service.setAvailability(ME, CONV, FIRST, NOW)).rejects.toThrow('db down');
+      expect((await members(h)).sort()).toEqual([...FIRST].sort());
+    });
+  });
+
   it('AC3: re-submitting counted dates costs nothing; the change limit still applies and adds nothing', async () => {
     const h = build();
     for (let i = 0; i < 3; i++) {

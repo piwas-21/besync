@@ -37,6 +37,7 @@ const change = {
   plan: planView,
   message: { id: 'm1', systemKey: 'date_proposed', systemRef: PLAN },
   participantIds: [ME, OTHER],
+  actorId: ME,
 };
 const service = {
   setAvailability: jest.fn(),
@@ -226,11 +227,11 @@ describe('DatePlanController', () => {
 
   describe('push for the other participant (T-074)', () => {
     const body = { date: '2026-12-06', time: '19:30', place: 'Cafe Zuid' };
-    const pushFor = (kind: string) => ({
+    const pushFor = (kind: string, actorId = ME) => ({
       conversationId: CONV,
       planId: PLAN,
       kind,
-      actorId: ME,
+      actorId,
     });
 
     it.each([
@@ -248,6 +249,36 @@ describe('DatePlanController', () => {
         expect(gateway.pushDatePlanChange).toHaveBeenCalledWith(pushFor(kind));
       }
     );
+
+    it('the actor is the one the service names, not the first participant', async () => {
+      service.accept.mockResolvedValue({ ...change, participantIds: [ME, OTHER], actorId: OTHER });
+      const res = await call('POST', `${BASE}/date-plan/${PLAN}/accept`);
+      expect(gateway.pushDatePlanChange).toHaveBeenCalledWith(pushFor('accepted', OTHER));
+      expect(res.json()).not.toHaveProperty('actorId');
+    });
+
+    it.each([
+      ['rejects', () => gateway.pushDatePlanChange.mockRejectedValue(new Error('push down'))],
+      [
+        'throws',
+        () =>
+          gateway.pushDatePlanChange.mockImplementation(() => {
+            throw new Error('push down');
+          }),
+      ],
+    ])('AC10: when the push %s the action still returns its result', async (_n, arrange) => {
+      const unhandled = jest.fn();
+      process.on('unhandledRejection', unhandled);
+      arrange();
+
+      const res = await call('POST', `${BASE}/date-plan/${PLAN}/accept`);
+      await new Promise((resolve) => setImmediate(resolve));
+      process.off('unhandledRejection', unhandled);
+
+      expect(res.statusCode).toBe(200);
+      expect(res.json()).toEqual({ plan: planView, message: change.message });
+      expect(unhandled).not.toHaveBeenCalled();
+    });
 
     it('sends no push for a refused action, a check-in or a read', async () => {
       service.accept.mockRejectedValue(new NotFoundException());
