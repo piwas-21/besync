@@ -4,6 +4,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import type { DatePlan } from '../../../api/datePlan';
 import type { DatePlanner } from '../dateCopy';
 import { PlanDateSheet } from '../PlanDateSheet';
+import { setLocaleForTests } from '../../../i18n';
 
 jest.mock('expo-haptics', () => ({
   impactAsync: jest.fn(() => Promise.resolve()),
@@ -112,6 +113,21 @@ describe('PlanDateSheet: evenings and proposing', () => {
   it('shows the "3 times a day" notice for a 429', () => {
     show(planner({ error: 'availability_limit' }));
     expect(screen.getByText(/3 times a day/)).toBeTruthy();
+  });
+
+  it('shows the "10 different evenings" notice in English and Dutch for AVAILABILITY_DATE_LIMIT', () => {
+    setLocaleForTests('en');
+    show(planner({ error: 'availability_date_limit' }));
+    expect(
+      screen.getByText('You can choose at most 10 different evenings a day. Try again tomorrow.'),
+    ).toBeTruthy();
+    screen.unmount();
+    setLocaleForTests('nl');
+    show(planner({ error: 'availability_date_limit' }));
+    expect(
+      screen.getByText('Je kunt maximaal 10 verschillende avonden per dag kiezen. Probeer het morgen opnieuw.'),
+    ).toBeTruthy();
+    setLocaleForTests(null);
   });
 
   it('says when the last plan ended and lets you plan again', () => {

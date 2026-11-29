@@ -387,6 +387,8 @@ describe('useDatePlan actions', () => {
 describe('mapDatePlanError', () => {
   it.each([
     [apiError(429, 'AVAILABILITY_CHANGE_LIMIT'), 'availability_limit'],
+    [apiError(429, 'AVAILABILITY_DATE_LIMIT'), 'availability_date_limit'],
+    [apiError(409, 'AVAILABILITY_DATE_LIMIT'), 'unknown'],
     [{ response: { status: 429, data: {} } }, 'availability_limit'],
     [apiError(409, 'DATE_NOT_IN_OVERLAP'), 'date_not_in_overlap'],
     [apiError(409, 'DATE_PLAN_NOT_OPEN'), 'plan_not_open'],
