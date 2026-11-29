@@ -41,10 +41,10 @@ const REPORT_REASONS: { value: ReportReason; label: TranslationKey; icon: IconNa
 ];
 
 /**
- * The title is absolutely centred between side paddings (so it stays centred whatever the Cancel label's
- * length or the text size); Cancel sizes to its content and keeps a 44pt target.
+ * Cancel sizes to its content (measured); a spacer of the same width balances the right side, so the
+ * title stays centred in flow, the header grows with a wrapped title, and nothing overlaps whatever the
+ * label length or text size. Cancel keeps a 44pt target.
  */
-const HEADER_SIDE = 96;
 const HEADER_MIN = 44;
 
 export const ReportModal: React.FC<ReportModalProps> = ({
@@ -60,6 +60,7 @@ export const ReportModal: React.FC<ReportModalProps> = ({
   const [selectedReason, setSelectedReason] = useState<ReportReason | null>(null);
   const [description, setDescription] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [cancelWidth, setCancelWidth] = useState(0);
 
   const resetState = () => {
     setSelectedReason(null);
@@ -121,7 +122,11 @@ export const ReportModal: React.FC<ReportModalProps> = ({
             borderBottomColor: colors.border,
           }}
         >
-          <View style={{ minHeight: HEADER_MIN, justifyContent: 'center', alignItems: 'flex-start', zIndex: 1 }}>
+          <View
+            testID="report-cancel-slot"
+            onLayout={(e) => setCancelWidth(e.nativeEvent.layout.width)}
+            style={{ minWidth: HEADER_MIN, minHeight: HEADER_MIN, justifyContent: 'center', alignItems: 'flex-start' }}
+          >
             <Button
               variant="quiet"
               size="sm"
@@ -131,28 +136,16 @@ export const ReportModal: React.FC<ReportModalProps> = ({
               style={{ paddingHorizontal: space.xs, minHeight: HEADER_MIN }}
             />
           </View>
-          <View
-            testID="report-title-box"
-            pointerEvents="none"
-            style={{
-              position: 'absolute',
-              left: HEADER_SIDE,
-              right: HEADER_SIDE,
-              top: space.md,
-              bottom: space.xs,
-              justifyContent: 'center',
-            }}
+          <Text
+            variant="headline"
+            accessibilityRole="header"
+            numberOfLines={2}
+            testID="report-title"
+            style={{ flex: 1, textAlign: 'center', paddingHorizontal: space.xs }}
           >
-            <Text
-              variant="headline"
-              accessibilityRole="header"
-              numberOfLines={2}
-              testID="report-title"
-              style={{ textAlign: 'center' }}
-            >
-              {t('report.title')}
-            </Text>
-          </View>
+            {t('report.title')}
+          </Text>
+          <View testID="report-spacer-slot" style={{ width: Math.max(HEADER_MIN, cancelWidth) }} />
         </View>
 
         <ScrollView

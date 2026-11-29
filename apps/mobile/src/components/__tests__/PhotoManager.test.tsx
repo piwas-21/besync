@@ -113,22 +113,41 @@ describe('PhotoManager', () => {
     }
   });
 
-  it('never lets two targets in a row overlap on a narrow (320pt phone) cell, keeps 44pt from 88pt', () => {
+  it.each([84, 88, 91, 100])('lays out non-overlapping target edges on a %ipt cell', (cellWidth) => {
     render(<PhotoManager manager={makeManager()} />);
-    const widthOf = (label: string) =>
-      (StyleSheet.flatten(screen.getByLabelText(label).props.style) as { width: number }).width;
-    const layout = (width: number) =>
-      act(() => {
-        fireEvent(screen.getByTestId('photo-cell-1'), 'layout', {
-          nativeEvent: { layout: { width, height: width * (4 / 3), x: 0, y: 0 } },
-        });
+    act(() => {
+      fireEvent(screen.getByTestId('photo-cell-1'), 'layout', {
+        nativeEvent: { layout: { width: cellWidth, height: cellWidth * (4 / 3), x: 0, y: 0 } },
       });
-    layout(84);
-    expect(widthOf('Move photo 2 left') + widthOf('Move photo 2 right')).toBeLessThanOrEqual(84);
-    expect(widthOf('Make photo 2 the main photo') + widthOf('Delete photo 2 of 3')).toBeLessThanOrEqual(84);
-    layout(100);
-    expect(widthOf('Move photo 2 left')).toBe(44);
-    expect(widthOf('Delete photo 2 of 3')).toBe(44);
+    });
+    const flat = (label: string) => StyleSheet.flatten(screen.getByLabelText(label).props.style) as { width: number };
+    const side = (label: string): Record<string, unknown> => {
+      let node = screen.getByLabelText(label).parent;
+      while (node) {
+        const style = StyleSheet.flatten(node.props.style) as Record<string, unknown> | undefined;
+        if (style?.position === 'absolute') return style;
+        node = node.parent;
+      }
+      return {};
+    };
+    const star = flat('Make photo 2 the main photo').width;
+    const del = flat('Delete photo 2 of 3').width;
+    const left = flat('Move photo 2 left').width;
+    const right = flat('Move photo 2 right').width;
+    expect(star).toBe(Math.min(44, Math.floor(cellWidth / 2)));
+    // Containers are flush with the cell corners (no padding), so edges are [0, star] and [cellWidth - del, cellWidth].
+    expect(side('Make photo 2 the main photo').paddingLeft).toBeUndefined();
+    expect(side('Make photo 2 the main photo').left).toBe(0);
+    expect(side('Delete photo 2 of 3').right).toBe(0);
+    expect(star).toBeLessThanOrEqual(cellWidth - del);
+    expect(left).toBeLessThanOrEqual(cellWidth - right);
+  });
+
+  it('estimates the target size from the window before the cell is measured', () => {
+    jest.spyOn(require('react-native'), 'useWindowDimensions').mockReturnValue({ width: 240, height: 500, scale: 1, fontScale: 1 });
+    render(<PhotoManager manager={makeManager()} />);
+    const w = (StyleSheet.flatten(screen.getByLabelText('Delete photo 2 of 3').props.style) as { width: number }).width;
+    expect(w).toBe(36);
   });
 
   it('puts make-main on the top row so the bottom row holds only the two chevrons', () => {

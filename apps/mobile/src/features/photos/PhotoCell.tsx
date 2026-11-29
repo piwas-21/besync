@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Image, View, type LayoutChangeEvent } from 'react-native';
+import { Image, View, useWindowDimensions, type LayoutChangeEvent } from 'react-native';
 import { Icon, PressableScale, Text, useTheme, type IconName } from '../../design';
 import { t } from '../../i18n';
 import type { PhotoRecord } from '../../api/photos';
@@ -20,8 +20,10 @@ const CHIP = 28;
 const TOUCH = 44;
 
 /** Largest target that never overlaps its row neighbour: 44pt, or half the cell when it is narrower than 88pt. */
-export const touchSize = (cellWidth: number | null): number =>
-  cellWidth === null ? TOUCH : Math.min(TOUCH, Math.floor(cellWidth / 2));
+export const touchSize = (cellWidth: number): number => Math.min(TOUCH, Math.floor(cellWidth / 2));
+
+/** The grid cell is 31% of a container narrower than the screen; 30% of the window is a safe first-frame estimate. */
+const ESTIMATE_RATIO = 0.3;
 const SCRIM_OPACITY = 0.7;
 const SCRIM_OPACITY_DISABLED = 0.4;
 
@@ -36,8 +38,9 @@ const SCRIM_OPACITY_DISABLED = 0.4;
 export function PhotoCell({ photo, index, total, busy, onDelete, onMakePrimary, onMove }: Props) {
   const { colors, space, radius } = useTheme();
   const n = index + 1;
+  const { width: windowWidth } = useWindowDimensions();
   const [cellWidth, setCellWidth] = useState<number | null>(null);
-  const touch = touchSize(cellWidth);
+  const touch = touchSize(cellWidth ?? windowWidth * ESTIMATE_RATIO);
   const onLayout = (e: LayoutChangeEvent) => setCellWidth(e.nativeEvent.layout.width);
 
   const chip = (icon: IconName, label: string, onPress: () => void, disabled: boolean) => (
@@ -87,10 +90,11 @@ export function PhotoCell({ photo, index, total, busy, onDelete, onMakePrimary, 
         resizeMode="cover"
         accessibilityLabel={t('photos.photoLabel', { n })}
       />
-      <View style={{ position: 'absolute', top: 0, left: 0, minHeight: touch, justifyContent: 'center', paddingLeft: space.xxs }}>
+      <View style={{ position: 'absolute', top: 0, left: 0, minHeight: touch, justifyContent: 'center' }}>
         {photo.isPrimary ? (
           <View
             style={{
+              marginLeft: space.xxs,
               backgroundColor: colors.primary,
               borderRadius: radius.sm,
               paddingHorizontal: space.xs,

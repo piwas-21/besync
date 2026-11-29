@@ -223,10 +223,16 @@ describe('ReportModal', () => {
     const title = screen.getByTestId('report-title');
     expect(title.props.numberOfLines).toBe(2);
     expect(StyleSheet.flatten(title.props.style)).toMatchObject({ textAlign: 'center' });
-    // The title sits in an absolutely positioned box with equal left/right insets, so Cancel's width cannot shift it.
-    const box = StyleSheet.flatten(screen.getByTestId('report-title-box').props.style) as { position: string; left: number; right: number };
-    expect(box.position).toBe('absolute');
-    expect(box.left).toBe(box.right);
+    // In flow (not absolute): the header grows with a wrapped title.
+    expect(StyleSheet.flatten(title.props.style)).toMatchObject({ flex: 1 });
+    expect(StyleSheet.flatten(title.props.style).position).toBeUndefined();
+    // A wide Cancel (large text) gives the right spacer the same width, so the title stays centred.
+    act(() => {
+      fireEvent(screen.getByTestId('report-cancel-slot'), 'layout', {
+        nativeEvent: { layout: { width: 150, height: 44, x: 0, y: 0 } },
+      });
+    });
+    expect(StyleSheet.flatten(screen.getByTestId('report-spacer-slot').props.style)).toMatchObject({ width: 150 });
     const cancel = screen.getByLabelText('Annuleren');
     expect(StyleSheet.flatten(cancel.props.style)).toMatchObject({ minHeight: 44, minWidth: 44 });
   });
