@@ -3,15 +3,16 @@
  *
  * Allows users to pick prompts and write answers.
  * Max 3 prompts per profile (quality ceiling — anti-dopamine design).
+ * A coach hint under the answer gives one tip at a time; it never rewrites or blocks saving.
+ * Single-button feedback is a toast; removing a prompt is still confirmed with an Alert.
  *
  * Flow: Browse categories → select prompt → write answer → save
  */
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   View,
   Text,
-  StyleSheet,
   ScrollView,
   TouchableOpacity,
   TextInput,
@@ -20,21 +21,24 @@ import {
   KeyboardAvoidingView,
   Platform,
 } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
-import { COLORS, SPACING, FONT_SIZES } from '../../constants';
-import {
-  promptsApi,
-  ProfilePrompt,
-  PromptCategoryGroup,
-  Prompt,
-} from '../../api/prompts';
+import { COLORS } from '../../constants';
+import { promptsApi, ProfilePrompt, PromptCategoryGroup, Prompt } from '../../api/prompts';
+import { useToast } from '../../design';
+import { t } from '../../i18n';
+import { PromptCoachHint } from '../../features/prompts/PromptCoachHint';
+import { editPromptsStyles as styles } from './editPrompts.styles';
 
 const MAX_PROMPTS = 3;
 const MAX_ANSWER_LENGTH = 300;
 const MIN_ANSWER_LENGTH = 5;
 
+const serverMessage = (error: unknown): string | null => {
+  const message = (error as { response?: { data?: { message?: unknown } } } | null)?.response?.data?.message;
+  return typeof message === 'string' && message.trim() ? message : null;
+};
+
 export const EditPromptsScreen: React.FC = () => {
-  const navigation = useNavigation();
+  const toast = useToast();
 
   // State
   const [myPrompts, setMyPrompts] = useState<ProfilePrompt[]>([]);
@@ -50,6 +54,7 @@ export const EditPromptsScreen: React.FC = () => {
 
   useEffect(() => {
     loadData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const loadData = async () => {
@@ -61,8 +66,8 @@ export const EditPromptsScreen: React.FC = () => {
       ]);
       setCategories(promptsData.categories);
       setMyPrompts(myData);
-    } catch (error) {
-      Alert.alert('Error', 'Could not load prompts. Please try again.');
+    } catch {
+      toast.show({ message: t('prompts.loadFailed'), tone: 'error' });
     } finally {
       setIsLoading(false);
     }
@@ -97,7 +102,7 @@ export const EditPromptsScreen: React.FC = () => {
   const handleSave = async () => {
     if (!selectedPrompt || editingSlot === null) return;
     if (answerText.length < MIN_ANSWER_LENGTH) {
-      Alert.alert('Too short', `Your answer needs at least ${MIN_ANSWER_LENGTH} characters.`);
+      toast.show({ message: t('prompts.tooShort', { min: MIN_ANSWER_LENGTH }), tone: 'error' });
       return;
     }
 
@@ -114,35 +119,29 @@ export const EditPromptsScreen: React.FC = () => {
       setEditingSlot(null);
       setSelectedPrompt(null);
       setAnswerText('');
-    } catch (error: any) {
-      const msg =
-        error?.response?.data?.message ?? 'Could not save. Please try again.';
-      Alert.alert('Error', msg);
+    } catch (error: unknown) {
+      toast.show({ message: serverMessage(error) ?? t('prompts.saveFailed'), tone: 'error' });
     } finally {
       setIsSaving(false);
     }
   };
 
-  const handleRemove = async (order: number) => {
-    Alert.alert(
-      'Remove prompt?',
-      'This will remove this prompt from your profile.',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Remove',
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              await promptsApi.removePromptAnswer(order);
-              setMyPrompts((prev) => prev.filter((p) => p.order !== order));
-            } catch {
-              Alert.alert('Error', 'Could not remove prompt.');
-            }
-          },
+  const handleRemove = (order: number) => {
+    Alert.alert(t('prompts.removeTitle'), t('prompts.removeBody'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      {
+        text: t('prompts.removeConfirm'),
+        style: 'destructive',
+        onPress: async () => {
+          try {
+            await promptsApi.removePromptAnswer(order);
+            setMyPrompts((prev) => prev.filter((p) => p.order !== order));
+          } catch {
+            toast.show({ message: t('prompts.removeFailed'), tone: 'error' });
+          }
         },
-      ],
-    );
+      },
+    ]);
   };
 
   const handleCancel = () => {
@@ -157,7 +156,7 @@ export const EditPromptsScreen: React.FC = () => {
     return (
       <View style={styles.loadingContainer}>
         <ActivityIndicator size="large" color={COLORS.primary} />
-        <Text style={styles.loadingText}>Loading prompts…</Text>
+        <Text style={styles.loadingText}>{t('prompts.loading')}</Text>
       </View>
     );
   }
@@ -170,15 +169,13 @@ export const EditPromptsScreen: React.FC = () => {
       <ScrollView style={styles.container}>
         <View style={styles.pickerHeader}>
           <TouchableOpacity accessibilityRole="button" onPress={handleCancel}>
-            <Text style={styles.cancelText}>← Back</Text>
+            <Text style={styles.cancelText}>{t('prompts.back')}</Text>
           </TouchableOpacity>
-          <Text style={styles.pickerTitle}>Choose a prompt</Text>
-          <View style={{ width: 60 }} />
+          <Text style={styles.pickerTitle}>{t('prompts.pickerTitle')}</Text>
+          <View style={styles.pickerSpacer} />
         </View>
 
-        <Text style={styles.pickerSubtitle}>
-          Pick something that lets people see the real you
-        </Text>
+        <Text style={styles.pickerSubtitle}>{t('prompts.pickerSubtitle')}</Text>
 
         {categories.map((cat) => (
           <View key={cat.category} style={styles.categorySection}>
@@ -201,39 +198,34 @@ export const EditPromptsScreen: React.FC = () => {
           </View>
         ))}
 
-        <View style={{ height: SPACING.xxl }} />
+        <View style={styles.bottomSpacer} />
       </ScrollView>
     );
   }
 
   // Answer editor view
   if (editingSlot !== null && selectedPrompt) {
+    const saveBlocked = isSaving || answerText.length < MIN_ANSWER_LENGTH;
     return (
       <KeyboardAvoidingView
         style={styles.container}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        <ScrollView style={styles.editorContainer}>
+        <ScrollView style={styles.editorContainer} keyboardShouldPersistTaps="handled">
           <View style={styles.pickerHeader}>
             <TouchableOpacity accessibilityRole="button" onPress={handleCancel}>
-              <Text style={styles.cancelText}>← Cancel</Text>
+              <Text style={styles.cancelText}>{t('prompts.cancel')}</Text>
             </TouchableOpacity>
-            <Text style={styles.pickerTitle}>Your answer</Text>
+            <Text style={styles.pickerTitle}>{t('prompts.answerTitle')}</Text>
             <TouchableOpacity
               accessibilityRole="button"
-              accessibilityState={{ disabled: isSaving || answerText.length < MIN_ANSWER_LENGTH }}
+              accessibilityLabel={isSaving ? t('prompts.saving') : t('prompts.save')}
+              accessibilityState={{ disabled: saveBlocked, busy: isSaving }}
               onPress={handleSave}
-              disabled={isSaving || answerText.length < MIN_ANSWER_LENGTH}
+              disabled={saveBlocked}
             >
-              <Text
-                style={[
-                  styles.saveText,
-                  (isSaving || answerText.length < MIN_ANSWER_LENGTH) && {
-                    opacity: 0.4,
-                  },
-                ]}
-              >
-                {isSaving ? '…' : 'Save'}
+              <Text style={[styles.saveText, saveBlocked && styles.saveDisabled]}>
+                {isSaving ? '…' : t('prompts.save')}
               </Text>
             </TouchableOpacity>
           </View>
@@ -243,11 +235,11 @@ export const EditPromptsScreen: React.FC = () => {
           </View>
 
           <TextInput
-            accessibilityLabel="Your answer"
+            accessibilityLabel={t('prompts.answerLabel')}
             style={styles.textInput}
             multiline
             maxLength={MAX_ANSWER_LENGTH}
-            placeholder="Write your answer…"
+            placeholder={t('prompts.answerPlaceholder')}
             placeholderTextColor={COLORS.textMuted}
             value={answerText}
             onChangeText={setAnswerText}
@@ -255,8 +247,10 @@ export const EditPromptsScreen: React.FC = () => {
           />
 
           <Text style={styles.charCount}>
-            {answerText.length}/{MAX_ANSWER_LENGTH}
+            {t('prompts.count', { count: answerText.length, max: MAX_ANSWER_LENGTH })}
           </Text>
+
+          <PromptCoachHint answer={answerText} />
         </ScrollView>
       </KeyboardAvoidingView>
     );
@@ -266,10 +260,8 @@ export const EditPromptsScreen: React.FC = () => {
   return (
     <ScrollView style={styles.container}>
       <View style={styles.headerSection}>
-        <Text style={styles.title}>Your prompts</Text>
-        <Text style={styles.subtitle}>
-          Choose up to {MAX_PROMPTS} prompts to show who you are
-        </Text>
+        <Text style={styles.title}>{t('prompts.title')}</Text>
+        <Text style={styles.subtitle}>{t('prompts.subtitle', { max: MAX_PROMPTS })}</Text>
       </View>
 
       {/* 3 prompt slots */}
@@ -280,15 +272,13 @@ export const EditPromptsScreen: React.FC = () => {
           return (
             <View key={slot} style={styles.filledSlot}>
               <View style={styles.filledSlotContent}>
-                <Text style={styles.filledQuestion}>
-                  {existing.prompt.text}
-                </Text>
+                <Text style={styles.filledQuestion}>{existing.prompt.text}</Text>
                 <Text style={styles.filledAnswer}>{existing.answer}</Text>
               </View>
               <View style={styles.slotActions}>
                 <TouchableOpacity
                   accessibilityRole="button"
-                  accessibilityLabel={`Edit prompt: ${existing.prompt.text}`}
+                  accessibilityLabel={t('prompts.edit', { text: existing.prompt.text })}
                   hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                   style={styles.editButton}
                   onPress={() => handleSlotPress(slot)}
@@ -297,7 +287,7 @@ export const EditPromptsScreen: React.FC = () => {
                 </TouchableOpacity>
                 <TouchableOpacity
                   accessibilityRole="button"
-                  accessibilityLabel={`Remove prompt: ${existing.prompt.text}`}
+                  accessibilityLabel={t('prompts.remove', { text: existing.prompt.text })}
                   hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                   style={styles.removeButton}
                   onPress={() => handleRemove(slot)}
@@ -317,205 +307,12 @@ export const EditPromptsScreen: React.FC = () => {
             onPress={() => handleSlotPress(slot)}
           >
             <Text style={styles.emptySlotIcon}>+</Text>
-            <Text style={styles.emptySlotText}>Add a prompt</Text>
+            <Text style={styles.emptySlotText}>{t('prompts.add')}</Text>
           </TouchableOpacity>
         );
       })}
 
-      <View style={{ height: SPACING.xxl }} />
+      <View style={styles.bottomSpacer} />
     </ScrollView>
   );
 };
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: COLORS.background,
-    padding: SPACING.lg,
-  },
-  loadingContainer: {
-    flex: 1,
-    backgroundColor: COLORS.background,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  loadingText: {
-    color: COLORS.textSecondary,
-    marginTop: SPACING.md,
-    fontSize: FONT_SIZES.md,
-  },
-
-  // Header
-  headerSection: {
-    marginBottom: SPACING.xl,
-    marginTop: SPACING.md,
-  },
-  title: {
-    fontSize: FONT_SIZES.xxl,
-    fontWeight: '700',
-    color: COLORS.textPrimary,
-    marginBottom: SPACING.xs,
-  },
-  subtitle: {
-    fontSize: FONT_SIZES.md,
-    color: COLORS.textSecondary,
-  },
-
-  // Filled slot
-  filledSlot: {
-    backgroundColor: COLORS.surface,
-    borderRadius: 12,
-    padding: SPACING.lg,
-    marginBottom: SPACING.md,
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-  },
-  filledSlotContent: {
-    flex: 1,
-    marginRight: SPACING.md,
-  },
-  filledQuestion: {
-    fontSize: FONT_SIZES.sm,
-    color: COLORS.textSecondary,
-    marginBottom: SPACING.xs,
-    fontWeight: '500',
-  },
-  filledAnswer: {
-    fontSize: FONT_SIZES.md,
-    color: COLORS.textPrimary,
-    lineHeight: 22,
-  },
-  slotActions: {
-    flexDirection: 'column',
-    gap: SPACING.xs,
-  },
-  editButton: {
-    padding: SPACING.xs,
-  },
-  editButtonText: {
-    fontSize: 18,
-  },
-  removeButton: {
-    padding: SPACING.xs,
-  },
-  removeButtonText: {
-    fontSize: 16,
-    color: COLORS.error,
-    fontWeight: '600',
-  },
-
-  // Empty slot
-  emptySlot: {
-    borderWidth: 2,
-    borderColor: COLORS.border,
-    borderStyle: 'dashed',
-    borderRadius: 12,
-    padding: SPACING.xl,
-    marginBottom: SPACING.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  emptySlotIcon: {
-    fontSize: 28,
-    color: COLORS.primary,
-    marginBottom: SPACING.xs,
-  },
-  emptySlotText: {
-    fontSize: FONT_SIZES.md,
-    color: COLORS.textSecondary,
-  },
-
-  // Prompt picker
-  pickerHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: SPACING.lg,
-    marginTop: SPACING.sm,
-  },
-  pickerTitle: {
-    fontSize: FONT_SIZES.lg,
-    fontWeight: '600',
-    color: COLORS.textPrimary,
-  },
-  pickerSubtitle: {
-    fontSize: FONT_SIZES.md,
-    color: COLORS.textSecondary,
-    marginBottom: SPACING.xl,
-    textAlign: 'center',
-  },
-  cancelText: {
-    fontSize: FONT_SIZES.md,
-    color: COLORS.primary,
-    fontWeight: '500',
-  },
-  saveText: {
-    fontSize: FONT_SIZES.md,
-    color: COLORS.primary,
-    fontWeight: '700',
-  },
-
-  // Category sections in picker
-  categorySection: {
-    marginBottom: SPACING.xl,
-  },
-  categoryHeader: {
-    fontSize: FONT_SIZES.lg,
-    fontWeight: '600',
-    color: COLORS.textPrimary,
-    marginBottom: SPACING.md,
-  },
-  promptOption: {
-    backgroundColor: COLORS.surface,
-    borderRadius: 10,
-    padding: SPACING.lg,
-    marginBottom: SPACING.sm,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  promptOptionText: {
-    fontSize: FONT_SIZES.md,
-    color: COLORS.textPrimary,
-    flex: 1,
-    marginRight: SPACING.md,
-  },
-  promptOptionArrow: {
-    fontSize: 22,
-    color: COLORS.primary,
-    fontWeight: '700',
-  },
-
-  // Answer editor
-  editorContainer: {
-    flex: 1,
-  },
-  editorPrompt: {
-    backgroundColor: COLORS.surface,
-    borderRadius: 12,
-    padding: SPACING.lg,
-    marginBottom: SPACING.lg,
-  },
-  editorPromptText: {
-    fontSize: FONT_SIZES.lg,
-    color: COLORS.textPrimary,
-    fontWeight: '500',
-    lineHeight: 26,
-  },
-  textInput: {
-    backgroundColor: COLORS.surface,
-    borderRadius: 12,
-    padding: SPACING.lg,
-    fontSize: FONT_SIZES.md,
-    color: COLORS.textPrimary,
-    minHeight: 120,
-    textAlignVertical: 'top',
-    lineHeight: 22,
-  },
-  charCount: {
-    fontSize: FONT_SIZES.sm,
-    color: COLORS.textMuted,
-    textAlign: 'right',
-    marginTop: SPACING.sm,
-  },
-});

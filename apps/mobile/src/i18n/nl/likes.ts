@@ -1,7 +1,35 @@
 import type { Translations } from '../types';
 import type { likes as en } from '../en/likes';
 
-// Stub from T-076 part A: the part that owns this namespace replaces the file.
 export const likes: Translations<typeof en> = {
-  'likes.stub': 'Tijdelijk',
+  'likes.title': 'Mensen die jou leuk vinden',
+  'likes.loading': 'Likes laden',
+  'likes.loadFailed': 'Je likes konden niet worden geladen.',
+  'likes.retry': 'Opnieuw proberen',
+  'likes.empty.title': 'Nu geen nieuwe likes',
+  'likes.empty.body': 'Als iemand je leuk vindt, zie je die persoon hier.',
+  'likes.locked.title': 'Zie met een pas wie jou leuk vindt',
+  'likes.locked.body':
+    'Met een pas zie je wie jou leuk vindt en kun je terug liken. Verificatie, veiligheid, berichten, likes met een berichtje en dates plannen blijven gratis.',
+  'likes.locked.cta': 'Bekijk passen',
+  'likes.someone': 'Iemand',
+  'likes.nameAge': '{name}, {age}',
+  'likes.target.profile': 'Vond je profiel leuk',
+  'likes.target.photo': 'Vond je foto leuk',
+  'likes.target.prompt': 'Vond je antwoord op "{question}" leuk',
+  'likes.target.promptUnknown': 'Vond een van je antwoorden leuk',
+  'likes.target.voice': 'Vond je spraakantwoord leuk',
+  'likes.note': '"{note}"',
+  'likes.noteA11y': 'Hun berichtje: {note}',
+  'likes.likeBack': 'Terug liken',
+  'likes.likeBackA11y': '{name} terug liken',
+  'likes.pass': 'Niet voor mij',
+  'likes.passA11y': 'Niet voor mij: {name}',
+  'likes.viewProfile': 'Profiel van {name} bekijken',
+  'likes.matched': 'Jij en {name} hebben een match. Zeg hallo in Chats.',
+  'likes.sent': 'Like verstuurd.',
+  'likes.paused': 'Je profiel is gepauzeerd. Hervat het in Instellingen om iemand te liken.',
+  'likes.unavailable': 'Deze persoon is niet meer beschikbaar.',
+  'likes.failed': 'Je like kon niet worden verstuurd. Probeer het opnieuw.',
+  'likes.passFailed': 'Deze persoon kon niet worden verborgen. Probeer het opnieuw.',
 };
