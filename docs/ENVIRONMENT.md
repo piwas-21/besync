@@ -149,6 +149,7 @@ CI runs `pnpm check:env-example` (core-api), which fails if an env var read in `
 
 | Variable | Required in production | Purpose | Safe default |
 | --- | --- | --- | --- |
+| `EXPO_PUBLIC_API_URL` | no | Development only: overrides the API base URL. Default: web → `localhost:3000`, phone/simulator started from Expo → the Expo host machine on `:3000` (so Expo Go on a phone on the same Wi-Fi works). Release builds always use `https://api.besync.app/api/v1`. | Unset |
 | `EXPO_PUBLIC_SENTRY_DSN` | no | Crash reporting (EU project). Unset disables it. | Unset |
 | `EXPO_PUBLIC_SENTRY_ENVIRONMENT` | no | Environment tag. | `development` or `production`, chosen by `__DEV__` |
 | `EXPO_PUBLIC_SENTRY_TRACES_SAMPLE_RATE` | no | Tracing sample rate, 0 to 1. | `0.1` |

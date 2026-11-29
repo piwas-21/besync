@@ -4,25 +4,16 @@
  */
 
 import { Platform } from 'react-native';
+import Constants from 'expo-constants';
+import { resolveDevApiUrl } from './devApiUrl';
 
-/**
- * Get the appropriate API base URL for the current environment
- * - Web: localhost works directly
- * - Android Emulator: 10.0.2.2 maps to host localhost
- * - iOS Simulator: localhost works
- * - Physical Device: Use your machine's local IP
- */
-const getDevApiUrl = (): string => {
-  if (Platform.OS === 'web') {
-    return 'http://localhost:3000/api/v1';
-  }
-  if (Platform.OS === 'android') {
-    // Android emulator uses 10.0.2.2 to access host machine's localhost
-    return 'http://10.0.2.2:3000/api/v1';
-  }
-  // iOS simulator can use localhost
-  return 'http://localhost:3000/api/v1';
-};
+/** Dev API URL: EXPO_PUBLIC_API_URL, web localhost, or the Expo host machine (physical devices). */
+const getDevApiUrl = (): string =>
+  resolveDevApiUrl({
+    os: Platform.OS,
+    hostUri: Constants.expoConfig?.hostUri ?? null,
+    override: process.env.EXPO_PUBLIC_API_URL ?? null,
+  });
 
 // API Configuration
 export const API_BASE_URL = __DEV__ 
