@@ -345,7 +345,7 @@ describe('ProfileService', () => {
         );
         expect(matchSpy).toHaveBeenCalledWith(
           expect.objectContaining({
-            where: { user1Id: OWNER, user2Id: VIEWER, status: 'ACTIVE' },
+            where: { user1Id: OWNER, user2Id: VIEWER, status: { in: ['ACTIVE', 'UNMATCHED'] } },
           })
         );
       });
@@ -357,6 +357,33 @@ describe('ProfileService', () => {
         await expect(service.findPublicById(VIEWER, 'profile-123')).resolves.toMatchObject({
           id: OWNER,
         });
+      });
+
+      it('stays visible to a closed-kindly (UNMATCHED) chat partner', async () => {
+        jest.spyOn(prisma.profile, 'findFirst').mockResolvedValue(pausedRow());
+        const matchSpy = jest
+          .spyOn(prisma.match, 'findFirst')
+          .mockResolvedValue({ id: 'm-2' } as never);
+
+        await expect(service.findPublicById(VIEWER, 'profile-123')).resolves.toMatchObject({
+          id: OWNER,
+        });
+        expect(matchSpy.mock.calls[0]![0]).toMatchObject({
+          where: { status: { in: ['ACTIVE', 'UNMATCHED'] } }, // BLOCKED matches never count
+        });
+      });
+
+      it('is a 404 for a blocked pair even with a closed match (block check runs first)', async () => {
+        jest.spyOn(prisma.profile, 'findFirst').mockResolvedValue(pausedRow());
+        jest.spyOn(prisma.block, 'findFirst').mockResolvedValue({ id: 'b-1' } as never);
+        const matchSpy = jest
+          .spyOn(prisma.match, 'findFirst')
+          .mockResolvedValue({ id: 'm-2' } as never);
+
+        await expect(service.findPublicById(VIEWER, 'profile-123')).rejects.toThrow(
+          NotFoundException
+        );
+        expect(matchSpy).not.toHaveBeenCalled();
       });
 
       it('stays visible to the owner without a match lookup', async () => {

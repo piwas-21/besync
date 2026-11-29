@@ -215,7 +215,7 @@ export class ProfileService {
   private async isMatched(viewerId: string, ownerId: string): Promise<boolean> {
     const [user1Id, user2Id] = [viewerId, ownerId].map((id) => id.toLowerCase()).sort();
     const match = await this.prisma.match.findFirst({
-      where: { user1Id, user2Id, status: 'ACTIVE' },
+      where: { user1Id, user2Id, status: { in: ['ACTIVE', 'UNMATCHED'] } },
       select: { id: true },
     });
     return match !== null;
