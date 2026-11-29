@@ -20,6 +20,7 @@ import { SafetyOverflowSheet } from '../../features/discover/SafetyOverflowSheet
 import { toPublicStoryProfile } from '../../features/discover/storyModel';
 import { useViewerContext } from '../../features/discover/useViewerContext';
 import { whyYouTwo } from '../../features/discover/whyYouTwo';
+import { t } from '../../i18n';
 
 type Nav = NativeStackNavigationProp<RootStackParamList, 'PublicProfile'>;
 type Route = RouteProp<RootStackParamList, 'PublicProfile'>;
@@ -54,7 +55,7 @@ export const PublicProfileScreen: React.FC = () => {
       if (!current()) return;
       const status = (err as { response?: { status?: number } })?.response?.status;
       if (status === 404) setUnavailable(true);
-      else setError('Failed to load this profile. Please try again.');
+      else setError(t('publicProfile.loadFailed'));
     } finally {
       if (current()) setIsLoading(false);
     }
@@ -76,7 +77,7 @@ export const PublicProfileScreen: React.FC = () => {
     return (
       <View
         accessible
-        accessibilityLabel="Loading profile"
+        accessibilityLabel={t('publicProfile.loading')}
         style={{ flex: 1, backgroundColor: colors.bg, padding: screenGutter }}
       >
         <Skeleton height={320} />
@@ -89,13 +90,13 @@ export const PublicProfileScreen: React.FC = () => {
       <View style={centered}>
         {unavailable ? (
           <EmptyState
-            title="This profile is no longer available"
-            primaryAction={{ label: 'Go back', onPress: () => navigation.goBack() }}
+            title={t('publicProfile.unavailable')}
+            primaryAction={{ label: t('publicProfile.goBack'), onPress: () => navigation.goBack() }}
           />
         ) : (
           <EmptyState
-            title={error ?? 'Failed to load this profile. Please try again.'}
-            primaryAction={{ label: 'Try again', onPress: () => void load() }}
+            title={error ?? t('publicProfile.loadFailed')}
+            primaryAction={{ label: t('common.retry'), onPress: () => void load() }}
           />
         )}
       </View>

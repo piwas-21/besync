@@ -13,6 +13,7 @@ import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { chatApi, getOtherParticipant, type CloseMessageKey, type Conversation } from '../../api/chat';
 import { useAuth } from '../../contexts/AuthContext';
+import { t } from '../../i18n';
 import { useNotifications } from '../../hooks/useNotifications';
 import { useYourTurn } from '../../hooks/useYourTurn';
 import { RootStackParamList } from '../../navigation/types';
@@ -62,7 +63,7 @@ export const ChatScreen: React.FC = () => {
       setError(null);
       applyList(await chatApi.getConversations());
     } catch (err) {
-      setError(errorMessage(err, 'Could not load your chats.'));
+      setError(errorMessage(err, t('chat.list.loadFailed')));
     } finally {
       setIsLoading(false);
       setIsRefreshing(false);
@@ -126,7 +127,7 @@ export const ChatScreen: React.FC = () => {
         setClosing(null);
         void loadConversations();
       } else {
-        setCloseError(errorMessage(err, 'Could not close this chat. Please try again.'));
+        setCloseError(errorMessage(err, t('chat.close.failed')));
       }
     } finally {
       setCloseBusy(false);
@@ -172,17 +173,17 @@ export const ChatScreen: React.FC = () => {
     <View style={[styles.container, { backgroundColor: colors.bg, paddingTop: insets.top }]}>
       <View style={{ paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: space.xs }}>
         <Text variant="title1" accessibilityRole="header">
-          Chats
+          {t('tabs.chat.label')}
         </Text>
       </View>
       {isLoading ? (
         <View style={styles.center}>
-          <ActivityIndicator size="large" color={colors.primary} accessibilityLabel="Loading chats" />
+          <ActivityIndicator size="large" color={colors.primary} accessibilityLabel={t('chat.list.loading')} />
         </View>
       ) : error ? (
         <View style={styles.center}>
-          <EmptyState title="Something went wrong" body={error} />
-          <Button label="Try again" onPress={() => void loadConversations()} />
+          <EmptyState title={t('common.somethingWrong')} body={error} />
+          <Button label={t('common.retry')} onPress={() => void loadConversations()} />
         </View>
       ) : (
         <FlashList
@@ -195,8 +196,8 @@ export const ChatScreen: React.FC = () => {
           onRefresh={handleRefresh}
           ListEmptyComponent={
             <EmptyState
-              title="No chats yet"
-              body="When you and someone like each other, your chat starts here."
+              title={t('chat.list.emptyTitle')}
+              body={t('chat.list.emptyBody')}
             />
           }
           contentContainerStyle={{ paddingBottom: space.xl }}

@@ -1,0 +1,30 @@
+import type { Translations } from '../types';
+import type { chat as en } from '../en/chat';
+
+export const chat: Translations<typeof en> = {
+  'chat.list.loadFailed': 'Je chats konden niet worden geladen.',
+  'chat.list.loading': 'Chats laden',
+  'chat.list.emptyTitle': 'Nog geen chats',
+  'chat.list.emptyBody': 'Als jij en iemand anders elkaar leuk vinden, begint jullie chat hier.',
+  'chat.close.failed': 'Deze chat kon niet worden gesloten. Probeer het opnieuw.',
+  'chat.thread.loading': 'Berichten laden',
+  'chat.thread.sayHi': 'Zeg hoi tegen {name}',
+  'chat.thread.connecting': 'Verbinden...',
+  'chat.thread.offline': 'Offline - opnieuw verbinden',
+  'chat.thread.youBlocked': 'Je hebt deze gebruiker geblokkeerd.',
+  'chat.thread.unavailable': 'Dit gesprek is niet beschikbaar. {reason}',
+  'chat.thread.closedReadOnly': 'Deze chat is vriendelijk afgesloten. Je kunt hem nog lezen, maar er kunnen geen nieuwe berichten meer in.',
+  'chat.message.hoursLeft': 'nog {hours} u',
+  'chat.message.minutesLeft': 'nog {minutes} min',
+  'chat.message.read': 'Gelezen',
+  'chat.message.sent': 'Verzonden',
+  'voice.play': 'Spraakbericht afspelen',
+  'voice.pause': 'Spraakbericht pauzeren',
+  'publicProfile.loading': 'Profiel laden',
+  'publicProfile.loadFailed': 'Dit profiel kon niet worden geladen. Probeer het opnieuw.',
+  'publicProfile.unavailable': 'Dit profiel is niet meer beschikbaar',
+  'publicProfile.goBack': 'Terug',
+  'why.intention': 'Jullie zoeken allebei: {label}',
+  'why.verified': 'Jullie zijn allebei geverifieerd',
+  'why.prompt': 'Jullie hebben allebei geantwoord op "{question}"',
+};

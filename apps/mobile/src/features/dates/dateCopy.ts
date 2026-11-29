@@ -1,28 +1,32 @@
 import type { CancelReasonKey } from '../../api/datePlan';
 import type { DatePlanErrorKey, useDatePlan } from '../../hooks/useDatePlan';
-import { t } from '../../i18n';
+import { t, type TranslationKey } from '../../i18n';
 
 /** Everything the date planner UI needs from useDatePlan (the thread owns the hook). */
 export type DatePlanner = ReturnType<typeof useDatePlan>;
 
-/** Kind copy for a failed planner action (T-090 moves it to i18n; the day cap already is, see dateErrorMessage). */
-const DATE_ERROR_COPY: Readonly<Record<Exclude<DatePlanErrorKey, 'availability_date_limit'>, string>> = {
-  availability_limit: 'You can change your evenings 3 times a day. Try again tomorrow.',
-  date_not_in_overlap: 'That evening is no longer free for both of you. Pick another one.',
-  plan_not_open: 'This plan changed in the meantime. Here is the latest.',
-  only_other_can_answer: 'Only the other person can answer this plan.',
-  conversation_closed: 'This chat is closed, so a date cannot be planned here.',
-  unknown: 'Something went wrong. Please try again.',
+/** Kind copy for a failed planner action, one dictionary key per error. */
+const DATE_ERROR_KEYS: Readonly<Record<DatePlanErrorKey, TranslationKey>> = {
+  availability_date_limit: 'dates.error.availabilityDateLimit',
+  availability_limit: 'dates.error.availabilityLimit',
+  date_not_in_overlap: 'dates.error.dateNotInOverlap',
+  plan_not_open: 'dates.error.planNotOpen',
+  only_other_can_answer: 'dates.error.onlyOtherCanAnswer',
+  conversation_closed: 'dates.error.conversationClosed',
+  unknown: 'errors.generic',
 };
 
-export const dateErrorMessage = (key: DatePlanErrorKey): string =>
-  key === 'availability_date_limit' ? t('dates.error.availabilityDateLimit') : DATE_ERROR_COPY[key];
+export const dateErrorMessage = (key: DatePlanErrorKey): string => t(DATE_ERROR_KEYS[key]);
 
-export const CANCEL_REASONS: readonly { key: CancelReasonKey; label: string }[] = [
-  { key: 'something_came_up', label: 'Something came up' },
-  { key: 'reschedule', label: 'Can we pick another day?' },
-  { key: 'not_feeling_it', label: 'I am not feeling it' },
+const CANCEL_REASON_KEYS: readonly { key: CancelReasonKey; label: TranslationKey }[] = [
+  { key: 'something_came_up', label: 'dates.cancelReason.somethingCameUp' },
+  { key: 'reschedule', label: 'dates.cancelReason.reschedule' },
+  { key: 'not_feeling_it', label: 'dates.cancelReason.notFeelingIt' },
 ];
 
+/** The cancel reasons in the app language (built per call, not at module load). */
+export const cancelReasons = (): readonly { key: CancelReasonKey; label: string }[] =>
+  CANCEL_REASON_KEYS.map((r) => ({ key: r.key, label: t(r.label) }));
+
 export const cancelReasonLabel = (key: string | null | undefined): string | undefined =>
-  CANCEL_REASONS.find((r) => r.key === key)?.label;
+  cancelReasons().find((r) => r.key === key)?.label;

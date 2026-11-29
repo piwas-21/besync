@@ -13,7 +13,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 import { useSubscription } from '../../contexts/SubscriptionContext';
 import {
-  PURCHASES_UNAVAILABLE_MESSAGE,
+  purchasesUnavailableMessage,
   PurchasesPackage,
   getOfferingPackages,
   isPurchasesAvailable,
@@ -179,7 +179,7 @@ export const PremiumScreen: React.FC<{ navigation?: Nav }> = ({ navigation }) =>
           <Button label={t('premium.retryActivation')} onPress={handleRetryActivation} disabled={busy} />
         </>
       ) : !purchasesEnabled ? (
-        notice(`${PURCHASES_UNAVAILABLE_MESSAGE}.`)
+        notice(`${purchasesUnavailableMessage()}.`)
       ) : offersLoading ? (
         <ActivityIndicator
           color={colors.primary}

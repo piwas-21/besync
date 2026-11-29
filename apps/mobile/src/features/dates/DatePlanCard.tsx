@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { View } from 'react-native';
 import type { CancelReasonKey, DatePlan } from '../../api/datePlan';
 import { Button, Card, Chip, Text, useTheme } from '../../design';
-import { CANCEL_REASONS } from './dateCopy';
+import { cancelReasons } from './dateCopy';
 import { formatDay } from './dateUtils';
 
 interface Props {
@@ -69,7 +69,7 @@ export function DatePlanCard({ plan, canAnswer, mine, otherName, busy, onAccept,
             {`Tell ${otherName} why (optional)`}
           </Text>
           <View style={{ gap: space.xs, marginTop: space.xs }}>
-            {CANCEL_REASONS.map((r) => (
+            {cancelReasons().map((r) => (
               <Chip
                 key={r.key}
                 label={r.label}

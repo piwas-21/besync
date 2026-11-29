@@ -13,9 +13,11 @@
 
 import { Platform } from 'react-native';
 import Purchases, { PurchasesPackage } from 'react-native-purchases';
+import { t } from '../i18n';
 
-export const PURCHASES_UNAVAILABLE_MESSAGE = 'Purchases are not available in this build';
-export const IDENTITY_FAILED_MESSAGE = "Can't start purchase, check your connection";
+/** Read at throw time (not at module load) so the message follows the app language. */
+export const purchasesUnavailableMessage = (): string => t('purchases.unavailable');
+const identityFailedMessage = (): string => t('purchases.identityFailed');
 
 export type PurchaseOutcome = 'purchased' | 'cancelled';
 
@@ -95,13 +97,13 @@ export const retryPurchasesIdentity = (): Promise<void> =>
 
 /** Block purchase/restore unless RevenueCat is logged in as our user. */
 const ensureIdentity = async (): Promise<void> => {
-  if (!configureNow()) throw new PurchaseError(PURCHASES_UNAVAILABLE_MESSAGE);
-  if (!desiredUserId) throw new PurchaseError(IDENTITY_FAILED_MESSAGE);
+  if (!configureNow()) throw new PurchaseError(purchasesUnavailableMessage());
+  if (!desiredUserId) throw new PurchaseError(identityFailedMessage());
   try {
     await serialize(syncIdentity);
     if ((await Purchases.getAppUserID()) !== desiredUserId) throw new Error('identity mismatch');
   } catch {
-    throw new PurchaseError(IDENTITY_FAILED_MESSAGE);
+    throw new PurchaseError(identityFailedMessage());
   }
 };
 
@@ -109,28 +111,28 @@ const mapError = (error: unknown): PurchaseError => {
   const e = error as { code?: string | number } | undefined;
   switch (String(e?.code ?? '')) {
     case '2': // STORE_PROBLEM
-      return new PurchaseError('The store had a problem. Please try again in a moment.');
+      return new PurchaseError(t('purchases.storeProblem'));
     case '3': // PURCHASE_NOT_ALLOWED
-      return new PurchaseError('Purchases are not allowed on this device.');
+      return new PurchaseError(t('purchases.notAllowed'));
     case '4': // PURCHASE_INVALID
-      return new PurchaseError('The purchase could not be completed. You have not been charged.');
+      return new PurchaseError(t('purchases.invalid'));
     case '5': // PRODUCT_NOT_AVAILABLE_FOR_PURCHASE
-      return new PurchaseError('This pass is currently unavailable. Please try again later.');
+      return new PurchaseError(t('purchases.productUnavailable'));
     case '6': // PRODUCT_ALREADY_PURCHASED
-      return new PurchaseError('You already own this. Try Restore purchases.');
+      return new PurchaseError(t('purchases.alreadyOwned'));
     case '7': // RECEIPT_ALREADY_IN_USE
     case '13':
     case '40': // RECEIPT_IN_USE_BY_OTHER_SUBSCRIBER
-      return new PurchaseError('This purchase belongs to another account.');
+      return new PurchaseError(t('purchases.otherAccount'));
     case '15': // OPERATION_ALREADY_IN_PROGRESS
-      return new PurchaseError('A purchase is already in progress.');
+      return new PurchaseError(t('purchases.inProgress'));
     case '10': // NETWORK_ERROR
     case '35': // OFFLINE_CONNECTION_ERROR
-      return new PurchaseError('No connection. Check your internet and try again.');
+      return new PurchaseError(t('purchases.offline'));
     case '20': // PAYMENT_PENDING
-      return new PurchaseError('Your payment is pending. Premium will activate once it completes.');
+      return new PurchaseError(t('purchases.pending'));
     default:
-      return new PurchaseError('Something went wrong. Please try again.');
+      return new PurchaseError(t('errors.generic'));
   }
 };
 
@@ -141,7 +143,7 @@ const isCancelled = (error: unknown): boolean => {
 
 /** Packages of the current offering (store-localised prices). */
 export const getOfferingPackages = async (): Promise<PurchasesPackage[]> => {
-  if (!configureNow()) throw new PurchaseError(PURCHASES_UNAVAILABLE_MESSAGE);
+  if (!configureNow()) throw new PurchaseError(purchasesUnavailableMessage());
   try {
     const offerings = await Purchases.getOfferings();
     return offerings.current?.availablePackages ?? [];

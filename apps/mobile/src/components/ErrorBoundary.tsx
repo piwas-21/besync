@@ -5,6 +5,7 @@
 
 import React, { Component, ErrorInfo, ReactNode } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
+import { t } from '../i18n';
 import { captureMonitoringError } from '../services/monitoring';
 
 interface Props {
@@ -35,17 +36,15 @@ export class ErrorBoundary extends Component<Props, State> {
 
     return (
       <View style={styles.container}>
-        <Text style={styles.title}>Something went wrong</Text>
-        <Text style={styles.message}>
-          We hit an unexpected problem. Please try again.
-        </Text>
+        <Text style={styles.title}>{t('common.somethingWrong')}</Text>
+        <Text style={styles.message}>{t('errorBoundary.body')}</Text>
         <TouchableOpacity
           style={styles.button}
           onPress={this.handleRetry}
           accessibilityRole="button"
-          accessibilityLabel="Try again"
+          accessibilityLabel={t('common.retry')}
         >
-          <Text style={styles.buttonText}>Try again</Text>
+          <Text style={styles.buttonText}>{t('common.retry')}</Text>
         </TouchableOpacity>
       </View>
     );

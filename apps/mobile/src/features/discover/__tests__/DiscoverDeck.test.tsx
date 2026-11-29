@@ -27,7 +27,7 @@ describe('DiscoverDeck story', () => {
 
   it('shows why you two once the public profile has loaded, and hides it without reasons', async () => {
     await renderDeck();
-    expect(await screen.findByText("You're both looking for: Long-term Relationship")).toBeTruthy();
+    expect(await screen.findByText("You're both looking for: Long-term relationship")).toBeTruthy();
     expect(screen.getByText('You both answered "Question a"')).toBeTruthy();
   });
 

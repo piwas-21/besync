@@ -106,7 +106,7 @@ describe('whyYouTwo', () => {
       them,
     );
     expect(reasons.map((r) => r.text)).toEqual([
-      "You're both looking for: Long-term Relationship",
+      "You're both looking for: Long-term relationship",
       "You're both verified",
       'You both answered "Question a"',
       'You both answered "Question b"',

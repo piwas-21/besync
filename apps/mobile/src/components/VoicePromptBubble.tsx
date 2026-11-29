@@ -12,6 +12,7 @@ import React, { useState, useRef, useCallback, useEffect } from 'react';
 import { View, Animated } from 'react-native';
 import { Audio } from 'expo-av';
 import { Icon, PressableScale, Text, useTheme } from '../design';
+import { t } from '../i18n';
 
 interface VoicePromptBubbleProps {
   /** URL to the voice audio file */
@@ -177,7 +178,7 @@ export function VoicePromptBubble({
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
         <PressableScale
           accessibilityRole="button"
-          accessibilityLabel={isPlaying ? 'Pause voice prompt' : 'Play voice prompt'}
+          accessibilityLabel={t(isPlaying ? 'voice.pause' : 'voice.play')}
           hitSlop={space.xs}
           onPress={togglePlayback}
           style={{
