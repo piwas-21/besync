@@ -625,6 +625,15 @@ describe('GdprExportService', () => {
       expect(json).not.toContain('ExponentPushToken');
     });
 
+    it('exports profilePausedAt (T-075)', async () => {
+      const pausedAt = new Date('2026-11-29T10:00:00Z');
+      prisma.user.findUnique.mockResolvedValue({ ...baseUser(), profilePausedAt: pausedAt });
+      expect((await build()).user.profilePausedAt).toEqual(pausedAt);
+
+      prisma.user.findUnique.mockResolvedValue({ ...baseUser(), profilePausedAt: null });
+      expect((await build()).user.profilePausedAt).toBeNull();
+    });
+
     it('says which social sign-ins are linked without exposing the provider ids', async () => {
       const result = await build();
 

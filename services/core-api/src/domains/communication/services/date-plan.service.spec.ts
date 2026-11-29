@@ -257,6 +257,25 @@ describe('propose', () => {
     expect(h.plans.rows).toHaveLength(0);
   });
 
+  it('still proposes between matched users when one has a paused profile (T-075)', async () => {
+    const h = build();
+    free(h, ME, '2026-12-06');
+    free(h, OTHER, '2026-12-06');
+    const findMany = h.prisma.user.findMany as jest.Mock;
+    findMany.mockResolvedValue([
+      { id: ME, accountStatus: 'ACTIVE', profilePausedAt: new Date() },
+      { id: OTHER, accountStatus: 'ACTIVE', profilePausedAt: null },
+    ]);
+
+    const change = await h.service.propose(ME, CONV, dto, NOW);
+
+    expect(change.plan).toMatchObject({ state: 'PROPOSED', proposedBy: ME });
+    expect(findMany.mock.calls[0][0].select).toEqual({
+      id: true,
+      accountStatus: true,
+    });
+  });
+
   it('creates a PROPOSED plan with the Amsterdam start and a date_proposed system message', async () => {
     const h = build();
     free(h, ME, '2026-12-06');

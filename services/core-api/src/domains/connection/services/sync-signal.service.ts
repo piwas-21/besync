@@ -49,6 +49,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { PrismaService } from '../../../common/prisma/prisma.service';
+import { PROFILE_PAUSED } from '../../identity/dto/profile-pause.dto';
 import { MAX_SIGNAL_MESSAGE_LENGTH, MIN_SIGNAL_MESSAGE_LENGTH } from '../dto/sync-signal.dto';
 
 // Limits
@@ -242,6 +243,8 @@ export class SyncSignalService {
         fromUser: {
           accountStatus: 'ACTIVE',
           deletedAt: null,
+          // T-075: a paused sender's pending signals are hidden (not deleted) until they resume
+          profilePausedAt: null,
           // sender blocked the receiver
           blocks: { none: { blockedUserId: userId } },
           // receiver blocked the sender
@@ -310,6 +313,7 @@ export class SyncSignalService {
         emailVerified: true,
         phoneVerified: true,
         createdAt: true,
+        profilePausedAt: true,
       },
     });
 
@@ -319,15 +323,29 @@ export class SyncSignalService {
     if (!sender.emailVerified && !sender.phoneVerified) {
       throw new ForbiddenException(SIGNAL_VERIFICATION_REQUIRED_MESSAGE);
     }
+    // T-075: a paused user must resume before sending anything new.
+    if (sender.profilePausedAt) {
+      throw new ConflictException({
+        statusCode: 409,
+        error: 'Conflict',
+        message: 'Your profile is paused. Resume it to send Sync Signals.',
+        code: PROFILE_PAUSED,
+      });
+    }
 
     const target = await this.prisma.user.findUnique({
       where: { id: requestedReceiverId },
-      select: { id: true, accountStatus: true, deletedAt: true },
+      select: { id: true, accountStatus: true, deletedAt: true, profilePausedAt: true },
     });
 
     // Inactive accounts and blocked pairs (either direction) look the same as a
     // missing user, so a signal can never reveal a block.
-    if (!target || target.accountStatus !== 'ACTIVE' || target.deletedAt) {
+    if (
+      !target ||
+      target.accountStatus !== 'ACTIVE' ||
+      target.deletedAt ||
+      target.profilePausedAt
+    ) {
       throw new NotFoundException('User not found');
     }
 

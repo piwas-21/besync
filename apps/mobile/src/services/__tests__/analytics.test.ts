@@ -223,6 +223,8 @@ describe('runtime whitelist', () => {
       block_submitted: {},
       premium_paywall_viewed: {},
       premium_purchase_succeeded: {},
+      profile_paused: {},
+      profile_resumed: {},
       verification_submitted: { method: ['phone', 'selfie'] },
     } as const satisfies AnalyticsPropertyRules;
     // @ts-expect-error a property-less event cannot list keys
