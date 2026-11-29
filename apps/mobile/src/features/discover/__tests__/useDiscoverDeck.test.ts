@@ -18,7 +18,7 @@ jest.mock('../../../api/profile', () => ({
 jest.mock('../../../services/analytics', () => ({ track: jest.fn() }));
 
 import { useDiscoverDeck } from '../useDiscoverDeck';
-import { feedProfile, publicProfile, yourTurnError } from './fixtures';
+import { feedProfile, pausedError, publicProfile, yourTurnError } from './fixtures';
 
 const feed = (ids: string[], remainingPicks = 5) => ({
   profiles: ids.map((id) => feedProfile(id)),
@@ -120,6 +120,19 @@ describe('useDiscoverDeck', () => {
     expect(outcome).toEqual({ kind: 'yourTurnLimit', count: 6, cap: 6 });
     expect(result.current.current?.id).toBe('1');
     expect(result.current.remainingPicks).toBe(5);
+  });
+
+  it('keeps the card and reports "paused" on a 409 PROFILE_PAUSED (no advance, no pick spent)', async () => {
+    mockLike.mockRejectedValue(pausedError());
+    const { result } = await loaded();
+    let outcome;
+    await act(async () => {
+      outcome = await result.current.like(result.current.current!);
+    });
+    expect(outcome).toEqual({ kind: 'paused' });
+    expect(result.current.current?.id).toBe('1');
+    expect(result.current.remainingPicks).toBe(5);
+    expect(result.current.position).toBe(1);
   });
 
   it('removes the card when the like says the person is gone (404)', async () => {

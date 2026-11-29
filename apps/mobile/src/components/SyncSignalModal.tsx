@@ -12,7 +12,8 @@ import { View } from 'react-native';
 import { Button, Sheet, Text, useTheme } from '../design';
 import { NoteInput } from '../features/discover/NoteInput';
 import { syncSignalApi, RemainingSyncSignals } from '../api/syncSignal';
-import { isYourTurnLimit } from '../api/apiError';
+import { isProfilePaused, isYourTurnLimit } from '../api/apiError';
+import { t } from '../i18n';
 import {
   validateSignalMessage,
   mapSyncSignalError,
@@ -34,18 +35,21 @@ interface SyncSignalModalProps {
   onOpenVerification: () => void;
   /** Called when too many chats wait for your reply (409 YOUR_TURN_LIMIT); the caller shows the limit sheet. */
   onYourTurnLimit?: (limit: { count: number; cap: number }) => void;
+  /** Called on 409 PROFILE_PAUSED (your own profile is paused); the caller shows the resume notice. */
+  onProfilePaused?: () => void;
 }
 
 export const SyncSignalModal: React.FC<SyncSignalModalProps> = ({
   visible,
   onClose,
   targetUserId,
-  targetUserName = 'this person',
+  targetUserName = t('discover.signal.thisPerson'),
   onSent,
   onProfileUnavailable,
   onOpenPremium,
   onOpenVerification,
   onYourTurnLimit,
+  onProfilePaused,
 }) => {
   const { space } = useTheme();
   const [message, setMessage] = useState('');
@@ -88,6 +92,9 @@ export const SyncSignalModal: React.FC<SyncSignalModalProps> = ({
       const limit = isYourTurnLimit(err);
       if (limit && onYourTurnLimit) {
         onYourTurnLimit(limit);
+      } else if (isProfilePaused(err)) {
+        if (onProfilePaused) onProfilePaused();
+        else setErrorInfo({ message: t('pause.notice.text'), action: 'none' });
       } else {
         setErrorInfo(mapSyncSignalError(err, { isPremium: remaining?.isPremium }));
       }
@@ -108,13 +115,13 @@ export const SyncSignalModal: React.FC<SyncSignalModalProps> = ({
   const overLimit = validation.length > MAX_SIGNAL_MESSAGE_LENGTH;
 
   return (
-    <Sheet visible={visible} onClose={onClose} title="Send a Sync Signal" testID="sync-signal-sheet">
+    <Sheet visible={visible} onClose={onClose} title={t('discover.signal.title')} testID="sync-signal-sheet">
       <Text variant="callout" color="textSecondary">
-        Tell {targetUserName} what caught your attention. A thoughtful note goes a long way.
+        {t('discover.signal.intro', { name: targetUserName })}
       </Text>
       {remaining ? (
         <Text variant="label" color="textSecondary" style={{ marginTop: space.xs }}>
-          {remaining.remaining} of {remaining.dailyLimit} left today
+          {t('discover.signal.remaining', { remaining: remaining.remaining, limit: remaining.dailyLimit })}
         </Text>
       ) : null}
 
@@ -123,8 +130,8 @@ export const SyncSignalModal: React.FC<SyncSignalModalProps> = ({
           value={message}
           onChangeText={setMessage}
           onBlur={() => setTouched(true)}
-          accessibilityLabel="Sync Signal message"
-          placeholder={`Why are you reaching out? (at least ${MIN_SIGNAL_MESSAGE_LENGTH} characters)`}
+          accessibilityLabel={t('discover.signal.inputLabel')}
+          placeholder={t('discover.signal.placeholder', { min: MIN_SIGNAL_MESSAGE_LENGTH })}
           lines={4}
           editable={!submitting}
         />
@@ -149,20 +156,20 @@ export const SyncSignalModal: React.FC<SyncSignalModalProps> = ({
           </Text>
           {hasLink ? (
             <Button
-              label={errorInfo.actionLabel ?? 'Continue'}
+              label={errorInfo.actionLabel ?? t('discover.signal.continue')}
               variant="quiet"
               size="sm"
               onPress={handleErrorAction}
             />
           ) : null}
-          {profileGone ? <Button label="Continue" variant="quiet" size="sm" onPress={handleErrorAction} /> : null}
+          {profileGone ? <Button label={t('discover.signal.continue')} variant="quiet" size="sm" onPress={handleErrorAction} /> : null}
         </View>
       ) : null}
 
       <View style={{ marginTop: space.lg }}>
         <Button
-          label="Send"
-          accessibilityLabel="Send Sync Signal"
+          label={t('discover.signal.send')}
+          accessibilityLabel={t('discover.signal.sendLabel')}
           haptic="commit"
           loading={submitting}
           disabled={!validation.valid || profileGone}
@@ -170,7 +177,7 @@ export const SyncSignalModal: React.FC<SyncSignalModalProps> = ({
         />
       </View>
       <View style={{ marginTop: space.xs, alignItems: 'center' }}>
-        <Button label="Cancel" variant="quiet" size="sm" disabled={submitting} onPress={onClose} />
+        <Button label={t('common.cancel')} variant="quiet" size="sm" disabled={submitting} onPress={onClose} />
       </View>
     </Sheet>
   );

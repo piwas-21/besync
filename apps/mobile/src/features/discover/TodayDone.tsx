@@ -1,7 +1,9 @@
 import React from 'react';
 import { View } from 'react-native';
-import { Button, Icon, Text, screenGutter, useTheme } from '../../design';
+import { Button, Card, Icon, Text, screenGutter, useTheme } from '../../design';
 import { useSubscription } from '../../contexts/SubscriptionContext';
+import { t, tp } from '../../i18n';
+import { PauseToggle } from '../pause/PauseToggle';
 
 interface Props {
   /** People per day on this plan (the feed's dailyLimit); 0 when unknown. */
@@ -20,30 +22,36 @@ export function TodayDone({ dailyLimit, remainingPicks, onOpenChats, onOpenPremi
 
   const body =
     remainingPicks > 0
-      ? `You have ${remainingPicks} picks left. New people appear as they join, and a fresh set arrives tomorrow.`
+      ? tp('discover.today.picksLeft', remainingPicks)
       : dailyLimit > 0
-        ? `You have seen today's ${dailyLimit} people. Spend the evening on the conversations you have.`
-        : 'Spend the evening on the conversations you have.';
+        ? t('discover.today.seen', { limit: dailyLimit })
+        : t('discover.today.evening');
 
   return (
     <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: screenGutter }}>
       <Icon name="moon" size={40} color="textSecondary" />
       <Text variant="title2" accessibilityRole="header" style={{ textAlign: 'center', marginTop: space.lg }}>
-        {"That's today's set — new people tomorrow"}
+        {t('discover.today.title')}
       </Text>
       <Text variant="body" color="textSecondary" style={{ textAlign: 'center', marginTop: space.xs }}>
         {body}
       </Text>
       <View style={{ marginTop: space.xl, alignSelf: 'stretch' }}>
-        <Button label="Open your chats" onPress={onOpenChats} />
+        <Button label={t('discover.today.openChats')} onPress={onOpenChats} />
       </View>
       <View style={{ marginTop: space.xs }}>
         <Button
-          label={hasPass ? 'Manage Premium' : 'See Premium'}
+          label={hasPass ? t('discover.today.managePremium') : t('discover.today.seePremium')}
           variant="quiet"
           size="sm"
           onPress={onOpenPremium}
         />
+      </View>
+      {/* The free profile pause: separate from the pass above, which is about Premium only. */}
+      <View style={{ marginTop: space.xl, alignSelf: 'stretch' }}>
+        <Card padding="md">
+          <PauseToggle />
+        </Card>
       </View>
     </View>
   );
