@@ -281,7 +281,8 @@ export class DiscoveryService {
       select: { id: true },
     });
     if (blockAfterUpsert) {
-      await this.prisma.like.delete({ where: { id: ownLike.id } });
+      // deleteMany: a concurrent request may already have removed the row (no P2025 500)
+      await this.prisma.like.deleteMany({ where: { id: ownLike.id } });
       throw new NotFoundException('User not found');
     }
 

@@ -26,7 +26,7 @@ const mockPrisma: any = {
     findMany: jest.fn(),
     upsert: jest.fn(),
     findUnique: jest.fn(),
-    delete: jest.fn(),
+    deleteMany: jest.fn(),
   },
   block: {
     findMany: jest.fn(),
@@ -1042,7 +1042,7 @@ describe('DiscoveryService', () => {
           NotFoundException
         );
 
-        expect(mockPrisma.like.delete).toHaveBeenCalledWith({ where: { id: 'like-1' } });
+        expect(mockPrisma.like.deleteMany).toHaveBeenCalledWith({ where: { id: 'like-1' } });
         expect(mockPrisma.like.findUnique).not.toHaveBeenCalled();
         expect(mockPrisma.$transaction).not.toHaveBeenCalled();
         expect(mockPrisma.match.upsert).not.toHaveBeenCalled();
@@ -1062,7 +1062,7 @@ describe('DiscoveryService', () => {
 
         await service.likeProfile('user-me', 'user-target');
 
-        expect(mockPrisma.like.delete).not.toHaveBeenCalled();
+        expect(mockPrisma.like.deleteMany).not.toHaveBeenCalled();
       });
 
       it('upserts the match and re-checks the block inside one transaction', async () => {

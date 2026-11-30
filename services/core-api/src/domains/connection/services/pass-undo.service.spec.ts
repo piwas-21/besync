@@ -161,14 +161,21 @@ describe('PassUndoService', () => {
     });
 
     it('uses the feed like exclusion: only likes since the start of today count (T-171)', async () => {
-      await service.record(ME, ALICE);
-      await service.undo(ME);
+      jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate'] });
+      try {
+        const now = new Date('2026-11-30T15:00:00');
+        jest.setSystemTime(now);
+        await service.record(ME, ALICE);
+        await service.undo(ME);
 
-      expect(prisma.like.findFirst.mock.calls[0][0].where).toEqual(
-        activeLikeWhere(ME, new Date(), ALICE)
-      );
-      const where = prisma.like.findFirst.mock.calls[0][0].where;
-      expect(where.createdAt.gte).toEqual(likeExclusionStart(new Date()));
+        expect(prisma.like.findFirst.mock.calls[0][0].where).toEqual(
+          activeLikeWhere(ME, now, ALICE)
+        );
+        const where = prisma.like.findFirst.mock.calls[0][0].where;
+        expect(where.createdAt.gte).toEqual(likeExclusionStart(now));
+      } finally {
+        jest.useRealTimers();
+      }
     });
 
     it('a like created before today does not block undo (no like row in the window)', async () => {
