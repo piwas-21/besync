@@ -43,7 +43,7 @@ describe('whyYouTwo details (T-117)', () => {
       'Family plans in common: Wants kids',
       'You both look for Kindness and Humour',
       'You both speak Dutch and English',
-      'Same on smoking: Non-smoker',
+      "You both don't smoke",
     ]);
   });
 
@@ -150,7 +150,7 @@ describe('pickSharedChip', () => {
   it('should_fall_back_to_family_plans_then_to_the_first_language', () => {
     expect(chipFor({ kidsWants: 'WANTS', languages: ['nl'] }, { kidsWants: 'WANTS', languages: ['nl'] })).toEqual({
       emoji: null,
-      label: 'Wants kids',
+      label: 'Both: Wants kids',
       accessibilityLabel: 'Family plans in common: Wants kids',
     });
     expect(chipFor({ languages: ['en', 'nl'] }, { languages: ['nl', 'en'] })).toEqual({
@@ -166,5 +166,27 @@ describe('pickSharedChip', () => {
     ).toBeNull();
     expect(chipFor({ interests: ['hiking'] }, { interests: ['yoga'] })).toBeNull();
     expect(pickSharedChip([])).toBeNull();
+  });
+});
+
+describe('whyYouTwo polish (T-162)', () => {
+  it('should_say_it_is_shared_on_the_family_plans_chip_label', () => {
+    const shared = { kidsWants: 'OPEN' };
+    expect(whyYouTwo(me(shared), them(shared))[0].chip?.label).toBe('Both: Open to kids');
+  });
+
+  it.each([
+    ['NEVER', "You both don't smoke"],
+    ['SOCIALLY', 'You both smoke socially'],
+    ['REGULARLY', 'You both smoke'],
+    ['TRYING_TO_QUIT', 'You are both trying to quit smoking'],
+  ])('should_use_a_natural_sentence_for_shared_smoking_%s', (value, text) => {
+    expect(texts(me({ smoking: value }), them({ smoking: value }))).toEqual([text]);
+  });
+
+  it('should_compare_interest_keys_case_insensitively', () => {
+    const reasons = whyYouTwo(me({ interests: ['Hiking', 'YOGA'] }), them({ interests: ['hiking', 'Yoga'] }));
+    expect(reasons.map((r) => r.text)).toEqual(['You both like Hiking and Yoga']);
+    expect(reasons[0].chip?.label).toBe('Hiking');
   });
 });
