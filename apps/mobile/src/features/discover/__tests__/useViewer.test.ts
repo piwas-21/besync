@@ -52,4 +52,26 @@ describe('useViewer', () => {
     unmount();
     expect(mockUnsubscribe).toHaveBeenCalled();
   });
+
+  it('should_expose_only_the_compared_detail_fields_from_the_same_fetch', async () => {
+    mockGetMyProfile.mockResolvedValue({
+      ...withScore(40),
+      kidsWants: 'WANTS',
+      smoking: null,
+      interests: ['hiking'],
+      lookingFor: ['kindness'],
+      languages: ['nl'],
+      religion: 'OTHER',
+      starSign: 'LEO',
+    });
+    const { result } = renderHook(() => useViewer());
+    await waitFor(() => expect(result.current.context).not.toBeNull());
+    expect(result.current.context?.details).toEqual({
+      kidsWants: 'WANTS',
+      interests: ['hiking'],
+      lookingFor: ['kindness'],
+      languages: ['nl'],
+    });
+    expect(mockGetMyProfile).toHaveBeenCalledTimes(1);
+  });
 });

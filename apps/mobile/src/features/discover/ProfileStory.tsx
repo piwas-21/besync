@@ -14,7 +14,7 @@ import { WhyYouTwoCard } from './WhyYouTwoCard';
 import { buildDetailsView } from '../profileDetails/display/detailsModel';
 import { AboutMeSection, InterestsSection, LocationLines, WordsSection } from '../profileDetails/display/DetailSections';
 import { buildFacts, buildStoryItems, type StoryItem, type StoryProfile } from './storyModel';
-import type { WhyReason } from './whyYouTwo';
+import { pickSharedChip, type WhyReason } from './whyYouTwo';
 
 export interface StoryActions {
   onPass: () => void;
@@ -70,6 +70,7 @@ export function ProfileStory({
   const items = useMemo(() => buildStoryItems(profile), [profile]);
   const facts = useMemo(() => buildFacts(profile), [profile]);
   const view = useMemo(() => buildDetailsView(profile.details, profile.distanceKm), [profile]);
+  const sharedChip = useMemo(() => pickSharedChip(reasons), [reasons]);
   const name = profile.displayName;
   const first = profile.photos[0];
 
@@ -136,6 +137,7 @@ export function ProfileStory({
         <StoryHero
           profile={profile}
           height={Math.round(height * HERO_HEIGHT_RATIO)}
+          sharedChip={sharedChip}
           onLikePhoto={first && onLikeTarget ? photoTarget(first, t('discover.story.photoLabel', { name, position: 1 })) : undefined}
         />
         <View style={{ paddingHorizontal: screenGutter, paddingTop: space.lg }}>

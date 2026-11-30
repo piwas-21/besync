@@ -9,7 +9,19 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigation } from '@react-navigation/native';
 import { useAuth } from '../../contexts/AuthContext';
 import { profileApi, type CompletenessData, type Profile } from '../../api/profile';
+import type { PublicProfileDetails } from '../profileDetails/types';
 import type { WhyMe } from './whyYouTwo';
+
+/** Only the fields "Why you two" compares (T-117 D1); null columns are left out. */
+function compareDetails(profile: Profile): PublicProfileDetails {
+  return {
+    ...(profile.kidsWants ? { kidsWants: profile.kidsWants } : {}),
+    ...(profile.smoking ? { smoking: profile.smoking } : {}),
+    interests: profile.interests ?? [],
+    lookingFor: profile.lookingFor ?? [],
+    languages: profile.languages ?? [],
+  };
+}
 
 export interface Viewer {
   context: WhyMe | null;
@@ -58,6 +70,7 @@ export function useViewer(): Viewer {
             datingMode: mine.datingMode ?? null,
             verified,
             promptQuestionIds: (mine.prompts ?? []).map((p) => p.prompt.id),
+            details: compareDetails(mine),
           }
         : null,
       completeness: mine?.completeness ?? null,
