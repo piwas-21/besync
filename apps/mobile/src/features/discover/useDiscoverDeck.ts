@@ -15,7 +15,7 @@ import {
   type LikeContent,
 } from '../../api/discover';
 import { profileApi, type PublicProfile } from '../../api/profile';
-import { getApiErrorCode, isProfilePaused, isYourTurnLimit } from '../../api/apiError';
+import { getApiErrorCode, isDailyLikesReached, isProfilePaused, isYourTurnLimit } from '../../api/apiError';
 import { track } from '../../services/analytics';
 import { subscribeUserBlocked } from '../../services/safetyEvents';
 
@@ -53,6 +53,8 @@ type DeckAction =
     }
   | { type: 'advance'; id: string; spentPick: boolean }
   | { type: 'remove'; id: string }
+  /** The server says today's picks are used up (429 DAILY_LIKES_REACHED): the deck is done (T-197). */
+  | { type: 'limitReached' }
   /** Put a passed card back on top (T-120). A card already in the queue is moved, not duplicated. */
   | { type: 'restore'; profile: DiscoveryProfile };
 
@@ -91,6 +93,9 @@ function reducer(state: DeckState, action: DeckAction): DeckState {
       };
     case 'remove':
       return { ...state, queue: state.queue.filter((p) => p.id !== action.id) };
+    case 'limitReached':
+      // Zero picks and no restored card on top: `done` is true, so the "That's today's set" state shows.
+      return { ...state, remainingPicks: 0, restoredId: null };
     case 'restore': {
       const others = state.queue.filter((p) => p.id !== action.profile.id);
       const wasQueued = others.length !== state.queue.length;
@@ -110,6 +115,8 @@ export type LikeOutcome =
   | { kind: 'yourTurnLimit'; count: number; cap: number }
   /** 409 PROFILE_PAUSED: your own profile is paused; the card stays where it is. */
   | { kind: 'paused' }
+  /** 429 DAILY_LIKES_REACHED: no picks left today; the deck is now done (T-197). */
+  | { kind: 'dailyLimit' }
   | { kind: 'unavailable' }
   | { kind: 'failed' };
 
@@ -297,6 +304,11 @@ export function useDiscoverDeck({ filters, ready = true }: DeckOptions = {}) {
       const limit = isYourTurnLimit(err);
       if (limit) return { kind: 'yourTurnLimit', ...limit };
       if (isProfilePaused(err)) return { kind: 'paused' };
+      if (isDailyLikesReached(err)) {
+        // The server's count wins over ours (another device, an older feed): show "today's set".
+        if (mounted.current) dispatch({ type: 'limitReached' });
+        return { kind: 'dailyLimit' };
+      }
       if (statusOf(err) === 404) {
         if (mounted.current) dispatch({ type: 'remove', id: profile.id });
         return { kind: 'unavailable' };

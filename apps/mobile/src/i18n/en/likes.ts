@@ -30,5 +30,7 @@ export const likes = {
   'likes.paused': 'Your profile is paused. Resume it in Settings to like someone.',
   'likes.unavailable': 'This person is no longer available.',
   'likes.failed': 'Could not send your like. Please try again.',
+  'likes.dailyLimit': "You've used today's likes. They refresh tomorrow.",
+  'likes.showingLatest': 'Showing the latest {count}',
   'likes.passFailed': 'Could not hide this person. Please try again.',
 } as const;

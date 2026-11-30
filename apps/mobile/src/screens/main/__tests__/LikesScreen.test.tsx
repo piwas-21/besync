@@ -213,6 +213,41 @@ describe('LikesScreen with a pass', () => {
     expect(screen.getByText('Sam, 31')).toBeTruthy();
   });
 
+  it('shows the daily-likes toast on 429 DAILY_LIKES_REACHED and keeps the row (T-197)', async () => {
+    mockLike.mockRejectedValue(apiError(429, { code: 'DAILY_LIKES_REACHED', dailyLimit: 10 }));
+    await renderScreen();
+    await screen.findByText('Sam, 31');
+    await act(async () => {
+      fireEvent.press(screen.getByRole('button', { name: 'Like Sam back' }));
+    });
+    expect(screen.getByText("You've used today's likes. They refresh tomorrow.")).toBeTruthy();
+    expect(screen.queryByText('Could not send your like. Please try again.')).toBeNull();
+    expect(screen.getByText('Sam, 31')).toBeTruthy();
+  });
+
+  it('says "Showing the latest 2" under a capped list (T-197)', async () => {
+    mockGetSummary.mockImplementation(async () => ({ ...PREMIUM_SUMMARY, count: 140, truncated: true }));
+    await renderScreen();
+    await screen.findByText('Sam, 31');
+    expect(screen.getByTestId('likes-truncated')).toHaveTextContent('Showing the latest 2');
+  });
+
+  it('says it in Dutch too', async () => {
+    setLocaleForTests('nl');
+    mockGetSummary.mockImplementation(async () => ({ ...PREMIUM_SUMMARY, count: 140, truncated: true }));
+    await renderScreen();
+    await screen.findByText('Sam, 31');
+    expect(screen.getByTestId('likes-truncated')).toHaveTextContent('Je ziet de laatste 2');
+  });
+
+  it('shows no "latest" line when the list holds everyone', async () => {
+    mockGetSummary.mockImplementation(async () => ({ ...PREMIUM_SUMMARY, truncated: false }));
+    await renderScreen();
+    await screen.findByText('Sam, 31');
+    expect(screen.queryByTestId('likes-truncated')).toBeNull();
+    expect(screen.queryByText(/Showing the latest/)).toBeNull();
+  });
+
   it('"Not for me" dismisses the like (not a pass), removes the row and refreshes the badge count', async () => {
     await renderScreen();
     await screen.findByText('Noor, 31');
@@ -264,6 +299,18 @@ describe('LikesScreen without a pass', () => {
     expect(screen.queryByRole('button', { name: /Like .* back/ })).toBeNull();
     expect(mockGetReceived).not.toHaveBeenCalled();
     expect(mockGetProfile).not.toHaveBeenCalled();
+  });
+
+  it('says "Showing the latest 3" when the server capped the list, and not otherwise (T-197)', async () => {
+    mockGetSummary.mockResolvedValue({ ...FREE_SUMMARY, count: 130, truncated: true });
+    await renderScreen();
+    expect(screen.getByTestId('likes-truncated')).toHaveTextContent('Showing the latest 3');
+    expect(screen.getByText('130 people liked you')).toBeTruthy();
+  });
+
+  it('shows no "latest" line without the flag (older server) or when it is false', async () => {
+    await renderScreen();
+    expect(screen.queryByTestId('likes-truncated')).toBeNull();
   });
 
   it('uses the singular for one like', async () => {

@@ -60,6 +60,9 @@ export const LikesScreen: React.FC = () => {
         case 'paused':
           toast.show({ message: t('likes.paused') });
           return;
+        case 'dailyLimit':
+          toast.show({ message: t('likes.dailyLimit') });
+          return;
         case 'unavailable':
           toast.show({ message: t('likes.unavailable') });
           return;
@@ -128,6 +131,7 @@ export const LikesScreen: React.FC = () => {
           count={summary?.count ?? 0}
           items={summary?.items ?? []}
           myProfile={myProfile}
+          truncated={summary?.truncated === true}
           onSeePasses={seePasses}
         />
       );
@@ -140,6 +144,18 @@ export const LikesScreen: React.FC = () => {
         extraData={{ myProfile, busyIds }}
         contentContainerStyle={{ paddingTop: space.md, paddingBottom: space.x4 }}
         ListEmptyComponent={<EmptyState title={t('likes.empty.title')} body={t('likes.empty.body')} />}
+        ListFooterComponent={
+          summary?.truncated === true && likes.length > 0 ? (
+            <Text
+              variant="callout"
+              color="textSecondary"
+              style={{ marginHorizontal: space.lg, marginTop: space.md, textAlign: 'center' }}
+              testID="likes-truncated"
+            >
+              {t('likes.showingLatest', { count: likes.length })}
+            </Text>
+          ) : null
+        }
       />
     );
   };

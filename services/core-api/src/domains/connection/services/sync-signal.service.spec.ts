@@ -703,6 +703,76 @@ describe('SyncSignalService', () => {
     });
   });
 
+  describe('the sender day (T-197)', () => {
+    const message = 'Your travel photos are amazing!';
+    const NZ = { ...activeUser, timezone: 'Pacific/Auckland' };
+
+    afterEach(() => jest.useRealTimers());
+
+    function at(iso: string) {
+      jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate'] });
+      jest.setSystemTime(new Date(iso));
+    }
+    const sentTodayWhere = () =>
+      mockPrismaService.syncSignal.count.mock.calls
+        .map((c) => c[0].where)
+        .find((w: Record<string, unknown>) => 'fromUserId' in w);
+
+    it('counts signals since the start of the sender day in their timezone', async () => {
+      // 23:30 UTC on the 30th is 12:30 on 1 December in Auckland (UTC+13)
+      at('2026-11-30T23:30:00Z');
+      mockSendHappyPath();
+      mockUsers(NZ);
+
+      await service.sendSignal(SENDER_ID, RECEIVER_ID, message);
+
+      expect(sentTodayWhere().createdAt.gte).toEqual(new Date('2026-11-30T11:00:00Z'));
+    });
+
+    it('is the UTC day when the sender has no timezone', async () => {
+      at('2026-11-30T23:30:00Z');
+      mockSendHappyPath();
+
+      await service.sendSignal(SENDER_ID, RECEIVER_ID, message);
+
+      expect(sentTodayWhere().createdAt.gte).toEqual(new Date('2026-11-30T00:00:00Z'));
+    });
+
+    it('still answers 429 at its own limit (1 free, 5 Premium) in the sender day', async () => {
+      at('2026-11-30T23:30:00Z');
+      mockSendHappyPath({ sentToday: 1 });
+      mockUsers(NZ);
+
+      await expectStatus(service.sendSignal(SENDER_ID, RECEIVER_ID, message, false), 429);
+      expect(mockPrismaService.syncSignal.create).not.toHaveBeenCalled();
+
+      mockSendHappyPath({ sentToday: 5 });
+      mockUsers(NZ);
+      await expectStatus(service.sendSignal(SENDER_ID, RECEIVER_ID, message, true), 429);
+    });
+
+    it('creates no Like row, so it spends none of the daily like picks (and cannot raise them)', async () => {
+      mockSendHappyPath();
+
+      await expect(service.sendSignal(SENDER_ID, RECEIVER_ID, message)).resolves.toMatchObject({
+        success: true,
+      });
+
+      // the Prisma double has no like model: any Like write would have thrown
+      expect(mockPrismaService).not.toHaveProperty('like');
+    });
+
+    it('getRemainingSignals counts from the same sender day', async () => {
+      at('2026-11-30T23:30:00Z');
+      mockPrismaService.user.findUnique.mockResolvedValue({ timezone: 'Pacific/Auckland' });
+      mockPrismaService.syncSignal.count.mockResolvedValue(0);
+
+      await service.getRemainingSignals(SENDER_ID, false);
+
+      expect(sentTodayWhere().createdAt.gte).toEqual(new Date('2026-11-30T11:00:00Z'));
+    });
+  });
+
   describe('getRemainingSignals', () => {
     const userId = 'user-123';
 

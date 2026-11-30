@@ -17,6 +17,7 @@ import { AuthController } from './controllers/auth.controller';
 import { ProfileController } from './controllers/profile.controller';
 import { ProfileSensitiveController } from './controllers/profile-sensitive.controller';
 import { ProfilePauseController } from './controllers/profile-pause.controller';
+import { UserTimezoneController } from './controllers/user-timezone.controller';
 import { PhoneController } from './controllers/phone.controller';
 import { SoulVerificationController } from './controllers/soul-verification.controller';
 import { GdprController } from './controllers/gdpr.controller';
@@ -28,6 +29,7 @@ import { UserService } from './services/user.service';
 import { ProfileService } from './services/profile.service';
 import { SensitiveProfileService } from './services/sensitive-profile.service';
 import { ProfilePauseService } from './services/profile-pause.service';
+import { UserTimezoneService } from './services/user-timezone.service';
 import { SoulIdService } from './services/soul-id.service';
 import { EmailService } from './services/email.service';
 import { PhoneService } from './services/phone.service';
@@ -73,6 +75,7 @@ import { assertJwtSecret, parseDurationSeconds, DEFAULT_ACCESS_TTL } from './con
     ProfileController,
     ProfileSensitiveController,
     ProfilePauseController,
+    UserTimezoneController,
     PhoneController,
     SoulVerificationController,
     GdprController,
@@ -85,6 +88,7 @@ import { assertJwtSecret, parseDurationSeconds, DEFAULT_ACCESS_TTL } from './con
     ProfileService,
     SensitiveProfileService,
     ProfilePauseService,
+    UserTimezoneService,
     SoulIdService,
     EmailService,
     PhoneService,

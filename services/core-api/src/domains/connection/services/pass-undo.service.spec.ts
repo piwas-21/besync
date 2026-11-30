@@ -7,7 +7,8 @@
 
 import { NotFoundException } from '@nestjs/common';
 import { PassUndoService } from './pass-undo.service';
-import { activeLikeWhere, likeExclusionStart } from './like-exclusion';
+import { activeLikeWhere } from './like-exclusion';
+import { startOfUserDay } from '../../../common/time/user-day';
 import { RecordStoreService } from '../../../common/redis/record-store.service';
 
 const ME = '11111111-1111-4111-8111-111111111111';
@@ -33,6 +34,7 @@ const aliceRow = {
 
 const prisma = {
   profile: { findFirst: jest.fn(), findUnique: jest.fn() },
+  user: { findUnique: jest.fn() },
   block: { findFirst: jest.fn() },
   report: { findFirst: jest.fn() },
   like: { findFirst: jest.fn() },
@@ -46,6 +48,7 @@ describe('PassUndoService', () => {
     jest.resetAllMocks();
     prisma.profile.findFirst.mockResolvedValue(aliceRow);
     prisma.profile.findUnique.mockResolvedValue({ latitude: 52.0, longitude: 5.0 });
+    prisma.user.findUnique.mockResolvedValue({ timezone: null });
     for (const model of [prisma.block, prisma.report, prisma.like, prisma.match]) {
       model.findFirst.mockResolvedValue(null);
     }
@@ -163,16 +166,39 @@ describe('PassUndoService', () => {
     it('uses the feed like exclusion: only likes since the start of today count (T-171)', async () => {
       jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate'] });
       try {
-        const now = new Date('2026-11-30T15:00:00');
+        const now = new Date('2026-11-30T15:00:00Z');
         jest.setSystemTime(now);
         await service.record(ME, ALICE);
         await service.undo(ME);
 
+        const start = startOfUserDay(now, null);
         expect(prisma.like.findFirst.mock.calls[0][0].where).toEqual(
-          activeLikeWhere(ME, now, ALICE)
+          activeLikeWhere(ME, start, ALICE)
         );
-        const where = prisma.like.findFirst.mock.calls[0][0].where;
-        expect(where.createdAt.gte).toEqual(likeExclusionStart(now));
+        expect(prisma.like.findFirst.mock.calls[0][0].where.createdAt.gte).toEqual(
+          new Date('2026-11-30T00:00:00Z')
+        );
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
+    it("uses the viewer's own day, not the server's (T-197)", async () => {
+      jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate'] });
+      try {
+        // 23:30 UTC on the 30th is already 12:30 on 1 December in Auckland (UTC+13)
+        jest.setSystemTime(new Date('2026-11-30T23:30:00Z'));
+        prisma.user.findUnique.mockResolvedValue({ timezone: 'Pacific/Auckland' });
+        await service.record(ME, ALICE);
+        await service.undo(ME);
+
+        expect(prisma.user.findUnique).toHaveBeenCalledWith({
+          where: { id: ME },
+          select: { timezone: true },
+        });
+        expect(prisma.like.findFirst.mock.calls[0][0].where.createdAt.gte).toEqual(
+          new Date('2026-11-30T11:00:00Z')
+        );
       } finally {
         jest.useRealTimers();
       }

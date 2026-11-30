@@ -18,6 +18,7 @@ jest.mock('../../api/auth', () => ({
   },
 }));
 jest.mock('../../api/sessionEvents', () => ({ onSessionEnded: () => () => undefined }));
+jest.mock('../../services/timezoneSync', () => ({ syncDeviceTimezone: jest.fn(() => Promise.resolve()) }));
 jest.mock('../../services/chatSocket', () => ({ disconnectChatSocket: jest.fn() }));
 jest.mock('../../services/monitoring', () => ({
   setMonitoringUser: jest.fn(),

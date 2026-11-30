@@ -27,7 +27,17 @@ import {
 import { PROFILE_PAUSED } from '../../identity/dto/profile-pause.dto';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 import { LIKES_LIST_LIMIT } from '../connection.constants';
-import { activeLikeWhere } from './like-exclusion';
+import {
+  DEFAULT_DAILY_PICKS,
+  PREMIUM_DAILY_PICKS,
+  assertWithinDailyLikes,
+  dailyLikeLimit,
+  loadUserDayStart,
+  lockUserLikes,
+  remainingPicks as picksLeft,
+  todaysLikedUserIds,
+} from './daily-likes';
+import { startOfUserDay } from '../../../common/time/user-day';
 import type { LikeTargetType } from '../dto/discovery.dto';
 import { pickOpeningContext, type OpeningContext } from './like-opening-context';
 import { NotificationsService } from '../../notifications/services/notifications.service';
@@ -71,8 +81,7 @@ export interface LikeResult {
   openingContext?: OpeningContext;
 }
 
-export const DEFAULT_DAILY_PICKS = 10;
-export const PREMIUM_DAILY_PICKS = 25;
+export { DEFAULT_DAILY_PICKS, PREMIUM_DAILY_PICKS };
 const DISCOVERY_PAGE_SIZE = 10;
 
 export interface DiscoveryResult {
@@ -104,13 +113,16 @@ export class DiscoveryService {
     isPremium: boolean = false,
     query: DiscoveryFeedQuery = {}
   ): Promise<DiscoveryResult> {
-    const dailyLimit = isPremium ? PREMIUM_DAILY_PICKS : DEFAULT_DAILY_PICKS;
+    const dailyLimit = dailyLikeLimit(isPremium);
+
+    // "Today" is the user's own day (their timezone, else UTC): the same day the like check uses
+    const dayStart = await loadUserDayStart(this.prisma, userId);
 
     // Get IDs to exclude: self, blocked, reported, already liked
     const [blockedIds, reportedIds, likedIds, viewerPosition, dealbreakers] = await Promise.all([
       this.getBlockedUserIds(userId),
       this.getReportedUserIds(userId),
-      this.getLikedUserIds(userId),
+      todaysLikedUserIds(this.prisma, userId, dayStart),
       this.prisma.profile.findUnique({
         where: { userId },
         select: { latitude: true, longitude: true },
@@ -164,7 +176,7 @@ export class DiscoveryService {
     }
     const discoveryProfiles = matched.slice(0, DISCOVERY_PAGE_SIZE);
 
-    const remainingPicks = Math.max(0, dailyLimit - likedIds.length);
+    const remainingPicks = picksLeft(dailyLimit, likedIds.length);
 
     this.logger.log(
       `Discovery feed for ${userId}: ${discoveryProfiles.length} profiles, ${remainingPicks}/${dailyLimit} picks remaining`
@@ -184,7 +196,8 @@ export class DiscoveryService {
   async likeProfile(
     rawFromUserId: string,
     rawToUserId: string,
-    content: LikeContent = {}
+    content: LikeContent = {},
+    isPremium: boolean = false
   ): Promise<LikeResult> {
     // UUIDs are case-insensitive in Postgres: "ABC-..." and "abc-..." are the same
     // user. Compare and key everything on the lowercase form so the self check (and
@@ -197,7 +210,7 @@ export class DiscoveryService {
     }
 
     // T-075: a paused user browses but must resume before liking anyone new.
-    await this.assertSenderNotPaused(fromUserId);
+    const sender = await this.assertSenderNotPaused(fromUserId);
 
     // Check if the target user exists
     const targetUser = await this.prisma.user.findUnique({
@@ -241,6 +254,8 @@ export class DiscoveryService {
     // A repeated like is a fresh like: all content fields are overwritten (null when absent)
     // and createdAt restarts, so an old target or note never resurfaces.
     const now = new Date();
+    const dayStart = startOfUserDay(now, sender.timezone);
+    const dailyLimit = dailyLikeLimit(isPremium);
     const contentFields = {
       targetType: target?.type ?? null,
       targetId: target?.id ?? null,
@@ -249,21 +264,31 @@ export class DiscoveryService {
       createdAt: now,
     };
 
-    const ownLike = await this.prisma.like.upsert({
-      where: {
-        fromUserId_toUserId: {
+    // Daily allowance (T-197): the count and the write share one transaction under a per-user
+    // advisory lock, so parallel likes queue up and cannot slip past the limit. A refusal
+    // throws before the upsert: nothing is written or refreshed. `isPremium` is the server's
+    // own subscription check (JWT strategy), never a request field.
+    const ownLike = await this.prisma.$transaction(async (tx) => {
+      await lockUserLikes(tx, fromUserId);
+      const likedToday = await todaysLikedUserIds(tx, fromUserId, dayStart);
+      assertWithinDailyLikes(likedToday, toUserId, dailyLimit);
+
+      return tx.like.upsert({
+        where: {
+          fromUserId_toUserId: {
+            fromUserId,
+            toUserId,
+          },
+        },
+        // dismissedAt: null - a fresh like from the same sender is a new like (T-119)
+        update: { expiresAt, dismissedAt: null, ...contentFields },
+        create: {
           fromUserId,
           toUserId,
+          expiresAt,
+          ...contentFields,
         },
-      },
-      // dismissedAt: null - a fresh like from the same sender is a new like (T-119)
-      update: { expiresAt, dismissedAt: null, ...contentFields },
-      create: {
-        fromUserId,
-        toUserId,
-        expiresAt,
-        ...contentFields,
-      },
+      });
     });
 
     // Like/block race (T-191): a block may have committed between the check above and
@@ -475,10 +500,11 @@ export class DiscoveryService {
     return { type: targetType, id: targetId };
   }
 
-  private async assertSenderNotPaused(userId: string): Promise<void> {
+  /** Refuses a paused sender; returns the sender's timezone (null = UTC day) for the allowance. */
+  private async assertSenderNotPaused(userId: string): Promise<{ timezone: string | null }> {
     const sender = await this.prisma.user.findUnique({
       where: { id: userId },
-      select: { profilePausedAt: true },
+      select: { profilePausedAt: true, timezone: true },
     });
     if (sender?.profilePausedAt) {
       throw new ConflictException({
@@ -488,6 +514,7 @@ export class DiscoveryService {
         code: PROFILE_PAUSED,
       });
     }
+    return { timezone: sender?.timezone ?? null };
   }
 
   /** List cut at the cap; no paging yet. No user id in the log. */
@@ -538,13 +565,5 @@ export class DiscoveryService {
       select: { reportedId: true },
     });
     return reports.map((r) => r.reportedId);
-  }
-
-  private async getLikedUserIds(userId: string): Promise<string[]> {
-    const likes = await this.prisma.like.findMany({
-      where: activeLikeWhere(userId),
-      select: { toUserId: true },
-    });
-    return likes.map((l) => l.toUserId);
   }
 }

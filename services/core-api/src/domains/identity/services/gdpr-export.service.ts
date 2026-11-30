@@ -212,6 +212,8 @@ export class GdprExportService {
         lastLoginAt: user.lastLoginAt,
         // T-075: when the profile pause started (null = visible)
         profilePausedAt: user.profilePausedAt,
+        // T-197: the device timezone the user's day is computed in
+        timezone: user.timezone ?? null,
       },
       // Verification STATUS only: never the selfie image or the Soul ID token
       verification: {
