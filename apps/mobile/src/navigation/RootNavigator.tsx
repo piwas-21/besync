@@ -14,6 +14,8 @@ import { AuthStack } from './AuthStack';
 import { MainTabs } from './MainTabs';
 import { VaultScreen } from '../screens/main/VaultScreen';
 import { EditProfileScreen } from '../screens/main/EditProfileScreen';
+import { DetailsEditScreen } from '../screens/main/DetailsEditScreen';
+import { SensitiveDetailsScreen } from '../screens/main/SensitiveDetailsScreen';
 import { EditPromptsScreen } from '../screens/main/EditPromptsScreen';
 import { ChatThreadScreen } from '../screens/main/ChatThreadScreen';
 import { SettingsScreen } from '../screens/main/SettingsScreen';
@@ -106,6 +108,12 @@ export const RootNavigator: React.FC = () => {
                 component={EditProfileScreen}
                 options={{ headerShown: false, presentation: 'modal' }}
               />
+              <Stack.Screen
+                name="DetailsEdit"
+                component={DetailsEditScreen}
+                options={{ headerShown: false, presentation: 'modal' }}
+              />
+              <Stack.Screen name="SensitiveDetails" component={SensitiveDetailsScreen} options={{ headerShown: false }} />
               <Stack.Screen
                 name="EditPrompts"
                 component={EditPromptsScreen}

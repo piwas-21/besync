@@ -1,0 +1,158 @@
+import { BUNDLED_PROFILE_OPTIONS } from '../../bundledOptions';
+import { readApiMessages } from '../apiMessages';
+import {
+  buildDetailsPatch,
+  clampCodePoints,
+  EMPTY_DETAILS_FORM,
+  formFromProfile,
+  parseHeight,
+  toggleWithLimit,
+  type DetailsForm,
+} from '../detailsForm';
+import { buildOnboardingPatch } from '../onboardingDetails';
+
+const range = BUNDLED_PROFILE_OPTIONS.limits.heightCm;
+const base: DetailsForm = {
+  ...EMPTY_DETAILS_FORM,
+  heightCm: '180',
+  jobTitle: 'Designer',
+  exercise: 'ACTIVE',
+  interests: ['hiking', 'cooking'],
+};
+
+describe('parseHeight', () => {
+  it('accepts whole numbers in range and "" as clear', () => {
+    expect(parseHeight('178', range)).toEqual({ ok: true, value: 178 });
+    expect(parseHeight(' 100 ', range)).toEqual({ ok: true, value: 100 });
+    expect(parseHeight('', range)).toEqual({ ok: true, value: null });
+  });
+
+  it.each(['99', '251', '1.8', 'abc', '-170', '17 8', '0178'])('rejects %p', (text) => {
+    expect(parseHeight(text, range)).toEqual({ ok: false });
+  });
+});
+
+describe('buildDetailsPatch', () => {
+  it('is empty when nothing changed', () => {
+    expect(buildDetailsPatch(base, { ...base }, range)).toEqual({ ok: true, patch: {} });
+  });
+
+  it('contains only the changed keys, the height as a number', () => {
+    const result = buildDetailsPatch(base, { ...base, heightCm: '181', drinking: 'SOCIALLY' }, range);
+    expect(result).toEqual({ ok: true, patch: { heightCm: 181, drinking: 'SOCIALLY' } });
+    expect(typeof (result.ok && result.patch.heightCm)).toBe('number');
+  });
+
+  it('clears scalars with null and lists with []', () => {
+    const result = buildDetailsPatch(
+      base,
+      { ...base, heightCm: '', jobTitle: '   ', exercise: null, interests: [] },
+      range,
+    );
+    expect(result).toEqual({ ok: true, patch: { heightCm: null, jobTitle: null, exercise: null, interests: [] } });
+  });
+
+  it('trims text and ignores a pure whitespace difference', () => {
+    expect(buildDetailsPatch(base, { ...base, jobTitle: '  Designer ' }, range)).toEqual({ ok: true, patch: {} });
+    expect(buildDetailsPatch(base, { ...base, jobTitle: ' Chef ' }, range)).toEqual({
+      ok: true,
+      patch: { jobTitle: 'Chef' },
+    });
+  });
+
+  it('treats a reordered list as unchanged and a different list as changed', () => {
+    expect(buildDetailsPatch(base, { ...base, interests: ['cooking', 'hiking'] }, range)).toEqual({ ok: true, patch: {} });
+    expect(buildDetailsPatch(base, { ...base, interests: ['cooking', 'yoga'] }, range)).toEqual({
+      ok: true,
+      patch: { interests: ['cooking', 'yoga'] },
+    });
+  });
+
+  it('refuses an invalid height and never builds a patch from it', () => {
+    expect(buildDetailsPatch(base, { ...base, heightCm: '90' }, range)).toEqual({ ok: false, heightInvalid: true });
+  });
+
+  it('never contains religion or politics keys', () => {
+    const everything: DetailsForm = {
+      heightCm: '170',
+      jobTitle: 'a',
+      homeCity: 'b',
+      educationLevel: 'PHD',
+      exercise: 'ACTIVE',
+      drinking: 'NEVER',
+      smoking: 'NEVER',
+      kidsHas: 'NONE',
+      kidsWants: 'OPEN',
+      starSign: 'LEO',
+      languages: ['nl'],
+      interests: ['yoga'],
+      lookingFor: ['kindness'],
+    };
+    const result = buildDetailsPatch(EMPTY_DETAILS_FORM, everything, range);
+    expect(result.ok).toBe(true);
+    const keys = result.ok ? Object.keys(result.patch) : [];
+    expect(keys).toHaveLength(13);
+    expect(keys.filter((k) => /religion|politics|visible/i.test(k))).toEqual([]);
+  });
+});
+
+describe('formFromProfile', () => {
+  it('maps columns and treats missing ones as empty', () => {
+    expect(formFromProfile({ heightCm: 178, kidsWants: 'OPEN', languages: ['nl'] })).toEqual({
+      ...EMPTY_DETAILS_FORM,
+      heightCm: '178',
+      kidsWants: 'OPEN',
+      languages: ['nl'],
+    });
+    expect(formFromProfile({ heightCm: null, jobTitle: null })).toEqual(EMPTY_DETAILS_FORM);
+  });
+});
+
+describe('toggleWithLimit', () => {
+  it('adds, removes and refuses past the limit', () => {
+    expect(toggleWithLimit(['a'], 'b', 2)).toEqual(['a', 'b']);
+    expect(toggleWithLimit(['a', 'b'], 'a', 2)).toEqual(['b']);
+    expect(toggleWithLimit(['a', 'b'], 'c', 2)).toEqual(['a', 'b']);
+  });
+
+  it('does not mutate its input', () => {
+    const list = Object.freeze(['a']);
+    expect(toggleWithLimit(list, 'b', 5)).not.toBe(list);
+    expect(list).toEqual(['a']);
+  });
+});
+
+describe('clampCodePoints', () => {
+  it('counts code points, not UTF-16 units', () => {
+    expect(clampCodePoints('abcdef', 3)).toBe('abc');
+    expect(clampCodePoints('😀😀😀', 2)).toBe('😀😀');
+    expect(clampCodePoints('ab', 5)).toBe('ab');
+  });
+});
+
+describe('readApiMessages', () => {
+  it('joins the 400 message array and reads a plain string', () => {
+    const arr = { response: { data: { message: ['heightCm must be between 100 and 250', 'interests must contain no more than 5 elements'] } } };
+    expect(readApiMessages(arr)).toBe('heightCm must be between 100 and 250\ninterests must contain no more than 5 elements');
+    expect(readApiMessages({ response: { data: { message: 'Not found' } } })).toBe('Not found');
+  });
+
+  it('returns null when there is nothing readable', () => {
+    expect(readApiMessages(new Error('Network Error'))).toBeNull();
+    expect(readApiMessages({ response: { data: { message: [] } } })).toBeNull();
+    expect(readApiMessages(null)).toBeNull();
+  });
+});
+
+describe('buildOnboardingPatch', () => {
+  it('is null when everything was skipped', () => {
+    expect(buildOnboardingPatch({ interests: [], languages: [], kidsWants: null, kidsHas: null })).toBeNull();
+  });
+
+  it('sends only what was answered', () => {
+    expect(buildOnboardingPatch({ interests: ['yoga'], languages: [], kidsWants: 'WANTS', kidsHas: null })).toEqual({
+      interests: ['yoga'],
+      kidsWants: 'WANTS',
+    });
+  });
+});

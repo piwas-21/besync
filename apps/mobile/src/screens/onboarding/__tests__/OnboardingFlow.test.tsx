@@ -23,6 +23,8 @@ jest.mock('../../../api/profile', () => ({
     getMyProfile: (...a: unknown[]) => mockGetMyProfile(...a),
     createProfile: (...a: unknown[]) => mockCreateProfile(...a),
     updateProfile: (...a: unknown[]) => mockUpdateProfile(...a),
+    // Offline options: the steps use the bundled lists.
+    getOptions: () => Promise.reject(new Error('offline')),
   },
 }));
 // The photo grid has its own tests; here the step only needs "one photo is uploaded".
@@ -60,8 +62,8 @@ const props = { navigation: { reset }, route: { key: 'Onboarding', name: 'Onboar
 
 const press = (name: string) => fireEvent.press(screen.getByRole('button', { name }));
 
-/** Answers the required questions up to (and including) the photo step. */
-async function answerUpToSelfie() {
+/** Answers the required questions up to (and including) the photo step. `details` runs on the three optional detail steps (default: skip them all). */
+async function answerUpToSelfie(details: () => void = skipDetailSteps) {
   fireEvent.changeText(screen.getByLabelText('Display name'), 'Alex');
   press('Continue');
   fireEvent.changeText(screen.getByLabelText('Day of birth'), '12');
@@ -74,9 +76,28 @@ async function answerUpToSelfie() {
   press('Continue');
   expect(screen.getByText('Tell us about you')).toBeTruthy();
   press('Skip for now');
+  details();
   expect(screen.getByText('Add a photo')).toBeTruthy();
   press('Continue');
   await screen.findByText('Show it is really you');
+}
+
+function skipDetailSteps() {
+  expect(screen.getByText('What are you into?')).toBeTruthy();
+  press('Skip for now');
+  expect(screen.getByText(/Honest answers save everyone time/)).toBeTruthy();
+  press('Skip for now');
+  expect(screen.getByText('Which languages do you speak?')).toBeTruthy();
+  press('Skip for now');
+}
+
+function answerDetailSteps() {
+  fireEvent.press(screen.getByRole('button', { name: 'Hiking' }));
+  fireEvent.press(screen.getByRole('button', { name: 'Cooking' }));
+  press('Continue');
+  fireEvent.press(screen.getByRole('button', { name: 'Open to kids' }));
+  press('Continue');
+  press('Continue without languages');
 }
 
 describe('OnboardingFlow', () => {
@@ -93,7 +114,7 @@ describe('OnboardingFlow', () => {
 
   it('walks every step; "Verify later" reaches the end with no verification call', async () => {
     render(<OnboardingFlow {...props} />);
-    expect(screen.getByLabelText('Step 1 of 7')).toBeTruthy();
+    expect(screen.getByLabelText('Step 1 of 10')).toBeTruthy();
     await answerUpToSelfie();
     expect(mockCreateProfile).toHaveBeenCalledWith(
       expect.objectContaining({ displayName: 'Alex', dateOfBirth: '1992-05-12', gender: 'woman', datingMode: 'LONG_TERM' }),
@@ -141,6 +162,31 @@ describe('OnboardingFlow', () => {
     expect(await screen.findByText('Welcome to BeSync')).toBeTruthy();
   });
 
+  it('sends the optional details in one PATCH after the profile exists', async () => {
+    mockUpdateProfile.mockResolvedValue({});
+    render(<OnboardingFlow {...props} />);
+    await answerUpToSelfie(answerDetailSteps);
+    expect(mockCreateProfile).toHaveBeenCalledTimes(1);
+    expect(mockCreateProfile.mock.calls[0][0]).not.toHaveProperty('interests');
+    expect(mockUpdateProfile).toHaveBeenCalledWith({ interests: ['hiking', 'cooking'], kidsWants: 'OPEN' });
+  });
+
+  it('sends nothing for the details when every optional step is skipped', async () => {
+    render(<OnboardingFlow {...props} />);
+    await answerUpToSelfie();
+    expect(mockCreateProfile).toHaveBeenCalledTimes(1);
+    expect(mockUpdateProfile).not.toHaveBeenCalled();
+  });
+
+  it('a failed details PATCH never blocks the flow', async () => {
+    mockUpdateProfile.mockRejectedValue({ response: { status: 400 } });
+    render(<OnboardingFlow {...props} />);
+    await answerUpToSelfie(answerDetailSteps);
+    expect(mockUpdateProfile).toHaveBeenCalled();
+    press('Verify later');
+    expect(screen.getByText('Welcome to BeSync')).toBeTruthy();
+  });
+
   it('offers no skip on the required steps', async () => {
     render(<OnboardingFlow {...props} />);
     expect(screen.queryByRole('button', { name: 'Skip for now' })).toBeNull();
@@ -167,7 +213,7 @@ describe('OnboardingFlow', () => {
     setLocaleForTests('nl');
     render(<OnboardingFlow {...props} />);
     expect(screen.getByText('Hoe mogen mensen je noemen?')).toBeTruthy();
-    expect(screen.getByLabelText('Stap 1 van 7')).toBeTruthy();
+    expect(screen.getByLabelText('Stap 1 van 10')).toBeTruthy();
   });
 
   it('slides between steps normally, and not at all under Reduce Motion', async () => {
@@ -206,16 +252,16 @@ describe('OnboardingFlow', () => {
     expect(handler).toBeDefined();
     // Step 0: swallowed, stays here.
     expect(handler()).toBe(true);
-    expect(screen.getByLabelText('Step 1 of 7')).toBeTruthy();
+    expect(screen.getByLabelText('Step 1 of 10')).toBeTruthy();
 
     fireEvent.changeText(screen.getByLabelText('Display name'), 'Alex');
     press('Continue');
-    expect(screen.getByLabelText('Step 2 of 7')).toBeTruthy();
+    expect(screen.getByLabelText('Step 2 of 10')).toBeTruthy();
     const latest = spy.mock.calls.filter(([name]) => name === 'hardwareBackPress').pop()?.[1] as () => boolean;
     act(() => {
       expect(latest()).toBe(true);
     });
-    expect(screen.getByLabelText('Step 1 of 7')).toBeTruthy();
+    expect(screen.getByLabelText('Step 1 of 10')).toBeTruthy();
     expect(reset).not.toHaveBeenCalled();
 
     unmount();

@@ -14,6 +14,7 @@ import { usePhotoManager } from '../../../hooks/usePhotoManager';
 import { PhotoManager } from '../../../components/PhotoManager';
 import { type OnboardingData } from '../OnboardingFlow';
 import { type DatingMode } from '../../../constants/intentionBadge';
+import { buildOnboardingPatch } from '../../../features/profileDetails/edit/onboardingDetails';
 
 /**
  * Photos are attached to a profile. Create the profile from the current onboarding data,
@@ -34,9 +35,22 @@ const syncProfile = async (data: OnboardingData): Promise<void> => {
     const status = (error as { response?: { status?: number } })?.response?.status;
     if (status !== 404) throw error;
     await profileApi.createProfile(fields);
+    await sendDetails(data);
     return;
   }
   await profileApi.updateProfile(fields);
+  await sendDetails(data);
+};
+
+/** The create endpoint takes no details, so they follow as a PATCH. Best effort: a failure never blocks onboarding. */
+const sendDetails = async (data: OnboardingData): Promise<void> => {
+  const patch = buildOnboardingPatch(data);
+  if (!patch) return;
+  try {
+    await profileApi.updateProfile(patch);
+  } catch {
+    // The details can be added later under "Your details".
+  }
 };
 
 export const PhotoStep: React.FC<StepProps> = ({ data, onNext, onBack }) => {
