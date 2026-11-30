@@ -26,6 +26,8 @@ import {
 } from '@nestjs/common';
 import { PROFILE_PAUSED } from '../../identity/dto/profile-pause.dto';
 import { PrismaService } from '../../../common/prisma/prisma.service';
+import { LIKES_LIST_LIMIT } from '../connection.constants';
+import { activeLikeWhere } from './like-exclusion';
 import type { LikeTargetType } from '../dto/discovery.dto';
 import { pickOpeningContext, type OpeningContext } from './like-opening-context';
 import { NotificationsService } from '../../notifications/services/notifications.service';
@@ -72,7 +74,6 @@ export interface LikeResult {
 export const DEFAULT_DAILY_PICKS = 10;
 export const PREMIUM_DAILY_PICKS = 25;
 const DISCOVERY_PAGE_SIZE = 10;
-const LIKES_LIST_LIMIT = 100;
 
 export interface DiscoveryResult {
   profiles: DiscoveryProfile[];
@@ -264,6 +265,25 @@ export class DiscoveryService {
         ...contentFields,
       },
     });
+
+    // Like/block race (T-191): a block may have committed between the check above and
+    // the upsert. Re-check and drop the like we just wrote. Blocks do not delete likes,
+    // so a block committing after this re-check leaves a like that predates the block,
+    // the same state as any pre-block like (accepted in T-119). Matches are guarded
+    // separately by the in-transaction block check below.
+    const blockAfterUpsert = await this.prisma.block.findFirst({
+      where: {
+        OR: [
+          { blockerUserId: fromUserId, blockedUserId: toUserId },
+          { blockerUserId: toUserId, blockedUserId: fromUserId },
+        ],
+      },
+      select: { id: true },
+    });
+    if (blockAfterUpsert) {
+      await this.prisma.like.delete({ where: { id: ownLike.id } });
+      throw new NotFoundException('User not found');
+    }
 
     // A like ends the undoable pass: undo never reverses a like or a match (T-120)
     await this.passUndo.clear(fromUserId);
@@ -520,14 +540,8 @@ export class DiscoveryService {
   }
 
   private async getLikedUserIds(userId: string): Promise<string[]> {
-    const startOfDay = new Date();
-    startOfDay.setHours(0, 0, 0, 0);
-
     const likes = await this.prisma.like.findMany({
-      where: {
-        fromUserId: userId,
-        createdAt: { gte: startOfDay },
-      },
+      where: activeLikeWhere(userId),
       select: { toUserId: true },
     });
     return likes.map((l) => l.toUserId);

@@ -26,6 +26,7 @@ const mockPrisma: any = {
     findMany: jest.fn(),
     upsert: jest.fn(),
     findUnique: jest.fn(),
+    delete: jest.fn(),
   },
   block: {
     findMany: jest.fn(),
@@ -1031,6 +1032,39 @@ describe('DiscoveryService', () => {
         mockPrisma.block.findFirst.mockResolvedValueOnce(null);
       });
 
+      it('deletes the just-written like and throws 404 when a block lands between check and upsert (T-191)', async () => {
+        mockPrisma.block.findFirst.mockReset();
+        mockPrisma.block.findFirst
+          .mockResolvedValueOnce(null)
+          .mockResolvedValueOnce({ id: 'block-late' });
+
+        await expect(service.likeProfile('user-me', 'user-target')).rejects.toThrow(
+          NotFoundException
+        );
+
+        expect(mockPrisma.like.delete).toHaveBeenCalledWith({ where: { id: 'like-1' } });
+        expect(mockPrisma.like.findUnique).not.toHaveBeenCalled();
+        expect(mockPrisma.$transaction).not.toHaveBeenCalled();
+        expect(mockPrisma.match.upsert).not.toHaveBeenCalled();
+        expect(mockNotifications.notifyNewMatch).not.toHaveBeenCalled();
+      });
+
+      it('keeps the like when the post-upsert re-check finds no block', async () => {
+        const tx = {
+          match: {
+            upsert: jest.fn().mockResolvedValue({ id: 'match-001', status: 'ACTIVE' }),
+            update: jest.fn(),
+            findUnique: jest.fn().mockResolvedValue(null),
+          },
+          block: { findFirst: jest.fn().mockResolvedValue(null) },
+        };
+        mockPrisma.$transaction.mockImplementationOnce((cb: (t: unknown) => unknown) => cb(tx));
+
+        await service.likeProfile('user-me', 'user-target');
+
+        expect(mockPrisma.like.delete).not.toHaveBeenCalled();
+      });
+
       it('upserts the match and re-checks the block inside one transaction', async () => {
         const tx = {
           match: {
@@ -1058,7 +1092,7 @@ describe('DiscoveryService', () => {
         });
         // nothing ran outside the transaction after the first check
         expect(mockPrisma.match.upsert).not.toHaveBeenCalled();
-        expect(mockPrisma.block.findFirst).toHaveBeenCalledTimes(1);
+        expect(mockPrisma.block.findFirst).toHaveBeenCalledTimes(2); // pre-check + post-upsert
       });
 
       it('creates no match row when a block appeared meanwhile (T-119 race)', async () => {

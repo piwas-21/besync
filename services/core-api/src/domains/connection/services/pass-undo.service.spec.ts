@@ -7,6 +7,7 @@
 
 import { NotFoundException } from '@nestjs/common';
 import { PassUndoService } from './pass-undo.service';
+import { activeLikeWhere, likeExclusionStart } from './like-exclusion';
 import { RecordStoreService } from '../../../common/redis/record-store.service';
 
 const ME = '11111111-1111-4111-8111-111111111111';
@@ -143,7 +144,7 @@ describe('PassUndoService', () => {
         () => prisma.block.findFirst.mockResolvedValue({ id: 'b' }),
       ],
       ['reported by the viewer', () => prisma.report.findFirst.mockResolvedValue({ id: 'r' })],
-      ['already liked by the viewer', () => prisma.like.findFirst.mockResolvedValue({ id: 'l' })],
+      ['liked by the viewer today', () => prisma.like.findFirst.mockResolvedValue({ id: 'l' })],
       ['matched with the viewer', () => prisma.match.findFirst.mockResolvedValue({ id: 'm' })],
       [
         'paused, inactive or deleted (no eligible profile row)',
@@ -157,6 +158,27 @@ describe('PassUndoService', () => {
 
       expect(await code(service.undo(ME))).toBe('UNDO_UNAVAILABLE');
       expect(await code(service.undo(ME))).toBe('NOTHING_TO_UNDO');
+    });
+
+    it('uses the feed like exclusion: only likes since the start of today count (T-171)', async () => {
+      await service.record(ME, ALICE);
+      await service.undo(ME);
+
+      expect(prisma.like.findFirst.mock.calls[0][0].where).toEqual(
+        activeLikeWhere(ME, new Date(), ALICE)
+      );
+      const where = prisma.like.findFirst.mock.calls[0][0].where;
+      expect(where.createdAt.gte).toEqual(likeExclusionStart(new Date()));
+    });
+
+    it('a like created before today does not block undo (no like row in the window)', async () => {
+      // the mock models the DB filter: nothing in the window -> findFirst returns null
+      prisma.like.findFirst.mockResolvedValue(null);
+      await service.record(ME, ALICE);
+
+      const { profile } = await service.undo(ME);
+
+      expect(profile.id).toBe(ALICE);
     });
 
     it('checks the block in both directions', async () => {

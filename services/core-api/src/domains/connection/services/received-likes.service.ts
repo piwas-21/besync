@@ -11,11 +11,10 @@
  */
 
 import { Injectable, Logger } from '@nestjs/common';
+import { LIKES_LIST_LIMIT } from '../connection.constants';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 import { calculateAge } from '../../identity/dto/public-profile.dto';
 import { isPhotoVerified, pickLeadPhoto } from '../../identity/services/photo-verification';
-
-const LIKES_LIST_LIMIT = 100;
 
 export interface LikeTarget {
   type: string;
