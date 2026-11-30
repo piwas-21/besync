@@ -17,6 +17,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 import { RecordStoreService } from '../../../common/redis/record-store.service';
 import { DISCOVERY_PROFILE_SELECT, toDiscoveryProfile } from './discovery-profile';
+import { activeLikeWhere } from './like-exclusion';
 import type { DiscoveryProfile } from './discovery-profile';
 
 export const NOTHING_TO_UNDO = 'NOTHING_TO_UNDO';
@@ -99,7 +100,7 @@ export class PassUndoService {
         select: { id: true },
       }),
       this.prisma.like.findFirst({
-        where: { fromUserId: viewerId, toUserId },
+        where: activeLikeWhere(viewerId, new Date(), toUserId),
         select: { id: true },
       }),
       this.prisma.match.findFirst({
