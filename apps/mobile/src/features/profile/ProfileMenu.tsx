@@ -18,13 +18,13 @@ export function ProfileMenu() {
         {t('profile.section.more')}
       </Text>
       <ProfileEntryRow
-        icon="edit-2"
+        icon="edit"
         label={t('profile.row.edit')}
         hint={t('profile.row.edit.hint')}
         onPress={() => navigation.navigate('EditProfile', { mode: 'edit' })}
       />
       <ProfileEntryRow
-        icon="message-square"
+        icon="chat"
         label={t('profile.row.prompts')}
         hint={t('profile.row.prompts.hint')}
         onPress={() => navigation.navigate('EditPrompts')}
@@ -42,7 +42,7 @@ export function ProfileMenu() {
         onPress={() => navigation.navigate('Premium')}
       />
       <ProfileEntryRow
-        icon="check-circle"
+        icon="checkCircle"
         label={t('profile.row.verification')}
         hint={t('profile.row.verification.hint')}
         onPress={() => navigation.navigate('Verification')}

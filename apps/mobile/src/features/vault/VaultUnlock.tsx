@@ -66,7 +66,7 @@ export function VaultUnlock({ visible, onDone }: Props) {
         <Animated.View style={[styles.ring, ring, left]} />
         <Animated.View style={[styles.ring, ring, right]} />
         <View style={styles.center}>
-          <Icon name="unlock" size={22} color="seal" />
+          <Icon name="unlock" size={24} color="seal" />
         </View>
       </View>
       <Text variant="title2" color="vaultText" accessibilityRole="header" style={styles.centerText}>

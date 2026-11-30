@@ -18,7 +18,7 @@ export const FamilyStep: React.FC<StepProps> = ({ data, onNext, onBack, onSkip }
 
   return (
     <StepLayout
-      icon="users"
+      icon="family"
       title={t('detailsEdit.onboarding.family.title')}
       hint={t('detailsEdit.onboarding.family.hint')}
       actions={

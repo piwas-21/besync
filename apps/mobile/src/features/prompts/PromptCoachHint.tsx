@@ -15,11 +15,11 @@ import type { PromptTipKind } from '../coach/types';
 export const COACH_DEBOUNCE_MS = 400;
 
 const ICONS: Readonly<Record<PromptTipKind, IconName>> = {
-  empty: 'edit-3',
-  generic: 'help-circle',
-  short: 'plus-circle',
-  good: 'check-circle',
-  long: 'scissors',
+  empty: 'edit',
+  generic: 'help',
+  short: 'addCircle',
+  good: 'checkCircle',
+  long: 'trim',
 };
 
 interface Props {
@@ -61,7 +61,7 @@ export function PromptCoachHint({ answer }: Props) {
         },
       ]}
     >
-      <Icon name={ICONS[tip.kind]} size={18} color={good ? 'onTrustSoft' : 'textSecondary'} />
+      <Icon name={ICONS[tip.kind]} size={20} color={good ? 'onTrustSoft' : 'textSecondary'} />
       <Text variant="callout" color={good ? 'onTrustSoft' : 'textSecondary'} style={styles.text}>
         {message}
       </Text>

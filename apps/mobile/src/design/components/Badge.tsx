@@ -31,7 +31,7 @@ export function Badge({ label, variant = 'neutral' }: Props) {
         },
       ]}
     >
-      {variant === 'verified' ? <Icon name="check" size={14} color={fg} /> : null}
+      {variant === 'verified' ? <Icon name="verified" size={16} color={fg} weight="fill" /> : null}
       <Text variant="label" color={fg} style={variant === 'verified' ? { marginLeft: space.xxs } : undefined}>
         {label}
       </Text>

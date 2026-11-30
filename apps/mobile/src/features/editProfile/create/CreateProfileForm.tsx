@@ -57,7 +57,7 @@ export function CreateProfileForm({ form, onClose }: Props) {
               alignItems: 'center',
             }}
           >
-            <Icon name="x" size={20} />
+            <Icon name="close" size={20} />
           </PressableScale>
           <Text variant="title2" accessibilityRole="header">
             {t('editProfile.titleCreate')}

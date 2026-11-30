@@ -22,7 +22,7 @@ export const GenderStep: React.FC<StepProps> = ({ data, onNext, onBack }) => {
 
   return (
     <StepLayout
-      icon="user"
+      icon="gender"
       title={t('onboarding.gender.title')}
       hint={t('onboarding.gender.hint')}
       actions={<StepActions onContinue={handleContinue} continueDisabled={!selected} onBack={onBack} />}

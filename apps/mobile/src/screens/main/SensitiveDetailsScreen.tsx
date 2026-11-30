@@ -51,7 +51,7 @@ export const SensitiveDetailsScreen: React.FC = () => {
           onPress={() => navigation.goBack()}
           style={{ width: minTouchTarget, height: minTouchTarget, borderRadius: minTouchTarget / 2, backgroundColor: colors.surface, justifyContent: 'center', alignItems: 'center' }}
         >
-          <Icon name="x" size={20} />
+          <Icon name="close" size={20} />
         </PressableScale>
         <Text variant="title2" accessibilityRole="header">
           {t('detailsEdit.sensitive.title')}

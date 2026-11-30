@@ -34,7 +34,7 @@ export function StoryPrompt({ prompt, onReply }: Props) {
             label={t('discover.story.reply')}
             variant="quiet"
             size="sm"
-            icon="message-circle"
+            icon="chat"
             accessibilityLabel={t('discover.story.replyA11y', { prompt: prompt.prompt.text })}
             onPress={onReply}
           />

@@ -5,7 +5,7 @@ import { Icon, PressableScale, Text, minTouchTarget, useTheme, type IconName } f
 
 export interface SettingRowProps {
   label: string;
-  /** A Feather icon name. */
+  /** A semantic icon key from design/icons. */
   icon: IconName;
   onPress?: () => void;
   value?: boolean;
@@ -83,7 +83,7 @@ export const SettingRow: React.FC<SettingRowProps> = ({
           thumbColor={colors.onPrimary}
         />
       ) : onPress ? (
-        <Icon name="chevron-right" size={ICON_SIZE} color="textMuted" />
+        <Icon name="chevronRight" size={ICON_SIZE} color="textMuted" />
       ) : null}
     </PressableScale>
   );

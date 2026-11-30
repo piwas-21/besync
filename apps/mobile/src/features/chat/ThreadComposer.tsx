@@ -156,7 +156,7 @@ export function ThreadComposer({ conversationId, online, error, starters, onTypi
               },
             ]}
           >
-            <Icon name="mic" size={20} color="onPrimary" />
+            <Icon name="microphone" size={20} color="onPrimary" />
           </PressableScale>
         ) : (
           <PressableScale

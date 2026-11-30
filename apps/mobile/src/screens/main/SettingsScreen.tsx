@@ -56,7 +56,7 @@ export const SettingsScreen: React.FC = () => {
 
       <SettingsSection title={t('settings.section.trust')}>
         <SettingRow
-          icon="check-circle"
+          icon="checkCircle"
           label={t('settings.verification.label')}
           subtitle={t('settings.verification.sub')}
           onPress={() => navigation.navigate('Verification')}

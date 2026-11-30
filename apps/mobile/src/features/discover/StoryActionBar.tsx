@@ -108,7 +108,7 @@ export function StoryActionBar({ name, onPass, onLike, onSignal, undo, hint }: P
               justifyContent: 'center',
             }}
           >
-            <Icon name="heart" size={22} color="primary" />
+            <Icon name="heart" size={24} color="primary" />
           </PressableScale>
           <Button
             label={t('discover.story.signal')}

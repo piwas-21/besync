@@ -28,20 +28,20 @@ export const ADVANCED_KEYS = [
 export type AdvancedKey = (typeof ADVANCED_KEYS)[number];
 
 const ICONS: Record<FlexibleKey, IconName> = {
-  age: 'calendar',
-  distance: 'map-pin',
-  height: 'trending-up',
-  intentions: 'heart',
-  languages: 'globe',
-  familyPlans: 'home',
-  smoking: 'wind',
-  interests: 'star',
-  education: 'book-open',
-  exercise: 'activity',
-  drinking: 'coffee',
-  kids: 'smile',
-  lookingFor: 'search',
-  starSign: 'moon',
+  age: 'age',
+  distance: 'distance',
+  height: 'height',
+  intentions: 'intention',
+  languages: 'languages',
+  familyPlans: 'familyPlans',
+  smoking: 'smoking',
+  interests: 'interests',
+  education: 'education',
+  exercise: 'exercise',
+  drinking: 'drinking',
+  kids: 'kids',
+  lookingFor: 'lookingFor',
+  starSign: 'starSign',
 };
 
 export const filterIcon = (key: FlexibleKey): IconName => ICONS[key];

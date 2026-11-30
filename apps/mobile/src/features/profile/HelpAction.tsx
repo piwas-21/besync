@@ -19,7 +19,7 @@ export function HelpAction() {
         onPress={() => navigation.navigate('HelpSafety')}
         style={{ minWidth: minTouchTarget, minHeight: minTouchTarget, alignItems: 'center', justifyContent: 'center' }}
       >
-        <Icon name="help-circle" size={24} color="primary" />
+        <Icon name="help" size={24} color="primary" />
       </PressableScale>
     </View>
   );

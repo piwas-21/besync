@@ -35,7 +35,7 @@ export function VoiceRecorderBar({ phase, elapsedMs, onStop, onCancel }: Props) 
         onPress={onCancel}
         style={styles.round}
       >
-        <Icon name="trash-2" size={20} color="textSecondary" />
+        <Icon name="delete" size={20} color="textSecondary" />
       </PressableScale>
       <View style={[styles.timer, { marginHorizontal: space.xs }]}>
         <View style={[styles.dot, { backgroundColor: colors.danger, marginRight: space.xs }]} />

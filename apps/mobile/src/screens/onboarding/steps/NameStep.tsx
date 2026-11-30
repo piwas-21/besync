@@ -34,7 +34,7 @@ export const NameStep: React.FC<StepProps> = ({ data, onNext }) => {
 
   return (
     <StepLayout
-      icon="smile"
+      icon="profile"
       title={t('onboarding.name.title')}
       hint={t('onboarding.name.hint')}
       actions={<StepActions onContinue={handleContinue} continueDisabled={!name.trim()} />}

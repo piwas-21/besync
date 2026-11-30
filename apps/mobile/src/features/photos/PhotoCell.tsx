@@ -110,7 +110,7 @@ export function PhotoCell({ photo, index, total, busy, onDelete, onMakePrimary, 
         )}
       </View>
       <View style={{ position: 'absolute', top: 0, right: 0 }}>
-        {chip('x', t('photos.deleteLabel', { n, total }), () => onDelete(photo.id), busy)}
+        {chip('close', t('photos.deleteLabel', { n, total }), () => onDelete(photo.id), busy)}
       </View>
       <View
         style={{
@@ -122,8 +122,8 @@ export function PhotoCell({ photo, index, total, busy, onDelete, onMakePrimary, 
           justifyContent: 'space-between',
         }}
       >
-        {chip('chevron-left', t('photos.moveLeft', { n }), () => onMove(index, -1), busy || index === 0)}
-        {chip('chevron-right', t('photos.moveRight', { n }), () => onMove(index, 1), busy || index === total - 1)}
+        {chip('chevronLeft', t('photos.moveLeft', { n }), () => onMove(index, -1), busy || index === 0)}
+        {chip('chevronRight', t('photos.moveRight', { n }), () => onMove(index, 1), busy || index === total - 1)}
       </View>
     </View>
   );

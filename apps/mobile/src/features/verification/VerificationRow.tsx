@@ -38,11 +38,11 @@ export function VerificationRow({ icon, label, hint, accessibilityLabel, done, p
           </Text>
         </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.xxs, maxWidth: 130 }}>
-          {done ? <Icon name="check" size={16} color="onTrustSoft" /> : null}
+          {done ? <Icon name="verified" size={16} weight="fill" color="onTrustSoft" /> : null}
           <Text variant="label" color={done ? 'onTrustSoft' : 'primary'} style={{ flexShrink: 1, textAlign: 'right' }}>
             {status}
           </Text>
-          {done ? null : <Icon name="chevron-right" size={16} color="primary" />}
+          {done ? null : <Icon name="chevronRight" size={16} color="primary" />}
         </View>
       </Card>
     </PressableScale>

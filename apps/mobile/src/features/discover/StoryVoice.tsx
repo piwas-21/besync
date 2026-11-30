@@ -27,7 +27,7 @@ export function StoryVoice({ prompt, onReply }: Props) {
             label="Reply"
             variant="quiet"
             size="sm"
-            icon="message-circle"
+            icon="chat"
             accessibilityLabel={`Reply to voice answer: ${prompt.prompt.text}`}
             onPress={onReply}
           />

@@ -78,7 +78,7 @@ export function Button({ label, onPress, variant = 'primary', size = 'md', icon,
           <ActivityIndicator color={colors[fg]} />
         ) : (
           <View style={styles.row}>
-            {icon ? <Icon name={icon} size={18} color={fg} /> : null}
+            {icon ? <Icon name={icon} size={20} color={fg} /> : null}
             <Text
               variant="headline"
               color={fg}

@@ -86,7 +86,7 @@ export const PhotoManager: React.FC<PhotoManagerProps> = ({ manager }) => {
               <ActivityIndicator color={colors.primary} />
             ) : (
               <>
-                <Icon name="plus" size={28} color="textMuted" />
+                <Icon name="plus" size={24} color="textMuted" />
                 <Text variant="caption" color="textSecondary">
                   {t('photos.add')}
                 </Text>

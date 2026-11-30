@@ -60,9 +60,12 @@ describe('buildBasics and buildLifestyle', () => {
     expect(chips.find((c) => c.key === 'kidsWants')?.label).toBe('Wants kids');
   });
 
-  it('gives every chip an icon except religion and politics', () => {
+  it('gives every chip an icon, religion and politics included', () => {
     const chips = [...buildBasics(all), ...buildLifestyle(all)];
-    expect(chips.filter((c) => c.icon === null).map((c) => c.key)).toEqual(['religion', 'politics']);
+    expect(chips.filter((c) => c.icon === null)).toEqual([]);
+    const icons = Object.fromEntries(chips.map((c) => [c.key, c.icon]));
+    expect(icons.religion).toBe('religion');
+    expect(icons.politics).toBe('politics');
   });
 
   it('prefixes the field name on religion and politics so a bare value is not ambiguous', () => {

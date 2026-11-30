@@ -30,7 +30,7 @@ export function EmptySlot({ uploading, onPress }: Props) {
         justifyContent: 'center',
       }}
     >
-      {uploading ? <ActivityIndicator color={colors.primary} /> : <Icon name="plus" size={26} color="textMuted" />}
+      {uploading ? <ActivityIndicator color={colors.primary} /> : <Icon name="plus" size={24} color="textMuted" />}
     </PressableScale>
   );
 }

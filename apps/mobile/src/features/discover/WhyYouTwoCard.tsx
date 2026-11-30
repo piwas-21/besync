@@ -20,7 +20,7 @@ export function WhyYouTwoCard({ reasons }: Props) {
       {reasons.map((reason) => (
         <View key={reason.key} style={{ flexDirection: 'row', alignItems: 'flex-start', marginTop: space.xs }}>
           <View style={{ marginTop: space.xxs / 2 }}>
-            <Icon name="check-circle" size={18} color="onTrustSoft" />
+            <Icon name="checkCircle" size={20} color="onTrustSoft" />
           </View>
           <Text variant="callout" color="onTrustSoft" style={{ flex: 1, marginLeft: space.xs }}>
             {reason.text}

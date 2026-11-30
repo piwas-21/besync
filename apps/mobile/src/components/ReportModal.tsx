@@ -31,13 +31,13 @@ interface ReportModalProps {
 }
 
 const REPORT_REASONS: { value: ReportReason; label: TranslationKey; icon: IconName }[] = [
-  { value: 'FAKE_PROFILE', label: 'report.reason.FAKE_PROFILE', icon: 'user-x' },
-  { value: 'HARASSMENT', label: 'report.reason.HARASSMENT', icon: 'alert-triangle' },
-  { value: 'INAPPROPRIATE_CONTENT', label: 'report.reason.INAPPROPRIATE_CONTENT', icon: 'eye-off' },
+  { value: 'FAKE_PROFILE', label: 'report.reason.FAKE_PROFILE', icon: 'blockUser' },
+  { value: 'HARASSMENT', label: 'report.reason.HARASSMENT', icon: 'warning' },
+  { value: 'INAPPROPRIATE_CONTENT', label: 'report.reason.INAPPROPRIATE_CONTENT', icon: 'hidden' },
   { value: 'SPAM', label: 'report.reason.SPAM', icon: 'mail' },
-  { value: 'UNDERAGE', label: 'report.reason.UNDERAGE', icon: 'alert-octagon' },
-  { value: 'SCAM', label: 'report.reason.SCAM', icon: 'shield-off' },
-  { value: 'OTHER', label: 'report.reason.OTHER', icon: 'edit-3' },
+  { value: 'UNDERAGE', label: 'report.reason.UNDERAGE', icon: 'warningOctagon' },
+  { value: 'SCAM', label: 'report.reason.SCAM', icon: 'safetyOff' },
+  { value: 'OTHER', label: 'report.reason.OTHER', icon: 'edit' },
 ];
 
 /**

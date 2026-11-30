@@ -47,12 +47,12 @@ export function PrivacySettings() {
 
   return (
     <SettingsSection title={t('settings.section.privacy')}>
-      <SettingRow icon="user-x" label={t('settings.blocked.label')} onPress={() => navigation.navigate('BlockedUsers')} />
-      <SettingRow icon="shield" label={t('settings.privacy.label')} onPress={() => navigation.navigate('Privacy')} />
-      <SettingRow icon="file-text" label={t('settings.terms.label')} onPress={() => navigation.navigate('Terms')} />
+      <SettingRow icon="blockUser" label={t('settings.blocked.label')} onPress={() => navigation.navigate('BlockedUsers')} />
+      <SettingRow icon="safety" label={t('settings.privacy.label')} onPress={() => navigation.navigate('Privacy')} />
+      <SettingRow icon="document" label={t('settings.terms.label')} onPress={() => navigation.navigate('Terms')} />
       {analytics.available ? (
         <SettingRow
-          icon="bar-chart-2"
+          icon="statistics"
           label={t('settings.analytics.label')}
           subtitle={t('settings.analytics.sub')}
           value={analytics.granted}

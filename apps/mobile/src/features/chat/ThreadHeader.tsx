@@ -24,7 +24,7 @@ interface Props {
   onCloseKindly: () => void;
 }
 
-function HeaderAction({ icon, label, onPress, expanded }: { icon: 'chevron-left' | 'calendar' | 'more-horizontal'; label: string; onPress: () => void; expanded?: boolean }) {
+function HeaderAction({ icon, label, onPress, expanded }: { icon: 'chevronLeft' | 'calendar' | 'more'; label: string; onPress: () => void; expanded?: boolean }) {
   return (
     <PressableScale
       accessibilityRole="button"
@@ -33,7 +33,7 @@ function HeaderAction({ icon, label, onPress, expanded }: { icon: 'chevron-left'
       onPress={onPress}
       style={styles.action}
     >
-      <Icon name={icon} size={22} />
+      <Icon name={icon} size={24} />
     </PressableScale>
   );
 }
@@ -55,7 +55,7 @@ export function ThreadHeader(props: Props) {
           },
         ]}
       >
-        <HeaderAction icon="chevron-left" label={t('chat.header.back')} onPress={props.onBack} />
+        <HeaderAction icon="chevronLeft" label={t('chat.header.back')} onPress={props.onBack} />
         <PressableScale
           accessibilityRole="button"
           accessibilityLabel={t('chat.header.viewProfile', { name })}
@@ -77,7 +77,7 @@ export function ThreadHeader(props: Props) {
         </PressableScale>
         {props.yourTurn ? <Badge label={t('chat.row.statusYourTurn')} /> : null}
         {props.canPlanDate ? <HeaderAction icon="calendar" label={t('chat.ready.planDate')} onPress={props.onPlanDate} /> : null}
-        <HeaderAction icon="more-horizontal" label={t('chat.header.more')} onPress={props.onToggleMenu} expanded={menuOpen} />
+        <HeaderAction icon="more" label={t('chat.header.more')} onPress={props.onToggleMenu} expanded={menuOpen} />
       </View>
       {menuOpen ? (
         <View

@@ -60,7 +60,7 @@ export function FieldRow({ label, value, onPress, testID, anchor, placeholder }:
         >
           {shown}
         </Text>
-        <Icon name="chevron-right" size={18} color="textMuted" />
+        <Icon name="chevronRight" size={20} color="textMuted" />
       </View>
     </Pressable>
   );

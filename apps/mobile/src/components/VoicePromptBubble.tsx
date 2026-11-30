@@ -226,7 +226,7 @@ function BubbleBody({ voiceUrl, duration, promptText, size = 'md', playing: isPl
             justifyContent: 'center',
           }}
         >
-          <Icon name={isPlaying ? 'pause' : 'play'} size={isSm ? 14 : 18} color="onPrimary" />
+          <Icon name={isPlaying ? 'pause' : 'play'} size={isSm ? 16 : 20} color="onPrimary" />
         </PressableScale>
 
         <View

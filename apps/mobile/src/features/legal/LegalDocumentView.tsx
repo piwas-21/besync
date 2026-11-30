@@ -38,7 +38,7 @@ export function LegalDocumentView({ document, onBack }: Props) {
           onPress={onBack}
           style={{ minHeight: minTouchTarget, minWidth: 72, flexDirection: 'row', alignItems: 'center', gap: space.xxs }}
         >
-          <Icon name="arrow-left" size={20} color="primary" />
+          <Icon name="back" size={20} color="primary" />
           <Text variant="callout" color="primary">
             {t('legal.back')}
           </Text>

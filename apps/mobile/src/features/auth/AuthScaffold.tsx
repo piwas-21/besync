@@ -32,7 +32,7 @@ export function AuthScaffold({ children, onBack, centered = false }: Props) {
             hitSlop={space.xxs}
             style={{ width: minTouchTarget, height: minTouchTarget, alignItems: 'center', justifyContent: 'center' }}
           >
-            <Icon name="arrow-left" size={24} color="text" />
+            <Icon name="back" size={24} color="text" />
           </PressableScale>
         </View>
       ) : null}

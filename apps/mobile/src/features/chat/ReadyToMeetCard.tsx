@@ -27,7 +27,7 @@ export function ReadyToMeetCard({ plan, otherName, onOpen }: Props) {
   return (
     <Card tone={plan?.state === 'CONFIRMED' ? 'trust' : 'default'} style={{ marginHorizontal: space.sm, marginBottom: space.xs }} testID="ready-to-meet">
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-        <Icon name="calendar" size={18} color="primary" />
+        <Icon name="calendar" size={20} color="primary" />
         <Text variant="headline" style={{ marginLeft: space.xs, flex: 1 }}>
           {title}
         </Text>
