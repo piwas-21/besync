@@ -5,14 +5,11 @@
  */
 
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, Linking } from 'react-native';
-import * as ImagePicker from 'expo-image-picker';
+import { Alert } from 'react-native';
 import { t } from '../i18n';
 import { track } from '../services/analytics';
 import { photosApi, MAX_PHOTOS, type PhotoRecord } from '../api/photos';
-import { assertAllowedImageType, prepareImageForUpload } from '../utils/imageUpload';
-
-export type PhotoSource = 'library' | 'camera';
+import { pickImage, type PhotoSource } from '../utils/pickImage';
 
 const extractMessage = (error: unknown, fallback: string): string => {
   const message = (error as { response?: { data?: { message?: string | string[] } } })?.response
@@ -25,17 +22,6 @@ const extractMessage = (error: unknown, fallback: string): string => {
 
 const sortPhotos = (photos: PhotoRecord[]): PhotoRecord[] =>
   [...photos].sort((a, b) => a.order - b.order);
-
-const showPermissionDenied = (source: PhotoSource) => {
-  Alert.alert(
-    t('photos.permissionTitle'),
-    t(source === 'camera' ? 'photos.permissionCamera' : 'photos.permissionLibrary'),
-    [
-      { text: t('photos.cancel'), style: 'cancel' },
-      { text: t('photos.openSettings'), onPress: () => void Linking.openSettings() },
-    ],
-  );
-};
 
 interface UsePhotoManagerOptions {
   /** When false, /photos is not fetched on mount (e.g. profile not created yet). */
@@ -80,28 +66,13 @@ export const usePhotoManager = (options: UsePhotoManagerOptions = {}) => {
         return;
       }
 
-      const permission =
-        source === 'camera'
-          ? await ImagePicker.requestCameraPermissionsAsync()
-          : await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (!permission.granted) {
-        showPermissionDenied(source);
-        return;
-      }
-
-      const result =
-        source === 'camera'
-          ? await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.8 })
-          : await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.8 });
-      if (result.canceled || result.assets.length === 0) return;
-
-      const asset = result.assets[0];
-      setIsBusy(true);
-      setError(null);
       try {
+        const jpegUri = await pickImage(source, () => {
+          setIsBusy(true);
+          setError(null);
+        });
+        if (jpegUri === null) return;
         if (prepare) await prepare();
-        assertAllowedImageType(asset);
-        const jpegUri = await prepareImageForUpload(asset);
         await photosApi.upload(jpegUri);
         track('profile_photo_added');
         await refresh();

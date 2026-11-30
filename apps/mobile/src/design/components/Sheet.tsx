@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useTheme } from '../ThemeContext';
 import { minTouchTarget } from '../tokens/layout';
@@ -15,6 +15,12 @@ interface Props {
   /** Label of the close button (screen readers). */
   closeLabel?: string;
   testID?: string;
+  /**
+   * Runs once the Modal is gone (iOS `onDismiss`; Android has no such event, so it runs right away
+   * when the sheet closes). Use it to start something that needs the screen free, such as the
+   * image picker.
+   */
+  onDismiss?: () => void;
 }
 
 const MAX_HEIGHT_RATIO = '88%';
@@ -26,11 +32,20 @@ const HANDLE_HEIGHT = 4;
  * Slides in unless Reduce Motion is on. Tapping the dimmed area closes it too (that tap is
  * not a second control for screen readers: the Close button is the one they get).
  */
-export function Sheet({ visible, onClose, title, children, closeLabel = 'Close', testID }: Props) {
+export function Sheet({ visible, onClose, title, children, closeLabel = 'Close', testID, onDismiss }: Props) {
   const { colors, radius, space, reduceMotion } = useTheme();
+  const wasVisible = useRef(visible);
+  const onDismissRef = useRef(onDismiss);
+  onDismissRef.current = onDismiss;
+  useEffect(() => {
+    // Only iOS reports the Modal as gone; elsewhere closing is the moment to run it.
+    if (Platform.OS !== 'ios' && wasVisible.current && !visible) onDismissRef.current?.();
+    wasVisible.current = visible;
+  }, [visible]);
   return (
     <Modal
       visible={visible}
+      onDismiss={Platform.OS === 'ios' ? onDismiss : undefined}
       transparent
       statusBarTranslucent
       animationType={reduceMotion ? 'none' : 'slide'}
