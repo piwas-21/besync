@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { View } from 'react-native';
 import { Button, Sheet, Text, useTheme } from '../../design';
 import { ReportModal } from '../../components/ReportModal';
@@ -23,17 +23,30 @@ export function SafetyOverflowSheet({ visible, onClose, userId, userName, onDone
   const [reportOpen, setReportOpen] = useState(false);
   const { confirmBlock } = useBlockUser();
 
-  useEffect(() => {
-    if (visible && reportFirst) setReportOpen(true);
-  }, [visible, reportFirst]);
-
   const finish = () => {
     onClose();
     onDone?.();
   };
 
+  // Report first (the text at the end of the profile): only the report form is presented, as its
+  // own modal, so a menu sheet and a form are never two modals animating at once (iOS drops one).
+  const reportModal = (
+    <ReportModal
+      visible={reportFirst ? visible : reportOpen}
+      onClose={() => (reportFirst ? onClose() : setReportOpen(false))}
+      onReported={() => {
+        setReportOpen(false);
+        emitUserBlocked(userId);
+        finish();
+      }}
+      targetUserId={userId}
+      targetUserName={userName}
+    />
+  );
+
   return (
-    <Sheet visible={visible} onClose={onClose} title={userName} testID="safety-overflow-sheet">
+    <>
+    <Sheet visible={visible && !reportFirst} onClose={onClose} title={userName} testID="safety-overflow-sheet">
       <Text variant="callout" color="textSecondary">
         {t('safety.sheet.intro')}
       </Text>
@@ -54,22 +67,10 @@ export function SafetyOverflowSheet({ visible, onClose, userId, userName, onDone
           onPress={() => confirmBlock(userId, userName, finish)}
         />
       </View>
-      {/* Opened from inside the sheet so the two modals stack instead of fighting over the screen. */}
-      <ReportModal
-        visible={reportOpen}
-        onClose={() => {
-          setReportOpen(false);
-          // The form was the only thing asked for: do not leave the menu behind it.
-          if (reportFirst) onClose();
-        }}
-        onReported={() => {
-          setReportOpen(false);
-          emitUserBlocked(userId);
-          finish();
-        }}
-        targetUserId={userId}
-        targetUserName={userName}
-      />
+      {/* From the menu the form opens from inside the sheet so the two modals stack. */}
+      {!reportFirst ? reportModal : null}
     </Sheet>
+    {reportFirst ? reportModal : null}
+    </>
   );
 }

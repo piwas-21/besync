@@ -198,9 +198,10 @@ describe('ProfileStory: gender, nudge and bottom space', () => {
     expect(screen.getAllByText('Woman')).toHaveLength(1);
   });
 
-  it('shows a Basics group for gender alone (never a stray chip)', () => {
+  it('leaves gender out when it is the only Basics item (no lone chip, no near-empty group)', () => {
     renderStory({ gender: 'WOMAN', details: {} });
-    expect(screen.getByText('Basics')).toBeTruthy();
+    expect(screen.queryByText('Basics')).toBeNull();
+    expect(screen.queryByText('Woman')).toBeNull();
   });
 
   it('has no slot for a nudge between their content', () => {
@@ -217,7 +218,7 @@ describe('ProfileStory: gender, nudge and bottom space', () => {
 
   it('puts one labelled Like button on photos after the first, never on the hero', () => {
     renderStory({}, { onLikeTarget: jest.fn() });
-    expect(screen.getAllByRole('button', { name: 'Like this photo' })).toHaveLength(1);
+    expect(screen.getAllByRole('button', { name: 'Like photo 2 of 2' })).toHaveLength(1);
     expect(within(screen.getByLabelText('Person 1 photo 1')).queryByRole('button')).toBeNull();
   });
 });

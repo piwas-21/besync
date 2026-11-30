@@ -60,7 +60,6 @@ describe('PublicProfileScreen', () => {
     expect(screen.getByText('Hello there')).toBeTruthy();
     expect(screen.getByText('Answer a')).toBeTruthy();
     expect(screen.getByText('Verified')).toBeTruthy();
-    expect(screen.getByText('Woman')).toBeTruthy();
     expect(await screen.findByText("You're both looking for: Long-term relationship")).toBeTruthy();
 
     expect(screen.queryByRole('button', { name: 'Not for me' })).toBeNull();
@@ -129,10 +128,10 @@ describe('PublicProfileScreen', () => {
     expect(mockGoBack).toHaveBeenCalled();
   });
 
-  it('reports from the end of the profile: the report form comes up first, inside the safety sheet', async () => {
+  it('reports from the end of the profile: only the report form comes up, not the menu sheet', async () => {
     render(<PublicProfileScreen />);
     fireEvent.press(await screen.findByRole('button', { name: 'Report Person u1' }));
     expect(await screen.findByText('Fake profile')).toBeTruthy();
-    expect(within(screen.getByTestId('safety-overflow-sheet')).getByRole('button', { name: 'Report Person u1' })).toBeTruthy();
+    expect(screen.queryByTestId('safety-overflow-sheet')).toBeNull();
   });
 });

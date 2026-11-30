@@ -96,8 +96,7 @@ describe('profile body', () => {
     expect(screen.queryByLabelText("Like Person 1's first photo")).toBeNull();
     expect(screen.getAllByRole('button', { name: 'Like Person 1' })).toHaveLength(1);
     // The other photos keep their small per-item like.
-    const photoLike = screen.getByRole('button', { name: 'Like this photo' });
-    expect(photoLike.props.accessibilityHint).toBe("Person 1's photo 2");
+    const photoLike = screen.getByRole('button', { name: 'Like photo 2 of 2' });
     // Same labelled small button as "Reply" on a prompt, not a bare white heart.
     expect(within(photoLike).getByText('Like')).toBeTruthy();
   });

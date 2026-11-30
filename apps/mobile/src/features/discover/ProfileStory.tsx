@@ -97,7 +97,7 @@ export function ProfileStory({
             key={`photo-${item.position}`}
             url={item.photo.url}
             label={label}
-            likeLabel={t('discover.story.likePhotoHint', { name, position: item.position })}
+            likeLabel={t('discover.story.likePhoto', { position: item.position, total: profile.photos.length })}
             onLike={photoTarget(item.photo, label)}
             style={{ aspectRatio: PHOTO_ASPECT_RATIO, borderRadius: radius.lg }}
           />

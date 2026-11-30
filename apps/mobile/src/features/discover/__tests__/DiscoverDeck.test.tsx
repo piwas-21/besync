@@ -215,7 +215,7 @@ describe('prompt reply and the like sheet', () => {
 describe('photo likes', () => {
   it('sends a photo like with the photo id from the heart on a later photo', async () => {
     await renderDeck();
-    fireEvent.press(await screen.findByRole('button', { name: 'Like this photo' }));
+    fireEvent.press(await screen.findByRole('button', { name: 'Like photo 2 of 2' }));
     await act(async () => {
       fireEvent.press(screen.getByRole('button', { name: 'Send' }));
     });

@@ -191,13 +191,24 @@ describe('safety overflow', () => {
     expect(await screen.findByLabelText('Person 2 photo 1')).toBeTruthy();
   });
 
-  it('Report at the end opens the report form straight away, and cancelling it closes the sheet', async () => {
+  it('Report at the end presents only the report form: the menu sheet is never visible', async () => {
     await renderDeck();
     fireEvent.press(within(screen.getByTestId('profile-end-actions')).getByRole('button', { name: 'Report Person 1' }));
     expect(await screen.findByText('Fake profile')).toBeTruthy();
+    expect(screen.queryByTestId('safety-overflow-sheet')).toBeNull();
     fireEvent.press(screen.getByRole('button', { name: 'Cancel' }));
     expect(screen.queryByTestId('safety-overflow-sheet')).toBeNull();
     expect(screen.queryByText('Fake profile')).toBeNull();
+  });
+
+  it('the dots menu still opens the menu first, and Report there opens the form on top of it', async () => {
+    await renderDeck();
+    fireEvent.press(screen.getByRole('button', { name: 'Report or block' }));
+    expect(screen.getByTestId('safety-overflow-sheet')).toBeTruthy();
+    expect(screen.queryByText('Fake profile')).toBeNull();
+    fireEvent.press(inSheet().getByRole('button', { name: 'Report Person 1' }));
+    expect(await screen.findByText('Fake profile')).toBeTruthy();
+    expect(screen.getByTestId('safety-overflow-sheet')).toBeTruthy();
   });
 
   it('drops a card blocked elsewhere (safety event)', async () => {

@@ -100,8 +100,7 @@ export function buildBasics(details: PublicProfileDetails, gender?: string | nul
   const languages = joinWords(unique(uniqueClean(details.languages).map(languageLabel)));
   const looking = joinWords(unique(uniqueClean(details.lookingFor).map(lookingForLabel)));
   const [education, ...rest] = BASICS_ENUMS;
-  return [
-    ...listChip('gender', 'user', clean(gender ?? undefined)),
+  const others = [
     ...heightChip(details.heightCm),
     ...enumChip(details, education),
     ...listChip('jobTitle', 'briefcase', job),
@@ -113,6 +112,9 @@ export function buildBasics(details: PublicProfileDetails, gender?: string | nul
     ),
     ...rest.flatMap((spec) => enumChip(details, spec)),
   ];
+  // Gender leads the group, but never stands alone under a "Basics" header: with nothing else to
+  // show it is left out (the same everywhere the story renders, the editor Preview included).
+  return others.length > 0 ? [...listChip('gender', 'user', clean(gender ?? undefined)), ...others] : [];
 }
 
 /** Lifestyle chips in a stable order. */

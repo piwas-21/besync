@@ -10,7 +10,7 @@ interface Props {
   label: string;
   /** Shows the Like button (a photo like). Leave out when the photo has no id or liking is off. */
   onLike?: () => void;
-  /** Read after "Like this photo": which photo it is ("Mila's photo 2"). */
+  /** Screen reader label naming the photo ("Like photo 2 of 5"). */
   likeLabel?: string;
   style?: StyleProp<ViewStyle>;
   /** Laid over the photo, under the heart (the hero puts the scrim and name here). */
@@ -39,8 +39,7 @@ export function StoryPhoto({ url, label, onLike, likeLabel, style, children }: P
             variant="secondary"
             size="sm"
             icon="heart"
-            accessibilityLabel={t('discover.story.likePhoto')}
-            accessibilityHint={likeLabel}
+            accessibilityLabel={likeLabel ?? t('discover.story.likePhotoFallback')}
             haptic="selection"
             onPress={onLike}
           />
