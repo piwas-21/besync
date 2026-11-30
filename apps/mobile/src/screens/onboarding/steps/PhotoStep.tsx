@@ -14,6 +14,8 @@ import { usePhotoManager } from '../../../hooks/usePhotoManager';
 import { PhotoManager } from '../../../components/PhotoManager';
 import { type OnboardingData } from '../OnboardingFlow';
 import { type DatingMode } from '../../../constants/intentionBadge';
+import { enqueueDetailsPatch } from '../../../features/profileDetails/edit/detailsQueue';
+import { useAuth } from '../../../contexts/AuthContext';
 import { buildOnboardingPatch } from '../../../features/profileDetails/edit/onboardingDetails';
 
 /**
@@ -40,35 +42,22 @@ const syncProfile = async (data: OnboardingData): Promise<void> => {
   await profileApi.updateProfile(fields);
 };
 
-/** Details PATCHes run one after another, so a slow earlier one never lands after a newer one. */
-let detailsQueue: Promise<void> = Promise.resolve();
-
-/** Starts a fresh queue. Tests only (a test may leave a request that never answers). */
-export function resetDetailsQueueForTests(): void {
-  detailsQueue = Promise.resolve();
-}
-
 /**
  * The create endpoint takes no details, so they follow as a PATCH on Continue (not on every photo
  * upload). Queued and not awaited: a slow or failed request never holds or blocks onboarding.
  * Returns whether a PATCH was queued.
  */
-const sendDetails = (data: OnboardingData): boolean => {
+const sendDetails = (userId: string | undefined, data: OnboardingData): boolean => {
   const patch = buildOnboardingPatch(data, data.detailsSent);
-  if (!patch) return false;
-  detailsQueue = detailsQueue.then(async () => {
-    try {
-      await profileApi.updateProfile(patch);
-    } catch {
-      // The details can be added later under "Your details".
-    }
-  });
+  if (!patch || !userId) return false;
+  enqueueDetailsPatch(userId, patch);
   return true;
 };
 
 export const PhotoStep: React.FC<StepProps> = ({ data, onNext, onBack }) => {
   const { space } = useTheme();
   const toast = useToast();
+  const { user } = useAuth();
   const [isSyncing, setIsSyncing] = useState(false);
   const prepare = useCallback(() => syncProfile(data), [data]);
   const manager = usePhotoManager({ prepare });
@@ -81,7 +70,7 @@ export const PhotoStep: React.FC<StepProps> = ({ data, onNext, onBack }) => {
     try {
       // Push the final onboarding answers (covers edits made after going back).
       await syncProfile(data);
-      const sent = sendDetails(data);
+      const sent = sendDetails(user?.id === undefined ? undefined : String(user.id), data);
       onNext({ photoUri: photos[0].url, detailsSent: data.detailsSent || sent });
     } catch {
       toast.show({ message: t('onboarding.photo.saveFailed'), tone: 'error' });
