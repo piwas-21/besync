@@ -33,6 +33,11 @@ interface DeckState {
   dailyLimit: number;
   /** The filters the server applied (T-118); undefined on an older server. */
   filters?: FeedFiltersView;
+  /**
+   * A pass was just taken back (T-170): the restored card is shown even when no picks are left
+   * (Undo neither spends nor refunds a pick). Cleared by the next like or pass and by a new feed.
+   */
+  restored: boolean;
 }
 
 type DeckAction =
@@ -50,7 +55,14 @@ type DeckAction =
   /** Put a passed card back on top (T-120). A card already in the queue is moved, not duplicated. */
   | { type: 'restore'; profile: DiscoveryProfile };
 
-const initialState: DeckState = { status: 'loading', queue: [], seen: 0, remainingPicks: 0, dailyLimit: 0 };
+const initialState: DeckState = {
+  status: 'loading',
+  queue: [],
+  seen: 0,
+  remainingPicks: 0,
+  dailyLimit: 0,
+  restored: false,
+};
 
 function reducer(state: DeckState, action: DeckAction): DeckState {
   switch (action.type) {
@@ -66,12 +78,14 @@ function reducer(state: DeckState, action: DeckAction): DeckState {
         remainingPicks: action.remainingPicks,
         dailyLimit: action.dailyLimit,
         filters: action.filters,
+        restored: false,
       };
     case 'advance':
       return {
         ...state,
         queue: state.queue.filter((p) => p.id !== action.id),
         seen: state.seen + 1,
+        restored: false,
         remainingPicks: action.spentPick ? Math.max(0, state.remainingPicks - 1) : state.remainingPicks,
       };
     case 'remove':
@@ -82,6 +96,7 @@ function reducer(state: DeckState, action: DeckAction): DeckState {
       return {
         ...state,
         queue: [action.profile, ...others],
+        restored: true,
         // The card was counted as seen when it was passed; a moved duplicate never was.
         seen: wasQueued ? state.seen : Math.max(0, state.seen - 1),
       };
@@ -211,9 +226,12 @@ export function useDiscoverDeck({ filters, ready = true }: DeckOptions = {}) {
     () =>
       subscribeUserBlocked((id) => {
         removeProfile(id);
-        // A blocked or reported person can never come back, so there is nothing left to undo.
-        if (lastPassedId.current === id) {
+        // A blocked or reported person can never come back, so there is nothing left to undo. After an
+        // app restart the passed person is unknown: the server may refuse that undo too, so the button
+        // goes away rather than offering a step that fails.
+        if (lastPassedId.current === null || lastPassedId.current === id) {
           lastPassedId.current = null;
+          touched.current = true;
           setCanUndo(false);
         }
       }),
@@ -299,7 +317,7 @@ export function useDiscoverDeck({ filters, ready = true }: DeckOptions = {}) {
     dailyLimit: state.dailyLimit,
     feedFilters: state.filters,
     seen: state.seen,
-    done: state.status === 'ready' && (state.queue.length === 0 || state.remainingPicks <= 0),
+    done: state.status === 'ready' && (state.queue.length === 0 || (state.remainingPicks <= 0 && !state.restored)),
     matchName,
     reload: load,
     like,

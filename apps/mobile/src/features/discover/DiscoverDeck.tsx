@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View, useWindowDimensions } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -163,10 +163,17 @@ export function DiscoverDeck() {
   );
 
   const { undo, canUndo } = deck;
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
   const onUndo = useCallback(async () => {
     setUndoBusy(true);
     const outcome = await undo();
-    setUndoBusy(false);
+    if (mounted.current) setUndoBusy(false);
     if (outcome.kind === 'unavailable') toast.show({ message: t('discover.undo.gone') });
     else if (outcome.kind === 'failed') toast.show({ message: t('discover.undo.failed'), tone: 'error' });
   }, [undo, toast]);
