@@ -3,7 +3,7 @@
   "entry": ["index.ts", "App.tsx", "src/**/__tests__/**/*.{ts,tsx}"],
   "project": ["src/**/*.{ts,tsx}", "*.{ts,tsx}"],
   "ignoreExportsUsedInFile": true,
-  "ignoreDependencies": ["react-dom", "expo-updates", "@babel/runtime"],
+  "ignoreDependencies": ["react-dom", "expo-updates"],
   "exclude": ["duplicates"],
   "metro": false
 }
