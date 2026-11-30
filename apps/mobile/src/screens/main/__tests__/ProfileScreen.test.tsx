@@ -133,7 +133,7 @@ describe('ProfileScreen with a profile', () => {
       fireEvent.press(await screen.findByRole('button', { name: 'Sign out' }));
     });
     expect(alert).toHaveBeenCalledTimes(1);
-    expect(alert.mock.calls[0]![0]).toBe('Sign Out');
+    expect(alert.mock.calls[0]![0]).toBe('Sign out');
     return alert.mock.calls[0]![2] as AlertButton[];
   };
 
@@ -143,7 +143,7 @@ describe('ProfileScreen with a profile', () => {
     expect(mockLogout).not.toHaveBeenCalled();
     expect(buttons.map((b) => [b.text, b.style])).toEqual([
       ['Cancel', 'cancel'],
-      ['Sign Out', 'destructive'],
+      ['Sign out', 'destructive'],
     ]);
   });
 
