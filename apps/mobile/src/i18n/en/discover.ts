@@ -86,6 +86,7 @@ export const discover = {
   'discover.filters.distanceUnavailable': 'Add your location to filter by distance.',
   'discover.filters.intentions': 'Looking for',
   'discover.filters.anyHint': 'Nothing selected means everyone.',
+  'discover.filters.limit': 'You can pick up to {max}.',
   'discover.filters.vault': 'From your Vault',
   'discover.filters.apply': 'Show people',
   'discover.filters.reset': 'Reset',

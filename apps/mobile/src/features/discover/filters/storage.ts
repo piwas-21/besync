@@ -7,7 +7,8 @@ import { storage } from '../../../utils/storage';
 import { AGE_MAX, AGE_MIN, DISTANCE_MAX, DISTANCE_MIN, LIST_KEYS, type FilterOverrides } from './types';
 
 const KEY_PREFIX = 'besync.discover.filters.';
-const MAX_LIST = 30;
+/** The server limits per list (D1); longer lists would be answered with a 400. */
+export const LIST_LIMITS = { intentions: 6, languages: 5, familyPlans: 4, smoking: 4 } as const;
 const MAX_VALUE_LENGTH = 40;
 
 export const filtersKeyFor = (userId: string): string => `${KEY_PREFIX}${userId}`;
@@ -29,7 +30,7 @@ export function sanitizeOverrides(raw: unknown): FilterOverrides {
     const clean = list.filter(
       (v): v is string => typeof v === 'string' && v.length > 0 && v.length <= MAX_VALUE_LENGTH,
     );
-    if (clean.length > 0) out[key] = [...new Set(clean)].slice(0, MAX_LIST);
+    if (clean.length > 0) out[key] = [...new Set(clean)].slice(0, LIST_LIMITS[key]);
   }
   if (typeof out.minAge === 'number' && typeof out.maxAge === 'number' && out.minAge > out.maxAge) {
     delete out.minAge;

@@ -55,6 +55,16 @@ describe('filter override storage', () => {
     expect(await loadFilterOverrides('u1')).toEqual({});
   });
 
+  it('cuts stored lists to the server limits so an old entry cannot cause a 400', () => {
+    const many = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
+    expect(sanitizeOverrides({ languages: many, familyPlans: many, smoking: many, intentions: many })).toEqual({
+      languages: many.slice(0, 5),
+      familyPlans: many.slice(0, 4),
+      smoking: many.slice(0, 4),
+      intentions: many.slice(0, 6),
+    });
+  });
+
   it('drops malformed values and keeps the good ones', () => {
     expect(
       sanitizeOverrides({

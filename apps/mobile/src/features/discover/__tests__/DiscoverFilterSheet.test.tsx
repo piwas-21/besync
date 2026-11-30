@@ -91,6 +91,20 @@ describe('DiscoverFilterSheet', () => {
     expect(onReset).toHaveBeenCalledTimes(1);
   });
 
+  it('stops at 5 languages: other chips are disabled and a hint shows', () => {
+    const { onApply } = setup(mergeFilters({}, { languages: ['nl', 'en', 'de', 'fr', 'es'], sources: {} }));
+    expect(screen.getByTestId('filter-limit-languages')).toBeTruthy();
+    const extra = screen.getByTestId('filter-chip-languages-it');
+    expect(extra.props.accessibilityState.disabled).toBe(true);
+    fireEvent.press(extra);
+    fireEvent.press(screen.getByTestId('filter-apply'));
+    expect(onApply).toHaveBeenCalledWith(expect.objectContaining({ languages: ['nl', 'en', 'de', 'fr', 'es'] }));
+    // A selected one can still be removed, which frees the others.
+    fireEvent.press(screen.getByTestId('filter-chip-languages-nl'));
+    expect(screen.queryByTestId('filter-limit-languages')).toBeNull();
+    expect(screen.getByTestId('filter-chip-languages-it').props.accessibilityState.disabled).toBe(false);
+  });
+
   it('has no religion or politics filter and no Premium wording', () => {
     setup();
     expect(screen.queryByText(/religion|politic|premium|upgrade/i)).toBeNull();

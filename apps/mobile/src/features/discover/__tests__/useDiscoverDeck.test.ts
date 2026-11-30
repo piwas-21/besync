@@ -170,4 +170,26 @@ describe('useDiscoverDeck', () => {
     expect(result.current.current?.id).toBe('2');
     expect(result.current).toMatchObject({ position: 1, total: 2 });
   });
+
+  it('applies only the newest feed answer when requests overlap (T-118)', async () => {
+    let resolveSlow: (value: unknown) => void = () => undefined;
+    mockGetFeed
+      .mockReturnValueOnce(
+        new Promise((resolve) => {
+          resolveSlow = resolve;
+        }),
+      )
+      .mockResolvedValueOnce(feed(['fast']));
+    const { result, rerender } = renderHook(
+      ({ filters }: { filters: { minAge: number } | undefined }) => useDiscoverDeck({ filters }),
+      { initialProps: { filters: { minAge: 30 } as { minAge: number } | undefined } },
+    );
+    rerender({ filters: undefined });
+    await waitFor(() => expect(result.current.current?.id).toBe('fast'));
+    await act(async () => {
+      resolveSlow(feed(['slow']));
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+    expect(result.current.current?.id).toBe('fast');
+  });
 });

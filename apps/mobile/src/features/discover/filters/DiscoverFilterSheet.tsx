@@ -7,6 +7,7 @@ import { t, type TranslationKey } from '../../../i18n';
 import { fieldLabel, languageLabel, optionLabel } from '../../profileDetails/labels';
 import { useProfileOptions } from '../../profileDetails/useProfileOptions';
 import { isFromVault, moveAge, toggleValue } from './model';
+import { LIST_LIMITS } from './storage';
 import {
   AGE_MAX,
   AGE_MIN,
@@ -63,17 +64,26 @@ interface ChipGroupProps {
 
 function ChipGroup({ group, values, selected, label, onToggle }: ChipGroupProps) {
   const { space } = useTheme();
+  const full = selected.length >= LIST_LIMITS[group];
   return (
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs }}>
-      {values.map((value) => (
-        <Chip
-          key={value}
-          label={label(value)}
-          selected={selected.includes(value)}
-          onPress={() => onToggle(value)}
-          testID={`filter-chip-${group}-${value}`}
-        />
-      ))}
+    <View>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs }}>
+        {values.map((value) => (
+          <Chip
+            key={value}
+            label={label(value)}
+            selected={selected.includes(value)}
+            disabled={!selected.includes(value) && full}
+            onPress={() => onToggle(value)}
+            testID={`filter-chip-${group}-${value}`}
+          />
+        ))}
+      </View>
+      {full ? (
+        <Text variant="caption" color="textSecondary" style={{ marginTop: space.xs }} testID={`filter-limit-${group}`}>
+          {t('discover.filters.limit', { max: LIST_LIMITS[group] })}
+        </Text>
+      ) : null}
     </View>
   );
 }

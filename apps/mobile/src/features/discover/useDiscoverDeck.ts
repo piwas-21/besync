@@ -139,14 +139,17 @@ export function useDiscoverDeck({ filters, ready = true }: DeckOptions = {}) {
 
   // A new filter value gives a new `load` (and so a refetch); the call itself reads the latest filters.
   const filtersKey = JSON.stringify(filters ?? {});
+  const latestRequest = useRef(0);
   const filtersRef = useRef(filters);
   filtersRef.current = filters;
 
   const load = useCallback(async () => {
+    const request = ++latestRequest.current;
     dispatch({ type: 'loading' });
     try {
       const feed = await discoveryApi.getFeed(filtersRef.current);
-      if (!mounted.current) return;
+      // An older request (apply, then a quick reset) must not overwrite the newest answer.
+      if (!mounted.current || request !== latestRequest.current) return;
       requested.current = new Set();
       setDetails({});
       dispatch({
@@ -157,7 +160,7 @@ export function useDiscoverDeck({ filters, ready = true }: DeckOptions = {}) {
         filters: feed.filters,
       });
     } catch {
-      if (mounted.current) dispatch({ type: 'failed' });
+      if (mounted.current && request === latestRequest.current) dispatch({ type: 'failed' });
     }
   }, [filtersKey]);
 

@@ -90,6 +90,7 @@ export const discover: Translations<typeof en> = {
   'discover.filters.distanceUnavailable': 'Voeg je locatie toe om op afstand te filteren.',
   'discover.filters.intentions': 'Op zoek naar',
   'discover.filters.anyHint': 'Niets geselecteerd betekent iedereen.',
+  'discover.filters.limit': 'Je kunt er maximaal {max} kiezen.',
   'discover.filters.vault': 'Uit je Vault',
   'discover.filters.apply': 'Toon mensen',
   'discover.filters.reset': 'Herstel',

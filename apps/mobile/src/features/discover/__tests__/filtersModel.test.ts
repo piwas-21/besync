@@ -109,6 +109,24 @@ describe('draftToOverrides', () => {
     );
   });
 
+  it('sends the neutral age explicitly when the person moves back, so the Vault value does not return', () => {
+    // Vault minAge 25; the person had overridden it to 30 (source now "query"), and goes back to 18.
+    const previous = { minAge: 30 };
+    const view = mergeFilters(previous, { minAge: 30, sources: { minAge: 'query' } });
+    expect(draftToOverrides(previous, view, { ...view.draft, minAge: 18 })).toEqual({ minAge: 18 });
+    const wide = mergeFilters({ maxAge: 40 }, { maxAge: 40, sources: { maxAge: 'query' } });
+    expect(draftToOverrides({ maxAge: 40 }, wide, { ...wide.draft, maxAge: 100 })).toEqual({ maxAge: 100 });
+  });
+
+  it('sends ANY when an intention or smoking choice the person made is cleared', () => {
+    const previous = { intentions: ['CASUAL'], smoking: ['NEVER'] };
+    const view = mergeFilters(previous, { ...previous, sources: { intentions: 'query', smoking: 'query' } });
+    expect(draftToOverrides(previous, view, { ...view.draft, intentions: [], smoking: [] })).toEqual({
+      intentions: ['ANY'],
+      smoking: ['ANY'],
+    });
+  });
+
   it('does not mutate the previous overrides', () => {
     const previous = { languages: ['nl'] };
     draftToOverrides(previous, mergeFilters(previous), { ...full, languages: ['en'] });

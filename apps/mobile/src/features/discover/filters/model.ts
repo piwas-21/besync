@@ -62,6 +62,9 @@ export const isFromVault = (view: FilterView, key: string): boolean =>
  * the override is dropped, unless the Vault has a value that must be overridden (lists send ANY,
  * ages and distance send the full range).
  */
+/** Lists the Vault can also fill: clearing them must say ANY, or the Vault value would return. */
+const VAULT_LISTS: readonly string[] = ['intentions', 'smoking'];
+
 export function draftToOverrides(previous: FilterOverrides, view: FilterView, draft: FilterDraft): FilterOverrides {
   const next: Record<string, unknown> = { ...previous };
   const scalars = [
@@ -71,13 +74,14 @@ export function draftToOverrides(previous: FilterOverrides, view: FilterView, dr
   ] as const;
   for (const [key, neutral] of scalars) {
     if (draft[key] === view.draft[key]) continue;
-    if (draft[key] === neutral && !isFromVault(view, key)) delete next[key];
+    // Age may sit over a Vault value (the person could have moved it before): neutral is sent, not dropped.
+    if (draft[key] === neutral && key === 'maxDistanceKm') delete next[key];
     else next[key] = draft[key];
   }
   for (const key of LIST_KEYS) {
     if (sameSet(draft[key], view.draft[key])) continue;
     if (draft[key].length > 0) next[key] = [...draft[key]];
-    else if (isFromVault(view, key)) next[key] = [ANY];
+    else if (VAULT_LISTS.includes(key)) next[key] = [ANY];
     else delete next[key];
   }
   return next as FilterOverrides;
