@@ -123,8 +123,9 @@ export class SensitiveProfileService {
 
   /**
    * The database's wall clock (clock_timestamp(), not the transaction start). Call it after
-   * lockProfile: writers of one profile are serialised by the lock, so their timestamps are
-   * strictly ordered by one shared clock instead of by per-instance app clocks.
+   * lockProfile: writers of one profile are serialised by the lock, so their timestamps follow
+   * one shared clock instead of per-instance app clocks. Stored at millisecond precision, so a
+   * grant and a withdrawal in the same millisecond can tie (never reversed, only equal).
    */
   private async databaseNow(tx: Pick<PrismaService, '$queryRaw'>): Promise<Date> {
     const rows = await tx.$queryRaw<Array<{ now: Date }>>`SELECT clock_timestamp() AS "now"`;

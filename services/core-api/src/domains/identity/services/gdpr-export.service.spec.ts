@@ -846,6 +846,7 @@ describe('GdprExportService', () => {
     });
   });
 
+  // Exception (T-140): maskReadState reads peers' readReceipts flag only, to mask isRead.
   it('only ever queries the requesting user (no cross-user reads)', async () => {
     await build();
 
