@@ -59,7 +59,7 @@ export function VaultSliderRow({ label, value, unit = '', min, max, step, onChan
 export function VaultGoalChips({ goals, selected, onToggle }: { goals: readonly { id: string; label: string }[]; selected: readonly string[]; onToggle: (id: string) => void }) {
   const { space } = useTheme();
   return (
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs }}>
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space.xs, rowGap: space.sm }}>
       {goals.map((goal) => (
         <Chip key={goal.id} label={goal.label} selected={selected.includes(goal.id)} onPress={() => onToggle(goal.id)} />
       ))}

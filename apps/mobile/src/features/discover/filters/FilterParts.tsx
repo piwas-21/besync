@@ -44,7 +44,7 @@ export function ChipGroup({ group, values, selected, label, onToggle }: ChipGrou
   const full = selected.length >= LIST_LIMITS[group];
   return (
     <View>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space.xs, rowGap: space.sm }}>
         {values.map((value) => (
           <Chip
             key={value}

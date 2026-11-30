@@ -45,7 +45,7 @@ export function InterestPicker({ options, selected, max, onToggle }: Props) {
           <Text variant="caption" color="textSecondary" accessibilityRole="header">
             {interestCategoryLabel(group.category)}
           </Text>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs, marginTop: space.xs }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space.xs, rowGap: space.sm, marginTop: space.xs }}>
             {group.keys.map((key) => (
               <Chip
                 key={key}

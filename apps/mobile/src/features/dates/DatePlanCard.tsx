@@ -48,7 +48,7 @@ export function DatePlanCard({ plan, canAnswer, mine, otherName, busy, onAccept,
       ) : null}
 
       {canAnswer ? (
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs, marginTop: space.md }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space.xs, rowGap: space.sm, marginTop: space.md }}>
           <Button label={t('dates.card.accept')} haptic="commit" loading={busy} onPress={onAccept} />
           <Button label={t('dates.card.decline')} variant="secondary" disabled={busy} onPress={onDecline} />
         </View>
@@ -79,7 +79,7 @@ export function DatePlanCard({ plan, canAnswer, mine, otherName, busy, onAccept,
               />
             ))}
           </View>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs, marginTop: space.sm }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space.xs, rowGap: space.sm, marginTop: space.sm }}>
             <Button label={t('dates.card.cancelConfirm')} variant="danger" loading={busy} onPress={() => onCancel(reason)} />
             <Button label={t('dates.card.keep')} variant="secondary" onPress={() => setCancelling(false)} />
           </View>

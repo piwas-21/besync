@@ -5,7 +5,7 @@ import { Icon, PressableScale, Switch, Text, haptics, minTouchTarget, useTheme, 
 
 export interface SettingRowProps {
   label: string;
-  /** A Feather icon name. */
+  /** An icon name from the design system. */
   icon: IconName;
   onPress?: () => void;
   value?: boolean;
@@ -78,10 +78,9 @@ export const SettingRow: React.FC<SettingRowProps> = ({
       </View>
       {isToggle ? (
         // The picture of the state: the parent row is the accessible switch and takes the touch.
+        // a11y-ignore: decorative picture; the row is the switch and carries the role and label
         <Switch
           decorative
-          accessibilityRole="switch"
-          accessibilityLabel={label}
           value={value === true}
           onValueChange={onValueChange}
           disabled={switchDisabled}

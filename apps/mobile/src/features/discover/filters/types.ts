@@ -68,4 +68,6 @@ export interface FilterView {
   draft: FilterDraft;
   sources: Readonly<Partial<Record<string, FilterSource>>>;
   distanceUnavailable: boolean;
+  /** The upper age as the source gave it (81 to 100 reads as "80+" in the draft but still caps the deck). */
+  maxAgeRaw?: number;
 }

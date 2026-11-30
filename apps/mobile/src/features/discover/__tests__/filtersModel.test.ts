@@ -126,7 +126,7 @@ describe('draftToOverrides', () => {
     const view = mergeFilters(previous, { minAge: 30, sources: { minAge: 'query' } });
     expect(draftToOverrides(previous, view, { ...view.draft, minAge: 18 })).toEqual({ minAge: 18 });
     const wide = mergeFilters({ maxAge: 40 }, { maxAge: 40, sources: { maxAge: 'query' } });
-    expect(draftToOverrides({ maxAge: 40 }, wide, { ...wide.draft, maxAge: 80 })).toEqual({ maxAge: 100 });
+    expect(draftToOverrides({ maxAge: 40 }, wide, { ...wide.draft, maxAge: 80 })).toEqual({});
   });
 
   it('"80+" sends no maxAge and "100+ km" sends no maxDistanceKm', () => {
@@ -138,11 +138,25 @@ describe('draftToOverrides', () => {
     expect(serializeFeedParams(draftToOverrides({}, view, { ...view.draft, maxAge: 80 }))).toEqual({});
   });
 
-  it('"80+" still overrides an upper age that the Vault or an earlier override holds', () => {
+  it('"80+" still overrides an upper age that the Vault holds', () => {
     const vault = mergeFilters({}, { maxAge: 50, sources: { maxAge: 'vault' } });
     expect(draftToOverrides({}, vault, { ...vault.draft, maxAge: 80 })).toEqual({ maxAge: 100 });
+  });
+
+  it('"80+" after the person\'s own earlier override (no Vault value) drops it, so Reset has nothing left', () => {
     const earlier = mergeFilters({ maxAge: 40 });
-    expect(draftToOverrides({ maxAge: 40 }, earlier, { ...earlier.draft, maxAge: 80 })).toEqual({ maxAge: 100 });
+    expect(draftToOverrides({ maxAge: 40 }, earlier, { ...earlier.draft, maxAge: 80 })).toEqual({});
+  });
+
+  it('a stored or Vault upper age of 81 to 99 shows "80+" but its cap is cleared on apply, untouched or not', () => {
+    const own = mergeFilters({ maxAge: 90 });
+    expect(own.draft.maxAge).toBe(80);
+    expect(draftToOverrides({ maxAge: 90 }, own, own.draft)).toEqual({});
+    const vault = mergeFilters({}, { maxAge: 90, sources: { maxAge: 'vault' } });
+    expect(draftToOverrides({}, vault, vault.draft)).toEqual({ maxAge: 100 });
+    // 100 is already "no cap" on the server: nothing to clear
+    const open = mergeFilters({ maxAge: 100 });
+    expect(draftToOverrides({ maxAge: 100 }, open, open.draft)).toEqual({ maxAge: 100 });
   });
 
   it('reads a server or stored upper age above the slider end (up to 100) as "80+"', () => {

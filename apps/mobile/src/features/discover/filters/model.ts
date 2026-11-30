@@ -64,6 +64,7 @@ export function mergeFilters(overrides: FilterOverrides, server?: FeedFiltersVie
     draft: { ...withFlexible, flexible: activeFlexible(withFlexible) },
     sources,
     distanceUnavailable: server?.distanceUnavailable === true,
+    maxAgeRaw: from.maxAge,
   };
 }
 
@@ -125,8 +126,9 @@ export const clearsVaultList = (view: FilterView, draft: FilterDraft): boolean =
  * an untouched field keeps what it had (so a Vault value stays the Vault's). Back at "no filter"
  * the override is dropped, unless the Vault has a value that must be overridden (lists send ANY,
  * ages send the full range). "80+" sends no maxAge and "100+ km" no maxDistanceKm; only an upper age
- * that has to override the Vault (or an earlier override) says 100. Height, verified and the new
- * lists have no Vault source: dropped.
+ * that has to override the Vault says 100 (the person's own earlier override is simply dropped). A
+ * source value of 81 to 99 shows as "80+" yet still caps the deck, so it is cleared the same way even
+ * when the slider was not touched. Height, verified and the new lists have no Vault source: dropped.
  */
 export function draftToOverrides(
   previous: FilterOverrides,
@@ -143,9 +145,10 @@ export function draftToOverrides(
     ['maxHeightCm', HEIGHT_MAX],
   ] as const;
   for (const [key, neutral] of scalars) {
-    if (draft[key] === view.draft[key]) continue;
+    const hiddenCap = key === 'maxAge' && (view.maxAgeRaw ?? 0) > AGE_MAX && view.maxAgeRaw !== AGE_WIRE_MAX;
+    if (draft[key] === view.draft[key] && !hiddenCap) continue;
     if (key === 'maxAge' && draft.maxAge >= AGE_MAX) {
-      if (isFromVault(view, 'maxAge') || previous.maxAge !== undefined) next.maxAge = AGE_WIRE_MAX;
+      if (isFromVault(view, 'maxAge')) next.maxAge = AGE_WIRE_MAX;
       else delete next.maxAge;
       continue;
     }

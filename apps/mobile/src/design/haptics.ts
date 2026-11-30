@@ -31,9 +31,19 @@ function play(run: () => Promise<void>, fallback?: () => Promise<void>): void {
 
 type AndroidEffect = 'Toggle_On' | 'Toggle_Off' | 'Confirm' | 'Reject' | 'Segment_Tick';
 
-/** The Android effect, or null when this expo-haptics build or platform has none. */
+/** First Android API level that performs each effect (the platform constants are newer than the rest). */
+const MIN_API: Record<AndroidEffect, number> = {
+  Toggle_On: 34,
+  Toggle_Off: 34,
+  Segment_Tick: 34,
+  Confirm: 30,
+  Reject: 30,
+};
+
+/** The Android effect, or null when this device, expo-haptics build or platform has none. */
 function androidEffect(name: AndroidEffect): Haptics.AndroidHaptics | null {
   if (Platform.OS !== 'android') return null;
+  if (Number(Platform.Version) < MIN_API[name]) return null;
   if (typeof Haptics.performAndroidHapticsAsync !== 'function') return null;
   return Haptics.AndroidHaptics?.[name] ?? null;
 }

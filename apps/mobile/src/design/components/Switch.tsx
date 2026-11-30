@@ -37,10 +37,9 @@ export function switchColors(colors: ColorRoles, tone: SwitchTone, disabled: boo
   return { off: colors.controlOff, on: colors.primary, knob: colors.controlKnob, knobEdge: 'transparent' };
 }
 
-interface Props {
+interface BaseProps {
   value: boolean;
   onValueChange: (value: boolean) => void;
-  accessibilityLabel: string;
   accessibilityHint?: string;
   /** Call sites state the role too, so the static accessibility guard can see it. */
   accessibilityRole?: 'switch';
@@ -50,10 +49,13 @@ interface Props {
    * Draws the switch only: no touch target, hidden from assistive tech. For a row that is itself
    * the switch (SettingRow), where this is the picture of its state.
    */
-  decorative?: boolean;
   testID?: string;
   style?: StyleProp<ViewStyle>;
 }
+
+/** A decorative switch has no name (hidden from assistive tech); every other one needs a label. */
+type Props = BaseProps &
+  ({ decorative: true; accessibilityLabel?: string } | { decorative?: false; accessibilityLabel: string });
 
 /**
  * The BeSync switch: 51 x 31 track with a 44 pt touch height, a white knob with a soft shadow, an
@@ -115,7 +117,7 @@ export function Switch({
     <PressableScale
       testID={testID}
       accessibilityRole="switch"
-      accessibilityLabel={accessibilityLabel}
+      accessibilityLabel={accessibilityLabel ?? ''}
       accessibilityHint={accessibilityHint}
       accessibilityState={{ checked: value, disabled }}
       disabled={disabled}

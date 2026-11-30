@@ -38,7 +38,7 @@ export function ProposeForm({ overlap, otherName, busy, onPropose }: Props) {
       <Text variant="headline" accessibilityRole="header">
         {t('dates.propose.bothFree')}
       </Text>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs, marginTop: space.xs }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space.xs, rowGap: space.sm, marginTop: space.xs }}>
         {overlap.map((day) => (
           <Chip key={day} label={formatDay(day)} selected={day === chosenDate} onPress={() => setDate(day)} testID={`overlap-${day}`} />
         ))}
@@ -46,7 +46,7 @@ export function ProposeForm({ overlap, otherName, busy, onPropose }: Props) {
       <Text variant="label" color="textSecondary" style={{ marginTop: space.md }}>
         {t('dates.propose.time')}
       </Text>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs, marginTop: space.xs }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space.xs, rowGap: space.sm, marginTop: space.xs }}>
         {TIME_SLOTS.map((slot) => (
           <Chip key={slot} label={slot} selected={slot === time} onPress={() => setTime(slot)} />
         ))}

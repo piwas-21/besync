@@ -21,7 +21,7 @@ export function LookingForPicker({ keys, selected, max, onToggle }: Props) {
   const shown = [...keys, ...selected.filter((key) => !keys.includes(key))];
   return (
     <View>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space.xs, rowGap: space.sm }}>
         {shown.map((key) => {
           const isSelected = selected.includes(key);
           const disabled = full && !isSelected;

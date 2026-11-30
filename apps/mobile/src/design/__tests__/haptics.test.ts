@@ -52,8 +52,36 @@ describe('haptics on iOS', () => {
 });
 
 describe('haptics on Android', () => {
+  const originalVersion = Platform.Version;
   beforeEach(() => {
     Platform.OS = 'android';
+    Object.defineProperty(Platform, 'Version', { value: 34, configurable: true });
+  });
+  afterEach(() => {
+    Object.defineProperty(Platform, 'Version', { value: originalVersion, configurable: true });
+  });
+
+  it('API 30 to 33 plays Confirm and Reject only; the rest use the generic calls', () => {
+    Object.defineProperty(Platform, 'Version', { value: 31, configurable: true });
+    haptics.success();
+    expect(mocked.performAndroidHapticsAsync).toHaveBeenLastCalledWith('confirm');
+    haptics.error();
+    expect(mocked.performAndroidHapticsAsync).toHaveBeenLastCalledWith('reject');
+    mocked.performAndroidHapticsAsync.mockClear();
+    haptics.toggle(true);
+    haptics.toggle(false);
+    haptics.tick();
+    expect(mocked.performAndroidHapticsAsync).not.toHaveBeenCalled();
+    expect(mocked.impactAsync).toHaveBeenCalledTimes(2);
+    expect(mocked.selectionAsync).toHaveBeenCalledTimes(1);
+  });
+
+  it('below API 30 nothing native is used', () => {
+    Object.defineProperty(Platform, 'Version', { value: 29, configurable: true });
+    haptics.success();
+    haptics.error();
+    expect(mocked.performAndroidHapticsAsync).not.toHaveBeenCalled();
+    expect(mocked.notificationAsync).toHaveBeenCalledTimes(2);
   });
 
   it('plays the native Android effects', () => {

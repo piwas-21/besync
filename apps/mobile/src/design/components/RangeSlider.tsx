@@ -118,6 +118,8 @@ function Thumb({ testID, label, value, min, max, step, usable, disabled, valueTe
       accessibilityLabel={label}
       accessibilityValue={{ min, max, now: value, text: valueText(value) }}
       accessibilityState={{ disabled }}
+      // The heading is the one live region; the thumb must not announce the same change again.
+      accessibilityLiveRegion="none"
       accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
       onAccessibilityAction={onAction}
       {...responder.panHandlers}

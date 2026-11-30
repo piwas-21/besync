@@ -16,6 +16,7 @@ import {
 } from '../../api/discover';
 import { profileApi, type PublicProfile } from '../../api/profile';
 import { getApiErrorCode, isDailyLikesReached, isProfilePaused, isYourTurnLimit } from '../../api/apiError';
+import { haptics } from '../../design/haptics';
 import { track } from '../../services/analytics';
 import { subscribeUserBlocked } from '../../services/safetyEvents';
 
@@ -274,6 +275,7 @@ export function useDiscoverDeck({ filters, ready = true }: DeckOptions = {}) {
       const result = await discoveryApi.like(profile.id, content);
       if (result.isMatch) {
         track('match_created');
+        haptics.success();
         if (mounted.current) setMatchName(profile.displayName);
       }
       // A like ends the undoable pass (the server clears it too).
