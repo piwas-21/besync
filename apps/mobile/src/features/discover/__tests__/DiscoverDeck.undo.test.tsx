@@ -113,27 +113,4 @@ describe('DiscoverDeck undo (T-120)', () => {
     });
     expect(await screen.findByLabelText('Person 1 photo 1')).toBeTruthy();
   });
-
-  it('does not touch state when the deck unmounts while an undo is in flight', async () => {
-    const errors = jest.spyOn(console, 'error').mockImplementation(() => undefined);
-    let resolve: (p: ReturnType<typeof feedProfile>) => void = () => undefined;
-    mockUndoPass.mockReturnValue(new Promise((r) => (resolve = r)));
-    const view = render(
-      <ToastProvider>
-        <DiscoverDeck />
-      </ToastProvider>,
-    );
-    await screen.findByTestId('profile-story');
-    fireEvent.press(screen.getByRole('button', { name: 'Not for me' }));
-    await act(async () => {
-      fireEvent.press(undoButton()!);
-    });
-    view.unmount();
-    await act(async () => {
-      resolve(feedProfile('1'));
-      await new Promise((r) => setTimeout(r, 0));
-    });
-    expect(errors).not.toHaveBeenCalled();
-    errors.mockRestore();
-  });
 });

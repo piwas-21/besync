@@ -38,32 +38,33 @@ export function useViewer(): Viewer {
 
   const navigation = useNavigation();
   const requestRef = useRef(0);
-  const inFlightRef = useRef(false);
+  const skipFirstFocus = useRef(true);
 
   const load = useCallback(() => {
     requestRef.current += 1;
     const request = requestRef.current;
-    inFlightRef.current = true;
     profileApi
       .getMyProfile()
       .then((profile) => {
         if (request === requestRef.current) setMine(profile);
       })
-      .catch(() => undefined)
-      .finally(() => {
-        if (request === requestRef.current) inFlightRef.current = false;
-      });
+      .catch(() => undefined);
   }, []);
 
-  // The focus event React Navigation emits on first mount arrives while the mount load is still
-  // running: it must not fetch the same profile again. Later focus events refresh as before.
+  // React Navigation emits a focus event right after the first mount: that one must not fetch the
+  // profile again. Every later focus (also during a slow mount load) refreshes.
   const refreshOnFocus = useCallback(() => {
-    if (!inFlightRef.current) load();
+    if (skipFirstFocus.current) {
+      skipFirstFocus.current = false;
+      return;
+    }
+    load();
   }, [load]);
 
   // Load on mount and again whenever the screen regains focus: a field filled in on an edit
   // screen must drop out of the nudge (and the "Why you two" inputs) without a restart.
   useEffect(() => {
+    skipFirstFocus.current = true;
     load();
     const unsubscribe = navigation?.addListener?.('focus', refreshOnFocus);
     return () => {

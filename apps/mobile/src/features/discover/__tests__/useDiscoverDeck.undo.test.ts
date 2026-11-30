@@ -271,6 +271,19 @@ describe('useDiscoverDeck undo follow-ups (T-170)', () => {
     expect(result.current.done).toBe(true);
   });
 
+  it('is done again once the restored card is gone (removed), even though picks are 0', async () => {
+    mockUndoAvailable.mockResolvedValue(true);
+    const { result } = await loaded(['2', '3'], 0);
+    await waitFor(() => expect(result.current.canUndo).toBe(true));
+    await act(async () => {
+      await result.current.undo();
+    });
+    expect(result.current.done).toBe(false);
+    act(() => result.current.removeProfile('1'));
+    expect(result.current.current?.id).toBe('2');
+    expect(result.current.done).toBe(true);
+  });
+
   it('after a restart a block event hides Undo and the server answer cannot bring it back', async () => {
     let answer: (v: boolean) => void = () => undefined;
     mockUndoAvailable.mockReturnValue(new Promise((r) => (answer = r)));

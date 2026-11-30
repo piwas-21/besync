@@ -24,7 +24,8 @@ import { sameLikeTarget, type LikeTarget } from './likeTarget';
 import { useAuth } from '../../contexts/AuthContext';
 import { DiscoverFilterSheet } from './filters/DiscoverFilterSheet';
 import { FilterButton } from './filters/FilterButton';
-import { activeFilterCount, draftToOverrides, mergeFilters } from './filters/model';
+import { activeFilterCount, clearsVaultList, draftToOverrides, mergeFilters } from './filters/model';
+import { loadVaultHint } from './filters/vaultHint';
 import type { FilterDraft } from './filters/types';
 import { useDiscoverFilters } from './filters/useDiscoverFilters';
 
@@ -76,9 +77,11 @@ export function DiscoverDeck() {
   const filterCount = activeFilterCount(filterView);
   const { apply: applyFilters, reset: resetFilters } = filters;
   const onApplyFilters = useCallback(
-    (draft: FilterDraft) => {
+    async (draft: FilterDraft) => {
       setFiltersOpen(false);
-      applyFilters(draftToOverrides(filters.overrides, filterView, draft));
+      // Only a cleared intention/smoking list needs the real Vault state (ANY or drop the override).
+      const vault = clearsVaultList(filterView, draft) ? await loadVaultHint() : null;
+      applyFilters(draftToOverrides(filters.overrides, filterView, draft, vault));
     },
     [applyFilters, filters.overrides, filterView],
   );

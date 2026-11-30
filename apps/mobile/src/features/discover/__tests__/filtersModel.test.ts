@@ -121,13 +121,33 @@ describe('draftToOverrides', () => {
   it('drops the override (no sticky ANY) when the intention or smoking choice the person made is cleared', () => {
     const previous = { intentions: ['CASUAL'], smoking: ['NEVER'] };
     const view = mergeFilters(previous, { ...previous, sources: { intentions: 'query', smoking: 'query' } });
-    expect(draftToOverrides(previous, view, { ...view.draft, intentions: [], smoking: [] })).toEqual({});
+    const none = { intentions: false, smoking: false };
+    expect(draftToOverrides(previous, view, { ...view.draft, intentions: [], smoking: [] }, none)).toEqual({});
+  });
+
+  it('sends ANY when the own value sits over a real Vault value (the server would fall back to it)', () => {
+    const previous = { intentions: ['CASUAL'], smoking: ['NEVER'] };
+    const view = mergeFilters(previous, { ...previous, sources: { intentions: 'query', smoking: 'query' } });
+    const cleared = { ...view.draft, intentions: [], smoking: [] };
+    expect(draftToOverrides(previous, view, cleared, { intentions: true, smoking: true })).toEqual({
+      intentions: ['ANY'],
+      smoking: ['ANY'],
+    });
+    expect(draftToOverrides(previous, view, cleared, { intentions: true, smoking: false })).toEqual({
+      intentions: ['ANY'],
+    });
+  });
+
+  it('sends ANY when the Vault state is unknown (safe: the person asked for no filter)', () => {
+    const previous = { smoking: ['NEVER'] };
+    const view = mergeFilters(previous, { ...previous, sources: { smoking: 'query' } });
+    expect(draftToOverrides(previous, view, { ...view.draft, smoking: [] }, null)).toEqual({ smoking: ['ANY'] });
   });
 
   it('clears an offline (older server) override without ANY', () => {
     const previous = { intentions: ['CASUAL'] };
     const view = mergeFilters(previous);
-    expect(draftToOverrides(previous, view, { ...view.draft, intentions: [] })).toEqual({});
+    expect(draftToOverrides(previous, view, { ...view.draft, intentions: [] }, { intentions: false, smoking: false })).toEqual({});
   });
 
   it('sends ANY for smoking only while the Vault supplies it, and keeps other overrides', () => {
