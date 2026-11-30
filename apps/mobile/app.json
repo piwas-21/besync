@@ -3,16 +3,13 @@
     "name": "mobile",
     "slug": "mobile",
     "version": "1.0.0",
-    "scheme": ["besync", "app.besync.mobile"],
+    "scheme": [
+      "besync",
+      "app.besync.mobile"
+    ],
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
-    "newArchEnabled": true,
-    "splash": {
-      "image": "./assets/splash-icon.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#ffffff"
-    },
     "ios": {
       "bundleIdentifier": "app.besync.mobile",
       "supportsTablet": true,
@@ -24,7 +21,6 @@
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#ffffff"
       },
-      "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false
     },
     "web": {
@@ -58,7 +54,19 @@
         {
           "microphonePermission": "BeSync needs microphone access so you can send voice messages in chat."
         }
-      ]
+      ],
+      "expo-asset",
+      "expo-image",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "backgroundColor": "#ffffff"
+        }
+      ],
+      "expo-status-bar"
     ]
   }
 }

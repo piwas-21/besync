@@ -8,11 +8,13 @@
  * @module Components
  */
 
-import React, { useState, useRef, useCallback, useEffect } from 'react';
+import React, { useState, useRef, useCallback, useEffect, useMemo } from 'react';
 import { View, Animated } from 'react-native';
-import { Audio } from 'expo-av';
+import { useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import { Icon, PressableScale, Text, useTheme } from '../design';
 import { t } from '../i18n';
+import { claimActivePlayer, releaseActivePlayer } from './chat/activeVoicePlayer';
+import { LOAD_TIMEOUT_MS } from './chat/VoiceMessage';
 
 interface VoicePromptBubbleProps {
   /** URL to the voice audio file */
@@ -37,17 +39,91 @@ const formatDuration = (secs: number) => {
   return `${m}:${s.toString().padStart(2, '0')}`;
 };
 
-export function VoicePromptBubble({
-  voiceUrl,
-  duration,
-  promptText,
-  size = 'md',
-}: VoicePromptBubbleProps) {
+/**
+ * The native player is only created on the first play tap (a deck of cards holds none), and it is
+ * released by expo-audio when the card goes away. A new url puts the card back to rest; a failed
+ * player is replaced (not reused) on the next tap, because expo-audio does not recover a player
+ * that failed to load.
+ */
+export function VoicePromptBubble(props: VoicePromptBubbleProps) {
+  const [startedUrl, setStartedUrl] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  if (startedUrl !== props.voiceUrl) {
+    return <BubbleBody {...props} playing={false} progress={0} failed={false} onToggle={() => setStartedUrl(props.voiceUrl)} />;
+  }
+  return <ActiveBubble key={`${props.voiceUrl}|${attempt}`} {...props} onRetry={() => setAttempt((n) => n + 1)} />;
+}
+
+/** Mounted on a play tap: creates the player, starts it and mirrors its status. */
+function ActiveBubble({ onRetry, ...props }: VoicePromptBubbleProps & { onRetry: () => void }) {
+  const player = useAudioPlayer(props.voiceUrl);
+  const status = useAudioPlayerStatus(player);
+  const [playThrew, setPlayThrew] = useState(false);
+  const [timedOut, setTimedOut] = useState(false);
+  const autoplayed = useRef(false);
+  const handle = useMemo(() => ({ pause: () => player.pause() }), [player]);
+
+  const play = useCallback(() => {
+    claimActivePlayer(handle);
+    try {
+      player.play();
+    } catch (err) {
+      console.error('Playback failed:', err);
+      setPlayThrew(true);
+    }
+  }, [player, handle]);
+
+  // The tap that mounted this player is the request to play.
+  useEffect(() => {
+    if (autoplayed.current) return;
+    autoplayed.current = true;
+    play();
+    return undefined;
+  }, [play]);
+
+  useEffect(() => () => releaseActivePlayer(handle), [handle]);
+
+  // A presigned url that never loads (expired, offline) is reported after a while. Only the first
+  // load is timed: on Android isLoaded drops while a playing clip rebuffers, which is not a failure.
+  const loadedOnce = useRef(false);
+  useEffect(() => {
+    if (status.isLoaded) {
+      loadedOnce.current = true;
+      setTimedOut(false);
+      return undefined;
+    }
+    if (loadedOnce.current) return undefined;
+    const timeout = setTimeout(() => setTimedOut(true), LOAD_TIMEOUT_MS);
+    return () => clearTimeout(timeout);
+  }, [status.isLoaded]);
+
+  // Played to the end: back to the start, ready to play again.
+  useEffect(() => {
+    if (status.didJustFinish) void Promise.resolve(player.seekTo(0)).catch(() => undefined);
+  }, [status.didJustFinish, player]);
+
+  const failed = playThrew || timedOut || Boolean(status.error);
+  const playing = status.playing && !failed;
+  const progress =
+    status.duration > 0 && !status.didJustFinish ? Math.min(1, Math.max(0, status.currentTime / status.duration)) : 0;
+  // A failed player is thrown away: the next tap mounts a fresh one that plays.
+  const onToggle = () => (failed ? onRetry() : playing ? player.pause() : play());
+  return <BubbleBody {...props} playing={playing} progress={progress} failed={failed} onToggle={onToggle} />;
+}
+
+interface BodyProps extends VoicePromptBubbleProps {
+  playing: boolean;
+  /** Share of the clip played, 0..1. */
+  progress: number;
+  /** The clip could not be loaded or played; the next tap tries again. */
+  failed: boolean;
+  onToggle: () => void;
+}
+
+function BubbleBody({ voiceUrl, duration, promptText, size = 'md', playing: isPlaying, progress, failed, onToggle }: BodyProps) {
   const { colors, radius, space, reduceMotion } = useTheme();
-  const [isPlaying, setIsPlaying] = useState(false);
-  const [progress, setProgress] = useState(0);
-  const soundRef = useRef<Audio.Sound | null>(null);
   const mountedRef = useRef(true);
+  const wasPlaying = useRef(false);
   const animatedBars = useRef(
     Array.from({ length: WAVEFORM_BARS }, () => new Animated.Value(0.3)),
   ).current;
@@ -60,13 +136,12 @@ export function VoicePromptBubble({
     }),
   ).current;
 
-  // The card can go away while a sound plays or the waveform loops: stop both.
+  // The card can go away while the waveform loops: stop it.
   useEffect(() => {
     mountedRef.current = true;
     return () => {
       mountedRef.current = false;
       animatedBars.forEach((bar) => bar.stopAnimation());
-      void soundRef.current?.unloadAsync().catch(() => undefined);
     };
   }, [animatedBars]);
 
@@ -111,52 +186,12 @@ export function VoicePromptBubble({
     [animatedBars, barHeights, reduceMotion],
   );
 
-  const togglePlayback = useCallback(async () => {
-    if (isPlaying && soundRef.current) {
-      await soundRef.current.pauseAsync();
-      setIsPlaying(false);
-      animateWaveform(false);
-      return;
-    }
-
-    try {
-      if (soundRef.current) {
-        await soundRef.current.unloadAsync();
-      }
-
-      const { sound } = await Audio.Sound.createAsync(
-        { uri: voiceUrl },
-        { shouldPlay: true },
-      );
-      if (!mountedRef.current) {
-        // The card went away while the sound was loading: do not leave it playing.
-        void sound.unloadAsync().catch(() => undefined);
-        return;
-      }
-      soundRef.current = sound;
-      setIsPlaying(true);
-      animateWaveform(true);
-
-      sound.setOnPlaybackStatusUpdate((status) => {
-        if (!mountedRef.current) return;
-        if (status.isLoaded) {
-          if (status.durationMillis) {
-            setProgress(
-              status.positionMillis / status.durationMillis,
-            );
-          }
-          if (status.didJustFinish) {
-            setIsPlaying(false);
-            setProgress(0);
-            animateWaveform(false);
-          }
-        }
-      });
-    } catch (err) {
-      console.error('Playback failed:', err);
-      if (mountedRef.current) setIsPlaying(false);
-    }
-  }, [isPlaying, voiceUrl, animateWaveform]);
+  // Only a change of the playing state moves the waveform (a card at rest keeps its first look).
+  useEffect(() => {
+    if (wasPlaying.current === isPlaying) return;
+    wasPlaying.current = isPlaying;
+    animateWaveform(isPlaying);
+  }, [isPlaying, animateWaveform]);
 
   const isSm = size === 'sm';
   const playSize = PLAY_SIZE[size];
@@ -179,8 +214,9 @@ export function VoicePromptBubble({
         <PressableScale
           accessibilityRole="button"
           accessibilityLabel={t(isPlaying ? 'voice.pause' : 'voice.play')}
+          accessibilityHint={failed ? t('chat.voice.retryHint') : undefined}
           hitSlop={space.xs}
-          onPress={togglePlayback}
+          onPress={onToggle}
           style={{
             width: playSize,
             height: playSize,
@@ -226,6 +262,11 @@ export function VoicePromptBubble({
           {formatDuration(duration)}
         </Text>
       </View>
+      {failed ? (
+        <Text variant="caption" color="onPrimarySoft" accessibilityRole="alert" style={{ marginTop: space.xs }}>
+          {t('chat.voice.playFailed')}
+        </Text>
+      ) : null}
     </View>
   );
 }

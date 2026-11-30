@@ -1,5 +1,5 @@
 import React from 'react';
-import { StyleSheet, Text as RNText, type TextProps } from 'react-native';
+import { StyleSheet, Text as RNText, type TextProps, type TextStyle } from 'react-native';
 import { useTheme } from '../ThemeContext';
 import type { ColorRole } from '../tokens/colors';
 import { displayRoles, type TypeRoleName } from '../tokens/typography';
@@ -39,8 +39,8 @@ export function Text({ variant = 'body', color = 'text', style, allowFontScaling
   );
 }
 
-function omitFontWeight<T extends { fontWeight?: unknown } | undefined>(flat: T): T {
+function omitFontWeight(flat: TextStyle | null | undefined): TextStyle | null | undefined {
   if (!flat || flat.fontWeight === undefined) return flat;
   const { fontWeight: _dropped, ...restStyle } = flat;
-  return restStyle as T;
+  return restStyle;
 }

@@ -6,7 +6,7 @@
  */
 
 import React, { useCallback, useRef } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, View, type LayoutChangeEvent } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, View, type LayoutChangeEvent, type ScrollViewInstance } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { minTouchTarget } from '../../design/tokens/layout';
@@ -27,7 +27,7 @@ type Nav = NativeStackNavigationProp<RootStackParamList, 'DetailsEdit'>;
 export const DetailsEditScreen: React.FC = () => {
   const navigation = useNavigation<Nav>();
   const target = useRoute<RouteProp<RootStackParamList, 'DetailsEdit'>>().params?.section;
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ScrollViewInstance>(null);
   const scrolledTo = useRef<DetailsSectionKey | null>(null);
   // A header's y inside the content: the target section scrolls into view once, when it is laid out.
   const onSectionLayout = useCallback(

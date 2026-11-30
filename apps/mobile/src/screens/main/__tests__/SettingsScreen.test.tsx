@@ -232,7 +232,7 @@ describe('Settings: behaviour of the existing rows', () => {
 
   it('exports the data behind a share-or-close confirm', async () => {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
-    const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction' });
+    const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction', activityType: undefined });
     await renderSettings();
     await act(async () => {
       fireEvent.press(screen.getByRole('button', { name: 'Export My Data' }));
