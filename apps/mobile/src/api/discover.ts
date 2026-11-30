@@ -179,10 +179,4 @@ export const discoveryApi = {
     const response = await apiClient.post<{ profile: DiscoveryProfile }>('/discovery/pass/undo');
     return response.data.profile;
   },
-
-  /** Whether there is a pass to take back (also after an app restart). Does not spend the step. */
-  getUndoAvailability: async (): Promise<boolean> => {
-    const response = await apiClient.get<{ available: boolean }>('/discovery/pass/undo');
-    return response.data.available === true;
-  },
 };

@@ -4,7 +4,6 @@ const mockGetFeed = jest.fn();
 const mockLike = jest.fn();
 const mockPass = jest.fn();
 const mockUndoPass = jest.fn();
-const mockUndoAvailable = jest.fn();
 const mockGetProfile = jest.fn();
 
 jest.mock('../../../api/discover', () => ({
@@ -13,7 +12,6 @@ jest.mock('../../../api/discover', () => ({
     like: (...a: unknown[]) => mockLike(...a),
     pass: (...a: unknown[]) => mockPass(...a),
     undoPass: (...a: unknown[]) => mockUndoPass(...a),
-    getUndoAvailability: (...a: unknown[]) => mockUndoAvailable(...a),
   },
   NOTHING_TO_UNDO: 'NOTHING_TO_UNDO',
   UNDO_UNAVAILABLE: 'UNDO_UNAVAILABLE',
@@ -49,14 +47,24 @@ beforeEach(() => {
   mockGetProfile.mockImplementation((id: string) => Promise.resolve(publicProfile(id)));
   mockLike.mockResolvedValue({ success: true, isMatch: false });
   mockPass.mockResolvedValue({ success: true });
-  mockUndoAvailable.mockResolvedValue(false);
 });
 
 describe('useDiscoverDeck', () => {
-  it('loads the feed and exposes the first card with its position', async () => {
+  it("loads the feed and exposes the first card and the allowance", async () => {
     const { result } = await loaded();
     expect(result.current.current?.id).toBe('1');
-    expect(result.current).toMatchObject({ position: 1, total: 3, remainingPicks: 5, dailyLimit: 10, done: false });
+    expect(result.current).toMatchObject({ seen: 0, remainingPicks: 5, dailyLimit: 10, done: false });
+  });
+
+  it('takes remainingPicks from the new feed on a reload, not from earlier passes', async () => {
+    const { result } = await loaded(['1', '2', '3'], 5);
+    act(() => result.current.pass(result.current.current!));
+    expect(result.current.remainingPicks).toBe(5);
+    mockGetFeed.mockResolvedValue(feed(['4', '5'], 3));
+    await act(async () => {
+      await result.current.reload();
+    });
+    expect(result.current).toMatchObject({ remainingPicks: 3, dailyLimit: 10, seen: 0 });
   });
 
   it('reports an error and recovers on reload', async () => {
@@ -84,7 +92,7 @@ describe('useDiscoverDeck', () => {
     const { result } = await loaded();
     act(() => result.current.pass(result.current.current!));
     expect(result.current.current?.id).toBe('2');
-    expect(result.current).toMatchObject({ position: 2, remainingPicks: 5 });
+    expect(result.current).toMatchObject({ seen: 1, remainingPicks: 5 });
     expect(mockPass).toHaveBeenCalledWith('1');
   });
 
@@ -139,7 +147,7 @@ describe('useDiscoverDeck', () => {
     expect(outcome).toEqual({ kind: 'paused' });
     expect(result.current.current?.id).toBe('1');
     expect(result.current.remainingPicks).toBe(5);
-    expect(result.current.position).toBe(1);
+    expect(result.current.seen).toBe(0);
   });
 
   it('removes the card when the like says the person is gone (404)', async () => {
@@ -168,7 +176,7 @@ describe('useDiscoverDeck', () => {
     const { result } = await loaded();
     act(() => result.current.removeProfile('1'));
     expect(result.current.current?.id).toBe('2');
-    expect(result.current).toMatchObject({ position: 1, total: 2 });
+    expect(result.current).toMatchObject({ seen: 0 });
   });
 
   it('applies only the newest feed answer when requests overlap (T-118)', async () => {

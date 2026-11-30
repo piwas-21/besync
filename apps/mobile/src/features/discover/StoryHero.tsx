@@ -11,15 +11,12 @@ import type { StoryProfile } from './storyModel';
 interface Props {
   profile: StoryProfile;
   height: number;
-  /** Heart on the first photo; only passed when liking is possible and the photo has an id. */
-  onLikePhoto?: () => void;
   /** The strongest thing you share (T-117); nothing is drawn without one. */
   sharedChip?: SharedChip | null;
 }
 
 const SCRIM_HEIGHT_RATIO = 0.55;
 const SCRIM_STRENGTH = 0.88;
-const HEART_ROOM = 72;
 
 /** Darkens the lower part of the photo so the name stays readable on any picture. */
 function Scrim() {
@@ -42,8 +39,8 @@ function Scrim() {
   );
 }
 
-/** First photo edge to edge, with name, age and badges on the scrim. */
-export function StoryHero({ profile, height, onLikePhoto, sharedChip }: Props) {
+/** First photo edge to edge, with name, age and badges on the scrim. No heart: Like lives in the action bar. */
+export function StoryHero({ profile, height, sharedChip }: Props) {
   const { colors, space, radius } = useTheme();
   const first = profile.photos[0];
   const verified = profile.badges.includes('verified');
@@ -56,7 +53,7 @@ export function StoryHero({ profile, height, onLikePhoto, sharedChip }: Props) {
         style={{
           position: 'absolute',
           left: space.lg,
-          right: onLikePhoto ? HEART_ROOM : space.lg,
+          right: space.lg,
           bottom: space.lg,
         }}
       >
@@ -129,8 +126,6 @@ export function StoryHero({ profile, height, onLikePhoto, sharedChip }: Props) {
     <StoryPhoto
       url={first.url}
       label={label}
-      likeLabel={`Like ${profile.displayName}'s first photo`}
-      onLike={onLikePhoto}
       style={{ height }}
     >
       {identity}

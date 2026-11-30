@@ -21,7 +21,7 @@ jest.mock('../../../utils/storage', () => ({
   },
 }));
 
-import { DiscoverDeck, feed, mockGetFeed, mockUndoPass, mockUndoAvailable, mockPass } from './deckHarness';
+import { DiscoverDeck, feed, mockGetFeed, mockUndoPass, mockPass } from './deckHarness';
 import { ToastProvider } from '../../../design';
 import { feedProfile } from './fixtures';
 import { filtersKeyFor } from '../filters/storage';
@@ -56,7 +56,7 @@ describe('DiscoverDeck filters (T-118)', () => {
       filters: { minAge: 25, maxAge: 40, smoking: ['NEVER'], sources: { minAge: 'vault', maxAge: 'vault', smoking: 'vault' } },
     });
     await renderDeck();
-    expect(within(screen.getByTestId('discover-filter-count')).getByText('2')).toBeTruthy();
+    expect(within(screen.getByTestId('discover-filter-count')).getByText('Filters · 2')).toBeTruthy();
     expect(filterButton().props.accessibilityLabel).toBe('Filters, 2 active');
   });
 
@@ -124,7 +124,6 @@ describe('DiscoverDeck filters (T-118)', () => {
   it('keeps Undo working with filters on', async () => {
     mockStore.set(filtersKeyFor('me'), JSON.stringify({ minAge: 30 }));
     mockUndoPass.mockResolvedValue(feedProfile('1'));
-    mockUndoAvailable.mockResolvedValue(false);
     await renderDeck();
     fireEvent.press(screen.getByRole('button', { name: 'Not for me' }));
     expect(await screen.findByLabelText('Person 2 photo 1')).toBeTruthy();

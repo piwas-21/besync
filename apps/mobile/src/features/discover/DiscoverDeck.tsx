@@ -3,6 +3,7 @@ import { View, useWindowDimensions } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { LikeContent } from '../../api/discover';
+import { syncSignalApi } from '../../api/syncSignal';
 import { Card, EmptyState, Skeleton, Text, screenGutter, useTheme, useToast } from '../../design';
 import { t } from '../../i18n';
 import { PausedNotice } from '../pause/PausedNotice';
@@ -12,10 +13,11 @@ import { LikeSheet } from './LikeSheet';
 import { ProfileStory } from './ProfileStory';
 import { SafetyOverflowSheet } from './SafetyOverflowSheet';
 import { TodayDone } from './TodayDone';
-import { UndoPassButton } from './UndoPassButton';
+import { UndoPassToast } from './UndoPassToast';
 import { YourTurnLimitSheet } from './YourTurnLimitSheet';
 import { toStoryProfile } from './storyModel';
 import { useDiscoverDeck } from './useDiscoverDeck';
+import { useFirstUseHint } from './useFirstUseHint';
 import { useViewer } from './useViewerContext';
 import { CompletenessNudge } from '../completeness/NudgeCard';
 import { useNudgeDismissals } from '../completeness/useNudgeDismissals';
@@ -51,7 +53,7 @@ export function DiscoverDeck() {
   const navigation = useNavigation<any>();
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
-  const { colors, space } = useTheme();
+  const { colors, radius, space } = useTheme();
   const { user } = useAuth();
   const filters = useDiscoverFilters(user?.id ? String(user.id) : undefined);
   const deck = useDiscoverDeck({ filters: filters.overrides, ready: filters.ready });
@@ -80,6 +82,28 @@ export function DiscoverDeck() {
   const [draft, setDraft] = useState<LikeDraft | null>(null);
   const [undoBusy, setUndoBusy] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
+  /** The pass that can be taken back from the toast; seq restarts its five seconds on every pass. */
+  const [undoOffer, setUndoOffer] = useState<{ seq: number; name: string } | null>(null);
+  const undoSeq = useRef(0);
+  /** Free Sync Signals a day (1 free, 5 Premium) from the server; null when it could not be read. */
+  const [signalLimit, setSignalLimit] = useState<number | null | undefined>(undefined);
+  const todayTip = useFirstUseHint('today', userId);
+  const signalHint = useFirstUseHint('signal', userId);
+  const signalHintVisible = signalHint.visible;
+  useEffect(() => {
+    setSignalLimit(undefined);
+  }, [userId]);
+  useEffect(() => {
+    if (!signalHintVisible) return undefined;
+    let active = true;
+    syncSignalApi
+      .getRemaining()
+      .then((r) => active && setSignalLimit(r.dailyLimit > 0 ? r.dailyLimit : null))
+      .catch(() => active && setSignalLimit(null));
+    return () => {
+      active = false;
+    };
+  }, [signalHintVisible, userId]);
 
   // The filters in effect: the server's answer (Vault merged in) over the person's own overrides.
   const filterView = useMemo(
@@ -183,13 +207,48 @@ export function DiscoverDeck() {
   );
 
   const { undo, canUndo } = deck;
-  const onUndo = useCallback(async () => {
+  const onUndo = useCallback(async (offerName: string) => {
     setUndoBusy(true);
     const outcome = await undo();
     if (mounted.current) setUndoBusy(false);
-    if (outcome.kind === 'unavailable') toast.show({ message: t('discover.undo.gone') });
-    else if (outcome.kind === 'failed') toast.show({ message: t('discover.undo.failed'), tone: 'error' });
+    if (outcome.kind === 'restored') setUndoOffer(null);
+    else if (outcome.kind === 'unavailable') toast.show({ message: t('discover.undo.gone') });
+    else if (outcome.kind === 'failed') {
+      toast.show({ message: t('discover.undo.failed'), tone: 'error' });
+      // Bring the Undo button back for a fresh five seconds so the person can try again, also when
+      // the window ran out while the request was in flight.
+      setUndoOffer({ name: offerName, seq: ++undoSeq.current });
+    }
   }, [undo, toast]);
+
+  const undoToast =
+    canUndo && undoOffer
+      ? {
+          name: undoOffer.name,
+          seq: undoOffer.seq,
+          onUndo: () => void onUndo(undoOffer.name),
+          onExpire: () => setUndoOffer(null),
+          busy: undoBusy,
+        }
+      : null;
+  const hasAllowance = deck.dailyLimit > 0;
+  const todayLabel = hasAllowance
+    ? t('discover.deck.today', { remaining: deck.remainingPicks, total: deck.dailyLimit })
+    : t('discover.deck.todayOnly');
+  const topTip = todayTip.visible && hasAllowance
+    ? { text: t('discover.deck.todayTip', { total: deck.dailyLimit }), dismissLabel: t('discover.hint.dismiss'), onDismiss: todayTip.dismiss }
+    : null;
+  const signalHintBar =
+    signalHint.visible && signalLimit !== undefined
+      ? {
+          text:
+            signalLimit === null
+              ? t('discover.hint.signalPlain')
+              : t('discover.hint.signal', { limit: signalLimit }),
+          dismissLabel: t('discover.hint.dismiss'),
+          onDismiss: signalHint.dismiss,
+        }
+      : null;
 
   const showBanners = Boolean(deck.matchName) || Boolean(notice) || pausedNotice;
   const banners = showBanners ? (
@@ -269,17 +328,21 @@ export function DiscoverDeck() {
           />
         )}
         <View style={{ position: 'absolute', top: insets.top + space.xs, right: screenGutter }}>{filterButton}</View>
-        {canUndo ? (
+        {undoToast ? (
           <View
             style={{
               position: 'absolute',
-              left: 0,
-              right: 0,
+              left: screenGutter,
+              right: screenGutter,
               bottom: insets.bottom + space.lg,
-              alignItems: 'center',
+              paddingLeft: space.md,
+              borderRadius: radius.lg,
+              borderWidth: 1,
+              borderColor: colors.border,
+              backgroundColor: colors.surface,
             }}
           >
-            <UndoPassButton accessibilityLabel={t('discover.undo.a11y')} onPress={() => void onUndo()} busy={undoBusy} />
+            <UndoPassToast {...undoToast} />
           </View>
         ) : null}
         {banners}
@@ -295,18 +358,27 @@ export function DiscoverDeck() {
         profile={story}
         reasons={reasons}
         detailLoading={deck.detailLoading}
-        topLabel={t('discover.deck.topLabel', { position: deck.position, total: deck.total })}
+        topLabel={todayLabel}
+        topTip={topTip}
         insetTop={insets.top}
+        insetBottom={insets.bottom}
         onOverflow={() => setOverflowOpen(true)}
         onLikeTarget={setLikeTarget}
         nudge={<CompletenessNudge completeness={completeness} {...nudgeDismissals} />}
         topAccessory={filterButton}
         actions={{
-          onPass: () => deck.pass(current),
+          onPass: () => {
+            deck.pass(current);
+            setUndoOffer({ seq: ++undoSeq.current, name: current.displayName });
+            if (todayTip.visible) todayTip.dismiss();
+          },
           onLike: () => setLikeTarget({ kind: 'profile' }),
-          onSignal: () => setSignalOpen(true),
-          onUndo: canUndo ? () => void onUndo() : undefined,
-          undoBusy,
+          onSignal: () => {
+            if (signalHint.visible) signalHint.dismiss();
+            setSignalOpen(true);
+          },
+          undo: undoToast,
+          hint: signalHintBar,
         }}
       />
 

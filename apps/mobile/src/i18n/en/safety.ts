@@ -1,12 +1,12 @@
 export const safety = {
   'safety.block.title': 'Block user',
   'safety.block.message':
-    "Block {name}? They won't be able to see your profile or contact you. You can unblock them in Settings.",
+    "Block {name}? They won't see you and any chat with them ends. You can unblock them in Settings.",
   'safety.block.confirm': 'Block',
   'safety.block.failed': 'Failed to block user. Please try again.',
   'safety.unknownUser': 'Could not identify this user. Please try again later.',
   'safety.sheet.intro':
-    'Report sends this profile to our moderators. Block stops them from seeing your profile or contacting you.',
+    'Report tells our moderators about this profile. Reporting or blocking hides them from you and ends any chat with them.',
   'safety.sheet.report': 'Report',
   'safety.sheet.reportLabel': 'Report {name}',
   'safety.sheet.block': 'Block',

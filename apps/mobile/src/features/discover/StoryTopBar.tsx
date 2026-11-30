@@ -1,10 +1,20 @@
 import React from 'react';
 import { View } from 'react-native';
-import { GlassSurface, Icon, PressableScale, Text, minTouchTarget, screenGutter, useTheme } from '../../design';
+import { Button, GlassSurface, Icon, PressableScale, Text, minTouchTarget, screenGutter, useTheme } from '../../design';
+import { t } from '../../i18n';
+
+/** A one-time explanation under the counter; the caller decides when it is shown. */
+export interface TopTip {
+  text: string;
+  dismissLabel: string;
+  onDismiss: () => void;
+}
 
 interface Props {
-  /** "3 of 10 in today's set"; leave empty on a plain profile. */
+  /** "Today · 4 of 10"; leave empty on a plain profile. */
   label?: string;
+  /** Shown once under the counter (first use). */
+  tip?: TopTip | null;
   /** Distance from the top of the screen to keep clear (status bar). */
   insetTop: number;
   onOverflow: () => void;
@@ -12,46 +22,91 @@ interface Props {
   trailing?: React.ReactNode;
 }
 
-/** Floating glass bar over the hero: where you are in today's set, and the report/block overflow. */
-export function StoryTopBar({ label, insetTop, onOverflow, trailing }: Props) {
+/**
+ * Floating glass bar over the hero. Left: where you are in today's picks. Right: at most two
+ * labelled controls, Filters (Discover only) and "Report or block". Wraps below the counter on a
+ * narrow phone instead of squeezing the labels.
+ */
+export function StoryTopBar({ label, tip, insetTop, onOverflow, trailing }: Props) {
   const { radius, space } = useTheme();
   return (
     <View
       pointerEvents="box-none"
-      style={{
-        position: 'absolute',
-        top: insetTop + space.xs,
-        right: screenGutter,
-        ...(label ? { left: screenGutter } : null),
-      }}
+      style={{ position: 'absolute', top: insetTop + space.xs, left: screenGutter, right: screenGutter }}
     >
-      <GlassSurface
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          justifyContent: label ? 'space-between' : 'flex-end',
-          minHeight: minTouchTarget,
-          borderRadius: radius.full,
-          overflow: 'hidden',
-          paddingLeft: label ? space.md : 0,
-        }}
+      <View
+        pointerEvents="box-none"
+        style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', rowGap: space.xs }}
       >
-        {label ? <Text variant="label" style={{ flex: 1 }}>{label}</Text> : null}
-        {trailing}
-        <PressableScale
-          accessibilityRole="button"
-          accessibilityLabel="More options"
-          onPress={onOverflow}
+        {label ? (
+          <GlassSurface
+            style={{
+              minHeight: minTouchTarget,
+              borderRadius: radius.full,
+              overflow: 'hidden',
+              paddingHorizontal: space.md,
+              justifyContent: 'center',
+              flexShrink: 1,
+            }}
+          >
+            <Text variant="label" numberOfLines={1} accessibilityRole="header">
+              {label}
+            </Text>
+          </GlassSurface>
+        ) : null}
+        <GlassSurface
           style={{
-            width: minTouchTarget,
-            height: minTouchTarget,
+            flexDirection: 'row',
             alignItems: 'center',
-            justifyContent: 'center',
+            minHeight: minTouchTarget,
+            borderRadius: radius.full,
+            overflow: 'hidden',
+            marginLeft: 'auto',
           }}
         >
-          <Icon name="more-horizontal" size={22} />
-        </PressableScale>
-      </GlassSurface>
+          {trailing}
+          <PressableScale
+            accessibilityRole="button"
+            accessibilityLabel={t('discover.deck.overflow')}
+            testID="story-overflow"
+            onPress={onOverflow}
+            style={{
+              minHeight: minTouchTarget,
+              minWidth: minTouchTarget,
+              paddingHorizontal: space.sm,
+              flexDirection: 'row',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <Icon name="flag" size={18} />
+            <Text variant="label" style={{ marginLeft: space.xs }}>
+              {t('discover.deck.overflow')}
+            </Text>
+          </PressableScale>
+        </GlassSurface>
+      </View>
+      {tip ? (
+        <GlassSurface
+          testID="today-tip"
+          style={{
+            alignSelf: 'flex-start',
+            marginTop: space.xs,
+            maxWidth: 280,
+            borderRadius: radius.lg,
+            overflow: 'hidden',
+            paddingLeft: space.md,
+            paddingVertical: space.xs,
+            flexDirection: 'row',
+            alignItems: 'center',
+          }}
+        >
+          <Text variant="callout" style={{ flexShrink: 1 }}>
+            {tip.text}
+          </Text>
+          <Button label={tip.dismissLabel} variant="quiet" size="sm" onPress={tip.onDismiss} />
+        </GlassSurface>
+      ) : null}
     </View>
   );
 }
