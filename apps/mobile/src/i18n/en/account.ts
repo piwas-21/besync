@@ -1,6 +1,6 @@
 /** Delete-account dialog (T-082). */
 export const account = {
-  'account.delete.title': 'Delete Account',
+  'account.delete.title': 'Delete account',
   'account.delete.bodyPassword':
     'Your account will be deactivated immediately and your data permanently deleted after a short waiting period (you will see the exact date once it is done). Enter your password and type DELETE to confirm.',
   'account.delete.bodySocial':

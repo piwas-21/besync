@@ -8,6 +8,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { Button, Card, Icon, Text, useTheme } from '../../design';
+import { t } from '../../i18n';
 
 interface Props {
   visible: boolean;
@@ -69,13 +70,12 @@ export function VaultUnlock({ visible, onDone }: Props) {
         </View>
       </View>
       <Text variant="title2" color="vaultText" accessibilityRole="header" style={styles.centerText}>
-        Your Vault is open
+        {t('vault.unlock.title')}
       </Text>
       <Text variant="body" color="vaultMuted" style={[styles.centerText, { marginTop: space.xs }]}>
-        Only you can see what is in here. We use it quietly, so people who are a clear no for you
-        stay out of your day.
+        {t('vault.unlock.body')}
       </Text>
-      <Button label="Got it" onPress={onDone} style={{ marginTop: space.lg, alignSelf: 'stretch' }} />
+      <Button label={t('vault.unlock.gotIt')} onPress={onDone} style={{ marginTop: space.lg, alignSelf: 'stretch' }} />
     </Card>
   );
 }

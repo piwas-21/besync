@@ -4,20 +4,20 @@ export const legal = {
   'legal.backA11y': 'Go back',
   'legal.lastUpdated': 'Last updated: February 7, 2026',
 
-  'legal.privacy.title': 'Privacy Policy',
+  'legal.privacy.title': 'Privacy policy',
   'legal.privacy.s1.title': '1. Introduction',
   'legal.privacy.s1.p1':
     'BeSync ("we", "our", or "us") is committed to protecting your privacy. This Privacy Policy explains how we collect, use, disclose, and safeguard your personal data when you use the BeSync mobile application and related services.',
   'legal.privacy.s1.p2':
     'We process your data in accordance with the General Data Protection Regulation (GDPR) and applicable data protection laws. By using BeSync, you agree to the practices described in this policy.',
   'legal.privacy.s2.title': '2. Data We Collect',
-  'legal.privacy.s2.sub1': '2.1 Information You Provide',
+  'legal.privacy.s2.sub1': '2.1 Information you provide',
   'legal.privacy.s2.a1': '• Name, date of birth, gender, and biography',
   'legal.privacy.s2.a2': '• Email address and phone number',
   'legal.privacy.s2.a3': '• Profile photos',
   'legal.privacy.s2.a4': '• Dating preferences and intentions',
   'legal.privacy.s2.a5': '• Messages sent through the app',
-  'legal.privacy.s2.sub2': '2.2 Automatically Collected Data',
+  'legal.privacy.s2.sub2': '2.2 Automatically collected data',
   'legal.privacy.s2.b1': '• Device information (model, OS version)',
   'legal.privacy.s2.b2': '• IP address and approximate location',
   'legal.privacy.s2.b3': '• App usage patterns and interaction data',
@@ -61,7 +61,7 @@ export const legal = {
   'legal.privacy.s10.p1':
     'Data Controller: BeSync B.V.\nEmail: privacy@besync.app\n\nYou have the right to lodge a complaint with your local Data Protection Authority.',
 
-  'legal.terms.title': 'Terms of Service',
+  'legal.terms.title': 'Terms of service',
   'legal.terms.s1.title': '1. Acceptance of Terms',
   'legal.terms.s1.p1':
     'By creating an account or using BeSync, you agree to these Terms of Service ("Terms"). If you do not agree, do not use BeSync.',

@@ -42,5 +42,5 @@ export const verification = {
   'verification.selfie.permissionTitle': 'Camera permission needed',
   'verification.selfie.permissionBody':
     'BeSync needs camera access to take your verification selfie. You can enable it in Settings.',
-  'verification.selfie.openSettings': 'Open Settings',
+  'verification.selfie.openSettings': 'Open settings',
 } as const;

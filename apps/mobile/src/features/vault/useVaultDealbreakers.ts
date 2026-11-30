@@ -5,6 +5,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { Alert } from 'react-native';
+import { t } from '../../i18n';
 import { vaultApi, type Dealbreakers, type VaultResponse } from '../../api/vault';
 
 export const DEFAULT_DEALBREAKERS: Dealbreakers = {
@@ -46,7 +47,7 @@ export function useVaultDealbreakers() {
         if (data) setDealbreakers(withDefaults(data.dealbreakers));
       })
       .catch(() => {
-        if (active) Alert.alert('Error', 'Failed to load your vault preferences.');
+        if (active) Alert.alert(t('common.error'), t('vault.alert.loadFailed'));
       })
       .finally(() => {
         if (active) setIsLoading(false);
@@ -62,19 +63,19 @@ export function useVaultDealbreakers() {
       const updated = await vaultApi.updateVault(dealbreakers);
       setVault(updated);
       setHasChanges(false);
-      Alert.alert('Success', 'Your vault has been updated.');
+      Alert.alert(t('common.success'), t('vault.alert.saved'));
     } catch {
-      Alert.alert('Error', 'Failed to save your preferences.');
+      Alert.alert(t('common.error'), t('vault.alert.saveFailed'));
     } finally {
       setIsSaving(false);
     }
   }, [dealbreakers]);
 
   const clear = useCallback(() => {
-    Alert.alert('Clear Vault', 'Are you sure you want to delete all your dealbreaker preferences?', [
-      { text: 'Cancel', style: 'cancel' },
+    Alert.alert(t('vault.alert.clearTitle'), t('vault.alert.clearBody'), [
+      { text: t('common.cancel'), style: 'cancel' },
       {
-        text: 'Delete',
+        text: t('common.delete'),
         style: 'destructive',
         onPress: async () => {
           try {
@@ -82,9 +83,9 @@ export function useVaultDealbreakers() {
             setVault(null);
             setDealbreakers(DEFAULT_DEALBREAKERS);
             setHasChanges(false);
-            Alert.alert('Success', 'Your vault has been cleared.');
+            Alert.alert(t('common.success'), t('vault.alert.cleared'));
           } catch {
-            Alert.alert('Error', 'Failed to clear your vault.');
+            Alert.alert(t('common.error'), t('vault.alert.clearFailed'));
           }
         },
       },

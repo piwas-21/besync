@@ -70,7 +70,7 @@ describe('BlockedUsersScreen', () => {
     renderScreen();
     expect(await screen.findByText('Failed to load blocked users')).toBeTruthy();
     await act(async () => {
-      fireEvent.press(screen.getByRole('button', { name: 'Try Again' }));
+      fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
     });
     expect(await screen.findByText('Alex')).toBeTruthy();
   });

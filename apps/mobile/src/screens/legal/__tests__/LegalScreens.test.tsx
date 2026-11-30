@@ -24,7 +24,7 @@ afterEach(() => setLocaleForTests(null));
 describe('legal screens', () => {
   it('renders the privacy policy with every section heading and the last-updated date', () => {
     render(<PrivacyPolicyScreen />);
-    expect(screen.getByRole('header', { name: 'Privacy Policy' })).toBeTruthy();
+    expect(screen.getByRole('header', { name: 'Privacy policy' })).toBeTruthy();
     expect(screen.getByText('Last updated: February 7, 2026')).toBeTruthy();
     for (const section of PRIVACY_DOCUMENT.sections) {
       expect(screen.getByRole('header', { name: t(section.title) })).toBeTruthy();
@@ -34,7 +34,7 @@ describe('legal screens', () => {
 
   it('renders the terms of service with every section heading', () => {
     render(<TermsOfServiceScreen />);
-    expect(screen.getByRole('header', { name: 'Terms of Service' })).toBeTruthy();
+    expect(screen.getByRole('header', { name: 'Terms of service' })).toBeTruthy();
     for (const section of TERMS_DOCUMENT.sections) {
       expect(screen.getByRole('header', { name: t(section.title) })).toBeTruthy();
     }

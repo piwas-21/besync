@@ -1,5 +1,5 @@
 export const safety = {
-  'safety.block.title': 'Block User',
+  'safety.block.title': 'Block user',
   'safety.block.message':
     "Block {name}? They won't be able to see your profile or contact you. You can unblock them in Settings.",
   'safety.block.confirm': 'Block',

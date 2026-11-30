@@ -140,24 +140,24 @@ describe('Settings: hide me from new people', () => {
     await renderSettings();
     expect(await screen.findByText("We couldn't check this right now.")).toBeTruthy();
     expect(screen.queryByRole('switch', { name: 'Hide me from new people' })).toBeNull();
-    expect(screen.getByRole('switch', { name: 'Push Notifications' })).toBeTruthy();
+    expect(screen.getByRole('switch', { name: 'Push notifications' })).toBeTruthy();
   });
 });
 
 describe('Settings: every existing row is still there', () => {
   it('has the notification rows, with their current values', async () => {
     await renderSettings();
-    expect(screen.getByRole('switch', { name: 'Push Notifications' }).props.accessibilityState.checked).toBe(true);
-    expect(screen.getByRole('switch', { name: 'New Match Alerts' }).props.accessibilityState.checked).toBe(true);
-    expect(screen.getByRole('switch', { name: 'Message Alerts' }).props.accessibilityState.checked).toBe(false);
+    expect(screen.getByRole('switch', { name: 'Push notifications' }).props.accessibilityState.checked).toBe(true);
+    expect(screen.getByRole('switch', { name: 'New match alerts' }).props.accessibilityState.checked).toBe(true);
+    expect(screen.getByRole('switch', { name: 'Message alerts' }).props.accessibilityState.checked).toBe(false);
   });
 
   it.each([
     ['Passes', 'Premium'],
     ['Verification', 'Verification'],
     ['Blocked users', 'BlockedUsers'],
-    ['Privacy Policy', 'Privacy'],
-    ['Terms of Service', 'Terms'],
+    ['Privacy policy', 'Privacy'],
+    ['Terms of service', 'Terms'],
   ])('%s opens %s', async (label, route) => {
     await renderSettings();
     fireEvent.press(screen.getByRole('button', { name: label }));
@@ -167,9 +167,9 @@ describe('Settings: every existing row is still there', () => {
   it('has the analytics consent, export, sign out and delete rows', async () => {
     await renderSettings();
     expect(screen.getByRole('switch', { name: 'Share anonymous usage stats' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Export My Data' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Sign Out' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Delete Account' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Export my data' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Sign out' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Delete account' })).toBeTruthy();
   });
 
   it('hides the analytics row when analytics is not available in this build', async () => {
@@ -183,7 +183,7 @@ describe('Settings: behaviour of the existing rows', () => {
   it('saves a notification preference', async () => {
     await renderSettings();
     await act(async () => {
-      fireEvent.press(screen.getByRole('switch', { name: 'Message Alerts' }));
+      fireEvent.press(screen.getByRole('switch', { name: 'Message alerts' }));
     });
     expect(mockSetPreference).toHaveBeenCalledWith('newMessage', true);
   });
@@ -193,7 +193,7 @@ describe('Settings: behaviour of the existing rows', () => {
     mockSetPreference.mockResolvedValue(false);
     await renderSettings();
     await act(async () => {
-      fireEvent.press(screen.getByRole('switch', { name: 'New Match Alerts' }));
+      fireEvent.press(screen.getByRole('switch', { name: 'New match alerts' }));
     });
     expect(await screen.findByText('Could not save your notification setting. Please try again.')).toBeTruthy();
     expect(alert).not.toHaveBeenCalled();
@@ -202,14 +202,14 @@ describe('Settings: behaviour of the existing rows', () => {
   it('asks before pointing to the phone settings to turn push off (a confirm stays an Alert)', async () => {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     await renderSettings();
-    fireEvent.press(screen.getByRole('switch', { name: 'Push Notifications' }));
+    fireEvent.press(screen.getByRole('switch', { name: 'Push notifications' }));
     expect(alert).toHaveBeenCalledWith('Turn off notifications', expect.any(String), expect.any(Array));
   });
 
   it('turns push on through the hook', async () => {
     mockPush.mockReturnValue({ isSupported: true, permission: 'undetermined', enable: mockEnablePush });
     await renderSettings();
-    fireEvent.press(screen.getByRole('switch', { name: 'Push Notifications' }));
+    fireEvent.press(screen.getByRole('switch', { name: 'Push notifications' }));
     expect(mockEnablePush).toHaveBeenCalledTimes(1);
   });
 
@@ -235,12 +235,12 @@ describe('Settings: behaviour of the existing rows', () => {
     const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction', activityType: undefined });
     await renderSettings();
     await act(async () => {
-      fireEvent.press(screen.getByRole('button', { name: 'Export My Data' }));
+      fireEvent.press(screen.getByRole('button', { name: 'Export my data' }));
     });
     expect(mockGetPersonalData).toHaveBeenCalledTimes(1);
-    expect(alert).toHaveBeenCalledWith('Your Data', expect.stringContaining('characters of JSON'), expect.any(Array));
+    expect(alert).toHaveBeenCalledWith('Your data', expect.stringContaining('characters of JSON'), expect.any(Array));
     const buttons = alert.mock.calls[0]![2]!;
-    buttons.find((b) => b.text === 'Share / Save')!.onPress!();
+    buttons.find((b) => b.text === 'Share / save')!.onPress!();
     expect(share).toHaveBeenCalledWith({ message: JSON.stringify({ hello: 'world' }, null, 2) });
   });
 
@@ -249,7 +249,7 @@ describe('Settings: behaviour of the existing rows', () => {
     mockGetPersonalData.mockRejectedValue(new Error('offline'));
     await renderSettings();
     await act(async () => {
-      fireEvent.press(screen.getByRole('button', { name: 'Export My Data' }));
+      fireEvent.press(screen.getByRole('button', { name: 'Export my data' }));
     });
     expect(await screen.findByText('Could not load your data. Please try again.')).toBeTruthy();
     expect(alert).not.toHaveBeenCalled();
@@ -258,8 +258,8 @@ describe('Settings: behaviour of the existing rows', () => {
   it('confirms before signing out and only then signs out', async () => {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     await renderSettings();
-    fireEvent.press(screen.getByRole('button', { name: 'Sign Out' }));
-    expect(alert).toHaveBeenCalledWith('Sign Out', 'Are you sure you want to sign out?', expect.any(Array));
+    fireEvent.press(screen.getByRole('button', { name: 'Sign out' }));
+    expect(alert).toHaveBeenCalledWith('Sign out', 'Are you sure you want to sign out?', expect.any(Array));
     expect(mockLogout).not.toHaveBeenCalled();
     await act(async () => {
       await alert.mock.calls[0]![2]!.find((b) => b.style === 'destructive')!.onPress!();
@@ -270,7 +270,7 @@ describe('Settings: behaviour of the existing rows', () => {
   it('opens the delete-account dialog', async () => {
     await renderSettings();
     expect(screen.queryByText('delete-modal-open')).toBeNull();
-    fireEvent.press(screen.getByRole('button', { name: 'Delete Account' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Delete account' }));
     expect(screen.getByText('delete-modal-open')).toBeTruthy();
   });
 });
