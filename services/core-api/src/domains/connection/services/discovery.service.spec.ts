@@ -783,6 +783,14 @@ describe('DiscoveryService', () => {
         warn.mockRestore();
       });
 
+      it('sent likes ignore dismissedAt: the liker never learns of a dismissal', async () => {
+        mockPrisma.like.findMany.mockResolvedValue([]);
+
+        await service.getSentLikes('user-me');
+
+        expect(mockPrisma.like.findMany.mock.calls[0][0].where).not.toHaveProperty('dismissedAt');
+      });
+
       it('leaves paused recipients out of sent likes (T-075)', async () => {
         mockPrisma.block.findMany.mockResolvedValue([]);
         mockPrisma.like.findMany.mockResolvedValue([]);

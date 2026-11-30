@@ -34,9 +34,10 @@ import {
 } from '../constants/profile-options.response';
 
 /**
- * Viewing other people's profiles, per user. Bounded on purpose: browsing needs a few hundred views
- * an hour (the received-likes list carries the liker details itself and has its own limit), while probing a profile's position (T-114: the public distance depends on the viewer's
- * own stored position) needs many. Failed lookups (400/404) do not count.
+ * Viewing other people's profiles, per user. Bounded on purpose: browsing needs a few hundred
+ * views an hour (the received-likes list carries the liker details itself and has its own
+ * limit), while probing a profile's position (T-114: the public distance depends on the
+ * viewer's own stored position) needs many. Failed lookups (400/404) do not count.
  */
 export const PROFILE_VIEW_RATE_LIMIT: UserRateLimitOptions = {
   name: 'profile-view',

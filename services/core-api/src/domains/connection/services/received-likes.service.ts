@@ -15,7 +15,7 @@ import { PrismaService } from '../../../common/prisma/prisma.service';
 import { calculateAge } from '../../identity/dto/public-profile.dto';
 import { isPhotoVerified, pickLeadPhoto } from '../../identity/services/photo-verification';
 
-export const LIKES_LIST_LIMIT = 100;
+const LIKES_LIST_LIMIT = 100;
 
 export interface LikeTarget {
   type: string;
@@ -137,14 +137,45 @@ export class ReceivedLikesService {
   private async buildWhere(userId: string, applyBlocks: boolean) {
     // Free callers: no block and no report filter. Both are recipient-controlled, so they
     // would be oracles (act, read count, undo). Reports are left out for the same reason.
-    const hiddenIds = applyBlocks ? await this.getHiddenUserIds(userId) : null;
+    // A match already reveals the mutual like and a dismissal needs a like id a free user
+    // never has, so those two apply to everyone.
+    const [matchedIds, hiddenIds] = await Promise.all([
+      this.getMatchedUserIds(userId),
+      applyBlocks ? this.getHiddenUserIds(userId) : Promise.resolve([] as string[]),
+    ]);
+    const excluded = [...new Set([...matchedIds, ...hiddenIds])];
     return {
       toUserId: userId,
       expiresAt: { gt: new Date() },
-      ...(hiddenIds ? { fromUserId: { notIn: hiddenIds } } : {}),
+      dismissedAt: null,
+      ...(excluded.length > 0 ? { fromUserId: { notIn: excluded } } : {}),
       // T-075: a paused sender's pending likes are hidden (not deleted) until they resume
-      fromUser: { accountStatus: 'ACTIVE' as const, deletedAt: null, profilePausedAt: null },
+      // profile: the list needs a profile row, so the count matches the list length
+      fromUser: {
+        accountStatus: 'ACTIVE' as const,
+        deletedAt: null,
+        profilePausedAt: null,
+        profile: { isNot: null },
+      },
     };
+  }
+
+  /** "Not for me": hides the like from the receiver's views. Silent when nothing matches. */
+  async dismiss(userId: string, likeId: string): Promise<void> {
+    await this.prisma.like.updateMany({
+      where: { id: likeId, toUserId: userId, dismissedAt: null },
+      data: { dismissedAt: new Date() },
+    });
+  }
+
+  /** People matched with the user, any status (user ids are stored sorted and lowercase). */
+  private async getMatchedUserIds(userId: string): Promise<string[]> {
+    const me = userId.toLowerCase();
+    const matches = await this.prisma.match.findMany({
+      where: { OR: [{ user1Id: me }, { user2Id: me }] },
+      select: { user1Id: true, user2Id: true },
+    });
+    return matches.map((m) => (m.user1Id === me ? m.user2Id : m.user1Id));
   }
 
   /** Blocked or reported, in either direction. */

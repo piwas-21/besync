@@ -5,11 +5,12 @@
 import 'reflect-metadata';
 import {
   LikesController,
+  LIKES_DISMISS_RATE_LIMIT,
   LIKES_LIST_RATE_LIMIT,
   LIKES_SUMMARY_RATE_LIMIT,
 } from './likes.controller';
 
-const mockService = { getSummary: jest.fn(), getList: jest.fn() };
+const mockService = { getSummary: jest.fn(), getList: jest.fn(), dismiss: jest.fn() };
 
 describe('LikesController', () => {
   let controller: LikesController;
@@ -44,6 +45,29 @@ describe('LikesController', () => {
     await controller.list({ user: { sub: 'u1', isPremium: true } } as never);
 
     expect(mockService.getList).toHaveBeenCalledWith('u1');
+  });
+
+  it('dismiss: 403 PREMIUM_REQUIRED for free callers, nothing written', async () => {
+    await expect(
+      controller.dismiss({ user: { sub: 'u' } } as never, 'like-1')
+    ).rejects.toMatchObject({ response: { code: 'PREMIUM_REQUIRED' } });
+    expect(mockService.dismiss).not.toHaveBeenCalled();
+  });
+
+  it('dismiss: Premium dismisses and gets no body (204)', async () => {
+    mockService.dismiss.mockResolvedValue(undefined);
+
+    const result = await controller.dismiss(
+      { user: { sub: 'u1', isPremium: true } } as never,
+      'l1'
+    );
+
+    expect(result).toBeUndefined();
+    expect(mockService.dismiss).toHaveBeenCalledWith('u1', 'l1');
+    expect(Reflect.getMetadata('user-rate-limit', LikesController.prototype.dismiss)).toBe(
+      LIKES_DISMISS_RATE_LIMIT
+    );
+    expect(Reflect.getMetadata('__httpCode__', LikesController.prototype.dismiss)).toBe(204);
   });
 
   it('A4: both endpoints carry their own per-user rate limit', () => {

@@ -11,6 +11,10 @@ import {
   Controller,
   ForbiddenException,
   Get,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Post,
   HttpStatus,
   Request,
   UseGuards,
@@ -36,6 +40,13 @@ export const LIKES_SUMMARY_RATE_LIMIT: UserRateLimitOptions = {
 export const LIKES_LIST_RATE_LIMIT: UserRateLimitOptions = {
   name: 'likes-received-list',
   limit: 30,
+  ttl: 60 * 1000,
+};
+
+/** Dismissals per user: 60 per minute. */
+export const LIKES_DISMISS_RATE_LIMIT: UserRateLimitOptions = {
+  name: 'likes-received-dismiss',
+  limit: 60,
   ttl: 60 * 1000,
 };
 
@@ -73,6 +84,31 @@ export class LikesController {
   @ApiResponse({ status: HttpStatus.OK, description: '{ likes }' })
   @ApiResponse({ status: HttpStatus.FORBIDDEN, description: 'PREMIUM_REQUIRED' })
   async list(@Request() req: AuthenticatedRequest) {
+    this.assertPremium(req);
+    return this.receivedLikes.getList(req.user.sub);
+  }
+
+  @Post('likes/received/:likeId/dismiss')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @SkipThrottle({ default: true, short: true, medium: true, long: true })
+  @UserRateLimit(LIKES_DISMISS_RATE_LIMIT)
+  @ApiOperation({
+    summary: 'Dismiss a received like ("Not for me", Premium)',
+    description:
+      'Hides the like from the receiver. Always 204, whether or not it matched, so it says ' +
+      'nothing about which like ids exist. The liker never sees the dismissal.',
+  })
+  @ApiResponse({ status: HttpStatus.NO_CONTENT, description: 'Done' })
+  @ApiResponse({ status: HttpStatus.FORBIDDEN, description: 'PREMIUM_REQUIRED' })
+  async dismiss(
+    @Request() req: AuthenticatedRequest,
+    @Param('likeId', new ParseUUIDPipe()) likeId: string
+  ): Promise<void> {
+    this.assertPremium(req);
+    await this.receivedLikes.dismiss(req.user.sub, likeId);
+  }
+
+  private assertPremium(req: AuthenticatedRequest): void {
     if (!req.user.isPremium) {
       throw new ForbiddenException({
         statusCode: 403,
@@ -81,6 +117,5 @@ export class LikesController {
         code: 'PREMIUM_REQUIRED',
       });
     }
-    return this.receivedLikes.getList(req.user.sub);
   }
 }
