@@ -252,6 +252,40 @@ describe('usePhotoGrid verified badge', () => {
   });
 });
 
+describe('usePhotoGrid removal commit callback', () => {
+  it('fires after the DELETE went out (timer or commitPending), never after an Undo', async () => {
+    const onRemovalCommitted = jest.fn();
+    const { result, api } = await setup({ onRemovalCommitted });
+    await act(async () => {
+      await result.current.remove('b');
+    });
+    expect(onRemovalCommitted).not.toHaveBeenCalled();
+    await act(async () => {
+      jest.advanceTimersByTime(UNDO_MS);
+    });
+    expect(api.remove).toHaveBeenCalledWith('b');
+    expect(onRemovalCommitted).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      await result.current.remove('c');
+    });
+    await act(async () => {
+      await result.current.commitPending();
+    });
+    expect(onRemovalCommitted).toHaveBeenCalledTimes(2);
+
+    await act(async () => {
+      await result.current.remove('a');
+    });
+    const undo = mockToast.show.mock.calls.at(-1)?.[0].action.onPress;
+    await act(async () => {
+      undo();
+      jest.advanceTimersByTime(UNDO_MS);
+    });
+    expect(onRemovalCommitted).toHaveBeenCalledTimes(2);
+  });
+});
+
 describe('usePhotoGrid remove with undo', () => {
   it('hides the photo at once, offers Undo for 5 s and sends the DELETE when the time is up', async () => {
     const { result, api } = await setup();

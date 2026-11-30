@@ -48,6 +48,13 @@ export function ProfileEditor({ params }: Props) {
   const noteChange = useCallback(() => setOtherChanges((n) => n + 1), []);
   const preview = usePreviewProfile(user?.id, savedCount + otherChanges, tab === 'preview');
 
+  const commitPhotos = useRef<(() => Promise<void>) | null>(null);
+  // The Preview must not show a photo whose removal is still waiting out its Undo window.
+  const changeTab = useCallback(async (next: EditorTab) => {
+    if (next === 'preview') await commitPhotos.current?.();
+    setTab(next);
+  }, []);
+
   const scrollRef = useRef<ScrollViewInstance>(null);
   const scrollTo = useCallback((y: number) => scrollRef.current?.scrollTo({ y, animated: false }), []);
   const anchors = useEditorAnchors(params, scrollTo);
@@ -79,7 +86,7 @@ export function ProfileEditor({ params }: Props) {
       >
         <View style={{ paddingHorizontal: space.lg, paddingTop: space.xl }}>
           <EditorHeader onClose={() => navigation.goBack()} />
-          <EditPreviewTabs value={tab} onChange={setTab} />
+          <EditPreviewTabs value={tab} onChange={(next) => void changeTab(next)} />
         </View>
 
         {tab === 'preview' ? (
@@ -96,7 +103,7 @@ export function ProfileEditor({ params }: Props) {
         >
           <View testID="section-photos" onLayout={onPhotosLayout}>
             <HighlightFlash active={anchors.highlight === 'photos'} borderRadius={radius.md} />
-            <PhotosSection onChanged={noteChange} />
+            <PhotosSection onChanged={noteChange} commitRef={commitPhotos} />
           </View>
           {status === 'loading' ? (
             <View style={{ paddingVertical: space.xl, alignItems: 'center', gap: space.sm }}>

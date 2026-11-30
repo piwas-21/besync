@@ -1,4 +1,4 @@
-import React, { useCallback, useMemo } from 'react';
+import React, { useCallback, useMemo, useRef } from 'react';
 import type { Profile, UpdateProfileData } from '../../../api';
 import { useToast } from '../../../design';
 import { t, type TranslationKey } from '../../../i18n';
@@ -52,6 +52,7 @@ function useSavedToast() {
 function EnumDetailSheet({ field, visible, profile, saveOptimistic, onClose }: Props) {
   const options = useProfileOptions();
   const showResult = useSavedToast();
+  const choosing = useRef(false);
   const key = field as EnumField;
   const selected = profile[key] ?? null;
   const choices = useMemo<ChoiceOption[]>(() => {
@@ -64,10 +65,16 @@ function EnumDetailSheet({ field, visible, profile, saveOptimistic, onClose }: P
   const choose = useCallback(
     async (value: string | null) => {
       onClose();
-      if (value === selected) return;
+      // Two quick taps send one PATCH.
+      if (choosing.current || value === selected) return;
       const patch = buildFieldPatch(profile, field, value, options.limits.heightCm);
       if (!patch || Object.keys(patch).length === 0) return;
-      showResult(await saveOptimistic(patch));
+      choosing.current = true;
+      try {
+        showResult(await saveOptimistic(patch));
+      } finally {
+        choosing.current = false;
+      }
     },
     [field, onClose, options.limits.heightCm, profile, saveOptimistic, selected, showResult],
   );

@@ -26,7 +26,10 @@ export function usePreviewProfile(userId: string | undefined, version: number, a
 
   const load = useCallback(
     async (forVersion: number) => {
-      if (!userId) return;
+      if (!userId) {
+        setStatus('error');
+        return;
+      }
       latestRequest.current += 1;
       const mine = latestRequest.current;
       setStatus('loading');

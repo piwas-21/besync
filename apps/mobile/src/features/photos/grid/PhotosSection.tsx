@@ -17,10 +17,12 @@ type AddTarget = { kind: 'add' } | { kind: 'replace'; photoId: string };
 interface Props {
   /** The photos changed after the first load (the editor's Preview is then out of date). */
   onChanged?: () => void;
+  /** Filled with a function that sends a pending photo removal now (the Undo window ends early). */
+  commitRef?: React.MutableRefObject<(() => Promise<void>) | null>;
 }
 
 /** The Photos block of the profile editor: header with the count, tip, grid and its two sheets. */
-export function PhotosSection({ onChanged }: Props) {
+export function PhotosSection({ onChanged, commitRef }: Props) {
   const { colors, space } = useTheme();
   const { user, refreshUser } = useAuth();
   const verified = Boolean(user?.photoVerified);
@@ -28,7 +30,15 @@ export function PhotosSection({ onChanged }: Props) {
     verified,
     confirmMainChange: confirmMainPhotoChange,
     onMainChanged: () => void refreshUser(),
+    onRemovalCommitted: onChanged,
   });
+  const { commitPending } = grid;
+  useEffect(() => {
+    if (commitRef) commitRef.current = commitPending;
+    return () => {
+      if (commitRef) commitRef.current = null;
+    };
+  }, [commitRef, commitPending]);
 
   const seenFirstLoad = useRef(false);
   useEffect(() => {

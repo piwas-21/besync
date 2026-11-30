@@ -39,9 +39,16 @@ jest.mock('../../../../api', () => ({
     updateProfile: (...a: unknown[]) => mockUpdateProfile(...a),
   },
 }));
+const mockPhotosRemove = jest.fn();
 jest.mock('../../../../api/photos', () => ({
   MAX_PHOTOS: 6,
-  photosApi: { list: jest.fn().mockResolvedValue([]) },
+  photosApi: {
+    list: () =>
+      Promise.resolve([
+        { id: 'a', url: 'https://cdn/a.jpg', isPrimary: true, isLive: true, order: 0, createdAt: '2026-01-01T00:00:00Z' },
+      ]),
+    remove: (...a: unknown[]) => mockPhotosRemove(...a),
+  },
 }));
 jest.mock('../../../../contexts/AuthContext', () => ({
   useAuth: () => ({ user: { id: 'u1', photoVerified: false }, refreshUser: jest.fn() }),
@@ -58,7 +65,13 @@ jest.mock('../../../../design', () => ({
 jest.mock('../../../photos/grid/PhotoGrid', () => {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { Text: MockText } = require('react-native');
-  return { PhotoGrid: () => <MockText>photo-grid</MockText> };
+  return {
+    PhotoGrid: (props: { photos: { id: string }[]; onRemove: (id: string) => void }) => (
+      <MockText accessibilityRole="button" accessibilityLabel="remove-first" onPress={() => props.onRemove(props.photos[0].id)}>
+        photo-grid
+      </MockText>
+    ),
+  };
 });
 
 import type { EditProfileParams } from '../anchors';
@@ -105,6 +118,7 @@ beforeEach(() => {
   setLocaleForTests('en');
   mockGetMyProfile.mockResolvedValue(profile);
   mockUpdateProfile.mockResolvedValue({});
+  mockPhotosRemove.mockResolvedValue(undefined);
   mockGetProfile.mockResolvedValue(publicProfile('u1', { displayName: 'Sam', bio: 'Hello' }));
 });
 afterEach(() => setLocaleForTests(null));
@@ -307,7 +321,90 @@ describe('Preview tab', () => {
   });
 });
 
+describe('Preview and photo removal', () => {
+  it('opening Preview inside the Undo window sends the DELETE first, then fetches', async () => {
+    await renderEditor();
+    fireEvent.press(screen.getByLabelText('remove-first'));
+    expect(mockPhotosRemove).not.toHaveBeenCalled();
+    await act(async () => {
+      fireEvent.press(screen.getByRole('tab', { name: 'Preview' }));
+    });
+    expect(mockPhotosRemove).toHaveBeenCalledWith('a');
+    expect(mockGetProfile).toHaveBeenCalledTimes(1);
+    expect(mockPhotosRemove.mock.invocationCallOrder[0]).toBeLessThan(mockGetProfile.mock.invocationCallOrder[0]);
+  });
+
+  it('a removal that commits by its timer makes the next Preview fetch again', async () => {
+    jest.useFakeTimers();
+    try {
+      await renderEditor();
+      await act(async () => {
+        fireEvent.press(screen.getByRole('tab', { name: 'Preview' }));
+      });
+      await act(async () => {
+        fireEvent.press(screen.getByRole('tab', { name: 'Edit' }));
+      });
+      const before = mockGetProfile.mock.calls.length;
+      fireEvent.press(screen.getByLabelText('remove-first'));
+      await act(async () => {
+        jest.advanceTimersByTime(5000);
+      });
+      expect(mockPhotosRemove).toHaveBeenCalledWith('a');
+      await act(async () => {
+        fireEvent.press(screen.getByRole('tab', { name: 'Preview' }));
+      });
+      expect(mockGetProfile.mock.calls.length).toBe(before + 1);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('a refetch that fails keeps the story on screen and says so in a toast', async () => {
+    await renderEditor();
+    await act(async () => {
+      fireEvent.press(screen.getByRole('tab', { name: 'Preview' }));
+    });
+    await act(async () => {
+      fireEvent.press(screen.getByRole('tab', { name: 'Edit' }));
+    });
+    fireEvent.press(screen.getByTestId('row-jobTitle'));
+    fireEvent.changeText(screen.getByLabelText('Job'), 'Baker');
+    await act(async () => {
+      fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+    });
+    mockToast.show.mockClear();
+    mockGetProfile.mockRejectedValueOnce(new Error('offline'));
+    await act(async () => {
+      fireEvent.press(screen.getByRole('tab', { name: 'Preview' }));
+    });
+    expect(screen.getByTestId('profile-story')).toBeTruthy();
+    expect(mockToast.show).toHaveBeenCalledWith({
+      message: 'We could not load your preview. Please try again.',
+      tone: 'error',
+    });
+  });
+});
+
 describe('deep link anchors (T-160)', () => {
+  it('a focus that arrives before the profile has loaded scrolls once the row exists', async () => {
+    let resolveProfile: (p: unknown) => void = () => undefined;
+    mockGetMyProfile.mockReturnValue(new Promise((resolve) => (resolveProfile = resolve)));
+    render(tree({ mode: 'edit', focus: 'education' }));
+    await act(async () => undefined);
+    const spy = screen.UNSAFE_getByType(ScrollView).instance.scrollTo as jest.Mock;
+    spy.mockClear();
+    expect(screen.queryByTestId('row-educationLevel')).toBeNull();
+    await act(async () => resolveProfile(profile));
+    expect(spy).not.toHaveBeenCalled();
+    await act(async () =>
+      fireEvent(screen.getByTestId('row-educationLevel-slot'), 'layout', {
+        nativeEvent: { layout: { x: 0, y: 500, width: 350, height: 52 } },
+      }),
+    );
+    expect(spy).toHaveBeenCalledTimes(1);
+    expect(spy).toHaveBeenCalledWith({ y: 488, animated: false });
+  });
+
   const layout = (testID: string, y: number) =>
     fireEvent(screen.getByTestId(testID), 'layout', { nativeEvent: { layout: { x: 0, y, width: 350, height: 52 } } });
   const scrollSpy = () => screen.UNSAFE_getByType(ScrollView).instance.scrollTo as jest.Mock;

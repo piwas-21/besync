@@ -139,6 +139,20 @@ describe('useProfileFields rollback per key', () => {
 });
 
 describe('useProfileFields last confirmed value', () => {
+  it('takes the value the server answered with as the confirmed one', async () => {
+    mockUpdate.mockResolvedValueOnce({ gender: 'man' }).mockRejectedValueOnce(new Error('500'));
+    const { result } = renderHook(() => useProfileFields());
+    await waitFor(() => expect(result.current.status).toBe('ready'));
+    await act(async () => {
+      await result.current.saveOptimistic({ gender: 'MAN-ish' });
+    });
+    expect(result.current.profile?.gender).toBe('man');
+    await act(async () => {
+      await result.current.saveOptimistic({ gender: 'non-binary' });
+    });
+    expect(result.current.profile?.gender).toBe('man');
+  });
+
   it('when an older write fails after a newer one already failed, the confirmed server value comes back', async () => {
     let rejectFirst: (e: Error) => void = () => undefined;
     let rejectSecond: (e: Error) => void = () => undefined;

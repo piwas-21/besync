@@ -13,6 +13,12 @@ export function serverMessage(error: unknown): string | null {
 
 type Values = Record<string, unknown>;
 
+/** What the server stored for a key: its PATCH answer when it carries the key, else what was sent. */
+function confirmedValue(response: unknown, key: string, sent: unknown): unknown {
+  const body = response as Values | null | undefined;
+  return body && typeof body === 'object' && key in body ? body[key] : sent;
+}
+
 /**
  * The person's own profile for the editor, and per-field saves. Each save sends only the keys it is
  * given (PATCH /profiles/me); there is no screen-wide save. `savedCount` goes up with every accepted
@@ -67,12 +73,12 @@ export function useProfileFields() {
 
   /** One write settled: record what the server confirmed, and show the confirmed value of every key with nothing newer out. */
   const settle = useCallback(
-    (patch: UpdateProfileData, accepted: boolean) => {
+    (patch: UpdateProfileData, accepted: boolean, response?: unknown) => {
       const values = patch as Values;
       const idle: Values = {};
       for (const key of Object.keys(patch)) {
         inFlight.current[key] = Math.max(0, (inFlight.current[key] ?? 1) - 1);
-        if (accepted) confirmed.current[key] = values[key];
+        if (accepted) confirmed.current[key] = confirmedValue(response, key, values[key]);
         if (inFlight.current[key] === 0) idle[key] = confirmed.current[key];
       }
       if (!mounted.current) return;
@@ -86,13 +92,14 @@ export function useProfileFields() {
   const save = useCallback(
     async (patch: UpdateProfileData) => {
       begin(patch);
+      let response: unknown;
       try {
-        await profileApi.updateProfile(patch);
+        response = await profileApi.updateProfile(patch);
       } catch (error) {
         settle(patch, false);
         throw error;
       }
-      settle(patch, true);
+      settle(patch, true, response);
     },
     [settle],
   );
@@ -105,13 +112,14 @@ export function useProfileFields() {
     async (patch: UpdateProfileData): Promise<boolean> => {
       begin(patch);
       update((current) => (current ? { ...current, ...patch } : current));
+      let response: unknown;
       try {
-        await profileApi.updateProfile(patch);
+        response = await profileApi.updateProfile(patch);
       } catch {
         settle(patch, false);
         return false;
       }
-      settle(patch, true);
+      settle(patch, true, response);
       return true;
     },
     [settle, update],

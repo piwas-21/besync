@@ -1,6 +1,6 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { View } from 'react-native';
-import { Button, Skeleton, Text, screenGutter, useTheme } from '../../../design';
+import { Button, Skeleton, Text, screenGutter, useTheme, useToast } from '../../../design';
 import { t } from '../../../i18n';
 import { ProfileStory } from '../../discover/ProfileStory';
 import type { StoryProfile } from '../../discover/storyModel';
@@ -19,13 +19,19 @@ interface Props {
 /** The person's own profile as others see it: the story, without like targets, actions or report/block. */
 export function PreviewTab({ story, status, onRetry }: Props) {
   const { space } = useTheme();
+  const toast = useToast();
+  const hasStory = story !== null;
+  // A refresh that failed keeps what is on screen and says so.
+  useEffect(() => {
+    if (status === 'error' && hasStory) toast.show({ message: t('editProfile.preview.failed'), tone: 'error' });
+  }, [status, hasStory, toast]);
 
   return (
     <View style={{ flex: 1 }}>
       <Text variant="callout" color="textSecondary" style={{ textAlign: 'center', paddingVertical: space.sm }}>
         {t('editProfile.preview.caption')}
       </Text>
-      {status === 'error' ? (
+      {status === 'error' && !story ? (
         <View style={{ padding: screenGutter, gap: space.sm, alignItems: 'flex-start' }}>
           <Text variant="body" color="textSecondary" accessibilityRole="alert">
             {t('editProfile.preview.failed')}

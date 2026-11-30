@@ -1,4 +1,5 @@
 import React from 'react';
+import { Alert } from 'react-native';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { ThemeProvider } from '../../../../design';
 import { setLocaleForTests } from '../../../../i18n';
@@ -231,5 +232,34 @@ describe('multi-select sheets', () => {
     save.mockResolvedValueOnce(undefined);
     await press('Try again');
     expect(onClose).toHaveBeenCalled();
+  });
+});
+
+describe('choice sheets, quick taps', () => {
+  it('two taps in a row send one PATCH', async () => {
+    const { saveOptimistic } = setup('exercise');
+    saveOptimistic.mockImplementation(() => new Promise((resolve) => setTimeout(() => resolve(true), 10)));
+    await act(async () => {
+      fireEvent.press(screen.getByRole('radio', { name: 'Never exercises' }));
+      fireEvent.press(screen.getByRole('radio', { name: 'Never exercises' }));
+    });
+    expect(saveOptimistic).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('discard guard in a rendered sheet', () => {
+  it('closing a changed text sheet asks: Discard destructive first, Keep editing preferred', () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    const { onClose } = setup('jobTitle');
+    fireEvent.changeText(screen.getByLabelText('Job'), 'Baker');
+    fireEvent.press(screen.getByRole('button', { name: 'Close' }));
+    expect(onClose).not.toHaveBeenCalled();
+    const [title, , buttons] = alert.mock.calls[0];
+    expect(title).toBe('Discard changes?');
+    expect(buttons?.[0]).toMatchObject({ text: 'Discard', style: 'destructive' });
+    expect(buttons?.[1]).toMatchObject({ text: 'Keep editing', isPreferred: true });
+    buttons?.[0].onPress?.();
+    expect(onClose).toHaveBeenCalledTimes(1);
+    alert.mockRestore();
   });
 });

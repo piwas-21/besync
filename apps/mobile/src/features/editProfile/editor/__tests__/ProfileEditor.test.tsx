@@ -204,9 +204,13 @@ describe('ProfileEditor', () => {
 
   it('switching tabs keeps the photos block mounted and hides the Edit content behind Preview', async () => {
     await renderEditor();
-    fireEvent.press(screen.getByRole('tab', { name: 'Preview' }));
+    await act(async () => {
+      fireEvent.press(screen.getByRole('tab', { name: 'Preview' }));
+    });
     expect(screen.getByText('This is how others see your profile')).toBeTruthy();
-    fireEvent.press(screen.getByRole('tab', { name: 'Edit' }));
+    await act(async () => {
+      fireEvent.press(screen.getByRole('tab', { name: 'Edit' }));
+    });
     expect(screen.queryByText('This is how others see your profile')).toBeNull();
     expect(screen.getByText('photo-grid')).toBeTruthy();
   });
