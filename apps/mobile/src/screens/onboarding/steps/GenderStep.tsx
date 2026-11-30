@@ -9,14 +9,8 @@ import { StepProps } from './types';
 import { StepActions, StepLayout } from './StepLayout';
 import { OptionCard } from './OptionCard';
 import { useTheme } from '../../../design';
-import { t, type TranslationKey } from '../../../i18n';
-
-const GENDER_OPTIONS: readonly { value: string; label: TranslationKey }[] = [
-  { value: 'man', label: 'onboarding.gender.man' },
-  { value: 'woman', label: 'onboarding.gender.woman' },
-  { value: 'non-binary', label: 'onboarding.gender.nonBinary' },
-  { value: 'prefer-not-to-say', label: 'onboarding.gender.preferNot' },
-];
+import { t } from '../../../i18n';
+import { GENDER_OPTIONS } from '../../../constants/gender';
 
 export const GenderStep: React.FC<StepProps> = ({ data, onNext, onBack }) => {
   const { space } = useTheme();

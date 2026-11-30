@@ -1,0 +1,107 @@
+import { act, renderHook, waitFor } from '@testing-library/react-native';
+import { serverMessage, useProfileFields } from '../useProfileFields';
+
+const mockGet = jest.fn();
+const mockUpdate = jest.fn();
+jest.mock('../../../../api', () => ({
+  profileApi: {
+    getMyProfile: (...a: unknown[]) => mockGet(...a),
+    updateProfile: (...a: unknown[]) => mockUpdate(...a),
+  },
+}));
+
+const profile = { id: 'p1', displayName: 'Sam', gender: 'woman', bio: 'Hi', datingMode: 'LONG_TERM' };
+
+beforeEach(() => {
+  mockGet.mockReset().mockResolvedValue(profile);
+  mockUpdate.mockReset().mockResolvedValue({});
+});
+
+describe('useProfileFields', () => {
+  it('loads the profile once', async () => {
+    const { result } = renderHook(() => useProfileFields());
+    expect(result.current.status).toBe('loading');
+    await waitFor(() => expect(result.current.status).toBe('ready'));
+    expect(result.current.profile).toMatchObject({ displayName: 'Sam' });
+    expect(mockGet).toHaveBeenCalledTimes(1);
+  });
+
+  it('reports a failed load and can retry', async () => {
+    mockGet.mockRejectedValueOnce(new Error('offline'));
+    const { result } = renderHook(() => useProfileFields());
+    await waitFor(() => expect(result.current.status).toBe('error'));
+    await act(async () => {
+      await result.current.retry();
+    });
+    expect(result.current.status).toBe('ready');
+  });
+
+  it('keeps showing the profile when a later reload fails', async () => {
+    const { result } = renderHook(() => useProfileFields());
+    await waitFor(() => expect(result.current.status).toBe('ready'));
+    mockGet.mockRejectedValueOnce(new Error('offline'));
+    await act(async () => {
+      await result.current.reload();
+    });
+    expect(result.current.status).toBe('ready');
+    expect(result.current.profile).not.toBeNull();
+  });
+
+  it('save sends only the given key and then shows it', async () => {
+    const { result } = renderHook(() => useProfileFields());
+    await waitFor(() => expect(result.current.status).toBe('ready'));
+    await act(async () => {
+      await result.current.save({ displayName: 'Sammy' });
+    });
+    expect(mockUpdate).toHaveBeenCalledWith({ displayName: 'Sammy' });
+    expect(result.current.profile?.displayName).toBe('Sammy');
+    expect(result.current.profile?.bio).toBe('Hi');
+  });
+
+  it('a failed save rejects and leaves the profile as it was', async () => {
+    mockUpdate.mockRejectedValueOnce(new Error('400'));
+    const { result } = renderHook(() => useProfileFields());
+    await waitFor(() => expect(result.current.status).toBe('ready'));
+    await act(async () => {
+      await expect(result.current.save({ bio: 'New' })).rejects.toThrow('400');
+    });
+    expect(result.current.profile?.bio).toBe('Hi');
+  });
+
+  it('a picker save shows at once and rolls back when the server refuses', async () => {
+    let reject: (reason: Error) => void = () => undefined;
+    mockUpdate.mockReturnValueOnce(new Promise((_resolve, rej) => (reject = rej)));
+    const { result } = renderHook(() => useProfileFields());
+    await waitFor(() => expect(result.current.status).toBe('ready'));
+
+    let outcome: Promise<boolean> = Promise.resolve(true);
+    act(() => {
+      outcome = result.current.saveOptimistic({ gender: 'man' });
+    });
+    expect(result.current.profile?.gender).toBe('man');
+    await act(async () => {
+      reject(new Error('500'));
+      expect(await outcome).toBe(false);
+    });
+    expect(result.current.profile?.gender).toBe('woman');
+  });
+
+  it('a picker save that works keeps the choice', async () => {
+    const { result } = renderHook(() => useProfileFields());
+    await waitFor(() => expect(result.current.status).toBe('ready'));
+    await act(async () => {
+      expect(await result.current.saveOptimistic({ datingMode: 'CASUAL' })).toBe(true);
+    });
+    expect(mockUpdate).toHaveBeenCalledWith({ datingMode: 'CASUAL' });
+    expect(result.current.profile?.datingMode).toBe('CASUAL');
+  });
+});
+
+describe('serverMessage', () => {
+  it('reads a string or joins a list, otherwise null', () => {
+    expect(serverMessage({ response: { data: { message: 'Nope' } } })).toBe('Nope');
+    expect(serverMessage({ response: { data: { message: ['a', 'b'] } } })).toBe('a\nb');
+    expect(serverMessage(new Error('x'))).toBeNull();
+    expect(serverMessage(null)).toBeNull();
+  });
+});

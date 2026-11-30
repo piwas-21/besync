@@ -32,26 +32,33 @@ function dateOfBirthError(value: string, today: Date): string | null {
   return null;
 }
 
+/** The display-name message, or null when the name is fine. */
+export function validateDisplayName(displayName: string): string | null {
+  const name = displayName.trim();
+  if (name.length > DISPLAY_NAME_MAX) return t('editProfile.error.nameMax', { max: DISPLAY_NAME_MAX });
+  if (!name || name.length < DISPLAY_NAME_MIN) return t('editProfile.error.nameMin', { min: DISPLAY_NAME_MIN });
+  return null;
+}
+
+/** The bio message, or null when the bio fits. */
+export function validateBio(bio: string): string | null {
+  return bio.length > BIO_MAX_LENGTH ? t('editProfile.error.bioMax', { max: BIO_MAX_LENGTH }) : null;
+}
+
 /** Field messages for the profile form (empty object = valid). Date of birth only counts when creating. */
 export function validateProfileForm(values: ProfileFormValues, today: Date = new Date()): ProfileFormErrors {
   const { displayName, dateOfBirth, bio, isEditMode } = values;
   const errors: Record<string, string> = {};
-  const name = displayName.trim();
 
-  if (!name || name.length < DISPLAY_NAME_MIN) {
-    errors.displayName = t('editProfile.error.nameMin', { min: DISPLAY_NAME_MIN });
-  }
-  if (name.length > DISPLAY_NAME_MAX) {
-    errors.displayName = t('editProfile.error.nameMax', { max: DISPLAY_NAME_MAX });
-  }
+  const nameMessage = validateDisplayName(displayName);
+  if (nameMessage) errors.displayName = nameMessage;
 
   if (!isEditMode) {
     const dobMessage = dateOfBirthError(dateOfBirth.trim(), today);
     if (dobMessage) errors.dateOfBirth = dobMessage;
   }
 
-  if (bio.length > BIO_MAX_LENGTH) {
-    errors.bio = t('editProfile.error.bioMax', { max: BIO_MAX_LENGTH });
-  }
+  const bioMessage = validateBio(bio);
+  if (bioMessage) errors.bio = bioMessage;
   return errors;
 }

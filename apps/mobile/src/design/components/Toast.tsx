@@ -6,8 +6,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { FullWindowOverlay } from 'react-native-screens';
 import { useTheme } from '../ThemeContext';
 import type { ColorRole } from '../tokens/colors';
-import { screenGutter } from '../tokens/layout';
+import { minTouchTarget, screenGutter } from '../tokens/layout';
 import { Icon, type IconName } from './Icon';
+import { PressableScale } from './PressableScale';
 import { Text } from './Text';
 
 export type ToastTone = 'neutral' | 'success' | 'error';
@@ -17,6 +18,8 @@ export interface ToastOptions {
   tone?: ToastTone;
   /** How long it stays; default 4000 ms. */
   durationMs?: number;
+  /** A quiet button inside the toast (for example Undo); pressing it hides the toast, then runs onPress. */
+  action?: { label: string; onPress: () => void };
 }
 
 export interface ToastApi {
@@ -33,6 +36,7 @@ interface ActiveToast {
   id: number;
   message: string;
   tone: ToastTone;
+  action?: ToastOptions['action'];
 }
 
 const TONES: Record<ToastTone, { bg: ColorRole; fg: ColorRole; icon: IconName }> = {
@@ -57,12 +61,12 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const show = useCallback(
-    ({ message, tone = 'neutral', durationMs }: ToastOptions) => {
+    ({ message, tone = 'neutral', durationMs, action }: ToastOptions) => {
       if (message.trim() === '') return;
       clearTimer();
       counter.current += 1;
       const id = counter.current;
-      setActive({ id, message, tone });
+      setActive({ id, message, tone, action });
       // iOS speaks a toast only when told to; Android announces the live region on its own (twice otherwise).
       if (Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(message);
       const duration = durationMs !== undefined && durationMs > 0 ? durationMs : DEFAULT_DURATION_MS;
@@ -76,11 +80,20 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => clearTimer, [clearTimer]);
 
+  const runAction = useCallback(
+    (action: NonNullable<ToastOptions['action']>) => {
+      clearTimer();
+      setActive(null);
+      action.onPress();
+    },
+    [clearTimer],
+  );
+
   const api = useMemo<ToastApi>(() => ({ show }), [show]);
   return (
     <ToastContext.Provider value={api}>
       {children}
-      <ToastHost toast={active} />
+      <ToastHost toast={active} onAction={runAction} />
     </ToastContext.Provider>
   );
 }
@@ -94,7 +107,13 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
  * drawn in react-native-screens' FullWindowOverlay (a view on the window itself, above every modal).
  * Android and web draw it as a normal overlay: their modals do not cover the app view.
  */
-function ToastHost({ toast }: { toast: ActiveToast | null }) {
+function ToastHost({
+  toast,
+  onAction,
+}: {
+  toast: ActiveToast | null;
+  onAction: (action: NonNullable<ToastOptions['action']>) => void;
+}) {
   const { colors, radius, space, reduceMotion, motion } = useTheme();
   const insets = useSafeAreaInsets();
   if (toast === null) return null;
@@ -102,7 +121,7 @@ function ToastHost({ toast }: { toast: ActiveToast | null }) {
   const host = (
     <View
       testID="toast-host"
-      pointerEvents="none"
+      pointerEvents={toast.action ? 'box-none' : 'none'}
       style={[styles.host, { top: insets.top + space.xs, paddingHorizontal: screenGutter }]}
     >
       <Animated.View
@@ -124,6 +143,19 @@ function ToastHost({ toast }: { toast: ActiveToast | null }) {
         <Text variant="callout" color={tone.fg} style={[styles.message, { marginLeft: space.xs }]}>
           {toast.message}
         </Text>
+        {toast.action ? (
+          <PressableScale
+            accessibilityRole="button"
+            accessibilityLabel={toast.action.label}
+            hitSlop={space.xxs}
+            onPress={() => onAction(toast.action!)}
+            style={[styles.action, { marginLeft: space.xs, paddingHorizontal: space.xs }]}
+          >
+            <Text variant="label" color={tone.fg} style={styles.actionLabel}>
+              {toast.action.label}
+            </Text>
+          </PressableScale>
+        ) : null}
       </Animated.View>
     </View>
   );
@@ -134,4 +166,6 @@ const styles = StyleSheet.create({
   host: { position: 'absolute', left: 0, right: 0, alignItems: 'center' },
   toast: { flexDirection: 'row', alignItems: 'center', maxWidth: '100%' },
   message: { flexShrink: 1 },
+  action: { minHeight: minTouchTarget, minWidth: minTouchTarget, alignItems: 'center', justifyContent: 'center' },
+  actionLabel: { textDecorationLine: 'underline' },
 });
