@@ -96,6 +96,17 @@ describe('CompletenessNudge', () => {
     expect(mockNavigate).toHaveBeenCalledWith('EditProfile', { mode: 'edit', focus: 'familyPlans' });
   });
 
+  it('has a compact banner form with the same Add and Not now actions', async () => {
+    function Compact() {
+      const dismissals = useNudgeDismissals();
+      return <CompletenessNudge completeness={data(['languages'])} {...dismissals} compact />;
+    }
+    wrap(<Compact />);
+    expect(await screen.findByTestId('completeness-nudge')).toBeTruthy();
+    fireEvent.press(screen.getByRole('button', { name: 'Not now' }));
+    await waitFor(() => expect(screen.queryByTestId('completeness-nudge')).toBeNull());
+  });
+
   it('"Not now" hides it and stores the dismissal', async () => {
     wrap(<Nudge completeness={data(['languages'])} />);
     fireEvent.press(await screen.findByRole('button', { name: 'Not now' }));

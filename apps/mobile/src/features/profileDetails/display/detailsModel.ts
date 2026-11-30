@@ -94,13 +94,14 @@ const listChip = (key: string, icon: IconName, label: string | null): DetailChip
 
 const joinWords = (words: readonly string[]): string | null => (words.length > 0 ? words.join(', ') : null);
 
-/** Basics chips in a stable order. Fields the server did not send (or hides) are absent. */
-export function buildBasics(details: PublicProfileDetails): DetailChip[] {
+/** Basics chips in a stable order (gender, height, education, work, languages, looking for, star sign). Fields the server did not send (or hides) are absent. */
+export function buildBasics(details: PublicProfileDetails, gender?: string | null): DetailChip[] {
   const job = clean(details.jobTitle);
   const languages = joinWords(unique(uniqueClean(details.languages).map(languageLabel)));
   const looking = joinWords(unique(uniqueClean(details.lookingFor).map(lookingForLabel)));
   const [education, ...rest] = BASICS_ENUMS;
   return [
+    ...listChip('gender', 'user', clean(gender ?? undefined)),
     ...heightChip(details.heightCm),
     ...enumChip(details, education),
     ...listChip('jobTitle', 'briefcase', job),
@@ -145,11 +146,13 @@ function favoriteChip(details: PublicProfileDetails): InterestChip | null {
 export function buildDetailsView(
   details: PublicProfileDetails | undefined | null,
   distanceKm?: number | null,
+  /** Already a readable word ("Woman"); shown first in Basics. */
+  gender?: string | null,
 ): DetailsView {
   const source = details ?? {};
   return {
     location: buildLocation(source, distanceKm),
-    basics: buildBasics(source),
+    basics: buildBasics(source, gender),
     lifestyle: buildLifestyle(source),
     // Deduped again after labelling: two keys may share a label (e.g. 'nl' and 'NL').
     lookingFor: unique(uniqueClean(source.lookingFor).map(lookingForLabel)),

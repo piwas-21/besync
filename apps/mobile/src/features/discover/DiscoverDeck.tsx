@@ -364,16 +364,16 @@ export function DiscoverDeck() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       {header}
+      {/* Outside the story on purpose: it is about you, not part of their profile. */}
+      <CompletenessNudge completeness={completeness} {...nudgeDismissals} compact />
       <ProfileStory
         key={current.id}
         profile={story}
         reasons={reasons}
         detailLoading={deck.detailLoading}
-        insetBottom={insets.bottom}
         safety={safety.story}
         onScrolledChange={setScrolled}
         onLikeTarget={setLikeTarget}
-        nudge={<CompletenessNudge completeness={completeness} {...nudgeDismissals} />}
         actions={{
           onPass: () => {
             deck.pass(current);

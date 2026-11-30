@@ -14,7 +14,7 @@ import { SharedStrip } from './SharedStrip';
 import { WhyYouTwoCard } from './WhyYouTwoCard';
 import { buildDetailsView } from '../profileDetails/display/detailsModel';
 import { AboutGroups, ChipSection, InterestsSection, LocationCard } from '../profileDetails/display/DetailSections';
-import { buildFacts, buildStoryItems, type StoryItem, type StoryProfile } from './storyModel';
+import { buildFacts, buildStoryItems, genderLabel, type StoryItem, type StoryProfile } from './storyModel';
 import { sharedStrip, type WhyReason } from './whyYouTwo';
 
 export interface StoryActions {
@@ -32,8 +32,6 @@ interface Props {
   reasons: readonly WhyReason[];
   /** The public profile behind the card is still loading: prompts and voice are on their way. */
   detailLoading?: boolean;
-  /** Safe-area bottom inset; the scroll content keeps this much clear beyond the measured bar. */
-  insetBottom?: number;
   /**
    * Report / block: the "⋯" on the name row and the two text buttons at the end. Absent on a
    * person's own profile (the editor preview): then none of them.
@@ -45,8 +43,6 @@ interface Props {
   onLikeTarget?: (target: LikeTarget) => void;
   /** Turns on the sticky action bar. */
   actions?: StoryActions;
-  /** An optional card after the details, before the facts (the profile completeness nudge). */
-  nudge?: React.ReactNode;
 }
 
 const HERO_HEIGHT_RATIO = 0.68;
@@ -64,18 +60,16 @@ export function ProfileStory({
   profile,
   reasons,
   detailLoading = false,
-  insetBottom = 0,
   safety,
   onScrolledChange,
   onLikeTarget,
   actions,
-  nudge,
 }: Props) {
   const { colors, radius, space } = useTheme();
   const { height } = useWindowDimensions();
   const items = useMemo(() => buildStoryItems(profile), [profile]);
   const facts = useMemo(() => buildFacts(profile), [profile]);
-  const view = useMemo(() => buildDetailsView(profile.details, profile.distanceKm), [profile]);
+  const view = useMemo(() => buildDetailsView(profile.details, profile.distanceKm, genderLabel(profile.gender)), [profile]);
   const strip = useMemo(() => sharedStrip(reasons), [reasons]);
   const name = profile.displayName;
   const [barHeight, setBarHeight] = useState(0);
@@ -103,7 +97,7 @@ export function ProfileStory({
             key={`photo-${item.position}`}
             url={item.photo.url}
             label={label}
-            likeLabel={t('discover.story.likePhoto', { name, position: item.position })}
+            likeLabel={t('discover.story.likePhotoHint', { name, position: item.position })}
             onLike={photoTarget(item.photo, label)}
             style={{ aspectRatio: PHOTO_ASPECT_RATIO, borderRadius: radius.lg }}
           />
@@ -146,7 +140,7 @@ export function ProfileStory({
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       <ScrollView
         testID="profile-story"
-        contentContainerStyle={{ paddingBottom: actions ? barHeight + insetBottom + space.lg : space.xxl }}
+        contentContainerStyle={{ paddingBottom: actions ? barHeight + screenGutter : space.xxl }}
         showsVerticalScrollIndicator={false}
         onScroll={onScrolledChange ? onScroll : undefined}
         scrollEventThrottle={16}
@@ -185,7 +179,6 @@ export function ProfileStory({
           <InterestsSection interests={view.interests} favorite={view.favoriteInterest} />
           <ChipSection title={t('detailsView.values')} items={view.values} />
           <ChipSection title={t('detailsView.causes')} items={view.causes} />
-          {nudge}
           <FactsChips facts={facts} />
           <LocationCard lines={view.location} />
           {safety ? <ProfileEndActions name={name} onReport={safety.onReport} onBlock={safety.onBlock} /> : null}

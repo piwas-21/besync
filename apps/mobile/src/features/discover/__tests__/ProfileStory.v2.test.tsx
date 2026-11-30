@@ -191,6 +191,37 @@ describe('ProfileStory: the end of the profile', () => {
   });
 });
 
+describe('ProfileStory: gender, nudge and bottom space', () => {
+  it('puts gender first in Basics instead of a lone chip at the end', () => {
+    renderStory({ gender: 'WOMAN', details: { heightCm: 170 } });
+    expect(screen.getByLabelText('Woman, 170 cm')).toBeTruthy();
+    expect(screen.getAllByText('Woman')).toHaveLength(1);
+  });
+
+  it('shows a Basics group for gender alone (never a stray chip)', () => {
+    renderStory({ gender: 'WOMAN', details: {} });
+    expect(screen.getByText('Basics')).toBeTruthy();
+  });
+
+  it('has no slot for a nudge between their content', () => {
+    renderStory({});
+    expect(screen.queryByTestId('completeness-nudge')).toBeNull();
+  });
+
+  it('keeps the measured bar height plus one gutter below the content, no more', () => {
+    renderStory({}, { actions: { onPass: jest.fn(), onLike: jest.fn(), onSignal: jest.fn() } });
+    fireEvent(screen.getByTestId('story-action-bar-wrap'), 'layout', { nativeEvent: { layout: { height: 120 } } });
+    const style = StyleSheet.flatten(screen.getByTestId('profile-story').props.contentContainerStyle);
+    expect(style.paddingBottom).toBe(120 + 20);
+  });
+
+  it('puts one labelled Like button on photos after the first, never on the hero', () => {
+    renderStory({}, { onLikeTarget: jest.fn() });
+    expect(screen.getAllByRole('button', { name: 'Like this photo' })).toHaveLength(1);
+    expect(within(screen.getByLabelText('Person 1 photo 1')).queryByRole('button')).toBeNull();
+  });
+});
+
 describe('ProfileStory: nothing floats over the photo', () => {
   it('has no top bar, counter or filter control of its own', () => {
     renderStory({});

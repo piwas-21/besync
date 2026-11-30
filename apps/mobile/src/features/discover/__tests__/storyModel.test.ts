@@ -1,4 +1,4 @@
-import { buildFacts, buildStoryItems, orderPhotos, toPublicStoryProfile, toStoryProfile } from '../storyModel';
+import { buildFacts, buildStoryItems, genderLabel, orderPhotos, toPublicStoryProfile, toStoryProfile } from '../storyModel';
 import { countCodePoints, likeSheetTitle, limitCodePoints, NOTE_MAX, targetContent } from '../likeTarget';
 import { whyYouTwo } from '../whyYouTwo';
 import { feedProfile, prompt, publicProfile } from './fixtures';
@@ -75,9 +75,11 @@ describe('buildStoryItems', () => {
 });
 
 describe('buildFacts', () => {
-  it('lists gender and earned badges once, leaving verified to the hero', () => {
+  it('lists earned badges once, leaving verified to the hero and gender to Basics', () => {
     const story = toPublicStoryProfile(publicProfile('1', { gender: 'WOMAN', badges: ['verified', 'lady', 'lady'] }));
-    expect(buildFacts(story)).toEqual(['Woman', 'Lady']);
+    expect(buildFacts(story)).toEqual(['Lady']);
+    expect(genderLabel('WOMAN')).toBe('Woman');
+    expect(genderLabel(null)).toBeNull();
   });
 
   it('is empty without facts', () => {

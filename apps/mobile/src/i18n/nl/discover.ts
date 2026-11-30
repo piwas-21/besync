@@ -52,7 +52,9 @@ export const discover: Translations<typeof en> = {
   'discover.like.title.voice': 'Reageer op het spraakantwoord van {name}',
   'discover.whyYouTwo.title': 'Waarom jullie',
   'discover.story.photoLabel': '{name} foto {position}',
-  'discover.story.likePhoto': 'Like foto {position} van {name}',
+  'discover.story.likeShort': 'Like',
+  'discover.story.likePhoto': 'Like deze foto',
+  'discover.story.likePhotoHint': 'Foto {position} van {name}',
   'discover.story.loadingMore': 'Meer over {name} wordt geladen',
   'discover.undo.label': 'Ongedaan maken',
   'discover.undo.passed': 'Niet voor {name}', // NL: owner check

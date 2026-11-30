@@ -13,6 +13,9 @@ jest.mock('@react-navigation/native', () => ({
 }));
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
+  // Sheet reads the context directly (no provider means no inset).
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  SafeAreaInsetsContext: require('react').createContext(null),
 }));
 jest.mock('expo-image', () => {
   // eslint-disable-next-line @typescript-eslint/no-require-imports

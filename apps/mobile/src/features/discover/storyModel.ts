@@ -107,11 +107,13 @@ const humanize = (value: string): string => {
   return words.charAt(0).toUpperCase() + words.slice(1);
 };
 
-/** Short facts for the chips row: gender and earned badges (verified lives on the hero). */
+/** "Woman": the gender as a readable word, or null. It is a Basics chip, never a lone chip. */
+export function genderLabel(gender: string | null): string | null {
+  return gender ? humanize(gender) : null;
+}
+
+/** Earned badges as short facts (verified lives on the hero). */
 export function buildFacts(profile: StoryProfile): string[] {
-  const facts = [
-    ...(profile.gender ? [humanize(profile.gender)] : []),
-    ...profile.badges.filter((b) => b !== 'verified').map(humanize),
-  ];
+  const facts = profile.badges.filter((b) => b !== 'verified').map(humanize);
   return facts.filter((fact, i) => facts.indexOf(fact) === i);
 }

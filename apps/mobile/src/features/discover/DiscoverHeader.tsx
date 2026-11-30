@@ -27,12 +27,20 @@ interface Props {
 const BADGE_SIZE = 18;
 
 /** The one filter control: a sliders icon in a 44pt target, with the active count as a small badge. */
-function FilterIconButton({ count, label, onPress }: { count: number; label: string; onPress: () => void }) {
+function FilterIconButton({
+  count,
+  accessibilityLabel,
+  onPress,
+}: {
+  count: number;
+  accessibilityLabel: string;
+  onPress: () => void;
+}) {
   const { colors, radius } = useTheme();
   return (
     <PressableScale
       accessibilityRole="button"
-      accessibilityLabel={label}
+      accessibilityLabel={accessibilityLabel}
       testID="discover-filter-button"
       onPress={onPress}
       style={{ width: minTouchTarget, height: minTouchTarget, alignItems: 'center', justifyContent: 'center' }}
@@ -55,7 +63,7 @@ function FilterIconButton({ count, label, onPress }: { count: number; label: str
             justifyContent: 'center',
           }}
         >
-          <Text variant="caption" color="onPrimary" style={{ lineHeight: 14 }}>
+          <Text variant="caption" color="onPrimary">
             {count}
           </Text>
         </View>
@@ -102,7 +110,7 @@ export function DiscoverHeader({
             </Text>
           ) : null}
         </View>
-        <FilterIconButton count={filterCount} label={filterLabel} onPress={onFilters} />
+        <FilterIconButton count={filterCount} accessibilityLabel={filterLabel} onPress={onFilters} />
       </View>
       {tip ? (
         <View
