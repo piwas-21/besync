@@ -153,5 +153,5 @@ export const discover = {
   'discover.filters.verified': 'Verified only',
   'discover.filters.verifiedWhat': "What's this?",
   'discover.filters.verifiedExplain':
-    'Verified people confirmed with a selfie that their photos are really them.',
+    'Verified people confirmed with a selfie or an ID check that their photos are really them.',
 } as const;

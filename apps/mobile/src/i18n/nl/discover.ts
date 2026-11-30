@@ -156,5 +156,5 @@ export const discover: Translations<typeof en> = {
   'discover.filters.verified': 'Alleen geverifieerd',
   'discover.filters.verifiedWhat': 'Wat is dit?',
   'discover.filters.verifiedExplain':
-    'Geverifieerde mensen hebben met een selfie bevestigd dat hun foto’s echt van hen zijn.',
+    'Geverifieerde mensen hebben met een selfie of een ID-check bevestigd dat hun foto’s echt van hen zijn.',
 };
