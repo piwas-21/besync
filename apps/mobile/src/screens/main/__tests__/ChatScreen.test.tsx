@@ -158,8 +158,15 @@ describe('ChatScreen', () => {
     expect(mockNavigate).toHaveBeenCalledWith('Main', { screen: 'Discover' });
   });
 
+  it('a plain error that is not a network failure shows the generic error, not offline', async () => {
+    chatApi.getConversations.mockRejectedValueOnce(new Error('Invalid base64url'));
+    render(<ChatScreen />);
+    expect(await screen.findByText('Something went wrong')).toBeTruthy();
+    expect(screen.queryByText("You're offline")).toBeNull();
+  });
+
   it('a request that never reached the server shows the offline state with a retry', async () => {
-    chatApi.getConversations.mockRejectedValueOnce(new Error('Network Error'));
+    chatApi.getConversations.mockRejectedValueOnce({ isAxiosError: true, message: 'Network Error' });
     render(<ChatScreen />);
     expect(await screen.findByText("You're offline")).toBeTruthy();
     expect(screen.getByText('Check your connection and try again.')).toBeTruthy();

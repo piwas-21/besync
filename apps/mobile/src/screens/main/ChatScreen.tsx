@@ -38,8 +38,11 @@ const errorMessage = (err: unknown, fallback: string): string => {
   return typeof data?.message === 'string' ? data.message : fallback;
 };
 
-const isNetworkError = (err: unknown): boolean =>
-  !!err && typeof err === 'object' && (err as { response?: unknown }).response === undefined;
+/** Only an axios request that got no reply (and was not cancelled) counts as offline. */
+const isNetworkError = (err: unknown): boolean => {
+  const e = err as { isAxiosError?: unknown; response?: unknown; code?: unknown } | null;
+  return !!e && e.isAxiosError === true && e.response == null && e.code !== 'ERR_CANCELED';
+};
 
 const statusOf = (err: unknown): number | undefined =>
   (err as { response?: { status?: number } } | null)?.response?.status;

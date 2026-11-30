@@ -32,6 +32,8 @@ describe('illustrations', () => {
       const art = screen.getByTestId('illustration', { hidden: true });
       expect(art.props.accessible).toBe(false);
       expect(art.props.importantForAccessibility).toBe('no-hide-descendants');
+      expect(art.props.width).toBe(120);
+      expect(art.props.height).toBe(120);
     });
   });
 

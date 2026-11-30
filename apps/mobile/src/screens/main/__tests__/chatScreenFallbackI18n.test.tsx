@@ -58,7 +58,7 @@ describe('T-110 ChatScreen fallbacks in Dutch', () => {
   });
 
   it('shows the Dutch offline state when the request never arrived', async () => {
-    chatApi.getConversations.mockRejectedValue(new Error('network'));
+    chatApi.getConversations.mockRejectedValue({ isAxiosError: true, message: 'network' });
     render(<ChatScreen />);
     expect(await screen.findByText('Je bent offline')).toBeTruthy();
     expect(screen.getByText('Controleer je verbinding en probeer het opnieuw.')).toBeTruthy();
