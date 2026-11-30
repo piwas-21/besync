@@ -42,6 +42,7 @@ export const discover: Translations<typeof en> = {
   'discover.like.title.photo': 'Like de foto van {name}',
   'discover.like.title.prompt': 'Reageer op {name}',
   'discover.like.title.voice': 'Reageer op het spraakantwoord van {name}',
+  'discover.whyYouTwo.title': 'Waarom jullie',
   'discover.story.photoLabel': '{name} foto {position}',
   'discover.story.likePhoto': 'Like foto {position} van {name}',
   'discover.story.loadingMore': 'Meer over {name} wordt geladen',

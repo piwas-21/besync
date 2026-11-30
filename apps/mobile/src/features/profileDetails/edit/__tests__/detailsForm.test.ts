@@ -145,6 +145,15 @@ describe('readApiMessages', () => {
 });
 
 describe('buildOnboardingPatch', () => {
+  it('once a PATCH was sent, sends every key so skipped steps clear the server', () => {
+    expect(buildOnboardingPatch({ interests: [], languages: ['nl'], kidsWants: null, kidsHas: null }, true)).toEqual({
+      interests: [],
+      languages: ['nl'],
+      kidsWants: null,
+      kidsHas: null,
+    });
+  });
+
   it('is null when everything was skipped', () => {
     expect(buildOnboardingPatch({ interests: [], languages: [], kidsWants: null, kidsHas: null })).toBeNull();
   });

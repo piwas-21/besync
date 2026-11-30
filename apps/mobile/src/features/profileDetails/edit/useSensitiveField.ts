@@ -1,4 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
+import { AccessibilityInfo } from 'react-native';
 import { profileApi } from '../../../api/profile';
 import { t } from '../../../i18n';
 import type { SensitiveField } from '../types';
@@ -74,6 +75,8 @@ export function useSensitiveField(field: SensitiveField, initial: StoredSensitiv
         if (!server) {
           apply(closedState(request.field));
           setUnknown(true);
+          // The sheet closes without a result: say so, or a screen reader user assumes it saved.
+          AccessibilityInfo.announceForAccessibility(t('detailsEdit.sensitive.stateUnknown'));
         } else if (requestApplied(request, server)) {
           setStored(server);
           setUnknown(false);

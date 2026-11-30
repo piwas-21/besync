@@ -136,7 +136,7 @@ describe('SensitiveDetailsScreen consent flow', () => {
     press('Continue');
     press('I agree, save');
     await act(async () => undefined);
-    expect(screen.getByText(/We could not save this/)).toBeTruthy();
+    expect(screen.getByText(/may not have been saved/)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'I agree, save' })).toBeTruthy();
     expect(screen.getAllByText('Not shared')).toHaveLength(2);
   });
@@ -153,7 +153,7 @@ describe('SensitiveDetailsScreen consent flow', () => {
     await act(async () => undefined);
     expect(screen.getByText('Christian. Visible on your profile.')).toBeTruthy();
     expect(screen.queryByText('Before we save this')).toBeNull();
-    expect(screen.queryByText(/We could not save this/)).toBeNull();
+    expect(screen.queryByText(/may not have been saved/)).toBeNull();
   });
 
   it('a save the server did not apply stays on the consent step and says the choice was not saved', async () => {
@@ -165,7 +165,7 @@ describe('SensitiveDetailsScreen consent flow', () => {
     mockGetMyProfile.mockResolvedValue({ id: 'p1', religion: 'ATHEIST', religionVisible: false });
     press('I agree, save');
     await act(async () => undefined);
-    expect(screen.getByText('We could not save this. Your choice was not saved. Please try again.')).toBeTruthy();
+    expect(screen.getByText('Your choice may not have been saved. Please try again, or open this screen again later to check.')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'I agree, save' })).toBeTruthy();
     expect(screen.getByText('Atheist. Hidden from your profile.')).toBeTruthy();
   });
@@ -195,6 +195,39 @@ describe('SensitiveDetailsScreen consent flow', () => {
     expect(screen.queryByText('Before we save this')).toBeNull();
     expect(screen.getByText(/We could not check what is saved right now/)).toBeTruthy();
     expect(screen.getAllByText('Not shared')).toHaveLength(1);
+    // Consent can still be withdrawn although the state could not be read.
+    expect(screen.getByRole('button', { name: 'Remove Religion' })).toBeTruthy();
+  });
+
+  it('clears the unknown state after a later successful save', async () => {
+    mockPutSensitive.mockRejectedValueOnce(new Error('offline'));
+    await renderScreen();
+    press('Add Religion');
+    press('Sikh');
+    press('Continue');
+    mockGetMyProfile.mockRejectedValue(new Error('offline'));
+    press('I agree, save');
+    await act(async () => undefined);
+    expect(screen.getByText(/We could not check what is saved right now/)).toBeTruthy();
+    press('Add Religion');
+    press('Sikh');
+    press('Continue');
+    press('I agree, save');
+    await act(async () => undefined);
+    expect(screen.queryByText(/We could not check what is saved right now/)).toBeNull();
+    expect(screen.getByText('Sikh. Hidden from your profile.')).toBeTruthy();
+  });
+
+  it('a removal the server did not apply returns to the confirm step with the error', async () => {
+    mockDeleteSensitive.mockRejectedValue({ response: { status: 500 } });
+    await renderScreen({ religion: 'ATHEIST', religionVisible: true });
+    mockGetMyProfile.mockResolvedValue({ id: 'p1', religion: 'ATHEIST', religionVisible: true });
+    press('Remove Religion');
+    fireEvent.press(screen.getAllByRole('button', { name: 'Remove' }).at(-1)!);
+    await act(async () => undefined);
+    expect(screen.getByText(/This may not have been removed/)).toBeTruthy();
+    expect(screen.getByText('Remove Religion?')).toBeTruthy();
+    expect(screen.getByText('Atheist. Visible on your profile.')).toBeTruthy();
   });
 
   it('changing the visibility of a saved value asks for consent again', async () => {

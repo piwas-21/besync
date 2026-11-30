@@ -63,9 +63,9 @@ export const detailsEdit = {
     '"Prefer not to say" is saved for you but never shown to anyone.',
   'detailsEdit.sensitive.continue': 'Continue',
   'detailsEdit.sensitive.cancel': 'Cancel',
-  'detailsEdit.sensitive.saveFailed': 'We could not save this. Your choice was not saved. Please try again.',
+  'detailsEdit.sensitive.saveFailed': 'Your choice may not have been saved. Please try again, or open this screen again later to check.',
   'detailsEdit.sensitive.stateUnknown': 'We could not check what is saved right now. Open this screen again later to see it.',
-  'detailsEdit.sensitive.removeFailed': 'We could not remove this. It is still saved. Please try again.',
+  'detailsEdit.sensitive.removeFailed': 'This may not have been removed. Please try again, or open this screen again later to check.',
 
   'detailsEdit.consent.title': 'Before we save this',
   'detailsEdit.consent.lead':

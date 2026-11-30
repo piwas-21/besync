@@ -65,16 +65,16 @@ export const detailsEdit: Translations<typeof en> = {
     '"Zeg ik liever niet" wordt voor jou bewaard, maar nooit aan iemand getoond.',
   'detailsEdit.sensitive.continue': 'Verder',
   'detailsEdit.sensitive.cancel': 'Annuleren',
-  'detailsEdit.sensitive.saveFailed': 'We konden dit niet opslaan. Je keuze is niet bewaard. Probeer het opnieuw.',
+  'detailsEdit.sensitive.saveFailed': 'Je keuze is misschien niet opgeslagen. Probeer het opnieuw, of open dit scherm later om het te controleren.',
   'detailsEdit.sensitive.stateUnknown': 'We kunnen nu niet controleren wat er is opgeslagen. Open dit scherm later opnieuw om het te zien.',
-  'detailsEdit.sensitive.removeFailed': 'We konden dit niet verwijderen. Het staat er nog. Probeer het opnieuw.',
+  'detailsEdit.sensitive.removeFailed': 'Dit is misschien niet verwijderd. Probeer het opnieuw, of open dit scherm later om het te controleren.',
 
   'detailsEdit.consent.title': 'Voordat we dit opslaan',
   'detailsEdit.consent.lead':
     'Religie en politieke voorkeur zijn bijzondere persoonsgegevens. We bewaren ze alleen als jij daarmee instemt.',
   'detailsEdit.consent.point.optional': 'Het is vrijwillig. Je kunt het overslaan en alles in BeSync gewoon gebruiken.',
   'detailsEdit.consent.point.hidden':
-    'Het is standaard verborgen. Anderen zien het alleen als jij kiest om het te tonen.',
+    'Het is standaard verborgen. Anderen zien het alleen als je ervoor kiest het te tonen.',
   'detailsEdit.consent.point.remove':
     'Je kunt het op elk moment verwijderen, en daarmee trek je ook je toestemming in.',
   'detailsEdit.consent.summary': 'Je staat op het punt dit op te slaan: {field}: {value}.',

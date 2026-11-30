@@ -39,6 +39,7 @@ export const discover = {
   'discover.like.title.photo': "Like {name}'s photo",
   'discover.like.title.prompt': 'Reply to {name}',
   'discover.like.title.voice': "Reply to {name}'s voice answer",
+  'discover.whyYouTwo.title': 'Why you two',
   'discover.story.photoLabel': '{name} photo {position}',
   'discover.story.likePhoto': "Like {name}'s photo {position}",
   'discover.story.loadingMore': 'Loading more about {name}',

@@ -20,12 +20,15 @@ export function SensitiveFieldCard({ field, values, initial }: Props) {
   const { stored, unknown, state, busy, error, dispatch } = useSensitiveField(field, initial);
   const title = fieldLabel(field);
   const hasValue = stored.value !== null;
+  // When the saved state is unknown, Remove stays available: DELETE is idempotent, and withdrawing
+  // art. 9 consent must never depend on a successful read.
+  const canRemove = hasValue || unknown;
   return (
     <Card style={{ marginBottom: space.md }}>
       <Text variant="headline" accessibilityRole="header">
         {title}
       </Text>
-      <Text variant="body" color="textSecondary" style={{ marginTop: space.xxs }}>
+      <Text variant="body" color="textSecondary" accessibilityLiveRegion="polite" style={{ marginTop: space.xxs }}>
         {unknown ? t('detailsEdit.sensitive.stateUnknown') : describe(field, stored)}
       </Text>
       <View style={{ flexDirection: 'row', gap: space.sm, marginTop: space.md }}>
@@ -36,7 +39,7 @@ export function SensitiveFieldCard({ field, values, initial }: Props) {
           size="sm"
           onPress={() => dispatch({ type: 'open', current: stored })}
         />
-        {hasValue ? (
+        {canRemove ? (
           <Button
             label={t('detailsEdit.sensitive.remove')}
             accessibilityLabel={t('detailsEdit.sensitive.remove.a11y', { field: title })}

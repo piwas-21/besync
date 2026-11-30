@@ -1,6 +1,7 @@
 import React from 'react';
 import { View } from 'react-native';
 import { Card, Icon, Text, useTheme } from '../../design';
+import { t } from '../../i18n';
 import type { WhyReason } from './whyYouTwo';
 
 interface Props {
@@ -14,7 +15,7 @@ export function WhyYouTwoCard({ reasons }: Props) {
   return (
     <Card tone="trust" padding="md" testID="why-you-two">
       <Text variant="label" color="onTrustSoft" accessibilityRole="header">
-        Why you two
+        {t('discover.whyYouTwo.title')}
       </Text>
       {reasons.map((reason) => (
         <View key={reason.key} style={{ flexDirection: 'row', alignItems: 'flex-start', marginTop: space.xs }}>
