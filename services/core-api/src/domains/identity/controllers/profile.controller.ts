@@ -22,7 +22,11 @@ import {
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiBearerAuth, ApiResponse, ApiParam } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../guards/jwt-auth.guard';
-import { UserRateLimit, type UserRateLimitOptions } from '../../safety/guards/user-throttler.guard';
+import { UserRateLimit } from '../../safety/guards/user-throttler.guard';
+import {
+  PROFILE_LOCATION_RATE_LIMIT,
+  PROFILE_VIEW_RATE_LIMIT,
+} from '../constants/profile-rate-limits';
 import type { AuthenticatedRequest } from '../types/authenticated-request';
 import { ProfileService } from '../services/profile.service';
 import { CreateProfileDto } from '../dto/create-profile.dto';
@@ -33,17 +37,8 @@ import {
   type ProfileOptionsResponse,
 } from '../constants/profile-options.response';
 
-/**
- * Viewing other people's profiles, per user. Bounded on purpose: browsing needs a few hundred
- * views an hour (the received-likes list carries the liker details itself and has its own
- * limit), while probing a profile's position (T-114: the public distance depends on the
- * viewer's own stored position) needs many. Failed lookups (400/404) do not count.
- */
-export const PROFILE_VIEW_RATE_LIMIT: UserRateLimitOptions = {
-  name: 'profile-view',
-  limit: 300,
-  ttl: 10 * 60 * 1000,
-};
+// The limits live in constants/profile-rate-limits.ts (the service needs them too).
+export { PROFILE_VIEW_RATE_LIMIT, PROFILE_LOCATION_RATE_LIMIT };
 
 @ApiTags('Profiles')
 @Controller('profiles')
@@ -84,12 +79,15 @@ export class ProfileController {
     description:
       'Partial update. Includes the profile details (height, job, city, lifestyle, languages, ' +
       'interests, looking for, star sign): null clears a scalar, null or [] clears a list. ' +
-      'religion and politics are rejected here (400): use PUT /profiles/me/sensitive/:field.',
+      'religion and politics are rejected here (400): use PUT /profiles/me/sensitive/:field. ' +
+      'Moving your own position (latitude/longitude, on the ~1 km distance grid) is limited to 20 ' +
+      'changes per 24 h: 429 with code LOCATION_RATE_LIMITED, nothing is written.',
   })
   @ApiResponse({ status: 200, description: 'Profile updated successfully' })
   @ApiResponse({ status: 400, description: 'Validation error' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 404, description: 'Profile not found' })
+  @ApiResponse({ status: 429, description: 'Too many position changes (LOCATION_RATE_LIMITED)' })
   async updateMyProfile(
     @Request() req: AuthenticatedRequest,
     @Body() updateProfileDto: UpdateProfileDto

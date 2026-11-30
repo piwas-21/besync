@@ -9,10 +9,17 @@ import { SensitiveProfileService, isSensitiveProfileField } from './sensitive-pr
 import { CURRENT_CONSENT_VERSION } from './gdpr-consent';
 
 const USER = 'user-1';
+const DB_TIME = new Date('2026-11-29T12:00:00.123Z');
+
+/** The raw queries: clock_timestamp() answers with DB_TIME, the row lock with one row. */
+const rawQuery = (rows: unknown[] = [{ one: 1 }]) =>
+  jest.fn(async (...args: [strings: readonly string[], ...values: unknown[]]) =>
+    args[0].join('?').includes('clock_timestamp') ? [{ now: DB_TIME }] : rows
+  );
 
 function createPrisma() {
   const tx = {
-    $queryRaw: jest.fn().mockResolvedValue([{ one: 1 }]),
+    $queryRaw: rawQuery(),
     profile: {
       findUnique: jest.fn(),
       update: jest.fn().mockResolvedValue({}),
@@ -116,7 +123,7 @@ describe('SensitiveProfileService', () => {
     });
 
     it('is a 404 without a profile and writes no consent record', async () => {
-      h.tx.$queryRaw.mockResolvedValue([]);
+      h.tx.$queryRaw.mockImplementation(rawQuery([]));
 
       await expect(
         service.set(USER, 'religion', { consent: true, value: 'AGNOSTIC' })
@@ -177,7 +184,7 @@ describe('SensitiveProfileService', () => {
     });
 
     it('is a 404 without a profile', async () => {
-      h.tx.$queryRaw.mockResolvedValue([]);
+      h.tx.$queryRaw.mockImplementation(rawQuery([]));
       await expect(service.withdraw(USER, 'religion')).rejects.toThrow(NotFoundException);
       expect(h.tx.consentRecord.create).not.toHaveBeenCalled();
     });
@@ -212,29 +219,48 @@ describe('SensitiveProfileService', () => {
     it('withdraw of nothing stored still locks (then writes nothing)', async () => {
       await service.withdraw(USER, 'politics');
 
-      expect(h.tx.$queryRaw).toHaveBeenCalledTimes(1);
+      expect(h.tx.$queryRaw).toHaveBeenCalledTimes(1); // the lock only, no clock read
       expect(h.tx.consentRecord.create).not.toHaveBeenCalled();
     });
 
-    it('both the granted and the withdrawn record carry an explicit createdAt from inside the transaction', async () => {
+    it('set takes createdAt from SELECT clock_timestamp() AFTER the lock; grant and consentedAt equal it', async () => {
+      const result = await service.set(USER, 'religion', { consent: true, value: 'AGNOSTIC' });
+
+      const sql = (i: number) => (h.tx.$queryRaw.mock.calls[i]![0] as readonly string[]).join('?');
+      expect(sql(0)).toContain('FOR UPDATE');
+      expect(sql(1)).toContain('clock_timestamp()');
+      expect(h.tx.$queryRaw).toHaveBeenCalledTimes(2);
+      const calls = h.tx.$queryRaw.mock.invocationCallOrder;
+      expect(calls[0]!).toBeLessThan(calls[1]!);
+      expect(calls[1]!).toBeLessThan(h.tx.consentRecord.create.mock.invocationCallOrder[0]!);
+      expect(h.tx.consentRecord.create.mock.calls[0]![0].data.createdAt).toBe(DB_TIME);
+      expect(result.consentedAt).toBe(DB_TIME);
+    });
+
+    it('does not use the application clock for the consent timestamp', async () => {
       jest.useFakeTimers();
       try {
-        jest.setSystemTime(new Date('2026-11-29T12:00:00.000Z'));
-        const granted = await service.set(USER, 'religion', { consent: true, value: 'AGNOSTIC' });
-        expect(h.tx.consentRecord.create.mock.calls[0]![0].data.createdAt).toEqual(
-          new Date('2026-11-29T12:00:00.000Z')
-        );
-        expect(granted.consentedAt).toEqual(new Date('2026-11-29T12:00:00.000Z'));
-
-        jest.setSystemTime(new Date('2026-11-29T12:00:05.000Z'));
-        h.tx.profile.findUnique.mockResolvedValue(stored({ religion: 'AGNOSTIC' }));
-        await service.withdraw(USER, 'religion');
-        const withdrawn = h.tx.consentRecord.create.mock.calls[1]![0].data;
-        expect(withdrawn.granted).toBe(false);
-        expect(withdrawn.createdAt).toEqual(new Date('2026-11-29T12:00:05.000Z'));
+        jest.setSystemTime(new Date('2030-01-01T00:00:00.000Z')); // skewed app clock
+        const result = await service.set(USER, 'religion', { consent: true, value: 'AGNOSTIC' });
+        expect(result.consentedAt).toBe(DB_TIME);
       } finally {
         jest.useRealTimers();
       }
+    });
+
+    it('withdraw takes createdAt from the database clock, after the lock', async () => {
+      h.tx.profile.findUnique.mockResolvedValue(stored({ religion: 'AGNOSTIC' }));
+
+      await service.withdraw(USER, 'religion');
+
+      const withdrawn = h.tx.consentRecord.create.mock.calls[0]![0].data;
+      expect(withdrawn.granted).toBe(false);
+      expect(withdrawn.createdAt).toBe(DB_TIME);
+      expect((h.tx.$queryRaw.mock.calls[1]![0] as readonly string[]).join('?')).toContain(
+        'clock_timestamp()'
+      );
+      const calls = h.tx.$queryRaw.mock.invocationCallOrder;
+      expect(calls[0]!).toBeLessThan(calls[1]!);
     });
   });
 

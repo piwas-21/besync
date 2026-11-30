@@ -6,7 +6,14 @@
  * @module Identity/Profile
  */
 
-import { Injectable, NotFoundException, ConflictException, Logger } from '@nestjs/common';
+import {
+  ConflictException,
+  HttpException,
+  HttpStatus,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 import { StorageService } from '../../../common/storage/storage.service';
 import { CreateProfileDto } from '../dto/create-profile.dto';
@@ -17,7 +24,12 @@ import {
   toPublicProfileView,
   type PublicProfile,
 } from '../dto/public-profile.dto';
-import { publicDistanceKm } from '../../../common/geo/distance';
+import { publicDistanceKm, snapToDistanceGrid } from '../../../common/geo/distance';
+import { SlidingWindowService } from '../../../common/redis/sliding-window.service';
+import {
+  LOCATION_RATE_LIMITED,
+  PROFILE_LOCATION_RATE_LIMIT,
+} from '../constants/profile-rate-limits';
 import { computeProfileCompleteness } from './profile-completeness';
 
 /** Scalar detail columns: the DTO value (incl. null = clear) is written as is. */
@@ -50,7 +62,9 @@ export class ProfileService {
 
   constructor(
     private readonly prisma: PrismaService,
-    private readonly storage: StorageService
+    private readonly storage: StorageService,
+    /** Redis-backed rolling windows shared by every instance (in-process fallback without Redis). */
+    private readonly windows: SlidingWindowService
   ) {}
 
   /**
@@ -143,21 +157,68 @@ export class ProfileService {
       if (dto[field] !== undefined) updateData[field] = dto[field] ?? [];
     }
 
-    const profile = await this.prisma.profile.update({
-      where: { userId },
-      data: updateData,
-      include: {
-        photos: true,
-        prompts: {
-          include: {
-            prompt: { select: { id: true, text: true, category: true } },
-          },
-          orderBy: { order: 'asc' },
-        },
-      },
-    });
+    // T-126: counted before anything is written, so a refused request writes nothing.
+    const locationSlot = await this.consumeLocationSlot(userId, existing, dto);
 
-    return this.toOwnerProfile(profile);
+    try {
+      const profile = await this.prisma.profile.update({
+        where: { userId },
+        data: updateData,
+        include: {
+          photos: true,
+          prompts: {
+            include: {
+              prompt: { select: { id: true, text: true, category: true } },
+            },
+            orderBy: { order: 'asc' },
+          },
+        },
+      });
+
+      return this.toOwnerProfile(profile);
+    } catch (error) {
+      // The position did not change after all: give the slot back.
+      if (locationSlot) await this.windows.refund(locationSlot.key, locationSlot.token);
+      throw error;
+    }
+  }
+
+  /**
+   * Distance probing guard (T-126): moving your own position and reading `distanceKm` of a
+   * target trilaterates them. Counts one slot of {@link PROFILE_LOCATION_RATE_LIMIT} only when
+   * the request carries a coordinate AND the new position, snapped to the distance grid, differs
+   * from the stored snapped position. Over the limit: 429 with code LOCATION_RATE_LIMITED.
+   * Returns the slot (to refund when the write fails), or null when nothing was counted.
+   */
+  private async consumeLocationSlot(
+    userId: string,
+    existing: { latitude: number | null; longitude: number | null },
+    dto: UpdateProfileDto
+  ): Promise<{ key: string; token: string } | null> {
+    if (dto.latitude === undefined && dto.longitude === undefined) return null;
+    const snap = (value: number | null | undefined) =>
+      typeof value === 'number' ? snapToDistanceGrid(value) : null;
+    const changed =
+      snap(dto.latitude ?? existing.latitude) !== snap(existing.latitude) ||
+      snap(dto.longitude ?? existing.longitude) !== snap(existing.longitude);
+    if (!changed) return null;
+
+    const { name, limit, ttl } = PROFILE_LOCATION_RATE_LIMIT;
+    const key = `${name}:user:${userId}`;
+    const result = await this.windows.tryConsume(key, limit, ttl);
+    if (!result.allowed) {
+      throw new HttpException(
+        {
+          statusCode: HttpStatus.TOO_MANY_REQUESTS,
+          error: 'Too Many Requests',
+          message: 'You changed your location too often. Try again later.',
+          code: LOCATION_RATE_LIMITED,
+          retryAfterSeconds: Math.ceil(result.retryAfterMs / 1000),
+        },
+        HttpStatus.TOO_MANY_REQUESTS
+      );
+    }
+    return { key, token: result.token as string };
   }
 
   /**

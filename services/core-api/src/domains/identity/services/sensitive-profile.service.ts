@@ -68,9 +68,11 @@ export class SensitiveProfileService {
 
     const consentedAt = await this.prisma.$transaction(async (tx) => {
       await this.lockProfile(tx, userId);
-      // One timestamp, taken inside the lock: the consent row and the answer carry the same
-      // moment, and a later withdrawal always gets a later createdAt than this grant.
-      const consentedAt = new Date();
+      // One timestamp from the DATABASE clock, read after the lock and inside the transaction:
+      // the consent row and the answer carry the same moment, and because every writer reads the
+      // same clock, a later withdrawal gets a later createdAt than this grant even when the API
+      // instances' own clocks are skewed.
+      const consentedAt = await this.databaseNow(tx);
       await tx.consentRecord.create({
         data: {
           userId,
@@ -99,6 +101,7 @@ export class SensitiveProfileService {
       const profile = await this.lockProfile(tx, userId);
       const stored = profile[columns.value] !== null || profile[columns.visible] === true;
       if (!stored) return; // never stored or already withdrawn: no extra history row
+      const withdrawnAt = await this.databaseNow(tx); // database clock, after the lock, like the grant
 
       await tx.consentRecord.create({
         data: {
@@ -106,7 +109,7 @@ export class SensitiveProfileService {
           type: columns.consent,
           granted: false,
           version: CURRENT_CONSENT_VERSION,
-          createdAt: new Date(), // taken inside the lock, like the grant
+          createdAt: withdrawnAt,
         },
       });
       await tx.profile.update({
@@ -116,6 +119,17 @@ export class SensitiveProfileService {
     });
 
     this.logger.log(`Sensitive field ${field} withdrawn for user ${userId}`);
+  }
+
+  /**
+   * The database's wall clock (clock_timestamp(), not the transaction start). Call it after
+   * lockProfile: writers of one profile are serialised by the lock, so their timestamps follow
+   * one shared clock instead of per-instance app clocks. Stored at millisecond precision, so a
+   * grant and a withdrawal in the same millisecond can tie (never reversed, only equal).
+   */
+  private async databaseNow(tx: Pick<PrismaService, '$queryRaw'>): Promise<Date> {
+    const rows = await tx.$queryRaw<Array<{ now: Date }>>`SELECT clock_timestamp() AS "now"`;
+    return rows[0]!.now;
   }
 
   /**

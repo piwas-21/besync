@@ -28,6 +28,7 @@ function baseUser(overrides: Record<string, unknown> = {}) {
     photoVerified: true,
     soulIdVerified: false,
     accountStatus: 'ACTIVE',
+    readReceipts: true,
     subscriptionTier: 'FREE',
     subscriptionExpires: null,
     createdAt: created,
@@ -76,7 +77,7 @@ function baseUser(overrides: Record<string, unknown> = {}) {
 
 function createPrisma() {
   return {
-    user: { findUnique: jest.fn() },
+    user: { findUnique: jest.fn(), findMany: jest.fn().mockResolvedValue([]) },
     like: { findMany: jest.fn().mockResolvedValue([]) },
     block: { findMany: jest.fn().mockResolvedValue([]) },
     subscription: { findMany: jest.fn().mockResolvedValue([]) },
@@ -160,6 +161,15 @@ describe('GdprExportService', () => {
             targetType: 'prompt',
             targetId: 'prompt-1',
             note: 'Same taste in books',
+            dismissedAt: null,
+          },
+          {
+            id: 'like-r2',
+            createdAt: later,
+            targetType: null,
+            targetId: null,
+            note: null,
+            dismissedAt: later,
           },
         ]);
       prisma.block.findMany.mockResolvedValue([
@@ -173,9 +183,13 @@ describe('GdprExportService', () => {
         {
           createdAt: created,
           target: { type: 'prompt', id: 'prompt-1' },
-          note: 'Same taste in books',
+          dismissedAt: null,
         },
+        { createdAt: later, target: null, dismissedAt: later },
       ]);
+      // T-190: the liker's note never reaches the receiver's export, even when the row has one
+      expect(JSON.stringify(result.interactions.receivedLikes)).not.toContain('note');
+      expect(JSON.stringify(result.interactions.receivedLikes)).not.toContain('Same taste');
       expect(JSON.stringify(result.interactions.receivedLikes)).not.toContain('fromUserId');
       expect(JSON.stringify(result.interactions.receivedLikes)).not.toContain('privateNote');
       const receivedQuery = prisma.like.findMany.mock.calls
@@ -186,8 +200,9 @@ describe('GdprExportService', () => {
         createdAt: true,
         targetType: true,
         targetId: true,
-        note: true,
+        dismissedAt: true,
       });
+      expect(receivedQuery.select).not.toHaveProperty('note');
       expect(receivedQuery.select).not.toHaveProperty('privateNote');
       expect(receivedQuery.select).not.toHaveProperty('fromUserId');
       expect(result.interactions.blockedUsers).toEqual([
@@ -322,6 +337,76 @@ describe('GdprExportService', () => {
       expect(result.messages.sent).toHaveLength(MESSAGE_EXPORT_LIMIT);
       expect(result.messages.sent[0].id).toBe('m1'); // oldest of the kept ones first
       expect(result.messages.sent.at(-1).id).toBe(`m${MESSAGE_EXPORT_LIMIT}`);
+    });
+  });
+
+  describe('read receipts (T-140)', () => {
+    const sent = (id: string, isRead: boolean, peer = OTHER_ID) => ({
+      id,
+      conversationId: 'c1',
+      content: 'Hi',
+      isVoiceNote: false,
+      isRead,
+      createdAt: created,
+      expiresAt: later,
+      fadedAt: null,
+      conversation: { match: { user1Id: USER_ID, user2Id: peer } },
+    });
+    type Sent = { id: string; isRead: boolean };
+    const sentOf = (result: { messages: { sent: Sent[] } }) => result.messages.sent;
+    const isReadOf = (result: { messages: { sent: Sent[] } }) =>
+      sentOf(result).map((m) => m.isRead);
+
+    it('keeps the real value when both people have receipts on (one batched lookup)', async () => {
+      prisma.message.findMany.mockResolvedValue([sent('m1', true), sent('m2', false)]);
+
+      const result = await build();
+
+      expect(isReadOf(result).sort()).toEqual([false, true]);
+      expect(prisma.user.findMany).toHaveBeenCalledTimes(1);
+      expect(prisma.user.findMany).toHaveBeenCalledWith({
+        where: { id: { in: [OTHER_ID] }, readReceipts: false },
+        select: { id: true },
+      });
+    });
+
+    it('masks isRead when the sender (the exporting user) has receipts off', async () => {
+      prisma.user.findUnique.mockResolvedValue(baseUser({ readReceipts: false }));
+      prisma.message.findMany.mockResolvedValue([sent('m1', true)]);
+
+      const result = await build();
+
+      expect(isReadOf(result)).toEqual([false]);
+      expect(prisma.user.findMany).not.toHaveBeenCalled();
+    });
+
+    it('masks isRead only for conversations whose other side has receipts off', async () => {
+      prisma.message.findMany.mockResolvedValue([
+        sent('m1', true, OTHER_ID),
+        sent('m2', true, 'user-789'),
+      ]);
+      prisma.user.findMany.mockResolvedValue([{ id: OTHER_ID }]);
+
+      const result = await build();
+
+      const byId = Object.fromEntries(sentOf(result).map((m) => [m.id, m.isRead]));
+      expect(byId).toEqual({ m1: false, m2: true });
+      expect(prisma.user.findMany).toHaveBeenCalledTimes(1);
+    });
+
+    it('does no lookup when no sent message is read', async () => {
+      prisma.message.findMany.mockResolvedValue([sent('m1', false)]);
+
+      await build();
+
+      expect(prisma.user.findMany).not.toHaveBeenCalled();
+    });
+
+    it("exports the user's own readReceipts setting", async () => {
+      expect((await build()).settings).toEqual({ readReceipts: true });
+
+      prisma.user.findUnique.mockResolvedValue(baseUser({ readReceipts: false }));
+      expect((await build()).settings).toEqual({ readReceipts: false });
     });
   });
 
@@ -761,6 +846,7 @@ describe('GdprExportService', () => {
     });
   });
 
+  // Exception (T-140): maskReadState reads peers' readReceipts flag only, to mask isRead.
   it('only ever queries the requesting user (no cross-user reads)', async () => {
     await build();
 
