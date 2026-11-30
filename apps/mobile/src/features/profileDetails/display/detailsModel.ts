@@ -1,7 +1,17 @@
 import type { IconName } from '../../../design';
 import { t, type TranslationKey } from '../../../i18n';
 import { formatDistance, formatHeight } from '../format';
-import { interestEmoji, interestLabel, languageLabel, lookingForLabel, optionLabel } from '../labels';
+import {
+  causeEmoji,
+  causeLabel,
+  interestEmoji,
+  interestLabel,
+  languageLabel,
+  lookingForLabel,
+  optionLabel,
+  valueEmoji,
+  valueLabel,
+} from '../labels';
 import { PREFER_NOT_TO_SAY, type EnumField, type PublicProfileDetails, type SensitiveField } from '../types';
 
 export interface DetailChip {
@@ -23,6 +33,12 @@ export interface DetailsView {
   aboutMe: DetailChip[];
   lookingFor: string[];
   interests: InterestChip[];
+  /** The interest the person marked as favorite (one of `interests`), or null. */
+  favoriteInterest: InterestChip | null;
+  /** Qualities I value (T-206). */
+  values: InterestChip[];
+  /** Causes I care about (T-206). */
+  causes: InterestChip[];
   languages: string[];
 }
 
@@ -44,6 +60,7 @@ const ENUM_CHIPS: readonly EnumChipSpec[] = [
   ['exercise', 'activity', false],
   ['drinking', 'coffee', false],
   ['smoking', null, false],
+  ['cannabis', null, false],
   ['kidsHas', 'users', false],
   ['kidsWants', 'heart', false],
   ['starSign', 'star', false],
@@ -84,6 +101,19 @@ export function buildLocation(details: PublicProfileDetails, distanceKm: number 
   ];
 }
 
+const chipsOf = (
+  keys: readonly string[] | undefined,
+  label: (key: string) => string,
+  emoji: (key: string) => string | null,
+): InterestChip[] => uniqueClean(keys).map((key) => ({ key, label: label(key), emoji: emoji(key) }));
+
+/** The favorite counts only while it is still one of the shown interests. */
+function favoriteChip(details: PublicProfileDetails): InterestChip | null {
+  const key = clean(details.favoriteInterest);
+  if (!key || !uniqueClean(details.interests).includes(key)) return null;
+  return { key, label: interestLabel(key), emoji: interestEmoji(key) };
+}
+
 /** Everything the story shows from the details, ready to render. Never mutates its inputs. */
 export function buildDetailsView(
   details: PublicProfileDetails | undefined | null,
@@ -95,11 +125,10 @@ export function buildDetailsView(
     aboutMe: buildAboutMe(source),
     // Deduped again after labelling: two keys may share a label (e.g. 'nl' and 'NL').
     lookingFor: unique(uniqueClean(source.lookingFor).map(lookingForLabel)),
-    interests: uniqueClean(source.interests).map((key) => ({
-      key,
-      label: interestLabel(key),
-      emoji: interestEmoji(key),
-    })),
+    interests: chipsOf(source.interests, interestLabel, interestEmoji),
+    favoriteInterest: favoriteChip(source),
+    values: chipsOf(source.values, valueLabel, valueEmoji),
+    causes: chipsOf(source.causes, causeLabel, causeEmoji),
     languages: unique(uniqueClean(source.languages).map(languageLabel)),
   };
 }

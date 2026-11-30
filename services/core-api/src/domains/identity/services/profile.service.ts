@@ -7,6 +7,7 @@
  */
 
 import {
+  BadRequestException,
   ConflictException,
   HttpException,
   HttpStatus,
@@ -41,13 +42,35 @@ const DETAIL_SCALAR_FIELDS = [
   'exercise',
   'drinking',
   'smoking',
+  'cannabis',
   'kidsHas',
   'kidsWants',
   'starSign',
 ] as const;
 
 /** List detail columns: null and [] both store an empty list. */
-const DETAIL_LIST_FIELDS = ['languages', 'interests', 'lookingFor'] as const;
+const DETAIL_LIST_FIELDS = ['languages', 'interests', 'lookingFor', 'values', 'causes'] as const;
+
+/**
+ * T-206: the favorite interest must be one of the profile's own interests. Returns the value to
+ * write, or undefined to leave the column alone. An explicit value that is not among the
+ * resulting interests is a 400; a stored favorite whose interest was just removed is cleared.
+ */
+function resolveFavoriteInterest(
+  existing: { interests?: readonly string[] | null; favoriteInterest?: string | null },
+  dto: { interests?: readonly string[] | null; favoriteInterest?: string | null }
+): string | null | undefined {
+  const interests =
+    dto.interests !== undefined ? (dto.interests ?? []) : (existing.interests ?? []);
+  if (dto.favoriteInterest !== undefined) {
+    if (dto.favoriteInterest !== null && !interests.includes(dto.favoriteInterest)) {
+      throw new BadRequestException('favoriteInterest must be one of your interests');
+    }
+    return dto.favoriteInterest;
+  }
+  const stored = existing.favoriteInterest;
+  return stored && !interests.includes(stored) ? null : undefined;
+}
 
 /** Minimal shape needed to decide whether a viewer may see a profile. */
 interface ViewableProfile {
@@ -156,6 +179,9 @@ export class ProfileService {
     for (const field of DETAIL_LIST_FIELDS) {
       if (dto[field] !== undefined) updateData[field] = dto[field] ?? [];
     }
+
+    const favoriteInterest = resolveFavoriteInterest(existing, dto);
+    if (favoriteInterest !== undefined) updateData.favoriteInterest = favoriteInterest;
 
     // T-126: counted before anything is written, so a refused request writes nothing.
     const locationSlot = await this.consumeLocationSlot(userId, existing, dto);

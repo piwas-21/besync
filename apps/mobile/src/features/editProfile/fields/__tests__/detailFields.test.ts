@@ -98,6 +98,12 @@ describe('buildFieldPatch keeps the payload semantics of buildDetailsPatch', () 
     ['interests', ['hiking']],
     ['interests', []],
     ['lookingFor', ['kindness', 'humour']],
+    ['cannabis', 'SOCIALLY'],
+    ['cannabis', null],
+    ['favoriteInterest', 'yoga'],
+    ['favoriteInterest', null],
+    ['values', ['honesty', 'patience']],
+    ['causes', []],
   ];
   it.each(cases)('%s -> %j', (field, value) => {
     expect(buildFieldPatch(profile, field, value, RANGE)).toEqual(oldPatch(field, value as DetailsForm[keyof DetailsForm]));
@@ -120,5 +126,28 @@ describe('buildFieldPatch keeps the payload semantics of buildDetailsPatch', () 
   it('refuses an out-of-range or unparseable height (null) so nothing is sent', () => {
     expect(buildFieldPatch(profile, 'heightCm', '99', RANGE)).toBeNull();
     expect(buildFieldPatch(profile, 'heightCm', '1.8', RANGE)).toBeNull();
+  });
+});
+
+describe('profile data v2 rows (T-206)', () => {
+  it('formats cannabis, values and causes', () => {
+    expect(formatDetailValue('cannabis', { cannabis: 'NEVER' })).toBe('Does not use cannabis');
+    expect(formatDetailValue('cannabis', {})).toBeNull();
+    expect(formatDetailValue('values', { values: ['kindness', 'honesty', 'patience'] })).toBe('Kindness, Honesty +1');
+    expect(formatDetailValue('causes', { causes: ['environment'] })).toBe('Environment');
+    expect(formatDetailValue('causes', { causes: [] })).toBeNull();
+  });
+
+  it('shows the favorite only while it is one of the interests', () => {
+    expect(formatDetailValue('favoriteInterest', { interests: ['yoga'], favoriteInterest: 'yoga' })).toBe('Yoga');
+    expect(formatDetailValue('favoriteInterest', { interests: ['hiking'], favoriteInterest: 'yoga' })).toBeNull();
+    expect(formatDetailValue('favoriteInterest', { favoriteInterest: 'yoga' })).toBeNull();
+  });
+
+  it('builds a one-key patch for each new field', () => {
+    expect(buildFieldPatch(profile, 'cannabis', 'SOCIALLY', RANGE)).toEqual({ cannabis: 'SOCIALLY' });
+    expect(buildFieldPatch(profile, 'favoriteInterest', 'yoga', RANGE)).toEqual({ favoriteInterest: 'yoga' });
+    expect(buildFieldPatch(profile, 'values', ['honesty'], RANGE)).toEqual({ values: ['honesty'] });
+    expect(buildFieldPatch(profile, 'causes', ['environment'], RANGE)).toEqual({ causes: ['environment'] });
   });
 });

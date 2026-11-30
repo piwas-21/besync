@@ -22,6 +22,7 @@ import { EditPreviewTabs, type EditorTab } from './EditPreviewTabs';
 import { EditorHeader } from './EditorHeader';
 import { HighlightFlash } from './HighlightFlash';
 import { LookingForSection } from './LookingForSection';
+import { MattersSection } from './MattersSection';
 import { PreviewTab } from './PreviewTab';
 import { PrivateDetailsSection } from './PrivateDetailsSection';
 import { PromptsSection } from './PromptsSection';
@@ -130,6 +131,7 @@ export function ProfileEditor({ params }: Props) {
               <AboutYouSection profile={profile} save={save} saveOptimistic={saveOptimistic} />
               <VitalsSection profile={profile} save={save} saveOptimistic={saveOptimistic} />
               <LookingForSection profile={profile} save={save} saveOptimistic={saveOptimistic} />
+              <MattersSection profile={profile} save={save} saveOptimistic={saveOptimistic} />
               <PromptsSection profile={profile} onOpen={() => navigation.navigate('EditPrompts')} />
               <PrivateDetailsSection onOpen={() => navigation.navigate('SensitiveDetails')} />
             </>

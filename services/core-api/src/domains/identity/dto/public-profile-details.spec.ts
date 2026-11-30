@@ -154,9 +154,12 @@ describe('PUBLIC_DETAILS_SELECT', () => {
   it('lists exactly the detail columns and no location column', () => {
     expect(Object.keys(PUBLIC_DETAILS_SELECT).sort()).toEqual(
       [
+        'cannabis',
+        'causes',
         'drinking',
         'educationLevel',
         'exercise',
+        'favoriteInterest',
         'heightCm',
         'homeCity',
         'interests',
@@ -171,6 +174,7 @@ describe('PUBLIC_DETAILS_SELECT', () => {
         'religionVisible',
         'smoking',
         'starSign',
+        'values',
       ].sort()
     );
     expect(Object.keys(PUBLIC_DETAILS_SELECT)).not.toEqual(expect.arrayContaining(['latitude']));

@@ -1,5 +1,5 @@
 import React from 'react';
-import { ScrollView } from 'react-native';
+import { Modal, ScrollView } from 'react-native';
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ThemeProvider } from '../../../../design';
@@ -215,7 +215,7 @@ describe('details rows in the grouped cards', () => {
     fireEvent.press(screen.getByTestId('row-interests'));
     fireEvent.press(screen.getByRole('button', { name: 'Cinema' }));
     await act(async () => {
-      fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+      fireEvent.press(openSheet().getByRole('button', { name: 'Save' }));
     });
     expect(mockUpdateProfile).toHaveBeenCalledWith({ interests: ['hiking', 'yoga', 'wine', 'cinema'] });
     expect(screen.getByRole('button', { name: 'Interests, 4 interests' })).toBeTruthy();
@@ -485,5 +485,70 @@ describe('deep link anchors (T-160)', () => {
     scrollSpy().mockClear();
     await act(async () => layout('row-heightCm-slot', 640));
     expect(scrollSpy()).not.toHaveBeenCalled();
+  });
+});
+
+/** The sheet that is open: hidden sheets of other rows stay mounted, so queries are scoped to it. */
+const openSheet = () => within(screen.UNSAFE_getAllByType(Modal).filter((m) => m.props.visible)[0]);
+
+describe('profile data v2 (T-206)', () => {
+  it('shows the new rows and the What matters to you card', async () => {
+    mockGetMyProfile.mockResolvedValue({ ...profile, favoriteInterest: 'yoga', values: ['kindness', 'honesty'] });
+    await renderEditor();
+    expect(screen.getAllByRole('header').map((h) => h.props.children)).toContain('What matters to you');
+    expect(screen.getByRole('button', { name: 'Cannabis, Add' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Favorite interest, Yoga' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Qualities I value, Kindness, Honesty' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Causes I care about, Add' })).toBeTruthy();
+  });
+
+  it('cannabis saves only its key', async () => {
+    await renderEditor();
+    fireEvent.press(screen.getByTestId('row-cannabis'));
+    await act(async () => {
+      fireEvent.press(screen.getByRole('radio', { name: 'Does not use cannabis' }));
+    });
+    expect(mockUpdateProfile).toHaveBeenCalledWith({ cannabis: 'NEVER' });
+  });
+
+  it('the favorite interest is picked from the chosen interests only', async () => {
+    await renderEditor();
+    fireEvent.press(screen.getByTestId('row-favoriteInterest'));
+    expect(screen.getAllByRole('radio').map((r) => r.props.accessibilityLabel)).toEqual(['Hiking', 'Yoga', 'Wine']);
+    await act(async () => {
+      fireEvent.press(screen.getByRole('radio', { name: 'Wine' }));
+    });
+    expect(mockUpdateProfile).toHaveBeenCalledWith({ favoriteInterest: 'wine' });
+  });
+
+  it('removing the favorite interest from the interests also clears the favorite', async () => {
+    mockGetMyProfile.mockResolvedValue({ ...profile, favoriteInterest: 'wine' });
+    await renderEditor();
+    fireEvent.press(screen.getByTestId('row-interests'));
+    fireEvent.press(openSheet().getByRole('button', { name: /Wine/ }));
+    await act(async () => {
+      fireEvent.press(screen.getByRole('button', { name: 'Save' }));
+    });
+    expect(mockUpdateProfile).toHaveBeenCalledWith({ interests: ['hiking', 'yoga'], favoriteInterest: null });
+  });
+
+  it('values are limited to 3', async () => {
+    await renderEditor();
+    fireEvent.press(screen.getByTestId('row-values'));
+    for (const name of ['Kindness', 'Honesty', 'Humour']) fireEvent.press(openSheet().getByRole('button', { name }));
+    expect(openSheet().getByRole('button', { name: 'Ambition' }).props.accessibilityState?.disabled).toBe(true);
+    await act(async () => {
+      fireEvent.press(openSheet().getByRole('button', { name: 'Save' }));
+    });
+    expect(mockUpdateProfile).toHaveBeenCalledWith({ values: ['kindness', 'honesty', 'humour'] });
+  });
+
+  it('How we use this opens a plain-language sheet and saves nothing', async () => {
+    await renderEditor();
+    fireEvent.press(screen.getByTestId('link-how-we-use'));
+    expect(screen.getByText('We never use them for ads.')).toBeTruthy();
+    expect(screen.getByText('You can remove them at any time.')).toBeTruthy();
+    expect(screen.getByText('When you add one, we store a record of your consent.')).toBeTruthy();
+    expect(mockUpdateProfile).not.toHaveBeenCalled();
   });
 });

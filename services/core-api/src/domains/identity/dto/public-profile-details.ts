@@ -21,11 +21,15 @@ export const PUBLIC_DETAILS_SELECT = {
   exercise: true,
   drinking: true,
   smoking: true,
+  cannabis: true,
   kidsHas: true,
   kidsWants: true,
   languages: true,
   interests: true,
   lookingFor: true,
+  favoriteInterest: true,
+  values: true,
+  causes: true,
   religion: true,
   religionVisible: true,
   politics: true,
@@ -41,11 +45,15 @@ export interface PublicProfileDetails {
   exercise?: string;
   drinking?: string;
   smoking?: string;
+  cannabis?: string;
   kidsHas?: string;
   kidsWants?: string;
   languages?: string[];
   interests?: string[];
   lookingFor?: string[];
+  favoriteInterest?: string;
+  values?: string[];
+  causes?: string[];
   religion?: string;
   politics?: string;
   starSign?: string;
@@ -60,11 +68,15 @@ export interface ProfileDetailsSource {
   exercise?: string | null;
   drinking?: string | null;
   smoking?: string | null;
+  cannabis?: string | null;
   kidsHas?: string | null;
   kidsWants?: string | null;
   languages?: readonly string[] | null;
   interests?: readonly string[] | null;
   lookingFor?: readonly string[] | null;
+  favoriteInterest?: string | null;
+  values?: readonly string[] | null;
+  causes?: readonly string[] | null;
   religion?: string | null;
   religionVisible?: boolean | null;
   politics?: string | null;
@@ -77,12 +89,13 @@ const SCALAR_KEYS = [
   'exercise',
   'drinking',
   'smoking',
+  'cannabis',
   'kidsHas',
   'kidsWants',
   'starSign',
 ] as const;
 const TEXT_KEYS = ['jobTitle', 'homeCity'] as const;
-const LIST_KEYS = ['languages', 'interests', 'lookingFor'] as const;
+const LIST_KEYS = ['languages', 'interests', 'lookingFor', 'values', 'causes'] as const;
 
 function sharedSensitive(value: string | null | undefined, visible: boolean | null | undefined) {
   return visible === true && value && value !== PREFER_NOT_TO_SAY ? value : undefined;
@@ -104,6 +117,11 @@ export function toPublicProfileDetails(source: ProfileDetailsSource): PublicProf
   for (const key of LIST_KEYS) {
     const value = source[key];
     if (Array.isArray(value) && value.length > 0) details[key] = [...value];
+  }
+
+  // Only meaningful while it is still one of the shown interests.
+  if (source.favoriteInterest && source.interests?.includes(source.favoriteInterest)) {
+    details.favoriteInterest = source.favoriteInterest;
   }
 
   const religion = sharedSensitive(source.religion, source.religionVisible);

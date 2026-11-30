@@ -46,6 +46,38 @@ const INTEREST_EMOJI: Readonly<Record<string, string>> = {
   family_time: '👨‍👩‍👧',
 };
 
+/** Emoji next to a quality I value (T-206). Decorative only. */
+const VALUE_EMOJI: Readonly<Record<string, string>> = {
+  kindness: '💛',
+  honesty: '🔍',
+  humour: '😄',
+  ambition: '🚀',
+  loyalty: '🤝',
+  curiosity: '🧭',
+  patience: '⏳',
+  openness: '🌈',
+  confidence: '💪',
+  empathy: '🫶',
+  generosity: '🎁',
+  reliability: '⚓',
+};
+
+/** Emoji next to a cause I care about (T-206). Decorative only. */
+const CAUSE_EMOJI: Readonly<Record<string, string>> = {
+  environment: '🌍',
+  animal_welfare: '🐶',
+  mental_health: '🧠',
+  education: '🎓',
+  equality: '⚖️',
+  lgbtq_rights: '🏳️‍🌈',
+  refugees: '🕊️',
+  children: '🧒',
+  elderly_care: '👵',
+  health_research: '🔬',
+  local_community: '🏘️',
+  volunteering: '🙌',
+};
+
 /** "TRYING_TO_QUIT" / "road_trips" -> "Trying to quit" / "Road trips": for keys this build does not know. */
 export function humanizeKey(key: string): string {
   const words = key.replace(/_/g, ' ').trim().toLowerCase();
@@ -66,7 +98,18 @@ export function optionLabel(field: EnumField | SensitiveField, value: string): s
 
 /** Title of a details field ("Height", "Family plans", ...). */
 export function fieldLabel(
-  field: EnumField | SensitiveField | 'heightCm' | 'jobTitle' | 'homeCity' | 'languages' | 'interests' | 'lookingFor',
+  field:
+    | EnumField
+    | SensitiveField
+    | 'heightCm'
+    | 'jobTitle'
+    | 'homeCity'
+    | 'languages'
+    | 'interests'
+    | 'lookingFor'
+    | 'favoriteInterest'
+    | 'values'
+    | 'causes',
 ): string {
   return t(`profileOptions.field.${field}` as TranslationKey);
 }
@@ -86,6 +129,26 @@ export function interestCategoryLabel(category: string): string {
 
 export function lookingForLabel(key: string): string {
   return lookup(`profileOptions.lookingFor.${key}`, humanizeKey(key));
+}
+
+/** Quality I value ("Kindness"). */
+export function valueLabel(key: string): string {
+  return lookup(`profileOptions.value.${key}`, humanizeKey(key));
+}
+
+/** Emoji for a quality I value, or null for a key this build does not know. */
+export function valueEmoji(key: string): string | null {
+  return Object.prototype.hasOwnProperty.call(VALUE_EMOJI, key) ? VALUE_EMOJI[key] : null;
+}
+
+/** Cause I care about ("Animal welfare"). */
+export function causeLabel(key: string): string {
+  return lookup(`profileOptions.cause.${key}`, humanizeKey(key));
+}
+
+/** Emoji for a cause, or null for a key this build does not know. */
+export function causeEmoji(key: string): string | null {
+  return Object.prototype.hasOwnProperty.call(CAUSE_EMOJI, key) ? CAUSE_EMOJI[key] : null;
 }
 
 /** Language name in the app language; an unknown ISO code shows as the code in capitals. */

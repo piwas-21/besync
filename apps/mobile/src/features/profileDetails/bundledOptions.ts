@@ -4,17 +4,18 @@ const interestsOf = (category: string, keys: readonly string[]): InterestOption[
   keys.map((key) => ({ key, category }));
 
 /**
- * A copy of GET /profiles/options as of server version 2026-11-29 (T-114). Used until the server
+ * A copy of GET /profiles/options as of server version 2026-11-30 (T-114, T-206). Used until the server
  * answers, and when it cannot be reached, so the edit screens never stay empty. The server list
  * wins as soon as it arrives; `profileOptions.test.ts` checks every key here has EN/NL labels.
  */
 export const BUNDLED_PROFILE_OPTIONS: ProfileOptions = {
-  version: '2026-11-29',
+  version: '2026-11-30',
   enums: {
     educationLevel: ['SECONDARY', 'VOCATIONAL', 'BACHELORS', 'MASTERS', 'PHD'],
     exercise: ['ACTIVE', 'SOMETIMES', 'RARELY', 'NEVER'],
     drinking: ['NEVER', 'RARELY', 'SOCIALLY', 'REGULARLY', 'SOBER'],
     smoking: ['NEVER', 'SOCIALLY', 'REGULARLY', 'TRYING_TO_QUIT'],
+    cannabis: ['NEVER', 'SOCIALLY', 'REGULARLY', 'TRYING_TO_QUIT'],
     kidsHas: ['NONE', 'HAS_KIDS'],
     kidsWants: ['WANTS', 'DOES_NOT_WANT', 'OPEN', 'NOT_SURE'],
     religion: [
@@ -76,6 +77,34 @@ export const BUNDLED_PROFILE_OPTIONS: ProfileOptions = {
     'calm',
     'independent',
   ],
+  values: [
+    'kindness',
+    'honesty',
+    'humour',
+    'ambition',
+    'loyalty',
+    'curiosity',
+    'patience',
+    'openness',
+    'confidence',
+    'empathy',
+    'generosity',
+    'reliability',
+  ],
+  causes: [
+    'environment',
+    'animal_welfare',
+    'mental_health',
+    'education',
+    'equality',
+    'lgbtq_rights',
+    'refugees',
+    'children',
+    'elderly_care',
+    'health_research',
+    'local_community',
+    'volunteering',
+  ],
   languages: [
     'nl', 'en', 'de', 'fr', 'es', 'it', 'pt', 'tr', 'ar', 'pl', 'ro', 'zh', 'hi', 'ru', 'uk', 'ja', 'ko', 'el', 'sv', 'da',
     'no', 'fi', 'cs', 'hu', 'bg', 'hr', 'sr', 'sk', 'sl', 'he', 'fa', 'ur', 'bn', 'id', 'vi', 'th', 'ms', 'sw', 'af', 'sq',
@@ -84,6 +113,8 @@ export const BUNDLED_PROFILE_OPTIONS: ProfileOptions = {
   limits: {
     interests: 5,
     lookingFor: 3,
+    values: 3,
+    causes: 3,
     languages: 5,
     heightCm: { min: 100, max: 250 },
     jobTitle: 100,

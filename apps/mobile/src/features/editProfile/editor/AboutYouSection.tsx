@@ -14,7 +14,7 @@ import { useDetailRows } from './useDetailRows';
 
 type Editing = 'name' | 'gender' | 'bio' | null;
 
-const ABOUT_FIELDS = ['interests', 'languages', 'starSign'] as const;
+const ABOUT_FIELDS = ['interests', 'favoriteInterest', 'languages', 'starSign'] as const;
 
 interface Props {
   profile: Profile;
@@ -30,7 +30,7 @@ function selectedGender(value: string | undefined): string | null {
   return known ? known.value : stored;
 }
 
-/** Name, Gender, Bio, then Interests, Languages and Star sign: each row opens its own editor that saves only that field. */
+/** Name, Gender, Bio, then Interests, Favorite interest, Languages and Star sign: each row opens its own editor that saves only that field. */
 export function AboutYouSection({ profile, save, saveOptimistic }: Props) {
   const toast = useToast();
   const details = useDetailRows({ profile, save, saveOptimistic, fields: ABOUT_FIELDS });

@@ -10,12 +10,16 @@ export interface DetailsForm {
   exercise: string | null;
   drinking: string | null;
   smoking: string | null;
+  cannabis: string | null;
   kidsHas: string | null;
   kidsWants: string | null;
   starSign: string | null;
   languages: readonly string[];
   interests: readonly string[];
   lookingFor: readonly string[];
+  favoriteInterest: string | null;
+  values: readonly string[];
+  causes: readonly string[];
 }
 
 export const EMPTY_DETAILS_FORM: DetailsForm = {
@@ -26,12 +30,16 @@ export const EMPTY_DETAILS_FORM: DetailsForm = {
   exercise: null,
   drinking: null,
   smoking: null,
+  cannabis: null,
   kidsHas: null,
   kidsWants: null,
   starSign: null,
   languages: [],
   interests: [],
   lookingFor: [],
+  favoriteInterest: null,
+  values: [],
+  causes: [],
 };
 
 type HeightRange = ProfileOptions['limits']['heightCm'];
@@ -73,12 +81,16 @@ export function formFromProfile(profile: Partial<Profile>): DetailsForm {
     exercise: profile.exercise ?? null,
     drinking: profile.drinking ?? null,
     smoking: profile.smoking ?? null,
+    cannabis: profile.cannabis ?? null,
     kidsHas: profile.kidsHas ?? null,
     kidsWants: profile.kidsWants ?? null,
     starSign: profile.starSign ?? null,
     languages: profile.languages ?? [],
     interests: profile.interests ?? [],
     lookingFor: profile.lookingFor ?? [],
+    favoriteInterest: profile.favoriteInterest ?? null,
+    values: profile.values ?? [],
+    causes: profile.causes ?? [],
   };
 }
 
@@ -88,11 +100,13 @@ const ENUMS: readonly EnumField[] = [
   'exercise',
   'drinking',
   'smoking',
+  'cannabis',
   'kidsHas',
   'kidsWants',
   'starSign',
 ];
-const LISTS: readonly ListField[] = ['languages', 'interests', 'lookingFor'];
+const SCALARS_V2 = ['favoriteInterest'] as const;
+const LISTS: readonly ListField[] = ['languages', 'interests', 'lookingFor', 'values', 'causes'];
 
 const sameSet = (a: readonly string[], b: readonly string[]) =>
   a.length === b.length && a.every((item) => b.includes(item));
@@ -117,6 +131,9 @@ export function buildDetailsPatch(initial: DetailsForm, current: DetailsForm, ra
     if (next !== initial[field].trim()) patch[field] = next === '' ? null : next;
   }
   for (const field of ENUMS) {
+    if (current[field] !== initial[field]) patch[field] = current[field];
+  }
+  for (const field of SCALARS_V2) {
     if (current[field] !== initial[field]) patch[field] = current[field];
   }
   for (const field of LISTS) {

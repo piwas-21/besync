@@ -22,6 +22,9 @@ export const detailsEdit: Translations<typeof en> = {
 
   'detailsEdit.interests.hint': 'Kies maximaal {max} dingen waar je van houdt.',
   'detailsEdit.lookingFor.hint': 'Kies maximaal {max} eigenschappen die je waardeert in een partner.',
+  'detailsEdit.values.hint': 'Kies maximaal {max} eigenschappen die je waardeert.',
+  'detailsEdit.causes.hint': 'Kies maximaal {max} doelen waar je om geeft.',
+  'detailsEdit.favorite.empty': 'Voeg eerst interesses toe, en kies dan je favoriet daaruit.',
   'detailsEdit.languages.hint': 'Kies maximaal {max} talen die je spreekt.',
   'detailsEdit.languages.add': 'Talen toevoegen',
   'detailsEdit.languages.sheetTitle': 'Talen die je spreekt',
