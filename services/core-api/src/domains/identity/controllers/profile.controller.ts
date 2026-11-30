@@ -63,7 +63,13 @@ export class ProfileController {
   }
 
   @Get('me')
-  @ApiOperation({ summary: 'Get my profile' })
+  @ApiOperation({
+    summary: 'Get my profile',
+    description:
+      'Owner view. Includes `completeness`: { score: integer 0-100, items: all 11 checklist ' +
+      'items in fixed order, each { key, done, weight, keyField } }. Derived on read; religion, ' +
+      'politics and star sign are never counted.',
+  })
   @ApiResponse({ status: 200, description: 'Profile retrieved successfully' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 404, description: 'Profile not found' })
