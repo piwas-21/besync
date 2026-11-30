@@ -35,6 +35,9 @@ model User {
   // is still the lead photo; no FK on purpose (a deleted photo just stops matching).
   photoVerifiedPhotoId String? @map("photo_verified_photo_id") @db.Uuid
 
+  // T-121: read receipts. Off = you neither send nor see them (the API masks isRead both ways).
+  readReceipts Boolean @default(true) @map("read_receipts")
+
   // Session revocation: carried in the access JWT as `tv`; bumping it invalidates every
   // access token and refresh token issued before (password change/reset, logout everywhere).
   tokenVersion Int @default(0) @map("token_version")
@@ -510,6 +513,10 @@ model Message {
   senderId       String  @map("sender_id") @db.Uuid
   content        String  @db.Text
   isVoiceNote    Boolean @default(false) @map("is_voice_note")
+  // T-121: private chat voice message: object key (voice/{senderId}/chat/{uuid}.m4a), unique so a
+  // key cannot back a second message, and its length in seconds (1..60)
+  voiceKey         String? @unique @map("voice_key") @db.VarChar(200)
+  voiceDurationSec Int?    @map("voice_duration_sec")
 
   // T-073: key of a fixed system message (close kindly); the client renders it, `content` is the English fallback
   systemKey    String? @map("system_key") @db.VarChar(40)

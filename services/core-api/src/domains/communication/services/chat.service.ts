@@ -16,9 +16,17 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 import { pickOpeningContext } from '../../connection/services/like-opening-context';
+import { Prisma } from '../../../../prisma/generated/prisma/client';
 import type { Message } from '../../../../prisma/generated/prisma/client';
 import { isYourTurn } from './your-turn.service';
 import { cancelOpenDatePlans } from '../date-planner/cancel-open-plans';
+import { ReadReceiptsService } from './read-receipts.service';
+import {
+  VOICE_ALREADY_USED,
+  VOICE_FALLBACK_TEXT,
+  VoiceMessageService,
+  voiceRefusal,
+} from './voice-message.service';
 import {
   CLOSE_MESSAGES,
   CloseMessageKey,
@@ -26,6 +34,7 @@ import {
   SendMessageDto,
   MessageResponseDto,
   MessageReadResultDto,
+  VoiceUploadResponseDto,
   ConversationResponseDto,
   ConversationParticipantDto,
 } from '../dto';
@@ -51,14 +60,73 @@ const MESSAGE_EXPIRY_HOURS = 24;
 export class ChatService {
   private readonly logger = new Logger(ChatService.name);
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly voice: VoiceMessageService,
+    private readonly receipts: ReadReceiptsService
+  ) {}
 
   /**
    * Send a message in a conversation
    */
   async sendMessage(senderId: string, dto: SendMessageDto): Promise<MessageResponseDto> {
-    // Verify sender is part of the conversation
-    const conversation = await this.getConversationWithParticipants(dto.conversationId);
+    await this.assertCanSend(senderId, dto.conversationId);
+
+    // Voice: key, duration, object and reuse are checked before anything is stored
+    const voice = await this.voice.validateForSend(senderId, dto);
+    const content = voice ? VOICE_FALLBACK_TEXT : dto.content;
+    if (!content) {
+      throw new BadRequestException('Message content is required');
+    }
+
+    // Calculate expiry time (Digital Entropy - 24 hours)
+    const expiresAt = new Date();
+    expiresAt.setHours(expiresAt.getHours() + MESSAGE_EXPIRY_HOURS);
+
+    let message: Message;
+    try {
+      message = await this.prisma.message.create({
+        data: {
+          conversationId: dto.conversationId,
+          senderId,
+          content,
+          isVoiceNote: voice !== null,
+          ...(voice ?? {}),
+          expiresAt,
+        },
+      });
+    } catch (error) {
+      // Two parallel sends of one recording: the unique voice key lets only one win
+      if (
+        voice &&
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === 'P2002'
+      ) {
+        throw voiceRefusal('This recording was already sent', VOICE_ALREADY_USED);
+      }
+      throw error;
+    }
+
+    // The wait is over only once the reply is stored (a failed insert keeps the marker)
+    await this.resetQuietReminderIfOwed(dto.conversationId, senderId, message.id);
+
+    // Update conversation timestamp
+    await this.prisma.conversation.update({
+      where: { id: dto.conversationId },
+      data: { updatedAt: new Date() },
+    });
+
+    this.logger.log(`Message sent in conversation ${dto.conversationId}`);
+
+    // A fresh message is unread (nothing to mask); a voice message gets its play URL
+    return this.voice.withPlayback(this.toMessageResponse(message), message);
+  }
+
+  /**
+   * Participant, ACTIVE match (not closed kindly), no block: the checks every send goes through.
+   */
+  private async assertCanSend(senderId: string, conversationId: string): Promise<void> {
+    const conversation = await this.getConversationWithParticipants(conversationId);
 
     if (!this.isParticipant(conversation, senderId)) {
       throw refusal('You are not a participant in this conversation', NOT_PARTICIPANT);
@@ -73,33 +141,12 @@ export class ChatService {
       });
     }
     await this.assertConversationOpen(conversation);
+  }
 
-    // Calculate expiry time (Digital Entropy - 24 hours)
-    const expiresAt = new Date();
-    expiresAt.setHours(expiresAt.getHours() + MESSAGE_EXPIRY_HOURS);
-
-    const message = await this.prisma.message.create({
-      data: {
-        conversationId: dto.conversationId,
-        senderId,
-        content: dto.content,
-        isVoiceNote: dto.isVoiceNote ?? false,
-        expiresAt,
-      },
-    });
-
-    // The wait is over only once the reply is stored (a failed insert keeps the marker)
-    await this.resetQuietReminderIfOwed(dto.conversationId, senderId, message.id);
-
-    // Update conversation timestamp
-    await this.prisma.conversation.update({
-      where: { id: dto.conversationId },
-      data: { updatedAt: new Date() },
-    });
-
-    this.logger.log(`Message sent in conversation ${dto.conversationId}`);
-
-    return this.toMessageResponse(message);
+  /** T-121: presigned upload for a chat voice message (same checks as sending). */
+  async createVoiceUpload(userId: string, conversationId: string): Promise<VoiceUploadResponseDto> {
+    await this.assertCanSend(userId, conversationId);
+    return this.voice.createUpload(userId);
   }
 
   /**
@@ -134,7 +181,13 @@ export class ChatService {
       take: limit,
     });
 
-    return messages.map(this.toMessageResponse);
+    const { user1Id, user2Id } = conversation.match;
+    const peerId = user1Id === userId ? user2Id : user1Id;
+    // Only the sender's own read messages can leak a receipt; skip the lookup otherwise
+    const receiptsOn = messages.some((m) => m.senderId === userId && m.isRead)
+      ? await this.receipts.bothOn(userId, peerId)
+      : true;
+    return Promise.all(messages.map((m) => this.toViewerResponse(m, userId, receiptsOn)));
   }
 
   /**
@@ -183,7 +236,7 @@ export class ChatService {
    * Mark a message as read.
    *
    * Returns the receipt to broadcast, or null when nothing changed (the
-   * sender cannot mark their own message).
+   * sender cannot mark their own message, or read receipts are off for either person).
    */
   async markAsRead(userId: string, messageId: string): Promise<MessageReadResultDto | null> {
     const message = await this.prisma.message.findUnique({
@@ -218,6 +271,12 @@ export class ChatService {
       data: { isRead: true },
     });
     if (count === 0) {
+      return null;
+    }
+
+    // The row is flipped (the reader's own state), but when either side has read receipts off the
+    // sender must learn nothing: no receipt to broadcast (T-121 D4).
+    if (!(await this.receipts.bothOn(userId, message.senderId))) {
       return null;
     }
 
@@ -332,6 +391,24 @@ export class ChatService {
             },
           });
 
+    const peerOf = (m: { user1Id: string; user2Id: string }) =>
+      m.user1Id === userId ? m.user2Id : m.user1Id;
+    const receiptsOff = await this.receipts.usersWithReceiptsOff([userId, ...visible.map(peerOf)]);
+    const lastMessages = new Map(
+      await Promise.all(
+        visible.flatMap((m) => {
+          const last = m.conversation!.messages[0];
+          if (!last) return [];
+          const receiptsOn = !receiptsOff.has(userId) && !receiptsOff.has(peerOf(m));
+          return [
+            this.toViewerResponse(last, userId, receiptsOn).then(
+              (response) => [last.id, response] as const
+            ),
+          ];
+        })
+      )
+    );
+
     const items = visible.map((match) => {
       const conv = match.conversation!;
       const lastMessage = conv.messages[0];
@@ -350,7 +427,7 @@ export class ChatService {
         participants: [this.toParticipant(match.user1), this.toParticipant(match.user2)].sort(
           (a, b) => Number(b.id === userId) - Number(a.id === userId)
         ),
-        lastMessage: lastMessage ? this.toMessageResponse(lastMessage) : undefined,
+        lastMessage: lastMessage ? lastMessages.get(lastMessage.id) : undefined,
         unreadCount: 0, // Would calculate in real implementation
         createdAt: conv.createdAt,
         updatedAt: conv.updatedAt,
@@ -632,6 +709,20 @@ export class ChatService {
     userId: string
   ): boolean {
     return conversation.match.user1Id === userId || conversation.match.user2Id === userId;
+  }
+
+  /**
+   * Response as `viewerId` sees it: the sender's `isRead` is reported false unless both people
+   * have read receipts on (T-121 D4), and a voice message carries its presigned play URL.
+   */
+  private toViewerResponse(
+    message: Message,
+    viewerId: string,
+    receiptsOn: boolean
+  ): Promise<MessageResponseDto> {
+    const base = toMessageResponseDto(message);
+    const masked = message.senderId === viewerId && !receiptsOn ? { ...base, isRead: false } : base;
+    return this.voice.withPlayback(masked, message);
   }
 
   /**

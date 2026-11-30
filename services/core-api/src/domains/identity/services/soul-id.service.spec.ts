@@ -41,6 +41,7 @@ const mockUser = {
   profilePausedAt: null,
   hasPassword: true,
   tokenVersion: 0,
+  readReceipts: true,
   googleSub: null,
   appleSub: null,
 };

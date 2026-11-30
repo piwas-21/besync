@@ -18,25 +18,85 @@ import {
   Max,
   IsDateString,
   IsIn,
+  Matches,
+  ValidateIf,
 } from 'class-validator';
 import { Type } from 'class-transformer';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+
+/** Chat voice message limits (T-121 D3). */
+export const MIN_VOICE_SECONDS = 1;
+export const MAX_VOICE_SECONDS = 60;
+export const MAX_VOICE_BYTES = 2 * 1024 * 1024;
+export const VOICE_KEY_PATTERN =
+  /^voice\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/chat\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.m4a$/i;
 
 export class SendMessageDto {
   @ApiProperty({ description: 'Conversation ID (UUID)' })
   @IsUUID()
   conversationId!: string;
 
-  @ApiProperty({ description: 'Message content', maxLength: 2000 })
+  @ApiPropertyOptional({
+    description: 'Message content (required unless this is a voice message)',
+    maxLength: 2000,
+  })
+  @ValidateIf((o: SendMessageDto) => o.isVoiceNote !== true)
   @IsString()
   @IsNotEmpty()
   @MaxLength(2000)
-  content!: string;
+  content?: string;
 
-  @ApiPropertyOptional({ description: 'Is this a voice note?', default: false })
+  @ApiPropertyOptional({
+    description: 'Voice message: needs voiceKey and voiceDurationSec',
+    default: false,
+  })
   @IsOptional()
   @IsBoolean()
   isVoiceNote?: boolean;
+
+  @ApiPropertyOptional({
+    description: 'Key from POST /chat/conversations/:id/voice-upload, once uploaded',
+    example: 'voice/<senderId>/chat/<uuid>.m4a',
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  @Matches(VOICE_KEY_PATTERN)
+  voiceKey?: string;
+
+  @ApiPropertyOptional({ description: 'Voice message length in seconds (1-60)' })
+  @IsOptional()
+  @IsInt()
+  @Min(MIN_VOICE_SECONDS)
+  @Max(MAX_VOICE_SECONDS)
+  voiceDurationSec?: number;
+}
+
+/** Body of POST /chat/conversations/:conversationId/voice-upload. */
+export class VoiceUploadDto {
+  @ApiProperty({ description: 'Length of the recording in seconds (1-60)' })
+  @IsInt()
+  @Min(MIN_VOICE_SECONDS)
+  @Max(MAX_VOICE_SECONDS)
+  durationSec!: number;
+}
+
+/** Response of the voice upload request: PUT the file to uploadUrl, then send voiceKey. */
+export class VoiceUploadResponseDto {
+  voiceKey!: string;
+  uploadUrl!: string;
+  expiresIn!: number;
+}
+
+/** GET/PATCH /chat/settings. */
+export class ChatSettingsDto {
+  readReceipts!: boolean;
+}
+
+export class UpdateChatSettingsDto {
+  @ApiProperty({ description: 'Send and see read receipts' })
+  @IsBoolean()
+  readReceipts!: boolean;
 }
 
 export class MarkReadDto {
@@ -76,7 +136,12 @@ export class MessageResponseDto {
   senderId!: string;
   content!: string;
   isVoiceNote!: boolean;
+  /** Already masked for the reader: false for the sender unless both have read receipts on. */
   isRead!: boolean;
+  /** T-121: presigned GET (1 h) of a voice message; absent for text. */
+  voiceUrl?: string;
+  /** T-121: voice message length in seconds. */
+  voiceDurationSec?: number;
   createdAt!: Date;
   expiresAt!: Date;
   /** T-073: key of a fixed system message (close kindly); `content` is its English fallback. */

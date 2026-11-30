@@ -289,4 +289,31 @@ describe('StorageService', () => {
       );
     });
   });
+
+  describe('getObjectSize', () => {
+    const send = () => (service as any).client.send as jest.Mock;
+
+    it('returns the size of the object', async () => {
+      send().mockResolvedValue({ ContentLength: 1234 });
+      await expect(service.getObjectSize('voice/u/chat/a.m4a')).resolves.toBe(1234);
+    });
+
+    it('returns null when the object does not exist', async () => {
+      send().mockRejectedValue({ name: 'NotFound', $metadata: { httpStatusCode: 404 } });
+      await expect(service.getObjectSize('voice/u/chat/a.m4a')).resolves.toBeNull();
+    });
+
+    it('throws other failures instead of reporting "missing"', async () => {
+      send().mockRejectedValue(new Error('network down'));
+      await expect(service.getObjectSize('voice/u/chat/a.m4a')).rejects.toThrow('network down');
+    });
+  });
+
+  describe('generateChatVoiceKey', () => {
+    it('is private, under the user voice prefix and unique per call', () => {
+      const a = service.generateChatVoiceKey('user-123');
+      expect(a).toMatch(/^voice\/user-123\/chat\/[0-9a-f-]{36}\.m4a$/);
+      expect(service.generateChatVoiceKey('user-123')).not.toBe(a);
+    });
+  });
 });

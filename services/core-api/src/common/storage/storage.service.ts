@@ -23,7 +23,7 @@ import {
   HeadObjectCommand,
   ListObjectsV2Command,
 } from '@aws-sdk/client-s3';
-import { randomBytes } from 'crypto';
+import { randomBytes, randomUUID } from 'crypto';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 
 export interface PresignedUrlResult {
@@ -244,6 +244,29 @@ export class StorageService implements OnModuleInit {
   }
 
   /**
+   * Size in bytes of an object, or null when it does not exist (HEAD).
+   * Any other failure (network, credentials) is thrown, so "missing" is never guessed.
+   */
+  async getObjectSize(key: string): Promise<number | null> {
+    try {
+      const response = await this.client.send(
+        new HeadObjectCommand({ Bucket: this.bucket, Key: key })
+      );
+      return response.ContentLength ?? 0;
+    } catch (error) {
+      const e = error as { name?: string; $metadata?: { httpStatusCode?: number } };
+      if (
+        e?.name === 'NotFound' ||
+        e?.name === 'NoSuchKey' ||
+        e?.$metadata?.httpStatusCode === 404
+      ) {
+        return null;
+      }
+      throw error;
+    }
+  }
+
+  /**
    * List objects with a given prefix.
    *
    * Used by: listing user photos, GDPR data export.
@@ -317,5 +340,16 @@ export class StorageService implements OnModuleInit {
    */
   generateVoiceKey(userId: string, promptId: string): string {
     return `voice/${userId}/${promptId}.m4a`;
+  }
+
+  /**
+   * Key of a private chat voice message (T-121).
+   *
+   * Pattern: voice/{userId}/chat/{uuid}.m4a
+   * Under the `voice/{userId}/` prefix, so the account purge removes it. Never public: it is
+   * played through a presigned GET URL.
+   */
+  generateChatVoiceKey(userId: string): string {
+    return `voice/${userId}/chat/${randomUUID()}.m4a`;
   }
 }

@@ -10,6 +10,9 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { BadRequestException, ForbiddenException, Logger, NotFoundException } from '@nestjs/common';
 import { ChatService } from './chat.service';
 import { PrismaService } from '../../../common/prisma/prisma.service';
+import { StorageService } from '../../../common/storage/storage.service';
+import { VoiceMessageService } from './voice-message.service';
+import { ReadReceiptsService } from './read-receipts.service';
 
 // Mock data
 const mockUserId = 'user-123';
@@ -54,6 +57,15 @@ describe('ChatService', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         ChatService,
+        VoiceMessageService,
+        { provide: StorageService, useValue: {} },
+        {
+          provide: ReadReceiptsService,
+          useValue: {
+            bothOn: jest.fn().mockResolvedValue(true),
+            usersWithReceiptsOff: jest.fn().mockResolvedValue(new Set()),
+          },
+        },
         {
           provide: PrismaService,
           useValue: {
@@ -175,24 +187,14 @@ describe('ChatService', () => {
       });
     });
 
-    it('should_support_voice_note_messages', async () => {
-      // Arrange
+    it('should_refuse_a_voice_note_flag_without_a_recording', async () => {
       jest.spyOn(prisma.conversation, 'findUnique').mockResolvedValue(mockConversation as any);
-      const createSpy = jest.spyOn(prisma.message, 'create').mockResolvedValue({
-        ...mockMessage,
-        isVoiceNote: true,
-      } as any);
-      jest.spyOn(prisma.conversation, 'update').mockResolvedValue(mockConversation as any);
+      const createSpy = jest.spyOn(prisma.message, 'create');
 
-      // Act
-      await service.sendMessage(mockUserId, {
-        ...sendMessageDto,
-        isVoiceNote: true,
-      });
-
-      // Assert
-      const createCall = createSpy.mock.calls[0]![0] as { data: { isVoiceNote: boolean } };
-      expect(createCall.data.isVoiceNote).toBe(true);
+      await expect(
+        service.sendMessage(mockUserId, { ...sendMessageDto, isVoiceNote: true })
+      ).rejects.toMatchObject({ response: { code: 'VOICE_INVALID' } });
+      expect(createSpy).not.toHaveBeenCalled();
     });
   });
 
