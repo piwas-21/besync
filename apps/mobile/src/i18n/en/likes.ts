@@ -1,4 +1,4 @@
-/** People who liked you (T-076 part B). Free users never see a count, a face or a teaser. */
+/** People who liked you (T-076 part B, T-221): free users see them one at a time, never a blurred grid. */
 export const likes = {
   'likes.title': 'People who liked you',
   'likes.loading': 'Loading likes',
@@ -10,8 +10,15 @@ export const likes = {
     one: '{count} person liked you',
     other: '{count} people liked you',
   },
-  'likes.free.passLine': 'A pass shows who liked you.',
-  'likes.free.passLink': 'See passes',
+  'likes.free.premiumLink': 'See them all at once with Premium',
+  'likes.item.photo': 'Liked your photo',
+  'likes.item.prompt': 'Liked your prompt',
+  'likes.item.voice': 'Liked your voice answer',
+  'likes.item.profile': 'Liked your profile',
+  'likes.item.photoA11y': 'Your photo that they liked',
+  'likes.item.fallback': 'Your answer is no longer on your profile.',
+  'likes.end.title': "You've seen all your likes",
+  'likes.end.body': 'When someone new likes you, they show up here.',
   'likes.nameAge': '{name}, {age}',
   'likes.target.profile': 'Liked your profile',
   'likes.target.photo': 'Liked your photo',

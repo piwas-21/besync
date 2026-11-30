@@ -1,17 +1,26 @@
 /**
- * Received Likes Service (T-119 / T-125)
+ * Received Likes Service (T-119 / T-125 / T-221)
  *
- * Two views of the likes a user received:
- * - summary (any user): a count plus WHAT was liked. Never who (privacy rules in
- *   docs/tasks/T-119.md). Free callers get no block filter: a recipient-controlled filter
- *   would let block -> read count -> unblock test a single person.
- * - list (Premium): who liked, with the public details embedded (no per-liker profile call).
+ * Views of the likes a user received (all use ONE where, so they can never disagree):
+ * - summary (any user): a count plus WHAT was liked, no sender data.
+ * - next (any user, T-221): the next like, one at a time, with the liker's public card, the
+ *   liked item and the comment. Comments first, then newest first.
+ * - list (Premium): the whole list at once, with the public details embedded.
+ *
+ * Count-oracle decision (T-221, supersedes T-119 rule 3): blocks and reports are filtered for
+ * everyone. Free users now see every unblocked liker one at a time, so a block-then-compare
+ * trick can only reveal what the stream shows anyway. See docs/tasks/LEDGER.md decisions.
+ *
+ * "Inactive sender" = account not ACTIVE, deleted, paused, or without a profile. A like only
+ * lives 72 h and is created by an authenticated action, so the sender was active within that
+ * window; no separate last-active field is needed.
  *
  * @module Connection/ReceivedLikes
  */
 
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { LIKES_LIST_LIMIT } from '../connection.constants';
+import { DiscoveryService, type LikeResult } from './discovery.service';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 import { calculateAge } from '../../identity/dto/public-profile.dto';
 import { isPhotoVerified, pickLeadPhoto } from '../../identity/services/photo-verification';
@@ -29,12 +38,78 @@ export interface ReceivedLikesSummary {
   truncated: boolean;
 }
 
+/** One received like as the one-at-a-time view shows it (T-221). */
+export interface NextReceivedLike {
+  id: string;
+  fromUserId: string;
+  createdAt: Date;
+  expiresAt: Date;
+  target: LikeTarget | null;
+  note: string | null;
+  liker: ReceivedLiker;
+}
+
+export interface NextReceivedLikeResult {
+  /** `null` when nobody is waiting. */
+  like: NextReceivedLike | null;
+  /** Everybody waiting, including `like` (the "3 people liked you" counter). */
+  count: number;
+}
+
 export interface ReceivedLiker {
   id: string;
   displayName: string;
   age: number;
   photoUrl: string | null;
   verified: boolean;
+}
+
+/** What a received like needs: ids, target, comment and the sender's public card parts. */
+const LIKE_SELECT = {
+  id: true,
+  fromUserId: true,
+  createdAt: true,
+  expiresAt: true,
+  targetType: true,
+  targetId: true,
+  note: true,
+  fromUser: {
+    select: {
+      photoVerified: true,
+      photoVerifiedPhotoId: true,
+      soulIdVerified: true,
+      profile: {
+        select: {
+          displayName: true,
+          dateOfBirth: true,
+          photos: {
+            orderBy: { order: 'asc' as const },
+            select: { id: true, url: true, isPrimary: true, order: true, createdAt: true },
+          },
+        },
+      },
+    },
+  },
+} as const;
+
+interface LikerRow {
+  fromUserId: string;
+  fromUser: {
+    photoVerified: boolean;
+    photoVerifiedPhotoId: string | null;
+    soulIdVerified: boolean;
+    profile: {
+      displayName: string;
+      dateOfBirth: Date;
+      photos: readonly {
+        id: string;
+        url: string;
+        isPrimary: boolean;
+        order: number;
+        createdAt: Date;
+      }[];
+    } | null;
+  } | null;
 }
 
 const toTarget = (type: string | null, id: string | null): LikeTarget | null =>
@@ -44,14 +119,17 @@ const toTarget = (type: string | null, id: string | null): LikeTarget | null =>
 export class ReceivedLikesService {
   private readonly logger = new Logger(ReceivedLikesService.name);
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly discovery: DiscoveryService
+  ) {}
 
   /**
    * Count and liked items. The select is `targetType` and `targetId` only: the sender, the
    * like id, notes and timestamps never leave the database for this call.
    */
   async getSummary(userId: string, isPremium: boolean): Promise<ReceivedLikesSummary> {
-    const where = await this.buildWhere(userId, isPremium);
+    const where = await this.buildWhere(userId);
     const [count, rows] = await Promise.all([
       this.prisma.like.count({ where }),
       this.prisma.like.findMany({
@@ -74,7 +152,7 @@ export class ReceivedLikesService {
    * blocked pairs left out, liker details from one relation select.
    */
   async getList(userId: string) {
-    const where = await this.buildWhere(userId, true);
+    const where = await this.buildWhere(userId);
     const [total, likes] = await Promise.all([
       this.prisma.like.count({ where }),
       this.findListRows(where),
@@ -86,16 +164,8 @@ export class ReceivedLikesService {
     const now = new Date();
     const result = [];
     for (const l of likes) {
-      const profile = l.fromUser?.profile;
-      if (!l.fromUser || !profile) continue; // no profile row: nothing to show
-      const lead = pickLeadPhoto(profile.photos);
-      const liker: ReceivedLiker = {
-        id: l.fromUserId,
-        displayName: profile.displayName,
-        age: calculateAge(profile.dateOfBirth, now),
-        photoUrl: lead?.url ?? null,
-        verified: isPhotoVerified(l.fromUser, lead?.id) || l.fromUser.soulIdVerified === true,
-      };
+      const liker = this.toLiker(l, now);
+      if (!liker) continue; // no profile row: nothing to show
       result.push({
         id: l.id,
         fromUserId: l.fromUserId,
@@ -110,48 +180,91 @@ export class ReceivedLikesService {
     return { likes: result, total, truncated: total > likes.length };
   }
 
+  /**
+   * The next like for the one-at-a-time view (T-221), free and Premium alike. Likes with a
+   * comment come first, then the rest, each newest first. Nothing advances on read: the like
+   * leaves the stream when the receiver likes back, passes, or it expires.
+   */
+  async getNext(userId: string): Promise<NextReceivedLikeResult> {
+    const where = await this.buildWhere(userId);
+    const [count, withComment] = await Promise.all([
+      this.prisma.like.count({ where }),
+      this.prisma.like.findFirst({
+        where: { ...where, note: { not: null } },
+        select: LIKE_SELECT,
+        orderBy: { createdAt: 'desc' },
+      }),
+    ]);
+    const row =
+      withComment ??
+      (await this.prisma.like.findFirst({
+        where,
+        select: LIKE_SELECT,
+        orderBy: { createdAt: 'desc' },
+      }));
+    const liker = row ? this.toLiker(row, new Date()) : null;
+    if (!row || !liker) return { like: null, count };
+    return {
+      like: {
+        id: row.id,
+        fromUserId: row.fromUserId,
+        createdAt: row.createdAt,
+        expiresAt: row.expiresAt,
+        target: toTarget(row.targetType, row.targetId),
+        note: row.note,
+        liker,
+      },
+      count,
+    };
+  }
+
+  /**
+   * "Like back" on a received like. The like must be one the caller can see right now (same
+   * where as the stream), so this can never be used to probe who liked them. A reply spends no
+   * daily pick: it answers a like, it does not start one (T-221 decision). Everything else
+   * (blocks, pause, the match itself) is the normal like path.
+   */
+  async likeBack(userId: string, likeId: string, isPremium: boolean): Promise<LikeResult> {
+    const where = await this.buildWhere(userId);
+    const like = await this.prisma.like.findFirst({
+      where: { ...where, id: likeId },
+      select: { fromUserId: true },
+    });
+    if (!like) throw new NotFoundException('Like not found');
+    return this.discovery.likeProfile(userId, like.fromUserId, {}, isPremium, { isResponse: true });
+  }
+
+  private toLiker(l: LikerRow, now: Date): ReceivedLiker | null {
+    const profile = l.fromUser?.profile;
+    if (!l.fromUser || !profile) return null;
+    const lead = pickLeadPhoto(profile.photos);
+    return {
+      id: l.fromUserId,
+      displayName: profile.displayName,
+      age: calculateAge(profile.dateOfBirth, now),
+      photoUrl: lead?.url ?? null,
+      verified: isPhotoVerified(l.fromUser, lead?.id) || l.fromUser.soulIdVerified === true,
+    };
+  }
+
   private findListRows(where: Awaited<ReturnType<ReceivedLikesService['buildWhere']>>) {
     return this.prisma.like.findMany({
       where,
-      select: {
-        id: true,
-        fromUserId: true,
-        createdAt: true,
-        expiresAt: true,
-        targetType: true,
-        targetId: true,
-        note: true,
-        fromUser: {
-          select: {
-            photoVerified: true,
-            photoVerifiedPhotoId: true,
-            soulIdVerified: true,
-            profile: {
-              select: {
-                displayName: true,
-                dateOfBirth: true,
-                photos: {
-                  orderBy: { order: 'asc' },
-                  select: { id: true, url: true, isPrimary: true, order: true, createdAt: true },
-                },
-              },
-            },
-          },
-        },
-      },
+      select: LIKE_SELECT,
       orderBy: { createdAt: 'desc' },
       take: LIKES_LIST_LIMIT,
     });
   }
 
-  private async buildWhere(userId: string, applyBlocks: boolean) {
-    // Free callers: no block and no report filter. Both are recipient-controlled, so they
-    // would be oracles (act, read count, undo). Reports are left out for the same reason.
-    // A match already reveals the mutual like and a dismissal needs a like id a free user
-    // never has, so those two apply to everyone.
+  /**
+   * The one filter behind the count, the summary items, the stream and the list. Blocks and
+   * reports (both directions) and matches leave for everyone, so the free counter always equals
+   * what the one-at-a-time view will show (T-221).
+   */
+  private async buildWhere(userId: string) {
     const [matchedIds, hiddenIds] = await Promise.all([
       this.getMatchedUserIds(userId),
-      applyBlocks ? this.getHiddenUserIds(userId) : Promise.resolve([] as string[]),
+      this.getHiddenUserIds(userId),
     ]);
     const excluded = [...new Set([...matchedIds, ...hiddenIds])];
     return {
@@ -160,7 +273,7 @@ export class ReceivedLikesService {
       dismissedAt: null,
       ...(excluded.length > 0 ? { fromUserId: { notIn: excluded } } : {}),
       // T-075: a paused sender's pending likes are hidden (not deleted) until they resume
-      // profile: the list needs a profile row, so the count matches the list length
+      // profile: the card needs a profile row, so the count matches what can be shown
       fromUser: {
         accountStatus: 'ACTIVE' as const,
         deletedAt: null,

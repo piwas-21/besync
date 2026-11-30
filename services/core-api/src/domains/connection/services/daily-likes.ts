@@ -5,7 +5,8 @@
  * (the likes the user created since the start of their own day), so they cannot disagree.
  * A repeat like of someone already liked today refreshes that row and spends no new pick;
  * a repeat like of someone liked on an earlier day restarts `createdAt`, so it counts as
- * today's pick and is checked like any new like.
+ * today's pick and is checked like any new like. A like sent as a reply to a received like
+ * (`isResponse`, T-221) is neither checked nor counted: answering is not asking.
  */
 
 import { HttpException, HttpStatus } from '@nestjs/common';
@@ -43,7 +44,8 @@ export async function todaysLikedUserIds(
   dayStart: Date
 ): Promise<string[]> {
   const likes = await db.like.findMany({
-    where: activeLikeWhere(userId, dayStart),
+    // a reply to a received like spends no pick (T-221)
+    where: { ...activeLikeWhere(userId, dayStart), isResponse: false },
     select: { toUserId: true },
   });
   return likes.map((l) => l.toUserId);

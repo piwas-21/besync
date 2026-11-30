@@ -11,11 +11,7 @@ jest.mock('../../../api/likes', () => ({
     getSummary: (...a: unknown[]) => mockGetSummary(...a),
     getReceived: (...a: unknown[]) => mockGetReceived(...a),
     dismiss: (...a: unknown[]) => mockDismiss(...a),
-  },
-}));
-jest.mock('../../../api/discover', () => ({
-  discoveryApi: {
-    like: (...a: unknown[]) => mockLike(...a),
+    likeBack: (...a: unknown[]) => mockLike(...a),
   },
 }));
 jest.mock('../../../api/profile', () => ({
@@ -111,7 +107,7 @@ describe('useReceivedLikes', () => {
       outcomes = await Promise.all([result.current.likeBack(like(1)), result.current.likeBack(like(1))]);
     });
     expect(mockLike).toHaveBeenCalledTimes(1);
-    expect(mockLike).toHaveBeenCalledWith('u1');
+    expect(mockLike).toHaveBeenCalledWith('like-1');
     expect(outcomes).toEqual(expect.arrayContaining([{ kind: 'match' }, { kind: 'busy' }]));
     expect(track).toHaveBeenCalledWith('match_created');
     expect(result.current.likes.map((l) => l.id)).toEqual(['like-2']);

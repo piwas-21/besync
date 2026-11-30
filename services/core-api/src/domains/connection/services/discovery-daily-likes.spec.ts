@@ -25,17 +25,19 @@ interface LikeRow {
   toUserId: string;
   createdAt: Date;
   note?: string | null;
+  isResponse?: boolean;
 }
 
 interface LikeWhere {
   fromUserId: string;
   toUserId?: string;
   createdAt: { gte: Date };
+  isResponse?: boolean;
 }
 
 interface UpsertArgs {
   where: { fromUserId_toUserId: { fromUserId: string; toUserId: string } };
-  update: { createdAt: Date };
+  update: { createdAt: Date; isResponse?: boolean };
   create: LikeRow;
 }
 
@@ -72,7 +74,8 @@ function makeDb(initial: LikeRow[] = [], { timezone = null, lock = true }: Optio
           (l) =>
             l.fromUserId === where.fromUserId &&
             l.createdAt >= where.createdAt.gte &&
-            (where.toUserId === undefined || l.toUserId === where.toUserId)
+            (where.toUserId === undefined || l.toUserId === where.toUserId) &&
+            (where.isResponse === undefined || (l.isResponse ?? false) === where.isResponse)
         )
         .map((l) => ({ toUserId: l.toUserId }));
     }),
@@ -85,12 +88,14 @@ function makeDb(initial: LikeRow[] = [], { timezone = null, lock = true }: Optio
       );
       if (existing) {
         existing.createdAt = update.createdAt;
+        existing.isResponse = update.isResponse ?? false;
         return { id: 'like', ...existing };
       }
       const row: LikeRow = {
         fromUserId: create.fromUserId,
         toUserId: create.toUserId,
         createdAt: create.createdAt,
+        isResponse: create.isResponse ?? false,
       };
       likes.push(row);
       return { id: 'like', ...row };
@@ -271,6 +276,43 @@ describe('Daily like allowance (T-197)', () => {
     });
   });
 
+  describe('replies to a received like (T-221)', () => {
+    it('a reply is allowed at the limit and is stored as a response', async () => {
+      const { db, likes } = makeDb(rows(10));
+      const service = await build(db);
+
+      await expect(
+        service.likeProfile(ME, 'liked-me', {}, false, { isResponse: true })
+      ).resolves.toMatchObject({ success: true });
+
+      expect(likes).toHaveLength(11);
+      expect(likes.find((l) => l.toUserId === 'liked-me')?.isResponse).toBe(true);
+    });
+
+    it('replies do not count toward the day: the 10 normal picks stay available', async () => {
+      const { db } = makeDb();
+      const service = await build(db);
+      await service.likeProfile(ME, 'reply-1', {}, false, { isResponse: true });
+      await service.likeProfile(ME, 'reply-2', {}, false, { isResponse: true });
+
+      for (let i = 1; i <= 10; i++) {
+        await expect(service.likeProfile(ME, `target-${i}`)).resolves.toMatchObject({
+          success: true,
+        });
+      }
+      expect((await refusal(service.likeProfile(ME, 'target-11')))?.getStatus()).toBe(429);
+    });
+
+    it('a normal like never gets the exemption, whoever the target liked (no oracle)', async () => {
+      const { db } = makeDb(rows(10));
+      const service = await build(db);
+
+      const error = await refusal(service.likeProfile(ME, 'liked-me'));
+
+      expect(error?.getStatus()).toBe(429);
+    });
+  });
+
   describe('repeat likes', () => {
     it('a repeat like of someone already liked today is allowed at the limit and spends no pick', async () => {
       const { db, likes } = makeDb(rows(10));
@@ -373,7 +415,11 @@ describe('Daily like allowance (T-197)', () => {
 
       const feedWhere = wheres.find((w) => w.label === 'db')!.where;
       const likeWhere = wheres.find((w) => w.label === 'tx')!.where;
-      expect(feedWhere).toEqual({ fromUserId: ME, createdAt: { gte: UTC_DAY_START } });
+      expect(feedWhere).toEqual({
+        fromUserId: ME,
+        createdAt: { gte: UTC_DAY_START },
+        isResponse: false,
+      });
       expect(likeWhere).toEqual(feedWhere);
     });
 

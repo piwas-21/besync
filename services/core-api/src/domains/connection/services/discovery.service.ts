@@ -74,6 +74,11 @@ export interface LikeContent {
   privateNote?: string;
 }
 
+/** `isResponse`: sent from the Likes tab as a reply; spends no daily pick (T-221). */
+export interface LikeOptions {
+  isResponse?: boolean;
+}
+
 export interface LikeResult {
   success: boolean;
   isMatch: boolean;
@@ -206,7 +211,8 @@ export class DiscoveryService {
     rawFromUserId: string,
     rawToUserId: string,
     content: LikeContent = {},
-    isPremium: boolean = false
+    isPremium: boolean = false,
+    options: LikeOptions = {}
   ): Promise<LikeResult> {
     // UUIDs are case-insensitive in Postgres: "ABC-..." and "abc-..." are the same
     // user. Compare and key everything on the lowercase form so the self check (and
@@ -271,6 +277,7 @@ export class DiscoveryService {
       note: content.note ?? null,
       privateNote: content.privateNote ?? null,
       createdAt: now,
+      isResponse: options.isResponse === true,
     };
 
     // Daily allowance (T-197): the count and the write share one transaction under a per-user
@@ -280,7 +287,7 @@ export class DiscoveryService {
     const ownLike = await this.prisma.$transaction(async (tx) => {
       await lockUserLikes(tx, fromUserId);
       const likedToday = await todaysLikedUserIds(tx, fromUserId, dayStart);
-      assertWithinDailyLikes(likedToday, toUserId, dailyLimit);
+      if (options.isResponse !== true) assertWithinDailyLikes(likedToday, toUserId, dailyLimit);
 
       return tx.like.upsert({
         where: {

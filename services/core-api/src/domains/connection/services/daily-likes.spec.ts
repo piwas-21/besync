@@ -54,7 +54,7 @@ describe('daily-likes', () => {
     });
   });
 
-  it('todaysLikedUserIds selects the sender and the day start only', async () => {
+  it('todaysLikedUserIds selects the target, the day start and leaves replies out (T-221)', async () => {
     const findMany = jest.fn().mockResolvedValue([{ toUserId: 'a' }, { toUserId: 'b' }]);
     const start = new Date('2026-11-30T00:00:00Z');
 
@@ -62,7 +62,7 @@ describe('daily-likes', () => {
 
     expect(result).toEqual(['a', 'b']);
     expect(findMany).toHaveBeenCalledWith({
-      where: { fromUserId: 'me', createdAt: { gte: start } },
+      where: { fromUserId: 'me', createdAt: { gte: start }, isResponse: false },
       select: { toUserId: true },
     });
   });

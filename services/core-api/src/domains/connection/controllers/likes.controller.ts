@@ -1,8 +1,11 @@
 /**
- * Likes Controller (T-119 / T-125)
+ * Likes Controller (T-119 / T-125 / T-221)
  *
- * - GET /discovery/likes/received/summary - count + liked items (any user, never who)
- * - GET /discovery/likes/received - who liked, with liker details (Premium)
+ * - GET /discovery/likes/received/summary - count + liked items (any user, no sender data)
+ * - GET /discovery/likes/received/next - the next like, one at a time, unblurred (any user)
+ * - POST /discovery/likes/received/:likeId/like-back - like back, no daily pick spent (any user)
+ * - POST /discovery/likes/received/:likeId/dismiss - "Not for me" (any user)
+ * - GET /discovery/likes/received - the whole list at once (Premium)
  *
  * @module Connection/Likes
  */
@@ -43,6 +46,20 @@ export const LIKES_LIST_RATE_LIMIT: UserRateLimitOptions = {
   ttl: 60 * 1000,
 };
 
+/** The one-at-a-time view per user: 60 per minute (one read per card, plus refreshes). */
+export const LIKES_NEXT_RATE_LIMIT: UserRateLimitOptions = {
+  name: 'likes-received-next',
+  limit: 60,
+  ttl: 60 * 1000,
+};
+
+/** Like-backs per user: 30 per minute. */
+export const LIKES_LIKE_BACK_RATE_LIMIT: UserRateLimitOptions = {
+  name: 'likes-received-like-back',
+  limit: 30,
+  ttl: 60 * 1000,
+};
+
 /** Dismissals per user: 60 per minute. */
 export const LIKES_DISMISS_RATE_LIMIT: UserRateLimitOptions = {
   name: 'likes-received-dismiss',
@@ -64,13 +81,48 @@ export class LikesController {
     summary: 'Received likes: count and liked items (never who)',
     description:
       'Any signed-in user. Returns { count, identityVisible, items[{ target }], truncated } ' +
-      '(truncated: count is more than the items returned) with no ' +
-      'sender data. Free callers get no block filter (a recipient-controlled filter would ' +
-      'be an oracle); Premium callers get the same filter as the list.',
+      '(truncated: count is more than the items returned) with no sender data. Same filter ' +
+      'for everyone and the same as the next/list views, so the free counter equals what the ' +
+      'one-at-a-time view shows (T-221). identityVisible: the caller may fetch the full list.',
   })
   @ApiResponse({ status: HttpStatus.OK, description: '{ count, identityVisible, items }' })
   async summary(@Request() req: AuthenticatedRequest) {
     return this.receivedLikes.getSummary(req.user.sub, req.user.isPremium === true);
+  }
+
+  @Get('likes/received/next')
+  @SkipThrottle({ default: true, short: true, medium: true, long: true })
+  @UserRateLimit(LIKES_NEXT_RATE_LIMIT)
+  @ApiOperation({
+    summary: 'The next received like with the liker, the liked item and the comment',
+    description:
+      'Any signed-in user (free: one at a time, never blurred). Returns { like, count }: ' +
+      '`like` is null when nobody is waiting, `count` includes it. Comments first, then newest ' +
+      'first. Blocked, reported, matched, dismissed, paused, deleted and expired are left out, ' +
+      'the same filter as the count.',
+  })
+  @ApiResponse({ status: HttpStatus.OK, description: '{ like, count }' })
+  async next(@Request() req: AuthenticatedRequest) {
+    return this.receivedLikes.getNext(req.user.sub);
+  }
+
+  @Post('likes/received/:likeId/like-back')
+  @HttpCode(HttpStatus.OK)
+  @SkipThrottle({ default: true, short: true, medium: true, long: true })
+  @UserRateLimit(LIKES_LIKE_BACK_RATE_LIMIT)
+  @ApiOperation({
+    summary: 'Like back a received like (any user, spends no daily like)',
+    description:
+      'The like must be one the caller can see (404 otherwise). Same result as POST ' +
+      '/discovery/like: { success, isMatch, matchId?, openingContext? }.',
+  })
+  @ApiResponse({ status: HttpStatus.OK, description: '{ success, isMatch }' })
+  @ApiResponse({ status: HttpStatus.NOT_FOUND, description: 'Like not found' })
+  async likeBack(
+    @Request() req: AuthenticatedRequest,
+    @Param('likeId', new ParseUUIDPipe()) likeId: string
+  ) {
+    return this.receivedLikes.likeBack(req.user.sub, likeId, req.user.isPremium === true);
   }
 
   @Get('likes/received')
@@ -97,18 +149,16 @@ export class LikesController {
   @SkipThrottle({ default: true, short: true, medium: true, long: true })
   @UserRateLimit(LIKES_DISMISS_RATE_LIMIT)
   @ApiOperation({
-    summary: 'Dismiss a received like ("Not for me", Premium)',
+    summary: 'Dismiss a received like ("Not for me", any user)',
     description:
       'Hides the like from the receiver. Always 204, whether or not it matched, so it says ' +
       'nothing about which like ids exist. The liker never sees the dismissal.',
   })
   @ApiResponse({ status: HttpStatus.NO_CONTENT, description: 'Done' })
-  @ApiResponse({ status: HttpStatus.FORBIDDEN, description: 'PREMIUM_REQUIRED' })
   async dismiss(
     @Request() req: AuthenticatedRequest,
     @Param('likeId', new ParseUUIDPipe()) likeId: string
   ): Promise<void> {
-    this.assertPremium(req);
     await this.receivedLikes.dismiss(req.user.sub, likeId);
   }
 
