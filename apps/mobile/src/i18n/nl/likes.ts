@@ -9,10 +9,10 @@ export const likes: Translations<typeof en> = {
   'likes.empty.title': 'Nu geen nieuwe likes',
   'likes.empty.body': 'Als iemand je leuk vindt, zie je die persoon hier.',
   'likes.free.headline': {
-    one: '{count} like wacht op je',
-    other: '{count} likes wachten op je',
+    one: '{count} persoon vond je leuk',
+    other: '{count} mensen vonden je leuk',
   },
-  'likes.free.passLine': 'Met een pas zie je wie je leuk vindt.',
+  'likes.free.passLine': 'Met een pas zie je wie jou leuk vindt.',
   'likes.free.passLink': 'Bekijk passen',
   'likes.nameAge': '{name}, {age}',
   'likes.target.profile': 'Vond je profiel leuk',

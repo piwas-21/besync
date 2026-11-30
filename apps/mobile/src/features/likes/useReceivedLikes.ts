@@ -143,14 +143,14 @@ export function useReceivedLikes() {
     [removeUser, singleFlight],
   );
 
-  /** "Not for me": a pass on that person. True when it landed (the row is gone). */
+  /** "Not for me": dismisses that like (the server then leaves it out of the count). True when it landed (the row is gone). */
   const pass = useCallback(
     (like: ReceivedLike): Promise<boolean> =>
       singleFlight<boolean>(
         like.id,
         async () => {
           try {
-            await discoveryApi.pass(like.fromUserId);
+            await likesApi.dismiss(like.id);
             if (mounted.current) removeUser(like.fromUserId);
             notifyLikesChanged();
             return true;

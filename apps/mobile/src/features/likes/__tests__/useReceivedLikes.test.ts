@@ -3,19 +3,19 @@ import { act, renderHook } from '@testing-library/react-native';
 const mockGetSummary = jest.fn();
 const mockGetReceived = jest.fn();
 const mockLike = jest.fn();
-const mockPass = jest.fn();
+const mockDismiss = jest.fn();
 const mockGetProfile = jest.fn();
 const mockGetMyProfile = jest.fn();
 jest.mock('../../../api/likes', () => ({
   likesApi: {
     getSummary: (...a: unknown[]) => mockGetSummary(...a),
     getReceived: (...a: unknown[]) => mockGetReceived(...a),
+    dismiss: (...a: unknown[]) => mockDismiss(...a),
   },
 }));
 jest.mock('../../../api/discover', () => ({
   discoveryApi: {
     like: (...a: unknown[]) => mockLike(...a),
-    pass: (...a: unknown[]) => mockPass(...a),
   },
 }));
 jest.mock('../../../api/profile', () => ({
@@ -145,18 +145,18 @@ describe('useReceivedLikes', () => {
     expect(result.current.likes).toEqual([]);
   });
 
-  it('"Not for me" passes on that person and removes the row; a failure keeps it', async () => {
+  it('"Not for me" dismisses that like and removes the row; a failure keeps it', async () => {
     const { result } = await loaded(2);
-    mockPass.mockResolvedValueOnce({ success: true });
+    mockDismiss.mockResolvedValueOnce(undefined);
     let ok: boolean | undefined;
     await act(async () => {
       ok = await result.current.pass(like(1));
     });
-    expect(mockPass).toHaveBeenCalledWith('u1');
+    expect(mockDismiss).toHaveBeenCalledWith('like-1');
     expect(ok).toBe(true);
     expect(result.current.likes.map((l) => l.id)).toEqual(['like-2']);
 
-    mockPass.mockRejectedValueOnce(new Error('offline'));
+    mockDismiss.mockRejectedValueOnce(new Error('offline'));
     await act(async () => {
       ok = await result.current.pass(like(2));
     });

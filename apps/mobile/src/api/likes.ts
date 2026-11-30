@@ -49,4 +49,9 @@ export const likesApi = {
     const response = await apiClient.get<{ likes: ReceivedLike[] }>('/discovery/likes/received');
     return response.data.likes;
   },
+
+  /** Premium only: "Not for me". Always 204; the server then leaves that like out of the count. */
+  dismiss: async (likeId: string): Promise<void> => {
+    await apiClient.post(`/discovery/likes/received/${encodeURIComponent(likeId)}/dismiss`);
+  },
 };
