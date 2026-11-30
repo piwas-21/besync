@@ -14,6 +14,7 @@ export type AuthStackParamList = {
 
 export type MainTabParamList = {
   Discover: undefined;
+  Likes: undefined;
   Chat: undefined;
   Profile: undefined;
 };
@@ -38,8 +39,6 @@ export type RootStackParamList = {
   HelpSafety: undefined;
   /** Profile setup after sign-in; opened once per session by the needs-profile gate. */
   Onboarding: undefined;
-  /** People who liked you (a pass is needed to see them; free users get a locked view). */
-  LikesReceived: undefined;
   Terms: undefined;
   Privacy: undefined;
   PublicProfile: { userId: string };

@@ -29,8 +29,6 @@ export const profile: Translations<typeof en> = {
   'profile.row.edit.hint': 'Werk je gegevens bij',
   'profile.row.prompts': 'Mijn prompts',
   'profile.row.prompts.hint': 'Laat zien wie je echt bent',
-  'profile.row.likes': 'Mensen die jou leuk vonden',
-  'profile.row.likes.hint': 'Zie wie interesse in je heeft',
   'profile.row.signals': 'Sync Signals',
   'profile.row.signals.hint': 'Berichten die mensen je stuurden',
   'profile.row.passes': 'Passen',

@@ -5,6 +5,9 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
 const mockGetYourTurn = jest.fn();
 jest.mock('../../api/chat', () => ({ chatApi: { getYourTurn: (...a: unknown[]) => mockGetYourTurn(...a) } }));
+const mockGetSummary = jest.fn();
+jest.mock('../../api/likes', () => ({ likesApi: { getSummary: (...a: unknown[]) => mockGetSummary(...a) } }));
+jest.mock('../../screens/main/LikesScreen', () => ({ LikesScreen: () => null }));
 jest.mock('../../screens/main/ProfileScreen', () => ({ ProfileScreen: () => null }));
 jest.mock('../../screens/main/ChatScreen', () => ({ ChatScreen: () => null }));
 jest.mock('../../screens/main/DiscoverScreen', () => ({ DiscoverScreen: () => null }));
@@ -20,8 +23,9 @@ const Stack = createNativeStackNavigator();
 const HIDDEN = { includeHiddenElements: true };
 
 /** MainTabs is a screen of the root stack in the app; useYourTurn needs that navigation context. */
-async function renderTabs(yourTurnCount: number) {
+async function renderTabs(yourTurnCount: number, likesCount = 0) {
   mockGetYourTurn.mockResolvedValue({ yourTurnCount, yourTurnCap: 6 });
+  mockGetSummary.mockResolvedValue({ count: likesCount, identityVisible: false, items: [] });
   render(
     <ThemeProvider scheme="light">
       <NavigationContainer>
@@ -115,9 +119,53 @@ describe('MainTabs glass tab bar', () => {
     expect(screen.getByRole('tab', { name: 'Chats, 2 waiting for your reply' })).toBeTruthy();
   });
 
+  it('has four tabs in the order Discover, Likes, Chats, Profile', async () => {
+    await renderTabs(0);
+    const names = screen.getAllByRole('tab').map((tab) => tab.props.testID);
+    expect(names).toEqual(['tab-Discover', 'tab-Likes', 'tab-Chat', 'tab-Profile']);
+    expect(screen.getByText('Likes')).toBeTruthy();
+    expect(screen.getByRole('tab', { name: 'Likes tab' })).toBeTruthy();
+  });
+
+  it('shows no Likes badge when no like is live', async () => {
+    await renderTabs(0, 0);
+    expect(screen.queryByTestId('tab-badge-Likes', HIDDEN)).toBeNull();
+    expect(screen.getByRole('tab', { name: 'Likes tab' })).toBeTruthy();
+  });
+
+  it('shows the like count on the Likes tab and announces it in the label', async () => {
+    await renderTabs(0, 3);
+    expect(screen.getByTestId('tab-badge-Likes', HIDDEN)).toHaveTextContent('3');
+    expect(screen.getByRole('tab', { name: 'Likes, 3 likes waiting' })).toBeTruthy();
+    expect(screen.queryByTestId('tab-badge-Chat', HIDDEN)).toBeNull();
+  });
+
+  it('uses the singular for one like', async () => {
+    await renderTabs(0, 1);
+    expect(screen.getByRole('tab', { name: 'Likes, 1 like waiting' })).toBeTruthy();
+  });
+
+  it('refreshes the like count on every tab press and keeps the last one on failure', async () => {
+    await renderTabs(0, 1);
+    expect(mockGetSummary).toHaveBeenCalledTimes(1);
+    mockGetSummary.mockResolvedValue({ count: 4, identityVisible: false, items: [] });
+    await act(async () => {
+      fireEvent.press(screen.getByRole('tab', { name: 'My profile tab' }));
+    });
+    expect(mockGetSummary).toHaveBeenCalledTimes(2);
+    expect(screen.getByRole('tab', { name: 'Likes, 4 likes waiting' })).toBeTruthy();
+
+    mockGetSummary.mockRejectedValue(new Error('offline'));
+    await act(async () => {
+      fireEvent.press(screen.getByRole('tab', { name: 'Chats tab' }));
+    });
+    expect(screen.getByRole('tab', { name: 'Likes, 4 likes waiting' })).toBeTruthy();
+  });
+
   it('speaks Dutch on a Dutch device', async () => {
     setLocaleForTests('nl');
-    await renderTabs(1);
+    await renderTabs(1, 2);
+    expect(screen.getByRole('tab', { name: 'Likes, 2 likes wachten' })).toBeTruthy();
     expect(screen.getByRole('tab', { name: 'Chats, 1 wacht op jouw antwoord' })).toBeTruthy();
     expect(screen.getByText('Ontdekken')).toBeTruthy();
     expect(screen.getByText('Profiel')).toBeTruthy();

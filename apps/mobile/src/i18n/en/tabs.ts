@@ -1,6 +1,12 @@
 export const tabs = {
   'tabs.discover.label': 'Discover',
   'tabs.discover.a11y': 'Discover people tab',
+  'tabs.likes.label': 'Likes',
+  'tabs.likes.a11y': 'Likes tab',
+  'tabs.likes.waiting': {
+    one: 'Likes, {count} like waiting',
+    other: 'Likes, {count} likes waiting',
+  },
   'tabs.chat.label': 'Chats',
   'tabs.chat.a11y': 'Chats tab',
   'tabs.chat.waiting': {

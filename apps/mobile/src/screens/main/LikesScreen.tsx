@@ -1,10 +1,12 @@
 // design: tokens-only
 /**
- * People who liked you. Reached from Profile and the Today-done card, never from Chats.
+ * The Likes tab (T-119).
  *
  * With a pass: a FlashList of the people who liked you (photo, name, what they liked, their note)
- * with "Like back" and "Not for me". A match goes to the Chat tab (the like response carries no
- * conversation id). Without a pass: a locked view with no count, no faces and no teasers.
+ * with "Like back" and "Not for me"; everything comes with the list, no per-person calls. A match
+ * goes to the Chat tab (the like response carries no conversation id).
+ * Without a pass: how many likes are live and which of my items were liked, never who
+ * (see LikesTeaser).
  */
 
 import React, { useCallback, useState } from 'react';
@@ -12,38 +14,32 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { FlashList } from '@shopify/flash-list';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import type { ReceivedLike } from '../../api/discover';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import type { ReceivedLike } from '../../api/likes';
 import type { RootStackParamList } from '../../navigation/types';
-import { EmptyState, useTheme, useToast } from '../../design';
+import { EmptyState, Text, useTheme, useToast } from '../../design';
 import { t } from '../../i18n';
 import { useReceivedLikes, type LikeBackOutcome } from '../../features/likes/useReceivedLikes';
 import { LikeRow } from '../../features/likes/LikeRow';
-import { LikesLocked } from '../../features/likes/LikesLocked';
+import { LikesTeaser } from '../../features/likes/LikesTeaser';
 import { describeLikedWhat } from '../../features/likes/likedWhat';
 import { YourTurnLimitSheet } from '../../features/discover/YourTurnLimitSheet';
 
 type Nav = NativeStackNavigationProp<RootStackParamList>;
 
-export const LikesReceivedScreen: React.FC = () => {
+export const LikesScreen: React.FC = () => {
   const navigation = useNavigation<Nav>();
+  const insets = useSafeAreaInsets();
   const { colors, space } = useTheme();
   const toast = useToast();
-  const { status, likes, likers, myProfile, busyIds, reload, requestProfiles, likeBack, pass } = useReceivedLikes();
+  const { status, summary, likes, myProfile, busyIds, reload, likeBack, pass } = useReceivedLikes();
   const [limit, setLimit] = useState<{ count: number; cap: number } | null>(null);
 
-  // On every focus: coming back from Passes after buying one unlocks the list.
+  // On every focus: coming back from Passes after buying one shows the people.
   useFocusEffect(
     useCallback(() => {
       void reload();
     }, [reload]),
-  );
-
-  const nameOf = useCallback(
-    (userId: string): string => {
-      const liker = likers[userId];
-      return liker && liker !== 'failed' ? liker.displayName : t('likes.someone');
-    },
-    [likers],
   );
 
   const openChats = useCallback(() => navigation.navigate('Main', { screen: 'Chat' }), [navigation]);
@@ -79,10 +75,9 @@ export const LikesReceivedScreen: React.FC = () => {
 
   const handleLikeBack = useCallback(
     async (like: ReceivedLike) => {
-      const name = nameOf(like.fromUserId);
-      showOutcome(await likeBack(like), name);
+      showOutcome(await likeBack(like), like.liker.displayName);
     },
-    [likeBack, nameOf, showOutcome],
+    [likeBack, showOutcome],
   );
 
   const handlePass = useCallback(
@@ -92,19 +87,17 @@ export const LikesReceivedScreen: React.FC = () => {
     [pass, toast],
   );
 
-  const needProfile = useCallback((userId: string) => requestProfiles([userId]), [requestProfiles]);
   const openProfile = useCallback(
     (userId: string) => navigation.navigate('PublicProfile', { userId }),
     [navigation],
   );
+  const seePasses = useCallback(() => navigation.navigate('Premium'), [navigation]);
 
   const renderItem = ({ item }: { item: ReceivedLike }) => (
     <LikeRow
       like={item}
-      liker={likers[item.fromUserId]}
       likedWhat={describeLikedWhat(item.target, myProfile)}
       busy={busyIds.has(item.id)}
-      onNeedProfile={needProfile}
       onLikeBack={(like) => void handleLikeBack(like)}
       onPass={(like) => void handlePass(like)}
       onOpenProfile={openProfile}
@@ -119,13 +112,6 @@ export const LikesReceivedScreen: React.FC = () => {
         </View>
       );
     }
-    if (status === 'locked') {
-      return (
-        <View style={styles.center}>
-          <LikesLocked onSeePasses={() => navigation.navigate('Premium')} />
-        </View>
-      );
-    }
     if (status === 'error') {
       return (
         <View style={styles.center}>
@@ -136,12 +122,22 @@ export const LikesReceivedScreen: React.FC = () => {
         </View>
       );
     }
+    if (status === 'free') {
+      return (
+        <LikesTeaser
+          count={summary?.count ?? 0}
+          items={summary?.items ?? []}
+          myProfile={myProfile}
+          onSeePasses={seePasses}
+        />
+      );
+    }
     return (
       <FlashList
         data={likes as ReceivedLike[]}
         keyExtractor={(item) => item.id}
         renderItem={renderItem}
-        extraData={{ likers, myProfile, busyIds }}
+        extraData={{ myProfile, busyIds }}
         contentContainerStyle={{ paddingTop: space.md, paddingBottom: space.x4 }}
         ListEmptyComponent={<EmptyState title={t('likes.empty.title')} body={t('likes.empty.body')} />}
       />
@@ -149,7 +145,12 @@ export const LikesReceivedScreen: React.FC = () => {
   };
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.bg }]}>
+    <View style={[styles.container, { backgroundColor: colors.bg, paddingTop: insets.top }]}>
+      <View style={{ paddingHorizontal: space.lg, paddingTop: space.md }}>
+        <Text variant="title1" accessibilityRole="header">
+          {t('likes.title')}
+        </Text>
+      </View>
       {body()}
       <YourTurnLimitSheet
         visible={limit !== null}

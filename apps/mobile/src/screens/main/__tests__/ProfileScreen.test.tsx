@@ -99,7 +99,6 @@ describe('ProfileScreen with a profile', () => {
   it.each([
     ['Edit Profile', 'EditProfile', { mode: 'edit' }],
     ['My Prompts', 'EditPrompts', undefined],
-    ['People who liked you', 'LikesReceived', undefined],
     ['Sync Signals', 'SyncSignals', undefined],
     ['Passes', 'Premium', undefined],
     ['Verification', 'Verification', undefined],
@@ -110,6 +109,12 @@ describe('ProfileScreen with a profile', () => {
     fireEvent.press(await screen.findByRole('button', { name: label }));
     if (params) expect(mockNavigate).toHaveBeenCalledWith(route, params);
     else expect(mockNavigate).toHaveBeenCalledWith(route);
+  });
+
+  it('no longer has a "People who liked you" row (the Likes tab replaced it)', async () => {
+    await renderProfile();
+    await screen.findByText('Sam');
+    expect(screen.queryByRole('button', { name: 'People who liked you' })).toBeNull();
   });
 
   it('has a help button that opens Help & safety', async () => {
@@ -169,8 +174,7 @@ describe('ProfileScreen in Dutch', () => {
   it('uses Dutch labels', async () => {
     setLocaleForTests('nl');
     await renderProfile();
-    expect(await screen.findByRole('button', { name: 'Mensen die jou leuk vonden' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Passen' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Passen' })).toBeTruthy();
     expect(screen.getByLabelText('E-mail geverifieerd')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Hulp en veiligheid' })).toBeTruthy();
   });

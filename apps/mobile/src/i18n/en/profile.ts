@@ -26,8 +26,6 @@ export const profile = {
   'profile.row.edit.hint': 'Update your info',
   'profile.row.prompts': 'My Prompts',
   'profile.row.prompts.hint': 'Show who you really are',
-  'profile.row.likes': 'People who liked you',
-  'profile.row.likes.hint': 'See who is interested in you',
   'profile.row.signals': 'Sync Signals',
   'profile.row.signals.hint': 'Notes people sent you',
   'profile.row.passes': 'Passes',

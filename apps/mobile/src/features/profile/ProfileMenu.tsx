@@ -7,7 +7,7 @@ import { t } from '../../i18n';
 import type { RootStackParamList } from '../../navigation/types';
 import { ProfileEntryRow } from './ProfileEntryRow';
 
-/** The menu under the profile: edit, prompts, who liked you, signals, passes, verification, vault, settings. */
+/** The menu under the profile: edit, prompts, signals, passes, verification, vault, settings. */
 export function ProfileMenu() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { space } = useTheme();
@@ -34,12 +34,6 @@ export function ProfileMenu() {
         label={t('profile.row.prompts')}
         hint={t('profile.row.prompts.hint')}
         onPress={() => navigation.navigate('EditPrompts')}
-      />
-      <ProfileEntryRow
-        icon="heart"
-        label={t('profile.row.likes')}
-        hint={t('profile.row.likes.hint')}
-        onPress={() => navigation.navigate('LikesReceived')}
       />
       <ProfileEntryRow
         icon="send"
