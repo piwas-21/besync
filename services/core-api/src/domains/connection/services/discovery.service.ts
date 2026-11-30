@@ -7,7 +7,8 @@
  * BeSync Differentiators:
  * - Limited daily picks (anti-dopamine, not infinite swipe)
  * - Karma-weighted scoring (higher karma = more visibility)
- * - Vault-filtered (dealbreakers applied before display)
+ * - Discover filters (T-118): query params, falling back to the viewer's Vault dealbreakers
+ *   (age, intentions, smoking) for filters not given; see discovery-filters.ts
  * - Block/report exclusions built-in
  *
  * Quality Gate: 5/5 competitors have discovery. BeSync's limit model
@@ -34,6 +35,18 @@ import {
   type DiscoveryProfile,
 } from './discovery-profile';
 import { PassUndoService } from './pass-undo.service';
+import { VaultService } from './vault.service';
+import type { DiscoveryFeedQuery } from '../dto/discovery-filters.dto';
+import {
+  FILTERED_FETCH_SIZE,
+  buildFilterWhere,
+  matchesPublicFilters,
+  needsInMemoryCheck,
+  readVaultDealbreakers,
+  resolveFeedFilters,
+  vaultMayApply,
+  type FeedFilters,
+} from './discovery-filters';
 
 export type { DiscoveryProfile } from './discovery-profile';
 
@@ -64,6 +77,8 @@ export interface DiscoveryResult {
   profiles: DiscoveryProfile[];
   remainingPicks: number;
   dailyLimit: number;
+  /** The effective filters and where each came from (T-118). */
+  filters: FeedFilters;
 }
 
 @Injectable()
@@ -73,7 +88,8 @@ export class DiscoveryService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly notifications: NotificationsService,
-    private readonly passUndo: PassUndoService
+    private readonly passUndo: PassUndoService,
+    private readonly vault: VaultService
   ) {}
 
   /**
@@ -81,11 +97,15 @@ export class DiscoveryService {
    * Excludes: self, already liked, blocked, reported users.
    * Respects daily pick limits (anti-dopamine).
    */
-  async getDiscoveryFeed(userId: string, isPremium: boolean = false): Promise<DiscoveryResult> {
+  async getDiscoveryFeed(
+    userId: string,
+    isPremium: boolean = false,
+    query: DiscoveryFeedQuery = {}
+  ): Promise<DiscoveryResult> {
     const dailyLimit = isPremium ? PREMIUM_DAILY_PICKS : DEFAULT_DAILY_PICKS;
 
     // Get IDs to exclude: self, blocked, reported, already liked
-    const [blockedIds, reportedIds, likedIds, viewerPosition] = await Promise.all([
+    const [blockedIds, reportedIds, likedIds, viewerPosition, dealbreakers] = await Promise.all([
       this.getBlockedUserIds(userId),
       this.getReportedUserIds(userId),
       this.getLikedUserIds(userId),
@@ -93,7 +113,11 @@ export class DiscoveryService {
         where: { userId },
         select: { latitude: true, longitude: true },
       }),
+      vaultMayApply(query) ? readVaultDealbreakers(this.vault, userId, this.logger) : null,
     ]);
+
+    const resolved = resolveFeedFilters(query, dealbreakers, viewerPosition);
+    const filterWhere = buildFilterWhere(resolved, viewerPosition);
 
     const excludeIds = new Set([userId, ...blockedIds, ...reportedIds, ...likedIds]);
 
@@ -107,18 +131,20 @@ export class DiscoveryService {
           // T-075: paused profiles are hidden from new people
           profilePausedAt: null,
         },
+        ...(filterWhere.length > 0 ? { AND: filterWhere } : {}),
       },
       select: DISCOVERY_PROFILE_SELECT,
-      take: DISCOVERY_PAGE_SIZE,
+      take: needsInMemoryCheck(resolved.filters) ? FILTERED_FETCH_SIZE : DISCOVERY_PAGE_SIZE,
       orderBy: [
         { karmaScore: 'desc' }, // Higher karma = more visibility
         { createdAt: 'desc' },
       ],
     });
 
-    const discoveryProfiles: DiscoveryProfile[] = profiles.map((p) =>
-      toDiscoveryProfile(p, viewerPosition)
-    );
+    const discoveryProfiles: DiscoveryProfile[] = profiles
+      .filter((p) => matchesPublicFilters(p, resolved.filters, viewerPosition))
+      .slice(0, DISCOVERY_PAGE_SIZE)
+      .map((p) => toDiscoveryProfile(p, viewerPosition));
 
     const remainingPicks = Math.max(0, dailyLimit - likedIds.length);
 
@@ -130,6 +156,7 @@ export class DiscoveryService {
       profiles: discoveryProfiles,
       remainingPicks,
       dailyLimit,
+      filters: resolved.filters,
     };
   }
 

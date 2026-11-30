@@ -83,6 +83,6 @@ describe.each(scenarios)('%s user', (_label, subscription, expected) => {
 
   it('discovery: feed receives the flag', async () => {
     await discoveryController.getFeed(req);
-    expect(discoveryService.getDiscoveryFeed).toHaveBeenCalledWith('u1', expected);
+    expect(discoveryService.getDiscoveryFeed).toHaveBeenCalledWith('u1', expected, undefined);
   });
 });

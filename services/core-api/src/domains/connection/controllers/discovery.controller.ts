@@ -23,6 +23,7 @@ import {
   HttpStatus,
   ForbiddenException,
   HttpCode,
+  Query,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../identity/guards/jwt-auth.guard';
@@ -32,6 +33,7 @@ import { SkipThrottle } from '@nestjs/throttler';
 import { PassUndoService } from '../services/pass-undo.service';
 import { UserRateLimit, type UserRateLimitOptions } from '../../safety/guards/user-throttler.guard';
 import { LikeProfileDto, PassProfileDto } from '../dto/discovery.dto';
+import { DiscoveryFeedQueryDto } from '../dto/discovery-filters.dto';
 
 interface AuthenticatedRequest extends Request {
   user: {
@@ -75,16 +77,17 @@ export class DiscoveryController {
     summary: 'Get discovery feed',
     description:
       'Returns a curated list of profiles. Free users get 10 picks/day, ' +
-      'Premium users get 25. Ordered by karma score.',
+      'Premium users get 25. Ordered by karma score. Optional filters (all free) fall back ' +
+      'to the Vault dealbreakers; the effective filters are returned as `filters`.',
   })
   @ApiResponse({
     status: HttpStatus.OK,
     description: 'Discovery feed returned',
   })
-  async getFeed(@Request() req: AuthenticatedRequest) {
+  async getFeed(@Request() req: AuthenticatedRequest, @Query() query?: DiscoveryFeedQueryDto) {
     const userId = req.user.sub;
     const isPremium = req.user.isPremium ?? false;
-    return this.discoveryService.getDiscoveryFeed(userId, isPremium);
+    return this.discoveryService.getDiscoveryFeed(userId, isPremium, query);
   }
 
   /**
