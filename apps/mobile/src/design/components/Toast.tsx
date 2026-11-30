@@ -41,8 +41,8 @@ interface ActiveToast {
 
 const TONES: Record<ToastTone, { bg: ColorRole; fg: ColorRole; icon: IconName }> = {
   neutral: { bg: 'text', fg: 'bg', icon: 'info' },
-  success: { bg: 'trustSoft', fg: 'onTrustSoft', icon: 'check-circle' },
-  error: { bg: 'danger', fg: 'onDanger', icon: 'alert-circle' },
+  success: { bg: 'trustSoft', fg: 'onTrustSoft', icon: 'checkCircle' },
+  error: { bg: 'danger', fg: 'onDanger', icon: 'warningCircle' },
 };
 
 /** Show a short, non-blocking message. One toast at a time: a new one replaces the one on screen. */

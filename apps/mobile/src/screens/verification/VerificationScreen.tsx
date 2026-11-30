@@ -43,7 +43,7 @@ export const VerificationScreen: React.FC = () => {
     return (
       <ScrollView style={content} contentContainerStyle={padding} keyboardShouldPersistTaps="handled">
         <View style={{ alignItems: 'flex-start' }}>
-          <Button variant="quiet" size="sm" icon="arrow-left" label={t('verification.back')} onPress={() => setMode('hub')} />
+          <Button variant="quiet" size="sm" icon="back" label={t('verification.back')} onPress={() => setMode('hub')} />
         </View>
         <Text variant="title1" accessibilityRole="header">
           {mode === 'phone' ? t('verification.phone.title') : t('verification.selfie.title')}
@@ -63,7 +63,7 @@ export const VerificationScreen: React.FC = () => {
         {t('verification.hub.intro')}
       </Text>
       <VerificationRow
-        icon="smartphone"
+        icon="device"
         label={t('verification.hub.phone.label')}
         hint={t('verification.hub.phone.hint')}
         accessibilityLabel={t('verification.hub.phone.a11y')}

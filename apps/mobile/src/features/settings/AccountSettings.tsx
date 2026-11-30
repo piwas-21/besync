@@ -15,9 +15,9 @@ export function AccountSettings() {
 
   return (
     <SettingsSection title={t('settings.section.account')}>
-      <SettingRow icon="log-out" label={t('settings.signOut.label')} onPress={handleLogout} />
+      <SettingRow icon="logout" label={t('settings.signOut.label')} onPress={handleLogout} />
       <SettingRow
-        icon="alert-triangle"
+        icon="warning"
         label={t('settings.delete.label')}
         subtitle={t('settings.delete.sub')}
         onPress={() => setDeleteOpen(true)}

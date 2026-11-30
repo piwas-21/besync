@@ -306,7 +306,7 @@ export const EditPromptsScreen: React.FC = () => {
                   style={styles.slotAction}
                   onPress={() => handleSlotPress(slot)}
                 >
-                  <Icon name="edit-2" size={18} />
+                  <Icon name="edit" size={18} />
                 </TouchableOpacity>
                 <TouchableOpacity
                   accessibilityRole="button"
@@ -314,7 +314,7 @@ export const EditPromptsScreen: React.FC = () => {
                   style={styles.slotAction}
                   onPress={() => handleRemove(slot)}
                 >
-                  <Icon name="x" size={18} color="danger" />
+                  <Icon name="close" size={18} color="danger" />
                 </TouchableOpacity>
               </View>
             </View>

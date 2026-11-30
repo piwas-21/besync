@@ -26,7 +26,7 @@ export interface HelpTopic {
 export const HELP_TOPICS: readonly HelpTopic[] = [
   {
     id: 'safety',
-    icon: 'shield',
+    icon: 'safety',
     title: 'help.safety.title',
     subtitle: 'help.safety.subtitle',
     body: ['help.safety.verify', 'help.safety.blockReport', 'help.safety.checkin'],
@@ -34,7 +34,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
   },
   {
     id: 'verification',
-    icon: 'check-circle',
+    icon: 'checkCircle',
     title: 'help.verification.title',
     subtitle: 'help.verification.subtitle',
     body: [
@@ -43,7 +43,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
       'help.verification.selfie',
       'help.verification.note',
     ],
-    actions: [{ label: 'help.verification.cta', target: 'Verification', icon: 'shield' }],
+    actions: [{ label: 'help.verification.cta', target: 'Verification', icon: 'safety' }],
   },
   {
     id: 'reporting',
@@ -53,7 +53,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
     body: ['help.reports.block', 'help.reports.report', 'help.reports.noPromise'],
     actions: [
       { label: 'help.reports.updates', target: 'updates', icon: 'inbox' },
-      { label: 'help.reports.cta', target: 'BlockedUsers', icon: 'user-x' },
+      { label: 'help.reports.cta', target: 'BlockedUsers', icon: 'blockUser' },
     ],
   },
   {
@@ -66,7 +66,7 @@ export const HELP_TOPICS: readonly HelpTopic[] = [
   },
   {
     id: 'tips',
-    icon: 'map-pin',
+    icon: 'location',
     title: 'help.tips.title',
     subtitle: 'help.tips.subtitle',
     body: [

@@ -46,7 +46,7 @@ export function ChatSearchField({ value, onChange }: Props) {
           onPress={() => onChange('')}
           style={styles.clear}
         >
-          <Icon name="x" size={18} color="textMuted" />
+          <Icon name="close" size={18} color="textMuted" />
         </PressableScale>
       ) : null}
     </View>

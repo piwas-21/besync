@@ -98,7 +98,7 @@ export function Sheet({ visible, onClose, title, children, closeLabel = 'Close',
               hitSlop={space.xs}
               style={styles.close}
             >
-              <Icon name="x" size={22} />
+              <Icon name="close" size={22} />
             </PressableScale>
           </View>
           <ScrollView

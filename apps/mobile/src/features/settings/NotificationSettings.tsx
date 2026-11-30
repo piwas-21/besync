@@ -40,7 +40,7 @@ export function NotificationSettings() {
   return (
     <SettingsSection title={t('settings.section.notifications')}>
       <SettingRow
-        icon="bell"
+        icon="notifications"
         label={t('settings.push.label')}
         subtitle={pushSubtitle}
         value={push.permission === 'granted'}
@@ -55,7 +55,7 @@ export function NotificationSettings() {
         switchDisabled={prefsLoading || !preferences}
       />
       <SettingRow
-        icon="message-circle"
+        icon="chat"
         label={t('settings.messages.label')}
         subtitle={t('settings.messages.sub')}
         value={preferences?.newMessage ?? true}

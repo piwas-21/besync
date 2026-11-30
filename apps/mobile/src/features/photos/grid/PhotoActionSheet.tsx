@@ -55,12 +55,12 @@ export function PhotoActionSheet({ target, onClose, onAction }: Props) {
               style={{ width: 96, height: 128, borderRadius: radius.md, backgroundColor: colors.surface }}
             />
           </View>
-          <SheetAction icon="refresh-cw" label={t('editProfile.photos.action.replace')} onPress={() => choose('replace')} />
+          <SheetAction icon="refresh" label={t('editProfile.photos.action.replace')} onPress={() => choose('replace')} />
           {current.index > 0 ? (
             <SheetAction icon="star" label={t('editProfile.photos.action.makeMain')} onPress={() => choose('makeMain')} />
           ) : null}
           <SheetAction
-            icon="trash-2"
+            icon="delete"
             destructive
             label={t('editProfile.photos.action.remove')}
             onPress={() => choose('remove')}

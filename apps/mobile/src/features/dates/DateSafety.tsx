@@ -35,7 +35,7 @@ export function DateSafety({ plan, busy, onSetCheckIn, onRemoveCheckIn }: Props)
       </Text>
       <Button
         label={t('dates.safety.share')}
-        icon="share-2"
+        icon="share"
         variant="secondary"
         onPress={share}
         accessibilityHint={t('dates.safety.shareHint')}

@@ -38,7 +38,7 @@ export function VoiceMessage({ message, isMine }: Props) {
   if (!message.voiceUrl) {
     return (
       <View style={styles.row}>
-        <Icon name="mic" size={18} color={ink} />
+        <Icon name="microphone" size={18} color={ink} />
         <Text variant="body" color={ink} style={styles.label}>
           {t('chat.voice.label')}
         </Text>

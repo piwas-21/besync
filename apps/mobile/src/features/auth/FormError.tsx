@@ -24,7 +24,7 @@ export function FormError({ message }: Props) {
         backgroundColor: colors.dangerSoft,
       }}
     >
-      <Icon name="alert-circle" size={18} color="danger" />
+      <Icon name="warningCircle" size={18} color="danger" />
       <Text variant="callout" color="danger" style={{ flex: 1 }}>
         {message}
       </Text>

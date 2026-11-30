@@ -59,18 +59,18 @@ type EnumChipSpec = readonly [EnumField | SensitiveField, IconName | null, boole
 
 /** Basics: single-choice fields after height, work and the word lists: [field, icon, prefix with field name]. */
 const BASICS_ENUMS: readonly EnumChipSpec[] = [
-  ['educationLevel', 'book-open', false],
-  ['starSign', 'star', false],
+  ['educationLevel', 'education', false],
+  ['starSign', 'starSign', false],
 ];
 
 /** Lifestyle in display order. Religion and politics come last and only show when visible (never PREFER_NOT_TO_SAY). */
 const LIFESTYLE_ENUMS: readonly EnumChipSpec[] = [
-  ['exercise', 'activity', false],
-  ['drinking', 'coffee', false],
-  ['smoking', 'wind', false],
-  ['cannabis', 'cloud', false],
-  ['kidsHas', 'users', false],
-  ['kidsWants', 'heart', false],
+  ['exercise', 'exercise', false],
+  ['drinking', 'drinking', false],
+  ['smoking', 'smoking', false],
+  ['cannabis', 'cannabis', false],
+  ['kidsHas', 'kids', false],
+  ['kidsWants', 'familyPlans', false],
   ['religion', null, true],
   ['politics', null, true],
 ];
@@ -86,7 +86,7 @@ function enumChip(details: PublicProfileDetails, [field, icon, prefix]: EnumChip
 
 function heightChip(heightCm: number | undefined): DetailChip[] {
   if (typeof heightCm !== 'number' || !Number.isFinite(heightCm) || heightCm <= 0) return [];
-  return [{ key: 'heightCm', label: formatHeight(heightCm), icon: 'arrow-up' }];
+  return [{ key: 'heightCm', label: formatHeight(heightCm), icon: 'height' }];
 }
 
 const listChip = (key: string, icon: IconName, label: string | null): DetailChip[] =>
@@ -103,18 +103,18 @@ export function buildBasics(details: PublicProfileDetails, gender?: string | nul
   const others = [
     ...heightChip(details.heightCm),
     ...enumChip(details, education),
-    ...listChip('jobTitle', 'briefcase', job),
-    ...listChip('languages', 'globe', languages),
+    ...listChip('jobTitle', 'work', job),
+    ...listChip('languages', 'languages', languages),
     ...listChip(
       'lookingFor',
-      'search',
+      'lookingFor',
       looking ? t('detailsView.withField', { field: t('profileOptions.field.lookingFor'), value: looking }) : null,
     ),
     ...rest.flatMap((spec) => enumChip(details, spec)),
   ];
   // Gender leads the group, but never stands alone under a "Basics" header: with nothing else to
   // show it is left out (the same everywhere the story renders, the editor Preview included).
-  return others.length > 0 ? [...listChip('gender', 'user', clean(gender ?? undefined)), ...others] : [];
+  return others.length > 0 ? [...listChip('gender', 'gender', clean(gender ?? undefined)), ...others] : [];
 }
 
 /** Lifestyle chips in a stable order. */
@@ -126,8 +126,8 @@ export function buildLocation(details: PublicProfileDetails, distanceKm: number 
   const city = clean(details.homeCity);
   const distance = formatDistance(distanceKm);
   return [
-    ...(city ? [{ key: 'homeCity', label: t('detailsView.livesIn', { city }), icon: 'map-pin' as IconName }] : []),
-    ...(distance ? [{ key: 'distance', label: distance, icon: 'navigation' as IconName }] : []),
+    ...(city ? [{ key: 'homeCity', label: t('detailsView.livesIn', { city }), icon: 'location' as IconName }] : []),
+    ...(distance ? [{ key: 'distance', label: distance, icon: 'distance' as IconName }] : []),
   ];
 }
 

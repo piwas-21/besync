@@ -68,7 +68,7 @@ export function StoryHero({ profile, height, onMore }: Props) {
               onPress={onMore}
               style={{ width: minTouchTarget, height: minTouchTarget, alignItems: 'center', justifyContent: 'center' }}
             >
-              <Icon name="more-horizontal" size={24} color="onMedia" />
+              <Icon name="more" size={24} color="onMedia" />
             </PressableScale>
           ) : null}
         </View>
@@ -97,7 +97,7 @@ export function StoryHero({ profile, height, onMore }: Props) {
         accessible
         accessibilityLabel={`${profile.displayName} has no photos`}
       >
-        <Icon name="user" size={64} color="textMuted" />
+        <Icon name="profile" size={64} color="textMuted" />
         {identity}
       </View>
     );

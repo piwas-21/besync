@@ -26,7 +26,7 @@ export function OlderChatsToggle({ count, expanded, onToggle }: Props) {
       <Text variant="label" color="textSecondary" style={styles.title}>
         {t('chat.list.older', { count })}
       </Text>
-      <Icon name={expanded ? 'chevron-up' : 'chevron-down'} size={20} color="textMuted" />
+      <Icon name={expanded ? 'chevronUp' : 'chevronDown'} size={20} color="textMuted" />
     </PressableScale>
   );
 }

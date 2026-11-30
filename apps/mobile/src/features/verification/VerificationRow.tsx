@@ -42,7 +42,7 @@ export function VerificationRow({ icon, label, hint, accessibilityLabel, done, p
           <Text variant="label" color={done ? 'onTrustSoft' : 'primary'} style={{ flexShrink: 1, textAlign: 'right' }}>
             {status}
           </Text>
-          {done ? null : <Icon name="chevron-right" size={16} color="primary" />}
+          {done ? null : <Icon name="chevronRight" size={16} color="primary" />}
         </View>
       </Card>
     </PressableScale>

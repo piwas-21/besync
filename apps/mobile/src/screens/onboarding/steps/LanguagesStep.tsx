@@ -18,7 +18,7 @@ export const LanguagesStep: React.FC<StepProps> = ({ data, onNext, onBack, onSki
 
   return (
     <StepLayout
-      icon="globe"
+      icon="languages"
       title={t('detailsEdit.onboarding.languages.title')}
       hint={t('detailsEdit.onboarding.languages.hint', { max })}
       actions={

@@ -39,7 +39,7 @@ export function ProfileEntryRow({ icon, label, hint, onPress }: Props) {
           {hint}
         </Text>
       </View>
-      <Icon name="chevron-right" size={20} color="textMuted" />
+      <Icon name="chevronRight" size={20} color="textMuted" />
     </PressableScale>
   );
 }

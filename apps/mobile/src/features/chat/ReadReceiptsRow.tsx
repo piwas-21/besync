@@ -50,7 +50,7 @@ export function ReadReceiptsRow() {
   if (loadFailed && value === null) {
     return (
       <SettingRow
-        icon="check-circle"
+        icon="checkCircle"
         label={t('settings.readReceipts.label')}
         subtitle={t('settings.readReceipts.loadFailed')}
         onPress={() => {
@@ -63,7 +63,7 @@ export function ReadReceiptsRow() {
 
   return (
     <SettingRow
-      icon="check-circle"
+      icon="checkCircle"
       label={t('settings.readReceipts.label')}
       subtitle={t('settings.readReceipts.sub')}
       value={value ?? true}

@@ -108,7 +108,7 @@ function AdvancedRow({ filter, draft, setDraft, options, vaultKeys, expanded, on
           }}
           style={{ minWidth: minTouchTarget, minHeight: minTouchTarget, alignItems: 'center', justifyContent: 'center' }}
         >
-          <Icon name="x" size={20} />
+          <Icon name="close" size={20} />
         </PressableScale>
       </View>
       {expanded ? (

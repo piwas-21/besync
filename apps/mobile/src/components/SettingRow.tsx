@@ -83,7 +83,7 @@ export const SettingRow: React.FC<SettingRowProps> = ({
           thumbColor={colors.onPrimary}
         />
       ) : onPress ? (
-        <Icon name="chevron-right" size={ICON_SIZE} color="textMuted" />
+        <Icon name="chevronRight" size={ICON_SIZE} color="textMuted" />
       ) : null}
     </PressableScale>
   );

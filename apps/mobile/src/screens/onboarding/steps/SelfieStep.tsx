@@ -31,7 +31,7 @@ export const SelfieStep: React.FC<StepProps> = ({ onNext, onBack, onSkip }) => {
 
   return (
     <StepLayout
-      icon="shield"
+      icon="safety"
       title={t('onboarding.selfie.title')}
       hint={t('onboarding.selfie.hint')}
       actions={<StepActions onBack={onBack} onSkip={onSkip} skipLabel={t('onboarding.selfie.later')} />}

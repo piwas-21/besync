@@ -15,11 +15,11 @@ import type { PromptTipKind } from '../coach/types';
 export const COACH_DEBOUNCE_MS = 400;
 
 const ICONS: Readonly<Record<PromptTipKind, IconName>> = {
-  empty: 'edit-3',
-  generic: 'help-circle',
-  short: 'plus-circle',
-  good: 'check-circle',
-  long: 'scissors',
+  empty: 'edit',
+  generic: 'help',
+  short: 'addCircle',
+  good: 'checkCircle',
+  long: 'trim',
 };
 
 interface Props {

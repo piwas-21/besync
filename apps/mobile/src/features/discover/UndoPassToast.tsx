@@ -43,7 +43,7 @@ export function UndoPassToast({ name, seq, onUndo, onExpire, busy = false }: Pro
         accessibilityLabel={t('discover.undo.a11y')}
         variant="quiet"
         size="sm"
-        icon="rotate-ccw"
+        icon="undo"
         loading={busy}
         onPress={onUndo}
       />

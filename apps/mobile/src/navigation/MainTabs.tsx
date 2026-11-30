@@ -25,7 +25,7 @@ const renderTabBar = (props: BottomTabBarProps) => <GlassTabBar {...props} />;
 
 const tabIcon =
   (name: IconName) =>
-  ({ focused }: { focused: boolean }) => <Icon name={name} size={24} color={focused ? 'primary' : 'textMuted'} />;
+  ({ focused }: { focused: boolean }) => <Icon name={name} size={24} weight={focused ? 'fill' : 'regular'} color={focused ? 'primary' : 'textMuted'} />;
 
 export const MainTabs: React.FC = () => {
   const { count, refresh } = useYourTurn();
@@ -51,7 +51,7 @@ export const MainTabs: React.FC = () => {
           options={{
             title: t('tabs.discover.label'),
             tabBarAccessibilityLabel: t('tabs.discover.a11y'),
-            tabBarIcon: tabIcon('compass'),
+            tabBarIcon: tabIcon('discover'),
           }}
         />
         <Tab.Screen
@@ -73,7 +73,7 @@ export const MainTabs: React.FC = () => {
             title: t('tabs.chat.label'),
             tabBarAccessibilityLabel: count > 0 ? tp('tabs.chat.waiting', count) : t('tabs.chat.a11y'),
             tabBarBadge: count > 0 ? count : undefined,
-            tabBarIcon: tabIcon('message-circle'),
+            tabBarIcon: tabIcon('chat'),
           }}
         />
         <Tab.Screen
@@ -83,7 +83,7 @@ export const MainTabs: React.FC = () => {
           options={{
             title: t('tabs.profile.label'),
             tabBarAccessibilityLabel: t('tabs.profile.a11y'),
-            tabBarIcon: tabIcon('user'),
+            tabBarIcon: tabIcon('profile'),
           }}
         />
       </Tab.Navigator>

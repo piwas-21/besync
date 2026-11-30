@@ -40,7 +40,7 @@ export function HelpTopicRow({ topic, expanded, onToggle, onAction }: Props) {
             {t(topic.subtitle)}
           </Text>
         </View>
-        <Icon name={expanded ? 'chevron-up' : 'chevron-down'} size={20} color="textMuted" />
+        <Icon name={expanded ? 'chevronUp' : 'chevronDown'} size={20} color="textMuted" />
       </PressableScale>
       {expanded ? (
         <View style={{ gap: space.xs, paddingBottom: space.md }} testID={`help-article-${topic.id}`}>

@@ -19,7 +19,7 @@ export const BioStep: React.FC<StepProps> = ({ data, onNext, onBack, onSkip }) =
 
   return (
     <StepLayout
-      icon="edit-3"
+      icon="edit"
       title={t('onboarding.bio.title')}
       hint={t('onboarding.bio.hint')}
       actions={

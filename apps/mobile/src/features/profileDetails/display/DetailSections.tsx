@@ -96,7 +96,7 @@ export function LocationCard({ lines }: { lines: readonly DetailChip[] }) {
           padding: space.md,
         }}
       >
-        <Icon name="map-pin" size={20} color="textMuted" />
+        <Icon name="location" size={20} color="textMuted" />
         <Text variant="body" style={{ marginLeft: space.sm, flexShrink: 1 }}>
           {text}
         </Text>
