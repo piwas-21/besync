@@ -39,6 +39,7 @@ import { VaultService } from './vault.service';
 import type { DiscoveryFeedQuery } from '../dto/discovery-filters.dto';
 import {
   FILTERED_FETCH_SIZE,
+  MAX_FILTER_BATCHES,
   buildFilterWhere,
   matchesPublicFilters,
   needsInMemoryCheck,
@@ -122,29 +123,40 @@ export class DiscoveryService {
     const excludeIds = new Set([userId, ...blockedIds, ...reportedIds, ...likedIds]);
 
     // Query profiles not in the exclude list
-    const profiles = await this.prisma.profile.findMany({
-      where: {
-        userId: { notIn: Array.from(excludeIds) },
-        user: {
-          accountStatus: 'ACTIVE',
-          deletedAt: null,
-          // T-075: paused profiles are hidden from new people
-          profilePausedAt: null,
-        },
-        ...(filterWhere.length > 0 ? { AND: filterWhere } : {}),
+    const where = {
+      userId: { notIn: Array.from(excludeIds) },
+      user: {
+        accountStatus: 'ACTIVE' as const,
+        deletedAt: null,
+        // T-075: paused profiles are hidden from new people
+        profilePausedAt: null,
       },
-      select: DISCOVERY_PROFILE_SELECT,
-      take: needsInMemoryCheck(resolved.filters) ? FILTERED_FETCH_SIZE : DISCOVERY_PAGE_SIZE,
-      orderBy: [
-        { karmaScore: 'desc' }, // Higher karma = more visibility
-        { createdAt: 'desc' },
-      ],
-    });
-
-    const discoveryProfiles: DiscoveryProfile[] = profiles
-      .filter((p) => matchesPublicFilters(p, resolved.filters, viewerPosition))
-      .slice(0, DISCOVERY_PAGE_SIZE)
-      .map((p) => toDiscoveryProfile(p, viewerPosition));
+      ...(filterWhere.length > 0 ? { AND: filterWhere } : {}),
+    };
+    // With an in-memory check (age, distance) scan up to MAX_FILTER_BATCHES batches by karma
+    // until a page is full, so a tight filter does not give an empty deck.
+    const checked = needsInMemoryCheck(resolved.filters);
+    const take = checked ? FILTERED_FETCH_SIZE : DISCOVERY_PAGE_SIZE;
+    const matched: DiscoveryProfile[] = [];
+    for (let batch = 0; batch < (checked ? MAX_FILTER_BATCHES : 1); batch++) {
+      const rows = await this.prisma.profile.findMany({
+        where,
+        select: DISCOVERY_PROFILE_SELECT,
+        take,
+        skip: batch * take,
+        orderBy: [
+          { karmaScore: 'desc' }, // Higher karma = more visibility
+          { createdAt: 'desc' },
+        ],
+      });
+      for (const p of rows) {
+        if (matchesPublicFilters(p, resolved.filters, viewerPosition)) {
+          matched.push(toDiscoveryProfile(p, viewerPosition));
+        }
+      }
+      if (matched.length >= DISCOVERY_PAGE_SIZE || rows.length < take) break;
+    }
+    const discoveryProfiles = matched.slice(0, DISCOVERY_PAGE_SIZE);
 
     const remainingPicks = Math.max(0, dailyLimit - likedIds.length);
 

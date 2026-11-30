@@ -215,8 +215,8 @@ describe('buildFilterWhere', () => {
   it('adds a bounding box for an applied distance filter', () => {
     const clauses = where({ maxDistanceKm: 10 }) as { latitude: { gte: number; lte: number } }[];
     expect(clauses).toHaveLength(1);
-    expect(clauses[0]!.latitude.gte).toBeLessThan(52 - 13 / 111.2);
-    expect(clauses[0]!.latitude.lte).toBeGreaterThan(52 + 13 / 111.2);
+    expect(clauses[0]!.latitude.gte).toBeLessThan(52 - 12 / 111.2);
+    expect(clauses[0]!.latitude.lte).toBeGreaterThan(52 + 12 / 111.2);
   });
 });
 
@@ -239,6 +239,19 @@ describe('distanceBoundingBox', () => {
       expect(lng).toBeGreaterThanOrEqual(box.longitude.gte);
       expect(lng).toBeLessThanOrEqual(box.longitude.lte);
     }
+  });
+
+  it('is tight for short distances (half-side about max + margin, not several km more)', () => {
+    const box = distanceBoundingBox({ latitude: 52.0, longitude: 5.0 }, 1) as {
+      latitude: { gte: number; lte: number };
+    };
+    const halfSideKm = ((box.latitude.lte - box.latitude.gte) / 2) * 111.19;
+    expect(halfSideKm).toBeGreaterThanOrEqual(1 + DISTANCE_BOX_MARGIN_KM - 0.05);
+    expect(halfSideKm).toBeLessThan(3.5);
+  });
+
+  it('keeps worst-case snapping + rounding (about 2.1 km) inside the margin', () => {
+    expect(DISTANCE_BOX_MARGIN_KM).toBeGreaterThan(2 * 0.0071 * 111.2 + 0.5);
   });
 
   it('leaves longitude open near the poles and across the antimeridian', () => {

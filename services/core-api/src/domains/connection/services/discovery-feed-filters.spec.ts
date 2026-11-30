@@ -149,6 +149,54 @@ describe('DiscoveryService.getDiscoveryFeed filters (T-118)', () => {
       );
     });
 
+    it('fills a page from further batches (up to 3 of 30) when the first ones are mostly filtered out', async () => {
+      const far = (prefix: string) =>
+        Array.from({ length: 30 }, (_, i) => at(`${prefix}${i}`, 53.0)); // ~111 km: shown 100
+      const near = Array.from({ length: 4 }, (_, i) => at(`near${i}`, 52.0));
+      mockPrisma.profile.findMany
+        .mockResolvedValueOnce([...far('a')].slice(0, 30))
+        .mockResolvedValueOnce([...near, ...far('b').slice(0, 26)])
+        .mockResolvedValueOnce([at('last', 52.0)]);
+
+      const result = await feed({ maxDistanceKm: 5 });
+
+      expect(mockPrisma.profile.findMany).toHaveBeenCalledTimes(3);
+      expect(mockPrisma.profile.findMany.mock.calls.map((c) => [c[0].take, c[0].skip])).toEqual([
+        [30, 0],
+        [30, 30],
+        [30, 60],
+      ]);
+      expect(result.profiles.map((p) => p.id)).toEqual([
+        'near0',
+        'near1',
+        'near2',
+        'near3',
+        'last',
+      ]);
+    });
+
+    it('stops after 3 batches and after a short batch', async () => {
+      mockPrisma.profile.findMany.mockResolvedValue(
+        Array.from({ length: 30 }, (_, i) => at(`far${i}`, 53.0))
+      );
+      expect((await feed({ maxDistanceKm: 5 })).profiles).toEqual([]);
+      expect(mockPrisma.profile.findMany).toHaveBeenCalledTimes(3);
+
+      mockPrisma.profile.findMany.mockClear();
+      mockPrisma.profile.findMany.mockResolvedValue([at('far', 53.0)]);
+      await feed({ maxDistanceKm: 5 });
+      expect(mockPrisma.profile.findMany).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not fetch more batches once 10 cards matched', async () => {
+      mockPrisma.profile.findMany.mockResolvedValue(
+        Array.from({ length: 30 }, (_, i) => at(`c${i}`, 52.0))
+      );
+      const result = await feed({ maxDistanceKm: 5 });
+      expect(result.profiles).toHaveLength(10);
+      expect(mockPrisma.profile.findMany).toHaveBeenCalledTimes(1);
+    });
+
     it('excludes a candidate without a position', async () => {
       mockPrisma.profile.findMany.mockResolvedValue([at('nowhere', null, null), at('near', 52.0)]);
       const result = await feed({ maxDistanceKm: 5 });

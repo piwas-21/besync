@@ -55,12 +55,15 @@ const VAULT_SMOKING_ALLOWED = ['NEVER', 'TRYING_TO_QUIT'];
 
 /** Candidates fetched per page when filters are checked in memory (page is 10; bounded). */
 export const FILTERED_FETCH_SIZE = 30;
+/** At most this many batches of {@link FILTERED_FETCH_SIZE} are scanned to fill a page. */
+export const MAX_FILTER_BATCHES = 3;
 /**
  * Extra km around the distance: public positions are snapped to 2 decimals (up to ~0.8 km
- * per point, ~1.6 km for two) and the public value is rounded to whole km (0.5).
+ * per point, ~1.6 km for two) and the public value is rounded to whole km (0.5): worst case
+ * ~2.08 km, so 2.2 km keeps a small safety factor. No extra degree pad (it would make a
+ * 1 km filter scan a ~5 km box).
  */
-export const DISTANCE_BOX_MARGIN_KM = 3;
-const BOX_PAD_DEGREES = 0.01;
+export const DISTANCE_BOX_MARGIN_KM = 2.2;
 const EARTH_RADIUS_KM = 6371;
 
 const isListFilter = (v: string[] | undefined): v is string[] =>
@@ -190,14 +193,14 @@ export function distanceBoundingBox(
 ) {
   const radiusKm = maxDistanceKm + DISTANCE_BOX_MARGIN_KM;
   const delta = radiusKm / EARTH_RADIUS_KM;
-  const dLat = (delta * 180) / Math.PI + BOX_PAD_DEGREES;
+  const dLat = (delta * 180) / Math.PI;
   const latitude = {
     gte: Math.max(-90, viewer.latitude - dLat),
     lte: Math.min(90, viewer.latitude + dLat),
   };
   const ratio = Math.sin(delta) / Math.cos((viewer.latitude * Math.PI) / 180);
   if (!(Math.abs(ratio) < 1)) return { latitude };
-  const dLng = (Math.asin(ratio) * 180) / Math.PI + BOX_PAD_DEGREES;
+  const dLng = (Math.asin(ratio) * 180) / Math.PI;
   if (viewer.longitude - dLng < -180 || viewer.longitude + dLng > 180) return { latitude };
   return {
     latitude,
@@ -276,7 +279,7 @@ export async function readVaultDealbreakers(
     const d = row?.dealbreakers;
     return d && typeof d === 'object' ? d : null;
   } catch {
-    logger.warn(`Vault dealbreakers unreadable for ${userId}; feed continues without them`);
+    logger.warn(`Vault not available for filters (user ${userId}); feed continues without it`);
     return null;
   }
 }
