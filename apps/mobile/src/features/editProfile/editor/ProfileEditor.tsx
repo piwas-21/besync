@@ -50,9 +50,13 @@ export function ProfileEditor({ params }: Props) {
 
   const commitPhotos = useRef<(() => Promise<void>) | null>(null);
   // The Preview must not show a photo whose removal is still waiting out its Undo window.
+  // A slow commit must not switch tabs after a later tap chose another tab: only the newest request applies.
+  const tabRequest = useRef(0);
   const changeTab = useCallback(async (next: EditorTab) => {
+    tabRequest.current += 1;
+    const request = tabRequest.current;
     if (next === 'preview') await commitPhotos.current?.();
-    setTab(next);
+    if (request === tabRequest.current) setTab(next);
   }, []);
 
   const scrollRef = useRef<ScrollViewInstance>(null);

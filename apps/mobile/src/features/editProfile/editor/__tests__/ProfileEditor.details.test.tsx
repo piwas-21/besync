@@ -334,6 +334,24 @@ describe('Preview and photo removal', () => {
     expect(mockPhotosRemove.mock.invocationCallOrder[0]).toBeLessThan(mockGetProfile.mock.invocationCallOrder[0]);
   });
 
+  it('a slow DELETE does not switch to Preview after a later tap chose Edit', async () => {
+    await renderEditor();
+    let finishDelete: () => void = () => undefined;
+    mockPhotosRemove.mockImplementationOnce(() => new Promise<void>((resolve) => { finishDelete = resolve; }));
+    fireEvent.press(screen.getByLabelText('remove-first'));
+    await act(async () => {
+      fireEvent.press(screen.getByRole('tab', { name: 'Preview' }));
+    });
+    await act(async () => {
+      fireEvent.press(screen.getByRole('tab', { name: 'Edit' }));
+    });
+    await act(async () => {
+      finishDelete();
+    });
+    expect(screen.getByRole('tab', { name: 'Edit', selected: true })).toBeTruthy();
+    expect(mockGetProfile).not.toHaveBeenCalled();
+  });
+
   it('a removal that commits by its timer makes the next Preview fetch again', async () => {
     jest.useFakeTimers();
     try {
