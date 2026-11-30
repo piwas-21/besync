@@ -161,7 +161,7 @@ describe('PlanDateSheet: an open or confirmed plan', () => {
   });
 
   it('confirmed: shares day, time and place only, and sets a check-in with an offset', () => {
-    const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction' });
+    const share = jest.spyOn(Share, 'share').mockResolvedValue({ action: 'sharedAction', activityType: undefined });
     const p = planner({ plan: plan({ state: 'CONFIRMED' }) });
     show(p);
     expect(screen.getByText('It is a date')).toBeTruthy();

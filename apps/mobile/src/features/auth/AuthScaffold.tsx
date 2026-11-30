@@ -22,7 +22,7 @@ export function AuthScaffold({ children, onBack, centered = false }: Props) {
       style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top, paddingBottom: insets.bottom }}
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
-      <StatusBar barStyle={scheme === 'dark' ? 'light-content' : 'dark-content'} backgroundColor={colors.bg} />
+      <StatusBar barStyle={scheme === 'dark' ? 'light-content' : 'dark-content'} />
       {onBack ? (
         <View style={{ paddingHorizontal: space.xs, paddingTop: space.xxs }}>
           <PressableScale

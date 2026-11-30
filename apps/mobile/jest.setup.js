@@ -48,9 +48,3 @@ jest.mock('expo-audio', () => {
     useAudioPlayerStatus: () => playerStatus,
   };
 });
-
-/**
- * Worklets has no native half under Jest. Its own mock runs worklets inline on the JS thread, which
- * is what Reanimated (and the suites that load the real Reanimated) need to import.
- */
-jest.mock('react-native-worklets', () => jest.requireActual('react-native-worklets/src/mock'));
