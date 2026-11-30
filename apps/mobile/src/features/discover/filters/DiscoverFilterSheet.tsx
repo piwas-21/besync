@@ -1,22 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import { View } from 'react-native';
-import Slider from '@react-native-community/slider';
-import { INTENTION_OPTIONS } from '../../../constants/intentionBadge';
-import { Button, Chip, Sheet, Text, useTheme } from '../../../design';
-import { t, type TranslationKey } from '../../../i18n';
-import { fieldLabel, languageLabel, optionLabel } from '../../profileDetails/labels';
+import { Button, PressableScale, Sheet, Text, useTheme } from '../../../design';
+import { t } from '../../../i18n';
 import { useProfileOptions } from '../../profileDetails/useProfileOptions';
-import { isFromVault, moveAge, toggleValue } from './model';
-import { LIST_LIMITS } from './storage';
-import {
-  AGE_MAX,
-  AGE_MIN,
-  DISTANCE_MAX,
-  DISTANCE_MIN,
-  type FilterDraft,
-  type FilterView,
-  type ListKey,
-} from './types';
+import { AdvancedFilters } from './AdvancedFilters';
+import { filterQuestion } from './filterFields';
+import { FilterBody } from './FilterBody';
+import { Section, Segmented, SwitchRow } from './FilterParts';
+import { isFromVault } from './model';
+import type { FilterDraft, FilterView } from './types';
 
 interface Props {
   visible: boolean;
@@ -29,181 +21,105 @@ interface Props {
   onReset: () => void;
 }
 
-interface SectionProps {
-  title: string;
-  fromVault: boolean;
-  children: React.ReactNode;
-}
+type Tab = 'basic' | 'advanced';
 
-function Section({ title, fromVault, children }: SectionProps) {
-  const { space } = useTheme();
-  return (
-    <View style={{ marginTop: space.lg }}>
-      <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
-        <Text variant="headline" accessibilityRole="header">
-          {title}
-        </Text>
-        {fromVault ? (
-          <Text variant="caption" color="textSecondary" testID="filter-vault-marker">
-            {t('discover.filters.vault')}
-          </Text>
-        ) : null}
-      </View>
-      <View style={{ marginTop: space.xs }}>{children}</View>
-    </View>
-  );
-}
-
-interface ChipGroupProps {
-  group: ListKey;
-  values: readonly string[];
-  selected: readonly string[];
-  label: (value: string) => string;
-  onToggle: (value: string) => void;
-}
-
-function ChipGroup({ group, values, selected, label, onToggle }: ChipGroupProps) {
-  const { space } = useTheme();
-  const full = selected.length >= LIST_LIMITS[group];
-  return (
-    <View>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs }}>
-        {values.map((value) => (
-          <Chip
-            key={value}
-            label={label(value)}
-            selected={selected.includes(value)}
-            disabled={!selected.includes(value) && full}
-            onPress={() => onToggle(value)}
-            testID={`filter-chip-${group}-${value}`}
-          />
-        ))}
-      </View>
-      {full ? (
-        <Text variant="caption" color="textSecondary" style={{ marginTop: space.xs }} testID={`filter-limit-${group}`}>
-          {t('discover.filters.limit', { max: LIST_LIMITS[group] })}
-        </Text>
-      ) : null}
-    </View>
-  );
-}
-
-/** The Discover filter sheet: age, distance, intention, languages, family plans, smoking. All free. */
+/**
+ * The Discover filter sheet: Basic (age, distance, what they look for, verified only) and
+ * Advanced (every other filter, added one by one). Each range or list can be made flexible.
+ * All free.
+ */
 export function DiscoverFilterSheet({ visible, view, canReset, onClose, onApply, onReset }: Props) {
-  const { colors, space } = useTheme();
+  const { space } = useTheme();
   const options = useProfileOptions();
   const [draft, setDraft] = useState<FilterDraft>(view.draft);
+  const [tab, setTab] = useState<Tab>('basic');
+  const [explainVerified, setExplainVerified] = useState(false);
 
   // Each opening starts from the filters in effect.
   useEffect(() => {
-    if (visible) setDraft(view.draft);
+    if (visible) {
+      setDraft(view.draft);
+      setTab('basic');
+      setExplainVerified(false);
+    }
   }, [visible]);
-
-  const toggle = (key: ListKey) => (value: string) =>
-    setDraft((previous) => ({ ...previous, [key]: toggleValue(previous[key], value) }));
 
   /** The Vault marker goes away once the person changes that filter: it is theirs now. */
   const vaultMark = (keys: readonly (keyof FilterDraft)[]) =>
     keys.some((key) => isFromVault(view, key)) &&
     keys.every((key) => JSON.stringify(draft[key]) === JSON.stringify(view.draft[key]));
 
-  const distanceLabel =
-    draft.maxDistanceKm >= DISTANCE_MAX
-      ? t('discover.filters.noLimit')
-      : t('discover.filters.distanceKm', { km: draft.maxDistanceKm });
+  const body = (filter: Parameters<typeof FilterBody>[0]['filter']) => (
+    <FilterBody
+      filter={filter}
+      draft={draft}
+      setDraft={setDraft}
+      options={options}
+      distanceUnavailable={view.distanceUnavailable}
+    />
+  );
 
   return (
-    <Sheet visible={visible} onClose={onClose} title={t('discover.filters.title')} closeLabel={t('common.close')} testID="discover-filter-sheet">
-      <Section title={t('discover.filters.age')} fromVault={vaultMark(['minAge', 'maxAge'])}>
-        <Text variant="callout" color="textSecondary" testID="filter-age-label">
-          {t('discover.filters.ageRange', { min: draft.minAge, max: draft.maxAge })}
-        </Text>
-        <Slider
-          testID="filter-age-min"
-          accessibilityLabel={t('discover.filters.ageMin')}
-          minimumValue={AGE_MIN}
-          maximumValue={AGE_MAX}
-          step={1}
-          value={draft.minAge}
-          onValueChange={(v: number) => setDraft((p) => moveAge(p, 'minAge', v))}
-          minimumTrackTintColor={colors.primary}
-          thumbTintColor={colors.primary}
-        />
-        <Slider
-          testID="filter-age-max"
-          accessibilityLabel={t('discover.filters.ageMax')}
-          minimumValue={AGE_MIN}
-          maximumValue={AGE_MAX}
-          step={1}
-          value={draft.maxAge}
-          onValueChange={(v: number) => setDraft((p) => moveAge(p, 'maxAge', v))}
-          minimumTrackTintColor={colors.primary}
-          thumbTintColor={colors.primary}
-        />
-      </Section>
+    <Sheet
+      visible={visible}
+      onClose={onClose}
+      title={t('discover.filters.title')}
+      closeLabel={t('common.close')}
+      testID="discover-filter-sheet"
+    >
+      <Segmented
+        accessibilityLabel={t('discover.filters.tabs.a11y')}
+        selected={tab}
+        onSelect={(id) => setTab(id as Tab)}
+        tabs={[
+          { id: 'basic', label: t('discover.filters.tab.basic') },
+          { id: 'advanced', label: t('discover.filters.tab.advanced') },
+        ]}
+      />
 
-      <Section title={t('discover.filters.distance')} fromVault={false}>
-        <Text variant="callout" color="textSecondary" testID="filter-distance-label">
-          {distanceLabel}
-        </Text>
-        <Slider
-          testID="filter-distance"
-          accessibilityLabel={t('discover.filters.distance')}
-          minimumValue={DISTANCE_MIN}
-          maximumValue={DISTANCE_MAX}
-          step={1}
-          value={draft.maxDistanceKm}
-          disabled={view.distanceUnavailable}
-          onValueChange={(v: number) => setDraft((p) => ({ ...p, maxDistanceKm: Math.round(v) }))}
-          minimumTrackTintColor={colors.primary}
-          thumbTintColor={colors.primary}
+      {tab === 'basic' ? (
+        <View>
+          <Section title={filterQuestion('age')} fromVault={vaultMark(['minAge', 'maxAge'])}>
+            {body('age')}
+          </Section>
+          <Section title={filterQuestion('distance')}>{body('distance')}</Section>
+          <Section title={filterQuestion('intentions')} fromVault={vaultMark(['intentions'])}>
+            {body('intentions')}
+          </Section>
+          <View style={{ marginTop: space.lg }}>
+            <SwitchRow
+              testID="filter-verified"
+              label={t('discover.filters.verified')}
+              value={draft.verifiedOnly}
+              onChange={(value) => setDraft((p) => ({ ...p, verifiedOnly: value }))}
+            />
+            <PressableScale
+              testID="filter-verified-what"
+              accessibilityRole="button"
+              accessibilityLabel={t('discover.filters.verifiedWhat')}
+              accessibilityState={{ expanded: explainVerified }}
+              onPress={() => setExplainVerified((open) => !open)}
+              style={{ alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center' }}
+            >
+              <Text variant="callout" color="primary">
+                {t('discover.filters.verifiedWhat')}
+              </Text>
+            </PressableScale>
+            {explainVerified ? (
+              <Text variant="callout" color="textSecondary" testID="filter-verified-explain">
+                {t('discover.filters.verifiedExplain')}
+              </Text>
+            ) : null}
+          </View>
+        </View>
+      ) : (
+        <AdvancedFilters
+          draft={draft}
+          setDraft={setDraft}
+          options={options}
+          vaultKeys={vaultMark(['smoking']) ? ['smoking'] : []}
         />
-        {view.distanceUnavailable ? (
-          <Text variant="caption" color="textSecondary" testID="filter-distance-hint">
-            {t('discover.filters.distanceUnavailable')}
-          </Text>
-        ) : null}
-      </Section>
-
-      <Section title={t('discover.filters.intentions')} fromVault={vaultMark(['intentions'])}>
-        <ChipGroup
-          group="intentions"
-          values={INTENTION_OPTIONS.map((o) => o.value)}
-          selected={draft.intentions}
-          label={(value) => t(`onboarding.intention.${value}.label` as TranslationKey)}
-          onToggle={toggle('intentions')}
-        />
-      </Section>
-
-      <Section title={fieldLabel('languages')} fromVault={false}>
-        <ChipGroup
-          group="languages"
-          values={options.languages}
-          selected={draft.languages}
-          label={languageLabel}
-          onToggle={toggle('languages')}
-        />
-      </Section>
-
-      <Section title={fieldLabel('kidsWants')} fromVault={false}>
-        <ChipGroup
-          group="familyPlans"
-          values={options.enums.kidsWants}
-          selected={draft.familyPlans}
-          label={(value) => optionLabel('kidsWants', value)}
-          onToggle={toggle('familyPlans')}
-        />
-      </Section>
-
-      <Section title={fieldLabel('smoking')} fromVault={vaultMark(['smoking'])}>
-        <ChipGroup
-          group="smoking"
-          values={options.enums.smoking}
-          selected={draft.smoking}
-          label={(value) => optionLabel('smoking', value)}
-          onToggle={toggle('smoking')}
-        />
-      </Section>
+      )}
 
       <Text variant="caption" color="textSecondary" style={{ marginTop: space.lg }}>
         {t('discover.filters.anyHint')}

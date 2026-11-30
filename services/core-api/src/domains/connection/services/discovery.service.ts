@@ -53,6 +53,7 @@ import {
   FILTERED_FETCH_SIZE,
   MAX_FILTER_BATCHES,
   buildFilterWhere,
+  flexibleMisses,
   matchesPublicFilters,
   needsInMemoryCheck,
   readVaultDealbreakers,
@@ -150,7 +151,9 @@ export class DiscoveryService {
     // until a page is full, so a tight filter does not give an empty deck.
     const checked = needsInMemoryCheck(resolved.filters);
     const take = checked ? FILTERED_FETCH_SIZE : DISCOVERY_PAGE_SIZE;
-    const matched: DiscoveryProfile[] = [];
+    // Flexible filters (T-208): candidates that miss one are kept but ranked after full matches
+    const matched: { profile: DiscoveryProfile; misses: number }[] = [];
+    let fullMatches = 0;
     const seenIds = new Set<string>();
     for (let batch = 0; batch < (checked ? MAX_FILTER_BATCHES : 1); batch++) {
       const rows = await this.prisma.profile.findMany({
@@ -168,13 +171,19 @@ export class DiscoveryService {
         // A karma change between batches can still move a row into a later batch
         if (seenIds.has(p.userId)) continue;
         seenIds.add(p.userId);
-        if (matchesPublicFilters(p, resolved.filters, viewerPosition)) {
-          matched.push(toDiscoveryProfile(p, viewerPosition));
-        }
+        if (!matchesPublicFilters(p, resolved.filters, viewerPosition)) continue;
+        const misses = flexibleMisses(p, resolved.filters, viewerPosition, resolved.smokingLenient);
+        if (misses === 0) fullMatches++;
+        matched.push({ profile: toDiscoveryProfile(p, viewerPosition), misses });
       }
-      if (matched.length >= DISCOVERY_PAGE_SIZE || rows.length < take) break;
+      // Without flexible filters every match is a full match; with them keep scanning for more
+      if (fullMatches >= DISCOVERY_PAGE_SIZE || rows.length < take) break;
     }
-    const discoveryProfiles = matched.slice(0, DISCOVERY_PAGE_SIZE);
+    // Array.prototype.sort is stable: the karma order holds within each group
+    const discoveryProfiles = [...matched]
+      .sort((x, y) => x.misses - y.misses)
+      .slice(0, DISCOVERY_PAGE_SIZE)
+      .map((m) => m.profile);
 
     const remainingPicks = picksLeft(dailyLimit, likedIds.length);
 

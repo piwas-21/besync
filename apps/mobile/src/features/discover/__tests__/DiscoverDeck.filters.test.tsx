@@ -68,8 +68,13 @@ describe('DiscoverDeck filters (T-118)', () => {
   it('Apply refetches the feed with only what the person changed, and saves it', async () => {
     await renderDeck();
     fireEvent.press(filterButton());
-    fireEvent.press(await screen.findByTestId('filter-chip-smoking-NEVER'));
-    fireEvent(screen.getByTestId('filter-distance'), 'valueChange', 15);
+    const distanceThumb = await screen.findByTestId('filter-distance-high');
+    for (let i = 0; i < 85; i += 1) {
+      fireEvent(distanceThumb, 'accessibilityAction', { nativeEvent: { actionName: 'decrement' } });
+    }
+    fireEvent.press(screen.getByTestId('filter-tab-advanced'));
+    fireEvent.press(screen.getByTestId('filter-add-smoking'));
+    fireEvent.press(screen.getByTestId('filter-chip-smoking-NEVER'));
     mockGetFeed.mockResolvedValueOnce(feed(['9']));
     fireEvent.press(screen.getByTestId('filter-apply'));
 
