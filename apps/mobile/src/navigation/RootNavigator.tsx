@@ -17,6 +17,7 @@ import { EditProfileScreen } from '../screens/main/EditProfileScreen';
 import { DetailsEditScreen } from '../screens/main/DetailsEditScreen';
 import { SensitiveDetailsScreen } from '../screens/main/SensitiveDetailsScreen';
 import { EditPromptsScreen } from '../screens/main/EditPromptsScreen';
+import { ProfileCompletenessScreen } from '../screens/main/ProfileCompletenessScreen';
 import { ChatThreadScreen } from '../screens/main/ChatThreadScreen';
 import { SettingsScreen } from '../screens/main/SettingsScreen';
 import { HelpSafetyScreen } from '../screens/main/HelpSafetyScreen';
@@ -118,6 +119,11 @@ export const RootNavigator: React.FC = () => {
                 name="EditPrompts"
                 component={EditPromptsScreen}
                 options={stackHeader(colors, 'nav.editPrompts', { presentation: 'modal' })}
+              />
+              <Stack.Screen
+                name="ProfileCompleteness"
+                component={ProfileCompletenessScreen}
+                options={stackHeader(colors, 'completeness.nav.title')}
               />
               <Stack.Screen name="Settings" component={SettingsScreen} options={stackHeader(colors, 'nav.settings')} />
               <Stack.Screen

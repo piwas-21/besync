@@ -15,7 +15,8 @@ import { TodayDone } from './TodayDone';
 import { YourTurnLimitSheet } from './YourTurnLimitSheet';
 import { toStoryProfile } from './storyModel';
 import { useDiscoverDeck } from './useDiscoverDeck';
-import { useViewerContext } from './useViewerContext';
+import { useViewer } from './useViewerContext';
+import { CompletenessNudge } from '../completeness/NudgeCard';
 import { whyYouTwo } from './whyYouTwo';
 import { sameLikeTarget, type LikeTarget } from './likeTarget';
 
@@ -43,7 +44,7 @@ export function DiscoverDeck() {
   const { height } = useWindowDimensions();
   const { colors, space } = useTheme();
   const deck = useDiscoverDeck();
-  const viewer = useViewerContext();
+  const { context: viewer, completeness } = useViewer();
   const toast = useToast();
 
   const [likeTarget, setLikeTarget] = useState<LikeTarget | null>(null);
@@ -186,6 +187,7 @@ export function DiscoverDeck() {
         insetTop={insets.top}
         onOverflow={() => setOverflowOpen(true)}
         onLikeTarget={setLikeTarget}
+        nudge={<CompletenessNudge completeness={completeness} />}
         actions={{
           onPass: () => deck.pass(current),
           onLike: () => setLikeTarget({ kind: 'profile' }),
