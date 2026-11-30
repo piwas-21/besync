@@ -1055,10 +1055,10 @@ describe('DiscoveryService', () => {
         expect(mockPrisma.block.findFirst).toHaveBeenCalledTimes(1);
       });
 
-      it('marks the match BLOCKED and returns a non-match when a block appeared meanwhile', async () => {
+      it('creates no match row when a block appeared meanwhile (T-119 race)', async () => {
         const tx = {
           match: {
-            upsert: jest.fn().mockResolvedValue({ id: 'match-001', status: 'ACTIVE' }),
+            upsert: jest.fn(),
             update: jest.fn(),
             findUnique: jest.fn().mockResolvedValue(null),
           },
@@ -1070,6 +1070,25 @@ describe('DiscoveryService', () => {
 
         expect(result).toEqual({ success: true, isMatch: false });
         expect(result).not.toHaveProperty('matchId');
+        expect(tx.match.upsert).not.toHaveBeenCalled();
+        expect(tx.match.update).not.toHaveBeenCalled();
+      });
+
+      it('marks an existing ACTIVE match BLOCKED when a block appeared meanwhile', async () => {
+        const tx = {
+          match: {
+            upsert: jest.fn(),
+            update: jest.fn(),
+            findUnique: jest.fn().mockResolvedValue({ id: 'match-001', status: 'ACTIVE' }),
+          },
+          block: { findFirst: jest.fn().mockResolvedValue({ id: 'block-late' }) },
+        };
+        mockPrisma.$transaction.mockImplementationOnce((cb: (t: unknown) => unknown) => cb(tx));
+
+        const result = await service.likeProfile('user-me', 'user-target');
+
+        expect(result).toEqual({ success: true, isMatch: false });
+        expect(tx.match.upsert).not.toHaveBeenCalled();
         expect(tx.match.update).toHaveBeenCalledWith({
           where: { id: 'match-001' },
           data: { status: 'BLOCKED' },
@@ -1079,9 +1098,9 @@ describe('DiscoveryService', () => {
       it('leaves an already non-ACTIVE match alone when blocked', async () => {
         const tx = {
           match: {
-            upsert: jest.fn().mockResolvedValue({ id: 'match-001', status: 'UNMATCHED' }),
+            upsert: jest.fn(),
             update: jest.fn(),
-            findUnique: jest.fn().mockResolvedValue(null),
+            findUnique: jest.fn().mockResolvedValue({ id: 'match-001', status: 'UNMATCHED' }),
           },
           block: { findFirst: jest.fn().mockResolvedValue({ id: 'block-late' }) },
         };
@@ -1090,6 +1109,7 @@ describe('DiscoveryService', () => {
         const result = await service.likeProfile('user-me', 'user-target');
 
         expect(result).toEqual({ success: true, isMatch: false });
+        expect(tx.match.upsert).not.toHaveBeenCalled();
         expect(tx.match.update).not.toHaveBeenCalled();
       });
 

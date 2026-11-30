@@ -137,8 +137,8 @@ export class ReceivedLikesService {
   private async buildWhere(userId: string, applyBlocks: boolean) {
     // Free callers: no block and no report filter. Both are recipient-controlled, so they
     // would be oracles (act, read count, undo). Reports are left out for the same reason.
-    // A real match (ACTIVE/UNMATCHED) already reveals the mutual like and a dismissal needs a
-    // like id a free user never has, so those two apply to everyone.
+    // A match already reveals the mutual like and a dismissal needs a like id a free user
+    // never has, so those two apply to everyone.
     const [matchedIds, hiddenIds] = await Promise.all([
       this.getMatchedUserIds(userId),
       applyBlocks ? this.getHiddenUserIds(userId) : Promise.resolve([] as string[]),
@@ -169,15 +169,14 @@ export class ReceivedLikesService {
   }
 
   /**
-   * People the user is or was matched with (ACTIVE or UNMATCHED, like profile.service isMatched;
-   * user ids are stored sorted and lowercase). BLOCKED rows are left out on purpose: likeProfile
-   * can leave a BLOCKED row when a like races a block, without telling either side about a match,
-   * so counting it would let a free user learn that the other person liked them.
+   * People matched with the user, any status (user ids are stored sorted and lowercase). Any
+   * status, so a block (which turns a match BLOCKED and is never undone on unblock) cannot change
+   * the free count. likeProfile creates no match row for a blocked pair, so no silent row exists.
    */
   private async getMatchedUserIds(userId: string): Promise<string[]> {
     const me = userId.toLowerCase();
     const matches = await this.prisma.match.findMany({
-      where: { OR: [{ user1Id: me }, { user2Id: me }], status: { in: ['ACTIVE', 'UNMATCHED'] } },
+      where: { OR: [{ user1Id: me }, { user2Id: me }] },
       select: { user1Id: true, user2Id: true },
     });
     return matches.map((m) => (m.user1Id === me ? m.user2Id : m.user1Id));

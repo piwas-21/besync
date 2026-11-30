@@ -143,18 +143,16 @@ describe('ReceivedLikesService', () => {
 
       expect(mockPrisma.match.findMany.mock.calls[0][0].where).toEqual({
         OR: [{ user1Id: 'user-me' }, { user2Id: 'user-me' }],
-        status: { in: ['ACTIVE', 'UNMATCHED'] },
       });
       const where = mockPrisma.like.findMany.mock.calls[0][0].where;
       expect([...where.fromUserId.notIn].sort()).toEqual(['m1', 'm2']);
       expect(where.dismissedAt).toBeNull();
     });
 
-    it('a BLOCKED match row (like raced a block) does not hide the like (review round 2)', async () => {
+    it('match rows of any status count, so a block cannot change the free count (review round 3)', async () => {
       await service.getSummary('user-me', false);
 
-      const statusFilter = mockPrisma.match.findMany.mock.calls[0][0].where.status;
-      expect(statusFilter.in).not.toContain('BLOCKED');
+      expect(mockPrisma.match.findMany.mock.calls[0][0].where).not.toHaveProperty('status');
     });
 
     it('free summary still ignores blocks and reports', async () => {
