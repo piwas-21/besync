@@ -17,7 +17,8 @@ interface Props {
   tip?: TopTip | null;
   /** Distance from the top of the screen to keep clear (status bar). */
   insetTop: number;
-  onOverflow: () => void;
+  /** Leave out to show no report / block button (a person's own preview). */
+  onOverflow?: () => void;
   /** Extra control before the overflow button (the Discover filter button). */
   trailing?: React.ReactNode;
 }
@@ -54,37 +55,41 @@ export function StoryTopBar({ label, tip, insetTop, onOverflow, trailing }: Prop
             </Text>
           </GlassSurface>
         ) : null}
-        <GlassSurface
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            minHeight: minTouchTarget,
-            borderRadius: radius.full,
-            overflow: 'hidden',
-            marginLeft: 'auto',
-          }}
-        >
-          {trailing}
-          <PressableScale
-            accessibilityRole="button"
-            accessibilityLabel={t('discover.deck.overflow')}
-            testID="story-overflow"
-            onPress={onOverflow}
+        {trailing || onOverflow ? (
+          <GlassSurface
             style={{
-              minHeight: minTouchTarget,
-              minWidth: minTouchTarget,
-              paddingHorizontal: space.sm,
               flexDirection: 'row',
               alignItems: 'center',
-              justifyContent: 'center',
+              minHeight: minTouchTarget,
+              borderRadius: radius.full,
+              overflow: 'hidden',
+              marginLeft: 'auto',
             }}
           >
-            <Icon name="flag" size={18} />
-            <Text variant="label" style={{ marginLeft: space.xs }}>
-              {t('discover.deck.overflow')}
-            </Text>
-          </PressableScale>
-        </GlassSurface>
+            {trailing}
+            {onOverflow ? (
+              <PressableScale
+                accessibilityRole="button"
+                accessibilityLabel={t('discover.deck.overflow')}
+                testID="story-overflow"
+                onPress={onOverflow}
+                style={{
+                  minHeight: minTouchTarget,
+                  minWidth: minTouchTarget,
+                  paddingHorizontal: space.sm,
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <Icon name="flag" size={18} />
+                <Text variant="label" style={{ marginLeft: space.xs }}>
+                  {t('discover.deck.overflow')}
+                </Text>
+              </PressableScale>
+            ) : null}
+          </GlassSurface>
+        ) : null}
       </View>
       {tip ? (
         <GlassSurface

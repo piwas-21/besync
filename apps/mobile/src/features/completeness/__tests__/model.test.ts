@@ -56,29 +56,28 @@ describe('isDismissed', () => {
 });
 
 describe('editTargetFor', () => {
-  it('routes to existing edit screens', () => {
-    expect(editTargetFor('photos')).toEqual({ screen: 'EditProfile', params: { mode: 'edit' } });
-    expect(editTargetFor('bio').screen).toBe('EditProfile');
-    expect(editTargetFor('prompts').screen).toBe('EditPrompts');
-    for (const key of ['familyPlans', 'interests', 'lookingFor', 'languages', 'height', 'job', 'education', 'lifestyle'] as const) {
-      expect(editTargetFor(key).screen).toBe('DetailsEdit');
+  const KEYS = [
+    'photos',
+    'bio',
+    'prompts',
+    'height',
+    'job',
+    'education',
+    'lifestyle',
+    'familyPlans',
+    'interests',
+    'languages',
+    'lookingFor',
+  ] as const;
+
+  it('sends every one of the 11 items to the editor with its own focus anchor (T-160, T-204)', () => {
+    for (const key of KEYS) {
+      expect(editTargetFor(key)).toEqual({ screen: 'EditProfile', params: { mode: 'edit', focus: key } });
     }
   });
 
-  it('passes the details section of each checklist item (T-160)', () => {
-    const sections = {
-      height: 'basics',
-      job: 'basics',
-      education: 'basics',
-      lifestyle: 'lifestyle',
-      familyPlans: 'family',
-      interests: 'about',
-      languages: 'about',
-      lookingFor: 'about',
-    } as const;
-    for (const [key, section] of Object.entries(sections)) {
-      expect(editTargetFor(key as keyof typeof sections)).toEqual({ screen: 'DetailsEdit', params: { section } });
-    }
+  it('prompts lead to the editor (its Prompts card), not straight to the prompts screen', () => {
+    expect(editTargetFor('prompts').screen).toBe('EditProfile');
   });
 });
 

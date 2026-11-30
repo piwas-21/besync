@@ -89,11 +89,11 @@ function Nudge({ completeness }: { completeness: CompletenessData | null }) {
 }
 
 describe('CompletenessNudge', () => {
-  it('shows the family plans copy and opens the details editor on Add', async () => {
+  it('shows the family plans copy and opens the editor at the Wants kids row on Add', async () => {
     wrap(<Nudge completeness={data(['familyPlans', 'interests'])} />);
     expect(await screen.findByText('Add your family plans so we can show you people on the same page.')).toBeTruthy();
     fireEvent.press(screen.getByRole('button', { name: 'Add' }));
-    expect(mockNavigate).toHaveBeenCalledWith('DetailsEdit', { section: 'family' });
+    expect(mockNavigate).toHaveBeenCalledWith('EditProfile', { mode: 'edit', focus: 'familyPlans' });
   });
 
   it('"Not now" hides it and stores the dismissal', async () => {

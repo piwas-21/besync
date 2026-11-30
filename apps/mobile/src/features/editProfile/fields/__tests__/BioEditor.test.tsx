@@ -94,7 +94,7 @@ describe('BioEditor', () => {
     expect(alert).toHaveBeenCalledWith(
       'Discard changes?',
       expect.any(String),
-      expect.arrayContaining([expect.objectContaining({ text: 'Keep editing', style: 'cancel' })]),
+      expect.arrayContaining([expect.objectContaining({ text: 'Keep editing', isPreferred: true })]),
       expect.anything(),
     );
   });

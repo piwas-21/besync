@@ -8,6 +8,7 @@ const mockGoBack = jest.fn();
 const mockNavigate = jest.fn();
 const mockFocusListeners: (() => void)[] = [];
 const mockGetMyProfile = jest.fn();
+const mockGetProfile = jest.fn();
 const mockUpdateProfile = jest.fn();
 const mockToast = { show: jest.fn() };
 
@@ -31,6 +32,7 @@ jest.mock('expo-haptics', () => ({
 jest.mock('../../../../api', () => ({
   profileApi: {
     getMyProfile: (...a: unknown[]) => mockGetMyProfile(...a),
+    getProfile: (...a: unknown[]) => mockGetProfile(...a),
     updateProfile: (...a: unknown[]) => mockUpdateProfile(...a),
   },
 }));
@@ -39,7 +41,7 @@ jest.mock('../../../../api/photos', () => ({
   photosApi: { list: jest.fn().mockResolvedValue([]) },
 }));
 jest.mock('../../../../contexts/AuthContext', () => ({
-  useAuth: () => ({ user: { photoVerified: false }, refreshUser: jest.fn() }),
+  useAuth: () => ({ user: { id: 'u1', photoVerified: false }, refreshUser: jest.fn() }),
 }));
 jest.mock('../../../../services/analytics', () => ({ track: jest.fn() }));
 jest.mock('../../../../design', () => ({
@@ -88,6 +90,7 @@ beforeEach(() => {
   setLocaleForTests('en');
   mockGetMyProfile.mockResolvedValue(profile);
   mockUpdateProfile.mockResolvedValue({});
+  mockGetProfile.mockReturnValue(new Promise(() => undefined));
 });
 afterEach(() => setLocaleForTests(null));
 
@@ -199,21 +202,17 @@ describe('ProfileEditor', () => {
     expect(screen.getByRole('button', { name: 'Written prompts, 1 of 3' })).toBeTruthy();
   });
 
-  it('Preview shows a calm placeholder, or whatever renderPreview gives', async () => {
+  it('switching tabs keeps the photos block mounted and hides the Edit content behind Preview', async () => {
     await renderEditor();
-    fireEvent.press(screen.getByRole('tab', { name: 'Preview' }));
-    expect(screen.getByText(/Preview is coming soon/)).toBeTruthy();
-    expect(screen.queryByText('photo-grid')).toBeNull();
-    fireEvent.press(screen.getByRole('tab', { name: 'Edit' }));
+    await act(async () => {
+      fireEvent.press(screen.getByRole('tab', { name: 'Preview' }));
+    });
+    expect(screen.getByText('This is how others see your profile')).toBeTruthy();
+    await act(async () => {
+      fireEvent.press(screen.getByRole('tab', { name: 'Edit' }));
+    });
+    expect(screen.queryByText('This is how others see your profile')).toBeNull();
     expect(screen.getByText('photo-grid')).toBeTruthy();
-  });
-
-  it('uses renderPreview when given', async () => {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const { Text: MockText } = require('react-native');
-    await renderEditor({ renderPreview: () => <MockText>my-preview</MockText> });
-    fireEvent.press(screen.getByRole('tab', { name: 'Preview' }));
-    expect(screen.getByText('my-preview')).toBeTruthy();
   });
 
   it('Close leaves the editor', async () => {

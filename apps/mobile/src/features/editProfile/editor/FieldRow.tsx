@@ -2,31 +2,39 @@ import React from 'react';
 import { Pressable, View, useWindowDimensions } from 'react-native';
 import { Icon, Text, useTheme } from '../../../design';
 import { t } from '../../../i18n';
+import { useAnchors, type EditorAnchor } from './anchors';
+import { HighlightFlash } from './HighlightFlash';
 
 /** From this text scale the label sits above the value instead of beside it. */
 export const STACK_FONT_SCALE = 1.3;
 
 interface Props {
   label: string;
-  /** What is saved, or null/empty for a muted "Add". */
+  /** What is saved, or null/empty for the muted placeholder ("Add"). */
   value: string | null;
   onPress: () => void;
   testID?: string;
+  /** The deep-link anchor of this row: it is scrolled to and flashed when a link names it. */
+  anchor?: EditorAnchor;
+  /** Shown muted when there is no value; "Add" unless the row is a door to another screen. */
+  placeholder?: string;
 }
 
 /** One field of a settings group: label left, value right (truncated), chevron; at least 44pt tall. */
-export function FieldRow({ label, value, onPress, testID }: Props) {
+export function FieldRow({ label, value, onPress, testID, anchor, placeholder }: Props) {
   const { colors, space } = useTheme();
   const { fontScale } = useWindowDimensions();
+  const { highlight } = useAnchors();
   const stacked = fontScale > STACK_FONT_SCALE;
   const empty = !value;
-  const shown = empty ? t('editProfile.add') : value;
+  const emptyText = placeholder ?? t('editProfile.add');
+  const shown = empty ? emptyText : value;
 
   return (
     <Pressable
       testID={testID}
       accessibilityRole="button"
-      accessibilityLabel={empty ? `${label}, ${t('editProfile.add')}` : `${label}, ${value}`}
+      accessibilityLabel={`${label}, ${shown}`}
       onPress={onPress}
       style={({ pressed }) => ({
         minHeight: 52,
@@ -39,6 +47,7 @@ export function FieldRow({ label, value, onPress, testID }: Props) {
         backgroundColor: pressed ? colors.primarySoft : 'transparent',
       })}
     >
+      <HighlightFlash active={anchor !== undefined && highlight === anchor} />
       <Text variant="body" style={stacked ? undefined : { flexShrink: 0, maxWidth: '45%' }}>
         {label}
       </Text>

@@ -10,8 +10,11 @@ import { NameSheet } from '../fields/NameSheet';
 import type { ChoiceOption } from '../fields/OptionList';
 import { FieldRow } from './FieldRow';
 import { SettingsGroup } from './SettingsGroup';
+import { useDetailRows } from './useDetailRows';
 
 type Editing = 'name' | 'gender' | 'bio' | null;
+
+const ABOUT_FIELDS = ['interests', 'languages', 'starSign'] as const;
 
 interface Props {
   profile: Profile;
@@ -27,9 +30,10 @@ function selectedGender(value: string | undefined): string | null {
   return known ? known.value : stored;
 }
 
-/** Name, Gender and Bio rows, each opening its own editor that saves only that field. */
+/** Name, Gender, Bio, then Interests, Languages and Star sign: each row opens its own editor that saves only that field. */
 export function AboutYouSection({ profile, save, saveOptimistic }: Props) {
   const toast = useToast();
+  const details = useDetailRows({ profile, save, saveOptimistic, fields: ABOUT_FIELDS });
   const [editing, setEditing] = useState<Editing>(null);
   const close = useCallback(() => setEditing(null), []);
 
@@ -70,11 +74,14 @@ export function AboutYouSection({ profile, save, saveOptimistic }: Props) {
         />
         <FieldRow
           testID="row-bio"
+          anchor="bio"
           label={t('editProfile.row.bio')}
           value={formatTextPreview(profile.bio)}
           onPress={() => setEditing('bio')}
         />
+        {details.rows}
       </SettingsGroup>
+      {details.sheet}
 
       <NameSheet
         visible={editing === 'name'}

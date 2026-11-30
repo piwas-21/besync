@@ -73,3 +73,16 @@ describe('ProfileStory details blocks', () => {
     expect(screen.getByText('170 cm')).toBeTruthy();
   });
 });
+
+describe('ProfileStory without onOverflow (the editor preview)', () => {
+  it('shows no report or block control and no filter bar', () => {
+    render(<ProfileStory profile={toPublicStoryProfile(publicProfile('1', {}))} reasons={[]} insetTop={0} />);
+    expect(screen.queryByTestId('story-overflow')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Report or block' })).toBeNull();
+  });
+
+  it('still shows it for Discover, which passes onOverflow', () => {
+    renderStory({});
+    expect(screen.getByTestId('story-overflow')).toBeTruthy();
+  });
+});

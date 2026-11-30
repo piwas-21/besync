@@ -3,8 +3,9 @@ import { Alert } from 'react-native';
 import { t } from '../../../i18n';
 
 /**
- * Closing an editor with unsaved changes asks first. "Keep editing" is the preferred choice
- * (cancel style), "Discard" the destructive one. Without changes it closes straight away.
+ * The one discard guard (T-198 wording and buttons): closing an editor with unsaved changes asks
+ * "Discard changes?". Discard is the destructive button, "Keep editing" the preferred one (so an
+ * accidental confirm keeps the draft). Without changes it closes straight away.
  */
 export function useDiscardGuard(dirty: boolean, close: () => void) {
   const requestClose = useCallback(() => {
@@ -16,8 +17,8 @@ export function useDiscardGuard(dirty: boolean, close: () => void) {
       t('editProfile.discard.title'),
       t('editProfile.discard.body'),
       [
-        { text: t('editProfile.discard.keep'), style: 'cancel' },
         { text: t('editProfile.discard.discard'), style: 'destructive', onPress: close },
+        { text: t('editProfile.discard.keep'), style: 'default', isPreferred: true },
       ],
       { cancelable: true },
     );

@@ -44,6 +44,8 @@ export interface PhotoGridOptions {
   confirmMainChange: () => Promise<boolean>;
   /** Called after a main-photo change that cost the verified badge (reload the user). */
   onMainChanged?: () => void;
+  /** A pending removal reached the server (the Undo window ended or the screen asked for it). */
+  onRemovalCommitted?: () => void;
   pick?: (source: PhotoSource) => Promise<string | null>;
   cache?: { cachePhoto: (url: string) => Promise<string>; discardCachedPhoto: (uri: string) => void };
 }
@@ -62,7 +64,7 @@ const REPLACE_MESSAGES: Record<Exclude<ReplaceOutcome['status'], 'ok'>, Paramete
 };
 
 export function usePhotoGrid(options: PhotoGridOptions) {
-  const { api = photosApi, verified, confirmMainChange, onMainChanged, pick = pickImage } = options;
+  const { api = photosApi, verified, confirmMainChange, onMainChanged, onRemovalCommitted, pick = pickImage } = options;
   const cache = options.cache ?? { cachePhoto, discardCachedPhoto };
   const toast = useToast();
 
@@ -81,9 +83,13 @@ export function usePhotoGrid(options: PhotoGridOptions) {
   const chainRef = useRef<Promise<void>>(Promise.resolve());
   // Bumped when a queued write fails: writes queued before that are dropped (the reload shows the truth).
   const epochRef = useRef(0);
+  // Counts the reorder jobs queued so far: a reload that started before a newer job must not overwrite it.
+  const jobSeqRef = useRef(0);
+  // A list has been shown at least once: a later failed reload keeps it and only toasts.
+  const loadedRef = useRef(false);
   // The latest options, so long async flows never use a stale confirm / api / flag.
-  const latest = useRef({ api, verified, confirmMainChange, onMainChanged, pick, cache, toast });
-  latest.current = { api, verified, confirmMainChange, onMainChanged, pick, cache, toast };
+  const latest = useRef({ api, verified, confirmMainChange, onMainChanged, onRemovalCommitted, pick, cache, toast });
+  latest.current = { api, verified, confirmMainChange, onMainChanged, onRemovalCommitted, pick, cache, toast };
 
   const setPhotos = useCallback((next: PhotoRecord[]) => {
     photosRef.current = next;
@@ -94,24 +100,40 @@ export function usePhotoGrid(options: PhotoGridOptions) {
     latest.current.toast.show({ message: t(key), tone: 'error' });
   }, []);
 
-  /** Reloads from the server (the pending-removal photo stays hidden). */
-  const refresh = useCallback(async () => {
-    try {
-      const list = await latest.current.api.list();
-      if (!mountedRef.current) return;
-      const hiddenId = pendingRef.current?.removal.photo.id;
-      setPhotos(toDisplayOrder(list).filter((p) => p.id !== hiddenId));
-      setLoadFailed(false);
-    } catch (err) {
-      if (!mountedRef.current) return;
-      // 404 = no profile yet: an empty grid, not an error.
-      const status = (err as { response?: { status?: number } })?.response?.status;
-      if (status === 404) setPhotos([]);
-      else setLoadFailed(true);
-    } finally {
-      if (mountedRef.current) setIsLoading(false);
-    }
-  }, [setPhotos]);
+  /**
+   * Reloads from the server (the pending-removal photo stays hidden). With `skipIfNewerJob` the
+   * result is dropped when a reorder was queued while the request was out (it would undo that drag).
+   */
+  const refresh = useCallback(
+    async (opts?: { skipIfNewerJob?: boolean }) => {
+      const startedAt = jobSeqRef.current;
+      try {
+        const list = await latest.current.api.list();
+        if (!mountedRef.current) return;
+        loadedRef.current = true;
+        if (opts?.skipIfNewerJob && jobSeqRef.current !== startedAt) return;
+        const hiddenId = pendingRef.current?.removal.photo.id;
+        setPhotos(toDisplayOrder(list).filter((p) => p.id !== hiddenId));
+        setLoadFailed(false);
+      } catch (err) {
+        if (!mountedRef.current) return;
+        // 404 = no profile yet: an empty grid, not an error.
+        const status = (err as { response?: { status?: number } })?.response?.status;
+        if (status === 404) {
+          loadedRef.current = true;
+          setPhotos([]);
+        } else if (loadedRef.current) {
+          // The grid on screen is still right: keep it and say the refresh failed.
+          showError('editProfile.photos.loadFailed');
+        } else {
+          setLoadFailed(true);
+        }
+      } finally {
+        if (mountedRef.current) setIsLoading(false);
+      }
+    },
+    [setPhotos, showError],
+  );
 
   const reload = useCallback(async () => {
     setIsLoading(true);
@@ -169,9 +191,13 @@ export function usePhotoGrid(options: PhotoGridOptions) {
     try {
       await latest.current.api.remove(photo.id);
       if (index === 0 && latest.current.verified) latest.current.onMainChanged?.();
+      latest.current.onRemovalCommitted?.();
     } catch (err) {
       // Already gone on the server: that is what was asked for.
-      if ((err as { response?: { status?: number } })?.response?.status === 404) return;
+      if ((err as { response?: { status?: number } })?.response?.status === 404) {
+        latest.current.onRemovalCommitted?.();
+        return;
+      }
       if (!mountedRef.current) return;
       setPhotos(restoreRemoval(photosRef.current, pending.removal));
       showError('editProfile.photos.error.remove');
@@ -196,6 +222,7 @@ export function usePhotoGrid(options: PhotoGridOptions) {
         return false;
       }
       setPhotos(applyOrder(before, nextIds));
+      jobSeqRef.current += 1;
       const pendingIds = pendingRef.current ? [pendingRef.current.removal.photo.id] : [];
       void enqueue(async () => {
         try {
@@ -208,7 +235,7 @@ export function usePhotoGrid(options: PhotoGridOptions) {
           setPhotos(before);
           bumpLayout();
           showError('editProfile.photos.error.reorder');
-          await refresh();
+          await refresh({ skipIfNewerJob: true });
         }
       });
       return true;
@@ -345,6 +372,7 @@ export function usePhotoGrid(options: PhotoGridOptions) {
     layoutVersion,
     canAdd: photos.length < MAX_PHOTOS,
     reload,
+    commitPending,
     drop,
     move,
     makeMain,

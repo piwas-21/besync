@@ -5,6 +5,10 @@ import { serverMessage } from './useProfileFields';
 interface Options {
   /** The saved value; the draft starts here and "changed" is measured against it. */
   initial: string;
+  /** How text is compared for "changed" (for example trimmed); the draft itself is never altered. */
+  normalize?: (value: string) => string;
+  /** The words for a failed save; the server's own message by default. */
+  readError?: (error: unknown) => string | null;
   /** A message for an invalid draft, or null. */
   validate?: (value: string) => string | null;
   /** Sends the draft; rejects when the server did not accept it. */
@@ -17,7 +21,7 @@ interface Options {
  * The draft of one text field: validate, save, and on failure keep the text with an inline message
  * so the person can press "Try again". Nothing is saved until they ask.
  */
-export function useFieldDraft({ initial, validate, save, onSaved }: Options) {
+export function useFieldDraft({ initial, normalize, validate, save, onSaved, readError = serverMessage }: Options) {
   const [value, setValueState] = useState(initial);
   const [error, setError] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
@@ -29,7 +33,7 @@ export function useFieldDraft({ initial, validate, save, onSaved }: Options) {
     setError(null);
   }, []);
 
-  const dirty = value !== initial;
+  const dirty = normalize ? normalize(value) !== normalize(initial) : value !== initial;
 
   /** Back to a clean draft (the editor was opened again). */
   const reset = useCallback((next: string) => {
@@ -54,12 +58,12 @@ export function useFieldDraft({ initial, validate, save, onSaved }: Options) {
       onSaved();
     } catch (err) {
       setFailed(true);
-      setError(serverMessage(err) ?? t('editProfile.saveFailed'));
+      setError(readError(err) ?? t('editProfile.saveFailed'));
     } finally {
       inFlight.current = false;
       setSaving(false);
     }
-  }, [onSaved, save, validate, value]);
+  }, [onSaved, readError, save, validate, value]);
 
   return { value, setValue, error, failed, saving, dirty, submit, reset };
 }

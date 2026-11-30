@@ -4,7 +4,7 @@
  */
 import type { CompletenessData, CompletenessItem, CompletenessKey } from '../../api/profile';
 import type { TranslationKey } from '../../i18n';
-import type { DetailsSectionKey } from '../profileDetails/edit/sections';
+import type { EditProfileParams } from '../editProfile/editor/anchors';
 
 /** "Not now" hides one item's nudge for this long. */
 export const DISMISS_MS = 7 * 24 * 60 * 60 * 1000;
@@ -37,34 +37,15 @@ export function pickNudgeItem(
   return item && NUDGE_COPY[item.key] ? item : null;
 }
 
-export type EditTarget =
-  | { screen: 'EditProfile'; params: { mode: 'edit' } }
-  | { screen: 'EditPrompts'; params?: undefined }
-  | { screen: 'DetailsEdit'; params: { section: DetailsSectionKey } };
+/** Every item is edited in the profile editor, which scrolls to its row or section (T-160, T-204). */
+export interface EditTarget {
+  screen: 'EditProfile';
+  params: EditProfileParams & { mode: 'edit'; focus: CompletenessKey };
+}
 
-/** The section of the details screen where each details item is edited (T-160). */
-const DETAILS_SECTION: Readonly<Record<Exclude<CompletenessKey, 'photos' | 'bio' | 'prompts'>, DetailsSectionKey>> = {
-  height: 'basics',
-  job: 'basics',
-  education: 'basics',
-  lifestyle: 'lifestyle',
-  familyPlans: 'family',
-  interests: 'about',
-  languages: 'about',
-  lookingFor: 'about',
-};
-
-/** The existing edit screen for an item (photos and bio live on EditProfile). */
+/** The editor, opened at the row or section of an item. `lifestyle` lands on Exercise, `familyPlans` on Wants kids. */
 export function editTargetFor(key: CompletenessKey): EditTarget {
-  switch (key) {
-    case 'photos':
-    case 'bio':
-      return { screen: 'EditProfile', params: { mode: 'edit' } };
-    case 'prompts':
-      return { screen: 'EditPrompts' };
-    default:
-      return { screen: 'DetailsEdit', params: { section: DETAILS_SECTION[key] } };
-  }
+  return { screen: 'EditProfile', params: { mode: 'edit', focus: key } };
 }
 
 export const itemLabelKey = (key: CompletenessKey): TranslationKey =>

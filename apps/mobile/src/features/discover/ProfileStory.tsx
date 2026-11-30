@@ -39,7 +39,8 @@ interface Props {
   insetTop: number;
   /** Safe-area bottom inset; the scroll content keeps this much clear beyond the measured bar. */
   insetBottom?: number;
-  onOverflow: () => void;
+  /** Report / block. Absent on a person's own profile (the editor preview): then no such button. */
+  onOverflow?: () => void;
   /** Turns on hearts and Reply buttons. Absent on a plain profile (nothing to like). */
   onLikeTarget?: (target: LikeTarget) => void;
   /** Turns on the sticky action bar. */

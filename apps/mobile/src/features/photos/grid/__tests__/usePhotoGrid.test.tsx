@@ -92,6 +92,33 @@ describe('usePhotoGrid loading', () => {
   });
 });
 
+describe('usePhotoGrid failed reload', () => {
+  it('keeps the grid on screen and shows an error toast when a later reload fails', async () => {
+    const { result, api } = await setup();
+    expect(ids(result.current.photos)).toEqual(['a', 'b', 'c']);
+    api.list.mockRejectedValueOnce(new Error('offline'));
+    await act(async () => {
+      await result.current.reload();
+    });
+    expect(result.current.loadFailed).toBe(false);
+    expect(ids(result.current.photos)).toEqual(['a', 'b', 'c']);
+    expect(mockToast.show).toHaveBeenCalledWith(expect.objectContaining({ tone: 'error' }));
+  });
+
+  it('sets loadFailed only when nothing has been shown yet', async () => {
+    const api = makeApi();
+    api.list.mockRejectedValueOnce(new Error('offline'));
+    const { result } = await setup({}, api);
+    expect(result.current.loadFailed).toBe(true);
+    expect(mockToast.show).not.toHaveBeenCalled();
+    await act(async () => {
+      await result.current.reload();
+    });
+    expect(result.current.loadFailed).toBe(false);
+    expect(ids(result.current.photos)).toEqual(['a', 'b', 'c']);
+  });
+});
+
 describe('usePhotoGrid drop and move', () => {
   it('saves a new order optimistically and makes the new first photo primary', async () => {
     const { result, api } = await setup();
@@ -134,6 +161,29 @@ describe('usePhotoGrid drop and move', () => {
     expect(api.setPrimary).not.toHaveBeenCalled();
     expect(api.list).toHaveBeenCalledTimes(2);
     expect(mockToast.show).toHaveBeenCalledWith(expect.objectContaining({ tone: 'error' }));
+  });
+
+  it('a reload that started after a failed job is dropped when a newer drag was queued meanwhile', async () => {
+    const api = makeApi();
+    api.reorder.mockRejectedValueOnce(new Error('500')).mockResolvedValue([]);
+    const { result } = await setup({}, api);
+    let release: (list: PhotoRecord[]) => void = () => undefined;
+    // The reload after the failure is slow.
+    api.list.mockImplementationOnce(() => new Promise<PhotoRecord[]>((resolve) => (release = resolve)));
+    await act(async () => {
+      await result.current.drop(slotKeys(['c', 'a', 'b']));
+    });
+    await flush();
+    // The person drags again while that reload is out.
+    await act(async () => {
+      await result.current.drop(slotKeys(['b', 'a', 'c']));
+    });
+    expect(ids(result.current.photos)).toEqual(['b', 'a', 'c']);
+    await act(async () => {
+      release(server());
+    });
+    await flush();
+    expect(ids(result.current.photos)).toEqual(['b', 'a', 'c']);
   });
 
   it('make main moves the photo to the front; screen reader moves stop at the edges', async () => {
@@ -199,6 +249,40 @@ describe('usePhotoGrid verified badge', () => {
     });
     expect(ids(result.current.photos)).toEqual(['a', 'b', 'c']);
     expect(mockToast.show).not.toHaveBeenCalled();
+  });
+});
+
+describe('usePhotoGrid removal commit callback', () => {
+  it('fires after the DELETE went out (timer or commitPending), never after an Undo', async () => {
+    const onRemovalCommitted = jest.fn();
+    const { result, api } = await setup({ onRemovalCommitted });
+    await act(async () => {
+      await result.current.remove('b');
+    });
+    expect(onRemovalCommitted).not.toHaveBeenCalled();
+    await act(async () => {
+      jest.advanceTimersByTime(UNDO_MS);
+    });
+    expect(api.remove).toHaveBeenCalledWith('b');
+    expect(onRemovalCommitted).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      await result.current.remove('c');
+    });
+    await act(async () => {
+      await result.current.commitPending();
+    });
+    expect(onRemovalCommitted).toHaveBeenCalledTimes(2);
+
+    await act(async () => {
+      await result.current.remove('a');
+    });
+    const undo = mockToast.show.mock.calls.at(-1)?.[0].action.onPress;
+    await act(async () => {
+      undo();
+      jest.advanceTimersByTime(UNDO_MS);
+    });
+    expect(onRemovalCommitted).toHaveBeenCalledTimes(2);
   });
 });
 

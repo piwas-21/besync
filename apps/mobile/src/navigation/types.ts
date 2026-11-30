@@ -3,7 +3,7 @@
  * Updated for R1: Auth Overhaul + Progressive Onboarding
  */
 
-import type { DetailsSectionKey } from '../features/profileDetails/edit/sections';
+import type { EditProfileParams } from '../features/editProfile/editor/anchors';
 import type { NavigatorScreenParams } from '@react-navigation/native';
 
 export type AuthStackParamList = {
@@ -24,12 +24,11 @@ export type RootStackParamList = {
   Auth: undefined;
   Main: NavigatorScreenParams<MainTabParamList> | undefined;
   Vault: undefined;
-  EditProfile: { mode?: 'create' | 'edit' } | undefined;
+  /** `focus` (T-160) scrolls the editor to a row or section and flashes it. */
+  EditProfile: EditProfileParams | undefined;
   EditPrompts: undefined;
   /** Profile completeness checklist (T-116). */
   ProfileCompleteness: undefined;
-  /** Profile details v1 (T-115): height, job, interests and more. */
-  DetailsEdit: { section?: DetailsSectionKey } | undefined;
   /** Religion and politics, behind the GDPR art. 9 consent step. */
   SensitiveDetails: undefined;
   Verification: undefined;

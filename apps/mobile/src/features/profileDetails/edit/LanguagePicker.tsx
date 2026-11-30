@@ -52,7 +52,8 @@ export function LanguagePicker({ codes, selected, max, onToggle }: Props) {
   );
 }
 
-function LanguageList({ codes, selected, max, onToggle }: Props) {
+/** The searchable list of every language (also used inside the editor sheet, where a nested sheet would stack modals). */
+export function LanguageList({ codes, selected, max, onToggle }: Props) {
   const { colors, space, radius, type, fontsReady } = useTheme();
   const [query, setQuery] = useState('');
   const sorted = useMemo(

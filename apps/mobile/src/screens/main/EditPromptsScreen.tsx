@@ -25,9 +25,9 @@ import { promptsApi, ProfilePrompt, PromptCategoryGroup, Prompt } from '../../ap
 import { Icon, Text, useTheme, useToast } from '../../design';
 import { t } from '../../i18n';
 import { PromptCoachHint } from '../../features/prompts/PromptCoachHint';
+import { MAX_WRITTEN_PROMPTS } from '../../features/prompts/limits';
 import { makeEditPromptsStyles } from './editPrompts.styles';
 
-const MAX_PROMPTS = 3;
 const MAX_ANSWER_LENGTH = 300;
 const MIN_ANSWER_LENGTH = 5;
 
@@ -282,7 +282,7 @@ export const EditPromptsScreen: React.FC = () => {
           {t('prompts.title')}
         </Text>
         <Text variant="body" color="textSecondary">
-          {t('prompts.subtitle', { max: MAX_PROMPTS })}
+          {t('prompts.subtitle', { max: MAX_WRITTEN_PROMPTS })}
         </Text>
       </View>
 
