@@ -8,6 +8,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { BadRequestException, Logger, NotFoundException } from '@nestjs/common';
 import { DiscoveryService } from './discovery.service';
 import { PrismaService } from '../../../common/prisma/prisma.service';
+import { PassUndoService } from './pass-undo.service';
 import { NotificationsService } from '../../notifications/services/notifications.service';
 
 const mockPrisma: any = {
@@ -74,6 +75,8 @@ const mockProfiles = [
   },
 ];
 
+const mockPassUndo = { record: jest.fn(), clear: jest.fn() };
+
 const mockNotifications = {
   notifyNewMatch: jest.fn(),
 };
@@ -84,12 +87,15 @@ describe('DiscoveryService', () => {
   beforeEach(async () => {
     jest.clearAllMocks();
     mockNotifications.notifyNewMatch.mockResolvedValue(undefined);
+    mockPassUndo.record.mockResolvedValue(undefined);
+    mockPassUndo.clear.mockResolvedValue(undefined);
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         DiscoveryService,
         { provide: PrismaService, useValue: mockPrisma },
         { provide: NotificationsService, useValue: mockNotifications },
+        { provide: PassUndoService, useValue: mockPassUndo },
       ],
     }).compile();
 
@@ -1132,6 +1138,46 @@ describe('DiscoveryService', () => {
       const result = await service.passProfile('user-me', 'user-skip');
 
       expect(result).toHaveProperty('success', true);
+    });
+
+    it('records the pass as the one undoable step (T-120)', async () => {
+      await service.passProfile('user-me', 'user-skip');
+
+      expect(mockPassUndo.record).toHaveBeenCalledWith('user-me', 'user-skip');
+    });
+
+    it('refuses to pass on yourself (400) and records nothing, even with another letter case', async () => {
+      await expect(service.passProfile('ABC-1', 'abc-1')).rejects.toBeInstanceOf(
+        BadRequestException
+      );
+      expect(mockPassUndo.record).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('a like ends the undoable pass (T-120)', () => {
+    it('clears the record when a like succeeds', async () => {
+      mockPrisma.user.findUnique.mockResolvedValue({
+        id: 'user-b',
+        accountStatus: 'ACTIVE',
+        deletedAt: null,
+        profilePausedAt: null,
+      });
+      mockPrisma.block.findFirst.mockResolvedValue(null);
+      mockPrisma.like.upsert.mockResolvedValue({});
+      mockPrisma.like.findUnique.mockResolvedValue(null);
+
+      await service.likeProfile('user-a', 'user-b');
+
+      expect(mockPassUndo.clear).toHaveBeenCalledWith('user-a');
+    });
+
+    it('keeps the record when the like is refused', async () => {
+      mockPrisma.user.findUnique.mockResolvedValue(null);
+
+      await expect(service.likeProfile('user-a', 'user-b')).rejects.toBeInstanceOf(
+        NotFoundException
+      );
+      expect(mockPassUndo.clear).not.toHaveBeenCalled();
     });
   });
 });

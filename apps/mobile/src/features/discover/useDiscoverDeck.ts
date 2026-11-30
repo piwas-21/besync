@@ -5,9 +5,15 @@
  */
 
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
-import { discoveryApi, type DiscoveryProfile, type LikeContent } from '../../api/discover';
+import {
+  NOTHING_TO_UNDO,
+  UNDO_UNAVAILABLE,
+  discoveryApi,
+  type DiscoveryProfile,
+  type LikeContent,
+} from '../../api/discover';
 import { profileApi, type PublicProfile } from '../../api/profile';
-import { isProfilePaused, isYourTurnLimit } from '../../api/apiError';
+import { getApiErrorCode, isProfilePaused, isYourTurnLimit } from '../../api/apiError';
 import { track } from '../../services/analytics';
 import { subscribeUserBlocked } from '../../services/safetyEvents';
 
@@ -30,7 +36,9 @@ type DeckAction =
   | { type: 'failed' }
   | { type: 'loaded'; queue: readonly DiscoveryProfile[]; remainingPicks: number; dailyLimit: number }
   | { type: 'advance'; id: string; spentPick: boolean }
-  | { type: 'remove'; id: string };
+  | { type: 'remove'; id: string }
+  /** Put a passed card back on top (T-120). A card already in the queue is moved, not duplicated. */
+  | { type: 'restore'; profile: DiscoveryProfile };
 
 const initialState: DeckState = { status: 'loading', queue: [], seen: 0, remainingPicks: 0, dailyLimit: 0 };
 
@@ -57,6 +65,16 @@ function reducer(state: DeckState, action: DeckAction): DeckState {
       };
     case 'remove':
       return { ...state, queue: state.queue.filter((p) => p.id !== action.id) };
+    case 'restore': {
+      const others = state.queue.filter((p) => p.id !== action.profile.id);
+      const wasQueued = others.length !== state.queue.length;
+      return {
+        ...state,
+        queue: [action.profile, ...others],
+        // The card was counted as seen when it was passed; a moved duplicate never was.
+        seen: wasQueued ? state.seen : Math.max(0, state.seen - 1),
+      };
+    }
   }
 }
 
@@ -68,6 +86,14 @@ export type LikeOutcome =
   | { kind: 'unavailable' }
   | { kind: 'failed' };
 
+export type UndoOutcome =
+  | { kind: 'restored' }
+  /** Nothing to take back, or that person can no longer be shown: the button goes away. */
+  | { kind: 'unavailable' }
+  | { kind: 'failed' }
+  /** A tap while the previous undo is still in flight. */
+  | { kind: 'busy' };
+
 const statusOf = (err: unknown): number | undefined =>
   (err as { response?: { status?: number } })?.response?.status;
 
@@ -77,6 +103,14 @@ export function useDiscoverDeck() {
   const [matchName, setMatchName] = useState<string | null>(null);
   const requested = useRef<Set<string>>(new Set());
   const mounted = useRef(true);
+  const [canUndo, setCanUndo] = useState(false);
+  /** Who the undoable pass was on, to drop the button when that person is blocked. */
+  const lastPassedId = useRef<string | null>(null);
+  /** The in-flight pass call: an undo waits for it so the server has the pass first. */
+  const pendingPass = useRef<Promise<unknown>>(Promise.resolve());
+  const undoing = useRef(false);
+  /** Set once this session passes or likes: the server's answer on load must not overwrite it. */
+  const touched = useRef(false);
 
   useEffect(() => {
     mounted.current = true;
@@ -107,6 +141,16 @@ export function useDiscoverDeck() {
     void load();
   }, [load]);
 
+  // After an app restart the server still holds the last pass: ask once. Any failure means "no".
+  useEffect(() => {
+    Promise.resolve()
+      .then(() => discoveryApi.getUndoAvailability())
+      .then((available) => {
+        if (mounted.current && !touched.current && available) setCanUndo(true);
+      })
+      .catch(() => undefined);
+  }, []);
+
   const fetchDetail = useCallback((id: string) => {
     if (requested.current.has(id)) return;
     requested.current.add(id);
@@ -136,7 +180,18 @@ export function useDiscoverDeck() {
   const removeProfile = useCallback((id: string) => dispatch({ type: 'remove', id }), []);
 
   // Blocked or reported elsewhere (public profile, chat): drop that person from the deck.
-  useEffect(() => subscribeUserBlocked(removeProfile), [removeProfile]);
+  useEffect(
+    () =>
+      subscribeUserBlocked((id) => {
+        removeProfile(id);
+        // A blocked or reported person can never come back, so there is nothing left to undo.
+        if (lastPassedId.current === id) {
+          lastPassedId.current = null;
+          setCanUndo(false);
+        }
+      }),
+    [removeProfile],
+  );
 
   useEffect(() => {
     if (!matchName) return undefined;
@@ -146,7 +201,35 @@ export function useDiscoverDeck() {
 
   const pass = useCallback((profile: DiscoveryProfile) => {
     dispatch({ type: 'advance', id: profile.id, spentPick: false });
-    discoveryApi.pass(profile.id).catch(() => undefined);
+    touched.current = true;
+    lastPassedId.current = profile.id;
+    setCanUndo(true);
+    pendingPass.current = discoveryApi.pass(profile.id).catch(() => undefined);
+  }, []);
+
+  const undo = useCallback(async (): Promise<UndoOutcome> => {
+    if (undoing.current) return { kind: 'busy' };
+    undoing.current = true;
+    try {
+      await pendingPass.current;
+      const profile = await discoveryApi.undoPass();
+      if (mounted.current) {
+        dispatch({ type: 'restore', profile });
+        setCanUndo(false);
+      }
+      lastPassedId.current = null;
+      return { kind: 'restored' };
+    } catch (err) {
+      const code = getApiErrorCode(err);
+      if (code === NOTHING_TO_UNDO || code === UNDO_UNAVAILABLE) {
+        lastPassedId.current = null;
+        if (mounted.current) setCanUndo(false);
+        return { kind: 'unavailable' };
+      }
+      return { kind: 'failed' };
+    } finally {
+      undoing.current = false;
+    }
   }, []);
 
   const like = useCallback(async (profile: DiscoveryProfile, content?: LikeContent): Promise<LikeOutcome> => {
@@ -156,7 +239,13 @@ export function useDiscoverDeck() {
         track('match_created');
         if (mounted.current) setMatchName(profile.displayName);
       }
-      if (mounted.current) dispatch({ type: 'advance', id: profile.id, spentPick: true });
+      // A like ends the undoable pass (the server clears it too).
+      touched.current = true;
+      lastPassedId.current = null;
+      if (mounted.current) {
+        setCanUndo(false);
+        dispatch({ type: 'advance', id: profile.id, spentPick: true });
+      }
       return { kind: 'sent', isMatch: result.isMatch };
     } catch (err) {
       const limit = isYourTurnLimit(err);
@@ -186,6 +275,8 @@ export function useDiscoverDeck() {
     reload: load,
     like,
     pass,
+    undo,
+    canUndo,
     removeProfile,
   };
 }

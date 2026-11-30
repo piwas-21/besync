@@ -29,29 +29,13 @@ import type { LikeTargetType } from '../dto/discovery.dto';
 import { pickOpeningContext, type OpeningContext } from './like-opening-context';
 import { NotificationsService } from '../../notifications/services/notifications.service';
 import {
-  isPhotoVerified,
-  pickLeadPhoto,
-  type LeadPhotoCandidate,
-} from '../../identity/services/photo-verification';
-import {
-  PUBLIC_DETAILS_SELECT,
-  toPublicProfileDetails,
-  type PublicProfileDetails,
-} from '../../identity/dto/public-profile-details';
-import { publicDistanceKm } from '../../../common/geo/distance';
+  DISCOVERY_PROFILE_SELECT,
+  toDiscoveryProfile,
+  type DiscoveryProfile,
+} from './discovery-profile';
+import { PassUndoService } from './pass-undo.service';
 
-/** The profile fields the badge rules read (a Prisma profile row with photos and user). */
-interface BadgeSource {
-  gentlemanBadge: boolean;
-  ladyBadge: boolean;
-  badges: unknown;
-  photos?: readonly LeadPhotoCandidate[];
-  user?: {
-    photoVerified?: boolean | null;
-    photoVerifiedPhotoId?: string | null;
-    soulIdVerified?: boolean | null;
-  } | null;
-}
+export type { DiscoveryProfile } from './discovery-profile';
 
 export const LIKE_TARGET_INVALID = 'LIKE_TARGET_INVALID';
 
@@ -76,22 +60,6 @@ export const PREMIUM_DAILY_PICKS = 25;
 const DISCOVERY_PAGE_SIZE = 10;
 const LIKES_LIST_LIMIT = 100;
 
-export interface DiscoveryProfile {
-  id: string;
-  displayName: string;
-  age: number;
-  gender: string | null;
-  bio: string | null;
-  datingMode: string;
-  photos: { id: string; url: string; isPrimary: boolean; order: number }[];
-  karmaScore: number;
-  badges: string[];
-  /** Profile details v1 (T-114): only the keys that are set; `{}` when none. */
-  details: PublicProfileDetails;
-  /** Whole km, 0 = under 1 km, 100 = 100+ km. Absent when either position is unknown. */
-  distanceKm?: number;
-}
-
 export interface DiscoveryResult {
   profiles: DiscoveryProfile[];
   remainingPicks: number;
@@ -104,7 +72,8 @@ export class DiscoveryService {
 
   constructor(
     private readonly prisma: PrismaService,
-    private readonly notifications: NotificationsService
+    private readonly notifications: NotificationsService,
+    private readonly passUndo: PassUndoService
   ) {}
 
   /**
@@ -139,37 +108,7 @@ export class DiscoveryService {
           profilePausedAt: null,
         },
       },
-      // Explicit allow-list: only these columns are loaded; coordinates are read for the coarse
-      // distance only and are never mapped into the response.
-      select: {
-        userId: true,
-        displayName: true,
-        dateOfBirth: true,
-        gender: true,
-        bio: true,
-        datingMode: true,
-        karmaScore: true,
-        gentlemanBadge: true,
-        ladyBadge: true,
-        badges: true,
-        latitude: true,
-        longitude: true,
-        ...PUBLIC_DETAILS_SELECT,
-        photos: {
-          orderBy: { order: 'asc' },
-          // id + createdAt: needed to pick the lead photo the badge is bound to
-          select: { id: true, url: true, isPrimary: true, order: true, createdAt: true },
-        },
-        user: {
-          select: {
-            id: true,
-            subscriptionTier: true,
-            photoVerified: true,
-            photoVerifiedPhotoId: true,
-            soulIdVerified: true,
-          },
-        },
-      },
+      select: DISCOVERY_PROFILE_SELECT,
       take: DISCOVERY_PAGE_SIZE,
       orderBy: [
         { karmaScore: 'desc' }, // Higher karma = more visibility
@@ -177,27 +116,9 @@ export class DiscoveryService {
       ],
     });
 
-    const discoveryProfiles: DiscoveryProfile[] = profiles.map((p) => {
-      const distanceKm = publicDistanceKm(viewerPosition, p);
-      return {
-        id: p.userId,
-        displayName: p.displayName,
-        age: this.calculateAge(p.dateOfBirth),
-        gender: p.gender,
-        bio: p.bio,
-        datingMode: p.datingMode,
-        photos: p.photos.map((photo) => ({
-          id: photo.id,
-          url: photo.url,
-          isPrimary: photo.isPrimary,
-          order: photo.order,
-        })),
-        karmaScore: Number(p.karmaScore),
-        badges: this.extractBadges(p),
-        details: toPublicProfileDetails(p),
-        ...(distanceKm === undefined ? {} : { distanceKm }),
-      };
-    });
+    const discoveryProfiles: DiscoveryProfile[] = profiles.map((p) =>
+      toDiscoveryProfile(p, viewerPosition)
+    );
 
     const remainingPicks = Math.max(0, dailyLimit - likedIds.length);
 
@@ -298,6 +219,9 @@ export class DiscoveryService {
         ...contentFields,
       },
     });
+
+    // A like ends the undoable pass: undo never reverses a like or a match (T-120)
+    await this.passUndo.clear(fromUserId);
 
     // Check for mutual like (match!)
     const mutualLike = await this.prisma.like.findUnique({
@@ -553,11 +477,14 @@ export class DiscoveryService {
   }
 
   /**
-   * Pass on a profile (skip without liking)
+   * Pass on a profile (skip without liking). A pass is not stored as an exclusion (anti-dopamine:
+   * users can reconsider); only the latest one is kept as the single undoable step (T-120).
    */
   async passProfile(fromUserId: string, toUserId: string): Promise<{ success: boolean }> {
-    // A pass is simply "not a like" — we don't store passes to allow re-discovery
-    // This is intentional: anti-dopamine design means users can reconsider
+    if (fromUserId.toLowerCase() === toUserId.toLowerCase()) {
+      throw new BadRequestException('You cannot pass on yourself');
+    }
+    await this.passUndo.record(fromUserId, toUserId);
     this.logger.log(`User ${fromUserId} passed on ${toUserId}`);
     return { success: true };
   }
@@ -595,32 +522,5 @@ export class DiscoveryService {
       select: { toUserId: true },
     });
     return likes.map((l) => l.toUserId);
-  }
-
-  private calculateAge(dateOfBirth: Date): number {
-    const today = new Date();
-    const birthDate = new Date(dateOfBirth);
-    let age = today.getFullYear() - birthDate.getFullYear();
-    const monthDiff = today.getMonth() - birthDate.getMonth();
-    if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
-      age--;
-    }
-    return age;
-  }
-
-  private extractBadges(profile: BadgeSource): string[] {
-    const badges: string[] = [];
-    if (profile.gentlemanBadge) badges.push('gentleman');
-    if (profile.ladyBadge) badges.push('lady');
-    // Selfie-verified (only while the verified photo is still the lead photo)
-    // or Soul ID (ZKP) verified
-    const leadPhotoId = pickLeadPhoto(profile.photos ?? [])?.id;
-    if (isPhotoVerified(profile.user ?? {}, leadPhotoId) || profile.user?.soulIdVerified) {
-      badges.push('verified');
-    }
-    if (Array.isArray(profile.badges)) {
-      badges.push(...(profile.badges as string[]));
-    }
-    return badges;
   }
 }

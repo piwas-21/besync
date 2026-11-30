@@ -15,12 +15,13 @@ import { SyncSignalController } from './controllers/sync-signal.controller';
 import { VaultService } from './services/vault.service';
 import { VaultController } from './controllers/vault.controller';
 import { DiscoveryService } from './services/discovery.service';
+import { PassUndoService } from './services/pass-undo.service';
 import { DiscoveryController } from './controllers/discovery.controller';
 
 @Module({
   imports: [AlignmentModule, PrismaModule, ConfigModule, IdentityModule],
   controllers: [SyncSignalController, VaultController, DiscoveryController],
-  providers: [SyncSignalService, VaultService, DiscoveryService, YourTurnService],
+  providers: [SyncSignalService, VaultService, DiscoveryService, PassUndoService, YourTurnService],
   exports: [AlignmentModule, SyncSignalService, VaultService, DiscoveryService],
 })
 export class ConnectionModule {}

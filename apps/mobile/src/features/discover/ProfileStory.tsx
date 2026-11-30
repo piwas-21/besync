@@ -20,6 +20,9 @@ export interface StoryActions {
   onPass: () => void;
   onLike: () => void;
   onSignal: () => void;
+  /** Present while the last pass can be taken back (T-120). */
+  onUndo?: () => void;
+  undoBusy?: boolean;
 }
 
 interface Props {

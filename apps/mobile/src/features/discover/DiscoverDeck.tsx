@@ -12,6 +12,7 @@ import { LikeSheet } from './LikeSheet';
 import { ProfileStory } from './ProfileStory';
 import { SafetyOverflowSheet } from './SafetyOverflowSheet';
 import { TodayDone } from './TodayDone';
+import { UndoPassButton } from './UndoPassButton';
 import { YourTurnLimitSheet } from './YourTurnLimitSheet';
 import { toStoryProfile } from './storyModel';
 import { useDiscoverDeck } from './useDiscoverDeck';
@@ -54,6 +55,7 @@ export function DiscoverDeck() {
   const [notice, setNotice] = useState<string | null>(null);
   const [pausedNotice, setPausedNotice] = useState(false);
   const [draft, setDraft] = useState<LikeDraft | null>(null);
+  const [undoBusy, setUndoBusy] = useState(false);
 
   const { current, detail, like } = deck;
   const story = useMemo(() => (current ? toStoryProfile(current, detail) : null), [current, detail]);
@@ -109,6 +111,15 @@ export function DiscoverDeck() {
     },
     [current, like, likeTarget],
   );
+
+  const { undo, canUndo } = deck;
+  const onUndo = useCallback(async () => {
+    setUndoBusy(true);
+    const outcome = await undo();
+    setUndoBusy(false);
+    if (outcome.kind === 'unavailable') toast.show({ message: t('discover.undo.gone') });
+    else if (outcome.kind === 'failed') toast.show({ message: t('discover.undo.failed'), tone: 'error' });
+  }, [undo, toast]);
 
   const showBanners = Boolean(deck.matchName) || Boolean(notice) || pausedNotice;
   const banners = showBanners ? (
@@ -171,6 +182,19 @@ export function DiscoverDeck() {
           onOpenChats={() => navigation.navigate('Main', { screen: 'Chat' })}
           onOpenPremium={() => navigation.navigate('Premium')}
         />
+        {canUndo ? (
+          <View
+            style={{
+              position: 'absolute',
+              left: 0,
+              right: 0,
+              bottom: insets.bottom + space.lg,
+              alignItems: 'center',
+            }}
+          >
+            <UndoPassButton accessibilityLabel={t('discover.undo.a11y')} onPress={() => void onUndo()} busy={undoBusy} />
+          </View>
+        ) : null}
         {banners}
       </View>
     );
@@ -192,6 +216,8 @@ export function DiscoverDeck() {
           onPass: () => deck.pass(current),
           onLike: () => setLikeTarget({ kind: 'profile' }),
           onSignal: () => setSignalOpen(true),
+          onUndo: canUndo ? () => void onUndo() : undefined,
+          undoBusy,
         }}
       />
 

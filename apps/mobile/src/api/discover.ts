@@ -2,7 +2,8 @@
  * Discovery API Client
  *
  * Mobile API client for the discovery feed.
- * Maps to backend: GET /discovery/feed, POST /discovery/like, POST /discovery/pass
+ * Maps to backend: GET /discovery/feed, POST /discovery/like, POST /discovery/pass,
+ * POST + GET /discovery/pass/undo
  */
 
 import apiClient from './client';
@@ -88,6 +89,10 @@ export interface SentLike {
   privateNote: string | null;
 }
 
+/** 404 codes of an undo: nothing to take back, or that person can no longer be shown (T-120). */
+export const NOTHING_TO_UNDO = 'NOTHING_TO_UNDO';
+export const UNDO_UNAVAILABLE = 'UNDO_UNAVAILABLE';
+
 /** Drops empty and blank fields so the server never sees `note: ""`. */
 const compactContent = (content: LikeContent | undefined): LikeContent => {
   const out: LikeContent = {};
@@ -137,5 +142,17 @@ export const discoveryApi = {
   pass: async (toUserId: string): Promise<{ success: boolean }> => {
     const response = await apiClient.post<{ success: boolean }>('/discovery/pass', { toUserId });
     return response.data;
+  },
+
+  /** Take back the last pass (free, one step). Resolves the profile to put back on top. */
+  undoPass: async (): Promise<DiscoveryProfile> => {
+    const response = await apiClient.post<{ profile: DiscoveryProfile }>('/discovery/pass/undo');
+    return response.data.profile;
+  },
+
+  /** Whether there is a pass to take back (also after an app restart). Does not spend the step. */
+  getUndoAvailability: async (): Promise<boolean> => {
+    const response = await apiClient.get<{ available: boolean }>('/discovery/pass/undo');
+    return response.data.available === true;
   },
 };

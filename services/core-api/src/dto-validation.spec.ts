@@ -206,5 +206,19 @@ describe('DTO Validation', () => {
       const errors = await validate(dto);
       expect(errors.length).toBeGreaterThan(0);
     });
+
+    it('should fail with a toUserId that is not a UUID', async () => {
+      const dto = createDto(PassProfileDto, { toUserId: 'x'.repeat(500) });
+      const errors = await validate(dto);
+      expect(errors.length).toBeGreaterThan(0);
+    });
+
+    it('should lowercase an uppercase UUID', async () => {
+      const dto = createDto(PassProfileDto, {
+        toUserId: '123E4567-E89B-12D3-A456-426614174000',
+      });
+      expect(await validate(dto)).toHaveLength(0);
+      expect(dto.toUserId).toBe('123e4567-e89b-12d3-a456-426614174000');
+    });
   });
 });

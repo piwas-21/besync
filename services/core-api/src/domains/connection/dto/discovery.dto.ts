@@ -5,7 +5,6 @@
 
 import {
   IsString,
-  IsNotEmpty,
   IsUUID,
   IsIn,
   IsOptional,
@@ -112,7 +111,10 @@ export class PassProfileDto {
     example: '550e8400-e29b-41d4-a716-446655440000',
     description: 'ID of the user to pass on',
   })
-  @IsString()
-  @IsNotEmpty()
+  // Same canonical form as LikeProfileDto: the stored undo record holds a real user id only.
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.toLowerCase() : value
+  )
+  @IsUUID()
   toUserId!: string;
 }
