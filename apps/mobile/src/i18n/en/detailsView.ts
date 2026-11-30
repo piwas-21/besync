@@ -6,6 +6,5 @@ export const detailsView = {
   'detailsView.languages': 'Languages',
   'detailsView.livesIn': 'Lives in {city}',
   'detailsView.withField': '{field}: {value}',
-  'detailsView.groupLabel': '{title}: {items}',
   'detailsView.locationLabel': 'Location: {items}',
 } as const;

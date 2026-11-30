@@ -31,10 +31,10 @@ const clean = (value: string | undefined): string | null => {
   return trimmed ? trimmed : null;
 };
 
-const uniqueClean = (values: readonly string[] | undefined): string[] => {
-  const cleaned = (values ?? []).map((v) => v.trim()).filter((v) => v.length > 0);
-  return cleaned.filter((v, i) => cleaned.indexOf(v) === i);
-};
+const unique = (values: readonly string[]): string[] => values.filter((v, i) => values.indexOf(v) === i);
+
+const uniqueClean = (values: readonly string[] | undefined): string[] =>
+  unique((values ?? []).map((v) => v.trim()).filter((v) => v.length > 0));
 
 type EnumChipSpec = readonly [EnumField | SensitiveField, IconName | null, boolean];
 
@@ -93,17 +93,14 @@ export function buildDetailsView(
   return {
     location: buildLocation(source, distanceKm),
     aboutMe: buildAboutMe(source),
-    lookingFor: uniqueClean(source.lookingFor).map(lookingForLabel),
+    // Deduped again after labelling: two keys may share a label (e.g. 'nl' and 'NL').
+    lookingFor: unique(uniqueClean(source.lookingFor).map(lookingForLabel)),
     interests: uniqueClean(source.interests).map((key) => ({
       key,
       label: interestLabel(key),
       emoji: interestEmoji(key),
     })),
-    languages: uniqueClean(source.languages).map(languageLabel),
+    languages: unique(uniqueClean(source.languages).map(languageLabel)),
   };
 }
 
-/** One readable sentence for a group of chips, so a screen reader does not walk chip by chip. */
-export function groupLabel(title: string, labels: readonly string[]): string {
-  return t('detailsView.groupLabel', { title, items: labels.join(', ') });
-}

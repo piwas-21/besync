@@ -2,7 +2,7 @@ import React from 'react';
 import { View } from 'react-native';
 import { Icon, Text, useTheme } from '../../../design';
 import { t } from '../../../i18n';
-import { groupLabel, type DetailChip, type InterestChip } from './detailsModel';
+import type { DetailChip, InterestChip } from './detailsModel';
 
 /** A quiet, non-interactive pill: it is read, not pressed. The emoji is decorative. */
 function Pill({ label, icon, emoji }: { label: string; icon?: DetailChip['icon']; emoji?: string | null }) {
@@ -14,6 +14,8 @@ function Pill({ label, icon, emoji }: { label: string; icon?: DetailChip['icon']
         flexDirection: 'row',
         alignItems: 'center',
         alignSelf: 'flex-start',
+        // Long job titles (100) and city names (85) wrap inside the pill instead of running off screen.
+        maxWidth: '100%',
         backgroundColor: colors.surface,
         borderColor: colors.border,
         borderWidth: 1,
@@ -34,7 +36,9 @@ function Pill({ label, icon, emoji }: { label: string; icon?: DetailChip['icon']
           {emoji}
         </Text>
       ) : null}
-      <Text variant="label">{label}</Text>
+      <Text variant="label" style={{ flexShrink: 1 }}>
+        {label}
+      </Text>
     </View>
   );
 }
@@ -46,7 +50,10 @@ interface SectionProps {
   children: React.ReactNode;
 }
 
-/** A header plus one readable group of pills. Renders nothing without content. */
+/**
+ * A header plus one readable group of pills. The header is read first, so the group label is just
+ * the items ("178 cm, Wants kids"), not the title again. Renders nothing without content.
+ */
 function Section({ title, labels, children }: SectionProps) {
   const { space } = useTheme();
   if (labels.length === 0) return null;
@@ -55,7 +62,7 @@ function Section({ title, labels, children }: SectionProps) {
       <Text variant="label" color="textMuted" accessibilityRole="header" style={{ marginBottom: space.xs }}>
         {title}
       </Text>
-      <View accessible accessibilityLabel={groupLabel(title, labels)} style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
+      <View accessible accessibilityLabel={labels.join(', ')} style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
         {children}
       </View>
     </View>
@@ -76,7 +83,7 @@ export function LocationLines({ lines }: { lines: readonly DetailChip[] }) {
       {lines.map((line) => (
         <View key={line.key} style={{ flexDirection: 'row', alignItems: 'center', marginBottom: space.xxs }}>
           {line.icon ? <Icon name={line.icon} size={16} color="textMuted" /> : null}
-          <Text variant="callout" color="textMuted" style={{ marginLeft: space.xs }}>
+          <Text variant="callout" color="textMuted" style={{ marginLeft: space.xs, flexShrink: 1 }}>
             {line.label}
           </Text>
         </View>

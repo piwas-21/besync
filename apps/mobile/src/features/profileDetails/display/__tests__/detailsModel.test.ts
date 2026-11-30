@@ -1,4 +1,4 @@
-import { buildAboutMe, buildDetailsView, buildLocation, groupLabel } from '../detailsModel';
+import { buildAboutMe, buildDetailsView, buildLocation } from '../detailsModel';
 
 const EMPTY = { location: [], aboutMe: [], lookingFor: [], interests: [], languages: [] };
 
@@ -104,8 +104,8 @@ describe('buildDetailsView', () => {
   });
 });
 
-describe('groupLabel', () => {
-  it('joins the plain labels without emoji', () => {
-    expect(groupLabel('About me', ['178 cm', 'Wants kids'])).toBe('About me: 178 cm, Wants kids');
+describe('duplicate labels', () => {
+  it('shows a language once when two keys share a label', () => {
+    expect(buildDetailsView({ languages: ['nl', 'NL', 'en'] }).languages).toEqual(['Dutch', 'English']);
   });
 });

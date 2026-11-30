@@ -42,11 +42,20 @@ describe('ProfileStory details blocks', () => {
     });
     expect(screen.getByText('Lives in Utrecht')).toBeTruthy();
     expect(screen.getByText('12 km away')).toBeTruthy();
-    expect(screen.getByLabelText('About me: 178 cm, Wants kids')).toBeTruthy();
-    expect(screen.getByLabelText('Interests: Hiking')).toBeTruthy();
-    expect(screen.getByLabelText('What I look for: Kindness')).toBeTruthy();
-    expect(screen.getByLabelText('Languages: Dutch')).toBeTruthy();
+    expect(screen.getByLabelText('178 cm, Wants kids')).toBeTruthy();
+    expect(screen.getByLabelText('Hiking')).toBeTruthy();
+    expect(screen.getByLabelText('Kindness')).toBeTruthy();
+    expect(screen.getByLabelText('Dutch')).toBeTruthy();
     expect(screen.getByText('About me').props.accessibilityRole).toBe('header');
+  });
+
+  it('lets a 100-character job title wrap inside its pill', () => {
+    const job = 'Senior product designer at an international healthcare company in Amsterdam Zuid, NL';
+    renderStory({ details: { jobTitle: job.padEnd(100, 'x') } });
+    const pill = screen.getAllByTestId('detail-pill')[0];
+    expect(pill.props.style).toEqual(expect.objectContaining({ maxWidth: '100%' }));
+    const label = screen.getByText(job.padEnd(100, 'x'));
+    expect(label.props.style).toEqual(expect.arrayContaining([expect.objectContaining({ flexShrink: 1 })]));
   });
 
   it('renders no block and no header when the details are empty', () => {
