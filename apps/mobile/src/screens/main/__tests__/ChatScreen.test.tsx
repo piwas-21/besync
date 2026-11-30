@@ -42,13 +42,15 @@ import { recallConversation } from '../../../features/chat/conversationStore';
 
 const chatApi = jest.requireMock('../../../api/chat').chatApi as Record<string, jest.Mock>;
 const OLD = '2026-11-01T09:00:00.000Z';
+const QUIET = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
 const RECENT = new Date(Date.now() - 60 * 60 * 1000).toISOString();
 
 const list = [
   conversation('new'),
   talking('waiting', OLD, { yourTurn: true }),
   talking('theirs', RECENT),
-  talking('stale', OLD),
+  talking('stale', QUIET),
+  talking('ancient', OLD),
   talking('done', OLD, { closed: true, closedAt: OLD }),
 ];
 
@@ -99,6 +101,35 @@ describe('ChatScreen', () => {
     expect(screen.getByRole('button', { name: /^Person waiting\. Closed, read only/ })).toBeTruthy();
     expect(chatApi.getYourTurn).toHaveBeenCalledTimes(2);
     expect(recallConversation('waiting')?.closed).toBe(true);
+  });
+
+  it('tucks open chats quiet for 14+ days into a collapsed "Older chats (n)" group', async () => {
+    await renderList();
+    expect(screen.getByText('Older chats (1)')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Person ancient\./ })).toBeNull();
+    // owed replies and closed chats keep their place
+    expect(screen.getByRole('button', { name: /^Person waiting\. Your turn/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Person done\. Closed, read only/ })).toBeTruthy();
+    fireEvent.press(screen.getByTestId('older-chats-toggle'));
+    expect(screen.getByRole('button', { name: /^Person ancient\./ })).toBeTruthy();
+    fireEvent.press(screen.getByTestId('older-chats-toggle'));
+    expect(screen.queryByRole('button', { name: /^Person ancient\./ })).toBeNull();
+  });
+
+  it('searches by name on the phone, ignoring groups, with an empty-result line', async () => {
+    await renderList();
+    const field = screen.getByLabelText('Search chats');
+    fireEvent.changeText(field, 'PERSON anc');
+    expect(screen.getByRole('button', { name: /^Person ancient\./ })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^Person theirs\./ })).toBeNull();
+    expect(screen.queryByText(/^Older chats/)).toBeNull();
+
+    fireEvent.changeText(field, 'nobody');
+    expect(screen.getByText('No chats found')).toBeTruthy();
+    expect(screen.getByText('Nobody in your chats matches "nobody".')).toBeTruthy();
+
+    fireEvent.press(screen.getByRole('button', { name: 'Clear search' }));
+    expect(screen.getByText('Older chats (1)')).toBeTruthy();
   });
 
   it('shows an empty state and a retryable error', async () => {

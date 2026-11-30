@@ -1,8 +1,10 @@
 const mockGet = jest.fn();
 const mockPost = jest.fn();
+const mockPatch = jest.fn();
 jest.mock('../client', () => ({
   __esModule: true,
   default: {
+    patch: (...args: unknown[]) => mockPatch(...args),
     get: (...args: unknown[]) => mockGet(...args),
     post: (...args: unknown[]) => mockPost(...args),
   },
@@ -70,6 +72,22 @@ describe('chatApi your turn and close kindly', () => {
     mockPost.mockResolvedValue({ data: {} });
     await chatApi.closeConversation('c1');
     expect(mockPost).toHaveBeenCalledWith('/chat/conversations/c1/close', {});
+  });
+
+  it('asks for a voice upload slot with the duration only', async () => {
+    mockPost.mockResolvedValue({ data: { voiceKey: 'voice/u/chat/k.m4a', uploadUrl: 'https://s3', expiresIn: 300 } });
+    const slot = await chatApi.requestVoiceUpload('c1', 12);
+    expect(mockPost).toHaveBeenCalledWith('/chat/conversations/c1/voice-upload', { durationSec: 12 });
+    expect(slot.voiceKey).toBe('voice/u/chat/k.m4a');
+  });
+
+  it('reads and updates the chat settings', async () => {
+    mockGet.mockResolvedValue({ data: { readReceipts: true } });
+    expect(await chatApi.getSettings()).toEqual({ readReceipts: true });
+    expect(mockGet).toHaveBeenCalledWith('/chat/settings');
+    mockPatch.mockResolvedValue({ data: { readReceipts: false } });
+    expect(await chatApi.updateSettings({ readReceipts: false })).toEqual({ readReceipts: false });
+    expect(mockPatch).toHaveBeenCalledWith('/chat/settings', { readReceipts: false });
   });
 
   it('offers the three server close keys with English copy', () => {

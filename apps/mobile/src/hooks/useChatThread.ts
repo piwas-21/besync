@@ -10,6 +10,7 @@ import { useNavigation } from '@react-navigation/native';
 import type { Socket } from 'socket.io-client';
 import { chatApi, Message } from '../api';
 import type { ConversationClosedPayload } from '../api/chat';
+import { t } from '../i18n';
 import type { DatePlan } from '../api/datePlan';
 import {
   getChatSocket,
@@ -32,6 +33,14 @@ const TYPING_EXPIRE_MS = 5000;
 const REFUSAL_CODE = 'CONVERSATION_UNAVAILABLE';
 // A send into a conversation that was closed kindly: not an error, the thread turns read-only.
 const CLOSED_CODE = 'CONVERSATION_CLOSED';
+
+/** What `send_message` carries besides the conversation id (a voice message has no text). */
+interface SendFields {
+  content: string;
+  isVoiceNote?: boolean;
+  voiceKey?: string;
+  voiceDurationSec?: number;
+}
 // Goodbye system messages of "Close kindly". A closed conversation never reopens, so seeing one
 // in the history proves the state even when the live event was missed while offline.
 const CLOSE_SYSTEM_KEYS: ReadonlySet<string> = new Set([
@@ -588,12 +597,12 @@ export function useChatThread(
     };
   }, [navigation, stopWatching, resumeWatching]);
 
-  const sendMessage = useCallback(
-    async (content: string): Promise<boolean> => {
-      const text = content.trim();
+  /** Emits one message; `failure` is the neutral line when the server's refusal is not a known state. */
+  const deliver = useCallback(
+    async (fields: SendFields, failure?: string): Promise<boolean> => {
       const sock = socketRef.current;
       // A closed chat is read-only: nothing is sent (the server would refuse it anyway).
-      if (!text || blockedRef.current || closedRef.current) return false;
+      if (blockedRef.current || closedRef.current) return false;
       if (!sock?.connected || !joinedRef.current) {
         // No REST send endpoint exists, so sending requires the socket.
         setError("You're offline. Reconnecting...");
@@ -602,7 +611,7 @@ export function useChatThread(
       try {
         const ack = await emitWithAck(sock, WS_EVENTS.SEND_MESSAGE, {
           conversationId,
-          content: text,
+          ...fields,
         });
         if (ack.message) setMessages((prev) => mergeMessages(prev, [ack.message as Message]));
         setError(null);
@@ -613,13 +622,31 @@ export function useChatThread(
           setClosedLive(true);
           return false;
         }
-        const msg = errorMessage(err, 'Failed to send message');
-        if (isRefusal(err)) block(msg);
+        const msg = failure ?? errorMessage(err, 'Failed to send message');
+        if (isRefusal(err)) block(errorMessage(err, msg));
         else setError(msg);
         return false;
       }
     },
     [conversationId, block]
+  );
+
+  const sendMessage = useCallback(
+    async (content: string): Promise<boolean> => {
+      const text = content.trim();
+      return text ? deliver({ content: text }) : false;
+    },
+    [deliver]
+  );
+
+  /** Sends an uploaded voice message (the file is already in storage under `voiceKey`). */
+  const sendVoiceMessage = useCallback(
+    ({ voiceKey, durationSec }: { voiceKey: string; durationSec: number }): Promise<boolean> =>
+      deliver(
+        { content: '', isVoiceNote: true, voiceKey, voiceDurationSec: durationSec },
+        t('chat.voice.sendFailed')
+      ),
+    [deliver]
   );
 
   const notifyTyping = useCallback(
@@ -653,6 +680,7 @@ export function useChatThread(
     blockedReason,
     loadMore,
     sendMessage,
+    sendVoiceMessage,
     notifyTyping,
     clearError: () => setError(null),
   };

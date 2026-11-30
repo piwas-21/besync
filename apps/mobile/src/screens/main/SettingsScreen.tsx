@@ -13,6 +13,7 @@ import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { SettingRow } from '../../components/SettingRow';
 import { Text, useTheme } from '../../design';
+import { ReadReceiptsRow } from '../../features/chat/ReadReceiptsRow';
 import { PauseToggle } from '../../features/pause/PauseToggle';
 import { AccountSettings } from '../../features/settings/AccountSettings';
 import { NotificationSettings } from '../../features/settings/NotificationSettings';
@@ -39,6 +40,10 @@ export const SettingsScreen: React.FC = () => {
       </SettingsSection>
 
       <NotificationSettings />
+
+      <SettingsSection title={t('settings.section.chat')}>
+        <ReadReceiptsRow />
+      </SettingsSection>
 
       <SettingsSection title={t('settings.section.passes')}>
         <SettingRow
