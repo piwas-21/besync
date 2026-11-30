@@ -1,6 +1,6 @@
 import React from 'react';
 import { View } from 'react-native';
-import { Icon, Text, useTheme } from '../../../design';
+import { Icon, Text, useTheme, type IconName } from '../../../design';
 import { t } from '../../../i18n';
 import type { DetailChip, InterestChip } from './detailsModel';
 
@@ -28,7 +28,7 @@ function Pill({ label, icon, emoji }: { label: string; icon?: DetailChip['icon']
     >
       {icon ? (
         <View style={{ marginRight: space.xxs }}>
-          <Icon name={icon} size={14} color="textMuted" />
+          <Icon name={icon} size={16} color="textMuted" />
         </View>
       ) : null}
       {emoji ? (
@@ -45,6 +45,8 @@ function Pill({ label, icon, emoji }: { label: string; icon?: DetailChip['icon']
 
 interface SectionProps {
   title: string;
+  /** A small icon before the title. */
+  icon?: IconName;
   /** Shown between the header and the chips (the favorite interest). */
   lead?: React.ReactNode;
   /** Plain labels, in order: what a screen reader announces for the whole group. */
@@ -56,14 +58,21 @@ interface SectionProps {
  * A header plus one readable group of pills. The header is read first, so the group label is just
  * the items ("178 cm, Wants kids"), not the title again. Renders nothing without content.
  */
-function Section({ title, lead, labels, children }: SectionProps) {
+function Section({ title, icon, lead, labels, children }: SectionProps) {
   const { space } = useTheme();
   if (labels.length === 0) return null;
   return (
     <View style={{ marginBottom: space.lg }}>
-      <Text variant="label" color="textMuted" accessibilityRole="header" style={{ marginBottom: space.xs }}>
-        {title}
-      </Text>
+      <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: space.xs }}>
+        {icon ? (
+          <View style={{ marginRight: space.xxs }}>
+            <Icon name={icon} size={16} color="textMuted" />
+          </View>
+        ) : null}
+        <Text variant="label" color="textMuted" accessibilityRole="header">
+          {title}
+        </Text>
+      </View>
       <View accessible accessibilityLabel={labels.join(', ')}>
         {lead}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{children}</View>
@@ -176,9 +185,9 @@ export function InterestsSection({ interests, favorite }: InterestsProps) {
 }
 
 /** Qualities I value / causes I care about: emoji chips under a heading. */
-export function ChipSection({ title, items }: { title: string; items: readonly InterestChip[] }) {
+export function ChipSection({ title, icon, items }: { title: string; icon?: IconName; items: readonly InterestChip[] }) {
   return (
-    <Section title={title} labels={items.map((i) => i.label)}>
+    <Section title={title} icon={icon} labels={items.map((i) => i.label)}>
       {items.map((item) => (
         <Pill key={item.key} label={item.label} emoji={item.emoji} />
       ))}

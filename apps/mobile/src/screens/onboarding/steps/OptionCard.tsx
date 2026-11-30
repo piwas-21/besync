@@ -42,7 +42,7 @@ export function OptionCard({ label, description, selected, onPress }: Props) {
           </Text>
         ) : null}
       </View>
-      {selected ? <Icon name="checkCircle" size={22} color="onPrimarySoft" /> : null}
+      {selected ? <Icon name="checkCircle" size={24} color="onPrimarySoft" /> : null}
     </PressableScale>
   );
 }

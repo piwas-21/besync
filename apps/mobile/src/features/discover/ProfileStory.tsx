@@ -177,8 +177,8 @@ export function ProfileStory({
             </View>
           ) : null}
           <InterestsSection interests={view.interests} favorite={view.favoriteInterest} />
-          <ChipSection title={t('detailsView.values')} items={view.values} />
-          <ChipSection title={t('detailsView.causes')} items={view.causes} />
+          <ChipSection title={t('detailsView.values')} icon="values" items={view.values} />
+          <ChipSection title={t('detailsView.causes')} icon="causes" items={view.causes} />
           <FactsChips facts={facts} />
           <LocationCard lines={view.location} />
           {safety ? <ProfileEndActions name={name} onReport={safety.onReport} onBlock={safety.onBlock} /> : null}

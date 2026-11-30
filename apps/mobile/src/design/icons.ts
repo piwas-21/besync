@@ -58,7 +58,7 @@ import { MicrophoneIcon } from 'phosphor-react-native/src/icons/Microphone';
 import { MinusIcon } from 'phosphor-react-native/src/icons/Minus';
 import { MoonStarsIcon } from 'phosphor-react-native/src/icons/MoonStars';
 import { NavigationArrowIcon } from 'phosphor-react-native/src/icons/NavigationArrow';
-import { PaletteIcon } from 'phosphor-react-native/src/icons/Palette';
+import { PuzzlePieceIcon } from 'phosphor-react-native/src/icons/PuzzlePiece';
 import { PaperPlaneRightIcon } from 'phosphor-react-native/src/icons/PaperPlaneRight';
 import { PauseIcon } from 'phosphor-react-native/src/icons/Pause';
 import { PencilSimpleIcon } from 'phosphor-react-native/src/icons/PencilSimple';
@@ -124,7 +124,7 @@ export const ICONS = {
   age: CakeIcon,
   values: SparkleIcon,
   causes: HandHeartIcon,
-  interests: PaletteIcon,
+  interests: PuzzlePieceIcon,
   family: UsersIcon,
   // Navigation and actions
   discover: CompassIcon,

@@ -33,7 +33,7 @@ function HeaderAction({ icon, label, onPress, expanded }: { icon: 'chevronLeft' 
       onPress={onPress}
       style={styles.action}
     >
-      <Icon name={icon} size={22} />
+      <Icon name={icon} size={24} />
     </PressableScale>
   );
 }

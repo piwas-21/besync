@@ -34,7 +34,7 @@ export function ChecklistRow({ item, onPress }: Props) {
       }}
     >
       <View style={{ width: space.xl, alignItems: 'center', marginRight: space.sm }}>
-        <Icon name={item.done ? 'checkCircle' : 'circle'} size={22} color={item.done ? 'trust' : 'textMuted'} />
+        <Icon name={item.done ? 'checkCircle' : 'circle'} size={24} color={item.done ? 'trust' : 'textMuted'} />
       </View>
       <View style={{ flex: 1 }}>
         <Text variant="body">{label}</Text>

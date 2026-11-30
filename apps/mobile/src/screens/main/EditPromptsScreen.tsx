@@ -204,7 +204,7 @@ export const EditPromptsScreen: React.FC = () => {
                   <Text variant="body" style={styles.promptOptionText}>
                     {prompt.text}
                   </Text>
-                  <Icon name="plus" size={22} color="primary" />
+                  <Icon name="plus" size={24} color="primary" />
                 </TouchableOpacity>
               ))}
           </View>
@@ -306,7 +306,7 @@ export const EditPromptsScreen: React.FC = () => {
                   style={styles.slotAction}
                   onPress={() => handleSlotPress(slot)}
                 >
-                  <Icon name="edit" size={18} />
+                  <Icon name="edit" size={20} />
                 </TouchableOpacity>
                 <TouchableOpacity
                   accessibilityRole="button"
@@ -314,7 +314,7 @@ export const EditPromptsScreen: React.FC = () => {
                   style={styles.slotAction}
                   onPress={() => handleRemove(slot)}
                 >
-                  <Icon name="close" size={18} color="danger" />
+                  <Icon name="close" size={20} color="danger" />
                 </TouchableOpacity>
               </View>
             </View>
@@ -328,7 +328,7 @@ export const EditPromptsScreen: React.FC = () => {
             style={styles.emptySlot}
             onPress={() => handleSlotPress(slot)}
           >
-            <Icon name="plus" size={28} color="primary" />
+            <Icon name="plus" size={24} color="primary" />
             <Text variant="body" color="textSecondary">
               {t('prompts.add')}
             </Text>

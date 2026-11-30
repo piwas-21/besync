@@ -66,7 +66,7 @@ export function BioEditor({ visible, initial, onSave, onSaved, onClose }: Props)
             onPress={requestClose}
             style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
           >
-            <Icon name="close" size={22} />
+            <Icon name="close" size={24} />
           </PressableScale>
           <Text variant="headline" accessibilityRole="header">
             {t('editProfile.row.bio')}

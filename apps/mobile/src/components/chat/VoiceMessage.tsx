@@ -38,7 +38,7 @@ export function VoiceMessage({ message, isMine }: Props) {
   if (!message.voiceUrl) {
     return (
       <View style={styles.row}>
-        <Icon name="microphone" size={18} color={ink} />
+        <Icon name="microphone" size={20} color={ink} />
         <Text variant="body" color={ink} style={styles.label}>
           {t('chat.voice.label')}
         </Text>
@@ -86,7 +86,7 @@ function VoiceRow({ ink, playing, fraction, total, shown, onToggle }: RowProps) 
         onPress={onToggle}
         style={styles.play}
       >
-        <Icon name={playing ? 'pause' : 'play'} size={22} color={ink} />
+        <Icon name={playing ? 'pause' : 'play'} size={24} color={ink} />
       </PressableScale>
       <View style={[styles.track, { backgroundColor: colors.borderStrong, borderRadius: radius.full, marginHorizontal: space.xs }]}>
         <View style={[styles.fill, { width: `${fraction * 100}%`, backgroundColor: colors[ink], borderRadius: radius.full }]} />

@@ -10,34 +10,37 @@ import type { IconProps } from 'phosphor-react-native';
  */
 
 const BASE_X = 128;
-const BASE_Y = 172;
+const BASE_Y = 188;
+/** Each leaflet starts this far out from the base point, so the seven do not pile up into a blob there. */
+const OFFSET = 28;
 const STROKE = 16;
 
 /** Pointed leaflet from the base point straight up: a lens of the given length and half width. */
 const leaflet = (length: number, halfWidth: number): string => {
+  const c = halfWidth * 1.1;
   const y1 = -length * 0.3;
   const y2 = -length * 0.72;
-  return `M0 0C${halfWidth} ${y1} ${halfWidth} ${y2} 0 ${-length}C${-halfWidth} ${y2} ${-halfWidth} ${y1} 0 0Z`;
+  return `M0 0C${c} ${y1} ${c} ${y2} 0 ${-length}C${-c} ${y2} ${-c} ${y1} 0 0Z`;
 };
 
 /** [rotation in degrees, length, half width]: one centre leaflet and three pairs that shorten outward. */
 const LEAFLETS: ReadonlyArray<readonly [number, number, number]> = [
-  [0, 112, 17],
-  [-36, 96, 15],
-  [36, 96, 15],
-  [-68, 74, 13],
-  [68, 74, 13],
-  [-96, 46, 11],
-  [96, 46, 11],
+  [0, 104, 30],
+  [-38, 90, 26],
+  [38, 90, 26],
+  [-72, 68, 22],
+  [72, 68, 22],
+  [-102, 42, 16],
+  [102, 42, 16],
 ];
 
 const LEAF_PATH = LEAFLETS.map(([, length, halfWidth]) => leaflet(length, halfWidth));
 
-const STEM = `M${BASE_X} ${BASE_Y}V228`;
+const STEM = `M${BASE_X} ${BASE_Y - 4}V${BASE_Y + 46}`;
 
 function leaflets(paint: { fill: string; fillOpacity?: number; stroke?: string }) {
   return LEAFLETS.map(([angle], i) => (
-    <G key={angle} transform={`translate(${BASE_X} ${BASE_Y}) rotate(${angle})`}>
+    <G key={angle} transform={`translate(${BASE_X} ${BASE_Y}) rotate(${angle}) translate(0 ${-OFFSET})`}>
       <Path
         d={LEAF_PATH[i]}
         fill={paint.fill}

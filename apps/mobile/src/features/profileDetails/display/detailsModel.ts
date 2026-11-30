@@ -71,8 +71,8 @@ const LIFESTYLE_ENUMS: readonly EnumChipSpec[] = [
   ['cannabis', 'cannabis', false],
   ['kidsHas', 'kids', false],
   ['kidsWants', 'familyPlans', false],
-  ['religion', null, true],
-  ['politics', null, true],
+  ['religion', 'religion', true],
+  ['politics', 'politics', true],
 ];
 
 function enumChip(details: PublicProfileDetails, [field, icon, prefix]: EnumChipSpec): DetailChip[] {

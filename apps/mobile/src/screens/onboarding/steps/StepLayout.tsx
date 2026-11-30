@@ -33,7 +33,7 @@ export function StepLayout({ icon, title, hint, children, actions }: LayoutProps
               { backgroundColor: colors.primarySoft, borderRadius: radius.full, padding: space.md, marginBottom: space.md },
             ]}
           >
-            <Icon name={icon} size={28} color="onPrimarySoft" />
+            <Icon name={icon} size={24} color="onPrimarySoft" />
           </View>
           <Text variant="title1" accessibilityRole="header" style={styles.center}>
             {title}

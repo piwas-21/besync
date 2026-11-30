@@ -53,7 +53,7 @@ export function LikeRow({ like, likedWhat, busy, onLikeBack, onPass, onOpenProfi
               { width: AVATAR, height: AVATAR, borderRadius: radius.full, backgroundColor: colors.primarySoft },
             ]}
           >
-            <Icon name="profile" size={28} color="onPrimarySoft" />
+            <Icon name="profile" size={24} color="onPrimarySoft" />
           </View>
         )}
         <View style={styles.flex}>

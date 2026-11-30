@@ -37,7 +37,7 @@ function Cell({ value }: { value: BenefitValue }) {
   }
   return (
     <View style={styles.cell}>
-      <Icon name={value ? 'check' : 'minus'} size={18} color={value ? 'trust' : 'textSecondary'} />
+      <Icon name={value ? 'check' : 'minus'} size={20} color={value ? 'trust' : 'textSecondary'} />
     </View>
   );
 }
@@ -100,7 +100,7 @@ export function BenefitsTable() {
             onPress={() => show(row)}
             style={styles.info}
           >
-            <Icon name="info" size={18} color="textSecondary" />
+            <Icon name="info" size={20} color="textSecondary" />
           </PressableScale>
         </View>
       ))}

@@ -61,7 +61,7 @@ export function PromptCoachHint({ answer }: Props) {
         },
       ]}
     >
-      <Icon name={ICONS[tip.kind]} size={18} color={good ? 'onTrustSoft' : 'textSecondary'} />
+      <Icon name={ICONS[tip.kind]} size={20} color={good ? 'onTrustSoft' : 'textSecondary'} />
       <Text variant="callout" color={good ? 'onTrustSoft' : 'textSecondary'} style={styles.text}>
         {message}
       </Text>

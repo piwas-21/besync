@@ -45,7 +45,7 @@ function FilterIconButton({
       onPress={onPress}
       style={{ width: minTouchTarget, height: minTouchTarget, alignItems: 'center', justifyContent: 'center' }}
     >
-      <Icon name="filters" size={22} />
+      <Icon name="filters" size={24} />
       {count > 0 ? (
         <View
           testID="discover-filter-count"

@@ -26,7 +26,7 @@ export const IntentionStep: React.FC<StepProps> = ({ data, onNext, onBack }) => 
 
   return (
     <StepLayout
-      icon="discover"
+      icon="intention"
       title={t('onboarding.intention.title')}
       hint={t('onboarding.intention.hint')}
       actions={<StepActions onContinue={handleContinue} continueDisabled={!selected} onBack={onBack} />}

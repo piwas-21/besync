@@ -31,7 +31,7 @@ export function ProfileEntryRow({ icon, label, hint, onPress }: Props) {
       }}
     >
       <View style={{ width: space.xl, alignItems: 'center', marginRight: space.sm }}>
-        <Icon name={icon} size={22} color="primary" />
+        <Icon name={icon} size={24} color="primary" />
       </View>
       <View style={{ flex: 1 }}>
         <Text variant="body">{label}</Text>

@@ -23,7 +23,7 @@ export function HelpSearchField({ value, onChange }: Props) {
         },
       ]}
     >
-      <Icon name="search" size={18} color="textMuted" />
+      <Icon name="search" size={20} color="textMuted" />
       <TextInput
         accessibilityLabel={t('help.search.placeholder')}
         style={[styles.input, { color: colors.text, fontSize: type.body.fontSize, marginLeft: space.xs }]}
@@ -43,7 +43,7 @@ export function HelpSearchField({ value, onChange }: Props) {
           onPress={() => onChange('')}
           style={styles.clear}
         >
-          <Icon name="close" size={18} color="textMuted" />
+          <Icon name="close" size={20} color="textMuted" />
         </PressableScale>
       ) : null}
     </View>

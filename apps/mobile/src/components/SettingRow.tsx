@@ -5,7 +5,7 @@ import { Icon, PressableScale, Text, minTouchTarget, useTheme, type IconName } f
 
 export interface SettingRowProps {
   label: string;
-  /** A Feather icon name. */
+  /** A semantic icon key from design/icons. */
   icon: IconName;
   onPress?: () => void;
   value?: boolean;
