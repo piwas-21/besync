@@ -138,6 +138,7 @@ export class DiscoveryService {
     const checked = needsInMemoryCheck(resolved.filters);
     const take = checked ? FILTERED_FETCH_SIZE : DISCOVERY_PAGE_SIZE;
     const matched: DiscoveryProfile[] = [];
+    const seenIds = new Set<string>();
     for (let batch = 0; batch < (checked ? MAX_FILTER_BATCHES : 1); batch++) {
       const rows = await this.prisma.profile.findMany({
         where,
@@ -147,9 +148,13 @@ export class DiscoveryService {
         orderBy: [
           { karmaScore: 'desc' }, // Higher karma = more visibility
           { createdAt: 'desc' },
+          { userId: 'asc' }, // Unique tie-breaker: skip-based batches stay stable
         ],
       });
       for (const p of rows) {
+        // A karma change between batches can still move a row into a later batch
+        if (seenIds.has(p.userId)) continue;
+        seenIds.add(p.userId);
         if (matchesPublicFilters(p, resolved.filters, viewerPosition)) {
           matched.push(toDiscoveryProfile(p, viewerPosition));
         }

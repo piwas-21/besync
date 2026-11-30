@@ -175,6 +175,25 @@ describe('DiscoveryService.getDiscoveryFeed filters (T-118)', () => {
       ]);
     });
 
+    it('orders batches by a unique tie-breaker and never returns a profile twice', async () => {
+      const firstBatch = [
+        at('dup', 52.0),
+        ...Array.from({ length: 29 }, (_, i) => at(`far${i}`, 53.0)),
+      ];
+      mockPrisma.profile.findMany
+        .mockResolvedValueOnce(firstBatch)
+        .mockResolvedValueOnce([at('dup', 52.0), at('other', 52.0)]);
+
+      const result = await feed({ maxDistanceKm: 5 });
+
+      expect(result.profiles.map((p) => p.id)).toEqual(['dup', 'other']);
+      expect(mockPrisma.profile.findMany.mock.calls[0][0].orderBy).toEqual([
+        { karmaScore: 'desc' },
+        { createdAt: 'desc' },
+        { userId: 'asc' },
+      ]);
+    });
+
     it('stops after 3 batches and after a short batch', async () => {
       mockPrisma.profile.findMany.mockResolvedValue(
         Array.from({ length: 30 }, (_, i) => at(`far${i}`, 53.0))
