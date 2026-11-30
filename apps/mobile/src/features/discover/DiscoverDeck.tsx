@@ -91,6 +91,9 @@ export function DiscoverDeck() {
   const signalHint = useFirstUseHint('signal', userId);
   const signalHintVisible = signalHint.visible;
   useEffect(() => {
+    setSignalLimit(undefined);
+  }, [userId]);
+  useEffect(() => {
     if (!signalHintVisible) return undefined;
     let active = true;
     syncSignalApi
@@ -100,7 +103,7 @@ export function DiscoverDeck() {
     return () => {
       active = false;
     };
-  }, [signalHintVisible]);
+  }, [signalHintVisible, userId]);
 
   // The filters in effect: the server's answer (Vault merged in) over the person's own overrides.
   const filterView = useMemo(
@@ -210,7 +213,11 @@ export function DiscoverDeck() {
     if (mounted.current) setUndoBusy(false);
     if (outcome.kind === 'restored') setUndoOffer(null);
     else if (outcome.kind === 'unavailable') toast.show({ message: t('discover.undo.gone') });
-    else if (outcome.kind === 'failed') toast.show({ message: t('discover.undo.failed'), tone: 'error' });
+    else if (outcome.kind === 'failed') {
+      toast.show({ message: t('discover.undo.failed'), tone: 'error' });
+      // Keep the Undo button for a fresh five seconds so the person can try again.
+      setUndoOffer((previous) => (previous ? { ...previous, seq: ++undoSeq.current } : previous));
+    }
   }, [undo, toast]);
 
   const undoToast =
@@ -223,11 +230,12 @@ export function DiscoverDeck() {
           busy: undoBusy,
         }
       : null;
-  const todayLabel = deck.todayPosition > 0
-    ? t('discover.deck.today', { position: deck.todayPosition, total: deck.dailyLimit })
+  const hasAllowance = deck.dailyLimit > 0;
+  const todayLabel = hasAllowance
+    ? t('discover.deck.today', { remaining: deck.remainingPicks, total: deck.dailyLimit })
     : t('discover.deck.todayOnly');
-  const topTip = todayTip.visible && deck.todayPosition > 0
-    ? { text: t('discover.deck.todayTip'), dismissLabel: t('discover.hint.dismiss'), onDismiss: todayTip.dismiss }
+  const topTip = todayTip.visible && hasAllowance
+    ? { text: t('discover.deck.todayTip', { total: deck.dailyLimit }), dismissLabel: t('discover.hint.dismiss'), onDismiss: todayTip.dismiss }
     : null;
   const signalHintBar =
     signalHint.visible && signalLimit !== undefined

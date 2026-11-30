@@ -1,6 +1,6 @@
 import React from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { DiscoverDeck, feed, mockLike, mockUndoAvailable, mockUndoPass, mockGetFeed, mockPass } from './deckHarness';
+import { DiscoverDeck, feed, mockLike, mockUndoPass, mockGetFeed, mockPass } from './deckHarness';
 import { ToastProvider } from '../../../design';
 import { feedProfile } from './fixtures';
 

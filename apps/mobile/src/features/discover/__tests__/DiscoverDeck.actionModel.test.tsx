@@ -21,8 +21,9 @@ jest.mock('../../../utils/storage', () => ({
   },
 }));
 
-import { DiscoverDeck, feed, mockBlockUser, mockGetFeed, mockUndoPass, mockUndoAvailable } from './deckHarness';
+import { DiscoverDeck, feed, mockBlockUser, mockGetFeed, mockUndoPass } from './deckHarness';
 import { ToastProvider } from '../../../design';
+import { feedProfile } from './fixtures';
 import { syncSignalApi } from '../../../api/syncSignal';
 import { hintStorageKey } from '../useFirstUseHint';
 import { UNDO_WINDOW_MS, UndoPassToast } from '../UndoPassToast';
@@ -146,7 +147,6 @@ describe('undo toast', () => {
   });
 
   it('takes the pass back from the toast and clears it', async () => {
-    mockUndoAvailable.mockResolvedValue(false);
     mockUndoPass.mockResolvedValue({ id: '1', displayName: 'Person 1', age: 30, gender: null, bio: null, datingMode: 'LONG_TERM', photos: [], karmaScore: 0, badges: [] });
     await renderDeck();
     fireEvent.press(screen.getByRole('button', { name: 'Not for me' }));
@@ -154,6 +154,28 @@ describe('undo toast', () => {
       fireEvent.press(screen.getByRole('button', { name: 'Undo last pass' }));
     });
     expect(mockUndoPass).toHaveBeenCalledTimes(1);
+    expect(toast()).toBeNull();
+  });
+
+  it('keeps the Undo button for another five seconds when an undo fails, so it can be retried', async () => {
+    mockUndoPass.mockRejectedValueOnce(new Error('offline'));
+    await renderDeck();
+    fireEvent.press(screen.getByRole('button', { name: 'Not for me' }));
+    jest.useFakeTimers();
+    act(() => {
+      jest.advanceTimersByTime(4000);
+    });
+    await act(async () => {
+      fireEvent.press(screen.getByRole('button', { name: 'Undo last pass' }));
+    });
+    expect(await screen.findByText("Couldn't undo, try again")).toBeTruthy();
+    act(() => {
+      jest.advanceTimersByTime(4000);
+    });
+    expect(screen.getByRole('button', { name: 'Undo last pass' })).toBeTruthy();
+    act(() => {
+      jest.advanceTimersByTime(1000);
+    });
     expect(toast()).toBeNull();
   });
 
@@ -170,26 +192,46 @@ describe('undo toast', () => {
 });
 
 describe('Today counter', () => {
-  it('counts the real allowance: 10 a day with 7 picks left shows 4 of 10 at the first card', async () => {
+  it('shows the likes left out of the real allowance, never the number of loaded profiles', async () => {
+    mockGetFeed.mockResolvedValue({ ...feed(['1', '2', '3'], 7), dailyLimit: 10 });
+    await renderDeck();
+    expect(screen.getByText('Today · 7 of 10 likes left')).toBeTruthy();
+  });
+
+  it('shows the Premium allowance', async () => {
+    mockGetFeed.mockResolvedValue({ ...feed(['1', '2'], 25), dailyLimit: 25 });
+    await renderDeck();
+    expect(screen.getByText('Today · 25 of 25 likes left')).toBeTruthy();
+  });
+
+  it('does not change when you pass (passing is free)', async () => {
+    mockGetFeed.mockResolvedValue({ ...feed(['1', '2', '3'], 7), dailyLimit: 10 });
+    await renderDeck();
+    fireEvent.press(screen.getByRole('button', { name: 'Not for me' }));
+    await screen.findByLabelText('Person 2 photo 1');
+    expect(screen.getByText('Today · 7 of 10 likes left')).toBeTruthy();
+  });
+
+  it('goes down by one when a like is sent', async () => {
     mockGetFeed.mockResolvedValue({ ...feed(['1', '2'], 7), dailyLimit: 10 });
     await renderDeck();
-    expect(screen.getByText('Today · 4 of 10')).toBeTruthy();
-    fireEvent.press(screen.getByRole('button', { name: 'Not for me' }));
-    expect(await screen.findByText('Today · 5 of 10')).toBeTruthy();
+    fireEvent.press(screen.getByRole('button', { name: 'Like Person 1' }));
+    await act(async () => {
+      fireEvent.press(await screen.findByRole('button', { name: 'Send' }));
+    });
+    expect(await screen.findByText('Today · 6 of 10 likes left')).toBeTruthy();
   });
 
-  it('shows the Premium allowance, never the number of loaded profiles', async () => {
-    mockGetFeed.mockResolvedValue({ ...feed(['1', '2', '3'], 25), dailyLimit: 25 });
+  it('is unchanged by taking a pass back', async () => {
+    mockGetFeed.mockResolvedValue({ ...feed(['1', '2'], 7), dailyLimit: 10 });
+    mockUndoPass.mockResolvedValue(feedProfile('1'));
     await renderDeck();
-    expect(screen.getByText('Today · 1 of 25')).toBeTruthy();
-  });
-
-  it('never goes past the allowance', async () => {
-    mockGetFeed.mockResolvedValue({ ...feed(['1', '2'], 1), dailyLimit: 10 });
-    await renderDeck();
-    expect(screen.getByText('Today · 10 of 10')).toBeTruthy();
     fireEvent.press(screen.getByRole('button', { name: 'Not for me' }));
-    expect(await screen.findByText('Today · 10 of 10')).toBeTruthy();
+    await act(async () => {
+      fireEvent.press(screen.getByRole('button', { name: 'Undo last pass' }));
+    });
+    expect(await screen.findByLabelText('Person 1 photo 1')).toBeTruthy();
+    expect(screen.getByText('Today · 7 of 10 likes left')).toBeTruthy();
   });
 
   it('falls back to a plain "Today" when the allowance is unknown', async () => {
@@ -249,11 +291,11 @@ describe('first-use lines', () => {
   it('explains the counter once, and a pass counts as having read it', async () => {
     mockStore.delete(hintStorageKey('today', 'me'));
     await renderDeck();
-    expect(screen.getByText('Your picks for today. New people tomorrow.')).toBeTruthy();
+    expect(screen.getByText('You can like 10 people a day. Passing is free, and new people arrive tomorrow.')).toBeTruthy();
     await act(async () => {
       fireEvent.press(screen.getByRole('button', { name: 'Not for me' }));
     });
-    expect(screen.queryByText('Your picks for today. New people tomorrow.')).toBeNull();
+    expect(screen.queryByText('You can like 10 people a day. Passing is free, and new people arrive tomorrow.')).toBeNull();
     expect(mockStore.get(hintStorageKey('today', 'me'))).toBe('1');
   });
 

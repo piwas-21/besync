@@ -9,7 +9,7 @@ export const safety: Translations<typeof en> = {
   'safety.block.failed': 'Blokkeren is niet gelukt. Probeer het opnieuw.',
   'safety.unknownUser': 'Deze gebruiker kon niet worden herkend. Probeer het later opnieuw.',
   'safety.sheet.intro':
-    'Melden geeft dit profiel door aan onze moderators en verbergt het voor jou. Blokkeren beëindigt ook elke chat met diegene.', // NL: owner check
+    'Melden geeft dit profiel door aan onze moderators. Melden of blokkeren verbergt diegene voor jou en beëindigt elke chat met diegene.', // NL: owner check
   'safety.sheet.report': 'Melden',
   'safety.sheet.reportLabel': '{name} melden',
   'safety.sheet.block': 'Blokkeren',

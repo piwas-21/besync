@@ -31,8 +31,6 @@ interface DeckState {
   seen: number;
   remainingPicks: number;
   dailyLimit: number;
-  /** Picks left when this feed loaded: what was already spent today before the first card. */
-  picksAtLoad: number;
   /** The filters the server applied (T-118); undefined on an older server. */
   filters?: FeedFiltersView;
   /**
@@ -64,7 +62,6 @@ const initialState: DeckState = {
   seen: 0,
   remainingPicks: 0,
   dailyLimit: 0,
-  picksAtLoad: 0,
   restoredId: null,
 };
 
@@ -81,7 +78,6 @@ function reducer(state: DeckState, action: DeckAction): DeckState {
         seen: 0,
         remainingPicks: action.remainingPicks,
         dailyLimit: action.dailyLimit,
-        picksAtLoad: action.remainingPicks,
         filters: action.filters,
         restoredId: null,
       };
@@ -147,8 +143,6 @@ export function useDiscoverDeck({ filters, ready = true }: DeckOptions = {}) {
   /** The in-flight pass call: an undo waits for it so the server has the pass first. */
   const pendingPass = useRef<Promise<unknown>>(Promise.resolve());
   const undoing = useRef(false);
-  /** Set once this session passes or likes: the server's answer on load must not overwrite it. */
-  const touched = useRef(false);
 
   useEffect(() => {
     mounted.current = true;
@@ -188,16 +182,6 @@ export function useDiscoverDeck({ filters, ready = true }: DeckOptions = {}) {
     if (ready) void load();
   }, [load, ready]);
 
-  // After an app restart the server still holds the last pass: ask once. Any failure means "no".
-  useEffect(() => {
-    Promise.resolve()
-      .then(() => discoveryApi.getUndoAvailability())
-      .then((available) => {
-        if (mounted.current && !touched.current && available) setCanUndo(true);
-      })
-      .catch(() => undefined);
-  }, []);
-
   const fetchDetail = useCallback((id: string) => {
     if (requested.current.has(id)) return;
     requested.current.add(id);
@@ -231,12 +215,9 @@ export function useDiscoverDeck({ filters, ready = true }: DeckOptions = {}) {
     () =>
       subscribeUserBlocked((id) => {
         removeProfile(id);
-        // A blocked or reported person can never come back, so there is nothing left to undo. After an
-        // app restart the passed person is unknown: the server may refuse that undo too, so the button
-        // goes away rather than offering a step that fails.
+        // A blocked or reported person can never come back, so there is nothing left to undo.
         if (lastPassedId.current === null || lastPassedId.current === id) {
           lastPassedId.current = null;
-          touched.current = true;
           setCanUndo(false);
         }
       }),
@@ -251,7 +232,6 @@ export function useDiscoverDeck({ filters, ready = true }: DeckOptions = {}) {
 
   const pass = useCallback((profile: DiscoveryProfile) => {
     dispatch({ type: 'advance', id: profile.id, spentPick: false });
-    touched.current = true;
     lastPassedId.current = profile.id;
     setCanUndo(true);
     pendingPass.current = discoveryApi.pass(profile.id).catch(() => undefined);
@@ -290,8 +270,7 @@ export function useDiscoverDeck({ filters, ready = true }: DeckOptions = {}) {
         if (mounted.current) setMatchName(profile.displayName);
       }
       // A like ends the undoable pass (the server clears it too).
-      touched.current = true;
-      lastPassedId.current = null;
+        lastPassedId.current = null;
       if (mounted.current) {
         setCanUndo(false);
         dispatch({ type: 'advance', id: profile.id, spentPick: true });
@@ -316,15 +295,6 @@ export function useDiscoverDeck({ filters, ready = true }: DeckOptions = {}) {
     current,
     detail: currentDetail && currentDetail !== 'failed' ? currentDetail : null,
     detailLoading: !!currentId && currentDetail === undefined,
-    /**
-     * "Today · {todayPosition} of {dailyLimit}": what the day already took before this feed
-     * (dailyLimit - picksAtLoad) plus the cards seen in it plus the one on screen. 0 when the
-     * allowance is unknown. Capped at the allowance (passes are free, so a long browse can pass it).
-     */
-    todayPosition:
-      state.dailyLimit > 0
-        ? Math.min(state.dailyLimit, Math.max(0, state.dailyLimit - state.picksAtLoad) + state.seen + 1)
-        : 0,
     remainingPicks: state.remainingPicks,
     dailyLimit: state.dailyLimit,
     feedFilters: state.filters,

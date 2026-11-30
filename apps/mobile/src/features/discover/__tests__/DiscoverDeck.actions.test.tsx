@@ -27,7 +27,7 @@ describe('pass and Sync Signal', () => {
     fireEvent.press(screen.getByRole('button', { name: 'Not for me' }));
     expect(mockPass).toHaveBeenCalledWith('1');
     expect(await screen.findByLabelText('Person 2 photo 1')).toBeTruthy();
-    expect(screen.getByText('Today · 4 of 10')).toBeTruthy();
+    expect(screen.getByText('Today · 8 of 10 likes left')).toBeTruthy();
   });
 
   it('opens the Sync Signal sheet from the primary button and drops the profile after sending', async () => {
@@ -88,7 +88,7 @@ describe('Sync Signal while your profile is paused', () => {
     expect(screen.queryByText("You've already sent a Sync Signal to this person.")).toBeNull();
     expect(screen.queryByTestId('sync-signal-sheet')).toBeNull();
     expect(screen.getByLabelText('Person 1 photo 1')).toBeTruthy();
-    expect(screen.getByText('Today · 3 of 10')).toBeTruthy();
+    expect(screen.getByText('Today · 8 of 10 likes left')).toBeTruthy();
   });
 
   it('Resume calls the profile pause API with false and clears the notice', async () => {

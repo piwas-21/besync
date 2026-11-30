@@ -13,7 +13,6 @@ export const mockGetFeed = jest.fn();
 export const mockLike = jest.fn();
 export const mockPass = jest.fn();
 export const mockUndoPass = jest.fn();
-export const mockUndoAvailable = jest.fn();
 export const mockGetProfile = jest.fn();
 export const mockGetMyProfile = jest.fn();
 export const mockBlockUser = jest.fn();
@@ -48,7 +47,6 @@ jest.mock('../../../api/discover', () => ({
     like: (...a: unknown[]) => mockLike(...a),
     pass: (...a: unknown[]) => mockPass(...a),
     undoPass: (...a: unknown[]) => mockUndoPass(...a),
-    getUndoAvailability: (...a: unknown[]) => mockUndoAvailable(...a),
   },
   NOTHING_TO_UNDO: 'NOTHING_TO_UNDO',
   UNDO_UNAVAILABLE: 'UNDO_UNAVAILABLE',
@@ -122,7 +120,6 @@ beforeEach(() => {
   mockGetMyProfile.mockResolvedValue({ datingMode: 'LONG_TERM', prompts: [{ prompt: { id: 'q-a' } }] });
   mockLike.mockResolvedValue({ success: true, isMatch: false });
   mockPass.mockResolvedValue({ success: true });
-  mockUndoAvailable.mockResolvedValue(false);
   mockUseSubscription.mockReturnValue({ isPremium: false, status: { isFrozen: false } });
   mockPauseGet.mockResolvedValue({ paused: false, pausedAt: null });
   mockPauseSet.mockImplementation((paused: boolean) =>
