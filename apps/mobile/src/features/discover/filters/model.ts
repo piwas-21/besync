@@ -1,4 +1,5 @@
 import type { FeedFiltersView, FilterSource } from '../../../api/discover';
+import type { VaultHint } from './vaultHint';
 import {
   AGE_MAX,
   AGE_MIN,
@@ -62,10 +63,31 @@ export const isFromVault = (view: FilterView, key: string): boolean =>
  * the override is dropped, unless the Vault has a value that must be overridden (lists send ANY,
  * ages and distance send the full range).
  */
-/** Lists the Vault can also fill: clearing them must say ANY, or the Vault value would return. */
+/**
+ * Lists the Vault can also fill (see `mustSayAny`).
+ */
 const VAULT_LISTS: readonly string[] = ['intentions', 'smoking'];
 
-export function draftToOverrides(previous: FilterOverrides, view: FilterView, draft: FilterDraft): FilterOverrides {
+/**
+ * The server keeps no state: an omitted list falls back to the Vault, only ANY switches it off. So a
+ * cleared list says ANY when the Vault is in effect, when the real Vault has a value for it, or when
+ * that is unknown (null: safe, the person asked for no filter). Otherwise the override is dropped.
+ */
+function mustSayAny(key: string, view: FilterView, vault: VaultHint | null): boolean {
+  if (!VAULT_LISTS.includes(key)) return false;
+  return isFromVault(view, key) || vault === null || vault[key as keyof VaultHint];
+}
+
+/** True when the draft empties a list the Vault can also fill (the apply then needs the Vault state). */
+export const clearsVaultList = (view: FilterView, draft: FilterDraft): boolean =>
+  (['intentions', 'smoking'] as const).some((key) => draft[key].length === 0 && view.draft[key].length > 0);
+
+export function draftToOverrides(
+  previous: FilterOverrides,
+  view: FilterView,
+  draft: FilterDraft,
+  vault: VaultHint | null = null,
+): FilterOverrides {
   const next: Record<string, unknown> = { ...previous };
   const scalars = [
     ['minAge', AGE_MIN],
@@ -81,7 +103,7 @@ export function draftToOverrides(previous: FilterOverrides, view: FilterView, dr
   for (const key of LIST_KEYS) {
     if (sameSet(draft[key], view.draft[key])) continue;
     if (draft[key].length > 0) next[key] = [...draft[key]];
-    else if (VAULT_LISTS.includes(key)) next[key] = [ANY];
+    else if (mustSayAny(key, view, vault)) next[key] = [ANY];
     else delete next[key];
   }
   return next as FilterOverrides;

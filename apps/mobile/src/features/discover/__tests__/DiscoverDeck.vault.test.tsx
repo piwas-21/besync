@@ -1,0 +1,117 @@
+import React from 'react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+
+jest.mock('@react-native-community/slider', () => {
+  const { View } = jest.requireActual('react-native');
+  return { __esModule: true, default: View };
+});
+jest.mock('../../profileDetails/useProfileOptions', () => ({
+  useProfileOptions: () => jest.requireActual('../../profileDetails/bundledOptions').BUNDLED_PROFILE_OPTIONS,
+}));
+const mockStore = new Map<string, string>();
+jest.mock('../../../utils/storage', () => ({
+  storage: {
+    getItem: jest.fn(async (key: string) => mockStore.get(key) ?? null),
+    setItem: jest.fn(async (key: string, value: string) => {
+      mockStore.set(key, value);
+    }),
+    deleteItem: jest.fn(async (key: string) => {
+      mockStore.delete(key);
+    }),
+  },
+}));
+const mockGetVault = jest.fn();
+jest.mock('../../../api/vault', () => ({ vaultApi: { getVault: (...a: unknown[]) => mockGetVault(...a) } }));
+
+import { DiscoverDeck, feed, mockGetFeed } from './deckHarness';
+import { ToastProvider } from '../../../design';
+import { filtersKeyFor } from '../filters/storage';
+
+const renderDeck = async () => {
+  render(
+    <ToastProvider>
+      <DiscoverDeck />
+    </ToastProvider>,
+  );
+  await screen.findByTestId('profile-story');
+};
+
+/** A deck with the person's own "Non-smoker" filter in effect (source: query). */
+const withOwnSmokingFilter = async () => {
+  mockStore.set(filtersKeyFor('me'), JSON.stringify({ smoking: ['NEVER'] }));
+  mockGetFeed.mockResolvedValue({
+    ...feed(['1', '2']),
+    filters: { smoking: ['NEVER'], sources: { smoking: 'query' } },
+  });
+  await renderDeck();
+};
+
+const clearSmokingAndApply = async () => {
+  fireEvent.press(screen.getByTestId('discover-filter-button'));
+  fireEvent.press(await screen.findByTestId('filter-chip-smoking-NEVER'));
+  fireEvent.press(screen.getByTestId('filter-apply'));
+};
+
+beforeEach(() => {
+  mockStore.clear();
+  mockGetVault.mockReset();
+});
+
+describe('DiscoverDeck clearing a Vault-backed filter (T-192)', () => {
+  it('sends ANY when the Vault has a smoking dealbreaker underneath', async () => {
+    mockGetVault.mockResolvedValue({ dealbreakers: { lifestyle: { acceptSmokers: false } } });
+    await withOwnSmokingFilter();
+    await clearSmokingAndApply();
+    await waitFor(() => expect(mockGetFeed).toHaveBeenLastCalledWith({ smoking: ['ANY'] }));
+  });
+
+  it('drops the override when there is no Vault', async () => {
+    mockGetVault.mockResolvedValue(null);
+    await withOwnSmokingFilter();
+    await clearSmokingAndApply();
+    await waitFor(() => expect(mockGetFeed).toHaveBeenCalledTimes(2));
+    expect(mockGetFeed).toHaveBeenLastCalledWith({});
+    await waitFor(() => expect(mockStore.has(filtersKeyFor('me'))).toBe(false));
+  });
+
+  it('a slow older apply does not undo a Reset pressed meanwhile', async () => {
+    let answer: (v: unknown) => void = () => undefined;
+    mockGetVault.mockReturnValue(new Promise((r) => (answer = r)));
+    await withOwnSmokingFilter();
+    await clearSmokingAndApply();
+    fireEvent.press(screen.getByTestId('discover-filter-button'));
+    fireEvent.press(await screen.findByTestId('filter-reset'));
+    await waitFor(() => expect(mockGetFeed).toHaveBeenCalledTimes(2));
+    await act(async () => {
+      answer({ dealbreakers: { lifestyle: { acceptSmokers: false } } });
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    expect(mockGetFeed).toHaveBeenCalledTimes(2);
+    expect(mockGetFeed).toHaveBeenLastCalledWith({});
+    expect(mockStore.has(filtersKeyFor('me'))).toBe(false);
+  });
+
+  it('an apply that finishes after the deck unmounted saves nothing', async () => {
+    let answer: (v: unknown) => void = () => undefined;
+    mockGetVault.mockReturnValue(new Promise((r) => (answer = r)));
+    mockStore.set(filtersKeyFor('me'), JSON.stringify({ smoking: ['NEVER'] }));
+    mockGetFeed.mockResolvedValue({
+      ...feed(['1', '2']),
+      filters: { smoking: ['NEVER'], sources: { smoking: 'query' } },
+    });
+    const view = render(
+      <ToastProvider>
+        <DiscoverDeck />
+      </ToastProvider>,
+    );
+    await screen.findByTestId('profile-story');
+    await clearSmokingAndApply();
+    view.unmount();
+    mockStore.delete(filtersKeyFor('me')); // what sign-out does
+    await act(async () => {
+      answer({ dealbreakers: { lifestyle: { acceptSmokers: false } } });
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    expect(mockStore.has(filtersKeyFor('me'))).toBe(false);
+  });
+});

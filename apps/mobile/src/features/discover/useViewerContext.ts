@@ -38,6 +38,7 @@ export function useViewer(): Viewer {
 
   const navigation = useNavigation();
   const requestRef = useRef(0);
+  const skipFirstFocus = useRef(true);
 
   const load = useCallback(() => {
     requestRef.current += 1;
@@ -50,17 +51,28 @@ export function useViewer(): Viewer {
       .catch(() => undefined);
   }, []);
 
+  // React Navigation emits a focus event right after the first mount: that one must not fetch the
+  // profile again. Every later focus (also during a slow mount load) refreshes.
+  const refreshOnFocus = useCallback(() => {
+    if (skipFirstFocus.current) {
+      skipFirstFocus.current = false;
+      return;
+    }
+    load();
+  }, [load]);
+
   // Load on mount and again whenever the screen regains focus: a field filled in on an edit
   // screen must drop out of the nudge (and the "Why you two" inputs) without a restart.
   useEffect(() => {
+    skipFirstFocus.current = true;
     load();
-    const unsubscribe = navigation?.addListener?.('focus', load);
+    const unsubscribe = navigation?.addListener?.('focus', refreshOnFocus);
     return () => {
       // Unmounting retires a request still in flight.
       requestRef.current += 1;
       if (typeof unsubscribe === 'function') unsubscribe();
     };
-  }, [load, navigation]);
+  }, [load, refreshOnFocus, navigation]);
 
   const verified = !!(user?.photoVerified || user?.soulIdVerified);
   return useMemo(

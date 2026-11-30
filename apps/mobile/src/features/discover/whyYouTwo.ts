@@ -1,5 +1,5 @@
 import { INTENTION_CONFIG, type DatingMode } from '../../constants/intentionBadge';
-import { t } from '../../i18n';
+import { t, type TranslationKey } from '../../i18n';
 import { en } from '../../i18n/dictionary';
 import { interestEmoji, interestLabel, languageLabel, lookingForLabel, optionLabel } from '../profileDetails/labels';
 import { PREFER_NOT_TO_SAY, type PublicProfileDetails } from '../profileDetails/types';
@@ -93,7 +93,12 @@ function detailReasons(mine?: PublicProfileDetails, theirs?: PublicProfileDetail
     out.push({
       key: 'familyPlans',
       text: t('why.familyPlans', { label }),
-      chip: { emoji: null, label, accessibilityLabel: t('why.chip.familyPlans', { label }) },
+      chip: {
+        emoji: null,
+        // Over the photo a bare "Wants kids" reads as a fact about them only: say it is shared.
+        label: t('why.chip.familyPlans.label', { label }),
+        accessibilityLabel: t('why.chip.familyPlans', { label }),
+      },
     });
   }
 
@@ -102,6 +107,7 @@ function detailReasons(mine?: PublicProfileDetails, theirs?: PublicProfileDetail
     theirs?.interests,
     (k) => `profileOptions.interest.${k}`,
     MAX_SHARED_INTERESTS,
+    (k) => k.toLowerCase(),
   );
   if (interests.length > 0) {
     const label = interestLabel(interests[0]);
@@ -139,7 +145,8 @@ function detailReasons(mine?: PublicProfileDetails, theirs?: PublicProfileDetail
   }
 
   const smoking = sharedEnum('smoking', mine, theirs);
-  if (smoking) out.push({ key: 'smoking', text: t('why.smoking', { label: optionLabel('smoking', smoking) }) });
+  const smokingKey = `why.smoking.${smoking}`;
+  if (smoking && known(smokingKey)) out.push({ key: 'smoking', text: t(smokingKey as TranslationKey) });
 
   return out;
 }

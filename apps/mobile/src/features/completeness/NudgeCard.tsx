@@ -1,38 +1,31 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback } from 'react';
 import { View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { CompletenessData } from '../../api/profile';
 import { Button, Card, Text, useTheme } from '../../design';
 import { t } from '../../i18n';
-import { loadDismissals, saveDismissal } from './dismissalStore';
-import { NUDGE_COPY, editTargetFor, pickNudgeItem, type Dismissals } from './model';
+import { NUDGE_COPY, editTargetFor, pickNudgeItem } from './model';
+import type { NudgeDismissals } from './useNudgeDismissals';
+
+interface Props extends NudgeDismissals {
+  completeness: CompletenessData | null;
+}
 
 /**
  * The one in-feed nudge: the first missing key field, with "Add" and "Not now". Renders nothing
- * without completeness data, without a missing key field, or while the item is dismissed.
+ * without completeness data, without a missing key field, or while the item is dismissed. The
+ * dismissals come from the owner (read once per deck, see `useNudgeDismissals`).
  */
-export function CompletenessNudge({ completeness }: { completeness: CompletenessData | null }) {
+export function CompletenessNudge({ completeness, dismissals, dismiss }: Props) {
   const navigation = useNavigation<any>();
   const { space } = useTheme();
-  const [dismissals, setDismissals] = useState<Dismissals | null>(null);
-
-  useEffect(() => {
-    let active = true;
-    void loadDismissals().then((loaded) => {
-      if (active) setDismissals(loaded);
-    });
-    return () => {
-      active = false;
-    };
-  }, []);
 
   const item = dismissals ? pickNudgeItem(completeness, dismissals, Date.now()) : null;
   const key = item?.key;
 
   const notNow = useCallback(() => {
-    if (!key || !dismissals) return;
-    void saveDismissal(dismissals, key, Date.now()).then(setDismissals);
-  }, [key, dismissals]);
+    if (key) dismiss(key);
+  }, [key, dismiss]);
 
   const add = useCallback(() => {
     if (!key) return;

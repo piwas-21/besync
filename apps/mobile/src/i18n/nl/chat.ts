@@ -61,9 +61,13 @@ export const chat: Translations<typeof en> = {
   'why.interests': 'Jullie houden allebei van {items}',
   'why.lookingFor': 'Jullie zoeken allebei {items}',
   'why.languages': 'Jullie spreken allebei {items}',
-  'why.smoking': 'Hetzelfde over roken: {label}',
+  'why.smoking.NEVER': 'Jullie roken allebei niet', // NL: native-speaker check
+  'why.smoking.SOCIALLY': 'Jullie roken allebei sociaal', // NL: native-speaker check
+  'why.smoking.REGULARLY': 'Jullie roken allebei', // NL: native-speaker check
+  'why.smoking.TRYING_TO_QUIT': 'Jullie proberen allebei te stoppen met roken', // NL: native-speaker check
   'why.chip.interest': 'Jullie houden allebei van {label}',
   'why.chip.familyPlans': 'Dezelfde gezinsplannen: {label}',
+  'why.chip.familyPlans.label': 'Allebei: {label}', // NL: native-speaker check
   'why.chip.language': 'Jullie spreken allebei {label}',
   'chat.thread.reason.unmatched': 'Jullie hebben geen match meer.',
   'chat.thread.reason.blocked': 'Een van jullie heeft de ander geblokkeerd.',

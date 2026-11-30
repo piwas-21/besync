@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { View, useWindowDimensions } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -18,12 +18,14 @@ import { toStoryProfile } from './storyModel';
 import { useDiscoverDeck } from './useDiscoverDeck';
 import { useViewer } from './useViewerContext';
 import { CompletenessNudge } from '../completeness/NudgeCard';
+import { useNudgeDismissals } from '../completeness/useNudgeDismissals';
 import { whyYouTwo } from './whyYouTwo';
 import { sameLikeTarget, type LikeTarget } from './likeTarget';
 import { useAuth } from '../../contexts/AuthContext';
 import { DiscoverFilterSheet } from './filters/DiscoverFilterSheet';
 import { FilterButton } from './filters/FilterButton';
-import { activeFilterCount, draftToOverrides, mergeFilters } from './filters/model';
+import { activeFilterCount, clearsVaultList, draftToOverrides, mergeFilters } from './filters/model';
+import { loadVaultHint } from './filters/vaultHint';
 import type { FilterDraft } from './filters/types';
 import { useDiscoverFilters } from './filters/useDiscoverFilters';
 
@@ -54,7 +56,20 @@ export function DiscoverDeck() {
   const filters = useDiscoverFilters(user?.id ? String(user.id) : undefined);
   const deck = useDiscoverDeck({ filters: filters.overrides, ready: filters.ready });
   const { context: viewer, completeness } = useViewer();
+  const nudgeDismissals = useNudgeDismissals();
   const toast = useToast();
+  const mounted = useRef(true);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+  const userId = user?.id ? String(user.id) : undefined;
+  const userIdRef = useRef(userId);
+  userIdRef.current = userId;
+  /** Counts apply/reset presses: a slower older apply (Vault fetch) must not undo a newer one. */
+  const applySeq = useRef(0);
 
   const [likeTarget, setLikeTarget] = useState<LikeTarget | null>(null);
   const [limit, setLimit] = useState<Limit | null>(null);
@@ -74,14 +89,21 @@ export function DiscoverDeck() {
   const filterCount = activeFilterCount(filterView);
   const { apply: applyFilters, reset: resetFilters } = filters;
   const onApplyFilters = useCallback(
-    (draft: FilterDraft) => {
+    async (draft: FilterDraft) => {
       setFiltersOpen(false);
-      applyFilters(draftToOverrides(filters.overrides, filterView, draft));
+      const seq = ++applySeq.current;
+      const startedFor = userIdRef.current;
+      // Only a cleared intention/smoking list needs the real Vault state (ANY or drop the override).
+      const vault = clearsVaultList(filterView, draft) ? await loadVaultHint() : null;
+      // Stale (a newer apply or reset came in), unmounted or another user: saving would write the wrong thing.
+      if (seq !== applySeq.current || !mounted.current || userIdRef.current !== startedFor) return;
+      applyFilters(draftToOverrides(filters.overrides, filterView, draft, vault));
     },
     [applyFilters, filters.overrides, filterView],
   );
   const onResetFilters = useCallback(() => {
     setFiltersOpen(false);
+    applySeq.current += 1;
     resetFilters();
   }, [resetFilters]);
   const openFilters = useCallback(() => setFiltersOpen(true), []);
@@ -164,7 +186,7 @@ export function DiscoverDeck() {
   const onUndo = useCallback(async () => {
     setUndoBusy(true);
     const outcome = await undo();
-    setUndoBusy(false);
+    if (mounted.current) setUndoBusy(false);
     if (outcome.kind === 'unavailable') toast.show({ message: t('discover.undo.gone') });
     else if (outcome.kind === 'failed') toast.show({ message: t('discover.undo.failed'), tone: 'error' });
   }, [undo, toast]);
@@ -277,7 +299,7 @@ export function DiscoverDeck() {
         insetTop={insets.top}
         onOverflow={() => setOverflowOpen(true)}
         onLikeTarget={setLikeTarget}
-        nudge={<CompletenessNudge completeness={completeness} />}
+        nudge={<CompletenessNudge completeness={completeness} {...nudgeDismissals} />}
         topAccessory={filterButton}
         actions={{
           onPass: () => deck.pass(current),
