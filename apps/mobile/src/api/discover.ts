@@ -36,29 +36,47 @@ export interface DiscoveryProfile {
 /** Where an effective feed filter came from: the app's query, or the viewer's Vault dealbreaker (T-118). */
 export type FilterSource = 'query' | 'vault';
 
-/** The viewer's own effective feed filters, as the server applied them (T-118). Absent on older servers. */
-export interface FeedFiltersView {
+/** The list filters (comma-separated in the query; `['ANY']` turns one off). Same keys as the server. */
+const FEED_LIST_KEYS = [
+  'intentions',
+  'languages',
+  'familyPlans',
+  'smoking',
+  'interests',
+  'education',
+  'exercise',
+  'drinking',
+  'kids',
+  'lookingFor',
+  'starSign',
+] as const;
+
+type ListFilters<T> = { [K in (typeof FEED_LIST_KEYS)[number]]?: T };
+
+/** The viewer's own effective feed filters, as the server applied them (T-118, T-208). Absent on older servers. */
+export interface FeedFiltersView extends ListFilters<string[]> {
   minAge?: number;
   maxAge?: number;
   maxDistanceKm?: number;
-  intentions?: string[];
-  languages?: string[];
-  familyPlans?: string[];
-  smoking?: string[];
+  minHeightCm?: number;
+  maxHeightCm?: number;
+  verifiedOnly?: boolean;
+  /** The filter keys that are soft: people who do not match come after those who do. */
+  flexible?: string[];
   sources?: Partial<Record<string, FilterSource>>;
   /** The viewer has no position, so the distance filter was not applied. */
   distanceUnavailable?: boolean;
 }
 
 /** The filters the app sends: only what the person set. A list of `['ANY']` turns that filter off. */
-export interface FeedFilterParams {
+export interface FeedFilterParams extends ListFilters<readonly string[]> {
   minAge?: number;
   maxAge?: number;
   maxDistanceKm?: number;
-  intentions?: readonly string[];
-  languages?: readonly string[];
-  familyPlans?: readonly string[];
-  smoking?: readonly string[];
+  minHeightCm?: number;
+  maxHeightCm?: number;
+  verifiedOnly?: boolean;
+  flexible?: readonly string[];
 }
 
 export interface DiscoveryFeedResponse {
@@ -73,13 +91,16 @@ export interface DiscoveryFeedResponse {
 export function serializeFeedParams(filters?: FeedFilterParams): Record<string, string | number> {
   const out: Record<string, string | number> = {};
   if (!filters) return out;
-  if (filters.minAge !== undefined) out.minAge = filters.minAge;
-  if (filters.maxAge !== undefined) out.maxAge = filters.maxAge;
-  if (filters.maxDistanceKm !== undefined) out.maxDistanceKm = filters.maxDistanceKm;
-  for (const key of ['intentions', 'languages', 'familyPlans', 'smoking'] as const) {
+  for (const key of ['minAge', 'maxAge', 'maxDistanceKm', 'minHeightCm', 'maxHeightCm'] as const) {
+    const value = filters[key];
+    if (value !== undefined) out[key] = value;
+  }
+  for (const key of FEED_LIST_KEYS) {
     const list = filters[key];
     if (list && list.length > 0) out[key] = list.join(',');
   }
+  if (filters.verifiedOnly === true) out.verifiedOnly = 'true';
+  if (filters.flexible && filters.flexible.length > 0) out.flexible = filters.flexible.join(',');
   return out;
 }
 

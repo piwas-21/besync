@@ -1,9 +1,13 @@
 /**
  * Discover filters (T-118): optional query parameters of `GET /discovery/feed`.
  *
- * All free. Religion and politics are deliberately not filterable. List params are
+ * All free. Religion and politics are deliberately not query filters. List params are
  * comma-separated; the single value `ANY` switches that filter off (and so also overrides the
  * Vault fallback). Anything unknown is a 400.
+ *
+ * T-208: more filters (interests, height, education, exercise, drinking, kids, looking for, star
+ * sign, verified only) and `flexible`: the filter keys that are soft (matches rank first, others
+ * follow) instead of strict (others are excluded).
  */
 
 import { applyDecorators } from '@nestjs/common';
@@ -12,6 +16,7 @@ import { Transform, Type } from 'class-transformer';
 import {
   ArrayMaxSize,
   IsArray,
+  IsBoolean,
   IsIn,
   IsInt,
   IsOptional,
@@ -21,9 +26,17 @@ import {
   type ValidationArguments,
 } from 'class-validator';
 import {
+  DRINKING_HABITS,
+  EDUCATION_LEVELS,
+  EXERCISE_HABITS,
+  INTEREST_KEYS,
   KIDS_PLANS,
+  KIDS_STATUSES,
   LANGUAGE_CODES,
+  LOOKING_FOR_KEYS,
+  PROFILE_LIMITS,
   SMOKING_HABITS,
+  STAR_SIGNS,
 } from '../../identity/constants/profile-options';
 
 /** Mirrors the Prisma enum `DatingMode` (the "intention"). */
@@ -45,6 +58,35 @@ export const MAX_INTENTIONS = 6;
 export const MAX_LANGUAGES = 5;
 export const MAX_FAMILY_PLANS = 4;
 export const MAX_SMOKING = 4;
+export const MAX_INTERESTS = 8;
+export const MAX_EDUCATION = 5;
+export const MAX_EXERCISE = 4;
+export const MAX_DRINKING = 5;
+export const MAX_KIDS = 2;
+export const MAX_LOOKING_FOR = 6;
+export const MAX_STAR_SIGNS = 12;
+
+/**
+ * Filter keys that can be made flexible. `age`, `distance` and `height` cover their range; the
+ * others are the list filters of the same name.
+ */
+export const FLEXIBLE_KEYS = [
+  'age',
+  'distance',
+  'height',
+  'intentions',
+  'languages',
+  'familyPlans',
+  'smoking',
+  'interests',
+  'education',
+  'exercise',
+  'drinking',
+  'kids',
+  'lookingFor',
+  'starSign',
+] as const;
+export type FlexibleKey = (typeof FLEXIBLE_KEYS)[number];
 
 /** The parsed query, as the service sees it. */
 export interface DiscoveryFeedQuery {
@@ -55,6 +97,17 @@ export interface DiscoveryFeedQuery {
   languages?: string[];
   familyPlans?: string[];
   smoking?: string[];
+  interests?: string[];
+  minHeightCm?: number;
+  maxHeightCm?: number;
+  education?: string[];
+  exercise?: string[];
+  drinking?: string[];
+  kids?: string[];
+  lookingFor?: string[];
+  starSign?: string[];
+  verifiedOnly?: boolean;
+  flexible?: string[];
 }
 
 /** "a,b" or ["a,b", "c"] (repeated param) -> ["a", "b", "c"]; other types pass through. */
@@ -140,4 +193,78 @@ export class DiscoveryFeedQueryDto implements DiscoveryFeedQuery {
 
   @csvList(SMOKING_HABITS, MAX_SMOKING, 'Smoking habits.')
   smoking?: string[];
+
+  @csvList(INTEREST_KEYS, MAX_INTERESTS, 'Interests; matches when one is shared.')
+  interests?: string[];
+
+  @ApiPropertyOptional({
+    minimum: PROFILE_LIMITS.heightCm.min,
+    maximum: PROFILE_LIMITS.heightCm.max,
+  })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(PROFILE_LIMITS.heightCm.min)
+  @Max(PROFILE_LIMITS.heightCm.max)
+  minHeightCm?: number;
+
+  @ApiPropertyOptional({
+    minimum: PROFILE_LIMITS.heightCm.min,
+    maximum: PROFILE_LIMITS.heightCm.max,
+  })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(PROFILE_LIMITS.heightCm.min)
+  @Max(PROFILE_LIMITS.heightCm.max)
+  @ValidateBy({
+    name: 'maxHeightNotBelowMinHeight',
+    validator: {
+      validate: (value: unknown, args?: ValidationArguments) => {
+        const min = (args?.object as DiscoveryFeedQuery | undefined)?.minHeightCm;
+        return typeof value !== 'number' || typeof min !== 'number' || min <= value;
+      },
+      defaultMessage: () => 'maxHeightCm must not be lower than minHeightCm',
+    },
+  })
+  maxHeightCm?: number;
+
+  @csvList(EDUCATION_LEVELS, MAX_EDUCATION, 'Education levels.')
+  education?: string[];
+
+  @csvList(EXERCISE_HABITS, MAX_EXERCISE, 'Exercise habits.')
+  exercise?: string[];
+
+  @csvList(DRINKING_HABITS, MAX_DRINKING, 'Drinking habits.')
+  drinking?: string[];
+
+  @csvList(KIDS_STATUSES, MAX_KIDS, 'Whether they have kids (KidsStatus).')
+  kids?: string[];
+
+  @csvList(
+    LOOKING_FOR_KEYS,
+    MAX_LOOKING_FOR,
+    'Qualities they look for; matches when one is shared.'
+  )
+  lookingFor?: string[];
+
+  @csvList(STAR_SIGNS, MAX_STAR_SIGNS, 'Star signs.')
+  starSign?: string[];
+
+  @ApiPropertyOptional({ description: 'Only people with the verified badge.' })
+  @IsOptional()
+  // Read the raw query value: implicit conversion would turn any non-empty string into true
+  @Transform(({ obj, key }) => {
+    const raw: unknown = (obj as Record<string, unknown>)[key];
+    return raw === 'true' || raw === true ? true : raw === 'false' || raw === false ? false : raw;
+  })
+  @IsBoolean()
+  verifiedOnly?: boolean;
+
+  @csvList(
+    FLEXIBLE_KEYS,
+    FLEXIBLE_KEYS.length,
+    'Filter keys that are flexible: matches rank first, the rest follow instead of being excluded.'
+  )
+  flexible?: string[];
 }

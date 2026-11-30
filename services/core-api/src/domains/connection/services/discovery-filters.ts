@@ -7,7 +7,11 @@
  *   smoking filter lets unset smoking through, because the Vault was never applied before.
  * - Distance compares exactly the public snapped `distanceKm` (D4). The DB only gets a
  *   latitude/longitude bounding box with margin; the exact value is checked in memory.
- * - Religion and politics are not filterable and never appear here.
+ * - Religion and politics are not query filters and never appear here (the Vault has no such
+ *   dealbreaker yet; when it does they may only match values the other person made visible).
+ * - T-208 flexible filters (`flexible` names the soft keys): a flexible filter never excludes. It
+ *   stays out of the Prisma `where`, and candidates that miss it are ranked after those that
+ *   match (stable, so the karma order is kept within each group).
  *
  * @module Connection/Discovery
  */
@@ -22,14 +26,45 @@ import {
   DATING_MODES,
   FILTER_ANY,
   FILTER_MAX_DISTANCE_KM,
+  FLEXIBLE_KEYS,
   type DiscoveryFeedQuery,
+  type FlexibleKey,
 } from '../dto/discovery-filters.dto';
 import type { DealbreakersDto } from '../dto/vault.dto';
+import { isPhotoVerified, pickLeadPhoto } from '../../identity/services/photo-verification';
 import { calculateAge } from './discovery-profile';
 
 export type FilterSource = 'query' | 'vault';
+type ListKey =
+  | 'intentions'
+  | 'languages'
+  | 'familyPlans'
+  | 'smoking'
+  | 'interests'
+  | 'education'
+  | 'exercise'
+  | 'drinking'
+  | 'kids'
+  | 'lookingFor'
+  | 'starSign';
 type FilterKey =
-  'minAge' | 'maxAge' | 'maxDistanceKm' | 'intentions' | 'languages' | 'familyPlans' | 'smoking';
+  'minAge' | 'maxAge' | 'maxDistanceKm' | 'minHeightCm' | 'maxHeightCm' | 'verifiedOnly' | ListKey;
+
+/** Where each list filter lives on the profile; `array` columns match when one value is shared. */
+const LIST_COLUMNS: Record<ListKey, { column: string; array: boolean }> = {
+  intentions: { column: 'datingMode', array: false },
+  languages: { column: 'languages', array: true },
+  familyPlans: { column: 'kidsWants', array: false },
+  smoking: { column: 'smoking', array: false },
+  interests: { column: 'interests', array: true },
+  education: { column: 'educationLevel', array: false },
+  exercise: { column: 'exercise', array: false },
+  drinking: { column: 'drinking', array: false },
+  kids: { column: 'kidsHas', array: false },
+  lookingFor: { column: 'lookingFor', array: true },
+  starSign: { column: 'starSign', array: false },
+};
+const LIST_KEYS = Object.keys(LIST_COLUMNS) as ListKey[];
 
 /** The effective filters echoed in the feed response: the viewer's own values only. */
 export interface FeedFilters {
@@ -40,6 +75,18 @@ export interface FeedFilters {
   languages?: string[];
   familyPlans?: string[];
   smoking?: string[];
+  interests?: string[];
+  minHeightCm?: number;
+  maxHeightCm?: number;
+  education?: string[];
+  exercise?: string[];
+  drinking?: string[];
+  kids?: string[];
+  lookingFor?: string[];
+  starSign?: string[];
+  verifiedOnly?: true;
+  /** The flexible keys that have an active filter (soft: they rank, they do not exclude). */
+  flexible?: FlexibleKey[];
   sources: Partial<Record<FilterKey, FilterSource>>;
   /** The viewer has no position, so the distance filter was not applied. */
   distanceUnavailable?: true;
@@ -124,17 +171,33 @@ export function resolveFeedFilters(
     sources.maxDistanceKm = 'query';
   }
 
-  const pickList = (key: 'intentions' | 'languages' | 'familyPlans' | 'smoking') => {
+  for (const key of LIST_KEYS) {
     const given = query[key];
     if (isListFilter(given)) {
       filters[key] = unique(given);
       sources[key] = 'query';
     }
-  };
-  pickList('languages');
-  pickList('familyPlans');
-  pickList('intentions');
-  pickList('smoking');
+  }
+
+  // Height has no Vault source: the query is all there is.
+  let minHeightCm = query.minHeightCm;
+  let maxHeightCm = query.maxHeightCm;
+  if (minHeightCm !== undefined && maxHeightCm !== undefined && minHeightCm > maxHeightCm) {
+    minHeightCm = undefined;
+    maxHeightCm = undefined;
+  }
+  if (minHeightCm !== undefined) {
+    filters.minHeightCm = minHeightCm;
+    sources.minHeightCm = 'query';
+  }
+  if (maxHeightCm !== undefined) {
+    filters.maxHeightCm = maxHeightCm;
+    sources.maxHeightCm = 'query';
+  }
+  if (query.verifiedOnly === true) {
+    filters.verifiedOnly = true;
+    sources.verifiedOnly = 'query';
+  }
 
   if (query.intentions === undefined) {
     const v = vaultIntentions(vault);
@@ -154,8 +217,25 @@ export function resolveFeedFilters(
   if (isDistanceFilterOn(filters) && !hasValidPosition(viewerPosition)) {
     filters.distanceUnavailable = true;
   }
+  const flexible = activeFlexibleKeys(query.flexible, filters);
+  if (flexible.length > 0) filters.flexible = flexible;
   return { filters, smokingLenient };
 }
+
+/** The requested flexible keys that have an active filter, in the canonical order. */
+function activeFlexibleKeys(requested: string[] | undefined, f: FeedFilters): FlexibleKey[] {
+  if (!isListFilter(requested)) return [];
+  const asked = new Set(requested);
+  const active = (key: FlexibleKey): boolean => {
+    if (key === 'age') return f.minAge !== undefined || f.maxAge !== undefined;
+    if (key === 'distance') return isDistanceApplied(f);
+    if (key === 'height') return f.minHeightCm !== undefined || f.maxHeightCm !== undefined;
+    return f[key] !== undefined;
+  };
+  return FLEXIBLE_KEYS.filter((key) => asked.has(key) && active(key));
+}
+
+const isFlexible = (f: FeedFilters, key: FlexibleKey) => f.flexible?.includes(key) === true;
 
 const hasValidPosition = (
   p: GeoPoint | null | undefined
@@ -174,7 +254,13 @@ const isDistanceApplied = (f: FeedFilters) => isDistanceFilterOn(f) && !f.distan
 
 /** True when the page needs the in-memory exact check (and so an over-fetch). */
 export function needsInMemoryCheck(f: FeedFilters): boolean {
-  return isDistanceApplied(f) || f.minAge !== undefined || f.maxAge !== undefined;
+  return (
+    isDistanceApplied(f) ||
+    f.minAge !== undefined ||
+    f.maxAge !== undefined ||
+    f.verifiedOnly === true ||
+    (f.flexible?.length ?? 0) > 0
+  );
 }
 
 function yearsAgo(now: Date, years: number, dayOffset: number): Date {
@@ -217,23 +303,42 @@ export function buildFilterWhere(
   const clauses: Record<string, unknown>[] = [];
 
   // Age -> dateOfBirth range, one day looser than exact; the exact age is checked in memory.
-  const dob: { lte?: Date; gt?: Date } = {};
-  if (filters.minAge !== undefined) dob.lte = yearsAgo(now, filters.minAge, 1);
-  if (filters.maxAge !== undefined) dob.gt = yearsAgo(now, filters.maxAge + 1, -1);
-  if (dob.lte || dob.gt) clauses.push({ dateOfBirth: dob });
+  if (!isFlexible(filters, 'age')) {
+    const dob: { lte?: Date; gt?: Date } = {};
+    if (filters.minAge !== undefined) dob.lte = yearsAgo(now, filters.minAge, 1);
+    if (filters.maxAge !== undefined) dob.gt = yearsAgo(now, filters.maxAge + 1, -1);
+    if (dob.lte || dob.gt) clauses.push({ dateOfBirth: dob });
+  }
 
-  if (filters.intentions) clauses.push({ datingMode: { in: filters.intentions } });
-  if (filters.languages) clauses.push({ languages: { hasSome: filters.languages } });
-  if (filters.familyPlans) clauses.push({ kidsWants: { in: filters.familyPlans } });
-  if (filters.smoking) {
+  for (const key of LIST_KEYS) {
+    const values = filters[key];
+    if (!values || isFlexible(filters, key)) continue;
+    const { column, array } = LIST_COLUMNS[key];
+    const condition = array ? { hasSome: values } : { in: values };
     clauses.push(
-      smokingLenient
-        ? { OR: [{ smoking: { in: filters.smoking } }, { smoking: null }] }
-        : { smoking: { in: filters.smoking } }
+      key === 'smoking' && smokingLenient
+        ? { OR: [{ [column]: condition }, { [column]: null }] }
+        : { [column]: condition }
     );
   }
 
-  if (isDistanceApplied(filters) && hasValidPosition(viewerPosition)) {
+  if (!isFlexible(filters, 'height')) {
+    const height: { gte?: number; lte?: number } = {};
+    if (filters.minHeightCm !== undefined) height.gte = filters.minHeightCm;
+    if (filters.maxHeightCm !== undefined) height.lte = filters.maxHeightCm;
+    if (height.gte !== undefined || height.lte !== undefined) clauses.push({ heightCm: height });
+  }
+
+  // Verified (selfie on the lead photo, or Soul ID): the exact lead-photo check is in memory
+  if (filters.verifiedOnly) {
+    clauses.push({ user: { OR: [{ photoVerified: true }, { soulIdVerified: true }] } });
+  }
+
+  if (
+    isDistanceApplied(filters) &&
+    !isFlexible(filters, 'distance') &&
+    hasValidPosition(viewerPosition)
+  ) {
     clauses.push(distanceBoundingBox(viewerPosition, filters.maxDistanceKm as number));
   }
   return clauses;
@@ -241,27 +346,97 @@ export function buildFilterWhere(
 
 interface FilterCandidate extends GeoPoint {
   dateOfBirth: Date;
+  heightCm?: number | null;
+  photos?: readonly { id: string; isPrimary: boolean; order: number; createdAt: Date }[];
+  user?: {
+    photoVerified?: boolean | null;
+    photoVerifiedPhotoId?: string | null;
+    soulIdVerified?: boolean | null;
+  } | null;
+  [column: string]: unknown;
+}
+
+const ageMatches = (c: FilterCandidate, f: FeedFilters) => {
+  const age = calculateAge(c.dateOfBirth);
+  return (f.minAge === undefined || age >= f.minAge) && (f.maxAge === undefined || age <= f.maxAge);
+};
+
+const distanceMatches = (c: FilterCandidate, f: FeedFilters, v: GeoPoint | null | undefined) => {
+  const km = publicDistanceKm(v, c);
+  return km !== undefined && km <= (f.maxDistanceKm ?? MAX_PUBLIC_DISTANCE_KM);
+};
+
+const heightMatches = (c: FilterCandidate, f: FeedFilters) => {
+  const h = c.heightCm;
+  if (typeof h !== 'number') return false;
+  return (
+    (f.minHeightCm === undefined || h >= f.minHeightCm) &&
+    (f.maxHeightCm === undefined || h <= f.maxHeightCm)
+  );
+};
+
+function listMatches(c: FilterCandidate, f: FeedFilters, key: ListKey, lenient: boolean): boolean {
+  const wanted = f[key];
+  if (!wanted) return true;
+  const { column, array } = LIST_COLUMNS[key];
+  const value = c[column];
+  if (value === null || value === undefined) return key === 'smoking' && lenient;
+  return array
+    ? Array.isArray(value) && value.some((v) => wanted.includes(v as string))
+    : wanted.includes(value as string);
+}
+
+function isVerified(c: FilterCandidate): boolean {
+  const user = c.user ?? {};
+  return isPhotoVerified(user, pickLeadPhoto(c.photos ?? [])?.id) || user.soulIdVerified === true;
 }
 
 /**
- * The exact checks the database cannot do: age as shown on the card and the public snapped
- * distance. A candidate without a position never passes an applied distance filter.
+ * The exact checks the database cannot do, for strict filters: age as shown on the card, the
+ * public snapped distance and the verified badge. A candidate without a position never passes an
+ * applied distance filter. Flexible filters never exclude here (see {@link flexibleMisses}).
  */
 export function matchesPublicFilters(
   candidate: FilterCandidate,
   filters: FeedFilters,
   viewerPosition: GeoPoint | null | undefined
 ): boolean {
-  if (filters.minAge !== undefined || filters.maxAge !== undefined) {
-    const age = calculateAge(candidate.dateOfBirth);
-    if (filters.minAge !== undefined && age < filters.minAge) return false;
-    if (filters.maxAge !== undefined && age > filters.maxAge) return false;
+  const hasAge = filters.minAge !== undefined || filters.maxAge !== undefined;
+  if (hasAge && !isFlexible(filters, 'age') && !ageMatches(candidate, filters)) return false;
+  if (
+    isDistanceApplied(filters) &&
+    !isFlexible(filters, 'distance') &&
+    !distanceMatches(candidate, filters, viewerPosition)
+  ) {
+    return false;
   }
-  if (isDistanceApplied(filters)) {
-    const km = publicDistanceKm(viewerPosition, candidate);
-    if (km === undefined || km > (filters.maxDistanceKm ?? MAX_PUBLIC_DISTANCE_KM)) return false;
-  }
+  if (filters.verifiedOnly && !isVerified(candidate)) return false;
   return true;
+}
+
+/**
+ * How many flexible filters the candidate misses (0 = a full match). The page is ordered by
+ * this (stable), so matches come first and the others follow.
+ */
+export function flexibleMisses(
+  candidate: FilterCandidate,
+  filters: FeedFilters,
+  viewerPosition: GeoPoint | null | undefined,
+  smokingLenient = false
+): number {
+  let misses = 0;
+  for (const key of filters.flexible ?? []) {
+    const ok =
+      key === 'age'
+        ? ageMatches(candidate, filters)
+        : key === 'distance'
+          ? distanceMatches(candidate, filters, viewerPosition)
+          : key === 'height'
+            ? heightMatches(candidate, filters)
+            : listMatches(candidate, filters, key, smokingLenient);
+    if (!ok) misses++;
+  }
+  return misses;
 }
 
 /**

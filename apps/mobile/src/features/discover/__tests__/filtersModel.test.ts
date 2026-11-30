@@ -10,6 +10,17 @@ const full: FilterDraft = {
   languages: [],
   familyPlans: [],
   smoking: [],
+  minHeightCm: 140,
+  maxHeightCm: 210,
+  interests: [],
+  education: [],
+  exercise: [],
+  drinking: [],
+  kids: [],
+  lookingFor: [],
+  starSign: [],
+  verifiedOnly: false,
+  flexible: [],
 };
 
 describe('serializeFeedParams', () => {
@@ -167,10 +178,10 @@ describe('draftToOverrides', () => {
 
 describe('draft helpers', () => {
   it('moves the other age bound along so min never passes max', () => {
-    expect(moveAge({ ...full, minAge: 30, maxAge: 40 }, 'minAge', 50)).toMatchObject({ minAge: 50, maxAge: 50 });
-    expect(moveAge({ ...full, minAge: 30, maxAge: 40 }, 'maxAge', 20)).toMatchObject({ minAge: 20, maxAge: 20 });
-    expect(moveAge(full, 'minAge', 5).minAge).toBe(18);
-    expect(moveAge(full, 'maxAge', 400).maxAge).toBe(100);
+    expect(moveAge({ ...full, minAge: 30, maxAge: 40 }, 'min', 50)).toMatchObject({ minAge: 50, maxAge: 50 });
+    expect(moveAge({ ...full, minAge: 30, maxAge: 40 }, 'max', 20)).toMatchObject({ minAge: 20, maxAge: 20 });
+    expect(moveAge(full, 'min', 5).minAge).toBe(18);
+    expect(moveAge(full, 'max', 400).maxAge).toBe(100);
   });
 
   it('toggles a value without mutating the list', () => {
