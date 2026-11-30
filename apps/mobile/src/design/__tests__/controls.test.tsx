@@ -96,7 +96,7 @@ describe('Switch', () => {
 
 describe('Chip', () => {
   const checks = (name: string) =>
-    within(screen.getByRole('button', { name })).queryAllByText('icon', { includeHiddenElements: true });
+    within(screen.getByRole('button', { name })).queryAllByTestId('icon-check', { includeHiddenElements: true });
 
   it('selected shows the check, unselected does not', () => {
     render(

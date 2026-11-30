@@ -23,6 +23,7 @@ export function Icon({ name, size = 20, color = 'text', weight = 'regular', labe
   const Glyph = ICONS[name];
   return (
     <View
+      testID={`icon-${name}`}
       style={{ width: size, height: size }}
       accessible={label !== undefined}
       accessibilityLabel={label}
