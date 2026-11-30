@@ -4,5 +4,6 @@
   "project": ["src/**/*.{ts,tsx}", "*.{ts,tsx}"],
   "ignoreExportsUsedInFile": true,
   "ignoreDependencies": ["react-dom", "expo-updates", "@babel/runtime"],
-  "exclude": ["duplicates"]
+  "exclude": ["duplicates"],
+  "metro": false
 }
