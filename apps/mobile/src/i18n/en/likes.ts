@@ -7,8 +7,8 @@ export const likes = {
   'likes.empty.title': 'No new likes right now',
   'likes.empty.body': 'When someone likes you, they show up here.',
   'likes.free.headline': {
-    one: '{count} like waiting for you',
-    other: '{count} likes waiting for you',
+    one: '{count} person liked you',
+    other: '{count} people liked you',
   },
   'likes.free.passLine': 'A pass shows who liked you.',
   'likes.free.passLink': 'See passes',

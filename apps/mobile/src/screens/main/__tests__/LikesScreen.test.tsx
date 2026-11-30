@@ -38,12 +38,14 @@ const mockGetSummary = jest.fn();
 const mockGetReceived = jest.fn();
 const mockLike = jest.fn();
 const mockPass = jest.fn();
+const mockDismiss = jest.fn();
 const mockGetProfile = jest.fn();
 const mockGetMyProfile = jest.fn();
 jest.mock('../../../api/likes', () => ({
   likesApi: {
     getSummary: (...a: unknown[]) => mockGetSummary(...a),
     getReceived: (...a: unknown[]) => mockGetReceived(...a),
+    dismiss: (...a: unknown[]) => mockDismiss(...a),
   },
 }));
 jest.mock('../../../api/discover', () => ({
@@ -136,12 +138,23 @@ const renderScreen = async () => {
   await act(async () => undefined);
 };
 
+let live: typeof LIKES = [];
+
 describe('LikesScreen with a pass', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     setLocaleForTests('en');
-    mockGetSummary.mockResolvedValue(PREMIUM_SUMMARY);
-    mockGetReceived.mockResolvedValue(LIKES);
+    // Stateful server: the count only drops when a like was really dismissed or liked back.
+    live = [...LIKES];
+    mockGetSummary.mockImplementation(async () => ({ ...PREMIUM_SUMMARY, count: live.length }));
+    mockGetReceived.mockImplementation(async () => live);
+    mockDismiss.mockImplementation(async (likeId: string) => {
+      live = live.filter((l) => l.id !== likeId);
+    });
+    mockLike.mockImplementation(async (userId: string) => {
+      live = live.filter((l) => l.fromUserId !== userId);
+      return { success: true, isMatch: true, matchId: 'm1' };
+    });
     mockGetMyProfile.mockResolvedValue(ME);
   });
   afterEach(() => setLocaleForTests(null));
@@ -165,11 +178,9 @@ describe('LikesScreen with a pass', () => {
   });
 
   it('Like back on a match shows a toast, goes to the Chat tab and refreshes the badge count', async () => {
-    mockLike.mockResolvedValue({ success: true, isMatch: true, matchId: 'm1' });
     await renderScreen();
     await screen.findByText('Sam, 31');
     expect(screen.getByTestId('badge-probe')).toHaveTextContent('2');
-    mockGetSummary.mockResolvedValue({ ...PREMIUM_SUMMARY, count: 1 });
     await act(async () => {
       fireEvent.press(screen.getByRole('button', { name: 'Like Sam back' }));
     });
@@ -202,15 +213,15 @@ describe('LikesScreen with a pass', () => {
     expect(screen.getByText('Sam, 31')).toBeTruthy();
   });
 
-  it('"Not for me" passes, removes the row and refreshes the badge count', async () => {
-    mockPass.mockResolvedValue({ success: true });
+  it('"Not for me" dismisses the like (not a pass), removes the row and refreshes the badge count', async () => {
     await renderScreen();
     await screen.findByText('Noor, 31');
-    mockGetSummary.mockResolvedValue({ ...PREMIUM_SUMMARY, count: 1 });
+    expect(screen.getByTestId('badge-probe')).toHaveTextContent('2');
     await act(async () => {
       fireEvent.press(screen.getByRole('button', { name: 'Not for me: Noor' }));
     });
-    expect(mockPass).toHaveBeenCalledWith('noor');
+    expect(mockDismiss).toHaveBeenCalledWith('l2');
+    expect(mockPass).not.toHaveBeenCalled();
     expect(screen.queryByText('Noor, 31')).toBeNull();
     expect(screen.getByText('Sam, 31')).toBeTruthy();
     expect(screen.getByTestId('badge-probe')).toHaveTextContent('1');
@@ -219,7 +230,7 @@ describe('LikesScreen with a pass', () => {
   it('falls back to the free view when the list answers 403 PREMIUM_REQUIRED', async () => {
     mockGetReceived.mockRejectedValue(apiError(403, { code: 'PREMIUM_REQUIRED' }));
     await renderScreen();
-    expect(screen.getByText('2 likes waiting for you')).toBeTruthy();
+    expect(screen.getByText('2 people liked you')).toBeTruthy();
     expect(screen.getByText('A pass shows who liked you.')).toBeTruthy();
     expect(screen.queryByTestId('liker-photo')).toBeNull();
   });
@@ -243,7 +254,7 @@ describe('LikesScreen without a pass', () => {
 
   it('shows the count and what was liked, never who, and does not load the list', async () => {
     await renderScreen();
-    expect(screen.getByText('3 likes waiting for you')).toBeTruthy();
+    expect(screen.getByText('3 people liked you')).toBeTruthy();
     expect(screen.getByText('Liked your photo')).toBeTruthy();
     expect(screen.getByText('Liked your answer to "My Sunday"')).toBeTruthy();
     expect(screen.getByText('Liked your profile')).toBeTruthy();
@@ -258,7 +269,7 @@ describe('LikesScreen without a pass', () => {
   it('uses the singular for one like', async () => {
     mockGetSummary.mockResolvedValue({ count: 1, identityVisible: false, items: [{ target: null }] });
     await renderScreen();
-    expect(screen.getByText('1 like waiting for you')).toBeTruthy();
+    expect(screen.getByText('1 person liked you')).toBeTruthy();
   });
 
   it('has one plain pass line with a link to Premium', async () => {
@@ -280,8 +291,8 @@ describe('LikesScreen without a pass', () => {
   it('speaks Dutch on a Dutch device', async () => {
     setLocaleForTests('nl');
     await renderScreen();
-    expect(screen.getByText('3 likes wachten op je')).toBeTruthy();
-    expect(screen.getByText('Met een pas zie je wie je leuk vindt.')).toBeTruthy();
+    expect(screen.getByText('3 mensen vonden je leuk')).toBeTruthy();
+    expect(screen.getByText('Met een pas zie je wie jou leuk vindt.')).toBeTruthy();
   });
 
   it('offers a retry when loading fails', async () => {
@@ -292,6 +303,6 @@ describe('LikesScreen without a pass', () => {
     await act(async () => {
       fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
     });
-    expect(await screen.findByText('3 likes waiting for you')).toBeTruthy();
+    expect(await screen.findByText('3 people liked you')).toBeTruthy();
   });
 });
