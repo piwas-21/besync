@@ -229,13 +229,25 @@ describe('freezing a pass', () => {
     alert.mockRestore();
   });
 
+  it('with no days left (no or past expiry) the freeze is disabled with the reason and never asks', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    mockUseSubscription.mockReturnValue(active(2, { expiresAt: null }));
+    render(<PremiumScreen />);
+    const button = await screen.findByRole('button', { name: 'Freeze my pass' });
+    expect(button.props.accessibilityState.disabled).toBe(true);
+    expect(screen.getByText('No days left to freeze.')).toBeTruthy();
+    fireEvent.press(button);
+    expect(alert).not.toHaveBeenCalled();
+    alert.mockRestore();
+  });
+
   it('in Dutch, the confirm and the line read in Dutch', async () => {
     setLocaleForTests('nl');
     mockUseSubscription.mockReturnValue(active(1));
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     render(<PremiumScreen />);
     fireEvent.press(await screen.findByRole('button', { name: 'Mijn pas bevriezen' }));
-    expect(alert).toHaveBeenCalledWith('Bevriezen voor maximaal 30 dagen?', 'Je kunt nog 1 keer bevriezen.', expect.any(Array));
+    expect(alert).toHaveBeenCalledWith('Bevriezen voor maximaal 30 dagen?', 'Nog 1 keer bevriezen.', expect.any(Array));
     alert.mockRestore();
   });
 });

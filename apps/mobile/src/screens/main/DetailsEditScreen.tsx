@@ -5,7 +5,7 @@
  * and politics are NOT here: they have their own screen with the consent step.
  */
 
-import React, { useCallback, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, View, type LayoutChangeEvent, type ScrollViewInstance } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -44,13 +44,13 @@ export const DetailsEditScreen: React.FC = () => {
   const { colors, space } = useTheme();
   const insets = useSafeAreaInsets();
   const [barHeight, setBarHeight] = useState(0);
-  // Set right before the intended leave after a save, so the discard prompt stays out of the way.
-  const leaving = useRef(false);
-  const d = useDetailsForm(() => {
-    leaving.current = true;
-    navigation.goBack();
-  });
-  useDiscardGuard(d.changeCount > 0, leaving);
+  // A saved form is no longer dirty: the guard lifts on the next render, then the effect leaves.
+  const [saved, setSaved] = useState(false);
+  const d = useDetailsForm(() => setSaved(true));
+  useDiscardGuard(d.changeCount > 0 && !saved);
+  useEffect(() => {
+    if (saved) navigation.goBack();
+  }, [saved, navigation]);
   const { options, form } = d;
 
   if (d.status !== 'ready') {

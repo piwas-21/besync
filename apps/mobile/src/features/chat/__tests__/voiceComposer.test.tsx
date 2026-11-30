@@ -137,6 +137,31 @@ describe('voice composer', () => {
     }
   });
 
+  it('a new recording waits for the expiry stop that is still in flight', async () => {
+    jest.useFakeTimers({ doNotFake: ['Date'] });
+    try {
+      setup();
+      await press('Record a voice message');
+      await press('Cancel recording');
+      let finishStop: () => void = () => undefined;
+      recorder.stop.mockImplementationOnce(() => new Promise<void>((resolve) => (finishStop = resolve)));
+      await act(async () => {
+        jest.advanceTimersByTime(5000); // the expiry starts stopping the old recording
+      });
+      recorder.prepareToRecordAsync.mockClear();
+      recorder.record.mockClear();
+      await press('Record a voice message');
+      expect(recorder.prepareToRecordAsync).not.toHaveBeenCalled();
+      await act(async () => {
+        finishStop();
+      });
+      expect(recorder.prepareToRecordAsync).toHaveBeenCalledTimes(1);
+      expect(recorder.record).toHaveBeenCalledTimes(1);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it('starting a new recording while an undo is pending settles the old one first', async () => {
     jest.useFakeTimers({ doNotFake: ['Date'] });
     try {

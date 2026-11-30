@@ -69,6 +69,7 @@ export const premium = {
   },
   'premium.pause.confirmAction': 'Freeze',
   'premium.pause.none': 'No freezes left.',
+  'premium.pause.noDays': 'No days left to freeze.',
   'premium.busy': 'Working on it',
   'premium.terms': 'Terms of Service',
   'premium.privacy': 'Privacy Policy',

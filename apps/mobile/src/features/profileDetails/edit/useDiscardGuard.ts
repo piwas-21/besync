@@ -1,24 +1,23 @@
-import { useEffect, type MutableRefObject } from 'react';
 import { Alert } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, usePreventRemove } from '@react-navigation/native';
 import { t } from '../../../i18n';
 
 /**
- * Asks before leaving a form with unsaved changes. Hooks `beforeRemove`, so the header button, the
- * swipe gesture and Android's hardware back are all covered. Keep editing is the preferred button,
- * Discard the destructive one. Set `skip.current = true` right before an intended leave (after a save).
+ * Asks before leaving a form with `dirty` changes. `usePreventRemove` also blocks the native iOS
+ * swipe-down of a modal (a plain `beforeRemove` listener cannot), and covers the header button and
+ * Android's hardware back. Keep editing is the preferred button, Discard the destructive one.
+ * After a save pass `dirty = false` (state) and leave in an effect, so the prevention is already lifted.
  */
-export function useDiscardGuard(dirty: boolean, skip: MutableRefObject<boolean>): void {
+export function useDiscardGuard(dirty: boolean): void {
   const navigation = useNavigation();
-  useEffect(() => {
-    if (!dirty) return undefined;
-    return navigation.addListener('beforeRemove', (event) => {
-      if (skip.current) return;
-      event.preventDefault();
-      Alert.alert(t('detailsEdit.discard.title'), t('detailsEdit.discard.message'), [
-        { text: t('detailsEdit.discard.confirm'), style: 'destructive', onPress: () => navigation.dispatch(event.data.action) },
-        { text: t('detailsEdit.discard.keep'), style: 'default', isPreferred: true },
-      ]);
-    });
-  }, [dirty, navigation, skip]);
+  usePreventRemove(dirty, ({ data }) => {
+    Alert.alert(t('detailsEdit.discard.title'), t('detailsEdit.discard.message'), [
+      {
+        text: t('detailsEdit.discard.confirm'),
+        style: 'destructive',
+        onPress: () => navigation.dispatch(data.action),
+      },
+      { text: t('detailsEdit.discard.keep'), style: 'default', isPreferred: true },
+    ]);
+  });
 }

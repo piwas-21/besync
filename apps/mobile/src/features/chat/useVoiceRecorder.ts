@@ -157,14 +157,21 @@ export function useVoiceRecorder({ conversationId, onSend }: Options) {
   }, []);
 
   /** The undo window is over (or a new recording starts): stop the paused recording for good. */
+  const settling = useRef<Promise<unknown> | null>(null);
   const settleDiscard = useCallback(async () => {
     clearUndoTimer();
     if (mounted.current) setUndoable(false);
-    await halt();
+    const run = halt().finally(() => {
+      if (settling.current === run) settling.current = null;
+    });
+    settling.current = run;
+    await run;
   }, [clearUndoTimer, halt]);
 
   const start = useCallback(async () => {
     if (undoTimer.current) await settleDiscard();
+    // An expiry stop may still be in flight: it must finish before a new recording starts.
+    if (settling.current) await settling.current;
     if (phaseRef.current !== 'idle') return;
     // Claimed before the first await, so a second tap is ignored.
     go('starting');

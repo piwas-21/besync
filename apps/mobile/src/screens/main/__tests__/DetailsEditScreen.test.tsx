@@ -10,23 +10,19 @@ const mockPutSensitive = jest.fn();
 
 let mockRouteParams: { section?: string } | undefined;
 const mockDispatch = jest.fn();
-// The screen listens for beforeRemove (header back, gesture and hardware back all end there).
-const mockListeners: Array<(event: { preventDefault: () => void; data: { action: unknown } }) => void> = [];
+// The screen uses usePreventRemove: the latest (prevent, callback) pair is what navigation would see.
+let mockGuard: { prevent: boolean; cb: (e: { data: { action: unknown } }) => void } | null = null;
 const mockNav = {
   goBack: (...a: unknown[]) => mockGoBack(...a),
   navigate: (...a: unknown[]) => mockNavigate(...a),
   dispatch: (...a: unknown[]) => mockDispatch(...a),
-  addListener: (_name: string, cb: (typeof mockListeners)[number]) => {
-    mockListeners.push(cb);
-    return () => {
-      const i = mockListeners.indexOf(cb);
-      if (i >= 0) mockListeners.splice(i, 1);
-    };
-  },
 };
 jest.mock('@react-navigation/native', () => ({
   useNavigation: () => mockNav,
   useRoute: () => ({ params: mockRouteParams }),
+  usePreventRemove: (prevent: boolean, cb: (e: { data: { action: unknown } }) => void) => {
+    mockGuard = { prevent, cb };
+  },
 }));
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 20, left: 0, right: 0 }),
@@ -75,7 +71,7 @@ const renderScreen = async (data: Record<string, unknown> = profile) => {
 
 beforeEach(() => {
   jest.clearAllMocks();
-  mockListeners.length = 0;
+  mockGuard = null;
   mockRouteParams = undefined;
   setLocaleForTests('en');
   mockUpdateProfile.mockResolvedValue({});
@@ -150,24 +146,25 @@ describe('DetailsEditScreen', () => {
   });
 
   describe('leaving with unsaved changes', () => {
+    // What navigation does on a leave attempt: prevented -> the callback runs; otherwise it just leaves.
     const tryLeave = () => {
-      const event = { preventDefault: jest.fn(), data: { action: { type: 'GO_BACK' } } };
-      mockListeners.forEach((cb) => cb(event));
-      return event;
+      const prevented = mockGuard?.prevent === true;
+      if (prevented) act(() => mockGuard!.cb({ data: { action: { type: 'GO_BACK' } } }));
+      return { prevented };
     };
     const spyAlert = () => jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
 
-    it('does not listen while nothing changed, so a clean leave is never blocked', async () => {
+    it('does not prevent while nothing changed, so a clean leave is never blocked', async () => {
       await renderScreen();
-      expect(mockListeners).toHaveLength(0);
+      expect(mockGuard?.prevent).toBe(false);
     });
 
     it('asks "Discard changes?" with Keep editing as the preferred button and Discard as destructive', async () => {
       const alert = spyAlert();
       await renderScreen();
       fireEvent.changeText(screen.getByDisplayValue('180'), '182');
-      const event = tryLeave();
-      expect(event.preventDefault).toHaveBeenCalled();
+      expect(mockGuard?.prevent).toBe(true);
+      tryLeave();
       expect(alert).toHaveBeenCalledWith('Discard changes?', expect.any(String), expect.any(Array));
       const buttons = alert.mock.calls[0]![2] as AlertButton[];
       expect(buttons.find((b) => b.text === 'Keep editing')).toMatchObject({ isPreferred: true });
@@ -186,6 +183,18 @@ describe('DetailsEditScreen', () => {
       expect(mockDispatch).toHaveBeenCalledWith({ type: 'GO_BACK' });
     });
 
+    it('two presses in one frame (no re-render between) send one PATCH', async () => {
+      mockUpdateProfile.mockReturnValue(new Promise(() => undefined));
+      await renderScreen();
+      fireEvent.changeText(screen.getByDisplayValue('180'), '182');
+      const bar = screen.getByRole('button', { name: 'Save 1 change' });
+      act(() => {
+        fireEvent.press(bar);
+        fireEvent.press(bar);
+      });
+      expect(mockUpdateProfile).toHaveBeenCalledTimes(1);
+    });
+
     it('the header close button goes through the same guard (it just calls goBack)', async () => {
       await renderScreen();
       press('Close');
@@ -199,8 +208,8 @@ describe('DetailsEditScreen', () => {
       press('Save 1 change');
       await act(async () => undefined);
       expect(mockGoBack).toHaveBeenCalled();
-      const event = tryLeave();
-      expect(event.preventDefault).not.toHaveBeenCalled();
+      expect(mockGuard?.prevent).toBe(false);
+      expect(tryLeave().prevented).toBe(false);
       expect(alert).not.toHaveBeenCalled();
     });
   });

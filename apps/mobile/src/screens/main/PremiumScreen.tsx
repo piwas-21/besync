@@ -159,9 +159,10 @@ export const PremiumScreen: React.FC<{ navigation?: Nav }> = ({ navigation }) =>
 
   // A freeze spends one of a limited number: ask first, with what it holds and what is left.
   const confirmFreeze = (current: { expiresAt: string | null; freezesLeft: number }) => {
-    if (busyRef.current || current.freezesLeft <= 0) return;
+    const days = passDaysLeft(current.expiresAt);
+    if (busyRef.current || current.freezesLeft <= 0 || days <= 0) return;
     Alert.alert(
-      tp('premium.pause.confirmTitle', passDaysLeft(current.expiresAt)),
+      tp('premium.pause.confirmTitle', days),
       tp('premium.pause.confirmBody', current.freezesLeft),
       [
         { text: t('common.cancel'), style: 'cancel' },
@@ -258,12 +259,14 @@ export const PremiumScreen: React.FC<{ navigation?: Nav }> = ({ navigation }) =>
                 label={t('premium.pause')}
                 variant="secondary"
                 onPress={() => confirmFreeze(status)}
-                disabled={busy || status.freezesLeft <= 0}
+                disabled={busy || status.freezesLeft <= 0 || passDaysLeft(status.expiresAt) <= 0}
               />
               <Text variant="caption" color="textSecondary" style={{ marginTop: space.xs }}>
                 {status.freezesLeft <= 0
                   ? t('premium.pause.none')
-                  : tp('premium.pause.hint', passDaysLeft(status.expiresAt))}
+                  : passDaysLeft(status.expiresAt) <= 0
+                    ? t('premium.pause.noDays')
+                    : tp('premium.pause.hint', passDaysLeft(status.expiresAt))}
               </Text>
             </>
           )}
