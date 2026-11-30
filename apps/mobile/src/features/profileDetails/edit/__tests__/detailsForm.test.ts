@@ -1,3 +1,5 @@
+import { setLocaleForTests } from '../../../../i18n';
+import { fieldLabel } from '../../labels';
 import { BUNDLED_PROFILE_OPTIONS } from '../../bundledOptions';
 import { readApiMessages } from '../apiMessages';
 import {
@@ -131,15 +133,40 @@ describe('clampCodePoints', () => {
 });
 
 describe('readApiMessages', () => {
-  it('joins the 400 message array and reads a plain string', () => {
-    const arr = { response: { data: { message: ['heightCm must be between 100 and 250', 'interests must contain no more than 5 elements'] } } };
-    expect(readApiMessages(arr)).toBe('heightCm must be between 100 and 250\ninterests must contain no more than 5 elements');
-    expect(readApiMessages({ response: { data: { message: 'Not found' } } })).toBe('Not found');
+  const body = (message: unknown) => ({ response: { data: { message } } });
+
+  it('maps known fields from a 400 message array to localized labels, never the raw text', () => {
+    const text = readApiMessages(body(['heightCm must be between 100 and 250', 'interests must contain no more than 5 elements']));
+    expect(text).toBe(`These details could not be saved: ${fieldLabel('heightCm')}, ${fieldLabel('interests')}. Check them and try again.`);
+    expect(text).not.toContain('must be');
+  });
+
+  it('reads a single string message and the each-value form, deduplicating fields', () => {
+    expect(readApiMessages(body('kidsWants must be one of the following values: A, B'))).toContain(fieldLabel('kidsWants'));
+    const text = readApiMessages(body(['each value in languages must be one of the following values: x', 'languages must be an array']));
+    expect(text).toBe(`These details could not be saved: ${fieldLabel('languages')}. Check them and try again.`);
+  });
+
+  it('uses a neutral sentence for unknown fields or text', () => {
+    const neutral = 'Some details could not be saved. Check them and try again.';
+    expect(readApiMessages(body('Not found'))).toBe(neutral);
+    expect(readApiMessages(body(['property religion should not exist']))).toBe(neutral);
+  });
+
+  it('is Dutch in the Dutch locale', () => {
+    setLocaleForTests('nl');
+    try {
+      expect(readApiMessages(body(['jobTitle must be a string']))).toContain(fieldLabel('jobTitle'));
+      expect(readApiMessages(body('Not found'))).toContain('Controleer');
+    } finally {
+      setLocaleForTests('en');
+    }
   });
 
   it('returns null when there is nothing readable', () => {
     expect(readApiMessages(new Error('Network Error'))).toBeNull();
-    expect(readApiMessages({ response: { data: { message: [] } } })).toBeNull();
+    expect(readApiMessages(body([]))).toBeNull();
+    expect(readApiMessages(body([42, ' ']))).toBeNull();
     expect(readApiMessages(null)).toBeNull();
   });
 });

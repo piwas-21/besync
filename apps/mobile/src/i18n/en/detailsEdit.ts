@@ -9,6 +9,8 @@ export const detailsEdit = {
   'detailsEdit.retry': 'Try again',
   'detailsEdit.save': 'Save',
   'detailsEdit.saveFailed': 'We could not save your details. Please try again.',
+  'detailsEdit.saveInvalid': 'Some details could not be saved. Check them and try again.',
+  'detailsEdit.saveInvalidFields': 'These details could not be saved: {fields}. Check them and try again.',
   'detailsEdit.close': 'Close',
   'detailsEdit.done': 'Done',
   'detailsEdit.counter': '{count}/{max}',
