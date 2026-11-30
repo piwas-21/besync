@@ -8,10 +8,12 @@ interface Props {
   /** Distance from the top of the screen to keep clear (status bar). */
   insetTop: number;
   onOverflow: () => void;
+  /** Extra control before the overflow button (the Discover filter button). */
+  trailing?: React.ReactNode;
 }
 
 /** Floating glass bar over the hero: where you are in today's set, and the report/block overflow. */
-export function StoryTopBar({ label, insetTop, onOverflow }: Props) {
+export function StoryTopBar({ label, insetTop, onOverflow, trailing }: Props) {
   const { radius, space } = useTheme();
   return (
     <View
@@ -34,7 +36,8 @@ export function StoryTopBar({ label, insetTop, onOverflow }: Props) {
           paddingLeft: label ? space.md : 0,
         }}
       >
-        {label ? <Text variant="label">{label}</Text> : null}
+        {label ? <Text variant="label" style={{ flex: 1 }}>{label}</Text> : null}
+        {trailing}
         <PressableScale
           accessibilityRole="button"
           accessibilityLabel="More options"

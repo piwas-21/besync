@@ -20,6 +20,12 @@ import { useViewer } from './useViewerContext';
 import { CompletenessNudge } from '../completeness/NudgeCard';
 import { whyYouTwo } from './whyYouTwo';
 import { sameLikeTarget, type LikeTarget } from './likeTarget';
+import { useAuth } from '../../contexts/AuthContext';
+import { DiscoverFilterSheet } from './filters/DiscoverFilterSheet';
+import { FilterButton } from './filters/FilterButton';
+import { activeFilterCount, draftToOverrides, mergeFilters } from './filters/model';
+import type { FilterDraft } from './filters/types';
+import { useDiscoverFilters } from './filters/useDiscoverFilters';
 
 interface Limit {
   count: number;
@@ -44,7 +50,9 @@ export function DiscoverDeck() {
   const insets = useSafeAreaInsets();
   const { height } = useWindowDimensions();
   const { colors, space } = useTheme();
-  const deck = useDiscoverDeck();
+  const { user } = useAuth();
+  const filters = useDiscoverFilters(user?.id ? String(user.id) : undefined);
+  const deck = useDiscoverDeck({ filters: filters.overrides, ready: filters.ready });
   const { context: viewer, completeness } = useViewer();
   const toast = useToast();
 
@@ -56,6 +64,46 @@ export function DiscoverDeck() {
   const [pausedNotice, setPausedNotice] = useState(false);
   const [draft, setDraft] = useState<LikeDraft | null>(null);
   const [undoBusy, setUndoBusy] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+
+  // The filters in effect: the server's answer (Vault merged in) over the person's own overrides.
+  const filterView = useMemo(
+    () => mergeFilters(filters.overrides, deck.feedFilters),
+    [filters.overrides, deck.feedFilters],
+  );
+  const filterCount = activeFilterCount(filterView);
+  const { apply: applyFilters, reset: resetFilters } = filters;
+  const onApplyFilters = useCallback(
+    (draft: FilterDraft) => {
+      setFiltersOpen(false);
+      applyFilters(draftToOverrides(filters.overrides, filterView, draft));
+    },
+    [applyFilters, filters.overrides, filterView],
+  );
+  const onResetFilters = useCallback(() => {
+    setFiltersOpen(false);
+    resetFilters();
+  }, [resetFilters]);
+  const openFilters = useCallback(() => setFiltersOpen(true), []);
+  const filterButton = (
+    <FilterButton
+      count={filterCount}
+      accessibilityLabel={
+        filterCount > 0 ? t('discover.filters.button.a11yActive', { count: filterCount }) : t('discover.filters.button.a11y')
+      }
+      onPress={openFilters}
+    />
+  );
+  const filterSheet = !filtersOpen ? null : (
+    <DiscoverFilterSheet
+      visible={filtersOpen}
+      view={filterView}
+      canReset={Object.keys(filters.overrides).length > 0}
+      onClose={() => setFiltersOpen(false)}
+      onApply={onApplyFilters}
+      onReset={onResetFilters}
+    />
+  );
 
   const { current, detail, like } = deck;
   const story = useMemo(() => (current ? toStoryProfile(current, detail) : null), [current, detail]);
@@ -168,20 +216,37 @@ export function DiscoverDeck() {
           title={t('discover.deck.errorTitle')}
           body={t('discover.loadFailed.body')}
           primaryAction={{ label: t('discover.tryAgain'), onPress: () => void deck.reload() }}
+          secondaryAction={
+            filterCount > 0 ? { label: t('discover.filters.empty.adjust'), onPress: openFilters } : undefined
+          }
         />
+        {filterSheet}
       </View>
     );
   }
 
   if (deck.done || !current || !story) {
+    // Nobody came back, none seen yet and filters narrow the deck: say so, never "that's today's set".
+    const filteredEmpty = filterCount > 0 && deck.seen === 0 && deck.remainingPicks > 0;
     return (
       <View style={{ flex: 1, backgroundColor: colors.bg }}>
-        <TodayDone
-          dailyLimit={deck.dailyLimit}
-          remainingPicks={deck.remainingPicks}
-          onOpenChats={() => navigation.navigate('Main', { screen: 'Chat' })}
-          onOpenPremium={() => navigation.navigate('Premium')}
-        />
+        {filteredEmpty ? (
+          <View style={{ flex: 1, justifyContent: 'center' }} testID="filtered-empty">
+            <EmptyState
+              title={t('discover.filters.empty.title')}
+              body={t('discover.filters.empty.body')}
+              primaryAction={{ label: t('discover.filters.empty.adjust'), onPress: openFilters }}
+            />
+          </View>
+        ) : (
+          <TodayDone
+            dailyLimit={deck.dailyLimit}
+            remainingPicks={deck.remainingPicks}
+            onOpenChats={() => navigation.navigate('Main', { screen: 'Chat' })}
+            onOpenPremium={() => navigation.navigate('Premium')}
+          />
+        )}
+        <View style={{ position: 'absolute', top: insets.top + space.xs, right: screenGutter }}>{filterButton}</View>
         {canUndo ? (
           <View
             style={{
@@ -196,6 +261,7 @@ export function DiscoverDeck() {
           </View>
         ) : null}
         {banners}
+        {filterSheet}
       </View>
     );
   }
@@ -212,6 +278,7 @@ export function DiscoverDeck() {
         onOverflow={() => setOverflowOpen(true)}
         onLikeTarget={setLikeTarget}
         nudge={<CompletenessNudge completeness={completeness} />}
+        topAccessory={filterButton}
         actions={{
           onPass: () => deck.pass(current),
           onLike: () => setLikeTarget({ kind: 'profile' }),
@@ -222,6 +289,8 @@ export function DiscoverDeck() {
       />
 
       {banners}
+
+      {filterSheet}
 
       <LikeSheet
         visible={likeTarget !== null}

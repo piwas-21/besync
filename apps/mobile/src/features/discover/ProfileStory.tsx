@@ -41,6 +41,8 @@ interface Props {
   actions?: StoryActions;
   /** An optional card after the details, before the facts (the profile completeness nudge). */
   nudge?: React.ReactNode;
+  /** A control in the top bar before the overflow button (the Discover filter button). */
+  topAccessory?: React.ReactNode;
 }
 
 const HERO_HEIGHT_RATIO = 0.68;
@@ -64,6 +66,7 @@ export function ProfileStory({
   onLikeTarget,
   actions,
   nudge,
+  topAccessory,
 }: Props) {
   const { colors, radius, space } = useTheme();
   const { height } = useWindowDimensions();
@@ -174,7 +177,7 @@ export function ProfileStory({
         </View>
       </ScrollView>
 
-      <StoryTopBar label={topLabel} insetTop={insetTop} onOverflow={onOverflow} />
+      <StoryTopBar label={topLabel} insetTop={insetTop} onOverflow={onOverflow} trailing={topAccessory} />
       {actions ? <StoryActionBar name={name} {...actions} /> : null}
     </View>
   );

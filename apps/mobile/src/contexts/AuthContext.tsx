@@ -20,6 +20,7 @@ import authApi, {
   SocialAuthResponse,
 } from '../api/auth';
 import { onSessionEnded } from '../api/sessionEvents';
+import { useClearFiltersOnSignOut } from '../features/discover/filters/useDiscoverFilters';
 
 interface AuthContextType {
   user: User | null;
@@ -71,6 +72,9 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     if (userId) void syncAnalyticsConsent(String(userId));
     else resetAnalytics();
   }, [userId]);
+
+  // The Discover filter overrides belong to one account: dropped on logout, 401, deletion and user switch.
+  useClearFiltersOnSignOut(userId === undefined ? undefined : String(userId));
 
   // The in-memory block cache belongs to one account: reset it whenever the user changes.
   useEffect(() => {
