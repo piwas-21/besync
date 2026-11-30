@@ -28,7 +28,7 @@ export const profile = {
   'profile.row.prompts.hint': 'Show who you really are',
   'profile.row.signals': 'Sync Signals',
   'profile.row.signals.hint': 'Notes people sent you',
-  'profile.row.passes': 'Passes',
+  'profile.row.passes': 'Premium',
   'profile.row.passes.hint': 'One-time passes, no auto-renewal',
   'profile.row.verification': 'Verification',
   'profile.row.verification.hint': 'Verify your phone and selfie',

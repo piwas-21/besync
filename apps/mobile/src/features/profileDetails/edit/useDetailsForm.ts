@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { profileApi } from '../../../api/profile';
 import { t } from '../../../i18n';
 import { useProfileOptions } from '../useProfileOptions';
 import { readApiMessages } from './apiMessages';
 import {
   buildDetailsPatch,
+  countDetailsChanges,
   clampCodePoints,
   EMPTY_DETAILS_FORM,
   formFromProfile,
@@ -59,7 +60,13 @@ export function useDetailsForm(onSaved: () => void) {
     [options.limits],
   );
 
+  const changeCount = useMemo(
+    () => countDetailsChanges(initial, form, options.limits.heightCm),
+    [initial, form, options.limits.heightCm],
+  );
+
   const save = useCallback(async () => {
+    if (saving) return;
     const result = buildDetailsPatch(initial, form, options.limits.heightCm);
     if (!result.ok) {
       setHeightError(true);
@@ -79,7 +86,7 @@ export function useDetailsForm(onSaved: () => void) {
     } finally {
       setSaving(false);
     }
-  }, [initial, form, options.limits.heightCm, onSaved]);
+  }, [initial, form, options.limits.heightCm, onSaved, saving]);
 
-  return { options, status, form, heightError, saveError, saving, setField, setText, toggle, save, reload: load };
+  return { options, status, form, changeCount, heightError, saveError, saving, setField, setText, toggle, save, reload: load };
 }

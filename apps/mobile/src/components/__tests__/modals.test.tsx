@@ -175,6 +175,13 @@ describe('ReportModal', () => {
     expect(screen.getAllByRole('radio')).toHaveLength(7);
   });
 
+  it('says a report from a chat also ends the chat', () => {
+    render(withTheme('light', <ReportModal {...props} targetUserName="Sam" conversationId="c1" />));
+    expect(
+      screen.getByText('Why are you reporting Sam? They will also be blocked, and this chat will end.'),
+    ).toBeTruthy();
+  });
+
   it('asks for a reason before submitting', () => {
     render(<ReportModal {...props} />);
     fireEvent.press(screen.getByLabelText('Submit Report'));
@@ -200,7 +207,7 @@ describe('ReportModal', () => {
     });
     expect(Alert.alert).toHaveBeenCalledWith(
       'Report Submitted',
-      'Thank you for keeping BeSync safe. Sam has also been blocked.',
+      'Thank you for keeping BeSync safe. Sam has been blocked and this chat has ended.',
     );
     expect(onReported).toHaveBeenCalledTimes(1);
   });

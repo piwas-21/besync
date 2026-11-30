@@ -99,6 +99,16 @@ const sameSet = (a: readonly string[], b: readonly string[]) =>
 
 export type PatchResult = { ok: true; patch: UpdateProfileData } | { ok: false; heightInvalid: true };
 
+/** How many fields differ from the loaded values (an unparseable height counts as one change). */
+export function countDetailsChanges(initial: DetailsForm, current: DetailsForm, range: HeightRange): number {
+  const noHeight = { ...initial, heightCm: '' };
+  const others = buildDetailsPatch(noHeight, { ...current, heightCm: '' }, range);
+  const before = parseHeight(initial.heightCm, range);
+  const after = parseHeight(current.heightCm, range);
+  const heightChanged = !after.ok || (before.ok ? before.value : null) !== after.value;
+  return (others.ok ? Object.keys(others.patch).length : 0) + (heightChanged ? 1 : 0);
+}
+
 /**
  * Only the keys that changed, in the shape of PATCH /profiles/me: a number for the height, `null`
  * to clear a scalar, `[]` to clear a list. Never contains religion or politics.

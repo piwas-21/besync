@@ -1,7 +1,7 @@
 export const settings = {
   'settings.section.visibility': 'Visibility',
   'settings.section.notifications': 'Notifications',
-  'settings.section.passes': 'Passes',
+  'settings.section.passes': 'Premium',
   'settings.section.trust': 'Trust',
   'settings.section.privacy': 'Privacy & Safety',
   'settings.section.account': 'Account',
@@ -15,7 +15,7 @@ export const settings = {
   'settings.messages.label': 'Message Alerts',
   'settings.messages.sub': 'Never shows what the message says',
   'settings.pref.failed': 'Could not save your notification setting. Please try again.',
-  'settings.passes.label': 'Passes',
+  'settings.passes.label': 'Premium',
   'settings.passes.sub': 'One-time passes, no auto-renewal',
   'settings.verification.label': 'Verification',
   'settings.verification.sub': 'Verify your phone and selfie',

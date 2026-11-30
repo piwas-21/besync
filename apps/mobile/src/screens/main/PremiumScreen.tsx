@@ -10,7 +10,7 @@
  */
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Alert, ScrollView, StyleSheet, View } from 'react-native';
 import { useSubscription } from '../../contexts/SubscriptionContext';
 import {
   purchasesUnavailableMessage,
@@ -25,6 +25,7 @@ import { Button, PressableScale, Text, useTheme } from '../../design';
 import { formatDate as formatAppDate, t, tp, type TranslationKey } from '../../i18n';
 import { PassOption } from '../../features/premium/PassOption';
 import { BenefitsTable } from '../../features/premium/BenefitsTable';
+import { passDaysLeft } from '../../features/premium/passDaysLeft';
 import { orderPasses } from '../../features/premium/passOrder';
 
 const formatDate = (iso: string | null): string =>
@@ -156,6 +157,19 @@ export const PremiumScreen: React.FC<{ navigation?: Nav }> = ({ navigation }) =>
     else setError(t('premium.notConfirmed'));
   });
 
+  // A freeze spends one of a limited number: ask first, with what it holds and what is left.
+  const confirmFreeze = (current: { expiresAt: string | null; freezesLeft: number }) => {
+    if (busyRef.current || current.freezesLeft <= 0) return;
+    Alert.alert(
+      tp('premium.pause.confirmTitle', passDaysLeft(current.expiresAt)),
+      tp('premium.pause.confirmBody', current.freezesLeft),
+      [
+        { text: t('common.cancel'), style: 'cancel' },
+        { text: t('premium.pause.confirmAction'), onPress: () => void guard(pause, t('premium.pausedNow')) },
+      ],
+    );
+  };
+
   const close = () => navigation?.goBack();
 
   const notice = (text: string) => (
@@ -239,12 +253,19 @@ export const PremiumScreen: React.FC<{ navigation?: Nav }> = ({ navigation }) =>
               disabled={busy}
             />
           ) : (
-            <Button
-              label={t('premium.pause')}
-              variant="secondary"
-              onPress={() => guard(pause, t('premium.pausedNow'))}
-              disabled={busy || status.freezesLeft <= 0}
-            />
+            <>
+              <Button
+                label={t('premium.pause')}
+                variant="secondary"
+                onPress={() => confirmFreeze(status)}
+                disabled={busy || status.freezesLeft <= 0}
+              />
+              <Text variant="caption" color="textSecondary" style={{ marginTop: space.xs }}>
+                {status.freezesLeft <= 0
+                  ? t('premium.pause.none')
+                  : tp('premium.pause.hint', passDaysLeft(status.expiresAt))}
+              </Text>
+            </>
           )}
         </View>
 

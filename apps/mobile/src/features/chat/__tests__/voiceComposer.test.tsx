@@ -84,14 +84,73 @@ describe('voice composer', () => {
     expect(screen.getByText(/at least 1 second/)).toBeTruthy();
   });
 
-  it('cancel stops the recording and sends nothing', async () => {
-    const { onSendVoice } = setup();
-    await press('Record a voice message');
-    await press('Cancel recording');
-    expect(recorder.stop).toHaveBeenCalled();
-    expect(upload).not.toHaveBeenCalled();
-    expect(onSendVoice).not.toHaveBeenCalled();
-    expect(screen.getByRole('button', { name: 'Record a voice message' })).toBeTruthy();
+  it('cancel pauses the recording, offers Undo, and after 5 seconds stops it and sends nothing', async () => {
+    jest.useFakeTimers({ doNotFake: ['Date'] });
+    try {
+      const { onSendVoice } = setup();
+      await press('Record a voice message');
+      await press('Cancel recording');
+      expect(recorder.pause).toHaveBeenCalled();
+      expect(recorder.stop).not.toHaveBeenCalled();
+      expect(screen.getByText('Recording discarded')).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Undo discarding the recording' })).toBeTruthy();
+      expect(screen.getByRole('button', { name: 'Record a voice message' })).toBeTruthy();
+      await act(async () => {
+        jest.advanceTimersByTime(5000);
+      });
+      expect(recorder.stop).toHaveBeenCalled();
+      expect(screen.queryByText('Recording discarded')).toBeNull();
+      expect(upload).not.toHaveBeenCalled();
+      expect(onSendVoice).not.toHaveBeenCalled();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('Undo within 5 seconds resumes the same recording and it still sends', async () => {
+    jest.useFakeTimers({ doNotFake: ['Date'] });
+    try {
+      const { onSendVoice } = setup();
+      await press('Record a voice message');
+      now += 2000;
+      await press('Cancel recording');
+      now += 3000; // the undo window: paused time must not count as recorded time
+      await act(async () => {
+        jest.advanceTimersByTime(3000);
+      });
+      expect(recorder.stop).not.toHaveBeenCalled();
+      recorder.record.mockClear();
+      await press('Undo discarding the recording');
+      expect(recorder.record).toHaveBeenCalledTimes(1);
+      expect(screen.queryByText('Recording discarded')).toBeNull();
+      expect(screen.getByRole('button', { name: 'Stop and send' })).toBeTruthy();
+      await act(async () => {
+        jest.advanceTimersByTime(6000); // the old timeout must be gone
+      });
+      expect(recorder.stop).not.toHaveBeenCalled();
+      now += 1000;
+      await press('Stop and send');
+      expect(upload).toHaveBeenCalledWith('c1', 'file:///cache/voice.m4a', 3);
+      expect(onSendVoice).toHaveBeenCalledWith({ voiceKey: 'voice/u/chat/k.m4a', durationSec: 3 });
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('starting a new recording while an undo is pending settles the old one first', async () => {
+    jest.useFakeTimers({ doNotFake: ['Date'] });
+    try {
+      setup();
+      await press('Record a voice message');
+      await press('Cancel recording');
+      recorder.stop.mockClear();
+      await press('Record a voice message');
+      expect(recorder.stop).toHaveBeenCalledTimes(1);
+      expect(screen.queryByText('Recording discarded')).toBeNull();
+      expect(screen.getByRole('button', { name: 'Stop and send' })).toBeTruthy();
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
   it('explains the microphone first, then records after "Allow microphone"', async () => {

@@ -51,13 +51,13 @@ afterEach(() => setLocaleForTests(null));
 describe('PauseToggle', () => {
   it('says that chats you already have continue', async () => {
     renderToggle();
-    expect(await screen.findByRole('switch', { name: 'Hide me from new people' })).toBeTruthy();
-    expect(screen.getByText(/Chats you already have continue as normal/)).toBeTruthy();
+    expect(await screen.findByRole('switch', { name: 'Hide my profile' })).toBeTruthy();
+    expect(screen.getByText(/Your chats stay open/)).toBeTruthy();
   });
 
   it('turns the pause on, shows the paused state, and calls the profile pause API with true', async () => {
     renderToggle();
-    const toggle = await screen.findByRole('switch', { name: 'Hide me from new people' });
+    const toggle = await screen.findByRole('switch', { name: 'Hide my profile' });
     expect(toggle.props.value).toBe(false);
     expect(screen.getByText('Your profile is visible to new people.')).toBeTruthy();
 
@@ -66,7 +66,7 @@ describe('PauseToggle', () => {
     });
 
     expect(mockPauseSet).toHaveBeenCalledWith(true);
-    const after = screen.getByRole('switch', { name: 'Hide me from new people' });
+    const after = screen.getByRole('switch', { name: 'Hide my profile' });
     expect(after.props.value).toBe(true);
     expect(after.props.accessibilityState).toEqual({ checked: true });
     expect(screen.getByText('Your profile is hidden from new people.')).toBeTruthy();
@@ -75,24 +75,24 @@ describe('PauseToggle', () => {
   it('turns the pause off again with false', async () => {
     mockPauseGet.mockResolvedValue(state(true));
     renderToggle();
-    const toggle = await screen.findByRole('switch', { name: 'Hide me from new people' });
+    const toggle = await screen.findByRole('switch', { name: 'Hide my profile' });
     expect(toggle.props.value).toBe(true);
     await act(async () => {
       fireEvent(toggle, 'valueChange', false);
     });
     expect(mockPauseSet).toHaveBeenCalledWith(false);
-    expect(screen.getByRole('switch', { name: 'Hide me from new people' }).props.value).toBe(false);
+    expect(screen.getByRole('switch', { name: 'Hide my profile' }).props.value).toBe(false);
   });
 
   it('rolls the switch back and shows an error toast when saving fails', async () => {
     mockPauseSet.mockRejectedValue(new Error('offline'));
     renderToggle();
-    const toggle = await screen.findByRole('switch', { name: 'Hide me from new people' });
+    const toggle = await screen.findByRole('switch', { name: 'Hide my profile' });
     await act(async () => {
       fireEvent(toggle, 'valueChange', true);
     });
     expect(mockPauseSet).toHaveBeenCalledWith(true);
-    expect(screen.getByRole('switch', { name: 'Hide me from new people' }).props.value).toBe(false);
+    expect(screen.getByRole('switch', { name: 'Hide my profile' }).props.value).toBe(false);
     expect(await screen.findByText("Couldn't change this. Please try again.")).toBeTruthy();
   });
 
@@ -112,19 +112,19 @@ describe('PauseToggle', () => {
 
     mockPauseGet.mockResolvedValueOnce(state(true));
     fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
-    const toggle = await screen.findByRole('switch', { name: 'Hide me from new people' });
+    const toggle = await screen.findByRole('switch', { name: 'Hide my profile' });
     expect(toggle.props.value).toBe(true);
     expect(mockPauseGet).toHaveBeenCalledTimes(2);
   });
 
   it('never touches the Premium pass freeze', async () => {
     renderToggle();
-    const toggle = await screen.findByRole('switch', { name: 'Hide me from new people' });
+    const toggle = await screen.findByRole('switch', { name: 'Hide my profile' });
     await act(async () => {
       fireEvent(toggle, 'valueChange', true);
     });
     await act(async () => {
-      fireEvent(screen.getByRole('switch', { name: 'Hide me from new people' }), 'valueChange', false);
+      fireEvent(screen.getByRole('switch', { name: 'Hide my profile' }), 'valueChange', false);
     });
     expect(mockPauseSet).toHaveBeenCalledTimes(2);
     expect(mockPassPause).not.toHaveBeenCalled();
@@ -134,7 +134,7 @@ describe('PauseToggle', () => {
   it('speaks Dutch on a Dutch device', async () => {
     setLocaleForTests('nl');
     renderToggle();
-    expect(await screen.findByRole('switch', { name: 'Verberg mij voor nieuwe mensen' })).toBeTruthy();
-    expect(screen.getByText(/Chats die je al hebt, gaan gewoon door/)).toBeTruthy();
+    expect(await screen.findByRole('switch', { name: 'Verberg mijn profiel' })).toBeTruthy();
+    expect(screen.getByText(/Je chats blijven open/)).toBeTruthy();
   });
 });

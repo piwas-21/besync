@@ -5,6 +5,7 @@
  * one-time promise, what stays free, and no upsell from chats.
  */
 import React from 'react';
+import { Alert, type AlertButton } from 'react-native';
 import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 
 const mockUseSubscription = jest.fn();
@@ -181,6 +182,61 @@ describe('PremiumScreen as Passes', () => {
     expect(await screen.findByText('Your pass is paused with 12 days remaining.')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Resume' })).toBeTruthy();
     expect(screen.queryByTestId('pass-option')).toBeNull();
+  });
+});
+
+describe('freezing a pass', () => {
+  const inDays = (n: number) => new Date(Date.now() + n * 24 * 60 * 60 * 1000 - 1000).toISOString();
+  const active = (freezesLeft: number, over: Record<string, unknown> = {}) => ({
+    ...paywall,
+    isPremium: true,
+    status: { isPremium: true, isFrozen: false, freezesLeft, expiresAt: inDays(30), ...over },
+  });
+
+  it('names it "Freeze my pass" with a line under it saying what it does', async () => {
+    mockUseSubscription.mockReturnValue(active(2));
+    render(<PremiumScreen />);
+    expect(await screen.findByRole('button', { name: 'Freeze my pass' })).toBeTruthy();
+    expect(screen.getByText("Stops your pass's clock for up to 30 days.")).toBeTruthy();
+    expect(screen.queryByText('Pause my pass')).toBeNull();
+  });
+
+  it('asks "Freeze for up to 30 days?" with the freezes left, and spends nothing until confirmed', async () => {
+    const pause = jest.fn().mockResolvedValue(undefined);
+    mockUseSubscription.mockReturnValue({ ...active(2), pause });
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    render(<PremiumScreen />);
+    fireEvent.press(await screen.findByRole('button', { name: 'Freeze my pass' }));
+    expect(alert).toHaveBeenCalledWith('Freeze for up to 30 days?', 'You have 2 freezes left.', expect.any(Array));
+    expect(pause).not.toHaveBeenCalled();
+    const buttons = alert.mock.calls[0]![2] as AlertButton[];
+    await act(async () => buttons.find((b) => b.style === 'cancel')!.onPress?.());
+    expect(pause).not.toHaveBeenCalled();
+    await act(async () => buttons.find((b) => b.text === 'Freeze')!.onPress?.());
+    expect(pause).toHaveBeenCalledTimes(1);
+    alert.mockRestore();
+  });
+
+  it('is disabled with its reason as text when no freezes are left, and never asks', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    mockUseSubscription.mockReturnValue(active(0));
+    render(<PremiumScreen />);
+    const button = await screen.findByRole('button', { name: 'Freeze my pass' });
+    expect(button.props.accessibilityState.disabled).toBe(true);
+    expect(screen.getByText('No freezes left.')).toBeTruthy();
+    fireEvent.press(button);
+    expect(alert).not.toHaveBeenCalled();
+    alert.mockRestore();
+  });
+
+  it('in Dutch, the confirm and the line read in Dutch', async () => {
+    setLocaleForTests('nl');
+    mockUseSubscription.mockReturnValue(active(1));
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    render(<PremiumScreen />);
+    fireEvent.press(await screen.findByRole('button', { name: 'Mijn pas bevriezen' }));
+    expect(alert).toHaveBeenCalledWith('Bevriezen voor maximaal 30 dagen?', 'Je kunt nog 1 keer bevriezen.', expect.any(Array));
+    alert.mockRestore();
   });
 });
 

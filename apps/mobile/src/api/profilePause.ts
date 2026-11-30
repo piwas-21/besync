@@ -1,6 +1,6 @@
 /**
  * BeSync profile pause API (backend: core-api identity, T-075).
- * "Hide me from new people": free, separate from the Premium pause in ./subscription.
+ * "Hide my profile": free, separate from the Premium pause in ./subscription.
  */
 
 import apiClient from './client';

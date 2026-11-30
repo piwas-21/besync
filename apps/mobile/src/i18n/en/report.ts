@@ -4,6 +4,7 @@ export const report = {
   'report.cancel': 'Cancel',
   'report.thisUser': 'this user',
   'report.intro': 'Why are you reporting {name}? They will also be blocked.',
+  'report.introChat': 'Why are you reporting {name}? They will also be blocked, and this chat will end.',
   'report.reason.FAKE_PROFILE': 'Fake Profile',
   'report.reason.HARASSMENT': 'Harassment',
   'report.reason.INAPPROPRIATE_CONTENT': 'Inappropriate Content',
@@ -20,6 +21,7 @@ export const report = {
   'report.noReasonBody': 'Please select why you are reporting this user.',
   'report.doneTitle': 'Report Submitted',
   'report.doneBody': 'Thank you for keeping BeSync safe. {name} has also been blocked.',
+  'report.doneBodyChat': 'Thank you for keeping BeSync safe. {name} has been blocked and this chat has ended.',
   'report.failedTitle': 'Could not submit report',
   'report.failedFallback': 'Failed to submit report. Please try again.',
 } as const;

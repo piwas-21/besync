@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
 import { checkKindness } from '../coach/kindness';
 import type { KindnessReason } from '../coach/types';
-import { Icon, PressableScale, Text, useTheme } from '../../design';
+import { Button, Icon, PressableScale, Text, useTheme } from '../../design';
 import { minTouchTarget } from '../../design/tokens/layout';
 import { getLocale, t } from '../../i18n';
 import { KindnessNudge } from './KindnessNudge';
@@ -77,6 +77,24 @@ export function ThreadComposer({ conversationId, online, error, starters, onTypi
           onNotNow={voice.dismiss}
           onOpenSettings={voice.openSettings}
         />
+      ) : null}
+      {voice.undoable ? (
+        <View
+          testID="voice-discarded"
+          accessibilityLiveRegion="polite"
+          style={[styles.row, { paddingHorizontal: space.md, paddingTop: space.xxs, justifyContent: 'space-between', alignItems: 'center' }]}
+        >
+          <Text variant="callout" color="textSecondary">
+            {t('chat.voice.discarded')}
+          </Text>
+          <Button
+            label={t('chat.voice.undo')}
+            accessibilityLabel={t('chat.voice.undoLabel')}
+            variant="quiet"
+            size="sm"
+            onPress={voice.undo}
+          />
+        </View>
       ) : null}
       {voice.notice ? (
         <Text variant="caption" color="danger" accessibilityRole="alert" style={{ paddingHorizontal: space.md, paddingTop: space.xxs }}>

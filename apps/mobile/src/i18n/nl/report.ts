@@ -6,6 +6,7 @@ export const report: Translations<typeof en> = {
   'report.cancel': 'Annuleer',
   'report.thisUser': 'deze persoon',
   'report.intro': 'Waarom meld je {name}? Deze persoon wordt ook geblokkeerd.',
+  'report.introChat': 'Waarom meld je {name}? Deze persoon wordt ook geblokkeerd en dit gesprek stopt.',
   'report.reason.FAKE_PROFILE': 'Nepprofiel',
   'report.reason.HARASSMENT': 'Intimidatie',
   'report.reason.INAPPROPRIATE_CONTENT': 'Ongepaste inhoud',
@@ -22,6 +23,7 @@ export const report: Translations<typeof en> = {
   'report.noReasonBody': 'Kies waarom je deze persoon meldt.',
   'report.doneTitle': 'Melding verstuurd',
   'report.doneBody': 'Bedankt dat je BeSync veilig houdt. {name} is ook geblokkeerd.',
+  'report.doneBodyChat': 'Bedankt dat je BeSync veilig houdt. {name} is geblokkeerd en dit gesprek is gestopt.',
   'report.failedTitle': 'Melding versturen is niet gelukt',
   'report.failedFallback': 'Melding versturen is niet gelukt. Probeer het opnieuw.',
 };

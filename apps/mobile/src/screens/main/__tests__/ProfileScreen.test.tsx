@@ -1,4 +1,5 @@
 import React from 'react';
+import { Alert, type AlertButton } from 'react-native';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 const mockNavigate = jest.fn();
@@ -69,7 +70,10 @@ beforeEach(() => {
   });
 });
 
-afterEach(() => setLocaleForTests(null));
+afterEach(() => {
+  jest.restoreAllMocks();
+  setLocaleForTests(null);
+});
 
 describe('ProfileScreen with a profile', () => {
   it('shows the name, age and bio', async () => {
@@ -99,7 +103,7 @@ describe('ProfileScreen with a profile', () => {
     ['Edit Profile', 'EditProfile', { mode: 'edit' }],
     ['My Prompts', 'EditPrompts', undefined],
     ['Sync Signals', 'SyncSignals', undefined],
-    ['Passes', 'Premium', undefined],
+    ['Premium', 'Premium', undefined],
     ['Verification', 'Verification', undefined],
     ['The Vault', 'Vault', undefined],
     ['Settings', 'Settings', undefined],
@@ -122,21 +126,47 @@ describe('ProfileScreen with a profile', () => {
     expect(mockNavigate).toHaveBeenCalledWith('HelpSafety');
   });
 
-  it('signs out with one press', async () => {
-    mockLogout.mockResolvedValue(undefined);
-    await renderProfile();
+  // The confirm is the same native Alert as in Settings: returns its buttons so a test can press one.
+  const pressSignOut = async (): Promise<AlertButton[]> => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     await act(async () => {
       fireEvent.press(await screen.findByRole('button', { name: 'Sign out' }));
     });
+    expect(alert).toHaveBeenCalledTimes(1);
+    expect(alert.mock.calls[0]![0]).toBe('Sign Out');
+    return alert.mock.calls[0]![2] as AlertButton[];
+  };
+
+  it('asks before signing out and does nothing until confirmed', async () => {
+    await renderProfile();
+    const buttons = await pressSignOut();
+    expect(mockLogout).not.toHaveBeenCalled();
+    expect(buttons.map((b) => [b.text, b.style])).toEqual([
+      ['Cancel', 'cancel'],
+      ['Sign Out', 'destructive'],
+    ]);
+  });
+
+  it('cancelling the sign-out confirm keeps the user signed in', async () => {
+    await renderProfile();
+    const buttons = await pressSignOut();
+    await act(async () => buttons[0]!.onPress?.());
+    expect(mockLogout).not.toHaveBeenCalled();
+  });
+
+  it('signs out once the confirm is accepted', async () => {
+    mockLogout.mockResolvedValue(undefined);
+    await renderProfile();
+    const buttons = await pressSignOut();
+    await act(async () => buttons[1]!.onPress?.());
     expect(mockLogout).toHaveBeenCalledTimes(1);
   });
 
   it('shows a toast when signing out fails', async () => {
     mockLogout.mockRejectedValue(new Error('offline'));
     await renderProfile();
-    await act(async () => {
-      fireEvent.press(await screen.findByRole('button', { name: 'Sign out' }));
-    });
+    const buttons = await pressSignOut();
+    await act(async () => buttons[1]!.onPress?.());
     expect(await screen.findByText('We could not sign you out. Please try again.')).toBeTruthy();
   });
 });
@@ -173,7 +203,7 @@ describe('ProfileScreen in Dutch', () => {
   it('uses Dutch labels', async () => {
     setLocaleForTests('nl');
     await renderProfile();
-    expect(await screen.findByRole('button', { name: 'Passen' })).toBeTruthy();
+    expect(await screen.findByRole('button', { name: 'Premium' })).toBeTruthy();
     expect(screen.getByLabelText('E-mail geverifieerd')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Hulp en veiligheid' })).toBeTruthy();
   });

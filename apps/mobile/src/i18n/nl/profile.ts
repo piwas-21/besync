@@ -31,7 +31,7 @@ export const profile: Translations<typeof en> = {
   'profile.row.prompts.hint': 'Laat zien wie je echt bent',
   'profile.row.signals': 'Sync Signals',
   'profile.row.signals.hint': 'Berichten die mensen je stuurden',
-  'profile.row.passes': 'Passen',
+  'profile.row.passes': 'Premium',
   'profile.row.passes.hint': 'Eenmalige passen, geen automatische verlenging',
   'profile.row.verification': 'Verificatie',
   'profile.row.verification.hint': 'Verifieer je telefoon en selfie',

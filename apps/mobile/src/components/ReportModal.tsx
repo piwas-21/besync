@@ -96,7 +96,7 @@ export const ReportModal: React.FC<ReportModalProps> = ({
       });
       track('report_submitted');
       resetState();
-      Alert.alert(t('report.doneTitle'), t('report.doneBody', { name }));
+      Alert.alert(t('report.doneTitle'), t(conversationId ? 'report.doneBodyChat' : 'report.doneBody', { name }));
       onReported();
     } catch (err) {
       setSubmitting(false);
@@ -164,7 +164,7 @@ export const ReportModal: React.FC<ReportModalProps> = ({
           contentContainerStyle={{ padding: space.lg, gap: space.xs }}
         >
           <Text color="textSecondary" style={{ marginBottom: space.sm }}>
-            {t('report.intro', { name })}
+            {t(conversationId ? 'report.introChat' : 'report.intro', { name })}
           </Text>
 
           {REPORT_REASONS.map((reason) => {

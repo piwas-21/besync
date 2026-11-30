@@ -182,11 +182,11 @@ describe('end of the day and states', () => {
     expect(mockNavigate).toHaveBeenCalledWith('Premium');
   });
 
-  it('offers "Hide me from new people" on Today-done through the profile pause API, apart from Manage Premium', async () => {
+  it('offers "Hide my profile" on Today-done through the profile pause API, apart from Manage Premium', async () => {
     mockGetFeed.mockResolvedValue({ profiles: [], remainingPicks: 4, dailyLimit: 25 });
     mockUseSubscription.mockReturnValue({ isPremium: true, status: { isFrozen: false } });
     render(<DiscoverDeck />);
-    const toggle = await screen.findByRole('switch', { name: 'Hide me from new people' });
+    const toggle = await screen.findByRole('switch', { name: 'Hide my profile' });
     expect(mockPauseGet).toHaveBeenCalledTimes(1);
     expect(screen.getByRole('button', { name: 'Manage Premium' })).toBeTruthy();
 
@@ -194,9 +194,9 @@ describe('end of the day and states', () => {
       fireEvent(toggle, 'valueChange', true);
     });
     expect(mockPauseSet).toHaveBeenCalledWith(true);
-    expect(screen.getByRole('switch', { name: 'Hide me from new people' }).props.value).toBe(true);
+    expect(screen.getByRole('switch', { name: 'Hide my profile' }).props.value).toBe(true);
     await act(async () => {
-      fireEvent(screen.getByRole('switch', { name: 'Hide me from new people' }), 'valueChange', false);
+      fireEvent(screen.getByRole('switch', { name: 'Hide my profile' }), 'valueChange', false);
     });
     expect(mockPauseSet).toHaveBeenLastCalledWith(false);
 

@@ -2,8 +2,9 @@ import React, { useState } from 'react';
 import { Button, useToast } from '../../design';
 import { useAuth } from '../../contexts/AuthContext';
 import { t } from '../../i18n';
+import { confirmSignOut } from '../settings/confirmSignOut';
 
-/** Sign out with one press (the confirm lives in Settings). A failure is a toast. */
+/** Sign out after the same confirm as Settings. A failure is a toast. */
 export function SignOutAction() {
   const { logout } = useAuth();
   const toast = useToast();
@@ -27,7 +28,7 @@ export function SignOutAction() {
       accessibilityLabel={t('profile.signOutLabel')}
       variant="secondary"
       loading={busy}
-      onPress={() => void signOut()}
+      onPress={() => confirmSignOut(signOut)}
     />
   );
 }
