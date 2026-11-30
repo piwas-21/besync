@@ -118,11 +118,22 @@ describe('draftToOverrides', () => {
     expect(draftToOverrides({ maxAge: 40 }, wide, { ...wide.draft, maxAge: 100 })).toEqual({ maxAge: 100 });
   });
 
-  it('sends ANY when an intention or smoking choice the person made is cleared', () => {
+  it('drops the override (no sticky ANY) when the intention or smoking choice the person made is cleared', () => {
     const previous = { intentions: ['CASUAL'], smoking: ['NEVER'] };
     const view = mergeFilters(previous, { ...previous, sources: { intentions: 'query', smoking: 'query' } });
-    expect(draftToOverrides(previous, view, { ...view.draft, intentions: [], smoking: [] })).toEqual({
-      intentions: ['ANY'],
+    expect(draftToOverrides(previous, view, { ...view.draft, intentions: [], smoking: [] })).toEqual({});
+  });
+
+  it('clears an offline (older server) override without ANY', () => {
+    const previous = { intentions: ['CASUAL'] };
+    const view = mergeFilters(previous);
+    expect(draftToOverrides(previous, view, { ...view.draft, intentions: [] })).toEqual({});
+  });
+
+  it('sends ANY for smoking only while the Vault supplies it, and keeps other overrides', () => {
+    const view = mergeFilters({ languages: ['nl'] }, { languages: ['nl'], smoking: ['NEVER'], sources: { languages: 'query', smoking: 'vault' } });
+    expect(draftToOverrides({ languages: ['nl'] }, view, { ...view.draft, smoking: [] })).toEqual({
+      languages: ['nl'],
       smoking: ['ANY'],
     });
   });

@@ -62,7 +62,12 @@ export const isFromVault = (view: FilterView, key: string): boolean =>
  * the override is dropped, unless the Vault has a value that must be overridden (lists send ANY,
  * ages and distance send the full range).
  */
-/** Lists the Vault can also fill: clearing them must say ANY, or the Vault value would return. */
+/**
+ * Lists the Vault can also fill. Clearing one says ANY only while the Vault is what is in effect
+ * (source "vault"): then ANY is the only way to switch it off. Clearing the person's own value
+ * drops the override instead, so no ANY sticks (and Reset stays hidden) when the Vault has nothing;
+ * a Vault value underneath would then show as "From your Vault" and can be cleared from there.
+ */
 const VAULT_LISTS: readonly string[] = ['intentions', 'smoking'];
 
 export function draftToOverrides(previous: FilterOverrides, view: FilterView, draft: FilterDraft): FilterOverrides {
@@ -81,7 +86,7 @@ export function draftToOverrides(previous: FilterOverrides, view: FilterView, dr
   for (const key of LIST_KEYS) {
     if (sameSet(draft[key], view.draft[key])) continue;
     if (draft[key].length > 0) next[key] = [...draft[key]];
-    else if (VAULT_LISTS.includes(key)) next[key] = [ANY];
+    else if (VAULT_LISTS.includes(key) && isFromVault(view, key)) next[key] = [ANY];
     else delete next[key];
   }
   return next as FilterOverrides;
