@@ -17,11 +17,20 @@ import { VaultController } from './controllers/vault.controller';
 import { DiscoveryService } from './services/discovery.service';
 import { PassUndoService } from './services/pass-undo.service';
 import { DiscoveryController } from './controllers/discovery.controller';
+import { LikesController } from './controllers/likes.controller';
+import { ReceivedLikesService } from './services/received-likes.service';
 
 @Module({
   imports: [AlignmentModule, PrismaModule, ConfigModule, IdentityModule],
-  controllers: [SyncSignalController, VaultController, DiscoveryController],
-  providers: [SyncSignalService, VaultService, DiscoveryService, PassUndoService, YourTurnService],
+  controllers: [SyncSignalController, VaultController, DiscoveryController, LikesController],
+  providers: [
+    SyncSignalService,
+    VaultService,
+    DiscoveryService,
+    PassUndoService,
+    YourTurnService,
+    ReceivedLikesService,
+  ],
   exports: [AlignmentModule, SyncSignalService, VaultService, DiscoveryService],
 })
 export class ConnectionModule {}

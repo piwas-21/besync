@@ -16,7 +16,6 @@ import { JwtAuthGuard } from '../../identity/guards/jwt-auth.guard';
 const mockDiscoveryService = {
   getDiscoveryFeed: jest.fn(),
   likeProfile: jest.fn(),
-  getReceivedLikes: jest.fn(),
   getSentLikes: jest.fn(),
   passProfile: jest.fn(),
 };
@@ -165,20 +164,11 @@ describe('DiscoveryController', () => {
       });
     });
 
-    it('should refuse the received-likes list without Premium', async () => {
-      await expect(
-        controller.receivedLikes({ user: { sub: 'u', isPremium: false } } as never)
-      ).rejects.toMatchObject({ response: { code: 'PREMIUM_REQUIRED' } });
-    });
-
-    it('should list received likes for Premium and sent likes for anyone', async () => {
-      mockDiscoveryService.getReceivedLikes.mockResolvedValue({ likes: [] });
+    it('should list sent likes for anyone', async () => {
       mockDiscoveryService.getSentLikes.mockResolvedValue({ likes: [] });
 
-      await controller.receivedLikes({ user: { sub: 'u1', isPremium: true } } as never);
       await controller.sentLikes({ user: { sub: 'u2' } } as never);
 
-      expect(mockDiscoveryService.getReceivedLikes).toHaveBeenCalledWith('u1');
       expect(mockDiscoveryService.getSentLikes).toHaveBeenCalledWith('u2');
     });
 

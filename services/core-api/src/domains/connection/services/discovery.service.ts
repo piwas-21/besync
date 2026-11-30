@@ -326,45 +326,6 @@ export class DiscoveryService {
   }
 
   /**
-   * Likes the user received that are still alive (72 h), newest first, without the
-   * private note (that one belongs to the sender). Blocked pairs are left out.
-   */
-  async getReceivedLikes(userId: string) {
-    const blockedIds = await this.getBlockedUserIds(userId);
-    const likes = await this.prisma.like.findMany({
-      where: {
-        toUserId: userId,
-        expiresAt: { gt: new Date() },
-        fromUserId: { notIn: blockedIds },
-        // T-075: a paused sender's pending likes are hidden (not deleted) until they resume
-        fromUser: { accountStatus: 'ACTIVE', deletedAt: null, profilePausedAt: null },
-      },
-      select: {
-        id: true,
-        fromUserId: true,
-        createdAt: true,
-        expiresAt: true,
-        targetType: true,
-        targetId: true,
-        note: true,
-      },
-      orderBy: { createdAt: 'desc' },
-      take: LIKES_LIST_LIMIT,
-    });
-    this.warnIfCapped('getReceivedLikes', likes.length);
-    return {
-      likes: likes.map((l) => ({
-        id: l.id,
-        fromUserId: l.fromUserId,
-        createdAt: l.createdAt,
-        expiresAt: l.expiresAt,
-        target: l.targetType ? { type: l.targetType, id: l.targetId } : null,
-        note: l.note,
-      })),
-    };
-  }
-
-  /**
    * The user's own live likes, including the private note only the liker may read.
    */
   async getSentLikes(userId: string) {
