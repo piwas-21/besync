@@ -8,7 +8,9 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { ConflictException } from '@nestjs/common';
 import { YourTurnService } from '../../communication/services/your-turn.service';
 import { DiscoveryController } from './discovery.controller';
+import { PassUndoService } from '../services/pass-undo.service';
 import { DiscoveryService } from '../services/discovery.service';
+import { UserThrottlerGuard } from '../../safety/guards/user-throttler.guard';
 import { JwtAuthGuard } from '../../identity/guards/jwt-auth.guard';
 
 const mockDiscoveryService = {
@@ -18,6 +20,8 @@ const mockDiscoveryService = {
   getSentLikes: jest.fn(),
   passProfile: jest.fn(),
 };
+
+const mockPassUndo = { undo: jest.fn(), isAvailable: jest.fn() };
 
 const mockYourTurn = { assertBelowCap: jest.fn() };
 
@@ -40,9 +44,12 @@ describe('DiscoveryController', () => {
       providers: [
         { provide: DiscoveryService, useValue: mockDiscoveryService },
         { provide: YourTurnService, useValue: mockYourTurn },
+        { provide: PassUndoService, useValue: mockPassUndo },
       ],
     })
       .overrideGuard(JwtAuthGuard)
+      .useValue({ canActivate: () => true })
+      .overrideGuard(UserThrottlerGuard)
       .useValue({ canActivate: () => true })
       .compile();
 
@@ -199,5 +206,32 @@ describe('DiscoveryController', () => {
       expect(mockDiscoveryService.passProfile).toHaveBeenCalledWith('user-123', 'user-skip');
       expect(result).toEqual(expected);
     });
+  });
+
+  it('undoPass returns the restored profile for the signed-in user (T-120)', async () => {
+    mockPassUndo.undo.mockResolvedValue({ profile: { id: 'user-9' } });
+
+    await expect(controller.undoPass(mockReq as never)).resolves.toEqual({
+      profile: { id: 'user-9' },
+    });
+    expect(mockPassUndo.undo).toHaveBeenCalledWith('user-123');
+  });
+
+  it('undoAvailability wraps the flag and never consumes (T-120)', async () => {
+    mockPassUndo.isAvailable.mockResolvedValue(true);
+
+    await expect(controller.undoAvailability(mockReq as never)).resolves.toEqual({
+      available: true,
+    });
+    expect(mockPassUndo.undo).not.toHaveBeenCalled();
+  });
+
+  it('rate limits the pass and the undo per user (T-120)', () => {
+    for (const handler of [
+      DiscoveryController.prototype.passProfile,
+      DiscoveryController.prototype.undoPass,
+    ]) {
+      expect(Reflect.getMetadata('user-rate-limit', handler)).toMatchObject({ limit: 60 });
+    }
   });
 });

@@ -23,7 +23,11 @@ const discoveryService = { getDiscoveryFeed: jest.fn().mockResolvedValue({}) };
 const yourTurn = { assertBelowCap: jest.fn().mockResolvedValue(undefined) };
 const strategy = new JwtStrategy(config as any, prisma as any, blacklist as any);
 const syncController = new SyncSignalController(syncService as any, yourTurn as never);
-const discoveryController = new DiscoveryController(discoveryService as any, yourTurn as never);
+const discoveryController = new DiscoveryController(
+  discoveryService as any,
+  yourTurn as never,
+  {} as never
+);
 
 const scenarios: Array<
   [string, { subscriptionTier: string; subscriptionExpires: Date | null }, boolean]

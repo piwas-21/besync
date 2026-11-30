@@ -3,6 +3,8 @@ import { act, renderHook, waitFor } from '@testing-library/react-native';
 const mockGetFeed = jest.fn();
 const mockLike = jest.fn();
 const mockPass = jest.fn();
+const mockUndoPass = jest.fn();
+const mockUndoAvailable = jest.fn();
 const mockGetProfile = jest.fn();
 
 jest.mock('../../../api/discover', () => ({
@@ -10,7 +12,11 @@ jest.mock('../../../api/discover', () => ({
     getFeed: (...a: unknown[]) => mockGetFeed(...a),
     like: (...a: unknown[]) => mockLike(...a),
     pass: (...a: unknown[]) => mockPass(...a),
+    undoPass: (...a: unknown[]) => mockUndoPass(...a),
+    getUndoAvailability: (...a: unknown[]) => mockUndoAvailable(...a),
   },
+  NOTHING_TO_UNDO: 'NOTHING_TO_UNDO',
+  UNDO_UNAVAILABLE: 'UNDO_UNAVAILABLE',
 }));
 jest.mock('../../../api/profile', () => ({
   profileApi: { getProfile: (...a: unknown[]) => mockGetProfile(...a) },
@@ -43,6 +49,7 @@ beforeEach(() => {
   mockGetProfile.mockImplementation((id: string) => Promise.resolve(publicProfile(id)));
   mockLike.mockResolvedValue({ success: true, isMatch: false });
   mockPass.mockResolvedValue({ success: true });
+  mockUndoAvailable.mockResolvedValue(false);
 });
 
 describe('useDiscoverDeck', () => {

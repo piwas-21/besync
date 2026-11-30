@@ -1,6 +1,7 @@
 import React from 'react';
 import { View } from 'react-native';
 import { t } from '../../i18n';
+import { UndoPassButton } from './UndoPassButton';
 import { Button, GlassSurface, Icon, PressableScale, screenGutter, useTheme } from '../../design';
 
 interface Props {
@@ -8,12 +9,15 @@ interface Props {
   onPass: () => void;
   onLike: () => void;
   onSignal: () => void;
+  /** Shown while the last pass can be taken back. */
+  onUndo?: () => void;
+  undoBusy?: boolean;
 }
 
 const LIKE_SIZE = 52;
 
 /** Sticky glass bar: Not for me, a plain like, and the primary Sync Signal (name labels the like). */
-export function StoryActionBar({ name, onPass, onLike, onSignal }: Props) {
+export function StoryActionBar({ name, onPass, onLike, onSignal, onUndo, undoBusy }: Props) {
   const { colors, radius, space } = useTheme();
   return (
     <GlassSurface
@@ -30,6 +34,11 @@ export function StoryActionBar({ name, onPass, onLike, onSignal }: Props) {
         borderTopColor: colors.border,
       }}
     >
+      {onUndo ? (
+        <View style={{ flexDirection: 'row', marginBottom: space.xs }}>
+          <UndoPassButton accessibilityLabel={t('discover.undo.a11y')} onPress={onUndo} busy={undoBusy} />
+        </View>
+      ) : null}
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
         <Button
           label={t('discover.story.pass')}
