@@ -33,6 +33,7 @@ export const chat: Translations<typeof en> = {
   'chat.voice.pause': 'Spraakbericht pauzeren',
   'chat.voice.a11y': 'Spraakbericht, {duration}',
   'chat.voice.playFailed': 'Dit spraakbericht kan niet worden afgespeeld.',
+  'chat.voice.retryHint': 'Probeert het opnieuw af te spelen',
   'chat.close.failed': 'Deze chat kon niet worden gesloten. Probeer het opnieuw.',
   'chat.thread.loading': 'Berichten laden',
   'chat.thread.sayHi': 'Zeg hoi tegen {name}',

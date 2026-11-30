@@ -187,11 +187,15 @@ export function useVoiceRecorder({ conversationId, onSend }: Options) {
       mounted.current = false;
       clearTimer();
       // The microphone must not stay live: stop whenever the recorder really is recording.
-      if (phaseRef.current === 'recording' || recorder.isRecording) {
-        void recorder
-          .stop()
-          .catch(() => undefined)
-          .then(releaseRecordingMode);
+      // expo-audio may already have released the recorder: any native throw is swallowed here.
+      try {
+        if (phaseRef.current === 'recording' || recorder.isRecording) {
+          void Promise.resolve(recorder.stop())
+            .catch(() => undefined)
+            .then(releaseRecordingMode);
+        }
+      } catch {
+        // Nothing left to stop.
       }
     };
   }, [recorder, clearTimer]);

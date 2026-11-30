@@ -92,6 +92,39 @@ describe('voice bubble', () => {
     expect(screen.getByText("Couldn't play this voice message.")).toBeTruthy();
   });
 
+  it('retries from the error row: a fresh player that plays again', async () => {
+    player.play.mockImplementationOnce(() => {
+      throw new Error('expired');
+    });
+    render(<MessageBubble message={voice()} isMine={false} />);
+    await act(async () => {
+      fireEvent.press(screen.getByRole('button', { name: 'Play voice message' }));
+    });
+    expect(player.play).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      fireEvent.press(screen.getByRole('button', { name: "Couldn't play this voice message." }));
+    });
+    expect(player.play).toHaveBeenCalledTimes(2);
+    expect(screen.queryByText("Couldn't play this voice message.")).toBeNull();
+  });
+
+  it('does not start playing by itself when a freshly signed url arrives', async () => {
+    const other = { play: jest.fn(), pause: jest.fn(), seekTo: jest.fn(async () => undefined) };
+    const audio = jest.requireMock('expo-audio');
+    const spy = jest
+      .spyOn(audio, 'useAudioPlayer')
+      .mockImplementation((src: unknown) => (src === 'https://s3/get' ? player : other));
+    const { rerender } = render(<MessageBubble message={voice()} isMine={false} />);
+    await act(async () => {
+      fireEvent.press(screen.getByRole('button', { name: 'Play voice message' }));
+    });
+    expect(player.play).toHaveBeenCalledTimes(1);
+    rerender(<MessageBubble message={voice({ voiceUrl: 'https://s3/fresh' })} isMine={false} />);
+    await act(async () => {});
+    expect(other.play).not.toHaveBeenCalled();
+    spy.mockRestore();
+  });
+
   it('shows just the "Voice message" label without a url, and does not crash', () => {
     render(<MessageBubble message={voice({ voiceUrl: undefined })} isMine={false} />);
     expect(screen.getByText('Voice message')).toBeTruthy();

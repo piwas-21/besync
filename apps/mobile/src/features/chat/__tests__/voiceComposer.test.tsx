@@ -192,6 +192,30 @@ describe('voice composer', () => {
     expect(setAudioModeAsync).toHaveBeenCalledWith(expect.objectContaining({ allowsRecording: false }));
   });
 
+  it('never throws on unmount when the released recorder throws on every read and stop', () => {
+    const { view } = setup();
+    Object.defineProperty(recorder, 'isRecording', {
+      configurable: true,
+      get: () => {
+        throw new Error('released');
+      },
+    });
+    try {
+      expect(() => view.unmount()).not.toThrow();
+    } finally {
+      Object.defineProperty(recorder, 'isRecording', { configurable: true, writable: true, value: false });
+    }
+  });
+
+  it('never throws on unmount when stopping a recording throws synchronously', async () => {
+    const { view } = setup();
+    await press('Record a voice message');
+    recorder.stop.mockImplementationOnce(() => {
+      throw new Error('released');
+    });
+    expect(() => view.unmount()).not.toThrow();
+  });
+
   it('does not start the microphone when the screen went away while it was getting ready', async () => {
     let ready: () => void = () => undefined;
     recorder.prepareToRecordAsync.mockReturnValueOnce(new Promise<void>((r) => (ready = r)));

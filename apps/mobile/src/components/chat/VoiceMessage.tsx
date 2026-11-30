@@ -33,6 +33,7 @@ export function playbackFraction(currentSec: number, totalSec: number): number {
 
 export function VoiceMessage({ message, isMine }: Props) {
   const [started, setStarted] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const ink: ColorRole = isMine ? 'onPrimary' : 'text';
   if (!message.voiceUrl) {
     return (
@@ -48,7 +49,16 @@ export function VoiceMessage({ message, isMine }: Props) {
   if (!started) {
     return <VoiceRow ink={ink} playing={false} fraction={0} total={total} shown={total} onToggle={() => setStarted(true)} />;
   }
-  return <VoicePlayer url={message.voiceUrl} durationSec={total} ink={ink} />;
+  // A new `attempt` remounts the player: a fresh load that plays (the user asked for it).
+  return (
+    <VoicePlayer
+      key={attempt}
+      url={message.voiceUrl}
+      durationSec={total}
+      ink={ink}
+      onRetry={() => setAttempt((n) => n + 1)}
+    />
+  );
 }
 
 interface RowProps {
@@ -89,10 +99,23 @@ function VoiceRow({ ink, playing, fraction, total, shown, onToggle }: RowProps) 
 }
 
 /** Mounted on the first play tap: creates the native player and starts it. */
-function VoicePlayer({ url, durationSec, ink }: { url: string; durationSec: number; ink: ColorRole }) {
+function VoicePlayer({
+  url,
+  durationSec,
+  ink,
+  onRetry,
+}: {
+  url: string;
+  durationSec: number;
+  ink: ColorRole;
+  onRetry: () => void;
+}) {
   const player = useAudioPlayer(url);
   const status = useAudioPlayerStatus(player);
   const [failed, setFailed] = useState(false);
+  // Autoplay happens once, for the tap that mounted this player. A later url (a freshly signed
+  // one) only swaps the source; it never starts the sound by itself.
+  const autoplayed = useRef(false);
   const loaded = useRef(false);
   loaded.current = status.isLoaded;
   const handle = useMemo(() => ({ pause: () => player.pause() }), [player]);
@@ -112,12 +135,16 @@ function VoicePlayer({ url, durationSec, ink }: { url: string; durationSec: numb
   };
 
   useEffect(() => {
-    void play();
-    const timeout = setTimeout(() => {
-      if (!loaded.current) setFailed(true);
-    }, LOAD_TIMEOUT_MS);
+    let timeout: ReturnType<typeof setTimeout> | null = null;
+    if (!autoplayed.current) {
+      autoplayed.current = true;
+      void play();
+      timeout = setTimeout(() => {
+        if (!loaded.current) setFailed(true);
+      }, LOAD_TIMEOUT_MS);
+    }
     return () => {
-      clearTimeout(timeout);
+      if (timeout) clearTimeout(timeout);
       releaseActivePlayer(handle);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -130,9 +157,17 @@ function VoicePlayer({ url, durationSec, ink }: { url: string; durationSec: numb
 
   if (failed) {
     return (
-      <Text variant="callout" color={ink} accessibilityRole="alert">
-        {t('chat.voice.playFailed')}
-      </Text>
+      <PressableScale
+        accessibilityRole="button"
+        accessibilityLabel={t('chat.voice.playFailed')}
+        accessibilityHint={t('chat.voice.retryHint')}
+        onPress={onRetry}
+        style={styles.failed}
+      >
+        <Text variant="callout" color={ink}>
+          {t('chat.voice.playFailed')}
+        </Text>
+      </PressableScale>
     );
   }
 
@@ -155,6 +190,7 @@ const TRACK_WIDTH = 120;
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center' },
   label: { marginLeft: 6 },
+  failed: { minHeight: minTouchTarget, justifyContent: 'center' },
   play: { width: minTouchTarget, height: minTouchTarget, alignItems: 'center', justifyContent: 'center' },
   track: { width: TRACK_WIDTH, height: TRACK_HEIGHT, overflow: 'hidden' },
   fill: { height: TRACK_HEIGHT },
