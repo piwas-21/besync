@@ -1,0 +1,181 @@
+// design: tokens-only
+/**
+ * Profile details v1 (T-115): edit height, job, city, lifestyle, family plans, star sign, languages,
+ * interests and "looking for". Saving sends only the changed keys in PATCH /profiles/me. Religion
+ * and politics are NOT here: they have their own screen with the consent step.
+ */
+
+import React from 'react';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { minTouchTarget } from '../../design/tokens/layout';
+import { Button, Card, Icon, PressableScale, Text, useTheme } from '../../design';
+import { t } from '../../i18n';
+import type { RootStackParamList } from '../../navigation/types';
+import { fieldLabel } from '../../features/profileDetails/labels';
+import { ChoiceField } from '../../features/profileDetails/edit/ChoiceField';
+import { DetailsTextFields } from '../../features/profileDetails/edit/DetailsTextFields';
+import { InterestPicker } from '../../features/profileDetails/edit/InterestPicker';
+import { LanguagePicker } from '../../features/profileDetails/edit/LanguagePicker';
+import { LookingForPicker } from '../../features/profileDetails/edit/LookingForPicker';
+import { useDetailsForm } from '../../features/profileDetails/edit/useDetailsForm';
+
+type Nav = NativeStackNavigationProp<RootStackParamList, 'DetailsEdit'>;
+
+export const DetailsEditScreen: React.FC = () => {
+  const navigation = useNavigation<Nav>();
+  const { colors, space } = useTheme();
+  const d = useDetailsForm(() => navigation.goBack());
+  const { options, form } = d;
+
+  if (d.status !== 'ready') {
+    return (
+      <View style={{ flex: 1, backgroundColor: colors.bg, justifyContent: 'center', alignItems: 'center', padding: space.lg }}>
+        {d.status === 'loading' ? (
+          <>
+            <ActivityIndicator size="large" color={colors.primary} />
+            <Text variant="body" color="textSecondary" style={{ marginTop: space.md }}>
+              {t('detailsEdit.loading')}
+            </Text>
+          </>
+        ) : (
+          <>
+            <Text variant="body" color="textSecondary" style={{ textAlign: 'center', marginBottom: space.md }}>
+              {t('detailsEdit.loadFailed')}
+            </Text>
+            <Button label={t('detailsEdit.retry')} onPress={() => void d.reload()} />
+          </>
+        )}
+      </View>
+    );
+  }
+
+  const section = (titleKey: 'basics' | 'lifestyle' | 'family' | 'about') => (
+    <Text variant="title2" accessibilityRole="header" style={{ marginTop: space.lg, marginBottom: space.sm }}>
+      {t(`detailsEdit.section.${titleKey}` as const)}
+    </Text>
+  );
+  const choice = (field: Parameters<typeof ChoiceField>[0]['field']) => (
+    <ChoiceField
+      field={field}
+      values={options.enums[field]}
+      selected={form[field]}
+      onChange={(value) => d.setField(field, value)}
+    />
+  );
+
+  return (
+    <KeyboardAvoidingView
+      style={{ flex: 1, backgroundColor: colors.bg }}
+      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    >
+      <ScrollView
+        style={{ flex: 1, backgroundColor: colors.bg }}
+        contentContainerStyle={{ padding: space.lg, paddingBottom: space.xxl }}
+        keyboardShouldPersistTaps="handled"
+      >
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: space.xl }}>
+          <PressableScale
+            accessibilityRole="button"
+            accessibilityLabel={t('detailsEdit.close')}
+            hitSlop={space.xs}
+            onPress={() => navigation.goBack()}
+            style={{ width: minTouchTarget, height: minTouchTarget, borderRadius: minTouchTarget / 2, backgroundColor: colors.surface, justifyContent: 'center', alignItems: 'center' }}
+          >
+            <Icon name="x" size={20} />
+          </PressableScale>
+          <Text variant="title2" accessibilityRole="header">
+            {t('detailsEdit.title')}
+          </Text>
+          <View style={{ width: minTouchTarget }} />
+        </View>
+        <Text variant="body" color="textSecondary" style={{ textAlign: 'center', marginVertical: space.md }}>
+          {t('detailsEdit.subtitle')}
+        </Text>
+
+        {section('basics')}
+        <DetailsTextFields
+          form={form}
+          limits={options.limits}
+          heightError={d.heightError}
+          onHeight={(value) => d.setField('heightCm', value)}
+          onText={d.setText}
+        />
+        {choice('educationLevel')}
+
+        {section('lifestyle')}
+        {choice('exercise')}
+        {choice('drinking')}
+        {choice('smoking')}
+
+        {section('family')}
+        {choice('kidsHas')}
+        {choice('kidsWants')}
+
+        {section('about')}
+        {choice('starSign')}
+        <Text variant="label" color="textSecondary" accessibilityRole="header">
+          {fieldLabel('languages')}
+        </Text>
+        <Text variant="caption" color="textMuted" style={{ marginBottom: space.xs }}>
+          {t('detailsEdit.languages.hint', { max: options.limits.languages })}
+        </Text>
+        <LanguagePicker
+          codes={options.languages}
+          selected={form.languages}
+          max={options.limits.languages}
+          onToggle={(code) => d.toggle('languages', code)}
+        />
+        <Text variant="label" color="textSecondary" accessibilityRole="header" style={{ marginTop: space.lg }}>
+          {fieldLabel('interests')}
+        </Text>
+        <Text variant="caption" color="textMuted" style={{ marginBottom: space.sm }}>
+          {t('detailsEdit.interests.hint', { max: options.limits.interests })}
+        </Text>
+        <InterestPicker
+          options={options.interests}
+          selected={form.interests}
+          max={options.limits.interests}
+          onToggle={(key) => d.toggle('interests', key)}
+        />
+        <Text variant="label" color="textSecondary" accessibilityRole="header" style={{ marginTop: space.lg }}>
+          {fieldLabel('lookingFor')}
+        </Text>
+        <Text variant="caption" color="textMuted" style={{ marginBottom: space.sm }}>
+          {t('detailsEdit.lookingFor.hint', { max: options.limits.lookingFor })}
+        </Text>
+        <LookingForPicker
+          keys={options.lookingFor}
+          selected={form.lookingFor}
+          max={options.limits.lookingFor}
+          onToggle={(key) => d.toggle('lookingFor', key)}
+        />
+
+        {d.saveError ? (
+          <Text variant="body" color="danger" accessibilityRole="alert" accessibilityLiveRegion="polite" style={{ marginTop: space.lg }}>
+            {d.saveError}
+          </Text>
+        ) : null}
+        <View style={{ marginTop: space.lg }}>
+          <Button label={t('detailsEdit.save')} loading={d.saving} onPress={() => void d.save()} />
+        </View>
+
+        <Card style={{ marginTop: space.xl }}>
+          <PressableScale
+            accessibilityRole="button"
+            accessibilityLabel={t('detailsEdit.private.row.title')}
+            accessibilityHint={t('detailsEdit.private.row.hint')}
+            onPress={() => navigation.navigate('SensitiveDetails')}
+            style={{ minHeight: minTouchTarget, justifyContent: 'center' }}
+          >
+            <Text variant="headline">{t('detailsEdit.private.row.title')}</Text>
+            <Text variant="caption" color="textSecondary">
+              {t('detailsEdit.private.row.hint')}
+            </Text>
+          </PressableScale>
+        </Card>
+      </ScrollView>
+    </KeyboardAvoidingView>
+  );
+};

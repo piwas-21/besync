@@ -2,7 +2,8 @@
 /**
  * BeSync Progressive Onboarding Flow: one question per screen, run after sign-in inside the
  * authenticated RootStack (T-076). Steps: name, birthday, gender, intention (required), bio
- * (skippable), photo (required), selfie (skippable, "Verify later"), done.
+ * (skippable), interests, family plans, languages (each skippable; sent with the profile after the
+ * photo step), photo (required), selfie (skippable, "Verify later"), done.
  *
  * Intentional, mission-aligned friction; no gamification, urgency or streaks. The step change is a
  * short fade and slide; under Reduce Motion it is an instant switch (nothing slides).
@@ -22,6 +23,9 @@ import { BirthdayStep } from './steps/BirthdayStep';
 import { GenderStep } from './steps/GenderStep';
 import { IntentionStep } from './steps/IntentionStep';
 import { BioStep } from './steps/BioStep';
+import { InterestsStep } from './steps/InterestsStep';
+import { FamilyStep } from './steps/FamilyStep';
+import { LanguagesStep } from './steps/LanguagesStep';
 import { PhotoStep } from './steps/PhotoStep';
 import { SelfieStep } from './steps/SelfieStep';
 import { CompletionStep } from './steps/CompletionStep';
@@ -35,6 +39,11 @@ export interface OnboardingData {
   datingMode: string;
   bio: string;
   photoUri: string | null;
+  /** Optional profile details (T-115): empty or null when skipped. */
+  interests: readonly string[];
+  languages: readonly string[];
+  kidsWants: string | null;
+  kidsHas: string | null;
 }
 
 const STEPS = [
@@ -43,10 +52,20 @@ const STEPS = [
   { key: 'gender', component: GenderStep, required: true },
   { key: 'intention', component: IntentionStep, required: true },
   { key: 'bio', component: BioStep, required: false },
+  { key: 'interests', component: InterestsStep, required: false },
+  { key: 'family', component: FamilyStep, required: false },
+  { key: 'languages', component: LanguagesStep, required: false },
   { key: 'photo', component: PhotoStep, required: true },
   { key: 'selfie', component: SelfieStep, required: false },
   { key: 'completion', component: CompletionStep, required: false },
 ] as const;
+
+/** What "Skip" on an optional details step clears, so picks made before going back are not sent. */
+const SKIP_CLEARS: Partial<Record<(typeof STEPS)[number]['key'], Partial<OnboardingData>>> = {
+  interests: { interests: [] },
+  family: { kidsWants: null, kidsHas: null },
+  languages: { languages: [] },
+};
 
 const LAST = STEPS.length - 1;
 /** The completion screen is not a question, so it is not counted. */
@@ -60,6 +79,10 @@ const EMPTY_DATA: OnboardingData = {
   datingMode: '',
   bio: '',
   photoUri: null,
+  interests: [],
+  languages: [],
+  kidsWants: null,
+  kidsHas: null,
 };
 
 export const OnboardingFlow: React.FC<Props> = ({ navigation }) => {
@@ -113,6 +136,8 @@ export const OnboardingFlow: React.FC<Props> = ({ navigation }) => {
   }, [handleBack]);
 
   const handleSkip = useCallback(() => {
+    const clears = SKIP_CLEARS[STEPS[currentStep].key];
+    if (clears) setFormData((prev) => ({ ...prev, ...clears }));
     if (currentStep < LAST) goTo(1);
   }, [currentStep, goTo]);
 

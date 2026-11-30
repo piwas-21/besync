@@ -24,6 +24,10 @@ export type RootStackParamList = {
   Vault: undefined;
   EditProfile: { mode?: 'create' | 'edit' } | undefined;
   EditPrompts: undefined;
+  /** Profile details v1 (T-115): height, job, interests and more. */
+  DetailsEdit: undefined;
+  /** Religion and politics, behind the GDPR art. 9 consent step. */
+  SensitiveDetails: undefined;
   Verification: undefined;
   Settings: undefined;
   BlockedUsers: undefined;

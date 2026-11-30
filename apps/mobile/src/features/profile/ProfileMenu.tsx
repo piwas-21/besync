@@ -24,6 +24,12 @@ export function ProfileMenu() {
         onPress={() => navigation.navigate('EditProfile', { mode: 'edit' })}
       />
       <ProfileEntryRow
+        icon="user"
+        label={t('detailsEdit.menu.label')}
+        hint={t('detailsEdit.menu.hint')}
+        onPress={() => navigation.navigate('DetailsEdit')}
+      />
+      <ProfileEntryRow
         icon="message-square"
         label={t('profile.row.prompts')}
         hint={t('profile.row.prompts.hint')}

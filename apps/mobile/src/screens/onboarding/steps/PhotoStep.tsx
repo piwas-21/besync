@@ -14,6 +14,7 @@ import { usePhotoManager } from '../../../hooks/usePhotoManager';
 import { PhotoManager } from '../../../components/PhotoManager';
 import { type OnboardingData } from '../OnboardingFlow';
 import { type DatingMode } from '../../../constants/intentionBadge';
+import { buildOnboardingPatch } from '../../../features/profileDetails/edit/onboardingDetails';
 
 /**
  * Photos are attached to a profile. Create the profile from the current onboarding data,
@@ -39,6 +40,20 @@ const syncProfile = async (data: OnboardingData): Promise<void> => {
   await profileApi.updateProfile(fields);
 };
 
+/**
+ * The create endpoint takes no details, so they follow as one PATCH on Continue (not on every photo
+ * upload). Fire and forget: a slow or failed request never holds or blocks onboarding.
+ */
+const sendDetails = async (data: OnboardingData): Promise<void> => {
+  const patch = buildOnboardingPatch(data);
+  if (!patch) return;
+  try {
+    await profileApi.updateProfile(patch);
+  } catch {
+    // The details can be added later under "Your details".
+  }
+};
+
 export const PhotoStep: React.FC<StepProps> = ({ data, onNext, onBack }) => {
   const { space } = useTheme();
   const toast = useToast();
@@ -54,6 +69,7 @@ export const PhotoStep: React.FC<StepProps> = ({ data, onNext, onBack }) => {
     try {
       // Push the final onboarding answers (covers edits made after going back).
       await syncProfile(data);
+      void sendDetails(data);
       onNext({ photoUri: photos[0].url });
     } catch {
       toast.show({ message: t('onboarding.photo.saveFailed'), tone: 'error' });

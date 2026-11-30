@@ -93,6 +93,7 @@ export const profileOptions: Translations<typeof en> = {
   'profileOptions.interestCategory.culture': 'Cultuur',
   'profileOptions.interestCategory.home': 'Thuis',
   'profileOptions.interestCategory.values': 'Waarden',
+  'profileOptions.interestCategory.other': 'Overig',
 
   'profileOptions.interest.hiking': 'Wandelen',
   'profileOptions.interest.camping': 'Kamperen',
