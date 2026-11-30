@@ -9,6 +9,9 @@ export const common: Translations<typeof en> = {
   'common.tryAgain': 'Probeer het opnieuw.',
   'common.somethingWrong': 'Er ging iets mis',
   'common.retry': 'Opnieuw proberen',
+  'common.goToDiscover': 'Naar Ontdekken',
+  'common.offline.title': 'Je bent offline',
+  'common.offline.body': 'Controleer je verbinding en probeer het opnieuw.',
   'common.success': 'Gelukt', // NL: owner check
   'common.delete': 'Verwijderen', // NL: owner check
   'common.brand': 'BeSync',

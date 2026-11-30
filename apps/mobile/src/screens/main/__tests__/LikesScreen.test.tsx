@@ -275,6 +275,9 @@ describe('LikesScreen with a pass', () => {
     mockGetReceived.mockResolvedValue([]);
     await renderScreen();
     expect(screen.getByText('No new likes right now')).toBeTruthy();
+    expect(screen.getByTestId('illustration', { hidden: true })).toBeTruthy();
+    fireEvent.press(screen.getByRole('button', { name: 'Go to Discover' }));
+    expect(mockNavigate).toHaveBeenCalledWith('Main', { screen: 'Discover' });
   });
 });
 
@@ -330,6 +333,9 @@ describe('LikesScreen without a pass', () => {
     mockGetSummary.mockResolvedValue({ count: 0, identityVisible: false, items: [] });
     await renderScreen();
     expect(screen.getByText('No new likes right now')).toBeTruthy();
+    expect(screen.getByTestId('illustration', { hidden: true })).toBeTruthy();
+    fireEvent.press(screen.getByRole('button', { name: 'Go to Discover' }));
+    expect(mockNavigate).toHaveBeenCalledWith('Main', { screen: 'Discover' });
     expect(screen.queryByText(/pass/i)).toBeNull();
     expect(screen.queryByRole('button', { name: 'See passes' })).toBeNull();
     expect(screen.queryByText(/premium/i)).toBeNull();

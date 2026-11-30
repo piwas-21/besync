@@ -18,6 +18,7 @@ import { useNotifications } from '../../hooks/useNotifications';
 import { useYourTurn } from '../../hooks/useYourTurn';
 import { RootStackParamList } from '../../navigation/types';
 import { Button, EmptyState, Text, useTheme } from '../../design';
+import { GenericIllustration, NoChatsIllustration, OfflineIllustration } from '../../design/illustrations';
 import { CloseKindlySheet } from '../../features/chat/CloseKindlySheet';
 import { ChatSearchField } from '../../features/chat/ChatSearchField';
 import { ConversationRow } from '../../features/chat/ConversationRow';
@@ -37,6 +38,12 @@ const errorMessage = (err: unknown, fallback: string): string => {
   return typeof data?.message === 'string' ? data.message : fallback;
 };
 
+/** Only an axios request that got no reply (and was not cancelled) counts as offline. */
+const isNetworkError = (err: unknown): boolean => {
+  const e = err as { isAxiosError?: unknown; response?: unknown; code?: unknown } | null;
+  return !!e && e.isAxiosError === true && e.response == null && e.code !== 'ERR_CANCELED';
+};
+
 const statusOf = (err: unknown): number | undefined =>
   (err as { response?: { status?: number } } | null)?.response?.status;
 
@@ -51,11 +58,15 @@ export const ChatScreen: React.FC = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // No response at all means the request never reached the server: show the offline wording.
+  const [offline, setOffline] = useState(false);
   const [closing, setClosing] = useState<Conversation | null>(null);
   const [closeBusy, setCloseBusy] = useState(false);
   const [closeError, setCloseError] = useState<string | null>(null);
   const [query, setQuery] = useState('');
   const [olderExpanded, setOlderExpanded] = useState(false);
+
+  const goToDiscover = useCallback(() => navigation.navigate('Main', { screen: 'Discover' }), [navigation]);
 
   const applyList = useCallback((list: Conversation[]) => {
     rememberConversations(list);
@@ -65,8 +76,10 @@ export const ChatScreen: React.FC = () => {
   const loadConversations = useCallback(async () => {
     try {
       setError(null);
+      setOffline(false);
       applyList(await chatApi.getConversations());
     } catch (err) {
+      setOffline(isNetworkError(err));
       setError(errorMessage(err, t('chat.list.loadFailed')));
     } finally {
       setIsLoading(false);
@@ -199,8 +212,12 @@ export const ChatScreen: React.FC = () => {
         </View>
       ) : error ? (
         <View style={styles.center}>
-          <EmptyState title={t('common.somethingWrong')} body={error} />
-          <Button label={t('common.retry')} onPress={() => void loadConversations()} />
+          <EmptyState
+            illustration={offline ? <OfflineIllustration /> : <GenericIllustration />}
+            title={offline ? t('common.offline.title') : t('common.somethingWrong')}
+            body={offline ? t('common.offline.body') : error}
+            primaryAction={{ label: t('common.retry'), onPress: () => void loadConversations() }}
+          />
         </View>
       ) : (
         <FlashList
@@ -218,7 +235,12 @@ export const ChatScreen: React.FC = () => {
                 body={t('chat.list.searchEmptyBody', { query: query.trim() })}
               />
             ) : (
-              <EmptyState title={t('chat.list.emptyTitle')} body={t('chat.list.emptyBody')} />
+              <EmptyState
+                illustration={<NoChatsIllustration />}
+                title={t('chat.list.emptyTitle')}
+                body={t('chat.list.emptyBody')}
+                primaryAction={{ label: t('common.goToDiscover'), onPress: goToDiscover }}
+              />
             )
           }
           keyboardShouldPersistTaps="handled"

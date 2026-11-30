@@ -138,12 +138,43 @@ describe('ChatScreen', () => {
     expect(await screen.findByText('No chats yet')).toBeTruthy();
     screen.unmount();
 
-    chatApi.getConversations.mockRejectedValueOnce(new Error('offline'));
+    chatApi.getConversations.mockRejectedValueOnce({ response: { status: 500, data: {} } });
     render(<ChatScreen />);
     expect(await screen.findByText('Could not load your chats.')).toBeTruthy();
     await act(async () => {
       fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
     });
     expect(await screen.findByText('Your turn · 1 of 6')).toBeTruthy();
+  });
+
+  it('empty chats: illustration, one sentence and a Go to Discover button', async () => {
+    chatApi.getConversations.mockResolvedValueOnce([]);
+    render(<ChatScreen />);
+    expect(await screen.findByText('No chats yet')).toBeTruthy();
+    expect(screen.getByText('When you and someone like each other, your chat starts here.')).toBeTruthy();
+    expect(screen.getByTestId('illustration', { hidden: true })).toBeTruthy();
+    expect(screen.queryByText(/premium/i)).toBeNull();
+    fireEvent.press(screen.getByRole('button', { name: 'Go to Discover' }));
+    expect(mockNavigate).toHaveBeenCalledWith('Main', { screen: 'Discover' });
+  });
+
+  it('a plain error that is not a network failure shows the generic error, not offline', async () => {
+    chatApi.getConversations.mockRejectedValueOnce(new Error('Invalid base64url'));
+    render(<ChatScreen />);
+    expect(await screen.findByText('Something went wrong')).toBeTruthy();
+    expect(screen.queryByText("You're offline")).toBeNull();
+  });
+
+  it('a request that never reached the server shows the offline state with a retry', async () => {
+    chatApi.getConversations.mockRejectedValueOnce({ isAxiosError: true, message: 'Network Error' });
+    render(<ChatScreen />);
+    expect(await screen.findByText("You're offline")).toBeTruthy();
+    expect(screen.getByText('Check your connection and try again.')).toBeTruthy();
+    expect(screen.getByTestId('illustration', { hidden: true })).toBeTruthy();
+    chatApi.getConversations.mockRejectedValueOnce({ response: { status: 500, data: {} } });
+    await act(async () => {
+      fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
+    });
+    expect(await screen.findByText('Something went wrong')).toBeTruthy();
   });
 });

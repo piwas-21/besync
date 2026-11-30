@@ -13,6 +13,7 @@ import type { LikesSummaryItem } from '../../api/likes';
 import type { Profile } from '../../api/profile';
 import { Button, Card, EmptyState, Icon, Text, useTheme } from '../../design';
 import { t, tp } from '../../i18n';
+import { NoLikesIllustration } from '../../design/illustrations';
 import { describeLikedWhat } from './likedWhat';
 
 const THUMB = 48;
@@ -24,15 +25,22 @@ interface Props {
   /** The server capped the list: more likes exist than the rows shown (T-197). */
   truncated?: boolean;
   onSeePasses: () => void;
+  /** The empty state's one forward step. */
+  onGoDiscover: () => void;
 }
 
-export function LikesTeaser({ count, items, myProfile, truncated = false, onSeePasses }: Props) {
+export function LikesTeaser({ count, items, myProfile, truncated = false, onSeePasses, onGoDiscover }: Props) {
   const { colors, space, radius } = useTheme();
 
   if (count === 0) {
     return (
       <View style={styles.center} testID="likes-empty">
-        <EmptyState title={t('likes.empty.title')} body={t('likes.empty.body')} />
+        <EmptyState
+          illustration={<NoLikesIllustration />}
+          title={t('likes.empty.title')}
+          body={t('likes.empty.body')}
+          primaryAction={{ label: t('common.goToDiscover'), onPress: onGoDiscover }}
+        />
       </View>
     );
   }

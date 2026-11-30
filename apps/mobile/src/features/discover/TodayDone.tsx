@@ -1,8 +1,9 @@
 import React from 'react';
 import { View } from 'react-native';
-import { Button, Card, Icon, Text, screenGutter, useTheme } from '../../design';
+import { Button, Card, Text, screenGutter, useTheme } from '../../design';
 import { useSubscription } from '../../contexts/SubscriptionContext';
 import { t, tp } from '../../i18n';
+import { TodayDoneIllustration } from '../../design/illustrations';
 import { PauseToggle } from '../pause/PauseToggle';
 
 interface Props {
@@ -29,8 +30,8 @@ export function TodayDone({ dailyLimit, remainingPicks, onOpenChats, onOpenPremi
 
   return (
     <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: screenGutter }}>
-      <Icon name="moon" size={40} color="textSecondary" />
-      <Text variant="title2" accessibilityRole="header" style={{ textAlign: 'center', marginTop: space.lg }}>
+      <TodayDoneIllustration />
+      <Text variant="title2" accessibilityRole="header" style={{ textAlign: 'center', marginTop: space.md }}>
         {t('discover.today.title')}
       </Text>
       <Text variant="body" color="textSecondary" style={{ textAlign: 'center', marginTop: space.xs }}>
@@ -39,14 +40,12 @@ export function TodayDone({ dailyLimit, remainingPicks, onOpenChats, onOpenPremi
       <View style={{ marginTop: space.xl, alignSelf: 'stretch' }}>
         <Button label={t('discover.today.openChats')} onPress={onOpenChats} />
       </View>
-      <View style={{ marginTop: space.xs }}>
-        <Button
-          label={hasPass ? t('discover.today.managePremium') : t('discover.today.seePremium')}
-          variant="quiet"
-          size="sm"
-          onPress={onOpenPremium}
-        />
-      </View>
+      {/* No upsell here (2026-11-29 decision): only someone who already has a pass gets its link. */}
+      {hasPass ? (
+        <View style={{ marginTop: space.xs }}>
+          <Button label={t('discover.today.managePremium')} variant="quiet" size="sm" onPress={onOpenPremium} />
+        </View>
+      ) : null}
       {/* The free profile pause: separate from the pass above, which is about Premium only. */}
       <View style={{ marginTop: space.xl, alignSelf: 'stretch' }}>
         <Card padding="md">
