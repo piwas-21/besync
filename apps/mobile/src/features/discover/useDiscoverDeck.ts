@@ -31,6 +31,8 @@ interface DeckState {
   seen: number;
   remainingPicks: number;
   dailyLimit: number;
+  /** Picks left when this feed loaded: what was already spent today before the first card. */
+  picksAtLoad: number;
   /** The filters the server applied (T-118); undefined on an older server. */
   filters?: FeedFiltersView;
   /**
@@ -62,6 +64,7 @@ const initialState: DeckState = {
   seen: 0,
   remainingPicks: 0,
   dailyLimit: 0,
+  picksAtLoad: 0,
   restoredId: null,
 };
 
@@ -78,6 +81,7 @@ function reducer(state: DeckState, action: DeckAction): DeckState {
         seen: 0,
         remainingPicks: action.remainingPicks,
         dailyLimit: action.dailyLimit,
+        picksAtLoad: action.remainingPicks,
         filters: action.filters,
         restoredId: null,
       };
@@ -312,8 +316,15 @@ export function useDiscoverDeck({ filters, ready = true }: DeckOptions = {}) {
     current,
     detail: currentDetail && currentDetail !== 'failed' ? currentDetail : null,
     detailLoading: !!currentId && currentDetail === undefined,
-    position: state.seen + 1,
-    total: state.seen + state.queue.length,
+    /**
+     * "Today · {todayPosition} of {dailyLimit}": what the day already took before this feed
+     * (dailyLimit - picksAtLoad) plus the cards seen in it plus the one on screen. 0 when the
+     * allowance is unknown. Capped at the allowance (passes are free, so a long browse can pass it).
+     */
+    todayPosition:
+      state.dailyLimit > 0
+        ? Math.min(state.dailyLimit, Math.max(0, state.dailyLimit - state.picksAtLoad) + state.seen + 1)
+        : 0,
     remainingPicks: state.remainingPicks,
     dailyLimit: state.dailyLimit,
     feedFilters: state.filters,

@@ -22,7 +22,7 @@ describe('DiscoverDeck story', () => {
     const hero = screen.getByLabelText('Person 1 photo 1');
     expect(hero).toBeTruthy();
     expect(hero.props.source).toEqual({ uri: 'https://img/1-1.jpg' });
-    expect(screen.getByText('1 of 2 in today\'s set')).toBeTruthy();
+    expect(screen.getByText('Today · 3 of 10')).toBeTruthy();
   });
 
   it('shows why you two once the public profile has loaded, and hides it without reasons', async () => {
@@ -160,7 +160,7 @@ describe('prompt reply and the like sheet', () => {
       expect(await screen.findByText(PAUSED)).toBeTruthy();
       expect(screen.getByLabelText('Person 1 photo 1')).toBeTruthy();
       expect(screen.queryByLabelText('Person 2 photo 1')).toBeNull();
-      expect(screen.getByText("1 of 2 in today's set")).toBeTruthy();
+      expect(screen.getByText('Today · 3 of 10')).toBeTruthy();
       expect(mockPass).not.toHaveBeenCalled();
       // Not the generic failure copy, and the like sheet is closed.
       expect(screen.queryByText("Couldn't send your like. Please try again.")).toBeNull();

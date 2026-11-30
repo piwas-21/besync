@@ -97,7 +97,7 @@ describe('PublicProfileScreen', () => {
     mockBlockUser.mockResolvedValue({});
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     render(<PublicProfileScreen />);
-    fireEvent.press(await screen.findByRole('button', { name: 'More options' }));
+    fireEvent.press(await screen.findByRole('button', { name: 'Report or block' }));
     expect(screen.getByRole('button', { name: 'Report Person u1' })).toBeTruthy();
     fireEvent.press(screen.getByRole('button', { name: 'Block Person u1' }));
 

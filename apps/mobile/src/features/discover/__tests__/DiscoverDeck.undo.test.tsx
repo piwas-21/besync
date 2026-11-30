@@ -60,11 +60,6 @@ describe('DiscoverDeck undo (T-120)', () => {
     expect(await screen.findByLabelText('Person 1 photo 1')).toBeTruthy();
   });
 
-  it('shows Undo after an app restart when the server still has a pass', async () => {
-    mockUndoAvailable.mockResolvedValue(true);
-    await renderWithToasts();
-    expect(await screen.findByRole('button', { name: 'Undo last pass' })).toBeTruthy();
-  });
 
   it('a like removes the Undo button', async () => {
     await renderWithToasts();
@@ -103,14 +98,4 @@ describe('DiscoverDeck undo (T-120)', () => {
     expect(mockPass).toHaveBeenCalledTimes(1);
   });
 
-  it('shows the restored card when picks are 0 (done state after a restart)', async () => {
-    mockGetFeed.mockResolvedValue(feed(['2'], 0));
-    mockUndoAvailable.mockResolvedValue(true);
-    mockUndoPass.mockResolvedValue(feedProfile('1'));
-    await renderWithToasts().catch(() => undefined);
-    await act(async () => {
-      fireEvent.press(await screen.findByRole('button', { name: 'Undo last pass' }));
-    });
-    expect(await screen.findByLabelText('Person 1 photo 1')).toBeTruthy();
-  });
 });

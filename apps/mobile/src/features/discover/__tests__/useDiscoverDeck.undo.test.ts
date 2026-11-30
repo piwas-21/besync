@@ -64,7 +64,7 @@ describe('useDiscoverDeck undo (T-120)', () => {
     const { result } = await loaded();
     act(() => result.current.pass(result.current.current!));
     expect(result.current.canUndo).toBe(true);
-    expect(result.current).toMatchObject({ position: 2, total: 3 });
+    expect(result.current).toMatchObject({ todayPosition: 7, seen: 1 });
 
     let outcome;
     await act(async () => {
@@ -74,7 +74,7 @@ describe('useDiscoverDeck undo (T-120)', () => {
     expect(outcome).toEqual({ kind: 'restored' });
     expect(mockUndoPass).toHaveBeenCalledTimes(1);
     expect(result.current.current?.id).toBe('1');
-    expect(result.current).toMatchObject({ position: 1, total: 3, remainingPicks: 5 });
+    expect(result.current).toMatchObject({ todayPosition: 6, seen: 0, remainingPicks: 5 });
     expect(result.current.canUndo).toBe(false);
   });
 
@@ -97,7 +97,7 @@ describe('useDiscoverDeck undo (T-120)', () => {
     });
 
     expect(result.current.current?.id).toBe('3');
-    expect(result.current).toMatchObject({ total: 3 });
+    expect(result.current).toMatchObject({ seen: 1 });
     // 3 on top, then 2: the queue holds each person once
     act(() => result.current.removeProfile('3'));
     expect(result.current.current?.id).toBe('2');
@@ -115,7 +115,7 @@ describe('useDiscoverDeck undo (T-120)', () => {
       await result.current.undo();
     });
     act(() => result.current.removeProfile('9'));
-    expect(result.current.position).toBe(1);
+    expect(result.current.todayPosition).toBe(6);
   });
 
   it('a second tap while the undo is in flight does nothing', async () => {

@@ -27,7 +27,7 @@ describe('pass and Sync Signal', () => {
     fireEvent.press(screen.getByRole('button', { name: 'Not for me' }));
     expect(mockPass).toHaveBeenCalledWith('1');
     expect(await screen.findByLabelText('Person 2 photo 1')).toBeTruthy();
-    expect(screen.getByText("2 of 2 in today's set")).toBeTruthy();
+    expect(screen.getByText('Today · 4 of 10')).toBeTruthy();
   });
 
   it('opens the Sync Signal sheet from the primary button and drops the profile after sending', async () => {
@@ -88,7 +88,7 @@ describe('Sync Signal while your profile is paused', () => {
     expect(screen.queryByText("You've already sent a Sync Signal to this person.")).toBeNull();
     expect(screen.queryByTestId('sync-signal-sheet')).toBeNull();
     expect(screen.getByLabelText('Person 1 photo 1')).toBeTruthy();
-    expect(screen.getByText("1 of 2 in today's set")).toBeTruthy();
+    expect(screen.getByText('Today · 3 of 10')).toBeTruthy();
   });
 
   it('Resume calls the profile pause API with false and clears the notice', async () => {
@@ -108,14 +108,14 @@ describe('Sync Signal while your profile is paused', () => {
 describe('safety overflow', () => {
   it('offers Report and Block, both labelled with the name', async () => {
     await renderDeck();
-    fireEvent.press(screen.getByRole('button', { name: 'More options' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Report or block' }));
     expect(screen.getByRole('button', { name: 'Report Person 1' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Block Person 1' })).toBeTruthy();
   });
 
   it('opens the report form from Report', async () => {
     await renderDeck();
-    fireEvent.press(screen.getByRole('button', { name: 'More options' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Report or block' }));
     fireEvent.press(screen.getByRole('button', { name: 'Report Person 1' }));
     expect(await screen.findByText('Fake Profile')).toBeTruthy();
   });
@@ -126,7 +126,7 @@ describe('safety overflow', () => {
     mockBlockUser.mockResolvedValue({});
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     await renderDeck();
-    fireEvent.press(screen.getByRole('button', { name: 'More options' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Report or block' }));
     fireEvent.press(screen.getByRole('button', { name: 'Block Person 1' }));
 
     const buttons = alert.mock.calls[0]![2]!;
@@ -149,7 +149,7 @@ describe('safety overflow', () => {
       </ToastProvider>,
     );
     await screen.findByTestId('profile-story');
-    fireEvent.press(screen.getByRole('button', { name: 'More options' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Report or block' }));
     fireEvent.press(screen.getByRole('button', { name: 'Block Person 1' }));
     await act(async () => {
       await alert.mock.calls[0]![2]!.find((b) => b.text === 'Block')!.onPress!();

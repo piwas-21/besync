@@ -39,10 +39,11 @@ export function SafetyOverflowSheet({ visible, onClose, userId, userName, onDone
           onPress={() => setReportOpen(true)}
         />
       </View>
-      <View style={{ marginTop: space.sm }}>
+      {/* Quiet on purpose: Block never competes with Report, and it confirms before it does anything. */}
+      <View style={{ marginTop: space.xs, alignItems: 'center' }}>
         <Button
           label={t('safety.sheet.block')}
-          variant="danger"
+          variant="quiet"
           accessibilityLabel={t('safety.sheet.blockLabel', { name: userName })}
           onPress={() => confirmBlock(userId, userName, finish)}
         />

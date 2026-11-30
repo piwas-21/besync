@@ -1,6 +1,7 @@
 import React from 'react';
 import { View } from 'react-native';
 import { Icon, PressableScale, Text, minTouchTarget, useTheme } from '../../../design';
+import { t } from '../../../i18n';
 
 interface Props {
   /** Filters that narrow the deck right now; 0 shows no count. */
@@ -9,9 +10,9 @@ interface Props {
   onPress: () => void;
 }
 
-/** The Discover filter button: a sliders icon with the number of active filters. */
+/** The Discover filter button: a sliders icon and the word "Filters", with the number of active filters. */
 export function FilterButton({ count, accessibilityLabel, onPress }: Props) {
-  const { colors, radius, space } = useTheme();
+  const { space } = useTheme();
   return (
     <PressableScale
       accessibilityRole="button"
@@ -20,32 +21,23 @@ export function FilterButton({ count, accessibilityLabel, onPress }: Props) {
       onPress={onPress}
       style={{
         minWidth: minTouchTarget,
-        height: minTouchTarget,
+        minHeight: minTouchTarget,
+        paddingHorizontal: space.sm,
         alignItems: 'center',
         justifyContent: 'center',
         flexDirection: 'row',
       }}
     >
-      <Icon name="sliders" size={22} />
-      {count > 0 ? (
-        <View
-          testID="discover-filter-count"
-          style={{
-            marginLeft: space.xxs,
-            minWidth: 20,
-            height: 20,
-            paddingHorizontal: space.xxs,
-            borderRadius: radius.full,
-            backgroundColor: colors.primary,
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <Text variant="caption" color="onPrimary">
-            {count}
-          </Text>
-        </View>
-      ) : null}
+      <Icon name="sliders" size={18} />
+      <View style={{ marginLeft: space.xs }}>
+        {count > 0 ? (
+          <View testID="discover-filter-count">
+            <Text variant="label">{t('discover.filters.button.labelActive', { count })}</Text>
+          </View>
+        ) : (
+          <Text variant="label">{t('discover.filters.button.label')}</Text>
+        )}
+      </View>
     </PressableScale>
   );
 }

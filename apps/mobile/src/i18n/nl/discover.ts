@@ -12,7 +12,13 @@ export const discover: Translations<typeof en> = {
   'discover.loading': 'Ontdekken wordt geladen',
   'discover.deck.finding': 'We zoeken mensen voor je',
   'discover.deck.errorTitle': 'Mensen laden is niet gelukt',
-  'discover.deck.topLabel': '{position} van {total} in de selectie van vandaag',
+  'discover.deck.today': 'Vandaag · {position} van {total}', // NL: owner check
+  'discover.deck.todayOnly': 'Vandaag', // NL: owner check
+  'discover.deck.todayTip': 'Jouw keuzes voor vandaag. Morgen zijn er nieuwe mensen.', // NL: owner check
+  'discover.deck.overflow': 'Melden of blokkeren', // NL: owner check
+  'discover.hint.dismiss': 'Begrepen', // NL: owner check
+  'discover.hint.signal': 'Een Sync Signal is een like met een bericht — je hebt er {limit} per dag.', // NL: owner check
+  'discover.hint.signalPlain': 'Een Sync Signal is een like met een bericht.', // NL: owner check
   'discover.deck.match': 'Het is een match met {name}!',
   'discover.deck.sendFailed': 'Je like kon niet worden verstuurd. Probeer het opnieuw.',
   'discover.deck.gone': 'Dit profiel is niet meer beschikbaar.',
@@ -47,12 +53,14 @@ export const discover: Translations<typeof en> = {
   'discover.story.likePhoto': 'Like foto {position} van {name}',
   'discover.story.loadingMore': 'Meer over {name} wordt geladen',
   'discover.undo.label': 'Ongedaan maken',
+  'discover.undo.passed': 'Niet voor {name}', // NL: owner check
   'discover.undo.a11y': "Laatste 'niet voor mij' ongedaan maken",
   'discover.undo.gone': 'Dat profiel is niet meer beschikbaar',
   'discover.undo.failed': 'Ongedaan maken lukte niet, probeer het opnieuw',
   'discover.story.pass': 'Niet voor mij',
   'discover.story.like': 'Like {name}',
-  'discover.story.signal': 'Stuur een Sync Signal',
+  'discover.story.signal': 'Sync Signal', // NL: owner check
+  'discover.story.signalA11y': 'Stuur een Sync Signal', // NL: owner check
   'discover.signalError.empty': 'Schrijf een kort bericht over waarom je contact opneemt.',
   'discover.signalError.tooShort': 'Je bericht moet minstens {min} tekens bevatten.',
   'discover.signalError.tooLong': 'Je bericht mag maximaal {max} tekens bevatten.',
@@ -78,6 +86,8 @@ export const discover: Translations<typeof en> = {
   'discover.today.managePremium': 'Premium beheren',
   'discover.today.seePremium': 'Bekijk Premium',
   'discover.filters.title': 'Filters',
+  'discover.filters.button.label': 'Filters', // NL: owner check
+  'discover.filters.button.labelActive': 'Filters · {count}', // NL: owner check
   'discover.filters.button.a11y': 'Filters',
   'discover.filters.button.a11yActive': 'Filters, {count} actief',
   'discover.filters.age': 'Leeftijd',
