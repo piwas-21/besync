@@ -4,7 +4,6 @@ import type { help as en } from '../en/help';
 export const help: Translations<typeof en> = {
   'help.button': 'Hulp en veiligheid',
   'help.button.hint': 'Opent veiligheidstips en ondersteuning',
-  'help.intro': 'Tips om veilig af te spreken, en hoe BeSync omgaat met verificatie, meldingen, blokkades en je gegevens.',
 
   'help.tips.title': 'Veiligheidstips voor een eerste date',
   'help.tips.public': 'Spreek af op een openbare plek, bijvoorbeeld een café of restaurant.',
@@ -56,7 +55,7 @@ export const help: Translations<typeof en> = {
 
   // Help hub v2 (T-211)
   'help.tab.help': 'Hulp',
-  'help.tab.updates': 'Updates',
+  'help.tab.updates': 'Supportupdates',
   'help.tabs.label': 'Onderdelen van hulp',
   'help.search.placeholder': 'Zoek in hulp',
   'help.search.clear': 'Zoekopdracht wissen',
@@ -91,6 +90,7 @@ export const help: Translations<typeof en> = {
   'help.updates.errorTitle': 'We konden je meldingen niet laden',
   'help.updates.errorBody': 'Controleer je verbinding en probeer het opnieuw.',
   'help.updates.retry': 'Opnieuw proberen',
+  'help.updates.refreshFailed': 'We konden je meldingen niet vernieuwen. Trek omlaag om het opnieuw te proberen.',
   'help.updates.loading': 'Je meldingen laden',
   'help.updates.reportedOn': 'Gemeld op {date}',
   'help.updates.reviewedOn': 'Bekeken op {date}',

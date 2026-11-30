@@ -60,10 +60,10 @@ export function SupportUpdatesTab() {
   const [total, setTotal] = React.useState(0);
   const [loading, setLoading] = React.useState(true);
   const [refreshing, setRefreshing] = React.useState(false);
-  const [loadingMore, setLoadingMore] = React.useState(false);
   const [failed, setFailed] = React.useState(false);
   const mounted = React.useRef(true);
   const pageRef = React.useRef(1);
+  const loadingMoreRef = React.useRef(false);
   React.useEffect(
     () => () => {
       mounted.current = false;
@@ -94,21 +94,24 @@ export function SupportUpdatesTab() {
   }, [load]);
 
   const loadMore = async () => {
-    if (loadingMore || loading || refreshing || reports.length >= total) return;
-    setLoadingMore(true);
+    // The ref is set before the await, so two quick onEndReached calls cannot both fetch.
+    if (loadingMoreRef.current || loading || refreshing || reports.length >= total) return;
+    loadingMoreRef.current = true;
+    const requested = pageRef.current + 1;
     try {
-      const next = await safetyApi.listMyReports(pageRef.current + 1, PAGE_SIZE);
+      const next = await safetyApi.listMyReports(requested, PAGE_SIZE);
       if (!mounted.current) return;
+      pageRef.current = requested;
+      // An empty page means the list ended (or shrank): stop asking for more.
+      setTotal(next.data.length === 0 ? reports.length : next.meta.total);
       setReports((prev) => {
         const seen = new Set(prev.map((r) => r.id));
         return [...prev, ...next.data.filter((r) => !seen.has(r.id))];
       });
-      pageRef.current += 1;
-      setTotal(next.meta.total);
     } catch {
-      // Keep what is shown; pulling to refresh retries.
+      // Keep what is shown; the page number is unchanged, so the next scroll retries it.
     } finally {
-      if (mounted.current) setLoadingMore(false);
+      loadingMoreRef.current = false;
     }
   };
 
@@ -145,9 +148,16 @@ export function SupportUpdatesTab() {
       onEndReached={() => void loadMore()}
       ListHeaderComponent={
         reports.length > 0 ? (
-          <Text variant="callout" color="textSecondary" style={{ marginBottom: space.md }}>
-            {t('help.updates.intro')}
-          </Text>
+          <View style={{ marginBottom: space.md, gap: space.xs }}>
+            {failed ? (
+              <Text variant="callout" color="danger" accessibilityRole="alert" testID="refresh-failed">
+                {t('help.updates.refreshFailed')}
+              </Text>
+            ) : null}
+            <Text variant="callout" color="textSecondary">
+              {t('help.updates.intro')}
+            </Text>
+          </View>
         ) : undefined
       }
       ListEmptyComponent={

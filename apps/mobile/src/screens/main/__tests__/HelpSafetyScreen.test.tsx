@@ -225,11 +225,67 @@ describe('HelpSafetyScreen: Support updates', () => {
     expect(mockListMyReports).toHaveBeenLastCalledWith(2, 20);
   });
 
+  it('two quick end-reached events request one page, then the following page', async () => {
+    mockListMyReports.mockResolvedValueOnce(page([report()], 3));
+    render(<HelpSafetyScreen />);
+    goToUpdates();
+    await screen.findByText('Harassment · Sam');
+    let release: (value: unknown) => void = () => undefined;
+    mockListMyReports.mockImplementationOnce(() => new Promise((resolve) => (release = resolve)));
+    const list = screen.getByTestId('support-updates-list');
+    await act(async () => {
+      list.props.onEndReached();
+      list.props.onEndReached();
+    });
+    expect(mockListMyReports.mock.calls.map((c) => c[0])).toEqual([1, 2]);
+    await act(async () => {
+      release(page([report({ id: 'r2', reason: 'SPAM' })], 3));
+    });
+    mockListMyReports.mockResolvedValueOnce(page([report({ id: 'r3', reason: 'SCAM' })], 3));
+    await act(async () => {
+      screen.getByTestId('support-updates-list').props.onEndReached();
+    });
+    expect(mockListMyReports.mock.calls.map((c) => c[0])).toEqual([1, 2, 3]);
+  });
+
+  it('stops asking for pages when one comes back empty', async () => {
+    mockListMyReports.mockResolvedValueOnce(page([report()], 5));
+    render(<HelpSafetyScreen />);
+    goToUpdates();
+    await screen.findByText('Harassment · Sam');
+    mockListMyReports.mockResolvedValueOnce(page([], 5));
+    await act(async () => {
+      screen.getByTestId('support-updates-list').props.onEndReached();
+    });
+    await act(async () => {
+      screen.getByTestId('support-updates-list').props.onEndReached();
+    });
+    expect(mockListMyReports).toHaveBeenCalledTimes(2);
+  });
+
+  it('shows an inline error when a refresh fails while reports are listed, and clears it on success', async () => {
+    mockListMyReports.mockResolvedValueOnce(page([report()]));
+    render(<HelpSafetyScreen />);
+    goToUpdates();
+    await screen.findByText('Harassment · Sam');
+    mockListMyReports.mockRejectedValueOnce(new Error('offline'));
+    await act(async () => {
+      screen.getByTestId('support-updates-list').props.refreshControl.props.onRefresh();
+    });
+    expect(await screen.findByTestId('refresh-failed')).toBeTruthy();
+    expect(screen.getByText('Harassment · Sam')).toBeTruthy();
+    mockListMyReports.mockResolvedValueOnce(page([report()]));
+    await act(async () => {
+      screen.getByTestId('support-updates-list').props.refreshControl.props.onRefresh();
+    });
+    await waitFor(() => expect(screen.queryByTestId('refresh-failed')).toBeNull());
+  });
+
   it('renders in Dutch', async () => {
     setLocaleForTests('nl');
     mockListMyReports.mockResolvedValue(page([report({ status: 'in_review' })]));
     render(<HelpSafetyScreen />);
-    fireEvent.press(screen.getByRole('tab', { name: 'Updates' }));
+    fireEvent.press(screen.getByRole('tab', { name: 'Supportupdates' }));
     expect(await screen.findByText('In behandeling')).toBeTruthy();
     expect(screen.getByText('Intimidatie · Sam')).toBeTruthy();
   });

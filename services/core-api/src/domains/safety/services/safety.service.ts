@@ -42,12 +42,14 @@ export interface MyReportItem {
   reportedName: string | null;
 }
 
-const USER_STATUS: Record<string, ReportUserStatus> = {
-  PENDING: 'received',
-  REVIEWING: 'in_review',
-  DISMISSED: 'reviewed',
-  RESOLVED: 'action_taken',
-};
+/** Only a review that really changed the account counts as action taken. */
+function userStatus(status: string, action: string | null): ReportUserStatus {
+  if (status === 'REVIEWING') return 'in_review';
+  if (status === 'RESOLVED' || status === 'DISMISSED') {
+    return action && action !== 'NONE' ? 'action_taken' : 'reviewed';
+  }
+  return 'received';
+}
 
 /** Blocks returned by GET /safety/blocks when the client sends no limit. */
 export const DEFAULT_BLOCKS_LIMIT = 200;
@@ -167,6 +169,7 @@ export class SafetyService {
           reason: true,
           status: true,
           reviewedAt: true,
+          action: true,
           reported: {
             select: { accountStatus: true, profile: { select: { displayName: true } } },
           },
@@ -180,8 +183,8 @@ export class SafetyService {
         id: r.id,
         createdAt: r.createdAt,
         reason: r.reason,
-        status: USER_STATUS[r.status] ?? 'received',
-        reviewedAt: r.status === 'PENDING' ? null : r.reviewedAt,
+        status: userStatus(r.status, r.action),
+        reviewedAt: r.status === 'RESOLVED' || r.status === 'DISMISSED' ? r.reviewedAt : null,
         reportedName: deleted ? null : (r.reported?.profile?.displayName ?? null),
       };
     });
@@ -251,15 +254,6 @@ export class SafetyService {
 
     const { updated, restrictedTo } = await this.prisma.$transaction(async (tx) => {
       let restricted: 'SUSPENDED' | 'BANNED' | null = null;
-      const result = await tx.report.update({
-        where: { id: reportId },
-        data: {
-          status: dto.status,
-          reviewedAt: new Date(),
-          reviewedBy: adminId,
-        },
-      });
-
       // Never downgrade: SUSPEND only affects ACTIVE accounts, BAN is final
       // (applies to ACTIVE/SUSPENDED) and DELETED accounts are never touched.
       if (dto.action === ModerationActionDto.SUSPEND) {
@@ -275,6 +269,19 @@ export class SafetyService {
         });
         if ((changed?.count ?? 0) > 0) restricted = 'BANNED';
       }
+
+      // Record what really happened: NONE unless an account change was actually made.
+      const action =
+        restricted === 'SUSPENDED' ? 'SUSPEND' : restricted === 'BANNED' ? 'BAN' : 'NONE';
+      const result = await tx.report.update({
+        where: { id: reportId },
+        data: {
+          status: dto.status,
+          reviewedAt: new Date(),
+          reviewedBy: adminId,
+          action,
+        },
+      });
       return { updated: result, restrictedTo: restricted };
     });
 

@@ -737,6 +737,8 @@ model Report {
   status      ReportStatus @default(PENDING)
   reviewedAt  DateTime?    @map("reviewed_at")
   reviewedBy  String?      @map("reviewed_by") @db.Uuid
+  // What the review actually did to the reported account (null until reviewed)
+  action      ModerationAction?
 
   createdAt DateTime @default(now()) @map("created_at")
 
@@ -919,6 +921,12 @@ enum ReportReason {
   UNDERAGE
   SCAM
   OTHER
+}
+
+enum ModerationAction {
+  NONE
+  SUSPEND
+  BAN
 }
 
 enum ReportStatus {

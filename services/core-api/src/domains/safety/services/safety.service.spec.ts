@@ -280,6 +280,33 @@ describe('SafetyService', () => {
       });
     });
 
+    describe('stored action', () => {
+      const run = (action: ModerationActionDto | undefined, count: number) => {
+        prisma.user.updateMany.mockResolvedValue({ count });
+        return service
+          .updateReport(ADMIN, 'r1', { status: ReviewStatusDto.RESOLVED, action })
+          .then(() => prisma.report.update.mock.calls[0][0].data.action);
+      };
+
+      it('stores SUSPEND when the account was really suspended', async () => {
+        expect(await run(ModerationActionDto.SUSPEND, 1)).toBe('SUSPEND');
+      });
+      it('stores BAN when the account was really banned', async () => {
+        expect(await run(ModerationActionDto.BAN, 1)).toBe('BAN');
+      });
+      it('stores NONE for an explicit NONE', async () => {
+        expect(await run(ModerationActionDto.NONE, 0)).toBe('NONE');
+      });
+      it('stores NONE when no action is given', async () => {
+        expect(await run(undefined, 0)).toBe('NONE');
+      });
+      it('stores NONE when the account was already restricted (nothing changed)', async () => {
+        expect(await run(ModerationActionDto.SUSPEND, 0)).toBe('NONE');
+        prisma.report.update.mockClear();
+        expect(await run(ModerationActionDto.BAN, 0)).toBe('NONE');
+      });
+    });
+
     it('NONE does not touch the account', async () => {
       await service.updateReport(ADMIN, 'r1', {
         status: ReviewStatusDto.RESOLVED,
@@ -408,15 +435,38 @@ describe('SafetyService.listMyReports', () => {
   });
 
   it.each([
-    ['PENDING', 'received'],
-    ['REVIEWING', 'in_review'],
-    ['DISMISSED', 'reviewed'],
-    ['RESOLVED', 'action_taken'],
-  ])('maps %s to %s', async (status, expected) => {
+    ['PENDING', null, 'received'],
+    ['REVIEWING', null, 'in_review'],
+    ['REVIEWING', 'BAN', 'in_review'],
+    ['DISMISSED', null, 'reviewed'],
+    ['DISMISSED', 'NONE', 'reviewed'],
+    ['RESOLVED', null, 'reviewed'],
+    ['RESOLVED', 'NONE', 'reviewed'],
+    ['RESOLVED', 'SUSPEND', 'action_taken'],
+    ['RESOLVED', 'BAN', 'action_taken'],
+  ])('maps %s with action %s to %s', async (status, action, expected) => {
     prisma.report.count.mockResolvedValue(1);
-    prisma.report.findMany.mockResolvedValue([row({ status })]);
+    prisma.report.findMany.mockResolvedValue([row({ status, action })]);
     const res = await service.listMyReports(ME, {});
     expect(res.data[0]?.status).toBe(expected);
+  });
+
+  it('returns reviewedAt only once the report is dismissed or resolved', async () => {
+    prisma.report.count.mockResolvedValue(3);
+    prisma.report.findMany.mockResolvedValue([
+      row({ id: 'a', status: 'REVIEWING', reviewedAt: CREATED }),
+      row({ id: 'b', status: 'DISMISSED', reviewedAt: CREATED }),
+      row({ id: 'c', status: 'RESOLVED', reviewedAt: CREATED, action: 'BAN' }),
+    ]);
+    const res = await service.listMyReports(ME, {});
+    expect(res.data.map((r) => r.reviewedAt)).toEqual([null, CREATED, CREATED]);
+  });
+
+  it('does not expose the raw action field', async () => {
+    prisma.report.count.mockResolvedValue(1);
+    prisma.report.findMany.mockResolvedValue([row({ status: 'RESOLVED', action: 'BAN' })]);
+    const res = await service.listMyReports(ME, {});
+    expect(res.data[0]).not.toHaveProperty('action');
   });
 
   it('never leaks account state, sanction, notes, reviewer or description', async () => {

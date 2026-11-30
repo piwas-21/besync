@@ -2,7 +2,6 @@
 export const help = {
   'help.button': 'Help and safety',
   'help.button.hint': 'Opens safety tips and support',
-  'help.intro': 'Tips for meeting safely, and how BeSync handles verification, reports, blocks and your data.',
 
   'help.tips.title': 'Safety tips for first dates',
   'help.tips.public': 'Meet in a public place, for example a cafe or restaurant.',
@@ -88,6 +87,7 @@ export const help = {
   'help.updates.errorTitle': 'We could not load your reports',
   'help.updates.errorBody': 'Check your connection and try again.',
   'help.updates.retry': 'Try again',
+  'help.updates.refreshFailed': "We couldn't refresh your reports. Pull down to try again.",
   'help.updates.loading': 'Loading your reports',
   'help.updates.reportedOn': 'Reported {date}',
   'help.updates.reviewedOn': 'Reviewed {date}',
