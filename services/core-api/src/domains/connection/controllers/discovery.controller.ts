@@ -97,22 +97,34 @@ export class DiscoveryController {
     summary: 'Like a profile',
     description:
       'Express interest in a user. If mutual, creates a match. ' +
-      'Likes expire after 72 hours (Feature 9).',
+      'Likes expire after 72 hours (Feature 9). Free users get 10 likes a day, Premium 25 ' +
+      "(a day starts at midnight in the user's timezone). Liking someone already liked today " +
+      'spends no new pick.',
   })
   @ApiResponse({
     status: HttpStatus.OK,
     description: 'Like recorded, match status returned',
   })
+  @ApiResponse({
+    status: HttpStatus.TOO_MANY_REQUESTS,
+    description: "DAILY_LIKES_REACHED: today's allowance is used up ({ code, dailyLimit })",
+  })
   async likeProfile(@Request() req: AuthenticatedRequest, @Body() dto: LikeProfileDto) {
     const userId = req.user.sub;
     // T-073: too many conversations waiting on this user -> 409 YOUR_TURN_LIMIT
     await this.yourTurn.assertBelowCap(userId);
-    return this.discoveryService.likeProfile(userId, dto.toUserId, {
-      targetType: dto.targetType,
-      targetId: dto.targetId,
-      note: dto.note,
-      privateNote: dto.privateNote,
-    });
+    // Premium comes from the server's own subscription check (JWT strategy), never the body
+    return this.discoveryService.likeProfile(
+      userId,
+      dto.toUserId,
+      {
+        targetType: dto.targetType,
+        targetId: dto.targetId,
+        note: dto.note,
+        privateNote: dto.privateNote,
+      },
+      req.user.isPremium === true
+    );
   }
 
   /**

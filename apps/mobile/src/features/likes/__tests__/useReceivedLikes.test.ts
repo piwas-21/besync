@@ -134,6 +134,17 @@ describe('useReceivedLikes', () => {
     expect(result.current.likes).toHaveLength(1);
   });
 
+  it('reports the daily limit on a 429 DAILY_LIKES_REACHED and keeps the row (T-197)', async () => {
+    const { result } = await loaded(1);
+    mockLike.mockRejectedValueOnce(apiError(429, { code: 'DAILY_LIKES_REACHED', dailyLimit: 10 }));
+    let outcome: unknown;
+    await act(async () => {
+      outcome = await result.current.likeBack(like(1));
+    });
+    expect(outcome).toEqual({ kind: 'dailyLimit' });
+    expect(result.current.likes).toHaveLength(1);
+  });
+
   it('drops the row when the person is gone (404 on like back)', async () => {
     const { result } = await loaded(1);
     mockLike.mockRejectedValueOnce(apiError(404));

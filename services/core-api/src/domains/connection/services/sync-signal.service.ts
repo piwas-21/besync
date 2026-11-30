@@ -15,6 +15,11 @@
  * - 409 a signal to this user was already sent
  * - 429 daily limit reached
  *
+ * Day and likes (T-197): "today" is the sender's own day (`User.timezone`, UTC when unset),
+ * the same one the like allowance uses. A signal creates no `Like` row, so it spends none of
+ * the daily like picks and the like allowance cannot be reached through it; its own limit
+ * (1 free / 5 Premium) is separate.
+ *
  * Abuse guards:
  * - Same target rules as discovery `likeProfile`. Ids are compared lowercase (Postgres
  *   treats UUID case-insensitively) and the looked-up target row must not be the sender.
@@ -51,6 +56,8 @@ import {
 import { PrismaService } from '../../../common/prisma/prisma.service';
 import { PROFILE_PAUSED } from '../../identity/dto/profile-pause.dto';
 import { MAX_SIGNAL_MESSAGE_LENGTH, MIN_SIGNAL_MESSAGE_LENGTH } from '../dto/sync-signal.dto';
+import { startOfUserDay } from '../../../common/time/user-day';
+import { loadUserDayStart } from './daily-likes';
 
 // Limits
 /** Received signals returned when the client sends no limit. */
@@ -143,10 +150,12 @@ export class SyncSignalService {
       );
     }
 
-    const { senderCreatedAt, receiverId } = await this.assertCanSignal(
+    const { senderCreatedAt, senderTimezone, receiverId } = await this.assertCanSignal(
       senderId,
       requestedReceiverId
     );
+    // "Today" is the sender's own day (their timezone, else UTC), the same day the likes use
+    const dayStart = startOfUserDay(new Date(), senderTimezone);
 
     const dailyLimit = isPremium ? PREMIUM_DAILY_LIMIT : FREE_DAILY_LIMIT;
 
@@ -158,7 +167,7 @@ export class SyncSignalService {
         // create a signal for them.
         await this.lockUsers(tx, [senderId, receiverId]);
 
-        const todaySentCount = await this.getTodaySentCount(senderId, tx);
+        const todaySentCount = await this.getTodaySentCount(senderId, tx, dayStart);
         if (todaySentCount >= dailyLimit) {
           throw new HttpException(
             `You have reached your daily limit of ${dailyLimit} Sync Signal(s)`,
@@ -286,7 +295,8 @@ export class SyncSignalService {
    * Get remaining signals for today
    */
   async getRemainingSignals(userId: string, isPremium: boolean): Promise<number> {
-    const todaySentCount = await this.getTodaySentCount(userId, this.prisma);
+    const dayStart = await loadUserDayStart(this.prisma, userId);
+    const todaySentCount = await this.getTodaySentCount(userId, this.prisma, dayStart);
     const dailyLimit = isPremium ? PREMIUM_DAILY_LIMIT : FREE_DAILY_LIMIT;
     return Math.max(0, dailyLimit - todaySentCount);
   }
@@ -300,7 +310,7 @@ export class SyncSignalService {
   private async assertCanSignal(
     senderId: string,
     requestedReceiverId: string
-  ): Promise<{ senderCreatedAt: Date | null; receiverId: string }> {
+  ): Promise<{ senderCreatedAt: Date | null; senderTimezone: string | null; receiverId: string }> {
     if (senderId === requestedReceiverId) {
       throw new BadRequestException('You cannot send a Sync Signal to yourself');
     }
@@ -314,6 +324,7 @@ export class SyncSignalService {
         phoneVerified: true,
         createdAt: true,
         profilePausedAt: true,
+        timezone: true,
       },
     });
 
@@ -368,7 +379,11 @@ export class SyncSignalService {
       throw new NotFoundException('User not found');
     }
 
-    return { senderCreatedAt: sender.createdAt ?? null, receiverId };
+    return {
+      senderCreatedAt: sender.createdAt ?? null,
+      senderTimezone: sender.timezone ?? null,
+      receiverId,
+    };
   }
 
   /**
@@ -383,16 +398,13 @@ export class SyncSignalService {
   }
 
   /**
-   * Get count of signals sent today
+   * Get count of signals sent since `dayStart` (the start of the sender's day, T-197)
    */
-  private async getTodaySentCount(userId: string, db: SignalDb): Promise<number> {
-    const startOfDay = new Date();
-    startOfDay.setHours(0, 0, 0, 0);
-
+  private async getTodaySentCount(userId: string, db: SignalDb, dayStart: Date): Promise<number> {
     return db.syncSignal.count({
       where: {
         fromUserId: userId,
-        createdAt: { gte: startOfDay },
+        createdAt: { gte: dayStart },
       },
     });
   }

@@ -156,13 +156,26 @@ describe('DiscoveryController', () => {
         { toUserId: 'user-target' } as any
       );
 
-      expect(mockDiscoveryService.likeProfile).toHaveBeenCalledWith('user-123', 'user-target', {
-        targetType: undefined,
-        targetId: undefined,
-        note: undefined,
-        privateNote: undefined,
-      });
+      expect(mockDiscoveryService.likeProfile).toHaveBeenCalledWith(
+        'user-123',
+        'user-target',
+        { targetType: undefined, targetId: undefined, note: undefined, privateNote: undefined },
+        false
+      );
       expect(result).toEqual(expected);
+    });
+
+    it('takes Premium from the authenticated user, never from the body (T-197)', async () => {
+      mockDiscoveryService.likeProfile.mockResolvedValue({ success: true, isMatch: false });
+
+      await controller.likeProfile(
+        mockReq as never,
+        { toUserId: 'user-target', isPremium: true } as never
+      );
+      await controller.likeProfile(mockPremiumReq as never, { toUserId: 'user-target' } as never);
+
+      expect(mockDiscoveryService.likeProfile.mock.calls[0][3]).toBe(false);
+      expect(mockDiscoveryService.likeProfile.mock.calls[1][3]).toBe(true);
     });
 
     it('should pass target and both notes to the service', async () => {
@@ -179,12 +192,17 @@ describe('DiscoveryController', () => {
         } as any
       );
 
-      expect(mockDiscoveryService.likeProfile).toHaveBeenCalledWith('user-123', 'user-target', {
-        targetType: 'photo',
-        targetId: 'photo-1',
-        note: 'Nice trail',
-        privateNote: 'met at the climbing gym?',
-      });
+      expect(mockDiscoveryService.likeProfile).toHaveBeenCalledWith(
+        'user-123',
+        'user-target',
+        {
+          targetType: 'photo',
+          targetId: 'photo-1',
+          note: 'Nice trail',
+          privateNote: 'met at the climbing gym?',
+        },
+        false
+      );
     });
 
     it('should list sent likes for anyone', async () => {

@@ -40,6 +40,7 @@ const mockPrisma: any = {
     update: jest.fn(),
     findUnique: jest.fn(),
   },
+  $queryRaw: jest.fn(),
   $transaction: jest.fn((cb: (tx: unknown) => unknown) => cb(mockPrisma)),
 };
 
@@ -77,6 +78,12 @@ const mockProfiles = [
   },
 ];
 
+/** The like itself runs in the first transaction (daily allowance, T-197); the match is the second. */
+const matchTransaction = (tx: unknown) =>
+  mockPrisma.$transaction
+    .mockImplementationOnce((cb: (t: unknown) => unknown) => cb(mockPrisma))
+    .mockImplementationOnce((cb: (t: unknown) => unknown) => cb(tx));
+
 const mockPassUndo = { record: jest.fn(), clear: jest.fn() };
 
 const mockVault = { getVault: jest.fn() };
@@ -95,6 +102,8 @@ describe('DiscoveryService', () => {
     mockPassUndo.clear.mockResolvedValue(undefined);
     mockVault.getVault.mockReset();
     mockVault.getVault.mockResolvedValue(null);
+    mockPrisma.$queryRaw.mockResolvedValue([{ locked: 1 }]);
+    mockPrisma.like.findMany.mockResolvedValue([]);
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -492,6 +501,8 @@ describe('DiscoveryService', () => {
     beforeEach(() => {
       mockPrisma.block.findFirst.mockResolvedValue(null);
       mockPrisma.match.findUnique.mockResolvedValue(null); // no earlier match
+      mockPrisma.like.findMany.mockResolvedValue([]); // nothing liked today yet (T-197)
+      mockPrisma.$queryRaw.mockResolvedValue([{ locked: 1 }]);
     });
 
     it('should create a like with 72h expiry', async () => {
@@ -1044,7 +1055,7 @@ describe('DiscoveryService', () => {
 
         expect(mockPrisma.like.deleteMany).toHaveBeenCalledWith({ where: { id: 'like-1' } });
         expect(mockPrisma.like.findUnique).not.toHaveBeenCalled();
-        expect(mockPrisma.$transaction).not.toHaveBeenCalled();
+        expect(mockPrisma.$transaction).toHaveBeenCalledTimes(1); // the like only, no match
         expect(mockPrisma.match.upsert).not.toHaveBeenCalled();
         expect(mockNotifications.notifyNewMatch).not.toHaveBeenCalled();
       });
@@ -1058,7 +1069,7 @@ describe('DiscoveryService', () => {
           },
           block: { findFirst: jest.fn().mockResolvedValue(null) },
         };
-        mockPrisma.$transaction.mockImplementationOnce((cb: (t: unknown) => unknown) => cb(tx));
+        matchTransaction(tx);
 
         await service.likeProfile('user-me', 'user-target');
 
@@ -1074,12 +1085,12 @@ describe('DiscoveryService', () => {
           },
           block: { findFirst: jest.fn().mockResolvedValue(null) },
         };
-        mockPrisma.$transaction.mockImplementationOnce((cb: (t: unknown) => unknown) => cb(tx));
+        matchTransaction(tx);
 
         const result = await service.likeProfile('user-me', 'user-target');
 
         expect(result).toEqual({ success: true, isMatch: true, matchId: 'match-001' });
-        expect(mockPrisma.$transaction).toHaveBeenCalledTimes(1);
+        expect(mockPrisma.$transaction).toHaveBeenCalledTimes(2);
         expect(tx.match.upsert).toHaveBeenCalledTimes(1);
         expect(tx.block.findFirst).toHaveBeenCalledWith({
           where: {
@@ -1104,7 +1115,7 @@ describe('DiscoveryService', () => {
           },
           block: { findFirst: jest.fn().mockResolvedValue({ id: 'block-late' }) },
         };
-        mockPrisma.$transaction.mockImplementationOnce((cb: (t: unknown) => unknown) => cb(tx));
+        matchTransaction(tx);
 
         const result = await service.likeProfile('user-me', 'user-target');
 
@@ -1123,7 +1134,7 @@ describe('DiscoveryService', () => {
           },
           block: { findFirst: jest.fn().mockResolvedValue({ id: 'block-late' }) },
         };
-        mockPrisma.$transaction.mockImplementationOnce((cb: (t: unknown) => unknown) => cb(tx));
+        matchTransaction(tx);
 
         const result = await service.likeProfile('user-me', 'user-target');
 
@@ -1144,7 +1155,7 @@ describe('DiscoveryService', () => {
           },
           block: { findFirst: jest.fn().mockResolvedValue({ id: 'block-late' }) },
         };
-        mockPrisma.$transaction.mockImplementationOnce((cb: (t: unknown) => unknown) => cb(tx));
+        matchTransaction(tx);
 
         const result = await service.likeProfile('user-me', 'user-target');
 
@@ -1154,7 +1165,10 @@ describe('DiscoveryService', () => {
       });
 
       it('propagates a transaction failure instead of reporting a match', async () => {
-        mockPrisma.$transaction.mockRejectedValueOnce(new Error('serialization failure'));
+        // the like transaction commits; the match transaction fails
+        mockPrisma.$transaction
+          .mockImplementationOnce((cb: (t: unknown) => unknown) => cb(mockPrisma))
+          .mockRejectedValueOnce(new Error('serialization failure'));
 
         await expect(service.likeProfile('user-me', 'user-target')).rejects.toThrow(
           'serialization failure'

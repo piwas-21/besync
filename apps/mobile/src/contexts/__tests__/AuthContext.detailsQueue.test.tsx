@@ -13,6 +13,8 @@ jest.mock('../../services/notifications', () => ({
   registerPushToken: jest.fn(() => Promise.resolve()),
   unregisterPushToken: jest.fn(() => Promise.resolve()),
 }));
+const mockSyncTimezone = jest.fn(() => Promise.resolve());
+jest.mock('../../services/timezoneSync', () => ({ syncDeviceTimezone: () => mockSyncTimezone() }));
 jest.mock('../../services/socialAuth', () => ({ setSocialNonceOwner: jest.fn() }));
 jest.mock('../../services/analytics', () => ({ resetAnalytics: jest.fn(), syncAnalyticsConsent: jest.fn(() => Promise.resolve()) }));
 jest.mock('../../services/safetyEvents', () => ({ clearBlockedUsers: jest.fn() }));
@@ -63,5 +65,27 @@ describe('AuthProvider and the details queue owner (T-150)', () => {
       await auth.logout();
     });
     expect(mockSetOwner).toHaveBeenLastCalledWith(null);
+  });
+
+  it('sends the device timezone once per signed-in user, never when signed out (T-197)', async () => {
+    mockSyncTimezone.mockClear();
+    render(
+      <AuthProvider>
+        <Probe />
+      </AuthProvider>,
+    );
+    await act(async () => undefined);
+    expect(mockSyncTimezone).not.toHaveBeenCalled();
+
+    mockLogin.mockResolvedValueOnce({ user: { id: 'A' } });
+    await act(async () => {
+      await auth.login({ email: 'a@x.nl', password: 'x' } as never);
+    });
+    expect(mockSyncTimezone).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      await auth.logout();
+    });
+    expect(mockSyncTimezone).toHaveBeenCalledTimes(1);
   });
 });

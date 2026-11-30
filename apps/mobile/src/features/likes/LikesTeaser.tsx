@@ -21,10 +21,12 @@ interface Props {
   count: number;
   items: readonly LikesSummaryItem[];
   myProfile: Profile | null;
+  /** The server capped the list: more likes exist than the rows shown (T-197). */
+  truncated?: boolean;
   onSeePasses: () => void;
 }
 
-export function LikesTeaser({ count, items, myProfile, onSeePasses }: Props) {
+export function LikesTeaser({ count, items, myProfile, truncated = false, onSeePasses }: Props) {
   const { colors, space, radius } = useTheme();
 
   if (count === 0) {
@@ -79,11 +81,23 @@ export function LikesTeaser({ count, items, myProfile, onSeePasses }: Props) {
         );
       }}
       ListFooterComponent={
-        <View style={[styles.passLine, { marginHorizontal: space.lg, marginTop: space.md }]}>
-          <Text variant="callout" color="textSecondary">
-            {t('likes.free.passLine')}
-          </Text>
-          <Button label={t('likes.free.passLink')} variant="quiet" size="sm" onPress={onSeePasses} />
+        <View>
+          {truncated && items.length > 0 ? (
+            <Text
+              variant="callout"
+              color="textSecondary"
+              style={{ marginHorizontal: space.lg, marginTop: space.md, textAlign: 'center' }}
+              testID="likes-truncated"
+            >
+              {t('likes.showingLatest', { count: items.length })}
+            </Text>
+          ) : null}
+          <View style={[styles.passLine, { marginHorizontal: space.lg, marginTop: space.md }]}>
+            <Text variant="callout" color="textSecondary">
+              {t('likes.free.passLine')}
+            </Text>
+            <Button label={t('likes.free.passLink')} variant="quiet" size="sm" onPress={onSeePasses} />
+          </View>
         </View>
       }
     />

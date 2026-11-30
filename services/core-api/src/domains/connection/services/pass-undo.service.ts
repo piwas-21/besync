@@ -18,6 +18,7 @@ import { PrismaService } from '../../../common/prisma/prisma.service';
 import { RecordStoreService } from '../../../common/redis/record-store.service';
 import { DISCOVERY_PROFILE_SELECT, toDiscoveryProfile } from './discovery-profile';
 import { activeLikeWhere } from './like-exclusion';
+import { loadUserDayStart } from './daily-likes';
 import type { DiscoveryProfile } from './discovery-profile';
 
 export const NOTHING_TO_UNDO = 'NOTHING_TO_UNDO';
@@ -74,6 +75,9 @@ export class PassUndoService {
     const toUserId = rawToUserId.toLowerCase();
     if (toUserId === viewerId || !UUID.test(toUserId) || !UUID.test(viewerId)) return null;
 
+    // The same "today" as the feed and the daily allowance: the viewer's own day (T-197)
+    const dayStart = await loadUserDayStart(this.prisma, viewerId);
+
     const [profile, viewerPosition, block, report, like, match] = await Promise.all([
       this.prisma.profile.findFirst({
         where: {
@@ -100,7 +104,7 @@ export class PassUndoService {
         select: { id: true },
       }),
       this.prisma.like.findFirst({
-        where: activeLikeWhere(viewerId, new Date(), toUserId),
+        where: activeLikeWhere(viewerId, dayStart, toUserId),
         select: { id: true },
       }),
       this.prisma.match.findFirst({

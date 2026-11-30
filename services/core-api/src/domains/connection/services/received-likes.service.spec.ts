@@ -75,13 +75,45 @@ describe('ReceivedLikesService', () => {
         count: 2,
         identityVisible: false,
         items: [{ target: { type: 'photo', id: 'photo-9' } }, { target: null }],
+        truncated: false,
       });
-      expect(Object.keys(result).sort()).toEqual(['count', 'identityVisible', 'items']);
+      expect(Object.keys(result).sort()).toEqual([
+        'count',
+        'identityVisible',
+        'items',
+        'truncated',
+      ]);
       const json = JSON.stringify(result);
       expect(json).not.toContain('sender-1');
       expect(json).not.toContain('fromUserId');
       expect(args.take).toBe(100);
       expect(args.orderBy).toEqual({ createdAt: 'desc' });
+    });
+
+    it('F4: truncated is true when the count is more than the items returned', async () => {
+      mockPrisma.like.count.mockResolvedValue(130);
+      mockPrisma.like.findMany.mockResolvedValue(
+        Array.from({ length: 100 }, () => ({ targetType: null, targetId: null }))
+      );
+
+      const result = await service.getSummary('user-me', true);
+
+      expect(result.count).toBe(130);
+      expect(result.items).toHaveLength(100);
+      expect(result.truncated).toBe(true);
+    });
+
+    it('F4: truncated is false when everything fits (including exactly at the cap)', async () => {
+      mockPrisma.like.count.mockResolvedValue(100);
+      mockPrisma.like.findMany.mockResolvedValue(
+        Array.from({ length: 100 }, () => ({ targetType: null, targetId: null }))
+      );
+
+      expect((await service.getSummary('user-me', false)).truncated).toBe(false);
+
+      mockPrisma.like.count.mockResolvedValue(0);
+      mockPrisma.like.findMany.mockResolvedValue([]);
+      expect((await service.getSummary('user-me', false)).truncated).toBe(false);
     });
 
     it('A1: count uses the same where as the item query', async () => {
@@ -205,6 +237,35 @@ describe('ReceivedLikesService', () => {
 
       const notIn = mockPrisma.like.findMany.mock.calls[0][0].where.fromUserId.notIn;
       expect([...notIn].sort()).toEqual(['r1', 'r2']);
+    });
+  });
+
+  describe('getList: capped list signal (T-197)', () => {
+    it('reports total and truncated=true when more likes exist than the list returns', async () => {
+      mockPrisma.like.count.mockResolvedValue(140);
+      mockPrisma.like.findMany.mockResolvedValue(
+        Array.from({ length: 100 }, (_v, i) => likeRow({ id: `like-${i}` }))
+      );
+
+      const result = await service.getList('user-me');
+
+      expect(result.likes).toHaveLength(100);
+      expect(result.total).toBe(140);
+      expect(result.truncated).toBe(true);
+      // the same where for the count and the rows
+      expect(mockPrisma.like.count.mock.calls[0][0].where).toEqual(
+        mockPrisma.like.findMany.mock.calls[0][0].where
+      );
+    });
+
+    it('truncated is false when the list holds everything', async () => {
+      mockPrisma.like.count.mockResolvedValue(1);
+      mockPrisma.like.findMany.mockResolvedValue([likeRow()]);
+
+      const result = await service.getList('user-me');
+
+      expect(result).toMatchObject({ total: 1, truncated: false });
+      expect(result.likes).toHaveLength(1);
     });
   });
 

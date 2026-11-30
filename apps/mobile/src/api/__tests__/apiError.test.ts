@@ -1,4 +1,4 @@
-import { getApiErrorCode, isProfilePaused, isYourTurnLimit } from '../apiError';
+import { getApiErrorCode, isDailyLikesReached, isProfilePaused, isYourTurnLimit } from '../apiError';
 
 const apiError = (status: number, data: unknown) => ({ response: { status, data } });
 
@@ -40,6 +40,24 @@ describe('isYourTurnLimit', () => {
     expect(isYourTurnLimit(apiError(400, { code: 'YOUR_TURN_LIMIT' }))).toBeNull();
     expect(isYourTurnLimit(new Error('network'))).toBeNull();
     expect(isYourTurnLimit(undefined)).toBeNull();
+  });
+});
+
+describe('isDailyLikesReached', () => {
+  it('is true for the 429 DAILY_LIKES_REACHED', () => {
+    expect(isDailyLikesReached(apiError(429, { code: 'DAILY_LIKES_REACHED', dailyLimit: 10 }))).toBe(
+      true
+    );
+  });
+
+  it.each([
+    apiError(429, { message: 'Too Many Requests' }), // a plain rate limit
+    apiError(429, { code: 'SOMETHING_ELSE' }),
+    apiError(400, { code: 'DAILY_LIKES_REACHED' }),
+    new Error('x'),
+    null,
+  ])('is false for %p', (err) => {
+    expect(isDailyLikesReached(err)).toBe(false);
   });
 });
 

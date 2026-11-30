@@ -79,6 +79,13 @@ model User {
   // Premium Flex pause. Existing matches and chats are untouched.
   profilePausedAt DateTime? @map("profile_paused_at")
 
+  // T-197: the user's IANA timezone (e.g. Europe/Amsterdam), sent by the app. "Today" for the
+  // daily like allowance, the like exclusion window and the Sync Signal count starts at midnight
+  // in this zone (UTC while null). A change is accepted at most once per 24 h
+  // (timezoneUpdatedAt), so changing zones cannot be used to restart the day.
+  timezone          String?   @db.VarChar(64)
+  timezoneUpdatedAt DateTime? @map("timezone_updated_at")
+
   // Relations
   profile            Profile?
   sentLikes          Like[]             @relation("SentLikes")

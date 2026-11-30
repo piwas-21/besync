@@ -15,7 +15,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { discoveryApi } from '../../api/discover';
 import { likesApi, type LikesSummary, type ReceivedLike } from '../../api/likes';
 import { profileApi, type Profile } from '../../api/profile';
-import { getApiErrorCode, isYourTurnLimit, PROFILE_PAUSED } from '../../api/apiError';
+import { getApiErrorCode, isDailyLikesReached, isYourTurnLimit, PROFILE_PAUSED } from '../../api/apiError';
 import { track } from '../../services/analytics';
 import { notifyLikesChanged } from './useLikesCount';
 
@@ -28,6 +28,8 @@ export type LikeBackOutcome =
   | { kind: 'sent' }
   | { kind: 'yourTurnLimit'; count: number; cap: number }
   | { kind: 'paused' }
+  /** 429 DAILY_LIKES_REACHED: today's likes are used up (T-197). */
+  | { kind: 'dailyLimit' }
   | { kind: 'unavailable' }
   | { kind: 'failed' }
   | { kind: 'busy' };
@@ -130,6 +132,7 @@ export function useReceivedLikes() {
             const limit = isYourTurnLimit(err);
             if (limit) return { kind: 'yourTurnLimit', ...limit };
             if (getApiErrorCode(err) === PROFILE_PAUSED) return { kind: 'paused' };
+            if (isDailyLikesReached(err)) return { kind: 'dailyLimit' };
             if (statusOf(err) === 404) {
               if (mounted.current) removeUser(like.fromUserId);
               notifyLikesChanged();

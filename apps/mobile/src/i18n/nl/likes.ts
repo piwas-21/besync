@@ -32,5 +32,7 @@ export const likes: Translations<typeof en> = {
   'likes.paused': 'Je profiel is gepauzeerd. Hervat het in Instellingen om iemand te liken.',
   'likes.unavailable': 'Deze persoon is niet meer beschikbaar.',
   'likes.failed': 'Je like kon niet worden verstuurd. Probeer het opnieuw.',
+  'likes.dailyLimit': 'Je hebt je likes van vandaag gebruikt. Morgen krijg je nieuwe.',
+  'likes.showingLatest': 'Je ziet de laatste {count}',
   'likes.passFailed': 'Deze persoon kon niet worden verborgen. Probeer het opnieuw.',
 };

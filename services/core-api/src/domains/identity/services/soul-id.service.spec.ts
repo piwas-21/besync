@@ -39,6 +39,8 @@ const mockUser = {
   deletedAt: null,
   purgeStartedAt: null,
   profilePausedAt: null,
+  timezone: null,
+  timezoneUpdatedAt: null,
   hasPassword: true,
   tokenVersion: 0,
   readReceipts: true,

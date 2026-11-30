@@ -25,6 +25,8 @@ export interface ReceivedLikesSummary {
   count: number;
   identityVisible: boolean;
   items: { target: LikeTarget | null }[];
+  /** True when `count` is more than the `items` returned (the list is cut at the cap). */
+  truncated: boolean;
 }
 
 export interface ReceivedLiker {
@@ -63,6 +65,7 @@ export class ReceivedLikesService {
       count,
       identityVisible: isPremium,
       items: rows.map((r) => ({ target: toTarget(r.targetType, r.targetId) })),
+      truncated: count > rows.length,
     };
   }
 
@@ -72,7 +75,43 @@ export class ReceivedLikesService {
    */
   async getList(userId: string) {
     const where = await this.buildWhere(userId, true);
-    const likes = await this.prisma.like.findMany({
+    const [total, likes] = await Promise.all([
+      this.prisma.like.count({ where }),
+      this.findListRows(where),
+    ]);
+    if (likes.length >= LIKES_LIST_LIMIT) {
+      this.logger.warn(`getList hit its limit (${LIKES_LIST_LIMIT}); the list may be truncated`);
+    }
+
+    const now = new Date();
+    const result = [];
+    for (const l of likes) {
+      const profile = l.fromUser?.profile;
+      if (!l.fromUser || !profile) continue; // no profile row: nothing to show
+      const lead = pickLeadPhoto(profile.photos);
+      const liker: ReceivedLiker = {
+        id: l.fromUserId,
+        displayName: profile.displayName,
+        age: calculateAge(profile.dateOfBirth, now),
+        photoUrl: lead?.url ?? null,
+        verified: isPhotoVerified(l.fromUser, lead?.id) || l.fromUser.soulIdVerified === true,
+      };
+      result.push({
+        id: l.id,
+        fromUserId: l.fromUserId,
+        createdAt: l.createdAt,
+        expiresAt: l.expiresAt,
+        target: toTarget(l.targetType, l.targetId),
+        note: l.note,
+        liker,
+      });
+    }
+    // `total` and `truncated` are additive: existing clients keep reading `likes` (T-197)
+    return { likes: result, total, truncated: total > likes.length };
+  }
+
+  private findListRows(where: Awaited<ReturnType<ReceivedLikesService['buildWhere']>>) {
+    return this.prisma.like.findMany({
       where,
       select: {
         id: true,
@@ -103,34 +142,6 @@ export class ReceivedLikesService {
       orderBy: { createdAt: 'desc' },
       take: LIKES_LIST_LIMIT,
     });
-    if (likes.length >= LIKES_LIST_LIMIT) {
-      this.logger.warn(`getList hit its limit (${LIKES_LIST_LIMIT}); the list may be truncated`);
-    }
-
-    const now = new Date();
-    const result = [];
-    for (const l of likes) {
-      const profile = l.fromUser?.profile;
-      if (!l.fromUser || !profile) continue; // no profile row: nothing to show
-      const lead = pickLeadPhoto(profile.photos);
-      const liker: ReceivedLiker = {
-        id: l.fromUserId,
-        displayName: profile.displayName,
-        age: calculateAge(profile.dateOfBirth, now),
-        photoUrl: lead?.url ?? null,
-        verified: isPhotoVerified(l.fromUser, lead?.id) || l.fromUser.soulIdVerified === true,
-      };
-      result.push({
-        id: l.id,
-        fromUserId: l.fromUserId,
-        createdAt: l.createdAt,
-        expiresAt: l.expiresAt,
-        target: toTarget(l.targetType, l.targetId),
-        note: l.note,
-        liker,
-      });
-    }
-    return { likes: result };
   }
 
   private async buildWhere(userId: string, applyBlocks: boolean) {

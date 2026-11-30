@@ -8,6 +8,7 @@ import { disconnectChatSocket } from '../services/chatSocket';
 import { setMonitoringUser, clearMonitoringUser } from '../services/monitoring';
 import { loginPurchases, logoutPurchases } from '../services/purchases';
 import { registerPushToken, unregisterPushToken } from '../services/notifications';
+import { syncDeviceTimezone } from '../services/timezoneSync';
 import { setSocialNonceOwner } from '../services/socialAuth';
 import { resetAnalytics, syncAnalyticsConsent } from '../services/analytics';
 import { clearBlockedUsers } from '../services/safetyEvents';
@@ -92,6 +93,12 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   // and never throws.
   useEffect(() => {
     if (userId) void registerPushToken();
+  }, [userId]);
+
+  // Timezone (T-197): once per session, tell the server where this device is, so the daily like
+  // allowance resets at the person's own midnight. Best effort, never throws.
+  useEffect(() => {
+    if (userId) void syncDeviceTimezone();
   }, [userId]);
 
   // Check for existing session on mount

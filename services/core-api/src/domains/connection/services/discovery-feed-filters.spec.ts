@@ -14,6 +14,7 @@ import type { DiscoveryFeedQuery } from '../dto/discovery-filters.dto';
 
 const mockPrisma = {
   profile: { findMany: jest.fn(), findUnique: jest.fn() },
+  user: { findUnique: jest.fn() },
   like: { findMany: jest.fn() },
   block: { findMany: jest.fn() },
   report: { findMany: jest.fn() },
@@ -53,6 +54,7 @@ describe('DiscoveryService.getDiscoveryFeed filters (T-118)', () => {
     mockPrisma.report.findMany.mockResolvedValue([]);
     mockPrisma.like.findMany.mockResolvedValue([]);
     mockPrisma.profile.findUnique.mockResolvedValue(VIEWER);
+    mockPrisma.user.findUnique.mockResolvedValue({ timezone: null });
     mockPrisma.profile.findMany.mockResolvedValue([]);
     mockVault.getVault.mockResolvedValue(null);
 

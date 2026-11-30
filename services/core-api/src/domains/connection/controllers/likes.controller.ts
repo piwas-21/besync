@@ -63,7 +63,8 @@ export class LikesController {
   @ApiOperation({
     summary: 'Received likes: count and liked items (never who)',
     description:
-      'Any signed-in user. Returns { count, identityVisible, items[{ target }] } with no ' +
+      'Any signed-in user. Returns { count, identityVisible, items[{ target }], truncated } ' +
+      '(truncated: count is more than the items returned) with no ' +
       'sender data. Free callers get no block filter (a recipient-controlled filter would ' +
       'be an oracle); Premium callers get the same filter as the list.',
   })
@@ -81,7 +82,10 @@ export class LikesController {
       'Carries the target, the note and a liker { id, displayName, age, photoUrl, verified }. ' +
       'Never the sender private note. 403 PREMIUM_REQUIRED without Premium.',
   })
-  @ApiResponse({ status: HttpStatus.OK, description: '{ likes }' })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: '{ likes, total, truncated } (truncated: total is more than the likes returned)',
+  })
   @ApiResponse({ status: HttpStatus.FORBIDDEN, description: 'PREMIUM_REQUIRED' })
   async list(@Request() req: AuthenticatedRequest) {
     this.assertPremium(req);

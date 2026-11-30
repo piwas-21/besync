@@ -36,6 +36,11 @@ export interface LikesSummary {
   /** True when the caller has a pass: the list shows who. */
   identityVisible: boolean;
   items: LikesSummaryItem[];
+  /**
+   * True when `count` is more than the `items` returned (the server caps the lists, T-197).
+   * Missing on an older server: treated as false.
+   */
+  truncated?: boolean;
 }
 
 export const likesApi = {

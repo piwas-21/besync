@@ -43,3 +43,10 @@ export const isYourTurnLimit = (err: unknown): { count: number; cap: number } | 
 /** True for the 409 PROFILE_PAUSED: the UI says "Your profile is paused - resume to like". */
 export const isProfilePaused = (err: unknown): boolean =>
   responseOf(err)?.status === 409 && getApiErrorCode(err) === PROFILE_PAUSED;
+
+/** 429 code of a like sent after today's allowance is used up (T-197). */
+export const DAILY_LIKES_REACHED = 'DAILY_LIKES_REACHED';
+
+/** True for the 429 DAILY_LIKES_REACHED: the UI shows "That's today's set", not a generic error. */
+export const isDailyLikesReached = (err: unknown): boolean =>
+  responseOf(err)?.status === 429 && getApiErrorCode(err) === DAILY_LIKES_REACHED;
