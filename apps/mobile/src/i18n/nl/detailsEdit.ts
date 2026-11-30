@@ -9,7 +9,15 @@ export const detailsEdit: Translations<typeof en> = {
   'detailsEdit.loading': 'Je gegevens worden geladen',
   'detailsEdit.loadFailed': 'We konden je gegevens niet laden. Probeer het opnieuw.',
   'detailsEdit.retry': 'Probeer opnieuw',
-  'detailsEdit.save': 'Opslaan',
+  'detailsEdit.save': {
+    one: '{count} wijziging opslaan',
+    other: '{count} wijzigingen opslaan',
+  },
+  'detailsEdit.noChanges': 'Geen wijzigingen',
+  'detailsEdit.discard.title': 'Wijzigingen weggooien?',
+  'detailsEdit.discard.message': 'Je wijzigingen worden niet opgeslagen.',
+  'detailsEdit.discard.keep': 'Verder bewerken',
+  'detailsEdit.discard.confirm': 'Weggooien',
   'detailsEdit.saveFailed': 'We konden je gegevens niet opslaan. Probeer het opnieuw.',
   'detailsEdit.saveInvalid': 'Sommige gegevens konden niet worden opgeslagen. Controleer ze en probeer het opnieuw.', // NL: native-speaker check
   'detailsEdit.saveInvalidFields': 'Deze gegevens konden niet worden opgeslagen: {fields}. Controleer ze en probeer het opnieuw.', // NL: native-speaker check

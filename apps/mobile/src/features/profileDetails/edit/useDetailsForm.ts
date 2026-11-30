@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { profileApi } from '../../../api/profile';
 import { t } from '../../../i18n';
 import { useProfileOptions } from '../useProfileOptions';
 import { readApiMessages } from './apiMessages';
 import {
   buildDetailsPatch,
+  countDetailsChanges,
   clampCodePoints,
   EMPTY_DETAILS_FORM,
   formFromProfile,
@@ -24,6 +25,8 @@ export function useDetailsForm(onSaved: () => void) {
   const [heightError, setHeightError] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  // Read synchronously: two taps in one frame must send one PATCH.
+  const savingRef = useRef(false);
 
   const load = useCallback(async () => {
     setStatus('loading');
@@ -59,7 +62,13 @@ export function useDetailsForm(onSaved: () => void) {
     [options.limits],
   );
 
+  const changeCount = useMemo(
+    () => countDetailsChanges(initial, form, options.limits.heightCm),
+    [initial, form, options.limits.heightCm],
+  );
+
   const save = useCallback(async () => {
+    if (savingRef.current) return;
     const result = buildDetailsPatch(initial, form, options.limits.heightCm);
     if (!result.ok) {
       setHeightError(true);
@@ -69,6 +78,7 @@ export function useDetailsForm(onSaved: () => void) {
       onSaved();
       return;
     }
+    savingRef.current = true;
     setSaving(true);
     setSaveError(null);
     try {
@@ -77,9 +87,10 @@ export function useDetailsForm(onSaved: () => void) {
     } catch (error: unknown) {
       setSaveError(readApiMessages(error) ?? t('detailsEdit.saveFailed'));
     } finally {
+      savingRef.current = false;
       setSaving(false);
     }
   }, [initial, form, options.limits.heightCm, onSaved]);
 
-  return { options, status, form, heightError, saveError, saving, setField, setText, toggle, save, reload: load };
+  return { options, status, form, changeCount, heightError, saveError, saving, setField, setText, toggle, save, reload: load };
 }

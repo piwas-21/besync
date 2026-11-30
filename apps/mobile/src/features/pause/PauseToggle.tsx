@@ -5,7 +5,7 @@ import { useProfilePause } from '../../hooks/useProfilePause';
 import { t } from '../../i18n';
 
 /**
- * "Hide me from new people" (T-076): the free profile pause. It is a different thing from the
+ * "Hide my profile" (T-076): the free profile pause. It is a different thing from the
  * Premium pass freeze and never touches it: this only calls the profile pause API.
  * The state is shared (ProfilePauseProvider), so Settings and Today-done always agree.
  * While the server has not answered, the switch is not drawn (an unknown state must not look "off").

@@ -5,13 +5,15 @@
  * and politics are NOT here: they have their own screen with the consent step.
  */
 
-import React, { useCallback, useRef } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, View, type LayoutChangeEvent, type ScrollViewInstance } from 'react-native';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { minTouchTarget } from '../../design/tokens/layout';
 import { Button, Card, Icon, PressableScale, Text, useTheme } from '../../design';
-import { t } from '../../i18n';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { StickySaveBar } from '../../components/StickySaveBar';
+import { t, tp } from '../../i18n';
 import type { RootStackParamList } from '../../navigation/types';
 import { fieldLabel } from '../../features/profileDetails/labels';
 import { ChoiceField } from '../../features/profileDetails/edit/ChoiceField';
@@ -21,6 +23,7 @@ import { LanguagePicker } from '../../features/profileDetails/edit/LanguagePicke
 import { LookingForPicker } from '../../features/profileDetails/edit/LookingForPicker';
 import type { DetailsSectionKey } from '../../features/profileDetails/edit/sections';
 import { useDetailsForm } from '../../features/profileDetails/edit/useDetailsForm';
+import { useDiscardGuard } from '../../features/profileDetails/edit/useDiscardGuard';
 
 type Nav = NativeStackNavigationProp<RootStackParamList, 'DetailsEdit'>;
 
@@ -39,7 +42,15 @@ export const DetailsEditScreen: React.FC = () => {
     [target],
   );
   const { colors, space } = useTheme();
-  const d = useDetailsForm(() => navigation.goBack());
+  const insets = useSafeAreaInsets();
+  const [barHeight, setBarHeight] = useState(0);
+  // A saved form is no longer dirty: the guard lifts on the next render, then the effect leaves.
+  const [saved, setSaved] = useState(false);
+  const d = useDetailsForm(() => setSaved(true));
+  useDiscardGuard(d.changeCount > 0 && !saved);
+  useEffect(() => {
+    if (saved) navigation.goBack();
+  }, [saved, navigation]);
   const { options, form } = d;
 
   if (d.status !== 'ready') {
@@ -91,7 +102,7 @@ export const DetailsEditScreen: React.FC = () => {
       <ScrollView
         ref={scrollRef}
         style={{ flex: 1, backgroundColor: colors.bg }}
-        contentContainerStyle={{ padding: space.lg, paddingBottom: space.xxl }}
+        contentContainerStyle={{ padding: space.lg, paddingBottom: space.lg + barHeight + insets.bottom }}
         keyboardShouldPersistTaps="handled"
       >
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: space.xl }}>
@@ -176,9 +187,6 @@ export const DetailsEditScreen: React.FC = () => {
             {d.saveError}
           </Text>
         ) : null}
-        <View style={{ marginTop: space.lg }}>
-          <Button label={t('detailsEdit.save')} loading={d.saving} onPress={() => void d.save()} />
-        </View>
 
         <Card style={{ marginTop: space.xl }}>
           <PressableScale
@@ -195,6 +203,13 @@ export const DetailsEditScreen: React.FC = () => {
           </PressableScale>
         </Card>
       </ScrollView>
+      <StickySaveBar
+        label={d.changeCount > 0 ? tp('detailsEdit.save', d.changeCount) : t('detailsEdit.noChanges')}
+        disabled={d.changeCount === 0}
+        loading={d.saving}
+        onHeight={setBarHeight}
+        onPress={() => void d.save()}
+      />
     </KeyboardAvoidingView>
   );
 };

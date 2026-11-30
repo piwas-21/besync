@@ -2,9 +2,8 @@ import type { Translations } from '../types';
 import type { pause as en } from '../en/pause';
 
 export const pause: Translations<typeof en> = {
-  'pause.title': 'Verberg mij voor nieuwe mensen',
-  'pause.body':
-    'Zolang dit aan staat, zien nieuwe mensen jou niet en kun je geen nieuwe likes sturen. Chats die je al hebt, gaan gewoon door.',
+  'pause.title': 'Verberg mijn profiel',
+  'pause.body': 'Nieuwe mensen zien je niet. Je chats blijven open.',
   'pause.state.on': 'Je profiel is verborgen voor nieuwe mensen.',
   'pause.state.off': 'Je profiel is zichtbaar voor nieuwe mensen.',
   'pause.checkingLabel': 'Controleren of je profiel verborgen is',

@@ -105,13 +105,13 @@ afterEach(() => setLocaleForTests(null));
 describe('Settings: hide me from new people', () => {
   it('turns the pause on, shows the paused state, and says existing chats continue', async () => {
     await renderSettings();
-    const toggle = await screen.findByRole('switch', { name: 'Hide me from new people' });
-    expect(screen.getByText(/Chats you already have continue as normal/)).toBeTruthy();
+    const toggle = await screen.findByRole('switch', { name: 'Hide my profile' });
+    expect(screen.getByText(/Your chats stay open/)).toBeTruthy();
     await act(async () => {
       fireEvent(toggle, 'valueChange', true);
     });
     expect(mockPauseSet).toHaveBeenCalledWith(true);
-    expect(screen.getByRole('switch', { name: 'Hide me from new people' }).props.value).toBe(true);
+    expect(screen.getByRole('switch', { name: 'Hide my profile' }).props.value).toBe(true);
     expect(screen.getByText('Your profile is hidden from new people.')).toBeTruthy();
     expect(mockPassPause).not.toHaveBeenCalled();
     expect(mockPassResume).not.toHaveBeenCalled();
@@ -120,18 +120,18 @@ describe('Settings: hide me from new people', () => {
   it('rolls back and shows an error toast when saving fails', async () => {
     mockPauseSet.mockRejectedValue(new Error('offline'));
     await renderSettings();
-    const toggle = await screen.findByRole('switch', { name: 'Hide me from new people' });
+    const toggle = await screen.findByRole('switch', { name: 'Hide my profile' });
     await act(async () => {
       fireEvent(toggle, 'valueChange', true);
     });
-    expect(screen.getByRole('switch', { name: 'Hide me from new people' }).props.value).toBe(false);
+    expect(screen.getByRole('switch', { name: 'Hide my profile' }).props.value).toBe(false);
     expect(await screen.findByText("Couldn't change this. Please try again.")).toBeTruthy();
   });
 
   it('does not draw the switch as off while the pause state is unknown', async () => {
     mockPauseGet.mockReturnValue(new Promise(() => undefined));
     await renderSettings();
-    expect(screen.queryByRole('switch', { name: 'Hide me from new people' })).toBeNull();
+    expect(screen.queryByRole('switch', { name: 'Hide my profile' })).toBeNull();
     expect(screen.getByTestId('pause-loading')).toBeTruthy();
   });
 
@@ -139,7 +139,7 @@ describe('Settings: hide me from new people', () => {
     mockPauseGet.mockRejectedValue(new Error('offline'));
     await renderSettings();
     expect(await screen.findByText("We couldn't check this right now.")).toBeTruthy();
-    expect(screen.queryByRole('switch', { name: 'Hide me from new people' })).toBeNull();
+    expect(screen.queryByRole('switch', { name: 'Hide my profile' })).toBeNull();
     expect(screen.getByRole('switch', { name: 'Push notifications' })).toBeTruthy();
   });
 });
@@ -153,7 +153,7 @@ describe('Settings: every existing row is still there', () => {
   });
 
   it.each([
-    ['Passes', 'Premium'],
+    ['Premium', 'Premium'],
     ['Verification', 'Verification'],
     ['Blocked users', 'BlockedUsers'],
     ['Privacy policy', 'Privacy'],
@@ -279,7 +279,7 @@ describe('Settings in Dutch', () => {
   it('uses the Dutch labels', async () => {
     setLocaleForTests('nl');
     await renderSettings();
-    expect(await screen.findByRole('switch', { name: 'Verberg mij voor nieuwe mensen' })).toBeTruthy();
+    expect(await screen.findByRole('switch', { name: 'Verberg mijn profiel' })).toBeTruthy();
     expect(screen.getByRole('switch', { name: 'Pushmeldingen' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Uitloggen' })).toBeTruthy();
   });

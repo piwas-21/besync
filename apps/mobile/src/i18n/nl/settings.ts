@@ -4,7 +4,7 @@ import type { settings as en } from '../en/settings';
 export const settings: Translations<typeof en> = {
   'settings.section.visibility': 'Zichtbaarheid',
   'settings.section.notifications': 'Meldingen',
-  'settings.section.passes': 'Passen',
+  'settings.section.passes': 'Premium',
   'settings.section.trust': 'Vertrouwen',
   'settings.section.privacy': 'Privacy en veiligheid',
   'settings.section.account': 'Account',
@@ -18,7 +18,7 @@ export const settings: Translations<typeof en> = {
   'settings.messages.label': 'Berichtmeldingen',
   'settings.messages.sub': 'Laat nooit zien wat er in het bericht staat',
   'settings.pref.failed': 'Je meldingsinstelling kon niet worden opgeslagen. Probeer het opnieuw.',
-  'settings.passes.label': 'Passen',
+  'settings.passes.label': 'Premium',
   'settings.passes.sub': 'Eenmalige passen, geen automatische verlenging',
   'settings.verification.label': 'Verificatie',
   'settings.verification.sub': 'Verifieer je telefoon en selfie',

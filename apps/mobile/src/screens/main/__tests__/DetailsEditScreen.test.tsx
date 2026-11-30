@@ -1,5 +1,5 @@
 import React from 'react';
-import { ScrollView } from 'react-native';
+import { Alert, ScrollView, type AlertButton } from 'react-native';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 const mockGoBack = jest.fn();
@@ -9,9 +9,23 @@ const mockUpdateProfile = jest.fn();
 const mockPutSensitive = jest.fn();
 
 let mockRouteParams: { section?: string } | undefined;
+const mockDispatch = jest.fn();
+// The screen uses usePreventRemove: the latest (prevent, callback) pair is what navigation would see.
+let mockGuard: { prevent: boolean; cb: (e: { data: { action: unknown } }) => void } | null = null;
+const mockNav = {
+  goBack: (...a: unknown[]) => mockGoBack(...a),
+  navigate: (...a: unknown[]) => mockNavigate(...a),
+  dispatch: (...a: unknown[]) => mockDispatch(...a),
+};
 jest.mock('@react-navigation/native', () => ({
-  useNavigation: () => ({ goBack: mockGoBack, navigate: mockNavigate }),
+  useNavigation: () => mockNav,
   useRoute: () => ({ params: mockRouteParams }),
+  usePreventRemove: (prevent: boolean, cb: (e: { data: { action: unknown } }) => void) => {
+    mockGuard = { prevent, cb };
+  },
+}));
+jest.mock('react-native-safe-area-context', () => ({
+  useSafeAreaInsets: () => ({ top: 0, bottom: 20, left: 0, right: 0 }),
 }));
 jest.mock('expo-haptics', () => ({
   impactAsync: jest.fn(() => Promise.resolve()),
@@ -57,11 +71,15 @@ const renderScreen = async (data: Record<string, unknown> = profile) => {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockGuard = null;
   mockRouteParams = undefined;
   setLocaleForTests('en');
   mockUpdateProfile.mockResolvedValue({});
 });
-afterEach(() => setLocaleForTests(null));
+afterEach(() => {
+  jest.restoreAllMocks();
+  setLocaleForTests(null);
+});
 
 // Calls the header's own onLayout: fireEvent would bubble to the KeyboardAvoidingView handler.
 const layoutOf = (title: string, y: number) =>
@@ -78,12 +96,122 @@ describe('DetailsEditScreen', () => {
     expect(screen.getByRole('button', { name: 'Hiking' }).props.accessibilityState.selected).toBe(true);
   });
 
-  it('saving without a change sends nothing and closes', async () => {
+  it('shows a disabled "No changes" bar until something differs from the loaded values', async () => {
     await renderScreen();
-    press('Save');
+    const bar = screen.getByRole('button', { name: 'No changes' });
+    expect(bar.props.accessibilityState.disabled).toBe(true);
+    press('No changes');
     await act(async () => undefined);
     expect(mockUpdateProfile).not.toHaveBeenCalled();
-    expect(mockGoBack).toHaveBeenCalled();
+    expect(mockGoBack).not.toHaveBeenCalled();
+  });
+
+  it('counts the changed fields in the bar ("Save 1 change", then "Save 2 changes") and back to none', async () => {
+    await renderScreen();
+    fireEvent.changeText(screen.getByDisplayValue('180'), '182');
+    expect(screen.getByRole('button', { name: 'Save 1 change' }).props.accessibilityState.disabled).toBe(false);
+    press('Drinks socially');
+    expect(screen.getByRole('button', { name: 'Save 2 changes' })).toBeTruthy();
+    fireEvent.changeText(screen.getByDisplayValue('182'), '180');
+    press('Clear Drinking');
+    expect(screen.getByRole('button', { name: 'No changes' })).toBeTruthy();
+  });
+
+  it('is busy while saving and a second press does not send twice', async () => {
+    let finish: (v: unknown) => void = () => undefined;
+    mockUpdateProfile.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    await renderScreen();
+    fireEvent.changeText(screen.getByDisplayValue('180'), '182');
+    press('Save 1 change');
+    press('Save 1 change');
+    expect(mockUpdateProfile).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('button', { name: 'Save 1 change' }).props.accessibilityState).toMatchObject({
+      busy: true,
+      disabled: true,
+    });
+    await act(async () => finish({}));
+  });
+
+  it('pads the scroll content by the bar height plus the safe-area inset', async () => {
+    await renderScreen();
+    // The bar reports its own measured height (without the inset).
+    await act(async () => {
+      (screen.UNSAFE_root.findAll((n) => n.props.onLayout && n.props.style && n.props.style.paddingVertical !== undefined)[0]!.props.onLayout as (e: unknown) => void)({
+        nativeEvent: { layout: { x: 0, y: 0, width: 300, height: 72 } },
+      });
+    });
+    const scroll = screen.UNSAFE_getByType(ScrollView);
+    const style = (Array.isArray(scroll.props.contentContainerStyle) ? Object.assign({}, ...scroll.props.contentContainerStyle) : scroll.props.contentContainerStyle) as { paddingBottom: number };
+    expect(style.paddingBottom).toBeGreaterThanOrEqual(72 + 20);
+  });
+
+  describe('leaving with unsaved changes', () => {
+    // What navigation does on a leave attempt: prevented -> the callback runs; otherwise it just leaves.
+    const tryLeave = () => {
+      const prevented = mockGuard?.prevent === true;
+      if (prevented) act(() => mockGuard!.cb({ data: { action: { type: 'GO_BACK' } } }));
+      return { prevented };
+    };
+    const spyAlert = () => jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+
+    it('does not prevent while nothing changed, so a clean leave is never blocked', async () => {
+      await renderScreen();
+      expect(mockGuard?.prevent).toBe(false);
+    });
+
+    it('asks "Discard changes?" with Keep editing as the preferred button and Discard as destructive', async () => {
+      const alert = spyAlert();
+      await renderScreen();
+      fireEvent.changeText(screen.getByDisplayValue('180'), '182');
+      expect(mockGuard?.prevent).toBe(true);
+      tryLeave();
+      expect(alert).toHaveBeenCalledWith('Discard changes?', expect.any(String), expect.any(Array));
+      const buttons = alert.mock.calls[0]![2] as AlertButton[];
+      expect(buttons.find((b) => b.text === 'Keep editing')).toMatchObject({ isPreferred: true });
+      expect(buttons.find((b) => b.text === 'Discard')).toMatchObject({ style: 'destructive' });
+      // Keep editing leaves everything as it is.
+      expect(mockDispatch).not.toHaveBeenCalled();
+    });
+
+    it('Discard lets the original leave action through', async () => {
+      const alert = spyAlert();
+      await renderScreen();
+      fireEvent.changeText(screen.getByDisplayValue('180'), '182');
+      tryLeave();
+      const discard = (alert.mock.calls[0]![2] as AlertButton[]).find((b) => b.text === 'Discard')!;
+      discard.onPress?.();
+      expect(mockDispatch).toHaveBeenCalledWith({ type: 'GO_BACK' });
+    });
+
+    it('two presses in one frame (no re-render between) send one PATCH', async () => {
+      mockUpdateProfile.mockReturnValue(new Promise(() => undefined));
+      await renderScreen();
+      fireEvent.changeText(screen.getByDisplayValue('180'), '182');
+      const bar = screen.getByRole('button', { name: 'Save 1 change' });
+      act(() => {
+        fireEvent.press(bar);
+        fireEvent.press(bar);
+      });
+      expect(mockUpdateProfile).toHaveBeenCalledTimes(1);
+    });
+
+    it('the header close button goes through the same guard (it just calls goBack)', async () => {
+      await renderScreen();
+      press('Close');
+      expect(mockGoBack).toHaveBeenCalled();
+    });
+
+    it('does not ask after a successful save', async () => {
+      const alert = spyAlert();
+      await renderScreen();
+      fireEvent.changeText(screen.getByDisplayValue('180'), '182');
+      press('Save 1 change');
+      await act(async () => undefined);
+      expect(mockGoBack).toHaveBeenCalled();
+      expect(mockGuard?.prevent).toBe(false);
+      expect(tryLeave().prevented).toBe(false);
+      expect(alert).not.toHaveBeenCalled();
+    });
   });
 
   it('sends only the changed keys, the height as a number, and never religion or politics', async () => {
@@ -91,7 +219,7 @@ describe('DetailsEditScreen', () => {
     fireEvent.changeText(screen.getByDisplayValue('180'), '182');
     press('Drinks socially');
     press('Cooking');
-    press('Save');
+    press(/^Save \d+ changes?$/);
     await act(async () => undefined);
     expect(mockUpdateProfile).toHaveBeenCalledTimes(1);
     const body = mockUpdateProfile.mock.calls[0][0];
@@ -106,7 +234,7 @@ describe('DetailsEditScreen', () => {
     await renderScreen();
     press('Clear Exercise');
     press('Hiking');
-    press('Save');
+    press(/^Save \d+ changes?$/);
     await act(async () => undefined);
     expect(mockUpdateProfile).toHaveBeenCalledWith({ exercise: null, interests: [] });
   });
@@ -114,7 +242,7 @@ describe('DetailsEditScreen', () => {
   it('blocks an out-of-range height with a message and sends nothing', async () => {
     await renderScreen();
     fireEvent.changeText(screen.getByDisplayValue('180'), '90');
-    press('Save');
+    press(/^Save \d+ changes?$/);
     await act(async () => undefined);
     expect(screen.getByText('Enter a whole number between 100 and 250 cm.')).toBeTruthy();
     expect(mockUpdateProfile).not.toHaveBeenCalled();
@@ -125,7 +253,7 @@ describe('DetailsEditScreen', () => {
     mockUpdateProfile.mockRejectedValue({ response: { status: 400, data: { message: ['interests must contain no more than 5 elements'] } } });
     await renderScreen();
     press('Yoga');
-    press('Save');
+    press(/^Save \d+ changes?$/);
     await act(async () => undefined);
     expect(screen.getByText('These details could not be saved: Interests. Check them and try again.')).toBeTruthy();
     expect(screen.queryByText(/must contain/)).toBeNull();

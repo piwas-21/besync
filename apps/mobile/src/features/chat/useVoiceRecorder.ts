@@ -24,6 +24,8 @@ import {
 import { uploadVoiceNote } from './uploadVoice';
 
 const TICK_MS = 200;
+/** How long a discarded recording can be taken back. */
+export const UNDO_WINDOW_MS = 5000;
 
 export interface VoiceSend {
   voiceKey: string;
@@ -50,6 +52,10 @@ export function useVoiceRecorder({ conversationId, onSend }: Options) {
   const [phase, setPhase] = useState<VoicePhase>('idle');
   const [elapsedMs, setElapsedMs] = useState(0);
   const [notice, setNotice] = useState<string | null>(null);
+  // A discarded recording is only paused for UNDO_WINDOW_MS; undo resumes it, the timeout stops it for good.
+  const [undoable, setUndoable] = useState(false);
+  const undoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pausedAt = useRef(0);
   const startedAt = useRef(0);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
   const phaseRef = useRef<VoicePhase>('idle');
@@ -114,6 +120,15 @@ export function useVoiceRecorder({ conversationId, onSend }: Options) {
     go('idle');
   }, [conversationId, fail, go, halt]);
 
+  const startTicker = useCallback(() => {
+    clearTimer();
+    timer.current = setInterval(() => {
+      const elapsed = Date.now() - startedAt.current;
+      setElapsedMs(elapsed);
+      if (shouldAutoStop(elapsed)) void finish();
+    }, TICK_MS);
+  }, [clearTimer, finish]);
+
   /** Runs in phase 'starting'; ends in 'recording' or back in 'idle'. */
   const beginRecording = useCallback(async () => {
     try {
@@ -133,15 +148,30 @@ export function useVoiceRecorder({ conversationId, onSend }: Options) {
     startedAt.current = Date.now();
     setElapsedMs(0);
     go('recording');
-    clearTimer();
-    timer.current = setInterval(() => {
-      const elapsed = Date.now() - startedAt.current;
-      setElapsedMs(elapsed);
-      if (shouldAutoStop(elapsed)) void finish();
-    }, TICK_MS);
-  }, [recorder, fail, go, finish, clearTimer]);
+    startTicker();
+  }, [recorder, fail, go, startTicker]);
+
+  const clearUndoTimer = useCallback(() => {
+    if (undoTimer.current) clearTimeout(undoTimer.current);
+    undoTimer.current = null;
+  }, []);
+
+  /** The undo window is over (or a new recording starts): stop the paused recording for good. */
+  const settling = useRef<Promise<unknown> | null>(null);
+  const settleDiscard = useCallback(async () => {
+    clearUndoTimer();
+    if (mounted.current) setUndoable(false);
+    const run = halt().finally(() => {
+      if (settling.current === run) settling.current = null;
+    });
+    settling.current = run;
+    await run;
+  }, [clearUndoTimer, halt]);
 
   const start = useCallback(async () => {
+    if (undoTimer.current) await settleDiscard();
+    // An expiry stop may still be in flight: it must finish before a new recording starts.
+    if (settling.current) await settling.current;
     if (phaseRef.current !== 'idle') return;
     // Claimed before the first await, so a second tap is ignored.
     go('starting');
@@ -153,7 +183,7 @@ export function useVoiceRecorder({ conversationId, onSend }: Options) {
     } catch {
       fail('record');
     }
-  }, [beginRecording, fail, go]);
+  }, [beginRecording, fail, go, settleDiscard]);
 
   const allow = useCallback(async () => {
     if (phaseRef.current !== 'prePermission') return;
@@ -167,10 +197,44 @@ export function useVoiceRecorder({ conversationId, onSend }: Options) {
     }
   }, [beginRecording, fail, go]);
 
+  /** Discards the recording, but keeps it paused for UNDO_WINDOW_MS so `undo` can bring it back. */
   const cancel = useCallback(async () => {
-    if (phaseRef.current === 'recording') await halt();
+    if (phaseRef.current !== 'recording') {
+      go('idle');
+      return;
+    }
+    clearTimer();
+    try {
+      recorder.pause();
+    } catch {
+      // Cannot pause: discard at once, no undo.
+      await halt();
+      go('idle');
+      return;
+    }
+    pausedAt.current = Date.now();
     go('idle');
-  }, [go, halt]);
+    setUndoable(true);
+    clearUndoTimer();
+    undoTimer.current = setTimeout(() => void settleDiscard(), UNDO_WINDOW_MS);
+  }, [go, halt, recorder, clearTimer, clearUndoTimer, settleDiscard]);
+
+  /** Takes the discard back: the recording resumes where it was paused. */
+  const undo = useCallback(() => {
+    if (!undoTimer.current || phaseRef.current !== 'idle') return;
+    clearUndoTimer();
+    setUndoable(false);
+    try {
+      recorder.record();
+    } catch {
+      void halt();
+      fail('record');
+      return;
+    }
+    startedAt.current += Date.now() - pausedAt.current;
+    go('recording');
+    startTicker();
+  }, [clearUndoTimer, recorder, halt, fail, go, startTicker]);
 
   const dismiss = useCallback(() => {
     if (phaseRef.current === 'prePermission' || phaseRef.current === 'denied') go('idle');
@@ -186,10 +250,13 @@ export function useVoiceRecorder({ conversationId, onSend }: Options) {
     return () => {
       mounted.current = false;
       clearTimer();
+      const paused = undoTimer.current !== null;
+      if (undoTimer.current) clearTimeout(undoTimer.current);
+      undoTimer.current = null;
       // The microphone must not stay live: stop whenever the recorder really is recording.
       // expo-audio may already have released the recorder: any native throw is swallowed here.
       try {
-        if (phaseRef.current === 'recording' || recorder.isRecording) {
+        if (phaseRef.current === 'recording' || recorder.isRecording || paused) {
           void Promise.resolve(recorder.stop())
             .catch(() => undefined)
             .then(releaseRecordingMode);
@@ -200,5 +267,5 @@ export function useVoiceRecorder({ conversationId, onSend }: Options) {
     };
   }, [recorder, clearTimer]);
 
-  return { phase, elapsedMs, notice, start, stop: finish, cancel, allow, dismiss, openSettings };
+  return { phase, elapsedMs, notice, undoable, start, stop: finish, cancel, undo, allow, dismiss, openSettings };
 }
