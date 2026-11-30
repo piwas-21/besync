@@ -7,7 +7,8 @@
  * BeSync Differentiators:
  * - Limited daily picks (anti-dopamine, not infinite swipe)
  * - Karma-weighted scoring (higher karma = more visibility)
- * - Vault-filtered (dealbreakers applied before display)
+ * - Discover filters (T-118): query params, falling back to the viewer's Vault dealbreakers
+ *   (age, intentions, smoking) for filters not given; see discovery-filters.ts
  * - Block/report exclusions built-in
  *
  * Quality Gate: 5/5 competitors have discovery. BeSync's limit model
@@ -34,6 +35,19 @@ import {
   type DiscoveryProfile,
 } from './discovery-profile';
 import { PassUndoService } from './pass-undo.service';
+import { VaultService } from './vault.service';
+import type { DiscoveryFeedQuery } from '../dto/discovery-filters.dto';
+import {
+  FILTERED_FETCH_SIZE,
+  MAX_FILTER_BATCHES,
+  buildFilterWhere,
+  matchesPublicFilters,
+  needsInMemoryCheck,
+  readVaultDealbreakers,
+  resolveFeedFilters,
+  vaultMayApply,
+  type FeedFilters,
+} from './discovery-filters';
 
 export type { DiscoveryProfile } from './discovery-profile';
 
@@ -64,6 +78,8 @@ export interface DiscoveryResult {
   profiles: DiscoveryProfile[];
   remainingPicks: number;
   dailyLimit: number;
+  /** The effective filters and where each came from (T-118). */
+  filters: FeedFilters;
 }
 
 @Injectable()
@@ -73,7 +89,8 @@ export class DiscoveryService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly notifications: NotificationsService,
-    private readonly passUndo: PassUndoService
+    private readonly passUndo: PassUndoService,
+    private readonly vault: VaultService
   ) {}
 
   /**
@@ -81,11 +98,15 @@ export class DiscoveryService {
    * Excludes: self, already liked, blocked, reported users.
    * Respects daily pick limits (anti-dopamine).
    */
-  async getDiscoveryFeed(userId: string, isPremium: boolean = false): Promise<DiscoveryResult> {
+  async getDiscoveryFeed(
+    userId: string,
+    isPremium: boolean = false,
+    query: DiscoveryFeedQuery = {}
+  ): Promise<DiscoveryResult> {
     const dailyLimit = isPremium ? PREMIUM_DAILY_PICKS : DEFAULT_DAILY_PICKS;
 
     // Get IDs to exclude: self, blocked, reported, already liked
-    const [blockedIds, reportedIds, likedIds, viewerPosition] = await Promise.all([
+    const [blockedIds, reportedIds, likedIds, viewerPosition, dealbreakers] = await Promise.all([
       this.getBlockedUserIds(userId),
       this.getReportedUserIds(userId),
       this.getLikedUserIds(userId),
@@ -93,32 +114,49 @@ export class DiscoveryService {
         where: { userId },
         select: { latitude: true, longitude: true },
       }),
+      vaultMayApply(query) ? readVaultDealbreakers(this.vault, userId, this.logger) : null,
     ]);
+
+    const resolved = resolveFeedFilters(query, dealbreakers, viewerPosition);
+    const filterWhere = buildFilterWhere(resolved, viewerPosition);
 
     const excludeIds = new Set([userId, ...blockedIds, ...reportedIds, ...likedIds]);
 
     // Query profiles not in the exclude list
-    const profiles = await this.prisma.profile.findMany({
-      where: {
-        userId: { notIn: Array.from(excludeIds) },
-        user: {
-          accountStatus: 'ACTIVE',
-          deletedAt: null,
-          // T-075: paused profiles are hidden from new people
-          profilePausedAt: null,
-        },
+    const where = {
+      userId: { notIn: Array.from(excludeIds) },
+      user: {
+        accountStatus: 'ACTIVE' as const,
+        deletedAt: null,
+        // T-075: paused profiles are hidden from new people
+        profilePausedAt: null,
       },
-      select: DISCOVERY_PROFILE_SELECT,
-      take: DISCOVERY_PAGE_SIZE,
-      orderBy: [
-        { karmaScore: 'desc' }, // Higher karma = more visibility
-        { createdAt: 'desc' },
-      ],
-    });
-
-    const discoveryProfiles: DiscoveryProfile[] = profiles.map((p) =>
-      toDiscoveryProfile(p, viewerPosition)
-    );
+      ...(filterWhere.length > 0 ? { AND: filterWhere } : {}),
+    };
+    // With an in-memory check (age, distance) scan up to MAX_FILTER_BATCHES batches by karma
+    // until a page is full, so a tight filter does not give an empty deck.
+    const checked = needsInMemoryCheck(resolved.filters);
+    const take = checked ? FILTERED_FETCH_SIZE : DISCOVERY_PAGE_SIZE;
+    const matched: DiscoveryProfile[] = [];
+    for (let batch = 0; batch < (checked ? MAX_FILTER_BATCHES : 1); batch++) {
+      const rows = await this.prisma.profile.findMany({
+        where,
+        select: DISCOVERY_PROFILE_SELECT,
+        take,
+        skip: batch * take,
+        orderBy: [
+          { karmaScore: 'desc' }, // Higher karma = more visibility
+          { createdAt: 'desc' },
+        ],
+      });
+      for (const p of rows) {
+        if (matchesPublicFilters(p, resolved.filters, viewerPosition)) {
+          matched.push(toDiscoveryProfile(p, viewerPosition));
+        }
+      }
+      if (matched.length >= DISCOVERY_PAGE_SIZE || rows.length < take) break;
+    }
+    const discoveryProfiles = matched.slice(0, DISCOVERY_PAGE_SIZE);
 
     const remainingPicks = Math.max(0, dailyLimit - likedIds.length);
 
@@ -130,6 +168,7 @@ export class DiscoveryService {
       profiles: discoveryProfiles,
       remainingPicks,
       dailyLimit,
+      filters: resolved.filters,
     };
   }
 

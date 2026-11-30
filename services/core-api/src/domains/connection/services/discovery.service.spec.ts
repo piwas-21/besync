@@ -9,6 +9,7 @@ import { BadRequestException, Logger, NotFoundException } from '@nestjs/common';
 import { DiscoveryService } from './discovery.service';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 import { PassUndoService } from './pass-undo.service';
+import { VaultService } from './vault.service';
 import { NotificationsService } from '../../notifications/services/notifications.service';
 
 const mockPrisma: any = {
@@ -77,6 +78,8 @@ const mockProfiles = [
 
 const mockPassUndo = { record: jest.fn(), clear: jest.fn() };
 
+const mockVault = { getVault: jest.fn() };
+
 const mockNotifications = {
   notifyNewMatch: jest.fn(),
 };
@@ -89,6 +92,8 @@ describe('DiscoveryService', () => {
     mockNotifications.notifyNewMatch.mockResolvedValue(undefined);
     mockPassUndo.record.mockResolvedValue(undefined);
     mockPassUndo.clear.mockResolvedValue(undefined);
+    mockVault.getVault.mockReset();
+    mockVault.getVault.mockResolvedValue(null);
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -96,6 +101,7 @@ describe('DiscoveryService', () => {
         { provide: PrismaService, useValue: mockPrisma },
         { provide: NotificationsService, useValue: mockNotifications },
         { provide: PassUndoService, useValue: mockPassUndo },
+        { provide: VaultService, useValue: mockVault },
       ],
     }).compile();
 

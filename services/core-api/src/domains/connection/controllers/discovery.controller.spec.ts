@@ -91,7 +91,11 @@ describe('DiscoveryController', () => {
 
       const result = await controller.getFeed(mockReq as any);
 
-      expect(mockDiscoveryService.getDiscoveryFeed).toHaveBeenCalledWith('user-123', false);
+      expect(mockDiscoveryService.getDiscoveryFeed).toHaveBeenCalledWith(
+        'user-123',
+        false,
+        undefined
+      );
       expect(result).toEqual(expected);
     });
 
@@ -105,7 +109,11 @@ describe('DiscoveryController', () => {
 
       const result = await controller.getFeed(mockPremiumReq as any);
 
-      expect(mockDiscoveryService.getDiscoveryFeed).toHaveBeenCalledWith('user-456', true);
+      expect(mockDiscoveryService.getDiscoveryFeed).toHaveBeenCalledWith(
+        'user-456',
+        true,
+        undefined
+      );
       expect(result.dailyLimit).toBe(25);
     });
 
@@ -119,7 +127,22 @@ describe('DiscoveryController', () => {
 
       await controller.getFeed(reqNoPremium as any);
 
-      expect(mockDiscoveryService.getDiscoveryFeed).toHaveBeenCalledWith('user-789', false);
+      expect(mockDiscoveryService.getDiscoveryFeed).toHaveBeenCalledWith(
+        'user-789',
+        false,
+        undefined
+      );
+    });
+  });
+
+  describe('getFeed filters (T-118)', () => {
+    it('passes the parsed query to the service, free user included (no Premium gate)', async () => {
+      mockDiscoveryService.getDiscoveryFeed.mockResolvedValue({ profiles: [] });
+      const query = { minAge: 25, smoking: ['NEVER'] };
+
+      await controller.getFeed(mockReq as never, query);
+
+      expect(mockDiscoveryService.getDiscoveryFeed).toHaveBeenCalledWith('user-123', false, query);
     });
   });
 
