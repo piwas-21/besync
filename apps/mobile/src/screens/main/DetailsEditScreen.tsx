@@ -28,12 +28,12 @@ export const DetailsEditScreen: React.FC = () => {
   const navigation = useNavigation<Nav>();
   const target = useRoute<RouteProp<RootStackParamList, 'DetailsEdit'>>().params?.section;
   const scrollRef = useRef<ScrollView>(null);
-  const scrolled = useRef(false);
+  const scrolledTo = useRef<DetailsSectionKey | null>(null);
   // A header's y inside the content: the target section scrolls into view once, when it is laid out.
   const onSectionLayout = useCallback(
     (key: DetailsSectionKey, event: LayoutChangeEvent) => {
-      if (key !== target || scrolled.current) return;
-      scrolled.current = true;
+      if (key !== target || scrolledTo.current === key) return;
+      scrolledTo.current = key;
       scrollRef.current?.scrollTo({ y: Math.max(0, event.nativeEvent.layout.y - 8), animated: false });
     },
     [target],

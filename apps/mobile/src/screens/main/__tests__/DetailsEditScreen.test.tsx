@@ -46,12 +46,13 @@ const profile = {
 
 const renderScreen = async (data: Record<string, unknown> = profile) => {
   mockGetMyProfile.mockResolvedValue(data);
-  render(
+  const view = render(
     <ThemeProvider scheme="light">
       <DetailsEditScreen />
     </ThemeProvider>,
   );
   await act(async () => undefined);
+  return view;
 };
 
 beforeEach(() => {
@@ -194,6 +195,21 @@ describe('DetailsEditScreen', () => {
       expect(scrollTo).toHaveBeenCalledWith({ y: 512, animated: false });
       layoutOf('Family', 530);
       expect(scrollTo).toHaveBeenCalledTimes(1);
+    });
+
+    it('scrolls again when a new section arrives on the mounted screen', async () => {
+      mockRouteParams = { section: 'family' };
+      const view = await renderScreen();
+      layoutOf('Family', 520);
+      mockRouteParams = { section: 'about' };
+      view.rerender(
+        <ThemeProvider scheme="light">
+          <DetailsEditScreen />
+        </ThemeProvider>,
+      );
+      layoutOf('More about you', 900);
+      expect(scrollTo).toHaveBeenCalledTimes(2);
+      expect(scrollTo).toHaveBeenLastCalledWith({ y: 892, animated: false });
     });
 
     it('stays at the top without a param', async () => {

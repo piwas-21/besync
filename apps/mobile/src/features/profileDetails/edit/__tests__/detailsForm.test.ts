@@ -133,7 +133,7 @@ describe('clampCodePoints', () => {
 });
 
 describe('readApiMessages', () => {
-  const body = (message: unknown) => ({ response: { data: { message } } });
+  const body = (message: unknown, status = 400) => ({ response: { status, data: { message } } });
 
   it('maps known fields from a 400 message array to localized labels, never the raw text', () => {
     const text = readApiMessages(body(['heightCm must be between 100 and 250', 'interests must contain no more than 5 elements']));
@@ -161,6 +161,13 @@ describe('readApiMessages', () => {
     } finally {
       setLocaleForTests('en');
     }
+  });
+
+  it('ignores non-400 answers so the caller shows its own fallback', () => {
+    expect(readApiMessages(body('Internal server error', 500))).toBeNull();
+    expect(readApiMessages(body('ThrottlerException: Too Many Requests', 429))).toBeNull();
+    expect(readApiMessages(body(['heightCm must be a whole number'], 401))).toBeNull();
+    expect(readApiMessages({ response: { data: { message: 'x' } } })).toBeNull();
   });
 
   it('returns null when there is nothing readable', () => {

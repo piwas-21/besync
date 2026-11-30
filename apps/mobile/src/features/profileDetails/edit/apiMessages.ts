@@ -32,10 +32,12 @@ function fieldOf(message: string): KnownField | null {
 /**
  * The text to show for a failed save (T-151). The server's 400 body is English class-validator
  * text, never shown as is: known fields become "Check these details: Height, Interests.", any other
- * message a neutral sentence. Null when the request carried no message at all (network, 5xx), so
+ * message a neutral sentence. Null for any other status, or when a 400 carried no message, so
  * the caller shows its own fallback.
  */
 export function readApiMessages(error: unknown): string | null {
+  // Only a validation failure (400) is about the details; 429, 5xx, 401 and the rest keep the caller's fallback.
+  if ((error as { response?: { status?: number } } | null)?.response?.status !== 400) return null;
   const messages = rawMessages(error);
   if (messages.length === 0) return null;
   const fields = [...new Set(messages.map(fieldOf).filter((f): f is KnownField => f !== null))];
