@@ -1,6 +1,6 @@
 import React, { useContext, useEffect, useRef } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
+import * as SafeArea from 'react-native-safe-area-context';
 import { useTheme } from '../ThemeContext';
 import { minTouchTarget } from '../tokens/layout';
 import { GlassSurface } from './GlassSurface';
@@ -24,6 +24,10 @@ interface Props {
   onDismiss?: () => void;
 }
 
+/** Used when the safe-area module gives no context (partial test mocks): no inset, no crash. */
+const NO_INSETS = React.createContext<{ bottom: number } | null>(null);
+const InsetsContext = SafeArea.SafeAreaInsetsContext ?? NO_INSETS;
+
 const MAX_HEIGHT_RATIO = '88%';
 const HANDLE_WIDTH = 40;
 const HANDLE_HEIGHT = 4;
@@ -37,7 +41,7 @@ export function Sheet({ visible, onClose, title, children, closeLabel = 'Close',
   const { colors, radius, space, reduceMotion } = useTheme();
   // Android draws edge to edge: keep the last control (Save) above the navigation bar.
   // Read the context directly: no provider (tests, previews) means no inset, not a crash.
-  const bottomInset = useContext(SafeAreaInsetsContext)?.bottom ?? 0;
+  const bottomInset = useContext(InsetsContext)?.bottom ?? 0;
   const wasVisible = useRef(visible);
   const onDismissRef = useRef(onDismiss);
   onDismissRef.current = onDismiss;
