@@ -1,5 +1,6 @@
 import React from 'react';
 import { Button } from '../../design';
+import { t } from '../../i18n';
 import { PromptCard } from '../../components/PromptCard';
 import type { PublicProfilePrompt } from '../../api/profile';
 import type { ProfilePrompt } from '../../api/prompts';
@@ -30,11 +31,11 @@ export function StoryPrompt({ prompt, onReply }: Props) {
       footer={
         onReply ? (
           <Button
-            label="Reply"
+            label={t('discover.story.reply')}
             variant="quiet"
             size="sm"
             icon="message-circle"
-            accessibilityLabel={`Reply to: ${prompt.prompt.text}`}
+            accessibilityLabel={t('discover.story.replyA11y', { prompt: prompt.prompt.text })}
             onPress={onReply}
           />
         ) : undefined

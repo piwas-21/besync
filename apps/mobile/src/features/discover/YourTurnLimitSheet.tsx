@@ -1,6 +1,7 @@
 import React from 'react';
 import { View } from 'react-native';
 import { Button, Sheet, Text, useTheme } from '../../design';
+import { tp, t } from '../../i18n';
 
 interface Props {
   visible: boolean;
@@ -15,19 +16,18 @@ interface Props {
 export function YourTurnLimitSheet({ visible, count, cap, onClose, onOpenChats }: Props) {
   const { space } = useTheme();
   return (
-    <Sheet visible={visible} onClose={onClose} title="People are waiting for you" testID="your-turn-limit-sheet">
+    <Sheet visible={visible} onClose={onClose} title={t('discover.yourTurn.title')} testID="your-turn-limit-sheet">
       <Text variant="headline" accessibilityLiveRegion="polite">
-        {count} of {cap} chats are waiting for your reply
+        {tp('discover.yourTurn.count', count, { cap })}
       </Text>
       <Text variant="body" color="textSecondary" style={{ marginTop: space.xs }}>
-        To keep conversations kind and real, you can have only a few waiting on you at a time. Answer one, or close
-        one kindly, and then you can reach out to someone new.
+        {t('discover.yourTurn.body')}
       </Text>
       <View style={{ marginTop: space.xl }}>
-        <Button label="Go to chats" onPress={onOpenChats} />
+        <Button label={t('discover.yourTurn.goToChats')} onPress={onOpenChats} />
       </View>
       <View style={{ marginTop: space.xs, alignItems: 'center' }}>
-        <Button label="Not now" variant="quiet" size="sm" onPress={onClose} />
+        <Button label={t('discover.yourTurn.notNow')} variant="quiet" size="sm" onPress={onClose} />
       </View>
     </Sheet>
   );

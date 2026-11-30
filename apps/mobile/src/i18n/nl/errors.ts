@@ -22,4 +22,9 @@ export const errors: Translations<typeof en> = {
   'errors.social.tooMany': 'Te veel pogingen. Wacht een paar minuten en probeer het opnieuw.',
   'errors.deletion.incomplete': 'Bevestigen met {provider} is niet voltooid. Probeer het opnieuw.',
   'errors.deletion.tooMany': 'Te veel pogingen. Wacht even en probeer het opnieuw.',
+  'errors.chat.unavailable': 'Dit gesprek is niet beschikbaar.', // NL: owner check
+  'errors.chat.loadMessages': 'Berichten laden is niet gelukt', // NL: owner check
+  'errors.chat.joinRetrying': 'Deelnemen aan het gesprek is niet gelukt. Opnieuw proberen...', // NL: owner check
+  'errors.chat.joinFailed': 'Deelnemen aan het gesprek is niet gelukt. Controleer je verbinding.', // NL: owner check
+  'errors.chat.offline': 'Je bent offline. Opnieuw verbinden...', // NL: owner check
 };

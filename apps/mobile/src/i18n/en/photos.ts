@@ -31,5 +31,5 @@ export const photos = {
     'BeSync needs access to your camera to add a photo. You can enable it in Settings.',
   'photos.permissionLibrary':
     'BeSync needs access to your photo library to add a photo. You can enable it in Settings.',
-  'photos.openSettings': 'Open Settings',
+  'photos.openSettings': 'Open settings',
 } as const;

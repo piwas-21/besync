@@ -62,7 +62,7 @@ describe('useBlockUser', () => {
     renderHarness();
     fireEvent.press(screen.getByText('ask'));
     expect(alert).toHaveBeenCalledTimes(1);
-    expect(alert.mock.calls[0]![0]).toBe('Block User');
+    expect(alert.mock.calls[0]![0]).toBe('Block user');
     expect(alert.mock.calls[0]![1]).toContain('Block Sam?');
     const buttons = buttonsOf(alert);
     expect(buttons.find((b) => b.text === 'Cancel')?.style).toBe('cancel');

@@ -96,8 +96,8 @@ describe('ProfileScreen with a profile', () => {
   });
 
   it.each([
-    ['Edit Profile', 'EditProfile', { mode: 'edit' }],
-    ['My Prompts', 'EditPrompts', undefined],
+    ['Edit profile', 'EditProfile', { mode: 'edit' }],
+    ['My prompts', 'EditPrompts', undefined],
     ['Sync Signals', 'SyncSignals', undefined],
     ['Passes', 'Premium', undefined],
     ['Verification', 'Verification', undefined],

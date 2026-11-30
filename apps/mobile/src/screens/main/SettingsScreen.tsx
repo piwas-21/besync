@@ -68,7 +68,7 @@ export const SettingsScreen: React.FC = () => {
 
       <View style={{ alignItems: 'center', paddingVertical: space.xl, paddingBottom: space.xl + FOOTER_EXTRA_SPACE }}>
         <Text variant="headline" color="primary">
-          BeSync
+          {t('common.brand')}
         </Text>
         <Text variant="caption" color="textMuted" style={{ marginTop: space.xxs }}>
           {t('settings.footer.version')}

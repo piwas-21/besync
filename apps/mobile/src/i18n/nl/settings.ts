@@ -34,7 +34,7 @@ export const settings: Translations<typeof en> = {
   'settings.export.sub': 'AVG: bekijk en deel al je persoonsgegevens',
   'settings.export.title': 'Jouw gegevens',
   'settings.export.message': 'Je persoonsgegevens staan klaar ({count} tekens JSON). Nu delen of bewaren?',
-  'settings.export.share': 'Delen / Bewaren',
+  'settings.export.share': 'Delen / bewaren',
   'settings.export.failed': 'Je gegevens konden niet worden geladen. Probeer het opnieuw.',
   'settings.signOut.label': 'Uitloggen',
   'settings.signOut.title': 'Uitloggen',

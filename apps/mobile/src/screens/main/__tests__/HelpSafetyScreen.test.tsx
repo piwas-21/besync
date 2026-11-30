@@ -52,9 +52,9 @@ describe('HelpSafetyScreen', () => {
   it.each([
     ['Open verification', 'Verification'],
     ['Blocked users', 'BlockedUsers'],
-    ['Privacy Policy', 'Privacy'],
-    ['Terms of Service', 'Terms'],
-    ['Open Settings', 'Settings'],
+    ['Privacy policy', 'Privacy'],
+    ['Terms of service', 'Terms'],
+    ['Open settings', 'Settings'],
   ])('the "%s" button opens %s', (label, route) => {
     render(<HelpSafetyScreen />);
     fireEvent.press(screen.getByRole('button', { name: label }));

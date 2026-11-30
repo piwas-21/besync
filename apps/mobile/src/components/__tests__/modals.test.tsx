@@ -107,7 +107,7 @@ describe('DeleteAccountModal', () => {
 
   it.each(['light', 'dark'] as const)('renders the password form in the %s theme', (scheme) => {
     open(scheme);
-    expect(screen.getByText('Delete Account')).toBeTruthy();
+    expect(screen.getByText('Delete account')).toBeTruthy();
     expect(screen.getByLabelText('Password')).toBeTruthy();
     expect(screen.getByLabelText('Type DELETE to confirm')).toBeTruthy();
   });
@@ -170,14 +170,14 @@ describe('ReportModal', () => {
 
   it.each(['light', 'dark'] as const)('renders every reason in the %s theme', (scheme) => {
     render(withTheme(scheme, <ReportModal {...props} targetUserName="Sam" />));
-    expect(screen.getByText('Report User')).toBeTruthy();
+    expect(screen.getByText('Report user')).toBeTruthy();
     expect(screen.getByText('Why are you reporting Sam? They will also be blocked.')).toBeTruthy();
     expect(screen.getAllByRole('radio')).toHaveLength(7);
   });
 
   it('asks for a reason before submitting', () => {
     render(<ReportModal {...props} />);
-    fireEvent.press(screen.getByLabelText('Submit Report'));
+    fireEvent.press(screen.getByLabelText('Submit report'));
     expect(Alert.alert).toHaveBeenCalledWith('Select a reason', 'Please select why you are reporting this user.');
     expect(mockReportUser).not.toHaveBeenCalled();
   });
@@ -190,7 +190,7 @@ describe('ReportModal', () => {
     expect(screen.getByLabelText('Harassment').props.accessibilityState.checked).toBe(true);
     fireEvent.changeText(screen.getByLabelText('Additional details'), '  rude  ');
     await act(async () => {
-      fireEvent.press(screen.getByLabelText('Submit Report'));
+      fireEvent.press(screen.getByLabelText('Submit report'));
     });
     expect(mockReportUser).toHaveBeenCalledWith({
       reportedUserId: 'u9',
@@ -199,7 +199,7 @@ describe('ReportModal', () => {
       conversationId: 'c1',
     });
     expect(Alert.alert).toHaveBeenCalledWith(
-      'Report Submitted',
+      'Report submitted',
       'Thank you for keeping BeSync safe. Sam has also been blocked.',
     );
     expect(onReported).toHaveBeenCalledTimes(1);
@@ -210,7 +210,7 @@ describe('ReportModal', () => {
     render(<ReportModal {...props} />);
     fireEvent.press(screen.getByLabelText('Spam'));
     await act(async () => {
-      fireEvent.press(screen.getByLabelText('Submit Report'));
+      fireEvent.press(screen.getByLabelText('Submit report'));
     });
     expect(mockReportUser).toHaveBeenCalledWith(expect.objectContaining({ reason: 'SPAM', description: undefined }));
     expect(Alert.alert).toHaveBeenCalledWith('Could not submit report', expect.any(String));
