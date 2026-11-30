@@ -12,6 +12,7 @@ import { SafetyEventsService } from './safety-events.service';
 import {
   CreateBlockDto,
   CreateReportDto,
+  ListMyReportsQueryDto,
   ListReportsQueryDto,
   ModerationActionDto,
   UpdateReportDto,
@@ -27,6 +28,26 @@ export interface BlockResponse {
   blockedUserId: string;
   createdAt: Date;
 }
+
+/** What the reporter sees; never the raw moderation state, sanction or notes. */
+export type ReportUserStatus = 'received' | 'in_review' | 'reviewed' | 'action_taken';
+
+export interface MyReportItem {
+  id: string;
+  createdAt: Date;
+  reason: string;
+  status: ReportUserStatus;
+  reviewedAt: Date | null;
+  /** Display name the reporter already saw; null when the reported account is deleted. */
+  reportedName: string | null;
+}
+
+const USER_STATUS: Record<string, ReportUserStatus> = {
+  PENDING: 'received',
+  REVIEWING: 'in_review',
+  DISMISSED: 'reviewed',
+  RESOLVED: 'action_taken',
+};
 
 /** Blocks returned by GET /safety/blocks when the client sends no limit. */
 export const DEFAULT_BLOCKS_LIMIT = 200;
@@ -120,6 +141,51 @@ export class SafetyService {
 
     this.logger.log(`Report ${report.id} filed against ${dto.reportedUserId}`);
     return { id: report.id, status: report.status };
+  }
+
+  /**
+   * The caller's own reports, newest first. Scoped by reporterId only, so one user never sees
+   * another's reports. Only a coarse status and the reported person's display name are exposed:
+   * no photo (URLs can expire or point at removed media), no account state, sanction or notes.
+   * The name is dropped when the account is deleted; suspended and banned accounts keep it so
+   * a vanishing name cannot reveal a sanction.
+   */
+  async listMyReports(reporterId: string, query: ListMyReportsQueryDto) {
+    const page = query.page ?? 1;
+    const limit = query.limit ?? DEFAULT_PAGE_SIZE;
+    const where = { reporterId };
+    const [total, rows] = await Promise.all([
+      this.prisma.report.count({ where }),
+      this.prisma.report.findMany({
+        where,
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        skip: (page - 1) * limit,
+        take: limit,
+        select: {
+          id: true,
+          createdAt: true,
+          reason: true,
+          status: true,
+          reviewedAt: true,
+          reported: {
+            select: { accountStatus: true, profile: { select: { displayName: true } } },
+          },
+        },
+      }),
+    ]);
+
+    const data: MyReportItem[] = rows.map((r) => {
+      const deleted = !r.reported || r.reported.accountStatus === 'DELETED';
+      return {
+        id: r.id,
+        createdAt: r.createdAt,
+        reason: r.reason,
+        status: USER_STATUS[r.status] ?? 'received',
+        reviewedAt: r.status === 'PENDING' ? null : r.reviewedAt,
+        reportedName: deleted ? null : (r.reported?.profile?.displayName ?? null),
+      };
+    });
+    return { data, meta: { total, page, limit } };
   }
 
   // ----------------------------------------------------------------- admin

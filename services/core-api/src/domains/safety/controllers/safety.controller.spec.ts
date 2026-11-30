@@ -45,6 +45,7 @@ const service = {
   unblockUser: jest.fn().mockResolvedValue(undefined),
   listBlocks: jest.fn().mockResolvedValue([]),
   createReport: jest.fn(),
+  listMyReports: jest.fn().mockResolvedValue({ data: [], meta: { total: 0, page: 1, limit: 20 } }),
   listReports: jest.fn().mockResolvedValue({ data: [], meta: { total: 0, page: 1, limit: 20 } }),
   updateReport: jest.fn().mockResolvedValue({ id: 'r' }),
 };
@@ -95,6 +96,7 @@ describe('SafetyController', () => {
     ['POST', '/safety/blocks'],
     ['GET', '/safety/blocks'],
     ['POST', '/safety/reports'],
+    ['GET', '/safety/reports/mine'],
     ['GET', '/safety/admin/reports'],
   ])('%s %s without JWT returns 401', async (method, url) => {
     const res = await app.inject({
@@ -344,5 +346,48 @@ describe('POST /safety/reports quota is not spent on client errors', () => {
     expect(res.statusCode).toBe(429);
     expect(Number(res.headers['retry-after'])).toBeGreaterThan(0);
     await app.close();
+  });
+});
+
+describe('SafetyController GET /safety/reports/mine', () => {
+  let app: NestFastifyApplication;
+  let auth: (id: string) => { authorization: string };
+
+  beforeAll(async () => {
+    ({ app, auth } = await buildApp(undefined));
+  });
+  afterAll(async () => {
+    await app.close();
+  });
+  beforeEach(() => jest.clearAllMocks());
+
+  it('scopes to the JWT user and passes paging', async () => {
+    const res = await app.inject({
+      method: 'GET',
+      url: '/safety/reports/mine?page=2&limit=10',
+      headers: auth(ME),
+    });
+    expect(res.statusCode).toBe(200);
+    expect(service.listMyReports).toHaveBeenCalledWith(ME, { page: 2, limit: 10 });
+  });
+
+  it.each(['limit=0', 'limit=51', 'page=0', 'limit=x'])('rejects bad paging %s', async (q) => {
+    const res = await app.inject({
+      method: 'GET',
+      url: `/safety/reports/mine?${q}`,
+      headers: auth(ME),
+    });
+    expect(res.statusCode).toBe(400);
+    expect(service.listMyReports).not.toHaveBeenCalled();
+  });
+
+  it('refuses a reporterId query, so another user cannot be asked for', async () => {
+    const res = await app.inject({
+      method: 'GET',
+      url: `/safety/reports/mine?reporterId=${OTHER}`,
+      headers: auth(ME),
+    });
+    expect(res.statusCode).toBe(400);
+    expect(service.listMyReports).not.toHaveBeenCalled();
   });
 });

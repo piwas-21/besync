@@ -4,6 +4,7 @@
 
 import { BadRequestException, Logger, NotFoundException } from '@nestjs/common';
 import { SafetyService } from './safety.service';
+import { PrismaService } from '../../../common/prisma/prisma.service';
 import { SafetyEventsService } from './safety-events.service';
 import { ModerationActionDto, ReportReasonDto, ReviewStatusDto } from '../dto/safety.dto';
 
@@ -365,5 +366,94 @@ describe('SafetyService', () => {
       expect(result.data.map((r: any) => r.id)).toEqual(['p1', 'n1']);
       expect(result.meta.total).toBe(3);
     });
+  });
+});
+
+describe('SafetyService.listMyReports', () => {
+  const row = (over: Record<string, unknown> = {}) => ({
+    id: 'r1',
+    createdAt: CREATED,
+    reason: 'SPAM',
+    status: 'PENDING',
+    reviewedAt: null,
+    reported: { accountStatus: 'ACTIVE', profile: { displayName: 'Sam' } },
+    ...over,
+  });
+  let prisma: ReturnType<typeof makePrisma>;
+  let service: SafetyService;
+
+  beforeEach(() => {
+    prisma = makePrisma();
+    service = new SafetyService(prisma as unknown as PrismaService, new SafetyEventsService());
+  });
+
+  it('only queries the caller own reports, newest first, paged', async () => {
+    prisma.report.count.mockResolvedValue(45);
+    prisma.report.findMany.mockResolvedValue([]);
+    const res = await service.listMyReports(ME, { page: 3, limit: 10 });
+    const args = prisma.report.findMany.mock.calls[0][0];
+    expect(args.where).toEqual({ reporterId: ME });
+    expect(args.skip).toBe(20);
+    expect(args.take).toBe(10);
+    expect(args.orderBy).toEqual([{ createdAt: 'desc' }, { id: 'desc' }]);
+    expect(prisma.report.count).toHaveBeenCalledWith({ where: { reporterId: ME } });
+    expect(res.meta).toEqual({ total: 45, page: 3, limit: 10 });
+  });
+
+  it('cannot see other users reports: the filter is always the caller id', async () => {
+    prisma.report.count.mockResolvedValue(0);
+    prisma.report.findMany.mockResolvedValue([]);
+    await service.listMyReports(OTHER, {});
+    expect(prisma.report.findMany.mock.calls[0][0].where).toEqual({ reporterId: OTHER });
+  });
+
+  it.each([
+    ['PENDING', 'received'],
+    ['REVIEWING', 'in_review'],
+    ['DISMISSED', 'reviewed'],
+    ['RESOLVED', 'action_taken'],
+  ])('maps %s to %s', async (status, expected) => {
+    prisma.report.count.mockResolvedValue(1);
+    prisma.report.findMany.mockResolvedValue([row({ status })]);
+    const res = await service.listMyReports(ME, {});
+    expect(res.data[0]?.status).toBe(expected);
+  });
+
+  it('never leaks account state, sanction, notes, reviewer or description', async () => {
+    prisma.report.count.mockResolvedValue(1);
+    prisma.report.findMany.mockResolvedValue([
+      row({
+        status: 'RESOLVED',
+        reviewedAt: CREATED,
+        reviewedBy: ADMIN,
+        description: 'secret note',
+        reported: { accountStatus: 'BANNED', profile: { displayName: 'Sam' } },
+      }),
+    ]);
+    const res = await service.listMyReports(ME, {});
+    expect(JSON.stringify(res)).not.toMatch(/BANNED|accountStatus|reviewedBy|secret note/);
+    expect(Object.keys(res.data[0] as object).sort()).toEqual(
+      ['createdAt', 'id', 'reason', 'reportedName', 'reviewedAt', 'status'].sort()
+    );
+    expect(res.data[0]?.reportedName).toBe('Sam');
+    const select = prisma.report.findMany.mock.calls[0][0].select;
+    expect(select.description).toBeUndefined();
+    expect(select.reviewedBy).toBeUndefined();
+  });
+
+  it('hides the name when the reported account is deleted', async () => {
+    prisma.report.count.mockResolvedValue(1);
+    prisma.report.findMany.mockResolvedValue([
+      row({ reported: { accountStatus: 'DELETED', profile: { displayName: 'Sam' } } }),
+    ]);
+    const res = await service.listMyReports(ME, {});
+    expect(res.data[0]?.reportedName).toBeNull();
+  });
+
+  it('has no reviewed date while pending', async () => {
+    prisma.report.count.mockResolvedValue(1);
+    prisma.report.findMany.mockResolvedValue([row({ reviewedAt: CREATED })]);
+    const res = await service.listMyReports(ME, {});
+    expect(res.data[0]?.reviewedAt).toBeNull();
   });
 });
