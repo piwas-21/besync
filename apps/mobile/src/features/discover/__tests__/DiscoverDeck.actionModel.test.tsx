@@ -179,6 +179,31 @@ describe('undo toast', () => {
     expect(toast()).toBeNull();
   });
 
+  it('brings the Undo button back when the window ran out while a failing undo was in flight', async () => {
+    let reject: (reason: Error) => void = () => undefined;
+    mockUndoPass.mockReturnValueOnce(
+      new Promise((_resolve, rej) => {
+        reject = rej;
+      }),
+    );
+    await renderDeck();
+    jest.useFakeTimers();
+    fireEvent.press(screen.getByRole('button', { name: 'Not for me' }));
+    act(() => {
+      jest.advanceTimersByTime(4000);
+    });
+    fireEvent.press(screen.getByRole('button', { name: 'Undo last pass' }));
+    act(() => {
+      jest.advanceTimersByTime(1500);
+    });
+    expect(toast()).toBeNull();
+    await act(async () => {
+      reject(new Error('offline'));
+    });
+    expect(await screen.findByText("Couldn't undo, try again")).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Undo last pass' })).toBeTruthy();
+  });
+
   it('clears its timer on unmount, so nothing fires afterwards', () => {
     jest.useFakeTimers();
     const onExpire = jest.fn();

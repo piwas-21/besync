@@ -270,7 +270,7 @@ export function useDiscoverDeck({ filters, ready = true }: DeckOptions = {}) {
         if (mounted.current) setMatchName(profile.displayName);
       }
       // A like ends the undoable pass (the server clears it too).
-        lastPassedId.current = null;
+      lastPassedId.current = null;
       if (mounted.current) {
         setCanUndo(false);
         dispatch({ type: 'advance', id: profile.id, spentPick: true });

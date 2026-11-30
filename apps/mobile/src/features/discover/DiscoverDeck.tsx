@@ -207,7 +207,7 @@ export function DiscoverDeck() {
   );
 
   const { undo, canUndo } = deck;
-  const onUndo = useCallback(async () => {
+  const onUndo = useCallback(async (offerName: string) => {
     setUndoBusy(true);
     const outcome = await undo();
     if (mounted.current) setUndoBusy(false);
@@ -215,8 +215,9 @@ export function DiscoverDeck() {
     else if (outcome.kind === 'unavailable') toast.show({ message: t('discover.undo.gone') });
     else if (outcome.kind === 'failed') {
       toast.show({ message: t('discover.undo.failed'), tone: 'error' });
-      // Keep the Undo button for a fresh five seconds so the person can try again.
-      setUndoOffer((previous) => (previous ? { ...previous, seq: ++undoSeq.current } : previous));
+      // Bring the Undo button back for a fresh five seconds so the person can try again, also when
+      // the window ran out while the request was in flight.
+      setUndoOffer({ name: offerName, seq: ++undoSeq.current });
     }
   }, [undo, toast]);
 
@@ -225,7 +226,7 @@ export function DiscoverDeck() {
       ? {
           name: undoOffer.name,
           seq: undoOffer.seq,
-          onUndo: () => void onUndo(),
+          onUndo: () => void onUndo(undoOffer.name),
           onExpire: () => setUndoOffer(null),
           busy: undoBusy,
         }
