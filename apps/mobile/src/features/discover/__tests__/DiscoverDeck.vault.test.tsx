@@ -48,7 +48,8 @@ const withOwnSmokingFilter = async () => {
 
 const clearSmokingAndApply = async () => {
   fireEvent.press(screen.getByTestId('discover-filter-button'));
-  fireEvent.press(await screen.findByTestId('filter-chip-smoking-NEVER'));
+  fireEvent.press(await screen.findByTestId('filter-tab-advanced'));
+  fireEvent.press(screen.getByTestId('filter-clear-smoking'));
   fireEvent.press(screen.getByTestId('filter-apply'));
 };
 

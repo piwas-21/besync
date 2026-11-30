@@ -4,11 +4,33 @@
  * here is the Vault: only values the person set in the filter sheet.
  */
 import { storage } from '../../../utils/storage';
-import { AGE_MAX, AGE_MIN, DISTANCE_MAX, DISTANCE_MIN, LIST_KEYS, type FilterOverrides } from './types';
+import {
+  AGE_MAX,
+  AGE_MIN,
+  DISTANCE_MAX,
+  DISTANCE_MIN,
+  FLEXIBLE_KEYS,
+  HEIGHT_SERVER_MAX,
+  HEIGHT_SERVER_MIN,
+  LIST_KEYS,
+  type FilterOverrides,
+} from './types';
 
 const KEY_PREFIX = 'besync.discover.filters.';
 /** The server limits per list (D1); longer lists would be answered with a 400. */
-export const LIST_LIMITS = { intentions: 6, languages: 5, familyPlans: 4, smoking: 4 } as const;
+export const LIST_LIMITS = {
+  intentions: 6,
+  languages: 5,
+  familyPlans: 4,
+  smoking: 4,
+  interests: 8,
+  education: 5,
+  exercise: 4,
+  drinking: 5,
+  kids: 2,
+  lookingFor: 6,
+  starSign: 12,
+} as const;
 const MAX_VALUE_LENGTH = 40;
 
 export const filtersKeyFor = (userId: string): string => `${KEY_PREFIX}${userId}`;
@@ -31,6 +53,17 @@ export function sanitizeOverrides(raw: unknown): FilterOverrides {
       (v): v is string => typeof v === 'string' && v.length > 0 && v.length <= MAX_VALUE_LENGTH,
     );
     if (clean.length > 0) out[key] = [...new Set(clean)].slice(0, LIST_LIMITS[key]);
+  }
+  if (inRange(source.minHeightCm, HEIGHT_SERVER_MIN, HEIGHT_SERVER_MAX)) out.minHeightCm = source.minHeightCm;
+  if (inRange(source.maxHeightCm, HEIGHT_SERVER_MIN, HEIGHT_SERVER_MAX)) out.maxHeightCm = source.maxHeightCm;
+  if (typeof out.minHeightCm === 'number' && typeof out.maxHeightCm === 'number' && out.minHeightCm > out.maxHeightCm) {
+    delete out.minHeightCm;
+    delete out.maxHeightCm;
+  }
+  if (source.verifiedOnly === true) out.verifiedOnly = true;
+  if (Array.isArray(source.flexible)) {
+    const keys = FLEXIBLE_KEYS.filter((key) => (source.flexible as unknown[]).includes(key));
+    if (keys.length > 0) out.flexible = keys;
   }
   if (typeof out.minAge === 'number' && typeof out.maxAge === 'number' && out.minAge > out.maxAge) {
     delete out.minAge;
