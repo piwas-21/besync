@@ -16,6 +16,8 @@ import { SafetyEventsService } from '../../safety/services/safety-events.service
 import { SessionEventsService } from '../../identity/services/session-events.service';
 import { AppVersionPolicy } from '../../../common/app-version/app-version.policy';
 
+const C1 = '44444444-4444-4444-8444-444444444444';
+
 const UNAVAILABLE = () =>
   new ForbiddenException({
     statusCode: 403,
@@ -117,7 +119,7 @@ describe('ChatGateway safety enforcement', () => {
     chatService.sendMessage.mockRejectedValue(UNAVAILABLE());
 
     const result = await gateway.handleSendMessage(client, {
-      conversationId: 'c1',
+      conversationId: C1,
       content: 'hi',
     } as any);
 
@@ -136,7 +138,7 @@ describe('ChatGateway safety enforcement', () => {
   it('send_message: a send to a banned participant is refused (service rejects)', async () => {
     chatService.sendMessage.mockRejectedValue(UNAVAILABLE());
     const result: any = await gateway.handleSendMessage(client, {
-      conversationId: 'c1',
+      conversationId: C1,
       content: 'hi',
     } as any);
     expect(result.code).toBe('CONVERSATION_UNAVAILABLE');
@@ -148,7 +150,7 @@ describe('ChatGateway safety enforcement', () => {
     const error = jest.spyOn(gateway['logger'], 'error').mockImplementation(() => undefined);
     chatService.sendMessage.mockRejectedValue(UNAVAILABLE());
 
-    await gateway.handleSendMessage(client, { conversationId: 'c1', content: 'hi' } as never);
+    await gateway.handleSendMessage(client, { conversationId: C1, content: 'hi' } as never);
 
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('refused'));
     expect(error).not.toHaveBeenCalled();
@@ -160,7 +162,7 @@ describe('ChatGateway safety enforcement', () => {
     chatService.sendMessage.mockRejectedValue(new Error('database exploded'));
 
     const result = (await gateway.handleSendMessage(client, {
-      conversationId: 'c1',
+      conversationId: C1,
       content: 'hi',
     } as never)) as { error?: string };
 
@@ -173,7 +175,7 @@ describe('ChatGateway safety enforcement', () => {
     chatService.sendMessage.mockResolvedValue({ id: 'm1' });
 
     const result = await gateway.handleSendMessage(client, {
-      conversationId: 'c1',
+      conversationId: C1,
       content: 'hi',
     } as any);
 
@@ -187,7 +189,7 @@ describe('ChatGateway safety enforcement', () => {
       server.in.mockReturnValue({
         fetchSockets: jest.fn().mockResolvedValue(sockets.map((data) => ({ data }))),
       });
-    const event = { conversationId: 'c1', planId: 'p1', kind: 'proposed', actorId: 'u1' } as const;
+    const event = { conversationId: C1, planId: 'p1', kind: 'proposed', actorId: 'u1' } as const;
 
     beforeEach(() => {
       chatService.isAccountActive.mockResolvedValue(true);
@@ -201,7 +203,7 @@ describe('ChatGateway safety enforcement', () => {
 
       await gateway.pushDatePlanChange(event);
 
-      expect(server.in).toHaveBeenCalledWith('conversation:c1');
+      expect(server.in).toHaveBeenCalledWith(`conversation:${C1}`);
       expect(notifications.notifyDatePlan).toHaveBeenCalledWith({
         ...event,
         presentUserIds: ['u1', 'u2'],
@@ -263,7 +265,7 @@ describe('ChatGateway safety enforcement', () => {
       inRoom([{ userId: 'u1', foreground: true }]);
 
       const result = await gateway.handleSendMessage(client, {
-        conversationId: 'c1',
+        conversationId: C1,
         content: 'hi',
       } as any);
       await flush();
@@ -280,12 +282,12 @@ describe('ChatGateway safety enforcement', () => {
         { userId: 'u2', foreground: true },
       ]);
 
-      await gateway.handleSendMessage(client, { conversationId: 'c1', content: 'hi' } as any);
+      await gateway.handleSendMessage(client, { conversationId: C1, content: 'hi' } as any);
       await flush();
 
-      expect(server.in).toHaveBeenCalledWith('conversation:c1');
+      expect(server.in).toHaveBeenCalledWith(`conversation:${C1}`);
       expect(notifications.notifyNewMessage).toHaveBeenCalledWith({
-        conversationId: 'c1',
+        conversationId: C1,
         senderId: 'u1',
         presentUserIds: ['u1', 'u2'],
       });
@@ -298,7 +300,7 @@ describe('ChatGateway safety enforcement', () => {
         { userId: 'u2', foreground: false },
       ]);
 
-      await gateway.handleSendMessage(client, { conversationId: 'c1', content: 'hi' } as any);
+      await gateway.handleSendMessage(client, { conversationId: C1, content: 'hi' } as any);
       await flush();
 
       expect(notifications.notifyNewMessage).toHaveBeenCalledWith(
@@ -316,7 +318,7 @@ describe('ChatGateway safety enforcement', () => {
 
       chatService.sendMessage.mockResolvedValue({ id: 'm1' });
       inRoom([recipient.data, { userId: 'u1', foreground: true }]);
-      await gateway.handleSendMessage(client, { conversationId: 'c1', content: 'hi' } as any);
+      await gateway.handleSendMessage(client, { conversationId: C1, content: 'hi' } as any);
       await flush();
 
       expect(notifications.notifyNewMessage).toHaveBeenCalledWith(
@@ -332,7 +334,7 @@ describe('ChatGateway safety enforcement', () => {
         { userId: 'u3', foreground: 'true' },
       ]);
 
-      await gateway.handleSendMessage(client, { conversationId: 'c1', content: 'hi' } as any);
+      await gateway.handleSendMessage(client, { conversationId: C1, content: 'hi' } as any);
       await flush();
 
       expect(notifications.notifyNewMessage).toHaveBeenCalledWith(
@@ -354,7 +356,7 @@ describe('ChatGateway safety enforcement', () => {
       const sendFromU1 = async (recipient: any) => {
         chatService.sendMessage.mockResolvedValue({ id: 'm1' });
         inRoom([recipient.data, { userId: 'u1', foreground: true }]);
-        await gateway.handleSendMessage(client, { conversationId: 'c1', content: 'hi' } as any);
+        await gateway.handleSendMessage(client, { conversationId: C1, content: 'hi' } as any);
         await flush();
       };
 
@@ -369,10 +371,10 @@ describe('ChatGateway safety enforcement', () => {
 
         chatService.assertCanAccess.mockResolvedValue(undefined);
         await gateway.handleJoinConversation(recipient, {
-          conversationId: 'c1',
+          conversationId: C1,
           foreground: true,
         } as any);
-        expect(recipient.join).toHaveBeenCalledWith('conversation:c1');
+        expect(recipient.join).toHaveBeenCalledWith(`conversation:${C1}`);
         expect(recipient.data.foreground).toBe(true);
 
         await sendFromU1(recipient);
@@ -388,7 +390,7 @@ describe('ChatGateway safety enforcement', () => {
 
         chatService.assertCanAccess.mockResolvedValue(undefined);
         await gateway.handleJoinConversation(recipient, {
-          conversationId: 'c1',
+          conversationId: C1,
           foreground: false,
         } as any);
         expect(recipient.data.foreground).toBe(false);
@@ -406,7 +408,7 @@ describe('ChatGateway safety enforcement', () => {
         gateway.handleAppState(recipient, { foreground: true });
 
         chatService.assertCanAccess.mockResolvedValue(undefined);
-        await gateway.handleJoinConversation(recipient, { conversationId: 'c1' } as any);
+        await gateway.handleJoinConversation(recipient, { conversationId: C1 } as any);
 
         expect(recipient.data.foreground).toBe(true);
       });
@@ -417,7 +419,7 @@ describe('ChatGateway safety enforcement', () => {
         chatService.assertCanAccess.mockRejectedValue(UNAVAILABLE());
 
         await gateway.handleJoinConversation(recipient, {
-          conversationId: 'c1',
+          conversationId: C1,
           foreground: true,
         } as any);
 
@@ -470,7 +472,7 @@ describe('ChatGateway safety enforcement', () => {
       notifications.notifyNewMessage.mockRejectedValue(new Error('expo down'));
 
       const result = await gateway.handleSendMessage(client, {
-        conversationId: 'c1',
+        conversationId: C1,
         content: 'hi',
       } as any);
       await flush();
@@ -482,7 +484,7 @@ describe('ChatGateway safety enforcement', () => {
     it('does not push when the message was refused', async () => {
       chatService.sendMessage.mockRejectedValue(UNAVAILABLE());
 
-      await gateway.handleSendMessage(client, { conversationId: 'c1', content: 'hi' } as any);
+      await gateway.handleSendMessage(client, { conversationId: C1, content: 'hi' } as any);
       await flush();
 
       expect(notifications.notifyNewMessage).not.toHaveBeenCalled();
@@ -503,7 +505,7 @@ describe('ChatGateway safety enforcement', () => {
   it('join_conversation: refuses with code and does not join', async () => {
     chatService.assertCanAccess.mockRejectedValue(UNAVAILABLE());
 
-    const result = await gateway.handleJoinConversation(client, { conversationId: 'c1' } as any);
+    const result = await gateway.handleJoinConversation(client, { conversationId: C1 } as any);
 
     expect(result).toEqual({ error: 'Cannot join conversation', code: 'CONVERSATION_UNAVAILABLE' });
     expect(client.join).not.toHaveBeenCalled();
@@ -514,7 +516,7 @@ describe('ChatGateway safety enforcement', () => {
     it('does not broadcast when the conversation is closed or not a member', async () => {
       chatService.assertCanAccess.mockRejectedValue(UNAVAILABLE());
       const result = await gateway.handleTyping(client, {
-        conversationId: 'c1',
+        conversationId: C1,
         isTyping: true,
       } as any);
       expect(result).toMatchObject({ code: 'CONVERSATION_UNAVAILABLE' });
@@ -524,16 +526,16 @@ describe('ChatGateway safety enforcement', () => {
     it('broadcasts when allowed', async () => {
       chatService.assertCanAccess.mockResolvedValue(undefined);
       const result = await gateway.handleTyping(client, {
-        conversationId: 'c1',
+        conversationId: C1,
         isTyping: true,
       } as any);
       expect(result).toEqual({ success: true });
-      expect(client.to).toHaveBeenCalledWith('conversation:c1');
+      expect(client.to).toHaveBeenCalledWith(`conversation:${C1}`);
     });
   });
 
   it('a block event removes both users from the conversation room', async () => {
-    chatService.getConversationIdBetween.mockResolvedValue('c1');
+    chatService.getConversationIdBetween.mockResolvedValue(C1);
     const leave = jest.fn();
     server.in.mockReturnValue({ socketsLeave: leave });
     gateway.afterInit();
@@ -544,11 +546,11 @@ describe('ChatGateway safety enforcement', () => {
     expect(server.in).toHaveBeenCalledWith('user:u1');
     expect(server.in).toHaveBeenCalledWith('user:u2');
     expect(leave).toHaveBeenCalledTimes(2);
-    expect(leave).toHaveBeenCalledWith('conversation:c1');
+    expect(leave).toHaveBeenCalledWith(`conversation:${C1}`);
   });
 
   describe('mark_read', () => {
-    const receipt = { conversationId: 'c1', messageId: 'm1', readerId: 'u1' };
+    const receipt = { conversationId: C1, messageId: 'm1', readerId: 'u1' };
 
     it('sends message_read to the sender and the conversation room, without leaking senderId', async () => {
       chatService.markAsRead.mockResolvedValue({ ...receipt, senderId: 'u2' });
@@ -559,7 +561,7 @@ describe('ChatGateway safety enforcement', () => {
       expect(chatService.markAsRead).toHaveBeenCalledWith('u1', 'm1');
       // one emit to both rooms: a socket in both gets it once
       expect(server.to).toHaveBeenCalledTimes(1);
-      expect(server.to).toHaveBeenCalledWith(['user:u2', 'conversation:c1']);
+      expect(server.to).toHaveBeenCalledWith(['user:u2', `conversation:${C1}`]);
       expect(emitToRoom).toHaveBeenCalledTimes(1);
       expect(emitToRoom).toHaveBeenCalledWith(WS_EVENTS.MESSAGE_READ, receipt);
     });
@@ -763,15 +765,15 @@ describe('ChatGateway safety enforcement', () => {
       chatService.sendMessage.mockResolvedValue({ id: 'm1' });
       localRoom.fetchSockets.mockResolvedValue([{ data: { userId: 'u1', foreground: true } }]);
 
-      await gateway.handleSendMessage(client, { conversationId: 'c1', content: 'hi' } as any);
+      await gateway.handleSendMessage(client, { conversationId: C1, content: 'hi' } as any);
       await flush();
       expect(notifications.notifyNewMessage).not.toHaveBeenCalled(); // still waiting
       jest.advanceTimersByTime(FETCH_SOCKETS_TIMEOUT_MS);
       await flush();
 
-      expect(server.local.in).toHaveBeenCalledWith('conversation:c1');
+      expect(server.local.in).toHaveBeenCalledWith(`conversation:${C1}`);
       expect(notifications.notifyNewMessage).toHaveBeenCalledWith({
-        conversationId: 'c1',
+        conversationId: C1,
         senderId: 'u1',
         presentUserIds: ['u1'],
       });
@@ -821,11 +823,11 @@ describe('ChatGateway safety enforcement', () => {
   });
   describe('emitDatePlanUpdated (T-071)', () => {
     it('sends date_plan_updated to the conversation room and both users', () => {
-      const payload = { conversationId: 'c1', plan: { id: 'p1' } as never };
+      const payload = { conversationId: C1, plan: { id: 'p1' } as never };
 
       gateway.emitDatePlanUpdated(payload, ['u1', 'u2']);
 
-      expect(server.to).toHaveBeenCalledWith(['conversation:c1', 'user:u1', 'user:u2']);
+      expect(server.to).toHaveBeenCalledWith([`conversation:${C1}`, 'user:u1', 'user:u2']);
       expect(emitToRoom).toHaveBeenCalledWith('date_plan_updated', payload);
     });
 
@@ -834,7 +836,7 @@ describe('ChatGateway safety enforcement', () => {
         throw new Error('adapter down');
       });
       expect(() =>
-        gateway.emitDatePlanUpdated({ conversationId: 'c1', plan: {} as never }, ['u1'])
+        gateway.emitDatePlanUpdated({ conversationId: C1, plan: {} as never }, ['u1'])
       ).not.toThrow();
     });
   });

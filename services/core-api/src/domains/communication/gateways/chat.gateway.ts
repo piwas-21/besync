@@ -16,10 +16,11 @@ import {
   OnGatewayInit,
   ConnectedSocket,
   MessageBody,
-  WsException,
 } from '@nestjs/websockets';
 import { Server, Socket } from 'socket.io';
-import { Logger, UseFilters, ValidationPipe } from '@nestjs/common';
+import { Logger, UseFilters } from '@nestjs/common';
+import { plainToInstance } from 'class-transformer';
+import { validate } from 'class-validator';
 import { SentryWsExceptionFilter } from '../../../common/monitoring/ws-exception-filter';
 import { JwtService } from '@nestjs/jwt';
 import { ChatService, CONVERSATION_UNAVAILABLE } from '../services/chat.service';
@@ -44,20 +45,27 @@ import {
   DatePlanUpdatedPayload,
 } from '../dto';
 
+export const VALIDATION_FAILED = 'VALIDATION_FAILED';
+
 /**
- * The global HTTP ValidationPipe does not reach gateways: this validates the `send_message`
- * payload (length, types, voice fields) before the handler runs.
+ * The global HTTP ValidationPipe does not reach gateways, and a pipe that throws before the
+ * handler would leave the client's ack unanswered. So `send_message` is validated inside the
+ * handler: unknown properties are stripped, a bad payload yields an error message or null.
  */
-export const SEND_MESSAGE_PIPE = new ValidationPipe({
-  whitelist: true,
-  transform: true,
-  exceptionFactory: (errors) =>
-    new WsException({
-      message:
-        errors.flatMap((e) => Object.values(e.constraints ?? {})).join('; ') || 'Invalid message',
-      code: 'VALIDATION_FAILED',
-    }),
-});
+export async function parseSendMessage(
+  data: unknown
+): Promise<{ dto: SendMessageDto } | { error: string }> {
+  if (typeof data !== 'object' || data === null || Array.isArray(data)) {
+    return { error: 'Invalid message' };
+  }
+  const dto = plainToInstance(SendMessageDto, data);
+  const errors = await validate(dto, { whitelist: true });
+  if (errors.length > 0) {
+    const message = errors.flatMap((e) => Object.values(e.constraints ?? {})).join('; ');
+    return { error: message || 'Invalid message' };
+  }
+  return { dto };
+}
 
 /** Message of a caught value, when it has one (caught values are `unknown`). */
 function messageOf(error: unknown): string | undefined {
@@ -323,12 +331,25 @@ export class ChatGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
   @SubscribeMessage(WS_EVENTS.SEND_MESSAGE)
   async handleSendMessage(
     @ConnectedSocket() client: AuthenticatedSocket,
-    @MessageBody(SEND_MESSAGE_PIPE) data: SendMessageDto
+    @MessageBody() payload: unknown
   ) {
     const userId = client.userId;
     if (!userId) {
       return { error: 'Not authenticated' };
     }
+
+    const parsed = await parseSendMessage(payload);
+    if ('error' in parsed) {
+      const conversationId = (payload as { conversationId?: unknown } | null)?.conversationId;
+      client.emit(WS_EVENTS.ERROR, {
+        message: parsed.error,
+        code: VALIDATION_FAILED,
+        event: WS_EVENTS.SEND_MESSAGE,
+        conversationId: typeof conversationId === 'string' ? conversationId : undefined,
+      });
+      return { error: parsed.error, code: VALIDATION_FAILED };
+    }
+    const data = parsed.dto;
 
     try {
       // Persist message via service
