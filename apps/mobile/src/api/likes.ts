@@ -1,11 +1,13 @@
 /**
- * Received-likes API client (T-119).
- * Maps to backend: GET /discovery/likes/received/summary (any user: count and what was liked,
- * never who) and GET /discovery/likes/received (Premium: the people, with public details embedded).
+ * Received-likes API client (T-119, T-221).
+ * Maps to backend: GET /discovery/likes/received/summary (any user: count and what was liked),
+ * GET /discovery/likes/received/next (any user: the next like, one at a time, with the person, the
+ * liked item and the comment), POST .../:id/like-back and .../:id/dismiss (any user), and
+ * GET /discovery/likes/received (Premium: the whole list at once).
  */
 
 import apiClient from './client';
-import type { LikeListTarget } from './discover';
+import type { LikeListTarget, LikeResponse } from './discover';
 
 /** Public details of the person who liked you, embedded in the Premium list (no profile call). */
 export interface Liker {
@@ -43,6 +45,13 @@ export interface LikesSummary {
   truncated?: boolean;
 }
 
+/** The next like for the one-at-a-time view. `like` is null when nobody is waiting. */
+export interface NextLike {
+  like: ReceivedLike | null;
+  /** Everybody waiting, including `like`. */
+  count: number;
+}
+
 export const likesApi = {
   getSummary: async (): Promise<LikesSummary> => {
     const response = await apiClient.get<LikesSummary>('/discovery/likes/received/summary');
@@ -55,7 +64,21 @@ export const likesApi = {
     return response.data.likes;
   },
 
-  /** Premium only: "Not for me". Always 204; the server then leaves that like out of the count. */
+  /** Any user: the next like (comments first, then newest), or `{ like: null }`. */
+  getNext: async (): Promise<NextLike> => {
+    const response = await apiClient.get<NextLike>('/discovery/likes/received/next');
+    return response.data;
+  },
+
+  /** Like back a received like. Spends no daily like; a match comes back as `isMatch`. */
+  likeBack: async (likeId: string): Promise<LikeResponse> => {
+    const response = await apiClient.post<LikeResponse>(
+      `/discovery/likes/received/${encodeURIComponent(likeId)}/like-back`,
+    );
+    return response.data;
+  },
+
+  /** "Not for me". Always 204; the server then leaves that like out of the count and the stream. */
   dismiss: async (likeId: string): Promise<void> => {
     await apiClient.post(`/discovery/likes/received/${encodeURIComponent(likeId)}/dismiss`);
   },

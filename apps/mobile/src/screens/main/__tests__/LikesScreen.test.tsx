@@ -39,7 +39,7 @@ jest.mock('@react-navigation/native', () => {
 const mockGetSummary = jest.fn();
 const mockGetReceived = jest.fn();
 const mockLike = jest.fn();
-const mockPass = jest.fn();
+const mockGetNext = jest.fn();
 const mockDismiss = jest.fn();
 const mockGetProfile = jest.fn();
 const mockGetMyProfile = jest.fn();
@@ -48,12 +48,8 @@ jest.mock('../../../api/likes', () => ({
     getSummary: (...a: unknown[]) => mockGetSummary(...a),
     getReceived: (...a: unknown[]) => mockGetReceived(...a),
     dismiss: (...a: unknown[]) => mockDismiss(...a),
-  },
-}));
-jest.mock('../../../api/discover', () => ({
-  discoveryApi: {
-    like: (...a: unknown[]) => mockLike(...a),
-    pass: (...a: unknown[]) => mockPass(...a),
+    likeBack: (...a: unknown[]) => mockLike(...a),
+    getNext: (...a: unknown[]) => mockGetNext(...a),
   },
 }));
 jest.mock('../../../api/profile', () => ({
@@ -102,15 +98,6 @@ const PREMIUM_SUMMARY = {
   identityVisible: true,
   items: [{ target: { type: 'photo', id: 'my-photo-2' } }, { target: { type: 'prompt', id: 'my-pp-1' } }],
 };
-const FREE_SUMMARY = {
-  count: 3,
-  identityVisible: false,
-  items: [
-    { target: { type: 'photo', id: 'my-photo-2' } },
-    { target: { type: 'prompt', id: 'my-pp-1' } },
-    { target: null },
-  ],
-};
 const ME = {
   id: 'me',
   photos: [{ id: 'my-photo-2', url: 'https://cdn/me-2.jpg', isPrimary: false }],
@@ -153,8 +140,8 @@ describe('LikesScreen with a pass', () => {
     mockDismiss.mockImplementation(async (likeId: string) => {
       live = live.filter((l) => l.id !== likeId);
     });
-    mockLike.mockImplementation(async (userId: string) => {
-      live = live.filter((l) => l.fromUserId !== userId);
+    mockLike.mockImplementation(async (likeId: string) => {
+      live = live.filter((l) => l.id !== likeId);
       return { success: true, isMatch: true, matchId: 'm1' };
     });
     mockGetMyProfile.mockResolvedValue(ME);
@@ -186,7 +173,7 @@ describe('LikesScreen with a pass', () => {
     await act(async () => {
       fireEvent.press(screen.getByRole('button', { name: 'Like Sam back' }));
     });
-    expect(mockLike).toHaveBeenCalledWith('sam');
+    expect(mockLike).toHaveBeenCalledWith('l1');
     expect(screen.getByText('You and Sam matched. Say hello in Chats.')).toBeTruthy();
     expect(mockNavigate).toHaveBeenCalledWith('Main', { screen: 'Chat' });
     expect(jest.requireMock('expo-haptics').notificationAsync).toHaveBeenCalledWith('success');
@@ -259,18 +246,27 @@ describe('LikesScreen with a pass', () => {
       fireEvent.press(screen.getByRole('button', { name: 'Not for me: Noor' }));
     });
     expect(mockDismiss).toHaveBeenCalledWith('l2');
-    expect(mockPass).not.toHaveBeenCalled();
     expect(screen.queryByText('Noor, 31')).toBeNull();
     expect(screen.getByText('Sam, 31')).toBeTruthy();
     expect(screen.getByTestId('badge-probe')).toHaveTextContent('1');
   });
 
-  it('falls back to the free view when the list answers 403 PREMIUM_REQUIRED', async () => {
+  it('falls back to the one-at-a-time view when the list answers 403 PREMIUM_REQUIRED', async () => {
     mockGetReceived.mockRejectedValue(apiError(403, { code: 'PREMIUM_REQUIRED' }));
+    mockGetNext.mockResolvedValue({ like: LIKES[0], count: 2 });
     await renderScreen();
     expect(screen.getByText('2 people liked you')).toBeTruthy();
-    expect(screen.getByText('A pass shows who liked you.')).toBeTruthy();
-    expect(screen.queryByTestId('liker-photo')).toBeNull();
+    expect(screen.getByTestId('like-focus')).toBeTruthy();
+  });
+
+  it('keeps the full list for Premium: no one-at-a-time view, no stream call, no Premium link, no blur', async () => {
+    await renderScreen();
+    await screen.findByText('Sam, 31');
+    expect(mockGetNext).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('like-focus')).toBeNull();
+    expect(screen.queryByText('See them all at once with Premium')).toBeNull();
+    expect(screen.queryByTestId('likes-counter')).toBeNull();
+    expect(screen.getAllByTestId('liker-photo')).toHaveLength(2);
   });
 
   it('shows an empty state when nobody liked you yet', async () => {
@@ -284,81 +280,215 @@ describe('LikesScreen with a pass', () => {
   });
 });
 
-describe('LikesScreen without a pass', () => {
+const FREE_SUMMARY = { count: 3, identityVisible: false, items: [{ target: null }, { target: null }, { target: null }] };
+
+describe('LikesScreen without a pass: one at a time (T-221)', () => {
+  /** A stateful stream: the first entry is "next"; like back and pass remove it. */
+  let queue: typeof LIKES = [];
+  const stream = () => ({ like: queue[0] ?? null, count: queue.length });
+
   beforeEach(() => {
     jest.clearAllMocks();
     setLocaleForTests('en');
-    mockGetSummary.mockResolvedValue(FREE_SUMMARY);
+    queue = [...LIKES, { ...LIKES[1]!, id: 'l3', fromUserId: 'jo', liker: liker('jo', 'Jo'), note: null }];
+    mockGetSummary.mockImplementation(async () => ({ ...FREE_SUMMARY, count: queue.length }));
+    mockGetNext.mockImplementation(async () => stream());
     mockGetMyProfile.mockResolvedValue(ME);
+    mockDismiss.mockImplementation(async (likeId: string) => {
+      queue = queue.filter((l) => l.id !== likeId);
+    });
+    mockLike.mockImplementation(async (likeId: string) => {
+      queue = queue.filter((l) => l.id !== likeId);
+      return { success: true, isMatch: true, matchId: 'm1' };
+    });
   });
   afterEach(() => setLocaleForTests(null));
 
-  it('shows the count and what was liked, never who, and does not load the list', async () => {
+  it('shows the first person unblurred with the liked photo header, my photo and the comment', async () => {
     await renderScreen();
-    expect(screen.getByText('3 people liked you')).toBeTruthy();
-    expect(screen.getByText('Liked your photo')).toBeTruthy();
-    expect(screen.getByText('Liked your answer to "My Sunday"')).toBeTruthy();
-    expect(screen.getByText('Liked your profile')).toBeTruthy();
-    // My own photo is the thumbnail; nobody else's face or placeholder is drawn.
-    expect(screen.getByTestId('likes-teaser-thumb-0')).toBeTruthy();
-    expect(screen.queryByTestId('liker-photo')).toBeNull();
-    expect(screen.queryByRole('button', { name: /Like .* back/ })).toBeNull();
+    expect(await screen.findByText('Sam, 31')).toBeTruthy();
+    expect(screen.getByTestId('liker-photo')).toBeTruthy();
+    expect(screen.getByTestId('liked-header')).toHaveTextContent('Liked your photo');
+    expect(screen.getByTestId('liked-photo')).toBeTruthy();
+    expect(screen.getByText('"That hike looks amazing"')).toBeTruthy();
+    expect(screen.getByText('Verified')).toBeTruthy();
+    // exactly one person at a time, and never the whole list
+    expect(screen.queryByText('Noor, 31')).toBeNull();
     expect(mockGetReceived).not.toHaveBeenCalled();
     expect(mockGetProfile).not.toHaveBeenCalled();
   });
 
-  it('says "Showing the latest 3" when the server capped the list, and not otherwise (T-197)', async () => {
-    mockGetSummary.mockResolvedValue({ ...FREE_SUMMARY, count: 130, truncated: true });
+  it('shows a prompt like with the question and my answer', async () => {
+    queue = [LIKES[1]!];
     await renderScreen();
-    expect(screen.getByTestId('likes-truncated')).toHaveTextContent('Showing the latest 3');
-    expect(screen.getByText('130 people liked you')).toBeTruthy();
+    expect(await screen.findByText('Noor, 31')).toBeTruthy();
+    expect(screen.getByTestId('liked-header')).toHaveTextContent('Liked your prompt');
+    expect(screen.getByText('My Sunday')).toBeTruthy();
+    expect(screen.getByText('Canal walks')).toBeTruthy();
+    expect(screen.queryByTestId('like-comment')).toBeNull();
   });
 
-  it('shows no "latest" line without the flag (older server) or when it is false', async () => {
+  it('shows the counter and the one quiet Premium link in the header row', async () => {
     await renderScreen();
-    expect(screen.queryByTestId('likes-truncated')).toBeNull();
+    await screen.findByText('Sam, 31');
+    expect(screen.getByTestId('likes-counter')).toHaveTextContent('3 people liked you');
+    fireEvent.press(screen.getByRole('button', { name: 'See them all at once with Premium' }));
+    expect(mockNavigate).toHaveBeenCalledWith('Premium');
+    expect(screen.getAllByText(/premium/i)).toHaveLength(1);
   });
 
   it('uses the singular for one like', async () => {
-    mockGetSummary.mockResolvedValue({ count: 1, identityVisible: false, items: [{ target: null }] });
+    queue = [LIKES[0]!];
     await renderScreen();
-    expect(screen.getByText('1 person liked you')).toBeTruthy();
+    await screen.findByText('Sam, 31');
+    expect(screen.getByTestId('likes-counter')).toHaveTextContent('1 person liked you');
   });
 
-  it('has one plain pass line with a link to Premium', async () => {
+  it('opens the profile from the photo', async () => {
     await renderScreen();
-    expect(screen.getByText('A pass shows who liked you.')).toBeTruthy();
-    fireEvent.press(screen.getByRole('button', { name: 'See passes' }));
-    expect(mockNavigate).toHaveBeenCalledWith('Premium');
+    fireEvent.press(await screen.findByRole('button', { name: "View Sam's profile" }));
+    expect(mockNavigate).toHaveBeenCalledWith('PublicProfile', { userId: 'sam' });
   });
 
-  it('the empty state (no likes) has no Premium text or link', async () => {
-    mockGetSummary.mockResolvedValue({ count: 0, identityVisible: false, items: [] });
+  it('"Not for me" dismisses the like, moves to the next person and counts down', async () => {
     await renderScreen();
-    expect(screen.getByText('No new likes right now')).toBeTruthy();
+    await screen.findByText('Sam, 31');
+    expect(screen.getByTestId('badge-probe')).toHaveTextContent('3');
+    await act(async () => {
+      fireEvent.press(screen.getByRole('button', { name: 'Not for me: Sam' }));
+    });
+    expect(mockDismiss).toHaveBeenCalledWith('l1');
+    expect(mockLike).not.toHaveBeenCalled();
+    expect(await screen.findByText('Noor, 31')).toBeTruthy();
+    expect(screen.queryByText('Sam, 31')).toBeNull();
+    expect(screen.getByTestId('likes-counter')).toHaveTextContent('2 people liked you');
+    expect(screen.getByTestId('badge-probe')).toHaveTextContent('2');
+  });
+
+  it('a failed pass keeps the person and says so', async () => {
+    mockDismiss.mockRejectedValue(apiError(500));
+    await renderScreen();
+    await screen.findByText('Sam, 31');
+    await act(async () => {
+      fireEvent.press(screen.getByRole('button', { name: 'Not for me: Sam' }));
+    });
+    expect(screen.getByText('Could not hide this person. Please try again.')).toBeTruthy();
+    expect(screen.getByText('Sam, 31')).toBeTruthy();
+  });
+
+  it('Like back on a match: success haptic, toast, Chat tab, and the next person appears', async () => {
+    await renderScreen();
+    await screen.findByText('Sam, 31');
+    await act(async () => {
+      fireEvent.press(screen.getByRole('button', { name: 'Like Sam back' }));
+    });
+    expect(mockLike).toHaveBeenCalledWith('l1');
+    expect(jest.requireMock('expo-haptics').notificationAsync).toHaveBeenCalledWith('success');
+    expect(screen.getByText('You and Sam matched. Say hello in Chats.')).toBeTruthy();
+    expect(mockNavigate).toHaveBeenCalledWith('Main', { screen: 'Chat' });
+    expect(await screen.findByText('Noor, 31')).toBeTruthy();
+  });
+
+  it('a like back that is not a match says "Like sent." and moves on', async () => {
+    mockLike.mockImplementation(async (likeId: string) => {
+      queue = queue.filter((l) => l.id !== likeId);
+      return { success: true, isMatch: false };
+    });
+    await renderScreen();
+    await screen.findByText('Sam, 31');
+    await act(async () => {
+      fireEvent.press(screen.getByRole('button', { name: 'Like Sam back' }));
+    });
+    expect(screen.getByText('Like sent.')).toBeTruthy();
+    expect(jest.requireMock('expo-haptics').notificationAsync).not.toHaveBeenCalled();
+    expect(await screen.findByText('Noor, 31')).toBeTruthy();
+  });
+
+  it('opens the your-turn limit sheet on 409 YOUR_TURN_LIMIT and keeps the person (T-073)', async () => {
+    mockLike.mockRejectedValue(apiError(409, { code: 'YOUR_TURN_LIMIT', yourTurnCount: 6, cap: 6 }));
+    await renderScreen();
+    await screen.findByText('Sam, 31');
+    await act(async () => {
+      fireEvent.press(screen.getByRole('button', { name: 'Like Sam back' }));
+    });
+    expect(screen.getByTestId('your-turn-limit-sheet')).toBeTruthy();
+    expect(screen.getByText('6 of 6 chats are waiting for your reply')).toBeTruthy();
+    expect(screen.getByText('Sam, 31')).toBeTruthy();
+  });
+
+  it('a failed like back keeps the person on screen', async () => {
+    mockLike.mockRejectedValue(apiError(500));
+    await renderScreen();
+    await screen.findByText('Sam, 31');
+    await act(async () => {
+      fireEvent.press(screen.getByRole('button', { name: 'Like Sam back' }));
+    });
+    expect(screen.getByText('Could not send your like. Please try again.')).toBeTruthy();
+    expect(screen.getByText('Sam, 31')).toBeTruthy();
+  });
+
+  it('when the like is gone (404) it says so and moves on', async () => {
+    mockLike.mockImplementation(async (likeId: string) => {
+      queue = queue.filter((l) => l.id !== likeId);
+      throw apiError(404);
+    });
+    await renderScreen();
+    await screen.findByText('Sam, 31');
+    await act(async () => {
+      fireEvent.press(screen.getByRole('button', { name: 'Like Sam back' }));
+    });
+    expect(screen.getByText('This person is no longer available.')).toBeTruthy();
+    expect(await screen.findByText('Noor, 31')).toBeTruthy();
+  });
+
+  it('ends calmly after the last person: illustration, one sentence, one way forward, no upsell', async () => {
+    queue = [LIKES[0]!];
+    await renderScreen();
+    await screen.findByText('Sam, 31');
+    await act(async () => {
+      fireEvent.press(screen.getByRole('button', { name: 'Not for me: Sam' }));
+    });
+    expect(await screen.findByText("You've seen all your likes")).toBeTruthy();
     expect(screen.getByTestId('illustration', { hidden: true })).toBeTruthy();
+    expect(screen.queryByText(/premium/i)).toBeNull();
+    expect(screen.queryByRole('button', { name: /Like .* back/ })).toBeNull();
     fireEvent.press(screen.getByRole('button', { name: 'Go to Discover' }));
     expect(mockNavigate).toHaveBeenCalledWith('Main', { screen: 'Discover' });
-    expect(screen.queryByText(/pass/i)).toBeNull();
-    expect(screen.queryByRole('button', { name: 'See passes' })).toBeNull();
+  });
+
+  it('the empty state (no likes at all) has no Premium text or link', async () => {
+    queue = [];
+    await renderScreen();
+    expect(await screen.findByText('No new likes right now')).toBeTruthy();
+    expect(screen.getByTestId('illustration', { hidden: true })).toBeTruthy();
     expect(screen.queryByText(/premium/i)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'See them all at once with Premium' })).toBeNull();
+  });
+
+  it('has no blur anywhere in the free view', async () => {
+    await renderScreen();
+    await screen.findByText('Sam, 31');
+    expect(screen.queryByTestId(/blur/i)).toBeNull();
+    expect(JSON.stringify(screen.toJSON())).not.toMatch(/blur/i);
   });
 
   it('speaks Dutch on a Dutch device', async () => {
     setLocaleForTests('nl');
     await renderScreen();
-    expect(screen.getByText('3 mensen vonden je leuk')).toBeTruthy();
-    expect(screen.getByText('Met een pas zie je wie jou leuk vindt.')).toBeTruthy();
+    await screen.findByText('Sam, 31');
+    expect(screen.getByTestId('likes-counter')).toHaveTextContent('3 mensen vonden je leuk');
+    expect(screen.getByTestId('liked-header')).toHaveTextContent('Vond je foto leuk');
+    expect(screen.getByRole('button', { name: 'Zie ze allemaal tegelijk met Premium' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Niet voor mij: Sam' })).toBeTruthy();
   });
 
   it('offers a retry when loading fails', async () => {
-    mockGetSummary.mockRejectedValue(apiError(500));
+    mockGetNext.mockRejectedValueOnce(apiError(500));
     await renderScreen();
-    expect(screen.getByText('Could not load your likes.')).toBeTruthy();
-    mockGetSummary.mockResolvedValue(FREE_SUMMARY);
+    expect(await screen.findByText('Could not load your likes.')).toBeTruthy();
     await act(async () => {
       fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
     });
-    expect(await screen.findByText('3 people liked you')).toBeTruthy();
+    expect(await screen.findByText('Sam, 31')).toBeTruthy();
   });
 });

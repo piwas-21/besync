@@ -5,12 +5,13 @@
  * With a pass: a FlashList of the people who liked you (photo, name, what they liked, their note)
  * with "Like back" and "Not for me"; everything comes with the list, no per-person calls. A match
  * goes to the Chat tab (the like response carries no conversation id).
- * Without a pass: how many likes are live and which of my items were liked, never who
- * (see LikesTeaser).
+ * Without a pass (T-221): the same people, one at a time, unblurred, with what they liked and said
+ * (see LikeStreamView). "Like back" and "Not for me" work the same; Premium keeps the whole list at
+ * once. A match goes through the same moment in both views.
  */
 
 import React, { useCallback, useState } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { FlashList } from '@shopify/flash-list';
 import { useFocusEffect, useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
@@ -22,7 +23,7 @@ import { GenericIllustration, NoLikesIllustration } from '../../design/illustrat
 import { t } from '../../i18n';
 import { useReceivedLikes, type LikeBackOutcome } from '../../features/likes/useReceivedLikes';
 import { LikeRow } from '../../features/likes/LikeRow';
-import { LikesTeaser } from '../../features/likes/LikesTeaser';
+import { LikeStreamView, LikesSkeleton } from '../../features/likes/LikeStreamView';
 import { describeLikedWhat } from '../../features/likes/likedWhat';
 import { YourTurnLimitSheet } from '../../features/discover/YourTurnLimitSheet';
 
@@ -97,7 +98,7 @@ export const LikesScreen: React.FC = () => {
     [navigation],
   );
   const goToDiscover = useCallback(() => navigation.navigate('Main', { screen: 'Discover' }), [navigation]);
-  const seePasses = useCallback(() => navigation.navigate('Premium'), [navigation]);
+  const seePremium = useCallback(() => navigation.navigate('Premium'), [navigation]);
 
   const renderItem = ({ item }: { item: ReceivedLike }) => (
     <LikeRow
@@ -111,13 +112,7 @@ export const LikesScreen: React.FC = () => {
   );
 
   const body = () => {
-    if (status === 'loading') {
-      return (
-        <View style={styles.center}>
-          <ActivityIndicator size="large" color={colors.primary} accessibilityLabel={t('likes.loading')} />
-        </View>
-      );
-    }
+    if (status === 'loading') return <LikesSkeleton />;
     if (status === 'error') {
       return (
         <View style={styles.center}>
@@ -131,13 +126,12 @@ export const LikesScreen: React.FC = () => {
     }
     if (status === 'free') {
       return (
-        <LikesTeaser
-          count={summary?.count ?? 0}
-          items={summary?.items ?? []}
+        <LikeStreamView
           myProfile={myProfile}
-          truncated={summary?.truncated === true}
-          onSeePasses={seePasses}
+          onOutcome={showOutcome}
+          onOpenProfile={openProfile}
           onGoDiscover={goToDiscover}
+          onSeePremium={seePremium}
         />
       );
     }

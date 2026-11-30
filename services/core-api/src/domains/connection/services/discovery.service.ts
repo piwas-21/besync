@@ -36,6 +36,7 @@ import {
   lockUserLikes,
   remainingPicks as picksLeft,
   todaysLikedUserIds,
+  todaysPickedUserIds,
 } from './daily-likes';
 import { startOfUserDay } from '../../../common/time/user-day';
 import type { LikeTargetType } from '../dto/discovery.dto';
@@ -72,6 +73,11 @@ export interface LikeContent {
   targetId?: string;
   note?: string;
   privateNote?: string;
+}
+
+/** `isResponse`: sent from the Likes tab as a reply; spends no daily pick (T-221). */
+export interface LikeOptions {
+  isResponse?: boolean;
 }
 
 export interface LikeResult {
@@ -120,16 +126,18 @@ export class DiscoveryService {
     const dayStart = await loadUserDayStart(this.prisma, userId);
 
     // Get IDs to exclude: self, blocked, reported, already liked
-    const [blockedIds, reportedIds, likedIds, viewerPosition, dealbreakers] = await Promise.all([
-      this.getBlockedUserIds(userId),
-      this.getReportedUserIds(userId),
-      todaysLikedUserIds(this.prisma, userId, dayStart),
-      this.prisma.profile.findUnique({
-        where: { userId },
-        select: { latitude: true, longitude: true },
-      }),
-      vaultMayApply(query) ? readVaultDealbreakers(this.vault, userId, this.logger) : null,
-    ]);
+    const [blockedIds, reportedIds, likedIds, pickedIds, viewerPosition, dealbreakers] =
+      await Promise.all([
+        this.getBlockedUserIds(userId),
+        this.getReportedUserIds(userId),
+        todaysLikedUserIds(this.prisma, userId, dayStart),
+        todaysPickedUserIds(this.prisma, userId, dayStart),
+        this.prisma.profile.findUnique({
+          where: { userId },
+          select: { latitude: true, longitude: true },
+        }),
+        vaultMayApply(query) ? readVaultDealbreakers(this.vault, userId, this.logger) : null,
+      ]);
 
     const resolved = resolveFeedFilters(query, dealbreakers, viewerPosition);
     const filterWhere = buildFilterWhere(resolved, viewerPosition);
@@ -185,7 +193,7 @@ export class DiscoveryService {
       .slice(0, DISCOVERY_PAGE_SIZE)
       .map((m) => m.profile);
 
-    const remainingPicks = picksLeft(dailyLimit, likedIds.length);
+    const remainingPicks = picksLeft(dailyLimit, pickedIds.length);
 
     this.logger.log(
       `Discovery feed for ${userId}: ${discoveryProfiles.length} profiles, ${remainingPicks}/${dailyLimit} picks remaining`
@@ -206,7 +214,8 @@ export class DiscoveryService {
     rawFromUserId: string,
     rawToUserId: string,
     content: LikeContent = {},
-    isPremium: boolean = false
+    isPremium: boolean = false,
+    options: LikeOptions = {}
   ): Promise<LikeResult> {
     // UUIDs are case-insensitive in Postgres: "ABC-..." and "abc-..." are the same
     // user. Compare and key everything on the lowercase form so the self check (and
@@ -279,8 +288,21 @@ export class DiscoveryService {
     // own subscription check (JWT strategy), never a request field.
     const ownLike = await this.prisma.$transaction(async (tx) => {
       await lockUserLikes(tx, fromUserId);
-      const likedToday = await todaysLikedUserIds(tx, fromUserId, dayStart);
-      assertWithinDailyLikes(likedToday, toUserId, dailyLimit);
+      // A reply spends no pick only while the like it answers is still live; checked here,
+      // in the same transaction as the write, so an expired like never leaves a free pick.
+      const isResponse =
+        options.isResponse === true &&
+        (await tx.like.findFirst({
+          where: {
+            fromUserId: toUserId,
+            toUserId: fromUserId,
+            dismissedAt: null,
+            expiresAt: { gt: new Date() },
+          },
+          select: { id: true },
+        })) !== null;
+      const likedToday = await todaysPickedUserIds(tx, fromUserId, dayStart);
+      if (!isResponse) assertWithinDailyLikes(likedToday, toUserId, dailyLimit);
 
       return tx.like.upsert({
         where: {
@@ -290,12 +312,13 @@ export class DiscoveryService {
           },
         },
         // dismissedAt: null - a fresh like from the same sender is a new like (T-119)
-        update: { expiresAt, dismissedAt: null, ...contentFields },
+        update: { expiresAt, dismissedAt: null, ...contentFields, isResponse },
         create: {
           fromUserId,
           toUserId,
           expiresAt,
           ...contentFields,
+          isResponse,
         },
       });
     });

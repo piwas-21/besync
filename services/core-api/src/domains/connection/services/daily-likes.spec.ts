@@ -9,6 +9,7 @@ import {
   lockUserLikes,
   remainingPicks,
   todaysLikedUserIds,
+  todaysPickedUserIds,
 } from './daily-likes';
 
 describe('daily-likes', () => {
@@ -54,7 +55,19 @@ describe('daily-likes', () => {
     });
   });
 
-  it('todaysLikedUserIds selects the sender and the day start only', async () => {
+  it('todaysPickedUserIds leaves replies out; todaysLikedUserIds keeps them (T-221)', async () => {
+    const findMany = jest.fn().mockResolvedValue([{ toUserId: 'a' }]);
+    const start = new Date('2026-11-30T00:00:00Z');
+
+    await todaysPickedUserIds({ like: { findMany } } as never, 'me', start);
+
+    expect(findMany).toHaveBeenCalledWith({
+      where: { fromUserId: 'me', createdAt: { gte: start }, isResponse: false },
+      select: { toUserId: true },
+    });
+  });
+
+  it('todaysLikedUserIds selects the target and the day start only', async () => {
     const findMany = jest.fn().mockResolvedValue([{ toUserId: 'a' }, { toUserId: 'b' }]);
     const start = new Date('2026-11-30T00:00:00Z');
 

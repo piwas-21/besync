@@ -6,18 +6,27 @@ import 'reflect-metadata';
 import {
   LikesController,
   LIKES_DISMISS_RATE_LIMIT,
+  LIKES_LIKE_BACK_RATE_LIMIT,
   LIKES_LIST_RATE_LIMIT,
+  LIKES_NEXT_RATE_LIMIT,
   LIKES_SUMMARY_RATE_LIMIT,
 } from './likes.controller';
 
-const mockService = { getSummary: jest.fn(), getList: jest.fn(), dismiss: jest.fn() };
+const mockService = {
+  getSummary: jest.fn(),
+  getList: jest.fn(),
+  dismiss: jest.fn(),
+  getNext: jest.fn(),
+  likeBack: jest.fn(),
+};
+const mockYourTurn = { assertBelowCap: jest.fn() };
 
 describe('LikesController', () => {
   let controller: LikesController;
 
   beforeEach(() => {
     jest.clearAllMocks();
-    controller = new LikesController(mockService as never);
+    controller = new LikesController(mockService as never, mockYourTurn as never);
   });
 
   it('A1: summary passes the premium flag through (false when absent)', async () => {
@@ -47,14 +56,51 @@ describe('LikesController', () => {
     expect(mockService.getList).toHaveBeenCalledWith('u1');
   });
 
-  it('dismiss: 403 PREMIUM_REQUIRED for free callers, nothing written', async () => {
-    await expect(
-      controller.dismiss({ user: { sub: 'u' } } as never, 'like-1')
-    ).rejects.toMatchObject({ response: { code: 'PREMIUM_REQUIRED' } });
-    expect(mockService.dismiss).not.toHaveBeenCalled();
+  it('T-221 dismiss: free callers can pass on a like', async () => {
+    mockService.dismiss.mockResolvedValue(undefined);
+
+    await controller.dismiss({ user: { sub: 'u' } } as never, 'like-1');
+
+    expect(mockService.dismiss).toHaveBeenCalledWith('u', 'like-1');
   });
 
-  it('dismiss: Premium dismisses and gets no body (204)', async () => {
+  it('T-221 next: free callers get the next like (no Premium check)', async () => {
+    mockService.getNext.mockResolvedValue({ like: null, count: 0 });
+
+    const result = await controller.next({ user: { sub: 'u' } } as never);
+
+    expect(result).toEqual({ like: null, count: 0 });
+    expect(mockService.getNext).toHaveBeenCalledWith('u');
+    expect(Reflect.getMetadata('user-rate-limit', LikesController.prototype.next)).toBe(
+      LIKES_NEXT_RATE_LIMIT
+    );
+  });
+
+  it('T-221 like-back: refuses at the Your Turn cap and likes nothing', async () => {
+    mockYourTurn.assertBelowCap.mockRejectedValueOnce(new Error('YOUR_TURN_LIMIT'));
+
+    await expect(controller.likeBack({ user: { sub: 'u' } } as never, 'like-1')).rejects.toThrow(
+      'YOUR_TURN_LIMIT'
+    );
+
+    expect(mockYourTurn.assertBelowCap).toHaveBeenCalledWith('u');
+    expect(mockService.likeBack).not.toHaveBeenCalled();
+  });
+
+  it('T-221 like-back: free callers can like back; the Premium flag is passed on', async () => {
+    mockService.likeBack.mockResolvedValue({ success: true, isMatch: true });
+
+    await controller.likeBack({ user: { sub: 'u' } } as never, 'like-1');
+    await controller.likeBack({ user: { sub: 'u', isPremium: true } } as never, 'like-2');
+
+    expect(mockService.likeBack).toHaveBeenNthCalledWith(1, 'u', 'like-1', false);
+    expect(mockService.likeBack).toHaveBeenNthCalledWith(2, 'u', 'like-2', true);
+    expect(Reflect.getMetadata('user-rate-limit', LikesController.prototype.likeBack)).toBe(
+      LIKES_LIKE_BACK_RATE_LIMIT
+    );
+  });
+
+  it('dismiss: gets no body (204)', async () => {
     mockService.dismiss.mockResolvedValue(undefined);
 
     const result = await controller.dismiss(

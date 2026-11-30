@@ -357,6 +357,11 @@ model Like {
   // T-119: the receiver dismissed this like ("Not for me"). Never shown to the liker.
   dismissedAt DateTime? @map("dismissed_at")
 
+  // T-221: set when the like was sent from the Likes tab as a reply to a received like. A reply
+  // spends no daily pick (see daily-likes.ts); it never reveals who liked whom, because only
+  // the like-back endpoint, which needs a like the caller can already see, sets it.
+  isResponse Boolean @default(false) @map("is_response")
+
   fromUser User @relation("SentLikes", fields: [fromUserId], references: [id], onDelete: Cascade)
   toUser   User @relation("ReceivedLikes", fields: [toUserId], references: [id], onDelete: Cascade)
 
