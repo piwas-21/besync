@@ -11,6 +11,8 @@ import { StoryPrompt } from './StoryPrompt';
 import { StoryTopBar } from './StoryTopBar';
 import { StoryVoice } from './StoryVoice';
 import { WhyYouTwoCard } from './WhyYouTwoCard';
+import { buildDetailsView } from '../profileDetails/display/detailsModel';
+import { AboutMeSection, InterestsSection, LocationLines, WordsSection } from '../profileDetails/display/DetailSections';
 import { buildFacts, buildStoryItems, type StoryItem, type StoryProfile } from './storyModel';
 import type { WhyReason } from './whyYouTwo';
 
@@ -42,7 +44,8 @@ const SKELETON_HEIGHT = 96;
 const ACTION_BAR_ROOM = 112;
 
 /**
- * One person as a story: photo-first hero, why you two, their words and photos, a few facts.
+ * One person as a story: photo-first hero, location lines, why you two, bio, About me chips, their
+ * words and photos, then interests / what they look for / languages, and a few facts.
  * Shared by Discover and the public profile; the like affordances and the action bar only
  * appear when the caller passes the handlers.
  */
@@ -60,6 +63,7 @@ export function ProfileStory({
   const { height } = useWindowDimensions();
   const items = useMemo(() => buildStoryItems(profile), [profile]);
   const facts = useMemo(() => buildFacts(profile), [profile]);
+  const view = useMemo(() => buildDetailsView(profile.details, profile.distanceKm), [profile]);
   const name = profile.displayName;
   const first = profile.photos[0];
 
@@ -129,6 +133,7 @@ export function ProfileStory({
           onLikePhoto={first && onLikeTarget ? photoTarget(first, t('discover.story.photoLabel', { name, position: 1 })) : undefined}
         />
         <View style={{ paddingHorizontal: screenGutter, paddingTop: space.lg }}>
+          <LocationLines lines={view.location} />
           {reasons.length > 0 ? (
             <View style={{ marginBottom: space.lg }}>
               <WhyYouTwoCard reasons={reasons} />
@@ -139,6 +144,7 @@ export function ProfileStory({
               {profile.bio}
             </Text>
           ) : null}
+          <AboutMeSection chips={view.aboutMe} />
           {items.map((item) => (
             <View key={itemKey(item)} style={{ marginBottom: space.lg }}>
               {renderItem(item)}
@@ -152,6 +158,9 @@ export function ProfileStory({
               <Skeleton height={SKELETON_HEIGHT} />
             </View>
           ) : null}
+          <InterestsSection interests={view.interests} />
+          <WordsSection title={t('detailsView.lookingFor')} words={view.lookingFor} />
+          <WordsSection title={t('detailsView.languages')} words={view.languages} />
           <FactsChips facts={facts} />
         </View>
       </ScrollView>
