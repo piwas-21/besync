@@ -760,70 +760,27 @@ describe('DiscoveryService', () => {
         });
       });
 
-      it.each(['getReceivedLikes', 'getSentLikes'] as const)(
-        '%s warns without user ids when the list hits the cap',
-        async (method) => {
-          const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
-          mockPrisma.like.findMany.mockResolvedValue(
-            Array.from({ length: 100 }, (_, i) => ({
-              id: `l${i}`,
-              fromUserId: 'user-a',
-              toUserId: 'user-a',
-              createdAt: new Date(),
-              expiresAt: new Date(),
-              targetType: null,
-              targetId: null,
-              note: null,
-              privateNote: null,
-            }))
-          );
-
-          await service[method]('user-me');
-
-          expect(warn).toHaveBeenCalledTimes(1);
-          expect(String(warn.mock.calls[0]?.[0])).toContain('limit (100)');
-          expect(String(warn.mock.calls[0]?.[0])).not.toContain('user-me');
-          warn.mockRestore();
-        }
-      );
-
-      it('received likes select target and note but never privateNote', async () => {
-        mockPrisma.like.findMany.mockResolvedValue([
-          {
-            id: 'l1',
-            fromUserId: 'user-a',
+      it('getSentLikes warns without user ids when the list hits the cap', async () => {
+        const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+        mockPrisma.like.findMany.mockResolvedValue(
+          Array.from({ length: 100 }, (_, i) => ({
+            id: `l${i}`,
+            toUserId: 'user-a',
             createdAt: new Date(),
             expiresAt: new Date(),
-            targetType: 'prompt',
-            targetId: 'p1',
-            note: 'Hi',
-          },
-        ]);
+            targetType: null,
+            targetId: null,
+            note: null,
+            privateNote: null,
+          }))
+        );
 
-        const result = await service.getReceivedLikes('user-me');
+        await service.getSentLikes('user-me');
 
-        const select = mockPrisma.like.findMany.mock.calls[0][0].select;
-        expect(select).toMatchObject({ targetType: true, targetId: true, note: true });
-        expect(select).not.toHaveProperty('privateNote');
-        expect(result.likes[0]).toMatchObject({ target: { type: 'prompt', id: 'p1' }, note: 'Hi' });
-        expect(JSON.stringify(result)).not.toContain('privateNote');
-      });
-
-      it('leaves a paused liker out of received likes without deleting anything (T-075)', async () => {
-        mockPrisma.block.findMany.mockResolvedValue([]);
-        mockPrisma.like.findMany.mockResolvedValue([]);
-
-        await service.getReceivedLikes('user-me');
-        await service.getReceivedLikes('user-me'); // after the liker resumed: same filter
-
-        for (const call of mockPrisma.like.findMany.mock.calls) {
-          expect(call[0].where.fromUser).toEqual({
-            accountStatus: 'ACTIVE',
-            deletedAt: null,
-            profilePausedAt: null,
-          });
-        }
-        expect(mockPrisma.like.upsert).not.toHaveBeenCalled();
+        expect(warn).toHaveBeenCalledTimes(1);
+        expect(String(warn.mock.calls[0]?.[0])).toContain('limit (100)');
+        expect(String(warn.mock.calls[0]?.[0])).not.toContain('user-me');
+        warn.mockRestore();
       });
 
       it('leaves paused recipients out of sent likes (T-075)', async () => {

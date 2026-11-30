@@ -21,7 +21,6 @@ import {
   UseGuards,
   Request,
   HttpStatus,
-  ForbiddenException,
   HttpCode,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
@@ -111,24 +110,6 @@ export class DiscoveryController {
       note: dto.note,
       privateNote: dto.privateNote,
     });
-  }
-
-  /**
-   * Likes the user received (Premium "who liked you"). Carries target and note, never
-   * the sender's private note.
-   */
-  @Get('likes/received')
-  @ApiOperation({ summary: 'Received likes with target and note (Premium)' })
-  async receivedLikes(@Request() req: AuthenticatedRequest) {
-    if (!req.user.isPremium) {
-      throw new ForbiddenException({
-        statusCode: 403,
-        error: 'Forbidden',
-        message: 'Premium is required to see who liked you',
-        code: 'PREMIUM_REQUIRED',
-      });
-    }
-    return this.discoveryService.getReceivedLikes(req.user.sub);
   }
 
   /**
