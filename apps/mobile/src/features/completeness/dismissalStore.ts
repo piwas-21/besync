@@ -30,7 +30,7 @@ export async function saveDismissal(
   try {
     await storage.setItem(DISMISSALS_KEY, JSON.stringify(next));
   } catch {
-    // Best effort: the card is still hidden for this session.
+    // Best effort: the card is hidden for the current story only; the next card reads storage again.
   }
   return next;
 }
