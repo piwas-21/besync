@@ -80,7 +80,6 @@ export const discover = {
   'discover.today.evening': 'Spend the evening on the conversations you have.',
   'discover.today.openChats': 'Open your chats',
   'discover.today.managePremium': 'Manage Premium',
-  'discover.today.seePremium': 'See Premium',
   'discover.yourTurn.title': 'People are waiting for you',
   'discover.yourTurn.count': {
     one: '{count} of {cap} chats is waiting for your reply',

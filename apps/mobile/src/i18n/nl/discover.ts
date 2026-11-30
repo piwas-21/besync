@@ -84,7 +84,6 @@ export const discover: Translations<typeof en> = {
   'discover.today.evening': 'Besteed de avond aan de gesprekken die je hebt.',
   'discover.today.openChats': 'Open je chats',
   'discover.today.managePremium': 'Premium beheren',
-  'discover.today.seePremium': 'Bekijk Premium',
   'discover.yourTurn.title': 'Er wachten mensen op je', // NL: owner check
   'discover.yourTurn.count': {
     one: '{count} van de {cap} chats wacht op je antwoord', // NL: owner check

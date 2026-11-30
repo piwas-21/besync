@@ -226,12 +226,12 @@ describe('end of the day and states', () => {
     expect(await screen.findByText("That's today's set — new people tomorrow")).toBeTruthy();
   });
 
-  it('offers See Premium to a free user', async () => {
+  it('offers no Premium entry to a free user on Today-done (no upsell in empty states)', async () => {
     mockGetFeed.mockResolvedValue({ profiles: [], remainingPicks: 0, dailyLimit: 10 });
     render(<DiscoverDeck />);
-    fireEvent.press(await screen.findByRole('button', { name: 'See Premium' }));
-    expect(mockNavigate).toHaveBeenCalledWith('Premium');
-    expect(screen.queryByRole('button', { name: 'Manage Premium' })).toBeNull();
+    expect(await screen.findByRole('button', { name: 'Open your chats' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /premium/i })).toBeNull();
+    expect(screen.getByTestId('illustration', { hidden: true })).toBeTruthy();
   });
 
   it('shows a retry when the feed fails and loads again on press', async () => {

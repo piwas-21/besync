@@ -18,6 +18,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { ReceivedLike } from '../../api/likes';
 import type { RootStackParamList } from '../../navigation/types';
 import { EmptyState, Text, useTheme, useToast } from '../../design';
+import { GenericIllustration, NoLikesIllustration } from '../../design/illustrations';
 import { t } from '../../i18n';
 import { useReceivedLikes, type LikeBackOutcome } from '../../features/likes/useReceivedLikes';
 import { LikeRow } from '../../features/likes/LikeRow';
@@ -94,6 +95,7 @@ export const LikesScreen: React.FC = () => {
     (userId: string) => navigation.navigate('PublicProfile', { userId }),
     [navigation],
   );
+  const goToDiscover = useCallback(() => navigation.navigate('Main', { screen: 'Discover' }), [navigation]);
   const seePasses = useCallback(() => navigation.navigate('Premium'), [navigation]);
 
   const renderItem = ({ item }: { item: ReceivedLike }) => (
@@ -119,6 +121,7 @@ export const LikesScreen: React.FC = () => {
       return (
         <View style={styles.center}>
           <EmptyState
+            illustration={<GenericIllustration />}
             title={t('likes.loadFailed')}
             primaryAction={{ label: t('likes.retry'), onPress: () => void reload() }}
           />
@@ -133,6 +136,7 @@ export const LikesScreen: React.FC = () => {
           myProfile={myProfile}
           truncated={summary?.truncated === true}
           onSeePasses={seePasses}
+          onGoDiscover={goToDiscover}
         />
       );
     }
@@ -143,7 +147,14 @@ export const LikesScreen: React.FC = () => {
         renderItem={renderItem}
         extraData={{ myProfile, busyIds }}
         contentContainerStyle={{ paddingTop: space.md, paddingBottom: space.x4 }}
-        ListEmptyComponent={<EmptyState title={t('likes.empty.title')} body={t('likes.empty.body')} />}
+        ListEmptyComponent={
+          <EmptyState
+            illustration={<NoLikesIllustration />}
+            title={t('likes.empty.title')}
+            body={t('likes.empty.body')}
+            primaryAction={{ label: t('common.goToDiscover'), onPress: goToDiscover }}
+          />
+        }
         ListFooterComponent={
           summary?.truncated === true && likes.length > 0 ? (
             <Text

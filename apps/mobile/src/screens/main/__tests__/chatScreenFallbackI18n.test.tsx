@@ -50,11 +50,18 @@ describe('T-110 ChatScreen fallbacks in Dutch', () => {
   afterEach(() => setLocaleForTests(null));
 
   it('shows the Dutch load failure and retry', async () => {
-    chatApi.getConversations.mockRejectedValue(new Error('network'));
+    chatApi.getConversations.mockRejectedValue({ response: { status: 500, data: {} } });
     render(<ChatScreen />);
     expect(await screen.findByText('Je chats konden niet worden geladen.')).toBeTruthy();
     expect(screen.getByText('Er ging iets mis')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Opnieuw proberen' })).toBeTruthy();
+  });
+
+  it('shows the Dutch offline state when the request never arrived', async () => {
+    chatApi.getConversations.mockRejectedValue(new Error('network'));
+    render(<ChatScreen />);
+    expect(await screen.findByText('Je bent offline')).toBeTruthy();
+    expect(screen.getByText('Controleer je verbinding en probeer het opnieuw.')).toBeTruthy();
   });
 
   it('shows the Dutch empty state', async () => {
@@ -62,5 +69,6 @@ describe('T-110 ChatScreen fallbacks in Dutch', () => {
     render(<ChatScreen />);
     expect(await screen.findByText('Nog geen chats')).toBeTruthy();
     expect(screen.getByText('Als jij en iemand anders elkaar leuk vinden, begint jullie chat hier.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Naar Ontdekken' })).toBeTruthy();
   });
 });
