@@ -33,10 +33,54 @@ export interface DiscoveryProfile {
   distanceKm?: number;
 }
 
+/** Where an effective feed filter came from: the app's query, or the viewer's Vault dealbreaker (T-118). */
+export type FilterSource = 'query' | 'vault';
+
+/** The viewer's own effective feed filters, as the server applied them (T-118). Absent on older servers. */
+export interface FeedFiltersView {
+  minAge?: number;
+  maxAge?: number;
+  maxDistanceKm?: number;
+  intentions?: string[];
+  languages?: string[];
+  familyPlans?: string[];
+  smoking?: string[];
+  sources?: Partial<Record<string, FilterSource>>;
+  /** The viewer has no position, so the distance filter was not applied. */
+  distanceUnavailable?: boolean;
+}
+
+/** The filters the app sends: only what the person set. A list of `['ANY']` turns that filter off. */
+export interface FeedFilterParams {
+  minAge?: number;
+  maxAge?: number;
+  maxDistanceKm?: number;
+  intentions?: readonly string[];
+  languages?: readonly string[];
+  familyPlans?: readonly string[];
+  smoking?: readonly string[];
+}
+
 export interface DiscoveryFeedResponse {
   profiles: DiscoveryProfile[];
   remainingPicks: number;
   dailyLimit: number;
+  /** Absent on servers that predate T-118. */
+  filters?: FeedFiltersView;
+}
+
+/** Query params of GET /discovery/feed: only set filters, lists as comma-separated text. */
+export function serializeFeedParams(filters?: FeedFilterParams): Record<string, string | number> {
+  const out: Record<string, string | number> = {};
+  if (!filters) return out;
+  if (filters.minAge !== undefined) out.minAge = filters.minAge;
+  if (filters.maxAge !== undefined) out.maxAge = filters.maxAge;
+  if (filters.maxDistanceKm !== undefined) out.maxDistanceKm = filters.maxDistanceKm;
+  for (const key of ['intentions', 'languages', 'familyPlans', 'smoking'] as const) {
+    const list = filters[key];
+    if (list && list.length > 0) out[key] = list.join(',');
+  }
+  return out;
 }
 
 export type LikeTargetType = 'photo' | 'prompt' | 'voice';
@@ -97,10 +141,11 @@ const compactContent = (content: LikeContent | undefined): LikeContent => {
 
 export const discoveryApi = {
   /**
-   * Get the discovery feed (card stack)
+   * Get the discovery feed (card stack), optionally narrowed by the person's own filters (T-118).
    */
-  getFeed: async (): Promise<DiscoveryFeedResponse> => {
-    const response = await apiClient.get<DiscoveryFeedResponse>('/discovery/feed');
+  getFeed: async (filters?: FeedFilterParams): Promise<DiscoveryFeedResponse> => {
+    const params = serializeFeedParams(filters);
+    const response = await apiClient.get<DiscoveryFeedResponse>('/discovery/feed', { params });
     return response.data;
   },
 

@@ -10,6 +10,8 @@ import {
   UNDO_UNAVAILABLE,
   discoveryApi,
   type DiscoveryProfile,
+  type FeedFilterParams,
+  type FeedFiltersView,
   type LikeContent,
 } from '../../api/discover';
 import { profileApi, type PublicProfile } from '../../api/profile';
@@ -29,12 +31,20 @@ interface DeckState {
   seen: number;
   remainingPicks: number;
   dailyLimit: number;
+  /** The filters the server applied (T-118); undefined on an older server. */
+  filters?: FeedFiltersView;
 }
 
 type DeckAction =
   | { type: 'loading' }
   | { type: 'failed' }
-  | { type: 'loaded'; queue: readonly DiscoveryProfile[]; remainingPicks: number; dailyLimit: number }
+  | {
+      type: 'loaded';
+      queue: readonly DiscoveryProfile[];
+      remainingPicks: number;
+      dailyLimit: number;
+      filters?: FeedFiltersView;
+    }
   | { type: 'advance'; id: string; spentPick: boolean }
   | { type: 'remove'; id: string }
   /** Put a passed card back on top (T-120). A card already in the queue is moved, not duplicated. */
@@ -55,6 +65,7 @@ function reducer(state: DeckState, action: DeckAction): DeckState {
         seen: 0,
         remainingPicks: action.remainingPicks,
         dailyLimit: action.dailyLimit,
+        filters: action.filters,
       };
     case 'advance':
       return {
@@ -97,7 +108,14 @@ export type UndoOutcome =
 const statusOf = (err: unknown): number | undefined =>
   (err as { response?: { status?: number } })?.response?.status;
 
-export function useDiscoverDeck() {
+export interface DeckOptions {
+  /** The person's own filters, sent with every feed call; a change of value refetches the feed. */
+  filters?: FeedFilterParams;
+  /** False until the saved filters are read, so the first feed call already carries them. */
+  ready?: boolean;
+}
+
+export function useDiscoverDeck({ filters, ready = true }: DeckOptions = {}) {
   const [state, dispatch] = useReducer(reducer, initialState);
   const [details, setDetails] = useState<Readonly<Record<string, Detail>>>({});
   const [matchName, setMatchName] = useState<string | null>(null);
@@ -119,11 +137,19 @@ export function useDiscoverDeck() {
     };
   }, []);
 
+  // A new filter value gives a new `load` (and so a refetch); the call itself reads the latest filters.
+  const filtersKey = JSON.stringify(filters ?? {});
+  const latestRequest = useRef(0);
+  const filtersRef = useRef(filters);
+  filtersRef.current = filters;
+
   const load = useCallback(async () => {
+    const request = ++latestRequest.current;
     dispatch({ type: 'loading' });
     try {
-      const feed = await discoveryApi.getFeed();
-      if (!mounted.current) return;
+      const feed = await discoveryApi.getFeed(filtersRef.current);
+      // An older request (apply, then a quick reset) must not overwrite the newest answer.
+      if (!mounted.current || request !== latestRequest.current) return;
       requested.current = new Set();
       setDetails({});
       dispatch({
@@ -131,15 +157,16 @@ export function useDiscoverDeck() {
         queue: feed.profiles,
         remainingPicks: feed.remainingPicks,
         dailyLimit: feed.dailyLimit,
+        filters: feed.filters,
       });
     } catch {
-      if (mounted.current) dispatch({ type: 'failed' });
+      if (mounted.current && request === latestRequest.current) dispatch({ type: 'failed' });
     }
-  }, []);
+  }, [filtersKey]);
 
   useEffect(() => {
-    void load();
-  }, [load]);
+    if (ready) void load();
+  }, [load, ready]);
 
   // After an app restart the server still holds the last pass: ask once. Any failure means "no".
   useEffect(() => {
@@ -270,6 +297,8 @@ export function useDiscoverDeck() {
     total: state.seen + state.queue.length,
     remainingPicks: state.remainingPicks,
     dailyLimit: state.dailyLimit,
+    feedFilters: state.filters,
+    seen: state.seen,
     done: state.status === 'ready' && (state.queue.length === 0 || state.remainingPicks <= 0),
     matchName,
     reload: load,
