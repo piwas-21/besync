@@ -6,12 +6,18 @@ import { Logger } from '@nestjs/common';
 import { ReceivedLikesService } from './received-likes.service';
 
 const mockPrisma: any = {
-  like: { findMany: jest.fn(), count: jest.fn() },
+  like: { findMany: jest.fn(), count: jest.fn(), updateMany: jest.fn() },
+  match: { findMany: jest.fn() },
   block: { findMany: jest.fn() },
   report: { findMany: jest.fn() },
 };
 
-const SENDER_FILTER = { accountStatus: 'ACTIVE', deletedAt: null, profilePausedAt: null };
+const SENDER_FILTER = {
+  accountStatus: 'ACTIVE',
+  deletedAt: null,
+  profilePausedAt: null,
+  profile: { isNot: null },
+};
 
 function likeRow(over: Record<string, unknown> = {}) {
   return {
@@ -48,6 +54,8 @@ describe('ReceivedLikesService', () => {
     mockPrisma.like.count.mockResolvedValue(0);
     mockPrisma.block.findMany.mockResolvedValue([]);
     mockPrisma.report.findMany.mockResolvedValue([]);
+    mockPrisma.match.findMany.mockResolvedValue([]);
+    mockPrisma.like.updateMany.mockResolvedValue({ count: 1 });
     service = new ReceivedLikesService(mockPrisma);
   });
 
@@ -115,6 +123,51 @@ describe('ReceivedLikesService', () => {
         notIn: ['b1', 'b2'],
       });
       expect(result.identityVisible).toBe(true);
+    });
+  });
+
+  describe('matched and dismissed (review round 1)', () => {
+    const matches = [
+      { user1Id: 'm1', user2Id: 'user-me' },
+      { user1Id: 'user-me', user2Id: 'm2' },
+    ];
+
+    it.each([
+      ['free summary', (svc: ReceivedLikesService) => svc.getSummary('user-me', false)],
+      ['premium summary', (svc: ReceivedLikesService) => svc.getSummary('user-me', true)],
+      ['premium list', (svc: ReceivedLikesService) => svc.getList('user-me')],
+    ])('%s leaves out matched senders and dismissed likes', async (_n, call) => {
+      mockPrisma.match.findMany.mockResolvedValue(matches);
+
+      await call(service);
+
+      expect(mockPrisma.match.findMany.mock.calls[0][0].where).toEqual({
+        OR: [{ user1Id: 'user-me' }, { user2Id: 'user-me' }],
+      });
+      const where = mockPrisma.like.findMany.mock.calls[0][0].where;
+      expect([...where.fromUserId.notIn].sort()).toEqual(['m1', 'm2']);
+      expect(where.dismissedAt).toBeNull();
+    });
+
+    it('free summary still ignores blocks and reports', async () => {
+      await service.getSummary('user-me', false);
+
+      expect(mockPrisma.block.findMany).not.toHaveBeenCalled();
+      expect(mockPrisma.report.findMany).not.toHaveBeenCalled();
+    });
+
+    it('dismiss only touches the caller own, not yet dismissed like', async () => {
+      await service.dismiss('user-me', 'like-1');
+
+      const args = mockPrisma.like.updateMany.mock.calls[0][0];
+      expect(args.where).toEqual({ id: 'like-1', toUserId: 'user-me', dismissedAt: null });
+      expect(args.data.dismissedAt).toBeInstanceOf(Date);
+    });
+
+    it('dismiss resolves quietly when nothing matched', async () => {
+      mockPrisma.like.updateMany.mockResolvedValue({ count: 0 });
+
+      await expect(service.dismiss('user-me', 'other')).resolves.toBeUndefined();
     });
   });
 

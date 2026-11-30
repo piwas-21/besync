@@ -211,7 +211,8 @@ export class DiscoveryService {
           toUserId,
         },
       },
-      update: { expiresAt, ...contentFields },
+      // dismissedAt: null - a fresh like from the same sender is a new like (T-119)
+      update: { expiresAt, dismissedAt: null, ...contentFields },
       create: {
         fromUserId,
         toUserId,

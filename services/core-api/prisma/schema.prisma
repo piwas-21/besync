@@ -342,6 +342,9 @@ model Like {
   note        String? @db.VarChar(300) // visible to the receiver
   privateNote String? @map("private_note") @db.VarChar(300) // visible to the liker only
 
+  // T-119: the receiver dismissed this like ("Not for me"). Never shown to the liker.
+  dismissedAt DateTime? @map("dismissed_at")
+
   fromUser User @relation("SentLikes", fields: [fromUserId], references: [id], onDelete: Cascade)
   toUser   User @relation("ReceivedLikes", fields: [toUserId], references: [id], onDelete: Cascade)
 

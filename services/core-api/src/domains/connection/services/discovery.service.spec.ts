@@ -593,6 +593,14 @@ describe('DiscoveryService', () => {
         expect(mockPrisma.photo.findFirst).not.toHaveBeenCalled();
       });
 
+      it('a repeated like clears an earlier dismissal (T-119)', async () => {
+        await service.likeProfile('user-me', 'user-target');
+
+        const arg = mockPrisma.like.upsert.mock.calls[0][0];
+        expect(arg.update.dismissedAt).toBeNull();
+        expect(arg.create).not.toHaveProperty('dismissedAt');
+      });
+
       it('a repeated like overwrites all content fields and resets createdAt', async () => {
         const before = Date.now();
         await service.likeProfile('user-me', 'user-target', { note: 'Only a note' });
@@ -781,6 +789,14 @@ describe('DiscoveryService', () => {
         expect(String(warn.mock.calls[0]?.[0])).toContain('limit (100)');
         expect(String(warn.mock.calls[0]?.[0])).not.toContain('user-me');
         warn.mockRestore();
+      });
+
+      it('sent likes ignore dismissedAt: the liker never learns of a dismissal', async () => {
+        mockPrisma.like.findMany.mockResolvedValue([]);
+
+        await service.getSentLikes('user-me');
+
+        expect(mockPrisma.like.findMany.mock.calls[0][0].where).not.toHaveProperty('dismissedAt');
       });
 
       it('leaves paused recipients out of sent likes (T-075)', async () => {
