@@ -83,9 +83,16 @@ function ActiveBubble({ onRetry, ...props }: VoicePromptBubbleProps & { onRetry:
 
   useEffect(() => () => releaseActivePlayer(handle), [handle]);
 
-  // A presigned url that never loads (expired, offline) is reported after a while.
+  // A presigned url that never loads (expired, offline) is reported after a while. Only the first
+  // load is timed: on Android isLoaded drops while a playing clip rebuffers, which is not a failure.
+  const loadedOnce = useRef(false);
   useEffect(() => {
-    if (status.isLoaded) return undefined;
+    if (status.isLoaded) {
+      loadedOnce.current = true;
+      setTimedOut(false);
+      return undefined;
+    }
+    if (loadedOnce.current) return undefined;
     const timeout = setTimeout(() => setTimedOut(true), LOAD_TIMEOUT_MS);
     return () => clearTimeout(timeout);
   }, [status.isLoaded]);

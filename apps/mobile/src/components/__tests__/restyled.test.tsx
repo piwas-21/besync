@@ -209,6 +209,25 @@ describe('VoicePromptBubble', () => {
     }
   });
 
+  it('does not report a clip that rebuffers after it has loaded', async () => {
+    jest.useFakeTimers();
+    try {
+      Object.assign(playerStatus, { playing: true, currentTime: 2, duration: 8 });
+      const view = render(tree());
+      await press('Play voice prompt');
+      expect(screen.getByRole('button', { name: 'Pause voice prompt' })).toBeTruthy();
+      // Android drops isLoaded while a playing clip rebuffers.
+      playerStatus.isLoaded = false;
+      view.rerender(tree());
+      await act(async () => {
+        jest.advanceTimersByTime(LOAD_TIMEOUT_MS * 2);
+      });
+      expect(screen.queryByText("Couldn't play this voice message.")).toBeNull();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
   it('returns to rest with a clean state when the url changes, and releases the old player', async () => {
     playerStatus.error = 'load failed';
     const view = render(tree());
