@@ -100,7 +100,7 @@ describe('whyYouTwo', () => {
     expect(whyYouTwo({ datingMode: 'CASUAL', verified: false, promptQuestionIds: [] }, them)).toEqual([]);
   });
 
-  it('names the shared intention, verification and at most two shared questions', () => {
+  it('names the shared intention and verification, and leaves out shared prompt questions when something is stronger', () => {
     const reasons = whyYouTwo(
       { datingMode: 'LONG_TERM', verified: true, promptQuestionIds: ['q-a', 'q-b', 'q-c'] },
       them,
@@ -108,9 +108,15 @@ describe('whyYouTwo', () => {
     expect(reasons.map((r) => r.text)).toEqual([
       "You're both looking for: Long-term relationship",
       "You're both verified",
-      'You both answered "Question a"',
-      'You both answered "Question b"',
     ]);
+  });
+
+  it('falls back to one shared prompt question only when nothing else is shared', () => {
+    const reasons = whyYouTwo(
+      { datingMode: 'CASUAL', verified: false, promptQuestionIds: ['q-b', 'q-c'] },
+      them,
+    );
+    expect(reasons.map((r) => r.text)).toEqual(['You both answered "Question b"']);
   });
 
   it('does not call someone verified when only one of you is', () => {

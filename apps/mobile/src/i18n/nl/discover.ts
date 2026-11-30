@@ -12,8 +12,10 @@ export const discover: Translations<typeof en> = {
   'discover.loading': 'Ontdekken wordt geladen',
   'discover.deck.finding': 'We zoeken mensen voor je',
   'discover.deck.errorTitle': 'Mensen laden is niet gelukt',
-  'discover.deck.today': 'Vandaag · nog {remaining} van {total} likes', // NL: owner check
-  'discover.deck.todayOnly': 'Vandaag', // NL: owner check
+  'discover.header.title': 'Ontdekken',
+  'discover.header.likesLeft': { one: '{count} like over vandaag', other: '{count} likes over vandaag' }, // NL: owner check
+  'discover.header.noLikesLeft': 'Geen likes meer vandaag', // NL: owner check
+  'discover.strip.title': 'Jullie allebei…', // NL: owner check
   'discover.deck.todayTip': 'Je kunt {total} mensen per dag liken. Overslaan is gratis, en morgen komen er nieuwe mensen.', // NL: owner check
   'discover.deck.overflow': 'Melden of blokkeren', // NL: owner check
   'discover.hint.dismiss': 'Begrepen', // NL: owner check

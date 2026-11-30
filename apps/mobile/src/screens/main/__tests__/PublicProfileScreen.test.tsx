@@ -1,6 +1,6 @@
 import React from 'react';
 import { Alert } from 'react-native';
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 
 const mockGoBack = jest.fn();
 const mockGetProfile = jest.fn();
@@ -37,6 +37,9 @@ jest.mock('../../../contexts/AuthContext', () => ({ useAuth: () => ({ user: { id
 import { PublicProfileScreen } from '../PublicProfileScreen';
 import { resetSafetyEvents, subscribeUserBlocked } from '../../../services/safetyEvents';
 import { prompt, publicProfile } from '../../../features/discover/__tests__/fixtures';
+
+/** The report / block sheet (the end-of-profile buttons carry the same names). */
+const inSheet = () => within(screen.getByTestId('safety-overflow-sheet'));
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -98,8 +101,8 @@ describe('PublicProfileScreen', () => {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     render(<PublicProfileScreen />);
     fireEvent.press(await screen.findByRole('button', { name: 'Report or block' }));
-    expect(screen.getByRole('button', { name: 'Report Person u1' })).toBeTruthy();
-    fireEvent.press(screen.getByRole('button', { name: 'Block Person u1' }));
+    expect(inSheet().getByRole('button', { name: 'Report Person u1' })).toBeTruthy();
+    fireEvent.press(inSheet().getByRole('button', { name: 'Block Person u1' }));
 
     await act(async () => {
       await alert.mock.calls[0]![2]!.find((b) => b.text === 'Block')!.onPress!();
@@ -107,5 +110,26 @@ describe('PublicProfileScreen', () => {
     expect(mockBlockUser).toHaveBeenCalledWith('u1');
     expect(seen).toHaveBeenCalledWith('u1');
     expect(mockGoBack).toHaveBeenCalled();
+  });
+
+  it('blocks from the quiet text at the end of the profile with the same confirm, then goes back', async () => {
+    mockBlockUser.mockResolvedValue({});
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    render(<PublicProfileScreen />);
+    fireEvent.press(await screen.findByRole('button', { name: 'Block Person u1' }));
+    expect(screen.queryByTestId('safety-overflow-sheet')).toBeNull();
+    expect(mockBlockUser).not.toHaveBeenCalled();
+    await act(async () => {
+      await alert.mock.calls[0]![2]!.find((b) => b.text === 'Block')!.onPress!();
+    });
+    expect(mockBlockUser).toHaveBeenCalledWith('u1');
+    expect(mockGoBack).toHaveBeenCalled();
+  });
+
+  it('reports from the end of the profile: the report form comes up first, inside the safety sheet', async () => {
+    render(<PublicProfileScreen />);
+    fireEvent.press(await screen.findByRole('button', { name: 'Report Person u1' }));
+    expect(await screen.findByText('Fake profile')).toBeTruthy();
+    expect(within(screen.getByTestId('safety-overflow-sheet')).getByRole('button', { name: 'Report Person u1' })).toBeTruthy();
   });
 });

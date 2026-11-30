@@ -21,13 +21,16 @@ import { track } from '../../../services/analytics';
 import { subscribeUserBlocked } from '../../../services/safetyEvents';
 import { pausedError, yourTurnError } from './fixtures';
 
+/** The report / block sheet (the end-of-profile buttons carry the same names). */
+const inSheet = () => within(screen.getByTestId('safety-overflow-sheet'));
+
 describe('pass and Sync Signal', () => {
   it('"Not for me" passes and shows the next card', async () => {
     await renderDeck();
     fireEvent.press(screen.getByRole('button', { name: 'Not for me' }));
     expect(mockPass).toHaveBeenCalledWith('1');
     expect(await screen.findByLabelText('Person 2 photo 1')).toBeTruthy();
-    expect(screen.getByText('Today · 8 of 10 likes left')).toBeTruthy();
+    expect(screen.getByText('8 likes left today')).toBeTruthy();
   });
 
   it('opens the Sync Signal sheet from the primary button and drops the profile after sending', async () => {
@@ -88,7 +91,7 @@ describe('Sync Signal while your profile is paused', () => {
     expect(screen.queryByText("You've already sent a Sync Signal to this person.")).toBeNull();
     expect(screen.queryByTestId('sync-signal-sheet')).toBeNull();
     expect(screen.getByLabelText('Person 1 photo 1')).toBeTruthy();
-    expect(screen.getByText('Today · 8 of 10 likes left')).toBeTruthy();
+    expect(screen.getByText('8 likes left today')).toBeTruthy();
   });
 
   it('Resume calls the profile pause API with false and clears the notice', async () => {
@@ -109,14 +112,14 @@ describe('safety overflow', () => {
   it('offers Report and Block, both labelled with the name', async () => {
     await renderDeck();
     fireEvent.press(screen.getByRole('button', { name: 'Report or block' }));
-    expect(screen.getByRole('button', { name: 'Report Person 1' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Block Person 1' })).toBeTruthy();
+    expect(inSheet().getByRole('button', { name: 'Report Person 1' })).toBeTruthy();
+    expect(inSheet().getByRole('button', { name: 'Block Person 1' })).toBeTruthy();
   });
 
   it('opens the report form from Report', async () => {
     await renderDeck();
     fireEvent.press(screen.getByRole('button', { name: 'Report or block' }));
-    fireEvent.press(screen.getByRole('button', { name: 'Report Person 1' }));
+    fireEvent.press(inSheet().getByRole('button', { name: 'Report Person 1' }));
     expect(await screen.findByText('Fake profile')).toBeTruthy();
   });
 
@@ -127,7 +130,7 @@ describe('safety overflow', () => {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     await renderDeck();
     fireEvent.press(screen.getByRole('button', { name: 'Report or block' }));
-    fireEvent.press(screen.getByRole('button', { name: 'Block Person 1' }));
+    fireEvent.press(inSheet().getByRole('button', { name: 'Block Person 1' }));
 
     const buttons = alert.mock.calls[0]![2]!;
     await act(async () => {
@@ -150,7 +153,7 @@ describe('safety overflow', () => {
     );
     await screen.findByTestId('profile-story');
     fireEvent.press(screen.getByRole('button', { name: 'Report or block' }));
-    fireEvent.press(screen.getByRole('button', { name: 'Block Person 1' }));
+    fireEvent.press(inSheet().getByRole('button', { name: 'Block Person 1' }));
     await act(async () => {
       await alert.mock.calls[0]![2]!.find((b) => b.text === 'Block')!.onPress!();
     });
@@ -161,6 +164,40 @@ describe('safety overflow', () => {
     expect(track).not.toHaveBeenCalledWith('block_submitted');
     // Still on the same person.
     expect(screen.getByLabelText('Person 1 photo 1')).toBeTruthy();
+  });
+
+  it('has the same Report and Block as quiet text at the end of the profile, with a sentence each', async () => {
+    await renderDeck();
+    const end = screen.getByTestId('profile-end-actions');
+    expect(within(end).getByRole('button', { name: 'Report Person 1' })).toBeTruthy();
+    expect(within(end).getByRole('button', { name: 'Block Person 1' })).toBeTruthy();
+    expect(within(end).getByText(/ends any chat/)).toBeTruthy();
+    expect(screen.queryByTestId('safety-overflow-sheet')).toBeNull();
+  });
+
+  it('Block at the end asks first, then blocks, emits the safety event and moves on', async () => {
+    const seen = jest.fn();
+    subscribeUserBlocked(seen);
+    mockBlockUser.mockResolvedValue({});
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    await renderDeck();
+    fireEvent.press(within(screen.getByTestId('profile-end-actions')).getByRole('button', { name: 'Block Person 1' }));
+    expect(mockBlockUser).not.toHaveBeenCalled();
+    await act(async () => {
+      await alert.mock.calls[0]![2]!.find((b) => b.text === 'Block')!.onPress!();
+    });
+    expect(mockBlockUser).toHaveBeenCalledWith('1');
+    expect(seen).toHaveBeenCalledWith('1');
+    expect(await screen.findByLabelText('Person 2 photo 1')).toBeTruthy();
+  });
+
+  it('Report at the end opens the report form straight away, and cancelling it closes the sheet', async () => {
+    await renderDeck();
+    fireEvent.press(within(screen.getByTestId('profile-end-actions')).getByRole('button', { name: 'Report Person 1' }));
+    expect(await screen.findByText('Fake profile')).toBeTruthy();
+    fireEvent.press(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByTestId('safety-overflow-sheet')).toBeNull();
+    expect(screen.queryByText('Fake profile')).toBeNull();
   });
 
   it('drops a card blocked elsewhere (safety event)', async () => {

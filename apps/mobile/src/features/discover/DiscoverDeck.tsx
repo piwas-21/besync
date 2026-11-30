@@ -5,10 +5,11 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { LikeContent } from '../../api/discover';
 import { syncSignalApi } from '../../api/syncSignal';
 import { Card, EmptyState, Skeleton, Text, screenGutter, useTheme, useToast } from '../../design';
-import { t } from '../../i18n';
+import { t, tp } from '../../i18n';
 import { PausedNotice } from '../pause/PausedNotice';
 import { SyncSignalModal } from '../../components/SyncSignalModal';
 import { BannerStack } from './BannerStack';
+import { DiscoverHeader } from './DiscoverHeader';
 import { LikeSheet } from './LikeSheet';
 import { ProfileStory } from './ProfileStory';
 import { SafetyOverflowSheet } from './SafetyOverflowSheet';
@@ -18,6 +19,7 @@ import { YourTurnLimitSheet } from './YourTurnLimitSheet';
 import { toStoryProfile } from './storyModel';
 import { useDiscoverDeck } from './useDiscoverDeck';
 import { useFirstUseHint } from './useFirstUseHint';
+import { useProfileSafety } from './useProfileSafety';
 import { useViewer } from './useViewerContext';
 import { CompletenessNudge } from '../completeness/NudgeCard';
 import { useNudgeDismissals } from '../completeness/useNudgeDismissals';
@@ -25,7 +27,6 @@ import { whyYouTwo } from './whyYouTwo';
 import { sameLikeTarget, type LikeTarget } from './likeTarget';
 import { useAuth } from '../../contexts/AuthContext';
 import { DiscoverFilterSheet } from './filters/DiscoverFilterSheet';
-import { FilterButton } from './filters/FilterButton';
 import { activeFilterCount, clearsVaultList, draftToOverrides, mergeFilters } from './filters/model';
 import { loadVaultHint } from './filters/vaultHint';
 import type { FilterDraft } from './filters/types';
@@ -76,7 +77,7 @@ export function DiscoverDeck() {
   const [likeTarget, setLikeTarget] = useState<LikeTarget | null>(null);
   const [limit, setLimit] = useState<Limit | null>(null);
   const [signalOpen, setSignalOpen] = useState(false);
-  const [overflowOpen, setOverflowOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [pausedNotice, setPausedNotice] = useState(false);
   const [draft, setDraft] = useState<LikeDraft | null>(null);
@@ -131,15 +132,6 @@ export function DiscoverDeck() {
     resetFilters();
   }, [resetFilters]);
   const openFilters = useCallback(() => setFiltersOpen(true), []);
-  const filterButton = (
-    <FilterButton
-      count={filterCount}
-      accessibilityLabel={
-        filterCount > 0 ? t('discover.filters.button.a11yActive', { count: filterCount }) : t('discover.filters.button.a11y')
-      }
-      onPress={openFilters}
-    />
-  );
   const filterSheet = !filtersOpen ? null : (
     <DiscoverFilterSheet
       visible={filtersOpen}
@@ -152,6 +144,7 @@ export function DiscoverDeck() {
   );
 
   const { current, detail, like } = deck;
+  const safety = useProfileSafety(current?.id ?? '', current?.displayName ?? '');
   const story = useMemo(() => (current ? toStoryProfile(current, detail) : null), [current, detail]);
   const prefill =
     draft && current && likeTarget && draft.profileId === current.id && sameLikeTarget(draft.target, likeTarget)
@@ -161,6 +154,7 @@ export function DiscoverDeck() {
 
   // The draft belongs to one card: a different card starts empty.
   const currentId = current?.id;
+  useEffect(() => setScrolled(false), [currentId]);
   useEffect(() => {
     setDraft((previous) => (previous && previous.profileId !== currentId ? null : previous));
   }, [currentId]);
@@ -232,12 +226,28 @@ export function DiscoverDeck() {
         }
       : null;
   const hasAllowance = deck.dailyLimit > 0;
-  const todayLabel = hasAllowance
-    ? t('discover.deck.today', { remaining: deck.remainingPicks, total: deck.dailyLimit })
-    : t('discover.deck.todayOnly');
-  const topTip = todayTip.visible && hasAllowance
+  const likesLeft = hasAllowance
+    ? deck.remainingPicks > 0
+      ? tp('discover.header.likesLeft', deck.remainingPicks)
+      : t('discover.header.noLikesLeft')
+    : undefined;
+  const headerTip = todayTip.visible && hasAllowance
     ? { text: t('discover.deck.todayTip', { total: deck.dailyLimit }), dismissLabel: t('discover.hint.dismiss'), onDismiss: todayTip.dismiss }
     : null;
+  const header = (
+    <DiscoverHeader
+      title={t('discover.header.title')}
+      subtitle={likesLeft}
+      tip={headerTip}
+      insetTop={insets.top}
+      filterCount={filterCount}
+      filterLabel={
+        filterCount > 0 ? t('discover.filters.button.a11yActive', { count: filterCount }) : t('discover.filters.button.a11y')
+      }
+      onFilters={openFilters}
+      scrolled={scrolled}
+    />
+  );
   const signalHintBar =
     signalHint.visible && signalLimit !== undefined
       ? {
@@ -311,6 +321,7 @@ export function DiscoverDeck() {
     const filteredEmpty = filterCount > 0 && deck.seen === 0 && deck.remainingPicks > 0;
     return (
       <View style={{ flex: 1, backgroundColor: colors.bg }}>
+        {header}
         {filteredEmpty ? (
           <View style={{ flex: 1, justifyContent: 'center' }} testID="filtered-empty">
             <EmptyState
@@ -327,7 +338,6 @@ export function DiscoverDeck() {
             onOpenPremium={() => navigation.navigate('Premium')}
           />
         )}
-        <View style={{ position: 'absolute', top: insets.top + space.xs, right: screenGutter }}>{filterButton}</View>
         {undoToast ? (
           <View
             style={{
@@ -353,19 +363,17 @@ export function DiscoverDeck() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
+      {header}
       <ProfileStory
         key={current.id}
         profile={story}
         reasons={reasons}
         detailLoading={deck.detailLoading}
-        topLabel={todayLabel}
-        topTip={topTip}
-        insetTop={insets.top}
         insetBottom={insets.bottom}
-        onOverflow={() => setOverflowOpen(true)}
+        safety={safety.story}
+        onScrolledChange={setScrolled}
         onLikeTarget={setLikeTarget}
         nudge={<CompletenessNudge completeness={completeness} {...nudgeDismissals} />}
-        topAccessory={filterButton}
         actions={{
           onPass: () => {
             deck.pass(current);
@@ -413,12 +421,7 @@ export function DiscoverDeck() {
         onOpenChats={openChats}
       />
 
-      <SafetyOverflowSheet
-        visible={overflowOpen}
-        onClose={() => setOverflowOpen(false)}
-        userId={current.id}
-        userName={current.displayName}
-      />
+      <SafetyOverflowSheet {...safety.sheet} />
 
       <SyncSignalModal
         visible={signalOpen}

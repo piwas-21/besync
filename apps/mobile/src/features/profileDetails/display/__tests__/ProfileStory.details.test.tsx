@@ -21,13 +21,12 @@ const renderStory = (over: Partial<PublicProfile>) =>
     <ProfileStory
       profile={toPublicStoryProfile(publicProfile('1', over))}
       reasons={[]}
-      insetTop={0}
-      onOverflow={jest.fn()}
+      safety={{ onMore: jest.fn(), onReport: jest.fn(), onBlock: jest.fn() }}
     />,
   );
 
 describe('ProfileStory details blocks', () => {
-  it('shows location, About me, interests, what they look for and languages', () => {
+  it('shows the location card, Basics, Lifestyle, interests and values', () => {
     renderStory({
       distanceKm: 12,
       details: {
@@ -37,15 +36,16 @@ describe('ProfileStory details blocks', () => {
         interests: ['hiking'],
         lookingFor: ['kindness'],
         languages: ['nl'],
+        values: ['patience'],
       },
     });
-    expect(screen.getByText('Lives in Utrecht')).toBeTruthy();
-    expect(screen.getByText('12 km away')).toBeTruthy();
-    expect(screen.getByLabelText('178 cm, Wants kids')).toBeTruthy();
+    expect(screen.getByText('Lives in Utrecht · 12 km away')).toBeTruthy();
+    expect(screen.getByLabelText('178 cm, Dutch, Looking for: Kindness')).toBeTruthy();
+    expect(screen.getByLabelText('Wants kids')).toBeTruthy();
     expect(screen.getByLabelText('Hiking')).toBeTruthy();
-    expect(screen.getByLabelText('Kindness')).toBeTruthy();
-    expect(screen.getByLabelText('Dutch')).toBeTruthy();
-    expect(screen.getByText('About me').props.accessibilityRole).toBe('header');
+    expect(screen.getByLabelText('Patience')).toBeTruthy();
+    expect(screen.getByText('Basics').props.accessibilityRole).toBe('header');
+    expect(screen.getByText('Lifestyle').props.accessibilityRole).toBe('header');
   });
 
   it('lets a 100-character job title wrap inside its pill', () => {
@@ -59,10 +59,12 @@ describe('ProfileStory details blocks', () => {
 
   it('renders no block and no header when the details are empty', () => {
     renderStory({ details: {} });
-    expect(screen.queryByText('About me')).toBeNull();
+    expect(screen.queryByText('Basics')).toBeNull();
+    expect(screen.queryByText('Lifestyle')).toBeNull();
     expect(screen.queryByText('Interests')).toBeNull();
-    expect(screen.queryByText('What I look for')).toBeNull();
-    expect(screen.queryByText('Languages')).toBeNull();
+    expect(screen.queryByText('Qualities I value')).toBeNull();
+    expect(screen.queryByText('Causes I care about')).toBeNull();
+    expect(screen.queryByText('Location')).toBeNull();
     expect(screen.queryByTestId('details-location')).toBeNull();
     expect(screen.queryAllByTestId('detail-pill')).toHaveLength(0);
   });
@@ -74,15 +76,17 @@ describe('ProfileStory details blocks', () => {
   });
 });
 
-describe('ProfileStory without onOverflow (the editor preview)', () => {
-  it('shows no report or block control and no filter bar', () => {
-    render(<ProfileStory profile={toPublicStoryProfile(publicProfile('1', {}))} reasons={[]} insetTop={0} />);
+describe('ProfileStory without safety (the editor preview)', () => {
+  it('shows no report or block control, at the name or at the end', () => {
+    render(<ProfileStory profile={toPublicStoryProfile(publicProfile('1', {}))} reasons={[]} />);
     expect(screen.queryByTestId('story-overflow')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Report or block' })).toBeNull();
+    expect(screen.queryByTestId('profile-end-actions')).toBeNull();
   });
 
-  it('still shows it for Discover, which passes onOverflow', () => {
+  it('still shows them for Discover and the public profile, which pass safety', () => {
     renderStory({});
     expect(screen.getByTestId('story-overflow')).toBeTruthy();
+    expect(screen.getByTestId('profile-end-actions')).toBeTruthy();
   });
 });
