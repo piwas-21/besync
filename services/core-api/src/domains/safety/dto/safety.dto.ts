@@ -91,6 +91,23 @@ export class ListReportsQueryDto {
   limit?: number;
 }
 
+export class ListMyReportsQueryDto {
+  @ApiPropertyOptional({ default: 1 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  page?: number;
+
+  @ApiPropertyOptional({ default: 20, maximum: 50 })
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(50)
+  limit?: number;
+}
+
 export class UpdateReportDto {
   @ApiProperty({ enum: ReviewStatusDto })
   @IsEnum(ReviewStatusDto)

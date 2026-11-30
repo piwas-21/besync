@@ -4,7 +4,6 @@ import type { help as en } from '../en/help';
 export const help: Translations<typeof en> = {
   'help.button': 'Hulp en veiligheid',
   'help.button.hint': 'Opent veiligheidstips en ondersteuning',
-  'help.intro': 'Tips om veilig af te spreken, en hoe BeSync omgaat met verificatie, meldingen, blokkades en je gegevens.',
 
   'help.tips.title': 'Veiligheidstips voor een eerste date',
   'help.tips.public': 'Spreek af op een openbare plek, bijvoorbeeld een café of restaurant.',
@@ -53,4 +52,54 @@ export const help: Translations<typeof en> = {
 
   'help.emergency.title': 'In gevaar',
   'help.emergency.body': 'Bel 112 bij direct gevaar.',
+
+  // Help hub v2 (T-211)
+  'help.tab.help': 'Hulp',
+  'help.tab.updates': 'Supportupdates',
+  'help.tabs.label': 'Onderdelen van hulp',
+  'help.search.placeholder': 'Zoek in hulp',
+  'help.search.clear': 'Zoekopdracht wissen',
+  'help.search.empty': 'Geen artikelen gevonden voor "{query}". Probeer een ander woord, of vraag het ons hieronder.',
+  'help.search.count': { one: '{count} artikel gevonden', other: '{count} artikelen gevonden' },
+  'help.popular.title': 'Populaire artikelen',
+  'help.topics.title': 'Meer onderwerpen',
+  'help.results.title': 'Resultaten',
+  'help.topic.expand': 'Toont het artikel',
+  'help.topic.collapse': 'Verbergt het artikel',
+
+  'help.safety.title': 'Veiligheidsfuncties',
+  'help.safety.subtitle': 'Hoe BeSync je helpt veilig te blijven',
+  'help.safety.verify': 'Profielen kunnen badges tonen voor een geverifieerd e-mailadres, telefoonnummer en live selfie.',
+  'help.safety.blockReport': 'Je kunt iedereen blokkeren of melden, vanaf hun profiel of vanuit je chat.',
+  'help.safety.checkin': 'Als een date is bevestigd, kun je een privé check-in voor jezelf instellen.',
+
+  'help.verification.subtitle': 'Checks van e-mail, telefoon en selfie',
+  'help.reports.subtitle': 'Wat er gebeurt als je blokkeert of meldt',
+  'help.reports.updates': 'Bekijk mijn meldingen',
+  'help.checkin.subtitle': 'Een privé herinnering om bij jezelf in te checken',
+  'help.checkin.define': 'Een date check-in is een optionele herinnering die je voor jezelf instelt tijdens een date.',
+  'help.tips.subtitle': 'Voor als je iemand voor het eerst ontmoet',
+  'help.privacy.subtitle': 'Exporteer je gegevens of verwijder je account',
+
+  'help.question.title': 'Nog een vraag?',
+  'help.question.body': 'Schrijf ons, dan leest een mens het.',
+
+  'help.updates.intro': 'Meldingen die je hebt gedaan, en hoe ver ze zijn.',
+  'help.updates.emptyTitle': 'Nog geen updates',
+  'help.updates.emptyBody': 'Als je iemand meldt, zie je hier updates.',
+  'help.updates.errorTitle': 'We konden je meldingen niet laden',
+  'help.updates.errorBody': 'Controleer je verbinding en probeer het opnieuw.',
+  'help.updates.retry': 'Opnieuw proberen',
+  'help.updates.refreshFailed': 'We konden je meldingen niet vernieuwen. Trek omlaag om het opnieuw te proberen.',
+  'help.updates.loading': 'Je meldingen laden',
+  'help.updates.reportedOn': 'Gemeld op {date}',
+  'help.updates.reviewedOn': 'Bekeken op {date}',
+  'help.updates.about': '{reason} · {name}',
+  'help.updates.fallbackName': 'Iemand',
+  'help.updates.status.received': 'Ontvangen',
+  'help.updates.status.in_review': 'In behandeling',
+  'help.updates.status.reviewed': 'Bekeken',
+  'help.updates.status.action_taken': 'Actie ondernomen',
+  'help.updates.statusLabel': 'Status: {status}',
+  'help.updates.privacyNote': 'Om de privacy van iedereen te beschermen kunnen we niet meer delen over wat er is gebeurd.',
 };

@@ -4,6 +4,7 @@
 
 import { BadRequestException, Logger, NotFoundException } from '@nestjs/common';
 import { SafetyService } from './safety.service';
+import { PrismaService } from '../../../common/prisma/prisma.service';
 import { SafetyEventsService } from './safety-events.service';
 import { ModerationActionDto, ReportReasonDto, ReviewStatusDto } from '../dto/safety.dto';
 
@@ -279,6 +280,72 @@ describe('SafetyService', () => {
       });
     });
 
+    describe('stored action', () => {
+      const run = (action: ModerationActionDto | undefined, count: number) => {
+        prisma.user.updateMany.mockResolvedValue({ count });
+        return service
+          .updateReport(ADMIN, 'r1', { status: ReviewStatusDto.RESOLVED, action })
+          .then(() => prisma.report.update.mock.calls[0][0].data.action);
+      };
+
+      it('stores SUSPEND when the account was really suspended', async () => {
+        expect(await run(ModerationActionDto.SUSPEND, 1)).toBe('SUSPEND');
+      });
+      it('stores BAN when the account was really banned', async () => {
+        expect(await run(ModerationActionDto.BAN, 1)).toBe('BAN');
+      });
+      it('stores NONE for an explicit NONE', async () => {
+        expect(await run(ModerationActionDto.NONE, 0)).toBe('NONE');
+      });
+      it('stores NONE when no action is given', async () => {
+        expect(await run(undefined, 0)).toBe('NONE');
+      });
+      it('keeps an earlier sanction when a later review changes nothing, and the reporter sees action taken', async () => {
+        // Step 1: REVIEWING with SUSPEND really suspends the account.
+        prisma.user.updateMany.mockResolvedValue({ count: 1 });
+        await service.updateReport(ADMIN, 'r1', {
+          status: ReviewStatusDto.REVIEWING,
+          action: ModerationActionDto.SUSPEND,
+        });
+        const stored1 = prisma.report.update.mock.calls[0][0].data.action;
+        expect(stored1).toBe('SUSPEND');
+
+        // Step 2: RESOLVED with no action; the stored report already carries SUSPEND.
+        prisma.report.findUnique.mockResolvedValue({
+          id: 'r1',
+          reportedId: OTHER,
+          action: stored1,
+        });
+        prisma.user.updateMany.mockClear();
+        await service.updateReport(ADMIN, 'r1', { status: ReviewStatusDto.RESOLVED });
+        const data2 = prisma.report.update.mock.calls[1][0].data;
+        expect(data2.action).toBe('SUSPEND');
+        expect(prisma.user.updateMany).not.toHaveBeenCalled();
+
+        // The reporter's view of that stored state.
+        prisma.report.count.mockResolvedValue(1);
+        prisma.report.findMany.mockResolvedValue([
+          {
+            id: 'r1',
+            createdAt: CREATED,
+            reason: 'SPAM',
+            status: data2.status,
+            reviewedAt: data2.reviewedAt,
+            action: data2.action,
+            reported: { accountStatus: 'SUSPENDED', profile: { displayName: 'Sam' } },
+          },
+        ]);
+        const mine = await service.listMyReports(ME, {});
+        expect(mine.data[0]?.status).toBe('action_taken');
+      });
+
+      it('stores NONE when the account was already restricted (nothing changed)', async () => {
+        expect(await run(ModerationActionDto.SUSPEND, 0)).toBe('NONE');
+        prisma.report.update.mockClear();
+        expect(await run(ModerationActionDto.BAN, 0)).toBe('NONE');
+      });
+    });
+
     it('NONE does not touch the account', async () => {
       await service.updateReport(ADMIN, 'r1', {
         status: ReviewStatusDto.RESOLVED,
@@ -365,5 +432,117 @@ describe('SafetyService', () => {
       expect(result.data.map((r: any) => r.id)).toEqual(['p1', 'n1']);
       expect(result.meta.total).toBe(3);
     });
+  });
+});
+
+describe('SafetyService.listMyReports', () => {
+  const row = (over: Record<string, unknown> = {}) => ({
+    id: 'r1',
+    createdAt: CREATED,
+    reason: 'SPAM',
+    status: 'PENDING',
+    reviewedAt: null,
+    reported: { accountStatus: 'ACTIVE', profile: { displayName: 'Sam' } },
+    ...over,
+  });
+  let prisma: ReturnType<typeof makePrisma>;
+  let service: SafetyService;
+
+  beforeEach(() => {
+    prisma = makePrisma();
+    service = new SafetyService(prisma as unknown as PrismaService, new SafetyEventsService());
+  });
+
+  it('only queries the caller own reports, newest first, paged', async () => {
+    prisma.report.count.mockResolvedValue(45);
+    prisma.report.findMany.mockResolvedValue([]);
+    const res = await service.listMyReports(ME, { page: 3, limit: 10 });
+    const args = prisma.report.findMany.mock.calls[0][0];
+    expect(args.where).toEqual({ reporterId: ME });
+    expect(args.skip).toBe(20);
+    expect(args.take).toBe(10);
+    expect(args.orderBy).toEqual([{ createdAt: 'desc' }, { id: 'desc' }]);
+    expect(prisma.report.count).toHaveBeenCalledWith({ where: { reporterId: ME } });
+    expect(res.meta).toEqual({ total: 45, page: 3, limit: 10 });
+  });
+
+  it('cannot see other users reports: the filter is always the caller id', async () => {
+    prisma.report.count.mockResolvedValue(0);
+    prisma.report.findMany.mockResolvedValue([]);
+    await service.listMyReports(OTHER, {});
+    expect(prisma.report.findMany.mock.calls[0][0].where).toEqual({ reporterId: OTHER });
+  });
+
+  it.each([
+    ['PENDING', null, 'received'],
+    ['REVIEWING', null, 'in_review'],
+    ['REVIEWING', 'BAN', 'in_review'],
+    ['DISMISSED', null, 'reviewed'],
+    ['DISMISSED', 'NONE', 'reviewed'],
+    ['RESOLVED', null, 'reviewed'],
+    ['RESOLVED', 'NONE', 'reviewed'],
+    ['RESOLVED', 'SUSPEND', 'action_taken'],
+    ['RESOLVED', 'BAN', 'action_taken'],
+  ])('maps %s with action %s to %s', async (status, action, expected) => {
+    prisma.report.count.mockResolvedValue(1);
+    prisma.report.findMany.mockResolvedValue([row({ status, action })]);
+    const res = await service.listMyReports(ME, {});
+    expect(res.data[0]?.status).toBe(expected);
+  });
+
+  it('returns reviewedAt only once the report is dismissed or resolved', async () => {
+    prisma.report.count.mockResolvedValue(3);
+    prisma.report.findMany.mockResolvedValue([
+      row({ id: 'a', status: 'REVIEWING', reviewedAt: CREATED }),
+      row({ id: 'b', status: 'DISMISSED', reviewedAt: CREATED }),
+      row({ id: 'c', status: 'RESOLVED', reviewedAt: CREATED, action: 'BAN' }),
+    ]);
+    const res = await service.listMyReports(ME, {});
+    expect(res.data.map((r) => r.reviewedAt)).toEqual([null, CREATED, CREATED]);
+  });
+
+  it('does not expose the raw action field', async () => {
+    prisma.report.count.mockResolvedValue(1);
+    prisma.report.findMany.mockResolvedValue([row({ status: 'RESOLVED', action: 'BAN' })]);
+    const res = await service.listMyReports(ME, {});
+    expect(res.data[0]).not.toHaveProperty('action');
+  });
+
+  it('never leaks account state, sanction, notes, reviewer or description', async () => {
+    prisma.report.count.mockResolvedValue(1);
+    prisma.report.findMany.mockResolvedValue([
+      row({
+        status: 'RESOLVED',
+        reviewedAt: CREATED,
+        reviewedBy: ADMIN,
+        description: 'secret note',
+        reported: { accountStatus: 'BANNED', profile: { displayName: 'Sam' } },
+      }),
+    ]);
+    const res = await service.listMyReports(ME, {});
+    expect(JSON.stringify(res)).not.toMatch(/BANNED|accountStatus|reviewedBy|secret note/);
+    expect(Object.keys(res.data[0] as object).sort()).toEqual(
+      ['createdAt', 'id', 'reason', 'reportedName', 'reviewedAt', 'status'].sort()
+    );
+    expect(res.data[0]?.reportedName).toBe('Sam');
+    const select = prisma.report.findMany.mock.calls[0][0].select;
+    expect(select.description).toBeUndefined();
+    expect(select.reviewedBy).toBeUndefined();
+  });
+
+  it('hides the name when the reported account is deleted', async () => {
+    prisma.report.count.mockResolvedValue(1);
+    prisma.report.findMany.mockResolvedValue([
+      row({ reported: { accountStatus: 'DELETED', profile: { displayName: 'Sam' } } }),
+    ]);
+    const res = await service.listMyReports(ME, {});
+    expect(res.data[0]?.reportedName).toBeNull();
+  });
+
+  it('has no reviewed date while pending', async () => {
+    prisma.report.count.mockResolvedValue(1);
+    prisma.report.findMany.mockResolvedValue([row({ reviewedAt: CREATED })]);
+    const res = await service.listMyReports(ME, {});
+    expect(res.data[0]?.reviewedAt).toBeNull();
   });
 });

@@ -12,6 +12,7 @@ import { SafetyEventsService } from './safety-events.service';
 import {
   CreateBlockDto,
   CreateReportDto,
+  ListMyReportsQueryDto,
   ListReportsQueryDto,
   ModerationActionDto,
   UpdateReportDto,
@@ -26,6 +27,28 @@ export interface BlockResponse {
   id: string;
   blockedUserId: string;
   createdAt: Date;
+}
+
+/** What the reporter sees; never the raw moderation state, sanction or notes. */
+export type ReportUserStatus = 'received' | 'in_review' | 'reviewed' | 'action_taken';
+
+export interface MyReportItem {
+  id: string;
+  createdAt: Date;
+  reason: string;
+  status: ReportUserStatus;
+  reviewedAt: Date | null;
+  /** Display name the reporter already saw; null when the reported account is deleted. */
+  reportedName: string | null;
+}
+
+/** Only a review that really changed the account counts as action taken. */
+function userStatus(status: string, action: string | null): ReportUserStatus {
+  if (status === 'REVIEWING') return 'in_review';
+  if (status === 'RESOLVED' || status === 'DISMISSED') {
+    return action && action !== 'NONE' ? 'action_taken' : 'reviewed';
+  }
+  return 'received';
 }
 
 /** Blocks returned by GET /safety/blocks when the client sends no limit. */
@@ -122,6 +145,52 @@ export class SafetyService {
     return { id: report.id, status: report.status };
   }
 
+  /**
+   * The caller's own reports, newest first. Scoped by reporterId only, so one user never sees
+   * another's reports. Only a coarse status and the reported person's display name are exposed:
+   * no photo (URLs can expire or point at removed media), no account state, sanction or notes.
+   * The name is dropped when the account is deleted; suspended and banned accounts keep it so
+   * a vanishing name cannot reveal a sanction.
+   */
+  async listMyReports(reporterId: string, query: ListMyReportsQueryDto) {
+    const page = query.page ?? 1;
+    const limit = query.limit ?? DEFAULT_PAGE_SIZE;
+    const where = { reporterId };
+    const [total, rows] = await Promise.all([
+      this.prisma.report.count({ where }),
+      this.prisma.report.findMany({
+        where,
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        skip: (page - 1) * limit,
+        take: limit,
+        select: {
+          id: true,
+          createdAt: true,
+          reason: true,
+          status: true,
+          reviewedAt: true,
+          action: true,
+          reported: {
+            select: { accountStatus: true, profile: { select: { displayName: true } } },
+          },
+        },
+      }),
+    ]);
+
+    const data: MyReportItem[] = rows.map((r) => {
+      const deleted = !r.reported || r.reported.accountStatus === 'DELETED';
+      return {
+        id: r.id,
+        createdAt: r.createdAt,
+        reason: r.reason,
+        status: userStatus(r.status, r.action),
+        reviewedAt: r.status === 'RESOLVED' || r.status === 'DISMISSED' ? r.reviewedAt : null,
+        reportedName: deleted ? null : (r.reported?.profile?.displayName ?? null),
+      };
+    });
+    return { data, meta: { total, page, limit } };
+  }
+
   // ----------------------------------------------------------------- admin
 
   /**
@@ -185,15 +254,6 @@ export class SafetyService {
 
     const { updated, restrictedTo } = await this.prisma.$transaction(async (tx) => {
       let restricted: 'SUSPENDED' | 'BANNED' | null = null;
-      const result = await tx.report.update({
-        where: { id: reportId },
-        data: {
-          status: dto.status,
-          reviewedAt: new Date(),
-          reviewedBy: adminId,
-        },
-      });
-
       // Never downgrade: SUSPEND only affects ACTIVE accounts, BAN is final
       // (applies to ACTIVE/SUSPENDED) and DELETED accounts are never touched.
       if (dto.action === ModerationActionDto.SUSPEND) {
@@ -209,6 +269,23 @@ export class SafetyService {
         });
         if ((changed?.count ?? 0) > 0) restricted = 'BANNED';
       }
+
+      // Record what really happened. When this call changed nothing, keep an earlier sanction
+      // (for example SUSPEND set while REVIEWING) instead of overwriting it with NONE.
+      const action = restricted
+        ? restricted === 'BANNED'
+          ? 'BAN'
+          : 'SUSPEND'
+        : (report.action ?? 'NONE');
+      const result = await tx.report.update({
+        where: { id: reportId },
+        data: {
+          status: dto.status,
+          reviewedAt: new Date(),
+          reviewedBy: adminId,
+          action,
+        },
+      });
       return { updated: result, restrictedTo: restricted };
     });
 

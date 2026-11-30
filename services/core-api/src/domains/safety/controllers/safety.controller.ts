@@ -31,6 +31,7 @@ import { SafetyService } from '../services/safety.service';
 import {
   CreateBlockDto,
   CreateReportDto,
+  ListMyReportsQueryDto,
   ListReportsQueryDto,
   UpdateReportDto,
 } from '../dto/safety.dto';
@@ -71,6 +72,12 @@ export class SafetyController {
   @ApiOperation({ summary: 'Report a user (also blocks them)' })
   createReport(@CurrentUser('id') userId: string, @Body() dto: CreateReportDto) {
     return this.safetyService.createReport(userId, dto);
+  }
+
+  @Get('reports/mine')
+  @ApiOperation({ summary: 'My own reports with a user-facing status (newest first, paged)' })
+  listMyReports(@CurrentUser('id') userId: string, @Query() query: ListMyReportsQueryDto) {
+    return this.safetyService.listMyReports(userId, query);
   }
 
   @Get('admin/reports')

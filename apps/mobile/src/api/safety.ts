@@ -41,6 +41,24 @@ export interface ReportResponse {
 
 export const REPORT_DESCRIPTION_MAX = 1000;
 
+/** What the reporter may see of a report's progress (the server maps the moderation state). */
+export type ReportUserStatus = 'received' | 'in_review' | 'reviewed' | 'action_taken';
+
+export interface MyReport {
+  id: string;
+  createdAt: string;
+  reason: ReportReason;
+  status: ReportUserStatus;
+  reviewedAt: string | null;
+  /** Null when the reported account no longer exists. */
+  reportedName: string | null;
+}
+
+export interface MyReportsPage {
+  data: MyReport[];
+  meta: { total: number; page: number; limit: number };
+}
+
 export const safetyApi = {
   blockUser: async (blockedUserId: string, reason?: string): Promise<BlockResponse> => {
     const response = await apiClient.post<BlockResponse>('/safety/blocks', {
@@ -62,6 +80,14 @@ export const safetyApi = {
   /** Reporting also blocks the reported user server-side. */
   reportUser: async (data: CreateReportData): Promise<ReportResponse> => {
     const response = await apiClient.post<ReportResponse>('/safety/reports', data);
+    return response.data;
+  },
+
+  /** The caller's own reports, newest first. */
+  listMyReports: async (page = 1, limit = 20): Promise<MyReportsPage> => {
+    const response = await apiClient.get<MyReportsPage>('/safety/reports/mine', {
+      params: { page, limit },
+    });
     return response.data;
   },
 };
