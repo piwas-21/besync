@@ -77,11 +77,18 @@ export class GdprExportService {
         this.prisma.like.findMany({ where: { fromUserId: userId }, orderBy: BY_CREATED, ...page })
       ),
       findAllPaged((page) =>
-        // T-052 / GDPR Art. 15(4): the liker is another person's data. Never select fromUserId;
+        // T-052 / GDPR Art. 15(4): the liker is another person's data. Never select fromUserId,
+        // note or privateNote (T-190: the note is the liker's words and may identify them);
         // `id` is only the paging cursor and is dropped in the mapping below.
         this.prisma.like.findMany({
           where: { toUserId: userId },
-          select: { id: true, createdAt: true, targetType: true, targetId: true, note: true },
+          select: {
+            id: true,
+            createdAt: true,
+            targetType: true,
+            targetId: true,
+            dismissedAt: true,
+          },
           orderBy: BY_CREATED,
           ...page,
         })
@@ -183,7 +190,8 @@ export class GdprExportService {
 
     const profile = user.profile;
     const messagesTruncated = sentMessages.length > MESSAGE_EXPORT_LIMIT;
-    const messages = sentMessages.slice(0, MESSAGE_EXPORT_LIMIT).reverse();
+    const keptMessages = sentMessages.slice(0, MESSAGE_EXPORT_LIMIT).reverse();
+    const messages = await this.maskReadState(userId, user.readReceipts, keptMessages);
 
     const exportData = {
       exportedAt: new Date().toISOString(),
@@ -275,12 +283,14 @@ export class GdprExportService {
           note: l.note,
           privateNote: l.privateNote,
         })),
-        // Product decision 2026-11-26: no liker identity. T-070 adds target and the public
-        // note (the user's own received data); never the sender's private note.
+        // Product decision 2026-11-26: no liker identity, and T-190 drops the note: the export
+        // holds only what the receiver can already see in the app for every account (a free
+        // receiver never sees the note). Keeps createdAt, the T-070 target and the receiver's
+        // own dismissedAt (their own action, Art. 15).
         receivedLikes: receivedLikes.map((l) => ({
           createdAt: l.createdAt,
           target: l.targetType ? { type: l.targetType, id: l.targetId } : null,
-          note: l.note,
+          dismissedAt: l.dismissedAt,
         })),
         blockedUsers: blocks.map((b) => ({
           blockedUserId: b.blockedUserId,
@@ -357,6 +367,8 @@ export class GdprExportService {
         sequence: Number(row.id.slice(row.id.lastIndexOf(':') + 1)),
         pausedAt: row.createdAt,
       })),
+      // T-121 / T-140: the user's own read-receipts setting (messages.sent[].isRead follows it)
+      settings: { readReceipts: user.readReceipts },
       notifications: {
         // No stored row means the defaults: every type on.
         preferences: {
@@ -413,6 +425,31 @@ export class GdprExportService {
 
     this.logger.log(`User data exported for ${userId}`);
     return exportData;
+  }
+
+  /**
+   * T-140: `isRead` is the reader's own state, and the chat API shows the sender a receipt only
+   * when BOTH people have read receipts on (T-121 D4). The export masks it the same way, so it
+   * never tells the sender more than the app does. One batched lookup of the peers, none when
+   * nothing needs it (the user's own setting is off, or no sent message is read).
+   */
+  private async maskReadState<
+    M extends { isRead: boolean; conversation: { match: { user1Id: string; user2Id: string } } },
+  >(userId: string, ownReceiptsOn: boolean, rows: M[]): Promise<M[]> {
+    const peerOf = (m: M) =>
+      m.conversation.match.user1Id === userId
+        ? m.conversation.match.user2Id
+        : m.conversation.match.user1Id;
+    if (!ownReceiptsOn) return rows.map((m) => ({ ...m, isRead: false }));
+    if (!rows.some((m) => m.isRead)) return rows;
+
+    const peerIds = [...new Set(rows.filter((m) => m.isRead).map(peerOf))];
+    const off = await this.prisma.user.findMany({
+      where: { id: { in: peerIds }, readReceipts: false },
+      select: { id: true },
+    });
+    const peersOff = new Set(off.map((u) => u.id));
+    return rows.map((m) => (m.isRead && peersOff.has(peerOf(m)) ? { ...m, isRead: false } : m));
   }
 
   /**
