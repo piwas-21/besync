@@ -56,6 +56,7 @@ interface PendingState {
 const REPLACE_MESSAGES: Record<Exclude<ReplaceOutcome['status'], 'ok'>, Parameters<typeof t>[0]> = {
   unchanged: 'editProfile.photos.error.replace',
   partial: 'editProfile.photos.error.replacePartial',
+  misplaced: 'editProfile.photos.error.replaceMisplaced',
   restored: 'editProfile.photos.error.replaceRestored',
   lost: 'editProfile.photos.error.replaceLost',
 };
@@ -78,6 +79,8 @@ export function usePhotoGrid(options: PhotoGridOptions) {
   const mountedRef = useRef(true);
   const screenReaderRef = useRef(false);
   const chainRef = useRef<Promise<void>>(Promise.resolve());
+  // Bumped when a queued write fails: writes queued before that are dropped (the reload shows the truth).
+  const epochRef = useRef(0);
   // The latest options, so long async flows never use a stale confirm / api / flag.
   const latest = useRef({ api, verified, confirmMainChange, onMainChanged, pick, cache, toast });
   latest.current = { api, verified, confirmMainChange, onMainChanged, pick, cache, toast };
@@ -149,7 +152,9 @@ export function usePhotoGrid(options: PhotoGridOptions) {
 
   /** Runs server writes one after another so two quick drags never overlap. */
   const enqueue = useCallback((job: () => Promise<void>) => {
-    chainRef.current = chainRef.current.then(job, job);
+    const epoch = epochRef.current;
+    const run = () => (epoch === epochRef.current ? job() : Promise.resolve());
+    chainRef.current = chainRef.current.then(run, run);
     return chainRef.current;
   }, []);
 
@@ -164,7 +169,9 @@ export function usePhotoGrid(options: PhotoGridOptions) {
     try {
       await latest.current.api.remove(photo.id);
       if (index === 0 && latest.current.verified) latest.current.onMainChanged?.();
-    } catch {
+    } catch (err) {
+      // Already gone on the server: that is what was asked for.
+      if ((err as { response?: { status?: number } })?.response?.status === 404) return;
       if (!mountedRef.current) return;
       setPhotos(restoreRemoval(photosRef.current, pending.removal));
       showError('editProfile.photos.error.remove');
@@ -196,6 +203,7 @@ export function usePhotoGrid(options: PhotoGridOptions) {
           if (changesMain) await latest.current.api.setPrimary(nextIds[0]);
           if (losesBadge) latest.current.onMainChanged?.();
         } catch {
+          epochRef.current += 1;
           if (!mountedRef.current) return;
           setPhotos(before);
           bumpLayout();
@@ -230,7 +238,9 @@ export function usePhotoGrid(options: PhotoGridOptions) {
     clearTimeout(pending.timer);
     pendingRef.current = null;
     setPhotos(restoreRemoval(photosRef.current, pending.removal));
-  }, [setPhotos]);
+    // Back in the first slot may disagree with the server's primary (another photo was made main meanwhile).
+    if (pending.removal.index === 0) void enqueue(() => refresh());
+  }, [enqueue, refresh, setPhotos]);
 
   const remove = useCallback(
     async (photoId: string) => {
@@ -266,6 +276,7 @@ export function usePhotoGrid(options: PhotoGridOptions) {
       try {
         const uri = await latest.current.pick(source);
         if (uri === null) return;
+        await chainRef.current;
         await commitPending();
         setUploading(true);
         await latest.current.api.upload(uri);
@@ -293,6 +304,7 @@ export function usePhotoGrid(options: PhotoGridOptions) {
         // Pick and prepare first: cancelling changes nothing.
         const uri = await latest.current.pick(source);
         if (uri === null) return;
+        await chainRef.current;
         await commitPending();
         setBusyId(photoId);
         const { api: serverApi, cache: files } = latest.current;
@@ -308,10 +320,10 @@ export function usePhotoGrid(options: PhotoGridOptions) {
         if (!mountedRef.current) return;
         if (outcome.status === 'ok') {
           track('profile_photo_added');
-          if (wasMain && latest.current.verified) latest.current.onMainChanged?.();
         } else {
           showError(REPLACE_MESSAGES[outcome.status]);
         }
+        if (wasMain && latest.current.verified && outcome.status !== 'unchanged') latest.current.onMainChanged?.();
         if (outcome.status !== 'unchanged') await refresh();
       } catch {
         // The picker or the image preparation failed: nothing was sent.

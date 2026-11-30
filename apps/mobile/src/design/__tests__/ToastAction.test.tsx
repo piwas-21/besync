@@ -1,5 +1,5 @@
 import React from 'react';
-import { AccessibilityInfo } from 'react-native';
+import { AccessibilityInfo, Platform } from 'react-native';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Button, ThemeProvider, ToastProvider, useToast } from '..';
@@ -85,6 +85,15 @@ describe('Toast action', () => {
       jest.advanceTimersByTime(6000);
     });
     expect(onUndo).toHaveBeenCalledTimes(1);
+  });
+
+  it('on iOS the announcement includes the action', () => {
+    const original = Platform.OS;
+    Platform.OS = 'ios';
+    setup(true);
+    fireEvent.press(screen.getByRole('button', { name: 'show' }));
+    expect(AccessibilityInfo.announceForAccessibility).toHaveBeenCalledWith('Photo removed. Undo');
+    Platform.OS = original;
   });
 
   it('without an action the host still lets every touch through', () => {

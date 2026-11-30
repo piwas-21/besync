@@ -85,6 +85,8 @@ export const editProfile = {
   'editProfile.photos.error.replace': 'Could not replace the photo. Nothing changed.',
   'editProfile.photos.error.replacePartial':
     'Your new photo is in, but the old one could not be removed. Check your photos.',
+  'editProfile.photos.error.replaceMisplaced':
+    'Your new photo was added, but we could not put it in the right place. Check your photos.',
   'editProfile.photos.error.replaceRestored': 'Could not add the new photo. Your old photo is back.',
   'editProfile.photos.error.replaceLost':
     'Could not add the new photo, and your old photo could not be put back. Please add a photo.',

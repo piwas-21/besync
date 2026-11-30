@@ -140,6 +140,6 @@ describe('replacePhoto at the cap', () => {
 
   it('a failed placement after the upload asks for a reload', async () => {
     const { deps } = setup({ reorder: jest.fn().mockRejectedValue(new Error('x')) });
-    expect(await replacePhoto(deps, { photos: six, oldId: 'c', newUri: 'u' })).toEqual({ status: 'partial' });
+    expect(await replacePhoto(deps, { photos: six, oldId: 'c', newUri: 'u' })).toEqual({ status: 'misplaced' });
   });
 });

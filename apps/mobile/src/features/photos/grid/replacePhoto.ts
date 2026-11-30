@@ -41,8 +41,10 @@ export type ReplaceOutcome =
   | { status: 'ok' }
   /** A step failed before anything on the server changed. */
   | { status: 'unchanged' }
-  /** The new photo is on the server but a later step failed: reload to see the truth. */
+  /** Below the cap: the new photo is in but the old one could not be moved out / removed. */
   | { status: 'partial' }
+  /** At the cap: the old photo is gone and the new (or restored) one is in, but not in the right slot. */
+  | { status: 'misplaced' }
   /** At the cap the new upload failed and the old photo was uploaded again. */
   | { status: 'restored' }
   /** At the cap the new upload failed and the old photo could not be uploaded again either. */
@@ -131,7 +133,7 @@ async function replaceAtCap(
       await api.reorder(placeAt(withoutOld, uploaded.id, index));
       if (wasMain) await api.setPrimary(uploaded.id);
     } catch {
-      return { status: 'partial' };
+      return { status: 'misplaced' };
     }
     return restored ? { status: 'restored' } : ok;
   } finally {

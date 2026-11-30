@@ -18,7 +18,7 @@ type AddTarget = { kind: 'add' } | { kind: 'replace'; photoId: string };
 export function PhotosSection() {
   const { colors, space } = useTheme();
   const { user, refreshUser } = useAuth();
-  const verified = Boolean(user?.photoVerified || user?.soulIdVerified);
+  const verified = Boolean(user?.photoVerified);
   const grid = usePhotoGrid({
     verified,
     confirmMainChange: confirmMainPhotoChange,

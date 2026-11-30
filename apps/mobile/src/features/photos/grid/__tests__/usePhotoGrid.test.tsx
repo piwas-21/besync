@@ -310,6 +310,60 @@ describe('usePhotoGrid remove with undo', () => {
   });
 });
 
+describe('usePhotoGrid edge cases', () => {
+  it('a DELETE that answers 404 counts as done: no restore, no error toast', async () => {
+    const api = makeApi();
+    api.remove.mockRejectedValue({ response: { status: 404 } });
+    const { result } = await setup({}, api);
+    await act(async () => {
+      await result.current.remove('b');
+    });
+    mockToast.show.mockClear();
+    await act(async () => {
+      jest.advanceTimersByTime(UNDO_MS);
+    });
+    expect(ids(result.current.photos)).toEqual(['a', 'c']);
+    expect(mockToast.show).not.toHaveBeenCalled();
+  });
+
+  it('undo into the first slot reloads so the view and the server agree', async () => {
+    const { result, api } = await setup();
+    await act(async () => {
+      await result.current.remove('a');
+    });
+    const { action } = mockToast.show.mock.calls[0][0];
+    await act(async () => action.onPress());
+    expect(api.list).toHaveBeenCalledTimes(2);
+  });
+
+  it('after a failed write the queued ones are dropped and the list is reloaded', async () => {
+    const api = makeApi();
+    let failFirst: (e: Error) => void = () => undefined;
+    api.reorder.mockReturnValueOnce(new Promise((_r, rej) => (failFirst = rej)));
+    const { result } = await setup({}, api);
+    await act(async () => {
+      await result.current.drop(slotKeys(['b', 'a', 'c']));
+      await result.current.drop(slotKeys(['b', 'c', 'a']));
+    });
+    await act(async () => {
+      failFirst(new Error('500'));
+    });
+    await flush();
+    expect(api.reorder).toHaveBeenCalledTimes(1);
+    expect(ids(result.current.photos)).toEqual(['a', 'b', 'c']);
+  });
+
+  it('a partial replacement of the verified main photo still reports the badge change', async () => {
+    const api = makeApi();
+    api.reorder.mockRejectedValue(new Error('x'));
+    const { result, onMainChanged } = await setup({ verified: true }, api);
+    await act(async () => {
+      await result.current.replace('a', 'library');
+    });
+    expect(onMainChanged).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('usePhotoGrid add and replace', () => {
   it('flushes a pending removal before the upload, then reloads', async () => {
     const { result, api } = await setup();

@@ -25,9 +25,10 @@ const showPermissionDenied = (source: PhotoSource) => {
 /**
  * A local JPEG uri ready to upload, or null when the permission is denied or the person cancels
  * (nothing to report in either case). Throws when the picked file is not an allowed photo type or
- * cannot be prepared; the caller decides how to tell the person.
+ * cannot be prepared; the caller decides how to tell the person. `onAsset` runs once the picker
+ * returned an image, before it is prepared (the moment a busy spinner may start).
  */
-export async function pickImage(source: PhotoSource): Promise<string | null> {
+export async function pickImage(source: PhotoSource, onAsset?: () => void): Promise<string | null> {
   const permission =
     source === 'camera'
       ? await ImagePicker.requestCameraPermissionsAsync()
@@ -44,6 +45,7 @@ export async function pickImage(source: PhotoSource): Promise<string | null> {
   if (result.canceled || result.assets.length === 0) return null;
 
   const asset = result.assets[0];
+  onAsset?.();
   assertAllowedImageType(asset);
   return prepareImageForUpload(asset);
 }

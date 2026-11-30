@@ -66,10 +66,11 @@ export const usePhotoManager = (options: UsePhotoManagerOptions = {}) => {
         return;
       }
 
-      setIsBusy(true);
-      setError(null);
       try {
-        const jpegUri = await pickImage(source);
+        const jpegUri = await pickImage(source, () => {
+          setIsBusy(true);
+          setError(null);
+        });
         if (jpegUri === null) return;
         if (prepare) await prepare();
         await photosApi.upload(jpegUri);

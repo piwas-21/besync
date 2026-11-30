@@ -68,7 +68,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
       const id = counter.current;
       setActive({ id, message, tone, action });
       // iOS speaks a toast only when told to; Android announces the live region on its own (twice otherwise).
-      if (Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(message);
+      if (Platform.OS === 'ios') AccessibilityInfo.announceForAccessibility(action ? `${message}. ${action.label}` : message);
       const duration = durationMs !== undefined && durationMs > 0 ? durationMs : DEFAULT_DURATION_MS;
       timer.current = setTimeout(() => {
         timer.current = null;

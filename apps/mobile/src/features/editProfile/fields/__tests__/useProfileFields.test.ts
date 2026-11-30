@@ -97,6 +97,47 @@ describe('useProfileFields', () => {
   });
 });
 
+describe('useProfileFields rollback per key', () => {
+  it('an older failure never undoes a newer write to the same key', async () => {
+    let rejectFirst: (e: Error) => void = () => undefined;
+    mockUpdate.mockReturnValueOnce(new Promise((_r, rej) => (rejectFirst = rej))).mockResolvedValueOnce({});
+    const { result } = renderHook(() => useProfileFields());
+    await waitFor(() => expect(result.current.status).toBe('ready'));
+    let first: Promise<boolean> = Promise.resolve(true);
+    act(() => {
+      first = result.current.saveOptimistic({ gender: 'man' });
+    });
+    await act(async () => {
+      await result.current.saveOptimistic({ gender: 'non-binary' });
+    });
+    await act(async () => {
+      rejectFirst(new Error('500'));
+      await first;
+    });
+    expect(result.current.profile?.gender).toBe('non-binary');
+  });
+
+  it('a failure restores only its own keys', async () => {
+    let rejectFirst: (e: Error) => void = () => undefined;
+    mockUpdate.mockReturnValueOnce(new Promise((_r, rej) => (rejectFirst = rej))).mockResolvedValueOnce({});
+    const { result } = renderHook(() => useProfileFields());
+    await waitFor(() => expect(result.current.status).toBe('ready'));
+    let first: Promise<boolean> = Promise.resolve(true);
+    act(() => {
+      first = result.current.saveOptimistic({ gender: 'man' });
+    });
+    await act(async () => {
+      await result.current.saveOptimistic({ datingMode: 'CASUAL' });
+    });
+    await act(async () => {
+      rejectFirst(new Error('500'));
+      await first;
+    });
+    expect(result.current.profile?.gender).toBe('woman');
+    expect(result.current.profile?.datingMode).toBe('CASUAL');
+  });
+});
+
 describe('serverMessage', () => {
   it('reads a string or joins a list, otherwise null', () => {
     expect(serverMessage({ response: { data: { message: 'Nope' } } })).toBe('Nope');

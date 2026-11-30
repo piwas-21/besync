@@ -87,6 +87,8 @@ export const editProfile: Translations<typeof en> = {
   'editProfile.photos.error.replace': 'De foto kon niet worden vervangen. Er is niets veranderd.',
   'editProfile.photos.error.replacePartial':
     "Je nieuwe foto staat erin, maar de oude kon niet worden verwijderd. Controleer je foto's.",
+  'editProfile.photos.error.replaceMisplaced':
+    "Je nieuwe foto is toegevoegd, maar kon niet op de juiste plek worden gezet. Controleer je foto's.",
   'editProfile.photos.error.replaceRestored': 'De nieuwe foto kon niet worden toegevoegd. Je oude foto staat er weer.',
   'editProfile.photos.error.replaceLost':
     'De nieuwe foto kon niet worden toegevoegd en je oude foto kon niet worden teruggezet. Voeg een foto toe.',

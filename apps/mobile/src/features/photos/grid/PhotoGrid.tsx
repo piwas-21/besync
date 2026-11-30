@@ -6,7 +6,7 @@
  * `onDrop` receives the six slot keys and the model puts the filled photos first again.
  */
 
-import React, { useCallback, useMemo } from 'react';
+import React, { useCallback, useMemo, useRef } from 'react';
 import Sortable from 'react-native-sortables';
 import { useTheme } from '../../../design';
 import type { PhotoRecord } from '../../../api/photos';
@@ -20,6 +20,8 @@ import { t } from '../../../i18n';
 /** A press shorter than this is a tap, not a lift. */
 const LIFT_DELAY_MS = 250;
 const LIFT_SCALE = 1.06;
+/** A tap this soon after a lift started or ended is the release of that lift, not a tap. */
+const TAP_AFTER_DRAG_MS = 600;
 
 interface Props {
   photos: readonly PhotoRecord[];
@@ -54,6 +56,7 @@ export function PhotoGrid({
   const { space, reduceMotion } = useTheme();
   const slots = useMemo(() => buildSlots(photos, SLOT_COUNT), [photos]);
   const total = photos.length;
+  const lastDragAt = useRef(0);
 
   const renderItem = useCallback(
     ({ item }: { item: GridSlot }) => {
@@ -66,8 +69,12 @@ export function PhotoGrid({
       }
       const index = photos.findIndex((p) => p.id === item.photo.id);
       return (
+        <Sortable.Handle mode="draggable">
         <Sortable.Touchable
-          onTap={() => onOpenPhoto(item.photo, index)}
+          onTap={() => {
+            if (Date.now() - lastDragAt.current < TAP_AFTER_DRAG_MS) return;
+            onOpenPhoto(item.photo, index);
+          }}
           testID={`photo-tile-${index}`}
           accessible
           accessibilityRole="button"
@@ -77,7 +84,8 @@ export function PhotoGrid({
           accessibilityActions={photoAccessibilityActions(index, total)}
           onAccessibilityAction={(event) => {
             const name = event.nativeEvent.actionName;
-            if (name === 'moveEarlier') onMove(item.photo.id, -1);
+            if (name === 'activate') onOpenPhoto(item.photo, index);
+            else if (name === 'moveEarlier') onMove(item.photo.id, -1);
             else if (name === 'moveLater') onMove(item.photo.id, 1);
             else if (name === 'makeMain') onMakeMain(item.photo.id);
             else if (name === 'remove') onRemove(item.photo.id);
@@ -85,6 +93,7 @@ export function PhotoGrid({
         >
           <PhotoTile photo={item.photo} isMain={index === 0} busy={busyId === item.photo.id} />
         </Sortable.Touchable>
+        </Sortable.Handle>
       );
     },
     [busyId, onAddPhoto, onMakeMain, onMove, onOpenPhoto, onRemove, photos, total, uploading],
@@ -108,9 +117,13 @@ export function PhotoGrid({
       inactiveItemOpacity={1}
       activationAnimationDuration={reduceMotion ? 0 : 150}
       dropAnimationDuration={reduceMotion ? 0 : 200}
-      onDragStart={photoHaptics.lift}
+      onDragStart={() => {
+        lastDragAt.current = Date.now();
+        photoHaptics.lift();
+      }}
       onOrderChange={photoHaptics.slotChange}
       onDragEnd={({ data }) => {
+        lastDragAt.current = Date.now();
         photoHaptics.drop();
         onDrop(data.map(slotKey));
       }}

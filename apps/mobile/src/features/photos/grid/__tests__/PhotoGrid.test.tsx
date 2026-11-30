@@ -1,5 +1,5 @@
 import React from 'react';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, within } from '@testing-library/react-native';
 import * as Haptics from 'expo-haptics';
 import type { PhotoRecord } from '../../../../api/photos';
 import { ThemeContext } from '../../../../design/ThemeContext';
@@ -100,9 +100,34 @@ describe('PhotoGrid', () => {
     expect(screen.queryByLabelText(/Make photo/)).toBeNull();
   });
 
-  it('empty slots are fixed handles, so a photo can never be dropped behind them', () => {
+  it('filled tiles sit in a draggable handle, empty slots in a fixed-order one', () => {
     renderGrid();
     expect(screen.getAllByTestId('handle-fixed-order')).toHaveLength(3);
+    const draggable = screen.getAllByTestId('handle-draggable');
+    expect(draggable).toHaveLength(3);
+    for (const label of ['Photo 1 of 3, main photo', 'Photo 2 of 3', 'Photo 3 of 3']) {
+      const tile = screen.getByLabelText(label);
+      expect(draggable.some((h) => within(h).queryByLabelText(label) === tile)).toBe(true);
+    }
+  });
+
+  it('ignores the tap that is just the release of a lift', () => {
+    jest.useFakeTimers();
+    const h = renderGrid();
+    (mockGridProps.current.onDragStart as () => void)();
+    jest.advanceTimersByTime(300);
+    fireEvent.press(screen.getByLabelText('Photo 2 of 3'));
+    expect(h.onOpenPhoto).not.toHaveBeenCalled();
+    jest.advanceTimersByTime(700);
+    fireEvent.press(screen.getByLabelText('Photo 2 of 3'));
+    expect(h.onOpenPhoto).toHaveBeenCalledTimes(1);
+    jest.useRealTimers();
+  });
+
+  it('a screen reader double tap (activate) opens the photo sheet', () => {
+    const h = renderGrid();
+    fireEvent(screen.getByLabelText('Photo 3 of 3'), 'accessibilityAction', { nativeEvent: { actionName: 'activate' } });
+    expect(h.onOpenPhoto).toHaveBeenCalledWith(three[2], 2);
   });
 
   it('configures a three-column grid with a long-press lift and its own haptics', () => {
@@ -138,6 +163,7 @@ describe('PhotoGrid', () => {
     const h = renderGrid();
     const middle = screen.getByLabelText('Photo 2 of 3');
     expect(middle.props.accessibilityActions.map((a: { name: string }) => a.name)).toEqual([
+      'activate',
       'moveEarlier',
       'moveLater',
       'makeMain',
@@ -159,8 +185,8 @@ describe('PhotoGrid', () => {
     renderGrid();
     const names = (label: string) =>
       screen.getByLabelText(label).props.accessibilityActions.map((a: { name: string }) => a.name);
-    expect(names('Photo 1 of 3, main photo')).toEqual(['moveLater', 'remove']);
-    expect(names('Photo 3 of 3')).toEqual(['moveEarlier', 'makeMain', 'remove']);
+    expect(names('Photo 1 of 3, main photo')).toEqual(['activate', 'moveLater', 'remove']);
+    expect(names('Photo 3 of 3')).toEqual(['activate', 'moveEarlier', 'makeMain', 'remove']);
   });
 
   it('a drop reports all slot keys with haptics: lift, slot change, success', () => {
