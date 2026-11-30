@@ -86,7 +86,15 @@ function build() {
     },
     $transaction: jest.fn(async (fn: (t: typeof tx) => unknown) => fn(tx)),
   };
-  return { service: new ChatService(prisma as never), prisma, tx };
+  return {
+    service: new ChatService(
+      prisma as never,
+      { withPlayback: async (r: unknown) => r, acquire: async () => null } as never,
+      { usersWithReceiptsOff: jest.fn().mockResolvedValue(new Set()) } as never
+    ),
+    prisma,
+    tx,
+  };
 }
 
 describe('getUserConversations: yourTurn / lastMessageAt', () => {

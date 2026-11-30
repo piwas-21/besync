@@ -15,8 +15,11 @@ import { Module } from '@nestjs/common';
 
 import { PrismaModule } from '../../common/prisma/prisma.module';
 import { IdentityModule } from '../identity/identity.module';
+import { StorageModule } from '../../common/storage/storage.module';
 import { SafetyModule } from '../safety/safety.module';
 import { ChatService } from './services/chat.service';
+import { VoiceMessageService } from './services/voice-message.service';
+import { ReadReceiptsService } from './services/read-receipts.service';
 import { YourTurnService } from './services/your-turn.service';
 import { DatePlanService } from './services/date-plan.service';
 import { AvailabilityDateCap } from './date-planner/availability-date-cap.service';
@@ -27,10 +30,12 @@ import { DatePlanController } from './controllers/date-plan.controller';
 import { ChatGateway } from './gateways/chat.gateway';
 
 @Module({
-  imports: [PrismaModule, IdentityModule, SafetyModule],
+  imports: [PrismaModule, StorageModule, IdentityModule, SafetyModule],
   controllers: [ChatController, DatePlanController],
   providers: [
     ChatService,
+    VoiceMessageService,
+    ReadReceiptsService,
     YourTurnService,
     DatePlanService,
     AvailabilityDateCap,
