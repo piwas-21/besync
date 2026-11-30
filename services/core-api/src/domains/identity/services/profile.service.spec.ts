@@ -12,6 +12,7 @@ import { ProfileService } from './profile.service';
 import type { CompletenessItem } from './profile-completeness';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 import { StorageService } from '../../../common/storage/storage.service';
+import { SlidingWindowService } from '../../../common/redis/sliding-window.service';
 
 // Mock profile data - cast to any to bypass Prisma strict types in tests
 const mockProfile: any = {
@@ -66,6 +67,7 @@ describe('ProfileService', () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         ProfileService,
+        { provide: SlidingWindowService, useValue: { tryConsume: jest.fn(), refund: jest.fn() } },
         {
           provide: PrismaService,
           useValue: {

@@ -13,8 +13,8 @@ const DB_TIME = new Date('2026-11-29T12:00:00.123Z');
 
 /** The raw queries: clock_timestamp() answers with DB_TIME, the row lock with one row. */
 const rawQuery = (rows: unknown[] = [{ one: 1 }]) =>
-  jest.fn(async (strings: readonly string[], ..._values: unknown[]) =>
-    strings.join('?').includes('clock_timestamp') ? [{ now: DB_TIME }] : rows
+  jest.fn(async (...args: [strings: readonly string[], ...values: unknown[]]) =>
+    args[0].join('?').includes('clock_timestamp') ? [{ now: DB_TIME }] : rows
   );
 
 function createPrisma() {

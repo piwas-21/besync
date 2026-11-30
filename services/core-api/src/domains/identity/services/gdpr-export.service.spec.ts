@@ -352,7 +352,10 @@ describe('GdprExportService', () => {
       fadedAt: null,
       conversation: { match: { user1Id: USER_ID, user2Id: peer } },
     });
-    const isReadOf = (result: any) => result.messages.sent.map((m: any) => m.isRead);
+    type Sent = { id: string; isRead: boolean };
+    const sentOf = (result: { messages: { sent: Sent[] } }) => result.messages.sent;
+    const isReadOf = (result: { messages: { sent: Sent[] } }) =>
+      sentOf(result).map((m) => m.isRead);
 
     it('keeps the real value when both people have receipts on (one batched lookup)', async () => {
       prisma.message.findMany.mockResolvedValue([sent('m1', true), sent('m2', false)]);
@@ -386,7 +389,7 @@ describe('GdprExportService', () => {
 
       const result = await build();
 
-      const byId = Object.fromEntries(result.messages.sent.map((m: any) => [m.id, m.isRead]));
+      const byId = Object.fromEntries(sentOf(result).map((m) => [m.id, m.isRead]));
       expect(byId).toEqual({ m1: false, m2: true });
       expect(prisma.user.findMany).toHaveBeenCalledTimes(1);
     });

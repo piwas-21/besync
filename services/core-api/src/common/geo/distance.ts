@@ -40,7 +40,9 @@ export function toPublicDistanceKm(distanceKm: number): number {
   return Math.min(MAX_PUBLIC_DISTANCE_KM, Math.round(distanceKm));
 }
 
-const roundTo2 = (value: number) => Math.round(value * 100) / 100;
+/** One coordinate on the ~1 km grid distance is computed on (also used to detect position changes). */
+export const snapToDistanceGrid = (value: number) => Math.round(value * 100) / 100;
+const roundTo2 = snapToDistanceGrid;
 
 const isValidPoint = (
   point: GeoPoint | null | undefined

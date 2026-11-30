@@ -44,7 +44,7 @@ describe('ProfileService profile details (T-114)', () => {
 
   beforeEach(() => {
     prisma = createPrisma();
-    service = new ProfileService(prisma as never, {} as never);
+    service = new ProfileService(prisma as never, {} as never, {} as never);
   });
 
   describe('update', () => {
