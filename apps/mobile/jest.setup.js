@@ -26,10 +26,12 @@ jest.mock('expo-audio', () => {
   const player = {
     play: jest.fn(),
     pause: jest.fn(),
+    release: jest.fn(),
     seekTo: jest.fn(async () => undefined),
   };
   const playerStatus = { playing: false, currentTime: 0, duration: 0, didJustFinish: false, isLoaded: true };
-  // Sources handed to useAudioPlayer, so a test can tell which url a player was created for.
+  // One entry per player created (a mount or a new source of useAudioPlayer), so a test can tell which
+  // url a player was created for; `player.release` runs when that player goes away.
   const playerSources = [];
   const audioModule = {
     getRecordingPermissionsAsync: jest.fn(async () => ({ granted: true, canAskAgain: true })),
@@ -42,7 +44,11 @@ jest.mock('expo-audio', () => {
     setAudioModeAsync: jest.fn(async () => undefined),
     useAudioRecorder: () => recorder,
     useAudioPlayer: (source) => {
-      playerSources.push(source);
+      // Like the real hook: a player per mount and per source, released on unmount or source change.
+      require('react').useEffect(() => {
+        playerSources.push(source);
+        return () => player.release();
+      }, [source]);
       return player;
     },
     useAudioPlayerStatus: () => playerStatus,

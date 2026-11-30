@@ -20,6 +20,8 @@ import { IntentionBadge } from '../IntentionBadge';
 import { PromptCard } from '../PromptCard';
 import { SyncSignalModal } from '../SyncSignalModal';
 import { VoicePromptBubble } from '../VoicePromptBubble';
+import { claimActivePlayer, releaseActivePlayer } from '../chat/activeVoicePlayer';
+import { LOAD_TIMEOUT_MS } from '../chat/VoiceMessage';
 import type { ProfilePrompt } from '../../api/prompts';
 
 const promptAnswer = {
@@ -98,7 +100,7 @@ describe('VoicePromptBubble', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     playerSources.length = 0;
-    Object.assign(playerStatus, { playing: false, currentTime: 0, duration: 0, didJustFinish: false, isLoaded: true });
+    Object.assign(playerStatus, { playing: false, currentTime: 0, duration: 0, didJustFinish: false, isLoaded: true, error: null });
     // The waveform loops forever; its frame updates are not what these tests are about.
     jest.spyOn(Animated, 'loop').mockReturnValue({ start: jest.fn(), stop: jest.fn(), reset: jest.fn() });
   });
@@ -155,6 +157,91 @@ describe('VoicePromptBubble', () => {
     await press('Play voice prompt');
     expect(screen.getByRole('button', { name: 'Play voice prompt' })).toBeTruthy();
     expect(error).toHaveBeenCalled();
+  });
+
+  const url = 'https://v/1.m4a';
+  const tree = (voiceUrl = url) => <VoicePromptBubble voiceUrl={voiceUrl} duration={5} />;
+
+  it('replaces a player that failed to load on the next tap instead of reusing it', async () => {
+    playerStatus.error = 'load failed';
+    render(tree());
+    await press('Play voice prompt');
+    expect(screen.getByText("Couldn't play this voice message.")).toBeTruthy();
+    expect(playerSources).toHaveLength(1);
+    expect(player.play).toHaveBeenCalledTimes(1);
+
+    // The retry tap mounts a fresh player (the failed one is released), which plays.
+    playerStatus.error = null;
+    await press('Play voice prompt');
+    expect(player.release).toHaveBeenCalledTimes(1);
+    expect(playerSources).toEqual([url, url]);
+    expect(player.play).toHaveBeenCalledTimes(2);
+    expect(screen.queryByText("Couldn't play this voice message.")).toBeNull();
+  });
+
+  it('reports a clip that never loads after the load timeout', async () => {
+    jest.useFakeTimers();
+    try {
+      playerStatus.isLoaded = false;
+      render(tree());
+      await press('Play voice prompt');
+      expect(screen.queryByText("Couldn't play this voice message.")).toBeNull();
+      await act(async () => {
+        jest.advanceTimersByTime(LOAD_TIMEOUT_MS);
+      });
+      expect(screen.getByText("Couldn't play this voice message.")).toBeTruthy();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('does not report a clip that loaded within the timeout', async () => {
+    jest.useFakeTimers();
+    try {
+      render(tree());
+      await press('Play voice prompt');
+      await act(async () => {
+        jest.advanceTimersByTime(LOAD_TIMEOUT_MS * 2);
+      });
+      expect(screen.queryByText("Couldn't play this voice message.")).toBeNull();
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('returns to rest with a clean state when the url changes, and releases the old player', async () => {
+    playerStatus.error = 'load failed';
+    const view = render(tree());
+    await press('Play voice prompt');
+    expect(screen.getByText("Couldn't play this voice message.")).toBeTruthy();
+
+    playerStatus.error = null;
+    view.rerender(tree('https://v/2.m4a'));
+    expect(player.release).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText("Couldn't play this voice message.")).toBeNull();
+    expect(screen.getByRole('button', { name: 'Play voice prompt' })).toBeTruthy();
+    // The new clip does not start by itself; the next tap plays it with a player of its own.
+    expect(player.play).toHaveBeenCalledTimes(1);
+    await press('Play voice prompt');
+    expect(playerSources).toEqual([url, 'https://v/2.m4a']);
+    expect(player.play).toHaveBeenCalledTimes(2);
+  });
+
+  it('releases the player when the card goes away', async () => {
+    const view = render(tree());
+    await press('Play voice prompt');
+    expect(player.release).not.toHaveBeenCalled();
+    view.unmount();
+    expect(player.release).toHaveBeenCalledTimes(1);
+  });
+
+  it('pauses the voice that was playing when a prompt starts', async () => {
+    const other = { pause: jest.fn() };
+    claimActivePlayer(other);
+    render(tree());
+    await press('Play voice prompt');
+    expect(other.pause).toHaveBeenCalledTimes(1);
+    releaseActivePlayer(other);
   });
 
   it('does not loop the waveform under Reduce Motion', async () => {
