@@ -60,6 +60,13 @@ const STEPS = [
   { key: 'completion', component: CompletionStep, required: false },
 ] as const;
 
+/** What "Skip" on an optional details step clears, so picks made before going back are not sent. */
+const SKIP_CLEARS: Partial<Record<(typeof STEPS)[number]['key'], Partial<OnboardingData>>> = {
+  interests: { interests: [] },
+  family: { kidsWants: null, kidsHas: null },
+  languages: { languages: [] },
+};
+
 const LAST = STEPS.length - 1;
 /** The completion screen is not a question, so it is not counted. */
 const TOTAL_QUESTIONS = STEPS.length - 1;
@@ -129,6 +136,8 @@ export const OnboardingFlow: React.FC<Props> = ({ navigation }) => {
   }, [handleBack]);
 
   const handleSkip = useCallback(() => {
+    const clears = SKIP_CLEARS[STEPS[currentStep].key];
+    if (clears) setFormData((prev) => ({ ...prev, ...clears }));
     if (currentStep < LAST) goTo(1);
   }, [currentStep, goTo]);
 

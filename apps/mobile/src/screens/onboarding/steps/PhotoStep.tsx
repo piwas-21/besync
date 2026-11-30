@@ -35,14 +35,15 @@ const syncProfile = async (data: OnboardingData): Promise<void> => {
     const status = (error as { response?: { status?: number } })?.response?.status;
     if (status !== 404) throw error;
     await profileApi.createProfile(fields);
-    await sendDetails(data);
     return;
   }
   await profileApi.updateProfile(fields);
-  await sendDetails(data);
 };
 
-/** The create endpoint takes no details, so they follow as a PATCH. Best effort: a failure never blocks onboarding. */
+/**
+ * The create endpoint takes no details, so they follow as one PATCH on Continue (not on every photo
+ * upload). Fire and forget: a slow or failed request never holds or blocks onboarding.
+ */
 const sendDetails = async (data: OnboardingData): Promise<void> => {
   const patch = buildOnboardingPatch(data);
   if (!patch) return;
@@ -68,6 +69,7 @@ export const PhotoStep: React.FC<StepProps> = ({ data, onNext, onBack }) => {
     try {
       // Push the final onboarding answers (covers edits made after going back).
       await syncProfile(data);
+      void sendDetails(data);
       onNext({ photoUri: photos[0].url });
     } catch {
       toast.show({ message: t('onboarding.photo.saveFailed'), tone: 'error' });

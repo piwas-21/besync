@@ -18,8 +18,22 @@ export interface StoredSensitive {
 /**
  * Runs the pure consent flow for one field. The API is called only for the request the reducer
  * returns, i.e. after the explicit "I agree, save" (PUT) or the confirmed removal (DELETE).
- * On a failure the flow returns to the step it came from, with the error, and nothing is stored locally.
+ * On a failure the flow returns to the step it came from. The request may still have reached the
+ * server (e.g. a timeout after commit), so the stored state is re-read from GET /profiles/me rather
+ * than assumed unchanged; when that also fails, the person is told the state is unknown.
  */
+/** What the server holds for the field now, or null when it cannot be read. */
+async function readStored(field: SensitiveField): Promise<StoredSensitive | null> {
+  try {
+    const profile = await profileApi.getMyProfile();
+    return field === 'religion'
+      ? { value: profile.religion ?? null, visible: profile.religionVisible === true }
+      : { value: profile.politics ?? null, visible: profile.politicsVisible === true };
+  } catch {
+    return null;
+  }
+}
+
 export function useSensitiveField(field: SensitiveField, initial: StoredSensitive) {
   const [stored, setStored] = useState<StoredSensitive>(initial);
   const [state, setStateValue] = useState<SensitiveState>(closedState(field));
@@ -48,7 +62,13 @@ export function useSensitiveField(field: SensitiveField, initial: StoredSensitiv
         }
       } catch {
         apply(before);
-        setError(request.kind === 'put' ? t('detailsEdit.sensitive.saveFailed') : t('detailsEdit.sensitive.removeFailed'));
+        const server = await readStored(request.field);
+        if (server) {
+          setStored(server);
+          setError(request.kind === 'put' ? t('detailsEdit.sensitive.saveFailed') : t('detailsEdit.sensitive.removeFailed'));
+        } else {
+          setError(t('detailsEdit.sensitive.stateUnknown'));
+        }
       } finally {
         busyRef.current = false;
         setBusy(false);

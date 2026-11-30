@@ -60,6 +60,7 @@ const reset = jest.fn();
 type FlowProps = React.ComponentProps<typeof OnboardingFlow>;
 const props = { navigation: { reset }, route: { key: 'Onboarding', name: 'Onboarding' } } as unknown as FlowProps;
 
+const BACK = 'Back';
 const press = (name: string) => fireEvent.press(screen.getByRole('button', { name }));
 
 /** Answers the required questions up to (and including) the photo step. `details` runs on the three optional detail steps (default: skip them all). */
@@ -176,6 +177,28 @@ describe('OnboardingFlow', () => {
     await answerUpToSelfie();
     expect(mockCreateProfile).toHaveBeenCalledTimes(1);
     expect(mockUpdateProfile).not.toHaveBeenCalled();
+  });
+
+  it('skipping a step after going back drops the picks made on it', async () => {
+    mockUpdateProfile.mockResolvedValue({});
+    render(<OnboardingFlow {...props} />);
+    await answerUpToSelfie(() => {
+      fireEvent.press(screen.getByRole('button', { name: 'Hiking' }));
+      press('Continue');
+      press(BACK);
+      expect(screen.getByText('What are you into?')).toBeTruthy();
+      press('Skip for now');
+      press('Skip for now');
+      press('Skip for now');
+    });
+    expect(mockUpdateProfile).not.toHaveBeenCalled();
+  });
+
+  it('a details PATCH that never answers does not hold the photo step', async () => {
+    mockUpdateProfile.mockReturnValue(new Promise(() => undefined));
+    render(<OnboardingFlow {...props} />);
+    await answerUpToSelfie(answerDetailSteps);
+    expect(mockUpdateProfile).toHaveBeenCalledTimes(1);
   });
 
   it('a failed details PATCH never blocks the flow', async () => {

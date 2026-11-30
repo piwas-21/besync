@@ -95,6 +95,7 @@ export const profileOptions = {
   'profileOptions.interestCategory.culture': 'Culture',
   'profileOptions.interestCategory.home': 'At home',
   'profileOptions.interestCategory.values': 'Values',
+  'profileOptions.interestCategory.other': 'Other',
 
   'profileOptions.interest.hiking': 'Hiking',
   'profileOptions.interest.camping': 'Camping',

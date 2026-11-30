@@ -9,6 +9,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, ScrollView, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import { profileApi, type Profile } from '../../api/profile';
+import { minTouchTarget } from '../../design/tokens/layout';
 import { Button, Icon, PressableScale, Text, useTheme } from '../../design';
 import { t } from '../../i18n';
 import { SensitiveFieldCard } from '../../features/profileDetails/edit/SensitiveFieldCard';
@@ -48,14 +49,14 @@ export const SensitiveDetailsScreen: React.FC = () => {
           accessibilityLabel={t('detailsEdit.close')}
           hitSlop={space.xs}
           onPress={() => navigation.goBack()}
-          style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: colors.surface, justifyContent: 'center', alignItems: 'center' }}
+          style={{ width: minTouchTarget, height: minTouchTarget, borderRadius: minTouchTarget / 2, backgroundColor: colors.surface, justifyContent: 'center', alignItems: 'center' }}
         >
           <Icon name="x" size={20} />
         </PressableScale>
         <Text variant="title2" accessibilityRole="header">
           {t('detailsEdit.sensitive.title')}
         </Text>
-        <View style={{ width: 44 }} />
+        <View style={{ width: minTouchTarget }} />
       </View>
       <Text variant="body" color="textSecondary" style={{ textAlign: 'center', marginVertical: space.md }}>
         {t('detailsEdit.sensitive.intro')}

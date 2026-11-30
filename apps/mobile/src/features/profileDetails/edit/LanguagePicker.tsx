@@ -1,6 +1,7 @@
 // design: tokens-only
 import React, { useMemo, useState } from 'react';
 import { TextInput, View } from 'react-native';
+import { minTouchTarget } from '../../../design/tokens/layout';
 import { Button, Chip, Sheet, Text, resolveFontFamily, useTheme } from '../../../design';
 import { t } from '../../../i18n';
 import { languageLabel } from '../labels';
@@ -72,7 +73,7 @@ function LanguageList({ codes, selected, max, onToggle }: Props) {
         onChangeText={setQuery}
         autoCorrect={false}
         style={{
-          minHeight: 48,
+          minHeight: minTouchTarget,
           paddingHorizontal: space.md,
           borderRadius: radius.md,
           borderWidth: 1,

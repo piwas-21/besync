@@ -141,6 +141,33 @@ describe('SensitiveDetailsScreen consent flow', () => {
     expect(screen.getAllByText('Not shared')).toHaveLength(2);
   });
 
+  it('after a failed save it shows what the server actually stored (timeout after commit)', async () => {
+    mockPutSensitive.mockRejectedValue(new Error('timeout of 30000ms exceeded'));
+    await renderScreen();
+    press('Add Religion');
+    press('Christian');
+    fireEvent(screen.getByRole('switch', { name: 'Show this on my profile' }), 'valueChange', true);
+    press('Continue');
+    mockGetMyProfile.mockResolvedValue({ id: 'p1', religion: 'CHRISTIAN', religionVisible: true });
+    press('I agree, save');
+    await act(async () => undefined);
+    expect(screen.getByText('Christian. Visible on your profile.')).toBeTruthy();
+    expect(screen.queryByText(/Nothing was changed/)).toBeNull();
+    expect(screen.getByText(/What you see here is what is saved now/)).toBeTruthy();
+  });
+
+  it('says the state is unknown when the save and the re-read both fail', async () => {
+    mockPutSensitive.mockRejectedValue(new Error('offline'));
+    await renderScreen();
+    press('Add Religion');
+    press('Sikh');
+    press('Continue');
+    mockGetMyProfile.mockRejectedValue(new Error('offline'));
+    press('I agree, save');
+    await act(async () => undefined);
+    expect(screen.getByText(/we could not check what is saved/)).toBeTruthy();
+  });
+
   it('changing the visibility of a saved value asks for consent again', async () => {
     await renderScreen({ religion: 'ATHEIST', religionVisible: false });
     expect(screen.getByText('Atheist. Hidden from your profile.')).toBeTruthy();

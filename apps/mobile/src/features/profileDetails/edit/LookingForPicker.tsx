@@ -17,10 +17,12 @@ interface Props {
 export function LookingForPicker({ keys, selected, max, onToggle }: Props) {
   const { space } = useTheme();
   const full = selected.length >= max;
+  // A stored key the current list does not know still counts toward the limit: keep it removable.
+  const shown = [...keys, ...selected.filter((key) => !keys.includes(key))];
   return (
     <View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs }}>
-        {keys.map((key) => {
+        {shown.map((key) => {
           const isSelected = selected.includes(key);
           const disabled = full && !isSelected;
           return (

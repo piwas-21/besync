@@ -63,7 +63,8 @@ export const detailsEdit = {
     '"Prefer not to say" is saved for you but never shown to anyone.',
   'detailsEdit.sensitive.continue': 'Continue',
   'detailsEdit.sensitive.cancel': 'Cancel',
-  'detailsEdit.sensitive.saveFailed': 'We could not save this. Nothing was changed. Please try again.',
+  'detailsEdit.sensitive.saveFailed': 'We could not save this. What you see here is what is saved now. Please try again.',
+  'detailsEdit.sensitive.stateUnknown': 'Something went wrong and we could not check what is saved. Open this screen again later to see it.',
   'detailsEdit.sensitive.removeFailed': 'We could not remove this. Please try again.',
 
   'detailsEdit.consent.title': 'Before we save this',
@@ -71,7 +72,7 @@ export const detailsEdit = {
     'Religion and political views are special-category personal data. We only store them if you agree.',
   'detailsEdit.consent.point.optional': 'It is optional. You can skip it and still use everything in BeSync.',
   'detailsEdit.consent.point.hidden':
-    'It is hidden by default. Other people only see it if you chose to show it.',
+    'It is hidden by default. Other people only see it if you choose to show it.',
   'detailsEdit.consent.point.remove': 'You can remove it at any time, and your consent is withdrawn with it.',
   'detailsEdit.consent.summary': 'You are about to save: {field}: {value}.',
   'detailsEdit.consent.shown': 'It will be visible on your profile.',

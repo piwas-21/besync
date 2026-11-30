@@ -65,7 +65,8 @@ export const detailsEdit: Translations<typeof en> = {
     '"Zeg ik liever niet" wordt voor jou bewaard, maar nooit aan iemand getoond.',
   'detailsEdit.sensitive.continue': 'Verder',
   'detailsEdit.sensitive.cancel': 'Annuleren',
-  'detailsEdit.sensitive.saveFailed': 'We konden dit niet opslaan. Er is niets gewijzigd. Probeer het opnieuw.',
+  'detailsEdit.sensitive.saveFailed': 'We konden dit niet opslaan. Wat je hier ziet, is wat nu is opgeslagen. Probeer het opnieuw.',
+  'detailsEdit.sensitive.stateUnknown': 'Er ging iets mis en we konden niet controleren wat er is opgeslagen. Open dit scherm later opnieuw om het te zien.',
   'detailsEdit.sensitive.removeFailed': 'We konden dit niet verwijderen. Probeer het opnieuw.',
 
   'detailsEdit.consent.title': 'Voordat we dit opslaan',

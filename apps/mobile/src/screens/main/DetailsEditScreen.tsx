@@ -9,6 +9,7 @@ import React from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { minTouchTarget } from '../../design/tokens/layout';
 import { Button, Card, Icon, PressableScale, Text, useTheme } from '../../design';
 import { t } from '../../i18n';
 import type { RootStackParamList } from '../../navigation/types';
@@ -80,14 +81,14 @@ export const DetailsEditScreen: React.FC = () => {
             accessibilityLabel={t('detailsEdit.close')}
             hitSlop={space.xs}
             onPress={() => navigation.goBack()}
-            style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: colors.surface, justifyContent: 'center', alignItems: 'center' }}
+            style={{ width: minTouchTarget, height: minTouchTarget, borderRadius: minTouchTarget / 2, backgroundColor: colors.surface, justifyContent: 'center', alignItems: 'center' }}
           >
             <Icon name="x" size={20} />
           </PressableScale>
           <Text variant="title2" accessibilityRole="header">
             {t('detailsEdit.title')}
           </Text>
-          <View style={{ width: 44 }} />
+          <View style={{ width: minTouchTarget }} />
         </View>
         <Text variant="body" color="textSecondary" style={{ textAlign: 'center', marginVertical: space.md }}>
           {t('detailsEdit.subtitle')}
@@ -166,7 +167,7 @@ export const DetailsEditScreen: React.FC = () => {
             accessibilityLabel={t('detailsEdit.private.row.title')}
             accessibilityHint={t('detailsEdit.private.row.hint')}
             onPress={() => navigation.navigate('SensitiveDetails')}
-            style={{ minHeight: 44, justifyContent: 'center' }}
+            style={{ minHeight: minTouchTarget, justifyContent: 'center' }}
           >
             <Text variant="headline">{t('detailsEdit.private.row.title')}</Text>
             <Text variant="caption" color="textSecondary">

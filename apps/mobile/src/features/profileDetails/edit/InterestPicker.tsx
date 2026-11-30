@@ -26,13 +26,22 @@ function groupByCategory(options: readonly InterestOption[]): { category: string
   return groups;
 }
 
+/**
+ * Selected keys the current list does not know (bundled fallback vs newer server) still count
+ * toward the limit, so they are shown, under their own fallback group, to stay removable.
+ */
+function withUnknownSelected(options: readonly InterestOption[], selected: readonly string[]): InterestOption[] {
+  const unknown = selected.filter((key) => !options.some((o) => o.key === key));
+  return [...options, ...unknown.map((key) => ({ key, category: 'other' }))];
+}
+
 /** Interests grouped by category, with emoji. Past the limit the unselected ones are disabled and the count says why. */
 export function InterestPicker({ options, selected, max, onToggle }: Props) {
   const { space } = useTheme();
   const full = selected.length >= max;
   return (
     <View>
-      {groupByCategory(options).map((group) => (
+      {groupByCategory(withUnknownSelected(options, selected)).map((group) => (
         <View key={group.category} style={{ marginBottom: space.md }}>
           <Text variant="caption" color="textSecondary" accessibilityRole="header">
             {interestCategoryLabel(group.category)}
