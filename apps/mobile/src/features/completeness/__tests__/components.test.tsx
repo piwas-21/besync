@@ -86,7 +86,7 @@ describe('CompletenessNudge', () => {
     wrap(<CompletenessNudge completeness={data(['familyPlans', 'interests'])} />);
     expect(await screen.findByText('Add your family plans so we can show you people on the same page.')).toBeTruthy();
     fireEvent.press(screen.getByRole('button', { name: 'Add' }));
-    expect(mockNavigate).toHaveBeenCalledWith('DetailsEdit', undefined);
+    expect(mockNavigate).toHaveBeenCalledWith('DetailsEdit', { section: 'family' });
   });
 
   it('"Not now" hides it and stores the dismissal', async () => {

@@ -1,4 +1,5 @@
 import React from 'react';
+import { ScrollView } from 'react-native';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 const mockGoBack = jest.fn();
@@ -7,8 +8,10 @@ const mockGetMyProfile = jest.fn();
 const mockUpdateProfile = jest.fn();
 const mockPutSensitive = jest.fn();
 
+let mockRouteParams: { section?: string } | undefined;
 jest.mock('@react-navigation/native', () => ({
   useNavigation: () => ({ goBack: mockGoBack, navigate: mockNavigate }),
+  useRoute: () => ({ params: mockRouteParams }),
 }));
 jest.mock('expo-haptics', () => ({
   impactAsync: jest.fn(() => Promise.resolve()),
@@ -53,10 +56,17 @@ const renderScreen = async (data: Record<string, unknown> = profile) => {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockRouteParams = undefined;
   setLocaleForTests('en');
   mockUpdateProfile.mockResolvedValue({});
 });
 afterEach(() => setLocaleForTests(null));
+
+// Calls the header's own onLayout: fireEvent would bubble to the KeyboardAvoidingView handler.
+const layoutOf = (title: string, y: number) =>
+  act(() => {
+    screen.getByRole('header', { name: title }).props.onLayout({ nativeEvent: { layout: { x: 0, y, width: 300, height: 30 } } });
+  });
 
 describe('DetailsEditScreen', () => {
   it('loads the profile into the fields', async () => {
@@ -110,13 +120,14 @@ describe('DetailsEditScreen', () => {
     expect(mockGoBack).not.toHaveBeenCalled();
   });
 
-  it('shows the 400 messages of the server and stays on the screen', async () => {
+  it('shows a localized message for a 400, never the raw server text, and stays on the screen', async () => {
     mockUpdateProfile.mockRejectedValue({ response: { status: 400, data: { message: ['interests must contain no more than 5 elements'] } } });
     await renderScreen();
     press('Yoga');
     press('Save');
     await act(async () => undefined);
-    expect(screen.getByText('interests must contain no more than 5 elements')).toBeTruthy();
+    expect(screen.getByText('These details could not be saved: Interests. Check them and try again.')).toBeTruthy();
+    expect(screen.queryByText(/must contain/)).toBeNull();
     expect(mockGoBack).not.toHaveBeenCalled();
   });
 
@@ -164,5 +175,32 @@ describe('DetailsEditScreen', () => {
     press('Try again');
     await act(async () => undefined);
     expect(screen.getByDisplayValue('Designer')).toBeTruthy();
+  });
+
+  describe('section param (T-160)', () => {
+    let scrollTo: jest.SpyInstance;
+    beforeEach(() => {
+      scrollTo = jest.spyOn(ScrollView.prototype, 'scrollTo').mockImplementation(() => undefined);
+    });
+    afterEach(() => scrollTo.mockRestore());
+
+    it('scrolls to the requested section once it is laid out', async () => {
+      mockRouteParams = { section: 'family' };
+      await renderScreen();
+      layoutOf('More about you', 900);
+      expect(scrollTo).not.toHaveBeenCalled();
+      layoutOf('Family', 520);
+      expect(scrollTo).toHaveBeenCalledTimes(1);
+      expect(scrollTo).toHaveBeenCalledWith({ y: 512, animated: false });
+      layoutOf('Family', 530);
+      expect(scrollTo).toHaveBeenCalledTimes(1);
+    });
+
+    it('stays at the top without a param', async () => {
+      await renderScreen();
+      layoutOf('Family', 520);
+      layoutOf('The basics', 100);
+      expect(scrollTo).not.toHaveBeenCalled();
+    });
   });
 });
