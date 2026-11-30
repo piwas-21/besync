@@ -1,15 +1,14 @@
 /**
- * One person who liked you: their photo and name (loaded when the row is drawn), what they
+ * One person who liked you: their photo and name (embedded in the like), what they
  * liked, their note, and two calm actions: "Like back" and "Not for me".
  */
 
-import React, { useEffect } from 'react';
+import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Image } from 'expo-image';
-import type { ReceivedLike } from '../../api/discover';
-import { Button, Card, Icon, PressableScale, Skeleton, Text, useTheme } from '../../design';
+import type { ReceivedLike } from '../../api/likes';
+import { Button, Card, Icon, PressableScale, Text, useTheme } from '../../design';
 import { t } from '../../i18n';
-import type { Liker } from './useReceivedLikes';
 import type { LikedWhat } from './likedWhat';
 
 const AVATAR = 64;
@@ -17,40 +16,25 @@ const THUMB = 40;
 
 interface Props {
   like: ReceivedLike;
-  /** undefined while loading, 'failed' when the profile could not be fetched. */
-  liker: Liker | undefined;
   likedWhat: LikedWhat;
   busy: boolean;
-  onNeedProfile: (userId: string) => void;
   onLikeBack: (like: ReceivedLike) => void;
   onPass: (like: ReceivedLike) => void;
   onOpenProfile: (userId: string) => void;
 }
 
-const primaryPhoto = (liker: Liker | undefined): string | null => {
-  if (!liker || liker === 'failed') return null;
-  return (liker.photos.find((p) => p.isPrimary) ?? liker.photos[0])?.url ?? null;
-};
-
-export function LikeRow({ like, liker, likedWhat, busy, onNeedProfile, onLikeBack, onPass, onOpenProfile }: Props) {
+export function LikeRow({ like, likedWhat, busy, onLikeBack, onPass, onOpenProfile }: Props) {
   const { colors, space, radius } = useTheme();
-  const loading = liker === undefined;
-  const loaded = liker !== undefined && liker !== 'failed' ? liker : null;
-  const name = loaded?.displayName ?? t('likes.someone');
-  const title = loaded ? t('likes.nameAge', { name: loaded.displayName, age: loaded.age }) : name;
-  const photoUrl = primaryPhoto(liker);
-
-  // FlashList draws only the rows near the screen, so this is what makes the profile fetch lazy.
-  useEffect(() => {
-    if (loading) onNeedProfile(like.fromUserId);
-  }, [loading, like.fromUserId, onNeedProfile]);
+  const { liker } = like;
+  const name = liker.displayName;
+  const title = liker.age === null ? name : t('likes.nameAge', { name, age: liker.age });
+  const photoUrl = liker.photoUrl;
 
   return (
     <Card style={{ marginHorizontal: space.lg, marginBottom: space.md }} testID={`like-row-${like.id}`}>
       <PressableScale
         accessibilityRole="button"
         accessibilityLabel={t('likes.viewProfile', { name })}
-        disabled={!loaded}
         onPress={() => onOpenProfile(like.fromUserId)}
         style={[styles.header, { gap: space.md }]}
       >
@@ -73,13 +57,9 @@ export function LikeRow({ like, liker, likedWhat, busy, onNeedProfile, onLikeBac
           </View>
         )}
         <View style={styles.flex}>
-          {loading ? (
-            <Skeleton width="60%" height={20} />
-          ) : (
-            <Text variant="title2" numberOfLines={1}>
-              {title}
-            </Text>
-          )}
+          <Text variant="title2" numberOfLines={1}>
+            {title}
+          </Text>
           <Text variant="callout" color="textSecondary" style={{ marginTop: space.xxs }}>
             {likedWhat.text}
           </Text>

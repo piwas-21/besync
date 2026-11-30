@@ -1,25 +1,27 @@
 /**
- * useReceivedLikes: the people who liked you (GET /discovery/likes/received, Premium only).
+ * useReceivedLikes: the Likes tab data.
  *
- * - 403 PREMIUM_REQUIRED (no pass, or a paused one) gives status 'locked': no count, no data.
- * - The list has user ids only, so each row loads its public profile lazily (when the row is
- *   drawn), at most 4 requests at a time. A 404 (blocked, paused or deleted) drops the row.
+ * - Always loads the summary first (GET /discovery/likes/received/summary): count and what was
+ *   liked, never who. `identityVisible` false gives status 'free'.
+ * - With a pass it loads the list (GET /discovery/likes/received); each like carries the liker's
+ *   public details, so there are no per-person profile calls. A 403 PREMIUM_REQUIRED (a pass that
+ *   just ended or is paused) falls back to the free view.
  * - My own profile is loaded once to say what was liked (my photo or prompt answer).
- * - Like back and "Not for me" are single-flight per row and remove the row when they land.
+ * - Like back and "Not for me" are single-flight per row, remove the row when they land and tell
+ *   the tab badge to refresh.
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { discoveryApi, type ReceivedLike } from '../../api/discover';
-import { profileApi, type Profile, type PublicProfile } from '../../api/profile';
+import { discoveryApi } from '../../api/discover';
+import { likesApi, type LikesSummary, type ReceivedLike } from '../../api/likes';
+import { profileApi, type Profile } from '../../api/profile';
 import { getApiErrorCode, isYourTurnLimit, PROFILE_PAUSED } from '../../api/apiError';
 import { track } from '../../services/analytics';
+import { notifyLikesChanged } from './useLikesCount';
 
-export const PROFILE_CONCURRENCY = 4;
 const PREMIUM_REQUIRED = 'PREMIUM_REQUIRED';
 
-export type LikesStatus = 'loading' | 'locked' | 'error' | 'ready';
-/** A loaded liker, or 'failed' when the profile could not be fetched (the row stays, unnamed). */
-export type Liker = PublicProfile | 'failed';
+export type LikesStatus = 'loading' | 'error' | 'free' | 'premium';
 
 export type LikeBackOutcome =
   | { kind: 'match' }
@@ -38,21 +40,13 @@ const withoutUser = (likes: readonly ReceivedLike[], userId: string): readonly R
 
 export function useReceivedLikes() {
   const [status, setStatus] = useState<LikesStatus>('loading');
+  const [summary, setSummary] = useState<LikesSummary | null>(null);
   const [likes, setLikes] = useState<readonly ReceivedLike[]>([]);
-  const [likers, setLikers] = useState<Readonly<Record<string, Liker>>>({});
   const [myProfile, setMyProfile] = useState<Profile | null>(null);
   const [busyIds, setBusyIds] = useState<ReadonlySet<string>>(new Set());
 
   const mounted = useRef(true);
-  const requested = useRef<ReadonlySet<string>>(new Set());
-  const queue = useRef<readonly string[]>([]);
-  const inFlight = useRef(0);
   const busy = useRef<ReadonlySet<string>>(new Set());
-  /** Profiles that failed to load (not 404): asked again after the next list load. */
-  const failed = useRef<ReadonlySet<string>>(new Set());
-  /** Ids loaded successfully, and ids with a request running (so a reload never repeats them). */
-  const loadedIds = useRef<ReadonlySet<string>>(new Set());
-  const loadingIds = useRef<ReadonlySet<string>>(new Set());
   /** Sequence of the latest reload: older responses are ignored. */
   const reloadSeq = useRef(0);
 
@@ -67,79 +61,43 @@ export function useReceivedLikes() {
     setLikes((prev) => withoutUser(prev, userId));
   }, []);
 
-  const pump = useCallback(() => {
-    while (inFlight.current < PROFILE_CONCURRENCY && queue.current.length > 0) {
-      const [userId, ...rest] = queue.current;
-      queue.current = rest;
-      inFlight.current += 1;
-      loadingIds.current = new Set([...loadingIds.current, userId]);
-      profileApi
-        .getProfile(userId)
-        .then((profile) => {
-          if (!mounted.current) return;
-          loadedIds.current = new Set([...loadedIds.current, userId]);
-          setLikers((prev) => ({ ...prev, [userId]: profile }));
-        })
-        .catch((err: unknown) => {
-          if (!mounted.current) return;
-          if (statusOf(err) === 404) {
-            removeUser(userId);
-            return;
-          }
-          failed.current = new Set([...failed.current, userId]);
-          setLikers((prev) => ({ ...prev, [userId]: 'failed' }));
-        })
-        .finally(() => {
-          inFlight.current -= 1;
-          loadingIds.current = new Set([...loadingIds.current].filter((id) => id !== userId));
-          pump();
-        });
-    }
-  }, [removeUser]);
-
-  /** Queue profiles to load (each user once per list load); rows call this when they are drawn. */
-  const requestProfiles = useCallback(
-    (userIds: readonly string[]) => {
-      const fresh = userIds.filter((id, i) => !requested.current.has(id) && userIds.indexOf(id) === i);
-      if (fresh.length === 0) return;
-      requested.current = new Set([...requested.current, ...fresh]);
-      queue.current = [...queue.current, ...fresh];
-      pump();
-    },
-    [pump],
-  );
-
-  /** Loads (or refreshes) the list. Loaded profiles are kept; failed ones are asked for again. */
+  /** Loads (or refreshes) the summary and, with a pass, the list. */
   const reload = useCallback(async () => {
     const seq = ++reloadSeq.current;
-    setStatus((prev) => (prev === 'ready' ? prev : 'loading'));
+    const stale = () => !mounted.current || seq !== reloadSeq.current;
+    setStatus((prev) => (prev === 'free' || prev === 'premium' ? prev : 'loading'));
     // My profile only labels what was liked; without it the rows say "Liked your profile".
     profileApi
       .getMyProfile()
-      .then((me) => mounted.current && seq === reloadSeq.current && setMyProfile(me))
+      .then((me) => !stale() && setMyProfile(me))
       .catch(() => undefined);
     try {
-      const list = await discoveryApi.getReceivedLikes();
-      if (!mounted.current || seq !== reloadSeq.current) return;
-      // A row whose profile failed goes back to "not loaded", so it requests it again when drawn.
-      const retry = failed.current;
-      failed.current = new Set();
-      // Also forget users that have no profile (dropped on a 404): if listed again they load again.
-      const queued = new Set(queue.current);
-      requested.current = new Set(
-        [...requested.current].filter(
-          (id) => !retry.has(id) && (loadedIds.current.has(id) || loadingIds.current.has(id) || queued.has(id)),
-        ),
-      );
-      loadedIds.current = new Set([...loadedIds.current].filter((id) => !retry.has(id)));
-      setLikers((prev) => Object.fromEntries(Object.entries(prev).filter(([id]) => !retry.has(id))));
-      setLikes(list);
-      setStatus('ready');
-    } catch (err) {
-      if (!mounted.current || seq !== reloadSeq.current) return;
-      const locked = statusOf(err) === 403 && getApiErrorCode(err) === PREMIUM_REQUIRED;
+      const loaded = await likesApi.getSummary();
+      if (stale()) return;
+      setSummary(loaded);
+      if (!loaded.identityVisible) {
+        setLikes([]);
+        setStatus('free');
+        return;
+      }
+      try {
+        const list = await likesApi.getReceived();
+        if (stale()) return;
+        setLikes(list);
+        setStatus('premium');
+      } catch (err) {
+        if (stale()) return;
+        if (statusOf(err) === 403 && getApiErrorCode(err) === PREMIUM_REQUIRED) {
+          setLikes([]);
+          setStatus('free');
+          return;
+        }
+        throw err;
+      }
+    } catch {
+      if (stale()) return;
       setLikes([]);
-      setStatus(locked ? 'locked' : 'error');
+      setStatus('error');
     }
   }, []);
 
@@ -164,6 +122,7 @@ export function useReceivedLikes() {
           try {
             const result = await discoveryApi.like(like.fromUserId);
             if (mounted.current) removeUser(like.fromUserId);
+            notifyLikesChanged();
             if (!result.isMatch) return { kind: 'sent' };
             track('match_created');
             return { kind: 'match' };
@@ -173,6 +132,7 @@ export function useReceivedLikes() {
             if (getApiErrorCode(err) === PROFILE_PAUSED) return { kind: 'paused' };
             if (statusOf(err) === 404) {
               if (mounted.current) removeUser(like.fromUserId);
+              notifyLikesChanged();
               return { kind: 'unavailable' };
             }
             return { kind: 'failed' };
@@ -192,6 +152,7 @@ export function useReceivedLikes() {
           try {
             await discoveryApi.pass(like.fromUserId);
             if (mounted.current) removeUser(like.fromUserId);
+            notifyLikesChanged();
             return true;
           } catch {
             return false;
@@ -202,5 +163,5 @@ export function useReceivedLikes() {
     [removeUser, singleFlight],
   );
 
-  return { status, likes, likers, myProfile, busyIds, reload, requestProfiles, likeBack, pass };
+  return { status, summary, likes, myProfile, busyIds, reload, likeBack, pass };
 }

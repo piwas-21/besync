@@ -25,9 +25,11 @@ export type {
   LikeTargetType,
   LikeResponse,
   OpeningContext,
-  ReceivedLike,
   SentLike,
 } from './discover';
+
+export { likesApi } from './likes';
+export type { Liker, LikesSummary, LikesSummaryItem, ReceivedLike } from './likes';
 
 export { datePlanApi } from './datePlan';
 export type {

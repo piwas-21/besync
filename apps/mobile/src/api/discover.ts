@@ -70,15 +70,6 @@ export interface LikeListTarget {
   id: string | null;
 }
 
-export interface ReceivedLike {
-  id: string;
-  fromUserId: string;
-  createdAt: string;
-  expiresAt: string;
-  target: LikeListTarget | null;
-  note: string | null;
-}
-
 export interface SentLike {
   id: string;
   toUserId: string;
@@ -122,12 +113,6 @@ export const discoveryApi = {
       ...compactContent(content),
     });
     return response.data;
-  },
-
-  /** Likes you received (Premium: 403 PREMIUM_REQUIRED otherwise). */
-  getReceivedLikes: async (): Promise<ReceivedLike[]> => {
-    const response = await apiClient.get<{ likes: ReceivedLike[] }>('/discovery/likes/received');
-    return response.data.likes;
   },
 
   /** Likes you sent that are still open. */

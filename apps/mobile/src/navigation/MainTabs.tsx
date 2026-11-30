@@ -1,8 +1,8 @@
 // design: tokens-only
 /**
- * BeSync Main Tab Navigator: Discover, Chats, Profile on a glass tab bar. The Chats tab carries
- * the your-turn count as a badge (hidden at 0); the count refreshes whenever this screen gains
- * focus and every time a tab is pressed.
+ * BeSync Main Tab Navigator: Discover, Likes, Chats, Profile on a glass tab bar. Likes carries the
+ * count of live likes and Chats the your-turn count as badges (hidden at 0); both refresh whenever
+ * this screen gains focus and every time a tab is pressed.
  */
 
 import React, { useMemo } from 'react';
@@ -11,9 +11,11 @@ import { MainTabParamList } from './types';
 import { ProfileScreen } from '../screens/main/ProfileScreen';
 import { ChatScreen } from '../screens/main/ChatScreen';
 import { DiscoverScreen } from '../screens/main/DiscoverScreen';
+import { LikesScreen } from '../screens/main/LikesScreen';
 import { AnalyticsConsentPrompt } from '../components/AnalyticsConsentPrompt';
 import { Icon, type IconName } from '../design';
 import { useYourTurn } from '../hooks/useYourTurn';
+import { useLikesCount } from '../features/likes/useLikesCount';
 import { t, tp } from '../i18n';
 import { GlassTabBar } from './GlassTabBar';
 
@@ -27,7 +29,16 @@ const tabIcon =
 
 export const MainTabs: React.FC = () => {
   const { count, refresh } = useYourTurn();
-  const listeners = useMemo(() => ({ tabPress: () => void refresh() }), [refresh]);
+  const { count: likesCount, refresh: refreshLikes } = useLikesCount();
+  const listeners = useMemo(
+    () => ({
+      tabPress: () => {
+        void refresh();
+        void refreshLikes();
+      },
+    }),
+    [refresh, refreshLikes],
+  );
 
   return (
     <>
@@ -41,6 +52,17 @@ export const MainTabs: React.FC = () => {
             title: t('tabs.discover.label'),
             tabBarAccessibilityLabel: t('tabs.discover.a11y'),
             tabBarIcon: tabIcon('compass'),
+          }}
+        />
+        <Tab.Screen
+          name="Likes"
+          component={LikesScreen}
+          listeners={listeners}
+          options={{
+            title: t('tabs.likes.label'),
+            tabBarAccessibilityLabel: likesCount > 0 ? tp('tabs.likes.waiting', likesCount) : t('tabs.likes.a11y'),
+            tabBarBadge: likesCount > 0 ? likesCount : undefined,
+            tabBarIcon: tabIcon('heart'),
           }}
         />
         <Tab.Screen

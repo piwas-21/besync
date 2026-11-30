@@ -64,13 +64,6 @@ describe('discoveryApi.like', () => {
 });
 
 describe('discoveryApi likes lists', () => {
-  it('unwraps the received likes', async () => {
-    const likes = [{ id: 'l1', fromUserId: 'a' }];
-    mockGet.mockResolvedValue({ data: { likes } });
-    await expect(discoveryApi.getReceivedLikes()).resolves.toEqual(likes);
-    expect(mockGet).toHaveBeenCalledWith('/discovery/likes/received');
-  });
-
   it('unwraps the sent likes', async () => {
     const likes = [{ id: 'l2', toUserId: 'b', privateNote: 'x' }];
     mockGet.mockResolvedValue({ data: { likes } });

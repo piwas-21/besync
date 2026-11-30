@@ -25,7 +25,6 @@ import { BlockedUsersScreen } from '../screens/main/BlockedUsersScreen';
 import { PublicProfileScreen } from '../screens/main/PublicProfileScreen';
 import { SyncSignalsScreen } from '../screens/main/SyncSignalsScreen';
 import { PremiumScreen } from '../screens/main/PremiumScreen';
-import { LikesReceivedScreen } from '../screens/main/LikesReceivedScreen';
 import { OnboardingFlow } from '../screens/onboarding/OnboardingFlow';
 import { TermsOfServiceScreen } from '../screens/legal/TermsOfServiceScreen';
 import { PrivacyPolicyScreen } from '../screens/legal/PrivacyPolicyScreen';
@@ -93,11 +92,6 @@ export const RootNavigator: React.FC = () => {
                 name="Onboarding"
                 component={OnboardingFlow}
                 options={{ gestureEnabled: false, animation: reduceMotion ? 'none' : 'fade' }}
-              />
-              <Stack.Screen
-                name="LikesReceived"
-                component={LikesReceivedScreen}
-                options={stackHeader(colors, 'likes.title')}
               />
               <Stack.Screen
                 name="Vault"

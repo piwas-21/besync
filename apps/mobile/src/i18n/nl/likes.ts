@@ -8,11 +8,12 @@ export const likes: Translations<typeof en> = {
   'likes.retry': 'Opnieuw proberen',
   'likes.empty.title': 'Nu geen nieuwe likes',
   'likes.empty.body': 'Als iemand je leuk vindt, zie je die persoon hier.',
-  'likes.locked.title': 'Zie met een pas wie jou leuk vindt',
-  'likes.locked.body':
-    'Met een pas zie je wie jou leuk vindt en kun je terug liken. Verificatie, veiligheid, berichten, likes met een berichtje en dates plannen blijven gratis.',
-  'likes.locked.cta': 'Bekijk passen',
-  'likes.someone': 'Iemand',
+  'likes.free.headline': {
+    one: '{count} like wacht op je',
+    other: '{count} likes wachten op je',
+  },
+  'likes.free.passLine': 'Met een pas zie je wie je leuk vindt.',
+  'likes.free.passLink': 'Bekijk passen',
   'likes.nameAge': '{name}, {age}',
   'likes.target.profile': 'Vond je profiel leuk',
   'likes.target.photo': 'Vond je foto leuk',
