@@ -211,7 +211,8 @@ export class DiscoveryService {
           toUserId,
         },
       },
-      update: { expiresAt, ...contentFields },
+      // dismissedAt: null - a fresh like from the same sender is a new like (T-119)
+      update: { expiresAt, dismissedAt: null, ...contentFields },
       create: {
         fromUserId,
         toUserId,
@@ -243,25 +244,17 @@ export class DiscoveryService {
 
       // The block check above ran before this point, so a block filed in the
       // meantime could otherwise leave an ACTIVE match for a blocked pair.
-      // Upsert and re-check the block in one transaction; a block that landed
-      // before the check turns the match BLOCKED. (Chat refuses blocked pairs
+      // Re-check the block in the transaction BEFORE the upsert: a blocked pair gets
+      // no new match row at all (T-119: a silent BLOCKED row would hide the other
+      // person's like from the received-likes count, which tells a free user who liked
+      // them). An existing ACTIVE match is turned BLOCKED. (Chat refuses blocked pairs
       // anyway, so a block landing after the check cannot be exploited.)
       const outcome = await this.prisma.$transaction(async (tx) => {
         // Only a brand-new match is announced; a repeated like on an existing
         // match must not push again.
         const existing = await tx.match.findUnique({
           where: { user1Id_user2Id: { user1Id, user2Id } },
-          select: { id: true },
-        });
-        const match = await tx.match.upsert({
-          where: {
-            user1Id_user2Id: { user1Id, user2Id },
-          },
-          update: {},
-          create: {
-            user1: { connect: { id: user1Id } },
-            user2: { connect: { id: user2Id } },
-          },
+          select: { id: true, status: true },
         });
 
         const blockedNow = await tx.block.findFirst({
@@ -274,11 +267,22 @@ export class DiscoveryService {
           select: { id: true },
         });
         if (blockedNow) {
-          if (match.status === 'ACTIVE') {
-            await tx.match.update({ where: { id: match.id }, data: { status: 'BLOCKED' } });
+          if (existing?.status === 'ACTIVE') {
+            await tx.match.update({ where: { id: existing.id }, data: { status: 'BLOCKED' } });
           }
           return { isMatch: false as const };
         }
+
+        const match = await tx.match.upsert({
+          where: {
+            user1Id_user2Id: { user1Id, user2Id },
+          },
+          update: {},
+          create: {
+            user1: { connect: { id: user1Id } },
+            user2: { connect: { id: user2Id } },
+          },
+        });
 
         // A previously BLOCKED or UNMATCHED match is not revived by new likes.
         if (match.status !== 'ACTIVE') {
@@ -323,45 +327,6 @@ export class DiscoveryService {
     }
 
     return { success: true, isMatch: false };
-  }
-
-  /**
-   * Likes the user received that are still alive (72 h), newest first, without the
-   * private note (that one belongs to the sender). Blocked pairs are left out.
-   */
-  async getReceivedLikes(userId: string) {
-    const blockedIds = await this.getBlockedUserIds(userId);
-    const likes = await this.prisma.like.findMany({
-      where: {
-        toUserId: userId,
-        expiresAt: { gt: new Date() },
-        fromUserId: { notIn: blockedIds },
-        // T-075: a paused sender's pending likes are hidden (not deleted) until they resume
-        fromUser: { accountStatus: 'ACTIVE', deletedAt: null, profilePausedAt: null },
-      },
-      select: {
-        id: true,
-        fromUserId: true,
-        createdAt: true,
-        expiresAt: true,
-        targetType: true,
-        targetId: true,
-        note: true,
-      },
-      orderBy: { createdAt: 'desc' },
-      take: LIKES_LIST_LIMIT,
-    });
-    this.warnIfCapped('getReceivedLikes', likes.length);
-    return {
-      likes: likes.map((l) => ({
-        id: l.id,
-        fromUserId: l.fromUserId,
-        createdAt: l.createdAt,
-        expiresAt: l.expiresAt,
-        target: l.targetType ? { type: l.targetType, id: l.targetId } : null,
-        note: l.note,
-      })),
-    };
   }
 
   /**

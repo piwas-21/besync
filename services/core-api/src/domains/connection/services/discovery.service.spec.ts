@@ -593,6 +593,14 @@ describe('DiscoveryService', () => {
         expect(mockPrisma.photo.findFirst).not.toHaveBeenCalled();
       });
 
+      it('a repeated like clears an earlier dismissal (T-119)', async () => {
+        await service.likeProfile('user-me', 'user-target');
+
+        const arg = mockPrisma.like.upsert.mock.calls[0][0];
+        expect(arg.update.dismissedAt).toBeNull();
+        expect(arg.create).not.toHaveProperty('dismissedAt');
+      });
+
       it('a repeated like overwrites all content fields and resets createdAt', async () => {
         const before = Date.now();
         await service.likeProfile('user-me', 'user-target', { note: 'Only a note' });
@@ -760,70 +768,35 @@ describe('DiscoveryService', () => {
         });
       });
 
-      it.each(['getReceivedLikes', 'getSentLikes'] as const)(
-        '%s warns without user ids when the list hits the cap',
-        async (method) => {
-          const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
-          mockPrisma.like.findMany.mockResolvedValue(
-            Array.from({ length: 100 }, (_, i) => ({
-              id: `l${i}`,
-              fromUserId: 'user-a',
-              toUserId: 'user-a',
-              createdAt: new Date(),
-              expiresAt: new Date(),
-              targetType: null,
-              targetId: null,
-              note: null,
-              privateNote: null,
-            }))
-          );
-
-          await service[method]('user-me');
-
-          expect(warn).toHaveBeenCalledTimes(1);
-          expect(String(warn.mock.calls[0]?.[0])).toContain('limit (100)');
-          expect(String(warn.mock.calls[0]?.[0])).not.toContain('user-me');
-          warn.mockRestore();
-        }
-      );
-
-      it('received likes select target and note but never privateNote', async () => {
-        mockPrisma.like.findMany.mockResolvedValue([
-          {
-            id: 'l1',
-            fromUserId: 'user-a',
+      it('getSentLikes warns without user ids when the list hits the cap', async () => {
+        const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+        mockPrisma.like.findMany.mockResolvedValue(
+          Array.from({ length: 100 }, (_, i) => ({
+            id: `l${i}`,
+            toUserId: 'user-a',
             createdAt: new Date(),
             expiresAt: new Date(),
-            targetType: 'prompt',
-            targetId: 'p1',
-            note: 'Hi',
-          },
-        ]);
+            targetType: null,
+            targetId: null,
+            note: null,
+            privateNote: null,
+          }))
+        );
 
-        const result = await service.getReceivedLikes('user-me');
+        await service.getSentLikes('user-me');
 
-        const select = mockPrisma.like.findMany.mock.calls[0][0].select;
-        expect(select).toMatchObject({ targetType: true, targetId: true, note: true });
-        expect(select).not.toHaveProperty('privateNote');
-        expect(result.likes[0]).toMatchObject({ target: { type: 'prompt', id: 'p1' }, note: 'Hi' });
-        expect(JSON.stringify(result)).not.toContain('privateNote');
+        expect(warn).toHaveBeenCalledTimes(1);
+        expect(String(warn.mock.calls[0]?.[0])).toContain('limit (100)');
+        expect(String(warn.mock.calls[0]?.[0])).not.toContain('user-me');
+        warn.mockRestore();
       });
 
-      it('leaves a paused liker out of received likes without deleting anything (T-075)', async () => {
-        mockPrisma.block.findMany.mockResolvedValue([]);
+      it('sent likes ignore dismissedAt: the liker never learns of a dismissal', async () => {
         mockPrisma.like.findMany.mockResolvedValue([]);
 
-        await service.getReceivedLikes('user-me');
-        await service.getReceivedLikes('user-me'); // after the liker resumed: same filter
+        await service.getSentLikes('user-me');
 
-        for (const call of mockPrisma.like.findMany.mock.calls) {
-          expect(call[0].where.fromUser).toEqual({
-            accountStatus: 'ACTIVE',
-            deletedAt: null,
-            profilePausedAt: null,
-          });
-        }
-        expect(mockPrisma.like.upsert).not.toHaveBeenCalled();
+        expect(mockPrisma.like.findMany.mock.calls[0][0].where).not.toHaveProperty('dismissedAt');
       });
 
       it('leaves paused recipients out of sent likes (T-075)', async () => {
@@ -1082,10 +1055,10 @@ describe('DiscoveryService', () => {
         expect(mockPrisma.block.findFirst).toHaveBeenCalledTimes(1);
       });
 
-      it('marks the match BLOCKED and returns a non-match when a block appeared meanwhile', async () => {
+      it('creates no match row when a block appeared meanwhile (T-119 race)', async () => {
         const tx = {
           match: {
-            upsert: jest.fn().mockResolvedValue({ id: 'match-001', status: 'ACTIVE' }),
+            upsert: jest.fn(),
             update: jest.fn(),
             findUnique: jest.fn().mockResolvedValue(null),
           },
@@ -1097,6 +1070,25 @@ describe('DiscoveryService', () => {
 
         expect(result).toEqual({ success: true, isMatch: false });
         expect(result).not.toHaveProperty('matchId');
+        expect(tx.match.upsert).not.toHaveBeenCalled();
+        expect(tx.match.update).not.toHaveBeenCalled();
+      });
+
+      it('marks an existing ACTIVE match BLOCKED when a block appeared meanwhile', async () => {
+        const tx = {
+          match: {
+            upsert: jest.fn(),
+            update: jest.fn(),
+            findUnique: jest.fn().mockResolvedValue({ id: 'match-001', status: 'ACTIVE' }),
+          },
+          block: { findFirst: jest.fn().mockResolvedValue({ id: 'block-late' }) },
+        };
+        mockPrisma.$transaction.mockImplementationOnce((cb: (t: unknown) => unknown) => cb(tx));
+
+        const result = await service.likeProfile('user-me', 'user-target');
+
+        expect(result).toEqual({ success: true, isMatch: false });
+        expect(tx.match.upsert).not.toHaveBeenCalled();
         expect(tx.match.update).toHaveBeenCalledWith({
           where: { id: 'match-001' },
           data: { status: 'BLOCKED' },
@@ -1106,9 +1098,9 @@ describe('DiscoveryService', () => {
       it('leaves an already non-ACTIVE match alone when blocked', async () => {
         const tx = {
           match: {
-            upsert: jest.fn().mockResolvedValue({ id: 'match-001', status: 'UNMATCHED' }),
+            upsert: jest.fn(),
             update: jest.fn(),
-            findUnique: jest.fn().mockResolvedValue(null),
+            findUnique: jest.fn().mockResolvedValue({ id: 'match-001', status: 'UNMATCHED' }),
           },
           block: { findFirst: jest.fn().mockResolvedValue({ id: 'block-late' }) },
         };
@@ -1117,6 +1109,7 @@ describe('DiscoveryService', () => {
         const result = await service.likeProfile('user-me', 'user-target');
 
         expect(result).toEqual({ success: true, isMatch: false });
+        expect(tx.match.upsert).not.toHaveBeenCalled();
         expect(tx.match.update).not.toHaveBeenCalled();
       });
 

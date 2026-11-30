@@ -14,7 +14,6 @@ jest.mock('../PushTapHandler', () => ({ PushTapHandler: () => null }));
 jest.mock('../MainTabs', () => ({ MainTabs: require('./stubScreen').stubScreen('Main') }));
 jest.mock('../AuthStack', () => ({ AuthStack: require('./stubScreen').stubScreen('Auth') }));
 jest.mock('../../screens/onboarding/OnboardingFlow', () => ({ OnboardingFlow: require('./stubScreen').stubScreen('Onboarding') }));
-jest.mock('../../screens/main/LikesReceivedScreen', () => ({ LikesReceivedScreen: require('./stubScreen').stubScreen('LikesReceived') }));
 jest.mock('../../screens/main/VaultScreen', () => ({ VaultScreen: require('./stubScreen').stubScreen('Vault') }));
 jest.mock('../../screens/main/EditProfileScreen', () => ({ EditProfileScreen: require('./stubScreen').stubScreen('EditProfile') }));
 jest.mock('../../screens/main/EditPromptsScreen', () => ({ EditPromptsScreen: require('./stubScreen').stubScreen('EditPrompts') }));
@@ -50,13 +49,6 @@ describe('RootNavigator', () => {
     expect(screen.getByText('screen:Main')).toBeTruthy();
     await act(async () => navigationRef.navigate('Onboarding'));
     expect(screen.getByText('screen:Onboarding')).toBeTruthy();
-  });
-
-  it('registers People who liked you with its own header title', async () => {
-    await renderRoot();
-    await act(async () => navigationRef.navigate('LikesReceived'));
-    expect(screen.getByText('screen:LikesReceived')).toBeTruthy();
-    expect(navigationRef.getCurrentOptions()).toMatchObject({ headerShown: true, headerTitle: 'People who liked you' });
   });
 
   it('keeps Onboarding out of the signed-out stack', async () => {

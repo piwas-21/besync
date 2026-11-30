@@ -6,11 +6,12 @@ export const likes = {
   'likes.retry': 'Try again',
   'likes.empty.title': 'No new likes right now',
   'likes.empty.body': 'When someone likes you, they show up here.',
-  'likes.locked.title': 'See who liked you with a pass',
-  'likes.locked.body':
-    'With a pass you can see the people who liked you and like them back. Verification, safety, messaging, likes with notes and date planning stay free.',
-  'likes.locked.cta': 'See passes',
-  'likes.someone': 'Someone',
+  'likes.free.headline': {
+    one: '{count} person liked you',
+    other: '{count} people liked you',
+  },
+  'likes.free.passLine': 'A pass shows who liked you.',
+  'likes.free.passLink': 'See passes',
   'likes.nameAge': '{name}, {age}',
   'likes.target.profile': 'Liked your profile',
   'likes.target.photo': 'Liked your photo',
