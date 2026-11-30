@@ -1,4 +1,5 @@
 import {
+  CannabisHabit,
   DrinkingHabit,
   EducationLevel,
   ExerciseHabit,
@@ -10,6 +11,7 @@ import {
   StarSign,
 } from '../../../../prisma/generated/prisma/enums';
 import {
+  CANNABIS_HABITS,
   DRINKING_HABITS,
   EDUCATION_LEVELS,
   EXERCISE_HABITS,
@@ -36,6 +38,7 @@ describe('profile option lists', () => {
     ['ExerciseHabit', EXERCISE_HABITS, ExerciseHabit],
     ['DrinkingHabit', DRINKING_HABITS, DrinkingHabit],
     ['SmokingHabit', SMOKING_HABITS, SmokingHabit],
+    ['CannabisHabit', CANNABIS_HABITS, CannabisHabit],
     ['KidsStatus', KIDS_STATUSES, KidsStatus],
     ['KidsPlan', KIDS_PLANS, KidsPlan],
     ['Religion', RELIGIONS, Religion],
@@ -74,9 +77,10 @@ describe('buildProfileOptions (GET /profiles/options body)', () => {
   it('serves keys, enums and the agreed limits', () => {
     const options = buildProfileOptions();
 
-    expect(options.version).toBe('2026-11-29');
+    expect(options.version).toBe('2026-11-30');
     expect(Object.keys(options.enums).sort()).toEqual(
       [
+        'cannabis',
         'drinking',
         'educationLevel',
         'exercise',
@@ -95,6 +99,8 @@ describe('buildProfileOptions (GET /profiles/options body)', () => {
     expect(options.limits).toEqual({
       interests: 5,
       lookingFor: 3,
+      values: 3,
+      causes: 3,
       languages: 5,
       heightCm: { min: 100, max: 250 },
       jobTitle: 100,

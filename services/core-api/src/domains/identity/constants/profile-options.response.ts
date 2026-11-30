@@ -6,6 +6,8 @@
  */
 
 import {
+  CANNABIS_HABITS,
+  CAUSE_KEYS,
   DRINKING_HABITS,
   EDUCATION_LEVELS,
   EXERCISE_HABITS,
@@ -20,6 +22,7 @@ import {
   RELIGIONS,
   SMOKING_HABITS,
   STAR_SIGNS,
+  VALUES_KEYS,
   type InterestOption,
 } from './profile-options';
 
@@ -30,6 +33,7 @@ export interface ProfileOptionsResponse {
     exercise: string[];
     drinking: string[];
     smoking: string[];
+    cannabis: string[];
     kidsHas: string[];
     kidsWants: string[];
     religion: string[];
@@ -38,10 +42,14 @@ export interface ProfileOptionsResponse {
   };
   interests: InterestOption[];
   lookingFor: string[];
+  values: string[];
+  causes: string[];
   languages: string[];
   limits: {
     interests: number;
     lookingFor: number;
+    values: number;
+    causes: number;
     languages: number;
     heightCm: { min: number; max: number };
     jobTitle: number;
@@ -57,6 +65,7 @@ export function buildProfileOptions(): ProfileOptionsResponse {
       exercise: [...EXERCISE_HABITS],
       drinking: [...DRINKING_HABITS],
       smoking: [...SMOKING_HABITS],
+      cannabis: [...CANNABIS_HABITS],
       kidsHas: [...KIDS_STATUSES],
       kidsWants: [...KIDS_PLANS],
       religion: [...RELIGIONS],
@@ -65,10 +74,14 @@ export function buildProfileOptions(): ProfileOptionsResponse {
     },
     interests: INTERESTS.map((interest) => ({ ...interest })),
     lookingFor: [...LOOKING_FOR_KEYS],
+    values: [...VALUES_KEYS],
+    causes: [...CAUSE_KEYS],
     languages: [...LANGUAGE_CODES],
     limits: {
       interests: PROFILE_LIMITS.interests,
       lookingFor: PROFILE_LIMITS.lookingFor,
+      values: PROFILE_LIMITS.values,
+      causes: PROFILE_LIMITS.causes,
       languages: PROFILE_LIMITS.languages,
       heightCm: { ...PROFILE_LIMITS.heightCm },
       jobTitle: PROFILE_LIMITS.jobTitle,

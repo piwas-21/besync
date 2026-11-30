@@ -87,7 +87,7 @@ describe('Profile details routes (T-114)', () => {
 
       expect(res.statusCode).toBe(200);
       const body = res.json();
-      expect(body.version).toBe('2026-11-29');
+      expect(body.version).toBe('2026-11-30');
       expect(body.enums.religion).toContain('PREFER_NOT_TO_SAY');
       expect(body.interests[0]).toEqual({ key: expect.any(String), category: expect.any(String) });
       expect(body.lookingFor).toHaveLength(12);

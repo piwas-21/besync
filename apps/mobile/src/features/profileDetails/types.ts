@@ -10,6 +10,7 @@ export const ENUM_FIELDS = [
   'exercise',
   'drinking',
   'smoking',
+  'cannabis',
   'kidsHas',
   'kidsWants',
   'starSign',
@@ -23,7 +24,7 @@ export type SensitiveField = (typeof SENSITIVE_FIELDS)[number];
 /** Stored, never shown to others, whatever the visible flag says. */
 export const PREFER_NOT_TO_SAY = 'PREFER_NOT_TO_SAY';
 
-export type ListField = 'interests' | 'lookingFor' | 'languages';
+export type ListField = 'interests' | 'lookingFor' | 'languages' | 'values' | 'causes';
 
 export interface InterestOption {
   key: string;
@@ -36,10 +37,16 @@ export interface ProfileOptions {
   enums: Record<EnumField | SensitiveField, readonly string[]>;
   interests: readonly InterestOption[];
   lookingFor: readonly string[];
+  /** Qualities I value (T-206). */
+  values: readonly string[];
+  /** Causes I care about (T-206). */
+  causes: readonly string[];
   languages: readonly string[];
   limits: {
     interests: number;
     lookingFor: number;
+    values: number;
+    causes: number;
     languages: number;
     heightCm: { min: number; max: number };
     jobTitle: number;
@@ -56,11 +63,15 @@ export interface PublicProfileDetails {
   exercise?: string;
   drinking?: string;
   smoking?: string;
+  cannabis?: string;
   kidsHas?: string;
   kidsWants?: string;
   languages?: string[];
   interests?: string[];
   lookingFor?: string[];
+  favoriteInterest?: string;
+  values?: string[];
+  causes?: string[];
   religion?: string;
   politics?: string;
   starSign?: string;

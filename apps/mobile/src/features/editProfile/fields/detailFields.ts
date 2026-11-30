@@ -3,7 +3,7 @@ import { t, tp, type TranslationKey } from '../../../i18n';
 import type { EditorAnchor } from '../editor/anchors';
 import { buildDetailsPatch, formFromProfile, type DetailsForm } from '../../profileDetails/edit/detailsForm';
 import { formatHeight } from '../../profileDetails/format';
-import { languageLabel, lookingForLabel, optionLabel } from '../../profileDetails/labels';
+import { causeLabel, interestLabel, languageLabel, lookingForLabel, optionLabel, valueLabel } from '../../profileDetails/labels';
 import type { EnumField, ProfileOptions } from '../../profileDetails/types';
 import { formatTextPreview } from './formatFieldValue';
 
@@ -19,12 +19,17 @@ export type DetailField =
   | 'exercise'
   | 'drinking'
   | 'smoking'
+  | 'cannabis'
   | 'kidsHas'
   | 'kidsWants'
-  | 'lookingFor';
+  | 'lookingFor'
+  | 'favoriteInterest'
+  | 'values'
+  | 'causes';
 
-export type DetailKind = 'enum' | 'text' | 'height' | 'list';
-export type ListDetail = 'interests' | 'languages' | 'lookingFor';
+/** `favorite` is the one choice among the person's own interests (T-206). */
+export type DetailKind = 'enum' | 'text' | 'height' | 'list' | 'favorite';
+export type ListDetail = 'interests' | 'languages' | 'lookingFor' | 'values' | 'causes';
 export type TextDetail = 'jobTitle' | 'homeCity';
 
 interface DetailSpec {
@@ -45,9 +50,13 @@ export const DETAIL_SPECS: Readonly<Record<DetailField, DetailSpec>> = {
   exercise: { kind: 'enum', label: 'editProfile.row.exercise', anchor: 'lifestyle' },
   drinking: { kind: 'enum', label: 'editProfile.row.drinking' },
   smoking: { kind: 'enum', label: 'editProfile.row.smoking' },
+  cannabis: { kind: 'enum', label: 'editProfile.row.cannabis' },
   kidsHas: { kind: 'enum', label: 'editProfile.row.kidsHas' },
   kidsWants: { kind: 'enum', label: 'editProfile.row.kidsWants', anchor: 'familyPlans' },
   lookingFor: { kind: 'list', label: 'editProfile.row.lookingForQualities', anchor: 'lookingFor' },
+  favoriteInterest: { kind: 'favorite', label: 'editProfile.row.favoriteInterest' },
+  values: { kind: 'list', label: 'editProfile.row.values' },
+  causes: { kind: 'list', label: 'editProfile.row.causes' },
 };
 
 /** The first two names, then "+n" for the rest. */
@@ -55,6 +64,13 @@ function previewNames(names: readonly string[]): string {
   const shown = names.slice(0, 2).join(', ');
   return names.length > 2 ? t('editProfile.value.more', { names: shown, count: names.length - 2 }) : shown;
 }
+
+const LIST_LABELS: Record<Exclude<ListDetail, 'interests'>, (key: string) => string> = {
+  languages: languageLabel,
+  lookingFor: lookingForLabel,
+  values: valueLabel,
+  causes: causeLabel,
+};
 
 /** The words a row shows for the saved value, or null (the row then shows a muted "Add"). */
 export function formatDetailValue(field: DetailField, profile: Partial<Profile>): string | null {
@@ -69,11 +85,16 @@ export function formatDetailValue(field: DetailField, profile: Partial<Profile>)
       const value = profile[field as EnumField];
       return value ? optionLabel(field as EnumField, value) : null;
     }
+    case 'favorite': {
+      // Only meaningful while it is still one of the chosen interests.
+      const favorite = profile.favoriteInterest;
+      return favorite && (profile.interests ?? []).includes(favorite) ? interestLabel(favorite) : null;
+    }
     default: {
       const list = profile[field as ListDetail] ?? [];
       if (list.length === 0) return null;
       if (field === 'interests') return tp('editProfile.value.interests', list.length);
-      return previewNames(list.map(field === 'languages' ? languageLabel : lookingForLabel));
+      return previewNames(list.map(LIST_LABELS[field as Exclude<ListDetail, 'interests'>]));
     }
   }
 }

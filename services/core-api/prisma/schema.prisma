@@ -185,6 +185,11 @@ model Profile {
   politics        Politics?
   politicsVisible Boolean         @default(false) @map("politics_visible")
   starSign        StarSign?       @map("star_sign")
+  // Profile data v2 (T-206): favorite_interest must be one of `interests` (checked in code)
+  cannabis         CannabisHabit?
+  favoriteInterest String?        @map("favorite_interest") @db.VarChar(40)
+  values           String[]       @default([])
+  causes           String[]       @default([])
 
   // Timestamps
   createdAt DateTime @default(now()) @map("created_at")
@@ -812,6 +817,13 @@ enum DrinkingHabit {
 }
 
 enum SmokingHabit {
+  NEVER
+  SOCIALLY
+  REGULARLY
+  TRYING_TO_QUIT
+}
+
+enum CannabisHabit {
   NEVER
   SOCIALLY
   REGULARLY

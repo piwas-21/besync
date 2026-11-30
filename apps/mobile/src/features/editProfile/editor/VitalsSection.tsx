@@ -12,6 +12,7 @@ const VITALS_FIELDS = [
   'exercise',
   'drinking',
   'smoking',
+  'cannabis',
   'kidsHas',
   'kidsWants',
 ] as const;

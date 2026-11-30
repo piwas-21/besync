@@ -89,11 +89,15 @@ describe('buildDetailsPatch', () => {
       languages: ['nl'],
       interests: ['yoga'],
       lookingFor: ['kindness'],
+      cannabis: 'NEVER',
+      favoriteInterest: 'yoga',
+      values: ['honesty'],
+      causes: ['environment'],
     };
     const result = buildDetailsPatch(EMPTY_DETAILS_FORM, everything, range);
     expect(result.ok).toBe(true);
     const keys = result.ok ? Object.keys(result.patch) : [];
-    expect(keys).toHaveLength(13);
+    expect(keys).toHaveLength(17);
     expect(keys.filter((k) => /religion|politics|visible/i.test(k))).toEqual([]);
   });
 });

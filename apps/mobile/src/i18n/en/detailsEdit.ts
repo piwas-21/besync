@@ -20,6 +20,9 @@ export const detailsEdit = {
 
   'detailsEdit.interests.hint': 'Pick up to {max} things you love.',
   'detailsEdit.lookingFor.hint': 'Pick up to {max} qualities you value in a partner.',
+  'detailsEdit.values.hint': 'Pick up to {max} qualities you value.',
+  'detailsEdit.causes.hint': 'Pick up to {max} causes you care about.',
+  'detailsEdit.favorite.empty': 'Add some interests first, then pick your favorite from them.',
   'detailsEdit.languages.hint': 'Pick up to {max} languages you speak.',
   'detailsEdit.languages.add': 'Add languages',
   'detailsEdit.languages.sheetTitle': 'Languages you speak',

@@ -1,6 +1,15 @@
 import { buildAboutMe, buildDetailsView, buildLocation } from '../detailsModel';
 
-const EMPTY = { location: [], aboutMe: [], lookingFor: [], interests: [], languages: [] };
+const EMPTY = {
+  location: [],
+  aboutMe: [],
+  lookingFor: [],
+  interests: [],
+  favoriteInterest: null,
+  values: [],
+  causes: [],
+  languages: [],
+};
 
 describe('buildAboutMe', () => {
   it('lists chips in a stable order whatever the key order of the input', () => {
@@ -10,6 +19,7 @@ describe('buildAboutMe', () => {
       kidsWants: 'WANTS',
       kidsHas: 'NONE',
       smoking: 'NEVER',
+      cannabis: 'NEVER',
       drinking: 'SOCIALLY',
       exercise: 'ACTIVE',
       educationLevel: 'MASTERS',
@@ -24,6 +34,7 @@ describe('buildAboutMe', () => {
       'exercise',
       'drinking',
       'smoking',
+      'cannabis',
       'kidsHas',
       'kidsWants',
       'starSign',
@@ -107,5 +118,27 @@ describe('buildDetailsView', () => {
 describe('duplicate labels', () => {
   it('shows a language once when two keys share a label', () => {
     expect(buildDetailsView({ languages: ['nl', 'NL', 'en'] }).languages).toEqual(['Dutch', 'English']);
+  });
+});
+
+describe('buildDetailsView - profile data v2 (T-206)', () => {
+  it('labels the favorite interest, values and causes with emoji', () => {
+    const view = buildDetailsView({
+      interests: ['hiking', 'yoga'],
+      favoriteInterest: 'yoga',
+      values: ['kindness', 'kindness', 'patience'],
+      causes: ['animal_welfare'],
+      cannabis: 'SOCIALLY',
+    });
+    expect(view.favoriteInterest).toEqual({ key: 'yoga', label: 'Yoga', emoji: expect.any(String) });
+    expect(view.values.map((v) => v.label)).toEqual(['Kindness', 'Patience']);
+    expect(view.causes).toEqual([{ key: 'animal_welfare', label: 'Animal welfare', emoji: expect.any(String) }]);
+    expect(view.aboutMe.map((c) => c.label)).toContain('Uses cannabis socially');
+  });
+
+  it('ignores a favorite that is not among the interests, and unknown keys fall back', () => {
+    expect(buildDetailsView({ interests: ['hiking'], favoriteInterest: 'yoga' }).favoriteInterest).toBeNull();
+    const view = buildDetailsView({ values: ['grit'] });
+    expect(view.values).toEqual([{ key: 'grit', label: 'Grit', emoji: null }]);
   });
 });

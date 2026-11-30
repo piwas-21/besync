@@ -79,6 +79,11 @@ export interface Profile {
   languages?: string[];
   interests?: string[];
   lookingFor?: string[];
+  // Profile data v2 (T-206). `favoriteInterest` is always one of `interests` (the server clears it).
+  cannabis?: string | null;
+  favoriteInterest?: string | null;
+  values?: string[];
+  causes?: string[];
   /** Special category (art. 9): only written through {@link profileApi.putSensitive}. */
   religion?: string | null;
   religionVisible?: boolean;
@@ -161,6 +166,11 @@ export interface UpdateProfileData {
   languages?: string[];
   interests?: string[];
   lookingFor?: string[];
+  /** Profile data v2: `favoriteInterest` must be one of the interests (else 400); `null` clears. */
+  cannabis?: string | null;
+  favoriteInterest?: string | null;
+  values?: string[];
+  causes?: string[];
 }
 
 // Profile API Functions

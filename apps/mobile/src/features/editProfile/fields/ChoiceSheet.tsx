@@ -1,6 +1,6 @@
 import React from 'react';
 import { View } from 'react-native';
-import { Button, Sheet, useTheme } from '../../../design';
+import { Button, Sheet, Text, useTheme } from '../../../design';
 import { t } from '../../../i18n';
 import { OptionList, type ChoiceOption } from './OptionList';
 
@@ -13,15 +13,23 @@ interface Props {
   onSelect: (value: string) => void;
   /** When given and something is selected, a quiet Clear button empties the field. */
   onClear?: () => void;
+  /** One line shown instead of the list when there is nothing to choose from. */
+  emptyHint?: string;
   onClose: () => void;
 }
 
 /** A single choice in a bottom sheet (gender, intention, details): tap an option to choose and save. */
-export function ChoiceSheet({ visible, title, options, selected, onSelect, onClear, onClose }: Props) {
+export function ChoiceSheet({ visible, title, options, selected, onSelect, onClear, emptyHint, onClose }: Props) {
   const { space } = useTheme();
   return (
     <Sheet visible={visible} onClose={onClose} title={title} closeLabel={t('common.close')}>
-      <OptionList options={options} selected={selected} onSelect={onSelect} />
+      {emptyHint ? (
+        <Text variant="body" color="textSecondary">
+          {emptyHint}
+        </Text>
+      ) : (
+        <OptionList options={options} selected={selected} onSelect={onSelect} />
+      )}
       {onClear && selected !== null ? (
         <View style={{ marginTop: space.sm, alignItems: 'flex-start' }}>
           <Button

@@ -8,12 +8,16 @@ import { formatDistance, formatHeight } from '../format';
 import {
   fieldLabel,
   humanizeKey,
+  causeEmoji,
+  causeLabel,
   interestCategoryLabel,
   interestEmoji,
   interestLabel,
   languageLabel,
   lookingForLabel,
   optionLabel,
+  valueEmoji,
+  valueLabel,
 } from '../labels';
 import { loadProfileOptions, resetProfileOptionsForTests } from '../useProfileOptions';
 import { ENUM_FIELDS, SENSITIVE_FIELDS } from '../types';
@@ -47,6 +51,14 @@ describe('i18n completeness for every bundled option key', () => {
       expect({ key, emoji: interestEmoji(key) !== null }).toEqual({ key, emoji: true });
     }
     for (const key of BUNDLED_PROFILE_OPTIONS.lookingFor) expectKey(`profileOptions.lookingFor.${key}`);
+    for (const key of BUNDLED_PROFILE_OPTIONS.values) {
+      expectKey(`profileOptions.value.${key}`);
+      expect({ key, emoji: valueEmoji(key) !== null }).toEqual({ key, emoji: true });
+    }
+    for (const key of BUNDLED_PROFILE_OPTIONS.causes) {
+      expectKey(`profileOptions.cause.${key}`);
+      expect({ key, emoji: causeEmoji(key) !== null }).toEqual({ key, emoji: true });
+    }
     for (const code of BUNDLED_PROFILE_OPTIONS.languages) expectKey(`profileOptions.language.${code}`);
   });
 
@@ -60,6 +72,9 @@ describe('i18n completeness for every bundled option key', () => {
       'languages',
       'interests',
       'lookingFor',
+      'favoriteInterest',
+      'values',
+      'causes',
     ] as const) {
       expectKey(`profileOptions.field.${field}`);
       expect(fieldLabel(field)).not.toContain('profileOptions.');
@@ -85,6 +100,9 @@ describe('bundled copy mirrors the server constants (T-114)', () => {
       ['EXERCISE_HABITS', BUNDLED_PROFILE_OPTIONS.enums.exercise],
       ['DRINKING_HABITS', BUNDLED_PROFILE_OPTIONS.enums.drinking],
       ['SMOKING_HABITS', BUNDLED_PROFILE_OPTIONS.enums.smoking],
+      ['CANNABIS_HABITS', BUNDLED_PROFILE_OPTIONS.enums.cannabis],
+      ['VALUES_KEYS', BUNDLED_PROFILE_OPTIONS.values],
+      ['CAUSE_KEYS', BUNDLED_PROFILE_OPTIONS.causes],
       ['KIDS_STATUSES', BUNDLED_PROFILE_OPTIONS.enums.kidsHas],
       ['KIDS_PLANS', BUNDLED_PROFILE_OPTIONS.enums.kidsWants],
       ['RELIGIONS', BUNDLED_PROFILE_OPTIONS.enums.religion],
@@ -131,6 +149,21 @@ describe('labels', () => {
 
   it('does not treat inherited object keys as translations', () => {
     expect(interestLabel('constructor')).toBe('Constructor');
+  });
+});
+
+describe('values and causes labels (T-206)', () => {
+  it('translates in EN and NL and falls back for unknown keys', () => {
+    setLocaleForTests('en');
+    expect(valueLabel('kindness')).toBe('Kindness');
+    expect(causeLabel('lgbtq_rights')).toBe('LGBTQ+ rights');
+    expect(causeLabel('space_travel')).toBe('Space travel');
+    expect(valueEmoji('constructor')).toBeNull();
+    expect(causeEmoji('nope')).toBeNull();
+    setLocaleForTests('nl');
+    expect(valueLabel('patience')).toBe('Geduld');
+    expect(causeLabel('animal_welfare')).toBe('Dierenwelzijn');
+    expect(optionLabel('cannabis', 'NEVER')).toBe('Gebruikt geen cannabis');
   });
 });
 

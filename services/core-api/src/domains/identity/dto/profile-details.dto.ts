@@ -31,6 +31,8 @@ import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import { cleanLikeText, MaxCodePoints } from '../../connection/dto/discovery.dto';
 import {
+  CANNABIS_HABITS,
+  CAUSE_KEYS,
   DRINKING_HABITS,
   EDUCATION_LEVELS,
   EXERCISE_HABITS,
@@ -42,6 +44,7 @@ import {
   PROFILE_LIMITS,
   SMOKING_HABITS,
   STAR_SIGNS,
+  VALUES_KEYS,
 } from '../constants/profile-options';
 
 type RawSource = { obj: Record<string, unknown>; key: string };
@@ -135,6 +138,12 @@ export class ProfileDetailsDto {
   @IsIn(SMOKING_HABITS)
   smoking?: (typeof SMOKING_HABITS)[number] | null;
 
+  @ApiPropertyOptional({ enum: CANNABIS_HABITS, nullable: true })
+  @RawValue()
+  @IsOptional()
+  @IsIn(CANNABIS_HABITS)
+  cannabis?: (typeof CANNABIS_HABITS)[number] | null;
+
   @ApiPropertyOptional({ enum: KIDS_STATUSES, nullable: true })
   @RawValue()
   @IsOptional()
@@ -194,4 +203,43 @@ export class ProfileDetailsDto {
   @ArrayUnique()
   @IsIn(LOOKING_FOR_KEYS, { each: true })
   lookingFor?: string[] | null;
+
+  @ApiPropertyOptional({
+    example: 'hiking',
+    nullable: true,
+    description:
+      'One of the profile own own interests (checked against the stored list when saving). null clears; it is also cleared when that interest is removed.',
+  })
+  @RawValue()
+  @IsOptional()
+  @IsIn(INTEREST_KEYS)
+  favoriteInterest?: string | null;
+
+  @ApiPropertyOptional({
+    type: [String],
+    nullable: true,
+    example: ['kindness', 'honesty'],
+    description: `Qualities I value, keys from GET /profiles/options (max ${PROFILE_LIMITS.values}, unique). null or [] clears.`,
+  })
+  @RawKeys(false)
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(PROFILE_LIMITS.values)
+  @ArrayUnique()
+  @IsIn(VALUES_KEYS, { each: true })
+  values?: string[] | null;
+
+  @ApiPropertyOptional({
+    type: [String],
+    nullable: true,
+    example: ['environment'],
+    description: `Causes I care about, keys from GET /profiles/options (max ${PROFILE_LIMITS.causes}, unique). null or [] clears.`,
+  })
+  @RawKeys(false)
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(PROFILE_LIMITS.causes)
+  @ArrayUnique()
+  @IsIn(CAUSE_KEYS, { each: true })
+  causes?: string[] | null;
 }

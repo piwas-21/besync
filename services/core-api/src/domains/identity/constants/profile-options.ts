@@ -10,12 +10,13 @@
  */
 
 /** Bump when any list or limit below changes (clients may cache GET /profiles/options by it). */
-export const PROFILE_OPTIONS_VERSION = '2026-11-29';
+export const PROFILE_OPTIONS_VERSION = '2026-11-30';
 
 export const EDUCATION_LEVELS = ['SECONDARY', 'VOCATIONAL', 'BACHELORS', 'MASTERS', 'PHD'] as const;
 export const EXERCISE_HABITS = ['ACTIVE', 'SOMETIMES', 'RARELY', 'NEVER'] as const;
 export const DRINKING_HABITS = ['NEVER', 'RARELY', 'SOCIALLY', 'REGULARLY', 'SOBER'] as const;
 export const SMOKING_HABITS = ['NEVER', 'SOCIALLY', 'REGULARLY', 'TRYING_TO_QUIT'] as const;
+export const CANNABIS_HABITS = ['NEVER', 'SOCIALLY', 'REGULARLY', 'TRYING_TO_QUIT'] as const;
 export const KIDS_STATUSES = ['NONE', 'HAS_KIDS'] as const;
 export const KIDS_PLANS = ['WANTS', 'DOES_NOT_WANT', 'OPEN', 'NOT_SURE'] as const;
 export const RELIGIONS = [
@@ -138,6 +139,38 @@ export const LOOKING_FOR_KEYS = [
   'independent',
 ] as const;
 
+/** Qualities a person values in themselves and others (T-206 "qualities I value"). */
+export const VALUES_KEYS = [
+  'kindness',
+  'honesty',
+  'humour',
+  'ambition',
+  'loyalty',
+  'curiosity',
+  'patience',
+  'openness',
+  'confidence',
+  'empathy',
+  'generosity',
+  'reliability',
+] as const;
+
+/** Causes a person cares about (T-206). */
+export const CAUSE_KEYS = [
+  'environment',
+  'animal_welfare',
+  'mental_health',
+  'education',
+  'equality',
+  'lgbtq_rights',
+  'refugees',
+  'children',
+  'elderly_care',
+  'health_research',
+  'local_community',
+  'volunteering',
+] as const;
+
 /** ISO 639-1 codes (lowercase). */
 export const LANGUAGE_CODES = [
   'nl',
@@ -186,6 +219,8 @@ export const LANGUAGE_CODES = [
 export const PROFILE_LIMITS = {
   interests: 5,
   lookingFor: 3,
+  values: 3,
+  causes: 3,
   languages: 5,
   heightCm: { min: 100, max: 250 },
   jobTitle: 100,

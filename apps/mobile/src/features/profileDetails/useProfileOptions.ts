@@ -14,6 +14,8 @@ const isUsable = (value: unknown): value is ProfileOptions => {
     !!o.enums &&
     Array.isArray(o.interests) &&
     Array.isArray(o.lookingFor) &&
+    Array.isArray(o.values) &&
+    Array.isArray(o.causes) &&
     Array.isArray(o.languages) &&
     !!o.limits
   );

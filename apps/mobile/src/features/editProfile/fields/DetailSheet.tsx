@@ -7,7 +7,8 @@ import { clampCodePoints, parseHeight } from '../../profileDetails/edit/detailsF
 import { InterestPicker } from '../../profileDetails/edit/InterestPicker';
 import { LanguageList } from '../../profileDetails/edit/LanguagePicker';
 import { LookingForPicker } from '../../profileDetails/edit/LookingForPicker';
-import { optionLabel } from '../../profileDetails/labels';
+import { KeyPicker } from '../../profileDetails/edit/KeyPicker';
+import { causeLabel, interestLabel, optionLabel, valueLabel } from '../../profileDetails/labels';
 import type { EnumField } from '../../profileDetails/types';
 import { useProfileOptions } from '../../profileDetails/useProfileOptions';
 import { buildFieldPatch, DETAIL_SPECS, type DetailField, type ListDetail, type TextDetail } from './detailFields';
@@ -29,6 +30,8 @@ const LIST_HINTS: Record<ListDetail, TranslationKey> = {
   interests: 'detailsEdit.interests.hint',
   languages: 'detailsEdit.languages.hint',
   lookingFor: 'detailsEdit.lookingFor.hint',
+  values: 'detailsEdit.values.hint',
+  causes: 'detailsEdit.causes.hint',
 };
 
 /** The focused editor of one details row: a choice list, a text sheet, the height sheet or a multi-select. */
@@ -36,6 +39,7 @@ export function DetailSheet(props: Props) {
   const kind = DETAIL_SPECS[props.field].kind;
   if (kind === 'enum') return <EnumDetailSheet {...props} />;
   if (kind === 'list') return <ListDetailSheet {...props} />;
+  if (kind === 'favorite') return <FavoriteInterestSheet {...props} />;
   return <TextDetailSheet {...props} />;
 }
 
@@ -84,6 +88,46 @@ function EnumDetailSheet({ field, visible, profile, saveOptimistic, onClose }: P
       visible={visible}
       title={t(DETAIL_SPECS[field].label)}
       options={choices}
+      selected={selected}
+      onSelect={(value) => void choose(value)}
+      onClear={() => void choose(null)}
+      onClose={onClose}
+    />
+  );
+}
+
+/** Favorite interest: one of the interests the person already chose (nothing to pick without any). */
+function FavoriteInterestSheet({ visible, profile, saveOptimistic, onClose }: Props) {
+  const showResult = useSavedToast();
+  const choosing = useRef(false);
+  const interests = profile.interests ?? [];
+  const selected = profile.favoriteInterest && interests.includes(profile.favoriteInterest) ? profile.favoriteInterest : null;
+  const choices = useMemo<ChoiceOption[]>(
+    () => interests.map((value) => ({ value, label: interestLabel(value) })),
+    [interests],
+  );
+
+  const choose = useCallback(
+    async (value: string | null) => {
+      onClose();
+      // Two quick taps send one PATCH.
+      if (choosing.current || value === selected) return;
+      choosing.current = true;
+      try {
+        showResult(await saveOptimistic({ favoriteInterest: value }));
+      } finally {
+        choosing.current = false;
+      }
+    },
+    [onClose, saveOptimistic, selected, showResult],
+  );
+
+  return (
+    <ChoiceSheet
+      visible={visible}
+      title={t('editProfile.row.favoriteInterest')}
+      options={choices}
+      emptyHint={choices.length === 0 ? t('detailsEdit.favorite.empty') : undefined}
       selected={selected}
       onSelect={(value) => void choose(value)}
       onClear={() => void choose(null)}
@@ -154,7 +198,11 @@ function ListDetailSheet({ field, visible, profile, save, onClose }: Props) {
   const onSave = useCallback(
     async (selected: string[]) => {
       const patch = buildFieldPatch(profile, field, selected, options.limits.heightCm);
-      if (patch && Object.keys(patch).length > 0) await save(patch);
+      if (!patch || Object.keys(patch).length === 0) return;
+      // The server clears a favorite whose interest was removed; the editor shows that at once.
+      const favorite = profile.favoriteInterest;
+      const dropsFavorite = field === 'interests' && !!favorite && !selected.includes(favorite);
+      await save(dropsFavorite ? { ...patch, favoriteInterest: null } : patch);
     },
     [field, options.limits.heightCm, profile, save],
   );
@@ -179,6 +227,10 @@ function ListDetailSheet({ field, visible, profile, save, onClose }: Props) {
           <InterestPicker options={options.interests} selected={selected} max={max} onToggle={toggle} />
         ) : key === 'languages' ? (
           <LanguageList codes={options.languages} selected={selected} max={max} onToggle={toggle} />
+        ) : key === 'values' ? (
+          <KeyPicker keys={options.values} label={valueLabel} selected={selected} max={max} onToggle={toggle} />
+        ) : key === 'causes' ? (
+          <KeyPicker keys={options.causes} label={causeLabel} selected={selected} max={max} onToggle={toggle} />
         ) : (
           <LookingForPicker keys={options.lookingFor} selected={selected} max={max} onToggle={toggle} />
         )
