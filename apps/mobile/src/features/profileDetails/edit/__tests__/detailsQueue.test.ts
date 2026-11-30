@@ -1,4 +1,5 @@
-import { enqueueDetailsPatch, resetDetailsQueueForTests, setDetailsQueueOwner } from '../detailsQueue';
+import { enqueueDetailsPatch, resetDetailsQueueForTests } from '../detailsQueue';
+import { setDetailsQueueOwner } from '../detailsQueueOwner';
 
 const mockUpdateProfile = jest.fn();
 jest.mock('../../../../api/profile', () => ({

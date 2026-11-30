@@ -51,7 +51,8 @@ jest.mock('../../../utils/imageUpload', () => ({
 }));
 
 import { OnboardingFlow } from '../OnboardingFlow';
-import { resetDetailsQueueForTests, setDetailsQueueOwner } from '../../../features/profileDetails/edit/detailsQueue';
+import { resetDetailsQueueForTests } from '../../../features/profileDetails/edit/detailsQueue';
+import { setDetailsQueueOwner } from '../../../features/profileDetails/edit/detailsQueueOwner';
 import { ThemeContext } from '../../../design/ThemeContext';
 import { createTheme } from '../../../design';
 import { setLocaleForTests } from '../../../i18n';

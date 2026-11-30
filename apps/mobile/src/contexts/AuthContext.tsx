@@ -20,7 +20,7 @@ import authApi, {
   SocialAuthResponse,
 } from '../api/auth';
 import { onSessionEnded } from '../api/sessionEvents';
-import { setDetailsQueueOwner } from '../features/profileDetails/edit/detailsQueue';
+import { setDetailsQueueOwner } from '../features/profileDetails/edit/detailsQueueOwner';
 import { useClearFiltersOnSignOut } from '../features/discover/filters/useDiscoverFilters';
 
 interface AuthContextType {
