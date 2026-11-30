@@ -18,10 +18,10 @@ export interface StoredSensitive {
 /**
  * Runs the pure consent flow for one field. The API is called only for the request the reducer
  * returns, i.e. after the explicit "I agree, save" (PUT) or the confirmed removal (DELETE).
- * On a failure the flow returns to the step it came from. The request may still have reached the
- * server (e.g. a timeout after commit), so the stored state is re-read from GET /profiles/me rather
- * than assumed unchanged; when that also fails, the person is told the state is unknown.
- */
+ * A failure may still have reached the server (e.g. a timeout after commit), so the stored state
+ * is re-read from GET /profiles/me and compared with the request: when the server already holds
+ * what was asked, it counts as done; when it does not, the flow returns to its step with an error
+ * that is now confirmed true; when the state cannot be read, the sheet closes and the card says so. */
 /** What the server holds for the field now, or null when it cannot be read. */
 async function readStored(field: SensitiveField): Promise<StoredSensitive | null> {
   try {
@@ -34,11 +34,19 @@ async function readStored(field: SensitiveField): Promise<StoredSensitive | null
   }
 }
 
+/** Did the server end up holding exactly what the request asked for? */
+const requestApplied = (request: SensitiveRequest, server: StoredSensitive): boolean =>
+  request.kind === 'put'
+    ? server.value === request.value && server.visible === request.visible
+    : server.value === null;
+
 export function useSensitiveField(field: SensitiveField, initial: StoredSensitive) {
   const [stored, setStored] = useState<StoredSensitive>(initial);
   const [state, setStateValue] = useState<SensitiveState>(closedState(field));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** The last request failed and the re-read failed too: what is stored is not known here. */
+  const [unknown, setUnknown] = useState(false);
   const stateRef = useRef(state);
   const busyRef = useRef(false);
 
@@ -60,14 +68,20 @@ export function useSensitiveField(field: SensitiveField, initial: StoredSensitiv
           await profileApi.deleteSensitive(request.field);
           setStored({ value: null, visible: false });
         }
+        setUnknown(false);
       } catch {
-        apply(before);
         const server = await readStored(request.field);
-        if (server) {
+        if (!server) {
+          apply(closedState(request.field));
+          setUnknown(true);
+        } else if (requestApplied(request, server)) {
           setStored(server);
-          setError(request.kind === 'put' ? t('detailsEdit.sensitive.saveFailed') : t('detailsEdit.sensitive.removeFailed'));
+          setUnknown(false);
         } else {
-          setError(t('detailsEdit.sensitive.stateUnknown'));
+          setStored(server);
+          setUnknown(false);
+          apply(before);
+          setError(request.kind === 'put' ? t('detailsEdit.sensitive.saveFailed') : t('detailsEdit.sensitive.removeFailed'));
         }
       } finally {
         busyRef.current = false;
@@ -89,5 +103,5 @@ export function useSensitiveField(field: SensitiveField, initial: StoredSensitiv
     [apply, run],
   );
 
-  return { stored, state, busy, error, dispatch };
+  return { stored, unknown, state, busy, error, dispatch };
 }

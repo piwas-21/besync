@@ -44,6 +44,8 @@ export interface OnboardingData {
   languages: readonly string[];
   kidsWants: string | null;
   kidsHas: string | null;
+  /** A details PATCH already went out in this run, so later ones must also clear skipped steps. */
+  detailsSent: boolean;
 }
 
 const STEPS = [
@@ -83,6 +85,7 @@ const EMPTY_DATA: OnboardingData = {
   languages: [],
   kidsWants: null,
   kidsHas: null,
+  detailsSent: false,
 };
 
 export const OnboardingFlow: React.FC<Props> = ({ navigation }) => {

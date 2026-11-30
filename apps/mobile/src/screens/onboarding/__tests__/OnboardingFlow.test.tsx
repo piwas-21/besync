@@ -51,6 +51,7 @@ jest.mock('../../../utils/imageUpload', () => ({
 }));
 
 import { OnboardingFlow } from '../OnboardingFlow';
+import { resetDetailsQueueForTests } from '../steps/PhotoStep';
 import { ThemeContext } from '../../../design/ThemeContext';
 import { createTheme } from '../../../design';
 import { setLocaleForTests } from '../../../i18n';
@@ -104,6 +105,7 @@ function answerDetailSteps() {
 describe('OnboardingFlow', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    resetDetailsQueueForTests();
     setLocaleForTests('en');
     mockGetMyProfile.mockRejectedValue({ response: { status: 404 } });
     mockCreateProfile.mockResolvedValue({ id: 'p1' });
@@ -199,6 +201,55 @@ describe('OnboardingFlow', () => {
     render(<OnboardingFlow {...props} />);
     await answerUpToSelfie(answerDetailSteps);
     expect(mockUpdateProfile).toHaveBeenCalledTimes(1);
+  });
+
+  it('family and languages: skipping after going back drops those picks too', async () => {
+    mockUpdateProfile.mockResolvedValue({});
+    render(<OnboardingFlow {...props} />);
+    await answerUpToSelfie(() => {
+      press('Skip for now');
+      fireEvent.press(screen.getByRole('button', { name: 'Open to kids' }));
+      press('Continue');
+      press(BACK);
+      press('Skip for now');
+      press('Skip for now');
+    });
+    expect(mockUpdateProfile).not.toHaveBeenCalled();
+  });
+
+  it('going back from the selfie and skipping clears on the server what was sent before', async () => {
+    mockUpdateProfile.mockResolvedValue({});
+    render(<OnboardingFlow {...props} />);
+    await answerUpToSelfie(answerDetailSteps);
+    expect(mockUpdateProfile).toHaveBeenLastCalledWith({ interests: ['hiking', 'cooking'], kidsWants: 'OPEN' });
+    press(BACK); // selfie -> photo
+    press(BACK); // photo -> languages
+    press(BACK); // languages -> family
+    press(BACK); // family -> interests
+    press('Skip for now');
+    press('Skip for now');
+    press('Skip for now');
+    press('Continue');
+    await screen.findByText('Show it is really you');
+    await act(async () => undefined);
+    expect(mockUpdateProfile).toHaveBeenLastCalledWith({ interests: [], languages: [], kidsWants: null, kidsHas: null });
+  });
+
+  it('sends the details PATCHes in order: a newer one waits for the slower earlier one', async () => {
+    let releaseFirst: () => void = () => undefined;
+    mockUpdateProfile
+      .mockImplementationOnce(() => new Promise<void>((resolve) => (releaseFirst = resolve)))
+      .mockResolvedValue({});
+    render(<OnboardingFlow {...props} />);
+    await answerUpToSelfie(answerDetailSteps);
+    expect(mockUpdateProfile).toHaveBeenCalledTimes(1);
+    press(BACK);
+    press('Continue');
+    await screen.findByText('Show it is really you');
+    await act(async () => undefined);
+    expect(mockUpdateProfile).toHaveBeenCalledTimes(1);
+    await act(async () => releaseFirst());
+    expect(mockUpdateProfile).toHaveBeenCalledTimes(2);
   });
 
   it('a failed details PATCH never blocks the flow', async () => {

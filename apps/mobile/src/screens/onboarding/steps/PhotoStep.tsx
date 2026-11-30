@@ -40,18 +40,30 @@ const syncProfile = async (data: OnboardingData): Promise<void> => {
   await profileApi.updateProfile(fields);
 };
 
+/** Details PATCHes run one after another, so a slow earlier one never lands after a newer one. */
+let detailsQueue: Promise<void> = Promise.resolve();
+
+/** Starts a fresh queue. Tests only (a test may leave a request that never answers). */
+export function resetDetailsQueueForTests(): void {
+  detailsQueue = Promise.resolve();
+}
+
 /**
- * The create endpoint takes no details, so they follow as one PATCH on Continue (not on every photo
- * upload). Fire and forget: a slow or failed request never holds or blocks onboarding.
+ * The create endpoint takes no details, so they follow as a PATCH on Continue (not on every photo
+ * upload). Queued and not awaited: a slow or failed request never holds or blocks onboarding.
+ * Returns whether a PATCH was queued.
  */
-const sendDetails = async (data: OnboardingData): Promise<void> => {
-  const patch = buildOnboardingPatch(data);
-  if (!patch) return;
-  try {
-    await profileApi.updateProfile(patch);
-  } catch {
-    // The details can be added later under "Your details".
-  }
+const sendDetails = (data: OnboardingData): boolean => {
+  const patch = buildOnboardingPatch(data, data.detailsSent);
+  if (!patch) return false;
+  detailsQueue = detailsQueue.then(async () => {
+    try {
+      await profileApi.updateProfile(patch);
+    } catch {
+      // The details can be added later under "Your details".
+    }
+  });
+  return true;
 };
 
 export const PhotoStep: React.FC<StepProps> = ({ data, onNext, onBack }) => {
@@ -69,8 +81,8 @@ export const PhotoStep: React.FC<StepProps> = ({ data, onNext, onBack }) => {
     try {
       // Push the final onboarding answers (covers edits made after going back).
       await syncProfile(data);
-      void sendDetails(data);
-      onNext({ photoUri: photos[0].url });
+      const sent = sendDetails(data);
+      onNext({ photoUri: photos[0].url, detailsSent: data.detailsSent || sent });
     } catch {
       toast.show({ message: t('onboarding.photo.saveFailed'), tone: 'error' });
     } finally {

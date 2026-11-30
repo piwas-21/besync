@@ -17,7 +17,7 @@ interface Props {
 /** What is stored for religion or politics, and the buttons to add, change or remove it. */
 export function SensitiveFieldCard({ field, values, initial }: Props) {
   const { space } = useTheme();
-  const { stored, state, busy, error, dispatch } = useSensitiveField(field, initial);
+  const { stored, unknown, state, busy, error, dispatch } = useSensitiveField(field, initial);
   const title = fieldLabel(field);
   const hasValue = stored.value !== null;
   return (
@@ -26,7 +26,7 @@ export function SensitiveFieldCard({ field, values, initial }: Props) {
         {title}
       </Text>
       <Text variant="body" color="textSecondary" style={{ marginTop: space.xxs }}>
-        {describe(field, stored)}
+        {unknown ? t('detailsEdit.sensitive.stateUnknown') : describe(field, stored)}
       </Text>
       <View style={{ flexDirection: 'row', gap: space.sm, marginTop: space.md }}>
         <Button
