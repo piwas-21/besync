@@ -45,6 +45,17 @@ describe('useViewer', () => {
     expect(mockGetMyProfile).toHaveBeenCalledTimes(2);
   });
 
+  it('should_fetch_the_own_profile_once_on_mount_even_when_the_first_focus_event_fires', async () => {
+    mockGetMyProfile.mockResolvedValue(withScore(40));
+    const { result } = renderHook(() => useViewer());
+    // React Navigation emits focus right after mount, while the mount load is still running.
+    await act(async () => {
+      focusListeners.forEach((listener) => listener());
+    });
+    await waitFor(() => expect(result.current.completeness?.score).toBe(40));
+    expect(mockGetMyProfile).toHaveBeenCalledTimes(1);
+  });
+
   it('should_unsubscribe_from_focus_on_unmount', async () => {
     mockGetMyProfile.mockResolvedValue(withScore(40));
     const { unmount } = renderHook(() => useViewer());

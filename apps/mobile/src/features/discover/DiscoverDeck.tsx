@@ -18,6 +18,7 @@ import { toStoryProfile } from './storyModel';
 import { useDiscoverDeck } from './useDiscoverDeck';
 import { useViewer } from './useViewerContext';
 import { CompletenessNudge } from '../completeness/NudgeCard';
+import { useNudgeDismissals } from '../completeness/useNudgeDismissals';
 import { whyYouTwo } from './whyYouTwo';
 import { sameLikeTarget, type LikeTarget } from './likeTarget';
 import { useAuth } from '../../contexts/AuthContext';
@@ -54,6 +55,7 @@ export function DiscoverDeck() {
   const filters = useDiscoverFilters(user?.id ? String(user.id) : undefined);
   const deck = useDiscoverDeck({ filters: filters.overrides, ready: filters.ready });
   const { context: viewer, completeness } = useViewer();
+  const nudgeDismissals = useNudgeDismissals();
   const toast = useToast();
 
   const [likeTarget, setLikeTarget] = useState<LikeTarget | null>(null);
@@ -277,7 +279,7 @@ export function DiscoverDeck() {
         insetTop={insets.top}
         onOverflow={() => setOverflowOpen(true)}
         onLikeTarget={setLikeTarget}
-        nudge={<CompletenessNudge completeness={completeness} />}
+        nudge={<CompletenessNudge completeness={completeness} {...nudgeDismissals} />}
         topAccessory={filterButton}
         actions={{
           onPass: () => deck.pass(current),

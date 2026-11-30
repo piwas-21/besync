@@ -38,29 +38,40 @@ export function useViewer(): Viewer {
 
   const navigation = useNavigation();
   const requestRef = useRef(0);
+  const inFlightRef = useRef(false);
 
   const load = useCallback(() => {
     requestRef.current += 1;
     const request = requestRef.current;
+    inFlightRef.current = true;
     profileApi
       .getMyProfile()
       .then((profile) => {
         if (request === requestRef.current) setMine(profile);
       })
-      .catch(() => undefined);
+      .catch(() => undefined)
+      .finally(() => {
+        if (request === requestRef.current) inFlightRef.current = false;
+      });
   }, []);
+
+  // The focus event React Navigation emits on first mount arrives while the mount load is still
+  // running: it must not fetch the same profile again. Later focus events refresh as before.
+  const refreshOnFocus = useCallback(() => {
+    if (!inFlightRef.current) load();
+  }, [load]);
 
   // Load on mount and again whenever the screen regains focus: a field filled in on an edit
   // screen must drop out of the nudge (and the "Why you two" inputs) without a restart.
   useEffect(() => {
     load();
-    const unsubscribe = navigation?.addListener?.('focus', load);
+    const unsubscribe = navigation?.addListener?.('focus', refreshOnFocus);
     return () => {
       // Unmounting retires a request still in flight.
       requestRef.current += 1;
       if (typeof unsubscribe === 'function') unsubscribe();
     };
-  }, [load, navigation]);
+  }, [load, refreshOnFocus, navigation]);
 
   const verified = !!(user?.photoVerified || user?.soulIdVerified);
   return useMemo(

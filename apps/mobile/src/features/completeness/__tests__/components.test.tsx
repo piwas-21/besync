@@ -1,10 +1,11 @@
 import React from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import { Text } from 'react-native';
+import { Text, View } from 'react-native';
 import type { CompletenessData, CompletenessKey } from '../../../api/profile';
 import { ThemeProvider } from '../../../design';
 import { CompletenessRing } from '../CompletenessRing';
 import { CompletenessNudge } from '../NudgeCard';
+import { useNudgeDismissals } from '../useNudgeDismissals';
 import { ChecklistRow } from '../ChecklistRow';
 
 const mockNavigate = jest.fn();
@@ -81,16 +82,22 @@ describe('ChecklistRow', () => {
   });
 });
 
+/** The nudge as the deck mounts it: dismissals owned by the parent. */
+function Nudge({ completeness }: { completeness: CompletenessData | null }) {
+  const dismissals = useNudgeDismissals();
+  return <CompletenessNudge completeness={completeness} {...dismissals} />;
+}
+
 describe('CompletenessNudge', () => {
   it('shows the family plans copy and opens the details editor on Add', async () => {
-    wrap(<CompletenessNudge completeness={data(['familyPlans', 'interests'])} />);
+    wrap(<Nudge completeness={data(['familyPlans', 'interests'])} />);
     expect(await screen.findByText('Add your family plans so we can show you people on the same page.')).toBeTruthy();
     fireEvent.press(screen.getByRole('button', { name: 'Add' }));
     expect(mockNavigate).toHaveBeenCalledWith('DetailsEdit', undefined);
   });
 
   it('"Not now" hides it and stores the dismissal', async () => {
-    wrap(<CompletenessNudge completeness={data(['languages'])} />);
+    wrap(<Nudge completeness={data(['languages'])} />);
     fireEvent.press(await screen.findByRole('button', { name: 'Not now' }));
     await waitFor(() => expect(screen.queryByTestId('completeness-nudge')).toBeNull());
     expect(mockStore.size).toBe(1);
@@ -98,15 +105,44 @@ describe('CompletenessNudge', () => {
 
   it('stays hidden for a recently dismissed item', async () => {
     mockStore.set('besync.completeness.nudgeDismissed', JSON.stringify({ languages: Date.now() - 1000 }));
-    wrap(<CompletenessNudge completeness={data(['languages'])} />);
+    wrap(<Nudge completeness={data(['languages'])} />);
     await waitFor(() => expect(require('../../../utils/storage').storage.getItem).toHaveBeenCalled());
     expect(screen.queryByTestId('completeness-nudge')).toBeNull();
   });
 
   it('renders nothing without data or without a missing key field', async () => {
-    wrap(<CompletenessNudge completeness={null} />);
-    wrap(<CompletenessNudge completeness={data(['photos', 'height'])} />);
+    wrap(<Nudge completeness={null} />);
+    wrap(<Nudge completeness={data(['photos', 'height'])} />);
     await waitFor(() => expect(require('../../../utils/storage').storage.getItem).toHaveBeenCalled());
     expect(screen.queryByTestId('completeness-nudge')).toBeNull();
+  });
+
+  it('reads storage once across several cards and keeps a dismissal when the card changes', async () => {
+    const getItem = require('../../../utils/storage').storage.getItem as jest.Mock;
+    getItem.mockClear();
+    const Deck = ({ card }: { card: number }) => {
+      const dismissals = useNudgeDismissals();
+      return (
+        <View key={card}>
+          <CompletenessNudge completeness={data(['languages'])} {...dismissals} />
+        </View>
+      );
+    };
+    const view = wrap(<Deck card={1} />);
+    fireEvent.press(await screen.findByRole('button', { name: 'Not now' }));
+    await waitFor(() => expect(screen.queryByTestId('completeness-nudge')).toBeNull());
+    view.rerender(
+      <ThemeProvider>
+        <Deck card={2} />
+      </ThemeProvider>,
+    );
+    view.rerender(
+      <ThemeProvider>
+        <Deck card={3} />
+      </ThemeProvider>,
+    );
+    expect(screen.queryByTestId('completeness-nudge')).toBeNull();
+    expect(getItem).toHaveBeenCalledTimes(1);
+    expect(mockStore.size).toBe(1);
   });
 });
