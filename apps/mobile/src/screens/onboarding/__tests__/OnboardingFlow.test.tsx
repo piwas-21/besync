@@ -12,7 +12,7 @@ jest.mock('../../../services/analytics', () => ({ track: jest.fn() }));
 
 const mockRefreshUser = jest.fn();
 jest.mock('../../../contexts/AuthContext', () => ({
-  useAuth: () => ({ refreshUser: mockRefreshUser }),
+  useAuth: () => ({ refreshUser: mockRefreshUser, user: { id: 'u1' } }),
 }));
 
 const mockGetMyProfile = jest.fn();
@@ -51,7 +51,8 @@ jest.mock('../../../utils/imageUpload', () => ({
 }));
 
 import { OnboardingFlow } from '../OnboardingFlow';
-import { resetDetailsQueueForTests } from '../steps/PhotoStep';
+import { resetDetailsQueueForTests } from '../../../features/profileDetails/edit/detailsQueue';
+import { setDetailsQueueOwner } from '../../../features/profileDetails/edit/detailsQueueOwner';
 import { ThemeContext } from '../../../design/ThemeContext';
 import { createTheme } from '../../../design';
 import { setLocaleForTests } from '../../../i18n';
@@ -106,6 +107,7 @@ describe('OnboardingFlow', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     resetDetailsQueueForTests();
+    setDetailsQueueOwner('u1');
     setLocaleForTests('en');
     mockGetMyProfile.mockRejectedValue({ response: { status: 404 } });
     mockCreateProfile.mockResolvedValue({ id: 'p1' });

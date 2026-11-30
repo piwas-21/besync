@@ -3,6 +3,7 @@
  * Updated for R1: Auth Overhaul + Progressive Onboarding
  */
 
+import type { DetailsSectionKey } from '../features/profileDetails/edit/sections';
 import type { NavigatorScreenParams } from '@react-navigation/native';
 
 export type AuthStackParamList = {
@@ -28,7 +29,7 @@ export type RootStackParamList = {
   /** Profile completeness checklist (T-116). */
   ProfileCompleteness: undefined;
   /** Profile details v1 (T-115): height, job, interests and more. */
-  DetailsEdit: undefined;
+  DetailsEdit: { section?: DetailsSectionKey } | undefined;
   /** Religion and politics, behind the GDPR art. 9 consent step. */
   SensitiveDetails: undefined;
   Verification: undefined;

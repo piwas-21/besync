@@ -5,9 +5,9 @@
  * and politics are NOT here: they have their own screen with the consent step.
  */
 
-import React from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import React, { useCallback, useRef } from 'react';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, View, type LayoutChangeEvent } from 'react-native';
+import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { minTouchTarget } from '../../design/tokens/layout';
 import { Button, Card, Icon, PressableScale, Text, useTheme } from '../../design';
@@ -19,12 +19,25 @@ import { DetailsTextFields } from '../../features/profileDetails/edit/DetailsTex
 import { InterestPicker } from '../../features/profileDetails/edit/InterestPicker';
 import { LanguagePicker } from '../../features/profileDetails/edit/LanguagePicker';
 import { LookingForPicker } from '../../features/profileDetails/edit/LookingForPicker';
+import type { DetailsSectionKey } from '../../features/profileDetails/edit/sections';
 import { useDetailsForm } from '../../features/profileDetails/edit/useDetailsForm';
 
 type Nav = NativeStackNavigationProp<RootStackParamList, 'DetailsEdit'>;
 
 export const DetailsEditScreen: React.FC = () => {
   const navigation = useNavigation<Nav>();
+  const target = useRoute<RouteProp<RootStackParamList, 'DetailsEdit'>>().params?.section;
+  const scrollRef = useRef<ScrollView>(null);
+  const scrolledTo = useRef<DetailsSectionKey | null>(null);
+  // A header's y inside the content: the target section scrolls into view once, when it is laid out.
+  const onSectionLayout = useCallback(
+    (key: DetailsSectionKey, event: LayoutChangeEvent) => {
+      if (key !== target || scrolledTo.current === key) return;
+      scrolledTo.current = key;
+      scrollRef.current?.scrollTo({ y: Math.max(0, event.nativeEvent.layout.y - 8), animated: false });
+    },
+    [target],
+  );
   const { colors, space } = useTheme();
   const d = useDetailsForm(() => navigation.goBack());
   const { options, form } = d;
@@ -51,8 +64,13 @@ export const DetailsEditScreen: React.FC = () => {
     );
   }
 
-  const section = (titleKey: 'basics' | 'lifestyle' | 'family' | 'about') => (
-    <Text variant="title2" accessibilityRole="header" style={{ marginTop: space.lg, marginBottom: space.sm }}>
+  const section = (titleKey: DetailsSectionKey) => (
+    <Text
+      variant="title2"
+      accessibilityRole="header"
+      onLayout={(event) => onSectionLayout(titleKey, event)}
+      style={{ marginTop: space.lg, marginBottom: space.sm }}
+    >
       {t(`detailsEdit.section.${titleKey}` as const)}
     </Text>
   );
@@ -71,6 +89,7 @@ export const DetailsEditScreen: React.FC = () => {
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <ScrollView
+        ref={scrollRef}
         style={{ flex: 1, backgroundColor: colors.bg }}
         contentContainerStyle={{ padding: space.lg, paddingBottom: space.xxl }}
         keyboardShouldPersistTaps="handled"

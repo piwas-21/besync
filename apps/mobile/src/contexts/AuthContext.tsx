@@ -20,6 +20,7 @@ import authApi, {
   SocialAuthResponse,
 } from '../api/auth';
 import { onSessionEnded } from '../api/sessionEvents';
+import { setDetailsQueueOwner } from '../features/profileDetails/edit/detailsQueueOwner';
 import { useClearFiltersOnSignOut } from '../features/discover/filters/useDiscoverFilters';
 
 interface AuthContextType {
@@ -75,6 +76,11 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
   // The Discover filter overrides belong to one account: dropped on logout, 401, deletion and user switch.
   useClearFiltersOnSignOut(userId === undefined ? undefined : String(userId));
+
+  // Queued onboarding details PATCHes belong to one account: dropped on logout, 401 and user switch.
+  useEffect(() => {
+    setDetailsQueueOwner(userId === undefined ? null : String(userId));
+  }, [userId]);
 
   // The in-memory block cache belongs to one account: reset it whenever the user changes.
   useEffect(() => {

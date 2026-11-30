@@ -4,6 +4,7 @@
  */
 import type { CompletenessData, CompletenessItem, CompletenessKey } from '../../api/profile';
 import type { TranslationKey } from '../../i18n';
+import type { DetailsSectionKey } from '../profileDetails/edit/sections';
 
 /** "Not now" hides one item's nudge for this long. */
 export const DISMISS_MS = 7 * 24 * 60 * 60 * 1000;
@@ -39,7 +40,19 @@ export function pickNudgeItem(
 export type EditTarget =
   | { screen: 'EditProfile'; params: { mode: 'edit' } }
   | { screen: 'EditPrompts'; params?: undefined }
-  | { screen: 'DetailsEdit'; params?: undefined };
+  | { screen: 'DetailsEdit'; params: { section: DetailsSectionKey } };
+
+/** The section of the details screen where each details item is edited (T-160). */
+const DETAILS_SECTION: Readonly<Record<Exclude<CompletenessKey, 'photos' | 'bio' | 'prompts'>, DetailsSectionKey>> = {
+  height: 'basics',
+  job: 'basics',
+  education: 'basics',
+  lifestyle: 'lifestyle',
+  familyPlans: 'family',
+  interests: 'about',
+  languages: 'about',
+  lookingFor: 'about',
+};
 
 /** The existing edit screen for an item (photos and bio live on EditProfile). */
 export function editTargetFor(key: CompletenessKey): EditTarget {
@@ -50,7 +63,7 @@ export function editTargetFor(key: CompletenessKey): EditTarget {
     case 'prompts':
       return { screen: 'EditPrompts' };
     default:
-      return { screen: 'DetailsEdit' };
+      return { screen: 'DetailsEdit', params: { section: DETAILS_SECTION[key] } };
   }
 }
 

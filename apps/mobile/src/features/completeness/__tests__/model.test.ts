@@ -64,6 +64,22 @@ describe('editTargetFor', () => {
       expect(editTargetFor(key).screen).toBe('DetailsEdit');
     }
   });
+
+  it('passes the details section of each checklist item (T-160)', () => {
+    const sections = {
+      height: 'basics',
+      job: 'basics',
+      education: 'basics',
+      lifestyle: 'lifestyle',
+      familyPlans: 'family',
+      interests: 'about',
+      languages: 'about',
+      lookingFor: 'about',
+    } as const;
+    for (const [key, section] of Object.entries(sections)) {
+      expect(editTargetFor(key as keyof typeof sections)).toEqual({ screen: 'DetailsEdit', params: { section } });
+    }
+  });
 });
 
 describe('percentOf', () => {
