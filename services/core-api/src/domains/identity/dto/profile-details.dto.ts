@@ -208,7 +208,7 @@ export class ProfileDetailsDto {
     example: 'hiking',
     nullable: true,
     description:
-      'One of the profile own own interests (checked against the stored list when saving). null clears; it is also cleared when that interest is removed.',
+      'One of the profile's own interests (checked against the stored list when saving). null clears; it is also cleared when that interest is removed.',
   })
   @RawValue()
   @IsOptional()
