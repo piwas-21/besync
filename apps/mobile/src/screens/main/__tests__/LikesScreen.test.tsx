@@ -404,6 +404,18 @@ describe('LikesScreen without a pass: one at a time (T-221)', () => {
     expect(await screen.findByText('Noor, 31')).toBeTruthy();
   });
 
+  it('opens the your-turn limit sheet on 409 YOUR_TURN_LIMIT and keeps the person (T-073)', async () => {
+    mockLike.mockRejectedValue(apiError(409, { code: 'YOUR_TURN_LIMIT', yourTurnCount: 6, cap: 6 }));
+    await renderScreen();
+    await screen.findByText('Sam, 31');
+    await act(async () => {
+      fireEvent.press(screen.getByRole('button', { name: 'Like Sam back' }));
+    });
+    expect(screen.getByTestId('your-turn-limit-sheet')).toBeTruthy();
+    expect(screen.getByText('6 of 6 chats are waiting for your reply')).toBeTruthy();
+    expect(screen.getByText('Sam, 31')).toBeTruthy();
+  });
+
   it('a failed like back keeps the person on screen', async () => {
     mockLike.mockRejectedValue(apiError(500));
     await renderScreen();

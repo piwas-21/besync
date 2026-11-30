@@ -19,13 +19,14 @@ const mockService = {
   getNext: jest.fn(),
   likeBack: jest.fn(),
 };
+const mockYourTurn = { assertBelowCap: jest.fn() };
 
 describe('LikesController', () => {
   let controller: LikesController;
 
   beforeEach(() => {
     jest.clearAllMocks();
-    controller = new LikesController(mockService as never);
+    controller = new LikesController(mockService as never, mockYourTurn as never);
   });
 
   it('A1: summary passes the premium flag through (false when absent)', async () => {
@@ -73,6 +74,17 @@ describe('LikesController', () => {
     expect(Reflect.getMetadata('user-rate-limit', LikesController.prototype.next)).toBe(
       LIKES_NEXT_RATE_LIMIT
     );
+  });
+
+  it('T-221 like-back: refuses at the Your Turn cap and likes nothing', async () => {
+    mockYourTurn.assertBelowCap.mockRejectedValueOnce(new Error('YOUR_TURN_LIMIT'));
+
+    await expect(controller.likeBack({ user: { sub: 'u' } } as never, 'like-1')).rejects.toThrow(
+      'YOUR_TURN_LIMIT'
+    );
+
+    expect(mockYourTurn.assertBelowCap).toHaveBeenCalledWith('u');
+    expect(mockService.likeBack).not.toHaveBeenCalled();
   });
 
   it('T-221 like-back: free callers can like back; the Premium flag is passed on', async () => {

@@ -26,6 +26,7 @@ import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagg
 import { SkipThrottle } from '@nestjs/throttler';
 import { JwtAuthGuard } from '../../identity/guards/jwt-auth.guard';
 import { UserRateLimit, type UserRateLimitOptions } from '../../safety/guards/user-throttler.guard';
+import { YourTurnService } from '../../communication/services/your-turn.service';
 import { ReceivedLikesService } from '../services/received-likes.service';
 
 interface AuthenticatedRequest extends Request {
@@ -72,7 +73,10 @@ export const LIKES_DISMISS_RATE_LIMIT: UserRateLimitOptions = {
 @UseGuards(JwtAuthGuard)
 @Controller('discovery')
 export class LikesController {
-  constructor(private readonly receivedLikes: ReceivedLikesService) {}
+  constructor(
+    private readonly receivedLikes: ReceivedLikesService,
+    private readonly yourTurn: YourTurnService
+  ) {}
 
   @Get('likes/received/summary')
   @SkipThrottle({ default: true, short: true, medium: true, long: true })
@@ -122,6 +126,8 @@ export class LikesController {
     @Request() req: AuthenticatedRequest,
     @Param('likeId', new ParseUUIDPipe()) likeId: string
   ) {
+    // T-073: too many conversations waiting on this user -> 409 YOUR_TURN_LIMIT, like POST /discovery/like
+    await this.yourTurn.assertBelowCap(req.user.sub);
     return this.receivedLikes.likeBack(req.user.sub, likeId, req.user.isPremium === true);
   }
 
