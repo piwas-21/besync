@@ -1,22 +1,35 @@
 import React from 'react';
 import { StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 import { useTheme } from '../ThemeContext';
-import { minTouchTarget } from '../tokens/layout';
+import { Icon, type IconName } from './Icon';
 import { PressableScale } from './PressableScale';
 import { Text } from './Text';
+
+/** Visible height; a 6 pt hit slop on top and bottom makes the 44 pt touch target. */
+export const CHIP_MIN_HEIGHT = 32;
+const HIT_SLOP = { top: 6, bottom: 6, left: 0, right: 0 } as const;
 
 interface Props {
   label: string;
   selected?: boolean;
   disabled?: boolean;
   onPress: () => void;
+  /** A decorative icon before the label (regular weight unselected, fill selected once T-215 lands). */
+  icon?: IconName;
+  /** A decorative emoji before the label (the label alone names the chip). */
+  emoji?: string | null;
   accessibilityHint?: string;
   testID?: string;
   style?: StyleProp<ViewStyle>;
 }
 
-export function Chip({ label, selected = false, disabled = false, onPress, accessibilityHint, testID, style }: Props) {
+/**
+ * A choice chip. Unselected: surface with a 3:1 outline. Selected: terracotta fill, white text and a
+ * leading check, so colour is never the only signal (WCAG 1.4.1). Selection haptic on press.
+ */
+export function Chip({ label, selected = false, disabled = false, onPress, icon, emoji, accessibilityHint, testID, style }: Props) {
   const { colors, radius, space } = useTheme();
+  const foreground = selected ? 'onPrimary' : 'text';
   return (
     <PressableScale
       accessibilityRole="button"
@@ -25,20 +38,37 @@ export function Chip({ label, selected = false, disabled = false, onPress, acces
       testID={testID}
       accessibilityState={{ selected, disabled }}
       disabled={disabled}
+      haptic="selection"
+      hitSlop={HIT_SLOP}
       onPress={onPress}
       style={({ pressed }) => [
         styles.base,
         {
-          minHeight: minTouchTarget,
+          minHeight: CHIP_MIN_HEIGHT,
           borderRadius: radius.full,
-          paddingHorizontal: space.md,
-          backgroundColor: selected ? colors.primarySoft : pressed ? colors.surfaceMuted : colors.surface,
-          borderColor: selected ? colors.primary : colors.border,
+          paddingHorizontal: space.sm,
+          gap: space.xxs,
+          backgroundColor: selected
+            ? pressed
+              ? colors.primaryPressed
+              : colors.primary
+            : pressed
+              ? colors.surfaceMuted
+              : colors.surface,
+          borderColor: selected ? (pressed ? colors.primaryPressed : colors.primary) : disabled ? colors.border : colors.controlOff,
+          opacity: disabled ? 0.5 : 1,
         },
         style,
       ]}
     >
-      <Text variant="callout" color={selected ? 'onPrimarySoft' : 'text'}>
+      {selected ? <Icon name="check" size={16} color={foreground} /> : null}
+      {icon ? <Icon name={icon} size={16} color={foreground} /> : null}
+      {emoji ? (
+        <Text variant="callout" accessibilityElementsHidden importantForAccessibility="no">
+          {emoji}
+        </Text>
+      ) : null}
+      <Text variant="callout" color={foreground}>
         {label}
       </Text>
     </PressableScale>
@@ -46,5 +76,5 @@ export function Chip({ label, selected = false, disabled = false, onPress, acces
 }
 
 const styles = StyleSheet.create({
-  base: { alignItems: 'center', justifyContent: 'center', borderWidth: 1.5 },
+  base: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', borderWidth: 1.5 },
 });

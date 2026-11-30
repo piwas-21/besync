@@ -3,6 +3,7 @@ import type { VaultHint } from './vaultHint';
 import {
   AGE_MAX,
   AGE_MIN,
+  AGE_WIRE_MAX,
   ANY,
   DISTANCE_MAX,
   FLEXIBLE_KEYS,
@@ -34,8 +35,9 @@ const ageSource = (sources: FilterView['sources']): FilterSource | undefined =>
 export function mergeFilters(overrides: FilterOverrides, server?: FeedFiltersView): FilterView {
   const from: FilterOverrides = server ?? overrides;
   const draft: FilterDraft = {
-    minAge: from.minAge ?? AGE_MIN,
-    maxAge: from.maxAge ?? AGE_MAX,
+    // Ages above the slider's top end (a server or older value up to 100) read as "80+".
+    minAge: clamp(from.minAge ?? AGE_MIN, AGE_MIN, AGE_MAX),
+    maxAge: clamp(from.maxAge ?? AGE_MAX, AGE_MIN, AGE_MAX),
     maxDistanceKm: from.maxDistanceKm ?? DISTANCE_MAX,
     minHeightCm: clamp(from.minHeightCm ?? HEIGHT_MIN, HEIGHT_MIN, HEIGHT_MAX),
     maxHeightCm: clamp(from.maxHeightCm ?? HEIGHT_MAX, HEIGHT_MIN, HEIGHT_MAX),
@@ -122,7 +124,9 @@ export const clearsVaultList = (view: FilterView, draft: FilterDraft): boolean =
  * Turns the sheet's draft into the new overrides. Only what the person changed becomes an override:
  * an untouched field keeps what it had (so a Vault value stays the Vault's). Back at "no filter"
  * the override is dropped, unless the Vault has a value that must be overridden (lists send ANY,
- * ages send the full range). Height, verified and the new lists have no Vault source: dropped.
+ * ages send the full range). "80+" sends no maxAge and "100+ km" no maxDistanceKm; only an upper age
+ * that has to override the Vault (or an earlier override) says 100. Height, verified and the new
+ * lists have no Vault source: dropped.
  */
 export function draftToOverrides(
   previous: FilterOverrides,
@@ -140,6 +144,11 @@ export function draftToOverrides(
   ] as const;
   for (const [key, neutral] of scalars) {
     if (draft[key] === view.draft[key]) continue;
+    if (key === 'maxAge' && draft.maxAge >= AGE_MAX) {
+      if (isFromVault(view, 'maxAge') || previous.maxAge !== undefined) next.maxAge = AGE_WIRE_MAX;
+      else delete next.maxAge;
+      continue;
+    }
     // Age may sit over a Vault value (the person could have moved it before): neutral is sent, not dropped.
     if (draft[key] === neutral && key !== 'minAge' && key !== 'maxAge') delete next[key];
     else next[key] = draft[key];

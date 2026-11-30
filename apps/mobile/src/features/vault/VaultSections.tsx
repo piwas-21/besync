@@ -1,7 +1,7 @@
 import React from 'react';
-import { StyleSheet, Switch, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import Slider from '@react-native-community/slider';
-import { Chip, PressableScale, Text, useTheme } from '../../design';
+import { Chip, PressableScale, Switch, Text, useTheme } from '../../design';
 import { minTouchTarget } from '../../design/tokens/layout';
 
 /** A block on the dark Vault ground (the Vault keeps its own look in both schemes). */
@@ -90,12 +90,9 @@ export function VaultSwitchRow({ label, hint, a11yLabel, value, onChange }: Swit
       <Switch
         accessibilityRole="switch"
         accessibilityLabel={a11yLabel}
-        accessibilityState={{ checked: value }}
+        tone="vault"
         value={value}
         onValueChange={onChange}
-        trackColor={{ false: colors.vaultMuted, true: colors.seal }}
-        thumbColor={colors.vaultText}
-        ios_backgroundColor={colors.vaultMuted}
       />
     </View>
   );

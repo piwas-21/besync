@@ -29,11 +29,12 @@ const NO_INSETS = React.createContext<{ bottom: number } | null>(null);
 const InsetsContext = SafeArea.SafeAreaInsetsContext ?? NO_INSETS;
 
 const MAX_HEIGHT_RATIO = '88%';
-const HANDLE_WIDTH = 40;
-const HANDLE_HEIGHT = 4;
+const HANDLE_WIDTH = 36;
+const HANDLE_HEIGHT = 5;
 
 /**
- * Bottom sheet: an RN Modal with a glass (chrome) panel, a title and a labelled close button.
+ * Bottom sheet: an RN Modal with a glass (chrome) panel, a 36 x 5 handle, a title and a labelled
+ * close button.
  * Slides in unless Reduce Motion is on. Tapping the dimmed area closes it too (that tap is
  * not a second control for screen readers: the Close button is the one they get).
  */
@@ -60,8 +61,12 @@ export function Sheet({ visible, onClose, title, children, closeLabel = 'Close',
       animationType={reduceMotion ? 'none' : 'slide'}
       onRequestClose={onClose}
     >
+      {/* 'padding' on both platforms: a Modal is its own window, so on Android edge to edge the system
+          does not resize it for the keyboard. KeyboardAvoidingView pads the bottom by the overlap of
+          its own frame and the keyboard, and the sheet's maxHeight shrinks with it. Where the system
+          does resize, the frame shrinks first and the overlap is zero, so nothing moves twice. */}
       <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior="padding"
         style={[styles.root, { backgroundColor: colors.overlay }]}
       >
         {/* a11y-ignore: the dimmed backdrop only repeats what the Close button does */}
@@ -82,6 +87,7 @@ export function Sheet({ visible, onClose, title, children, closeLabel = 'Close',
           }}
         >
           <View
+            testID="sheet-handle"
             style={[
               styles.handle,
               { backgroundColor: colors.borderStrong, borderRadius: radius.full, marginBottom: space.xs },

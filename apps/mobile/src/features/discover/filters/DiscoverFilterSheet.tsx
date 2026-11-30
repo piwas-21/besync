@@ -1,12 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { View } from 'react-native';
-import { Button, PressableScale, Sheet, Text, useTheme } from '../../../design';
+import { Button, PressableScale, SegmentedControl, Sheet, Text, useTheme } from '../../../design';
 import { t } from '../../../i18n';
 import { useProfileOptions } from '../../profileDetails/useProfileOptions';
 import { AdvancedFilters } from './AdvancedFilters';
 import { filterQuestion } from './filterFields';
 import { FilterBody } from './FilterBody';
-import { Section, Segmented, SwitchRow } from './FilterParts';
+import { Section, SwitchRow } from './FilterParts';
 import { isFromVault } from './model';
 import type { FilterDraft, FilterView } from './types';
 
@@ -67,13 +67,13 @@ export function DiscoverFilterSheet({ visible, view, canReset, onClose, onApply,
       closeLabel={t('common.close')}
       testID="discover-filter-sheet"
     >
-      <Segmented
+      <SegmentedControl
         accessibilityLabel={t('discover.filters.tabs.a11y')}
-        selected={tab}
-        onSelect={(id) => setTab(id as Tab)}
-        tabs={[
-          { id: 'basic', label: t('discover.filters.tab.basic') },
-          { id: 'advanced', label: t('discover.filters.tab.advanced') },
+        value={tab}
+        onChange={(id) => setTab(id as Tab)}
+        segments={[
+          { id: 'basic', label: t('discover.filters.tab.basic'), testID: 'filter-tab-basic' },
+          { id: 'advanced', label: t('discover.filters.tab.advanced'), testID: 'filter-tab-advanced' },
         ]}
       />
 

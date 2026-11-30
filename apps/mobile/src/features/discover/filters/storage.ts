@@ -5,7 +5,7 @@
  */
 import { storage } from '../../../utils/storage';
 import {
-  AGE_MAX,
+  AGE_WIRE_MAX,
   AGE_MIN,
   DISTANCE_MAX,
   DISTANCE_MIN,
@@ -43,8 +43,8 @@ export function sanitizeOverrides(raw: unknown): FilterOverrides {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
   const source = raw as Record<string, unknown>;
   const out: Record<string, unknown> = {};
-  if (inRange(source.minAge, AGE_MIN, AGE_MAX)) out.minAge = source.minAge;
-  if (inRange(source.maxAge, AGE_MIN, AGE_MAX)) out.maxAge = source.maxAge;
+  if (inRange(source.minAge, AGE_MIN, AGE_WIRE_MAX)) out.minAge = source.minAge;
+  if (inRange(source.maxAge, AGE_MIN, AGE_WIRE_MAX)) out.maxAge = source.maxAge;
   if (inRange(source.maxDistanceKm, DISTANCE_MIN, DISTANCE_MAX)) out.maxDistanceKm = source.maxDistanceKm;
   for (const key of LIST_KEYS) {
     const list = source[key];

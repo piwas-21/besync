@@ -1,9 +1,12 @@
 import type { FeedFilterParams, FilterSource } from '../../../api/discover';
 
 export const AGE_MIN = 18;
-export const AGE_MAX = 100;
+/** The age slider's top end means "80 and older": no upper limit. */
+export const AGE_MAX = 80;
+/** What the server calls "no upper age" (its own range is 18 to 100); sent only to override the Vault. */
+export const AGE_WIRE_MAX = 100;
 export const DISTANCE_MIN = 1;
-/** 100 is "No limit" (the server counts 100+ km as 100). */
+/** 100 is "100+ km", shown as "No limit" (the server counts 100 as no limit and nothing is sent). */
 export const DISTANCE_MAX = 100;
 /** The height slider's ends mean "no limit" (the server accepts 100 to 250 cm). */
 export const HEIGHT_MIN = 140;

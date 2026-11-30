@@ -1,6 +1,6 @@
 import React from 'react';
-import { ActivityIndicator, Switch, View } from 'react-native';
-import { Button, Text, useTheme, useToast } from '../../design';
+import { ActivityIndicator, View } from 'react-native';
+import { Button, Switch, Text, useTheme, useToast } from '../../design';
 import { useProfilePause } from '../../hooks/useProfilePause';
 import { t } from '../../i18n';
 
@@ -36,11 +36,8 @@ export function PauseToggle() {
             testID="pause-switch"
             accessibilityRole="switch"
             accessibilityLabel={t('pause.title')}
-            accessibilityState={{ checked: paused === true }}
             value={paused === true}
             onValueChange={(next) => void change(next)}
-            trackColor={{ false: colors.borderStrong, true: colors.primary }}
-            thumbColor={colors.onPrimary}
           />
         ) : loading ? (
           <ActivityIndicator
