@@ -20,7 +20,6 @@ export const errors = {
   'errors.social.tooMany': 'Too many attempts. Please wait a few minutes and try again.',
   'errors.deletion.incomplete': '{provider} confirmation did not complete. Please try again.',
   'errors.deletion.tooMany': 'Too many attempts. Please wait a while and try again.',
-  'errors.chat.unavailable': 'This conversation is not available.',
   'errors.chat.loadMessages': 'Failed to load messages',
   'errors.chat.joinRetrying': "Couldn't join the conversation. Retrying...",
   'errors.chat.joinFailed': "Couldn't join the conversation. Check your connection.",

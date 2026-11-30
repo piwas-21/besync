@@ -75,7 +75,7 @@ export const discover = {
   'discover.today.seePremium': 'See Premium',
   'discover.yourTurn.title': 'People are waiting for you',
   'discover.yourTurn.count': {
-    one: '{count} of {cap} chat is waiting for your reply',
+    one: '{count} of {cap} chats is waiting for your reply',
     other: '{count} of {cap} chats are waiting for your reply',
   },
   'discover.yourTurn.body':

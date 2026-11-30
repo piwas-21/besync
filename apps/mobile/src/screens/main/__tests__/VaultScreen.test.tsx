@@ -77,7 +77,7 @@ describe('VaultScreen', () => {
     expect(vaultApi.updateVault).toHaveBeenCalledWith(
       expect.objectContaining({ lifestyle: expect.objectContaining({ acceptPetOwners: false, acceptSmokers: true }) })
     );
-    expect(Alert.alert).toHaveBeenCalledWith('Success', 'Your vault has been updated.');
+    expect(Alert.alert).toHaveBeenCalledWith('Success', 'Your Vault has been updated.');
   });
 
   describe('sticky save bar', () => {

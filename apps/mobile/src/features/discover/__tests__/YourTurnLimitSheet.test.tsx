@@ -34,7 +34,7 @@ describe('YourTurnLimitSheet', () => {
 
   it('uses the singular form for one chat', () => {
     renderSheet(1, 3);
-    expect(screen.getByText('1 of 3 chat is waiting for your reply')).toBeTruthy();
+    expect(screen.getByText('1 of 3 chats is waiting for your reply')).toBeTruthy();
   });
 
   it('shows Dutch copy on a Dutch device', () => {

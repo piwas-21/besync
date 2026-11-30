@@ -38,10 +38,10 @@ export const vault = {
     'Only you can see what is in here. We use it quietly, so people who are a clear no for you stay out of your day.',
   'vault.unlock.gotIt': 'Got it',
   'vault.alert.loadFailed': 'Failed to load your vault preferences.',
-  'vault.alert.saved': 'Your vault has been updated.',
+  'vault.alert.saved': 'Your Vault has been updated.',
   'vault.alert.saveFailed': 'Failed to save your preferences.',
   'vault.alert.clearTitle': 'Clear Vault',
   'vault.alert.clearBody': 'Are you sure you want to delete all your dealbreaker preferences?',
-  'vault.alert.cleared': 'Your vault has been cleared.',
+  'vault.alert.cleared': 'Your Vault has been cleared.',
   'vault.alert.clearFailed': 'Failed to clear your vault.',
 } as const;

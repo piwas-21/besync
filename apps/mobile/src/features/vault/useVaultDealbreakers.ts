@@ -6,7 +6,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Alert } from 'react-native';
 import { t } from '../../i18n';
-import { vaultApi,type Dealbreakers, type VaultResponse } from '../../api/vault';
+import { vaultApi, type Dealbreakers, type VaultResponse } from '../../api/vault';
 
 export const DEFAULT_DEALBREAKERS: Dealbreakers = {
   physical: { minAge: 18, maxAge: 50, minHeight: 150, maxHeight: 200 },

@@ -33,6 +33,8 @@ const TYPING_EXPIRE_MS = 5000;
 const REFUSAL_CODE = 'CONVERSATION_UNAVAILABLE';
 // A send into a conversation that was closed kindly: not an error, the thread turns read-only.
 const CLOSED_CODE = 'CONVERSATION_CLOSED';
+/** Reason passed to block() when the server gives none. ChatThreadScreen maps it to a localized line, so it stays English. */
+const UNAVAILABLE_REASON = 'This conversation is not available.';
 
 /** What `send_message` carries besides the conversation id (a voice message has no text). */
 interface SendFields {
@@ -297,7 +299,7 @@ export function useChatThread(
         stale = true;
         return;
       }
-      if (isRefusal(err)) block(errorMessage(err, t('errors.chat.unavailable')));
+      if (isRefusal(err)) block(errorMessage(err, UNAVAILABLE_REASON));
       else setError(errorMessage(err, t('errors.chat.loadMessages')));
     } finally {
       if (historyInFlightRef.current === token) historyInFlightRef.current = null;
@@ -373,7 +375,7 @@ export function useChatThread(
         if (cancelled || boundSocketRef.current !== sock) return;
         if (!canWatch()) return; // backgrounded / covered meanwhile: no retry loop
         if (isRefusal(err)) {
-          block(errorMessage(err, t('errors.chat.unavailable')));
+          block(errorMessage(err, UNAVAILABLE_REASON));
         } else {
           // Timeout / transport / transient server error: not a refusal, so stay retryable.
           setStatus('offline');
