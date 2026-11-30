@@ -1,5 +1,6 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useContext, useEffect, useRef } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { useTheme } from '../ThemeContext';
 import { minTouchTarget } from '../tokens/layout';
 import { GlassSurface } from './GlassSurface';
@@ -34,6 +35,9 @@ const HANDLE_HEIGHT = 4;
  */
 export function Sheet({ visible, onClose, title, children, closeLabel = 'Close', testID, onDismiss }: Props) {
   const { colors, radius, space, reduceMotion } = useTheme();
+  // Android draws edge to edge: keep the last control (Save) above the navigation bar.
+  // Read the context directly: no provider (tests, previews) means no inset, not a crash.
+  const bottomInset = useContext(SafeAreaInsetsContext)?.bottom ?? 0;
   const wasVisible = useRef(visible);
   const onDismissRef = useRef(onDismiss);
   onDismissRef.current = onDismiss;
@@ -48,6 +52,7 @@ export function Sheet({ visible, onClose, title, children, closeLabel = 'Close',
       onDismiss={Platform.OS === 'ios' ? onDismiss : undefined}
       transparent
       statusBarTranslucent
+      navigationBarTranslucent
       animationType={reduceMotion ? 'none' : 'slide'}
       onRequestClose={onClose}
     >
@@ -97,7 +102,7 @@ export function Sheet({ visible, onClose, title, children, closeLabel = 'Close',
             contentContainerStyle={{
               paddingHorizontal: space.lg,
               paddingTop: space.sm,
-              paddingBottom: space.xl,
+              paddingBottom: space.xl + bottomInset,
             }}
           >
             {children}
