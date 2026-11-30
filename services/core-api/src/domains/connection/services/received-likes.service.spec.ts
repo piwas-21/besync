@@ -8,6 +8,7 @@ import { ReceivedLikesService } from './received-likes.service';
 const mockPrisma: any = {
   like: { findMany: jest.fn(), count: jest.fn() },
   block: { findMany: jest.fn() },
+  report: { findMany: jest.fn() },
 };
 
 const SENDER_FILTER = { accountStatus: 'ACTIVE', deletedAt: null, profilePausedAt: null };
@@ -46,6 +47,7 @@ describe('ReceivedLikesService', () => {
     mockPrisma.like.findMany.mockResolvedValue([]);
     mockPrisma.like.count.mockResolvedValue(0);
     mockPrisma.block.findMany.mockResolvedValue([]);
+    mockPrisma.report.findMany.mockResolvedValue([]);
     service = new ReceivedLikesService(mockPrisma);
   });
 
@@ -90,6 +92,7 @@ describe('ReceivedLikesService', () => {
       await service.getSummary('user-me', false);
 
       expect(mockPrisma.block.findMany).not.toHaveBeenCalled();
+      expect(mockPrisma.report.findMany).not.toHaveBeenCalled();
       const where = mockPrisma.like.findMany.mock.calls[0][0].where;
       expect(where).not.toHaveProperty('fromUserId');
       expect(where.toUserId).toBe('user-me');
@@ -112,6 +115,37 @@ describe('ReceivedLikesService', () => {
         notIn: ['b1', 'b2'],
       });
       expect(result.identityVisible).toBe(true);
+    });
+  });
+
+  describe('reports', () => {
+    const reports = [
+      { reporterId: 'user-me', reportedId: 'r1' },
+      { reporterId: 'r2', reportedId: 'user-me' },
+    ];
+
+    it('premium summary excludes reported pairs both ways, merged with blocks', async () => {
+      mockPrisma.block.findMany.mockResolvedValue([
+        { blockerUserId: 'b1', blockedUserId: 'user-me' },
+      ]);
+      mockPrisma.report.findMany.mockResolvedValue(reports);
+
+      await service.getSummary('user-me', true);
+
+      expect(mockPrisma.report.findMany.mock.calls[0][0].where).toEqual({
+        OR: [{ reporterId: 'user-me' }, { reportedId: 'user-me' }],
+      });
+      const notIn = mockPrisma.like.findMany.mock.calls[0][0].where.fromUserId.notIn;
+      expect([...notIn].sort()).toEqual(['b1', 'r1', 'r2']);
+    });
+
+    it('premium list excludes reported pairs both ways', async () => {
+      mockPrisma.report.findMany.mockResolvedValue(reports);
+
+      await service.getList('user-me');
+
+      const notIn = mockPrisma.like.findMany.mock.calls[0][0].where.fromUserId.notIn;
+      expect([...notIn].sort()).toEqual(['r1', 'r2']);
     });
   });
 

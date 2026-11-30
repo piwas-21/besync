@@ -135,14 +135,29 @@ export class ReceivedLikesService {
   }
 
   private async buildWhere(userId: string, applyBlocks: boolean) {
-    const blockedIds = applyBlocks ? await this.getBlockedUserIds(userId) : null;
+    // Free callers: no block and no report filter. Both are recipient-controlled, so they
+    // would be oracles (act, read count, undo). Reports are left out for the same reason.
+    const hiddenIds = applyBlocks ? await this.getHiddenUserIds(userId) : null;
     return {
       toUserId: userId,
       expiresAt: { gt: new Date() },
-      ...(blockedIds ? { fromUserId: { notIn: blockedIds } } : {}),
+      ...(hiddenIds ? { fromUserId: { notIn: hiddenIds } } : {}),
       // T-075: a paused sender's pending likes are hidden (not deleted) until they resume
       fromUser: { accountStatus: 'ACTIVE' as const, deletedAt: null, profilePausedAt: null },
     };
+  }
+
+  /** Blocked or reported, in either direction. */
+  private async getHiddenUserIds(userId: string): Promise<string[]> {
+    const [blocked, reports] = await Promise.all([
+      this.getBlockedUserIds(userId),
+      this.prisma.report.findMany({
+        where: { OR: [{ reporterId: userId }, { reportedId: userId }] },
+        select: { reporterId: true, reportedId: true },
+      }),
+    ]);
+    const reported = reports.map((r) => (r.reporterId === userId ? r.reportedId : r.reporterId));
+    return [...new Set([...blocked, ...reported])];
   }
 
   private async getBlockedUserIds(userId: string): Promise<string[]> {
