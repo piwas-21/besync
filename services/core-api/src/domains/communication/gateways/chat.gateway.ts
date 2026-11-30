@@ -16,9 +16,10 @@ import {
   OnGatewayInit,
   ConnectedSocket,
   MessageBody,
+  WsException,
 } from '@nestjs/websockets';
 import { Server, Socket } from 'socket.io';
-import { Logger, UseFilters } from '@nestjs/common';
+import { Logger, UseFilters, ValidationPipe } from '@nestjs/common';
 import { SentryWsExceptionFilter } from '../../../common/monitoring/ws-exception-filter';
 import { JwtService } from '@nestjs/jwt';
 import { ChatService, CONVERSATION_UNAVAILABLE } from '../services/chat.service';
@@ -42,6 +43,21 @@ import {
   ConversationClosedDto,
   DatePlanUpdatedPayload,
 } from '../dto';
+
+/**
+ * The global HTTP ValidationPipe does not reach gateways: this validates the `send_message`
+ * payload (length, types, voice fields) before the handler runs.
+ */
+export const SEND_MESSAGE_PIPE = new ValidationPipe({
+  whitelist: true,
+  transform: true,
+  exceptionFactory: (errors) =>
+    new WsException({
+      message:
+        errors.flatMap((e) => Object.values(e.constraints ?? {})).join('; ') || 'Invalid message',
+      code: 'VALIDATION_FAILED',
+    }),
+});
 
 /** Message of a caught value, when it has one (caught values are `unknown`). */
 function messageOf(error: unknown): string | undefined {
@@ -307,7 +323,7 @@ export class ChatGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
   @SubscribeMessage(WS_EVENTS.SEND_MESSAGE)
   async handleSendMessage(
     @ConnectedSocket() client: AuthenticatedSocket,
-    @MessageBody() data: SendMessageDto
+    @MessageBody(SEND_MESSAGE_PIPE) data: SendMessageDto
   ) {
     const userId = client.userId;
     if (!userId) {

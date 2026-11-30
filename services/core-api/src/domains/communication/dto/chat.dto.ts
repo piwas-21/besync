@@ -29,7 +29,7 @@ export const MIN_VOICE_SECONDS = 1;
 export const MAX_VOICE_SECONDS = 60;
 export const MAX_VOICE_BYTES = 2 * 1024 * 1024;
 export const VOICE_KEY_PATTERN =
-  /^voice\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/chat\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.m4a$/i;
+  /^voice\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/chat-upload\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.m4a$/i;
 
 export class SendMessageDto {
   @ApiProperty({ description: 'Conversation ID (UUID)' })
@@ -56,7 +56,7 @@ export class SendMessageDto {
 
   @ApiPropertyOptional({
     description: 'Key from POST /chat/conversations/:id/voice-upload, once uploaded',
-    example: 'voice/<senderId>/chat/<uuid>.m4a',
+    example: 'voice/<senderId>/chat-upload/<uuid>.m4a',
   })
   @IsOptional()
   @IsString()
@@ -74,7 +74,10 @@ export class SendMessageDto {
 
 /** Body of POST /chat/conversations/:conversationId/voice-upload. */
 export class VoiceUploadDto {
-  @ApiProperty({ description: 'Length of the recording in seconds (1-60)' })
+  @ApiProperty({
+    description:
+      'Sanity check only (1-60). The duration that counts is the voiceDurationSec sent with the message.',
+  })
   @IsInt()
   @Min(MIN_VOICE_SECONDS)
   @Max(MAX_VOICE_SECONDS)

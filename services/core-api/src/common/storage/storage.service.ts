@@ -343,6 +343,18 @@ export class StorageService implements OnModuleInit {
   }
 
   /**
+   * Key a client uploads a chat voice message to (T-121).
+   *
+   * Pattern: voice/{userId}/chat-upload/{uuid}.m4a
+   * Client-writable while the presigned PUT lives, so it is never played or stored on a message:
+   * the server copies it to a fresh `chat/` key on send. Ops can put a 1-day lifecycle rule on
+   * the `chat-upload/` prefix to remove uploads that were never sent.
+   */
+  generateChatVoiceUploadKey(userId: string): string {
+    return `voice/${userId}/chat-upload/${randomUUID()}.m4a`;
+  }
+
+  /**
    * Key of a private chat voice message (T-121).
    *
    * Pattern: voice/{userId}/chat/{uuid}.m4a

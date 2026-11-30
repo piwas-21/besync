@@ -13,6 +13,7 @@ import { PrismaService } from '../../../common/prisma/prisma.service';
 import { StorageService } from '../../../common/storage/storage.service';
 import { VoiceMessageService } from './voice-message.service';
 import { ReadReceiptsService } from './read-receipts.service';
+import { RecordStoreService } from '../../../common/redis/record-store.service';
 
 // Mock data
 const mockUserId = 'user-123';
@@ -59,6 +60,7 @@ describe('ChatService', () => {
         ChatService,
         VoiceMessageService,
         { provide: StorageService, useValue: {} },
+        { provide: RecordStoreService, useValue: {} },
         {
           provide: ReadReceiptsService,
           useValue: {

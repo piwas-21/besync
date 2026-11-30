@@ -89,7 +89,7 @@ function build() {
   return {
     service: new ChatService(
       prisma as never,
-      { withPlayback: async (r: unknown) => r, validateForSend: async () => null } as never,
+      { withPlayback: async (r: unknown) => r, acquire: async () => null } as never,
       { usersWithReceiptsOff: jest.fn().mockResolvedValue(new Set()) } as never
     ),
     prisma,

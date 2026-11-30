@@ -309,6 +309,14 @@ describe('StorageService', () => {
     });
   });
 
+  describe('generateChatVoiceUploadKey', () => {
+    it('is under the user voice prefix in the chat-upload folder and unique per call', () => {
+      const a = service.generateChatVoiceUploadKey('user-123');
+      expect(a).toMatch(/^voice\/user-123\/chat-upload\/[0-9a-f-]{36}\.m4a$/);
+      expect(service.generateChatVoiceUploadKey('user-123')).not.toBe(a);
+    });
+  });
+
   describe('generateChatVoiceKey', () => {
     it('is private, under the user voice prefix and unique per call', () => {
       const a = service.generateChatVoiceKey('user-123');

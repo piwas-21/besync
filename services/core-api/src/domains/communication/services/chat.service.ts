@@ -16,17 +16,11 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 import { pickOpeningContext } from '../../connection/services/like-opening-context';
-import { Prisma } from '../../../../prisma/generated/prisma/client';
 import type { Message } from '../../../../prisma/generated/prisma/client';
 import { isYourTurn } from './your-turn.service';
 import { cancelOpenDatePlans } from '../date-planner/cancel-open-plans';
 import { ReadReceiptsService } from './read-receipts.service';
-import {
-  VOICE_ALREADY_USED,
-  VOICE_FALLBACK_TEXT,
-  VoiceMessageService,
-  voiceRefusal,
-} from './voice-message.service';
+import { VOICE_FALLBACK_TEXT, VoiceMessageService } from './voice-message.service';
 import {
   CLOSE_MESSAGES,
   CloseMessageKey,
@@ -72,12 +66,12 @@ export class ChatService {
   async sendMessage(senderId: string, dto: SendMessageDto): Promise<MessageResponseDto> {
     await this.assertCanSend(senderId, dto.conversationId);
 
-    // Voice: key, duration, object and reuse are checked before anything is stored
-    const voice = await this.voice.validateForSend(senderId, dto);
-    const content = voice ? VOICE_FALLBACK_TEXT : dto.content;
-    if (!content) {
+    // Text needs content; a voice message is claimed, checked and copied before anything is stored
+    if (dto.isVoiceNote !== true && !dto.content) {
       throw new BadRequestException('Message content is required');
     }
+    const voice = await this.voice.acquire(senderId, dto);
+    const content = voice ? VOICE_FALLBACK_TEXT : (dto.content as string);
 
     // Calculate expiry time (Digital Entropy - 24 hours)
     const expiresAt = new Date();
@@ -91,21 +85,16 @@ export class ChatService {
           senderId,
           content,
           isVoiceNote: voice !== null,
-          ...(voice ?? {}),
+          ...(voice ? { voiceKey: voice.voiceKey, voiceDurationSec: voice.voiceDurationSec } : {}),
           expiresAt,
         },
       });
     } catch (error) {
-      // Two parallel sends of one recording: the unique voice key lets only one win
-      if (
-        voice &&
-        error instanceof Prisma.PrismaClientKnownRequestError &&
-        error.code === 'P2002'
-      ) {
-        throw voiceRefusal('This recording was already sent', VOICE_ALREADY_USED);
-      }
+      if (voice) await this.voice.abort(voice);
       throw error;
     }
+    // The upload is client-writable: it goes away now that the message holds the copy
+    if (voice) await this.voice.complete(voice);
 
     // The wait is over only once the reply is stored (a failed insert keeps the marker)
     await this.resetQuietReminderIfOwed(dto.conversationId, senderId, message.id);

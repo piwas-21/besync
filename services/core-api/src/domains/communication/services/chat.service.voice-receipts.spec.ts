@@ -2,15 +2,17 @@
  * Chat Service - T-121: voice messages and read receipt masking.
  */
 
-import { Prisma } from '../../../../prisma/generated/prisma/client';
 import { ChatService } from './chat.service';
 import { VoiceMessageService } from './voice-message.service';
+import { RecordStoreService } from '../../../common/redis/record-store.service';
+import { createMockRedisService } from '../../../common/redis/testing/mock-redis';
 
 const ME = '11111111-1111-4111-8111-111111111111';
 const OTHER = '22222222-2222-4222-8222-222222222222';
 const CONV = '44444444-4444-4444-8444-444444444444';
 const MATCH = '55555555-5555-4555-8555-555555555555';
-const KEY = `voice/${ME}/chat/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa.m4a`;
+const UPLOAD = `voice/${ME}/chat-upload/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa.m4a`;
+const KEY = `voice/${ME}/chat/bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb.m4a`;
 const PLAY_URL = 'https://r2/get?sig=1';
 
 function row(over: Record<string, unknown> = {}) {
@@ -66,9 +68,12 @@ function build(receiptsOff: string[] = []) {
   };
   const storage = {
     generateChatVoiceKey: jest.fn().mockReturnValue(KEY),
+    generateChatVoiceUploadKey: jest.fn().mockReturnValue(UPLOAD),
     getPresignedUploadUrl: jest
       .fn()
-      .mockResolvedValue({ url: 'https://r2/put', key: KEY, expiresIn: 300 }),
+      .mockResolvedValue({ url: 'https://r2/put', key: UPLOAD, expiresIn: 120 }),
+    copyObject: jest.fn().mockResolvedValue(undefined),
+    deleteObject: jest.fn().mockResolvedValue(undefined),
     getPresignedDownloadUrl: jest.fn().mockResolvedValue(PLAY_URL),
     getObjectSize: jest.fn().mockResolvedValue(50_000),
   };
@@ -77,7 +82,10 @@ function build(receiptsOff: string[] = []) {
     usersWithReceiptsOff: jest.fn(async (ids: string[]) => new Set(ids.filter((i) => off.has(i)))),
     bothOn: jest.fn(async (a: string, b: string) => !off.has(a) && !off.has(b)),
   };
-  const voice = new VoiceMessageService(prisma as never, storage as never);
+  const voice = new VoiceMessageService(
+    storage as never,
+    new RecordStoreService(createMockRedisService())
+  );
   const service = new ChatService(prisma as never, voice, receipts as never);
   return { service, prisma, storage, receipts };
 }
@@ -85,16 +93,21 @@ function build(receiptsOff: string[] = []) {
 const voiceDto = (over: Record<string, unknown> = {}) => ({
   conversationId: CONV,
   isVoiceNote: true,
-  voiceKey: KEY,
+  voiceKey: UPLOAD,
   voiceDurationSec: 12,
   ...over,
 });
 
 describe('ChatService voice messages', () => {
   it('stores a voice message with key, duration and the fixed fallback content (no text rules)', async () => {
-    const { service, prisma } = build();
+    const { service, prisma, storage } = build();
 
     const result = await service.sendMessage(ME, voiceDto({ content: 'ignored text' }));
+
+    // copy on send: the message holds the fresh copy, the client-writable upload is removed
+    expect(storage.copyObject).toHaveBeenCalledWith(UPLOAD, KEY);
+    expect(storage.deleteObject).toHaveBeenCalledWith(UPLOAD);
+    expect(storage.deleteObject).not.toHaveBeenCalledWith(KEY);
 
     expect(prisma.message.create).toHaveBeenCalledWith({
       data: expect.objectContaining({
@@ -122,14 +135,14 @@ describe('ChatService voice messages', () => {
 
   it('refuses a key of another user', async () => {
     const { service, prisma } = build();
-    const foreign = `voice/${OTHER}/chat/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa.m4a`;
+    const foreign = `voice/${OTHER}/chat-upload/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa.m4a`;
     await expect(service.sendMessage(ME, voiceDto({ voiceKey: foreign }))).rejects.toMatchObject({
       response: { code: 'VOICE_INVALID' },
     });
     expect(prisma.message.create).not.toHaveBeenCalled();
   });
 
-  it('refuses a missing object, an oversize object and a reused key', async () => {
+  it('refuses a missing upload, an oversize upload and an oversize copy (deleting the copy)', async () => {
     const { service, storage, prisma } = build();
 
     storage.getObjectSize.mockResolvedValueOnce(null);
@@ -142,20 +155,55 @@ describe('ChatService voice messages', () => {
       response: { code: 'VOICE_TOO_LARGE' },
     });
 
-    prisma.message.findUnique.mockResolvedValueOnce({ id: 'm0' });
+    // the copy is larger than the upload said (swapped in between): copy removed, refused
+    storage.getObjectSize.mockResolvedValueOnce(50_000).mockResolvedValueOnce(3 * 1024 * 1024);
     await expect(service.sendMessage(ME, voiceDto())).rejects.toMatchObject({
-      response: { code: 'VOICE_ALREADY_USED' },
+      response: { code: 'VOICE_TOO_LARGE' },
     });
+    expect(storage.deleteObject).toHaveBeenCalledWith(KEY);
     expect(prisma.message.create).not.toHaveBeenCalled();
   });
 
-  it('answers VOICE_ALREADY_USED when a parallel send won the unique key', async () => {
+  it('lets only one of two concurrent sends of the same upload through', async () => {
     const { service, prisma } = build();
-    prisma.message.create.mockRejectedValueOnce(
-      new Prisma.PrismaClientKnownRequestError('unique', { code: 'P2002', clientVersion: 'x' })
-    );
+    const results = await Promise.allSettled([
+      service.sendMessage(ME, voiceDto()),
+      service.sendMessage(ME, voiceDto()),
+    ]);
+    expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+    const rejected = results.find((r) => r.status === 'rejected') as PromiseRejectedResult;
+    expect(rejected.reason).toMatchObject({ response: { code: 'VOICE_ALREADY_USED' } });
+    expect(prisma.message.create).toHaveBeenCalledTimes(1);
+  });
+
+  it('a second send of the same upload after success is refused (upload gone / claimed)', async () => {
+    const { service, storage } = build();
+    await service.sendMessage(ME, voiceDto());
+    storage.getObjectSize.mockResolvedValue(null);
     await expect(service.sendMessage(ME, voiceDto())).rejects.toMatchObject({
-      response: { code: 'VOICE_ALREADY_USED' },
+      status: 400,
+      response: { code: expect.stringMatching(/VOICE_(ALREADY_USED|NOT_FOUND)/) },
+    });
+  });
+
+  it('removes the copy and frees the upload when the message could not be stored', async () => {
+    const { service, prisma, storage } = build();
+    prisma.message.create.mockRejectedValueOnce(new Error('db down'));
+    await expect(service.sendMessage(ME, voiceDto())).rejects.toThrow('db down');
+    expect(storage.deleteObject).toHaveBeenCalledWith(KEY);
+    expect(storage.deleteObject).not.toHaveBeenCalledWith(UPLOAD);
+
+    // the same upload can be sent again
+    await expect(service.sendMessage(ME, voiceDto())).resolves.toMatchObject({
+      voiceUrl: PLAY_URL,
+    });
+  });
+
+  it('still succeeds when deleting the upload fails (best effort)', async () => {
+    const { service, storage } = build();
+    storage.deleteObject.mockRejectedValue(new Error('r2 down'));
+    await expect(service.sendMessage(ME, voiceDto())).resolves.toMatchObject({
+      voiceUrl: PLAY_URL,
     });
   });
 
@@ -189,11 +237,11 @@ describe('ChatService voice messages', () => {
   it('createVoiceUpload returns the presigned upload for a participant', async () => {
     const { service, storage } = build();
     await expect(service.createVoiceUpload(ME, CONV)).resolves.toEqual({
-      voiceKey: KEY,
+      voiceKey: UPLOAD,
       uploadUrl: 'https://r2/put',
-      expiresIn: 300,
+      expiresIn: 120,
     });
-    expect(storage.getPresignedUploadUrl).toHaveBeenCalledWith(KEY, 'audio/mp4', 300);
+    expect(storage.getPresignedUploadUrl).toHaveBeenCalledWith(UPLOAD, 'audio/mp4', 120);
   });
 
   it('getMessages adds a presigned play url to voice messages only', async () => {
