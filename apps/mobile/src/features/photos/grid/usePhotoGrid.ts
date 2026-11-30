@@ -81,6 +81,10 @@ export function usePhotoGrid(options: PhotoGridOptions) {
   const chainRef = useRef<Promise<void>>(Promise.resolve());
   // Bumped when a queued write fails: writes queued before that are dropped (the reload shows the truth).
   const epochRef = useRef(0);
+  // Counts the reorder jobs queued so far: a reload that started before a newer job must not overwrite it.
+  const jobSeqRef = useRef(0);
+  // A list has been shown at least once: a later failed reload keeps it and only toasts.
+  const loadedRef = useRef(false);
   // The latest options, so long async flows never use a stale confirm / api / flag.
   const latest = useRef({ api, verified, confirmMainChange, onMainChanged, pick, cache, toast });
   latest.current = { api, verified, confirmMainChange, onMainChanged, pick, cache, toast };
@@ -94,24 +98,40 @@ export function usePhotoGrid(options: PhotoGridOptions) {
     latest.current.toast.show({ message: t(key), tone: 'error' });
   }, []);
 
-  /** Reloads from the server (the pending-removal photo stays hidden). */
-  const refresh = useCallback(async () => {
-    try {
-      const list = await latest.current.api.list();
-      if (!mountedRef.current) return;
-      const hiddenId = pendingRef.current?.removal.photo.id;
-      setPhotos(toDisplayOrder(list).filter((p) => p.id !== hiddenId));
-      setLoadFailed(false);
-    } catch (err) {
-      if (!mountedRef.current) return;
-      // 404 = no profile yet: an empty grid, not an error.
-      const status = (err as { response?: { status?: number } })?.response?.status;
-      if (status === 404) setPhotos([]);
-      else setLoadFailed(true);
-    } finally {
-      if (mountedRef.current) setIsLoading(false);
-    }
-  }, [setPhotos]);
+  /**
+   * Reloads from the server (the pending-removal photo stays hidden). With `skipIfNewerJob` the
+   * result is dropped when a reorder was queued while the request was out (it would undo that drag).
+   */
+  const refresh = useCallback(
+    async (opts?: { skipIfNewerJob?: boolean }) => {
+      const startedAt = jobSeqRef.current;
+      try {
+        const list = await latest.current.api.list();
+        if (!mountedRef.current) return;
+        loadedRef.current = true;
+        if (opts?.skipIfNewerJob && jobSeqRef.current !== startedAt) return;
+        const hiddenId = pendingRef.current?.removal.photo.id;
+        setPhotos(toDisplayOrder(list).filter((p) => p.id !== hiddenId));
+        setLoadFailed(false);
+      } catch (err) {
+        if (!mountedRef.current) return;
+        // 404 = no profile yet: an empty grid, not an error.
+        const status = (err as { response?: { status?: number } })?.response?.status;
+        if (status === 404) {
+          loadedRef.current = true;
+          setPhotos([]);
+        } else if (loadedRef.current) {
+          // The grid on screen is still right: keep it and say the refresh failed.
+          showError('editProfile.photos.loadFailed');
+        } else {
+          setLoadFailed(true);
+        }
+      } finally {
+        if (mountedRef.current) setIsLoading(false);
+      }
+    },
+    [setPhotos, showError],
+  );
 
   const reload = useCallback(async () => {
     setIsLoading(true);
@@ -196,6 +216,7 @@ export function usePhotoGrid(options: PhotoGridOptions) {
         return false;
       }
       setPhotos(applyOrder(before, nextIds));
+      jobSeqRef.current += 1;
       const pendingIds = pendingRef.current ? [pendingRef.current.removal.photo.id] : [];
       void enqueue(async () => {
         try {
@@ -208,7 +229,7 @@ export function usePhotoGrid(options: PhotoGridOptions) {
           setPhotos(before);
           bumpLayout();
           showError('editProfile.photos.error.reorder');
-          await refresh();
+          await refresh({ skipIfNewerJob: true });
         }
       });
       return true;

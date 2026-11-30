@@ -133,7 +133,8 @@ async function replaceAtCap(
       await api.reorder(placeAt(withoutOld, uploaded.id, index));
       if (wasMain) await api.setPrimary(uploaded.id);
     } catch {
-      return { status: 'misplaced' };
+      // The old photo's copy went back in: say that, not that the new one is misplaced.
+      return restored ? { status: 'restored' } : { status: 'misplaced' };
     }
     return restored ? { status: 'restored' } : ok;
   } finally {

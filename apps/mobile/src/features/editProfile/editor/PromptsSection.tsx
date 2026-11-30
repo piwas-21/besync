@@ -1,11 +1,9 @@
 import React from 'react';
 import type { Profile } from '../../../api';
 import { t } from '../../../i18n';
+import { MAX_WRITTEN_PROMPTS } from '../../prompts/limits';
 import { FieldRow } from './FieldRow';
 import { SettingsGroup } from './SettingsGroup';
-
-/** The most written prompts a profile can show (the prompts screen enforces it). */
-export const MAX_WRITTEN_PROMPTS = 3;
 
 interface Props {
   profile: Profile;
@@ -19,7 +17,7 @@ export function PromptsSection({ profile, onOpen }: Props) {
   const written = prompts.length;
   const hasVoice = prompts.some((p) => Boolean(p.voiceUrl));
   return (
-    <SettingsGroup title={t('editProfile.section.prompts')}>
+    <SettingsGroup title={t('editProfile.section.prompts')} anchor="prompts">
       <FieldRow
         testID="row-written-prompts"
         label={t('editProfile.row.writtenPrompts')}

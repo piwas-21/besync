@@ -16,5 +16,5 @@ type EditProfileRouteProp = RouteProp<RootStackParamList, 'EditProfile'>;
 
 export const EditProfileScreen: React.FC = () => {
   const route = useRoute<EditProfileRouteProp>();
-  return route.params?.mode === 'edit' ? <ProfileEditor /> : <CreateProfileFlow />;
+  return route.params?.mode === 'edit' ? <ProfileEditor params={route.params} /> : <CreateProfileFlow />;
 };

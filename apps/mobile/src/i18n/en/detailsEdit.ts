@@ -1,32 +1,12 @@
 /** Profile details v1 (T-115): strings of the edit screens, consent step and onboarding steps. Option labels live in profileOptions. */
 export const detailsEdit = {
-  'detailsEdit.menu.label': 'Your details',
-  'detailsEdit.menu.hint': 'Height, job, interests and more',
-  'detailsEdit.title': 'Your details',
-  'detailsEdit.subtitle': 'Everything here is optional. Share what you want people to know.',
   'detailsEdit.loading': 'Loading your details',
-  'detailsEdit.loadFailed': 'We could not load your details. Please try again.',
   'detailsEdit.retry': 'Try again',
-  'detailsEdit.save': {
-    one: 'Save {count} change',
-    other: 'Save {count} changes',
-  },
-  'detailsEdit.noChanges': 'No changes',
-  'detailsEdit.discard.title': 'Discard changes?',
-  'detailsEdit.discard.message': "Your changes won't be saved.",
-  'detailsEdit.discard.keep': 'Keep editing',
-  'detailsEdit.discard.confirm': 'Discard',
-  'detailsEdit.saveFailed': 'We could not save your details. Please try again.',
   'detailsEdit.saveInvalid': 'Some details could not be saved. Check them and try again.',
   'detailsEdit.saveInvalidFields': 'These details could not be saved: {fields}. Check them and try again.',
   'detailsEdit.close': 'Close',
   'detailsEdit.done': 'Done',
-  'detailsEdit.counter': '{count}/{max}',
-
-  'detailsEdit.section.basics': 'The basics',
-  'detailsEdit.section.lifestyle': 'Lifestyle',
-  'detailsEdit.section.family': 'Family',
-  'detailsEdit.section.about': 'More about you',
+  'detailsEdit.counter': '{count} of {max}',
 
   'detailsEdit.height.placeholder': 'For example 178',
   'detailsEdit.height.invalid': 'Enter a whole number between {min} and {max} cm.',
@@ -47,9 +27,6 @@ export const detailsEdit = {
   'detailsEdit.languages.searchPlaceholder': 'Search',
   'detailsEdit.languages.none': 'No language found.',
   'detailsEdit.languages.remove': 'Remove {name}',
-
-  'detailsEdit.private.row.title': 'Religion and politics',
-  'detailsEdit.private.row.hint': 'Optional, sensitive. Only shared if you choose.',
 
   'detailsEdit.sensitive.title': 'Religion and politics',
   'detailsEdit.sensitive.intro':

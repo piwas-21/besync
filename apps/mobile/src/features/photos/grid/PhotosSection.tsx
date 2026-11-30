@@ -1,4 +1,4 @@
-import React, { useCallback, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { MAX_PHOTOS, type PhotoRecord } from '../../../api/photos';
 import { useAuth } from '../../../contexts/AuthContext';
@@ -14,8 +14,13 @@ import { usePhotoGrid } from './usePhotoGrid';
 /** Where the picked photo goes: a new slot, or in place of an existing photo. */
 type AddTarget = { kind: 'add' } | { kind: 'replace'; photoId: string };
 
+interface Props {
+  /** The photos changed after the first load (the editor's Preview is then out of date). */
+  onChanged?: () => void;
+}
+
 /** The Photos block of the profile editor: header with the count, tip, grid and its two sheets. */
-export function PhotosSection() {
+export function PhotosSection({ onChanged }: Props) {
   const { colors, space } = useTheme();
   const { user, refreshUser } = useAuth();
   const verified = Boolean(user?.photoVerified);
@@ -24,6 +29,18 @@ export function PhotosSection() {
     confirmMainChange: confirmMainPhotoChange,
     onMainChanged: () => void refreshUser(),
   });
+
+  const seenFirstLoad = useRef(false);
+  useEffect(() => {
+    if (grid.isLoading) return;
+    if (!seenFirstLoad.current) {
+      seenFirstLoad.current = true;
+      return;
+    }
+    onChanged?.();
+    // Only a change of the list counts, not a new callback.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [grid.photos, grid.isLoading]);
 
   const [photoSheet, setPhotoSheet] = useState<{ photo: PhotoRecord; index: number } | null>(null);
   const [addOpen, setAddOpen] = useState(false);

@@ -1,68 +1,103 @@
-import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  View,
+  type LayoutChangeEvent,
+  type ScrollViewInstance,
+} from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../../../navigation/types';
+import { useAuth } from '../../../contexts/AuthContext';
 import { Button, Text, useTheme } from '../../../design';
 import { t } from '../../../i18n';
 import { PhotosSection } from '../../photos/grid/PhotosSection';
 import { useProfileFields } from '../fields/useProfileFields';
 import { AboutYouSection } from './AboutYouSection';
+import { AnchorContext, type EditProfileParams } from './anchors';
 import { EditPreviewTabs, type EditorTab } from './EditPreviewTabs';
 import { EditorHeader } from './EditorHeader';
+import { HighlightFlash } from './HighlightFlash';
 import { LookingForSection } from './LookingForSection';
+import { PreviewTab } from './PreviewTab';
+import { PrivateDetailsSection } from './PrivateDetailsSection';
 import { PromptsSection } from './PromptsSection';
+import { useEditorAnchors } from './useEditorAnchors';
+import { usePreviewProfile } from './usePreviewProfile';
+import { VitalsSection } from './VitalsSection';
 
 type Navigation = NativeStackNavigationProp<RootStackParamList, 'EditProfile'>;
 
 interface Props {
-  /** Hook-up point for the Preview tab (the person's public profile); a calm placeholder until then. */
-  renderPreview?: () => React.ReactNode;
+  /** The EditProfile route params: `focus` scrolls to a row or section and flashes it. */
+  params?: EditProfileParams;
 }
 
 /** The profile editor: header, Edit / Preview tabs, then photos and the grouped field cards. */
-export function ProfileEditor({ renderPreview }: Props) {
-  const { colors, space } = useTheme();
+export function ProfileEditor({ params }: Props) {
+  const { colors, space, radius } = useTheme();
   const navigation = useNavigation<Navigation>();
+  const { user } = useAuth();
   const [tab, setTab] = useState<EditorTab>('edit');
-  const { profile, status, retry, reload, save, saveOptimistic } = useProfileFields();
+  const { profile, status, savedCount, retry, reload, save, saveOptimistic } = useProfileFields();
+  // Things that change the public profile without going through `save`: photos, prompts.
+  const [otherChanges, setOtherChanges] = useState(0);
+  const noteChange = useCallback(() => setOtherChanges((n) => n + 1), []);
+  const preview = usePreviewProfile(user?.id, savedCount + otherChanges, tab === 'preview');
+
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  const scrollTo = useCallback((y: number) => scrollRef.current?.scrollTo({ y, animated: false }), []);
+  const anchors = useEditorAnchors(params, scrollTo);
+  const anchorValue = useMemo(
+    () => ({ highlight: anchors.highlight, report: anchors.report }),
+    [anchors.highlight, anchors.report],
+  );
 
   // Coming back from the prompts screen: its counts changed.
   useEffect(() => {
-    const unsubscribe = navigation?.addListener?.('focus', () => void reload());
+    const unsubscribe = navigation?.addListener?.('focus', () => {
+      noteChange();
+      void reload();
+    });
     return typeof unsubscribe === 'function' ? unsubscribe : undefined;
-  }, [navigation, reload]);
+  }, [navigation, reload, noteChange]);
+
+  const photosY = useRef(0);
+  const onPhotosLayout = (event: LayoutChangeEvent) => {
+    photosY.current = event.nativeEvent.layout.y;
+    anchors.report('photos', () => photosY.current);
+  };
 
   return (
-    <KeyboardAvoidingView
-      style={{ flex: 1, backgroundColor: colors.bg }}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
-      <ScrollView
+    <AnchorContext.Provider value={anchorValue}>
+      <KeyboardAvoidingView
         style={{ flex: 1, backgroundColor: colors.bg }}
-        contentContainerStyle={{ padding: space.lg, paddingBottom: space.xxl }}
-        keyboardShouldPersistTaps="handled"
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        <View style={{ marginTop: space.xl }}>
+        <View style={{ paddingHorizontal: space.lg, paddingTop: space.xl }}>
           <EditorHeader onClose={() => navigation.goBack()} />
+          <EditPreviewTabs value={tab} onChange={setTab} />
         </View>
-        <EditPreviewTabs value={tab} onChange={setTab} />
 
         {tab === 'preview' ? (
-          <View style={{ marginTop: space.xl }}>
-            {renderPreview ? (
-              renderPreview()
-            ) : (
-              <Text variant="body" color="textSecondary" style={{ textAlign: 'center' }}>
-                {t('editProfile.preview.soon')}
-              </Text>
-            )}
-          </View>
+          <PreviewTab story={preview.story} status={preview.status} onRetry={() => void preview.retry()} />
         ) : null}
 
         {/* Stays mounted behind the Preview tab so switching back neither reloads photos nor loses state. */}
-        <View style={[{ marginTop: space.xl }, tab === 'preview' && { display: 'none' }]}>
-          <PhotosSection />
+        <ScrollView
+          ref={scrollRef}
+          style={tab === 'preview' ? { display: 'none' } : { flex: 1, backgroundColor: colors.bg }}
+          contentContainerStyle={{ paddingHorizontal: space.lg, paddingTop: space.xl, paddingBottom: space.xxl }}
+          keyboardShouldPersistTaps="handled"
+          onScrollBeginDrag={anchors.onUserScroll}
+        >
+          <View testID="section-photos" onLayout={onPhotosLayout}>
+            <HighlightFlash active={anchors.highlight === 'photos'} borderRadius={radius.md} />
+            <PhotosSection onChanged={noteChange} />
+          </View>
           {status === 'loading' ? (
             <View style={{ paddingVertical: space.xl, alignItems: 'center', gap: space.sm }}>
               <ActivityIndicator size="large" color={colors.primary} />
@@ -82,12 +117,14 @@ export function ProfileEditor({ renderPreview }: Props) {
           {profile ? (
             <>
               <AboutYouSection profile={profile} save={save} saveOptimistic={saveOptimistic} />
-              <LookingForSection profile={profile} saveOptimistic={saveOptimistic} />
+              <VitalsSection profile={profile} save={save} saveOptimistic={saveOptimistic} />
+              <LookingForSection profile={profile} save={save} saveOptimistic={saveOptimistic} />
               <PromptsSection profile={profile} onOpen={() => navigation.navigate('EditPrompts')} />
+              <PrivateDetailsSection onOpen={() => navigation.navigate('SensitiveDetails')} />
             </>
           ) : null}
-        </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </AnchorContext.Provider>
   );
 }

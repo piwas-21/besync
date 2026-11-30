@@ -142,4 +142,15 @@ describe('replacePhoto at the cap', () => {
     const { deps } = setup({ reorder: jest.fn().mockRejectedValue(new Error('x')) });
     expect(await replacePhoto(deps, { photos: six, oldId: 'c', newUri: 'u' })).toEqual({ status: 'misplaced' });
   });
+
+  it('when the old photo was put back and the reorder then fails, the outcome stays "restored"', async () => {
+    const upload = jest.fn(async (uri: string) => {
+      if (uri === 'file://new.jpg') throw new Error('offline');
+      return photo('restored', 99);
+    });
+    const { deps } = setup({ upload, reorder: jest.fn().mockRejectedValue(new Error('x')) });
+    expect(await replacePhoto(deps, { photos: six, oldId: 'a', newUri: 'file://new.jpg' })).toEqual({
+      status: 'restored',
+    });
+  });
 });

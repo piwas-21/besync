@@ -11,18 +11,23 @@ export function serverMessage(error: unknown): string | null {
   return typeof message === 'string' && message.length > 0 ? message : null;
 }
 
+type Values = Record<string, unknown>;
+
 /**
  * The person's own profile for the editor, and per-field saves. Each save sends only the keys it is
- * given (PATCH /profiles/me); there is no screen-wide save.
+ * given (PATCH /profiles/me); there is no screen-wide save. `savedCount` goes up with every accepted
+ * save, so the Preview tab knows its copy is stale.
  */
 export function useProfileFields() {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [status, setStatus] = useState<ProfileFieldsStatus>('loading');
+  const [savedCount, setSavedCount] = useState(0);
   const mounted = useRef(true);
   const profileRef = useRef<Profile | null>(null);
-  // Per key: the number of the latest write, so an older failure never undoes a newer write.
-  const seq = useRef<Record<string, number>>({});
-  const counter = useRef(0);
+  // Per key: the value the server last confirmed (a load or an accepted write) and how many writes
+  // are still out. A failure shows the confirmed value once nothing newer is in flight.
+  const confirmed = useRef<Values>({});
+  const inFlight = useRef<Record<string, number>>({});
 
   const update = useCallback((fn: (current: Profile | null) => Profile | null) => {
     const next = fn(profileRef.current);
@@ -30,16 +35,11 @@ export function useProfileFields() {
     setProfile(next);
   }, []);
 
-  const stamp = (patch: UpdateProfileData): number => {
-    counter.current += 1;
-    for (const key of Object.keys(patch)) seq.current[key] = counter.current;
-    return counter.current;
-  };
-
   const load = useCallback(async () => {
     try {
       const mine = await profileApi.getMyProfile();
       if (!mounted.current) return;
+      confirmed.current = { ...(mine as unknown as Values) };
       update(() => mine);
       setStatus('ready');
     } catch {
@@ -61,41 +61,61 @@ export function useProfileFields() {
     return load();
   }, [load]);
 
+  const begin = (patch: UpdateProfileData) => {
+    for (const key of Object.keys(patch)) inFlight.current[key] = (inFlight.current[key] ?? 0) + 1;
+  };
+
+  /** One write settled: record what the server confirmed, and show the confirmed value of every key with nothing newer out. */
+  const settle = useCallback(
+    (patch: UpdateProfileData, accepted: boolean) => {
+      const values = patch as Values;
+      const idle: Values = {};
+      for (const key of Object.keys(patch)) {
+        inFlight.current[key] = Math.max(0, (inFlight.current[key] ?? 1) - 1);
+        if (accepted) confirmed.current[key] = values[key];
+        if (inFlight.current[key] === 0) idle[key] = confirmed.current[key];
+      }
+      if (!mounted.current) return;
+      if (accepted) setSavedCount((n) => n + 1);
+      update((current) => (current ? ({ ...current, ...idle } as Profile) : current));
+    },
+    [update],
+  );
+
   /** Saves the keys and shows them once the server accepted; rejects (draft kept) when it did not. */
   const save = useCallback(
     async (patch: UpdateProfileData) => {
-      await profileApi.updateProfile(patch);
-      stamp(patch);
-      if (mounted.current) update((current) => (current ? { ...current, ...patch } : current));
+      begin(patch);
+      try {
+        await profileApi.updateProfile(patch);
+      } catch (error) {
+        settle(patch, false);
+        throw error;
+      }
+      settle(patch, true);
     },
-    [update],
+    [settle],
   );
 
   /**
-   * For pickers: shows the choice at once, then saves; a failure puts the old values of these keys
-   * back (unless a newer write touched them) and resolves false (the caller shows the error).
+   * For pickers: shows the choice at once, then saves; a failure puts the last confirmed values of
+   * these keys back (unless a newer write is still out) and resolves false (the caller shows the error).
    */
   const saveOptimistic = useCallback(
     async (patch: UpdateProfileData): Promise<boolean> => {
-      const before = profileRef.current as unknown as Record<string, unknown> | null;
-      const previous: Record<string, unknown> = {};
-      for (const key of Object.keys(patch)) previous[key] = before?.[key];
-      const mine = stamp(patch);
+      begin(patch);
       update((current) => (current ? { ...current, ...patch } : current));
       try {
         await profileApi.updateProfile(patch);
-        return true;
       } catch {
-        if (mounted.current) {
-          const restore: Record<string, unknown> = {};
-          for (const key of Object.keys(patch)) if (seq.current[key] === mine) restore[key] = previous[key];
-          update((current) => (current ? ({ ...current, ...restore } as Profile) : current));
-        }
+        settle(patch, false);
         return false;
       }
+      settle(patch, true);
+      return true;
     },
-    [update],
+    [settle, update],
   );
 
-  return { profile, status, retry, reload: load, save, saveOptimistic };
+  return { profile, status, savedCount, retry, reload: load, save, saveOptimistic };
 }

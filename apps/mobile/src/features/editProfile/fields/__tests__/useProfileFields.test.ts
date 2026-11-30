@@ -138,6 +138,60 @@ describe('useProfileFields rollback per key', () => {
   });
 });
 
+describe('useProfileFields last confirmed value', () => {
+  it('when an older write fails after a newer one already failed, the confirmed server value comes back', async () => {
+    let rejectFirst: (e: Error) => void = () => undefined;
+    let rejectSecond: (e: Error) => void = () => undefined;
+    mockUpdate
+      .mockReturnValueOnce(new Promise((_r, rej) => (rejectFirst = rej)))
+      .mockReturnValueOnce(new Promise((_r, rej) => (rejectSecond = rej)));
+    const { result } = renderHook(() => useProfileFields());
+    await waitFor(() => expect(result.current.status).toBe('ready'));
+    let first: Promise<boolean> = Promise.resolve(true);
+    let second: Promise<boolean> = Promise.resolve(true);
+    act(() => {
+      first = result.current.saveOptimistic({ gender: 'man' });
+    });
+    act(() => {
+      second = result.current.saveOptimistic({ gender: 'non-binary' });
+    });
+    await act(async () => {
+      rejectSecond(new Error('500'));
+      expect(await second).toBe(false);
+    });
+    await act(async () => {
+      rejectFirst(new Error('500'));
+      expect(await first).toBe(false);
+    });
+    // Not "man": that was never confirmed.
+    expect(result.current.profile?.gender).toBe('woman');
+  });
+
+  it('a confirmed write becomes the value later failures fall back to', async () => {
+    mockUpdate.mockResolvedValueOnce({}).mockRejectedValueOnce(new Error('500'));
+    const { result } = renderHook(() => useProfileFields());
+    await waitFor(() => expect(result.current.status).toBe('ready'));
+    await act(async () => {
+      expect(await result.current.saveOptimistic({ gender: 'man' })).toBe(true);
+    });
+    await act(async () => {
+      expect(await result.current.saveOptimistic({ gender: 'non-binary' })).toBe(false);
+    });
+    expect(result.current.profile?.gender).toBe('man');
+  });
+
+  it('counts accepted saves only', async () => {
+    mockUpdate.mockResolvedValueOnce({}).mockRejectedValueOnce(new Error('500'));
+    const { result } = renderHook(() => useProfileFields());
+    await waitFor(() => expect(result.current.status).toBe('ready'));
+    await act(async () => {
+      await result.current.save({ bio: 'One' });
+      await result.current.saveOptimistic({ gender: 'man' });
+    });
+    expect(result.current.savedCount).toBe(1);
+  });
+});
+
 describe('serverMessage', () => {
   it('reads a string or joins a list, otherwise null', () => {
     expect(serverMessage({ response: { data: { message: 'Nope' } } })).toBe('Nope');
