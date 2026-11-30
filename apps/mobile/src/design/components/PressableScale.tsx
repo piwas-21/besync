@@ -1,13 +1,13 @@
 import React, { useState } from 'react';
 import { Pressable, type GestureResponderEvent, type PressableProps, type PressableStateCallbackType } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
-import * as Haptics from 'expo-haptics';
+import { haptics } from '../haptics';
 import { useTheme } from '../ThemeContext';
 
 const PRESSED_SCALE = 0.97;
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
-/** selection = light tick (chips, toggles); commit = firm tap when sending a like or a Sync Signal. */
+/** selection = light tick (chips, segments); commit = light impact when sending a like or a Sync Signal. */
 export type HapticKind = 'selection' | 'commit';
 
 export interface PressableScaleProps extends PressableProps {
@@ -16,15 +16,10 @@ export interface PressableScaleProps extends PressableProps {
   haptic?: HapticKind;
 }
 
-/** Haptics are a nicety: a missing native module (sync throw) or a rejected promise never breaks a press. */
+/** selection and commit go through the haptics helper (it never throws). */
 function playHaptic(kind: HapticKind | undefined): void {
-  if (!kind) return;
-  try {
-    const run = kind === 'commit' ? Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium) : Haptics.selectionAsync();
-    run.catch(() => undefined);
-  } catch {
-    // no haptics available
-  }
+  if (kind === 'commit') haptics.lightImpact();
+  else if (kind === 'selection') haptics.selection();
 }
 
 /** The whole element scales on press (UI thread, spring); instant under Reduce Motion. */

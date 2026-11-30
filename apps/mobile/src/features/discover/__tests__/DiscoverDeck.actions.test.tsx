@@ -242,7 +242,7 @@ describe('end of the day and states', () => {
       fireEvent(toggle, 'valueChange', true);
     });
     expect(mockPauseSet).toHaveBeenCalledWith(true);
-    expect(screen.getByRole('switch', { name: 'Hide my profile' }).props.value).toBe(true);
+    expect(screen.getByRole('switch', { name: 'Hide my profile' }).props.accessibilityState.checked).toBe(true);
     await act(async () => {
       fireEvent(screen.getByRole('switch', { name: 'Hide my profile' }), 'valueChange', false);
     });

@@ -4,7 +4,7 @@ import type { FilterDraft } from '../filters/types';
 
 const full: FilterDraft = {
   minAge: 18,
-  maxAge: 100,
+  maxAge: 80,
   maxDistanceKm: 100,
   intentions: [],
   languages: [],
@@ -107,7 +107,7 @@ describe('draftToOverrides', () => {
   });
 
   it('opening a Vault age fully sends the full range (it must override the Vault)', () => {
-    expect(draftToOverrides({}, vaultView, { ...vaultView.draft, minAge: 18, maxAge: 100 })).toEqual({
+    expect(draftToOverrides({}, vaultView, { ...vaultView.draft, minAge: 18, maxAge: 80 })).toEqual({
       minAge: 18,
       maxAge: 100,
     });
@@ -126,7 +126,43 @@ describe('draftToOverrides', () => {
     const view = mergeFilters(previous, { minAge: 30, sources: { minAge: 'query' } });
     expect(draftToOverrides(previous, view, { ...view.draft, minAge: 18 })).toEqual({ minAge: 18 });
     const wide = mergeFilters({ maxAge: 40 }, { maxAge: 40, sources: { maxAge: 'query' } });
-    expect(draftToOverrides({ maxAge: 40 }, wide, { ...wide.draft, maxAge: 100 })).toEqual({ maxAge: 100 });
+    expect(draftToOverrides({ maxAge: 40 }, wide, { ...wide.draft, maxAge: 80 })).toEqual({});
+  });
+
+  it('"80+" sends no maxAge and "100+ km" sends no maxDistanceKm', () => {
+    const view = mergeFilters({});
+    expect(draftToOverrides({}, view, { ...view.draft, maxAge: 80, maxDistanceKm: 100 })).toEqual({});
+    // moved away and back again in one session: still nothing on the wire
+    const moved = draftToOverrides({}, view, { ...view.draft, maxAge: 40, maxDistanceKm: 20 });
+    expect(moved).toEqual({ maxAge: 40, maxDistanceKm: 20 });
+    expect(serializeFeedParams(draftToOverrides({}, view, { ...view.draft, maxAge: 80 }))).toEqual({});
+  });
+
+  it('"80+" still overrides an upper age that the Vault holds', () => {
+    const vault = mergeFilters({}, { maxAge: 50, sources: { maxAge: 'vault' } });
+    expect(draftToOverrides({}, vault, { ...vault.draft, maxAge: 80 })).toEqual({ maxAge: 100 });
+  });
+
+  it('"80+" after the person\'s own earlier override (no Vault value) drops it, so Reset has nothing left', () => {
+    const earlier = mergeFilters({ maxAge: 40 });
+    expect(draftToOverrides({ maxAge: 40 }, earlier, { ...earlier.draft, maxAge: 80 })).toEqual({});
+  });
+
+  it('a stored or Vault upper age of 81 to 99 shows "80+" but its cap is cleared on apply, untouched or not', () => {
+    const own = mergeFilters({ maxAge: 90 });
+    expect(own.draft.maxAge).toBe(80);
+    expect(draftToOverrides({ maxAge: 90 }, own, own.draft)).toEqual({});
+    const vault = mergeFilters({}, { maxAge: 90, sources: { maxAge: 'vault' } });
+    expect(draftToOverrides({}, vault, vault.draft)).toEqual({ maxAge: 100 });
+    // 100 is already "no cap" on the server: nothing to clear
+    const open = mergeFilters({ maxAge: 100 });
+    expect(draftToOverrides({ maxAge: 100 }, open, open.draft)).toEqual({ maxAge: 100 });
+  });
+
+  it('reads a server or stored upper age above the slider end (up to 100) as "80+"', () => {
+    const view = mergeFilters({}, { minAge: 90, maxAge: 100, sources: {} });
+    expect(view.draft).toMatchObject({ minAge: 80, maxAge: 80 });
+    expect(activeFilterCount(mergeFilters({}, { maxAge: 100, sources: {} }))).toBe(0);
   });
 
   it('drops the override (no sticky ANY) when the intention or smoking choice the person made is cleared', () => {
@@ -181,7 +217,7 @@ describe('draft helpers', () => {
     expect(moveAge({ ...full, minAge: 30, maxAge: 40 }, 'min', 50)).toMatchObject({ minAge: 50, maxAge: 50 });
     expect(moveAge({ ...full, minAge: 30, maxAge: 40 }, 'max', 20)).toMatchObject({ minAge: 20, maxAge: 20 });
     expect(moveAge(full, 'min', 5).minAge).toBe(18);
-    expect(moveAge(full, 'max', 400).maxAge).toBe(100);
+    expect(moveAge(full, 'max', 400).maxAge).toBe(80);
   });
 
   it('toggles a value without mutating the list', () => {

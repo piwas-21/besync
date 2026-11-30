@@ -7,6 +7,8 @@ export const lightPalette = {
   surface: '#FFFFFF',
   line: '#E6E2DA',
   lineStrong: '#CFC9BE',
+  /** Off track, input outline, inactive slider track: 3:1 on white and on the ground (WCAG 1.4.11). */
+  control: '#8A8377',
   sync: '#C2412D',
   syncPressed: '#9E3323',
   syncSoft: '#FBE9E4',
@@ -28,6 +30,7 @@ export const darkPalette = {
   surfaceMuted: '#252740',
   line: '#2E3048',
   lineStrong: '#464963',
+  control: '#767A93',
   sync: '#E8735E',
   syncPressed: '#F08C79',
   syncSoft: '#3A1F1C',
@@ -40,6 +43,7 @@ export const darkPalette = {
   dangerSoft: '#3A1B19',
   onDanger: '#1A0B0A',
   onSync: '#15172A',
+  white: '#FFFFFF',
 } as const;
 
 /** The vault keeps its own dark look in both schemes. */
@@ -49,6 +53,8 @@ export const vaultPalette = {
   vaultText: '#F3EFE6',
   vaultMuted: '#C9C4D6',
   seal: '#D9B26B',
+  /** Off track on the vault surface (3:1). */
+  vaultControlOff: '#78749A',
 } as const;
 
 /** Colours that sit on top of a photo. Same in both schemes: the photo, not the theme, is the ground. */

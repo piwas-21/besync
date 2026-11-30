@@ -1,7 +1,7 @@
 // design: tokens-only
 import React from 'react';
-import { StyleSheet, Switch, View } from 'react-native';
-import { Icon, PressableScale, Text, minTouchTarget, useTheme, type IconName } from '../design';
+import { StyleSheet, View } from 'react-native';
+import { Icon, PressableScale, Switch, Text, haptics, minTouchTarget, useTheme, type IconName } from '../design';
 
 export interface SettingRowProps {
   label: string;
@@ -20,7 +20,7 @@ const ICON_SIZE = 20;
 /**
  * A settings list row. A toggle row (value + onValueChange) is itself the
  * accessible switch: the whole row toggles and exposes the checked state, and
- * the inner native Switch is hidden from assistive tech so focus never lands
+ * the inner Switch is only the picture of the state and hidden from assistive tech so focus never lands
  * on a control that cannot be reached separately.
  */
 export const SettingRow: React.FC<SettingRowProps> = ({
@@ -35,7 +35,12 @@ export const SettingRow: React.FC<SettingRowProps> = ({
 }) => {
   const { colors, space } = useTheme();
   const isToggle = onValueChange !== undefined && value !== undefined;
-  const handlePress = isToggle ? () => onValueChange(!value) : onPress;
+  const handlePress = isToggle
+    ? () => {
+        haptics.toggle(!value);
+        onValueChange(!value);
+      }
+    : onPress;
   const disabled = isToggle ? !!switchDisabled : !onPress;
   const tone = destructive ? 'danger' : 'text';
 
@@ -72,15 +77,13 @@ export const SettingRow: React.FC<SettingRowProps> = ({
         </View>
       </View>
       {isToggle ? (
-        // a11y-ignore: hidden from assistive tech; the parent row is the accessible switch
+        // The picture of the state: the parent row is the accessible switch and takes the touch.
+        // a11y-ignore: decorative picture; the row is the switch and carries the role and label
         <Switch
-          accessible={false}
-          importantForAccessibility="no-hide-descendants"
-          value={value}
+          decorative
+          value={value === true}
           onValueChange={onValueChange}
           disabled={switchDisabled}
-          trackColor={{ false: colors.borderStrong, true: colors.primary }}
-          thumbColor={colors.onPrimary}
         />
       ) : onPress ? (
         <Icon name="chevronRight" size={ICON_SIZE} color="textMuted" />

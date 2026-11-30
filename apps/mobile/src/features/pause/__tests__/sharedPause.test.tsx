@@ -84,7 +84,7 @@ describe('shared profile pause state', () => {
     render(<Scene />);
     await waitFor(() => expect(screen.getAllByRole('switch')).toHaveLength(2));
     expect(mockPauseGet).toHaveBeenCalledTimes(1);
-    expect(screen.getAllByRole('switch').map((s) => s.props.value)).toEqual([true, true]);
+    expect(screen.getAllByRole('switch').map((s) => s.props.accessibilityState.checked)).toEqual([true, true]);
   });
 
   it('Resume in the notice flips both toggles at once, without another read', async () => {
@@ -96,7 +96,7 @@ describe('shared profile pause state', () => {
     });
 
     expect(mockPauseSet).toHaveBeenCalledWith(false);
-    expect(screen.getAllByRole('switch').map((s) => s.props.value)).toEqual([false, false]);
+    expect(screen.getAllByRole('switch').map((s) => s.props.accessibilityState.checked)).toEqual([false, false]);
     expect(mockPauseGet).toHaveBeenCalledTimes(1);
   });
 
@@ -107,7 +107,7 @@ describe('shared profile pause state', () => {
     await act(async () => {
       fireEvent(screen.getAllByRole('switch')[0], 'valueChange', true);
     });
-    expect(screen.getAllByRole('switch').map((s) => s.props.value)).toEqual([true, true]);
+    expect(screen.getAllByRole('switch').map((s) => s.props.accessibilityState.checked)).toEqual([true, true]);
   });
 
   it('refresh() after a failed first read reads again and draws the switch', async () => {
@@ -175,7 +175,7 @@ describe('shared profile pause state', () => {
     await waitFor(() => expect(screen.getAllByRole('switch')).toHaveLength(2));
     expect(mockPauseGet).toHaveBeenCalledTimes(2);
     await act(async () => resolveRead(state(true)));
-    expect(screen.getAllByRole('switch').map((s) => s.props.value)).toEqual([false, false]);
+    expect(screen.getAllByRole('switch').map((s) => s.props.accessibilityState.checked)).toEqual([false, false]);
   });
 
   it('does not track a write that lands after logout', async () => {
@@ -231,7 +231,7 @@ describe('shared profile pause state', () => {
     view.rerender(<Scene enabled consumers />);
     await waitFor(() => expect(screen.getAllByRole('switch')).toHaveLength(2));
     expect(mockPauseGet).toHaveBeenCalledTimes(2);
-    expect(screen.getAllByRole('switch').map((s) => s.props.value)).toEqual([false, false]);
+    expect(screen.getAllByRole('switch').map((s) => s.props.accessibilityState.checked)).toEqual([false, false]);
   });
 
   it('ignores a read that lands after logout', async () => {

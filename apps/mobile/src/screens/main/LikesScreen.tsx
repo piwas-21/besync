@@ -17,7 +17,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { ReceivedLike } from '../../api/likes';
 import type { RootStackParamList } from '../../navigation/types';
-import { EmptyState, Text, useTheme, useToast } from '../../design';
+import { EmptyState, Text, haptics, useTheme, useToast } from '../../design';
 import { GenericIllustration, NoLikesIllustration } from '../../design/illustrations';
 import { t } from '../../i18n';
 import { useReceivedLikes, type LikeBackOutcome } from '../../features/likes/useReceivedLikes';
@@ -49,6 +49,7 @@ export const LikesScreen: React.FC = () => {
     (outcome: LikeBackOutcome, name: string) => {
       switch (outcome.kind) {
         case 'match':
+          haptics.success();
           toast.show({ message: t('likes.matched', { name }), tone: 'success' });
           openChats();
           return;

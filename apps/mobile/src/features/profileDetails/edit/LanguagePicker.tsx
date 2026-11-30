@@ -20,7 +20,7 @@ export function LanguagePicker({ codes, selected, max, onToggle }: Props) {
   const [open, setOpen] = useState(false);
   return (
     <View>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space.xs, rowGap: space.sm }}>
         {selected.map((code) => (
           <Chip
             key={code}
@@ -87,7 +87,7 @@ export function LanguageList({ codes, selected, max, onToggle }: Props) {
         }}
       />
       <PickerCount count={selected.length} max={max} />
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs, marginTop: space.sm }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space.xs, rowGap: space.sm, marginTop: space.sm }}>
         {visible.map((code) => {
           const isSelected = selected.includes(code);
           const disabled = full && !isSelected;

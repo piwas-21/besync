@@ -57,6 +57,7 @@ For BeSync this means:
   - The off track meets 3:1 against its surface (WCAG 1.4.11, [W3C](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html)): a mid taupe track or a 3:1 border.
   - White knob with a soft shadow, terracotta on-track.
   - 51×31 track with a 44 pt hit area, `accessibilityRole="switch"`, `checked` state, a spring of about 200 ms and a selection haptic.
+- **Vault and dark mode.** The Vault switch keeps its own seal palette (cream knob, gold on-track). In dark mode the selected chip or segment uses dark text on terracotta (5.93:1), because white would only reach 2.98:1.
 - **Chips.**
   - Unselected: 3:1 outline with the `regular` icon.
   - Selected: terracotta fill, white text, `fill` icon and a check, so colour is never the only signal (WCAG 1.4.1).

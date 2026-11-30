@@ -1,6 +1,6 @@
 import React from 'react';
-import { Switch, View } from 'react-native';
-import { Chip, PressableScale, Text, minTouchTarget, useTheme } from '../../../design';
+import { View } from 'react-native';
+import { Chip, Switch, Text, minTouchTarget, useTheme } from '../../../design';
 import { t } from '../../../i18n';
 import { LIST_LIMITS } from './storage';
 import type { ListKey } from './types';
@@ -44,7 +44,7 @@ export function ChipGroup({ group, values, selected, label, onToggle }: ChipGrou
   const full = selected.length >= LIST_LIMITS[group];
   return (
     <View>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space.xs, rowGap: space.sm }}>
         {values.map((value) => (
           <Chip
             key={value}
@@ -75,7 +75,7 @@ interface SwitchRowProps {
 
 /** A labelled on/off row (flexible filters, verified only). */
 export function SwitchRow({ label, hint, value, onChange, testID }: SwitchRowProps) {
-  const { colors, space } = useTheme();
+  const { space } = useTheme();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: minTouchTarget, marginTop: space.xs }}>
       <View style={{ flex: 1, paddingRight: space.sm }}>
@@ -88,59 +88,7 @@ export function SwitchRow({ label, hint, value, onChange, testID }: SwitchRowPro
         accessibilityHint={hint}
         value={value}
         onValueChange={onChange}
-        trackColor={{ false: colors.border, true: colors.primary }}
       />
-    </View>
-  );
-}
-
-interface SegmentedProps {
-  tabs: readonly { id: string; label: string }[];
-  selected: string;
-  onSelect: (id: string) => void;
-  accessibilityLabel: string;
-}
-
-/** Basic / Advanced: two tabs side by side. */
-export function Segmented({ tabs, selected, onSelect, accessibilityLabel }: SegmentedProps) {
-  const { colors, radius, space } = useTheme();
-  return (
-    <View
-      accessibilityRole="tablist"
-      accessibilityLabel={accessibilityLabel}
-      style={{
-        flexDirection: 'row',
-        padding: 4,
-        borderRadius: radius.full,
-        backgroundColor: colors.surfaceMuted,
-        marginTop: space.xs,
-      }}
-    >
-      {tabs.map((tab) => {
-        const active = tab.id === selected;
-        return (
-          <PressableScale
-            key={tab.id}
-            testID={`filter-tab-${tab.id}`}
-            accessibilityRole="tab"
-            accessibilityLabel={tab.label}
-            accessibilityState={{ selected: active }}
-            onPress={() => onSelect(tab.id)}
-            style={{
-              flex: 1,
-              minHeight: minTouchTarget,
-              alignItems: 'center',
-              justifyContent: 'center',
-              borderRadius: radius.full,
-              backgroundColor: active ? colors.surface : 'transparent',
-            }}
-          >
-            <Text variant="label" color={active ? 'text' : 'textSecondary'}>
-              {tab.label}
-            </Text>
-          </PressableScale>
-        );
-      })}
     </View>
   );
 }

@@ -1,8 +1,7 @@
 // design: tokens-only
 import React from 'react';
 import { View } from 'react-native';
-import { PressableScale, Text, useTheme } from '../../../design';
-import { minTouchTarget } from '../../../design/tokens/layout';
+import { Chip, Text, useTheme } from '../../../design';
 import { t } from '../../../i18n';
 import { interestCategoryLabel, interestEmoji, interestLabel } from '../labels';
 import type { InterestOption } from '../types';
@@ -46,11 +45,13 @@ export function InterestPicker({ options, selected, max, onToggle }: Props) {
           <Text variant="caption" color="textSecondary" accessibilityRole="header">
             {interestCategoryLabel(group.category)}
           </Text>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs, marginTop: space.xs }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space.xs, rowGap: space.sm, marginTop: space.xs }}>
             {group.keys.map((key) => (
-              <InterestChip
+              <Chip
                 key={key}
-                interest={key}
+                label={interestLabel(key)}
+                emoji={interestEmoji(key)}
+                accessibilityHint={full && !selected.includes(key) ? t('detailsEdit.limit.disabledHint') : undefined}
                 selected={selected.includes(key)}
                 disabled={full && !selected.includes(key)}
                 onPress={() => onToggle(key)}
@@ -61,50 +62,5 @@ export function InterestPicker({ options, selected, max, onToggle }: Props) {
       ))}
       <PickerCount count={selected.length} max={max} />
     </View>
-  );
-}
-
-interface ChipProps {
-  interest: string;
-  selected: boolean;
-  disabled: boolean;
-  onPress: () => void;
-}
-
-function InterestChip({ interest, selected, disabled, onPress }: ChipProps) {
-  const { colors, radius, space } = useTheme();
-  const emoji = interestEmoji(interest);
-  const label = interestLabel(interest);
-  return (
-    <PressableScale
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityHint={disabled ? t('detailsEdit.limit.disabledHint') : undefined}
-      accessibilityState={{ selected, disabled }}
-      disabled={disabled}
-      haptic="selection"
-      onPress={onPress}
-      style={{
-        minHeight: minTouchTarget,
-        flexDirection: 'row',
-        alignItems: 'center',
-        gap: space.xxs,
-        paddingHorizontal: space.md,
-        borderRadius: radius.full,
-        borderWidth: 1.5,
-        opacity: disabled ? 0.5 : 1,
-        backgroundColor: selected ? colors.primarySoft : colors.surface,
-        borderColor: selected ? colors.primary : colors.border,
-      }}
-    >
-      {emoji ? (
-        <Text variant="callout" accessibilityElementsHidden importantForAccessibility="no">
-          {emoji}
-        </Text>
-      ) : null}
-      <Text variant="callout" color={selected ? 'onPrimarySoft' : 'text'}>
-        {label}
-      </Text>
-    </PressableScale>
   );
 }

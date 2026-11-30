@@ -44,7 +44,7 @@ export function DateSafety({ plan, busy, onSetCheckIn, onRemoveCheckIn }: Props)
       <Text variant="label" color="textSecondary" style={{ marginTop: space.md }}>
         {t('dates.safety.checkInLabel')}
       </Text>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs, marginTop: space.xs }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space.xs, rowGap: space.sm, marginTop: space.xs }}>
         {options.map((option) => (
           <Chip
             key={option.at}

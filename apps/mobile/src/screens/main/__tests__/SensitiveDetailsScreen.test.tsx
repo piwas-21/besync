@@ -68,7 +68,7 @@ describe('SensitiveDetailsScreen consent flow', () => {
     press('Add Religion');
     press('Agnostic');
     // Visibility is off by default and nothing was sent yet.
-    expect(screen.getByRole('switch', { name: 'Show this on my profile' }).props.value).toBe(false);
+    expect(screen.getByRole('switch', { name: 'Show this on my profile' }).props.accessibilityState.checked).toBe(false);
     press('Continue');
     expect(screen.getByText('Before we save this')).toBeTruthy();
     expect(screen.getByText(/special-category personal data/)).toBeTruthy();

@@ -6,7 +6,9 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 jest.mock('expo-haptics', () => ({
   impactAsync: jest.fn(() => Promise.resolve()),
   selectionAsync: jest.fn(() => Promise.resolve()),
+  notificationAsync: jest.fn(() => Promise.resolve()),
   ImpactFeedbackStyle: { Medium: 'medium' },
+  NotificationFeedbackType: { Success: 'success' },
 }));
 // FlashList v2 needs native layout; in jest a FlatList renders the same rows.
 jest.mock('@shopify/flash-list', () => {
@@ -187,6 +189,7 @@ describe('LikesScreen with a pass', () => {
     expect(mockLike).toHaveBeenCalledWith('sam');
     expect(screen.getByText('You and Sam matched. Say hello in Chats.')).toBeTruthy();
     expect(mockNavigate).toHaveBeenCalledWith('Main', { screen: 'Chat' });
+    expect(jest.requireMock('expo-haptics').notificationAsync).toHaveBeenCalledWith('success');
     expect(screen.queryByText('Sam, 31')).toBeNull();
     expect(screen.getByTestId('badge-probe')).toHaveTextContent('1');
   });

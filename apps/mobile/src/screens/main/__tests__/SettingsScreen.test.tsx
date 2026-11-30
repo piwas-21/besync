@@ -111,7 +111,7 @@ describe('Settings: hide me from new people', () => {
       fireEvent(toggle, 'valueChange', true);
     });
     expect(mockPauseSet).toHaveBeenCalledWith(true);
-    expect(screen.getByRole('switch', { name: 'Hide my profile' }).props.value).toBe(true);
+    expect(screen.getByRole('switch', { name: 'Hide my profile' }).props.accessibilityState.checked).toBe(true);
     expect(screen.getByText('Your profile is hidden from new people.')).toBeTruthy();
     expect(mockPassPause).not.toHaveBeenCalled();
     expect(mockPassResume).not.toHaveBeenCalled();
@@ -124,7 +124,7 @@ describe('Settings: hide me from new people', () => {
     await act(async () => {
       fireEvent(toggle, 'valueChange', true);
     });
-    expect(screen.getByRole('switch', { name: 'Hide my profile' }).props.value).toBe(false);
+    expect(screen.getByRole('switch', { name: 'Hide my profile' }).props.accessibilityState.checked).toBe(false);
     expect(await screen.findByText("Couldn't change this. Please try again.")).toBeTruthy();
   });
 

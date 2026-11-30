@@ -9,6 +9,10 @@ export interface ColorRoles {
   textMuted: string;
   border: string;
   borderStrong: string;
+  /** Non-text control edges and off states (switch track, chip outline, inactive slider track): 3:1. */
+  controlOff: string;
+  /** The switch knob: white in both schemes. */
+  controlKnob: string;
   primary: string;
   onPrimary: string;
   primaryPressed: string;
@@ -28,6 +32,7 @@ export interface ColorRoles {
   vaultText: string;
   vaultMuted: string;
   seal: string;
+  vaultControlOff: string;
   /** Text and icons laid over a photo (on top of the scrim). */
   onMedia: string;
   /** Gradient end colour behind text on a photo; use it with a stop opacity. */
@@ -49,6 +54,8 @@ export const lightColors: Readonly<ColorRoles> = {
   textMuted: p.inkMuted,
   border: p.line,
   borderStrong: p.lineStrong,
+  controlOff: p.control,
+  controlKnob: p.white,
   primary: p.sync,
   onPrimary: p.white,
   primaryPressed: p.syncPressed,
@@ -76,6 +83,8 @@ export const darkColors: Readonly<ColorRoles> = {
   textMuted: d.inkMuted,
   border: d.line,
   borderStrong: d.lineStrong,
+  controlOff: d.control,
+  controlKnob: d.white,
   primary: d.sync,
   onPrimary: d.onSync,
   primaryPressed: d.syncPressed,

@@ -58,7 +58,7 @@ describe('PauseToggle', () => {
   it('turns the pause on, shows the paused state, and calls the profile pause API with true', async () => {
     renderToggle();
     const toggle = await screen.findByRole('switch', { name: 'Hide my profile' });
-    expect(toggle.props.value).toBe(false);
+    expect(toggle.props.accessibilityState.checked).toBe(false);
     expect(screen.getByText('Your profile is visible to new people.')).toBeTruthy();
 
     await act(async () => {
@@ -67,8 +67,8 @@ describe('PauseToggle', () => {
 
     expect(mockPauseSet).toHaveBeenCalledWith(true);
     const after = screen.getByRole('switch', { name: 'Hide my profile' });
-    expect(after.props.value).toBe(true);
-    expect(after.props.accessibilityState).toEqual({ checked: true });
+    expect(after.props.accessibilityState.checked).toBe(true);
+    expect(after.props.accessibilityState).toMatchObject({ checked: true });
     expect(screen.getByText('Your profile is hidden from new people.')).toBeTruthy();
   });
 
@@ -76,12 +76,12 @@ describe('PauseToggle', () => {
     mockPauseGet.mockResolvedValue(state(true));
     renderToggle();
     const toggle = await screen.findByRole('switch', { name: 'Hide my profile' });
-    expect(toggle.props.value).toBe(true);
+    expect(toggle.props.accessibilityState.checked).toBe(true);
     await act(async () => {
       fireEvent(toggle, 'valueChange', false);
     });
     expect(mockPauseSet).toHaveBeenCalledWith(false);
-    expect(screen.getByRole('switch', { name: 'Hide my profile' }).props.value).toBe(false);
+    expect(screen.getByRole('switch', { name: 'Hide my profile' }).props.accessibilityState.checked).toBe(false);
   });
 
   it('rolls the switch back and shows an error toast when saving fails', async () => {
@@ -92,7 +92,7 @@ describe('PauseToggle', () => {
       fireEvent(toggle, 'valueChange', true);
     });
     expect(mockPauseSet).toHaveBeenCalledWith(true);
-    expect(screen.getByRole('switch', { name: 'Hide my profile' }).props.value).toBe(false);
+    expect(screen.getByRole('switch', { name: 'Hide my profile' }).props.accessibilityState.checked).toBe(false);
     expect(await screen.findByText("Couldn't change this. Please try again.")).toBeTruthy();
   });
 
@@ -113,7 +113,7 @@ describe('PauseToggle', () => {
     mockPauseGet.mockResolvedValueOnce(state(true));
     fireEvent.press(screen.getByRole('button', { name: 'Try again' }));
     const toggle = await screen.findByRole('switch', { name: 'Hide my profile' });
-    expect(toggle.props.value).toBe(true);
+    expect(toggle.props.accessibilityState.checked).toBe(true);
     expect(mockPauseGet).toHaveBeenCalledTimes(2);
   });
 

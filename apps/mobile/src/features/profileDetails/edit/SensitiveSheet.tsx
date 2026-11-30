@@ -1,7 +1,7 @@
 // design: tokens-only
 import React from 'react';
-import { Switch, View } from 'react-native';
-import { Button, Sheet, Text, useTheme } from '../../../design';
+import { View } from 'react-native';
+import { Button, Sheet, Switch, Text, useTheme } from '../../../design';
 import { t } from '../../../i18n';
 import { fieldLabel, optionLabel } from '../labels';
 import { PREFER_NOT_TO_SAY, type ProfileOptions, type SensitiveField } from '../types';
@@ -48,7 +48,7 @@ export function SensitiveSheet({ state, values, busy, error, dispatch }: Props) 
 type StepProps = { state: SensitiveState; dispatch: (action: SensitiveAction) => void };
 
 function PickStep({ state, values, dispatch }: StepProps & { values: readonly string[] }) {
-  const { colors, space } = useTheme();
+  const { space } = useTheme();
   const neverShown = state.value === PREFER_NOT_TO_SAY;
   return (
     <View style={{ gap: space.md }}>
@@ -76,10 +76,8 @@ function PickStep({ state, values, dispatch }: StepProps & { values: readonly st
           <Switch
             accessibilityRole="switch"
             accessibilityLabel={t('detailsEdit.sensitive.visible.label')}
-            accessibilityState={{ checked: state.visible, disabled: !canBeVisible(state.value) }}
             disabled={!canBeVisible(state.value)}
             value={state.visible}
-            trackColor={{ true: colors.primary, false: colors.borderStrong }}
             onValueChange={(visible) => dispatch({ type: 'setVisible', visible })}
           />
         </View>

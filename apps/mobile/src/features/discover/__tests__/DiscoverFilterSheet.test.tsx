@@ -8,6 +8,12 @@ jest.mock('../../../api/profile', () => ({
   profileApi: { getOptions: jest.fn().mockRejectedValue(new Error('offline')) },
 }));
 
+// Metric device: the height range opens in centimetres (the switch moves it to feet).
+jest.mock('expo-localization', () => ({
+  getLocales: () => [{ languageCode: 'en', measurementSystem: 'metric' }],
+  getCalendars: () => [{ timeZone: 'Europe/Amsterdam' }],
+}));
+
 import { DiscoverFilterSheet } from '../filters/DiscoverFilterSheet';
 import { mergeFilters } from '../filters/model';
 
@@ -32,8 +38,8 @@ describe('DiscoverFilterSheet', () => {
     expect(screen.getByRole('header', { name: 'How old are they?' })).toBeTruthy();
     expect(screen.getByRole('header', { name: 'How far away are they?' })).toBeTruthy();
     expect(screen.getByRole('header', { name: 'What are they looking for?' })).toBeTruthy();
-    expect(screen.getByTestId('filter-age-label').props.children).toBe('25 to 40');
-    expect(screen.getByText('No limit')).toBeTruthy();
+    expect(screen.getByTestId('filter-age-value').props.children).toBe('25–40');
+    expect(screen.getByTestId('filter-distance-value').props.children).toBe('No limit');
     expect(screen.getByTestId('filter-tab-basic').props.accessibilityState.selected).toBe(true);
   });
 
@@ -43,7 +49,7 @@ describe('DiscoverFilterSheet', () => {
     const high = screen.getByTestId('filter-age-high');
     expect(low.props.accessibilityRole).toBe('adjustable');
     expect(low.props.accessibilityLabel).toBe('Minimum age');
-    expect(low.props.accessibilityValue).toEqual({ min: 18, max: 100, now: 25, text: '25 years' });
+    expect(low.props.accessibilityValue).toEqual({ min: 18, max: 80, now: 25, text: '25 years' });
     expect(high.props.accessibilityLabel).toBe('Maximum age');
     expect(high.props.accessibilityValue).toMatchObject({ now: 40 });
     act('filter-age-low', 'increment', 2);
@@ -53,9 +59,9 @@ describe('DiscoverFilterSheet', () => {
   it('applies the edited draft: age, distance and chips', () => {
     const { onApply } = setup();
     act('filter-age-low', 'increment', 10);
-    act('filter-age-high', 'decrement', 65);
+    act('filter-age-high', 'decrement', 45);
     act('filter-distance-high', 'decrement', 75);
-    expect(screen.getByText('25 km')).toBeTruthy();
+    expect(screen.getByTestId('filter-distance-value').props.children).toBe('Up to 25 km');
     fireEvent.press(screen.getByRole('button', { name: 'Life partner' }));
     fireEvent.press(screen.getByTestId('filter-apply'));
     expect(onApply).toHaveBeenCalledWith(
@@ -64,10 +70,10 @@ describe('DiscoverFilterSheet', () => {
   });
 
   it('pushes max age up when min passes it', () => {
-    const { onApply } = setup(mergeFilters({}, { minAge: 99, maxAge: 99, sources: {} }));
+    const { onApply } = setup(mergeFilters({}, { minAge: 79, maxAge: 79, sources: {} }));
     act('filter-age-low', 'increment', 5);
     fireEvent.press(screen.getByTestId('filter-apply'));
-    expect(onApply).toHaveBeenCalledWith(expect.objectContaining({ minAge: 100, maxAge: 100 }));
+    expect(onApply).toHaveBeenCalledWith(expect.objectContaining({ minAge: 80, maxAge: 80 }));
   });
 
   it('shows the flexible toggle only for a set filter and records it', () => {
@@ -127,15 +133,38 @@ describe('DiscoverFilterSheet', () => {
     const { onApply } = setup();
     advanced();
     fireEvent.press(screen.getByTestId('filter-add-height'));
-    expect(screen.getByTestId('filter-height-label').props.children).toBe('Any height');
+    expect(screen.getByTestId('filter-height-value').props.children).toBe('Any height');
     act('filter-height-low', 'increment', 30);
     act('filter-height-high', 'decrement', 20);
-    expect(screen.getByTestId('filter-height-label').props.children).toBe('170 to 190 cm');
+    expect(screen.getByTestId('filter-height-value').props.children).toBe('170–190 cm');
     fireEvent(screen.getByTestId('filter-flexible-height'), 'valueChange', true);
     fireEvent.press(screen.getByTestId('filter-apply'));
     expect(onApply).toHaveBeenCalledWith(
       expect.objectContaining({ minHeightCm: 170, maxHeightCm: 190, flexible: ['height'] }),
     );
+  });
+
+  it('height has a cm / ft switch that rewrites the heading and the spoken value', () => {
+    setup();
+    advanced();
+    fireEvent.press(screen.getByTestId('filter-add-height'));
+    act('filter-height-low', 'increment', 25);
+    act('filter-height-high', 'decrement', 25);
+    expect(screen.getByTestId('filter-height-value').props.children).toBe('165–185 cm');
+    expect(screen.getByTestId('filter-height-unit-cm').props.accessibilityState.selected).toBe(true);
+    fireEvent.press(screen.getByTestId('filter-height-unit-ft'));
+    expect(screen.getByTestId('filter-height-value').props.children).toBe('5\'5"–6\'1"');
+    expect(screen.getByTestId('filter-height-low').props.accessibilityValue.text).toBe('5\'5"');
+  });
+
+  it('age and distance show their live value above the track, with the open ends', () => {
+    setup();
+    expect(screen.getByTestId('filter-age-value').props.children).toBe('18–80+');
+    expect(screen.getByTestId('filter-age-high').props.accessibilityValue).toMatchObject({ now: 80, text: '80 years or older' });
+    act('filter-distance-high', 'decrement', 60);
+    expect(screen.getByTestId('filter-distance-value').props.children).toBe('Up to 40 km');
+    act('filter-distance-high', 'increment', 60);
+    expect(screen.getByTestId('filter-distance-value').props.children).toBe('No limit');
   });
 
   it('deselecting a chip removes it', () => {

@@ -49,7 +49,7 @@ interface GroupProps {
 export function ChipGroup({ field, values, selected, onSelect }: GroupProps) {
   const { space } = useTheme();
   return (
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs, marginTop: space.xs }}>
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space.xs, rowGap: space.sm, marginTop: space.xs }}>
       {values.map((value) => (
         <Chip
           key={value}

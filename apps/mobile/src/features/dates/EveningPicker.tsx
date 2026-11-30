@@ -26,7 +26,7 @@ export function EveningPicker({ days, selected, overlap, dirty, busy, onToggle, 
       <Text variant="callout" color="textSecondary" style={{ marginTop: space.xxs }}>
         {t('dates.evening.hint', { max: MAX_EVENINGS })}
       </Text>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.xs, marginTop: space.sm }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space.xs, rowGap: space.sm, marginTop: space.sm }}>
         {days.map((day) => {
           const isSelected = selected.includes(day);
           const shared = overlap.includes(day);

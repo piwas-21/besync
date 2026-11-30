@@ -1,6 +1,6 @@
 import type { ViewStyle } from 'react-native';
 
-export const elevation: Record<'none' | 'card' | 'sheet', ViewStyle> = {
+export const elevation: Record<'none' | 'card' | 'knob' | 'sheet', ViewStyle> = {
   none: {
     shadowColor: '#000000',
     shadowOpacity: 0,
@@ -14,6 +14,13 @@ export const elevation: Record<'none' | 'card' | 'sheet', ViewStyle> = {
     shadowRadius: 12,
     shadowOffset: { width: 0, height: 4 },
     elevation: 2,
+  },
+  knob: {
+    shadowColor: '#15172A',
+    shadowOpacity: 0.28,
+    shadowRadius: 3,
+    shadowOffset: { width: 0, height: 2 },
+    elevation: 3,
   },
   sheet: {
     shadowColor: '#15172A',

@@ -1,5 +1,5 @@
 import { serializeFeedParams } from '../../../api/discover';
-import { valueFromDrag } from '../filters/RangeSlider';
+import { valueFromDrag } from '../../../design/components/RangeSlider';
 import { activeFilterCount, clearFilter, draftToOverrides, mergeFilters, moveHeight, toggleFlexible } from '../filters/model';
 import { sanitizeOverrides } from '../filters/storage';
 
