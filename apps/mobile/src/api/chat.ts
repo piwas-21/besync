@@ -80,6 +80,9 @@ export interface Message {
   systemRef?: string | null;
   /** For date_cancelled: the reason key the person chose. */
   systemReason?: string | null;
+  /** Voice message: presigned playback URL (about 1 h), absent when it could not be signed. */
+  voiceUrl?: string;
+  voiceDurationSec?: number;
 }
 
 /** Fixed goodbye messages of "Close kindly" (mirrors the server list). */
@@ -123,11 +126,19 @@ export interface YourTurnState {
   yourTurnCap: number;
 }
 
-interface SendMessageData {
-  conversationId: string;
-  content: string;
-  isVoiceNote?: boolean;
+/** Result of asking for a voice upload slot: PUT the file to `uploadUrl`, then send `voiceKey`. */
+export interface VoiceUploadSlot {
+  voiceKey: string;
+  uploadUrl: string;
+  expiresIn: number;
 }
+
+export interface ChatSettings {
+  readReceipts: boolean;
+}
+
+/** The audio type of a voice message (AAC in .m4a); the upload URL is signed for it. */
+export const VOICE_CONTENT_TYPE = 'audio/mp4';
 
 // Chat API Functions
 export const chatApi = {
@@ -181,6 +192,25 @@ export const chatApi = {
       `/chat/conversations/${conversationId}/close`,
       messageKey ? { messageKey } : {}
     );
+    return response.data;
+  },
+
+  /** Asks for a private upload slot for a voice message of `durationSec` (1..60). */
+  requestVoiceUpload: async (conversationId: string, durationSec: number): Promise<VoiceUploadSlot> => {
+    const response = await apiClient.post<VoiceUploadSlot>(
+      `/chat/conversations/${conversationId}/voice-upload`,
+      { durationSec }
+    );
+    return response.data;
+  },
+
+  getSettings: async (): Promise<ChatSettings> => {
+    const response = await apiClient.get<ChatSettings>('/chat/settings');
+    return response.data;
+  },
+
+  updateSettings: async (settings: ChatSettings): Promise<ChatSettings> => {
+    const response = await apiClient.patch<ChatSettings>('/chat/settings', settings);
     return response.data;
   },
 };

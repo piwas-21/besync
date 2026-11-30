@@ -3,7 +3,7 @@
  * new matches (no message yet) / your turn / their turn / closed (read-only, last).
  */
 
-import type { Conversation } from '../../api/chat';
+import { getOtherParticipant, type Conversation } from '../../api/chat';
 import { t } from '../../i18n';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -13,6 +13,9 @@ const DAY_MS = 24 * 60 * 60 * 1000;
  * services/core-api/src/domains/communication/services/your-turn.service.ts; keep them equal.
  */
 export const QUIET_AFTER_DAYS = 5;
+
+/** An open chat with no message for this long moves into the collapsed "Older chats" group. */
+export const OLDER_AFTER_DAYS = 14;
 
 export type ConversationSection = 'yourTurn' | 'theirTurn' | 'closed';
 
@@ -33,7 +36,8 @@ export type ChatListItem =
       conversation: Conversation;
       section: ConversationSection;
       quiet: boolean;
-    };
+    }
+  | { type: 'olderToggle'; key: string; count: number; expanded: boolean };
 
 const lastActivity = (c: Conversation): number =>
   Date.parse(c.lastMessageAt ?? c.lastMessage?.createdAt ?? c.updatedAt ?? c.createdAt) || 0;
@@ -70,6 +74,65 @@ const rows = (
     section,
     quiet: section !== 'closed' && isQuiet(conversation, now),
   }));
+
+/** Lower-case, accents and surrounding spaces removed ("Zoë " -> "zoe"). */
+export function normalizeSearch(text: string): string {
+  return text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+}
+
+/** Chats whose other person's display name contains the query (case and accent insensitive). */
+export function searchConversations(
+  list: readonly Conversation[],
+  query: string,
+  me: string | undefined
+): Conversation[] {
+  const needle = normalizeSearch(query);
+  if (!needle) return [...list];
+  return list.filter((c) => normalizeSearch(getOtherParticipant(c, me).name).includes(needle));
+}
+
+/**
+ * Splits out the open chats quiet for OLDER_AFTER_DAYS. A your-turn chat is never moved (a reply
+ * is owed), new matches and closed chats keep their place. Returns new objects, input untouched.
+ */
+export function splitOlderChats(
+  sections: ConversationSections,
+  now: number = Date.now()
+): { sections: ConversationSections; older: Conversation[] } {
+  const isOlder = (c: Conversation) => now - lastActivity(c) >= OLDER_AFTER_DAYS * DAY_MS;
+  return {
+    sections: { ...sections, theirTurn: sections.theirTurn.filter((c) => !isOlder(c)) },
+    older: sections.theirTurn.filter(isOlder),
+  };
+}
+
+export interface ChatListOptions {
+  query?: string;
+  me?: string;
+  olderExpanded?: boolean;
+  now?: number;
+}
+
+/**
+ * The Chats list for a search text. Searching ignores the Older group and shows every match;
+ * otherwise the older chats sit behind an "Older chats (n)" row at the bottom.
+ */
+export function buildChatItems(
+  list: readonly Conversation[],
+  { query = '', me, olderExpanded = false, now = Date.now() }: ChatListOptions = {}
+): ChatListItem[] {
+  if (normalizeSearch(query)) {
+    return toListItems(sectionConversations(searchConversations(list, query, me)), now);
+  }
+  const { sections, older } = splitOlderChats(sectionConversations(list), now);
+  const items = toListItems(sections, now);
+  if (older.length === 0) return items;
+  return [
+    ...items,
+    { type: 'olderToggle', key: 'older-toggle', count: older.length, expanded: olderExpanded },
+    ...(olderExpanded ? rows(older, 'theirTurn', now) : []),
+  ];
+}
 
 /** Flat FlashList items: section headers and rows, empty sections left out. */
 export function toListItems(sections: ConversationSections, now: number = Date.now()): ChatListItem[] {

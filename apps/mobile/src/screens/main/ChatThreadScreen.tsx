@@ -252,6 +252,8 @@ export const ChatThreadScreen: React.FC = () => {
             starters={starters}
             onTyping={thread.notifyTyping}
             onSend={handleSend}
+            conversationId={conversationId}
+            onSendVoice={thread.sendVoiceMessage}
           />
         </View>
       )}

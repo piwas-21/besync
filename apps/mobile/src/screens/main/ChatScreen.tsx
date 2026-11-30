@@ -19,14 +19,16 @@ import { useYourTurn } from '../../hooks/useYourTurn';
 import { RootStackParamList } from '../../navigation/types';
 import { Button, EmptyState, Text, useTheme } from '../../design';
 import { CloseKindlySheet } from '../../features/chat/CloseKindlySheet';
+import { ChatSearchField } from '../../features/chat/ChatSearchField';
 import { ConversationRow } from '../../features/chat/ConversationRow';
 import { NewMatchesRow } from '../../features/chat/NewMatchesRow';
+import { OlderChatsToggle } from '../../features/chat/OlderChatsToggle';
 import { YourTurnHeader } from '../../features/chat/YourTurnHeader';
 import { rememberConversations } from '../../features/chat/conversationStore';
 import {
+  buildChatItems,
   markClosed,
-  sectionConversations,
-  toListItems,
+  normalizeSearch,
   type ChatListItem,
 } from '../../features/chat/sectionConversations';
 
@@ -52,6 +54,8 @@ export const ChatScreen: React.FC = () => {
   const [closing, setClosing] = useState<Conversation | null>(null);
   const [closeBusy, setCloseBusy] = useState(false);
   const [closeError, setCloseError] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
+  const [olderExpanded, setOlderExpanded] = useState(false);
 
   const applyList = useCallback((list: Conversation[]) => {
     rememberConversations(list);
@@ -134,12 +138,24 @@ export const ChatScreen: React.FC = () => {
     }
   };
 
-  const items = useMemo(() => toListItems(sectionConversations(conversations)), [conversations]);
+  const items = useMemo(
+    () => buildChatItems(conversations, { query, me, olderExpanded }),
+    [conversations, query, me, olderExpanded]
+  );
+  const searching = normalizeSearch(query) !== '';
 
   const renderItem = ({ item }: { item: ChatListItem }) => {
     switch (item.type) {
       case 'newMatches':
         return <NewMatchesRow conversations={item.conversations} me={me} onOpen={openThread} />;
+      case 'olderToggle':
+        return (
+          <OlderChatsToggle
+            count={item.count}
+            expanded={item.expanded}
+            onToggle={() => setOlderExpanded((open) => !open)}
+          />
+        );
       case 'yourTurnHeader':
         return <YourTurnHeader count={yourTurn.count} cap={yourTurn.cap} />;
       case 'header':
@@ -176,6 +192,7 @@ export const ChatScreen: React.FC = () => {
           {t('tabs.chat.label')}
         </Text>
       </View>
+      {conversations.length > 0 ? <ChatSearchField value={query} onChange={setQuery} /> : null}
       {isLoading ? (
         <View style={styles.center}>
           <ActivityIndicator size="large" color={colors.primary} accessibilityLabel={t('chat.list.loading')} />
@@ -195,11 +212,16 @@ export const ChatScreen: React.FC = () => {
           refreshing={isRefreshing}
           onRefresh={handleRefresh}
           ListEmptyComponent={
-            <EmptyState
-              title={t('chat.list.emptyTitle')}
-              body={t('chat.list.emptyBody')}
-            />
+            searching ? (
+              <EmptyState
+                title={t('chat.list.searchEmptyTitle')}
+                body={t('chat.list.searchEmptyBody', { query: query.trim() })}
+              />
+            ) : (
+              <EmptyState title={t('chat.list.emptyTitle')} body={t('chat.list.emptyBody')} />
+            )
           }
+          keyboardShouldPersistTaps="handled"
           contentContainerStyle={{ paddingBottom: space.xl }}
         />
       )}

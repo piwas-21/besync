@@ -8,6 +8,7 @@ import { StyleSheet, View } from 'react-native';
 import type { Message } from '../../api';
 import { Text, useTheme } from '../../design';
 import { t } from '../../i18n';
+import { VoiceMessage } from './VoiceMessage';
 
 interface MessageBubbleProps {
   message: Message;
@@ -53,9 +54,13 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({ message, isMine })
           isMine ? { borderBottomRightRadius: space.xxs } : { borderBottomLeftRadius: space.xxs },
         ]}
       >
-        <Text variant="body" color={isMine ? 'onPrimary' : 'text'}>
-          {message.content}
-        </Text>
+        {message.isVoiceNote ? (
+          <VoiceMessage message={message} isMine={isMine} />
+        ) : (
+          <Text variant="body" color={isMine ? 'onPrimary' : 'text'}>
+            {message.content}
+          </Text>
+        )}
         <Text
           variant="caption"
           color={isMine ? 'onPrimary' : 'textMuted'}

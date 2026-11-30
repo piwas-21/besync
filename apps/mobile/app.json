@@ -52,7 +52,13 @@
       "expo-localization",
       "expo-web-browser",
       "expo-apple-authentication",
-      "expo-font"
+      "expo-font",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "BeSync needs microphone access so you can send voice messages in chat."
+        }
+      ]
     ]
   }
 }

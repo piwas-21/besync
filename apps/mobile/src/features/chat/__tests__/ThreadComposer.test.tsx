@@ -11,10 +11,20 @@ jest.mock('expo-haptics', () => ({
 const setup = (extra: Partial<React.ComponentProps<typeof ThreadComposer>> = {}) => {
   const onSend = jest.fn(async () => true);
   const onTyping = jest.fn();
+  const onSendVoice = jest.fn(async () => true);
   render(
-    <ThreadComposer online error={null} starters={[]} onTyping={onTyping} onSend={onSend} {...extra} />
+    <ThreadComposer
+      conversationId="c1"
+      online
+      error={null}
+      starters={[]}
+      onTyping={onTyping}
+      onSend={onSend}
+      onSendVoice={onSendVoice}
+      {...extra}
+    />
   );
-  return { onSend, onTyping };
+  return { onSend, onTyping, onSendVoice };
 };
 
 const type = (text: string) => fireEvent.changeText(screen.getByLabelText('Message'), text);

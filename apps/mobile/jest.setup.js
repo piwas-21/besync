@@ -10,3 +10,35 @@ jest.mock('@expo/vector-icons', () => {
     Feather: ({ name: _name, size: _size, color: _color, ...a11y }) => <Text {...a11y}>icon</Text>,
   };
 });
+
+/**
+ * expo-audio talks to native recording and playback. One shared recorder and player stand-in per
+ * suite; tests reach them through `require('expo-audio').__mock` to set permissions and status.
+ */
+jest.mock('expo-audio', () => {
+  const recorder = {
+    uri: 'file:///cache/voice.m4a',
+    prepareToRecordAsync: jest.fn(async () => undefined),
+    record: jest.fn(),
+    stop: jest.fn(async () => undefined),
+  };
+  const player = {
+    play: jest.fn(),
+    pause: jest.fn(),
+    seekTo: jest.fn(async () => undefined),
+  };
+  const playerStatus = { playing: false, currentTime: 0, duration: 0, didJustFinish: false };
+  const audioModule = {
+    getRecordingPermissionsAsync: jest.fn(async () => ({ granted: true, canAskAgain: true })),
+    requestRecordingPermissionsAsync: jest.fn(async () => ({ granted: true, canAskAgain: true })),
+  };
+  return {
+    __mock: { recorder, player, playerStatus, audioModule },
+    AudioModule: audioModule,
+    RecordingPresets: { HIGH_QUALITY: {} },
+    setAudioModeAsync: jest.fn(async () => undefined),
+    useAudioRecorder: () => recorder,
+    useAudioPlayer: () => player,
+    useAudioPlayerStatus: () => playerStatus,
+  };
+});

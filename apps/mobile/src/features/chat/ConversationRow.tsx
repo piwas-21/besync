@@ -23,7 +23,8 @@ function previewOf(conversation: Conversation, me: string | undefined, otherName
   if (!last) return t('chat.row.noMessages');
   const system = systemMessageCopy(last, last.senderId === me, otherName);
   if (system) return system.title;
-  return last.senderId === me ? t('chat.row.you', { text: last.content }) : last.content;
+  const text = last.isVoiceNote ? t('chat.voice.label') : last.content;
+  return last.senderId === me ? t('chat.row.you', { text }) : text;
 }
 
 export function ConversationRow({ conversation, me, section, quiet, onOpen, onCloseKindly }: Props) {
