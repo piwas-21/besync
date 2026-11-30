@@ -24,6 +24,32 @@ export interface ProfilePromptData {
   prompt: { id: string; text: string; category: string };
 }
 
+/** Profile completeness (T-116), computed by the server for your own profile only. */
+export type CompletenessKey =
+  | 'photos'
+  | 'prompts'
+  | 'bio'
+  | 'familyPlans'
+  | 'interests'
+  | 'lookingFor'
+  | 'languages'
+  | 'height'
+  | 'job'
+  | 'education'
+  | 'lifestyle';
+
+export interface CompletenessItem {
+  key: CompletenessKey;
+  done: boolean;
+  weight: number;
+  keyField: boolean;
+}
+
+export interface CompletenessData {
+  score: number;
+  items: CompletenessItem[];
+}
+
 export interface Profile {
   id: string;
   userId: string;
@@ -58,6 +84,8 @@ export interface Profile {
   religionVisible?: boolean;
   politics?: string | null;
   politicsVisible?: boolean;
+  /** Absent on an older server. */
+  completeness?: CompletenessData;
 }
 
 export interface ProfilePhoto {
