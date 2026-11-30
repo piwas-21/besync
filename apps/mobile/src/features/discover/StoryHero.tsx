@@ -5,6 +5,7 @@ import { Badge, Icon, Text, useTheme } from '../../design';
 import { t } from '../../i18n';
 import { IntentionBadge } from '../../components/IntentionBadge';
 import { StoryPhoto } from './StoryPhoto';
+import type { SharedChip } from './whyYouTwo';
 import type { StoryProfile } from './storyModel';
 
 interface Props {
@@ -12,6 +13,8 @@ interface Props {
   height: number;
   /** Heart on the first photo; only passed when liking is possible and the photo has an id. */
   onLikePhoto?: () => void;
+  /** The strongest thing you share (T-117); nothing is drawn without one. */
+  sharedChip?: SharedChip | null;
 }
 
 const SCRIM_HEIGHT_RATIO = 0.55;
@@ -40,8 +43,8 @@ function Scrim() {
 }
 
 /** First photo edge to edge, with name, age and badges on the scrim. */
-export function StoryHero({ profile, height, onLikePhoto }: Props) {
-  const { colors, space } = useTheme();
+export function StoryHero({ profile, height, onLikePhoto, sharedChip }: Props) {
+  const { colors, space, radius } = useTheme();
   const first = profile.photos[0];
   const verified = profile.badges.includes('verified');
   const label = t('discover.story.photoLabel', { name: profile.displayName, position: 1 });
@@ -57,6 +60,37 @@ export function StoryHero({ profile, height, onLikePhoto }: Props) {
           bottom: space.lg,
         }}
       >
+        {sharedChip ? (
+          <View
+            testID="shared-chip"
+            accessible
+            accessibilityLabel={sharedChip.accessibilityLabel}
+            style={{
+              alignSelf: 'flex-start',
+              flexDirection: 'row',
+              alignItems: 'center',
+              backgroundColor: colors.trustSoft,
+              borderRadius: radius.full,
+              paddingHorizontal: space.sm,
+              paddingVertical: space.xxs,
+              marginBottom: space.xs,
+            }}
+          >
+            {sharedChip.emoji ? (
+              <Text
+                variant="callout"
+                accessible={false}
+                importantForAccessibility="no"
+                style={{ marginRight: space.xxs }}
+              >
+                {sharedChip.emoji}
+              </Text>
+            ) : null}
+            <Text variant="callout" color="onTrustSoft">
+              {sharedChip.label}
+            </Text>
+          </View>
+        ) : null}
         <Text variant="display" color="onMedia" accessibilityRole="header">
           {profile.displayName}, {profile.age}
         </Text>
