@@ -8,7 +8,9 @@
 
 import React from 'react';
 import { ActivityIndicator, ScrollView, View } from 'react-native';
-import { screenGutter, useTheme } from '../../design';
+import { useNavigation } from '@react-navigation/native';
+import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { Button, screenGutter, useTheme } from '../../design';
 import { useAuth } from '../../contexts/AuthContext';
 import { HelpAction } from '../../features/profile/HelpAction';
 import { NoProfileView } from '../../features/profile/NoProfileView';
@@ -18,10 +20,12 @@ import { SignOutAction } from '../../features/profile/SignOutAction';
 import { VerificationBadges } from '../../features/profile/VerificationBadges';
 import { useMyProfile } from '../../features/profile/useMyProfile';
 import { t } from '../../i18n';
+import type { RootStackParamList } from '../../navigation/types';
 
 export const ProfileScreen: React.FC = () => {
   const { user } = useAuth();
   const { colors, space } = useTheme();
+  const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { state, reload } = useMyProfile();
 
   if (state.status === 'loading') {
@@ -41,6 +45,16 @@ export const ProfileScreen: React.FC = () => {
       {state.status === 'ready' ? (
         <>
           <ProfileHeader profile={state.profile} />
+          {state.profile.completeness && state.profile.completeness.score < 100 ? (
+            <View style={{ marginBottom: space.lg }}>
+              <Button
+                label={t('completeness.cta')}
+                accessibilityHint={t('completeness.cta.hint')}
+                variant="secondary"
+                onPress={() => navigation.navigate('ProfileCompleteness')}
+              />
+            </View>
+          ) : null}
           <View style={{ marginBottom: space.lg }}>
             <VerificationBadges user={user} />
           </View>

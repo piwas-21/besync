@@ -36,6 +36,8 @@ interface Props {
   onLikeTarget?: (target: LikeTarget) => void;
   /** Turns on the sticky action bar. */
   actions?: StoryActions;
+  /** An optional card after the details, before the facts (the profile completeness nudge). */
+  nudge?: React.ReactNode;
 }
 
 const HERO_HEIGHT_RATIO = 0.68;
@@ -58,6 +60,7 @@ export function ProfileStory({
   onOverflow,
   onLikeTarget,
   actions,
+  nudge,
 }: Props) {
   const { colors, radius, space } = useTheme();
   const { height } = useWindowDimensions();
@@ -161,6 +164,7 @@ export function ProfileStory({
           <InterestsSection interests={view.interests} />
           <WordsSection title={t('detailsView.lookingFor')} words={view.lookingFor} />
           <WordsSection title={t('detailsView.languages')} words={view.languages} />
+          {nudge}
           <FactsChips facts={facts} />
         </View>
       </ScrollView>

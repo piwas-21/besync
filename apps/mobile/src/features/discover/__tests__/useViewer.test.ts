@@ -1,0 +1,55 @@
+import { act, renderHook, waitFor } from '@testing-library/react-native';
+import { useViewer } from '../useViewerContext';
+
+const mockGetMyProfile = jest.fn();
+const focusListeners: Array<() => void> = [];
+const mockUnsubscribe = jest.fn();
+
+jest.mock('../../../api/profile', () => ({
+  profileApi: { getMyProfile: (...args: unknown[]) => mockGetMyProfile(...args) },
+}));
+jest.mock('../../../contexts/AuthContext', () => ({ useAuth: () => ({ user: null }) }));
+jest.mock('@react-navigation/native', () => {
+  const navigation = {
+    addListener: (event: string, cb: () => void) => {
+      if (event === 'focus') focusListeners.push(cb);
+      return mockUnsubscribe;
+    },
+  };
+  return { useNavigation: () => navigation };
+});
+
+const withScore = (score: number) => ({
+  datingMode: 'SERIOUS',
+  prompts: [],
+  completeness: { score, items: [] },
+});
+
+describe('useViewer', () => {
+  beforeEach(() => {
+    focusListeners.length = 0;
+    mockGetMyProfile.mockReset();
+    mockUnsubscribe.mockReset();
+  });
+
+  it('should_refetch_the_own_profile_when_the_screen_regains_focus', async () => {
+    mockGetMyProfile.mockResolvedValueOnce(withScore(40)).mockResolvedValueOnce(withScore(50));
+    const { result } = renderHook(() => useViewer());
+    await waitFor(() => expect(result.current.completeness?.score).toBe(40));
+
+    await act(async () => {
+      focusListeners.forEach((listener) => listener());
+    });
+
+    await waitFor(() => expect(result.current.completeness?.score).toBe(50));
+    expect(mockGetMyProfile).toHaveBeenCalledTimes(2);
+  });
+
+  it('should_unsubscribe_from_focus_on_unmount', async () => {
+    mockGetMyProfile.mockResolvedValue(withScore(40));
+    const { unmount } = renderHook(() => useViewer());
+    await waitFor(() => expect(mockGetMyProfile).toHaveBeenCalled());
+    unmount();
+    expect(mockUnsubscribe).toHaveBeenCalled();
+  });
+});

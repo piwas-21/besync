@@ -18,6 +18,7 @@ import {
   type PublicProfile,
 } from '../dto/public-profile.dto';
 import { publicDistanceKm } from '../../../common/geo/distance';
+import { computeProfileCompleteness } from './profile-completeness';
 
 /** Scalar detail columns: the DTO value (incl. null = clear) is written as is. */
 const DETAIL_SCALAR_FIELDS = [
@@ -286,11 +287,15 @@ export class ProfileService {
   /**
    * The owner's own view of their profile (age instead of date of birth).
    * Only ever returned to the profile's owner; other users get {@link findPublicById}.
+   *
+   * Adds `completeness` (T-116), derived from the loaded `photos` and `prompts`.
+   * findByUserId and update load both; create loads neither, which is correct
+   * because a freshly created profile has no photos or prompts.
    */
   private toOwnerProfile(profile: any) {
     const { dateOfBirth, ...rest } = profile;
     const age = calculateAge(dateOfBirth);
-    return { ...rest, age };
+    return { ...rest, age, completeness: computeProfileCompleteness(profile) };
   }
 
   // ============================================================

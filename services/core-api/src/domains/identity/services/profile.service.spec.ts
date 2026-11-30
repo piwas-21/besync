@@ -9,6 +9,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { ConflictException, NotFoundException } from '@nestjs/common';
 import { ProfileService } from './profile.service';
+import type { CompletenessItem } from './profile-completeness';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 import { StorageService } from '../../../common/storage/storage.service';
 
@@ -214,6 +215,20 @@ describe('ProfileService', () => {
       });
     });
 
+    it('should_include_completeness_for_the_owner', async () => {
+      jest.spyOn(prisma.profile, 'findUnique').mockResolvedValue({
+        ...mockProfile,
+        photos: [{}, {}, {}],
+        prompts: [{ answer: 'a' }, { answer: '', voiceUrl: 'https://v/1.m4a' }],
+        bio: 'Hi',
+      });
+
+      const result = await service.findByUserId('user-123');
+
+      expect(result.completeness.items).toHaveLength(11);
+      expect(result.completeness.score).toBe(45);
+    });
+
     it('should_return_age_instead_of_dateOfBirth', async () => {
       // Arrange
       jest.spyOn(prisma.profile, 'findUnique').mockResolvedValue(mockProfile);
@@ -245,6 +260,19 @@ describe('ProfileService', () => {
 
       // Assert
       expect(result.bio).toBe('Updated bio');
+    });
+
+    it('should_include_completeness_in_the_update_response', async () => {
+      jest.spyOn(prisma.profile, 'findUnique').mockResolvedValue(mockProfile);
+      jest
+        .spyOn(prisma.profile, 'update')
+        .mockResolvedValue({ ...mockProfile, kidsWants: 'WANTS' });
+
+      const result = await service.update('user-123', { bio: 'x' });
+
+      expect(result.completeness.score).toBe(20);
+      const items: CompletenessItem[] = result.completeness.items;
+      expect(items.find((i) => i.key === 'familyPlans')?.done).toBe(true);
     });
 
     it('should_throw_not_found_when_profile_missing', async () => {

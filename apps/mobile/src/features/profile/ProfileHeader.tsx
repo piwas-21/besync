@@ -5,6 +5,7 @@ import { Card, Text, useTheme } from '../../design';
 import { IntentionBadge } from '../../components/IntentionBadge';
 import { VoicePromptBubble } from '../../components/VoicePromptBubble';
 import { t, tp } from '../../i18n';
+import { CompletenessRing } from '../completeness/CompletenessRing';
 
 const AVATAR_SIZE = 96;
 
@@ -16,20 +17,23 @@ export function ProfileHeader({ profile }: { profile: Profile }) {
   return (
     <View>
       <View style={{ alignItems: 'center', marginVertical: space.xl }}>
-        <View
-          style={{
-            width: AVATAR_SIZE,
-            height: AVATAR_SIZE,
-            borderRadius: radius.full,
-            backgroundColor: colors.primarySoft,
-            alignItems: 'center',
-            justifyContent: 'center',
-            marginBottom: space.md,
-          }}
-        >
-          <Text variant="display" color="onPrimarySoft" importantForAccessibility="no">
-            {profile.displayName?.[0]?.toUpperCase() ?? 'U'}
-          </Text>
+        <View style={{ marginBottom: space.md }}>
+          <CompletenessRing size={AVATAR_SIZE} completeness={profile.completeness}>
+            <View
+              style={{
+                width: AVATAR_SIZE,
+                height: AVATAR_SIZE,
+                borderRadius: radius.full,
+                backgroundColor: colors.primarySoft,
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <Text variant="display" color="onPrimarySoft" importantForAccessibility="no">
+                {profile.displayName?.[0]?.toUpperCase() ?? 'U'}
+              </Text>
+            </View>
+          </CompletenessRing>
         </View>
         <Text variant="title1" accessibilityRole="header">
           {profile.displayName}

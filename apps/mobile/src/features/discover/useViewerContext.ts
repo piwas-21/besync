@@ -1,41 +1,67 @@
 /**
- * useViewerContext
+ * useViewerContext / useViewer
  * The few public facts about the signed-in person that "Why you two" compares with another
- * profile. Best effort: without them the card simply stays hidden.
+ * profile, and their profile completeness (T-116) from the same fetch. Best effort: without
+ * them the card and the nudge simply stay hidden.
  */
 
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigation } from '@react-navigation/native';
 import { useAuth } from '../../contexts/AuthContext';
-import { profileApi, type Profile } from '../../api/profile';
+import { profileApi, type CompletenessData, type Profile } from '../../api/profile';
 import type { WhyMe } from './whyYouTwo';
 
+export interface Viewer {
+  context: WhyMe | null;
+  completeness: CompletenessData | null;
+}
+
 export function useViewerContext(): WhyMe | null {
+  return useViewer().context;
+}
+
+export function useViewer(): Viewer {
   const { user } = useAuth();
   const [mine, setMine] = useState<Profile | null>(null);
 
-  useEffect(() => {
-    let active = true;
+  const navigation = useNavigation();
+  const requestRef = useRef(0);
+
+  const load = useCallback(() => {
+    requestRef.current += 1;
+    const request = requestRef.current;
     profileApi
       .getMyProfile()
       .then((profile) => {
-        if (active) setMine(profile);
+        if (request === requestRef.current) setMine(profile);
       })
       .catch(() => undefined);
-    return () => {
-      active = false;
-    };
   }, []);
+
+  // Load on mount and again whenever the screen regains focus: a field filled in on an edit
+  // screen must drop out of the nudge (and the "Why you two" inputs) without a restart.
+  useEffect(() => {
+    load();
+    const unsubscribe = navigation?.addListener?.('focus', load);
+    return () => {
+      // Unmounting retires a request still in flight.
+      requestRef.current += 1;
+      if (typeof unsubscribe === 'function') unsubscribe();
+    };
+  }, [load, navigation]);
 
   const verified = !!(user?.photoVerified || user?.soulIdVerified);
   return useMemo(
-    () =>
-      mine
+    () => ({
+      context: mine
         ? {
             datingMode: mine.datingMode ?? null,
             verified,
             promptQuestionIds: (mine.prompts ?? []).map((p) => p.prompt.id),
           }
         : null,
+      completeness: mine?.completeness ?? null,
+    }),
     [mine, verified],
   );
 }
