@@ -113,7 +113,7 @@ describe('VerificationScreen', () => {
     const [title, body, buttons] = alert.mock.calls[0];
     expect(title).toBe('Camera permission needed');
     expect(body).toContain('camera access');
-    expect(buttons?.map((b) => b.text)).toEqual(['Cancel', 'Open Settings']);
+    expect(buttons?.map((b) => b.text)).toEqual(['Cancel', 'Open settings']);
     buttons?.[1].onPress?.();
     expect(openSettings).toHaveBeenCalled();
     expect(mockLaunchCamera).not.toHaveBeenCalled();

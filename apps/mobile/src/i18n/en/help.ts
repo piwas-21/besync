@@ -38,9 +38,9 @@ export const help = {
 
   'help.privacy.title': 'Privacy and your data',
   'help.privacy.body': 'You can export your personal data and delete your account in Settings.',
-  'help.privacy.policy': 'Privacy Policy',
-  'help.privacy.terms': 'Terms of Service',
-  'help.privacy.settings': 'Open Settings',
+  'help.privacy.policy': 'Privacy policy',
+  'help.privacy.terms': 'Terms of service',
+  'help.privacy.settings': 'Open settings',
 
   'help.contact.title': 'Contact support',
   'help.contact.body': 'Questions or something went wrong? Write to us.',

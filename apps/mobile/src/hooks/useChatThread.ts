@@ -33,6 +33,8 @@ const TYPING_EXPIRE_MS = 5000;
 const REFUSAL_CODE = 'CONVERSATION_UNAVAILABLE';
 // A send into a conversation that was closed kindly: not an error, the thread turns read-only.
 const CLOSED_CODE = 'CONVERSATION_CLOSED';
+/** Reason passed to block() when the server gives none. ChatThreadScreen maps it to a localized line, so it stays English. */
+const UNAVAILABLE_REASON = 'This conversation is not available.';
 
 /** What `send_message` carries besides the conversation id (a voice message has no text). */
 interface SendFields {
@@ -297,8 +299,8 @@ export function useChatThread(
         stale = true;
         return;
       }
-      if (isRefusal(err)) block(errorMessage(err, 'This conversation is not available.'));
-      else setError(errorMessage(err, 'Failed to load messages'));
+      if (isRefusal(err)) block(errorMessage(err, UNAVAILABLE_REASON));
+      else setError(errorMessage(err, t('errors.chat.loadMessages')));
     } finally {
       if (historyInFlightRef.current === token) historyInFlightRef.current = null;
       if (!stale) setIsLoading(false);
@@ -373,17 +375,17 @@ export function useChatThread(
         if (cancelled || boundSocketRef.current !== sock) return;
         if (!canWatch()) return; // backgrounded / covered meanwhile: no retry loop
         if (isRefusal(err)) {
-          block(errorMessage(err, 'This conversation is not available.'));
+          block(errorMessage(err, UNAVAILABLE_REASON));
         } else {
           // Timeout / transport / transient server error: not a refusal, so stay retryable.
           setStatus('offline');
           joinAttempts += 1;
           if (joinAttempts <= MAX_JOIN_RETRIES) {
-            setError(errorMessage(err, "Couldn't join the conversation. Retrying..."));
+            setError(errorMessage(err, t('errors.chat.joinRetrying')));
             joinRetryRef.current = setTimeout(() => join(sock), JOIN_RETRY_MS * joinAttempts);
           } else {
             // Give up until the next reconnect or app foreground, which call join() again.
-            setError("Couldn't join the conversation. Check your connection.");
+            setError(t('errors.chat.joinFailed'));
           }
         }
         return;
@@ -605,7 +607,7 @@ export function useChatThread(
       if (blockedRef.current || closedRef.current) return false;
       if (!sock?.connected || !joinedRef.current) {
         // No REST send endpoint exists, so sending requires the socket.
-        setError("You're offline. Reconnecting...");
+        setError(t('errors.chat.offline'));
         return false;
       }
       try {

@@ -85,6 +85,16 @@ export const discover: Translations<typeof en> = {
   'discover.today.openChats': 'Open je chats',
   'discover.today.managePremium': 'Premium beheren',
   'discover.today.seePremium': 'Bekijk Premium',
+  'discover.yourTurn.title': 'Er wachten mensen op je', // NL: owner check
+  'discover.yourTurn.count': {
+    one: '{count} van de {cap} chats wacht op je antwoord', // NL: owner check
+    other: '{count} van de {cap} chats wachten op je antwoord', // NL: owner check
+  },
+  'discover.yourTurn.body': 'Om gesprekken vriendelijk en echt te houden, kunnen er maar een paar tegelijk op jou wachten. Beantwoord er een, of sluit er een op een vriendelijke manier af, en dan kun je weer iemand nieuws benaderen.', // NL: owner check
+  'discover.yourTurn.goToChats': 'Naar chats', // NL: owner check
+  'discover.yourTurn.notNow': 'Niet nu', // NL: owner check
+  'discover.story.reply': 'Reageren', // NL: owner check
+  'discover.story.replyA11y': 'Reageren op: {prompt}', // NL: owner check
   'discover.filters.title': 'Filters',
   'discover.filters.button.label': 'Filters', // NL: owner check
   'discover.filters.button.labelActive': 'Filters · {count}', // NL: owner check

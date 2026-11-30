@@ -117,7 +117,7 @@ describe('safety overflow', () => {
     await renderDeck();
     fireEvent.press(screen.getByRole('button', { name: 'Report or block' }));
     fireEvent.press(screen.getByRole('button', { name: 'Report Person 1' }));
-    expect(await screen.findByText('Fake Profile')).toBeTruthy();
+    expect(await screen.findByText('Fake profile')).toBeTruthy();
   });
 
   it('blocks after confirmation, emits the safety event and moves on', async () => {

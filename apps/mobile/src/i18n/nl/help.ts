@@ -43,7 +43,7 @@ export const help: Translations<typeof en> = {
   'help.privacy.body': 'Je kunt je persoonsgegevens exporteren en je account verwijderen in Instellingen.',
   'help.privacy.policy': 'Privacybeleid',
   'help.privacy.terms': 'Gebruiksvoorwaarden',
-  'help.privacy.settings': 'Open Instellingen',
+  'help.privacy.settings': 'Open instellingen',
 
   'help.contact.title': 'Contact met support',
   'help.contact.body': 'Vragen of is er iets misgegaan? Schrijf ons.',
