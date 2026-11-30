@@ -36,6 +36,15 @@ interface Options {
   onSend: (voice: VoiceSend) => Promise<boolean>;
 }
 
+/** Back to the normal playback mode; a failure here must never lose a recording or throw. */
+async function releaseRecordingMode(): Promise<void> {
+  try {
+    await setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true });
+  } catch {
+    // The next recording or playback sets the mode again.
+  }
+}
+
 export function useVoiceRecorder({ conversationId, onSend }: Options) {
   const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
   const [phase, setPhase] = useState<VoicePhase>('idle');
@@ -62,13 +71,16 @@ export function useVoiceRecorder({ conversationId, onSend }: Options) {
   /** Stops the recorder and returns the file, or null when there is none. */
   const halt = useCallback(async (): Promise<string | null> => {
     clearTimer();
+    let uri: string | null = null;
     try {
       await recorder.stop();
-      await setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true });
+      uri = recorder.uri ?? null;
     } catch {
-      return null;
+      uri = null;
     }
-    return recorder.uri ?? null;
+    // Separate from the stop: a mode failure must not discard a good recording.
+    await releaseRecordingMode();
+    return uri;
   }, [recorder, clearTimer]);
 
   const fail = useCallback(
@@ -86,7 +98,7 @@ export function useVoiceRecorder({ conversationId, onSend }: Options) {
     const uri = await halt();
     const outcome = voiceOutcome(elapsed);
     if (outcome.kind === 'tooShort') {
-      setNotice(t('chat.voice.tooShort'));
+      if (mounted.current) setNotice(t('chat.voice.tooShort'));
       go('idle');
       return;
     }
@@ -102,27 +114,37 @@ export function useVoiceRecorder({ conversationId, onSend }: Options) {
     go('idle');
   }, [conversationId, fail, go, halt]);
 
+  /** Runs in phase 'starting'; ends in 'recording' or back in 'idle'. */
   const beginRecording = useCallback(async () => {
     try {
       await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
       await recorder.prepareToRecordAsync();
+      if (!mounted.current) {
+        // Left the screen while the recorder was getting ready: do not start the microphone.
+        await releaseRecordingMode();
+        return;
+      }
       recorder.record();
     } catch {
+      await releaseRecordingMode();
       fail('record');
       return;
     }
     startedAt.current = Date.now();
     setElapsedMs(0);
     go('recording');
+    clearTimer();
     timer.current = setInterval(() => {
       const elapsed = Date.now() - startedAt.current;
       setElapsedMs(elapsed);
       if (shouldAutoStop(elapsed)) void finish();
     }, TICK_MS);
-  }, [recorder, fail, go, finish]);
+  }, [recorder, fail, go, finish, clearTimer]);
 
   const start = useCallback(async () => {
     if (phaseRef.current !== 'idle') return;
+    // Claimed before the first await, so a second tap is ignored.
+    go('starting');
     setNotice(null);
     try {
       const step = permissionStep(await AudioModule.getRecordingPermissionsAsync());
@@ -134,6 +156,8 @@ export function useVoiceRecorder({ conversationId, onSend }: Options) {
   }, [beginRecording, fail, go]);
 
   const allow = useCallback(async () => {
+    if (phaseRef.current !== 'prePermission') return;
+    go('starting');
     try {
       const step = permissionAnswerStep(await AudioModule.requestRecordingPermissionsAsync());
       if (step === 'record') await beginRecording();
@@ -162,7 +186,13 @@ export function useVoiceRecorder({ conversationId, onSend }: Options) {
     return () => {
       mounted.current = false;
       clearTimer();
-      if (phaseRef.current === 'recording') void recorder.stop().catch(() => undefined);
+      // The microphone must not stay live: stop whenever the recorder really is recording.
+      if (phaseRef.current === 'recording' || recorder.isRecording) {
+        void recorder
+          .stop()
+          .catch(() => undefined)
+          .then(releaseRecordingMode);
+      }
     };
   }, [recorder, clearTimer]);
 

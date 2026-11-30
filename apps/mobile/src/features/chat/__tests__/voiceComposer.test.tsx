@@ -13,11 +13,13 @@ jest.mock('../uploadVoice', () => ({ uploadVoiceNote: jest.fn() }));
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
 const { recorder, audioModule } = require('expo-audio').__mock;
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const { setAudioModeAsync } = require('expo-audio') as { setAudioModeAsync: jest.Mock };
 const upload = uploadVoiceNote as jest.Mock;
 
 const setup = (extra: Partial<React.ComponentProps<typeof ThreadComposer>> = {}) => {
   const onSendVoice = jest.fn(async () => true);
-  render(
+  const view = render(
     <ThreadComposer
       conversationId="c1"
       online
@@ -29,8 +31,9 @@ const setup = (extra: Partial<React.ComponentProps<typeof ThreadComposer>> = {})
       {...extra}
     />
   );
-  return { onSendVoice };
+  return { onSendVoice, view };
 };
+const mic = () => screen.getByRole('button', { name: 'Record a voice message' });
 
 const press = async (name: string) => {
   await act(async () => {
@@ -140,6 +143,82 @@ describe('voice composer', () => {
     setup();
     await press('Record a voice message');
     expect(screen.getByText("Couldn't record. Try again.")).toBeTruthy();
+  });
+
+  it('ignores a second tap while the first start is still waiting (one recorder, one timer)', async () => {
+    setup();
+    const button = mic();
+    await act(async () => {
+      fireEvent.press(button);
+      fireEvent.press(button);
+    });
+    expect(recorder.prepareToRecordAsync).toHaveBeenCalledTimes(1);
+    expect(recorder.record).toHaveBeenCalledTimes(1);
+  });
+
+  it('disables the mic while the recorder is starting', async () => {
+    let release: (p: { granted: boolean; canAskAgain: boolean }) => void = () => undefined;
+    audioModule.getRecordingPermissionsAsync.mockReturnValue(new Promise((r) => (release = r)));
+    setup();
+    await act(async () => {
+      fireEvent.press(mic());
+    });
+    expect(mic().props.accessibilityState.disabled).toBe(true);
+    await act(async () => release({ granted: true, canAskAgain: true }));
+    expect(screen.getByRole('button', { name: 'Stop and send' })).toBeTruthy();
+  });
+
+  it('stops and sends by itself at 60 seconds', async () => {
+    jest.useFakeTimers({ doNotFake: ['Date'] });
+    const { onSendVoice } = setup();
+    await press('Record a voice message');
+    now += 60_000;
+    await act(async () => {
+      jest.advanceTimersByTime(400);
+    });
+    expect(upload).toHaveBeenCalledWith('c1', 'file:///cache/voice.m4a', 60);
+    expect(onSendVoice).toHaveBeenCalled();
+    jest.useRealTimers();
+  });
+
+  it('stops the microphone and resets the audio mode when the screen goes away mid-recording', async () => {
+    const { view } = setup();
+    await press('Record a voice message');
+    recorder.stop.mockClear();
+    setAudioModeAsync.mockClear();
+    view.unmount();
+    expect(recorder.stop).toHaveBeenCalled();
+    await act(async () => {});
+    expect(setAudioModeAsync).toHaveBeenCalledWith(expect.objectContaining({ allowsRecording: false }));
+  });
+
+  it('does not start the microphone when the screen went away while it was getting ready', async () => {
+    let ready: () => void = () => undefined;
+    recorder.prepareToRecordAsync.mockReturnValueOnce(new Promise<void>((r) => (ready = r)));
+    const { view } = setup();
+    await act(async () => {
+      fireEvent.press(mic());
+    });
+    view.unmount();
+    await act(async () => ready());
+    expect(recorder.record).not.toHaveBeenCalled();
+  });
+
+  it('resets the audio mode when the recorder fails to prepare', async () => {
+    recorder.prepareToRecordAsync.mockRejectedValueOnce(new Error('busy'));
+    setup();
+    setAudioModeAsync.mockClear();
+    await press('Record a voice message');
+    expect(setAudioModeAsync).toHaveBeenLastCalledWith(expect.objectContaining({ allowsRecording: false }));
+  });
+
+  it('still sends a good recording when resetting the audio mode fails', async () => {
+    const { onSendVoice } = setup();
+    await press('Record a voice message');
+    setAudioModeAsync.mockRejectedValueOnce(new Error('mode'));
+    now += 3000;
+    await press('Stop and send');
+    expect(onSendVoice).toHaveBeenCalledWith({ voiceKey: 'voice/u/chat/k.m4a', durationSec: 3 });
   });
 
   it('the mic is disabled while offline', () => {

@@ -42,6 +42,17 @@ describe('ReadReceiptsRow', () => {
     expect(screen.getByText("When off, you don't send or see read receipts.")).toBeTruthy();
   });
 
+  it('shows a retry line when the setting cannot be loaded, and loads on tap', async () => {
+    get.mockRejectedValueOnce(new Error('500')).mockResolvedValueOnce({ readReceipts: true });
+    await mount();
+    expect(screen.getByText("Couldn't load this setting. Tap to try again.")).toBeTruthy();
+    await act(async () => {
+      fireEvent.press(screen.getByRole('button', { name: 'Read receipts' }));
+    });
+    expect(get).toHaveBeenCalledTimes(2);
+    expect(row().props.accessibilityState.checked).toBe(true);
+  });
+
   it('saves a change with PATCH /chat/settings', async () => {
     get.mockResolvedValue({ readReceipts: true });
     update.mockResolvedValue({ readReceipts: false });

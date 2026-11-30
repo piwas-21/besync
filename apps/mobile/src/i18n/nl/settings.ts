@@ -45,6 +45,7 @@ export const settings: Translations<typeof en> = {
   'settings.readReceipts.label': 'Leesbevestigingen',
   'settings.readReceipts.sub': 'Als dit uit staat, stuur en zie je geen leesbevestigingen.',
   'settings.readReceipts.failed': 'Je keuze kon niet worden opgeslagen. Probeer het opnieuw.',
+  'settings.readReceipts.loadFailed': 'Deze instelling kon niet worden geladen. Tik om het opnieuw te proberen.',
   'settings.footer.version': 'Versie 1.0.0 (R2)',
   'settings.footer.tagline': 'Echte connecties, geen dopaminekicks.',
   'settings.blocked.fallbackName': 'Geblokkeerde gebruiker',

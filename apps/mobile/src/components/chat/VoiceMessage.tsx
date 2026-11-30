@@ -2,9 +2,10 @@
 /**
  * VoiceMessage - the body of a voice bubble: play/pause, a progress bar and the duration.
  * Without a playable url (not signed, expired) only the "Voice message" label shows.
+ * The native player is only created on the first play tap, so a long thread holds none.
  */
 
-import React, { useEffect } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from 'expo-audio';
 import type { Message } from '../../api';
@@ -13,12 +14,16 @@ import type { ColorRole } from '../../design/tokens/colors';
 import { minTouchTarget } from '../../design/tokens/layout';
 import { t } from '../../i18n';
 import { formatClock } from '../../features/chat/voiceRecorderState';
+import { claimActivePlayer, releaseActivePlayer } from './activeVoicePlayer';
 
 interface Props {
   message: Pick<Message, 'voiceUrl' | 'voiceDurationSec'>;
   /** The bubble is the user's own (light-on-primary colours). */
   isMine: boolean;
 }
+
+/** A presigned url that never loads (expired after about 1 h, or offline) is reported after this. */
+export const LOAD_TIMEOUT_MS = 10_000;
 
 /** Share of the clip played, 0..1, safe for a missing or zero duration. */
 export function playbackFraction(currentSec: number, totalSec: number): number {
@@ -27,6 +32,7 @@ export function playbackFraction(currentSec: number, totalSec: number): number {
 }
 
 export function VoiceMessage({ message, isMine }: Props) {
+  const [started, setStarted] = useState(false);
   const ink: ColorRole = isMine ? 'onPrimary' : 'text';
   if (!message.voiceUrl) {
     return (
@@ -38,35 +44,26 @@ export function VoiceMessage({ message, isMine }: Props) {
       </View>
     );
   }
-  return <VoicePlayer url={message.voiceUrl} durationSec={message.voiceDurationSec} ink={ink} />;
+  const total = message.voiceDurationSec ?? 0;
+  if (!started) {
+    return <VoiceRow ink={ink} playing={false} fraction={0} total={total} shown={total} onToggle={() => setStarted(true)} />;
+  }
+  return <VoicePlayer url={message.voiceUrl} durationSec={total} ink={ink} />;
 }
 
-function VoicePlayer({ url, durationSec, ink }: { url: string; durationSec?: number; ink: ColorRole }) {
+interface RowProps {
+  ink: ColorRole;
+  playing: boolean;
+  fraction: number;
+  /** Whole clip, seconds (the accessibility label). */
+  total: number;
+  /** Seconds on the right: elapsed while playing, else the whole clip. */
+  shown: number;
+  onToggle: () => void;
+}
+
+function VoiceRow({ ink, playing, fraction, total, shown, onToggle }: RowProps) {
   const { colors, space, radius } = useTheme();
-  const player = useAudioPlayer(url);
-  const status = useAudioPlayerStatus(player);
-  const total = status.duration > 0 ? status.duration : (durationSec ?? 0);
-  const fraction = playbackFraction(status.currentTime, total);
-  const shown = status.playing ? status.currentTime : total;
-
-  // Played to the end: back to the start, ready to play again.
-  useEffect(() => {
-    if (status.didJustFinish) void player.seekTo(0);
-  }, [status.didJustFinish, player]);
-
-  const toggle = async () => {
-    if (status.playing) {
-      player.pause();
-      return;
-    }
-    try {
-      await setAudioModeAsync({ playsInSilentMode: true, allowsRecording: false });
-    } catch {
-      // Playing still works on the default audio mode.
-    }
-    player.play();
-  };
-
   return (
     <View
       style={styles.row}
@@ -75,11 +72,11 @@ function VoicePlayer({ url, durationSec, ink }: { url: string; durationSec?: num
     >
       <PressableScale
         accessibilityRole="button"
-        accessibilityLabel={status.playing ? t('chat.voice.pause') : t('chat.voice.play')}
-        onPress={() => void toggle()}
+        accessibilityLabel={playing ? t('chat.voice.pause') : t('chat.voice.play')}
+        onPress={onToggle}
         style={styles.play}
       >
-        <Icon name={status.playing ? 'pause' : 'play'} size={22} color={ink} />
+        <Icon name={playing ? 'pause' : 'play'} size={22} color={ink} />
       </PressableScale>
       <View style={[styles.track, { backgroundColor: colors.borderStrong, borderRadius: radius.full, marginHorizontal: space.xs }]}>
         <View style={[styles.fill, { width: `${fraction * 100}%`, backgroundColor: colors[ink], borderRadius: radius.full }]} />
@@ -88,6 +85,67 @@ function VoicePlayer({ url, durationSec, ink }: { url: string; durationSec?: num
         {formatClock(shown * 1000)}
       </Text>
     </View>
+  );
+}
+
+/** Mounted on the first play tap: creates the native player and starts it. */
+function VoicePlayer({ url, durationSec, ink }: { url: string; durationSec: number; ink: ColorRole }) {
+  const player = useAudioPlayer(url);
+  const status = useAudioPlayerStatus(player);
+  const [failed, setFailed] = useState(false);
+  const loaded = useRef(false);
+  loaded.current = status.isLoaded;
+  const handle = useMemo(() => ({ pause: () => player.pause() }), [player]);
+
+  const play = async () => {
+    claimActivePlayer(handle);
+    try {
+      await setAudioModeAsync({ playsInSilentMode: true, allowsRecording: false });
+    } catch {
+      // Playing still works on the default audio mode.
+    }
+    try {
+      player.play();
+    } catch {
+      setFailed(true);
+    }
+  };
+
+  useEffect(() => {
+    void play();
+    const timeout = setTimeout(() => {
+      if (!loaded.current) setFailed(true);
+    }, LOAD_TIMEOUT_MS);
+    return () => {
+      clearTimeout(timeout);
+      releaseActivePlayer(handle);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [handle]);
+
+  // Played to the end: back to the start, ready to play again.
+  useEffect(() => {
+    if (status.didJustFinish) void player.seekTo(0);
+  }, [status.didJustFinish, player]);
+
+  if (failed) {
+    return (
+      <Text variant="callout" color={ink} accessibilityRole="alert">
+        {t('chat.voice.playFailed')}
+      </Text>
+    );
+  }
+
+  const total = status.duration > 0 ? status.duration : durationSec;
+  return (
+    <VoiceRow
+      ink={ink}
+      playing={status.playing}
+      fraction={playbackFraction(status.currentTime, total)}
+      total={total}
+      shown={status.playing ? status.currentTime : total}
+      onToggle={() => (status.playing ? player.pause() : void play())}
+    />
   );
 }
 

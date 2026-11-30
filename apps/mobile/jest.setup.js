@@ -18,6 +18,7 @@ jest.mock('@expo/vector-icons', () => {
 jest.mock('expo-audio', () => {
   const recorder = {
     uri: 'file:///cache/voice.m4a',
+    isRecording: false,
     prepareToRecordAsync: jest.fn(async () => undefined),
     record: jest.fn(),
     stop: jest.fn(async () => undefined),
@@ -27,7 +28,7 @@ jest.mock('expo-audio', () => {
     pause: jest.fn(),
     seekTo: jest.fn(async () => undefined),
   };
-  const playerStatus = { playing: false, currentTime: 0, duration: 0, didJustFinish: false };
+  const playerStatus = { playing: false, currentTime: 0, duration: 0, didJustFinish: false, isLoaded: true };
   const audioModule = {
     getRecordingPermissionsAsync: jest.fn(async () => ({ granted: true, canAskAgain: true })),
     requestRecordingPermissionsAsync: jest.fn(async () => ({ granted: true, canAskAgain: true })),

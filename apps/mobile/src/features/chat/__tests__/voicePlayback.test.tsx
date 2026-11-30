@@ -1,7 +1,7 @@
 import React from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { MessageBubble } from '../../../components/chat/MessageBubble';
-import { playbackFraction } from '../../../components/chat/VoiceMessage';
+import { LOAD_TIMEOUT_MS, playbackFraction } from '../../../components/chat/VoiceMessage';
 import { ConversationRow } from '../ConversationRow';
 import { ME, THEM, conversation, message } from './fixtures';
 
@@ -16,8 +16,10 @@ const { player, playerStatus } = require('expo-audio').__mock;
 
 beforeEach(() => {
   jest.clearAllMocks();
-  Object.assign(playerStatus, { playing: false, currentTime: 0, duration: 0, didJustFinish: false });
+  Object.assign(playerStatus, { playing: false, currentTime: 0, duration: 0, didJustFinish: false, isLoaded: true });
+  player.play.mockImplementation(() => undefined);
 });
+afterEach(() => jest.useRealTimers());
 
 const voice = (extra = {}) =>
   message({ isVoiceNote: true, content: '', voiceUrl: 'https://s3/get', voiceDurationSec: 12, ...extra });
@@ -32,12 +34,62 @@ describe('voice bubble', () => {
     expect(player.play).toHaveBeenCalled();
   });
 
-  it('offers pause and the elapsed time while playing', () => {
+  it('offers pause and the elapsed time while playing', async () => {
     Object.assign(playerStatus, { playing: true, currentTime: 4.2, duration: 12 });
     render(<MessageBubble message={voice()} isMine />);
+    await act(async () => {
+      fireEvent.press(screen.getByRole('button', { name: 'Play voice message' }));
+    });
     expect(screen.getByText('0:04')).toBeTruthy();
     fireEvent.press(screen.getByRole('button', { name: 'Pause voice message' }));
     expect(player.pause).toHaveBeenCalled();
+  });
+
+  it('does not touch the player until the first tap', () => {
+    render(<MessageBubble message={voice()} isMine={false} />);
+    expect(player.play).not.toHaveBeenCalled();
+  });
+
+  it('pauses the voice message that was playing when another one starts', async () => {
+    render(
+      <>
+        <MessageBubble message={voice({ id: 'a' })} isMine={false} />
+        <MessageBubble message={voice({ id: 'b' })} isMine={false} />
+      </>
+    );
+    await act(async () => {
+      fireEvent.press(screen.getAllByRole('button', { name: 'Play voice message' })[0]);
+    });
+    expect(player.pause).not.toHaveBeenCalled();
+    await act(async () => {
+      fireEvent.press(screen.getAllByRole('button', { name: 'Play voice message' })[1]);
+    });
+    expect(player.pause).toHaveBeenCalled();
+  });
+
+  it('says it cannot play when the url never loads (expired)', async () => {
+    jest.useFakeTimers();
+    Object.assign(playerStatus, { isLoaded: false });
+    render(<MessageBubble message={voice()} isMine={false} />);
+    await act(async () => {
+      fireEvent.press(screen.getByRole('button', { name: 'Play voice message' }));
+    });
+    expect(screen.queryByText("Couldn't play this voice message.")).toBeNull();
+    await act(async () => {
+      jest.advanceTimersByTime(LOAD_TIMEOUT_MS + 1);
+    });
+    expect(screen.getByText("Couldn't play this voice message.")).toBeTruthy();
+  });
+
+  it('says it cannot play when the player throws', async () => {
+    player.play.mockImplementation(() => {
+      throw new Error('bad source');
+    });
+    render(<MessageBubble message={voice()} isMine={false} />);
+    await act(async () => {
+      fireEvent.press(screen.getByRole('button', { name: 'Play voice message' }));
+    });
+    expect(screen.getByText("Couldn't play this voice message.")).toBeTruthy();
   });
 
   it('shows just the "Voice message" label without a url, and does not crash', () => {

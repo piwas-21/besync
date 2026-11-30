@@ -30,6 +30,7 @@ export const chat = {
   'chat.voice.play': 'Play voice message',
   'chat.voice.pause': 'Pause voice message',
   'chat.voice.a11y': 'Voice message, {duration}',
+  'chat.voice.playFailed': "Couldn't play this voice message.",
   'chat.close.failed': 'Could not close this chat. Please try again.',
   'chat.thread.loading': 'Loading messages',
   'chat.thread.sayHi': 'Say hi to {name}',

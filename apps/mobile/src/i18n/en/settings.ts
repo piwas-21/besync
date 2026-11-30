@@ -41,6 +41,7 @@ export const settings = {
   'settings.readReceipts.label': 'Read receipts',
   'settings.readReceipts.sub': "When off, you don't send or see read receipts.",
   'settings.readReceipts.failed': 'Could not save your choice. Please try again.',
+  'settings.readReceipts.loadFailed': "Couldn't load this setting. Tap to try again.",
   'settings.footer.version': 'Version 1.0.0 (R2)',
   'settings.footer.tagline': 'Real connections, not dopamine hits.',
   'settings.blocked.fallbackName': 'Blocked user',

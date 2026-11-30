@@ -9,7 +9,7 @@ import { t } from '../../i18n';
 export const VOICE_MIN_SEC = 1;
 export const VOICE_MAX_SEC = 60;
 
-export type VoicePhase = 'idle' | 'prePermission' | 'denied' | 'recording' | 'sending';
+export type VoicePhase = 'idle' | 'starting' | 'prePermission' | 'denied' | 'recording' | 'sending';
 
 /** Where a voice message failed; each stage has its own line. */
 export type VoiceStage = 'record' | 'upload' | 'send';

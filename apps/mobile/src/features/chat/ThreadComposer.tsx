@@ -38,6 +38,7 @@ export function ThreadComposer({ conversationId, online, error, starters, onTypi
   const voice = useVoiceRecorder({ conversationId, onSend: onSendVoice });
   const canSend = !!draft.trim() && !sending && online;
   const showMic = draft.length === 0;
+  const micOff = !online || voice.phase === 'starting';
   const voiceActive = voice.phase === 'recording' || voice.phase === 'sending';
 
   const change = (text: string) => {
@@ -124,8 +125,8 @@ export function ThreadComposer({ conversationId, online, error, starters, onTypi
           <PressableScale
             accessibilityRole="button"
             accessibilityLabel={t('chat.voice.record')}
-            accessibilityState={{ disabled: !online }}
-            disabled={!online}
+            accessibilityState={{ disabled: micOff }}
+            disabled={micOff}
             onPress={() => void voice.start()}
             style={[
               styles.send,
@@ -133,7 +134,7 @@ export function ThreadComposer({ conversationId, online, error, starters, onTypi
                 marginLeft: space.xs,
                 borderRadius: radius.full,
                 backgroundColor: colors.primary,
-                opacity: online ? 1 : 0.4,
+                opacity: micOff ? 0.4 : 1,
               },
             ]}
           >
