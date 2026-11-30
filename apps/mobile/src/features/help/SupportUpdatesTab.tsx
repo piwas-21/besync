@@ -64,6 +64,8 @@ export function SupportUpdatesTab() {
   const mounted = React.useRef(true);
   const pageRef = React.useRef(1);
   const loadingMoreRef = React.useRef(false);
+  const reportsRef = React.useRef<MyReport[]>([]);
+  reportsRef.current = reports;
   React.useEffect(
     () => () => {
       mounted.current = false;
@@ -103,11 +105,12 @@ export function SupportUpdatesTab() {
       if (!mounted.current) return;
       pageRef.current = requested;
       // An empty page means the list ended (or shrank): stop asking for more.
-      setTotal(next.data.length === 0 ? reports.length : next.meta.total);
       setReports((prev) => {
         const seen = new Set(prev.map((r) => r.id));
         return [...prev, ...next.data.filter((r) => !seen.has(r.id))];
       });
+      // Read the list as it is now, not as it was when the request started.
+      setTotal(next.data.length === 0 ? reportsRef.current.length : next.meta.total);
     } catch {
       // Keep what is shown; the page number is unchanged, so the next scroll retries it.
     } finally {

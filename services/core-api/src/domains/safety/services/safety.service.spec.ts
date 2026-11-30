@@ -300,6 +300,45 @@ describe('SafetyService', () => {
       it('stores NONE when no action is given', async () => {
         expect(await run(undefined, 0)).toBe('NONE');
       });
+      it('keeps an earlier sanction when a later review changes nothing, and the reporter sees action taken', async () => {
+        // Step 1: REVIEWING with SUSPEND really suspends the account.
+        prisma.user.updateMany.mockResolvedValue({ count: 1 });
+        await service.updateReport(ADMIN, 'r1', {
+          status: ReviewStatusDto.REVIEWING,
+          action: ModerationActionDto.SUSPEND,
+        });
+        const stored1 = prisma.report.update.mock.calls[0][0].data.action;
+        expect(stored1).toBe('SUSPEND');
+
+        // Step 2: RESOLVED with no action; the stored report already carries SUSPEND.
+        prisma.report.findUnique.mockResolvedValue({
+          id: 'r1',
+          reportedId: OTHER,
+          action: stored1,
+        });
+        prisma.user.updateMany.mockClear();
+        await service.updateReport(ADMIN, 'r1', { status: ReviewStatusDto.RESOLVED });
+        const data2 = prisma.report.update.mock.calls[1][0].data;
+        expect(data2.action).toBe('SUSPEND');
+        expect(prisma.user.updateMany).not.toHaveBeenCalled();
+
+        // The reporter's view of that stored state.
+        prisma.report.count.mockResolvedValue(1);
+        prisma.report.findMany.mockResolvedValue([
+          {
+            id: 'r1',
+            createdAt: CREATED,
+            reason: 'SPAM',
+            status: data2.status,
+            reviewedAt: data2.reviewedAt,
+            action: data2.action,
+            reported: { accountStatus: 'SUSPENDED', profile: { displayName: 'Sam' } },
+          },
+        ]);
+        const mine = await service.listMyReports(ME, {});
+        expect(mine.data[0]?.status).toBe('action_taken');
+      });
+
       it('stores NONE when the account was already restricted (nothing changed)', async () => {
         expect(await run(ModerationActionDto.SUSPEND, 0)).toBe('NONE');
         prisma.report.update.mockClear();

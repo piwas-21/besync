@@ -270,9 +270,13 @@ export class SafetyService {
         if ((changed?.count ?? 0) > 0) restricted = 'BANNED';
       }
 
-      // Record what really happened: NONE unless an account change was actually made.
-      const action =
-        restricted === 'SUSPENDED' ? 'SUSPEND' : restricted === 'BANNED' ? 'BAN' : 'NONE';
+      // Record what really happened. When this call changed nothing, keep an earlier sanction
+      // (for example SUSPEND set while REVIEWING) instead of overwriting it with NONE.
+      const action = restricted
+        ? restricted === 'BANNED'
+          ? 'BAN'
+          : 'SUSPEND'
+        : (report.action ?? 'NONE');
       const result = await tx.report.update({
         where: { id: reportId },
         data: {
