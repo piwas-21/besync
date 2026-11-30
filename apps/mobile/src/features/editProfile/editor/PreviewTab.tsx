@@ -39,7 +39,7 @@ export function PreviewTab({ story, status, onRetry }: Props) {
           <Button label={t('editProfile.tryAgain')} variant="secondary" size="sm" onPress={onRetry} />
         </View>
       ) : story ? (
-        <ProfileStory profile={story} reasons={NO_REASONS} insetTop={0} />
+        <ProfileStory profile={story} reasons={NO_REASONS} />
       ) : (
         <View
           accessible

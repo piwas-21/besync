@@ -18,6 +18,7 @@ import { EmptyState, Skeleton, screenGutter, useTheme } from '../../design';
 import { ProfileStory } from '../../features/discover/ProfileStory';
 import { SafetyOverflowSheet } from '../../features/discover/SafetyOverflowSheet';
 import { toPublicStoryProfile } from '../../features/discover/storyModel';
+import { useProfileSafety } from '../../features/discover/useProfileSafety';
 import { useViewerContext } from '../../features/discover/useViewerContext';
 import { whyYouTwo } from '../../features/discover/whyYouTwo';
 import { t } from '../../i18n';
@@ -36,7 +37,6 @@ export const PublicProfileScreen: React.FC = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [unavailable, setUnavailable] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [overflowOpen, setOverflowOpen] = useState(false);
 
   // Each load gets a number; leaving the screen (or loading again) retires the older ones.
   const requestRef = useRef(0);
@@ -68,6 +68,8 @@ export const PublicProfileScreen: React.FC = () => {
     };
   }, [load]);
 
+  const goBack = useCallback(() => navigation.goBack(), [navigation]);
+  const safety = useProfileSafety(profile?.id ?? '', profile?.displayName ?? '', goBack);
   const story = useMemo(() => (profile ? toPublicStoryProfile(profile) : null), [profile]);
   const reasons = useMemo(() => (story ? whyYouTwo(viewer, story) : []), [viewer, story]);
 
@@ -108,16 +110,9 @@ export const PublicProfileScreen: React.FC = () => {
       <ProfileStory
         profile={story}
         reasons={reasons}
-        insetTop={0}
-        onOverflow={() => setOverflowOpen(true)}
+        safety={safety.story}
       />
-      <SafetyOverflowSheet
-        visible={overflowOpen}
-        onClose={() => setOverflowOpen(false)}
-        userId={profile.id}
-        userName={profile.displayName}
-        onDone={() => navigation.goBack()}
-      />
+      <SafetyOverflowSheet {...safety.sheet} />
     </View>
   );
 };

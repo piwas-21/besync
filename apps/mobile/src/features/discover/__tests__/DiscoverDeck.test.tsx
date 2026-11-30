@@ -22,13 +22,14 @@ describe('DiscoverDeck story', () => {
     const hero = screen.getByLabelText('Person 1 photo 1');
     expect(hero).toBeTruthy();
     expect(hero.props.source).toEqual({ uri: 'https://img/1-1.jpg' });
-    expect(screen.getByText('Today · 8 of 10 likes left')).toBeTruthy();
+    expect(screen.getByText('8 likes left today')).toBeTruthy();
   });
 
   it('shows why you two once the public profile has loaded, and hides it without reasons', async () => {
     await renderDeck();
     expect(await screen.findByText("You're both looking for: Long-term relationship")).toBeTruthy();
-    expect(screen.getByText('You both answered "Question a"')).toBeTruthy();
+    // Answering the same prompt question is not a shared trait: it never shows beside a real reason.
+    expect(screen.queryByText('You both answered "Question a"')).toBeNull();
   });
 
   it('keeps the card when the public profile fails to load, with feed data only', async () => {
@@ -160,7 +161,7 @@ describe('prompt reply and the like sheet', () => {
       expect(await screen.findByText(PAUSED)).toBeTruthy();
       expect(screen.getByLabelText('Person 1 photo 1')).toBeTruthy();
       expect(screen.queryByLabelText('Person 2 photo 1')).toBeNull();
-      expect(screen.getByText('Today · 8 of 10 likes left')).toBeTruthy();
+      expect(screen.getByText('8 likes left today')).toBeTruthy();
       expect(mockPass).not.toHaveBeenCalled();
       // Not the generic failure copy, and the like sheet is closed.
       expect(screen.queryByText("Couldn't send your like. Please try again.")).toBeNull();
@@ -214,7 +215,7 @@ describe('prompt reply and the like sheet', () => {
 describe('photo likes', () => {
   it('sends a photo like with the photo id from the heart on a later photo', async () => {
     await renderDeck();
-    fireEvent.press(await screen.findByRole('button', { name: "Like Person 1's photo 2" }));
+    fireEvent.press(await screen.findByRole('button', { name: 'Like photo 2 of 2' }));
     await act(async () => {
       fireEvent.press(screen.getByRole('button', { name: 'Send' }));
     });

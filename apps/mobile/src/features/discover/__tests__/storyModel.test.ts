@@ -1,4 +1,4 @@
-import { buildFacts, buildStoryItems, orderPhotos, toPublicStoryProfile, toStoryProfile } from '../storyModel';
+import { buildFacts, buildStoryItems, genderLabel, orderPhotos, toPublicStoryProfile, toStoryProfile } from '../storyModel';
 import { countCodePoints, likeSheetTitle, limitCodePoints, NOTE_MAX, targetContent } from '../likeTarget';
 import { whyYouTwo } from '../whyYouTwo';
 import { feedProfile, prompt, publicProfile } from './fixtures';
@@ -75,9 +75,11 @@ describe('buildStoryItems', () => {
 });
 
 describe('buildFacts', () => {
-  it('lists gender and earned badges once, leaving verified to the hero', () => {
+  it('lists earned badges once, leaving verified to the hero and gender to Basics', () => {
     const story = toPublicStoryProfile(publicProfile('1', { gender: 'WOMAN', badges: ['verified', 'lady', 'lady'] }));
-    expect(buildFacts(story)).toEqual(['Woman', 'Lady']);
+    expect(buildFacts(story)).toEqual(['Lady']);
+    expect(genderLabel('WOMAN')).toBe('Woman');
+    expect(genderLabel(null)).toBeNull();
   });
 
   it('is empty without facts', () => {
@@ -100,7 +102,7 @@ describe('whyYouTwo', () => {
     expect(whyYouTwo({ datingMode: 'CASUAL', verified: false, promptQuestionIds: [] }, them)).toEqual([]);
   });
 
-  it('names the shared intention, verification and at most two shared questions', () => {
+  it('names the shared intention and verification, and leaves out shared prompt questions when something is stronger', () => {
     const reasons = whyYouTwo(
       { datingMode: 'LONG_TERM', verified: true, promptQuestionIds: ['q-a', 'q-b', 'q-c'] },
       them,
@@ -108,9 +110,15 @@ describe('whyYouTwo', () => {
     expect(reasons.map((r) => r.text)).toEqual([
       "You're both looking for: Long-term relationship",
       "You're both verified",
-      'You both answered "Question a"',
-      'You both answered "Question b"',
     ]);
+  });
+
+  it('falls back to one shared prompt question only when nothing else is shared', () => {
+    const reasons = whyYouTwo(
+      { datingMode: 'CASUAL', verified: false, promptQuestionIds: ['q-b', 'q-c'] },
+      them,
+    );
+    expect(reasons.map((r) => r.text)).toEqual(['You both answered "Question b"']);
   });
 
   it('does not call someone verified when only one of you is', () => {

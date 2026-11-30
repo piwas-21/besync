@@ -1,4 +1,4 @@
-import { pickSharedChip, whyYouTwo, type WhyMe, type WhyThem } from '../whyYouTwo';
+import { sharedStrip, whyYouTwo, type WhyMe, type WhyThem } from '../whyYouTwo';
 import type { PublicProfileDetails } from '../../profileDetails/types';
 
 const them = (details: PublicProfileDetails, over: Partial<WhyThem> = {}): WhyThem => ({
@@ -123,56 +123,105 @@ describe('whyYouTwo details (T-117)', () => {
     expect(keys(mineAll, theirsAll)).toEqual(['intention', 'familyPlans', 'interests', 'lookingFor', 'languages']);
   });
 
-  it('should_keep_verified_and_prompts_after_the_details_when_there_is_room', () => {
+  it('should_keep_verified_after_the_details_and_drop_a_same_prompt_when_something_stronger_is_shared', () => {
     const mineSome = me({ smoking: 'NEVER' }, { verified: true, promptQuestionIds: ['q-a'] });
     const theirsSome = them(
       { smoking: 'NEVER' },
       { badges: ['verified'], prompts: [{ prompt: { id: 'q-a', text: 'A' } }] },
     );
-    expect(keys(mineSome, theirsSome)).toEqual(['smoking', 'verified', 'prompt-q-a']);
+    expect(keys(mineSome, theirsSome)).toEqual(['smoking', 'verified']);
+  });
+
+  it('should_show_a_same_prompt_only_as_a_last_resort_and_only_once', () => {
+    const mineOnly = me({}, { promptQuestionIds: ['q-a', 'q-b'] });
+    const theirsOnly = them(
+      {},
+      { prompts: [{ prompt: { id: 'q-a', text: 'A' } }, { prompt: { id: 'q-b', text: 'B' } }] },
+    );
+    expect(keys(mineOnly, theirsOnly)).toEqual(['prompt-q-a']);
+  });
+
+  it('should_name_shared_values_but_never_causes', () => {
+    const shared: PublicProfileDetails = {
+      values: ['kindness', 'patience', 'empathy'],
+      causes: ['equality', 'lgbtq_rights', 'refugees', 'environment'],
+    };
+    const reasons = whyYouTwo(me(shared), them(shared));
+    expect(reasons.map((r) => r.key)).toEqual(['values']);
+    expect(reasons[0].text).toBe('You both value Kindness and Patience');
+    expect(whyYouTwo(me({ causes: ['environment'] }), them({ causes: ['environment'] }))).toEqual([]);
+  });
+
+  it('should_rank_values_after_interests_and_before_languages', () => {
+    const shared: PublicProfileDetails = { values: ['kindness'], interests: ['hiking'], languages: ['nl'], kidsWants: 'WANTS' };
+    expect(keys(me(shared), them(shared))).toEqual(['familyPlans', 'interests', 'values', 'languages']);
   });
 });
 
-describe('pickSharedChip', () => {
-  const chipFor = (a: PublicProfileDetails, b: PublicProfileDetails) => pickSharedChip(whyYouTwo(me(a), them(b)));
+describe('sharedStrip', () => {
+  const stripFor = (a: PublicProfileDetails, b: PublicProfileDetails, extra: Partial<WhyMe & WhyThem> = {}) =>
+    sharedStrip(whyYouTwo(me(a, { datingMode: extra.datingMode ?? null }), them(b, { datingMode: extra.datingMode ?? null })));
 
-  it('should_prefer_the_first_shared_interest_with_emoji_and_a_plain_accessible_label', () => {
-    const chip = chipFor(
-      { interests: ['hiking', 'cooking'], kidsWants: 'WANTS', languages: ['nl'] },
-      { interests: ['cooking', 'hiking'], kidsWants: 'WANTS', languages: ['nl'] },
-    );
-    expect(chip?.label).toBe('Hiking');
-    expect(chip?.emoji).toBeTruthy();
-    expect(chip?.accessibilityLabel).toBe('You both like Hiking');
-    expect(chip?.accessibilityLabel).not.toContain(chip?.emoji as string);
+  it('should_give_plain_chip_labels_with_a_decorative_emoji', () => {
+    const chips = stripFor({ interests: ['hiking'] }, { interests: ['hiking'] });
+    expect(chips).toEqual([{ key: 'interest-hiking', emoji: expect.any(String), label: 'Hiking' }]);
   });
 
-  it('should_fall_back_to_family_plans_then_to_the_first_language', () => {
-    expect(chipFor({ kidsWants: 'WANTS', languages: ['nl'] }, { kidsWants: 'WANTS', languages: ['nl'] })).toEqual({
-      emoji: null,
-      label: 'Both: Wants kids',
-      accessibilityLabel: 'Family plans in common: Wants kids',
-    });
-    expect(chipFor({ languages: ['en', 'nl'] }, { languages: ['nl', 'en'] })).toEqual({
-      emoji: null,
-      label: 'English',
-      accessibilityLabel: 'You both speak English',
-    });
+  it('should_hold_at_most_three_chips', () => {
+    const shared: PublicProfileDetails = {
+      kidsWants: 'WANTS',
+      interests: ['hiking', 'cooking', 'reading'],
+      values: ['kindness', 'patience'],
+      languages: ['nl', 'en'],
+    };
+    expect(stripFor(shared, shared)).toHaveLength(3);
   });
 
-  it('should_be_null_without_a_shared_item_and_for_reasons_that_are_not_chip_worthy', () => {
+  it('should_give_every_reason_its_first_chip_before_a_second_one', () => {
+    const shared: PublicProfileDetails = {
+      kidsWants: 'WANTS',
+      interests: ['hiking', 'cooking', 'reading'],
+      languages: ['nl'],
+    };
+    expect(stripFor(shared, shared).map((c) => c.label)).toEqual(['Wants kids', 'Hiking', 'Dutch']);
+  });
+
+  it('should_fill_the_strip_with_more_interests_when_little_else_is_shared', () => {
+    const shared: PublicProfileDetails = { interests: ['hiking', 'cooking', 'reading', 'yoga'] };
+    expect(stripFor(shared, shared).map((c) => c.label)).toEqual(['Hiking', 'Cooking', 'Reading']);
+  });
+
+  it('should_start_with_the_shared_intention', () => {
+    const chips = stripFor({ interests: ['hiking'] }, { interests: ['hiking'] }, { datingMode: 'LONG_TERM' });
+    expect(chips).toHaveLength(2);
+    expect(chips[0].key).toBe('intention-LONG_TERM');
+  });
+
+  it('should_show_a_word_once_when_it_is_both_a_value_and_something_you_look_for', () => {
+    const shared: PublicProfileDetails = { values: ['kindness'], lookingFor: ['kindness'] };
+    expect(stripFor(shared, shared).map((c) => c.label)).toEqual(['Kindness']);
+  });
+
+  it('should_never_carry_religion_politics_or_causes_and_be_empty_without_a_shared_item', () => {
+    const sensitive: PublicProfileDetails = { religion: 'OTHER', politics: 'CENTRE', causes: ['equality'] };
+    expect(stripFor(sensitive, sensitive)).toEqual([]);
+    expect(stripFor({ interests: ['hiking'] }, { interests: ['yoga'] })).toEqual([]);
+    expect(sharedStrip([])).toEqual([]);
+  });
+
+  it('should_not_make_a_chip_for_verified_or_prompts', () => {
     expect(
-      chipFor({ smoking: 'NEVER', lookingFor: ['kindness'] }, { smoking: 'NEVER', lookingFor: ['kindness'] }),
-    ).toBeNull();
-    expect(chipFor({ interests: ['hiking'] }, { interests: ['yoga'] })).toBeNull();
-    expect(pickSharedChip([])).toBeNull();
+      sharedStrip(
+        whyYouTwo(me({}, { verified: true, promptQuestionIds: ['q'] }), them({}, { badges: ['verified'], prompts: [{ prompt: { id: 'q', text: 'Q' } }] })),
+      ),
+    ).toEqual([]);
   });
 });
 
 describe('whyYouTwo polish (T-162)', () => {
-  it('should_say_it_is_shared_on_the_family_plans_chip_label', () => {
+  it('should_label_the_family_plans_chip_with_the_plain_option_under_the_you_both_header', () => {
     const shared = { kidsWants: 'OPEN' };
-    expect(whyYouTwo(me(shared), them(shared))[0].chip?.label).toBe('Both: Open to kids');
+    expect(whyYouTwo(me(shared), them(shared))[0].chips?.[0].label).toBe('Open to kids');
   });
 
   it.each([
@@ -187,6 +236,6 @@ describe('whyYouTwo polish (T-162)', () => {
   it('should_compare_interest_keys_case_insensitively', () => {
     const reasons = whyYouTwo(me({ interests: ['Hiking', 'YOGA'] }), them({ interests: ['hiking', 'Yoga'] }));
     expect(reasons.map((r) => r.text)).toEqual(['You both like Hiking and Yoga']);
-    expect(reasons[0].chip?.label).toBe('Hiking');
+    expect(reasons[0].chips?.[0].label).toBe('Hiking');
   });
 });

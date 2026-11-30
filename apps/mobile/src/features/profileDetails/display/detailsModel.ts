@@ -30,7 +30,10 @@ export interface InterestChip {
 export interface DetailsView {
   /** "Lives in Utrecht", "12 km away": the lines under the hero. */
   location: DetailChip[];
-  aboutMe: DetailChip[];
+  /** Height, education, work, languages, looking for (and star sign): the "Basics" group. */
+  basics: DetailChip[];
+  /** Exercise, drinking, smoking, cannabis, kids, family plans, then religion and politics when visible. */
+  lifestyle: DetailChip[];
   lookingFor: string[];
   interests: InterestChip[];
   /** The interest the person marked as favorite (one of `interests`), or null. */
@@ -54,16 +57,20 @@ const uniqueClean = (values: readonly string[] | undefined): string[] =>
 
 type EnumChipSpec = readonly [EnumField | SensitiveField, IconName | null, boolean];
 
-/** Single-choice fields in display order: [field, icon, prefix the label with the field name]. */
-const ENUM_CHIPS: readonly EnumChipSpec[] = [
+/** Basics: single-choice fields after height, work and the word lists: [field, icon, prefix with field name]. */
+const BASICS_ENUMS: readonly EnumChipSpec[] = [
   ['educationLevel', 'book-open', false],
+  ['starSign', 'star', false],
+];
+
+/** Lifestyle in display order. Religion and politics come last and only show when visible (never PREFER_NOT_TO_SAY). */
+const LIFESTYLE_ENUMS: readonly EnumChipSpec[] = [
   ['exercise', 'activity', false],
   ['drinking', 'coffee', false],
-  ['smoking', null, false],
-  ['cannabis', null, false],
+  ['smoking', 'wind', false],
+  ['cannabis', 'cloud', false],
   ['kidsHas', 'users', false],
   ['kidsWants', 'heart', false],
-  ['starSign', 'star', false],
   ['religion', null, true],
   ['politics', null, true],
 ];
@@ -82,14 +89,37 @@ function heightChip(heightCm: number | undefined): DetailChip[] {
   return [{ key: 'heightCm', label: formatHeight(heightCm), icon: 'arrow-up' }];
 }
 
-/** "About me" chips in a stable order. Fields the server did not send (or hides) are absent. */
-export function buildAboutMe(details: PublicProfileDetails): DetailChip[] {
+const listChip = (key: string, icon: IconName, label: string | null): DetailChip[] =>
+  label ? [{ key, label, icon }] : [];
+
+const joinWords = (words: readonly string[]): string | null => (words.length > 0 ? words.join(', ') : null);
+
+/** Basics chips in a stable order (gender, height, education, work, languages, looking for, star sign). Fields the server did not send (or hides) are absent. */
+export function buildBasics(details: PublicProfileDetails, gender?: string | null): DetailChip[] {
   const job = clean(details.jobTitle);
-  return [
+  const languages = joinWords(unique(uniqueClean(details.languages).map(languageLabel)));
+  const looking = joinWords(unique(uniqueClean(details.lookingFor).map(lookingForLabel)));
+  const [education, ...rest] = BASICS_ENUMS;
+  const others = [
     ...heightChip(details.heightCm),
-    ...(job ? [{ key: 'jobTitle', label: job, icon: 'briefcase' as IconName }] : []),
-    ...ENUM_CHIPS.flatMap((spec) => enumChip(details, spec)),
+    ...enumChip(details, education),
+    ...listChip('jobTitle', 'briefcase', job),
+    ...listChip('languages', 'globe', languages),
+    ...listChip(
+      'lookingFor',
+      'search',
+      looking ? t('detailsView.withField', { field: t('profileOptions.field.lookingFor'), value: looking }) : null,
+    ),
+    ...rest.flatMap((spec) => enumChip(details, spec)),
   ];
+  // Gender leads the group, but never stands alone under a "Basics" header: with nothing else to
+  // show it is left out (the same everywhere the story renders, the editor Preview included).
+  return others.length > 0 ? [...listChip('gender', 'user', clean(gender ?? undefined)), ...others] : [];
+}
+
+/** Lifestyle chips in a stable order. */
+export function buildLifestyle(details: PublicProfileDetails): DetailChip[] {
+  return LIFESTYLE_ENUMS.flatMap((spec) => enumChip(details, spec));
 }
 
 export function buildLocation(details: PublicProfileDetails, distanceKm: number | undefined | null): DetailChip[] {
@@ -118,11 +148,14 @@ function favoriteChip(details: PublicProfileDetails): InterestChip | null {
 export function buildDetailsView(
   details: PublicProfileDetails | undefined | null,
   distanceKm?: number | null,
+  /** Already a readable word ("Woman"); shown first in Basics. */
+  gender?: string | null,
 ): DetailsView {
   const source = details ?? {};
   return {
     location: buildLocation(source, distanceKm),
-    aboutMe: buildAboutMe(source),
+    basics: buildBasics(source, gender),
+    lifestyle: buildLifestyle(source),
     // Deduped again after labelling: two keys may share a label (e.g. 'nl' and 'NL').
     lookingFor: unique(uniqueClean(source.lookingFor).map(lookingForLabel)),
     interests: chipsOf(source.interests, interestLabel, interestEmoji),

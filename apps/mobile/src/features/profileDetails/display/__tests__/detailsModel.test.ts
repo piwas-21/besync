@@ -1,8 +1,9 @@
-import { buildAboutMe, buildDetailsView, buildLocation } from '../detailsModel';
+import { buildBasics, buildDetailsView, buildLifestyle, buildLocation } from '../detailsModel';
 
 const EMPTY = {
   location: [],
-  aboutMe: [],
+  basics: [],
+  lifestyle: [],
   lookingFor: [],
   interests: [],
   favoriteInterest: null,
@@ -11,58 +12,80 @@ const EMPTY = {
   languages: [],
 };
 
-describe('buildAboutMe', () => {
-  it('lists chips in a stable order whatever the key order of the input', () => {
-    const chips = buildAboutMe({
-      politics: 'CENTRE',
-      starSign: 'LEO',
-      kidsWants: 'WANTS',
-      kidsHas: 'NONE',
-      smoking: 'NEVER',
-      cannabis: 'NEVER',
-      drinking: 'SOCIALLY',
-      exercise: 'ACTIVE',
-      educationLevel: 'MASTERS',
-      jobTitle: 'Nurse',
-      heightCm: 178,
-      religion: 'SPIRITUAL',
-    });
+describe('buildBasics and buildLifestyle', () => {
+  const all = {
+    politics: 'CENTRE',
+    starSign: 'LEO',
+    kidsWants: 'WANTS',
+    kidsHas: 'NONE',
+    smoking: 'NEVER',
+    cannabis: 'NEVER',
+    drinking: 'SOCIALLY',
+    exercise: 'ACTIVE',
+    educationLevel: 'MASTERS',
+    jobTitle: 'Nurse',
+    heightCm: 178,
+    religion: 'SPIRITUAL',
+    languages: ['nl', 'en'],
+    lookingFor: ['kindness', 'humour'],
+  };
+
+  it('puts height, education, work, languages and looking for in Basics, in a stable order', () => {
+    const chips = buildBasics(all);
     expect(chips.map((c) => c.key)).toEqual([
       'heightCm',
-      'jobTitle',
       'educationLevel',
+      'jobTitle',
+      'languages',
+      'lookingFor',
+      'starSign',
+    ]);
+    expect(chips[0].label).toBe('178 cm');
+    expect(chips.find((c) => c.key === 'languages')?.label).toBe('Dutch, English');
+    expect(chips.find((c) => c.key === 'lookingFor')?.label).toBe('Looking for: Kindness, Humour');
+  });
+
+  it('puts exercise, drinking, smoking, cannabis, kids and family plans in Lifestyle, religion and politics last', () => {
+    const chips = buildLifestyle(all);
+    expect(chips.map((c) => c.key)).toEqual([
       'exercise',
       'drinking',
       'smoking',
       'cannabis',
       'kidsHas',
       'kidsWants',
-      'starSign',
       'religion',
       'politics',
     ]);
-    expect(chips[0].label).toBe('178 cm');
     expect(chips.find((c) => c.key === 'kidsWants')?.label).toBe('Wants kids');
   });
 
+  it('gives every chip an icon except religion and politics', () => {
+    const chips = [...buildBasics(all), ...buildLifestyle(all)];
+    expect(chips.filter((c) => c.icon === null).map((c) => c.key)).toEqual(['religion', 'politics']);
+  });
+
   it('prefixes the field name on religion and politics so a bare value is not ambiguous', () => {
-    const chips = buildAboutMe({ religion: 'SPIRITUAL', politics: 'LEFT' });
-    expect(chips.map((c) => c.label)).toEqual(['Religion: Spiritual', 'Politics: Left']);
+    expect(buildLifestyle({ religion: 'SPIRITUAL', politics: 'LEFT' }).map((c) => c.label)).toEqual([
+      'Religion: Spiritual',
+      'Politics: Left',
+    ]);
   });
 
   it('is empty without details and ignores blank text', () => {
-    expect(buildAboutMe({})).toEqual([]);
-    expect(buildAboutMe({ jobTitle: '   ', heightCm: 0 })).toEqual([]);
+    expect(buildBasics({})).toEqual([]);
+    expect(buildLifestyle({})).toEqual([]);
+    expect(buildBasics({ jobTitle: '   ', heightCm: 0, languages: [' '], lookingFor: [] })).toEqual([]);
   });
 
   it('never shows PREFER_NOT_TO_SAY', () => {
     expect(
-      buildAboutMe({ religion: 'PREFER_NOT_TO_SAY', politics: 'PREFER_NOT_TO_SAY', smoking: 'PREFER_NOT_TO_SAY' }),
+      buildLifestyle({ religion: 'PREFER_NOT_TO_SAY', politics: 'PREFER_NOT_TO_SAY', smoking: 'PREFER_NOT_TO_SAY' }),
     ).toEqual([]);
   });
 
   it('falls back to a readable label for a key this build does not know', () => {
-    expect(buildAboutMe({ exercise: 'TRIATHLETE' })[0].label).toBe('Triathlete');
+    expect(buildLifestyle({ exercise: 'TRIATHLETE' })[0].label).toBe('Triathlete');
   });
 
   it('does not mutate its input', () => {
@@ -133,7 +156,7 @@ describe('buildDetailsView - profile data v2 (T-206)', () => {
     expect(view.favoriteInterest).toEqual({ key: 'yoga', label: 'Yoga', emoji: expect.any(String) });
     expect(view.values.map((v) => v.label)).toEqual(['Kindness', 'Patience']);
     expect(view.causes).toEqual([{ key: 'animal_welfare', label: 'Animal welfare', emoji: expect.any(String) }]);
-    expect(view.aboutMe.map((c) => c.label)).toContain('Uses cannabis socially');
+    expect(view.lifestyle.map((c) => c.label)).toContain('Uses cannabis socially');
   });
 
   it('ignores a favorite that is not among the interests, and unknown keys fall back', () => {

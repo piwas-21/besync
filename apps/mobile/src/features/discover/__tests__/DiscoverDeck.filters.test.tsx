@@ -56,7 +56,7 @@ describe('DiscoverDeck filters (T-118)', () => {
       filters: { minAge: 25, maxAge: 40, smoking: ['NEVER'], sources: { minAge: 'vault', maxAge: 'vault', smoking: 'vault' } },
     });
     await renderDeck();
-    expect(within(screen.getByTestId('discover-filter-count')).getByText('Filters · 2')).toBeTruthy();
+    expect(within(screen.getByTestId('discover-filter-count')).getByText('2')).toBeTruthy();
     expect(filterButton().props.accessibilityLabel).toBe('Filters, 2 active');
   });
 

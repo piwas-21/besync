@@ -28,6 +28,9 @@ import { syncSignalApi } from '../../../api/syncSignal';
 import { hintStorageKey } from '../useFirstUseHint';
 import { UNDO_WINDOW_MS, UndoPassToast } from '../UndoPassToast';
 
+/** The report / block sheet (the end-of-profile buttons carry the same names). */
+const inSheet = () => within(screen.getByTestId('safety-overflow-sheet'));
+
 const renderDeck = async () => {
   const utils = render(
     <ToastProvider>
@@ -93,7 +96,9 @@ describe('profile body', () => {
     expect(screen.queryByLabelText("Like Person 1's first photo")).toBeNull();
     expect(screen.getAllByRole('button', { name: 'Like Person 1' })).toHaveLength(1);
     // The other photos keep their small per-item like.
-    expect(screen.getByRole('button', { name: "Like Person 1's photo 2" })).toBeTruthy();
+    const photoLike = screen.getByRole('button', { name: 'Like photo 2 of 2' });
+    // Same labelled small button as "Reply" on a prompt, not a bare white heart.
+    expect(within(photoLike).getByText('Like')).toBeTruthy();
   });
 
   it('puts Why you two before the photos and prompts', async () => {
@@ -220,13 +225,13 @@ describe('Today counter', () => {
   it('shows the likes left out of the real allowance, never the number of loaded profiles', async () => {
     mockGetFeed.mockResolvedValue({ ...feed(['1', '2', '3'], 7), dailyLimit: 10 });
     await renderDeck();
-    expect(screen.getByText('Today · 7 of 10 likes left')).toBeTruthy();
+    expect(screen.getByText('7 likes left today')).toBeTruthy();
   });
 
   it('shows the Premium allowance', async () => {
     mockGetFeed.mockResolvedValue({ ...feed(['1', '2'], 25), dailyLimit: 25 });
     await renderDeck();
-    expect(screen.getByText('Today · 25 of 25 likes left')).toBeTruthy();
+    expect(screen.getByText('25 likes left today')).toBeTruthy();
   });
 
   it('does not change when you pass (passing is free)', async () => {
@@ -234,7 +239,7 @@ describe('Today counter', () => {
     await renderDeck();
     fireEvent.press(screen.getByRole('button', { name: 'Not for me' }));
     await screen.findByLabelText('Person 2 photo 1');
-    expect(screen.getByText('Today · 7 of 10 likes left')).toBeTruthy();
+    expect(screen.getByText('7 likes left today')).toBeTruthy();
   });
 
   it('goes down by one when a like is sent', async () => {
@@ -244,7 +249,7 @@ describe('Today counter', () => {
     await act(async () => {
       fireEvent.press(await screen.findByRole('button', { name: 'Send' }));
     });
-    expect(await screen.findByText('Today · 6 of 10 likes left')).toBeTruthy();
+    expect(await screen.findByText('6 likes left today')).toBeTruthy();
   });
 
   it('is unchanged by taking a pass back', async () => {
@@ -256,21 +261,34 @@ describe('Today counter', () => {
       fireEvent.press(screen.getByRole('button', { name: 'Undo last pass' }));
     });
     expect(await screen.findByLabelText('Person 1 photo 1')).toBeTruthy();
-    expect(screen.getByText('Today · 7 of 10 likes left')).toBeTruthy();
+    expect(screen.getByText('7 likes left today')).toBeTruthy();
   });
 
-  it('falls back to a plain "Today" when the allowance is unknown', async () => {
+  it('says "1 like left today" in the singular and "No likes left today" at zero', async () => {
+    mockGetFeed.mockResolvedValue({ ...feed(['1', '2'], 1), dailyLimit: 10 });
+    await renderDeck();
+    expect(screen.getByText('1 like left today')).toBeTruthy();
+  });
+
+  it('shows no likes line when the allowance is unknown', async () => {
     mockGetFeed.mockResolvedValue({ ...feed(['1', '2'], 3), dailyLimit: 0 });
     await renderDeck();
-    expect(screen.getByText('Today')).toBeTruthy();
-    expect(screen.queryByText(/of 2/)).toBeNull();
+    expect(screen.getByText('Discover')).toBeTruthy();
+    expect(screen.queryByTestId('discover-likes-left')).toBeNull();
   });
 
-  it('has Filters and a labelled Report or block on the right, nothing else', async () => {
+  it('has a solid header above the card with Discover, the likes line and one icon-only Filters button', async () => {
     await renderDeck();
-    expect(within(screen.getByTestId('discover-filter-button')).getByText('Filters')).toBeTruthy();
+    const header = screen.getByTestId('discover-header');
+    expect(within(header).getByText('Discover').props.accessibilityRole).toBe('header');
+    expect(within(header).getByTestId('discover-likes-left')).toBeTruthy();
+    const filters = within(header).getByTestId('discover-filter-button');
+    expect(within(filters).queryByText('Filters')).toBeNull();
+    expect(filters.props.accessibilityLabel).toBe('Filters');
+    // Nothing else floats on the photo: Report or block is one small icon button on the name row.
+    expect(within(header).queryByRole('button', { name: 'Report or block' })).toBeNull();
     const overflow = screen.getByRole('button', { name: 'Report or block' });
-    expect(within(overflow).getByText('Report or block')).toBeTruthy();
+    expect(within(overflow).queryByText('Report or block')).toBeNull();
     expect(screen.queryByLabelText('More options')).toBeNull();
   });
 });
@@ -317,6 +335,8 @@ describe('first-use lines', () => {
     mockStore.delete(hintStorageKey('today', 'me'));
     await renderDeck();
     expect(screen.getByText('You can like 10 people a day. Passing is free, and new people arrive tomorrow.')).toBeTruthy();
+    // The tip sits under the header, not over the photo.
+    expect(within(screen.getByTestId('discover-header')).getByTestId('today-tip')).toBeTruthy();
     await act(async () => {
       fireEvent.press(screen.getByRole('button', { name: 'Not for me' }));
     });
@@ -340,7 +360,7 @@ describe('Block', () => {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     await renderDeck();
     fireEvent.press(screen.getByRole('button', { name: 'Report or block' }));
-    fireEvent.press(screen.getByRole('button', { name: 'Block Person 1' }));
+    fireEvent.press(inSheet().getByRole('button', { name: 'Block Person 1' }));
 
     expect(mockBlockUser).not.toHaveBeenCalled();
     expect(alert).toHaveBeenCalledTimes(1);
@@ -357,7 +377,7 @@ describe('Block', () => {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     await renderDeck();
     fireEvent.press(screen.getByRole('button', { name: 'Report or block' }));
-    fireEvent.press(screen.getByRole('button', { name: 'Block Person 1' }));
+    fireEvent.press(inSheet().getByRole('button', { name: 'Block Person 1' }));
     alert.mock.calls[0]![2]!.find((b) => b.style === 'cancel')?.onPress?.();
     expect(mockBlockUser).not.toHaveBeenCalled();
   });

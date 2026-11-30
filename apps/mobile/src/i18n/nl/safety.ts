@@ -14,4 +14,6 @@ export const safety: Translations<typeof en> = {
   'safety.sheet.reportLabel': '{name} melden',
   'safety.sheet.block': 'Blokkeren',
   'safety.sheet.blockLabel': '{name} blokkeren',
+  'safety.end.reportBody': 'Geef dit profiel door aan onze moderators. Diegene wordt ook voor jou verborgen en elke chat stopt.', // NL: owner check
+  'safety.end.blockBody': 'Diegene ziet je niet meer en elke chat stopt. Je kunt de blokkade opheffen in Instellingen.', // NL: owner check
 };

@@ -11,4 +11,6 @@ export const safety = {
   'safety.sheet.reportLabel': 'Report {name}',
   'safety.sheet.block': 'Block',
   'safety.sheet.blockLabel': 'Block {name}',
+  'safety.end.reportBody': 'Tell our moderators about this profile. It also hides them from you and ends any chat.',
+  'safety.end.blockBody': "They won't see you and any chat ends. You can unblock them in Settings.",
 } as const;
