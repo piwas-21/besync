@@ -20,7 +20,6 @@ jest.mock('expo-image', () => {
   return { Image: (props: object) => <View {...props} /> };
 });
 jest.mock('expo-glass-effect', () => ({ isLiquidGlassAvailable: () => false, GlassView: () => null }));
-jest.mock('expo-av', () => ({ Audio: { Sound: { createAsync: jest.fn() } } }));
 jest.mock('../../../api/profile', () => ({
   profileApi: {
     getProfile: (...a: unknown[]) => mockGetProfile(...a),

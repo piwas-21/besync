@@ -29,17 +29,28 @@ jest.mock('expo-audio', () => {
     seekTo: jest.fn(async () => undefined),
   };
   const playerStatus = { playing: false, currentTime: 0, duration: 0, didJustFinish: false, isLoaded: true };
+  // Sources handed to useAudioPlayer, so a test can tell which url a player was created for.
+  const playerSources = [];
   const audioModule = {
     getRecordingPermissionsAsync: jest.fn(async () => ({ granted: true, canAskAgain: true })),
     requestRecordingPermissionsAsync: jest.fn(async () => ({ granted: true, canAskAgain: true })),
   };
   return {
-    __mock: { recorder, player, playerStatus, audioModule },
+    __mock: { recorder, player, playerStatus, playerSources, audioModule },
     AudioModule: audioModule,
     RecordingPresets: { HIGH_QUALITY: {} },
     setAudioModeAsync: jest.fn(async () => undefined),
     useAudioRecorder: () => recorder,
-    useAudioPlayer: () => player,
+    useAudioPlayer: (source) => {
+      playerSources.push(source);
+      return player;
+    },
     useAudioPlayerStatus: () => playerStatus,
   };
 });
+
+/**
+ * Worklets has no native half under Jest. Its own mock runs worklets inline on the JS thread, which
+ * is what Reanimated (and the suites that load the real Reanimated) need to import.
+ */
+jest.mock('react-native-worklets', () => jest.requireActual('react-native-worklets/src/mock'));

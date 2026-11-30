@@ -4,10 +4,8 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 
 const mockGetRemaining = jest.fn();
 const mockSend = jest.fn();
-const mockCreateAsync = jest.fn();
 
 jest.mock('expo-glass-effect', () => ({ isLiquidGlassAvailable: () => false, GlassView: () => null }));
-jest.mock('expo-av', () => ({ Audio: { Sound: { createAsync: (...a: unknown[]) => mockCreateAsync(...a) } } }));
 jest.mock('../../api/syncSignal', () => ({
   syncSignalApi: {
     getRemaining: (...a: unknown[]) => mockGetRemaining(...a),
@@ -87,76 +85,99 @@ describe('PromptCard', () => {
   });
 });
 
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const { player, playerStatus, playerSources } = require('expo-audio').__mock;
+
 describe('VoicePromptBubble', () => {
-  it('shows the question and a mm:ss duration, and starts playback from the labelled button', async () => {
-    // The waveform loops forever; its frame updates are not what this test is about.
-    jest.spyOn(Animated, 'loop').mockReturnValue({ start: jest.fn(), stop: jest.fn(), reset: jest.fn() });
-    const setOnPlaybackStatusUpdate = jest.fn();
-    mockCreateAsync.mockResolvedValue({
-      sound: { setOnPlaybackStatusUpdate, pauseAsync: jest.fn(), unloadAsync: jest.fn().mockResolvedValue(undefined) },
-    });
-    render(<VoicePromptBubble voiceUrl="https://v/1.m4a" duration={75} promptText="A story" />);
-    expect(screen.getByText('A story')).toBeTruthy();
-    expect(screen.getByText('1:15')).toBeTruthy();
-
+  const press = async (name: string) => {
     await act(async () => {
-      fireEvent.press(screen.getByRole('button', { name: 'Play voice prompt' }));
-    });
-    expect(mockCreateAsync).toHaveBeenCalledWith({ uri: 'https://v/1.m4a' }, { shouldPlay: true });
-    expect(screen.getByRole('button', { name: 'Pause voice prompt' })).toBeTruthy();
-  });
-});
-
-describe('VoicePromptBubble lifecycle and motion', () => {
-  const fakeSound = () => ({
-    setOnPlaybackStatusUpdate: jest.fn(),
-    pauseAsync: jest.fn(),
-    unloadAsync: jest.fn().mockResolvedValue(undefined),
-  });
-  const press = async () => {
-    await act(async () => {
-      fireEvent.press(screen.getByRole('button', { name: 'Play voice prompt' }));
+      fireEvent.press(screen.getByRole('button', { name }));
     });
   };
 
+  beforeEach(() => {
+    jest.clearAllMocks();
+    playerSources.length = 0;
+    Object.assign(playerStatus, { playing: false, currentTime: 0, duration: 0, didJustFinish: false, isLoaded: true });
+    // The waveform loops forever; its frame updates are not what these tests are about.
+    jest.spyOn(Animated, 'loop').mockReturnValue({ start: jest.fn(), stop: jest.fn(), reset: jest.fn() });
+  });
+
+  it('shows the question and a mm:ss duration, and creates no player before the first tap', () => {
+    render(<VoicePromptBubble voiceUrl="https://v/1.m4a" duration={75} promptText="A story" />);
+    expect(screen.getByText('A story')).toBeTruthy();
+    expect(screen.getByText('1:15')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Play voice prompt' })).toBeTruthy();
+    expect(playerSources).toHaveLength(0);
+    expect(player.play).not.toHaveBeenCalled();
+  });
+
+  it('plays the url on the first tap and offers pause while the player reports playing', async () => {
+    Object.assign(playerStatus, { playing: true, currentTime: 2, duration: 8 });
+    render(<VoicePromptBubble voiceUrl="https://v/1.m4a" duration={75} />);
+    await press('Play voice prompt');
+    expect(playerSources[0]).toBe('https://v/1.m4a');
+    expect(player.play).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('button', { name: 'Pause voice prompt' })).toBeTruthy();
+  });
+
+  it('pauses on tap while playing and resumes from the same player on the next tap', async () => {
+    Object.assign(playerStatus, { playing: true, currentTime: 2, duration: 8 });
+    const view = render(<VoicePromptBubble voiceUrl="https://v/1.m4a" duration={75} />);
+    await press('Play voice prompt');
+    await press('Pause voice prompt');
+    expect(player.pause).toHaveBeenCalledTimes(1);
+
+    playerStatus.playing = false;
+    view.rerender(<VoicePromptBubble voiceUrl="https://v/1.m4a" duration={75} />);
+    await press('Play voice prompt');
+    expect(player.play).toHaveBeenCalledTimes(2);
+  });
+
+  it('rewinds to the start when the clip finishes', async () => {
+    const view = render(<VoicePromptBubble voiceUrl="https://v/1.m4a" duration={5} />);
+    await press('Play voice prompt');
+    Object.assign(playerStatus, { playing: false, currentTime: 5, duration: 5, didJustFinish: true });
+    await act(async () => {
+      view.rerender(<VoicePromptBubble voiceUrl="https://v/1.m4a" duration={5} />);
+    });
+    expect(player.seekTo).toHaveBeenCalledWith(0);
+    expect(screen.getByRole('button', { name: 'Play voice prompt' })).toBeTruthy();
+  });
+
+  it('shows the play button again when the player throws on play', async () => {
+    const error = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    player.play.mockImplementationOnce(() => {
+      throw new Error('no audio');
+    });
+    playerStatus.playing = true;
+    render(<VoicePromptBubble voiceUrl="https://v/1.m4a" duration={5} />);
+    await press('Play voice prompt');
+    expect(screen.getByRole('button', { name: 'Play voice prompt' })).toBeTruthy();
+    expect(error).toHaveBeenCalled();
+  });
+
   it('does not loop the waveform under Reduce Motion', async () => {
     const loop = jest.spyOn(Animated, 'loop');
-    mockCreateAsync.mockResolvedValue({ sound: fakeSound() });
+    playerStatus.playing = true;
     render(
       <ThemeContext.Provider value={createTheme('light', true)}>
         <VoicePromptBubble voiceUrl="https://v/1.m4a" duration={5} />
       </ThemeContext.Provider>,
     );
-    await press();
+    await press('Play voice prompt');
     expect(screen.getByRole('button', { name: 'Pause voice prompt' })).toBeTruthy();
     expect(loop).not.toHaveBeenCalled();
   });
 
-  it('stops the waveform and unloads the sound on unmount', async () => {
-    jest.spyOn(Animated, 'loop').mockReturnValue({ start: jest.fn(), stop: jest.fn(), reset: jest.fn() });
+  it('stops the waveform when the card goes away while playing', async () => {
     const stop = jest.spyOn(Animated.Value.prototype, 'stopAnimation');
-    const sound = fakeSound();
-    mockCreateAsync.mockResolvedValue({ sound });
+    playerStatus.playing = true;
     const view = render(<VoicePromptBubble voiceUrl="https://v/1.m4a" duration={5} />);
-    await press();
+    await press('Play voice prompt');
     stop.mockClear();
     view.unmount();
     expect(stop).toHaveBeenCalled();
-    expect(sound.unloadAsync).toHaveBeenCalled();
-  });
-
-  it('unloads a sound that finishes loading after the card is gone', async () => {
-    const sound = fakeSound();
-    let resolveLoad: (value: { sound: typeof sound }) => void = () => undefined;
-    mockCreateAsync.mockReturnValue(new Promise((resolve) => (resolveLoad = resolve)));
-    const view = render(<VoicePromptBubble voiceUrl="https://v/1.m4a" duration={5} />);
-    fireEvent.press(screen.getByRole('button', { name: 'Play voice prompt' }));
-    view.unmount();
-    await act(async () => {
-      resolveLoad({ sound });
-    });
-    expect(sound.unloadAsync).toHaveBeenCalled();
-    expect(sound.setOnPlaybackStatusUpdate).not.toHaveBeenCalled();
   });
 });
 
