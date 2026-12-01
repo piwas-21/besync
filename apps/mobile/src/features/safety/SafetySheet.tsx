@@ -68,10 +68,19 @@ export function SafetySheet({
   const toast = useToast();
   const name = userName || t('report.thisUser');
   const inChat = !!conversationId;
+  // The person is fixed when the sheet opens: a prop that changes behind an open sheet (a new
+  // Discover card) never redirects a report or block to someone else.
+  const wasVisible = useRef(false);
+  const target = useRef(userId);
+  if (visible && !wasVisible.current) target.current = userId;
+  wasVisible.current = visible;
+  const targetId = target.current;
   const flow = useSafetyFlow(visible, initialStep);
-  const report = useReportSubmit(userId, conversationId);
+  const report = useReportSubmit(targetId, conversationId);
   const { blockUser, blocking } = useBlockUser();
   const finished = useRef(false);
+  /** A report went through but the rest of the app was not told yet (the done step still shows). */
+  const pendingEmit = useRef<string | null>(null);
   const busy = report.submitting || blocking;
   const { step } = flow;
 
@@ -93,10 +102,25 @@ export function SafetySheet({
   const finishReport = useCallback(() => {
     if (finished.current) return;
     finished.current = true;
-    emitUserBlocked(userId);
+    pendingEmit.current = null;
+    emitUserBlocked(targetId);
     onClose();
     onDone?.();
-  }, [userId, onClose, onDone]);
+  }, [targetId, onClose, onDone]);
+
+  // Unmounted (navigation, tab teardown) or closed from outside while the done step showed: the
+  // report stands, so the reported person is still hidden everywhere.
+  useEffect(() => {
+    if (visible || !pendingEmit.current) return;
+    emitUserBlocked(pendingEmit.current);
+    pendingEmit.current = null;
+  }, [visible]);
+  useEffect(
+    () => () => {
+      if (pendingEmit.current) emitUserBlocked(pendingEmit.current);
+    },
+    [],
+  );
 
   const requestClose = useCallback(() => {
     if (busy) return;
@@ -104,7 +128,11 @@ export function SafetySheet({
     else onClose();
   }, [busy, step, finishReport, onClose]);
 
-  const goBack = flow.canGoBack ? flow.back : requestClose;
+  const goBack = () => {
+    if (busy) return;
+    if (flow.canGoBack) flow.back();
+    else requestClose();
+  };
   const hideNow = onHide
     ? () => {
         onHide();
@@ -120,10 +148,13 @@ export function SafetySheet({
 
   const sendReport = async () => {
     if (!flow.reason) return;
-    if (await report.submit(flow.reason, flow.note)) flow.go('done');
+    if (await report.submit(flow.reason, flow.note)) {
+      pendingEmit.current = targetId;
+      flow.go('done');
+    }
   };
   const blockNow = () =>
-    void blockUser(userId, () => {
+    void blockUser(targetId, () => {
       toast.show({ message: t('safety.block.done', { name }), tone: 'success' });
       onClose();
       onDone?.();
@@ -149,7 +180,15 @@ export function SafetySheet({
         />
       ) : null}
       {step === 'reason' ? (
-        <ReportReasonStep name={name} inChat={inChat} selected={flow.reason} onChoose={flow.chooseReason} />
+        <ReportReasonStep
+          name={name}
+          inChat={inChat}
+          selected={flow.reason}
+          onChoose={(reason) => {
+            report.reset();
+            flow.chooseReason(reason);
+          }}
+        />
       ) : null}
       {step === 'details' && flow.reason ? (
         <ReportDetailsStep

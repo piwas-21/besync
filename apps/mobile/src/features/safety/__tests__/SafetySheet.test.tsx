@@ -359,3 +359,56 @@ describe('SafetySheet opening and language', () => {
     expect(screen.getByRole('button', { name: 'Klaar' })).toBeTruthy();
   });
 });
+
+describe('SafetySheet target stays fixed (review T-227)', () => {
+  it('reports and hides the person the sheet opened for, even when userId changes behind it', async () => {
+    mockReportUser.mockResolvedValue({});
+    const seen: string[] = [];
+    subscribeUserBlocked((id) => seen.push(id));
+    const { update } = renderSheet();
+    toReportDetails();
+    update({ userId: 'other' });
+    await pressAsync('Send report');
+    expect(mockReportUser).toHaveBeenCalledWith(expect.objectContaining({ reportedUserId: 'u9' }));
+    await pressAsync('Done');
+    expect(seen).toEqual(['u9']);
+  });
+
+  it('still hides the reported person once when unmounted on the done step', async () => {
+    mockReportUser.mockResolvedValue({});
+    const seen: string[] = [];
+    subscribeUserBlocked((id) => seen.push(id));
+    const { unmount } = renderSheet();
+    toReportDetails();
+    await pressAsync('Send report');
+    expect(seen).toEqual([]);
+    unmount();
+    expect(seen).toEqual(['u9']);
+  });
+
+  it('still hides the reported person when closed from outside on the done step', async () => {
+    mockReportUser.mockResolvedValue({});
+    const seen: string[] = [];
+    subscribeUserBlocked((id) => seen.push(id));
+    const { update } = renderSheet();
+    toReportDetails();
+    await pressAsync('Send report');
+    update({ visible: false });
+    expect(seen).toEqual(['u9']);
+  });
+
+  it('blocks once on a double tap', async () => {
+    let release: () => void = () => undefined;
+    mockBlockUser.mockReturnValue(new Promise<void>((resolve) => (release = resolve)));
+    renderSheet({ initialStep: 'blockConfirm' });
+    await act(async () => {
+      press('Block Sam');
+      press('Block Sam');
+    });
+    expect(mockBlockUser).toHaveBeenCalledTimes(1);
+    expect(mockBlockUser).toHaveBeenCalledWith('u9');
+    await act(async () => {
+      release();
+    });
+  });
+});
