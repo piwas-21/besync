@@ -38,7 +38,8 @@ import { useAuth } from '../../contexts/AuthContext';
 import type { EditorAnchor } from '../editProfile/editor/anchors';
 import { DiscoverFilterSheet } from './filters/DiscoverFilterSheet';
 import { activeFilterCount, draftToOverrides, mergeFilters } from './filters/model';
-import type { FilterDraft } from './filters/types';
+import { dropPrefs, pausedPrefs } from './filters/premiumAccess';
+import type { FilterDraft, PrefKey } from './filters/types';
 import { useDiscoverFilters } from './filters/useDiscoverFilters';
 
 interface Limit {
@@ -66,7 +67,7 @@ export function DiscoverDeck() {
   const { colors, space, reduceMotion } = useTheme();
   const { user } = useAuth();
   const filters = useDiscoverFilters(user?.id ? String(user.id) : undefined);
-  const deck = useDiscoverDeck({ filters: filters.overrides, ready: filters.ready });
+  const deck = useDiscoverDeck({ filters: filters.feedParams, ready: filters.ready });
   const { context: viewer, photoUrl: myPhotoUrl } = useViewer();
   const showSkeleton = useAfterDelay(deck.status === 'loading');
   /** The first card arrives without a transition; every later one springs in (a cross-fade under Reduce Motion). */
@@ -104,18 +105,22 @@ export function DiscoverDeck() {
   );
 
   // The filters in effect: the server's answer over the person's own overrides.
+  // Without Premium the Premium values stay saved but are not in effect: the view reads what is sent.
   const filterView = useMemo(
-    () => mergeFilters(filters.overrides, deck.feedFilters),
-    [filters.overrides, deck.feedFilters],
+    () => mergeFilters(filters.feedParams, deck.feedFilters),
+    [filters.feedParams, deck.feedFilters],
   );
+  const pausedKeys = useMemo(() => pausedPrefs(filters.overrides, filters.access), [filters.overrides, filters.access]);
   const filterCount = activeFilterCount(filterView);
   const { apply: applyFilters, reset: resetFilters } = filters;
   const onApplyFilters = useCallback(
-    (draft: FilterDraft) => {
+    (draft: FilterDraft, cleared: readonly PrefKey[]) => {
       setFiltersOpen(false);
-      applyFilters(draftToOverrides(filters.overrides, filterView, draft));
+      // Paused Premium values stay saved unless the person removed them (then the server is told to clear them).
+      const keep = pausedKeys.filter((key) => !cleared.includes(key));
+      applyFilters(dropPrefs(draftToOverrides(filters.overrides, filterView, draft, keep), cleared), cleared);
     },
-    [applyFilters, filters.overrides, filterView],
+    [applyFilters, filters.overrides, filterView, pausedKeys],
   );
   const onResetFilters = useCallback(() => {
     setFiltersOpen(false);
@@ -129,7 +134,17 @@ export function DiscoverDeck() {
     },
     [navigation],
   );
-  const openFilters = useCallback(() => setFiltersOpen(true), []);
+  // "See Premium": the filter sheet closes first, then the Premium screen opens.
+  const onOpenPremiumFromFilters = useCallback(() => {
+    setFiltersOpen(false);
+    navigation.navigate('Premium');
+  }, [navigation]);
+  const { refreshAccess } = filters;
+  // Who has Premium is asked again each time the sheet opens (a purchase or a lapse changes it).
+  const openFilters = useCallback(() => {
+    refreshAccess();
+    setFiltersOpen(true);
+  }, [refreshAccess]);
   const filterSheet = !filtersOpen ? null : (
     <DiscoverFilterSheet
       visible={filtersOpen}
@@ -142,6 +157,9 @@ export function DiscoverDeck() {
       onClose={() => setFiltersOpen(false)}
       onApply={onApplyFilters}
       onReset={onResetFilters}
+      access={filters.access}
+      pausedKeys={pausedKeys}
+      onOpenPremium={onOpenPremiumFromFilters}
     />
   );
 

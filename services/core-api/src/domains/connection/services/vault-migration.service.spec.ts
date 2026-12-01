@@ -142,9 +142,9 @@ describe('VaultMigrationService', () => {
     const w = world();
     const { settings } = build(w);
 
-    await settings.get(USER);
-    await settings.reset(USER);
-    const again = await settings.get(USER);
+    await settings.get(USER, true);
+    await settings.reset(USER, true);
+    const again = await settings.get(USER, true);
 
     expect(again.filters).toEqual({});
     expect(again.updatedAt).toBeNull();
@@ -154,8 +154,8 @@ describe('VaultMigrationService', () => {
     const w = world();
     const { settings } = build(w);
 
-    await settings.reset(USER);
-    expect((await settings.get(USER)).filters).toEqual({});
+    await settings.reset(USER, true);
+    expect((await settings.get(USER, true)).filters).toEqual({});
   });
 
   it('does nothing for a person without a Vault', async () => {
@@ -231,7 +231,7 @@ describe('VaultMigrationService', () => {
     expect(w.settings?.dealbreakers).toEqual(['intentions', 'smoking', 'kids']);
 
     // read time: the feed ignores a filter on a field its owner does not answer or shows...
-    const saved = await settings.get(USER);
+    const saved = await settings.get(USER, true);
     const query = { ...saved.filters, dealbreakers: saved.dealbreakers } as DiscoveryFeedQuery;
     const hidden = { ...ANSWERED, smoking: null, hiddenFields: ['heightCm'] };
     const stripped = stripUnanswered(query, hidden as never);
@@ -286,16 +286,16 @@ describe('VaultMigrationService', () => {
     const w = world();
     const { settings } = build(w);
 
-    expect((await settings.get(USER)).migratedFromVault).toBe(true);
-    expect((await settings.get(USER)).migratedFromVault).toBe(true);
+    expect((await settings.get(USER, true)).migratedFromVault).toBe(true);
+    expect((await settings.get(USER, true)).migratedFromVault).toBe(true);
     await settings.acknowledgeNotice(USER);
-    expect((await settings.get(USER)).migratedFromVault).toBe(false);
+    expect((await settings.get(USER, true)).migratedFromVault).toBe(false);
   });
 
   it('shows no notice for an empty Vault or when nothing was added', async () => {
     const w = world({ vaultData: {} });
     const { settings } = build(w);
-    expect((await settings.get(USER)).migratedFromVault).toBe(false);
+    expect((await settings.get(USER, true)).migratedFromVault).toBe(false);
   });
 
   it('an unreadable Vault never fails the request, is not marked done and is retried', async () => {
@@ -303,7 +303,7 @@ describe('VaultMigrationService', () => {
     const { migration, settings } = build(w);
     const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
 
-    await expect(settings.get(USER)).resolves.toMatchObject({ filters: {}, updatedAt: null });
+    await expect(settings.get(USER, true)).resolves.toMatchObject({ filters: {}, updatedAt: null });
 
     expect(w.vaultRow?.migratedToFiltersAt).toBeNull();
     expect(String(warn.mock.calls[0]?.[0])).not.toContain('could not be read');
@@ -318,9 +318,9 @@ describe('VaultMigrationService', () => {
     const { settings, migration } = build(w);
     const spy = jest.spyOn(migration, 'ensureMigrated');
 
-    await settings.get(USER);
-    await settings.save(USER, { minAge: 30 } as DiscoveryFeedQuery);
-    await settings.reset(USER);
+    await settings.get(USER, true);
+    await settings.save(USER, { minAge: 30 } as DiscoveryFeedQuery, true);
+    await settings.reset(USER, true);
 
     expect(spy).toHaveBeenCalledTimes(3);
   });
@@ -372,7 +372,7 @@ describe('feed parity for a migrated person', () => {
   async function queryAfterMigration(vaultData: unknown): Promise<DiscoveryFeedQuery> {
     const w = world({ vaultData });
     const { settings } = build(w);
-    const saved = await settings.get(USER);
+    const saved = await settings.get(USER, true);
     return { ...saved.filters, dealbreakers: saved.dealbreakers } as DiscoveryFeedQuery;
   }
 
@@ -407,7 +407,7 @@ describe('feed parity for a migrated person', () => {
   it('without a Vault the feed has no filters, as before', async () => {
     const w = world({ vaultRow: null, vaultData: null });
     const { settings } = build(w);
-    const saved = await settings.get(USER);
+    const saved = await settings.get(USER, true);
     expect(saved.filters).toEqual({});
     expect(resolveFeedFilters({}, POSITION).filters).toEqual({ sources: {} });
   });

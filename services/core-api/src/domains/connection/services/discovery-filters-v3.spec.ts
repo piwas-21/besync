@@ -17,10 +17,17 @@ import {
   widenFilters,
   type FilterCandidate,
 } from './discovery-filters';
-import { meetsTheirDealbreakers, storedDealbreakers } from './mutual-dealbreakers';
+import { meetsTheirDealbreakers as meetsWith, storedDealbreakers } from './mutual-dealbreakers';
 import { stripUnanswered } from './viewer-answers';
 import { toStoredSettings } from './filter-settings-values';
 import { roundAdds, roundCount } from './discovery-count.service';
+
+/** Owners here count as Premium: these tests are about the rules, not the tier (T-228). */
+const meetsTheirDealbreakers = (
+  viewer: FilterCandidate,
+  theirs: Parameters<typeof meetsWith>[1],
+  owner?: FilterCandidate | null
+) => meetsWith(viewer, theirs, owner, { ownerPremium: true });
 
 const VIEWER = { latitude: 52.0, longitude: 5.0 };
 const resolve = (query: DiscoveryFeedQuery) => resolveFeedFilters(query, VIEWER);

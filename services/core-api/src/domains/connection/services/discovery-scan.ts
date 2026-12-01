@@ -21,6 +21,7 @@ import {
   type ResolvedFilters,
 } from './discovery-filters';
 import { meetsTheirDealbreakers } from './mutual-dealbreakers';
+import { isPremiumNow } from '../../subscription/subscription.utils';
 
 /** What the viewer's own row must carry so other people's dealbreakers can be checked. */
 export const VIEWER_FILTER_SELECT = {
@@ -51,6 +52,7 @@ export const SCAN_SELECT = {
   user: {
     select: {
       ...DISCOVERY_PROFILE_SELECT.user.select,
+      subscriptionExpires: true,
       discoveryFilters: { select: { filters: true, dealbreakers: true } },
     },
   },
@@ -142,7 +144,12 @@ export async function scanCandidates(
       seen.add(row.userId);
       if (!matchesPublicFilters(row, filters, ctx.viewerPosition)) continue;
       // A viewer without a profile row answers nothing: they fail every dealbreaker of others
-      if (!meetsTheirDealbreakers(ctx.viewer ?? NO_PROFILE, row.user?.discoveryFilters, row))
+      const ownerPremium = isPremiumNow(row.user?.subscriptionTier, row.user?.subscriptionExpires);
+      if (
+        !meetsTheirDealbreakers(ctx.viewer ?? NO_PROFILE, row.user?.discoveryFilters, row, {
+          ownerPremium,
+        })
+      )
         continue;
       const misses = flexibleMisses(row, filters, ctx.viewerPosition);
       if (misses === 0) fullMatches++;

@@ -12,6 +12,7 @@ import { PrismaService } from '../../../common/prisma/prisma.service';
 import { PassUndoService } from './pass-undo.service';
 import { VaultMigrationService } from './vault-migration.service';
 import { NotificationsService } from '../../notifications/services/notifications.service';
+import { PREMIUM_FILTER_KEYS } from '../config/filter-tiers';
 import { DiscoveryController } from '../controllers/discovery.controller';
 
 const mockPrisma = {
@@ -46,7 +47,13 @@ function card(id: string, over: Record<string, unknown> = {}, theirs?: unknown) 
     gentlemanBadge: false,
     ladyBadge: false,
     photos: [],
-    user: { id, discoveryFilters: theirs ?? null },
+    // Premium owners, so a stored dealbreaker on any key counts (the tier rule: T-228 specs)
+    user: {
+      id,
+      discoveryFilters: theirs ?? null,
+      subscriptionTier: 'PREMIUM',
+      subscriptionExpires: new Date(2030, 0, 1),
+    },
     latitude: 52.0,
     longitude: 5.0,
     // answered and shown, so the dealbreakers they store are still theirs (T-217)
@@ -119,7 +126,7 @@ describe('Discovery v3 (T-217)', () => {
           { dealbreakers: ['languages'], filters: { languages: ['de'] } }
         ),
       ]);
-      const result = await discovery.getDiscoveryFeed('me', false, {
+      const result = await discovery.getDiscoveryFeed('me', true, {
         smoking: ['NEVER'],
         dealbreakers: ['smoking'],
       });
@@ -207,7 +214,7 @@ describe('Discovery v3 (T-217)', () => {
       mockPrisma.profile.findMany.mockResolvedValue(
         Array.from({ length: 7 }, (_, i) => card(`p${i}`))
       );
-      const result = await count.count('me', {});
+      const result = await count.count('me', {}, true);
       expect(result).toEqual({ count: 10, capped: false });
       const { where } = mockPrisma.profile.findMany.mock.calls[0][0];
       expect(where.userId.notIn).toEqual(expect.arrayContaining(['me', 'b1', 'r1', 'l1']));
@@ -223,7 +230,7 @@ describe('Discovery v3 (T-217)', () => {
       mockPrisma.profile.findMany.mockResolvedValue(
         Array.from({ length: 7 }, (_, i) => card(`p${i}`))
       );
-      await count.count('me', { cannabis: ['NEVER'], dealbreakers: ['cannabis'] });
+      await count.count('me', { cannabis: ['NEVER'], dealbreakers: ['cannabis'] }, true);
       const call = mockPrisma.profile.findMany.mock.calls[0][0];
       expect(JSON.stringify(call.where.AND)).toContain('"NOT":{"hiddenFields":{"has":"cannabis"}}');
       expect(call.select.hiddenFields).toBe(true);
@@ -240,13 +247,13 @@ describe('Discovery v3 (T-217)', () => {
         ...Array.from({ length: 5 }, (_, i) => card(`ok${i}`)),
         card('strict', {}, { dealbreakers: ['cannabis'], filters: { cannabis: ['NEVER'] } }),
       ]);
-      expect((await count.count('me', {})).count).toBe(5);
+      expect((await count.count('me', {}, true)).count).toBe(5);
       mockPrisma.profile.findUnique.mockResolvedValue({
         ...VIEWER,
         cannabis: 'NEVER',
         hiddenFields: [],
       });
-      expect((await count.count('me', {})).count).toBe(10); // 6 people, rounded up
+      expect((await count.count('me', {}, true)).count).toBe(10); // 6 people, rounded up
     });
 
     it('puts 0 to 4 people in one bucket, so 0 and 1 cannot be told apart', async () => {
@@ -254,20 +261,24 @@ describe('Discovery v3 (T-217)', () => {
         mockPrisma.profile.findMany.mockResolvedValue(
           Array.from({ length: n }, (_, i) => card(`p${i}`))
         );
-        expect(await count.count('me', {})).toEqual({ count: null, few: true, capped: false });
+        expect(await count.count('me', {}, true)).toEqual({
+          count: null,
+          few: true,
+          capped: false,
+        });
       }
     });
 
     it('caps at 50 and does not count people whose dealbreaker the viewer fails', async () => {
       const many = Array.from({ length: 70 }, (_, i) => card(`p${i}`));
       mockPrisma.profile.findMany.mockResolvedValue(many);
-      expect(await count.count('me', {})).toEqual({ count: 50, capped: true });
+      expect(await count.count('me', {}, true)).toEqual({ count: 50, capped: true });
 
       mockPrisma.profile.findMany.mockResolvedValue([
         ...Array.from({ length: 5 }, (_, i) => card(`ok${i}`)),
         card('x', {}, { dealbreakers: ['height'], filters: { minHeightCm: 190 } }),
       ]);
-      expect((await count.count('me', {})).count).toBe(5);
+      expect((await count.count('me', {}, true)).count).toBe(5);
     });
 
     it('names the dealbreaker whose removal adds the most people when the count is low', async () => {
@@ -281,11 +292,15 @@ describe('Discovery v3 (T-217)', () => {
             args.skip + args.take
           )
       );
-      const result = await count.count('me', {
-        minHeightCm: 190,
-        smoking: ['NEVER'],
-        dealbreakers: ['height', 'smoking'],
-      });
+      const result = await count.count(
+        'me',
+        {
+          minHeightCm: 190,
+          smoking: ['NEVER'],
+          dealbreakers: ['height', 'smoking'],
+        },
+        true
+      );
       expect(result).toEqual({
         count: 10,
         capped: false,
@@ -300,7 +315,7 @@ describe('Discovery v3 (T-217)', () => {
     it('gives no advice when the base is "few", or when the gain is under 5', async () => {
       mockPrisma.profile.findUnique.mockResolvedValue({ ...VIEWER, smoking: 'NEVER' });
       mockPrisma.profile.findMany.mockResolvedValue([]);
-      const few = await count.count('me', { smoking: ['NEVER'], dealbreakers: ['smoking'] });
+      const few = await count.count('me', { smoking: ['NEVER'], dealbreakers: ['smoking'] }, true);
       expect(few).toEqual({ count: null, few: true, capped: false });
       expect(mockPrisma.profile.findMany).toHaveBeenCalledTimes(1);
 
@@ -309,7 +324,7 @@ describe('Discovery v3 (T-217)', () => {
       mockPrisma.profile.findMany.mockImplementation(async (args: { where: unknown }) =>
         JSON.stringify(args.where).includes('smoking') ? base : slightly
       );
-      const r = await count.count('me', { smoking: ['NEVER'], dealbreakers: ['smoking'] });
+      const r = await count.count('me', { smoking: ['NEVER'], dealbreakers: ['smoking'] }, true);
       expect(r).toEqual({
         count: 10,
         capped: false,
@@ -318,7 +333,11 @@ describe('Discovery v3 (T-217)', () => {
       mockPrisma.profile.findMany.mockImplementation(async (args: { where: unknown }) =>
         JSON.stringify(args.where).includes('smoking') ? base : [...base, card('one')]
       );
-      const small = await count.count('me', { smoking: ['NEVER'], dealbreakers: ['smoking'] });
+      const small = await count.count(
+        'me',
+        { smoking: ['NEVER'], dealbreakers: ['smoking'] },
+        true
+      );
       expect(small.advice).toBeUndefined();
     });
 
@@ -326,7 +345,7 @@ describe('Discovery v3 (T-217)', () => {
       mockPrisma.profile.findMany.mockResolvedValue(
         Array.from({ length: 30 }, (_, i) => card(`p${i}`))
       );
-      const r = await count.count('me', { smoking: ['NEVER'], dealbreakers: ['smoking'] });
+      const r = await count.count('me', { smoking: ['NEVER'], dealbreakers: ['smoking'] }, true);
       expect(r.advice).toBeUndefined();
       expect(mockPrisma.profile.findMany).toHaveBeenCalledTimes(1);
     });
@@ -340,8 +359,8 @@ describe('Discovery v3 (T-217)', () => {
           card(`near${i}`, { dateOfBirth: new Date(1993, 0, 1) })
         ),
       ]);
-      const strict = await count.count('me', { minAge: 30, maxAge: 32 });
-      const wide = await count.count('me', { minAge: 30, maxAge: 32, runOut: true });
+      const strict = await count.count('me', { minAge: 30, maxAge: 32 }, true);
+      const wide = await count.count('me', { minAge: 30, maxAge: 32, runOut: true }, true);
       expect(strict.count).toBe(5);
       expect(wide.count).toBe(10); // 8 people, rounded up
     });
@@ -361,12 +380,15 @@ describe('Discovery v3 (T-217)', () => {
 
     it('returns defaults when nothing is saved', async () => {
       mockPrisma.discoveryFilterSettings.findUnique.mockResolvedValue(null);
-      expect(await settings.get('me')).toEqual({
+      expect(await settings.get('me', true)).toEqual({
         filters: {},
         dealbreakers: [],
         runOut: false,
         updatedAt: null,
         migratedFromVault: false,
+        premiumKeys: [...PREMIUM_FILTER_KEYS],
+        premium: true,
+        paused: [],
       });
     });
 
@@ -374,11 +396,11 @@ describe('Discovery v3 (T-217)', () => {
       mockPrisma.profile.findUnique.mockResolvedValue({ ...VIEWER, smoking: 'NEVER' });
       const at = new Date();
       mockPrisma.discoveryFilterSettings.upsert.mockResolvedValue({ updatedAt: at });
-      const saved = await settings.save('me', {
-        smoking: ['NEVER'],
-        dealbreakers: ['smoking'],
-        runOut: true,
-      });
+      const saved = await settings.save(
+        'me',
+        { smoking: ['NEVER'], dealbreakers: ['smoking'], runOut: true },
+        true
+      );
       expect(mockPrisma.discoveryFilterSettings.upsert).toHaveBeenCalledWith({
         where: { userId: 'me' },
         create: expect.objectContaining({ userId: 'me', dealbreakers: ['smoking'], runOut: true }),
@@ -389,17 +411,21 @@ describe('Discovery v3 (T-217)', () => {
 
     it('stores nothing for a field the person never answered, nor a dealbreaker on it', async () => {
       mockPrisma.discoveryFilterSettings.upsert.mockResolvedValue({ updatedAt: new Date() });
-      const saved = await settings.save('me', {
-        smoking: ['NEVER'], // VIEWER left smoking empty
-        languages: ['nl'],
-        dealbreakers: ['smoking', 'languages'],
-      });
+      const saved = await settings.save(
+        'me',
+        {
+          smoking: ['NEVER'], // VIEWER left smoking empty
+          languages: ['nl'],
+          dealbreakers: ['smoking', 'languages'],
+        },
+        true
+      );
       expect(saved.filters).toEqual({ languages: ['nl'] });
       expect(saved.dealbreakers).toEqual(['languages']);
     });
 
     it('reset deletes the row', async () => {
-      await settings.reset('me');
+      await settings.reset('me', true);
       expect(mockPrisma.discoveryFilterSettings.deleteMany).toHaveBeenCalledWith({
         where: { userId: 'me' },
       });
