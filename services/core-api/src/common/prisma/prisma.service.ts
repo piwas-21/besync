@@ -113,6 +113,9 @@ export class PrismaService implements OnModuleInit, OnModuleDestroy {
   get prompt() {
     return this.client.prompt;
   }
+  get discoveryFilterSettings() {
+    return this.client.discoveryFilterSettings;
+  }
   get profilePrompt() {
     return this.client.profilePrompt;
   }

@@ -27,6 +27,8 @@ interface Props {
   /** The save went through: the caller closes the sheet and shows the toast. */
   onSaved: () => void;
   onClose: () => void;
+  /** Below the picker, above Save (the "Show on profile" switch). */
+  footer?: React.ReactNode;
   /** The picker (it shows the "n of max" counter and disables extra choices at the limit). */
   children: (state: MultiSelectState) => React.ReactNode;
 }
@@ -38,7 +40,7 @@ const sameSet = (a: readonly string[], b: readonly string[]) =>
  * A multi-select in a sheet: the existing picker, a Save button that stays off until the choice
  * differs from what is saved, and the limit enforced on every toggle. A failed save keeps the choice.
  */
-export function MultiSelectSheet({ visible, title, hint, initial, max, onSave, readError = serverMessage, onSaved, onClose, children }: Props) {
+export function MultiSelectSheet({ visible, title, hint, initial, max, onSave, readError = serverMessage, onSaved, onClose, footer, children }: Props) {
   const { space } = useTheme();
   const [selected, setSelected] = useState<readonly string[]>(initial);
   const [saving, setSaving] = useState(false);
@@ -90,6 +92,7 @@ export function MultiSelectSheet({ visible, title, hint, initial, max, onSave, r
         {hint}
       </Text>
       {children({ selected, max, toggle })}
+      {footer}
       <View style={{ marginTop: space.lg, gap: space.sm }}>
         {error ? (
           <Text variant="body" color="danger" accessibilityRole="alert" accessibilityLiveRegion="polite">

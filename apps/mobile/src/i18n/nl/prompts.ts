@@ -25,5 +25,4 @@ export const prompts: Translations<typeof en> = {
   'prompts.count': '{count}/{max}',
   'prompts.tooShort': 'Je antwoord moet minstens {min} tekens hebben.',
   'prompts.saveFailed': 'Opslaan is niet gelukt. Probeer het opnieuw.',
-  'prompts.coach.a11y': 'Tip: {tip}',
 };

@@ -17,12 +17,14 @@ type AddTarget = { kind: 'add' } | { kind: 'replace'; photoId: string };
 interface Props {
   /** The photos changed after the first load (the editor's Preview is then out of date). */
   onChanged?: () => void;
+  /** How many photos the grid shows now (the coaching card counts them). */
+  onCountChange?: (count: number) => void;
   /** Filled with a function that sends a pending photo removal now (the Undo window ends early). */
   commitRef?: React.MutableRefObject<(() => Promise<void>) | null>;
 }
 
 /** The Photos block of the profile editor: header with the count, tip, grid and its two sheets. */
-export function PhotosSection({ onChanged, commitRef }: Props) {
+export function PhotosSection({ onChanged, onCountChange, commitRef }: Props) {
   const { colors, space } = useTheme();
   const { user, refreshUser } = useAuth();
   const verified = Boolean(user?.photoVerified);
@@ -39,6 +41,13 @@ export function PhotosSection({ onChanged, commitRef }: Props) {
       if (commitRef) commitRef.current = null;
     };
   }, [commitRef, commitPending]);
+
+  const photoCount = grid.photos.length;
+  useEffect(() => {
+    if (!grid.isLoading) onCountChange?.(photoCount);
+    // Only a change of the count matters, not a new callback.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [photoCount, grid.isLoading]);
 
   const seenFirstLoad = useRef(false);
   useEffect(() => {

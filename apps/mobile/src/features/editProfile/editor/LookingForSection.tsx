@@ -1,11 +1,11 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import type { Profile, UpdateProfileData } from '../../../api';
 import type { DatingMode } from '../../../constants/intentionBadge';
-import { useToast } from '../../../design';
 import { t } from '../../../i18n';
 import { ChoiceSheet } from '../fields/ChoiceSheet';
 import { formatIntention } from '../fields/formatFieldValue';
 import { intentionChoices } from '../fields/IntentionOptionList';
+import { useSaveFeedback } from '../fields/useSaveFeedback';
 import { FieldRow } from './FieldRow';
 import { SettingsGroup } from './SettingsGroup';
 import { useDetailRows } from './useDetailRows';
@@ -20,7 +20,7 @@ interface Props {
 
 /** "Looking for": the intention (datingMode) from a list with a line of explanation each, then what I look for. */
 export function LookingForSection({ profile, save, saveOptimistic }: Props) {
-  const toast = useToast();
+  const feedback = useSaveFeedback();
   const details = useDetailRows({ profile, save, saveOptimistic, fields: LOOKING_FIELDS });
   const [open, setOpen] = useState(false);
   const options = useMemo(() => intentionChoices(), []);
@@ -29,10 +29,9 @@ export function LookingForSection({ profile, save, saveOptimistic }: Props) {
     async (value: string) => {
       setOpen(false);
       if (value === profile.datingMode) return;
-      const ok = await saveOptimistic({ datingMode: value as DatingMode });
-      toast.show(ok ? { message: t('toast.saved'), tone: 'success' } : { message: t('editProfile.saveFailed'), tone: 'error' });
+      await feedback.run(() => saveOptimistic({ datingMode: value as DatingMode }));
     },
-    [profile.datingMode, saveOptimistic, toast],
+    [feedback, profile.datingMode, saveOptimistic],
   );
 
   return (

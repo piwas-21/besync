@@ -35,6 +35,7 @@ export const PUBLIC_DETAILS_SELECT = {
   politics: true,
   politicsVisible: true,
   starSign: true,
+  hiddenFields: true,
 } as const;
 
 export interface PublicProfileDetails {
@@ -82,6 +83,8 @@ export interface ProfileDetailsSource {
   politics?: string | null;
   politicsVisible?: boolean | null;
   starSign?: string | null;
+  /** T-219: the detail keys the owner hides. Absent in a mock means nothing is hidden. */
+  hiddenFields?: readonly string[] | null;
 }
 
 const SCALAR_KEYS = [
@@ -104,29 +107,42 @@ function sharedSensitive(value: string | null | undefined, visible: boolean | nu
 /** Build the public `details` object from a row loaded with {@link PUBLIC_DETAILS_SELECT}. */
 export function toPublicProfileDetails(source: ProfileDetailsSource): PublicProfileDetails {
   const details: PublicProfileDetails = {};
+  const hidden = new Set(source.hiddenFields ?? []);
+  const shown = (key: string) => !hidden.has(key);
 
-  if (typeof source.heightCm === 'number') details.heightCm = source.heightCm;
+  if (typeof source.heightCm === 'number' && shown('heightCm')) details.heightCm = source.heightCm;
   for (const key of TEXT_KEYS) {
     const value = source[key];
-    if (typeof value === 'string' && value.length > 0) details[key] = value;
+    if (typeof value === 'string' && value.length > 0 && shown(key)) details[key] = value;
   }
   for (const key of SCALAR_KEYS) {
     const value = source[key];
-    if (value) details[key] = value;
+    // "Prefer not to say" is stored for the owner and never shown to anyone else.
+    if (value && value !== PREFER_NOT_TO_SAY && shown(key)) details[key] = value;
   }
   for (const key of LIST_KEYS) {
     const value = source[key];
-    if (Array.isArray(value) && value.length > 0) details[key] = [...value];
+    if (Array.isArray(value) && value.length > 0 && shown(key)) details[key] = [...value];
   }
 
-  // Only meaningful while it is still one of the shown interests.
-  if (source.favoriteInterest && source.interests?.includes(source.favoriteInterest)) {
+  // Only meaningful while it is still one of the shown interests (so also hidden with them).
+  if (
+    source.favoriteInterest &&
+    shown('favoriteInterest') &&
+    shown('interests') &&
+    source.interests?.includes(source.favoriteInterest)
+  ) {
     details.favoriteInterest = source.favoriteInterest;
   }
 
-  const religion = sharedSensitive(source.religion, source.religionVisible);
+  // Religion and politics need the consent flow's visible flag AND to be absent from hiddenFields.
+  const religion = shown('religion')
+    ? sharedSensitive(source.religion, source.religionVisible)
+    : undefined;
   if (religion) details.religion = religion;
-  const politics = sharedSensitive(source.politics, source.politicsVisible);
+  const politics = shown('politics')
+    ? sharedSensitive(source.politics, source.politicsVisible)
+    : undefined;
   if (politics) details.politics = politics;
 
   return details;

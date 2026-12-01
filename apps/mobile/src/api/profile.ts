@@ -89,6 +89,8 @@ export interface Profile {
   religionVisible?: boolean;
   politics?: string | null;
   politicsVisible?: boolean;
+  /** T-219: detail keys hidden from other people. Absent on an older server (nothing hidden). */
+  hiddenFields?: string[];
   /** Absent on an older server. */
   completeness?: CompletenessData;
 }
@@ -171,6 +173,8 @@ export interface UpdateProfileData {
   favoriteInterest?: string | null;
   values?: string[];
   causes?: string[];
+  /** T-219: replaces the whole list of detail keys hidden from other people. */
+  hiddenFields?: string[];
 }
 
 // Profile API Functions

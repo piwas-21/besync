@@ -45,6 +45,9 @@ export const profileOptions = {
   'profileOptions.drinking.SOCIALLY': 'Drinks socially',
   'profileOptions.drinking.REGULARLY': 'Drinks regularly',
   'profileOptions.drinking.SOBER': 'Sober',
+  'profileOptions.drinking.PREFER_NOT_TO_SAY': 'Prefer not to say',
+  'profileOptions.smoking.PREFER_NOT_TO_SAY': 'Prefer not to say',
+  'profileOptions.cannabis.PREFER_NOT_TO_SAY': 'Prefer not to say',
 
   'profileOptions.smoking.NEVER': 'Non-smoker',
   'profileOptions.smoking.SOCIALLY': 'Smokes socially',

@@ -16,6 +16,7 @@ import { Button, Text, useTheme } from '../../../design';
 import { t } from '../../../i18n';
 import { PhotosSection } from '../../photos/grid/PhotosSection';
 import { useProfileFields } from '../fields/useProfileFields';
+import { CoachingSection } from '../coaching/CoachingSection';
 import { AboutYouSection } from './AboutYouSection';
 import { AnchorContext, type EditProfileParams } from './anchors';
 import { EditPreviewTabs, type EditorTab } from './EditPreviewTabs';
@@ -28,6 +29,7 @@ import { PrivateDetailsSection } from './PrivateDetailsSection';
 import { PromptsSection } from './PromptsSection';
 import { useEditorAnchors } from './useEditorAnchors';
 import { usePreviewProfile } from './usePreviewProfile';
+import { VerificationSection } from './VerificationSection';
 import { VitalsSection } from './VitalsSection';
 
 type Navigation = NativeStackNavigationProp<RootStackParamList, 'EditProfile'>;
@@ -47,6 +49,8 @@ export function ProfileEditor({ params }: Props) {
   // Things that change the public profile without going through `save`: photos, prompts.
   const [otherChanges, setOtherChanges] = useState(0);
   const noteChange = useCallback(() => setOtherChanges((n) => n + 1), []);
+  // How many photos the grid shows now (the coaching card counts them); unknown until the grid loads.
+  const [photoCount, setPhotoCount] = useState<number | undefined>(undefined);
   const preview = usePreviewProfile(user?.id, savedCount + otherChanges, tab === 'preview');
 
   const commitPhotos = useRef<(() => Promise<void>) | null>(null);
@@ -108,7 +112,7 @@ export function ProfileEditor({ params }: Props) {
         >
           <View testID="section-photos" onLayout={onPhotosLayout}>
             <HighlightFlash active={anchors.highlight === 'photos'} borderRadius={radius.md} />
-            <PhotosSection onChanged={noteChange} commitRef={commitPhotos} />
+            <PhotosSection onChanged={noteChange} onCountChange={setPhotoCount} commitRef={commitPhotos} />
           </View>
           {status === 'loading' ? (
             <View style={{ paddingVertical: space.xl, alignItems: 'center', gap: space.sm }}>
@@ -128,11 +132,13 @@ export function ProfileEditor({ params }: Props) {
           ) : null}
           {profile ? (
             <>
+              <CoachingSection profile={profile} photoCount={photoCount} userId={user?.id} onJump={anchors.jump} />
               <AboutYouSection profile={profile} save={save} saveOptimistic={saveOptimistic} />
               <VitalsSection profile={profile} save={save} saveOptimistic={saveOptimistic} />
               <LookingForSection profile={profile} save={save} saveOptimistic={saveOptimistic} />
               <MattersSection profile={profile} save={save} saveOptimistic={saveOptimistic} />
               <PromptsSection profile={profile} onOpen={() => navigation.navigate('EditPrompts')} />
+              <VerificationSection onOpen={() => navigation.navigate('Verification')} />
               <PrivateDetailsSection onOpen={() => navigation.navigate('SensitiveDetails')} />
             </>
           ) : null}

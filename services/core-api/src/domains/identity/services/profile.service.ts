@@ -49,7 +49,14 @@ const DETAIL_SCALAR_FIELDS = [
 ] as const;
 
 /** List detail columns: null and [] both store an empty list. */
-const DETAIL_LIST_FIELDS = ['languages', 'interests', 'lookingFor', 'values', 'causes'] as const;
+const DETAIL_LIST_FIELDS = [
+  'languages',
+  'interests',
+  'lookingFor',
+  'values',
+  'causes',
+  'hiddenFields',
+] as const;
 
 /**
  * T-206: the favorite interest must be one of the profile's own interests. Returns the value to
@@ -182,6 +189,14 @@ export class ProfileService {
 
     const favoriteInterest = resolveFavoriteInterest(existing, dto);
     if (favoriteInterest !== undefined) updateData.favoriteInterest = favoriteInterest;
+
+    // T-219: hiding religion or politics here also drops their consent-flow visible flag, so the
+    // two stay in step. Showing them again needs the consent flow (the flag is not set from here).
+    if (Array.isArray(updateData.hiddenFields)) {
+      const hidden = updateData.hiddenFields as readonly string[];
+      if (hidden.includes('religion')) updateData.religionVisible = false;
+      if (hidden.includes('politics')) updateData.politicsVisible = false;
+    }
 
     // T-126: counted before anything is written, so a refused request writes nothing.
     const locationSlot = await this.consumeLocationSlot(userId, existing, dto);

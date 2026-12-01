@@ -109,6 +109,8 @@ model User {
   sentSignals        SyncSignal[]       @relation("SentSignals")
   receivedSignals    SyncSignal[]       @relation("ReceivedSignals")
   refreshTokens      RefreshToken[]
+  // T-217: saved Discover filter settings (mutual dealbreakers read the other person's row)
+  discoveryFilters   DiscoveryFilterSettings?
 
   // Push notifications
   deviceTokens           DeviceToken[]
@@ -190,6 +192,9 @@ model Profile {
   favoriteInterest String?        @map("favorite_interest") @db.VarChar(40)
   values           String[]       @default([])
   causes           String[]       @default([])
+  // Profile editor v3 (T-219): fields the person hides from other users. Religion, politics and
+  // cannabis start hidden. Religion/politics also need their own visible flag (consent flow).
+  hiddenFields     String[]       @default(["religion", "politics", "cannabis"]) @map("hidden_fields")
 
   // Timestamps
   createdAt DateTime @default(now()) @map("created_at")
@@ -203,6 +208,22 @@ model Profile {
   // Discovery feed: ORDER BY karma_score DESC, created_at DESC LIMIT n
   @@index([karmaScore(sort: Desc), createdAt(sort: Desc)])
   @@map("profiles")
+}
+
+/// T-217: the person's saved Discover filters, one row per account. `filters` holds the same
+/// values the feed query takes (validated on write); `dealbreakers` (at most 3 keys) are mutual:
+/// the feed reads the row of every candidate to check that the viewer meets it.
+model DiscoveryFilterSettings {
+  userId       String   @id @map("user_id") @db.Uuid
+  filters      Json     @default("{}")
+  dealbreakers String[] @default([])
+  runOut       Boolean  @default(false) @map("run_out")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("discovery_filter_settings")
 }
 
 model Photo {
@@ -821,6 +842,7 @@ enum DrinkingHabit {
   SOCIALLY
   REGULARLY
   SOBER
+  PREFER_NOT_TO_SAY
 }
 
 enum SmokingHabit {
@@ -828,6 +850,7 @@ enum SmokingHabit {
   SOCIALLY
   REGULARLY
   TRYING_TO_QUIT
+  PREFER_NOT_TO_SAY
 }
 
 enum CannabisHabit {
@@ -835,6 +858,7 @@ enum CannabisHabit {
   SOCIALLY
   REGULARLY
   TRYING_TO_QUIT
+  PREFER_NOT_TO_SAY
 }
 
 enum KidsStatus {

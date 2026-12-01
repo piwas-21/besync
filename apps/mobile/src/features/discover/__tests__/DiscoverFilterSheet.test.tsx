@@ -1,11 +1,18 @@
 import React from 'react';
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { Alert } from 'react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
 jest.mock('../../profileDetails/useProfileOptions', () => ({
   useProfileOptions: () => jest.requireActual('../../profileDetails/bundledOptions').BUNDLED_PROFILE_OPTIONS,
 }));
+const mockGetMyProfile = jest.fn();
 jest.mock('../../../api/profile', () => ({
-  profileApi: { getOptions: jest.fn().mockRejectedValue(new Error('offline')) },
+  profileApi: { getMyProfile: (...a: unknown[]) => mockGetMyProfile(...a) },
+}));
+const mockCount = jest.fn();
+jest.mock('../../../api/discover', () => ({
+  ...jest.requireActual('../../../api/discover'),
+  discoveryApi: { countFilters: (...a: unknown[]) => mockCount(...a) },
 }));
 
 // Metric device: the height range opens in centimetres (the switch moves it to feet).
@@ -15,209 +22,250 @@ jest.mock('expo-localization', () => ({
 }));
 
 import { DiscoverFilterSheet } from '../filters/DiscoverFilterSheet';
+import { COUNT_DEBOUNCE_MS } from '../filters/useFilterCount';
 import { mergeFilters } from '../filters/model';
+import type { FeedFilterParams } from '../../../api/discover';
 
-const setup = (view = mergeFilters({}), canReset = false) => {
-  const onApply = jest.fn();
-  const onReset = jest.fn();
-  const onClose = jest.fn();
-  render(<DiscoverFilterSheet visible view={view} canReset={canReset} onClose={onClose} onApply={onApply} onReset={onReset} />);
-  return { onApply, onReset, onClose };
+/** A profile that answered every field, so no row is locked unless a test says so. */
+const FULL_PROFILE = {
+  kidsWants: 'WANTS',
+  kidsHas: 'NONE',
+  heightCm: 180,
+  languages: ['nl'],
+  educationLevel: 'BACHELORS',
+  exercise: 'ACTIVE',
+  drinking: 'SOCIALLY',
+  smoking: 'NEVER',
+  lookingFor: ['kindness'],
+  cannabis: 'NEVER',
+  starSign: 'LEO',
 };
 
-const act = (testID: string, actionName: 'increment' | 'decrement', times = 1) => {
+const setup = (overrides: FeedFilterParams = {}, server?: Parameters<typeof mergeFilters>[1], canReset = false) => {
+  const view = mergeFilters(overrides, server);
+  const handlers = { onApply: jest.fn(), onReset: jest.fn(), onClose: jest.fn(), onAddField: jest.fn() };
+  render(<DiscoverFilterSheet visible view={view} overrides={overrides} canReset={canReset} {...handlers} />);
+  return handlers;
+};
+
+const act2 = (testID: string, actionName: 'increment' | 'decrement', times = 1) => {
   for (let i = 0; i < times; i += 1) {
     fireEvent(screen.getByTestId(testID), 'accessibilityAction', { nativeEvent: { actionName } });
   }
 };
-const advanced = () => fireEvent.press(screen.getByTestId('filter-tab-advanced'));
+const settle = () => act(async () => { await new Promise((r) => setTimeout(r, COUNT_DEBOUNCE_MS + 50)); });
 
-describe('DiscoverFilterSheet', () => {
-  it('opens on Basic with question-style headings and the filters in effect', () => {
-    setup(mergeFilters({}, { minAge: 25, maxAge: 40, sources: {} }));
-    expect(screen.getByRole('header', { name: 'How old are they?' })).toBeTruthy();
-    expect(screen.getByRole('header', { name: 'How far away are they?' })).toBeTruthy();
-    expect(screen.getByRole('header', { name: 'What are they looking for?' })).toBeTruthy();
-    expect(screen.getByTestId('filter-age-value').props.children).toBe('25–40');
-    expect(screen.getByTestId('filter-distance-value').props.children).toBe('No limit');
-    expect(screen.getByTestId('filter-tab-basic').props.accessibilityState.selected).toBe(true);
-  });
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockGetMyProfile.mockResolvedValue(FULL_PROFILE);
+  mockCount.mockResolvedValue({ count: 25, capped: false });
+});
 
-  it('gives each age thumb an adjustable role, a label and an accessibilityValue', () => {
-    setup(mergeFilters({}, { minAge: 25, maxAge: 40, sources: {} }));
-    const low = screen.getByTestId('filter-age-low');
-    const high = screen.getByTestId('filter-age-high');
-    expect(low.props.accessibilityRole).toBe('adjustable');
-    expect(low.props.accessibilityLabel).toBe('Minimum age');
-    expect(low.props.accessibilityValue).toEqual({ min: 18, max: 80, now: 25, text: '25 years' });
-    expect(high.props.accessibilityLabel).toBe('Maximum age');
-    expect(high.props.accessibilityValue).toMatchObject({ now: 40 });
-    act('filter-age-low', 'increment', 2);
-    expect(screen.getByTestId('filter-age-low').props.accessibilityValue.now).toBe(27);
-  });
-
-  it('applies the edited draft: age, distance and chips', () => {
-    const { onApply } = setup();
-    act('filter-age-low', 'increment', 10);
-    act('filter-age-high', 'decrement', 45);
-    act('filter-distance-high', 'decrement', 75);
-    expect(screen.getByTestId('filter-distance-value').props.children).toBe('Up to 25 km');
-    fireEvent.press(screen.getByRole('button', { name: 'Life partner' }));
-    fireEvent.press(screen.getByTestId('filter-apply'));
-    expect(onApply).toHaveBeenCalledWith(
-      expect.objectContaining({ minAge: 28, maxAge: 35, maxDistanceKm: 25, intentions: ['LONG_TERM_PARTNER'] }),
-    );
-  });
-
-  it('pushes max age up when min passes it', () => {
-    const { onApply } = setup(mergeFilters({}, { minAge: 79, maxAge: 79, sources: {} }));
-    act('filter-age-low', 'increment', 5);
-    fireEvent.press(screen.getByTestId('filter-apply'));
-    expect(onApply).toHaveBeenCalledWith(expect.objectContaining({ minAge: 80, maxAge: 80 }));
-  });
-
-  it('shows the flexible toggle only for a set filter and records it', () => {
-    const { onApply } = setup();
-    expect(screen.queryByTestId('filter-flexible-age')).toBeNull();
-    act('filter-age-low', 'increment', 7);
-    const toggle = screen.getByTestId('filter-flexible-age');
-    expect(toggle.props.accessibilityLabel).toBe('Show me people outside this range');
-    fireEvent(toggle, 'valueChange', true);
-    fireEvent.press(screen.getByTestId('filter-apply'));
-    expect(onApply).toHaveBeenCalledWith(expect.objectContaining({ minAge: 25, flexible: ['age'] }));
-  });
-
-  it('a list on Basic has its own flexible toggle once something is picked', () => {
-    const { onApply } = setup();
-    expect(screen.queryByTestId('filter-flexible-intentions')).toBeNull();
-    fireEvent.press(screen.getByTestId('filter-chip-intentions-CASUAL'));
-    fireEvent(screen.getByTestId('filter-flexible-intentions'), 'valueChange', true);
-    fireEvent.press(screen.getByTestId('filter-apply'));
-    expect(onApply).toHaveBeenCalledWith(expect.objectContaining({ intentions: ['CASUAL'], flexible: ['intentions'] }));
-  });
-
-  it('verified only: toggles, and the What is this link shows one sentence', () => {
-    const { onApply } = setup();
-    expect(screen.queryByTestId('filter-verified-explain')).toBeNull();
-    fireEvent.press(screen.getByTestId('filter-verified-what'));
-    expect(screen.getByTestId('filter-verified-explain')).toBeTruthy();
-    fireEvent(screen.getByTestId('filter-verified'), 'valueChange', true);
-    fireEvent.press(screen.getByTestId('filter-apply'));
-    expect(onApply).toHaveBeenCalledWith(expect.objectContaining({ verifiedOnly: true }));
-  });
-
-  it('Advanced lists "Add this filter" rows; adding one opens its choices', () => {
-    const { onApply } = setup();
-    advanced();
-    expect(screen.getAllByText('Add this filter').length).toBeGreaterThanOrEqual(8);
-    expect(screen.queryByTestId('filter-chip-interests-hiking')).toBeNull();
-    fireEvent.press(screen.getByTestId('filter-add-interests'));
-    expect(screen.getByRole('header', { name: 'What are they into?' })).toBeTruthy();
-    fireEvent.press(screen.getByTestId('filter-chip-interests-hiking'));
-    fireEvent.press(screen.getByTestId('filter-apply'));
-    expect(onApply).toHaveBeenCalledWith(expect.objectContaining({ interests: ['hiking'] }));
-  });
-
-  it('a set advanced filter shows its value and an X that clears it (and its flexible mode)', () => {
-    const { onApply } = setup(mergeFilters({}, { starSign: ['LEO'], flexible: ['starSign'], sources: {} }));
-    advanced();
-    expect(screen.getByTestId('filter-value-starSign').props.children).toBe('Leo');
-    fireEvent.press(screen.getByTestId('filter-clear-starSign'));
-    expect(screen.queryByTestId('filter-value-starSign')).toBeNull();
-    expect(screen.getByTestId('filter-add-starSign')).toBeTruthy();
-    fireEvent.press(screen.getByTestId('filter-apply'));
-    expect(onApply).toHaveBeenCalledWith(expect.objectContaining({ starSign: [], flexible: [] }));
-  });
-
-  it('height uses the same range control, with a flexible toggle', () => {
-    const { onApply } = setup();
-    advanced();
-    fireEvent.press(screen.getByTestId('filter-add-height'));
-    expect(screen.getByTestId('filter-height-value').props.children).toBe('Any height');
-    act('filter-height-low', 'increment', 30);
-    act('filter-height-high', 'decrement', 20);
-    expect(screen.getByTestId('filter-height-value').props.children).toBe('170–190 cm');
-    fireEvent(screen.getByTestId('filter-flexible-height'), 'valueChange', true);
-    fireEvent.press(screen.getByTestId('filter-apply'));
-    expect(onApply).toHaveBeenCalledWith(
-      expect.objectContaining({ minHeightCm: 170, maxHeightCm: 190, flexible: ['height'] }),
-    );
-  });
-
-  it('height has a cm / ft switch that rewrites the heading and the spoken value', () => {
+describe('DiscoverFilterSheet (T-217)', () => {
+  it('is one screen with Basics and Preferences, no tabs, and no repeated "Add this filter"', async () => {
     setup();
-    advanced();
-    fireEvent.press(screen.getByTestId('filter-add-height'));
-    act('filter-height-low', 'increment', 25);
-    act('filter-height-high', 'decrement', 25);
-    expect(screen.getByTestId('filter-height-value').props.children).toBe('165–185 cm');
-    expect(screen.getByTestId('filter-height-unit-cm').props.accessibilityState.selected).toBe(true);
-    fireEvent.press(screen.getByTestId('filter-height-unit-ft'));
-    expect(screen.getByTestId('filter-height-value').props.children).toBe('5\'5"–6\'1"');
-    expect(screen.getByTestId('filter-height-low').props.accessibilityValue.text).toBe('5\'5"');
+    expect(screen.getByRole('header', { name: 'Basics' })).toBeTruthy();
+    expect(screen.getByRole('header', { name: 'Preferences' })).toBeTruthy();
+    expect(screen.queryByTestId('filter-tab-basic')).toBeNull();
+    expect(screen.queryByText('Add this filter')).toBeNull();
+    // one "Looking for" row, no second one
+    expect(screen.getAllByText('Looking for')).toHaveLength(1);
+    await settle();
   });
 
-  it('age and distance show their live value above the track, with the open ends', () => {
+  it('lists the thirteen preferences as noun rows that read "Open to all", each at least 56 pt', async () => {
     setup();
-    expect(screen.getByTestId('filter-age-value').props.children).toBe('18–80+');
-    expect(screen.getByTestId('filter-age-high').props.accessibilityValue).toMatchObject({ now: 80, text: '80 years or older' });
-    act('filter-distance-high', 'decrement', 60);
-    expect(screen.getByTestId('filter-distance-value').props.children).toBe('Up to 40 km');
-    act('filter-distance-high', 'increment', 60);
-    expect(screen.getByTestId('filter-distance-value').props.children).toBe('No limit');
+    for (const key of ['intentions', 'lookingFor', 'familyPlans', 'kids', 'height', 'languages', 'education', 'exercise', 'drinking', 'smoking', 'cannabis', 'starSign', 'verified']) {
+      expect(screen.getByTestId(`filter-row-${key}`).props.style).toMatchObject({ minHeight: 56 });
+      expect(screen.getByTestId(`filter-value-${key}`).props.children).toBe('Open to all');
+    }
+    expect(screen.getByText('Qualities they value')).toBeTruthy();
+    expect(screen.getByText('Cannabis')).toBeTruthy();
+    expect(screen.getByText('Family plans')).toBeTruthy();
+    await settle();
   });
 
-  it('deselecting a chip removes it', () => {
-    const { onApply } = setup(mergeFilters({}, { smoking: ['NEVER'], sources: {} }));
-    advanced();
-    fireEvent.press(screen.getByTestId('filter-toggle-smoking'));
+  it('shows a set row with its summary and an × that clears it', async () => {
+    setup({ smoking: ['NEVER', 'SOCIALLY'], dealbreakers: [] });
+    expect(screen.getByTestId('filter-value-smoking').props.children).toBe('Non-smoker, Smokes socially');
+    fireEvent.press(screen.getByTestId('filter-clear-smoking'));
+    expect(screen.getByTestId('filter-value-smoking').props.children).toBe('Open to all');
+    expect(screen.queryByTestId('filter-clear-smoking')).toBeNull();
+    await settle();
+  });
+
+  it('opens a focused sheet with a question heading, chips and a Dealbreaker switch', async () => {
+    const { onApply } = setup();
+    fireEvent.press(screen.getByTestId('filter-open-smoking'));
+    expect(screen.getByRole('header', { name: 'Do they smoke?' })).toBeTruthy();
     fireEvent.press(screen.getByTestId('filter-chip-smoking-NEVER'));
+    expect(screen.getByText("Only show people who match. They won't see you either if you don't match theirs.")).toBeTruthy();
+    fireEvent(screen.getByTestId('filter-dealbreaker'), 'valueChange', true);
+    expect(screen.getByTestId('filter-dealbreaker-empty')).toBeTruthy();
+    fireEvent.press(screen.getByTestId('filter-preference-done'));
+    expect(screen.getByTestId('filter-value-smoking').props.children).toBe('Non-smoker');
+    expect(screen.getByTestId('filter-dealbreaker-smoking')).toBeTruthy();
     fireEvent.press(screen.getByTestId('filter-apply'));
-    expect(onApply).toHaveBeenCalledWith(expect.objectContaining({ smoking: [] }));
+    expect(onApply).toHaveBeenCalledWith(expect.objectContaining({ smoking: ['NEVER'], dealbreakers: ['smoking'] }));
+    await settle();
   });
 
-  it('marks Vault-sourced filters, and the mark goes once the person changes them', () => {
-    setup(mergeFilters({}, { intentions: ['LONG_TERM'], sources: { intentions: 'vault' } }));
-    expect(screen.getAllByText('From your Vault')).toHaveLength(1);
-    fireEvent.press(screen.getByTestId('filter-chip-intentions-CASUAL'));
-    expect(screen.queryByText('From your Vault')).toBeNull();
+  it('cannot make a dealbreaker of an empty preference, nor a fourth one', async () => {
+    setup({
+      smoking: ['NEVER'],
+      drinking: ['RARELY'],
+      kids: ['NONE'],
+      starSign: ['LEO'],
+      dealbreakers: ['smoking', 'drinking', 'kids'],
+    });
+    fireEvent.press(screen.getByTestId('filter-open-cannabis'));
+    expect(screen.getByTestId('filter-dealbreaker-pick')).toBeTruthy();
+    fireEvent.press(screen.getByTestId('filter-preference-done'));
+    fireEvent.press(screen.getByTestId('filter-open-starSign'));
+    expect(screen.getByTestId('filter-dealbreaker-full')).toBeTruthy();
+    expect(screen.getByTestId('filter-dealbreaker').props.accessibilityState?.disabled ?? screen.getByTestId('filter-dealbreaker').props.disabled).toBeTruthy();
+    await settle();
   });
 
-  it('disables distance with a hint when the server could not apply it', () => {
-    setup(mergeFilters({}, { sources: {}, distanceUnavailable: true }));
-    expect(screen.getByTestId('filter-distance-high').props.accessibilityState.disabled).toBe(true);
-    expect(screen.getByTestId('filter-distance-hint')).toBeTruthy();
-  });
-
-  it('offers Reset only when there are overrides, and Reset calls back', () => {
-    setup(mergeFilters({}), false);
-    expect(screen.queryByTestId('filter-reset')).toBeNull();
-  });
-
-  it('Reset calls back when there are overrides', () => {
-    const { onReset } = setup(mergeFilters({ minAge: 30 }), true);
-    fireEvent.press(screen.getByTestId('filter-reset'));
-    expect(onReset).toHaveBeenCalledTimes(1);
-  });
-
-  it('stops at 5 languages: other chips are disabled and a hint shows', () => {
-    const { onApply } = setup(mergeFilters({}, { languages: ['nl', 'en', 'de', 'fr', 'es'], sources: {} }));
-    advanced();
-    fireEvent.press(screen.getByTestId('filter-toggle-languages'));
-    expect(screen.getByTestId('filter-limit-languages')).toBeTruthy();
-    const extra = screen.getByTestId('filter-chip-languages-it');
-    expect(extra.props.accessibilityState.disabled).toBe(true);
-    fireEvent.press(extra);
+  it('gives the verified preference a switch and the height one a range with its unit', async () => {
+    const { onApply } = setup();
+    fireEvent.press(screen.getByTestId('filter-open-verified'));
+    fireEvent(screen.getByTestId('filter-verified'), 'valueChange', true);
+    fireEvent.press(screen.getByTestId('filter-preference-done'));
+    fireEvent.press(screen.getByTestId('filter-open-height'));
+    act2('filter-height-low', 'increment', 3);
+    fireEvent.press(screen.getByTestId('filter-preference-done'));
+    expect(screen.getByTestId('filter-value-height').props.children).toBe('From 143 cm');
     fireEvent.press(screen.getByTestId('filter-apply'));
-    expect(onApply).toHaveBeenCalledWith(expect.objectContaining({ languages: ['nl', 'en', 'de', 'fr', 'es'] }));
-    fireEvent.press(screen.getByTestId('filter-chip-languages-nl'));
-    expect(screen.queryByTestId('filter-limit-languages')).toBeNull();
+    expect(onApply).toHaveBeenCalledWith(expect.objectContaining({ verifiedOnly: true, minHeightCm: 143 }));
+    await settle();
   });
 
-  it('has no religion or politics filter and no Premium wording, on either tab', () => {
+  it('edits the basics and the global "Show others if I run out" switch', async () => {
+    const { onApply } = setup({}, { minAge: 25, maxAge: 40, sources: {} });
+    expect(screen.getByTestId('filter-age-value').props.children).toBe('25–40');
+    act2('filter-age-low', 'increment', 2);
+    act2('filter-distance-high', 'decrement', 75);
+    expect(screen.getByTestId('filter-distance-value').props.children).toBe('Up to 25 km');
+    fireEvent(screen.getByTestId('filter-run-out'), 'valueChange', true);
+    fireEvent.press(screen.getByTestId('filter-apply'));
+    expect(onApply).toHaveBeenCalledWith(expect.objectContaining({ minAge: 27, maxAge: 40, maxDistanceKm: 25, runOut: true }));
+    await settle();
+  });
+
+  it('says "Add yours first" for a preference the person never answered, and links to the editor', async () => {
+    mockGetMyProfile.mockResolvedValue({ ...FULL_PROFILE, smoking: null, heightCm: null, starSign: 'PREFER_NOT_TO_SAY' });
+    const { onAddField } = setup();
+    expect(await screen.findByTestId('filter-locked-smoking')).toBeTruthy();
+    expect(screen.getByTestId('filter-value-smoking').props.children).toBe('Add yours first');
+    fireEvent.press(screen.getByTestId('filter-locked-smoking'));
+    expect(onAddField).toHaveBeenCalledWith('lifestyle');
+    fireEvent.press(screen.getByTestId('filter-locked-height'));
+    expect(onAddField).toHaveBeenLastCalledWith('height');
+    fireEvent.press(screen.getByTestId('filter-locked-starSign'));
+    expect(onAddField).toHaveBeenLastCalledWith(undefined);
+    // Basics and the answered preferences stay open
+    expect(screen.getByTestId('filter-open-drinking')).toBeTruthy();
+    expect(screen.getByTestId('filter-open-verified')).toBeTruthy();
+    await settle();
+  });
+
+  it('says "Show it on your profile first" for a field the person hides, and links to the editor', async () => {
+    mockGetMyProfile.mockResolvedValue({ ...FULL_PROFILE, hiddenFields: ['smoking'] });
+    const { onAddField } = setup();
+    expect(await screen.findByTestId('filter-locked-smoking')).toBeTruthy();
+    expect(screen.getByTestId('filter-value-smoking').props.children).toBe('Show it on your profile first');
+    fireEvent.press(screen.getByTestId('filter-locked-smoking'));
+    expect(onAddField).toHaveBeenCalledWith('lifestyle');
+    expect(screen.getByTestId('filter-open-drinking')).toBeTruthy();
+    await settle();
+  });
+
+  it('keeps a set row usable even when the person has no answer of their own any more', async () => {
+    mockGetMyProfile.mockResolvedValue({ ...FULL_PROFILE, smoking: null });
+    setup({ smoking: ['NEVER'], dealbreakers: [] });
+    await settle();
+    expect(screen.getByTestId('filter-open-smoking')).toBeTruthy();
+    expect(screen.getByTestId('filter-clear-smoking')).toBeTruthy();
+  });
+
+  it('fails closed when the profile cannot be read: only the always-open rows stay open', async () => {
+    mockGetMyProfile.mockRejectedValue(new Error('offline'));
     setup();
-    expect(screen.queryByText(/religion|politic|premium|upgrade/i)).toBeNull();
-    advanced();
-    expect(screen.queryByText(/religion|politic|premium|upgrade/i)).toBeNull();
+    expect(await screen.findByTestId('filter-locked-smoking')).toBeTruthy();
+    expect(screen.getByTestId('filter-open-intentions')).toBeTruthy();
+    expect(screen.getByTestId('filter-open-verified')).toBeTruthy();
+  });
+});
+
+describe('the sticky count button (T-217)', () => {
+  it('reads "Show people" while loading, then "Show 25 people" from the debounced count', async () => {
+    setup({ minAge: 30 });
+    expect(screen.getByText('Show people')).toBeTruthy();
+    expect(mockCount).not.toHaveBeenCalled();
+    await settle();
+    expect(mockCount).toHaveBeenCalledTimes(1);
+    expect(screen.getByText('Show 25 people')).toBeTruthy();
+  });
+
+  it('asks once for a burst of changes, with the draft as the feed would get it', async () => {
+    setup();
+    act2('filter-age-low', 'increment', 3);
+    act2('filter-age-low', 'increment', 3);
+    await settle();
+    expect(mockCount).toHaveBeenCalledTimes(1);
+    expect(mockCount.mock.calls[0]?.[0]).toMatchObject({ minAge: 24 });
+  });
+
+  it('reads "Show fewer than 5 people" for the one bucket of 0 to 4', async () => {
+    mockCount.mockResolvedValue({ count: null, few: true, capped: false });
+    setup();
+    await settle();
+    expect(screen.getByText('Show fewer than 5 people')).toBeTruthy();
+    expect(screen.getByTestId('filter-advice').props.children).toBe(
+      'Very few people match yet. Try loosening a filter.',
+    );
+  });
+
+  it('reads "Show 50+ people" when capped and falls back to "Show people" on an error', async () => {
+    mockCount.mockResolvedValue({ count: 50, capped: true });
+    setup();
+    await settle();
+    expect(screen.getByText('Show 50+ people')).toBeTruthy();
+    act2('filter-age-low', 'increment');
+    mockCount.mockRejectedValue(new Error('429'));
+    await settle();
+    expect(screen.getByText('Show people')).toBeTruthy();
+  });
+
+  it('names the dealbreaker whose removal adds the most people when the count is low', async () => {
+    mockCount.mockResolvedValue({ count: 5, capped: false, advice: { key: 'height', adds: 120, atLeast: false } });
+    setup({ minHeightCm: 190, dealbreakers: ['height'] });
+    await settle();
+    expect(screen.getByTestId('filter-advice').props.children).toBe('Turning off Height adds about 120 people.');
+  });
+});
+
+describe('Reset (T-217)', () => {
+  it('sits in the header only when there is something to undo, and asks before it clears', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+    const { onReset } = setup({ minAge: 30 }, undefined, true);
+    fireEvent.press(screen.getByTestId('filter-reset'));
+    expect(alert).toHaveBeenCalledTimes(1);
+    expect(onReset).not.toHaveBeenCalled();
+    const buttons = alert.mock.calls[0]?.[2] ?? [];
+    buttons.find((b) => b.style === 'cancel')?.onPress?.();
+    expect(onReset).not.toHaveBeenCalled();
+    buttons.find((b) => b.style === 'destructive')?.onPress?.();
+    expect(onReset).toHaveBeenCalledTimes(1);
+    alert.mockRestore();
+    await settle();
+  });
+
+  it('is not there without overrides', async () => {
+    setup();
+    expect(screen.queryByTestId('filter-reset')).toBeNull();
+    await settle();
+    await waitFor(() => expect(screen.getByTestId('filter-apply')).toBeTruthy());
   });
 });

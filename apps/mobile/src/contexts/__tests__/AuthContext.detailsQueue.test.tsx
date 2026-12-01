@@ -5,7 +5,7 @@ const mockSetOwner = jest.fn();
 jest.mock('../../features/profileDetails/edit/detailsQueueOwner', () => ({
   setDetailsQueueOwner: (...a: unknown[]) => mockSetOwner(...a),
 }));
-jest.mock('../../features/discover/filters/useDiscoverFilters', () => ({ useClearFiltersOnSignOut: jest.fn() }));
+jest.mock('../../features/discover/filters/useClearFiltersOnSignOut', () => ({ useClearFiltersOnSignOut: jest.fn() }));
 jest.mock('../../services/chatSocket', () => ({ disconnectChatSocket: jest.fn() }));
 jest.mock('../../services/monitoring', () => ({ setMonitoringUser: jest.fn(), clearMonitoringUser: jest.fn() }));
 jest.mock('../../services/purchases', () => ({ loginPurchases: jest.fn(), logoutPurchases: jest.fn() }));

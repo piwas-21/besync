@@ -8,6 +8,8 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { ConflictException } from '@nestjs/common';
 import { YourTurnService } from '../../communication/services/your-turn.service';
 import { DiscoveryController } from './discovery.controller';
+import { DiscoveryCountService } from '../services/discovery-count.service';
+import { DiscoveryFilterSettingsService } from '../services/discovery-filter-settings.service';
 import { PassUndoService } from '../services/pass-undo.service';
 import { DiscoveryService } from '../services/discovery.service';
 import { UserThrottlerGuard } from '../../safety/guards/user-throttler.guard';
@@ -33,6 +35,12 @@ const mockPremiumReq = {
 };
 
 describe('DiscoveryController', () => {
+  const mockCount = { count: jest.fn().mockResolvedValue({ count: 5, capped: false }) };
+  const mockSettings = {
+    get: jest.fn().mockResolvedValue({ dealbreakers: [] }),
+    save: jest.fn().mockResolvedValue({ dealbreakers: ['height'] }),
+    reset: jest.fn().mockResolvedValue({ dealbreakers: [] }),
+  };
   let controller: DiscoveryController;
 
   beforeEach(async () => {
@@ -44,6 +52,8 @@ describe('DiscoveryController', () => {
         { provide: DiscoveryService, useValue: mockDiscoveryService },
         { provide: YourTurnService, useValue: mockYourTurn },
         { provide: PassUndoService, useValue: mockPassUndo },
+        { provide: DiscoveryCountService, useValue: mockCount },
+        { provide: DiscoveryFilterSettingsService, useValue: mockSettings },
       ],
     })
       .overrideGuard(JwtAuthGuard)
@@ -264,5 +274,20 @@ describe('DiscoveryController', () => {
     ]) {
       expect(Reflect.getMetadata('user-rate-limit', handler)).toMatchObject({ limit: 60 });
     }
+  });
+
+  it('counts, reads, saves and resets filters for the signed-in user only (T-217)', async () => {
+    const req = { user: { sub: 'user-9', email: 'a@b.c' } } as never;
+    await expect(controller.countFilters(req, { smoking: ['NEVER'] } as never)).resolves.toEqual({
+      count: 5,
+      capped: false,
+    });
+    expect(mockCount.count).toHaveBeenCalledWith('user-9', { smoking: ['NEVER'] });
+    await controller.getFilterSettings(req);
+    await controller.saveFilterSettings(req, { dealbreakers: ['height'] } as never);
+    await controller.resetFilterSettings(req);
+    expect(mockSettings.get).toHaveBeenCalledWith('user-9');
+    expect(mockSettings.save).toHaveBeenCalledWith('user-9', { dealbreakers: ['height'] });
+    expect(mockSettings.reset).toHaveBeenCalledWith('user-9');
   });
 });

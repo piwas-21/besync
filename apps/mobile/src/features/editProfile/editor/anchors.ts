@@ -15,7 +15,11 @@ export type EditorAnchor =
   | 'familyPlans'
   | 'interests'
   | 'languages'
-  | 'lookingFor';
+  | 'lookingFor'
+  // Whole cards, for the coaching jumps (T-219).
+  | 'aboutYou'
+  | 'vitals'
+  | 'matters';
 
 /** The params of the EditProfile route that the editor reads. */
 export interface EditProfileParams {

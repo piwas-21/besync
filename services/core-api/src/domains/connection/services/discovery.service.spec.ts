@@ -6,6 +6,7 @@
 
 import { Test, TestingModule } from '@nestjs/testing';
 import { BadRequestException, Logger, NotFoundException } from '@nestjs/common';
+import { VIEWER_FILTER_SELECT } from './discovery-scan';
 import { DiscoveryService } from './discovery.service';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 import { PassUndoService } from './pass-undo.service';
@@ -386,7 +387,7 @@ describe('DiscoveryService', () => {
         expect(mockPrisma.profile.findUnique).toHaveBeenCalledTimes(1);
         expect(mockPrisma.profile.findUnique).toHaveBeenCalledWith({
           where: { userId: 'user-me' },
-          select: { latitude: true, longitude: true },
+          select: VIEWER_FILTER_SELECT, // also the fields other people's dealbreakers read (T-217)
         });
       });
 

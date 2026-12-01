@@ -15,6 +15,8 @@ import { SyncSignalController } from './controllers/sync-signal.controller';
 import { VaultService } from './services/vault.service';
 import { VaultController } from './controllers/vault.controller';
 import { DiscoveryService } from './services/discovery.service';
+import { DiscoveryCountService } from './services/discovery-count.service';
+import { DiscoveryFilterSettingsService } from './services/discovery-filter-settings.service';
 import { PassUndoService } from './services/pass-undo.service';
 import { DiscoveryController } from './controllers/discovery.controller';
 import { LikesController } from './controllers/likes.controller';
@@ -27,6 +29,8 @@ import { ReceivedLikesService } from './services/received-likes.service';
     SyncSignalService,
     VaultService,
     DiscoveryService,
+    DiscoveryCountService,
+    DiscoveryFilterSettingsService,
     PassUndoService,
     YourTurnService,
     ReceivedLikesService,

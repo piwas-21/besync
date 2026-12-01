@@ -71,7 +71,7 @@ describe('SensitiveProfileService', () => {
       });
       expect(h.tx.profile.update).toHaveBeenCalledWith({
         where: { userId: USER },
-        data: { religion: 'AGNOSTIC', religionVisible: true },
+        data: { religion: 'AGNOSTIC', religionVisible: true, hiddenFields: [] },
       });
       expect(result).toEqual({
         field: 'religion',
@@ -90,6 +90,7 @@ describe('SensitiveProfileService', () => {
       expect(h.tx.profile.update.mock.calls[0]![0].data).toEqual({
         politics: 'CENTRE_LEFT',
         politicsVisible: false,
+        hiddenFields: ['politics'],
       });
     });
 
@@ -163,7 +164,7 @@ describe('SensitiveProfileService', () => {
       });
       expect(h.tx.profile.update).toHaveBeenCalledWith({
         where: { userId: USER },
-        data: { politics: null, politicsVisible: false },
+        data: { politics: null, politicsVisible: false, hiddenFields: ['politics'] },
       });
     });
 
@@ -261,6 +262,39 @@ describe('SensitiveProfileService', () => {
       );
       const calls = h.tx.$queryRaw.mock.invocationCallOrder;
       expect(calls[0]!).toBeLessThan(calls[1]!);
+    });
+  });
+
+  describe('hiddenFields stays in step with the visible flag (T-219)', () => {
+    it('removes religion from hiddenFields when it is shared, keeping the other keys', async () => {
+      h.tx.profile.findUnique.mockResolvedValue(
+        stored({ hiddenFields: ['religion', 'politics', 'cannabis'] })
+      );
+      await service.set(USER, 'religion', { consent: true, value: 'AGNOSTIC', visible: true });
+      expect(h.tx.profile.update).toHaveBeenCalledWith({
+        where: { userId: USER },
+        data: expect.objectContaining({ hiddenFields: ['politics', 'cannabis'] }),
+      });
+    });
+
+    it('adds politics to hiddenFields when it is stored but not shared, once', async () => {
+      h.tx.profile.findUnique.mockResolvedValue(stored({ hiddenFields: ['politics'] }));
+      await service.set(USER, 'politics', { consent: true, value: 'CENTRE', visible: false });
+      expect(h.tx.profile.update).toHaveBeenCalledWith({
+        where: { userId: USER },
+        data: expect.objectContaining({ hiddenFields: ['politics'] }),
+      });
+    });
+
+    it('hides the field again when consent is withdrawn', async () => {
+      h.tx.profile.findUnique.mockResolvedValue(
+        stored({ religion: 'AGNOSTIC', religionVisible: true, hiddenFields: ['cannabis'] })
+      );
+      await service.withdraw(USER, 'religion');
+      expect(h.tx.profile.update).toHaveBeenCalledWith({
+        where: { userId: USER },
+        data: expect.objectContaining({ hiddenFields: ['cannabis', 'religion'] }),
+      });
     });
   });
 

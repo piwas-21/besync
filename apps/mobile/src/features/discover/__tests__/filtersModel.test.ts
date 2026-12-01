@@ -12,15 +12,17 @@ const full: FilterDraft = {
   smoking: [],
   minHeightCm: 140,
   maxHeightCm: 210,
+  cannabis: [],
   interests: [],
+  lookingFor: [],
   education: [],
   exercise: [],
   drinking: [],
   kids: [],
-  lookingFor: [],
   starSign: [],
   verifiedOnly: false,
-  flexible: [],
+  dealbreakers: [],
+  runOut: false,
 };
 
 describe('serializeFeedParams', () => {
@@ -103,7 +105,7 @@ describe('draftToOverrides', () => {
   });
 
   it('clearing a Vault list sends ANY so it overrides the Vault', () => {
-    expect(draftToOverrides({}, vaultView, { ...vaultView.draft, intentions: [] })).toEqual({ intentions: ['ANY'] });
+    expect(draftToOverrides({}, vaultView, { ...vaultView.draft, intentions: [] })).toEqual({ intentions: ['ANY'], dealbreakers: [] });
   });
 
   it('opening a Vault age fully sends the full range (it must override the Vault)', () => {
@@ -202,6 +204,7 @@ describe('draftToOverrides', () => {
     expect(draftToOverrides({ languages: ['nl'] }, view, { ...view.draft, smoking: [] })).toEqual({
       languages: ['nl'],
       smoking: ['ANY'],
+      dealbreakers: [],
     });
   });
 

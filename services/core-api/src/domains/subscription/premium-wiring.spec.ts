@@ -26,6 +26,8 @@ const syncController = new SyncSignalController(syncService as any, yourTurn as 
 const discoveryController = new DiscoveryController(
   discoveryService as any,
   yourTurn as never,
+  {} as never,
+  {} as never,
   {} as never
 );
 

@@ -30,6 +30,10 @@ interface Props {
   keyboardType?: TextInputProps['keyboardType'];
   maxLength?: number;
   accessibilityLabel?: string;
+  /** Below Save (the "Show on profile" switch). */
+  footer?: React.ReactNode;
+  /** Between the field and Save (city suggestions); gets the draft so a tap can fill it. */
+  afterField?: (draft: { value: string; setValue: (text: string) => void }) => React.ReactNode;
 }
 
 const trim = (text: string) => text.trim();
@@ -51,6 +55,8 @@ export function TextFieldSheet({
   keyboardType,
   maxLength,
   accessibilityLabel,
+  footer,
+  afterField,
 }: Props) {
   const { space } = useTheme();
   const draft = useFieldDraft({
@@ -93,12 +99,14 @@ export function TextFieldSheet({
             ) : undefined
           }
         />
+        {afterField ? afterField({ value: draft.value, setValue: draft.setValue }) : null}
         <Button
           label={draft.failed ? t('editProfile.tryAgain') : t('editProfile.saveField')}
           loading={draft.saving}
           disabled={!draft.dirty}
           onPress={() => void draft.submit()}
         />
+        {footer}
       </View>
     </Sheet>
   );

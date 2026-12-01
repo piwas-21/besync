@@ -22,6 +22,10 @@ interface Props {
    * image picker.
    */
   onDismiss?: () => void;
+  /** Sits in the header between the title and the close button (for example Reset). */
+  headerAction?: React.ReactNode;
+  /** Stays below the scrolling content, above the bottom safe area (the primary action). */
+  footer?: React.ReactNode;
 }
 
 /** Used when the safe-area module gives no context (partial test mocks): no inset, no crash. */
@@ -38,7 +42,7 @@ const HANDLE_HEIGHT = 5;
  * Slides in unless Reduce Motion is on. Tapping the dimmed area closes it too (that tap is
  * not a second control for screen readers: the Close button is the one they get).
  */
-export function Sheet({ visible, onClose, title, children, closeLabel = 'Close', testID, onDismiss }: Props) {
+export function Sheet({ visible, onClose, title, children, closeLabel = 'Close', testID, onDismiss, headerAction, footer }: Props) {
   const { colors, radius, space, reduceMotion } = useTheme();
   // Android draws edge to edge: keep the last control (Save) above the navigation bar.
   // Read the context directly: no provider (tests, previews) means no inset, not a crash.
@@ -97,6 +101,7 @@ export function Sheet({ visible, onClose, title, children, closeLabel = 'Close',
             <Text variant="title2" accessibilityRole="header" style={styles.title}>
               {title}
             </Text>
+            {headerAction}
             <PressableScale
               accessibilityRole="button"
               accessibilityLabel={closeLabel}
@@ -112,11 +117,25 @@ export function Sheet({ visible, onClose, title, children, closeLabel = 'Close',
             contentContainerStyle={{
               paddingHorizontal: space.lg,
               paddingTop: space.sm,
-              paddingBottom: space.xl + bottomInset,
+              paddingBottom: footer ? space.md : space.xl + bottomInset,
             }}
           >
             {children}
           </ScrollView>
+          {footer ? (
+            <View
+              testID="sheet-footer"
+              style={{
+                paddingHorizontal: space.lg,
+                paddingTop: space.sm,
+                paddingBottom: space.md + bottomInset,
+                borderTopWidth: StyleSheet.hairlineWidth,
+                borderTopColor: colors.border,
+              }}
+            >
+              {footer}
+            </View>
+          ) : null}
         </GlassSurface>
       </KeyboardAvoidingView>
     </Modal>

@@ -49,6 +49,7 @@ const FEED_LIST_KEYS = [
   'kids',
   'lookingFor',
   'starSign',
+  'cannabis',
 ] as const;
 
 type ListFilters<T> = { [K in (typeof FEED_LIST_KEYS)[number]]?: T };
@@ -63,6 +64,10 @@ export interface FeedFiltersView extends ListFilters<string[]> {
   verifiedOnly?: boolean;
   /** The filter keys that are soft: people who do not match come after those who do. */
   flexible?: string[];
+  /** The preferences that are strict (dealbreakers) in this answer (T-217). */
+  dealbreakers?: string[];
+  /** The page was filled by widening age or distance ("Show others if I run out"). */
+  widened?: boolean;
   sources?: Partial<Record<string, FilterSource>>;
   /** The viewer has no position, so the distance filter was not applied. */
   distanceUnavailable?: boolean;
@@ -76,7 +81,30 @@ export interface FeedFilterParams extends ListFilters<readonly string[]> {
   minHeightCm?: number;
   maxHeightCm?: number;
   verifiedOnly?: boolean;
-  flexible?: readonly string[];
+  /** Up to 3 preference keys that are strict and mutual; the other preferences only rank (T-217). */
+  dealbreakers?: readonly string[];
+  /** Show others if the strict set runs out: age up to 3 years, distance up to 25 %. */
+  runOut?: boolean;
+}
+
+/** The answer of GET /discovery/filters/count (T-217): rounded, capped, never a single profile. */
+export interface FilterCount {
+  /** Rounded up to a multiple of 5; 50 when `capped`; null when `few`. */
+  count: number | null;
+  /** Fewer than 5 people: one bucket, so 0 and 1 cannot be told apart. */
+  few?: true;
+  capped: boolean;
+  /** When the count is low: the dealbreaker whose removal adds the most people. */
+  advice?: { key: string; adds: number; atLeast: boolean };
+}
+
+/** The saved settings (GET/PUT /discovery/filters): the same values as the feed, as JSON. */
+export interface SavedFilterSettings {
+  filters: FeedFilterParams;
+  dealbreakers: string[];
+  runOut: boolean;
+  /** Null when nothing was saved yet. */
+  updatedAt: string | null;
 }
 
 export interface DiscoveryFeedResponse {
@@ -100,7 +128,11 @@ export function serializeFeedParams(filters?: FeedFilterParams): Record<string, 
     if (list && list.length > 0) out[key] = list.join(',');
   }
   if (filters.verifiedOnly === true) out.verifiedOnly = 'true';
-  if (filters.flexible && filters.flexible.length > 0) out.flexible = filters.flexible.join(',');
+  // An explicit list (even an empty one: ANY) switches preferences to soft-by-default
+  if (filters.dealbreakers) {
+    out.dealbreakers = filters.dealbreakers.length > 0 ? filters.dealbreakers.join(',') : 'ANY';
+  }
+  if (filters.runOut === true) out.runOut = 'true';
   return out;
 }
 
@@ -179,6 +211,31 @@ export const discoveryApi = {
     const params = serializeFeedParams(filters);
     const response = await apiClient.get<DiscoveryFeedResponse>('/discovery/feed', { params });
     return response.data;
+  },
+
+  /** "Show N people": the approximate count for a filter set (T-217). */
+  countFilters: async (filters?: FeedFilterParams, signal?: AbortSignal): Promise<FilterCount> => {
+    const response = await apiClient.get<FilterCount>('/discovery/filters/count', {
+      params: serializeFeedParams(filters),
+      signal,
+    });
+    return response.data;
+  },
+
+  /** The filters saved on the account (T-217). */
+  getFilterSettings: async (): Promise<SavedFilterSettings> => {
+    const response = await apiClient.get<SavedFilterSettings>('/discovery/filters');
+    return response.data;
+  },
+
+  /** Replace the saved filters; the server keeps at most 3 dealbreakers. */
+  saveFilterSettings: async (filters: FeedFilterParams): Promise<SavedFilterSettings> => {
+    const response = await apiClient.put<SavedFilterSettings>('/discovery/filters', filters);
+    return response.data;
+  },
+
+  resetFilterSettings: async (): Promise<void> => {
+    await apiClient.delete('/discovery/filters');
   },
 
   /**

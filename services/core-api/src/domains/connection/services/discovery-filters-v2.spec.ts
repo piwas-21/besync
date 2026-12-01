@@ -21,7 +21,24 @@ import {
   resolveFeedFilters,
 } from './discovery-filters';
 
-const VIEWER = { latitude: 52.0, longitude: 5.0 };
+// The viewer answered every field, so none of their filters is ignored (T-217 fairness rule)
+const VIEWER = {
+  latitude: 52.0,
+  longitude: 5.0,
+  heightCm: 175,
+  datingMode: 'LONG_TERM',
+  languages: ['nl'],
+  kidsWants: 'WANTS',
+  smoking: 'NEVER',
+  interests: ['hiking'],
+  educationLevel: 'BACHELORS',
+  exercise: 'ACTIVE',
+  drinking: 'SOCIALLY',
+  kidsHas: 'NONE',
+  lookingFor: ['kindness'],
+  starSign: 'LEO',
+  cannabis: 'NEVER',
+};
 const NOW = new Date(2026, 5, 15);
 
 const resolve = (query: DiscoveryFeedQuery) => resolveFeedFilters(query, null, VIEWER);
@@ -167,14 +184,34 @@ describe('buildFilterWhere (T-208)', () => {
     );
     expect(where).toEqual(
       expect.arrayContaining([
-        { interests: { hasSome: ['hiking'] } },
-        { educationLevel: { in: ['MASTERS'] } },
-        { exercise: { in: ['ACTIVE'] } },
-        { drinking: { in: ['NEVER'] } },
-        { kidsHas: { in: ['NONE'] } },
-        { lookingFor: { hasSome: ['kindness'] } },
-        { starSign: { in: ['LEO'] } },
-        { heightCm: { gte: 170, lte: 190 } },
+        {
+          AND: [
+            { NOT: { hiddenFields: { has: 'interests' } } },
+            { interests: { hasSome: ['hiking'] } },
+          ],
+        },
+        {
+          AND: [
+            { NOT: { hiddenFields: { has: 'educationLevel' } } },
+            { educationLevel: { in: ['MASTERS'] } },
+          ],
+        },
+        { AND: [{ NOT: { hiddenFields: { has: 'exercise' } } }, { exercise: { in: ['ACTIVE'] } }] },
+        { AND: [{ NOT: { hiddenFields: { has: 'drinking' } } }, { drinking: { in: ['NEVER'] } }] },
+        { AND: [{ NOT: { hiddenFields: { has: 'kidsHas' } } }, { kidsHas: { in: ['NONE'] } }] },
+        {
+          AND: [
+            { NOT: { hiddenFields: { has: 'lookingFor' } } },
+            { lookingFor: { hasSome: ['kindness'] } },
+          ],
+        },
+        { AND: [{ NOT: { hiddenFields: { has: 'starSign' } } }, { starSign: { in: ['LEO'] } }] },
+        {
+          AND: [
+            { NOT: { hiddenFields: { has: 'heightCm' } } },
+            { heightCm: { gte: 170, lte: 190 } },
+          ],
+        },
         { user: { OR: [{ photoVerified: true }, { soulIdVerified: true }] } },
       ])
     );
@@ -195,7 +232,9 @@ describe('buildFilterWhere (T-208)', () => {
       NOW
     );
     // only the strict star sign filter is left
-    expect(where).toEqual([{ starSign: { in: ['LEO'] } }]);
+    expect(where).toEqual([
+      { AND: [{ NOT: { hiddenFields: { has: 'starSign' } } }, { starSign: { in: ['LEO'] } }] },
+    ]);
   });
 });
 
@@ -354,7 +393,12 @@ describe('DiscoveryService.getDiscoveryFeed flexible ordering (T-208)', () => {
     mockPrisma.profile.findMany.mockResolvedValue([]);
     await service.getDiscoveryFeed('me', false, { interests: ['hiking'] });
     expect(mockPrisma.profile.findMany.mock.calls[0][0].where.AND).toEqual([
-      { interests: { hasSome: ['hiking'] } },
+      {
+        AND: [
+          { NOT: { hiddenFields: { has: 'interests' } } },
+          { interests: { hasSome: ['hiking'] } },
+        ],
+      },
     ]);
   });
 

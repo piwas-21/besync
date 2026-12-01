@@ -71,6 +71,7 @@ export class GdprExportService {
       availabilityRows,
       datePlans,
       checkInRows,
+      discoverFilters,
     ] = await Promise.all([
       // Complete sets, read in id-cursor pages so no single query is unbounded.
       findAllPaged((page) =>
@@ -186,6 +187,8 @@ export class GdprExportService {
       findAllPaged((page) =>
         this.prisma.dateCheckIn.findMany({ where: { userId }, orderBy: BY_CREATED, ...page })
       ),
+      // T-217: the saved Discover filters; their dealbreakers are checked against other people
+      this.prisma.discoveryFilterSettings.findUnique({ where: { userId } }),
     ]);
 
     const profile = user.profile;
@@ -258,6 +261,7 @@ export class GdprExportService {
             religionVisible: profile.religionVisible,
             politics: profile.politics,
             politicsVisible: profile.politicsVisible,
+            hiddenFields: profile.hiddenFields,
           }
         : null,
       prompts: (profile?.prompts ?? []).map((p) => ({
@@ -279,6 +283,15 @@ export class GdprExportService {
       })),
       // Decrypted for the owner (the export is only ever returned to the owner)
       vault,
+      discoverFilters: discoverFilters
+        ? {
+            filters: discoverFilters.filters,
+            dealbreakers: discoverFilters.dealbreakers,
+            runOut: discoverFilters.runOut,
+            createdAt: discoverFilters.createdAt,
+            updatedAt: discoverFilters.updatedAt,
+          }
+        : null,
       interactions: {
         sentLikes: sentLikes.map((l) => ({
           toUserId: l.toUserId,

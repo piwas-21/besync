@@ -1,63 +1,99 @@
-import React, { useEffect, useState } from 'react';
-import { View } from 'react-native';
-import { Button, PressableScale, SegmentedControl, Sheet, Text, useTheme } from '../../../design';
+import React, { useEffect, useMemo, useState } from 'react';
+import { Alert, View } from 'react-native';
+import type { FeedFilterParams } from '../../../api/discover';
+import { Button, Sheet, Text, useTheme } from '../../../design';
 import { t } from '../../../i18n';
+import type { EditorAnchor } from '../../editProfile/editor/anchors';
 import { useProfileOptions } from '../../profileDetails/useProfileOptions';
-import { AdvancedFilters } from './AdvancedFilters';
-import { filterQuestion } from './filterFields';
-import { FilterBody } from './FilterBody';
+import { EDITOR_ANCHOR, filterName, prefSummary } from './filterFields';
+import { FilterRow } from './FilterRow';
 import { Section, SwitchRow } from './FilterParts';
-import { isFromVault } from './model';
-import type { FilterDraft, FilterView } from './types';
+import { clearPref, draftToOverrides, isFromVault } from './model';
+import { PreferenceSheet } from './PreferenceSheet';
+import { AgeRange, DistanceRange } from './RangeControls';
+import { PREF_KEYS, type FilterDraft, type FilterView, type PrefKey } from './types';
+import { useAnsweredPrefs } from './useAnsweredPrefs';
+import { useFilterCount, type CountState } from './useFilterCount';
 
 interface Props {
   visible: boolean;
   /** The filters in effect: the sheet opens on these. */
   view: FilterView;
+  /** The person's saved overrides, the base of the count query. */
+  overrides: FeedFilterParams;
   /** The person has overrides of their own, so Reset has something to undo. */
   canReset: boolean;
   onClose: () => void;
   onApply: (draft: FilterDraft) => void;
   onReset: () => void;
+  /** "Add yours first": open the profile editor at this field (the T-204 deep link). */
+  onAddField: (anchor: EditorAnchor | undefined) => void;
 }
 
-type Tab = 'basic' | 'advanced';
+/** "Show 23 people", "Show 50+ people"; plain "Show people" while loading or when the count failed. */
+export function applyLabel(state: CountState): string {
+  if (state.status !== 'ok') return t('discover.filters.apply');
+  const { count, capped, few } = state.count;
+  if (few || count === null) return t('discover.filters.applyFew');
+  return capped ? t('discover.filters.applyCapped', { count }) : t('discover.filters.applyCount', { count });
+}
+
+/** The line under a low count: which dealbreaker to turn off, or a plain "no one yet". */
+function adviceLine(state: CountState): string | null {
+  if (state.status !== 'ok') return null;
+  const { few, advice } = state.count;
+  if (advice) {
+    const name = filterName(advice.key as PrefKey);
+    return t(advice.atLeast ? 'discover.filters.adviceMore' : 'discover.filters.advice', { name, count: advice.adds });
+  }
+  return few ? t('discover.filters.noneYet') : null;
+}
 
 /**
- * The Discover filter sheet: Basic (age, distance, what they look for, verified only) and
- * Advanced (every other filter, added one by one). Each range or list can be made flexible.
- * All free.
+ * The Discover filters, one screen with two sections and no tabs. Basics (age, distance) always
+ * apply. Preferences are soft by default: each row opens a focused sheet where it can become a
+ * dealbreaker. The sticky button shows the approximate count. All free.
  */
-export function DiscoverFilterSheet({ visible, view, canReset, onClose, onApply, onReset }: Props) {
+export function DiscoverFilterSheet({ visible, view, overrides, canReset, onClose, onApply, onReset, onAddField }: Props) {
   const { space } = useTheme();
   const options = useProfileOptions();
+  const answered = useAnsweredPrefs(visible);
   const [draft, setDraft] = useState<FilterDraft>(view.draft);
-  const [tab, setTab] = useState<Tab>('basic');
-  const [explainVerified, setExplainVerified] = useState(false);
+  const [open, setOpen] = useState<PrefKey | null>(null);
 
   // Each opening starts from the filters in effect.
   useEffect(() => {
     if (visible) {
       setDraft(view.draft);
-      setTab('basic');
-      setExplainVerified(false);
+      setOpen(null);
     }
   }, [visible]);
 
-  /** The Vault marker goes away once the person changes that filter: it is theirs now. */
-  const vaultMark = (keys: readonly (keyof FilterDraft)[]) =>
-    keys.some((key) => isFromVault(view, key)) &&
-    keys.every((key) => JSON.stringify(draft[key]) === JSON.stringify(view.draft[key]));
+  // The count asks about this draft as it would be saved (Vault unknown: the safe choice, ANY).
+  const params = useMemo(() => draftToOverrides(overrides, view, draft, null), [overrides, view, draft]);
+  const count = useFilterCount(params, visible);
+  const advice = adviceLine(count);
 
-  const body = (filter: Parameters<typeof FilterBody>[0]['filter']) => (
-    <FilterBody
-      filter={filter}
-      draft={draft}
-      setDraft={setDraft}
-      options={options}
-      distanceUnavailable={view.distanceUnavailable}
-    />
-  );
+  /** Why a row is closed: the person has no answer of their own, or hides it from other people. */
+  const lockFor = (key: PrefKey): 'add' | 'show' | null => {
+    if (answered === null || answered.answered.has(key)) return null;
+    return answered.hidden.has(key) ? 'show' : 'add';
+  };
+  const confirmReset = () =>
+    Alert.alert(t('discover.filters.resetTitle'), t('discover.filters.resetMessage'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      { text: t('discover.filters.reset'), style: 'destructive', onPress: onReset },
+    ]);
+
+  /** The Vault marker goes away once the person changes that preference: it is theirs now. */
+  const vaultMarked = (key: PrefKey) =>
+    (key === 'intentions' || key === 'smoking') &&
+    isFromVault(view, key) &&
+    JSON.stringify(draft[key]) === JSON.stringify(view.draft[key]);
+  const ageFromVault =
+    isFromVault(view, 'minAge') &&
+    draft.minAge === view.draft.minAge &&
+    draft.maxAge === view.draft.maxAge;
 
   return (
     <Sheet
@@ -66,80 +102,80 @@ export function DiscoverFilterSheet({ visible, view, canReset, onClose, onApply,
       title={t('discover.filters.title')}
       closeLabel={t('common.close')}
       testID="discover-filter-sheet"
-    >
-      <SegmentedControl
-        accessibilityLabel={t('discover.filters.tabs.a11y')}
-        value={tab}
-        onChange={(id) => setTab(id as Tab)}
-        segments={[
-          { id: 'basic', label: t('discover.filters.tab.basic'), testID: 'filter-tab-basic' },
-          { id: 'advanced', label: t('discover.filters.tab.advanced'), testID: 'filter-tab-advanced' },
-        ]}
-      />
-
-      {tab === 'basic' ? (
-        <View>
-          <Section title={filterQuestion('age')} fromVault={vaultMark(['minAge', 'maxAge'])}>
-            {body('age')}
-          </Section>
-          <Section title={filterQuestion('distance')}>{body('distance')}</Section>
-          <Section title={filterQuestion('intentions')} fromVault={vaultMark(['intentions'])}>
-            {body('intentions')}
-          </Section>
-          <View style={{ marginTop: space.lg }}>
-            <SwitchRow
-              testID="filter-verified"
-              label={t('discover.filters.verified')}
-              value={draft.verifiedOnly}
-              onChange={(value) => setDraft((p) => ({ ...p, verifiedOnly: value }))}
-            />
-            <PressableScale
-              testID="filter-verified-what"
-              accessibilityRole="button"
-              accessibilityLabel={t('discover.filters.verifiedWhat')}
-              accessibilityState={{ expanded: explainVerified }}
-              onPress={() => setExplainVerified((open) => !open)}
-              style={{ alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center' }}
-            >
-              <Text variant="callout" color="primary">
-                {t('discover.filters.verifiedWhat')}
-              </Text>
-            </PressableScale>
-            {explainVerified ? (
-              <Text variant="callout" color="textSecondary" testID="filter-verified-explain">
-                {t('discover.filters.verifiedExplain')}
-              </Text>
-            ) : null}
-          </View>
-        </View>
-      ) : (
-        <AdvancedFilters
-          draft={draft}
-          setDraft={setDraft}
-          options={options}
-          vaultKeys={vaultMark(['smoking']) ? ['smoking'] : []}
-        />
-      )}
-
-      <Text variant="caption" color="textSecondary" style={{ marginTop: space.lg }}>
-        {t('discover.filters.anyHint')}
-      </Text>
-
-      <View style={{ marginTop: space.lg }}>
-        <Button label={t('discover.filters.apply')} testID="filter-apply" onPress={() => onApply(draft)} />
-      </View>
-      {canReset ? (
-        <View style={{ marginTop: space.xs, alignItems: 'center' }}>
+      headerAction={
+        canReset ? (
           <Button
             label={t('discover.filters.reset')}
             accessibilityHint={t('discover.filters.resetHint')}
             testID="filter-reset"
             variant="quiet"
             size="sm"
-            onPress={onReset}
+            onPress={confirmReset}
           />
+        ) : undefined
+      }
+      footer={
+        <View>
+          {advice ? (
+            <Text variant="callout" color="textSecondary" testID="filter-advice" style={{ marginBottom: space.xs }}>
+              {advice}
+            </Text>
+          ) : null}
+          <Button label={applyLabel(count)} testID="filter-apply" onPress={() => onApply(draft)} />
         </View>
-      ) : null}
+      }
+    >
+      <Section title={t('discover.filters.section.basics')} fromVault={ageFromVault}>
+        <Text variant="callout" color="textSecondary">
+          {t('discover.filters.basicsHint')}
+        </Text>
+        <View style={{ marginTop: space.md }}>
+          <Text variant="label" color="textSecondary" style={{ marginBottom: space.xxs }}>
+            {t('discover.filters.name.age')}
+          </Text>
+          <AgeRange draft={draft} setDraft={setDraft} />
+        </View>
+        <View style={{ marginTop: space.md }}>
+          <Text variant="label" color="textSecondary" style={{ marginBottom: space.xxs }}>
+            {t('discover.filters.name.distance')}
+          </Text>
+          <DistanceRange draft={draft} setDraft={setDraft} unavailable={view.distanceUnavailable} />
+        </View>
+        <View style={{ marginTop: space.xs }}>
+          <SwitchRow
+            testID="filter-run-out"
+            label={t('discover.filters.runOut')}
+            value={draft.runOut}
+            onChange={(value) => setDraft((p) => ({ ...p, runOut: value }))}
+          />
+          <Text variant="caption" color="textSecondary">
+            {t('discover.filters.runOutHint')}
+          </Text>
+        </View>
+      </Section>
+
+      <Section title={t('discover.filters.section.preferences')}>
+        <Text variant="callout" color="textSecondary">
+          {t('discover.filters.preferencesHint')}
+        </Text>
+        <View style={{ marginTop: space.xs }} testID="filter-preferences">
+          {PREF_KEYS.map((key) => (
+            <FilterRow
+              key={key}
+              prefKey={key}
+              summary={prefSummary(key, draft, options)}
+              dealbreaker={draft.dealbreakers.includes(key)}
+              lock={lockFor(key)}
+              fromVault={vaultMarked(key)}
+              onOpen={() => setOpen(key)}
+              onClear={() => setDraft((p) => clearPref(p, key))}
+              onAddYours={() => onAddField(EDITOR_ANCHOR[key])}
+            />
+          ))}
+        </View>
+      </Section>
+
+      <PreferenceSheet prefKey={open} draft={draft} setDraft={setDraft} options={options} onClose={() => setOpen(null)} />
     </Sheet>
   );
 }
