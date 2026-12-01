@@ -16,7 +16,7 @@ import { RootStackParamList } from '../../navigation/types';
 import { profileApi, PublicProfile } from '../../api/profile';
 import { EmptyState, Skeleton, screenGutter, useTheme } from '../../design';
 import { ProfileStory } from '../../features/discover/ProfileStory';
-import { SafetyOverflowSheet } from '../../features/discover/SafetyOverflowSheet';
+import { SafetySheet } from '../../features/safety/SafetySheet';
 import { toPublicStoryProfile } from '../../features/discover/storyModel';
 import { useProfileSafety } from '../../features/discover/useProfileSafety';
 import { useViewerContext } from '../../features/discover/useViewerContext';
@@ -69,7 +69,7 @@ export const PublicProfileScreen: React.FC = () => {
   }, [load]);
 
   const goBack = useCallback(() => navigation.goBack(), [navigation]);
-  const safety = useProfileSafety(profile?.id ?? '', profile?.displayName ?? '', goBack);
+  const safety = useProfileSafety(profile?.id ?? '', profile?.displayName ?? '', { onDone: goBack });
   const story = useMemo(() => (profile ? toPublicStoryProfile(profile) : null), [profile]);
   const reasons = useMemo(() => (story ? whyYouTwo(viewer, story) : []), [viewer, story]);
 
@@ -110,9 +110,9 @@ export const PublicProfileScreen: React.FC = () => {
       <ProfileStory
         profile={story}
         reasons={reasons}
-        safety={safety.story}
+        safety={{ onMore: safety.open }}
       />
-      <SafetyOverflowSheet {...safety.sheet} />
+      <SafetySheet {...safety.sheetProps} onOpenSafetyTips={() => navigation.navigate('HelpSafety')} />
     </View>
   );
 };

@@ -1,11 +1,10 @@
 /**
- * The one block flow (T-076): a native confirm (destructive Block), then a single-flight request,
- * the analytics event and the shared safety event. A failure shows a toast.
- * Used by the chat thread and the Discover / public-profile overflow sheet.
+ * The one block request (T-076, T-227): a single-flight call, the analytics event and the shared
+ * safety event. The confirmation is the in-sheet step of SafetySheet, so there is no native Alert
+ * here. A failure shows a toast.
  */
 
 import { useCallback, useRef, useState } from 'react';
-import { Alert } from 'react-native';
 import { safetyApi, getSafetyErrorMessage } from '../../api/safety';
 import { useToast } from '../../design';
 import { t } from '../../i18n';
@@ -14,9 +13,10 @@ import { emitUserBlocked } from '../../services/safetyEvents';
 
 export interface BlockUser {
   /**
-   * Ask, then block. `onBlocked` runs after the block went through; a failure shows a toast instead.
+   * Block now (the caller already confirmed). `onBlocked` runs after the block went through; a
+   * failure shows a toast instead. A second call while one is running does nothing.
    */
-  confirmBlock(userId: string, userName: string, onBlocked?: () => void): void;
+  blockUser(userId: string, onBlocked?: () => void): Promise<void>;
   /** True while a block request is running. */
   blocking: boolean;
 }
@@ -26,32 +26,25 @@ export function useBlockUser(): BlockUser {
   const [blocking, setBlocking] = useState(false);
   const inFlight = useRef(false);
 
-  const confirmBlock = useCallback(
-    (userId: string, userName: string, onBlocked?: () => void) => {
+  const blockUser = useCallback(
+    async (userId: string, onBlocked?: () => void) => {
       if (inFlight.current) return;
-      const block = async () => {
-        if (inFlight.current) return;
-        inFlight.current = true;
-        setBlocking(true);
-        try {
-          await safetyApi.blockUser(userId);
-          track('block_submitted');
-          emitUserBlocked(userId);
-          onBlocked?.();
-        } catch (err) {
-          toast.show({ message: getSafetyErrorMessage(err, t('safety.block.failed')), tone: 'error' });
-        } finally {
-          inFlight.current = false;
-          setBlocking(false);
-        }
-      };
-      Alert.alert(t('safety.block.title'), t('safety.block.message', { name: userName }), [
-        { text: t('common.cancel'), style: 'cancel' },
-        { text: t('safety.block.confirm'), style: 'destructive', onPress: block },
-      ]);
+      inFlight.current = true;
+      setBlocking(true);
+      try {
+        await safetyApi.blockUser(userId);
+        track('block_submitted');
+        emitUserBlocked(userId);
+        onBlocked?.();
+      } catch (err) {
+        toast.show({ message: getSafetyErrorMessage(err, t('safety.block.failed')), tone: 'error' });
+      } finally {
+        inFlight.current = false;
+        setBlocking(false);
+      }
     },
     [toast],
   );
 
-  return { confirmBlock, blocking };
+  return { blockUser, blocking };
 }

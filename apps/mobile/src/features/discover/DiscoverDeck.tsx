@@ -21,7 +21,7 @@ import { MatchMoment } from './MatchMoment';
 import { cardEntering } from './cardTransition';
 import { useAfterDelay } from './useAfterDelay';
 import { ProfileStory } from './ProfileStory';
-import { SafetyOverflowSheet } from './SafetyOverflowSheet';
+import { SafetySheet } from '../safety/SafetySheet';
 import { TodayDone } from './TodayDone';
 import { UndoPassToast } from './UndoPassToast';
 import { YourTurnLimitSheet } from './YourTurnLimitSheet';
@@ -146,7 +146,13 @@ export function DiscoverDeck() {
   );
 
   const { current, detail, like } = deck;
-  const safety = useProfileSafety(current?.id ?? '', current?.displayName ?? '');
+  // Hide = the deck's own pass, with its Undo toast (also what the Pass button runs).
+  const passCurrent = useCallback(() => {
+    if (!current) return;
+    deck.pass(current);
+    setUndoOffer({ seq: ++undoSeq.current, name: current.displayName });
+  }, [current, deck]);
+  const safety = useProfileSafety(current?.id ?? '', current?.displayName ?? '', { onHide: passCurrent });
   const story = useMemo(() => (current ? toStoryProfile(current, detail) : null), [current, detail]);
   const prefill =
     draft && current && likeTarget && draft.profileId === current.id && sameLikeTarget(draft.target, likeTarget)
@@ -429,14 +435,11 @@ export function DiscoverDeck() {
         profile={story}
         reasons={reasons}
         detailLoading={deck.detailLoading}
-        safety={safety.story}
+        safety={{ onMore: safety.open }}
         onScrolledChange={setScrolled}
         onLikeTarget={setLikeTarget}
         actions={{
-          onPass: () => {
-            deck.pass(current);
-            setUndoOffer({ seq: ++undoSeq.current, name: current.displayName });
-          },
+          onPass: passCurrent,
           onLike: () => setLikeTarget({ kind: 'profile' }),
           onSignal: () => setSignalOpen(true),
           undo: undoToast,
@@ -489,7 +492,7 @@ export function DiscoverDeck() {
         onOpenChats={openChats}
       />
 
-      <SafetyOverflowSheet {...safety.sheet} />
+      <SafetySheet {...safety.sheetProps} onOpenSafetyTips={() => navigation.navigate('HelpSafety')} />
 
       <SyncSignalModal
         visible={signalOpen}

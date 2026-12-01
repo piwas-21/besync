@@ -31,7 +31,7 @@ jest.mock('../../../api/chat', () => {
   return { ...actual, chatApi: { getConversations: jest.fn(async () => []), closeConversation: jest.fn() } };
 });
 jest.mock('../../../api/safety', () => ({
-  safetyApi: { blockUser: jest.fn(async () => undefined) },
+  safetyApi: { blockUser: jest.fn(async () => undefined), reportUser: jest.fn(async () => ({})) },
   getSafetyErrorMessage: (_: unknown, fallback: string) => fallback,
 }));
 jest.mock('../../../services/analytics', () => ({ track: jest.fn() }));
@@ -40,17 +40,6 @@ jest.mock('../../../services/safetyEvents', () => ({
   isUserBlocked: jest.fn(() => false),
   subscribeUserBlocked: jest.fn(() => () => undefined),
 }));
-jest.mock('../../../components/ReportModal', () => {
-  const { Text, Pressable } = jest.requireActual('react-native');
-  const { createElement } = jest.requireActual('react');
-  return {
-    ReportModal: ({ visible, onReported }: { visible: boolean; onReported: () => void }) =>
-      visible
-        ? createElement(Pressable, { accessibilityRole: 'button', accessibilityLabel: 'Submit report', onPress: onReported }, createElement(Text, null, 'Report form'))
-        : null,
-  };
-});
-
 import { ChatThreadScreen } from '../ChatThreadScreen';
 import { recallConversation, rememberConversations } from '../../../features/chat/conversationStore';
 
@@ -203,24 +192,51 @@ describe('ChatThreadScreen', () => {
     expect(recallConversation('c1')?.closed).toBe(true);
   });
 
-  it('report still works from the menu and makes the thread unavailable', () => {
+  it('Report opens the safety sheet at the reason step, in chat wording', () => {
     render(<ChatThreadScreen />);
     fireEvent.press(screen.getByRole('button', { name: 'More options' }));
     fireEvent.press(screen.getByRole('menuitem', { name: 'Report' }));
-    fireEvent.press(screen.getByRole('button', { name: 'Submit report' }));
+    expect(screen.getByText("Sam won't be told. They're hidden from you right away and this chat ends.")).toBeTruthy();
+    expect(screen.getAllByRole('radio')).toHaveLength(7);
+    expect(screen.queryByTestId('safety-menu')).toBeNull();
+    expect(safetyApi.blockUser).not.toHaveBeenCalled();
+  });
+
+  it('a report from the chat sends the conversation id and makes the thread unavailable', async () => {
+    render(<ChatThreadScreen />);
+    fireEvent.press(screen.getByRole('button', { name: 'More options' }));
+    fireEvent.press(screen.getByRole('menuitem', { name: 'Report' }));
+    fireEvent.press(screen.getByRole('radio', { name: 'Spam' }));
+    await act(async () => {
+      fireEvent.press(screen.getByRole('button', { name: 'Send report' }));
+    });
+    expect(safetyApi.reportUser).toHaveBeenCalledWith({
+      reportedUserId: 'them',
+      reason: 'SPAM',
+      description: undefined,
+      conversationId: 'c1',
+    });
+    expect(screen.getByText("Our team will review it. You won't see Sam again and this chat has ended.")).toBeTruthy();
+    // The thread reacts when the done step is dismissed, once.
+    expect(safetyEvents.emitUserBlocked).not.toHaveBeenCalled();
+    fireEvent.press(screen.getByRole('button', { name: 'Done' }));
+    expect(safetyEvents.emitUserBlocked).toHaveBeenCalledTimes(1);
     expect(safetyEvents.emitUserBlocked).toHaveBeenCalledWith('them');
     expect(screen.getByText(/This conversation is unavailable. You blocked this user./)).toBeTruthy();
   });
 
-  it('block still confirms, calls the API, emits the safety event and tracks it', async () => {
+  it('Block opens the confirm step, then calls the API, emits the safety event and tracks it', async () => {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     render(<ChatThreadScreen />);
     fireEvent.press(screen.getByRole('button', { name: 'More options' }));
     fireEvent.press(screen.getByRole('menuitem', { name: 'Block' }));
-    const buttons = alert.mock.calls[0][2] as { text: string; onPress?: () => Promise<void> }[];
+    expect(screen.getByText('Block Sam?')).toBeTruthy();
+    expect(safetyApi.blockUser).not.toHaveBeenCalled();
     await act(async () => {
-      await buttons.find((b) => b.text === 'Block')!.onPress!();
+      fireEvent.press(screen.getByRole('button', { name: 'Block Sam' }));
     });
+    expect(alert).not.toHaveBeenCalled();
+    expect(safetyApi.blockUser).toHaveBeenCalledTimes(1);
     expect(safetyApi.blockUser).toHaveBeenCalledWith('them');
     expect(track).toHaveBeenCalledWith('block_submitted');
     expect(safetyEvents.emitUserBlocked).toHaveBeenCalledWith('them');
