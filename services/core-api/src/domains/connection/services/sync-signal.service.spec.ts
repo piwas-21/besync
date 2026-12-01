@@ -1340,6 +1340,8 @@ describe('SyncSignalService.acceptSignal (T-225)', () => {
       matchId: 'm-1',
     });
     expect(calls).toBe(2);
+    // the request that lost the race found the existing match: it never pushes a second time
+    expect(mockNotifications.notifyNewMatch).not.toHaveBeenCalled();
   });
 
   it("AC6: an item that is gone or not the receiver's is left out of the context", async () => {
