@@ -1,6 +1,6 @@
 /**
  * Discover filters v2 (T-208): new filters, strict vs flexible, verified only, DTO parsing and
- * the feed ordering. Unit tests with a mocked Prisma and Vault.
+ * the feed ordering. Unit tests with a mocked Prisma.
  */
 
 import 'reflect-metadata';
@@ -10,7 +10,6 @@ import { validate } from 'class-validator';
 import { DiscoveryService } from './discovery.service';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 import { PassUndoService } from './pass-undo.service';
-import { VaultService } from './vault.service';
 import { NotificationsService } from '../../notifications/services/notifications.service';
 import { DiscoveryFeedQueryDto, type DiscoveryFeedQuery } from '../dto/discovery-filters.dto';
 import {
@@ -41,7 +40,7 @@ const VIEWER = {
 };
 const NOW = new Date(2026, 5, 15);
 
-const resolve = (query: DiscoveryFeedQuery) => resolveFeedFilters(query, null, VIEWER);
+const resolve = (query: DiscoveryFeedQuery) => resolveFeedFilters(query, VIEWER);
 
 describe('DiscoveryFeedQueryDto (T-208)', () => {
   const parse = (q: Record<string, unknown>) =>
@@ -143,22 +142,8 @@ describe('resolveFeedFilters (T-208)', () => {
     expect(filters.flexible).toEqual(['age', 'interests']);
   });
 
-  it('lets the Vault-derived smoking filter be flexible and keeps Vault age', () => {
-    const { filters } = resolveFeedFilters(
-      { flexible: ['smoking', 'age'] },
-      { lifestyle: { acceptSmokers: false }, physical: { minAge: 30 } } as never,
-      VIEWER
-    );
-    expect(filters.sources.smoking).toBe('vault');
-    expect(filters.flexible).toEqual(['age', 'smoking']);
-  });
-
   it('does not count distance as flexible when the viewer has no position', () => {
-    const { filters } = resolveFeedFilters(
-      { maxDistanceKm: 20, flexible: ['distance'] },
-      null,
-      null
-    );
+    const { filters } = resolveFeedFilters({ maxDistanceKm: 20, flexible: ['distance'] }, null);
     expect(filters.distanceUnavailable).toBe(true);
     expect(filters.flexible).toBeUndefined();
   });
@@ -304,16 +289,6 @@ describe('matchesPublicFilters / flexibleMisses (T-208)', () => {
     ).toBe(2);
   });
 
-  it('a flexible Vault smoking filter lets an unset smoking value count as a match', () => {
-    const resolved = resolveFeedFilters(
-      { flexible: ['smoking'] },
-      { lifestyle: { acceptSmokers: false } } as never,
-      VIEWER
-    );
-    expect(flexibleMisses(base, resolved.filters, VIEWER, resolved.smokingLenient)).toBe(0);
-    expect(flexibleMisses(base, resolved.filters, VIEWER, false)).toBe(1);
-  });
-
   it('needs the in-memory pass for verified only and for flexible filters', () => {
     expect(needsInMemoryCheck(resolve({ verifiedOnly: true }).filters)).toBe(true);
     expect(
@@ -364,7 +339,6 @@ describe('DiscoveryService.getDiscoveryFeed flexible ordering (T-208)', () => {
         { provide: PrismaService, useValue: mockPrisma },
         { provide: NotificationsService, useValue: {} },
         { provide: PassUndoService, useValue: {} },
-        { provide: VaultService, useValue: { getVault: jest.fn().mockResolvedValue(null) } },
       ],
     }).compile();
     service = module.get(DiscoveryService);

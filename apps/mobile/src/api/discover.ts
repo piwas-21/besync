@@ -33,8 +33,8 @@ export interface DiscoveryProfile {
   distanceKm?: number;
 }
 
-/** Where an effective feed filter came from: the app's query, or the viewer's Vault dealbreaker (T-118). */
-export type FilterSource = 'query' | 'vault';
+/** Where an effective feed filter came from: the app's query (the Vault fallback is gone, T-222). */
+export type FilterSource = 'query';
 
 /** The list filters (comma-separated in the query; `['ANY']` turns one off). Same keys as the server. */
 const FEED_LIST_KEYS = [

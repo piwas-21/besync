@@ -1,9 +1,9 @@
-import type { FeedFilterParams, FilterSource } from '../../../api/discover';
+import type { FeedFilterParams } from '../../../api/discover';
 
 export const AGE_MIN = 18;
 /** The age slider's top end means "80 and older": no upper limit. */
 export const AGE_MAX = 80;
-/** What the server calls "no upper age" (its own range is 18 to 100); sent only to override the Vault. */
+/** What the server calls "no upper age" (its own range is 18 to 100); an older build may have saved it. */
 export const AGE_WIRE_MAX = 100;
 export const DISTANCE_MIN = 1;
 /** 100 is "100+ km", shown as "No limit" (the server counts 100 as no limit and nothing is sent). */
@@ -14,7 +14,7 @@ export const HEIGHT_MAX = 210;
 /** The server's own height bounds, used to check what is stored on the device. */
 export const HEIGHT_SERVER_MIN = 100;
 export const HEIGHT_SERVER_MAX = 250;
-/** The one list value that turns a list filter off, also over the Vault. */
+/** The one list value that turns a list filter off (older builds saved it; it is read, no longer sent). */
 export const ANY = 'ANY';
 /** At most this many dealbreakers, so the pool cannot collapse (the server checks it too). */
 export const MAX_DEALBREAKERS = 3;
@@ -93,10 +93,9 @@ export interface FilterDraft {
   runOut: boolean;
 }
 
-/** The filters in effect, with where each came from. */
+/** The filters in effect. */
 export interface FilterView {
   draft: FilterDraft;
-  sources: Readonly<Partial<Record<string, FilterSource>>>;
   distanceUnavailable: boolean;
   /** The upper age as the source gave it (81 to 100 reads as "80+" in the draft but still caps the deck). */
   maxAgeRaw?: number;

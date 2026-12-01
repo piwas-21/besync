@@ -552,6 +552,7 @@ describe('GdprExportService', () => {
         id: 'v1',
         userId: USER_ID,
         dealbreakers: { smoking: 'never' },
+        migratedToFiltersAt: later,
         createdAt: created,
         updatedAt: later,
       });
@@ -559,8 +560,10 @@ describe('GdprExportService', () => {
       const result = await build();
 
       expect(vault.getVault).toHaveBeenCalledWith(USER_ID);
+      // T-222: the retained Vault stays in the export, with the moment it was copied into the filters
       expect(result.vault).toEqual({
         dealbreakers: { smoking: 'never' },
+        migratedToFiltersAt: later,
         createdAt: created,
         updatedAt: later,
       });

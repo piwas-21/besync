@@ -15,8 +15,6 @@ const KNOB_TRAVEL = SWITCH_WIDTH - KNOB - KNOB_INSET * 2;
 /** 31 pt track plus this on each side gives the 44 pt touch height. */
 const HIT_SLOP = { top: 7, bottom: 7, left: 4, right: 4 } as const;
 
-export type SwitchTone = 'default' | 'vault';
-
 export interface SwitchColors {
   off: string;
   on: string;
@@ -26,14 +24,10 @@ export interface SwitchColors {
 }
 
 /**
- * Track and knob colours. Off is the 3:1 control token, on is terracotta (the Vault's seal on its
- * dark ground). Disabled uses one flat neutral for both states, so a disabled switch never looks on.
+ * Track and knob colours. Off is the 3:1 control token, on is terracotta. Disabled uses one flat neutral for both states, so a disabled switch never looks on.
  */
-export function switchColors(colors: ColorRoles, tone: SwitchTone, disabled: boolean): SwitchColors {
+export function switchColors(colors: ColorRoles, disabled: boolean): SwitchColors {
   if (disabled) return { off: colors.border, on: colors.border, knob: colors.surface, knobEdge: colors.borderStrong };
-  if (tone === 'vault') {
-    return { off: colors.vaultControlOff, on: colors.seal, knob: colors.vaultText, knobEdge: 'transparent' };
-  }
   return { off: colors.controlOff, on: colors.primary, knob: colors.controlKnob, knobEdge: 'transparent' };
 }
 
@@ -44,7 +38,6 @@ interface BaseProps {
   /** Call sites state the role too, so the static accessibility guard can see it. */
   accessibilityRole?: 'switch';
   disabled?: boolean;
-  tone?: SwitchTone;
   /**
    * Draws the switch only: no touch target, hidden from assistive tech. For a row that is itself
    * the switch (SettingRow), where this is the picture of its state.
@@ -68,13 +61,12 @@ export function Switch({
   accessibilityLabel,
   accessibilityHint,
   disabled = false,
-  tone = 'default',
   decorative = false,
   testID,
   style,
 }: Props) {
   const { colors, reduceMotion, motion } = useTheme();
-  const palette = switchColors(colors, tone, disabled);
+  const palette = switchColors(colors, disabled);
   const progress = useSharedValue(value ? 1 : 0);
 
   useEffect(() => {

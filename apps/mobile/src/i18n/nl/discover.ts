@@ -144,7 +144,7 @@ export const discover: Translations<typeof en> = {
   'discover.filters.noLimit': 'Geen limiet',
   'discover.filters.distanceUnavailable': 'Voeg je locatie toe om op afstand te filteren.',
   'discover.filters.limit': 'Je kunt er maximaal {max} kiezen.',
-  'discover.filters.vault': 'Uit je Vault',
+  'discover.filters.privacy': 'Je voorkeuren zijn privé. Ze worden aan niemand getoond.',
   'discover.filters.apply': 'Toon mensen',
   'discover.filters.reset': 'Herstel',
   'discover.filters.empty.title': 'Op dit moment past niemand bij je filters',
@@ -200,7 +200,7 @@ export const discover: Translations<typeof en> = {
   'discover.filters.advice': 'Als je {name} uitzet, komen er ongeveer {count} mensen bij.', // NL: owner check
   'discover.filters.adviceMore': 'Als je {name} uitzet, komen er meer dan {count} mensen bij.', // NL: owner check
   'discover.filters.resetTitle': 'Filters herstellen?', // NL: owner check
-  'discover.filters.resetMessage': 'Dit wist al je filters en gaat terug naar je Vault-waarden.', // NL: owner check
+  'discover.filters.resetMessage': 'Dit wist al je filters en voorkeuren.', // NL: owner check
   'discover.filters.resetHint': 'Wist alle filters nadat je bevestigt', // NL: owner check
   'discover.filters.verifiedValue': 'Alleen geverifieerd', // NL: owner check
   'discover.filters.q.cannabis': 'Gebruiken ze cannabis?', // NL: owner check

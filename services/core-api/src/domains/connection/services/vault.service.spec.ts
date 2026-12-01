@@ -14,7 +14,7 @@ import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { MIN_SECRET_LENGTH, VaultDecryptionException, VaultService } from './vault.service';
 import { PrismaService } from '../../../common/prisma/prisma.service';
-import { DealbreakersDto, UpdateVaultDto } from '../dto/vault.dto';
+import { DealbreakersDto } from '../dto/vault.dto';
 
 const SECRET = 'test-encryption-secret-at-least-32-characters';
 const OLD_SECRET = 'old-rotated-away-secret-at-least-32-characters';
@@ -686,8 +686,7 @@ describe('VaultService', () => {
   });
 
   describe('finding 5: DTO array limits', () => {
-    const toDto = (values: Record<string, unknown>) =>
-      plainToInstance(UpdateVaultDto, { dealbreakers: { values } });
+    const toDto = (values: Record<string, unknown>) => plainToInstance(DealbreakersDto, { values });
 
     it('accepts arrays within limits', async () => {
       const errors = await validate(

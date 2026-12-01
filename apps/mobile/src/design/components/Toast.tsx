@@ -102,7 +102,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
  * Sits at the top (the tab bar and the keyboard stay free); touches pass through the empty area.
  * Needs a SafeAreaProvider above it (App.tsx mounts one).
  *
- * iOS: native-stack `presentation: 'modal'` screens (Vault, EditProfile, EditPrompts, Premium) and RN
+ * iOS: native-stack `presentation: 'modal'` screens (EditProfile, EditPrompts, Premium) and RN
  * Modals are separate view controllers that would cover an ordinary absolute view, so the host is
  * drawn in react-native-screens' FullWindowOverlay (a view on the window itself, above every modal).
  * Android and web draw it as a normal overlay: their modals do not cover the app view.

@@ -1,4 +1,4 @@
-import { darkPalette, lightPalette, mediaPalette, vaultPalette } from './palette';
+import { darkPalette, lightPalette, mediaPalette } from './palette';
 
 export interface ColorRoles {
   bg: string;
@@ -31,12 +31,6 @@ export interface ColorRoles {
   dangerSoft: string;
   onDanger: string;
   overlay: string;
-  vault: string;
-  vaultSurface: string;
-  vaultText: string;
-  vaultMuted: string;
-  seal: string;
-  vaultControlOff: string;
   /** Text and icons laid over a photo (on top of the scrim). */
   onMedia: string;
   /** Gradient end colour behind text on a photo; use it with a stop opacity. */
@@ -76,7 +70,6 @@ export const lightColors: Readonly<ColorRoles> = {
   dangerSoft: p.dangerSoft,
   onDanger: p.white,
   overlay: 'rgba(21, 23, 42, 0.5)',
-  ...vaultPalette,
   ...mediaPalette,
 };
 
@@ -107,7 +100,6 @@ export const darkColors: Readonly<ColorRoles> = {
   dangerSoft: d.dangerSoft,
   onDanger: d.onDanger,
   overlay: 'rgba(0, 0, 0, 0.65)',
-  ...vaultPalette,
   ...mediaPalette,
 };
 

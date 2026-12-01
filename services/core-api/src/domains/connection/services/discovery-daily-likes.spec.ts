@@ -12,7 +12,6 @@ import { HttpException } from '@nestjs/common';
 import { DiscoveryService } from './discovery.service';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 import { PassUndoService } from './pass-undo.service';
-import { VaultService } from './vault.service';
 import { NotificationsService } from '../../notifications/services/notifications.service';
 import { DAILY_LIKES_REACHED } from './daily-likes';
 
@@ -149,7 +148,6 @@ function makeDb(
 describe('Daily like allowance (T-197)', () => {
   const mockPassUndo = { record: jest.fn(), clear: jest.fn() };
   const mockNotifications = { notifyNewMatch: jest.fn() };
-  const mockVault = { getVault: jest.fn() };
 
   async function build(db: unknown): Promise<DiscoveryService> {
     const module = await Test.createTestingModule({
@@ -158,7 +156,6 @@ describe('Daily like allowance (T-197)', () => {
         { provide: PrismaService, useValue: db },
         { provide: NotificationsService, useValue: mockNotifications },
         { provide: PassUndoService, useValue: mockPassUndo },
-        { provide: VaultService, useValue: mockVault },
       ],
     }).compile();
     return module.get(DiscoveryService);
@@ -187,7 +184,6 @@ describe('Daily like allowance (T-197)', () => {
     });
     jest.setSystemTime(NOW);
     mockPassUndo.clear.mockResolvedValue(undefined);
-    mockVault.getVault.mockResolvedValue(null);
   });
 
   afterEach(() => {

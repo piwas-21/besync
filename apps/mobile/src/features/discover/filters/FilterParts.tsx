@@ -7,25 +7,17 @@ import type { ListKey } from './types';
 
 interface SectionProps {
   title: string;
-  fromVault?: boolean;
   children: React.ReactNode;
 }
 
 /** A section of the screen ("Basics", "Preferences"): a small header over its content. */
-export function Section({ title, fromVault = false, children }: SectionProps) {
+export function Section({ title, children }: SectionProps) {
   const { space } = useTheme();
   return (
     <View style={{ marginTop: space.lg }}>
-      <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
-        <Text variant="headline" accessibilityRole="header" style={{ flexShrink: 1 }}>
-          {title}
-        </Text>
-        {fromVault ? (
-          <Text variant="caption" color="textSecondary" testID="filter-vault-marker">
-            {t('discover.filters.vault')}
-          </Text>
-        ) : null}
-      </View>
+      <Text variant="headline" accessibilityRole="header">
+        {title}
+      </Text>
       <View style={{ marginTop: space.xs }}>{children}</View>
     </View>
   );

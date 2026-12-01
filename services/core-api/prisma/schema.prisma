@@ -286,6 +286,10 @@ model Vault {
   // Encrypted dealbreakers (JSON encrypted at application level)
   dealbreakersEncrypted String @map("dealbreakers_encrypted") @db.Text
 
+  // T-222: set once the Vault values were copied into discovery_filter_settings. The encrypted
+  // row stays for a grace period (GDPR export and erasure still cover it), then a follow-up drops it.
+  migratedToFiltersAt DateTime? @map("migrated_to_filters_at")
+
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 

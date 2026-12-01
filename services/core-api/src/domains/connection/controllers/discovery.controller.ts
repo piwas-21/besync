@@ -101,8 +101,8 @@ export class DiscoveryController {
     summary: 'Get discovery feed',
     description:
       'Returns a curated list of profiles. Free users get 10 picks/day, ' +
-      'Premium users get 25. Ordered by karma score. Optional filters (all free) fall back ' +
-      'to the Vault dealbreakers; the effective filters are returned as `filters`.',
+      'Premium users get 25. Ordered by karma score. Optional filters (all free); ' +
+      'the effective filters are returned as `filters`.',
   })
   @ApiResponse({
     status: HttpStatus.OK,

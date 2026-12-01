@@ -2,7 +2,7 @@ import React from 'react';
 import { View, type StyleProp, type ViewProps, type ViewStyle } from 'react-native';
 import { useTheme } from '../ThemeContext';
 
-export type CardTone = 'default' | 'trust' | 'vault';
+export type CardTone = 'default' | 'trust';
 export type CardPadding = 'md' | 'lg';
 
 interface Props extends ViewProps {
@@ -13,8 +13,8 @@ interface Props extends ViewProps {
 
 export function Card({ tone = 'default', padding = 'md', style, ...rest }: Props) {
   const { colors, radius, space, elevation } = useTheme();
-  const background = tone === 'trust' ? colors.trustSoft : tone === 'vault' ? colors.vault : colors.surface;
-  const border = tone === 'trust' ? colors.trust : tone === 'vault' ? colors.vaultSurface : colors.border;
+  const background = tone === 'trust' ? colors.trustSoft : colors.surface;
+  const border = tone === 'trust' ? colors.trust : colors.border;
   return (
     <View
       {...rest}

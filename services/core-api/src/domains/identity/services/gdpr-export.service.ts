@@ -481,6 +481,7 @@ export class GdprExportService {
       if (!vault) return null;
       return {
         dealbreakers: vault.dealbreakers,
+        migratedToFiltersAt: vault.migratedToFiltersAt,
         createdAt: vault.createdAt,
         updatedAt: vault.updatedAt,
       };

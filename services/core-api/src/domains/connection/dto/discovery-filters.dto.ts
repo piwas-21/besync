@@ -2,8 +2,7 @@
  * Discover filters (T-118): optional query parameters of `GET /discovery/feed`.
  *
  * All free. Religion and politics are deliberately not query filters. List params are
- * comma-separated; the single value `ANY` switches that filter off (and so also overrides the
- * Vault fallback). Anything unknown is a 400.
+ * comma-separated; the single value `ANY` switches that filter off. Anything unknown is a 400.
  *
  * T-208: more filters (interests, height, education, exercise, drinking, kids, looking for, star
  * sign, verified only) and `flexible`: the filter keys that are soft (matches rank first, others

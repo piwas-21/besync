@@ -19,7 +19,7 @@ describe.each(schemes)('control tokens in %s', (_name, colors: Readonly<ColorRol
   });
 
   it('the white knob stands out from the off track at 3:1 (on, the track against its surface carries the state)', () => {
-    const knob = switchColors(colors, 'default', false).knob;
+    const knob = switchColors(colors, false).knob;
     expect(contrastRatio(knob, colors.controlOff)).toBeGreaterThanOrEqual(3);
   });
 
@@ -41,25 +41,18 @@ describe.each(schemes)('control tokens in %s', (_name, colors: Readonly<ColorRol
   it('the Like button keeps a white icon on terracotta at 4.5:1 in light (dark ink in dark mode)', () => {
     expect(contrastRatio(colors.onPrimary, colors.primary)).toBeGreaterThanOrEqual(4.5);
   });
-
-  it('the Vault off track holds 3:1 on the Vault surface and its knob stands out', () => {
-    expect(contrastRatio(colors.vaultControlOff, colors.vaultSurface)).toBeGreaterThanOrEqual(3);
-    expect(contrastRatio(colors.vaultText, colors.vaultControlOff)).toBeGreaterThanOrEqual(3);
-    expect(contrastRatio(colors.seal, colors.vaultSurface)).toBeGreaterThanOrEqual(3);
-  });
 });
 
 describe('switchColors', () => {
   it('uses the control token off and terracotta on', () => {
-    expect(switchColors(lightColors, 'default', false)).toMatchObject({ off: lightColors.controlOff, on: lightColors.primary });
+    expect(switchColors(lightColors, false)).toMatchObject({ off: lightColors.controlOff, on: lightColors.primary });
   });
 
   it('a disabled switch is the same flat neutral on and off, never terracotta', () => {
     for (const colors of [lightColors, darkColors]) {
-      const disabled = switchColors(colors, 'default', true);
+      const disabled = switchColors(colors, true);
       expect(disabled.on).toBe(disabled.off);
       expect(disabled.on).not.toBe(colors.primary);
-      expect(switchColors(colors, 'vault', true).on).not.toBe(colors.seal);
     }
   });
 });

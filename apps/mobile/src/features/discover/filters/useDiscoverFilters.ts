@@ -141,7 +141,7 @@ export function useDiscoverFilters(userId: string | undefined) {
     [sync],
   );
 
-  /** Back to the Vault's values: no overrides left, on screen, on the account and on the device. */
+  /** Back to no filters: no overrides left, on screen, on the account and on the device. */
   const reset = useCallback(() => {
     setOverrides({});
     seq.current += 1;

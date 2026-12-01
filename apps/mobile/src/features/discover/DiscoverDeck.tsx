@@ -37,8 +37,7 @@ import { sameLikeTarget, type LikeTarget } from './likeTarget';
 import { useAuth } from '../../contexts/AuthContext';
 import type { EditorAnchor } from '../editProfile/editor/anchors';
 import { DiscoverFilterSheet } from './filters/DiscoverFilterSheet';
-import { activeFilterCount, clearsVaultList, draftToOverrides, mergeFilters } from './filters/model';
-import { loadVaultHint } from './filters/vaultHint';
+import { activeFilterCount, draftToOverrides, mergeFilters } from './filters/model';
 import type { FilterDraft } from './filters/types';
 import { useDiscoverFilters } from './filters/useDiscoverFilters';
 
@@ -84,8 +83,6 @@ export function DiscoverDeck() {
   const userId = user?.id ? String(user.id) : undefined;
   const userIdRef = useRef(userId);
   userIdRef.current = userId;
-  /** Counts apply/reset presses: a slower older apply (Vault fetch) must not undo a newer one. */
-  const applySeq = useRef(0);
 
   const [likeTarget, setLikeTarget] = useState<LikeTarget | null>(null);
   const [limit, setLimit] = useState<Limit | null>(null);
@@ -106,7 +103,7 @@ export function DiscoverDeck() {
     [],
   );
 
-  // The filters in effect: the server's answer (Vault merged in) over the person's own overrides.
+  // The filters in effect: the server's answer over the person's own overrides.
   const filterView = useMemo(
     () => mergeFilters(filters.overrides, deck.feedFilters),
     [filters.overrides, deck.feedFilters],
@@ -114,21 +111,14 @@ export function DiscoverDeck() {
   const filterCount = activeFilterCount(filterView);
   const { apply: applyFilters, reset: resetFilters } = filters;
   const onApplyFilters = useCallback(
-    async (draft: FilterDraft) => {
+    (draft: FilterDraft) => {
       setFiltersOpen(false);
-      const seq = ++applySeq.current;
-      const startedFor = userIdRef.current;
-      // Only a cleared intention/smoking list needs the real Vault state (ANY or drop the override).
-      const vault = clearsVaultList(filterView, draft) ? await loadVaultHint() : null;
-      // Stale (a newer apply or reset came in), unmounted or another user: saving would write the wrong thing.
-      if (seq !== applySeq.current || !mounted.current || userIdRef.current !== startedFor) return;
-      applyFilters(draftToOverrides(filters.overrides, filterView, draft, vault));
+      applyFilters(draftToOverrides(filters.overrides, filterView, draft));
     },
     [applyFilters, filters.overrides, filterView],
   );
   const onResetFilters = useCallback(() => {
     setFiltersOpen(false);
-    applySeq.current += 1;
     resetFilters();
   }, [resetFilters]);
   // "Add yours first": the filter sheet closes and the profile editor opens at that field (T-204 link).

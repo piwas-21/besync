@@ -43,8 +43,6 @@ export type {
 
 export { getApiErrorCode, isYourTurnLimit, YOUR_TURN_LIMIT } from './apiError';
 
-export { vaultApi } from './vault';
-export type { Dealbreakers, VaultResponse, PhysicalPreferences, LifestylePreferences, ValuesPreferences } from './vault';
 
 export { notificationsApi } from './notifications';
 export type { NotificationPreferences, DevicePlatform } from './notifications';

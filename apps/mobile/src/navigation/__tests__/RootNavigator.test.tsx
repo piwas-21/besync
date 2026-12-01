@@ -14,7 +14,6 @@ jest.mock('../PushTapHandler', () => ({ PushTapHandler: () => null }));
 jest.mock('../MainTabs', () => ({ MainTabs: require('./stubScreen').stubScreen('Main') }));
 jest.mock('../AuthStack', () => ({ AuthStack: require('./stubScreen').stubScreen('Auth') }));
 jest.mock('../../screens/onboarding/OnboardingFlow', () => ({ OnboardingFlow: require('./stubScreen').stubScreen('Onboarding') }));
-jest.mock('../../screens/main/VaultScreen', () => ({ VaultScreen: require('./stubScreen').stubScreen('Vault') }));
 jest.mock('../../screens/main/EditProfileScreen', () => ({ EditProfileScreen: require('./stubScreen').stubScreen('EditProfile') }));
 jest.mock('../../screens/main/EditPromptsScreen', () => ({ EditPromptsScreen: require('./stubScreen').stubScreen('EditPrompts') }));
 jest.mock('../../screens/main/ChatThreadScreen', () => ({ ChatThreadScreen: require('./stubScreen').stubScreen('ChatThread') }));
@@ -49,6 +48,14 @@ describe('RootNavigator', () => {
     expect(screen.getByText('screen:Main')).toBeTruthy();
     await act(async () => navigationRef.navigate('Onboarding'));
     expect(screen.getByText('screen:Onboarding')).toBeTruthy();
+  });
+
+  it('has no Vault route: it is not navigable (T-222)', async () => {
+    await renderRoot();
+    expect(navigationRef.getRootState()?.routeNames).not.toContain('Vault');
+    await act(async () => navigationRef.navigate('Vault' as never));
+    expect(screen.getByText('screen:Main')).toBeTruthy();
+    expect(screen.queryByText('screen:Vault')).toBeNull();
   });
 
   it('keeps Onboarding out of the signed-out stack', async () => {

@@ -35,7 +35,7 @@ interface Props {
 
 /**
  * The menu under the profile, in two cards: what you show (edit, prompts, Sync Signals) and what
- * you have (Premium, the Vault). Verification has its own row above and Settings lives in the header.
+ * you have (Premium). Preferences and dealbreakers live only in the Discover filter sheet (T-222). Verification has its own row above and Settings lives in the header.
  */
 export function ProfileMenu({ hideEdit = false }: Props) {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
@@ -73,13 +73,6 @@ export function ProfileMenu({ hideEdit = false }: Props) {
           label={t('profile.row.passes')}
           hint={t('profile.row.passes.hint')}
           onPress={() => navigation.navigate('Premium')}
-        />
-        <ProfileEntryRow
-          icon="lock"
-          label={t('profile.row.vault')}
-          hint={t('profile.row.vault.hint')}
-          divider
-          onPress={() => navigation.navigate('Vault')}
         />
       </MenuGroup>
     </View>

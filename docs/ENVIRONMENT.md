@@ -16,7 +16,7 @@ Every variable listed in `services/core-api/.env.example` and `apps/mobile/.env.
 | `DATABASE_URL` | yes | PostgreSQL connection. Production-like startup fails with a clear error if it is unset. In development/test an unset value falls back to `DEV_DATABASE_URL`, else a localhost URL built from `POSTGRES_*`. | None |
 | `DEV_DATABASE_URL` | no (ignored in production) | Development/test fallback connection string when `DATABASE_URL` is unset. | Unset |
 | `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` | no (ignored in production) | Same names `infrastructure/docker/docker-compose.yml` uses. Used to build the development fallback URL (localhost:5432). No password is built in. | user `besync`, db `besync`, no password |
-| `VAULT_ENCRYPTION_SECRET` | yes | Derives the AES-256-GCM key for The Vault. Boot fails if unset or shorter than 32 characters. Production rejects placeholder values such as `CHANGE_ME`. | None. Generate 32 random bytes as hex. |
+| `VAULT_ENCRYPTION_SECRET` | yes | Derives the AES-256-GCM key for the retained, retired Vault rows (T-222: still read once to copy them into the filters and for the GDPR export, until a follow-up drops the table). Boot fails if unset or shorter than 32 characters. Production rejects placeholder values such as `CHANGE_ME`. | None. Generate 32 random bytes as hex. |
 | `PORT` | no | HTTP port. | `3000` |
 
 ### PostgreSQL requirements (PostGIS)
@@ -49,7 +49,7 @@ Every variable listed in `services/core-api/.env.example` and `apps/mobile/.env.
 | Variable | Required in production | Purpose | Safe default |
 | --- | --- | --- | --- |
 | `VAULT_ENCRYPTION_SALT` | no | Deployment-specific salt for key derivation. Changing it without `VAULT_ENCRYPTION_SALT_PREVIOUS` makes existing vaults unreadable. | Unset (built-in salt) |
-| `VAULT_ENCRYPTION_SECRET_PREVIOUS` | no | Decrypt-only old secret during rotation. Rows are re-encrypted with the current key on their next save. May be short (a warning is logged). | Unset |
+| `VAULT_ENCRYPTION_SECRET_PREVIOUS` | no | Decrypt-only old secret during rotation. Retired Vault rows are no longer re-saved, so keep it until the table is dropped. May be short (a warning is logged). | Unset |
 | `VAULT_ENCRYPTION_SALT_PREVIOUS` | no | Salt paired with the previous secret. Only needed if the salt also changed. | Unset |
 | `VAULT_ALLOW_LEGACY` | no | Keeps reading pre-AAD vault rows. Set `false` once all rows are re-saved. | `true` (code default) |
 

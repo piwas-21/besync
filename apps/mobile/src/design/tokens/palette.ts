@@ -49,17 +49,6 @@ export const darkPalette = {
   white: '#FFFFFF',
 } as const;
 
-/** The vault keeps its own dark look in both schemes. */
-export const vaultPalette = {
-  vault: '#1D1B2E',
-  vaultSurface: '#2A2840',
-  vaultText: '#F3EFE6',
-  vaultMuted: '#C9C4D6',
-  seal: '#D9B26B',
-  /** Off track on the vault surface (3:1). */
-  vaultControlOff: '#78749A',
-} as const;
-
 /** Colours that sit on top of a photo. Same in both schemes: the photo, not the theme, is the ground. */
 export const mediaPalette = {
   onMedia: '#FFFFFF',

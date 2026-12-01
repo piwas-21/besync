@@ -12,7 +12,6 @@ import { useAuth } from '../contexts/AuthContext';
 import { ProfilePauseProvider } from '../contexts/ProfilePauseContext';
 import { AuthStack } from './AuthStack';
 import { MainTabs } from './MainTabs';
-import { VaultScreen } from '../screens/main/VaultScreen';
 import { EditProfileScreen } from '../screens/main/EditProfileScreen';
 import { SensitiveDetailsScreen } from '../screens/main/SensitiveDetailsScreen';
 import { EditPromptsScreen } from '../screens/main/EditPromptsScreen';
@@ -91,11 +90,6 @@ export const RootNavigator: React.FC = () => {
                 name="Onboarding"
                 component={OnboardingFlow}
                 options={{ gestureEnabled: false, animation: reduceMotion ? 'none' : 'fade' }}
-              />
-              <Stack.Screen
-                name="Vault"
-                component={VaultScreen}
-                options={stackHeader(colors, 'nav.vault', { presentation: 'modal' })}
               />
               <Stack.Screen
                 name="EditProfile"

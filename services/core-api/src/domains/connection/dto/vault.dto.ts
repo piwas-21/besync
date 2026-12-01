@@ -135,19 +135,6 @@ export class DealbreakersDto {
 }
 
 /**
- * Request DTO for updating vault
- */
-export class UpdateVaultDto {
-  @ApiProperty({
-    description: 'Dealbreaker preferences',
-    type: DealbreakersDto,
-  })
-  @ValidateNested()
-  @Type(() => DealbreakersDto)
-  dealbreakers!: DealbreakersDto;
-}
-
-/**
  * Response DTO for vault operations
  */
 export class VaultResponseDto {
@@ -162,6 +149,12 @@ export class VaultResponseDto {
     type: DealbreakersDto,
   })
   dealbreakers!: DealbreakersDto;
+
+  @ApiProperty({
+    description: 'When the values were copied into the filter settings (T-222)',
+    nullable: true,
+  })
+  migratedToFiltersAt!: Date | null;
 
   @ApiProperty({ description: 'Created timestamp' })
   createdAt!: Date;

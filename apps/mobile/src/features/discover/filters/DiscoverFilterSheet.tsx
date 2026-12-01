@@ -1,14 +1,14 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Alert, View } from 'react-native';
 import type { FeedFilterParams } from '../../../api/discover';
-import { Button, Sheet, Text, useTheme } from '../../../design';
+import { Button, Icon, Sheet, Text, useTheme } from '../../../design';
 import { t } from '../../../i18n';
 import type { EditorAnchor } from '../../editProfile/editor/anchors';
 import { useProfileOptions } from '../../profileDetails/useProfileOptions';
 import { EDITOR_ANCHOR, filterName, prefSummary } from './filterFields';
 import { FilterRow } from './FilterRow';
 import { Section, SwitchRow } from './FilterParts';
-import { clearPref, draftToOverrides, isFromVault } from './model';
+import { clearPref, draftToOverrides } from './model';
 import { PreferenceSheet } from './PreferenceSheet';
 import { AgeRange, DistanceRange } from './RangeControls';
 import { PREF_KEYS, type FilterDraft, type FilterView, type PrefKey } from './types';
@@ -53,7 +53,9 @@ function adviceLine(state: CountState, narrowed: boolean): string | null {
 /**
  * The Discover filters, one screen with two sections and no tabs. Basics (age, distance) always
  * apply. Preferences are soft by default: each row opens a focused sheet where it can become a
- * dealbreaker. The sticky button shows the approximate count. All free.
+ * dealbreaker. The sticky button shows the approximate count. All free. It is the only home of
+ * preferences and dealbreakers (the Vault screen was retired into it, T-222); a quiet line at the top
+ * says they are private.
  */
 export function DiscoverFilterSheet({ visible, view, overrides, canReset, onClose, onApply, onReset, onAddField }: Props) {
   const { space } = useTheme();
@@ -70,8 +72,8 @@ export function DiscoverFilterSheet({ visible, view, overrides, canReset, onClos
     }
   }, [visible]);
 
-  // The count asks about this draft as it would be saved (Vault unknown: the safe choice, ANY).
-  const params = useMemo(() => draftToOverrides(overrides, view, draft, null), [overrides, view, draft]);
+  // The count asks about this draft as it would be saved.
+  const params = useMemo(() => draftToOverrides(overrides, view, draft), [overrides, view, draft]);
   const count = useFilterCount(params, visible);
   const advice = adviceLine(count, Object.keys(params).length > 0);
 
@@ -85,16 +87,6 @@ export function DiscoverFilterSheet({ visible, view, overrides, canReset, onClos
       { text: t('common.cancel'), style: 'cancel' },
       { text: t('discover.filters.reset'), style: 'destructive', onPress: onReset },
     ]);
-
-  /** The Vault marker goes away once the person changes that preference: it is theirs now. */
-  const vaultMarked = (key: PrefKey) =>
-    (key === 'intentions' || key === 'smoking') &&
-    isFromVault(view, key) &&
-    JSON.stringify(draft[key]) === JSON.stringify(view.draft[key]);
-  const ageFromVault =
-    isFromVault(view, 'minAge') &&
-    draft.minAge === view.draft.minAge &&
-    draft.maxAge === view.draft.maxAge;
 
   return (
     <Sheet
@@ -126,7 +118,19 @@ export function DiscoverFilterSheet({ visible, view, overrides, canReset, onClos
         </View>
       }
     >
-      <Section title={t('discover.filters.section.basics')} fromVault={ageFromVault}>
+      <View
+        testID="filter-privacy"
+        accessible
+        accessibilityLabel={t('discover.filters.privacy')}
+        style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}
+      >
+        <Icon name="lock" size={14} color="textSecondary" />
+        <Text variant="caption" color="textSecondary" style={{ flexShrink: 1 }}>
+          {t('discover.filters.privacy')}
+        </Text>
+      </View>
+
+      <Section title={t('discover.filters.section.basics')}>
         <Text variant="callout" color="textSecondary">
           {t('discover.filters.basicsHint')}
         </Text>
@@ -167,7 +171,6 @@ export function DiscoverFilterSheet({ visible, view, overrides, canReset, onClos
               summary={prefSummary(key, draft, options)}
               dealbreaker={draft.dealbreakers.includes(key)}
               lock={lockFor(key)}
-              fromVault={vaultMarked(key)}
               onOpen={() => setOpen(key)}
               onClear={() => setDraft((p) => clearPref(p, key))}
               onAddYours={() => onAddField(EDITOR_ANCHOR[key])}

@@ -34,6 +34,4 @@ export const profile: Translations<typeof en> = {
   'profile.row.signals.hint': 'Berichten die mensen je stuurden',
   'profile.row.passes': 'Premium',
   'profile.row.passes.hint': 'Eenmalige passen, geen automatische verlenging',
-  'profile.row.vault': 'De Vault',
-  'profile.row.vault.hint': 'Beheer je dealbreakers',
 };

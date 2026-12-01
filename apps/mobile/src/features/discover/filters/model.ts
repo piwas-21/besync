@@ -1,5 +1,4 @@
-import type { FeedFiltersView, FilterSource } from '../../../api/discover';
-import type { VaultHint } from './vaultHint';
+import type { FeedFiltersView } from '../../../api/discover';
 import {
   AGE_MAX,
   AGE_MIN,
@@ -20,18 +19,11 @@ import {
 const withoutAny = (list: readonly string[] | undefined): readonly string[] =>
   list ? list.filter((value) => value !== ANY) : [];
 
-/** Lists the Vault can also fill (see `mustSayAny`). */
-const VAULT_LISTS: readonly string[] = ['intentions', 'smoking'];
-
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
-/** Source of the age filter: the server may report it under either bound or one `age` key. */
-const ageSource = (sources: FilterView['sources']): FilterSource | undefined =>
-  sources.minAge ?? sources.maxAge ?? sources.age;
-
 /**
- * The filters in effect: the server's answer (it already merged the Vault) wins; before the first
- * answer, or on an older server without `filters`, the person's own overrides stand in.
+ * The filters in effect: the server's answer wins; before the first answer, or on an older server
+ * without `filters`, the person's own overrides stand in.
  */
 export function mergeFilters(overrides: FilterOverrides, server?: FeedFiltersView): FilterView {
   const from: FilterOverrides = server ?? overrides;
@@ -58,20 +50,13 @@ export function mergeFilters(overrides: FilterOverrides, server?: FeedFiltersVie
     dealbreakers: [],
     runOut: overrides.runOut === true,
   };
-  // The person's own list wins; before they saved one, a Vault value is a dealbreaker (it is strict).
-  const vaultStrict = VAULT_LISTS.filter((key) => server?.sources?.[key] === 'vault');
-  const strictFrom: readonly string[] = overrides.dealbreakers ?? vaultStrict;
+  const strictFrom: readonly string[] = overrides.dealbreakers ?? [];
   const dealbreakers = PREF_KEYS.filter((key) => strictFrom.includes(key) && isPrefSet(draft, key)).slice(
     0,
     MAX_DEALBREAKERS,
   );
-  const sources: Partial<Record<string, FilterSource>> = { ...(server?.sources ?? {}) };
-  if (!server) {
-    for (const key of Object.keys(overrides)) sources[key] = 'query';
-  }
   return {
     draft: { ...draft, dealbreakers },
-    sources,
     distanceUnavailable: server?.distanceUnavailable === true,
     maxAgeRaw: from.maxAge,
   };
@@ -101,38 +86,17 @@ export function activeFilterCount(view: FilterView): number {
 const sameSet = (a: readonly string[], b: readonly string[]): boolean =>
   a.length === b.length && a.every((value) => b.includes(value));
 
-/** True when the Vault contributes this key (age: either bound). */
-export const isFromVault = (view: FilterView, key: string): boolean =>
-  (key === 'minAge' || key === 'maxAge' ? ageSource(view.sources) : view.sources[key]) === 'vault';
-
-/**
- * The server keeps no state: an omitted list falls back to the Vault, only ANY switches it off. So a
- * cleared list says ANY when the Vault is in effect, when the real Vault has a value for it, or when
- * that is unknown (null: safe, the person asked for no filter). Otherwise the override is dropped.
- */
-function mustSayAny(key: string, view: FilterView, vault: VaultHint | null): boolean {
-  if (!VAULT_LISTS.includes(key)) return false;
-  return isFromVault(view, key) || vault === null || vault[key as keyof VaultHint];
-}
-
-/** True when the draft empties a list the Vault can also fill (the apply then needs the Vault state). */
-export const clearsVaultList = (view: FilterView, draft: FilterDraft): boolean =>
-  (['intentions', 'smoking'] as const).some((key) => draft[key].length === 0 && view.draft[key].length > 0);
-
 /**
  * Turns the sheet's draft into the new overrides. Only what the person changed becomes an override:
- * an untouched field keeps what it had (so a Vault value stays the Vault's). Back at "no filter"
- * the override is dropped, unless the Vault has a value that must be overridden (lists send ANY,
- * ages send the full range). "80+" sends no maxAge and "100+ km" no maxDistanceKm; only an upper age
- * that has to override the Vault says 100 (the person's own earlier override is simply dropped). A
- * source value of 81 to 99 shows as "80+" yet still caps the deck, so it is cleared the same way even
- * when the slider was not touched. Height, verified and the new lists have no Vault source: dropped.
+ * an untouched field keeps what it had. Back at "no filter" the override is dropped (the Vault that
+ * used to sit underneath was moved into these filters, T-222, so there is nothing to override).
+ * "80+" sends no maxAge and "100+ km" no maxDistanceKm. A stored value of 81 to 99 shows as "80+" yet
+ * still caps the deck, so it is cleared the same way even when the slider was not touched.
  */
 export function draftToOverrides(
   previous: FilterOverrides,
   view: FilterView,
   draft: FilterDraft,
-  vault: VaultHint | null = null,
 ): FilterOverrides {
   const next: Record<string, unknown> = { ...previous };
   const scalars = [
@@ -146,35 +110,26 @@ export function draftToOverrides(
     const hiddenCap = key === 'maxAge' && (view.maxAgeRaw ?? 0) > AGE_MAX && view.maxAgeRaw !== AGE_WIRE_MAX;
     if (draft[key] === view.draft[key] && !hiddenCap) continue;
     if (key === 'maxAge' && draft.maxAge >= AGE_MAX) {
-      if (isFromVault(view, 'maxAge')) next.maxAge = AGE_WIRE_MAX;
-      else delete next.maxAge;
+      delete next.maxAge;
       continue;
     }
-    // Age may sit over a Vault value (the person could have moved it before): neutral is sent, not dropped.
-    if (draft[key] === neutral && key !== 'minAge' && key !== 'maxAge') delete next[key];
+    if (draft[key] === neutral) delete next[key];
     else next[key] = draft[key];
   }
   for (const key of LIST_KEYS) {
     if (sameSet(draft[key], view.draft[key])) continue;
     if (draft[key].length > 0) next[key] = [...draft[key]];
-    else if (mustSayAny(key, view, vault)) next[key] = [ANY];
     else delete next[key];
   }
   if (draft.verifiedOnly !== view.draft.verifiedOnly) {
     if (draft.verifiedOnly) next.verifiedOnly = true;
     else delete next.verifiedOnly;
   }
-  // Dealbreakers are always sent as an explicit list once the person has saved: that is what makes the
-  // other preferences soft. Back at none with nothing saved before, the override is dropped.
   const dealbreakers = PREF_KEYS.filter((key) => draft.dealbreakers.includes(key) && isPrefSet(draft, key));
-  // An explicit list is what makes the other preferences soft: sent when it names something, when the
-  // person sets a preference of their own, or when it turns a Vault dealbreaker off. Otherwise dropped.
-  const vaultLost = view.draft.dealbreakers.some((key) => isFromVault(view, key) && !dealbreakers.includes(key));
+  // An explicit list is what makes the other preferences soft: sent when it names something or when
+  // the person sets a preference of their own. Otherwise dropped.
   delete next.dealbreakers;
-  const onlyVault = dealbreakers.every((key) => isFromVault(view, key) && view.draft.dealbreakers.includes(key));
-  if (!onlyVault || hasOwnPref(next) || vaultLost) {
-    next.dealbreakers = dealbreakers;
-  }
+  if (dealbreakers.length > 0 || hasOwnPref(next)) next.dealbreakers = dealbreakers;
   if (draft.runOut) next.runOut = true;
   else delete next.runOut;
   return next as FilterOverrides;
