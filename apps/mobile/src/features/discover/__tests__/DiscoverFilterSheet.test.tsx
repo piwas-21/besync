@@ -222,9 +222,8 @@ describe('the sticky count button (T-217)', () => {
     setup();
     await settle();
     expect(screen.getByText('Show fewer than 5 people')).toBeTruthy();
-    expect(screen.getByTestId('filter-advice').props.children).toBe(
-      'Very few people match yet. Try loosening a filter.',
-    );
+    // Nothing is narrowed in this setup, so there is nothing to loosen: no advice line.
+    expect(screen.queryByTestId('filter-advice')).toBeNull();
   });
 
   it('reads "Show 50+ people" when capped and falls back to "Show people" on an error', async () => {

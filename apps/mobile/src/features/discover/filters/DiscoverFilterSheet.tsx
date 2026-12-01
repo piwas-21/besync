@@ -39,14 +39,15 @@ export function applyLabel(state: CountState): string {
 }
 
 /** The line under a low count: which dealbreaker to turn off, or a plain "no one yet". */
-function adviceLine(state: CountState): string | null {
+function adviceLine(state: CountState, narrowed: boolean): string | null {
   if (state.status !== 'ok') return null;
   const { few, advice } = state.count;
   if (advice) {
     const name = filterName(advice.key as PrefKey);
     return t(advice.atLeast ? 'discover.filters.adviceMore' : 'discover.filters.advice', { name, count: advice.adds });
   }
-  return few ? t('discover.filters.noneYet') : null;
+  // With nothing narrowed there is nothing to loosen: a small pool is just a small pool.
+  return few && narrowed ? t('discover.filters.noneYet') : null;
 }
 
 /**
@@ -72,7 +73,7 @@ export function DiscoverFilterSheet({ visible, view, overrides, canReset, onClos
   // The count asks about this draft as it would be saved (Vault unknown: the safe choice, ANY).
   const params = useMemo(() => draftToOverrides(overrides, view, draft, null), [overrides, view, draft]);
   const count = useFilterCount(params, visible);
-  const advice = adviceLine(count);
+  const advice = adviceLine(count, Object.keys(params).length > 0);
 
   /** Why a row is closed: the person has no answer of their own, or hides it from other people. */
   const lockFor = (key: PrefKey): 'add' | 'show' | null => {

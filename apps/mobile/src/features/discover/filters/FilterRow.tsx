@@ -60,9 +60,10 @@ export function FilterRow({ prefKey, summary, dealbreaker, fromVault = false, lo
             </Text>
           ) : null}
         </View>
+        {showLocked ? <Icon name="lock" size={16} color="textSecondary" /> : null}
         <Text
           variant="callout"
-          color={showLocked ? 'primary' : set ? 'text' : 'textSecondary'}
+          color={set ? 'text' : 'textSecondary'}
           numberOfLines={1}
           testID={`filter-value-${prefKey}`}
           style={{ flexShrink: 1, maxWidth: '50%', textAlign: 'right' }}
