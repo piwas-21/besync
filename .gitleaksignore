@@ -1,0 +1,6 @@
+# Historical false positives reviewed during the initial import.
+# A JWT-strategy doc comment and standalone values in validation/crypto test fixtures.
+1dffb50aae2177d10b249fbec5646d6a2e87e42b:services/core-api/src/domains/identity/strategies/jwt.strategy.ts:generic-api-key:4
+412c7059451766ebeb73d39f4e9da6ffcba08260:services/core-api/src/domains/connection/services/vault.service.spec.ts:generic-api-key:19
+c32d9a57e12b24a471d04ca0fc48af2a0549f69d:services/core-api/src/dto-validation.spec.ts:generic-api-key:92
+c32d9a57e12b24a471d04ca0fc48af2a0549f69d:services/core-api/src/dto-validation.spec.ts:generic-api-key:101
