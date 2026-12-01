@@ -353,7 +353,7 @@ describe('DiscoveryService.getDiscoveryFeed flexible ordering (T-208)', () => {
       card('miss-2'),
       card('hit-2', { interests: ['hiking', 'yoga'] }),
     ]);
-    const res = await service.getDiscoveryFeed('me', false, {
+    const res = await service.getDiscoveryFeed('me', true, {
       interests: ['hiking'],
       flexible: ['interests'],
     });
@@ -367,7 +367,7 @@ describe('DiscoveryService.getDiscoveryFeed flexible ordering (T-208)', () => {
 
   it('a strict list filter goes to the database', async () => {
     mockPrisma.profile.findMany.mockResolvedValue([]);
-    await service.getDiscoveryFeed('me', false, { interests: ['hiking'] });
+    await service.getDiscoveryFeed('me', true, { interests: ['hiking'] });
     expect(mockPrisma.profile.findMany.mock.calls[0][0].where.AND).toEqual([
       {
         AND: [
@@ -384,7 +384,7 @@ describe('DiscoveryService.getDiscoveryFeed flexible ordering (T-208)', () => {
       .mockResolvedValueOnce(batch('a'))
       .mockResolvedValueOnce([card('late-hit', { interests: ['hiking'] }), ...batch('b').slice(1)])
       .mockResolvedValueOnce([]);
-    const res = await service.getDiscoveryFeed('me', false, {
+    const res = await service.getDiscoveryFeed('me', true, {
       interests: ['hiking'],
       flexible: ['interests'],
     });

@@ -61,6 +61,7 @@ import {
   type ResolvedFilters,
 } from './discovery-filters';
 import { stripUnanswered } from './viewer-answers';
+import { gateQuery } from '../config/filter-tiers';
 import { VIEWER_FILTER_SELECT, scanCandidates, type ScanContext } from './discovery-scan';
 
 export type { DiscoveryProfile } from './discovery-profile';
@@ -97,6 +98,8 @@ export interface PreparedScan {
   pickedIds: string[];
   /** The query that was resolved: the request without filters on fields the viewer never answered. */
   query: DiscoveryFeedQuery;
+  /** Premium keys ignored because the caller has no Premium (T-228). */
+  paused: string[];
 }
 
 export { DEFAULT_DAILY_PICKS, PREMIUM_DAILY_PICKS };
@@ -136,7 +139,12 @@ export class DiscoveryService {
     // "Today" is the user's own day (their timezone, else UTC): the same day the like check uses
     const dayStart = await loadUserDayStart(this.prisma, userId);
 
-    const { ctx, resolved, pickedIds } = await this.prepareScan(userId, query, dayStart);
+    const { ctx, resolved, pickedIds, paused } = await this.prepareScan(
+      userId,
+      query,
+      dayStart,
+      isPremium
+    );
 
     // Strict filters (and other people's dealbreakers) need the in-memory check, so scan up to
     // MAX_FILTER_BATCHES batches by karma until a page is full: a tight filter does not give an
@@ -181,7 +189,7 @@ export class DiscoveryService {
       profiles: discoveryProfiles,
       remainingPicks,
       dailyLimit,
-      filters,
+      filters: paused.length > 0 ? { ...filters, paused } : filters,
     };
   }
 
@@ -192,9 +200,12 @@ export class DiscoveryService {
    */
   async prepareScan(
     userId: string,
-    query: DiscoveryFeedQuery,
-    dayStart: Date
+    rawQuery: DiscoveryFeedQuery,
+    dayStart: Date,
+    isPremium: boolean
   ): Promise<PreparedScan> {
+    // T-228: a caller without Premium never filters on a Premium key, whatever the query says
+    const { query, paused } = gateQuery(rawQuery, isPremium);
     // Cheap once done; an offline filter read can no longer leave the feed without Vault values
     await this.vaultMigration.ensureMigrated(userId);
     const [blockedIds, reportedIds, likedIds, pickedIds, viewer] = await Promise.all([
@@ -214,6 +225,7 @@ export class DiscoveryService {
       likedIds,
       pickedIds,
       query: answered,
+      paused,
     };
   }
 
