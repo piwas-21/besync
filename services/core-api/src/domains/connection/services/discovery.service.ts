@@ -7,7 +7,7 @@
  * BeSync Differentiators:
  * - Limited daily picks (anti-dopamine, not infinite swipe)
  * - Karma-weighted scoring (higher karma = more visibility)
- * - Discover filters (T-118): query params, falling back to the viewer's Vault dealbreakers
+ * - Discover filters (T-118): query params (the Vault fallback moved into saved settings, T-222)
  *   (age, intentions, smoking) for filters not given; see discovery-filters.ts
  * - Block/report exclusions built-in
  *
@@ -47,18 +47,15 @@ import {
 } from './like-opening-context';
 import { NotificationsService } from '../../notifications/services/notifications.service';
 import { toDiscoveryProfile, type DiscoveryProfile } from './discovery-profile';
+import { VaultMigrationService } from './vault-migration.service';
 import { PassUndoService } from './pass-undo.service';
-import { VaultService } from './vault.service';
 import type { DiscoveryFeedQuery } from '../dto/discovery-filters.dto';
-import type { DealbreakersDto } from '../dto/vault.dto';
 import {
   FILTERED_FETCH_SIZE,
   MAX_FILTER_BATCHES,
   canWiden,
   needsInMemoryCheck,
-  readVaultDealbreakers,
   resolveFeedFilters,
-  vaultMayApply,
   widenFilters,
   type FeedFilters,
   type ResolvedFilters,
@@ -100,8 +97,6 @@ export interface PreparedScan {
   pickedIds: string[];
   /** The query that was resolved: the request without filters on fields the viewer never answered. */
   query: DiscoveryFeedQuery;
-  /** The Vault dealbreakers the filters fell back to (null: none or not read). */
-  vault: DealbreakersDto | null;
 }
 
 export { DEFAULT_DAILY_PICKS, PREMIUM_DAILY_PICKS };
@@ -123,7 +118,7 @@ export class DiscoveryService {
     private readonly prisma: PrismaService,
     private readonly notifications: NotificationsService,
     private readonly passUndo: PassUndoService,
-    private readonly vault: VaultService
+    private readonly vaultMigration: VaultMigrationService
   ) {}
 
   /**
@@ -152,7 +147,6 @@ export class DiscoveryService {
       batchSize: needsInMemoryCheck(resolved.filters) ? FILTERED_FETCH_SIZE : DISCOVERY_PAGE_SIZE,
       maxBatches: MAX_FILTER_BATCHES,
       stopAtFullMatches: DISCOVERY_PAGE_SIZE,
-      smokingLenient: resolved.smokingLenient,
     };
     let filters = resolved.filters;
     let matched = await scanCandidates(ctx, resolved, filters, scanOptions);
@@ -201,24 +195,24 @@ export class DiscoveryService {
     query: DiscoveryFeedQuery,
     dayStart: Date
   ): Promise<PreparedScan> {
-    const [blockedIds, reportedIds, likedIds, pickedIds, viewer, dealbreakers] = await Promise.all([
+    // Cheap once done; an offline filter read can no longer leave the feed without Vault values
+    await this.vaultMigration.ensureMigrated(userId);
+    const [blockedIds, reportedIds, likedIds, pickedIds, viewer] = await Promise.all([
       this.getBlockedUserIds(userId),
       this.getReportedUserIds(userId),
       todaysLikedUserIds(this.prisma, userId, dayStart),
       todaysPickedUserIds(this.prisma, userId, dayStart),
       this.prisma.profile.findUnique({ where: { userId }, select: VIEWER_FILTER_SELECT }),
-      vaultMayApply(query) ? readVaultDealbreakers(this.vault, userId, this.logger) : null,
     ]);
     // Fairness: filters on fields the viewer never answered are ignored (T-217)
     const answered = stripUnanswered(query, viewer);
-    const resolved = resolveFeedFilters(answered, dealbreakers, viewer);
+    const resolved = resolveFeedFilters(answered, viewer);
     const excludeIds = Array.from(new Set([userId, ...blockedIds, ...reportedIds, ...likedIds]));
     return {
       ctx: { prisma: this.prisma, excludeIds, viewerPosition: viewer, viewer },
       resolved,
       likedIds,
       pickedIds,
-      vault: dealbreakers,
       query: answered,
     };
   }

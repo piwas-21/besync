@@ -49,13 +49,12 @@ describe('serializeFeedParams', () => {
 });
 
 describe('mergeFilters', () => {
-  it('uses the server answer, with its sources, over the overrides', () => {
+  it('uses the server answer over the overrides', () => {
     const view = mergeFilters(
       { minAge: 30 },
-      { minAge: 22, maxAge: 40, smoking: ['NEVER'], sources: { minAge: 'vault', maxAge: 'vault', smoking: 'query' } },
+      { minAge: 22, maxAge: 40, smoking: ['NEVER'], sources: { minAge: 'query', maxAge: 'query', smoking: 'query' } },
     );
     expect(view.draft).toMatchObject({ minAge: 22, maxAge: 40, smoking: ['NEVER'], maxDistanceKm: 100 });
-    expect(view.sources).toEqual({ minAge: 'vault', maxAge: 'vault', smoking: 'query' });
     expect(view.distanceUnavailable).toBe(false);
   });
 
@@ -63,7 +62,6 @@ describe('mergeFilters', () => {
     const view = mergeFilters({ maxDistanceKm: 20, intentions: ['ANY'] });
     expect(view.draft.maxDistanceKm).toBe(20);
     expect(view.draft.intentions).toEqual([]);
-    expect(view.sources).toEqual({ maxDistanceKm: 'query', intentions: 'query' });
   });
 
   it('carries distanceUnavailable', () => {
@@ -91,44 +89,37 @@ describe('activeFilterCount', () => {
 });
 
 describe('draftToOverrides', () => {
-  const vaultView = mergeFilters(
-    {},
-    { minAge: 25, maxAge: 40, intentions: ['LONG_TERM'], sources: { minAge: 'vault', maxAge: 'vault', intentions: 'vault' } },
-  );
+  /** What a migrated Vault looks like in the saved settings (T-222): plain filters of the person's own. */
+  const migrated = { minAge: 25, maxAge: 40, intentions: ['LONG_TERM'], dealbreakers: ['intentions'] };
+  const migratedView = mergeFilters(migrated, { ...migrated, sources: { minAge: 'query', maxAge: 'query', intentions: 'query' } });
 
-  it('keeps an untouched Vault value out of the overrides', () => {
-    expect(draftToOverrides({}, vaultView, vaultView.draft)).toEqual({});
+  it('keeps an untouched value as it was', () => {
+    expect(draftToOverrides(migrated, migratedView, migratedView.draft)).toEqual(migrated);
   });
 
   it('stores only the field that changed', () => {
-    expect(draftToOverrides({}, vaultView, { ...vaultView.draft, maxAge: 45 })).toEqual({ maxAge: 45 });
+    expect(draftToOverrides(migrated, migratedView, { ...migratedView.draft, maxAge: 45 })).toEqual({ ...migrated, maxAge: 45 });
   });
 
-  it('clearing a Vault list sends ANY so it overrides the Vault', () => {
-    expect(draftToOverrides({}, vaultView, { ...vaultView.draft, intentions: [] })).toEqual({ intentions: ['ANY'], dealbreakers: [] });
-  });
-
-  it('opening a Vault age fully sends the full range (it must override the Vault)', () => {
-    expect(draftToOverrides({}, vaultView, { ...vaultView.draft, minAge: 18, maxAge: 80 })).toEqual({
-      minAge: 18,
-      maxAge: 100,
+  it('clearing a list drops it: there is no Vault underneath to override, so no ANY is sent', () => {
+    expect(draftToOverrides(migrated, migratedView, { ...migratedView.draft, intentions: [], dealbreakers: [] })).toEqual({
+      minAge: 25,
+      maxAge: 40,
     });
   });
 
-  it('drops an override that is back at "no filter" when the Vault has nothing there', () => {
+  it('opening the age fully drops both bounds', () => {
+    expect(draftToOverrides(migrated, migratedView, { ...migratedView.draft, minAge: 18, maxAge: 80 })).toEqual({
+      intentions: ['LONG_TERM'],
+      dealbreakers: ['intentions'],
+    });
+  });
+
+  it('drops an override that is back at "no filter"', () => {
     const view = mergeFilters({ languages: ['nl'], maxDistanceKm: 20 });
     expect(draftToOverrides({ languages: ['nl'], maxDistanceKm: 20 }, view, { ...view.draft, languages: [], maxDistanceKm: 100 })).toEqual(
       {},
     );
-  });
-
-  it('sends the neutral age explicitly when the person moves back, so the Vault value does not return', () => {
-    // Vault minAge 25; the person had overridden it to 30 (source now "query"), and goes back to 18.
-    const previous = { minAge: 30 };
-    const view = mergeFilters(previous, { minAge: 30, sources: { minAge: 'query' } });
-    expect(draftToOverrides(previous, view, { ...view.draft, minAge: 18 })).toEqual({ minAge: 18 });
-    const wide = mergeFilters({ maxAge: 40 }, { maxAge: 40, sources: { maxAge: 'query' } });
-    expect(draftToOverrides({ maxAge: 40 }, wide, { ...wide.draft, maxAge: 80 })).toEqual({});
   });
 
   it('"80+" sends no maxAge and "100+ km" sends no maxDistanceKm', () => {
@@ -140,22 +131,15 @@ describe('draftToOverrides', () => {
     expect(serializeFeedParams(draftToOverrides({}, view, { ...view.draft, maxAge: 80 }))).toEqual({});
   });
 
-  it('"80+" still overrides an upper age that the Vault holds', () => {
-    const vault = mergeFilters({}, { maxAge: 50, sources: { maxAge: 'vault' } });
-    expect(draftToOverrides({}, vault, { ...vault.draft, maxAge: 80 })).toEqual({ maxAge: 100 });
-  });
-
-  it('"80+" after the person\'s own earlier override (no Vault value) drops it, so Reset has nothing left', () => {
+  it('"80+" after the person\'s own earlier upper age drops it, so Reset has nothing left', () => {
     const earlier = mergeFilters({ maxAge: 40 });
     expect(draftToOverrides({ maxAge: 40 }, earlier, { ...earlier.draft, maxAge: 80 })).toEqual({});
   });
 
-  it('a stored or Vault upper age of 81 to 99 shows "80+" but its cap is cleared on apply, untouched or not', () => {
+  it('a stored upper age of 81 to 99 shows "80+" but its cap is cleared on apply, untouched or not', () => {
     const own = mergeFilters({ maxAge: 90 });
     expect(own.draft.maxAge).toBe(80);
     expect(draftToOverrides({ maxAge: 90 }, own, own.draft)).toEqual({});
-    const vault = mergeFilters({}, { maxAge: 90, sources: { maxAge: 'vault' } });
-    expect(draftToOverrides({}, vault, vault.draft)).toEqual({ maxAge: 100 });
     // 100 is already "no cap" on the server: nothing to clear
     const open = mergeFilters({ maxAge: 100 });
     expect(draftToOverrides({ maxAge: 100 }, open, open.draft)).toEqual({ maxAge: 100 });
@@ -167,45 +151,16 @@ describe('draftToOverrides', () => {
     expect(activeFilterCount(mergeFilters({}, { maxAge: 100, sources: {} }))).toBe(0);
   });
 
-  it('drops the override (no sticky ANY) when the intention or smoking choice the person made is cleared', () => {
+  it('never sends ANY any more, however a list was cleared', () => {
     const previous = { intentions: ['CASUAL'], smoking: ['NEVER'] };
     const view = mergeFilters(previous, { ...previous, sources: { intentions: 'query', smoking: 'query' } });
-    const none = { intentions: false, smoking: false };
-    expect(draftToOverrides(previous, view, { ...view.draft, intentions: [], smoking: [] }, none)).toEqual({});
+    const sent = draftToOverrides(previous, view, { ...view.draft, intentions: [], smoking: [] });
+    expect(sent).toEqual({});
+    expect(JSON.stringify(sent)).not.toContain('ANY');
   });
 
-  it('sends ANY when the own value sits over a real Vault value (the server would fall back to it)', () => {
-    const previous = { intentions: ['CASUAL'], smoking: ['NEVER'] };
-    const view = mergeFilters(previous, { ...previous, sources: { intentions: 'query', smoking: 'query' } });
-    const cleared = { ...view.draft, intentions: [], smoking: [] };
-    expect(draftToOverrides(previous, view, cleared, { intentions: true, smoking: true })).toEqual({
-      intentions: ['ANY'],
-      smoking: ['ANY'],
-    });
-    expect(draftToOverrides(previous, view, cleared, { intentions: true, smoking: false })).toEqual({
-      intentions: ['ANY'],
-    });
-  });
-
-  it('sends ANY when the Vault state is unknown (safe: the person asked for no filter)', () => {
-    const previous = { smoking: ['NEVER'] };
-    const view = mergeFilters(previous, { ...previous, sources: { smoking: 'query' } });
-    expect(draftToOverrides(previous, view, { ...view.draft, smoking: [] }, null)).toEqual({ smoking: ['ANY'] });
-  });
-
-  it('clears an offline (older server) override without ANY', () => {
-    const previous = { intentions: ['CASUAL'] };
-    const view = mergeFilters(previous);
-    expect(draftToOverrides(previous, view, { ...view.draft, intentions: [] }, { intentions: false, smoking: false })).toEqual({});
-  });
-
-  it('sends ANY for smoking only while the Vault supplies it, and keeps other overrides', () => {
-    const view = mergeFilters({ languages: ['nl'] }, { languages: ['nl'], smoking: ['NEVER'], sources: { languages: 'query', smoking: 'vault' } });
-    expect(draftToOverrides({ languages: ['nl'] }, view, { ...view.draft, smoking: [] })).toEqual({
-      languages: ['nl'],
-      smoking: ['ANY'],
-      dealbreakers: [],
-    });
+  it('still reads an ANY an older build saved as "no filter"', () => {
+    expect(mergeFilters({ smoking: ['ANY'] }).draft.smoking).toEqual([]);
   });
 
   it('does not mutate the previous overrides', () => {

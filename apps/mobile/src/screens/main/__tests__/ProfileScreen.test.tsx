@@ -312,7 +312,6 @@ describe('Profile tab menu', () => {
     ['My prompts', 'EditPrompts', undefined],
     ['Sync Signals', 'SyncSignals', undefined],
     ['Premium', 'Premium', undefined],
-    ['The Vault', 'Vault', undefined],
   ])('the "%s" row opens %s', async (label, route, params) => {
     await renderProfile();
     fireEvent.press(await screen.findByRole('button', { name: label }));
@@ -324,12 +323,12 @@ describe('Profile tab menu', () => {
     await renderProfile();
     const menu = await screen.findByTestId('profile-menu');
     const rows = within(menu).getAllByRole('button');
-    expect(rows).toHaveLength(5);
+    expect(rows).toHaveLength(4);
     for (const row of rows) expect(StyleSheet.flatten(row.props.style).minHeight).toBe(56);
-    // Two groups: three rows, then two.
+    // Two groups: three rows, then Premium alone (no Vault row any more, T-222).
     expect(menu.children).toHaveLength(2);
     const dividers = rows.filter((row) => StyleSheet.flatten(row.props.style).borderTopWidth === 1);
-    expect(dividers).toHaveLength(3);
+    expect(dividers).toHaveLength(2);
   });
 
   it('has no Settings or Verification row (they are in the header and above)', async () => {

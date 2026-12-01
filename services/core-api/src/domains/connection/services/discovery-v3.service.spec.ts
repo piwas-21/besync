@@ -10,7 +10,7 @@ import { DiscoveryCountService } from './discovery-count.service';
 import { DiscoveryFilterSettingsService } from './discovery-filter-settings.service';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 import { PassUndoService } from './pass-undo.service';
-import { VaultService } from './vault.service';
+import { VaultMigrationService } from './vault-migration.service';
 import { NotificationsService } from '../../notifications/services/notifications.service';
 import { DiscoveryController } from '../controllers/discovery.controller';
 
@@ -80,7 +80,7 @@ describe('Discovery v3 (T-217)', () => {
         { provide: PrismaService, useValue: mockPrisma },
         { provide: NotificationsService, useValue: { notifyNewMatch: jest.fn() } },
         { provide: PassUndoService, useValue: { record: jest.fn(), clear: jest.fn() } },
-        { provide: VaultService, useValue: { getVault: jest.fn().mockResolvedValue(null) } },
+        { provide: VaultMigrationService, useValue: { ensureMigrated: jest.fn() } },
       ],
     }).compile();
     discovery = module.get(DiscoveryService);
@@ -349,8 +349,14 @@ describe('Discovery v3 (T-217)', () => {
 
   describe('saved settings', () => {
     let settings: DiscoveryFilterSettingsService;
+    const migration = {
+      ensureMigrated: jest.fn().mockResolvedValue(undefined),
+      noticePending: jest.fn().mockResolvedValue(false),
+    };
     beforeEach(() => {
-      settings = new DiscoveryFilterSettingsService(mockPrisma as never);
+      migration.ensureMigrated.mockResolvedValue(undefined);
+      migration.noticePending.mockResolvedValue(false);
+      settings = new DiscoveryFilterSettingsService(mockPrisma as never, migration as never);
     });
 
     it('returns defaults when nothing is saved', async () => {
@@ -360,6 +366,7 @@ describe('Discovery v3 (T-217)', () => {
         dealbreakers: [],
         runOut: false,
         updatedAt: null,
+        migratedFromVault: false,
       });
     });
 

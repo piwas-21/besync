@@ -128,7 +128,7 @@ async function bootstrap() {
       .setVersion('1.0')
       .addBearerAuth()
       .addTag('Identity', 'User authentication, profiles, Soul ID')
-      .addTag('Connection', 'Matching, The Vault, Serendipity Engine')
+      .addTag('Connection', 'Matching, Discovery filters, Serendipity Engine')
       .addTag('Communication', 'Chat, Slot System, Digital Entropy')
       .addTag('Reputation', 'Karma Score, Badges, Reviews')
       .addTag('Subscription', 'Premium, Flex Freeze, Payments')

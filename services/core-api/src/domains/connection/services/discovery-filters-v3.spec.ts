@@ -19,11 +19,11 @@ import {
 } from './discovery-filters';
 import { meetsTheirDealbreakers, storedDealbreakers } from './mutual-dealbreakers';
 import { stripUnanswered } from './viewer-answers';
-import { toStoredSettings } from './discovery-filter-settings.service';
+import { toStoredSettings } from './filter-settings-values';
 import { roundAdds, roundCount } from './discovery-count.service';
 
 const VIEWER = { latitude: 52.0, longitude: 5.0 };
-const resolve = (query: DiscoveryFeedQuery) => resolveFeedFilters(query, null, VIEWER);
+const resolve = (query: DiscoveryFeedQuery) => resolveFeedFilters(query, VIEWER);
 
 const parse = (q: Record<string, unknown>) =>
   plainToInstance(DiscoveryFeedQueryDto, q, { enableImplicitConversion: true });

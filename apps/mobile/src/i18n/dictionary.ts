@@ -29,7 +29,6 @@ import { validation as en_validation } from './en/validation';
 import { errors as en_errors } from './en/errors';
 import { dates as en_dates } from './en/dates';
 import { chat as en_chat } from './en/chat';
-import { vault as en_vault } from './en/vault';
 import { help as en_help } from './en/help';
 import { profileOptions as en_profileOptions } from './en/profileOptions';
 import { detailsEdit as en_detailsEdit } from './en/detailsEdit';
@@ -62,7 +61,6 @@ import { validation as nl_validation } from './nl/validation';
 import { errors as nl_errors } from './nl/errors';
 import { dates as nl_dates } from './nl/dates';
 import { chat as nl_chat } from './nl/chat';
-import { vault as nl_vault } from './nl/vault';
 import { help as nl_help } from './nl/help';
 import { profileOptions as nl_profileOptions } from './nl/profileOptions';
 import { detailsEdit as nl_detailsEdit } from './nl/detailsEdit';
@@ -97,7 +95,6 @@ export const en = {
   ...en_errors,
   ...en_dates,
   ...en_chat,
-  ...en_vault,
   ...en_help,
   ...en_profileOptions,
   ...en_detailsEdit,
@@ -135,7 +132,6 @@ export const nl: Translations<Dictionary> = {
   ...nl_errors,
   ...nl_dates,
   ...nl_chat,
-  ...nl_vault,
   ...nl_help,
   ...nl_profileOptions,
   ...nl_detailsEdit,

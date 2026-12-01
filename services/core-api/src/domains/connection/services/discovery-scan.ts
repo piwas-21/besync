@@ -76,7 +76,6 @@ export interface ScanOptions {
   stopAtMatches?: number;
   /** Ids already taken by an earlier pass. */
   skipIds?: ReadonlySet<string>;
-  smokingLenient?: boolean;
 }
 
 export type ScannedRow = Awaited<ReturnType<typeof fetchBatch>>[number];
@@ -145,7 +144,7 @@ export async function scanCandidates(
       // A viewer without a profile row answers nothing: they fail every dealbreaker of others
       if (!meetsTheirDealbreakers(ctx.viewer ?? NO_PROFILE, row.user?.discoveryFilters, row))
         continue;
-      const misses = flexibleMisses(row, filters, ctx.viewerPosition, options.smokingLenient);
+      const misses = flexibleMisses(row, filters, ctx.viewerPosition);
       if (misses === 0) fullMatches++;
       matched.push({ row, misses });
     }

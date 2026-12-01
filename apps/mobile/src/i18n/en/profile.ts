@@ -31,6 +31,4 @@ export const profile = {
   'profile.row.signals.hint': 'Notes people sent you',
   'profile.row.passes': 'Premium',
   'profile.row.passes.hint': 'One-time passes, no auto-renewal',
-  'profile.row.vault': 'The Vault',
-  'profile.row.vault.hint': 'Manage your dealbreakers',
 } as const;

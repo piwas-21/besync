@@ -13,8 +13,6 @@ interface Props {
   /** The value ("Never, Sometimes"); null reads "Open to all". */
   summary: string | null;
   dealbreaker: boolean;
-  /** The value comes from the person's Vault and they have not changed it. */
-  fromVault?: boolean;
   /** The person has not answered this field on their own profile ('add'), or hides it ('show'): the row links to the editor. */
   lock: 'add' | 'show' | null;
   onOpen: () => void;
@@ -26,7 +24,7 @@ interface Props {
  * One preference: a literal icon, a noun label and the value in muted text on the right. A set row
  * shows an × to clear it. A preference the person never answered themselves says "Add yours first".
  */
-export function FilterRow({ prefKey, summary, dealbreaker, fromVault = false, lock, onOpen, onClear, onAddYours }: Props) {
+export function FilterRow({ prefKey, summary, dealbreaker, lock, onOpen, onClear, onAddYours }: Props) {
   const { colors, space } = useTheme();
   const name = filterName(prefKey);
   const set = summary !== null;
@@ -49,11 +47,6 @@ export function FilterRow({ prefKey, summary, dealbreaker, fromVault = false, lo
         <Icon name={filterIcon(prefKey)} size={20} />
         <View style={{ flex: 1 }}>
           <Text variant="body">{name}</Text>
-          {fromVault ? (
-            <Text variant="caption" color="textSecondary" testID="filter-vault-marker">
-              {t('discover.filters.vault')}
-            </Text>
-          ) : null}
           {dealbreaker ? (
             <Text variant="caption" color="textSecondary" testID={`filter-dealbreaker-${prefKey}`}>
               {t('discover.filters.dealbreaker')}

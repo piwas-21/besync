@@ -110,7 +110,7 @@ describe('Badge, Text, Card, Icon, Skeleton', () => {
 
   it('Card renders children and Icon hides without a label', () => {
     render(
-      <Card tone="vault">
+      <Card tone="trust">
         <Text>Inside</Text>
         <Icon name="lock" label="Locked" />
       </Card>,

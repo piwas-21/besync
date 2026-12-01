@@ -40,10 +40,10 @@ describe('ProfileMenu', () => {
     expect(screen.getByRole('button', { name: 'My prompts' })).toBeTruthy();
   });
 
-  it('lists the rows in two groups with Premium and the Vault in the second', () => {
+  it('lists the rows in two groups with Premium alone in the second, and no Vault row (T-222)', () => {
     renderMenu();
     const rows = screen.getAllByRole('button').map((row) => row.props.accessibilityLabel);
-    expect(rows).toEqual(['Edit profile', 'My prompts', 'Sync Signals', 'Premium', 'The Vault']);
+    expect(rows).toEqual(['Edit profile', 'My prompts', 'Sync Signals', 'Premium']);
   });
 
   it('opens the editor in edit mode, and no DetailsEdit route is ever navigated to', () => {

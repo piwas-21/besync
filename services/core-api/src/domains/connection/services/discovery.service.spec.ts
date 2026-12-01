@@ -10,7 +10,7 @@ import { VIEWER_FILTER_SELECT } from './discovery-scan';
 import { DiscoveryService } from './discovery.service';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 import { PassUndoService } from './pass-undo.service';
-import { VaultService } from './vault.service';
+import { VaultMigrationService } from './vault-migration.service';
 import { NotificationsService } from '../../notifications/services/notifications.service';
 
 const mockPrisma: any = {
@@ -87,8 +87,6 @@ const matchTransaction = (tx: unknown) =>
 
 const mockPassUndo = { record: jest.fn(), clear: jest.fn() };
 
-const mockVault = { getVault: jest.fn() };
-
 const mockNotifications = {
   notifyNewMatch: jest.fn(),
 };
@@ -101,8 +99,6 @@ describe('DiscoveryService', () => {
     mockNotifications.notifyNewMatch.mockResolvedValue(undefined);
     mockPassUndo.record.mockResolvedValue(undefined);
     mockPassUndo.clear.mockResolvedValue(undefined);
-    mockVault.getVault.mockReset();
-    mockVault.getVault.mockResolvedValue(null);
     mockPrisma.$queryRaw.mockResolvedValue([{ locked: 1 }]);
     mockPrisma.like.findMany.mockResolvedValue([]);
     mockPrisma.photo.findMany.mockResolvedValue([]);
@@ -114,7 +110,7 @@ describe('DiscoveryService', () => {
         { provide: PrismaService, useValue: mockPrisma },
         { provide: NotificationsService, useValue: mockNotifications },
         { provide: PassUndoService, useValue: mockPassUndo },
-        { provide: VaultService, useValue: mockVault },
+        { provide: VaultMigrationService, useValue: { ensureMigrated: jest.fn() } },
       ],
     }).compile();
 

@@ -398,6 +398,25 @@ describe('AccountPurgeJob', () => {
       expect(h.tx.user.delete).toHaveBeenCalledWith({ where: { id: uuid(1) } });
     });
 
+    it('erases the retained Vault and the saved filter settings with the user (T-222: cascade)', async () => {
+      const h = createHarness([deletedDaysAgo(1, 45)]);
+
+      await h.job.run(NOW);
+
+      expect(h.tx.user.delete).toHaveBeenCalledTimes(1);
+      const schema = readFileSync(join(__dirname, '../../../../prisma/schema.prisma'), 'utf8');
+      const modelBody = (name: string) =>
+        schema.match(
+          new RegExp(String.raw`model ${name} \{[\s\S]*?
+\}`)
+        )![0];
+      // the encrypted Vault is kept for a grace period, so it must go with the account
+      expect(modelBody('Vault')).toMatch(
+        /fields: \[userId\], references: \[id\], onDelete: Cascade/
+      );
+      expect(modelBody('DiscoveryFilterSettings')).toMatch(/onDelete: Cascade/);
+    });
+
     it('erases religion/politics and their consent history with the user (T-114: cascade, no separate delete)', async () => {
       const h = createHarness([deletedDaysAgo(1, 45)]);
 

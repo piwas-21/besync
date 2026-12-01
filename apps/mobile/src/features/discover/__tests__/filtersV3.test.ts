@@ -49,10 +49,10 @@ describe('mergeFilters (T-217)', () => {
     expect(view.draft.runOut).toBe(true);
   });
 
-  it('shows a Vault value as a dealbreaker until the person saves a list of their own', () => {
-    const server: FeedFiltersView = { smoking: ['NEVER'], intentions: ['LONG_TERM'], sources: { smoking: 'vault', intentions: 'vault' } };
-    expect(mergeFilters({}, server).draft.dealbreakers).toEqual(['intentions', 'smoking']);
-    expect(mergeFilters({ dealbreakers: [] }, server).draft.dealbreakers).toEqual([]);
+  it('shows no dealbreaker until the saved settings name one (a migrated Vault arrives as such a list)', () => {
+    const server: FeedFiltersView = { smoking: ['NEVER'], intentions: ['LONG_TERM'], sources: { smoking: 'query', intentions: 'query' } };
+    expect(mergeFilters({}, server).draft.dealbreakers).toEqual([]);
+    expect(mergeFilters({ dealbreakers: ['intentions', 'smoking'] }, server).draft.dealbreakers).toEqual(['intentions', 'smoking']);
   });
 
   it('counts each set preference once, with height and verified', () => {

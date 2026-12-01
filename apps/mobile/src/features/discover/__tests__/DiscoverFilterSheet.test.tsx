@@ -24,6 +24,7 @@ jest.mock('expo-localization', () => ({
 import { DiscoverFilterSheet } from '../filters/DiscoverFilterSheet';
 import { COUNT_DEBOUNCE_MS } from '../filters/useFilterCount';
 import { mergeFilters } from '../filters/model';
+import { setLocaleForTests } from '../../../i18n';
 import type { FeedFilterParams } from '../../../api/discover';
 
 /** A profile that answered every field, so no row is locked unless a test says so. */
@@ -70,6 +71,39 @@ describe('DiscoverFilterSheet (T-217)', () => {
     expect(screen.queryByText('Add this filter')).toBeNull();
     // one "Looking for" row, no second one
     expect(screen.getAllByText('Looking for')).toHaveLength(1);
+    await settle();
+  });
+
+  it('says at the top, quietly and with a lock, that the preferences are private (the Vault promise, T-222)', async () => {
+    setup();
+    expect(screen.getByText("Your preferences are private. They're never shown to anyone.")).toBeTruthy();
+    expect(screen.getByTestId('filter-privacy')).toBeTruthy();
+    // it makes no claim about encryption: the filter settings are not stored encrypted
+    expect(screen.queryByText(/encrypt/i)).toBeNull();
+    await settle();
+  });
+
+  it('has the privacy line in Dutch too, and no "From your Vault" marker any more', async () => {
+    setLocaleForTests('nl');
+    setup({ minAge: 25, maxAge: 40, intentions: ['LONG_TERM'] });
+    expect(screen.getByText('Je voorkeuren zijn privé. Ze worden aan niemand getoond.')).toBeTruthy();
+    expect(screen.queryByTestId('filter-vault-marker')).toBeNull();
+    setLocaleForTests(null);
+    await settle();
+  });
+
+  it('shows the one-time "we moved your Vault preferences" line, reports it as shown, and is quiet otherwise', async () => {
+    const onNoticeShown = jest.fn();
+    const view = mergeFilters({});
+    const props = { view, overrides: {}, canReset: false, onApply: jest.fn(), onReset: jest.fn(), onClose: jest.fn(), onAddField: jest.fn() };
+    const first = render(<DiscoverFilterSheet visible movedNotice onNoticeShown={onNoticeShown} {...props} />);
+    expect(screen.getByTestId('filter-moved-notice')).toBeTruthy();
+    expect(screen.getByText(/We moved your Vault preferences here\. Dealbreakers work both ways/)).toBeTruthy();
+    expect(onNoticeShown).toHaveBeenCalledTimes(1);
+    first.unmount();
+    render(<DiscoverFilterSheet visible movedNotice={false} onNoticeShown={onNoticeShown} {...props} />);
+    expect(screen.queryByTestId('filter-moved-notice')).toBeNull();
+    expect(onNoticeShown).toHaveBeenCalledTimes(1);
     await settle();
   });
 

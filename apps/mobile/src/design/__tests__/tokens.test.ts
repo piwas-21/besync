@@ -45,8 +45,6 @@ describe('tokens', () => {
     ['onPrimarySoft', 'primarySoft'],
     ['onDanger', 'danger'],
     ['danger', 'dangerSoft'],
-    ['vaultText', 'vault'],
-    ['vaultMuted', 'vault'],
     ['onMedia', 'scrim'],
     ['onAccent', 'accent'],
   ];

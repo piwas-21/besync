@@ -33,8 +33,8 @@ export interface DiscoveryProfile {
   distanceKm?: number;
 }
 
-/** Where an effective feed filter came from: the app's query, or the viewer's Vault dealbreaker (T-118). */
-export type FilterSource = 'query' | 'vault';
+/** Where an effective feed filter came from: the app's query (the Vault fallback is gone, T-222). */
+export type FilterSource = 'query';
 
 /** The list filters (comma-separated in the query; `['ANY']` turns one off). Same keys as the server. */
 const FEED_LIST_KEYS = [
@@ -105,6 +105,8 @@ export interface SavedFilterSettings {
   runOut: boolean;
   /** Null when nothing was saved yet. */
   updatedAt: string | null;
+  /** The old Vault was just moved in and the one-time notice was not shown yet (T-222). */
+  migratedFromVault?: boolean;
 }
 
 export interface DiscoveryFeedResponse {
@@ -232,6 +234,11 @@ export const discoveryApi = {
   saveFilterSettings: async (filters: FeedFilterParams): Promise<SavedFilterSettings> => {
     const response = await apiClient.put<SavedFilterSettings>('/discovery/filters', filters);
     return response.data;
+  },
+
+  /** The "we moved your Vault preferences" line was shown: never show it again. */
+  acknowledgeVaultNotice: async (): Promise<void> => {
+    await apiClient.post('/discovery/filters/notice-ack');
   },
 
   resetFilterSettings: async (): Promise<void> => {

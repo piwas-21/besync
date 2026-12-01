@@ -1,5 +1,5 @@
 /**
- * Discover filters (T-118): merge, where, bounding box, exact public checks.
+ * Discover filters (T-118): resolve, where, bounding box, exact public checks.
  */
 
 import {
@@ -8,9 +8,7 @@ import {
   distanceBoundingBox,
   matchesPublicFilters,
   needsInMemoryCheck,
-  readVaultDealbreakers,
   resolveFeedFilters,
-  vaultMayApply,
 } from './discovery-filters';
 import { haversineKm } from '../../../common/geo/distance';
 
@@ -18,10 +16,9 @@ const NOW = new Date(2026, 5, 15); // 15 June 2026, local
 const VIEWER = { latitude: 52.0, longitude: 5.0 };
 
 describe('resolveFeedFilters', () => {
-  it('returns empty filters with no params and no Vault', () => {
-    const { filters, smokingLenient } = resolveFeedFilters({}, null, VIEWER);
+  it('returns empty filters with no params', () => {
+    const { filters } = resolveFeedFilters({}, VIEWER);
     expect(filters).toEqual({ sources: {} });
-    expect(smokingLenient).toBe(false);
   });
 
   it('takes params as source "query"', () => {
@@ -35,7 +32,6 @@ describe('resolveFeedFilters', () => {
         familyPlans: ['WANTS'],
         smoking: ['NEVER'],
       },
-      null,
       VIEWER
     );
     expect(filters).toEqual({
@@ -58,124 +54,49 @@ describe('resolveFeedFilters', () => {
     });
   });
 
-  it('falls back to the Vault for age, intentions and smoking (source "vault")', () => {
-    const { filters, smokingLenient } = resolveFeedFilters(
-      {},
-      {
-        physical: { minAge: 28, maxAge: 38, minHeight: 170 },
-        lifestyle: { acceptSmokers: false, acceptDrinkers: false },
-        values: { relationshipGoals: ['LONG_TERM', 'NOT_A_MODE', 'LONG_TERM'] },
-      },
-      VIEWER
-    );
-    expect(filters).toEqual({
-      minAge: 28,
-      maxAge: 38,
-      intentions: ['LONG_TERM'],
-      smoking: ['NEVER', 'TRYING_TO_QUIT'],
-      sources: { minAge: 'vault', maxAge: 'vault', intentions: 'vault', smoking: 'vault' },
-    });
-    expect(smokingLenient).toBe(true);
-  });
-
-  it('keeps Vault gaps empty: no valid goals, acceptSmokers true or unset', () => {
+  it('ANY switches a filter off', () => {
     const { filters } = resolveFeedFilters(
-      {},
-      {
-        lifestyle: { acceptSmokers: true },
-        values: { relationshipGoals: ['bogus'] },
-      },
-      VIEWER
-    );
-    expect(filters).toEqual({ sources: {} });
-  });
-
-  it('lets a param win over the Vault per key and marks mixed sources', () => {
-    const { filters } = resolveFeedFilters(
-      { minAge: 30, smoking: ['SOCIALLY'] },
-      { physical: { minAge: 20, maxAge: 45 }, lifestyle: { acceptSmokers: false } },
-      VIEWER
-    );
-    expect(filters.minAge).toBe(30);
-    expect(filters.maxAge).toBe(45);
-    expect(filters.smoking).toEqual(['SOCIALLY']);
-    expect(filters.sources).toEqual({ minAge: 'query', maxAge: 'vault', smoking: 'query' });
-  });
-
-  it('does not let a Vault bound contradict an explicit param bound', () => {
-    const { filters } = resolveFeedFilters({ minAge: 40 }, { physical: { maxAge: 35 } }, VIEWER);
-    expect(filters.minAge).toBe(40);
-    expect(filters.maxAge).toBeUndefined();
-    expect(filters.sources).toEqual({ minAge: 'query' });
-  });
-
-  it('ANY switches a filter off, also against the Vault', () => {
-    const { filters, smokingLenient } = resolveFeedFilters(
       { intentions: ['ANY'], smoking: ['ANY'], languages: ['ANY'], familyPlans: ['ANY'] },
-      {
-        lifestyle: { acceptSmokers: false },
-        values: { relationshipGoals: ['LONG_TERM'] },
-      },
-      VIEWER
-    );
-    expect(filters).toEqual({ sources: {} });
-    expect(smokingLenient).toBe(false);
-  });
-
-  it('ignores a malformed Vault payload', () => {
-    const { filters } = resolveFeedFilters(
-      {},
-      {
-        physical: { minAge: 'x' as unknown as number, maxAge: 500 },
-        values: { relationshipGoals: 'LONG_TERM' as unknown as string[] },
-      },
       VIEWER
     );
     expect(filters).toEqual({ sources: {} });
   });
 
   it('flags distanceUnavailable when the viewer has no position, still echoing the value', () => {
-    const none = resolveFeedFilters({ maxDistanceKm: 10 }, null, null).filters;
+    const none = resolveFeedFilters({ maxDistanceKm: 10 }, null).filters;
     expect(none.distanceUnavailable).toBe(true);
     expect(none.maxDistanceKm).toBe(10);
-    const nullish = resolveFeedFilters({ maxDistanceKm: 10 }, null, {
-      latitude: null,
-      longitude: 5,
-    });
+    const nullish = resolveFeedFilters(
+      { maxDistanceKm: 10 },
+      {
+        latitude: null,
+        longitude: 5,
+      }
+    );
     expect(nullish.filters.distanceUnavailable).toBe(true);
     expect(
-      resolveFeedFilters({ maxDistanceKm: 10 }, null, VIEWER).filters.distanceUnavailable
+      resolveFeedFilters({ maxDistanceKm: 10 }, VIEWER).filters.distanceUnavailable
     ).toBeUndefined();
   });
 
   it('does not flag unavailable for 100 (no limit) or for no distance filter', () => {
     expect(
-      resolveFeedFilters({ maxDistanceKm: 100 }, null, null).filters.distanceUnavailable
+      resolveFeedFilters({ maxDistanceKm: 100 }, null).filters.distanceUnavailable
     ).toBeUndefined();
-    expect(resolveFeedFilters({}, null, null).filters.distanceUnavailable).toBeUndefined();
-  });
-});
-
-describe('vaultMayApply', () => {
-  it('is false only when every Vault-capable filter is given', () => {
-    expect(vaultMayApply({})).toBe(true);
-    expect(vaultMayApply({ minAge: 20, maxAge: 30, intentions: ['ANY'], smoking: ['ANY'] })).toBe(
-      false
-    );
-    expect(vaultMayApply({ minAge: 20, maxAge: 30, intentions: ['ANY'] })).toBe(true);
+    expect(resolveFeedFilters({}, null).filters.distanceUnavailable).toBeUndefined();
   });
 });
 
 describe('buildFilterWhere', () => {
-  const where = (query: Parameters<typeof resolveFeedFilters>[0], vault = null as never) => {
-    const resolved = resolveFeedFilters(query, vault, VIEWER);
+  const where = (query: Parameters<typeof resolveFeedFilters>[0]) => {
+    const resolved = resolveFeedFilters(query, VIEWER);
     return buildFilterWhere(resolved, VIEWER, NOW);
   };
 
   it('is empty without filters, for 100 km and for an unavailable distance', () => {
     expect(where({})).toEqual([]);
     expect(where({ maxDistanceKm: 100 })).toEqual([]);
-    const resolved = resolveFeedFilters({ maxDistanceKm: 10 }, null, null);
+    const resolved = resolveFeedFilters({ maxDistanceKm: 10 }, null);
     expect(buildFilterWhere(resolved, null, NOW)).toEqual([]);
   });
 
@@ -197,25 +118,6 @@ describe('buildFilterWhere', () => {
       },
       { AND: [{ NOT: { hiddenFields: { has: 'kidsWants' } } }, { kidsWants: { in: ['WANTS'] } }] },
       { AND: [{ NOT: { hiddenFields: { has: 'smoking' } } }, { smoking: { in: ['NEVER'] } }] },
-    ]);
-  });
-
-  it('lets unset smoking through for the Vault-derived filter only', () => {
-    const resolved = resolveFeedFilters({}, { lifestyle: { acceptSmokers: false } }, VIEWER);
-    expect(buildFilterWhere(resolved, VIEWER, NOW)).toEqual([
-      {
-        OR: [
-          {
-            AND: [
-              { NOT: { hiddenFields: { has: 'smoking' } } },
-              { smoking: { in: ['NEVER', 'TRYING_TO_QUIT'] } },
-            ],
-          },
-          { smoking: null },
-          { hiddenFields: { has: 'smoking' } },
-          { smoking: 'PREFER_NOT_TO_SAY' },
-        ],
-      },
     ]);
   });
 
@@ -290,7 +192,7 @@ describe('distanceBoundingBox', () => {
 describe('matchesPublicFilters', () => {
   const dob = (y: number, m: number, d: number) => new Date(y, m, d);
   const filtersFor = (q: Parameters<typeof resolveFeedFilters>[0], viewer = VIEWER as never) =>
-    resolveFeedFilters(q, null, viewer).filters;
+    resolveFeedFilters(q, viewer).filters;
 
   beforeEach(() => {
     jest.useFakeTimers().setSystemTime(NOW);
@@ -358,32 +260,5 @@ describe('needsInMemoryCheck', () => {
       false
     );
     expect(needsInMemoryCheck({ smoking: ['NEVER'], sources: {} })).toBe(false);
-  });
-});
-
-describe('readVaultDealbreakers', () => {
-  const logger = { warn: jest.fn() };
-  beforeEach(() => logger.warn.mockClear());
-
-  it('returns the decrypted dealbreakers', async () => {
-    const vault = {
-      getVault: jest.fn().mockResolvedValue({ dealbreakers: { physical: { minAge: 25 } } }),
-    };
-    await expect(readVaultDealbreakers(vault, 'u1', logger)).resolves.toEqual({
-      physical: { minAge: 25 },
-    });
-  });
-
-  it('returns null when there is no Vault', async () => {
-    const vault = { getVault: jest.fn().mockResolvedValue(null) };
-    await expect(readVaultDealbreakers(vault, 'u1', logger)).resolves.toBeNull();
-    expect(logger.warn).not.toHaveBeenCalled();
-  });
-
-  it('returns null and warns without contents when decryption fails', async () => {
-    const vault = { getVault: jest.fn().mockRejectedValue(new Error('secret-ish text')) };
-    await expect(readVaultDealbreakers(vault, 'u1', logger)).resolves.toBeNull();
-    expect(logger.warn).toHaveBeenCalledTimes(1);
-    expect(String(logger.warn.mock.calls[0][0])).not.toContain('secret-ish');
   });
 });

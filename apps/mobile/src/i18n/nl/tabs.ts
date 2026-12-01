@@ -18,7 +18,6 @@ export const tabs: Translations<typeof en> = {
   },
   'tabs.profile.label': 'Profiel',
   'tabs.profile.a11y': 'Tab mijn profiel',
-  'nav.vault': 'De Vault',
   'nav.editPrompts': 'Mijn prompts',
   'nav.settings': 'Instellingen',
   'nav.blockedUsers': 'Geblokkeerde gebruikers',

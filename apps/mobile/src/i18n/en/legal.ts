@@ -53,7 +53,7 @@ export const legal = {
     'We retain your personal data for as long as your account is active. After account deletion, data is permanently erased within 30 days. Anonymized analytics data may be retained longer.',
   'legal.privacy.s8.title': '8. Data Security',
   'legal.privacy.s8.p1':
-    'We implement industry-standard security measures including encryption in transit (TLS 1.3), encrypted storage (AES-256), and regular security audits. However, no system is 100% secure.',
+    'We implement industry-standard security measures including encryption in transit (TLS 1.3) and regular security audits. Your answers in the older Vault feature are also encrypted at rest (AES-256); other data is not separately encrypted by the app. However, no system is 100% secure.',
   'legal.privacy.s9.title': "9. Children's Privacy",
   'legal.privacy.s9.p1':
     'BeSync is strictly for users aged 18 and older. We do not knowingly collect data from anyone under 18. If we discover such data, it will be deleted immediately.',

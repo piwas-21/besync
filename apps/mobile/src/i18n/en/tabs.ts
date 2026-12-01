@@ -15,7 +15,6 @@ export const tabs = {
   },
   'tabs.profile.label': 'Profile',
   'tabs.profile.a11y': 'My profile tab',
-  'nav.vault': 'The Vault',
   'nav.editPrompts': 'My prompts',
   'nav.settings': 'Settings',
   'nav.blockedUsers': 'Blocked users',

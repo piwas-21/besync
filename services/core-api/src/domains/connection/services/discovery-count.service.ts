@@ -126,7 +126,6 @@ export class DiscoveryCountService {
       ...scanSize,
       stopAtFullMatches: Infinity,
       stopAtMatches: limit,
-      smokingLenient: resolved.smokingLenient,
     };
     const strict = (await scanCandidates(ctx, resolved, filters, options)).length;
     if (query.runOut !== true || strict >= PAGE_SIZE || !canWiden(filters)) {
@@ -138,7 +137,7 @@ export class DiscoveryCountService {
 
   /** The dealbreaker whose removal adds the most people; at most MAX_ADVICE_COUNTS extra counts. */
   private async adviceFor(
-    { ctx, resolved, vault, query }: PreparedScan,
+    { ctx, resolved, query }: PreparedScan,
     base: number
   ): Promise<FilterAdvice | undefined> {
     const strictKeys = (query.dealbreakers ?? []).filter(
@@ -157,7 +156,7 @@ export class DiscoveryCountService {
         ...query,
         dealbreakers: rest.length ? rest : [FILTER_ANY],
       };
-      const r = resolveFeedFilters(without, vault, ctx.viewerPosition);
+      const r = resolveFeedFilters(without, ctx.viewerPosition);
       const n = await this.countEligible(ctx, r, r.filters, without, ADVICE_LIMIT, {
         batchSize: ADVICE_BATCH_SIZE,
         maxBatches: ADVICE_MAX_BATCHES,

@@ -1,14 +1,13 @@
 /**
- * Discovery feed with filters (T-118): query + Vault merge, Prisma where, exact public distance,
- * response `filters`. Unit tests with a mocked Prisma and Vault.
+ * Discovery feed with filters (T-118): query, Prisma where, exact public distance,
+ * response `filters`. Unit tests with a mocked Prisma.
  */
 
-import { Logger } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { DiscoveryService } from './discovery.service';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 import { PassUndoService } from './pass-undo.service';
-import { VaultService } from './vault.service';
+import { VaultMigrationService } from './vault-migration.service';
 import { NotificationsService } from '../../notifications/services/notifications.service';
 import type { DiscoveryFeedQuery } from '../dto/discovery-filters.dto';
 
@@ -19,7 +18,6 @@ const mockPrisma = {
   block: { findMany: jest.fn() },
   report: { findMany: jest.fn() },
 };
-const mockVault = { getVault: jest.fn() };
 
 // The viewer answered every field, so none of their filters is ignored (T-217 fairness rule)
 const VIEWER = {
@@ -73,7 +71,6 @@ describe('DiscoveryService.getDiscoveryFeed filters (T-118)', () => {
     mockPrisma.profile.findUnique.mockResolvedValue(VIEWER);
     mockPrisma.user.findUnique.mockResolvedValue({ timezone: null });
     mockPrisma.profile.findMany.mockResolvedValue([]);
-    mockVault.getVault.mockResolvedValue(null);
 
     const module = await Test.createTestingModule({
       providers: [
@@ -81,7 +78,7 @@ describe('DiscoveryService.getDiscoveryFeed filters (T-118)', () => {
         { provide: PrismaService, useValue: mockPrisma },
         { provide: NotificationsService, useValue: { notifyNewMatch: jest.fn() } },
         { provide: PassUndoService, useValue: { record: jest.fn(), clear: jest.fn() } },
-        { provide: VaultService, useValue: mockVault },
+        { provide: VaultMigrationService, useValue: { ensureMigrated: jest.fn() } },
       ],
     }).compile();
     service = module.get(DiscoveryService);
@@ -298,105 +295,25 @@ describe('DiscoveryService.getDiscoveryFeed filters (T-118)', () => {
     });
   });
 
-  describe('Vault fallback', () => {
-    const vaultWith = (dealbreakers: unknown) =>
-      mockVault.getVault.mockResolvedValue({ dealbreakers });
-
-    it('age, intentions and smoking come from the Vault; smoking is lenient on unset', async () => {
-      vaultWith({
-        physical: { minAge: 28, maxAge: 38 },
-        lifestyle: { acceptSmokers: false },
-        values: { relationshipGoals: ['LONG_TERM_PARTNER', 'bogus'] },
-      });
+  describe('no Vault fallback (T-222)', () => {
+    it('a feed without params applies no filters: nothing is read from the Vault any more', async () => {
+      mockPrisma.profile.findMany.mockResolvedValue([card('a')]);
 
       const result = await feed();
 
-      expect(result.filters).toEqual({
-        minAge: 28,
-        maxAge: 38,
-        intentions: ['LONG_TERM_PARTNER'],
-        smoking: ['NEVER', 'TRYING_TO_QUIT'],
-        sources: { minAge: 'vault', maxAge: 'vault', intentions: 'vault', smoking: 'vault' },
-      });
-      const and = lastWhere().where.AND;
-      expect(and).toContainEqual({ datingMode: { in: ['LONG_TERM_PARTNER'] } });
-      expect(and).toContainEqual({
-        OR: [
-          {
-            AND: [
-              { NOT: { hiddenFields: { has: 'smoking' } } },
-              { smoking: { in: ['NEVER', 'TRYING_TO_QUIT'] } },
-            ],
-          },
-          { smoking: null },
-          { hiddenFields: { has: 'smoking' } },
-          { smoking: 'PREFER_NOT_TO_SAY' },
-        ],
-      });
-    });
-
-    it('a param overrides the Vault per filter and `sources` says so', async () => {
-      vaultWith({ physical: { minAge: 28, maxAge: 38 }, lifestyle: { acceptSmokers: false } });
-
-      const result = await feed({ minAge: 30, smoking: ['REGULARLY'] });
-
-      expect(result.filters.minAge).toBe(30);
-      expect(result.filters.maxAge).toBe(38);
-      expect(result.filters.smoking).toEqual(['REGULARLY']);
-      expect(result.filters.sources).toEqual({
-        minAge: 'query',
-        maxAge: 'vault',
-        smoking: 'query',
-      });
-      expect(lastWhere().where.AND).toContainEqual({
-        AND: [{ NOT: { hiddenFields: { has: 'smoking' } } }, { smoking: { in: ['REGULARLY'] } }],
-      });
-    });
-
-    it('ANY overrides the Vault', async () => {
-      vaultWith({
-        lifestyle: { acceptSmokers: false },
-        values: { relationshipGoals: ['LONG_TERM'] },
-      });
-
-      const result = await feed({ smoking: ['ANY'], intentions: ['ANY'] });
-
+      expect(result.profiles).toHaveLength(1);
       expect(result.filters).toEqual({ sources: {} });
       expect(lastWhere().where.AND).toBeUndefined();
     });
 
-    it('skips reading the Vault when every Vault-capable filter is given', async () => {
-      await feed({ minAge: 20, maxAge: 30, intentions: ['ANY'], smoking: ['ANY'] });
-      expect(mockVault.getVault).not.toHaveBeenCalled();
-    });
+    it('the filters it applies are the ones sent, all from the query', async () => {
+      const result = await feed({ minAge: 28, maxAge: 38, smoking: ['NEVER', 'TRYING_TO_QUIT'] });
 
-    it('no Vault: no Vault filters, feed 200 with cards', async () => {
-      mockVault.getVault.mockResolvedValue(null);
-      mockPrisma.profile.findMany.mockResolvedValue([card('a')]);
-
-      const result = await feed();
-
-      expect(result.profiles).toHaveLength(1);
-      expect(result.filters).toEqual({ sources: {} });
-    });
-
-    it('empty Vault: no Vault filters', async () => {
-      vaultWith({});
-      const result = await feed();
-      expect(result.filters).toEqual({ sources: {} });
-    });
-
-    it('decrypt failure: warns without contents, feed still returns, no Vault filters', async () => {
-      mockVault.getVault.mockRejectedValue(new Error('Vault data could not be read'));
-      const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
-      mockPrisma.profile.findMany.mockResolvedValue([card('a')]);
-
-      const result = await feed();
-
-      expect(result.profiles).toHaveLength(1);
-      expect(result.filters).toEqual({ sources: {} });
-      expect(warn).toHaveBeenCalledTimes(1);
-      expect(String(warn.mock.calls[0]![0])).not.toContain('could not be read');
+      expect(result.filters.sources).toEqual({
+        minAge: 'query',
+        maxAge: 'query',
+        smoking: 'query',
+      });
     });
   });
 

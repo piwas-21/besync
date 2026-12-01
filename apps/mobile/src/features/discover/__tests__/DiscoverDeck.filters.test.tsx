@@ -82,10 +82,10 @@ describe('DiscoverDeck filters (T-118)', () => {
     expect(mockStore.has(filtersKeyFor('me'))).toBe(true);
   });
 
-  it('shows the active-filter count from the server answer, Vault filters included', async () => {
+  it('shows the active-filter count from the server answer', async () => {
     mockGetFeed.mockResolvedValue({
       ...feed(['1', '2']),
-      filters: { minAge: 25, maxAge: 40, smoking: ['NEVER'], sources: { minAge: 'vault', maxAge: 'vault', smoking: 'vault' } },
+      filters: { minAge: 25, maxAge: 40, smoking: ['NEVER'], sources: { minAge: 'query', maxAge: 'query', smoking: 'query' } },
     });
     await renderDeck();
     expect(within(screen.getByTestId('discover-filter-count')).getByText('2')).toBeTruthy();

@@ -23,7 +23,6 @@ export type MainTabParamList = {
 export type RootStackParamList = {
   Auth: undefined;
   Main: NavigatorScreenParams<MainTabParamList> | undefined;
-  Vault: undefined;
   /** `focus` (T-160) scrolls the editor to a row or section and flashes it. */
   EditProfile: EditProfileParams | undefined;
   EditPrompts: undefined;

@@ -1,17 +1,15 @@
 /**
- * Discover filters (T-118): merge query params with the Vault, Prisma where, exact public checks.
+ * Discover filters (T-118): resolve the query params, Prisma where, exact public checks.
  *
- * - Query params win; a filter not given falls back to the viewer's Vault dealbreaker (age,
- *   intentions, smoking). `ANY` switches a filter off, also against the Vault.
- * - Set filters are strict (unset candidate fields are excluded). Only the Vault-derived
- *   smoking filter lets unset smoking through, because the Vault was never applied before.
+ * - The query is all there is: the Vault fallback is gone (T-222), its values were moved into the
+ *   saved filter settings the app sends. `ANY` switches a filter off.
+ * - Set filters are strict (unset candidate fields are excluded).
  * - Distance compares exactly the public snapped `distanceKm` (D4). The DB only gets a
  *   latitude/longitude bounding box with margin; the exact value is checked in memory.
- * - Religion and politics are not query filters and never appear here (the Vault has no such
- *   dealbreaker yet; when it does they may only match values the other person made visible).
+ * - Religion and politics are not query filters and never appear here.
  * - T-219 hidden values: a key in the candidate's `hiddenFields`, or a PREFER_NOT_TO_SAY value, is
  *   UNSET for other people's filters and ranking. A strict filter on it excludes the candidate, a
- *   flexible filter counts a miss, and the lenient Vault smoking path treats it like null. A hidden
+ *   flexible filter counts a miss. A hidden
  *   field is never matched, whatever its value (no "use for matching" opt-in).
  * - T-208 flexible filters (`flexible` names the soft keys): a flexible filter never excludes. It
  *   stays out of the Prisma `where`, and candidates that miss it are ranked after those that
@@ -20,14 +18,12 @@
  * @module Connection/Discovery
  */
 
-import type { Logger } from '@nestjs/common';
 import {
   MAX_PUBLIC_DISTANCE_KM,
   publicDistanceKm,
   type GeoPoint,
 } from '../../../common/geo/distance';
 import {
-  DATING_MODES,
   FILTER_ANY,
   DEALBREAKER_KEYS,
   FILTER_MAX_AGE,
@@ -38,11 +34,10 @@ import {
   type DiscoveryFeedQuery,
   type FlexibleKey,
 } from '../dto/discovery-filters.dto';
-import type { DealbreakersDto } from '../dto/vault.dto';
 import { isPhotoVerified, pickLeadPhoto } from '../../identity/services/photo-verification';
 import { calculateAge } from './discovery-profile';
 
-export type FilterSource = 'query' | 'vault';
+export type FilterSource = 'query';
 type ListKey =
   | 'intentions'
   | 'languages'
@@ -101,7 +96,7 @@ export interface FeedFilters {
   sources: Partial<Record<FilterKey, FilterSource>>;
   /** The viewer has no position, so the distance filter was not applied. */
   distanceUnavailable?: true;
-  /** The active preferences that are strict (dealbreakers; Vault ones included). */
+  /** The active preferences that are strict (dealbreakers). */
   dealbreakers?: DealbreakerKey[];
   /** "Show others if I run out" widened age or distance to fill this page (T-217). */
   widened?: true;
@@ -109,8 +104,6 @@ export interface FeedFilters {
 
 export interface ResolvedFilters {
   filters: FeedFilters;
-  /** Smoking came from the Vault: candidates without smoking set still pass (D3). */
-  smokingLenient: boolean;
 }
 
 /** The stored value that means "no answer" (never matched, like null). */
@@ -120,8 +113,6 @@ const PREFER_NOT_TO_SAY = 'PREFER_NOT_TO_SAY';
 const whenShown = (key: string, column: Record<string, unknown>) => ({
   AND: [{ NOT: { hiddenFields: { has: key } } }, column],
 });
-
-const VAULT_SMOKING_ALLOWED = ['NEVER', 'TRYING_TO_QUIT'];
 
 /** Candidates fetched per page when filters are checked in memory (page is 10; bounded). */
 export const FILTERED_FETCH_SIZE = 30;
@@ -141,51 +132,17 @@ export const isListFilter = (v: string[] | undefined): v is string[] =>
 const unique = (values: string[]) => Array.from(new Set(values));
 const isFiniteNumber = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 
-function vaultAge(d: DealbreakersDto | null): { minAge?: number; maxAge?: number } {
-  const physical = d?.physical;
-  const ok = (v: unknown): v is number => isFiniteNumber(v) && v >= 18 && v <= 100;
-  return {
-    minAge: ok(physical?.minAge) ? physical.minAge : undefined,
-    maxAge: ok(physical?.maxAge) ? physical.maxAge : undefined,
-  };
-}
-
-function vaultIntentions(d: DealbreakersDto | null): string[] | undefined {
-  const goals = d?.values?.relationshipGoals;
-  if (!Array.isArray(goals)) return undefined;
-  const valid = unique(
-    goals.filter((g): g is string => typeof g === 'string' && DATING_MODES.some((m) => m === g))
-  );
-  return valid.length > 0 ? valid : undefined;
-}
-
-/** Merge the query with the Vault dealbreakers (D1, D2, D3, D5). */
+/** Resolve the query into the effective filters (the Vault fallback is gone, T-222). */
 export function resolveFeedFilters(
   query: DiscoveryFeedQuery,
-  vault: DealbreakersDto | null,
   viewerPosition: GeoPoint | null | undefined
 ): ResolvedFilters {
   const sources: FeedFilters['sources'] = {};
   const filters: FeedFilters = { sources };
 
-  // Age: the Vault fills only the bound the query leaves out, and never contradicts it.
-  const fromVault = vaultAge(vault);
-  let minAge = query.minAge;
-  let maxAge = query.maxAge;
+  const { minAge, maxAge } = query;
   if (minAge !== undefined) sources.minAge = 'query';
   if (maxAge !== undefined) sources.maxAge = 'query';
-  if (minAge === undefined && fromVault.minAge !== undefined) {
-    if (maxAge === undefined || fromVault.minAge <= maxAge) {
-      minAge = fromVault.minAge;
-      sources.minAge = 'vault';
-    }
-  }
-  if (maxAge === undefined && fromVault.maxAge !== undefined) {
-    if (minAge === undefined || fromVault.maxAge >= minAge) {
-      maxAge = fromVault.maxAge;
-      sources.maxAge = 'vault';
-    }
-  }
   if (minAge !== undefined) filters.minAge = minAge;
   if (maxAge !== undefined) filters.maxAge = maxAge;
 
@@ -202,7 +159,6 @@ export function resolveFeedFilters(
     }
   }
 
-  // Height has no Vault source: the query is all there is.
   let minHeightCm = query.minHeightCm;
   let maxHeightCm = query.maxHeightCm;
   if (minHeightCm !== undefined && maxHeightCm !== undefined && minHeightCm > maxHeightCm) {
@@ -222,30 +178,15 @@ export function resolveFeedFilters(
     sources.verifiedOnly = 'query';
   }
 
-  if (query.intentions === undefined) {
-    const v = vaultIntentions(vault);
-    if (v) {
-      filters.intentions = v;
-      sources.intentions = 'vault';
-    }
-  }
-
-  let smokingLenient = false;
-  if (query.smoking === undefined && vault?.lifestyle?.acceptSmokers === false) {
-    filters.smoking = [...VAULT_SMOKING_ALLOWED];
-    sources.smoking = 'vault';
-    smokingLenient = true;
-  }
-
   if (isDistanceFilterOn(filters) && !hasValidPosition(viewerPosition)) {
     filters.distanceUnavailable = true;
   }
   const flexible = activeFlexibleKeys(requestedSoftKeys(query), filters);
   if (flexible.length > 0) filters.flexible = flexible;
   const strict = DEALBREAKER_KEYS.filter((k) => isKeyActive(filters, k) && !flexible.includes(k));
-  // Echoed only for a request that names its dealbreakers; Vault-sourced filters say so in `sources`
+  // Echoed only for a request that names its dealbreakers
   if (query.dealbreakers !== undefined && strict.length > 0) filters.dealbreakers = strict;
-  return { filters, smokingLenient };
+  return { filters };
 }
 
 /**
@@ -336,7 +277,7 @@ export function distanceBoundingBox(
 
 /** Prisma `where` additions (to be used as `AND`). Empty when no filter applies. */
 export function buildFilterWhere(
-  { filters, smokingLenient }: ResolvedFilters,
+  { filters }: ResolvedFilters,
   viewerPosition: GeoPoint | null | undefined,
   now: Date = new Date()
 ): Record<string, unknown>[] {
@@ -358,19 +299,7 @@ export function buildFilterWhere(
     // The intention (datingMode) is not a detail a person can hide.
     const shown =
       key === 'intentions' ? { [column]: condition } : whenShown(column, { [column]: condition });
-    clauses.push(
-      key === 'smoking' && smokingLenient
-        ? {
-            // Unset passes: no value, a hidden value, or "prefer not to say".
-            OR: [
-              shown,
-              { [column]: null },
-              { hiddenFields: { has: column } },
-              { [column]: PREFER_NOT_TO_SAY },
-            ],
-          }
-        : shown
-    );
+    clauses.push(shown);
   }
 
   if (!isFlexible(filters, 'height')) {
@@ -431,14 +360,14 @@ const heightMatches = (c: FilterCandidate, f: FeedFilters) => {
   );
 };
 
-function listMatches(c: FilterCandidate, f: FeedFilters, key: ListKey, lenient: boolean): boolean {
+function listMatches(c: FilterCandidate, f: FeedFilters, key: ListKey): boolean {
   const wanted = f[key];
   if (!wanted) return true;
   const { column, array } = LIST_COLUMNS[key];
   const value = c[column];
   // Unset: no value, a hidden key, or "prefer not to say".
   if (value === null || value === undefined || value === PREFER_NOT_TO_SAY || isHidden(c, column)) {
-    return key === 'smoking' && lenient;
+    return false;
   }
   return array
     ? Array.isArray(value) && value.some((v) => wanted.includes(v as string))
@@ -482,8 +411,7 @@ export function matchesPublicFilters(
 export function flexibleMisses(
   candidate: FilterCandidate,
   filters: FeedFilters,
-  viewerPosition: GeoPoint | null | undefined,
-  smokingLenient = false
+  viewerPosition: GeoPoint | null | undefined
 ): number {
   let misses = 0;
   for (const key of filters.flexible ?? []) {
@@ -496,40 +424,10 @@ export function flexibleMisses(
             ? heightMatches(candidate, filters)
             : key === 'verified'
               ? isVerified(candidate)
-              : listMatches(candidate, filters, key, smokingLenient);
+              : listMatches(candidate, filters, key);
     if (!ok) misses++;
   }
   return misses;
-}
-
-/**
- * Read and decrypt the viewer's Vault dealbreakers. Never fails the feed: no Vault, an empty
- * Vault or a decryption error all mean "no Vault filters". Only the user id and a generic
- * message are logged, never contents.
- */
-export async function readVaultDealbreakers(
-  vault: { getVault(userId: string): Promise<{ dealbreakers: DealbreakersDto } | null> },
-  userId: string,
-  logger: Pick<Logger, 'warn'>
-): Promise<DealbreakersDto | null> {
-  try {
-    const row = await vault.getVault(userId);
-    const d = row?.dealbreakers;
-    return d && typeof d === 'object' ? d : null;
-  } catch {
-    logger.warn(`Vault not available for filters (user ${userId}); feed continues without it`);
-    return null;
-  }
-}
-
-/** Whether the Vault could add anything (skips the decrypt when every Vault key is set). */
-export function vaultMayApply(query: DiscoveryFeedQuery): boolean {
-  return (
-    query.minAge === undefined ||
-    query.maxAge === undefined ||
-    query.intentions === undefined ||
-    query.smoking === undefined
-  );
 }
 
 /** "Show others if I run out" (T-217): age widens by up to this many years each way. */

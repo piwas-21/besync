@@ -1,8 +1,11 @@
 /**
  * BeSync Vault Service
  *
- * Manages The Vault feature - encrypted dealbreaker storage.
- * Follows Single Responsibility Principle with encryption at service layer.
+ * RETIRED (T-222): the Vault screen and its endpoints are gone; the values live in the Discover
+ * filter settings now (VaultMigrationService copies them on first read). This service stays for the
+ * grace period only: it decrypts the retained rows for that copy and for the GDPR export, and the
+ * rows are erased with the account. A follow-up drops the table once the move is confirmed.
+ * Original design: encrypted dealbreaker storage with encryption at the service layer.
  *
  * Security:
  * - AES-256-GCM, 12-byte random IV, 16-byte auth tag (length enforced on decrypt)
@@ -305,6 +308,7 @@ export class VaultService {
       id: vault.id,
       userId: vault.userId,
       dealbreakers: this.decrypt(userId, vault.dealbreakersEncrypted).data,
+      migratedToFiltersAt: vault.migratedToFiltersAt ?? null,
       createdAt: vault.createdAt,
       updatedAt: vault.updatedAt,
     };
@@ -346,6 +350,7 @@ export class VaultService {
           id: vault.id,
           userId: vault.userId,
           dealbreakers,
+          migratedToFiltersAt: null,
           createdAt: vault.createdAt,
           updatedAt: vault.updatedAt,
         };
