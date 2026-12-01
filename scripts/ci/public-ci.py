@@ -90,13 +90,13 @@ def main():
     subprocess.run(["git", "fetch", f"https://github.com/{REPO}.git", "--tags",
                     "+refs/heads/*:refs/remotes/besync-public-audit/*"], check=True)
     subprocess.run(["gitleaks", "git", "--log-opts=--all", "--redact=100", "--no-banner"], check=True)
-    current = json.loads(gh("pr", "view", str(args.pr), "--repo", REPO, "--json", fields))
-    if current != pr or not private():
-        raise ValueError("PR or repository visibility changed before publication.")
     initial = runs(args.pr, pr)
     if set(initial) != WORKFLOWS or any(entry["status"] != "completed" for entry in initial.values()):
         raise ValueError("Wait for the initial PR-triggered workflow runs to settle on this exact head.")
     previous = {name: entry["run_attempt"] for name, entry in initial.items()}
+    current = json.loads(gh("pr", "view", str(args.pr), "--repo", REPO, "--json", fields))
+    if current != pr or not private():
+        raise ValueError("PR or repository visibility changed before publication.")
     signal.signal(signal.SIGTERM, terminate)
     signal.signal(signal.SIGHUP, terminate)
     try:
