@@ -184,11 +184,11 @@ describe('SegmentedControl', () => {
     expect(flat(screen.getByTestId('seg-b').props.style).flex).toBe(1);
   });
 
-  it('the chosen label is white on terracotta and the others use the text colour', () => {
+  it('the chosen label sits on a raised surface thumb in the text colour; the others are secondary', () => {
     const { colors } = createTheme('light', false);
     render(<SegmentedControl segments={segments} value="a" onChange={jest.fn()} accessibilityLabel="Kind" />);
-    expect(flat(screen.getByText('Basic').props.style).color).toBe(colors.onPrimary);
-    expect(flat(screen.getByText('Advanced').props.style).color).toBe(colors.text);
+    expect(flat(screen.getByText('Basic').props.style).color).toBe(colors.text);
+    expect(flat(screen.getByText('Advanced').props.style).color).toBe(colors.textSecondary);
   });
 });
 

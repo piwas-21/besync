@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { useTheme } from '../ThemeContext';
+import { elevation } from '../tokens/elevation';
 import { minTouchTarget } from '../tokens/layout';
 import { PressableScale } from './PressableScale';
 import { Text } from './Text';
@@ -27,10 +28,10 @@ const PADDING = 4;
 const HEIGHT: Record<NonNullable<Props['size']>, number> = { md: minTouchTarget, sm: 32 };
 
 /**
- * Equal-width segments over a muted track, with one filled thumb that slides to the chosen
- * segment (spring, instant under Reduce Motion). The chosen label is white on terracotta
- * (5.1:1 or more); the others use the primary text colour on the muted track. One selection
- * haptic per change.
+ * Equal-width segments over a muted, hairline-bordered track, with one raised surface thumb that
+ * slides to the chosen segment (spring, instant under Reduce Motion). The chosen label uses the
+ * text colour, the others the secondary text colour; terracotta stays for primary actions. One
+ * selection haptic per change.
  */
 export function SegmentedControl({ segments, value, onChange, accessibilityLabel, size = 'md', testID }: Props) {
   const { colors, radius, reduceMotion, motion } = useTheme();
@@ -55,14 +56,24 @@ export function SegmentedControl({ segments, value, onChange, accessibilityLabel
       accessibilityRole="tablist"
       accessibilityLabel={accessibilityLabel}
       onLayout={onLayout}
-      style={[styles.track, { padding: PADDING, borderRadius: radius.full, backgroundColor: colors.surfaceMuted }]}
+      style={[
+        styles.track,
+        {
+          padding: PADDING,
+          borderRadius: radius.full,
+          backgroundColor: colors.surfaceMuted,
+          borderWidth: StyleSheet.hairlineWidth,
+          borderColor: colors.border,
+        },
+      ]}
     >
       <Animated.View
         testID={testID ? `${testID}-thumb` : undefined}
         pointerEvents="none"
         style={[
           styles.thumb,
-          { width: segmentWidth, height, borderRadius: radius.full, backgroundColor: colors.primary },
+          // A quiet raised thumb: terracotta stays for primary actions only (spec §0).
+          { width: segmentWidth, height, borderRadius: radius.full, backgroundColor: colors.surface, ...elevation.card },
           thumbStyle,
         ]}
       />
@@ -80,7 +91,7 @@ export function SegmentedControl({ segments, value, onChange, accessibilityLabel
             onPress={() => onChange(segment.id)}
             style={[styles.segment, { height, borderRadius: radius.full }]}
           >
-            <Text variant="label" color={active ? 'onPrimary' : 'text'}>
+            <Text variant="label" color={active ? 'text' : 'textSecondary'}>
               {segment.label}
             </Text>
           </PressableScale>

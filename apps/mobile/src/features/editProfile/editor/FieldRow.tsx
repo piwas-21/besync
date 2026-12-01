@@ -71,7 +71,7 @@ export function FieldRow({ label, icon, value, onPress, testID, anchor, placehol
           gap: stacked ? space.xxs : space.sm,
         }}
       >
-        <Text variant="body" style={stacked ? undefined : { flexShrink: 0, maxWidth: '45%' }}>
+        <Text variant="body" style={stacked ? undefined : { flexShrink: 0, maxWidth: '62%' }}>
           {label}
         </Text>
         <View style={{ flex: stacked ? undefined : 1, flexDirection: 'row', alignItems: 'center', gap: space.xs }}>
