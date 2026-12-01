@@ -10,7 +10,7 @@
 
 ## Before any push or PR
 
-1. Run the affected local checks. Commit the proposed changes so the QA agent and a separate code-review agent can inspect the exact head and current target. Record the test commands and results. Neither reviewer may author the change or act as the other reviewer. Give reviewers the full diff and context without secrets or customer data. A human independent reviewer can cover a role when the host cannot delegate. If two independent reviewers are unavailable, stop before push or PR.
+1. Run the affected local checks. Commit the proposed changes so the QA agent and a separate code-review agent can inspect the exact head and current target. Record the test commands and results. Neither reviewer may author the change or act as the other reviewer. Give reviewers the full diff and context without secrets or customer data. If the current host cannot delegate, use another configured tool or a separate agent session for each role. If two independent agents are unavailable, stop before push or PR.
 2. Each reviewer writes their own JSON report outside the tracked worktree. Use this shape with real values.
 
        {
