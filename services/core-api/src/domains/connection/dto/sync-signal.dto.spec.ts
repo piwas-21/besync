@@ -76,4 +76,34 @@ describe('SendSignalDto', () => {
     expect(errors[0]?.property).toBe('toUserId');
     expect(errors[0]?.constraints).toHaveProperty('isUuid');
   });
+
+  describe('item reference (T-214)', () => {
+    const ITEM = '550e8400-e29b-41d4-a716-446655440001';
+    const base = { toUserId: UUID, message: 'I love your hiking photos!' };
+
+    it('accepts a photo or prompt with its id, lowercased', async () => {
+      const photo = build({ ...base, targetType: 'photo', targetId: ITEM.toUpperCase() });
+      expect(await validate(photo)).toHaveLength(0);
+      expect(photo.targetId).toBe(ITEM);
+      expect(await errorsFor({ ...base, targetType: 'prompt', targetId: ITEM })).toHaveLength(0);
+    });
+
+    it('stays optional', async () => {
+      expect(await errorsFor(base)).toHaveLength(0);
+    });
+
+    it('needs both fields together', async () => {
+      expect((await errorsFor({ ...base, targetType: 'photo' })).length).toBeGreaterThan(0);
+      expect((await errorsFor({ ...base, targetId: ITEM })).length).toBeGreaterThan(0);
+    });
+
+    it('rejects voice, unknown types and non-UUID ids', async () => {
+      expect(
+        (await errorsFor({ ...base, targetType: 'voice', targetId: ITEM })).length
+      ).toBeGreaterThan(0);
+      expect(
+        (await errorsFor({ ...base, targetType: 'photo', targetId: 'nope' })).length
+      ).toBeGreaterThan(0);
+    });
+  });
 });

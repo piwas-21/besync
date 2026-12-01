@@ -48,6 +48,8 @@ const mockPrismaService = {
   profile: {
     updateMany: jest.fn(),
   },
+  photo: { findFirst: jest.fn() },
+  profilePrompt: { findFirst: jest.fn() },
   $queryRaw: jest.fn(),
   $transaction: jest.fn(),
 };
@@ -150,6 +152,69 @@ describe('SyncSignalService', () => {
           toUserId: RECEIVER_ID,
           message,
         }),
+      });
+    });
+
+    describe('item the signal was sent from (T-214)', () => {
+      const PHOTO_ID = '550e8400-e29b-41d4-a716-446655440001';
+
+      it('stores a photo or prompt that belongs to the receiver', async () => {
+        mockSendHappyPath();
+        mockPrismaService.photo.findFirst.mockResolvedValue({ id: PHOTO_ID });
+        mockPrismaService.profilePrompt.findFirst.mockResolvedValue({ id: PHOTO_ID });
+
+        await service.sendSignal(SENDER_ID, RECEIVER_ID, message, false, {
+          type: 'photo',
+          id: PHOTO_ID,
+        });
+
+        expect(mockPrismaService.photo.findFirst).toHaveBeenCalledWith({
+          where: { id: PHOTO_ID, profile: { userId: RECEIVER_ID } },
+          select: { id: true },
+        });
+        expect(mockPrismaService.syncSignal.create).toHaveBeenCalledWith({
+          data: expect.objectContaining({ targetType: 'photo', targetId: PHOTO_ID }),
+        });
+
+        mockPrismaService.syncSignal.create.mockClear();
+        await service.sendSignal(SENDER_ID, RECEIVER_ID, message, true, {
+          type: 'prompt',
+          id: PHOTO_ID,
+        });
+        expect(mockPrismaService.profilePrompt.findFirst).toHaveBeenCalledWith({
+          where: { id: PHOTO_ID, profile: { userId: RECEIVER_ID } },
+          select: { id: true },
+        });
+        expect(mockPrismaService.syncSignal.create).toHaveBeenCalledWith({
+          data: expect.objectContaining({ targetType: 'prompt', targetId: PHOTO_ID }),
+        });
+      });
+
+      it('stores null for a whole-profile signal', async () => {
+        mockSendHappyPath();
+
+        await service.sendSignal(SENDER_ID, RECEIVER_ID, message);
+
+        expect(mockPrismaService.photo.findFirst).not.toHaveBeenCalled();
+        expect(mockPrismaService.syncSignal.create).toHaveBeenCalledWith({
+          data: expect.objectContaining({ targetType: null, targetId: null }),
+        });
+      });
+
+      it('answers 400 SIGNAL_TARGET_INVALID for an item that is not the receivers, and writes nothing', async () => {
+        mockSendHappyPath();
+        mockPrismaService.photo.findFirst.mockResolvedValue(null);
+        mockPrismaService.profilePrompt.findFirst.mockResolvedValue(null);
+
+        for (const type of ['photo', 'prompt'] as const) {
+          const error = await expectStatus(
+            service.sendSignal(SENDER_ID, RECEIVER_ID, message, false, { type, id: PHOTO_ID }),
+            400
+          );
+          expect((error.getResponse() as { code: string }).code).toBe('SIGNAL_TARGET_INVALID');
+        }
+        expect(mockPrismaService.syncSignal.create).not.toHaveBeenCalled();
+        expect(mockPrismaService.$transaction).not.toHaveBeenCalled();
       });
     });
 

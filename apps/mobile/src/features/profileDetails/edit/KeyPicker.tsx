@@ -3,27 +3,31 @@ import React from 'react';
 import { View } from 'react-native';
 import { Chip, useTheme } from '../../../design';
 import { t } from '../../../i18n';
+import { dropUnknownKeys } from './detailsForm';
 import { PickerCount } from './PickerCount';
 
 interface Props {
   keys: readonly string[];
-  /** The label of a key (a key this build does not know gets a humanized fallback). */
+  /** The label of a key. */
   label: (key: string) => string;
   selected: readonly string[];
   max: number;
   onToggle: (key: string) => void;
 }
 
-/** A short fixed list of keys (qualities I value, causes): chips, extra picks disabled at the limit. */
-export function KeyPicker({ keys, label, selected, max, onToggle }: Props) {
+/**
+ * A short fixed list of keys (qualities I value, causes): chips, extra picks disabled at the limit.
+ * A stored key the server no longer knows is not shown, not counted and not selected: the server
+ * answers 400 for it, so the sheet drops it from the draft (see `dropUnknownKeys`).
+ */
+export function KeyPicker({ keys, label, selected: stored, max, onToggle }: Props) {
   const { space } = useTheme();
+  const selected = dropUnknownKeys(stored, keys);
   const full = selected.length >= max;
-  // A stored key the current list does not know still counts toward the limit: keep it removable.
-  const shown = [...keys, ...selected.filter((key) => !keys.includes(key))];
   return (
     <View>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space.xs, rowGap: space.sm }}>
-        {shown.map((key) => {
+        {keys.map((key) => {
           const isSelected = selected.includes(key);
           const disabled = full && !isSelected;
           return (

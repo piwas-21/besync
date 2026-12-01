@@ -160,17 +160,19 @@ function allAnswered(profile: Profile): ReadonlySet<PrefKey> {
 
 /**
  * Where "Add yours first" lands in the profile editor (the T-204 deep link). A field without its
- * own anchor opens the editor at the lifestyle row nearest to it; Star sign has none yet.
+ * own anchor opens the editor at the nearest row. Every row that needs an answer has its own anchor (T-214); Verified is never locked.
  */
 export const EDITOR_ANCHOR: Partial<Record<PrefKey, EditorAnchor>> = {
+  intentions: 'intention',
   familyPlans: 'familyPlans',
-  kids: 'familyPlans',
+  kids: 'kids',
   height: 'height',
   languages: 'languages',
   lookingFor: 'lookingFor',
   education: 'education',
   exercise: 'lifestyle',
-  drinking: 'lifestyle',
-  smoking: 'lifestyle',
-  cannabis: 'lifestyle',
+  drinking: 'drinking',
+  smoking: 'smoking',
+  cannabis: 'cannabis',
+  starSign: 'starSign',
 };

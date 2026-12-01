@@ -96,7 +96,9 @@ export class SyncSignalController {
 
     // T-073: too many conversations waiting on this user -> 409 YOUR_TURN_LIMIT
     await this.yourTurn.assertBelowCap(userId);
-    return this.syncSignalService.sendSignal(userId, dto.toUserId, dto.message, isPremium);
+    const target =
+      dto.targetType && dto.targetId ? { type: dto.targetType, id: dto.targetId } : undefined;
+    return this.syncSignalService.sendSignal(userId, dto.toUserId, dto.message, isPremium, target);
   }
 
   /**

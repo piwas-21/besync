@@ -105,11 +105,20 @@ describe('UpdateProfileDto - profile data v2', () => {
 
 describe('ProfileService.update - profile data v2', () => {
   const OWNER = 'user-123';
-  let prisma: { profile: { findUnique: jest.Mock; update: jest.Mock } };
+  let prisma: {
+    profile: { findUnique: jest.Mock; update: jest.Mock };
+    $queryRaw: jest.Mock;
+    $transaction: jest.Mock;
+  };
   let service: ProfileService;
 
   beforeEach(() => {
-    prisma = { profile: { findUnique: jest.fn(), update: jest.fn() } };
+    prisma = {
+      profile: { findUnique: jest.fn(), update: jest.fn() },
+      $queryRaw: jest.fn().mockResolvedValue([]),
+      $transaction: jest.fn(),
+    };
+    prisma.$transaction.mockImplementation((fn: (tx: unknown) => unknown) => fn(prisma));
     prisma.profile.update.mockResolvedValue({ id: 'p1', dateOfBirth: new Date('1995-05-15') });
     service = new ProfileService(prisma as never, {} as never, {} as never);
   });
@@ -186,6 +195,78 @@ describe('ProfileService.update - profile data v2', () => {
       { bio: 'x' }
     );
     expect(untouched).toEqual({ bio: 'x' });
+  });
+});
+
+describe('ProfileService.update - favorite interest is atomic (T-214)', () => {
+  const OWNER = 'user-123';
+  const setup = () => {
+    const order: string[] = [];
+    const prisma = {
+      profile: { findUnique: jest.fn(), update: jest.fn() },
+      $queryRaw: jest.fn(async () => {
+        order.push('lock');
+        return [];
+      }),
+      $transaction: jest.fn(),
+    };
+    prisma.$transaction.mockImplementation((fn: (tx: unknown) => unknown) => fn(prisma));
+    prisma.profile.update.mockImplementation(async () => {
+      order.push('write');
+      return { id: 'p1', dateOfBirth: new Date('1995-05-15') };
+    });
+    return {
+      prisma,
+      order,
+      service: new ProfileService(prisma as never, {} as never, {} as never),
+    };
+  };
+
+  it('locks the profile row and re-reads inside the transaction before it writes', async () => {
+    const { prisma, order, service } = setup();
+    prisma.profile.findUnique.mockImplementation(async () => {
+      order.push('read');
+      return { id: 'p1', userId: OWNER, interests: ['hiking', 'cooking'], favoriteInterest: null };
+    });
+    await service.update(OWNER, { favoriteInterest: 'cooking' } as never);
+    expect(prisma.$transaction).toHaveBeenCalledTimes(1);
+    // the first read is the existence check, the rest happen after the lock
+    expect(order.slice(order.indexOf('lock'))).toEqual(['lock', 'read', 'write']);
+  });
+
+  it('refuses a favorite whose interest a concurrent request removed meanwhile', async () => {
+    const { prisma, service } = setup();
+    // the early read still sees cooking; by the time the lock is held it is gone
+    prisma.profile.findUnique
+      .mockResolvedValueOnce({ id: 'p1', userId: OWNER, interests: ['hiking', 'cooking'] })
+      .mockResolvedValueOnce({ interests: ['hiking'], favoriteInterest: null });
+    await expect(service.update(OWNER, { favoriteInterest: 'cooking' } as never)).rejects.toThrow(
+      /one of your interests/
+    );
+    expect(prisma.profile.update).not.toHaveBeenCalled();
+  });
+
+  it('clears a stored favorite that a concurrent request just made stale', async () => {
+    const { prisma, service } = setup();
+    prisma.profile.findUnique
+      .mockResolvedValueOnce({
+        id: 'p1',
+        userId: OWNER,
+        interests: ['hiking'],
+        favoriteInterest: 'hiking',
+      })
+      .mockResolvedValueOnce({ interests: ['hiking'], favoriteInterest: 'hiking' });
+    await service.update(OWNER, { interests: ['yoga'] } as never);
+    const data = (prisma.profile.update.mock.calls[0]![0] as { data: Record<string, unknown> })
+      .data;
+    expect(data).toEqual({ interests: ['yoga'], favoriteInterest: null });
+  });
+
+  it('skips the transaction for a request that touches neither interests nor favorite', async () => {
+    const { prisma, service } = setup();
+    prisma.profile.findUnique.mockResolvedValue({ id: 'p1', userId: OWNER, interests: [] });
+    await service.update(OWNER, { bio: 'hello' } as never);
+    expect(prisma.$transaction).not.toHaveBeenCalled();
   });
 });
 

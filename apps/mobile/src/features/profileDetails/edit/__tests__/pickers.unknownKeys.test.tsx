@@ -3,6 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react-native';
 import { ThemeProvider } from '../../../../design';
 import { setLocaleForTests } from '../../../../i18n';
 import { InterestPicker } from '../InterestPicker';
+import { KeyPicker } from '../KeyPicker';
 import { LookingForPicker } from '../LookingForPicker';
 
 jest.mock('expo-haptics', () => ({
@@ -39,5 +40,14 @@ describe('pickers keep stored keys the current list does not know removable', ()
     wrap(<LookingForPicker keys={['kindness']} selected={['patience']} max={1} onToggle={onToggle} />);
     fireEvent.press(screen.getByText('Patience'));
     expect(onToggle).toHaveBeenCalledWith('patience');
+  });
+
+  it('KeyPicker shows only known keys and counts only them (the server answers 400 for the rest)', () => {
+    wrap(<KeyPicker keys={['kindness', 'honesty']} label={(k) => k} selected={['kindness', 'retired']} max={2} onToggle={jest.fn()} />);
+    expect(screen.queryByText('retired')).toBeNull();
+    expect(screen.getByText('1 of 2')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'honesty' }).props.accessibilityState).toEqual(
+      expect.objectContaining({ disabled: false }),
+    );
   });
 });

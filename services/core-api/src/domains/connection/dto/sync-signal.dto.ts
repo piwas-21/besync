@@ -8,12 +8,25 @@
 
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { IsNotEmpty, IsString, IsUUID, MaxLength, MinLength } from 'class-validator';
+import {
+  IsDefined,
+  IsIn,
+  IsNotEmpty,
+  IsString,
+  IsUUID,
+  MaxLength,
+  MinLength,
+  ValidateIf,
+} from 'class-validator';
 
 /** Longest "Why" message a signal may carry (after trimming). */
 export const MAX_SIGNAL_MESSAGE_LENGTH = 500;
 /** Shortest "Why" message a signal may carry (after trimming). */
 export const MIN_SIGNAL_MESSAGE_LENGTH = 10;
+
+/** What a signal can point at (T-214): the liked photo or prompt. */
+export const SIGNAL_TARGET_TYPES = ['photo', 'prompt'] as const;
+export type SignalTargetType = (typeof SIGNAL_TARGET_TYPES)[number];
 
 /**
  * DTO for sending a Sync Signal
@@ -49,6 +62,27 @@ export class SendSignalDto {
     message: `Message must be at most ${MAX_SIGNAL_MESSAGE_LENGTH} characters`,
   })
   message!: string;
+
+  @ApiPropertyOptional({
+    enum: SIGNAL_TARGET_TYPES,
+    description:
+      'The photo or prompt the signal was sent from. Omit for a whole-profile signal. Required when targetId is sent.',
+  })
+  @ValidateIf((o: SendSignalDto) => o.targetType !== undefined || o.targetId !== undefined)
+  @IsDefined({ message: 'targetType is required when targetId is sent' })
+  @IsIn(SIGNAL_TARGET_TYPES)
+  targetType?: SignalTargetType;
+
+  @ApiPropertyOptional({
+    description: 'UUID of the photo or prompt. Must belong to the receiver.',
+  })
+  @ValidateIf((o: SendSignalDto) => o.targetType !== undefined || o.targetId !== undefined)
+  @IsDefined({ message: 'targetId is required when targetType is sent' })
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === 'string' ? value.toLowerCase() : value
+  )
+  @IsUUID()
+  targetId?: string;
 }
 
 /**

@@ -5,6 +5,7 @@ export const editorV3 = {
   'editorV3.visibility.on': 'Other people can see this.',
   'editorV3.visibility.off': 'Only you can see this.',
   'editorV3.visibility.a11y': 'Show {field} on your profile',
+  'editorV3.dealbreaker.helper': "Leaving this empty or hidden means people with a dealbreaker on it won't see you.",
   'editorV3.hidden': 'Hidden',
   'editorV3.hidden.a11y': 'hidden from your profile',
 

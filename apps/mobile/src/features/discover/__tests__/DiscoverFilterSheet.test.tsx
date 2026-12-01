@@ -193,11 +193,11 @@ describe('DiscoverFilterSheet (T-217)', () => {
     expect(await screen.findByTestId('filter-locked-smoking')).toBeTruthy();
     expect(screen.getByTestId('filter-value-smoking').props.children).toBe('Add yours first');
     fireEvent.press(screen.getByTestId('filter-locked-smoking'));
-    expect(onAddField).toHaveBeenCalledWith('lifestyle');
+    expect(onAddField).toHaveBeenCalledWith('smoking');
     fireEvent.press(screen.getByTestId('filter-locked-height'));
     expect(onAddField).toHaveBeenLastCalledWith('height');
     fireEvent.press(screen.getByTestId('filter-locked-starSign'));
-    expect(onAddField).toHaveBeenLastCalledWith(undefined);
+    expect(onAddField).toHaveBeenLastCalledWith('starSign');
     // Basics and the answered preferences stay open
     expect(screen.getByTestId('filter-open-drinking')).toBeTruthy();
     expect(screen.getByTestId('filter-open-verified')).toBeTruthy();
@@ -210,7 +210,7 @@ describe('DiscoverFilterSheet (T-217)', () => {
     expect(await screen.findByTestId('filter-locked-smoking')).toBeTruthy();
     expect(screen.getByTestId('filter-value-smoking').props.children).toBe('Show it on your profile first');
     fireEvent.press(screen.getByTestId('filter-locked-smoking'));
-    expect(onAddField).toHaveBeenCalledWith('lifestyle');
+    expect(onAddField).toHaveBeenCalledWith('smoking');
     expect(screen.getByTestId('filter-open-drinking')).toBeTruthy();
     await settle();
   });

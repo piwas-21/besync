@@ -55,7 +55,11 @@ import {
 } from '@nestjs/common';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 import { PROFILE_PAUSED } from '../../identity/dto/profile-pause.dto';
-import { MAX_SIGNAL_MESSAGE_LENGTH, MIN_SIGNAL_MESSAGE_LENGTH } from '../dto/sync-signal.dto';
+import {
+  MAX_SIGNAL_MESSAGE_LENGTH,
+  MIN_SIGNAL_MESSAGE_LENGTH,
+  type SignalTargetType,
+} from '../dto/sync-signal.dto';
 import { startOfUserDay } from '../../../common/time/user-day';
 import { loadUserDayStart } from './daily-likes';
 
@@ -86,6 +90,14 @@ export const MIN_SENDER_ACCOUNT_AGE_DAYS = 7;
 export const SIGNAL_VERIFICATION_REQUIRED_MESSAGE =
   'Verify your email or phone number before sending Sync Signals';
 const ALREADY_SENT_MESSAGE = 'You have already sent a Sync Signal to this user';
+/** 400 code when the item a signal points at is not the receiver's (or no longer exists). */
+export const SIGNAL_TARGET_INVALID = 'SIGNAL_TARGET_INVALID';
+
+/** The photo or prompt a signal was sent from (T-214). */
+export interface SignalTarget {
+  type: SignalTargetType;
+  id: string;
+}
 
 export interface SignalResult {
   success: true;
@@ -124,12 +136,15 @@ export class SyncSignalService {
    * @param rawReceiverId - ID of the receiver (any UUID casing)
    * @param message - Mandatory "Why" message (10-500 chars after trimming)
    * @param isPremium - Whether sender is premium (higher daily limit)
+   * @param target - Optional photo or prompt the signal was sent from (T-214); must belong to
+   *   the receiver, else 400 SIGNAL_TARGET_INVALID (the same answer for an unknown id)
    */
   async sendSignal(
     rawSenderId: string,
     rawReceiverId: string,
     message: string,
-    isPremium: boolean = false
+    isPremium: boolean = false,
+    target?: SignalTarget
   ): Promise<SignalResult> {
     const senderId = rawSenderId.toLowerCase();
     const requestedReceiverId = rawReceiverId.toLowerCase();
@@ -154,6 +169,7 @@ export class SyncSignalService {
       senderId,
       requestedReceiverId
     );
+    if (target) await this.assertTargetBelongsTo(receiverId, target);
     // "Today" is the sender's own day (their timezone, else UTC), the same day the likes use
     const dayStart = startOfUserDay(new Date(), senderTimezone);
 
@@ -198,6 +214,8 @@ export class SyncSignalService {
             fromUserId: senderId,
             toUserId: receiverId,
             message: trimmedMessage,
+            targetType: target?.type ?? null,
+            targetId: target?.id ?? null,
             expiresAt: new Date(Date.now() + SIGNAL_EXPIRY_DAYS * DAY_MS),
           },
         });
@@ -384,6 +402,26 @@ export class SyncSignalService {
       senderTimezone: sender.timezone ?? null,
       receiverId,
     };
+  }
+
+  /**
+   * The liked photo or prompt must belong to the receiver. Anything else is the same 400, so the
+   * response never says whether the id exists for somebody else.
+   */
+  private async assertTargetBelongsTo(receiverId: string, target: SignalTarget): Promise<void> {
+    const where = { id: target.id, profile: { userId: receiverId } };
+    const found =
+      target.type === 'photo'
+        ? await this.prisma.photo.findFirst({ where, select: { id: true } })
+        : await this.prisma.profilePrompt.findFirst({ where, select: { id: true } });
+    if (!found) {
+      throw new BadRequestException({
+        statusCode: 400,
+        error: 'Bad Request',
+        message: 'That item cannot be used for a Sync Signal',
+        code: SIGNAL_TARGET_INVALID,
+      });
+    }
   }
 
   /**

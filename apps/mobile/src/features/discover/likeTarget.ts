@@ -1,4 +1,5 @@
 import type { LikeContent } from '../../api/discover';
+import type { SyncSignalItem } from '../../api/syncSignal';
 import { t } from '../../i18n';
 
 /** What the person is liking: the whole profile, one photo, one prompt answer or one voice answer. */
@@ -27,6 +28,15 @@ export function sameLikeTarget(a: LikeTarget, b: LikeTarget): boolean {
 export function targetContent(target: LikeTarget): Pick<LikeContent, 'targetType' | 'targetId'> {
   if (target.kind === 'profile') return {};
   return { targetType: target.kind, targetId: target.id };
+}
+
+/**
+ * The item a Sync Signal sent from the like sheet points at (T-214), or undefined for a whole
+ * profile. A voice answer is a prompt answer on the server, so it goes as a prompt.
+ */
+export function signalItem(target: LikeTarget): SyncSignalItem | undefined {
+  if (target.kind === 'profile') return undefined;
+  return { targetType: target.kind === 'photo' ? 'photo' : 'prompt', targetId: target.id };
 }
 
 const OPENER_QUESTION_MAX = 60;

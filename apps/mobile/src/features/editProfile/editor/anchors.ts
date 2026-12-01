@@ -2,7 +2,9 @@ import { createContext, useContext } from 'react';
 
 /**
  * Where a deep link (T-160) lands in the editor: a section (`photos`, `prompts`) or a row.
- * `lifestyle` is the Exercise row, `familyPlans` Wants kids, `lookingFor` What I look for.
+ * `lifestyle` is the Exercise row, `familyPlans` Wants kids, `lookingFor` What I look for. Every
+ * field a filter can name has its own anchor (T-214), so "Add yours first" lands on that row:
+ * `intention` is the Looking for row, `kids` Has kids.
  */
 export type EditorAnchor =
   | 'photos'
@@ -16,6 +18,12 @@ export type EditorAnchor =
   | 'interests'
   | 'languages'
   | 'lookingFor'
+  | 'intention'
+  | 'kids'
+  | 'drinking'
+  | 'smoking'
+  | 'cannabis'
+  | 'starSign'
   // Whole cards, for the coaching jumps (T-219).
   | 'aboutYou'
   | 'vitals'
