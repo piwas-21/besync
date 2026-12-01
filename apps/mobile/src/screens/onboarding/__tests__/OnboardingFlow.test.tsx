@@ -56,6 +56,8 @@ const mockSavePromptAnswer = jest.fn();
 jest.mock('../../../api/prompts', () => ({
   promptsApi: {
     getAllPrompts: (...a: unknown[]) => mockGetAllPrompts(...a),
+    getMyPrompts: jest.fn(async () => []),
+    removePromptAnswer: jest.fn(async () => undefined),
     savePromptAnswer: (...a: unknown[]) => mockSavePromptAnswer(...a),
   },
 }));
@@ -416,7 +418,7 @@ describe('OnboardingFlow: back keeps input', () => {
     expect(screen.getByRole('radio', { name: 'Non-binary' }).props.accessibilityState.selected).toBe(true);
   });
 
-  it('the Android back button steps back inside the flow and never leaves it', async () => {
+  it('the Android back button steps back inside the flow, and on the first question leaves it to the system', async () => {
     const handlers: (() => boolean)[] = [];
     jest.spyOn(BackHandler, 'addEventListener').mockImplementation(((_: string, cb: () => boolean) => {
       handlers.push(cb);
@@ -432,8 +434,9 @@ describe('OnboardingFlow: back keeps input', () => {
     });
     expect(handled).toBe(true);
     expect(screen.getByText("What's your name and birthday?")).toBeTruthy();
+    const onFirst = handlers[handlers.length - 1]!;
     act(() => {
-      expect(handle()).toBe(true);
+      expect(onFirst()).toBe(false);
     });
     expect(screen.getByText("What's your name and birthday?")).toBeTruthy();
     expect(reset).not.toHaveBeenCalled();

@@ -36,8 +36,26 @@ export async function ensureProfile(draft: OnboardingDraft): Promise<void> {
   await profileApi.updateProfile(fields);
 }
 
+/**
+ * Positions on the server whose question the draft now keeps at another position (the person went
+ * back and swapped two prompts). The server allows a question at one position only, so these are
+ * freed first. Unreadable stored prompts mean nothing to free: the saves below still run.
+ */
+async function positionsToFree(draft: OnboardingDraft): Promise<number[]> {
+  const stored = await promptsApi.getMyPrompts().catch(() => []);
+  return stored
+    .filter((row) => {
+      const at = draft.prompts.findIndex((p) => p?.promptId === row.promptId);
+      return at !== -1 && at !== row.order;
+    })
+    .map((row) => row.order);
+}
+
 /** The three answers, one after another (the server keeps one answer per position). */
 export async function savePrompts(draft: OnboardingDraft): Promise<void> {
+  for (const order of await positionsToFree(draft)) {
+    await promptsApi.removePromptAnswer(order);
+  }
   for (const [order, prompt] of draft.prompts.entries()) {
     if (!isPromptAnswered(prompt)) continue;
     await promptsApi.savePromptAnswer({ promptId: prompt.promptId, answer: prompt.answer.trim(), order });

@@ -87,14 +87,16 @@ export const OnboardingFlow: React.FC<Props> = ({ navigation }) => {
     animateIn(-1);
   }, [stepIndex, goTo, animateIn]);
 
-  // Android hardware back steps back inside the flow; it never pops the Onboarding route.
+  // Android hardware back steps back inside the flow. On the first question it is left to the system
+  // (leave the app, or the screen below), as people expect; the progress is saved per account.
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (stepIndex <= 0) return false;
       handleBack();
       return true;
     });
     return () => sub.remove();
-  }, [handleBack]);
+  }, [handleBack, stepIndex]);
 
   const handleFinish = useCallback(
     async (choice: PreviewChoice) => {
