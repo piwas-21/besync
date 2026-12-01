@@ -151,8 +151,15 @@ def main():
     hashes = {item["role"]: hashlib.sha256(json.dumps(item, sort_keys=True).encode()).hexdigest()
               for item in data["reports"]}
     marker = json.dumps({"head": head, "base": base, "reports": hashes}, separators=(",", ":"))
-    subprocess.run(["gh", "pr", "create", "--repo", REPO, "--head", branch, "--base", args.base,
-                    "--title", args.title, "--body-file", "-"],
+    existing = json.loads(run("gh", "pr", "list", "--repo", REPO, "--state", "open",
+                              "--head", branch, "--base", args.base, "--json", "number,isCrossRepository"))
+    candidates = [item["number"] for item in existing if not item["isCrossRepository"]]
+    require(len(candidates) <= 1, "Multiple matching PRs; resolve ambiguity first.")
+    if candidates:
+        action = ["edit", str(candidates[0])]
+    else:
+        action = ["create", "--head", branch, "--base", args.base]
+    subprocess.run(["gh", "pr", *action, "--repo", REPO, "--title", args.title, "--body-file", "-"],
                    input=f"{body.rstrip()}\n\n<!-- besync-agent-review:v1 {marker} -->\n", text=True, check=True)
 
 

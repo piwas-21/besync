@@ -35,7 +35,7 @@
        git push -u origin chore/your-branch
        python3 scripts/ci/agent-workflow.py pr --title "Your title" --body-file /path/to/pr.md
 
-   Add `--base main` to both workflow commands for a release promotion from `develop`. GitHub checks the receipt metadata against the actual PR commits. The evidence is local and attested. GitHub's raw PR form and API can still create an unapproved PR, and ordinary client hooks can be bypassed deliberately. Treat any such PR as blocked.
+   Add `--base main` to both workflow commands for a release promotion from `develop`. Skip the push for a release promotion if the reviewed `develop` commit is already on GitHub. After re-reviewing an existing PR, run the same PR command to refresh its receipt metadata. GitHub checks the receipt metadata against the actual PR commits. The evidence is local and attested. GitHub's raw PR form and API can still create an unapproved PR, and ordinary client hooks can be bypassed deliberately. Treat any such PR as blocked.
 
 ## Temporary public CI
 
@@ -46,4 +46,4 @@ Run `python3 scripts/ci/public-ci.py PR_NUMBER --publish-approved`. It validates
     gh repo edit piwas-21/besync --visibility private --accept-visibility-change-consequences
     gh repo view piwas-21/besync --json visibility
 
-A visibility change cannot retract public forks, copies or previously exposed output. GitHub Free does not enforce private rulesets and CodeQL availability can also change. Do not merge while such protections are unavailable. Use the local gates during private work and a separate approved, supervised public window for any later protected merge. Merge only with live rules, independent GitHub approval, resolved threads and passing checks for the exact current commit. Return to private immediately after. See [GitHub visibility behavior](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/managing-repository-settings/setting-repository-visibility).
+A visibility change cannot retract public forks, copies or previously exposed output. GitHub Free does not enforce private rulesets and CodeQL availability can also change. Do not merge while such protections are unavailable. Use the local gates during private work. Add `--merge-if-ready` only when authorized to merge after the checks. The command also requires independent GitHub approval and relies on the live rules for resolved threads and passing checks for the exact current commit. Otherwise the command reports the checks and returns to private without merging. See [GitHub visibility behavior](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/managing-repository-settings/setting-repository-visibility).

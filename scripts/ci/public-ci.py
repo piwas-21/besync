@@ -52,6 +52,7 @@ def main():
     parser.add_argument("pr", type=int)
     parser.add_argument("--publish-approved", action="store_true", required=True,
                         help="Attest approval to expose the entire repository and Actions history.")
+    parser.add_argument("--merge-if-ready", action="store_true", help="Merge only after all hosted checks and GitHub review pass.")
     args = parser.parse_args()
     if not private():
         raise ValueError("Repository is already public. The existing window owner must restore it.")
@@ -84,13 +85,23 @@ def main():
         while time.monotonic() < deadline:
             current = {name: attempt(entry["databaseId"]) for name, entry in initial.items()}
             live = json.loads(gh("pr", "view", str(args.pr), "--repo", REPO,
-                                 "--json", "headRefOid,baseRefOid,state"))
+                                 "--json", "headRefOid,baseRefOid,state,reviewDecision"))
             if live["headRefOid"] != pr["headRefOid"] or live["baseRefOid"] != pr["baseRefOid"]:
                 raise ValueError("PR head or base changed during the window.")
             if all(item["status"] == "completed" and item["run_attempt"] > previous[name]
                    for name, item in current.items()):
                 print(json.dumps({name: entry["conclusion"] for name, entry in current.items()}), flush=True)
-                return int(any(item["conclusion"] != "success" for item in current.values()))
+                if any(item["conclusion"] != "success" for item in current.values()):
+                    return 1
+                if args.merge_if_ready:
+                    if live["state"] != "OPEN" or live["reviewDecision"] != "APPROVED":
+                        raise ValueError("An open PR and independent GitHub review are required to merge.")
+                    method = "--merge" if pr["baseRefName"] == "main" or pr["headRefName"] == "main" else "--squash"
+                    gh("pr", "merge", str(args.pr), "--repo", REPO, method, "--match-head-commit", pr["headRefOid"])
+                    merged = json.loads(gh("pr", "view", str(args.pr), "--repo", REPO, "--json", "state"))
+                    if merged["state"] != "MERGED":
+                        raise ValueError("GitHub did not confirm the PR was merged.")
+                return 0
             time.sleep(20)
         raise ValueError("Timed out waiting for exact-head public CI.")
     finally:
