@@ -12,6 +12,8 @@ export const lightPalette = {
   sync: '#C2412D',
   syncPressed: '#9E3323',
   syncSoft: '#FBE9E4',
+  /** Sync Signal gold: 3:1 on white and on the ground, dark ink on it reaches 4.5:1. */
+  gold: '#B07F0A',
   trust: '#1E6B5E',
   trustSoft: '#E2F1EC',
   warnSoft: '#FFF6E5',
@@ -35,6 +37,7 @@ export const darkPalette = {
   syncPressed: '#F08C79',
   syncSoft: '#3A1F1C',
   syncSoftText: '#F6BFB3',
+  gold: '#E3B341',
   trust: '#6FCDB8',
   trustSoft: '#12332D',
   warnSoft: '#3A2E12',

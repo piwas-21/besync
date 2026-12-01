@@ -246,7 +246,7 @@ describe('the card order', () => {
     const sequence = [
       at('hero-scrim'),
       at('vitals-row'),
-      at('shared-strip'),
+      at('you-two'),
       at('Mila photo 2'),
       at('Question a'),
       at('Mila photo 3'),

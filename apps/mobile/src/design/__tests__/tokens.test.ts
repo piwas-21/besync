@@ -48,6 +48,7 @@ describe('tokens', () => {
     ['vaultText', 'vault'],
     ['vaultMuted', 'vault'],
     ['onMedia', 'scrim'],
+    ['onAccent', 'accent'],
   ];
 
   describe.each(schemes)('%s contrast', (_name, colors) => {

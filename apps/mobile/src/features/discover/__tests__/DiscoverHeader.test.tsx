@@ -56,13 +56,20 @@ describe('DiscoverHeader', () => {
     expect(screen.queryByTestId('discover-filter-count')).toBeNull();
   });
 
-  it('shows the one-time tip under the header and lets it be dismissed', () => {
-    const onDismiss = jest.fn();
-    render(<DiscoverHeader {...base} tip={{ text: 'Passing is free.', dismissLabel: 'Got it', onDismiss }} />);
-    const tip = screen.getByTestId('today-tip');
-    expect(within(tip).getByText('Passing is free.')).toBeTruthy();
-    fireEvent.press(within(tip).getByRole('button', { name: 'Got it' }));
-    expect(onDismiss).toHaveBeenCalledTimes(1);
+  it('has no tip of its own: tips are coach-marks that float over the screen and never push the header', () => {
+    render(<DiscoverHeader {...base} />);
+    expect(screen.queryByTestId('today-tip')).toBeNull();
+    expect(screen.getAllByRole('button')).toHaveLength(1);
+  });
+
+  it('uses the tab-title style and the 20pt gutter, with the filter glyph optically on the gutter', () => {
+    render(<DiscoverHeader {...base} />);
+    const style = StyleSheet.flatten(screen.getByTestId('discover-header').props.style);
+    expect(style.paddingHorizontal).toBe(20);
+    // title1 is the Likes, Chats and Profile title role (28/34)
+    expect(StyleSheet.flatten(screen.getByText('Discover').props.style)).toMatchObject({ fontSize: 28, lineHeight: 34 });
+    // The 44pt target reaches (44 - 24) / 2 past the gutter so the 24pt glyph's edge sits on it.
+    expect(StyleSheet.flatten(screen.getByRole('button', { name: 'Filters' }).props.style).marginRight).toBe(-10);
   });
 
   it('draws the hairline only while the content has scrolled', () => {

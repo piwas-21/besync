@@ -190,6 +190,8 @@ export const ICONS = {
   clock: ClockIcon,
   gift: GiftIcon,
   star: StarIcon,
+  /** A Sync Signal: a like with a note. */
+  syncSignal: SparkleIcon,
   anchor: AnchorIcon,
 } as const satisfies Record<string, GlyphComponent>;
 

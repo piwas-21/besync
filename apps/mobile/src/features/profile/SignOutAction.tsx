@@ -1,12 +1,14 @@
 import React, { useState } from 'react';
-import { Button, useToast } from '../../design';
+import { View } from 'react-native';
+import { Button, useTheme, useToast } from '../../design';
 import { useAuth } from '../../contexts/AuthContext';
 import { t } from '../../i18n';
 import { confirmSignOut } from '../settings/confirmSignOut';
 
-/** Sign out after the same confirm as Settings. A failure is a toast. */
+/** Sign out after the same confirm as Settings: quiet text at the very bottom. A failure is a toast. */
 export function SignOutAction() {
   const { logout } = useAuth();
+  const { space } = useTheme();
   const toast = useToast();
   const [busy, setBusy] = useState(false);
 
@@ -23,12 +25,14 @@ export function SignOutAction() {
   };
 
   return (
-    <Button
-      label={t('profile.signOut')}
-      accessibilityLabel={t('profile.signOutLabel')}
-      variant="secondary"
-      loading={busy}
-      onPress={() => confirmSignOut(signOut)}
-    />
+    <View style={{ alignItems: 'center', marginTop: space.lg }}>
+      <Button
+        label={t('profile.signOut')}
+        accessibilityLabel={t('profile.signOutLabel')}
+        variant="quiet"
+        loading={busy}
+        onPress={() => confirmSignOut(signOut)}
+      />
+    </View>
   );
 }

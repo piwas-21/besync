@@ -1,6 +1,6 @@
 import type { ViewStyle } from 'react-native';
 
-export const elevation: Record<'none' | 'card' | 'knob' | 'sheet', ViewStyle> = {
+export const elevation: Record<'none' | 'card' | 'knob' | 'float' | 'sheet', ViewStyle> = {
   none: {
     shadowColor: '#000000',
     shadowOpacity: 0,
@@ -21,6 +21,14 @@ export const elevation: Record<'none' | 'card' | 'knob' | 'sheet', ViewStyle> = 
     shadowRadius: 3,
     shadowOffset: { width: 0, height: 2 },
     elevation: 3,
+  },
+  /** Floating round actions: the same top-left light as the others, a longer soft drop. */
+  float: {
+    shadowColor: '#15172A',
+    shadowOpacity: 0.18,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 6,
   },
   sheet: {
     shadowColor: '#15172A',

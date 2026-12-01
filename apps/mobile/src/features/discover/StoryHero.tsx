@@ -16,6 +16,8 @@ interface Props {
   height: number;
   /** The "⋯" report or block button on the name row; absent on a person's own preview. */
   onMore?: () => void;
+  /** A few vitals as one line under the name ("Amsterdam · 4 km away"), used when there are too few for a row. */
+  metaLine?: string | null;
 }
 
 /** Darkens the lower part of the photo so the name stays readable on any picture, at any font scale. */
@@ -46,7 +48,7 @@ function Scrim({ heroHeight, blockHeight }: { heroHeight: number; blockHeight: n
  * the intention sit on it (on the scrim), plus the "⋯" on the name row. No heart: Like lives in the
  * action bar.
  */
-export function StoryHero({ profile, height, onMore }: Props) {
+export function StoryHero({ profile, height, onMore, metaLine }: Props) {
   const { colors, radius, space } = useTheme();
   const first = profile.photos[0];
   const verified = profile.badges.includes('verified');
@@ -91,6 +93,18 @@ export function StoryHero({ profile, height, onMore }: Props) {
             </PressableScale>
           ) : null}
         </View>
+        {metaLine ? (
+          <Text
+            testID="hero-meta"
+            variant="callout"
+            color="onMedia"
+            numberOfLines={2}
+            maxFontSizeMultiplier={NAME_MAX_FONT_SCALE}
+            style={{ marginTop: space.xxs }}
+          >
+            {metaLine}
+          </Text>
+        ) : null}
         {verified || profile.datingMode ? (
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: space.xs }}>
             {verified ? (

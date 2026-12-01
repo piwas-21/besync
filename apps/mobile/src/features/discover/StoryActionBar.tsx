@@ -1,11 +1,12 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { View } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { t } from '../../i18n';
 import { UndoPassToast } from './UndoPassToast';
-import { Button, GlassSurface, Icon, PressableScale, Text, screenGutter, useTheme } from '../../design';
+import { ACTION_BOTTOM, ACTION_GAP, ACTION_SIZE, ACTION_ZONE, SIGNAL_SIZE } from './layout';
+import { Icon, PressableScale, Text, screenGutter, useTheme, type ColorRole, type IconName } from '../../design';
 
-/** The "Passed on {name} · Undo" toast, shown inside the bar for five seconds after a pass. */
+/** The "Passed on {name} · Undo" pill, shown above the buttons for five seconds after a pass. */
 export interface BarUndo {
   name: string;
   seq: number;
@@ -14,111 +15,217 @@ export interface BarUndo {
   busy?: boolean;
 }
 
-/** A one-time line above the buttons (what a Sync Signal is). */
-export interface BarHint {
-  text: string;
-  dismissLabel: string;
-  onDismiss: () => void;
-}
-
 interface Props {
   name: string;
   onPass: () => void;
   onLike: () => void;
   onSignal: () => void;
   undo?: BarUndo | null;
-  hint?: BarHint | null;
 }
 
-const LIKE_SIZE = 52;
-const FADE_HEIGHT = 28;
+/** The name a long press shows above a button (a round button has no visible label). */
+type Tooltip = 'pass' | 'signal' | 'like';
 
-/** Content fades out above the bar instead of being cut off by its top edge. */
-function TopFade() {
+const TOOLTIP_WIDTH = 160;
+const TOOLTIP_GAP = 8;
+const UNDO_GAP = 12;
+const PRESSED_SCALE = 0.94;
+const ICON_SIZE = 28;
+
+/** Content fades out above the buttons instead of being cut off by a bar edge: no bar, only a scrim. */
+function BottomFade() {
   const { colors } = useTheme();
   return (
-    <View
-      pointerEvents="none"
-      style={{ position: 'absolute', left: 0, right: 0, top: -FADE_HEIGHT, height: FADE_HEIGHT }}
-    >
+    <View pointerEvents="none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: ACTION_ZONE }}>
       <Svg width="100%" height="100%">
         <Defs>
-          <LinearGradient id="barFade" x1="0" y1="0" x2="0" y2="1">
+          <LinearGradient id="actionFade" x1="0" y1="0" x2="0" y2="1">
             <Stop offset="0" stopColor={colors.bg} stopOpacity={0} />
-            <Stop offset="1" stopColor={colors.bg} stopOpacity={0.9} />
+            <Stop offset="0.45" stopColor={colors.bg} stopOpacity={0.7} />
+            <Stop offset="1" stopColor={colors.bg} stopOpacity={0.96} />
           </LinearGradient>
         </Defs>
-        <Rect x="0" y="0" width="100%" height="100%" fill="url(#barFade)" />
+        <Rect x="0" y="0" width="100%" height="100%" fill="url(#actionFade)" />
       </Svg>
     </View>
   );
 }
 
-/**
- * The sticky action bar: Not for me (secondary, left), Like (outlined, middle), Sync Signal (primary,
- * right). Lays out in normal flow; the caller pins and measures it. Selection haptic on Pass and Like
- * (Like only opens the sheet; its Send gives the light impact), a light impact on the Sync Signal.
- */
-export function StoryActionBar({ name, onPass, onLike, onSignal, undo, hint }: Props) {
-  const { colors, radius, space } = useTheme();
+interface ButtonProps {
+  testID: string;
+  size: number;
+  icon: IconName;
+  iconWeight: 'regular' | 'fill';
+  iconColor: ColorRole;
+  fill: string;
+  borderColor: string;
+  accessibilityLabel: string;
+  tooltip: string;
+  showTooltip: boolean;
+  haptic: 'selection' | 'commit';
+  onPress: () => void;
+  onTooltip: (shown: boolean) => void;
+}
+
+/** One round floating button: a spring press (0.94), one soft shadow, a long press names it. */
+function ActionButton({
+  testID,
+  size,
+  icon,
+  iconWeight,
+  iconColor,
+  fill,
+  borderColor,
+  accessibilityLabel,
+  tooltip,
+  showTooltip,
+  haptic,
+  onPress,
+  onTooltip,
+}: ButtonProps) {
+  const { colors, radius, space, elevation } = useTheme();
   return (
-    <View>
-      <TopFade />
-      <GlassSurface
-        testID="story-action-bar"
-        style={{
-          paddingHorizontal: screenGutter,
-          paddingTop: space.sm,
-          paddingBottom: space.md,
-          borderTopWidth: 1,
-          borderTopColor: colors.border,
-        }}
-      >
-        {undo ? <UndoPassToast {...undo} /> : null}
-        {hint ? (
-          <View testID="signal-hint" style={{ flexDirection: 'row', alignItems: 'center', marginBottom: space.xs }}>
-            <Text variant="callout" color="textSecondary" style={{ flex: 1 }}>
-              {hint.text}
-            </Text>
-            <Button label={hint.dismissLabel} variant="quiet" size="sm" onPress={hint.onDismiss} />
-          </View>
-        ) : null}
-        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-          <Button
-            label={t('discover.story.pass')}
-            variant="secondary"
-            haptic="selection"
-            onPress={onPass}
-            style={{ paddingHorizontal: space.md }}
-          />
-          <PressableScale
-            accessibilityRole="button"
-            accessibilityLabel={t('discover.story.like', { name })}
-            haptic="selection"
-            onPress={onLike}
+    <View style={{ width: size, height: size }}>
+      {showTooltip ? (
+        <View
+          testID={`${testID}-tooltip`}
+          pointerEvents="none"
+          style={{
+            position: 'absolute',
+            bottom: size + TOOLTIP_GAP,
+            left: (size - TOOLTIP_WIDTH) / 2,
+            width: TOOLTIP_WIDTH,
+            alignItems: 'center',
+          }}
+        >
+          <View
             style={{
-              width: LIKE_SIZE,
-              height: LIKE_SIZE,
-              marginHorizontal: space.xs,
+              backgroundColor: colors.text,
               borderRadius: radius.full,
-              borderWidth: 1.5,
-              borderColor: colors.primary,
-              backgroundColor: colors.surface,
-              alignItems: 'center',
-              justifyContent: 'center',
+              paddingHorizontal: space.sm,
+              paddingVertical: space.xxs,
             }}
           >
-            <Icon name="heart" size={24} color="primary" />
-          </PressableScale>
-          <Button
-            label={t('discover.story.signal')}
-            accessibilityLabel={t('discover.story.signalA11y')}
-            haptic="commit"
-            onPress={onSignal}
-            style={{ flex: 1, paddingHorizontal: space.md }}
-          />
+            <Text variant="label" color="bg" numberOfLines={1}>
+              {tooltip}
+            </Text>
+          </View>
         </View>
-      </GlassSurface>
+      ) : null}
+      <PressableScale
+        testID={testID}
+        accessibilityRole="button"
+        accessibilityLabel={accessibilityLabel}
+        haptic={haptic}
+        pressedScale={PRESSED_SCALE}
+        onPress={onPress}
+        onLongPress={() => onTooltip(true)}
+        onPressOut={() => onTooltip(false)}
+        style={[
+          elevation.float,
+          {
+            width: size,
+            height: size,
+            borderRadius: radius.full,
+            borderWidth: 1,
+            borderColor,
+            backgroundColor: fill,
+            alignItems: 'center',
+            justifyContent: 'center',
+          },
+        ]}
+      >
+        <Icon name={icon} size={ICON_SIZE} weight={iconWeight} color={iconColor} />
+      </PressableScale>
+    </View>
+  );
+}
+
+/**
+ * The floating actions: three round buttons, centred, with equal gaps and no bar behind them. Not for
+ * me (60, glass-light surface), Sync Signal (52, gold), Like (60, terracotta). Selection haptic on Pass
+ * and Like (Like only opens the sheet; its Send gives the light impact), a light impact on the Sync
+ * Signal. Absolute at the bottom of the story; the scroll content leaves ACTION_CLEARANCE free.
+ */
+export function StoryActionBar({ name, onPass, onLike, onSignal, undo }: Props) {
+  const { colors } = useTheme();
+  const [tooltip, setTooltip] = useState<Tooltip | null>(null);
+  const toggle = (which: Tooltip) => (shown: boolean) =>
+    setTooltip((current) => (shown ? which : current === which ? null : current));
+
+  return (
+    <View testID="story-action-bar" pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }}>
+      <BottomFade />
+      {undo ? (
+        <View
+          pointerEvents="box-none"
+          style={{
+            position: 'absolute',
+            left: screenGutter,
+            right: screenGutter,
+            bottom: ACTION_BOTTOM + ACTION_SIZE + UNDO_GAP,
+          }}
+        >
+          <UndoPassToast {...undo} />
+        </View>
+      ) : null}
+      <View
+        testID="action-row"
+        pointerEvents="box-none"
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'center',
+          paddingBottom: ACTION_BOTTOM,
+          gap: ACTION_GAP,
+        }}
+      >
+        <ActionButton
+          testID="action-pass"
+          size={ACTION_SIZE}
+          icon="close"
+          iconWeight="regular"
+          iconColor="text"
+          fill={colors.surface}
+          borderColor={colors.borderStrong}
+          accessibilityLabel={t('discover.story.pass')}
+          tooltip={t('discover.story.pass')}
+          showTooltip={tooltip === 'pass'}
+          haptic="selection"
+          onPress={onPass}
+          onTooltip={toggle('pass')}
+        />
+        <ActionButton
+          testID="action-signal"
+          size={SIGNAL_SIZE}
+          icon="syncSignal"
+          iconWeight="fill"
+          iconColor="onAccent"
+          fill={colors.accent}
+          borderColor={colors.accent}
+          accessibilityLabel={t('discover.story.signalA11y')}
+          tooltip={t('discover.story.signal')}
+          showTooltip={tooltip === 'signal'}
+          haptic="commit"
+          onPress={onSignal}
+          onTooltip={toggle('signal')}
+        />
+        <ActionButton
+          testID="action-like"
+          size={ACTION_SIZE}
+          icon="heart"
+          iconWeight="fill"
+          iconColor="onPrimary"
+          fill={colors.primary}
+          borderColor={colors.primary}
+          accessibilityLabel={t('discover.story.like', { name })}
+          tooltip={t('discover.story.likeShort')}
+          showTooltip={tooltip === 'like'}
+          haptic="selection"
+          onPress={onLike}
+          onTooltip={toggle('like')}
+        />
+      </View>
     </View>
   );
 }

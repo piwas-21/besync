@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { View } from 'react-native';
+import { View, type LayoutChangeEvent } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -13,6 +13,7 @@ import { mapSyncSignalError } from '../../utils/syncSignal';
 import { PausedNotice } from '../pause/PausedNotice';
 import { SyncSignalModal } from '../../components/SyncSignalModal';
 import { BannerStack } from './BannerStack';
+import { CoachMark } from './CoachMark';
 import { DeckSkeleton } from './DeckSkeleton';
 import { DiscoverHeader } from './DiscoverHeader';
 import { LikeSheet } from './LikeSheet';
@@ -26,12 +27,12 @@ import { UndoPassToast } from './UndoPassToast';
 import { YourTurnLimitSheet } from './YourTurnLimitSheet';
 import { toStoryProfile } from './storyModel';
 import { useDiscoverDeck } from './useDiscoverDeck';
-import { useFirstUseHint } from './useFirstUseHint';
+import { useCoachTips } from './useCoachTips';
 import { useProfileSafety } from './useProfileSafety';
 import { useViewer } from './useViewerContext';
-import { CompletenessNudge } from '../completeness/NudgeCard';
-import { useNudgeDismissals } from '../completeness/useNudgeDismissals';
+import { publishLikeAllowance } from '../profile/likeAllowance';
 import { whyYouTwo } from './whyYouTwo';
+import { ACTION_BOTTOM, ACTION_SIZE, SIGNAL_SIZE } from './layout';
 import { sameLikeTarget, type LikeTarget } from './likeTarget';
 import { useAuth } from '../../contexts/AuthContext';
 import type { EditorAnchor } from '../editProfile/editor/anchors';
@@ -55,22 +56,23 @@ interface LikeDraft {
 }
 
 const BANNER_GAP = 64;
+/** The Sync Signal button's top edge, measured from the bottom of the story: the tip's arrow points at it. */
+const SIGNAL_TIP_OFFSET = ACTION_BOTTOM + (ACTION_SIZE + SIGNAL_SIZE) / 2 + 4;
 const NOTICE_MS = 4000;
 
 /** The discovery deck: one person at a time as a story, with like, pass and Sync Signal. */
 export function DiscoverDeck() {
   const navigation = useNavigation<any>();
   const insets = useSafeAreaInsets();
-  const { colors, radius, space, reduceMotion } = useTheme();
+  const { colors, space, reduceMotion } = useTheme();
   const { user } = useAuth();
   const filters = useDiscoverFilters(user?.id ? String(user.id) : undefined);
   const deck = useDiscoverDeck({ filters: filters.overrides, ready: filters.ready });
-  const { context: viewer, completeness, photoUrl: myPhotoUrl } = useViewer();
+  const { context: viewer, photoUrl: myPhotoUrl } = useViewer();
   const showSkeleton = useAfterDelay(deck.status === 'loading');
   /** The first card arrives without a transition; every later one springs in (a cross-fade under Reduce Motion). */
   const cardShown = useRef(false);
   const [openingChat, setOpeningChat] = useState(false);
-  const nudgeDismissals = useNudgeDismissals();
   const toast = useToast();
   const mounted = useRef(true);
   useEffect(() => {
@@ -97,25 +99,12 @@ export function DiscoverDeck() {
   /** The pass that can be taken back from the toast; seq restarts its five seconds on every pass. */
   const [undoOffer, setUndoOffer] = useState<{ seq: number; name: string } | null>(null);
   const undoSeq = useRef(0);
-  /** Free Sync Signals a day (1 free, 5 Premium) from the server; null when it could not be read. */
-  const [signalLimit, setSignalLimit] = useState<number | null | undefined>(undefined);
-  const todayTip = useFirstUseHint('today', userId);
-  const signalHint = useFirstUseHint('signal', userId);
-  const signalHintVisible = signalHint.visible;
-  useEffect(() => {
-    setSignalLimit(undefined);
-  }, [userId]);
-  useEffect(() => {
-    if (!signalHintVisible) return undefined;
-    let active = true;
-    syncSignalApi
-      .getRemaining()
-      .then((r) => active && setSignalLimit(r.dailyLimit > 0 ? r.dailyLimit : null))
-      .catch(() => active && setSignalLimit(null));
-    return () => {
-      active = false;
-    };
-  }, [signalHintVisible, userId]);
+  /** The measured header height: the likes-left tip points at the line under the title. */
+  const [headerHeight, setHeaderHeight] = useState(0);
+  const onHeaderLayout = useCallback(
+    (event: LayoutChangeEvent) => setHeaderHeight(Math.round(event.nativeEvent.layout.height)),
+    [],
+  );
 
   // The filters in effect: the server's answer (Vault merged in) over the person's own overrides.
   const filterView = useMemo(
@@ -323,19 +312,26 @@ export function DiscoverDeck() {
         }
       : null;
   const hasAllowance = deck.dailyLimit > 0;
+  // At most one first-use tip at a time, never while a sheet or the match moment is up.
+  const tip = useCoachTips(userId, deck.dailyLimit);
+  const overlayOpen = likeTarget !== null || signalOpen || filtersOpen || limit !== null || deck.match !== null;
+  const { status: deckStatus, remainingPicks, dailyLimit } = deck;
+  useEffect(() => {
+    // The Profile tab shows today's likes left; Discover is the one place that learns it.
+    if (userId && deckStatus === 'ready' && dailyLimit > 0) {
+      publishLikeAllowance({ userId, remaining: remainingPicks, limit: dailyLimit });
+    }
+  }, [userId, deckStatus, remainingPicks, dailyLimit]);
   const likesLeft = hasAllowance
     ? deck.remainingPicks > 0
       ? tp('discover.header.likesLeft', deck.remainingPicks)
       : t('discover.header.noLikesLeft')
     : undefined;
-  const headerTip = todayTip.visible && hasAllowance
-    ? { text: t('discover.deck.todayTip', { total: deck.dailyLimit }), dismissLabel: t('discover.hint.dismiss'), onDismiss: todayTip.dismiss }
-    : null;
   const header = (
+    <View onLayout={onHeaderLayout}>
     <DiscoverHeader
       title={t('discover.header.title')}
       subtitle={likesLeft}
-      tip={headerTip}
       insetTop={insets.top}
       filterCount={filterCount}
       filterLabel={
@@ -344,18 +340,8 @@ export function DiscoverDeck() {
       onFilters={openFilters}
       scrolled={scrolled}
     />
+    </View>
   );
-  const signalHintBar =
-    signalHint.visible && signalLimit !== undefined
-      ? {
-          text:
-            signalLimit === null
-              ? t('discover.hint.signalPlain')
-              : t('discover.hint.signal', { limit: signalLimit }),
-          dismissLabel: t('discover.hint.dismiss'),
-          onDismiss: signalHint.dismiss,
-        }
-      : null;
 
   const showBanners = Boolean(notice) || pausedNotice;
   const banners = showBanners ? (
@@ -426,17 +412,8 @@ export function DiscoverDeck() {
         )}
         {undoToast ? (
           <View
-            style={{
-              position: 'absolute',
-              left: screenGutter,
-              right: screenGutter,
-              bottom: insets.bottom + space.lg,
-              paddingLeft: space.md,
-              borderRadius: radius.lg,
-              borderWidth: 1,
-              borderColor: colors.border,
-              backgroundColor: colors.surface,
-            }}
+            pointerEvents="box-none"
+            style={{ position: 'absolute', left: screenGutter, right: screenGutter, bottom: insets.bottom + ACTION_BOTTOM }}
           >
             <UndoPassToast {...undoToast} />
           </View>
@@ -451,8 +428,6 @@ export function DiscoverDeck() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
       {header}
-      {/* Outside the story on purpose: it is about you, not part of their profile. */}
-      <CompletenessNudge completeness={completeness} {...nudgeDismissals} compact />
       <Animated.View
         key={current.id}
         style={{ flex: 1 }}
@@ -469,18 +444,24 @@ export function DiscoverDeck() {
           onPass: () => {
             deck.pass(current);
             setUndoOffer({ seq: ++undoSeq.current, name: current.displayName });
-            if (todayTip.visible) todayTip.dismiss();
           },
           onLike: () => setLikeTarget({ kind: 'profile' }),
-          onSignal: () => {
-            if (signalHint.visible) signalHint.dismiss();
-            setSignalOpen(true);
-          },
+          onSignal: () => setSignalOpen(true),
           undo: undoToast,
-          hint: signalHintBar,
         }}
       />
       </Animated.View>
+
+      {tip && !overlayOpen ? (
+        <CoachMark
+          key={tip.kind}
+          anchor={tip.kind === 'likes' ? 'header' : 'signal'}
+          text={tip.text}
+          dismissLabel={t('discover.hint.dismiss')}
+          onDismiss={tip.dismiss}
+          offset={tip.kind === 'likes' ? Math.max(0, headerHeight - space.xs) : SIGNAL_TIP_OFFSET}
+        />
+      ) : null}
 
       {banners}
 

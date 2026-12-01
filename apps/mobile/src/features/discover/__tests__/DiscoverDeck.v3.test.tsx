@@ -100,6 +100,8 @@ describe('match moment in the deck', () => {
 describe('item like in the deck', () => {
   it('sends the liked photo with the comment from the sheet on a photo card', async () => {
     await renderDeck();
+    // Let the public profile land first: the cards are settled by then.
+    await screen.findByText('Answer a');
     fireEvent.press(await screen.findByRole('button', { name: 'Like photo 2 of 2' }));
     await screen.findByTestId('like-sheet');
     expect(screen.getByTestId('like-item-photo')).toBeTruthy();

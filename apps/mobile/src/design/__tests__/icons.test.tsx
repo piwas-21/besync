@@ -51,6 +51,12 @@ describe('Icon', () => {
   });
 });
 
+describe('action icons', () => {
+  it('a Sync Signal is a sparkle, like the one on the gold button', () => {
+    expect(ICONS.syncSignal).toBe(ICONS.values);
+  });
+});
+
 describe('attribute icons mean what they say', () => {
   const literal: ReadonlyArray<[IconName, unknown]> = [
     ['height', RulerIcon],

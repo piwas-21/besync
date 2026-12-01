@@ -292,7 +292,7 @@ describe('Preview tab', () => {
     expect(screen.getByTestId('profile-story')).toBeTruthy();
     expect(screen.queryByTestId('story-overflow')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Report or block' })).toBeNull();
-    expect(screen.queryByTestId('story-action-bar-wrap')).toBeNull();
+    expect(screen.queryByTestId('story-action-bar')).toBeNull();
   });
 
   it('shows a skeleton while loading', async () => {

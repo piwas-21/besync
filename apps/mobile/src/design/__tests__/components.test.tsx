@@ -255,6 +255,30 @@ describe('theme and reduce motion', () => {
     expect(timing).toHaveBeenCalled();
   });
 
+  it('PressableScale shrinks to 0.97 by default and to the given pressedScale (0.94 for the round actions)', async () => {
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(false);
+    const spring = withSpring as jest.Mock;
+    render(
+      <ThemeProvider scheme="light">
+        <PressableScale accessibilityRole="button" accessibilityLabel="Plain" onPress={jest.fn()}>
+          <Text>Plain</Text>
+        </PressableScale>
+        <PressableScale accessibilityRole="button" accessibilityLabel="Round" pressedScale={0.94} onPress={jest.fn()}>
+          <Text>Round</Text>
+        </PressableScale>
+      </ThemeProvider>,
+    );
+    await act(async () => {});
+    spring.mockClear();
+    fireEvent(screen.getByRole('button', { name: 'Plain' }), 'pressIn');
+    expect(spring.mock.calls[0]![0]).toBe(0.97);
+    spring.mockClear();
+    fireEvent(screen.getByRole('button', { name: 'Round' }), 'pressIn');
+    expect(spring.mock.calls[0]![0]).toBe(0.94);
+    fireEvent(screen.getByRole('button', { name: 'Round' }), 'pressOut');
+    expect(spring.mock.calls[1]![0]).toBe(1);
+  });
+
   it('commit haptic fires on press, none by default', () => {
     const onPress = jest.fn();
     render(

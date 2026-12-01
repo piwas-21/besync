@@ -1,19 +1,11 @@
 import React from 'react';
 import { View } from 'react-native';
-import { Button, Icon, PressableScale, Text, minTouchTarget, screenGutter, useTheme } from '../../design';
-
-/** A one-time explanation under the header; the caller decides when it is shown. */
-export interface HeaderTip {
-  text: string;
-  dismissLabel: string;
-  onDismiss: () => void;
-}
+import { Icon, PressableScale, Text, minTouchTarget, screenGutter, useTheme } from '../../design';
 
 interface Props {
   title: string;
   /** Small secondary line under the title ("9 likes left today"); left out when there is none. */
   subtitle?: string;
-  tip?: HeaderTip | null;
   /** Status bar / notch height: the header is a solid bar that starts below it. */
   insetTop: number;
   /** Filters that narrow the deck right now; 0 shows no badge. */
@@ -25,6 +17,7 @@ interface Props {
 }
 
 const BADGE_SIZE = 18;
+const FILTER_ICON_SIZE = 24;
 
 /** The one filter control: a sliders icon in a 44pt target, with the active count as a small badge. */
 function FilterIconButton({
@@ -43,9 +36,16 @@ function FilterIconButton({
       accessibilityLabel={accessibilityLabel}
       testID="discover-filter-button"
       onPress={onPress}
-      style={{ width: minTouchTarget, height: minTouchTarget, alignItems: 'center', justifyContent: 'center' }}
+      style={{
+        width: minTouchTarget,
+        height: minTouchTarget,
+        alignItems: 'center',
+        justifyContent: 'center',
+        // The 44pt target reaches past the gutter: the glyph's right edge lines up with the cards'.
+        marginRight: -(minTouchTarget - FILTER_ICON_SIZE) / 2,
+      }}
     >
-      <Icon name="filters" size={24} />
+      <Icon name="filters" size={FILTER_ICON_SIZE} />
       {count > 0 ? (
         <View
           testID="discover-filter-count"
@@ -73,20 +73,20 @@ function FilterIconButton({
 }
 
 /**
- * Solid app header above the Discover card: the title in the display font with a small line under
- * it on the left, one icon-only filter button on the right. Nothing of it floats over a photo.
+ * Solid app header above the Discover card, in the same style as the other tab titles: the title
+ * with a small line under it on the left, one icon-only filter button on the right, optically
+ * centred with the title block. Same 20pt gutter as the cards; nothing of it floats over a photo.
  */
 export function DiscoverHeader({
   title,
   subtitle,
-  tip,
   insetTop,
   filterCount,
   filterLabel,
   onFilters,
   scrolled = false,
 }: Props) {
-  const { colors, radius, space } = useTheme();
+  const { colors, space } = useTheme();
   return (
     <View
       testID="discover-header"
@@ -99,9 +99,11 @@ export function DiscoverHeader({
         borderBottomColor: scrolled ? colors.border : 'transparent',
       }}
     >
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <View style={{ flexShrink: 1, paddingVertical: space.xs }}>
-          <Text variant="title2" accessibilityRole="header" numberOfLines={1}>
+      <View
+        style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingTop: space.md }}
+      >
+        <View style={{ flexShrink: 1 }}>
+          <Text variant="title1" accessibilityRole="header" numberOfLines={1}>
             {title}
           </Text>
           {subtitle ? (
@@ -112,29 +114,6 @@ export function DiscoverHeader({
         </View>
         <FilterIconButton count={filterCount} accessibilityLabel={filterLabel} onPress={onFilters} />
       </View>
-      {tip ? (
-        <View
-          testID="today-tip"
-          style={{
-            alignSelf: 'flex-start',
-            marginTop: space.xs,
-            maxWidth: 320,
-            borderRadius: radius.lg,
-            borderWidth: 1,
-            borderColor: colors.border,
-            backgroundColor: colors.surface,
-            paddingLeft: space.md,
-            paddingVertical: space.xs,
-            flexDirection: 'row',
-            alignItems: 'center',
-          }}
-        >
-          <Text variant="callout" style={{ flexShrink: 1 }}>
-            {tip.text}
-          </Text>
-          <Button label={tip.dismissLabel} variant="quiet" size="sm" onPress={tip.onDismiss} />
-        </View>
-      ) : null}
     </View>
   );
 }
