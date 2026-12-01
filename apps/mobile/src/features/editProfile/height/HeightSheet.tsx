@@ -10,6 +10,7 @@ import { buildFieldPatch } from '../fields/detailFields';
 import { useDiscardGuard } from '../fields/useDiscardGuard';
 import { useFieldDraft } from '../fields/useFieldDraft';
 import { useSaveFeedback } from '../fields/useSaveFeedback';
+import { DealbreakerHelper } from '../fields/DealbreakerHelper';
 import { VisibilityToggle } from '../fields/VisibilityToggle';
 import { buildHeightScale } from './heightScale';
 import { HeightWheel } from './HeightWheel';
@@ -119,6 +120,7 @@ export function HeightSheet({ visible, profile, save, saveOptimistic, onClose }:
         profile={profile}
         saveOptimistic={saveOptimistic}
       />
+      <DealbreakerHelper field="heightCm" />
     </Sheet>
   );
 }

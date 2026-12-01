@@ -51,14 +51,36 @@ describe('SyncSignalController', () => {
       'user-1',
       'user-9',
       'A thoughtful note',
-      false
+      false,
+      undefined
     );
     expect(mockSyncSignalService.sendSignal).toHaveBeenNthCalledWith(
       2,
       'user-2',
       'user-9',
       'A thoughtful note',
-      true
+      true,
+      undefined
+    );
+  });
+
+  it('sendSignal passes the liked item on when both fields are sent (T-214)', async () => {
+    mockSyncSignalService.sendSignal.mockResolvedValue({ success: true, signalId: 's-1' });
+    const id = '550e8400-e29b-41d4-a716-446655440001';
+
+    await controller.sendSignal(freeReq, {
+      toUserId: 'user-9',
+      message: 'A thoughtful note',
+      targetType: 'prompt',
+      targetId: id,
+    });
+
+    expect(mockSyncSignalService.sendSignal).toHaveBeenCalledWith(
+      'user-1',
+      'user-9',
+      'A thoughtful note',
+      false,
+      { type: 'prompt', id }
     );
   });
 

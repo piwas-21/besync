@@ -13,7 +13,7 @@ export const discover: Translations<typeof en> = {
   'discover.deck.finding': 'We zoeken mensen voor je',
   'discover.deck.errorTitle': 'Mensen laden is niet gelukt',
   'discover.header.title': 'Ontdekken',
-  'discover.header.likesLeft': { one: '{count} like over vandaag', other: '{count} likes over vandaag' }, // NL: owner check
+  'discover.header.likesLeft': { one: 'Nog {count} like vandaag', other: 'Nog {count} likes vandaag' }, // NL: owner check
   'discover.header.noLikesLeft': 'Geen likes meer vandaag', // NL: owner check
   'discover.deck.todayTip': 'Je kunt {total} mensen per dag liken. Overslaan is gratis.', // NL: owner check
   'discover.deck.overflow': 'Melden of blokkeren', // NL: owner check
@@ -85,7 +85,7 @@ export const discover: Translations<typeof en> = {
   'discover.story.likePhotoFallback': 'Like deze foto',
   'discover.story.loadingMore': 'Meer over {name} wordt geladen',
   'discover.undo.label': 'Ongedaan maken',
-  'discover.undo.passed': 'Niet voor {name}', // NL: owner check
+  'discover.undo.passed': '{name} overgeslagen', // NL: owner check
   'discover.undo.a11y': "Laatste 'niet voor mij' ongedaan maken",
   'discover.undo.gone': 'Dat profiel is niet meer beschikbaar',
   'discover.undo.failed': 'Ongedaan maken lukte niet, probeer het opnieuw',
@@ -187,7 +187,7 @@ export const discover: Translations<typeof en> = {
   'discover.filters.basicsHint': 'Geldt altijd.', // NL: owner check
   'discover.filters.preferencesHint': 'Wie past, komt eerst. Maak een voorkeur een dealbreaker om alleen matches te zien.', // NL: owner check
   'discover.filters.runOut': 'Toon anderen als ik door mijn opties heen ben', // NL: owner check
-  'discover.filters.runOutHint': 'Rekt leeftijd op met maximaal 3 jaar en afstand met maximaal 25%. Nooit voorbij een dealbreaker.', // NL: owner check
+  'discover.filters.runOutHint': 'Vergroot de leeftijdsgrens met maximaal 3 jaar en de afstand met maximaal 25%. Nooit voorbij een dealbreaker.', // NL: owner check
   'discover.filters.openToAll': 'Open voor iedereen', // NL: owner check
   'discover.filters.addYoursFirst': 'Vul eerst die van jou in', // NL: owner check
   'discover.filters.addYoursHint': 'Opent je profiel zodat je dit eerst invult', // NL: owner check

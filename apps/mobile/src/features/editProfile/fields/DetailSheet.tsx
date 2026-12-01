@@ -2,7 +2,7 @@ import React, { useCallback, useMemo, useRef } from 'react';
 import type { Profile, UpdateProfileData } from '../../../api';
 import { t, type TranslationKey } from '../../../i18n';
 import { readApiMessages } from '../../profileDetails/edit/apiMessages';
-import { clampCodePoints } from '../../profileDetails/edit/detailsForm';
+import { clampCodePoints, dropUnknownKeys } from '../../profileDetails/edit/detailsForm';
 import { InterestPicker } from '../../profileDetails/edit/InterestPicker';
 import { LanguageList } from '../../profileDetails/edit/LanguagePicker';
 import { LookingForPicker } from '../../profileDetails/edit/LookingForPicker';
@@ -11,9 +11,10 @@ import { causeLabel, interestLabel, optionLabel, valueLabel } from '../../profil
 import type { EnumField } from '../../profileDetails/types';
 import { useProfileOptions } from '../../profileDetails/useProfileOptions';
 import { HeightSheet } from '../height/HeightSheet';
-import { buildFieldPatch, DETAIL_SPECS, PREFER_NOT_TO_SAY_FIELDS, type DetailField, type ListDetail } from './detailFields';
+import { buildFieldPatch, DETAIL_SPECS, FILTERABLE_DETAIL_FIELDS, PREFER_NOT_TO_SAY_FIELDS, type DetailField, type ListDetail } from './detailFields';
 import { ChoiceSheet } from './ChoiceSheet';
 import { CitySheet } from './CitySheet';
+import { DealbreakerHelper } from './DealbreakerHelper';
 import { MultiSelectSheet } from './MultiSelectSheet';
 import type { ChoiceOption } from './OptionList';
 import { TextFieldSheet } from './TextFieldSheet';
@@ -49,10 +50,16 @@ export function DetailSheet(props: Props) {
   return <TextDetailSheet {...props} />;
 }
 
-/** The "Show on profile" switch of a details row, at the bottom of its sheet. */
+/**
+ * The "Show on profile" switch of a details row, at the bottom of its sheet, and for a field a
+ * filter can name, the quiet line about dealbreakers.
+ */
 function visibilityFooter({ field, profile, saveOptimistic }: Props) {
   return (
-    <VisibilityToggle field={field} label={t(DETAIL_SPECS[field].label)} profile={profile} saveOptimistic={saveOptimistic} />
+    <>
+      <VisibilityToggle field={field} label={t(DETAIL_SPECS[field].label)} profile={profile} saveOptimistic={saveOptimistic} />
+      {FILTERABLE_DETAIL_FIELDS.includes(field) ? <DealbreakerHelper field={field} /> : null}
+    </>
   );
 }
 
@@ -190,9 +197,18 @@ function ListDetailSheet(props: Props) {
   const feedback = useSaveFeedback();
   const key = field as ListDetail;
   const max = options.limits[key];
+  // Values and causes are fixed server lists: a stored key the list no longer knows is dropped
+  // from the draft and from what is sent (the server answers 400 for it).
+  const known: readonly string[] | null =
+    key === 'values' ? options.values : key === 'causes' ? options.causes : null;
+  const initial = useMemo(
+    () => (known ? dropUnknownKeys(profile[key] ?? [], known) : (profile[key] ?? [])),
+    [known, profile, key],
+  );
 
   const onSave = useCallback(
-    async (selected: string[]) => {
+    async (draft: string[]) => {
+      const selected = known ? dropUnknownKeys(draft, known) : draft;
       const patch = buildFieldPatch(profile, field, selected, options.limits.heightCm);
       if (!patch || Object.keys(patch).length === 0) return;
       // The server clears a favorite whose interest was removed; the editor shows that at once.
@@ -200,7 +216,7 @@ function ListDetailSheet(props: Props) {
       const dropsFavorite = field === 'interests' && !!favorite && !selected.includes(favorite);
       await save(dropsFavorite ? { ...patch, favoriteInterest: null } : patch);
     },
-    [field, options.limits.heightCm, profile, save],
+    [field, known, options.limits.heightCm, profile, save],
   );
 
   return (
@@ -208,7 +224,7 @@ function ListDetailSheet(props: Props) {
       visible={visible}
       title={t(DETAIL_SPECS[field].label)}
       hint={t(LIST_HINTS[key], { max })}
-      initial={profile[key] ?? []}
+      initial={initial}
       max={max}
       onSave={onSave}
       readError={readApiMessages}

@@ -98,6 +98,22 @@ describe('match moment in the deck', () => {
 });
 
 describe('item like in the deck', () => {
+  it('sends the liked photo along when the comment goes as a Sync Signal (T-214)', async () => {
+    mockSend.mockResolvedValue({});
+    await renderDeck();
+    await screen.findByText('Answer a');
+    fireEvent.press(await screen.findByRole('button', { name: 'Like photo 2 of 2' }));
+    await screen.findByTestId('like-sheet');
+    await act(async () => {});
+    fireEvent(screen.getByRole('switch', { name: 'Send as a Sync Signal' }), 'valueChange', true);
+    fireEvent.changeText(screen.getByLabelText('Note to Person 1'), 'Where is this? I want to go');
+    await act(async () => {
+      fireEvent.press(screen.getByRole('button', { name: 'Send Sync Signal' }));
+    });
+    expect(mockSend).toHaveBeenCalledWith('1', 'Where is this? I want to go', { targetType: 'photo', targetId: '1-p2' });
+    expect(mockLike).not.toHaveBeenCalled();
+  });
+
   it('sends the liked photo with the comment from the sheet on a photo card', async () => {
     await renderDeck();
     // Let the public profile land first: the cards are settled by then.
@@ -128,7 +144,7 @@ describe('item like in the deck', () => {
     await act(async () => {
       fireEvent.press(screen.getByRole('button', { name: 'Send Sync Signal' }));
     });
-    expect(mockSend).toHaveBeenCalledWith('1', 'I loved your answer about travel');
+    expect(mockSend).toHaveBeenCalledWith('1', 'I loved your answer about travel', undefined);
     expect(mockLike).not.toHaveBeenCalled();
     expect(await screen.findByLabelText('Person 2 photo 1')).toBeTruthy();
     expect(await screen.findByText('Sync Signal sent. Your note is on its way to Person 1.')).toBeTruthy();

@@ -437,6 +437,6 @@ describe('ProfileScreen in Dutch', () => {
     expect(screen.getByRole('button', { name: 'Instellingen' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Laat je verifiëren' })).toBeTruthy();
     expect(screen.getByText('31 jaar oud · Man')).toBeTruthy();
-    expect(screen.getByLabelText(/^Likes over vandaag/)).toBeTruthy();
+    expect(screen.getByLabelText(/^Resterende likes vandaag/)).toBeTruthy();
   });
 });

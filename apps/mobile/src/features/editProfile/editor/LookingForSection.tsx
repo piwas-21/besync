@@ -3,6 +3,7 @@ import type { Profile, UpdateProfileData } from '../../../api';
 import type { DatingMode } from '../../../constants/intentionBadge';
 import { t } from '../../../i18n';
 import { ChoiceSheet } from '../fields/ChoiceSheet';
+import { DealbreakerHelper } from '../fields/DealbreakerHelper';
 import { formatIntention } from '../fields/formatFieldValue';
 import { intentionChoices } from '../fields/IntentionOptionList';
 import { useSaveFeedback } from '../fields/useSaveFeedback';
@@ -39,6 +40,7 @@ export function LookingForSection({ profile, save, saveOptimistic }: Props) {
       <SettingsGroup title={t('editProfile.section.lookingFor')}>
         <FieldRow
           testID="row-intention"
+          anchor="intention"
           icon="intention"
           label={t('editProfile.row.intention')}
           value={formatIntention(profile.datingMode)}
@@ -53,6 +55,7 @@ export function LookingForSection({ profile, save, saveOptimistic }: Props) {
         options={options}
         selected={profile.datingMode ?? null}
         onSelect={(value) => void choose(value)}
+        footer={<DealbreakerHelper field="intention" />}
         onClose={() => setOpen(false)}
       />
     </>

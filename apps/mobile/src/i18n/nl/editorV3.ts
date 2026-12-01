@@ -8,6 +8,7 @@ export const editorV3: Translations<typeof en> = {
   'editorV3.visibility.on': 'Anderen kunnen dit zien.',
   'editorV3.visibility.off': 'Alleen jij kunt dit zien.',
   'editorV3.visibility.a11y': '{field} tonen op je profiel',
+  'editorV3.dealbreaker.helper': 'Laat je dit leeg of verberg je het, dan zien mensen met een dealbreaker hierop jou niet.', // NL: owner check
   'editorV3.hidden': 'Verborgen',
   'editorV3.hidden.a11y': 'verborgen op je profiel',
 

@@ -35,7 +35,8 @@ const profile = {
   languages: ['nl'],
   lookingFor: ['kindness', 'humour', 'calm'],
 } as unknown as Profile;
-const profileWith = (): Profile => ({ ...profile, hiddenFields }) as Profile;
+let profileOverride: Partial<Profile> = {};
+const profileWith = (): Profile => ({ ...profile, ...profileOverride, hiddenFields }) as Profile;
 
 function setup(field: DetailField) {
   const save = jest.fn().mockResolvedValue(undefined);
@@ -52,6 +53,7 @@ function setup(field: DetailField) {
 beforeEach(() => {
   jest.clearAllMocks();
   hiddenFields = [];
+  profileOverride = {};
   setLocaleForTests('en');
 });
 afterEach(() => setLocaleForTests(null));
@@ -162,6 +164,33 @@ describe('visibility switch in a sheet', () => {
     await act(async () => call.action.onPress());
     expect(saveOptimistic).toHaveBeenCalledTimes(2);
     expect(mockToast.show).toHaveBeenLastCalledWith({ message: 'Saved.', tone: 'success' });
+  });
+});
+
+describe('dealbreaker helper (T-214)', () => {
+  const LINE = "Leaving this empty or hidden means people with a dealbreaker on it won't see you.";
+
+  it.each(['heightCm', 'starSign', 'smoking', 'languages', 'lookingFor', 'kidsWants'] as const)(
+    'shows one quiet line under %s, which a filter can name',
+    (field) => {
+      setup(field);
+      expect(screen.getAllByText(LINE)).toHaveLength(1);
+      expect(screen.getByTestId(`dealbreaker-helper-${field}`)).toBeTruthy();
+    },
+  );
+
+  it.each(['jobTitle', 'interests', 'values', 'causes', 'favoriteInterest', 'homeCity'] as const)(
+    'shows nothing under %s, which no filter can name',
+    (field) => {
+      setup(field);
+      expect(screen.queryByText(LINE)).toBeNull();
+    },
+  );
+
+  it('reads in Dutch', () => {
+    setLocaleForTests('nl');
+    setup('smoking');
+    expect(screen.getByText('Laat je dit leeg of verberg je het, dan zien mensen met een dealbreaker hierop jou niet.')).toBeTruthy();
   });
 });
 
@@ -339,6 +368,30 @@ describe('multi-select sheets', () => {
     save.mockResolvedValueOnce(undefined);
     await press('Try again');
     expect(onClose).toHaveBeenCalled();
+  });
+});
+
+describe('values and causes drop stored keys the server no longer knows (T-214)', () => {
+  const stored = { values: ['kindness', 'retired_value'], causes: ['retired_cause'] } as Partial<Profile>;
+
+  it('does not show or count an unknown stored value, and sends only known keys', async () => {
+    profileOverride = stored;
+    const { save } = setup('values');
+    expect(screen.getByText('1 of 3')).toBeTruthy();
+    expect(screen.queryByText('Retired value')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Save' }).props.accessibilityState).toMatchObject({ disabled: true });
+    fireEvent.press(screen.getByRole('button', { name: 'Honesty' }));
+    await press('Save');
+    expect(save).toHaveBeenCalledWith({ values: ['kindness', 'honesty'] });
+  });
+
+  it('a list holding only unknown keys opens empty and saves a clean list', async () => {
+    profileOverride = stored;
+    const { save } = setup('causes');
+    expect(screen.getByText('0 of 3')).toBeTruthy();
+    fireEvent.press(screen.getByRole('button', { name: 'Education' }));
+    await press('Save');
+    expect(save).toHaveBeenCalledWith({ causes: ['education'] });
   });
 });
 

@@ -95,8 +95,8 @@ describe('likes-left line, plural-correct', () => {
   });
 
   it.each([
-    [1, '1 like over vandaag'],
-    [9, '9 likes over vandaag'],
+    [1, 'Nog 1 like vandaag'],
+    [9, 'Nog 9 likes vandaag'],
   ])('NL %i', (count, text) => {
     setLocaleForTests('nl');
     expect(tp('discover.header.likesLeft', count)).toBe(text);

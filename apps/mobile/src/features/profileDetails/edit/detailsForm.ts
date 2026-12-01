@@ -71,6 +71,11 @@ export function toggleWithLimit(list: readonly string[], key: string, max: numbe
   return list.length >= max ? list : [...list, key];
 }
 
+/** The keys the server's list still knows, in their stored order (it answers 400 for any other). */
+export function dropUnknownKeys(list: readonly string[], known: readonly string[]): string[] {
+  return list.filter((key) => known.includes(key));
+}
+
 /** Form state from the owner's profile (GET /profiles/me). A missing column is empty. */
 export function formFromProfile(profile: Partial<Profile>): DetailsForm {
   return {
