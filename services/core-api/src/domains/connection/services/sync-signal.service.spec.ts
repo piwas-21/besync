@@ -1193,9 +1193,9 @@ describe('SyncSignalService.acceptSignal (T-225)', () => {
   });
 
   it('AC4: the new-match gate (Your Turn cap) runs for a new match and its 409 writes nothing', async () => {
-    const gate = jest.fn().mockRejectedValue(
-      Object.assign(new ConflictException('cap'), { code: 'YOUR_TURN_LIMIT' })
-    );
+    const gate = jest
+      .fn()
+      .mockRejectedValue(Object.assign(new ConflictException('cap'), { code: 'YOUR_TURN_LIMIT' }));
     await expectStatus(service.acceptSignal(RECEIVER, SIGNAL_ID, { beforeNewMatch: gate }), 409);
     expect(gate).toHaveBeenCalledTimes(1);
     expectNothingWritten();
@@ -1213,7 +1213,10 @@ describe('SyncSignalService.acceptSignal (T-225)', () => {
   });
 
   it('AC4: a paused receiver gets PROFILE_PAUSED before the new-match gate', async () => {
-    mockPrismaService.user.findUnique.mockResolvedValue({ ...receiverRow, profilePausedAt: new Date() });
+    mockPrismaService.user.findUnique.mockResolvedValue({
+      ...receiverRow,
+      profilePausedAt: new Date(),
+    });
     const gate = jest.fn();
     await expectStatus(service.acceptSignal(RECEIVER, SIGNAL_ID, { beforeNewMatch: gate }), 409);
     expect(gate).not.toHaveBeenCalled();
