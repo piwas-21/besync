@@ -37,7 +37,7 @@ export const safety = {
   'safety.blockConfirm.notTold': "{name} won't be told.",
   'safety.blockConfirm.unblock': 'You can unblock anytime in Settings, under Blocked users.',
   'safety.blockConfirm.confirm': 'Block {name}',
-  'safety.blockConfirm.reportInstead': 'Report instead',
+  'safety.blockConfirm.reportInstead': 'Report {name} instead',
   'safety.blockConfirm.cancel': 'Cancel',
   'safety.profileRow': 'Report or block {name}',
   'safety.profileRow.hint': 'Opens the safety options',

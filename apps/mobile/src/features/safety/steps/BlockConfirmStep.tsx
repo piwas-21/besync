@@ -1,8 +1,9 @@
 // design: tokens-only
 import React from 'react';
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { Icon, Text, useTheme, type IconName } from '../../../design';
 import { t, type TranslationKey } from '../../../i18n';
+import { SafetyLink } from './SafetyLink';
 
 const CONSEQUENCES: readonly { icon: IconName; text: TranslationKey }[] = [
   { icon: 'hidden', text: 'safety.blockConfirm.hidden' },
@@ -11,9 +12,9 @@ const CONSEQUENCES: readonly { icon: IconName; text: TranslationKey }[] = [
   { icon: 'unlock', text: 'safety.blockConfirm.unblock' },
 ];
 
-/** What blocking does, one line each. The buttons are in the sheet footer. */
-export function BlockConfirmStep({ name }: { name: string }) {
-  const { space } = useTheme();
+/** What blocking does, one line each, and a way to report instead. Block and Cancel are in the sheet footer. */
+export function BlockConfirmStep({ name, onReportInstead, busy }: { name: string; onReportInstead: () => void; busy: boolean }) {
+  const { space, colors } = useTheme();
   return (
     <View testID="safety-block-confirm" style={{ gap: space.sm }}>
       {CONSEQUENCES.map((line) => (
@@ -24,6 +25,21 @@ export function BlockConfirmStep({ name }: { name: string }) {
           </Text>
         </View>
       ))}
+      <View
+        style={{
+          marginTop: space.xs,
+          borderTopWidth: StyleSheet.hairlineWidth,
+          borderTopColor: colors.border,
+          paddingTop: space.xs,
+        }}
+      >
+        <SafetyLink
+          icon="flag"
+          label={t('safety.blockConfirm.reportInstead', { name })}
+          onPress={onReportInstead}
+          disabled={busy}
+        />
+      </View>
     </View>
   );
 }

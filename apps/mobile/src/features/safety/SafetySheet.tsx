@@ -66,15 +66,16 @@ export function SafetySheet({
 }: SafetySheetProps) {
   const { space } = useTheme();
   const toast = useToast();
-  const name = userName || t('report.thisUser');
   const inChat = !!conversationId;
   // The person is fixed when the sheet opens: a prop that changes behind an open sheet (a new
-  // Discover card) never redirects a report or block to someone else.
+  // Discover card) never redirects a report or block to someone else, and the closing sheet never
+  // shows the next person's name while it slides away.
   const wasVisible = useRef(false);
-  const target = useRef(userId);
-  if (visible && !wasVisible.current) target.current = userId;
+  const target = useRef({ id: userId, name: userName });
+  if (visible && !wasVisible.current) target.current = { id: userId, name: userName };
   wasVisible.current = visible;
-  const targetId = target.current;
+  const targetId = target.current.id;
+  const name = target.current.name || t('report.thisUser');
   const flow = useSafetyFlow(visible, initialStep);
   const report = useReportSubmit(targetId, conversationId);
   const { blockUser, blocking } = useBlockUser();
@@ -200,7 +201,9 @@ export function SafetySheet({
         />
       ) : null}
       {step === 'done' ? <ReportDoneStep name={name} inChat={inChat} /> : null}
-      {step === 'blockConfirm' ? <BlockConfirmStep name={name} /> : null}
+      {step === 'blockConfirm' ? (
+        <BlockConfirmStep name={name} busy={blocking} onReportInstead={() => flow.go('reason')} />
+      ) : null}
     </Sheet>
   );
 
@@ -228,22 +231,12 @@ export function SafetySheet({
             loading={blocking}
             testID="safety-block"
           />
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space.xs }}>
-            <Button
-              variant="quiet"
-              size="sm"
-              label={t('safety.blockConfirm.reportInstead')}
-              onPress={() => flow.go('reason')}
-              disabled={blocking}
-            />
-            <Button
-              variant="quiet"
-              size="sm"
-              label={t('safety.blockConfirm.cancel')}
-              onPress={goBack}
-              disabled={blocking}
-            />
-          </View>
+          <Button
+            variant="secondary"
+            label={t('safety.blockConfirm.cancel')}
+            onPress={goBack}
+            disabled={blocking}
+          />
         </View>
       );
     }

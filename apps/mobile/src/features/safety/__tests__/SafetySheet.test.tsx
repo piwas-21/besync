@@ -291,7 +291,7 @@ describe('SafetySheet block', () => {
   it('Report instead goes to the reason step without blocking', () => {
     renderSheet();
     press('Block Sam');
-    press('Report instead');
+    press('Report Sam instead');
     expect(screen.getAllByRole('radio')).toHaveLength(7);
     expect(mockBlockUser).not.toHaveBeenCalled();
     press('Back');
@@ -367,7 +367,9 @@ describe('SafetySheet target stays fixed (review T-227)', () => {
     subscribeUserBlocked((id) => seen.push(id));
     const { update } = renderSheet();
     toReportDetails();
-    update({ userId: 'other' });
+    update({ userId: 'other', userName: 'Kim' });
+    expect(screen.getByText('Report Sam')).toBeTruthy();
+    expect(screen.queryByText(/Kim/)).toBeNull();
     await pressAsync('Send report');
     expect(mockReportUser).toHaveBeenCalledWith(expect.objectContaining({ reportedUserId: 'u9' }));
     await pressAsync('Done');

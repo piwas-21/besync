@@ -40,7 +40,7 @@ export const safety: Translations<typeof en> = {
   'safety.blockConfirm.notTold': '{name} krijgt hier niets van te horen.',
   'safety.blockConfirm.unblock': 'Je kunt de blokkade altijd opheffen in Instellingen, onder Geblokkeerde gebruikers.',
   'safety.blockConfirm.confirm': '{name} blokkeren',
-  'safety.blockConfirm.reportInstead': 'Liever melden',
+  'safety.blockConfirm.reportInstead': 'Liever {name} melden',
   'safety.blockConfirm.cancel': 'Annuleren',
   'safety.profileRow': '{name} melden of blokkeren',
   'safety.profileRow.hint': 'Opent de veiligheidsopties',

@@ -1,8 +1,9 @@
 // design: tokens-only
 import React from 'react';
-import { View } from 'react-native';
-import { Button, Text, useTheme } from '../../../design';
+import { StyleSheet, View } from 'react-native';
+import { Text, useTheme } from '../../../design';
 import { t } from '../../../i18n';
+import { SafetyLink } from './SafetyLink';
 import { SafetyRow } from './SafetyRow';
 
 interface Props {
@@ -16,7 +17,7 @@ interface Props {
 
 /** The first step: what happens with each choice, and that the other person is never told. */
 export function SafetyMenuStep({ name, onHide, onReport, onBlock, onOpenSafetyTips }: Props) {
-  const { space } = useTheme();
+  const { space, colors } = useTheme();
   const hint = t('safety.row.hint');
   return (
     <View testID="safety-menu">
@@ -51,8 +52,15 @@ export function SafetyMenuStep({ name, onHide, onReport, onBlock, onOpenSafetyTi
         onPress={onBlock}
       />
       {onOpenSafetyTips ? (
-        <View style={{ alignItems: 'center', marginTop: space.xs }}>
-          <Button label={t('safety.menu.tips')} variant="quiet" size="sm" onPress={onOpenSafetyTips} />
+        <View
+          style={{
+            marginTop: space.xs,
+            borderTopWidth: StyleSheet.hairlineWidth,
+            borderTopColor: colors.border,
+            paddingTop: space.xs,
+          }}
+        >
+          <SafetyLink icon="safety" label={t('safety.menu.tips')} onPress={onOpenSafetyTips} />
         </View>
       ) : null}
     </View>
