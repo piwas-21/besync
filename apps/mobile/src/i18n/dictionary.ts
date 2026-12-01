@@ -35,6 +35,7 @@ import { detailsEdit as en_detailsEdit } from './en/detailsEdit';
 import { detailsView as en_detailsView } from './en/detailsView';
 import { completeness as en_completeness } from './en/completeness';
 import { editorV3 as en_editorV3 } from './en/editorV3';
+import { pushAsk as en_pushAsk } from './en/pushAsk';
 import { common as nl_common } from './nl/common';
 import { tabs as nl_tabs } from './nl/tabs';
 import { safety as nl_safety } from './nl/safety';
@@ -67,6 +68,7 @@ import { detailsEdit as nl_detailsEdit } from './nl/detailsEdit';
 import { detailsView as nl_detailsView } from './nl/detailsView';
 import { completeness as nl_completeness } from './nl/completeness';
 import { editorV3 as nl_editorV3 } from './nl/editorV3';
+import { pushAsk as nl_pushAsk } from './nl/pushAsk';
 
 export const en = {
   ...en_common,
@@ -101,6 +103,7 @@ export const en = {
   ...en_detailsView,
   ...en_completeness,
   ...en_editorV3,
+  ...en_pushAsk,
 } as const;
 
 export type Dictionary = typeof en;
@@ -138,4 +141,5 @@ export const nl: Translations<Dictionary> = {
   ...nl_detailsView,
   ...nl_completeness,
   ...nl_editorV3,
+  ...nl_pushAsk,
 };

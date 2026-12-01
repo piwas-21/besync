@@ -36,4 +36,20 @@ export const auth = {
 
   'auth.social.continueGoogle': 'Continue with Google',
   'auth.social.confirmGoogle': 'Confirm with Google',
+
+  'auth.error.invalidCredentials': "That email and password don't match. Check them and try again.",
+  'auth.error.emailTaken': 'There is already an account with that email. Try signing in instead.',
+  'auth.error.tooManyAttempts': 'Too many tries. Wait a few minutes and try again.',
+  'auth.error.badInput': 'Something in your details was not accepted. Check them and try again.',
+  'auth.error.network': "We can't reach BeSync. Check your connection and try again.",
+  'auth.error.server': 'Something went wrong on our side. Try again in a moment.',
+  'auth.error.inactive': "This account can't be used right now. Contact support if you think this is a mistake.",
+
+  'auth.password.rulesTitle': 'Your password needs',
+  'auth.password.rule.length': 'At least 8 characters',
+  'auth.password.rule.upper': 'An uppercase letter',
+  'auth.password.rule.lower': 'A lowercase letter',
+  'auth.password.rule.number': 'A number',
+  'auth.password.rule.met': 'done',
+  'auth.password.rule.open': 'not yet',
 } as const;

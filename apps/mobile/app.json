@@ -46,6 +46,12 @@
       ],
       "@sentry/react-native",
       "expo-localization",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "BeSync uses your location to show you people nearby. It is never shown to anyone as a map point."
+        }
+      ],
       "expo-web-browser",
       "expo-apple-authentication",
       "expo-font",

@@ -26,8 +26,9 @@ jest.mock('@react-navigation/native', () => {
   };
 });
 jest.mock('../../../contexts/AuthContext', () => ({ useAuth: () => ({ user: { id: 'me' } }) }));
+const mockAskInContext = jest.fn(async () => undefined);
 jest.mock('../../../hooks/useNotifications', () => ({
-  useNotifications: () => ({ askInContext: jest.fn(async () => undefined) }),
+  useNotifications: () => ({ askInContext: mockAskInContext }),
 }));
 jest.mock('../../../api/chat', () => {
   const actual = jest.requireActual('../../../api/chat');
@@ -67,6 +68,11 @@ const renderList = async () => {
 };
 
 describe('ChatScreen', () => {
+  it('does not ask for push permission when the tab opens (that moved to after the first like or match, T-220)', async () => {
+    await renderList();
+    expect(mockAskInContext).not.toHaveBeenCalled();
+  });
+
   it('groups new matches, your turn (n of cap), their turn and closed chats', async () => {
     await renderList();
     expect(screen.getByText('New matches · 1')).toBeTruthy();

@@ -13,6 +13,7 @@ import { ChatScreen } from '../screens/main/ChatScreen';
 import { DiscoverScreen } from '../screens/main/DiscoverScreen';
 import { LikesScreen } from '../screens/main/LikesScreen';
 import { AnalyticsConsentPrompt } from '../components/AnalyticsConsentPrompt';
+import { NotificationAskHost } from '../features/notifications/NotificationAskHost';
 import { Icon, type IconName } from '../design';
 import { useYourTurn } from '../hooks/useYourTurn';
 import { useLikesCount } from '../features/likes/useLikesCount';
@@ -43,6 +44,7 @@ export const MainTabs: React.FC = () => {
   return (
     <>
       <AnalyticsConsentPrompt />
+      <NotificationAskHost />
       <Tab.Navigator initialRouteName="Discover" tabBar={renderTabBar} screenOptions={{ headerShown: false }}>
         <Tab.Screen
           name="Discover"

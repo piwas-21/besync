@@ -5,6 +5,7 @@ export const discover: Translations<typeof en> = {
   'discover.gate.title': 'Voeg een foto toe om mensen te ontdekken',
   'discover.gate.body': 'Profielen hebben minstens één foto nodig voordat je mensen ziet en gezien wordt.',
   'discover.gate.createProfile': 'Profiel maken',
+  'discover.gate.continueSetup': 'Setup afronden',
   'discover.gate.addPhoto': 'Foto toevoegen',
   'discover.loadFailed.title': 'Ontdekken kon niet worden geladen',
   'discover.loadFailed.body': 'Controleer je verbinding en probeer het opnieuw.',

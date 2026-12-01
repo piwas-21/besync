@@ -73,7 +73,7 @@ interface SuggestionsProps {
   onPick: (city: string) => void;
 }
 
-function CitySuggestions({ query, onPick }: SuggestionsProps) {
+export function CitySuggestions({ query, onPick }: SuggestionsProps) {
   const { colors, space, radius } = useTheme();
   const cities = useMemo(() => suggestCities(query), [query]);
   // Nothing to suggest once the field holds exactly one of the suggestions.

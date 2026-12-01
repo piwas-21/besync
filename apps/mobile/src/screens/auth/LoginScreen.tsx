@@ -17,6 +17,7 @@ import { t } from '../../i18n';
 import { AuthScaffold } from '../../features/auth/AuthScaffold';
 import { AuthLink, AuthSwitchPrompt } from '../../features/auth/AuthLink';
 import { FormError } from '../../features/auth/FormError';
+import { mapAuthError } from '../../features/auth/authErrors';
 import { TextField } from '../../features/auth/TextField';
 
 type Props = NativeStackScreenProps<AuthStackParamList, 'Login'>;
@@ -45,13 +46,23 @@ export const LoginScreen: React.FC<Props> = ({ navigation }) => {
     try {
       await login(data);
     } catch (err: unknown) {
-      const errorMessage = err instanceof Error ? err.message : t('auth.login.failed');
-      setError(errorMessage);
+      setError(mapAuthError(err, 'login'));
     }
   };
 
   return (
-    <AuthScaffold onBack={() => navigation.goBack()}>
+    <AuthScaffold
+      onBack={() => navigation.goBack()}
+      footer={
+        <Button
+          testID="login-submit"
+          label={t('auth.login.submit')}
+          loading={isLoading}
+          disabled={socialBusy}
+          onPress={handleSubmit(onSubmit)}
+        />
+      }
+    >
       <View style={{ gap: space.xs, marginBottom: space.xl }}>
         <Text variant="title1" accessibilityRole="header">
           {t('auth.login.title')}
@@ -101,13 +112,6 @@ export const LoginScreen: React.FC<Props> = ({ navigation }) => {
 
         <AuthLink label={t('auth.login.forgot')} align="end" onPress={() => navigation.navigate('ForgotPassword')} />
 
-        <Button
-          testID="login-submit"
-          label={t('auth.login.submit')}
-          loading={isLoading}
-          disabled={socialBusy}
-          onPress={handleSubmit(onSubmit)}
-        />
       </View>
 
       {/* Social login (Apple on iOS, Google when configured); renders nothing otherwise */}

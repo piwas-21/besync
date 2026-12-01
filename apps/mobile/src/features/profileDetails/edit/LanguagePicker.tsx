@@ -2,7 +2,7 @@
 import React, { useMemo, useState } from 'react';
 import { TextInput, View } from 'react-native';
 import { minTouchTarget } from '../../../design/tokens/layout';
-import { Button, Chip, Sheet, Text, resolveFontFamily, useTheme } from '../../../design';
+import { Chip, Text, resolveFontFamily, useTheme } from '../../../design';
 import { t } from '../../../i18n';
 import { languageLabel } from '../labels';
 import { PickerCount } from './PickerCount';
@@ -12,44 +12,6 @@ interface Props {
   selected: readonly string[];
   max: number;
   onToggle: (code: string) => void;
-}
-
-/** Selected languages as removable chips, and a searchable sheet with every language to add from. */
-export function LanguagePicker({ codes, selected, max, onToggle }: Props) {
-  const { space } = useTheme();
-  const [open, setOpen] = useState(false);
-  return (
-    <View>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space.xs, rowGap: space.sm }}>
-        {selected.map((code) => (
-          <Chip
-            key={code}
-            selected
-            label={languageLabel(code)}
-            accessibilityHint={t('detailsEdit.languages.remove', { name: languageLabel(code) })}
-            onPress={() => onToggle(code)}
-          />
-        ))}
-      </View>
-      <PickerCount count={selected.length} max={max} />
-      <Button
-        label={t('detailsEdit.languages.add')}
-        variant="secondary"
-        size="sm"
-        style={{ marginTop: space.sm, alignSelf: 'flex-start' }}
-        onPress={() => setOpen(true)}
-      />
-      <Sheet
-        visible={open}
-        onClose={() => setOpen(false)}
-        title={t('detailsEdit.languages.sheetTitle')}
-        closeLabel={t('detailsEdit.close')}
-      >
-        <LanguageList codes={codes} selected={selected} max={max} onToggle={onToggle} />
-        <Button label={t('detailsEdit.done')} style={{ marginTop: space.lg }} onPress={() => setOpen(false)} />
-      </Sheet>
-    </View>
-  );
 }
 
 /** The searchable list of every language (also used inside the editor sheet, where a nested sheet would stack modals). */

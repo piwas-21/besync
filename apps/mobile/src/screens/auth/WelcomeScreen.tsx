@@ -4,7 +4,7 @@
  *
  * Calm by design: no urgency, no "X people are swiping", no social-proof tricks. A gentle fade-in
  * that does not move under Reduce Motion. Sign-in paths: email sign-up (register), Apple / Google (social
- * sign-in, unchanged), email.
+ * sign-in, unchanged), email. The legal line links to the Terms and the Privacy Policy.
  */
 
 import React, { useEffect, useRef } from 'react';
@@ -15,6 +15,7 @@ import { AuthStackParamList } from '../../navigation/types';
 import { SocialSignInSection } from '../../components/SocialSignInSection';
 import { Button, Text, useTheme } from '../../design';
 import { t } from '../../i18n';
+import { LegalLine } from '../../features/auth/LegalLine';
 
 type Props = NativeStackScreenProps<AuthStackParamList, 'Welcome'>;
 
@@ -71,7 +72,7 @@ export const WelcomeScreen: React.FC<Props> = ({ navigation }) => {
         <View style={{ gap: space.sm }}>
           <Button
             label={t('onboarding.welcome.createAccount')}
-            icon="mail"
+            icon="userPlus"
             onPress={() => navigation.navigate('Register')}
           />
 
@@ -94,9 +95,9 @@ export const WelcomeScreen: React.FC<Props> = ({ navigation }) => {
           />
         </View>
 
-        <Text variant="caption" color="textSecondary" style={[styles.centered, { paddingTop: space.md }]}>
-          {t('onboarding.welcome.legal')}
-        </Text>
+        <View style={{ paddingTop: space.md }}>
+          <LegalLine onTerms={() => navigation.navigate('Terms')} onPrivacy={() => navigation.navigate('Privacy')} />
+        </View>
       </Animated.View>
     </View>
   );

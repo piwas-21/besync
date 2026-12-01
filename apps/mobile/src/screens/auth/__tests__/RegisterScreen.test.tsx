@@ -1,4 +1,5 @@
 import React from 'react';
+import type { ReactTestInstance } from 'react-test-renderer';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
 const mockRegister = jest.fn();
@@ -38,6 +39,12 @@ beforeEach(() => {
 });
 afterEach(() => setLocaleForTests(null));
 
+/** True when a node sits inside a ScrollView (a pinned footer does not). */
+const isInsideScroll = (node: ReactTestInstance | null): boolean => {
+  for (let n = node; n; n = n.parent) if ((n.type as unknown) === 'RCTScrollView') return true;
+  return false;
+};
+
 describe('RegisterScreen', () => {
   it('has a header, labelled inputs and a submit button', () => {
     renderScreen();
@@ -74,13 +81,41 @@ describe('RegisterScreen', () => {
     expect(mockRegister).toHaveBeenCalledWith({ email: 'a@b.co', password: 'Password1' });
   });
 
-  it('shows the server error message as it is, in an alert banner', async () => {
-    mockRegister.mockRejectedValue(new Error('An account with this email already exists'));
+  it('says in plain words that the email is taken (409), in an alert banner, never the server text', async () => {
+    mockRegister.mockRejectedValue(
+      Object.assign(new Error('Request failed with status code 409'), { response: { status: 409, data: { message: 'Conflict' } } }),
+    );
     renderScreen();
     fill('a@b.co', 'Password1', 'Password1');
     fireEvent.press(screen.getByText('Create account'));
-    expect(await screen.findByText('An account with this email already exists')).toBeTruthy();
+    expect(
+      await screen.findByText('There is already an account with that email. Try signing in instead.'),
+    ).toBeTruthy();
+    expect(screen.queryByText(/status code|Conflict/)).toBeNull();
     expect(screen.getByRole('alert')).toBeTruthy();
+  });
+
+  it('shows the password rules as a live checklist that ticks as the person types', () => {
+    renderScreen();
+    const state = (rule: string) => screen.getByTestId(`password-rule-${rule}`).props.accessibilityLabel as string;
+    expect(screen.getByText('Your password needs')).toBeTruthy();
+    expect(state('length')).toBe('At least 8 characters, not yet');
+    expect(state('upper')).toBe('An uppercase letter, not yet');
+
+    fireEvent.changeText(screen.getByLabelText('Password'), 'abcdefgh');
+    expect(state('length')).toBe('At least 8 characters, done');
+    expect(state('lower')).toBe('A lowercase letter, done');
+    expect(state('upper')).toBe('An uppercase letter, not yet');
+    expect(state('number')).toBe('A number, not yet');
+
+    fireEvent.changeText(screen.getByLabelText('Password'), 'Abcdefg1');
+    for (const rule of ['length', 'upper', 'lower', 'number']) expect(state(rule)).toMatch(/, done$/);
+  });
+
+  it('keeps the create-account button pinned under the form, in the thumb zone', () => {
+    renderScreen();
+    expect(isInsideScroll(screen.getByTestId('register-submit'))).toBe(false);
+    expect(isInsideScroll(screen.getByLabelText('Confirm password'))).toBe(true);
   });
 
   it('falls back to its own copy when the rejection is not an Error', async () => {

@@ -2,6 +2,7 @@ export const discover = {
   'discover.gate.title': 'Add a photo to start discovering',
   'discover.gate.body': 'Profiles need at least one photo before you can see and be seen.',
   'discover.gate.createProfile': 'Create profile',
+  'discover.gate.continueSetup': 'Continue setup',
   'discover.gate.addPhoto': 'Add a photo',
   'discover.loadFailed.title': "Couldn't load Discover",
   'discover.loadFailed.body': 'Check your connection and try again.',

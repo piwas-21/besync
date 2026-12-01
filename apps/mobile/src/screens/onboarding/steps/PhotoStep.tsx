@@ -1,81 +1,41 @@
 // design: tokens-only
 /**
- * Photo Step: "Add a photo". At least one uploaded photo is required to continue.
- * Photos upload immediately via the presigned R2 flow (max 6).
+ * Photo step: "Which photos show the real you?" At least three photos are needed to continue. It is
+ * the profile editor's photo grid (drag to reorder, "Main" on the first slot, tap for replace / make
+ * main / remove). The profile is created from the first answers just before the first upload.
  */
 
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import { StepProps } from './types';
 import { StepActions, StepLayout } from './StepLayout';
 import { Text, useTheme, useToast } from '../../../design';
-import { t } from '../../../i18n';
-import { profileApi } from '../../../api/profile';
-import { usePhotoManager } from '../../../hooks/usePhotoManager';
-import { PhotoManager } from '../../../components/PhotoManager';
-import { type OnboardingData } from '../OnboardingFlow';
-import { type DatingMode } from '../../../constants/intentionBadge';
-import { enqueueDetailsPatch } from '../../../features/profileDetails/edit/detailsQueue';
-import { useAuth } from '../../../contexts/AuthContext';
-import { buildOnboardingPatch } from '../../../features/profileDetails/edit/onboardingDetails';
+import { t, tp } from '../../../i18n';
+import { PhotosSection } from '../../../features/photos/grid/PhotosSection';
+import { MIN_PHOTOS, isStepComplete } from '../../../features/onboarding/model';
+import { ensureProfile } from '../../../features/onboarding/syncProfile';
 
-/**
- * Photos are attached to a profile. Create the profile from the current onboarding data,
- * or update the existing one so server state always matches the latest answers
- * (the user may have gone back and edited earlier steps).
- */
-const syncProfile = async (data: OnboardingData): Promise<void> => {
-  const fields = {
-    displayName: data.displayName,
-    dateOfBirth: data.dateOfBirth,
-    ...(data.gender && { gender: data.gender }),
-    ...(data.bio && { bio: data.bio }),
-    ...(data.datingMode && { datingMode: data.datingMode as DatingMode }),
-  };
-  try {
-    await profileApi.getMyProfile();
-  } catch (error: unknown) {
-    const status = (error as { response?: { status?: number } })?.response?.status;
-    if (status !== 404) throw error;
-    await profileApi.createProfile(fields);
-    return;
-  }
-  await profileApi.updateProfile(fields);
-};
-
-/**
- * The create endpoint takes no details, so they follow as a PATCH on Continue (not on every photo
- * upload). Queued and not awaited: a slow or failed request never holds or blocks onboarding.
- * Returns whether a PATCH was queued.
- */
-const sendDetails = (userId: string | undefined, data: OnboardingData): boolean => {
-  const patch = buildOnboardingPatch(data, data.detailsSent);
-  if (!patch || !userId) return false;
-  enqueueDetailsPatch(userId, patch);
-  return true;
-};
-
-export const PhotoStep: React.FC<StepProps> = ({ data, onNext, onBack }) => {
+export const PhotoStep: React.FC<StepProps> = ({ draft, patch, onNext }) => {
   const { space } = useTheme();
   const toast = useToast();
-  const { user } = useAuth();
-  const [isSyncing, setIsSyncing] = useState(false);
-  const prepare = useCallback(() => syncProfile(data), [data]);
-  const manager = usePhotoManager({ prepare });
-  const { photos, isBusy } = manager;
-  const hasPhoto = photos.length > 0;
+  const [syncing, setSyncing] = useState(false);
+  const commitRef = useRef<(() => Promise<void>) | null>(null);
+  const prepare = useCallback(() => ensureProfile(draft), [draft]);
+  const onCountChange = useCallback((photoCount: number) => patch({ photoCount }), [patch]);
+  const missing = Math.max(0, MIN_PHOTOS - draft.photoCount);
 
   const handleContinue = async () => {
-    if (!hasPhoto) return;
-    setIsSyncing(true);
+    if (!isStepComplete('photos', draft)) return;
+    setSyncing(true);
     try {
-      // Push the final onboarding answers (covers edits made after going back).
-      await syncProfile(data);
-      const sent = sendDetails(user?.id === undefined ? undefined : String(user.id), data);
-      onNext({ photoUri: photos[0].url, detailsSent: data.detailsSent || sent });
+      // A removal still in its Undo window is sent now, so the server holds what the grid shows.
+      await commitRef.current?.();
+      // Covers answers edited after going back: the server profile matches the latest ones.
+      await ensureProfile(draft);
+      onNext();
     } catch {
       toast.show({ message: t('onboarding.photo.saveFailed'), tone: 'error' });
     } finally {
-      setIsSyncing(false);
+      setSyncing(false);
     }
   };
 
@@ -83,20 +43,23 @@ export const PhotoStep: React.FC<StepProps> = ({ data, onNext, onBack }) => {
     <StepLayout
       icon="camera"
       title={t('onboarding.photo.title')}
-      hint={t('onboarding.photo.hint')}
+      hint={t('onboarding.photo.hint', { min: MIN_PHOTOS })}
       actions={
         <StepActions
           onContinue={() => void handleContinue()}
-          continueDisabled={!hasPhoto || isBusy}
-          loading={isSyncing}
-          onBack={onBack}
-          backDisabled={isBusy}
+          continueDisabled={missing > 0}
+          loading={syncing}
         />
       }
     >
-      <PhotoManager manager={manager} />
-      <Text variant="caption" color="textSecondary" style={{ textAlign: 'center', marginTop: space.md }}>
-        {t('onboarding.photo.tip')}
+      <PhotosSection hideHeader prepare={prepare} onCountChange={onCountChange} commitRef={commitRef} />
+      <Text
+        variant="callout"
+        color={missing > 0 ? 'textSecondary' : 'text'}
+        accessibilityLiveRegion="polite"
+        style={{ marginTop: space.md }}
+      >
+        {missing > 0 ? tp('onboarding.photo.remaining', missing) : t('onboarding.photo.tip')}
       </Text>
     </StepLayout>
   );

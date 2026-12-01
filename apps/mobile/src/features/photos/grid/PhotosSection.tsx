@@ -21,10 +21,14 @@ interface Props {
   onCountChange?: (count: number) => void;
   /** Filled with a function that sends a pending photo removal now (the Undo window ends early). */
   commitRef?: React.MutableRefObject<(() => Promise<void>) | null>;
+  /** Runs before the first upload (onboarding creates the profile there). */
+  prepare?: () => Promise<void>;
+  /** Replaces the editor's header and tip (onboarding has its own copy above the grid). */
+  hideHeader?: boolean;
 }
 
 /** The Photos block of the profile editor: header with the count, tip, grid and its two sheets. */
-export function PhotosSection({ onChanged, onCountChange, commitRef }: Props) {
+export function PhotosSection({ onChanged, onCountChange, commitRef, prepare, hideHeader = false }: Props) {
   const { colors, space } = useTheme();
   const { user, refreshUser } = useAuth();
   const verified = Boolean(user?.photoVerified);
@@ -33,6 +37,7 @@ export function PhotosSection({ onChanged, onCountChange, commitRef }: Props) {
     confirmMainChange: confirmMainPhotoChange,
     onMainChanged: () => void refreshUser(),
     onRemovalCommitted: onChanged,
+    prepare,
   });
   const { commitPending } = grid;
   useEffect(() => {
@@ -93,12 +98,16 @@ export function PhotosSection({ onChanged, onCountChange, commitRef }: Props) {
 
   return (
     <View>
-      <Text variant="headline" accessibilityRole="header">
-        {t('editProfile.photos.header', { count: grid.photos.length, max: MAX_PHOTOS })}
-      </Text>
-      <Text variant="callout" color="textSecondary" style={{ marginTop: space.xxs, marginBottom: space.sm }}>
-        {t('editProfile.photos.tip')}
-      </Text>
+      {hideHeader ? null : (
+        <>
+          <Text variant="headline" accessibilityRole="header">
+            {t('editProfile.photos.header', { count: grid.photos.length, max: MAX_PHOTOS })}
+          </Text>
+          <Text variant="callout" color="textSecondary" style={{ marginTop: space.xxs, marginBottom: space.sm }}>
+            {t('editProfile.photos.tip')}
+          </Text>
+        </>
+      )}
 
       {grid.isLoading ? (
         <View style={{ height: 160, alignItems: 'center', justifyContent: 'center' }}>

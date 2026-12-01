@@ -14,7 +14,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { chatApi, getOtherParticipant, type CloseMessageKey, type Conversation } from '../../api/chat';
 import { useAuth } from '../../contexts/AuthContext';
 import { t } from '../../i18n';
-import { useNotifications } from '../../hooks/useNotifications';
 import { useYourTurn } from '../../hooks/useYourTurn';
 import { RootStackParamList } from '../../navigation/types';
 import { Button, EmptyState, Text, useTheme } from '../../design';
@@ -93,15 +92,6 @@ export const ChatScreen: React.FC = () => {
     useCallback(() => {
       void loadConversations();
     }, [loadConversations])
-  );
-
-  // Ask for push permission here, in context (matches and messages live in this tab),
-  // once, never at app start. A no-op if already answered, unsupported, or asked before.
-  const { askInContext } = useNotifications();
-  useFocusEffect(
-    useCallback(() => {
-      void askInContext();
-    }, [askInContext])
   );
 
   const handleRefresh = () => {

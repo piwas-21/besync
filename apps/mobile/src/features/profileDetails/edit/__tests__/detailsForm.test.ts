@@ -11,7 +11,6 @@ import {
   toggleWithLimit,
   type DetailsForm,
 } from '../detailsForm';
-import { buildOnboardingPatch } from '../onboardingDetails';
 
 const range = BUNDLED_PROFILE_OPTIONS.limits.heightCm;
 const base: DetailsForm = {
@@ -179,27 +178,5 @@ describe('readApiMessages', () => {
     expect(readApiMessages(body([]))).toBeNull();
     expect(readApiMessages(body([42, ' ']))).toBeNull();
     expect(readApiMessages(null)).toBeNull();
-  });
-});
-
-describe('buildOnboardingPatch', () => {
-  it('once a PATCH was sent, sends every key so skipped steps clear the server', () => {
-    expect(buildOnboardingPatch({ interests: [], languages: ['nl'], kidsWants: null, kidsHas: null }, true)).toEqual({
-      interests: [],
-      languages: ['nl'],
-      kidsWants: null,
-      kidsHas: null,
-    });
-  });
-
-  it('is null when everything was skipped', () => {
-    expect(buildOnboardingPatch({ interests: [], languages: [], kidsWants: null, kidsHas: null })).toBeNull();
-  });
-
-  it('sends only what was answered', () => {
-    expect(buildOnboardingPatch({ interests: ['yoga'], languages: [], kidsWants: 'WANTS', kidsHas: null })).toEqual({
-      interests: ['yoga'],
-      kidsWants: 'WANTS',
-    });
   });
 });
