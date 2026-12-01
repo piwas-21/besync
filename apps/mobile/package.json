@@ -67,6 +67,7 @@
   "devDependencies": {
     "@testing-library/react-native": "^13.3.3",
     "@types/jest": "30.0.0",
+    "@types/node": "^22.20.7",
     "@types/react": "~19.3.3",
     "@types/react-test-renderer": "^19.3.1",
     "jest": "~30.5.2",
@@ -92,7 +93,9 @@
   },
   "pnpm": {
     "overrides": {
-      "postcss": "^8.5.23"
+      "postcss": "^8.5.23",
+      "cross-spawn@7": "^7.1.0",
+      "ws@8": "^8.23.0"
     }
   }
 }

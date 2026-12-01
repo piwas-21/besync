@@ -45,7 +45,7 @@ jest.mock('socket.io-client', () => ({ io: (...a: unknown[]) => mockIo(...a) }))
 type Mod = typeof import('../chatSocket');
 let m: Mod;
 
-const flush = () => new Promise((r) => setImmediate(r));
+const flush = () => new Promise<void>((r) => setImmediate(() => r()));
 
 beforeEach(() => {
   jest.resetModules();

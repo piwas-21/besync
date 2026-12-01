@@ -5,7 +5,7 @@ import * as Haptics from 'expo-haptics';
 import { withSpring } from 'react-native-reanimated';
 
 jest.mock('react-native-reanimated', () => {
-  const actual = jest.requireActual('react-native-reanimated');
+  const actual = jest.requireActual('../../../../test/reanimated');
   return { ...actual, withSpring: jest.fn(actual.withSpring) };
 });
 

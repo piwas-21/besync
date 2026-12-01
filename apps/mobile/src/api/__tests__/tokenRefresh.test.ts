@@ -79,7 +79,7 @@ describe('refreshAccessToken', () => {
     mockPost.mockReturnValue(new Promise((r) => (resolvePost = r)));
 
     const calls = [refreshAccessToken(), refreshAccessToken(), refreshAccessToken()];
-    await new Promise((r) => setImmediate(r));
+    await new Promise<void>((r) => setImmediate(() => r()));
     resolvePost({ data: { token: 'new', refreshToken: 'r2' } });
     const results = await Promise.all(calls);
 
