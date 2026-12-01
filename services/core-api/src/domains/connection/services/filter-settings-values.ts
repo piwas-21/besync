@@ -39,7 +39,7 @@ const isRealList = (v: unknown): boolean =>
   Array.isArray(v) && v.length > 0 && !(v.length === 1 && v[0] === FILTER_ANY);
 
 /** Does the stored filter set hold a real value for this preference? */
-function hasValue(filters: Record<string, unknown>, key: DealbreakerKey): boolean {
+export function hasValue(filters: Record<string, unknown>, key: DealbreakerKey): boolean {
   if (key === 'height') {
     return typeof filters.minHeightCm === 'number' || typeof filters.maxHeightCm === 'number';
   }

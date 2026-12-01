@@ -130,6 +130,8 @@ export interface DiscoveryFeedQuery {
   dealbreakers?: string[];
   /** Widen age by up to 3 years and distance by up to 25 % when the strict set runs out. */
   runOut?: boolean;
+  /** PUT only (T-228): preference keys whose saved value and dealbreaker are removed. */
+  clear?: string[];
 }
 
 /** "a,b" or ["a,b", "c"] (repeated param) -> ["a", "b", "c"]; other types pass through. */
@@ -310,4 +312,11 @@ export class DiscoveryFeedQueryDto implements DiscoveryFeedQuery {
   })
   @IsBoolean()
   runOut?: boolean;
+
+  @csvList(
+    DEALBREAKER_KEYS,
+    DEALBREAKER_KEYS.length,
+    'PUT only: preference keys to remove (value and dealbreaker), also paused ones. Ignored by the feed and the count.'
+  )
+  clear?: string[];
 }
