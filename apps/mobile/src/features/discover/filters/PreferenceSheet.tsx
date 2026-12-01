@@ -15,13 +15,29 @@ interface Props {
   draft: FilterDraft;
   setDraft: (update: (previous: FilterDraft) => FilterDraft) => void;
   options: ProfileOptions;
+  /** Paused dealbreakers (saved, not in the draft) that still count towards the three. */
+  reservedDealbreakers?: number;
   onClose: () => void;
 }
 
 /** The control of one preference: chips, the height range or the verified switch. */
-function PreferenceBody({ prefKey, draft, setDraft, options }: Omit<Props, 'onClose' | 'prefKey'> & { prefKey: PrefKey }) {
+function PreferenceBody({
+  prefKey,
+  draft,
+  setDraft,
+  options,
+}: Omit<Props, 'onClose' | 'prefKey' | 'reservedDealbreakers'> & { prefKey: PrefKey }) {
   const { space } = useTheme();
-  if (prefKey === 'height') return <HeightRange draft={draft} setDraft={setDraft} />;
+  if (prefKey === 'height') {
+    return (
+      <View>
+        <HeightRange draft={draft} setDraft={setDraft} />
+        <Text variant="callout" color="textSecondary" testID="filter-height-self-reported" style={{ marginTop: space.xs }}>
+          {t('discover.filters.heightSelfReported')}
+        </Text>
+      </View>
+    );
+  }
   if (prefKey === 'verified') {
     return (
       <View>
@@ -54,11 +70,11 @@ function PreferenceBody({ prefKey, draft, setDraft, options }: Omit<Props, 'onCl
  * The focused sheet of one preference: its question as the heading, the choices, and a Dealbreaker
  * switch with one line that says what it does. Changes apply to the draft at once.
  */
-export function PreferenceSheet({ prefKey, draft, setDraft, options, onClose }: Props) {
+export function PreferenceSheet({ prefKey, draft, setDraft, options, reservedDealbreakers = 0, onClose }: Props) {
   const { space } = useTheme();
   const set = prefKey ? isPrefSet(draft, prefKey) : false;
   const on = prefKey ? draft.dealbreakers.includes(prefKey) : false;
-  const full = !on && draft.dealbreakers.length >= MAX_DEALBREAKERS;
+  const full = !on && draft.dealbreakers.length + reservedDealbreakers >= MAX_DEALBREAKERS;
 
   return (
     <Sheet
@@ -78,7 +94,7 @@ export function PreferenceSheet({ prefKey, draft, setDraft, options, onClose }: 
               label={t('discover.filters.dealbreaker')}
               value={on}
               disabled={!set || full}
-              onChange={() => setDraft((p) => toggleDealbreaker(p, prefKey))}
+              onChange={() => setDraft((p) => toggleDealbreaker(p, prefKey, reservedDealbreakers))}
             />
             <Text variant="callout" color="textSecondary" testID="filter-dealbreaker-explain">
               {t('discover.filters.dealbreakerExplain')}

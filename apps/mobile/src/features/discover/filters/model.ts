@@ -97,6 +97,7 @@ export function draftToOverrides(
   previous: FilterOverrides,
   view: FilterView,
   draft: FilterDraft,
+  keep: readonly PrefKey[] = [],
 ): FilterOverrides {
   const next: Record<string, unknown> = { ...previous };
   const scalars = [
@@ -125,7 +126,10 @@ export function draftToOverrides(
     if (draft.verifiedOnly) next.verifiedOnly = true;
     else delete next.verifiedOnly;
   }
-  const dealbreakers = PREF_KEYS.filter((key) => draft.dealbreakers.includes(key) && isPrefSet(draft, key));
+  const own = PREF_KEYS.filter((key) => draft.dealbreakers.includes(key) && isPrefSet(draft, key));
+  // Paused Premium dealbreakers stay saved (they are not in the draft: the server ignored them).
+  const paused = PREF_KEYS.filter((key) => keep.includes(key) && (previous.dealbreakers ?? []).includes(key));
+  const dealbreakers = [...own, ...paused.filter((key) => !own.includes(key))].slice(0, MAX_DEALBREAKERS);
   // An explicit list is what makes the other preferences soft: sent when it names something or when
   // the person sets a preference of their own. Otherwise dropped.
   delete next.dealbreakers;
@@ -149,13 +153,14 @@ export const toggleValue = (list: readonly string[], value: string): readonly st
 
 /**
  * Turns the dealbreaker for a preference on or off. A fourth one is refused (the draft comes back
- * unchanged): the server allows three so the pool cannot collapse.
+ * unchanged): the server allows three so the pool cannot collapse. `reserved` are paused dealbreakers
+ * (saved, not in the draft) that still count towards the three.
  */
-export function toggleDealbreaker(draft: FilterDraft, key: PrefKey): FilterDraft {
+export function toggleDealbreaker(draft: FilterDraft, key: PrefKey, reserved = 0): FilterDraft {
   if (draft.dealbreakers.includes(key)) {
     return { ...draft, dealbreakers: draft.dealbreakers.filter((k) => k !== key) };
   }
-  if (draft.dealbreakers.length >= MAX_DEALBREAKERS) return draft;
+  if (draft.dealbreakers.length + reserved >= MAX_DEALBREAKERS) return draft;
   return { ...draft, dealbreakers: [...draft.dealbreakers, key] };
 }
 
