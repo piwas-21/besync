@@ -23,5 +23,4 @@ export const prompts = {
   'prompts.count': '{count}/{max}',
   'prompts.tooShort': 'Your answer needs at least {min} characters.',
   'prompts.saveFailed': 'Could not save. Please try again.',
-  'prompts.coach.a11y': 'Tip: {tip}',
 } as const;

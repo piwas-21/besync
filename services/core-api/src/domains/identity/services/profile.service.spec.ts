@@ -300,6 +300,26 @@ describe('ProfileService', () => {
       expect(updateCall.data).toEqual({ bio: 'New bio' });
       expect(updateCall.data).not.toHaveProperty('displayName');
     });
+
+    it('stores hiddenFields as sent and drops the religion visible flag when religion is hidden (T-219)', async () => {
+      jest.spyOn(prisma.profile, 'findUnique').mockResolvedValue(mockProfile);
+      const updateSpy = jest.spyOn(prisma.profile, 'update').mockResolvedValue(mockProfile);
+
+      await service.update('user-123', { hiddenFields: ['heightCm', 'religion'] });
+
+      const data = (updateSpy.mock.calls[0]![0] as { data: Record<string, unknown> }).data;
+      expect(data).toEqual({ hiddenFields: ['heightCm', 'religion'], religionVisible: false });
+    });
+
+    it('leaves the sensitive visible flags alone when only other fields are hidden (T-219)', async () => {
+      jest.spyOn(prisma.profile, 'findUnique').mockResolvedValue(mockProfile);
+      const updateSpy = jest.spyOn(prisma.profile, 'update').mockResolvedValue(mockProfile);
+
+      await service.update('user-123', { hiddenFields: [] });
+
+      const data = (updateSpy.mock.calls[0]![0] as { data: Record<string, unknown> }).data;
+      expect(data).toEqual({ hiddenFields: [] });
+    });
   });
 
   // ============================================

@@ -1,9 +1,8 @@
 import React, { useCallback, useMemo, useRef } from 'react';
 import type { Profile, UpdateProfileData } from '../../../api';
-import { useToast } from '../../../design';
 import { t, type TranslationKey } from '../../../i18n';
 import { readApiMessages } from '../../profileDetails/edit/apiMessages';
-import { clampCodePoints, parseHeight } from '../../profileDetails/edit/detailsForm';
+import { clampCodePoints } from '../../profileDetails/edit/detailsForm';
 import { InterestPicker } from '../../profileDetails/edit/InterestPicker';
 import { LanguageList } from '../../profileDetails/edit/LanguagePicker';
 import { LookingForPicker } from '../../profileDetails/edit/LookingForPicker';
@@ -11,11 +10,16 @@ import { KeyPicker } from '../../profileDetails/edit/KeyPicker';
 import { causeLabel, interestLabel, optionLabel, valueLabel } from '../../profileDetails/labels';
 import type { EnumField } from '../../profileDetails/types';
 import { useProfileOptions } from '../../profileDetails/useProfileOptions';
-import { buildFieldPatch, DETAIL_SPECS, type DetailField, type ListDetail, type TextDetail } from './detailFields';
+import { HeightSheet } from '../height/HeightSheet';
+import { buildFieldPatch, DETAIL_SPECS, PREFER_NOT_TO_SAY_FIELDS, type DetailField, type ListDetail } from './detailFields';
 import { ChoiceSheet } from './ChoiceSheet';
+import { CitySheet } from './CitySheet';
 import { MultiSelectSheet } from './MultiSelectSheet';
 import type { ChoiceOption } from './OptionList';
 import { TextFieldSheet } from './TextFieldSheet';
+import { useSaveFeedback } from './useSaveFeedback';
+import { VisibilityToggle } from './VisibilityToggle';
+import { PREFER_NOT_TO_SAY } from '../../profileDetails/types';
 
 interface Props {
   field: DetailField;
@@ -40,31 +44,34 @@ export function DetailSheet(props: Props) {
   if (kind === 'enum') return <EnumDetailSheet {...props} />;
   if (kind === 'list') return <ListDetailSheet {...props} />;
   if (kind === 'favorite') return <FavoriteInterestSheet {...props} />;
+  if (kind === 'height') return <HeightSheet {...props} />;
+  if (props.field === 'homeCity') return <CitySheet {...props} />;
   return <TextDetailSheet {...props} />;
 }
 
-function useSavedToast() {
-  const toast = useToast();
-  return useCallback(
-    (ok: boolean) =>
-      toast.show(ok ? { message: t('toast.saved'), tone: 'success' } : { message: t('editProfile.saveFailed'), tone: 'error' }),
-    [toast],
+/** The "Show on profile" switch of a details row, at the bottom of its sheet. */
+function visibilityFooter({ field, profile, saveOptimistic }: Props) {
+  return (
+    <VisibilityToggle field={field} label={t(DETAIL_SPECS[field].label)} profile={profile} saveOptimistic={saveOptimistic} />
   );
 }
 
 /** Single choice: tapping an option saves it at once and rolls back with an error toast on failure. */
-function EnumDetailSheet({ field, visible, profile, saveOptimistic, onClose }: Props) {
+function EnumDetailSheet(props: Props) {
+  const { field, visible, profile, saveOptimistic, onClose } = props;
   const options = useProfileOptions();
-  const showResult = useSavedToast();
+  const feedback = useSaveFeedback();
   const choosing = useRef(false);
   const key = field as EnumField;
   const selected = profile[key] ?? null;
   const choices = useMemo<ChoiceOption[]>(() => {
-    const values = options.enums[key];
+    // "Prefer not to say" closes the sensitive lifestyle questions (T-219): stored, never shown to others.
+    const listed = options.enums[key];
+    const values = PREFER_NOT_TO_SAY_FIELDS.includes(field) && !listed.includes(PREFER_NOT_TO_SAY) ? [...listed, PREFER_NOT_TO_SAY] : listed;
     // A stored key this build does not list stays visible (humanized) and selected.
     const all = selected && !values.includes(selected) ? [selected, ...values] : values;
     return all.map((value) => ({ value, label: optionLabel(key, value) }));
-  }, [key, options, selected]);
+  }, [field, key, options, selected]);
 
   const choose = useCallback(
     async (value: string | null) => {
@@ -75,12 +82,12 @@ function EnumDetailSheet({ field, visible, profile, saveOptimistic, onClose }: P
       if (!patch || Object.keys(patch).length === 0) return;
       choosing.current = true;
       try {
-        showResult(await saveOptimistic(patch));
+        await feedback.run(() => saveOptimistic(patch));
       } finally {
         choosing.current = false;
       }
     },
-    [field, onClose, options.limits.heightCm, profile, saveOptimistic, selected, showResult],
+    [feedback, field, onClose, options.limits.heightCm, profile, saveOptimistic, selected],
   );
 
   return (
@@ -91,14 +98,16 @@ function EnumDetailSheet({ field, visible, profile, saveOptimistic, onClose }: P
       selected={selected}
       onSelect={(value) => void choose(value)}
       onClear={() => void choose(null)}
+      footer={visibilityFooter(props)}
       onClose={onClose}
     />
   );
 }
 
 /** Favorite interest: one of the interests the person already chose (nothing to pick without any). */
-function FavoriteInterestSheet({ visible, profile, saveOptimistic, onClose }: Props) {
-  const showResult = useSavedToast();
+function FavoriteInterestSheet(props: Props) {
+  const { visible, profile, saveOptimistic, onClose } = props;
+  const feedback = useSaveFeedback();
   const choosing = useRef(false);
   const interests = profile.interests ?? [];
   const selected = profile.favoriteInterest && interests.includes(profile.favoriteInterest) ? profile.favoriteInterest : null;
@@ -114,12 +123,12 @@ function FavoriteInterestSheet({ visible, profile, saveOptimistic, onClose }: Pr
       if (choosing.current || value === selected) return;
       choosing.current = true;
       try {
-        showResult(await saveOptimistic({ favoriteInterest: value }));
+        await feedback.run(() => saveOptimistic({ favoriteInterest: value }));
       } finally {
         choosing.current = false;
       }
     },
-    [onClose, saveOptimistic, selected, showResult],
+    [feedback, onClose, saveOptimistic, selected],
   );
 
   return (
@@ -131,22 +140,18 @@ function FavoriteInterestSheet({ visible, profile, saveOptimistic, onClose }: Pr
       selected={selected}
       onSelect={(value) => void choose(value)}
       onClear={() => void choose(null)}
+      footer={visibilityFooter(props)}
       onClose={onClose}
     />
   );
 }
 
-/** Job, home city and height: one field, Save, inline validation. */
-function TextDetailSheet({ field, visible, profile, save, onClose }: Props) {
+/** Job title: one field, Save, inline validation (height and home city have their own sheets). */
+function TextDetailSheet(props: Props) {
+  const { field, visible, profile, save, onClose } = props;
   const { limits } = useProfileOptions();
-  const showResult = useSavedToast();
-  const isHeight = field === 'heightCm';
-  const max = isHeight ? 3 : limits[field === 'jobTitle' ? 'jobTitle' : 'homeCity'];
-  const initial = isHeight
-    ? profile.heightCm == null
-      ? ''
-      : String(profile.heightCm)
-    : (profile[field as TextDetail] ?? '');
+  const feedback = useSaveFeedback();
+  const max = limits.jobTitle;
 
   const onSave = useCallback(
     async (text: string) => {
@@ -155,43 +160,34 @@ function TextDetailSheet({ field, visible, profile, save, onClose }: Props) {
     },
     [field, limits.heightCm, profile, save],
   );
-  const validate = useCallback(
-    (text: string) =>
-      isHeight && !parseHeight(text, limits.heightCm).ok ? t('detailsEdit.height.invalid', limits.heightCm) : null,
-    [isHeight, limits.heightCm],
-  );
-  const transform = useCallback(
-    (text: string) => (isHeight ? text.replace(/[^\d]/g, '').slice(0, 3) : clampCodePoints(text, max)),
-    [isHeight, max],
-  );
+  const transform = useCallback((text: string) => clampCodePoints(text, max), [max]);
 
   return (
     <TextFieldSheet
       visible={visible}
       title={t(DETAIL_SPECS[field].label)}
-      initial={initial}
-      placeholder={t(isHeight ? 'detailsEdit.height.placeholder' : field === 'jobTitle' ? 'detailsEdit.job.placeholder' : 'detailsEdit.city.placeholder')}
+      initial={profile.jobTitle ?? ''}
+      placeholder={t('detailsEdit.job.placeholder')}
       transform={transform}
-      validate={validate}
-      counterMax={isHeight ? undefined : max}
-      keyboardType={isHeight ? 'number-pad' : 'default'}
-      maxLength={isHeight ? 3 : undefined}
-      autoCapitalize={field === 'homeCity' ? 'words' : isHeight ? 'none' : 'sentences'}
+      counterMax={max}
+      autoCapitalize="sentences"
       onSave={onSave}
       readError={readApiMessages}
       onSaved={() => {
         onClose();
-        showResult(true);
+        feedback.saved();
       }}
       onClose={onClose}
+      footer={visibilityFooter(props)}
     />
   );
 }
 
 /** Interests, languages, what I look for: the existing picker, "n of max", Save off until changed. */
-function ListDetailSheet({ field, visible, profile, save, onClose }: Props) {
+function ListDetailSheet(props: Props) {
+  const { field, visible, profile, save, onClose } = props;
   const options = useProfileOptions();
-  const showResult = useSavedToast();
+  const feedback = useSaveFeedback();
   const key = field as ListDetail;
   const max = options.limits[key];
 
@@ -218,9 +214,10 @@ function ListDetailSheet({ field, visible, profile, save, onClose }: Props) {
       readError={readApiMessages}
       onSaved={() => {
         onClose();
-        showResult(true);
+        feedback.saved();
       }}
       onClose={onClose}
+      footer={visibilityFooter(props)}
     >
       {({ selected, toggle }) =>
         key === 'interests' ? (

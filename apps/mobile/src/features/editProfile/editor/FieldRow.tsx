@@ -18,11 +18,13 @@ interface Props {
   anchor?: EditorAnchor;
   /** Shown muted when there is no value; "Add" unless the row is a door to another screen. */
   placeholder?: string;
+  /** T-219: the person hides this field from others; a small "Hidden" tag shows it. */
+  hidden?: boolean;
 }
 
 /** One field of a settings group: label left, value right (truncated), chevron; at least 44pt tall. */
-export function FieldRow({ label, value, onPress, testID, anchor, placeholder }: Props) {
-  const { colors, space } = useTheme();
+export function FieldRow({ label, value, onPress, testID, anchor, placeholder, hidden = false }: Props) {
+  const { colors, space, radius } = useTheme();
   const { fontScale } = useWindowDimensions();
   const { highlight } = useAnchors();
   const stacked = fontScale > STACK_FONT_SCALE;
@@ -34,7 +36,7 @@ export function FieldRow({ label, value, onPress, testID, anchor, placeholder }:
     <Pressable
       testID={testID}
       accessibilityRole="button"
-      accessibilityLabel={`${label}, ${shown}`}
+      accessibilityLabel={hidden ? `${label}, ${shown}, ${t('editorV3.hidden.a11y')}` : `${label}, ${shown}`}
       onPress={onPress}
       style={({ pressed }) => ({
         minHeight: 52,
@@ -52,6 +54,25 @@ export function FieldRow({ label, value, onPress, testID, anchor, placeholder }:
         {label}
       </Text>
       <View style={{ flex: stacked ? undefined : 1, flexDirection: 'row', alignItems: 'center', gap: space.xxs }}>
+        {hidden ? (
+          <View
+            testID={testID ? `${testID}-hidden` : undefined}
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: space.xxs,
+              paddingHorizontal: space.xs,
+              paddingVertical: space.xxs,
+              borderRadius: radius.full,
+              backgroundColor: colors.surfaceMuted,
+            }}
+          >
+            <Icon name="hidden" size={16} color="textSecondary" />
+            <Text variant="caption" color="textSecondary">
+              {t('editorV3.hidden')}
+            </Text>
+          </View>
+        ) : null}
         <Text
           variant="body"
           color={empty ? 'textMuted' : 'textSecondary'}

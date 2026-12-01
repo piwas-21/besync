@@ -24,7 +24,7 @@ import {
 import { promptsApi, ProfilePrompt, PromptCategoryGroup, Prompt } from '../../api/prompts';
 import { Icon, Text, useTheme, useToast } from '../../design';
 import { t } from '../../i18n';
-import { PromptCoachHint } from '../../features/prompts/PromptCoachHint';
+import { WritingTips } from '../../features/coach/TipsPanel';
 import { MAX_WRITTEN_PROMPTS } from '../../features/prompts/limits';
 import { makeEditPromptsStyles } from './editPrompts.styles';
 
@@ -268,7 +268,7 @@ export const EditPromptsScreen: React.FC = () => {
             {t('prompts.count', { count: answerText.length, max: MAX_ANSWER_LENGTH })}
           </Text>
 
-          <PromptCoachHint answer={answerText} />
+          <WritingTips text={answerText} kind="prompt" />
         </ScrollView>
       </KeyboardAvoidingView>
     );

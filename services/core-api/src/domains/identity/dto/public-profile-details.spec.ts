@@ -167,6 +167,7 @@ describe('PUBLIC_DETAILS_SELECT', () => {
         'kidsHas',
         'kidsWants',
         'languages',
+        'hiddenFields',
         'lookingFor',
         'politics',
         'politicsVisible',
@@ -183,6 +184,92 @@ describe('PUBLIC_DETAILS_SELECT', () => {
   it('is part of the public profile select, which carries no coordinates at any depth', () => {
     expect(PUBLIC_PROFILE_SELECT).toMatchObject(PUBLIC_DETAILS_SELECT);
     expect(allKeys(PUBLIC_PROFILE_SELECT).filter((k) => FORBIDDEN_KEYS.includes(k))).toEqual([]);
+  });
+});
+
+describe('hiddenFields (T-219)', () => {
+  it('omits every hidden detail and keeps the rest', () => {
+    const hidden = ['heightCm', 'jobTitle', 'starSign', 'languages'];
+    const details = toPublicProfileDetails({ ...fullSource(), hiddenFields: hidden });
+    for (const key of hidden) expect(details).not.toHaveProperty(key);
+    expect(details).toMatchObject({ homeCity: 'Utrecht', smoking: 'NEVER', interests: ['hiking'] });
+  });
+
+  it('hides religion and politics even when their visible flags are on', () => {
+    const details = toPublicProfileDetails({
+      ...fullSource(),
+      hiddenFields: ['religion', 'politics'],
+    });
+    expect(details).not.toHaveProperty('religion');
+    expect(details).not.toHaveProperty('politics');
+  });
+
+  it('shows religion only when the visible flag is on AND it is not hidden', () => {
+    const details = toPublicProfileDetails({
+      ...fullSource(),
+      religionVisible: false,
+      hiddenFields: [],
+    });
+    expect(details).not.toHaveProperty('religion');
+    expect(details).toHaveProperty('politics', 'CENTRE');
+  });
+
+  it('hides the favorite interest with its interests or on its own', () => {
+    const base = { ...fullSource(), interests: ['hiking', 'yoga'], favoriteInterest: 'yoga' };
+    expect(toPublicProfileDetails({ ...base, hiddenFields: ['interests'] })).not.toHaveProperty(
+      'favoriteInterest'
+    );
+    const own = toPublicProfileDetails({ ...base, hiddenFields: ['favoriteInterest'] });
+    expect(own).toMatchObject({ interests: ['hiking', 'yoga'] });
+    expect(own).not.toHaveProperty('favoriteInterest');
+  });
+
+  it('never shows "Prefer not to say" for lifestyle answers', () => {
+    const details = toPublicProfileDetails({
+      ...fullSource(),
+      drinking: 'PREFER_NOT_TO_SAY',
+      smoking: 'PREFER_NOT_TO_SAY',
+      cannabis: 'PREFER_NOT_TO_SAY',
+    });
+    expect(details).not.toHaveProperty('drinking');
+    expect(details).not.toHaveProperty('smoking');
+    expect(details).not.toHaveProperty('cannabis');
+  });
+
+  it('is part of the public select and never part of the public output', () => {
+    expect(PUBLIC_DETAILS_SELECT.hiddenFields).toBe(true);
+    const keys = allKeys(toPublicProfileDetails({ ...fullSource(), hiddenFields: ['heightCm'] }));
+    expect(keys).not.toContain('hiddenFields');
+  });
+
+  it('leaves out of the public card every field whyYouTwo compares when it is hidden', () => {
+    // whyYouTwo runs on the device over this public object: a hidden field cannot create a line.
+    const compared = ['kidsWants', 'smoking', 'interests', 'lookingFor', 'languages'];
+    const details = toPublicProfileDetails({ ...fullSource(), hiddenFields: compared });
+    for (const key of compared) expect(details).not.toHaveProperty(key);
+  });
+
+  it('carries through toPublicProfileView', () => {
+    const row = {
+      userId: 'user-1',
+      displayName: 'Ada',
+      dateOfBirth: new Date('1995-05-15'),
+      gender: null,
+      bio: null,
+      datingMode: 'OPEN_TO_EITHER',
+      karmaScore: '5.0',
+      gentlemanBadge: false,
+      ladyBadge: false,
+      badges: null,
+      photos: [],
+      prompts: [],
+      user: null,
+      ...fullSource(),
+      hiddenFields: ['heightCm', 'cannabis'],
+    };
+    const view = toPublicProfileView(row, new Date('2026-11-29'), 12);
+    expect(view.details).not.toHaveProperty('heightCm');
+    expect(PUBLIC_PROFILE_SELECT).toMatchObject({ hiddenFields: true });
   });
 });
 
