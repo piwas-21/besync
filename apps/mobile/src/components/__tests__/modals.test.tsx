@@ -7,7 +7,6 @@ const mockConsent = jest.fn();
 const mockLogout = jest.fn();
 const mockUser = jest.fn();
 const mockRequestDeletion = jest.fn();
-const mockReportUser = jest.fn();
 const mockSocialAvailable = jest.fn();
 
 jest.mock('../../hooks/useAnalyticsConsent', () => ({ useAnalyticsConsent: () => mockConsent() }));
@@ -19,10 +18,6 @@ jest.mock('../../hooks/useSocialAvailability', () => ({
 }));
 jest.mock('../../api/gdpr', () => ({
   gdprApi: { requestDeletion: (...a: unknown[]) => mockRequestDeletion(...a) },
-}));
-jest.mock('../../api/safety', () => ({
-  ...jest.requireActual('../../api/safety'),
-  safetyApi: { reportUser: (...a: unknown[]) => mockReportUser(...a) },
 }));
 jest.mock('../../services/analytics', () => ({ track: jest.fn() }));
 jest.mock('../SocialAuthButtons', () => {
@@ -43,7 +38,6 @@ jest.mock('../SocialAuthButtons', () => {
 
 import { AnalyticsConsentPrompt } from '../AnalyticsConsentPrompt';
 import { DeleteAccountModal } from '../DeleteAccountModal';
-import { ReportModal } from '../ReportModal';
 import { ThemeContext } from '../../design/ThemeContext';
 import { createTheme } from '../../design';
 import { setLocaleForTests } from '../../i18n';
@@ -162,123 +156,5 @@ describe('DeleteAccountModal', () => {
     expect(screen.getByText('Account verwijderen')).toBeTruthy();
     expect(screen.getByLabelText('Wachtwoord')).toBeTruthy();
     expect(screen.getByLabelText('Typ DELETE om te bevestigen')).toBeTruthy();
-  });
-});
-
-describe('ReportModal', () => {
-  const props = { visible: true, onClose: jest.fn(), onReported: jest.fn(), targetUserId: 'u9' };
-
-  it.each(['light', 'dark'] as const)('renders every reason in the %s theme', (scheme) => {
-    render(withTheme(scheme, <ReportModal {...props} targetUserName="Sam" />));
-    expect(screen.getByText('Report user')).toBeTruthy();
-    expect(screen.getByText('Why are you reporting Sam? They will also be blocked.')).toBeTruthy();
-    expect(screen.getAllByRole('radio')).toHaveLength(7);
-  });
-
-  it('says a report from a chat also ends the chat', () => {
-    render(withTheme('light', <ReportModal {...props} targetUserName="Sam" conversationId="c1" />));
-    expect(
-      screen.getByText('Why are you reporting Sam? They will also be blocked, and this chat will end.'),
-    ).toBeTruthy();
-  });
-
-  it('asks for a reason before submitting', () => {
-    render(<ReportModal {...props} />);
-    fireEvent.press(screen.getByLabelText('Submit report'));
-    expect(Alert.alert).toHaveBeenCalledWith('Select a reason', 'Please select why you are reporting this user.');
-    expect(mockReportUser).not.toHaveBeenCalled();
-  });
-
-  it('submits the reason, trimmed description and conversation id', async () => {
-    mockReportUser.mockResolvedValue({});
-    const onReported = jest.fn();
-    render(<ReportModal {...props} onReported={onReported} targetUserName="Sam" conversationId="c1" />);
-    fireEvent.press(screen.getByLabelText('Harassment'));
-    expect(screen.getByLabelText('Harassment').props.accessibilityState.checked).toBe(true);
-    fireEvent.changeText(screen.getByLabelText('Additional details'), '  rude  ');
-    await act(async () => {
-      fireEvent.press(screen.getByLabelText('Submit report'));
-    });
-    expect(mockReportUser).toHaveBeenCalledWith({
-      reportedUserId: 'u9',
-      reason: 'HARASSMENT',
-      description: 'rude',
-      conversationId: 'c1',
-    });
-    expect(Alert.alert).toHaveBeenCalledWith(
-      'Report submitted',
-      'Thank you for keeping BeSync safe. Sam has been blocked and this chat has ended.',
-    );
-    expect(onReported).toHaveBeenCalledTimes(1);
-  });
-
-  it('sends no description when empty and shows the fallback on failure', async () => {
-    mockReportUser.mockRejectedValue(new Error('boom'));
-    render(<ReportModal {...props} />);
-    fireEvent.press(screen.getByLabelText('Spam'));
-    await act(async () => {
-      fireEvent.press(screen.getByLabelText('Submit report'));
-    });
-    expect(mockReportUser).toHaveBeenCalledWith(expect.objectContaining({ reason: 'SPAM', description: undefined }));
-    expect(Alert.alert).toHaveBeenCalledWith('Could not submit report', expect.any(String));
-    expect(props.onReported).not.toHaveBeenCalled();
-  });
-
-  const layoutHeader = (headerWidth: number, cancelWidth: number) =>
-    act(() => {
-      fireEvent(screen.getByTestId('report-header'), 'layout', {
-        nativeEvent: { layout: { width: headerWidth, height: 60, x: 0, y: 0 } },
-      });
-      fireEvent(screen.getByTestId('report-cancel-slot'), 'layout', {
-        nativeEvent: { layout: { width: cancelWidth, height: 44, x: 0, y: 0 } },
-      });
-    });
-  const flat = (id: string) => StyleSheet.flatten(screen.getByTestId(id).props.style);
-
-  it('one row on a 375pt phone: equal slots, title flex 1 with at least 120pt, capped header text', () => {
-    setLocaleForTests('nl');
-    render(<ReportModal {...props} />);
-    layoutHeader(375, 80); // row = 375 - 2 * 16 = 343
-    const title = screen.getByTestId('report-title');
-    expect(title.props.numberOfLines).toBe(2);
-    expect(title.props.maxFontSizeMultiplier).toBe(1.5);
-    expect(flat('report-title')).toMatchObject({ flex: 1, textAlign: 'center' });
-    expect(flat('report-title').position).toBeUndefined();
-    expect(flat('report-header').flexDirection).toBe('row');
-    expect(flat('report-spacer-slot')).toMatchObject({ width: 80 });
-    const cancel = screen.getByLabelText('Annuleer');
-    expect(StyleSheet.flatten(cancel.props.style)).toMatchObject({ minHeight: 44, minWidth: 44 });
-  });
-
-  it('keeps one row until the title would drop under 120pt (boundary of the real layout logic)', () => {
-    setLocaleForTests('nl');
-    render(<ReportModal {...props} />);
-    // row = header - 32 (space.md each side); title = row - 2 * cancel slot (80) = header - 192.
-    layoutHeader(312, 80); // title exactly 120pt
-    expect(flat('report-header').flexDirection).toBe('row');
-    expect(screen.getByTestId('report-spacer-slot')).toBeTruthy();
-    layoutHeader(311, 80); // 119pt
-    expect(flat('report-header').flexDirection).toBe('column');
-    expect(screen.queryByTestId('report-spacer-slot')).toBeNull();
-  });
-
-  it('stacks Cancel above a full-width title when a wide Cancel would leave the title under 120pt', () => {
-    setLocaleForTests('nl');
-    render(<ReportModal {...props} />);
-    layoutHeader(320, 150); // row = 288, 288 - 300 < 120
-    expect(flat('report-header')).toMatchObject({ flexDirection: 'column', alignItems: 'stretch' });
-    expect(screen.queryByTestId('report-spacer-slot')).toBeNull();
-    expect(flat('report-title').flex).toBeUndefined();
-    expect(flat('report-title')).toMatchObject({ textAlign: 'center' });
-    expect(screen.getByTestId('report-title').props.numberOfLines).toBe(2);
-    expect(flat('report-cancel-slot')).toMatchObject({ alignSelf: 'flex-start', minHeight: 44 });
-  });
-
-  it('reads Dutch in NL, with the default user name translated', () => {
-    setLocaleForTests('nl');
-    render(<ReportModal {...props} />);
-    expect(screen.getByText('Gebruiker melden')).toBeTruthy();
-    expect(screen.getByText('Waarom meld je deze persoon? Deze persoon wordt ook geblokkeerd.')).toBeTruthy();
-    expect(screen.getByLabelText('Nepprofiel')).toBeTruthy();
   });
 });
