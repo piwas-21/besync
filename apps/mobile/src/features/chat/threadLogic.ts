@@ -97,7 +97,11 @@ export function buildStarters(ctx: OpeningContext | undefined, me: string | unde
   if (!ctx) return [];
   const fromMe = !!me && ctx.fromUserId === me;
   const kind = ctx.target?.type ?? 'profile';
-  const first = t((fromMe ? STARTERS_FROM_ME : STARTERS_TO_ME)[kind]);
+  // A Sync Signal someone sent me is thanked as a signal, not as a like (T-225).
+  const first =
+    ctx.source === 'signal' && !fromMe
+      ? t('chat.starter.signalTheirs')
+      : t((fromMe ? STARTERS_FROM_ME : STARTERS_TO_ME)[kind]);
   const aboutNote = ctx.note ? t(fromMe ? 'chat.starter.noteMine' : 'chat.starter.noteTheirs') : null;
   return aboutNote ? [first, aboutNote] : [first];
 }

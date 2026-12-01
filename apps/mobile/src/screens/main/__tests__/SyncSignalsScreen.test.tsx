@@ -125,13 +125,25 @@ describe('SyncSignalsScreen', () => {
   });
 
   it.each([
-    ['en', '11/1/2026'],
-    ['nl', '1-11-2026'],
+    ['en', /Sync Signal on your answer · Nov 1$/],
+    ['nl', /Sync Signal op je antwoord · 1 nov\.?$/],
   ] as const)('dates follow the app language (%s)', async (locale, expected) => {
     setLocaleForTests(locale);
     mockGetReceived.mockResolvedValue([{ ...SIGNALS[0], createdAt: new Date(2026, 10, 1, 12).toISOString() }]);
     await renderScreen();
     expect(screen.getByText(expected)).toBeTruthy();
+  });
+
+  it('says Today and Yesterday for recent signals', async () => {
+    setLocaleForTests('en');
+    const now = Date.now();
+    mockGetReceived.mockResolvedValue([
+      { ...SIGNALS[0], id: 'a', createdAt: new Date(now).toISOString() },
+      { ...SIGNALS[0], id: 'b', createdAt: new Date(now - 24 * 60 * 60 * 1000).toISOString() },
+    ]);
+    await renderScreen();
+    expect(screen.getByText(/· Today$/)).toBeTruthy();
+    expect(screen.getByText(/· Yesterday$/)).toBeTruthy();
   });
 
   it('shows the calm empty state', async () => {
@@ -157,7 +169,8 @@ describe('SyncSignalsScreen', () => {
   it.each(['light', 'dark'] as const)('renders in the %s scheme', async (scheme) => {
     await renderScreen(scheme);
     expect(colorOf(screen.getByText('Robin'))).toBe(colorSchemes[scheme].text);
-    expect(colorOf(screen.getByText('Loved your answer about Sundays'))).toBe(colorSchemes[scheme].text);
+    // The message is a soft bubble in the brand tint (T-225 visual QA)
+    expect(colorOf(screen.getByText('Loved your answer about Sundays'))).toBe(colorSchemes[scheme].onPrimarySoft);
   });
 
   it('renders in Dutch', async () => {
@@ -241,10 +254,10 @@ describe('SyncSignalsScreen', () => {
     expect(screen.queryByTestId('match-moment')).toBeNull();
   });
 
-  it('Keep looking closes the match moment without navigating', async () => {
+  it('Later closes the match moment without navigating', async () => {
     await renderScreen();
     await pressMatch();
-    fireEvent.press(screen.getByRole('button', { name: 'Keep looking' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Later' }));
     expect(screen.queryByTestId('match-moment')).toBeNull();
     expect(mockNavigate).not.toHaveBeenCalled();
   });

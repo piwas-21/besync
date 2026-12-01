@@ -32,7 +32,8 @@ describe('OpeningContextCard', () => {
       source: 'signal',
     });
     expect(screen.getByText('Sam sent you a Sync Signal')).toBeTruthy();
-    expect(screen.getByText("Sam's Sync Signal")).toBeTruthy();
+    // the title already says Sync Signal: no repeated caption above the quote
+    expect(screen.queryByText("Sam's Sync Signal")).toBeNull();
     expect(screen.getByText('“Great answer”')).toBeTruthy();
     expect(screen.getByText('Canal walks')).toBeTruthy();
   });
@@ -40,7 +41,7 @@ describe('OpeningContextCard', () => {
   it('labels it in Dutch', () => {
     renderCard({ fromUserId: 'sam', note: 'Hoi', target: null, source: 'signal' }, 'nl');
     expect(screen.getByText('Sam stuurde je een Sync Signal')).toBeTruthy();
-    expect(screen.getByText('Sync Signal van Sam')).toBeTruthy();
+    expect(screen.queryByText('Sync Signal van Sam')).toBeNull();
   });
 
   it('keeps the like wording for a like', () => {

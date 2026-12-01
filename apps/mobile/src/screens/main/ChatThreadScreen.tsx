@@ -192,7 +192,7 @@ export const ChatThreadScreen: React.FC = () => {
               {isLoadingMore ? (
                 <ActivityIndicator color={colors.primary} style={{ paddingVertical: space.md }} />
               ) : null}
-              {!hasMore && conversation?.openingContext ? (
+              {!hasMore && messages.length > 0 && conversation?.openingContext ? (
                 <OpeningContextCard context={conversation.openingContext} me={me} otherName={otherUserName} />
               ) : null}
             </View>

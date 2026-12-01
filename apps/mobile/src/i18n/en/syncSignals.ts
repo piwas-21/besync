@@ -11,4 +11,10 @@ export const syncSignals = {
   'syncSignals.gone': 'This Sync Signal is no longer available',
   'syncSignals.paused': 'Your profile is paused. Resume it in Settings to match.',
   'syncSignals.failed': 'Could not match. Please try again.',
+  'syncSignals.onPhoto': 'Sync Signal on your photo',
+  'syncSignals.onAnswer': 'Sync Signal on your answer',
+  'syncSignals.onProfile': 'Sync Signal on your profile',
+  'syncSignals.today': 'Today',
+  'syncSignals.yesterday': 'Yesterday',
+  'syncSignals.later': 'Later',
 } as const;

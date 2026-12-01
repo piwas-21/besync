@@ -18,10 +18,14 @@ interface Props {
   onKeepLooking: () => void;
   /** True while the chat is being opened. */
   busy?: boolean;
+  /** Label of the quiet second action; "Keep looking" (Discover) when omitted. */
+  secondaryLabel?: string;
 }
 
 const PHOTO_WIDTH = 132;
 const PHOTO_HEIGHT = 168;
+const THUMB_WIDTH = 64;
+const THUMB_HEIGHT = 80;
 
 function Portrait({ url, label }: { url: string | null; label: string }) {
   const { colors, radius } = useTheme();
@@ -54,7 +58,15 @@ function Portrait({ url, label }: { url: string | null; label: string }) {
  * in; otherwise it slides up like any sheet. The success haptic plays when the like returns a
  * match (useDiscoverDeck), not here, so it fires once.
  */
-export function MatchMoment({ match, meId, myPhotoUrl, onSayHi, onKeepLooking, busy = false }: Props) {
+export function MatchMoment({
+  match,
+  meId,
+  myPhotoUrl,
+  onSayHi,
+  onKeepLooking,
+  busy = false,
+  secondaryLabel,
+}: Props) {
   const { colors, radius, space, reduceMotion } = useTheme();
   const insets = useSafeAreaInsets();
   const context = match?.openingContext;
@@ -136,7 +148,26 @@ export function MatchMoment({ match, meId, myPhotoUrl, onSayHi, onKeepLooking, b
                   padding: space.md,
                 }}
               >
-                {context.item ? (
+                {context.item?.type === 'photo' ? (
+                  // A photo is one of the portraits above: a small thumbnail beside the label
+                  // keeps the card balanced instead of a second large copy with an empty half.
+                  <View testID="match-story-photo" style={{ flexDirection: 'row', alignItems: 'center' }}>
+                    <Image
+                      source={{ uri: context.item.url }}
+                      accessibilityLabel={t('discover.like.itemPhotoA11y')}
+                      contentFit="cover"
+                      style={{
+                        width: THUMB_WIDTH,
+                        height: THUMB_HEIGHT,
+                        borderRadius: radius.md,
+                        backgroundColor: colors.surfaceMuted,
+                      }}
+                    />
+                    <Text variant="label" color="textSecondary" style={{ flex: 1, marginLeft: space.md }}>
+                      {itemLabel}
+                    </Text>
+                  </View>
+                ) : context.item ? (
                   <>
                     <Text variant="label" color="textSecondary">
                       {itemLabel}
@@ -161,7 +192,12 @@ export function MatchMoment({ match, meId, myPhotoUrl, onSayHi, onKeepLooking, b
           <View style={{ marginTop: space.lg }}>
             <Button label={t('discover.match.sayHi')} onPress={onSayHi} loading={busy} />
             <View style={{ marginTop: space.xs }}>
-              <Button label={t('discover.match.keepLooking')} variant="quiet" onPress={onKeepLooking} disabled={busy} />
+              <Button
+                label={secondaryLabel ?? t('discover.match.keepLooking')}
+                variant="quiet"
+                onPress={onKeepLooking}
+                disabled={busy}
+              />
             </View>
           </View>
         </View>

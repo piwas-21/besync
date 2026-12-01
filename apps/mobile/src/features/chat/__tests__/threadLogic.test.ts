@@ -88,6 +88,16 @@ describe('opening context', () => {
     expect(fromMe).toEqual(['I really liked your answer. What is the story behind it?']);
   });
 
+  it('thanks a received Sync Signal as a signal; the sender keeps the item starter', () => {
+    const theirs = buildStarters(
+      { fromUserId: THEM, note: 'Hi', target: { type: 'photo', id: 'p' }, source: 'signal' },
+      ME,
+    );
+    expect(theirs[0]).toBe('Thank you for the Sync Signal, that made my day!');
+    const mine = buildStarters({ fromUserId: ME, note: 'Hi', target: { type: 'photo', id: 'p' }, source: 'signal' }, ME);
+    expect(mine[0]).not.toBe('Thank you for the Sync Signal, that made my day!');
+  });
+
   it('labels a Sync Signal context as a Sync Signal, from either side', () => {
     const theirs = openingCopy({ fromUserId: THEM, note: 'Hi', target: { type: 'photo', id: 'x' }, source: 'signal' }, ME, 'Sam');
     expect(theirs).toEqual({ title: 'Sam sent you a Sync Signal', noteLabel: "Sam's Sync Signal" });

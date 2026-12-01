@@ -45,7 +45,8 @@ describe('MatchMoment story', () => {
     expect(screen.getByText('“Loved this”')).toBeTruthy();
     expect(screen.queryByText('Robin liked this')).toBeNull();
     expect(screen.queryByText("Robin's note")).toBeNull();
-    expect(screen.getByTestId('opening-item-photo')).toBeTruthy();
+    // a photo is a small thumbnail beside the label, not a second large copy
+    expect(screen.getByTestId('match-story-photo')).toBeTruthy();
   });
 
   it('labels it in Dutch', () => {

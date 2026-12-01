@@ -14,16 +14,33 @@ import type { RootStackParamList } from '../../navigation/types';
 import { syncSignalApi, type ReceivedSyncSignal } from '../../api/syncSignal';
 import type { OpeningContext } from '../../api/discover';
 import { getApiErrorCode, isYourTurnLimit, PROFILE_PAUSED } from '../../api/apiError';
-import { Button, Card, EmptyState, Text, haptics, useTheme, useToast } from '../../design';
+import { Button, Card, EmptyState, Icon, Text, haptics, useTheme, useToast } from '../../design';
 import { useAuth } from '../../contexts/AuthContext';
 import { OpeningItemView } from '../../features/chat/OpeningContextCard';
 import { MatchMoment } from '../../features/discover/MatchMoment';
 import { YourTurnLimitSheet } from '../../features/discover/YourTurnLimitSheet';
 import type { MatchInfo } from '../../features/discover/useDiscoverDeck';
 import { useViewer } from '../../features/discover/useViewerContext';
-import { formatDate, t } from '../../i18n';
+import { formatDate, t, type TranslationKey } from '../../i18n';
 
-const AVATAR = 56;
+const AVATAR = 48;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** What the signal was sent on, for the line under the name. */
+const subtitleKey = (signal: ReceivedSyncSignal): TranslationKey => {
+  if (signal.item?.type === 'photo') return 'syncSignals.onPhoto';
+  if (signal.item) return 'syncSignals.onAnswer';
+  return 'syncSignals.onProfile';
+};
+
+/** "Today", "Yesterday", else a short date: calmer than a full numeric date. */
+const dayLabel = (iso: string, now: Date = new Date()): string => {
+  const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const days = Math.round((startOfDay(now) - startOfDay(new Date(iso))) / DAY_MS);
+  if (days <= 0) return t('syncSignals.today');
+  if (days === 1) return t('syncSignals.yesterday');
+  return formatDate(iso, { day: 'numeric', month: 'short' });
+};
 
 /** A match made from a signal, with the chat it opened. */
 interface SignalMatch {
@@ -160,7 +177,7 @@ export const SyncSignalsScreen: React.FC = () => {
   const renderItem = ({ item }: { item: ReceivedSyncSignal }) => {
     const name = item.senderName || t('syncSignals.someone');
     return (
-      <Card style={{ marginBottom: space.sm }}>
+      <Card style={{ marginBottom: space.md }}>
         <TouchableOpacity
           activeOpacity={0.7}
           onPress={() => navigation.navigate('PublicProfile', { userId: item.fromUserId })}
@@ -194,14 +211,27 @@ export const SyncSignalsScreen: React.FC = () => {
           <View style={{ flex: 1, marginLeft: space.md }}>
             <Text variant="headline">{name}</Text>
             <Text variant="caption" color="textMuted" style={{ marginTop: space.xxs }}>
-              {formatDate(item.createdAt)}
+              {`${t(subtitleKey(item))} · ${dayLabel(item.createdAt)}`}
             </Text>
           </View>
+          <Icon name="chevronRight" size={18} color="textMuted" />
         </TouchableOpacity>
-        {item.item ? <OpeningItemView item={item.item} /> : null}
-        <Text variant="prompt" style={{ marginTop: space.sm }}>
-          {item.message}
-        </Text>
+        {item.item ? <OpeningItemView item={item.item} wide /> : null}
+        <View
+          testID="signal-message"
+          style={{
+            marginTop: space.sm,
+            backgroundColor: colors.primarySoft,
+            borderRadius: radius.md,
+            borderTopLeftRadius: radius.sm / 2,
+            paddingVertical: space.sm,
+            paddingHorizontal: space.md,
+          }}
+        >
+          <Text variant="body" color="onPrimarySoft">
+            {item.message}
+          </Text>
+        </View>
         <View style={{ marginTop: space.md }}>
           <Button
             label={t('syncSignals.match', { name })}
@@ -241,6 +271,7 @@ export const SyncSignalsScreen: React.FC = () => {
         myPhotoUrl={myPhotoUrl}
         onSayHi={sayHi}
         onKeepLooking={() => setMatch(null)}
+        secondaryLabel={t('syncSignals.later')}
       />
       <YourTurnLimitSheet
         visible={limit !== null}

@@ -104,6 +104,12 @@ describe('ChatThreadScreen', () => {
   describe('empty thread greeting (T-100)', () => {
     const emptyThread = () => mockThread.mockReturnValue(thread({ messages: [] }));
 
+    it('shows the opening card once, not in both the footer and the empty state (T-225 QA)', () => {
+      mockThread.mockReturnValue(thread({ messages: [], hasMore: false }));
+      render(<ChatThreadScreen />);
+      expect(screen.getAllByTestId('opening-context')).toHaveLength(1);
+    });
+
     it('addresses the other person by name', () => {
       emptyThread();
       render(<ChatThreadScreen />);

@@ -128,6 +128,7 @@ export const chat = {
   'chat.starter.theirs.profile': 'Thank you for the like! What made you curious about me?',
   'chat.starter.noteMine': 'I meant what I wrote in my note. How has your week been?',
   'chat.starter.noteTheirs': 'Your note made me smile. Tell me a bit more?',
+  'chat.starter.signalTheirs': 'Thank you for the Sync Signal, that made my day!',
   'chat.starter.hint': 'Puts this text in your message',
   'chat.ready.title': 'Ready to meet?',
   'chat.ready.titleConfirmed': 'It is a date',

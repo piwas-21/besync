@@ -130,6 +130,7 @@ export const chat: Translations<typeof en> = {
   'chat.starter.theirs.profile': 'Bedankt voor je like! Waar werd je nieuwsgierig naar?',
   'chat.starter.noteMine': 'Ik meende wat ik in mijn berichtje schreef. Hoe was jouw week?',
   'chat.starter.noteTheirs': 'Je berichtje deed me glimlachen. Vertel je me iets meer?',
+  'chat.starter.signalTheirs': 'Dank je voor je Sync Signal, daar werd ik blij van!',
   'chat.starter.hint': 'Zet deze tekst in je bericht',
   'chat.ready.title': 'Klaar om af te spreken?',
   'chat.ready.titleConfirmed': 'Het is een date',

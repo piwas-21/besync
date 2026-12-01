@@ -13,4 +13,10 @@ export const syncSignals: Translations<typeof en> = {
   'syncSignals.gone': 'Dit Sync Signal is niet meer beschikbaar',
   'syncSignals.paused': 'Je profiel is gepauzeerd. Hervat het in Instellingen om te matchen.',
   'syncSignals.failed': 'Matchen is niet gelukt. Probeer het opnieuw.',
+  'syncSignals.onPhoto': 'Sync Signal op je foto',
+  'syncSignals.onAnswer': 'Sync Signal op je antwoord',
+  'syncSignals.onProfile': 'Sync Signal op je profiel',
+  'syncSignals.today': 'Vandaag',
+  'syncSignals.yesterday': 'Gisteren',
+  'syncSignals.later': 'Later',
 };
