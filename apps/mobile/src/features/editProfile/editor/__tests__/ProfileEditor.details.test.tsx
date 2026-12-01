@@ -504,6 +504,20 @@ describe('deep link anchors (T-160)', () => {
     expect(scrollSpy()).toHaveBeenLastCalledWith({ y: 1088, animated: false });
   });
 
+  it('every filterable row has its own anchor, so "Add yours first" lands on it (T-214)', async () => {
+    const view = await renderEditor({ mode: 'edit', focus: 'starSign' });
+    // anchor -> the row that carries it
+    const rows = { starSign: 'starSign', kids: 'kidsHas', drinking: 'drinking', smoking: 'smoking', cannabis: 'cannabis', intention: 'intention' } as const;
+    const anchors = Object.keys(rows) as Array<keyof typeof rows>;
+    const slot = (anchor: keyof typeof rows) => `row-${rows[anchor]}-slot`;
+    for (const [index, anchor] of anchors.entries()) await act(async () => layout(slot(anchor), 100 + index * 100));
+    for (const [index, anchor] of anchors.entries()) {
+      view.rerender(tree({ mode: 'edit', focus: anchor }));
+      await act(async () => undefined);
+      expect(scrollSpy()).toHaveBeenLastCalledWith({ y: 100 + index * 100 - 12, animated: false });
+    }
+  });
+
   it('prompts scroll to the Prompts card and photos to the Photos section', async () => {
     const view = await renderEditor({ mode: 'edit', focus: 'prompts' });
     await act(async () => layout('section-prompts', 1300));

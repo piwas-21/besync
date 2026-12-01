@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { LikeContent } from '../../api/discover';
 import { chatApi } from '../../api/chat';
 import { isProfilePaused, isYourTurnLimit } from '../../api/apiError';
-import { syncSignalApi } from '../../api/syncSignal';
+import { syncSignalApi, type SyncSignalItem } from '../../api/syncSignal';
 import { Card, EmptyState, Text, screenGutter, useTheme, useToast } from '../../design';
 import { t, tp } from '../../i18n';
 import { mapSyncSignalError } from '../../utils/syncSignal';
@@ -207,10 +207,10 @@ export function DiscoverDeck() {
 
   /** The comment from the like sheet, sent as a Sync Signal (its own daily limit; the card goes on success). */
   const submitSignal = useCallback(
-    async (message: string): Promise<string | null> => {
+    async (message: string, item?: SyncSignalItem): Promise<string | null> => {
       if (!current) return t('discover.deck.sendFailed');
       try {
-        await syncSignalApi.send(current.id, message);
+        await syncSignalApi.send(current.id, message, item);
       } catch (err) {
         const limitFound = isYourTurnLimit(err);
         if (limitFound) {

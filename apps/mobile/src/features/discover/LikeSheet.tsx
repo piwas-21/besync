@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { Image } from 'expo-image';
 import type { LikeContent } from '../../api/discover';
-import { syncSignalApi, type RemainingSyncSignals } from '../../api/syncSignal';
+import { syncSignalApi, type RemainingSyncSignals, type SyncSignalItem } from '../../api/syncSignal';
 import { Button, Card, Sheet, Switch, Text, useTheme } from '../../design';
 import { checkKindness } from '../coach/kindness';
 import { getCoachMessage } from '../coach/messages';
@@ -15,6 +15,7 @@ import {
   countCodePoints,
   likeSheetTitle,
   limitCodePoints,
+  signalItem,
   targetContent,
   type LikeTarget,
 } from './likeTarget';
@@ -32,8 +33,8 @@ interface Props {
   onClose: (notes: LikeNotes) => void;
   /** Sends the like. Resolves with an error message to show, or null when it went through. */
   onSubmit: (content: LikeContent) => Promise<string | null>;
-  /** Sends the comment as a Sync Signal instead. Resolves with an error message, or null when it went through. */
-  onSubmitSignal: (message: string) => Promise<string | null>;
+  /** Sends the comment, with the liked item, as a Sync Signal instead. Resolves with an error message, or null when it went through. */
+  onSubmitSignal: (message: string, item?: SyncSignalItem) => Promise<string | null>;
   /** Notes to start with (a like that was refused while paused); empty fields when absent. */
   prefill?: LikeNotes | null;
 }
@@ -166,7 +167,7 @@ export function LikeSheet({ visible, target, name, onClose, onSubmit, onSubmitSi
     setError(null);
     try {
       const failure = signalOn
-        ? await onSubmitSignal(note.trim())
+        ? await onSubmitSignal(note.trim(), target ? signalItem(target) : undefined)
         : await onSubmit({
             ...targetContent(target),
             ...(note.trim() ? { note: note.trim() } : {}),

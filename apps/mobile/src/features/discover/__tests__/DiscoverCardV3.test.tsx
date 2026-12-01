@@ -1,6 +1,6 @@
 import React from 'react';
 import { AccessibilityInfo, Modal, StyleSheet } from 'react-native';
-import { act, fireEvent, render, renderHook, screen, within } from '@testing-library/react-native';
+import { act, cleanup, fireEvent, render, renderHook, screen, within } from '@testing-library/react-native';
 import * as Haptics from 'expo-haptics';
 import { FadeIn, SlideInRight } from 'react-native-reanimated';
 
@@ -393,7 +393,7 @@ describe('like sheet', () => {
     await act(async () => {
       fireEvent.press(screen.getByRole('button', { name: 'Send Sync Signal' }));
     });
-    expect(props.onSubmitSignal).toHaveBeenCalledWith('I loved your Sunday answer');
+    expect(props.onSubmitSignal).toHaveBeenCalledWith('I loved your Sunday answer', { targetType: 'prompt', targetId: 'a' });
     expect(props.onSubmit).not.toHaveBeenCalled();
   });
 

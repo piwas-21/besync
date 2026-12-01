@@ -75,7 +75,8 @@ describe.each(scenarios)('%s user', (_label, subscription, expected) => {
       'u1',
       'u2',
       'a thoughtful message',
-      expected
+      expected,
+      undefined
     );
 
     const remaining = await syncController.getRemainingSignals(req);

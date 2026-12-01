@@ -4,6 +4,12 @@
 
 import apiClient from './client';
 
+/** The photo or prompt a signal was sent from; the server checks it belongs to the receiver. */
+export interface SyncSignalItem {
+  targetType: 'photo' | 'prompt';
+  targetId: string;
+}
+
 export interface SendSyncSignalResponse {
   success: boolean;
   signalId: string;
@@ -26,10 +32,11 @@ export interface RemainingSyncSignals {
 }
 
 export const syncSignalApi = {
-  send: async (toUserId: string, message: string): Promise<SendSyncSignalResponse> => {
+  send: async (toUserId: string, message: string, item?: SyncSignalItem): Promise<SendSyncSignalResponse> => {
     const response = await apiClient.post<SendSyncSignalResponse>('/sync-signal/send', {
       toUserId,
       message,
+      ...(item ?? {}),
     });
     return response.data;
   },

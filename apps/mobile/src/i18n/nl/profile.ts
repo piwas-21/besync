@@ -21,8 +21,8 @@ export const profile: Translations<typeof en> = {
   'profile.verify.get': 'Laat je verifiëren', // NL: owner check
   'profile.verify.get.body': 'Met een snelle selfie zien mensen dat je echt bent.', // NL: owner check
   'profile.verify.done.body': 'De badge staat op je profiel.', // NL: owner check
-  'profile.counters.likes': 'Likes over vandaag', // NL: owner check
-  'profile.counters.signals': 'Sync Signals over vandaag', // NL: owner check
+  'profile.counters.likes': 'Resterende likes vandaag', // NL: owner check
+  'profile.counters.signals': 'Resterende Sync Signals vandaag', // NL: owner check
   'profile.counters.a11y': '{label}: {remaining} van {limit}', // NL: owner check
   'profile.counters.unknown': '{label}: niet beschikbaar', // NL: owner check
   'profile.counters.valueUnknown': '–',

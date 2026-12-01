@@ -26,7 +26,8 @@ const publicRow = (over: Record<string, unknown> = {}) => ({
 });
 
 function createPrisma() {
-  return {
+  const prisma: Record<string, unknown> = {
+    $queryRaw: jest.fn().mockResolvedValue([]),
     profile: {
       findUnique: jest.fn(),
       findFirst: jest.fn(),
@@ -35,6 +36,13 @@ function createPrisma() {
     },
     block: { findFirst: jest.fn().mockResolvedValue(null) },
     match: { findFirst: jest.fn() },
+  };
+  // The favorite interest write runs in a transaction (T-214): the callback gets the same mock.
+  prisma.$transaction = jest.fn((fn: (tx: unknown) => unknown) => fn(prisma));
+  return prisma as typeof prisma & {
+    profile: Record<'findUnique' | 'findFirst' | 'findMany' | 'update', jest.Mock>;
+    block: { findFirst: jest.Mock };
+    match: { findFirst: jest.Mock };
   };
 }
 

@@ -405,6 +405,12 @@ model SyncSignal {
   message    String   @db.Text // Mandatory "Why" message (min 10 chars)
   createdAt  DateTime @default(now()) @map("created_at")
 
+  // T-214: the liked photo or prompt the signal was sent from (opening context). No FK on
+  // purpose, like Like.targetId: the item may be deleted later. Checked to belong to the
+  // receiver when the signal is sent.
+  targetType String? @map("target_type") @db.VarChar(16) // 'photo' | 'prompt'
+  targetId   String? @map("target_id") @db.Uuid
+
   // 7-day expiration (urgency without pressure)
   expiresAt DateTime @map("expires_at")
 
