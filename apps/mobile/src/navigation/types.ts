@@ -11,6 +11,9 @@ export type AuthStackParamList = {
   Login: undefined;
   Register: undefined;
   ForgotPassword: undefined;
+  /** Read from the Welcome screen before an account exists. */
+  Terms: undefined;
+  Privacy: undefined;
 };
 
 export type MainTabParamList = {

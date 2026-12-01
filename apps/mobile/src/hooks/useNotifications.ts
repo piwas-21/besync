@@ -2,8 +2,8 @@
  * BeSync Notifications Hook
  *
  * Push permission state and the in-context permission ask. Permission is never
- * requested at app start: call askInContext() when the user opens Chat (where
- * matches and messages live) and enable() from Settings.
+ * requested at app start or in onboarding: askInContext() runs after the person's first
+ * like or a match (NotificationAskHost listens for that) and enable() from Settings.
  *
  * Registering the device after login and unregistering on logout is done in
  * AuthContext, not here.
@@ -11,6 +11,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, AppState, Linking } from 'react-native';
+import { t } from '../i18n';
 import {
   PushPermission,
   getPushPermission,
@@ -27,7 +28,7 @@ interface UseNotificationsResult {
   permission: PushPermission;
   /** Request permission (or open system settings when it was blocked), then register. */
   enable: () => Promise<boolean>;
-  /** Show the one-time friendly ask, if it applies. Safe to call on every focus. */
+  /** Show the one-time friendly ask, if it applies. Safe to call as often as you like. */
   askInContext: () => Promise<void>;
   refresh: () => Promise<void>;
 }
@@ -72,14 +73,10 @@ export function useNotifications(): UseNotificationsResult {
     try {
       if (!(await shouldAskPermissionInContext())) return;
       await markPermissionPromptSeen();
-      Alert.alert(
-        'Stay in sync',
-        'Get a heads-up when you match or someone writes to you. No marketing, ever, and message text is never shown in a notification.',
-        [
-          { text: 'Not now', style: 'cancel' },
-          { text: 'Turn on', onPress: () => void enable() },
-        ],
-      );
+      Alert.alert(t('pushAsk.title'), t('pushAsk.body'), [
+        { text: t('pushAsk.later'), style: 'cancel' },
+        { text: t('pushAsk.allow'), onPress: () => void enable() },
+      ]);
     } finally {
       asking.current = false;
     }

@@ -1,7 +1,7 @@
 // design: tokens-only
 import React from 'react';
-import { View } from 'react-native';
-import { Button, Chip, Text, useTheme } from '../../../design';
+import { StyleSheet, View } from 'react-native';
+import { Button, Chip, Text, minTouchTarget, useTheme } from '../../../design';
 import { t } from '../../../i18n';
 import { fieldLabel, optionLabel } from '../labels';
 import type { EnumField, SensitiveField } from '../types';
@@ -19,7 +19,15 @@ export function ChoiceField({ field, values, selected, onChange }: Props) {
   const title = fieldLabel(field);
   return (
     <View style={{ marginBottom: space.lg }}>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+      {/* Fixed row height: the chips do not jump when "Clear" appears after the first pick. */}
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          minHeight: minTouchTarget,
+        }}
+      >
         <Text variant="label" color="textSecondary" accessibilityRole="header">
           {title}
         </Text>
@@ -29,6 +37,7 @@ export function ChoiceField({ field, values, selected, onChange }: Props) {
             accessibilityLabel={t('detailsEdit.clear.a11y', { field: title })}
             variant="quiet"
             size="sm"
+            style={styles.inlineLink}
             onPress={() => onChange(null)}
           />
         ) : null}
@@ -49,7 +58,15 @@ interface GroupProps {
 export function ChipGroup({ field, values, selected, onSelect }: GroupProps) {
   const { space } = useTheme();
   return (
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: space.xs, rowGap: space.sm, marginTop: space.xs }}>
+    <View
+      style={{
+        flexDirection: 'row',
+        flexWrap: 'wrap',
+        columnGap: space.xs,
+        rowGap: space.sm,
+        marginTop: space.xs,
+      }}
+    >
       {values.map((value) => (
         <Chip
           key={value}
@@ -61,3 +78,8 @@ export function ChipGroup({ field, values, selected, onSelect }: GroupProps) {
     </View>
   );
 }
+
+const styles = StyleSheet.create({
+  // Flush with the right content edge, like the label on the left.
+  inlineLink: { paddingHorizontal: 0 },
+});

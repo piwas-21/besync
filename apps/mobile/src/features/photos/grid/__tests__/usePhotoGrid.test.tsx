@@ -464,6 +464,27 @@ describe('usePhotoGrid add and replace', () => {
     expect(api.list).toHaveBeenCalledTimes(2);
   });
 
+  it('runs prepare (onboarding creates the profile there) before the upload', async () => {
+    const prepare = jest.fn().mockResolvedValue(undefined);
+    const { result, api } = await setup({ prepare });
+    await act(async () => {
+      await result.current.add('library');
+    });
+    expect(prepare).toHaveBeenCalledTimes(1);
+    expect(prepare.mock.invocationCallOrder[0]).toBeLessThan(api.upload.mock.invocationCallOrder[0]);
+  });
+
+  it('does not upload when prepare fails, and says so', async () => {
+    const prepare = jest.fn().mockRejectedValue(new Error('no profile'));
+    const { result, api } = await setup({ prepare });
+    await act(async () => {
+      await result.current.add('library');
+    });
+    expect(api.upload).not.toHaveBeenCalled();
+    expect(mockToast.show).toHaveBeenCalledWith(expect.objectContaining({ tone: 'error' }));
+    expect(result.current.uploading).toBe(false);
+  });
+
   it('a cancelled picker changes nothing', async () => {
     const { result, api, pick } = await setup();
     pick.mockResolvedValue(null);

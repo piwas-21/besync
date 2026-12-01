@@ -3,7 +3,8 @@
  * BeSync Discover Screen
  *
  * One person at a time as a story (photo first), a limited daily set, and a calm end of day.
- * This file is the gate: Discover opens only once the user has at least one photo. The deck,
+ * This file is the gate: Discover opens only once the user has at least one photo and has finished
+ * onboarding (a person whose app was killed mid-setup is sent back to resume it). The deck,
  * the story and the sheets live in features/discover.
  */
 
@@ -15,9 +16,10 @@ import { useAuth } from '../../contexts/AuthContext';
 import { EmptyState, useTheme } from '../../design';
 import { DiscoverDeck } from '../../features/discover/DiscoverDeck';
 import { claimOnboardingAutoOpen } from '../../features/discover/onboardingAutoOpen';
+import { hasUnfinishedOnboarding } from '../../features/onboarding/draftStore';
 import { t } from '../../i18n';
 
-type PhotoGate = 'checking' | 'open' | 'needs-photo' | 'needs-profile' | 'error';
+type PhotoGate = 'checking' | 'open' | 'needs-photo' | 'needs-profile' | 'needs-setup' | 'error';
 
 /** Discover is only available once the user has at least one photo. */
 export const DiscoverScreen: React.FC = () => {
@@ -37,7 +39,7 @@ export const DiscoverScreen: React.FC = () => {
   // in, so leaving Onboarding never bounces the person straight into it again.
   useEffect(() => {
     // Without a user id nothing is claimed or opened.
-    if (gate !== 'needs-profile' || !userId || !claimOnboardingAutoOpen(userId)) return;
+    if ((gate !== 'needs-profile' && gate !== 'needs-setup') || !userId || !claimOnboardingAutoOpen(userId)) return;
     navigation.navigate('Onboarding');
   }, [gate, navigation, userId]);
 
@@ -56,10 +58,13 @@ export const DiscoverScreen: React.FC = () => {
       }
       photosApi
         .list()
-        .then((photos) => {
+        .then(async (photos) => {
+          if (!active) return;
+          // Setup that was started on this device and not finished resumes before Discover opens.
+          const unfinished = userId ? await hasUnfinishedOnboarding(String(userId)) : false;
           if (!active) return;
           resolvedRef.current = true;
-          setGate(photos.length > 0 ? 'open' : 'needs-photo');
+          setGate(unfinished ? 'needs-setup' : photos.length > 0 ? 'open' : 'needs-photo');
         })
         .catch((err) => {
           if (!active) return;
@@ -74,7 +79,7 @@ export const DiscoverScreen: React.FC = () => {
       return () => {
         active = false;
       };
-    }, [attempt]),
+    }, [attempt, userId]),
   );
 
   const centered = { flex: 1, backgroundColor: colors.bg, justifyContent: 'center' } as const;
@@ -106,9 +111,14 @@ export const DiscoverScreen: React.FC = () => {
           title={t('discover.gate.title')}
           body={t('discover.gate.body')}
           primaryAction={{
-            label: gate === 'needs-profile' ? t('discover.gate.createProfile') : t('discover.gate.addPhoto'),
+            label:
+              gate === 'needs-setup'
+                ? t('discover.gate.continueSetup')
+                : gate === 'needs-profile'
+                  ? t('discover.gate.createProfile')
+                  : t('discover.gate.addPhoto'),
             onPress: () =>
-              gate === 'needs-profile'
+              gate === 'needs-profile' || gate === 'needs-setup'
                 ? navigation.navigate('Onboarding')
                 : navigation.navigate('EditProfile', { mode: 'edit' }),
           }}

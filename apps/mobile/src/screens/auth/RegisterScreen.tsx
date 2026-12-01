@@ -16,6 +16,8 @@ import { t } from '../../i18n';
 import { AuthScaffold } from '../../features/auth/AuthScaffold';
 import { AuthSwitchPrompt } from '../../features/auth/AuthLink';
 import { FormError } from '../../features/auth/FormError';
+import { mapAuthError } from '../../features/auth/authErrors';
+import { PasswordChecklist } from '../../features/auth/PasswordChecklist';
 import { TextField } from '../../features/auth/TextField';
 
 type Props = NativeStackScreenProps<AuthStackParamList, 'Register'>;
@@ -28,6 +30,7 @@ export const RegisterScreen: React.FC<Props> = ({ navigation }) => {
   const {
     control,
     handleSubmit,
+    watch,
     formState: { errors, isSubmitting: isLoading },
   } = useForm<RegisterFormData>({
     resolver: zodResolver(registerSchema),
@@ -46,13 +49,22 @@ export const RegisterScreen: React.FC<Props> = ({ navigation }) => {
         password: data.password,
       });
     } catch (err: unknown) {
-      const errorMessage = err instanceof Error ? err.message : t('auth.register.failed');
-      setError(errorMessage);
+      setError(mapAuthError(err, 'register'));
     }
   };
 
   return (
-    <AuthScaffold onBack={() => navigation.goBack()}>
+    <AuthScaffold
+      onBack={() => navigation.goBack()}
+      footer={
+        <Button
+          testID="register-submit"
+          label={t('auth.register.submit')}
+          loading={isLoading}
+          onPress={handleSubmit(onSubmit)}
+        />
+      }
+    >
       <View style={{ gap: space.xs, marginBottom: space.xl }}>
         <Text variant="title1" accessibilityRole="header">
           {t('auth.register.title')}
@@ -100,6 +112,8 @@ export const RegisterScreen: React.FC<Props> = ({ navigation }) => {
           )}
         />
 
+        <PasswordChecklist password={watch('password')} />
+
         <Controller
           control={control}
           name="confirmPassword"
@@ -114,13 +128,6 @@ export const RegisterScreen: React.FC<Props> = ({ navigation }) => {
               value={value}
             />
           )}
-        />
-
-        <Button
-          testID="register-submit"
-          label={t('auth.register.submit')}
-          loading={isLoading}
-          onPress={handleSubmit(onSubmit)}
         />
       </View>
 

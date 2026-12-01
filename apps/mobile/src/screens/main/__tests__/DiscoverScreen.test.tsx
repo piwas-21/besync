@@ -28,6 +28,7 @@ jest.mock('../../../features/discover/DiscoverDeck', () => ({
 
 import { DiscoverScreen } from '../DiscoverScreen';
 import * as autoOpen from '../../../features/discover/onboardingAutoOpen';
+import * as draftStore from '../../../features/onboarding/draftStore';
 
 const { resetOnboardingAutoOpen } = autoOpen;
 
@@ -35,6 +36,36 @@ beforeEach(() => {
   jest.clearAllMocks();
   mockUserId = 'user-1';
   resetOnboardingAutoOpen();
+});
+
+describe('DiscoverScreen resumes unfinished setup (T-220)', () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it('sends a person with photos but unfinished setup back to Onboarding instead of the deck', async () => {
+    jest.spyOn(draftStore, 'hasUnfinishedOnboarding').mockResolvedValue(true);
+    mockList.mockResolvedValue([{ id: 'p' }, { id: 'q' }]);
+    render(<DiscoverScreen />);
+    fireEvent.press(await screen.findByRole('button', { name: 'Continue setup' }));
+    expect(mockNavigate).toHaveBeenLastCalledWith('Onboarding');
+    expect(screen.queryByText('deck')).toBeNull();
+    expect(draftStore.hasUnfinishedOnboarding).toHaveBeenCalledWith('user-1');
+  });
+
+  it('opens Onboarding by itself, once, for the unfinished setup', async () => {
+    jest.spyOn(draftStore, 'hasUnfinishedOnboarding').mockResolvedValue(true);
+    mockList.mockResolvedValue([{ id: 'p' }]);
+    render(<DiscoverScreen />);
+    await screen.findByRole('button', { name: 'Continue setup' });
+    expect(mockNavigate).toHaveBeenCalledTimes(1);
+    expect(mockNavigate).toHaveBeenCalledWith('Onboarding');
+  });
+
+  it('opens the deck once setup is finished (nothing saved)', async () => {
+    jest.spyOn(draftStore, 'hasUnfinishedOnboarding').mockResolvedValue(false);
+    mockList.mockResolvedValue([{ id: 'p' }]);
+    render(<DiscoverScreen />);
+    expect(await screen.findByText('deck')).toBeTruthy();
+  });
 });
 
 describe('DiscoverScreen photo gate', () => {

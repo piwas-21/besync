@@ -38,4 +38,20 @@ export const auth: Translations<typeof en> = {
 
   'auth.social.continueGoogle': 'Doorgaan met Google',
   'auth.social.confirmGoogle': 'Bevestigen met Google',
+
+  'auth.error.invalidCredentials': 'Dat e-mailadres en wachtwoord kloppen niet bij elkaar. Controleer ze en probeer het opnieuw.',
+  'auth.error.emailTaken': 'Er is al een account met dit e-mailadres. Probeer in te loggen.',
+  'auth.error.tooManyAttempts': 'Te veel pogingen. Wacht een paar minuten en probeer het opnieuw.',
+  'auth.error.badInput': 'Er klopt iets niet in je gegevens. Controleer ze en probeer het opnieuw.',
+  'auth.error.network': 'We kunnen BeSync niet bereiken. Controleer je verbinding en probeer het opnieuw.',
+  'auth.error.server': 'Er ging iets mis aan onze kant. Probeer het zo meteen opnieuw.',
+  'auth.error.inactive': 'Dit account kan nu niet gebruikt worden. Neem contact op met support als je denkt dat dit niet klopt.',
+
+  'auth.password.rulesTitle': 'Je wachtwoord heeft nodig',
+  'auth.password.rule.length': 'Minstens 8 tekens',
+  'auth.password.rule.upper': 'Een hoofdletter',
+  'auth.password.rule.lower': 'Een kleine letter',
+  'auth.password.rule.number': 'Een cijfer',
+  'auth.password.rule.met': 'voldaan',
+  'auth.password.rule.open': 'nog niet',
 };

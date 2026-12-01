@@ -1,4 +1,5 @@
 import React from 'react';
+import type { ReactTestInstance } from 'react-test-renderer';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
 const mockLogin = jest.fn();
@@ -89,6 +90,12 @@ describe('LoginScreen busy coordination', () => {
   });
 });
 
+/** True when a node sits inside a ScrollView (a pinned footer does not). */
+const isInsideScroll = (node: ReactTestInstance | null): boolean => {
+  for (let n = node; n; n = n.parent) if ((n.type as unknown) === 'RCTScrollView') return true;
+  return false;
+};
+
 describe('LoginScreen form', () => {
   it('shows the validation messages and does not call login', async () => {
     renderScreen();
@@ -98,15 +105,32 @@ describe('LoginScreen form', () => {
     expect(mockLogin).not.toHaveBeenCalled();
   });
 
-  it('calls login with the typed credentials and shows a server error unchanged', async () => {
-    mockLogin.mockRejectedValue(new Error('Invalid email or password'));
+  const submitWith = async (error: unknown) => {
+    mockLogin.mockRejectedValue(error);
     renderScreen();
     fireEvent.changeText(screen.getByLabelText('Email'), 'a@b.co');
     fireEvent.changeText(screen.getByLabelText('Password'), 'password123');
     fireEvent.press(screen.getByText('Sign in'));
     await waitFor(() => expect(mockLogin).toHaveBeenCalledWith({ email: 'a@b.co', password: 'password123' }));
-    expect(await screen.findByText('Invalid email or password')).toBeTruthy();
+  };
+
+  it('calls login with the typed credentials and shows a plain-language message for wrong credentials, never the server text', async () => {
+    await submitWith(Object.assign(new Error('Request failed with status code 401'), { response: { status: 401, data: { message: 'Invalid credentials' } } }));
+    expect(await screen.findByText("That email and password don't match. Check them and try again.")).toBeTruthy();
+    expect(screen.queryByText(/Invalid credentials|status code/)).toBeNull();
     expect(screen.getByRole('alert')).toBeTruthy();
+  });
+
+  it('says it cannot reach BeSync when there is no connection', async () => {
+    await submitWith(Object.assign(new Error('Network Error'), { isAxiosError: true }));
+    expect(await screen.findByText("We can't reach BeSync. Check your connection and try again.")).toBeTruthy();
+    expect(screen.queryByText('Network Error')).toBeNull();
+  });
+
+  it('keeps the sign-in button in the thumb zone: pinned under the form, not inside the scrolling content', async () => {
+    renderScreen();
+    expect(isInsideScroll(screen.getByTestId('login-submit'))).toBe(false);
+    expect(isInsideScroll(screen.getByLabelText('Email'))).toBe(true);
   });
 
   it('navigates to Register and ForgotPassword, and back', () => {

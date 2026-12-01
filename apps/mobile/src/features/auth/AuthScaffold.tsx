@@ -1,7 +1,7 @@
 import React from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StatusBar, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Icon, PressableScale, minTouchTarget, useTheme } from '../../design';
+import { Icon, PressableScale, minTouchTarget, screenGutter, useTheme } from '../../design';
 import { t } from '../../i18n';
 
 interface Props {
@@ -10,10 +10,12 @@ interface Props {
   onBack?: () => void;
   /** Centres the content vertically when it is shorter than the screen. */
   centered?: boolean;
+  /** Pinned under the scrolling form, above the safe area and the keyboard: the screen's one primary button. */
+  footer?: React.ReactNode;
 }
 
 /** Shared frame of the auth screens: safe area, keyboard avoidance, scrolling form, optional back button. */
-export function AuthScaffold({ children, onBack, centered = false }: Props) {
+export function AuthScaffold({ children, onBack, centered = false, footer }: Props) {
   const { colors, space, scheme } = useTheme();
   const insets = useSafeAreaInsets();
 
@@ -48,6 +50,18 @@ export function AuthScaffold({ children, onBack, centered = false }: Props) {
       >
         {children}
       </ScrollView>
+      {footer ? (
+        <View
+          style={{
+            paddingHorizontal: screenGutter,
+            paddingTop: space.sm,
+            paddingBottom: space.sm,
+            backgroundColor: colors.bg,
+          }}
+        >
+          {footer}
+        </View>
+      ) : null}
     </KeyboardAvoidingView>
   );
 }

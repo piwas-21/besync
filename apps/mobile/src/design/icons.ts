@@ -86,6 +86,7 @@ import { TranslateIcon } from 'phosphor-react-native/src/icons/Translate';
 import { TrayIcon } from 'phosphor-react-native/src/icons/Tray';
 import { UserIcon } from 'phosphor-react-native/src/icons/User';
 import { UserMinusIcon } from 'phosphor-react-native/src/icons/UserMinus';
+import { UserPlusIcon } from 'phosphor-react-native/src/icons/UserPlus';
 import { UsersIcon } from 'phosphor-react-native/src/icons/Users';
 import { WarningCircleIcon } from 'phosphor-react-native/src/icons/WarningCircle';
 import { WarningIcon } from 'phosphor-react-native/src/icons/Warning';
@@ -132,6 +133,8 @@ export const ICONS = {
   discover: CompassIcon,
   chat: ChatCircleIcon,
   profile: UserIcon,
+  /** Creating an account. */
+  userPlus: UserPlusIcon,
   heart: HeartIcon,
   back: ArrowLeftIcon,
   chevronLeft: CaretLeftIcon,

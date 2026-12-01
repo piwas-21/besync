@@ -7,6 +7,7 @@
  */
 
 import apiClient from './client';
+import { reportEngagement } from '../features/notifications/engagement';
 import type { PublicProfileDetails } from '../features/profileDetails/types';
 
 export interface DiscoveryPhoto {
@@ -253,6 +254,7 @@ export const discoveryApi = {
       toUserId,
       ...compactContent(content),
     });
+    reportEngagement(response.data.isMatch ? 'match' : 'like');
     return response.data;
   },
 

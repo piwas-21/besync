@@ -1,12 +1,13 @@
 // design: tokens-only
 /**
- * The frame every onboarding step shares: a quiet icon, one question, a hint, the step's own
- * content (scrollable, so large text and small screens still fit) and the actions at the bottom.
+ * The frame every onboarding step shares: a literal icon, one question in Fraunces, a line of help,
+ * the step's own content (scrollable, so large text and small screens still fit) and, pinned to the
+ * bottom above the safe area and the keyboard, one primary button with an optional quiet link.
  */
 
 import React from 'react';
-import { ScrollView, StyleSheet, View, type TextStyle } from 'react-native';
-import { Button, Icon, Text, useTheme, type IconName } from '../../../design';
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View, type TextStyle } from 'react-native';
+import { Button, Icon, Text, screenGutter, useTheme, type IconName } from '../../../design';
 import { t } from '../../../i18n';
 
 interface LayoutProps {
@@ -20,32 +21,42 @@ interface LayoutProps {
 export function StepLayout({ icon, title, hint, children, actions }: LayoutProps) {
   const { colors, space, radius } = useTheme();
   return (
-    <View style={[styles.container, { paddingHorizontal: space.lg, paddingTop: space.xl, paddingBottom: space.lg }]}>
+    <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
       <ScrollView
         style={styles.flex}
-        contentContainerStyle={{ paddingBottom: space.lg }}
+        contentContainerStyle={{ paddingHorizontal: screenGutter, paddingTop: space.lg, paddingBottom: space.lg }}
         keyboardShouldPersistTaps="handled"
       >
-        <View style={[styles.header, { marginBottom: space.xl }]}>
+        <View style={{ marginBottom: space.xl, gap: space.xs }}>
           <View
             style={[
               styles.iconCircle,
-              { backgroundColor: colors.primarySoft, borderRadius: radius.full, padding: space.md, marginBottom: space.md },
+              { backgroundColor: colors.primarySoft, borderRadius: radius.full, marginBottom: space.xs },
             ]}
           >
             <Icon name={icon} size={24} color="onPrimarySoft" />
           </View>
-          <Text variant="title1" accessibilityRole="header" style={styles.center}>
+          <Text variant="title1" accessibilityRole="header">
             {title}
           </Text>
-          <Text variant="callout" color="textSecondary" style={[styles.center, { marginTop: space.xs }]}>
+          <Text variant="callout" color="textSecondary">
             {hint}
           </Text>
         </View>
         {children}
       </ScrollView>
-      <View style={{ gap: space.xs }}>{actions}</View>
-    </View>
+      <View
+        style={{
+          paddingHorizontal: screenGutter,
+          paddingTop: space.sm,
+          paddingBottom: space.sm,
+          gap: space.xs,
+          backgroundColor: colors.bg,
+        }}
+      >
+        {actions}
+      </View>
+    </KeyboardAvoidingView>
   );
 }
 
@@ -55,8 +66,7 @@ interface ActionsProps {
   continueLabel?: string;
   continueDisabled?: boolean;
   loading?: boolean;
-  onBack?: () => void;
-  backDisabled?: boolean;
+  /** A quiet link under the main button, on steps that can be left for later. */
   onSkip?: () => void;
   skipLabel?: string;
 }
@@ -66,8 +76,6 @@ export function StepActions({
   continueLabel,
   continueDisabled = false,
   loading = false,
-  onBack,
-  backDisabled = false,
   onSkip,
   skipLabel,
 }: ActionsProps) {
@@ -81,24 +89,13 @@ export function StepActions({
           loading={loading}
         />
       ) : null}
-      {onBack || onSkip ? (
-        <View style={styles.row}>
-          {onBack ? (
-            <Button label={t('onboarding.back')} variant="quiet" size="sm" onPress={onBack} disabled={backDisabled} />
-          ) : (
-            <View />
-          )}
-          {onSkip ? (
-            <Button label={skipLabel ?? t('onboarding.skip')} variant="quiet" size="sm" onPress={onSkip} />
-          ) : null}
-        </View>
-      ) : null}
+      {onSkip && skipLabel ? <Button label={skipLabel} variant="quiet" size="sm" onPress={onSkip} /> : null}
     </>
   );
 }
 
 /** Text field look for the steps (theme surface, readable size, red border on an error). */
-export function useFieldStyle(hasError: boolean, align: TextStyle['textAlign'] = 'center'): TextStyle {
+export function useFieldStyle(hasError: boolean, align: TextStyle['textAlign'] = 'left'): TextStyle {
   const { colors, space, radius, type } = useTheme();
   return {
     backgroundColor: colors.surface,
@@ -119,22 +116,13 @@ export function FieldError({ message }: { message: string }) {
   const { space } = useTheme();
   if (!message) return null;
   return (
-    <Text
-      variant="caption"
-      color="danger"
-      accessibilityLiveRegion="polite"
-      style={[styles.center, { marginTop: space.xs }]}
-    >
+    <Text variant="caption" color="danger" accessibilityLiveRegion="polite" style={{ marginTop: space.xs }}>
       {message}
     </Text>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, justifyContent: 'space-between' },
   flex: { flex: 1 },
-  header: { alignItems: 'center' },
-  iconCircle: { alignItems: 'center', justifyContent: 'center' },
-  center: { textAlign: 'center' },
-  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  iconCircle: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
 });

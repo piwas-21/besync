@@ -49,7 +49,7 @@ describe('WelcomeScreen', () => {
     expect(announcesPhone).toHaveLength(0);
     expect(screen.queryByLabelText(/phone/i)).toBeNull();
     expect(screen.queryByRole('button', { name: /phone/i })).toBeNull();
-    fireEvent.press(screen.getByLabelText('Create account with email'));
+    fireEvent.press(screen.getByLabelText('Create account'));
     expect(navigation.navigate).toHaveBeenCalledWith('Register');
   });
 
@@ -62,6 +62,26 @@ describe('WelcomeScreen', () => {
   it('renders the Dutch label', () => {
     setLocaleForTests('nl');
     renderScreen();
-    expect(screen.getByLabelText('Account maken met e-mail')).toBeTruthy();
+    expect(screen.getByLabelText('Account maken')).toBeTruthy();
+    expect(screen.getByText('Gebruiksvoorwaarden')).toBeTruthy();
+    expect(screen.getByText('Privacybeleid')).toBeTruthy();
+  });
+
+  it('the Create account button carries a create-account icon, not a mail icon', () => {
+    renderScreen();
+    const button = screen.getByLabelText('Create account');
+    expect(button.findAll((n) => n.props.testID === 'icon-userPlus').length).toBeGreaterThan(0);
+    expect(button.findAll((n) => n.props.testID === 'icon-mail')).toHaveLength(0);
+  });
+
+  it('links the Terms of Service and the Privacy Policy from the legal line', () => {
+    renderScreen();
+    expect(screen.getByText(/By continuing, you agree to our/)).toBeTruthy();
+    fireEvent.press(screen.getByTestId('legal-terms-link'));
+    expect(navigation.navigate).toHaveBeenCalledWith('Terms');
+    fireEvent.press(screen.getByTestId('legal-privacy-link'));
+    expect(navigation.navigate).toHaveBeenCalledWith('Privacy');
+    expect(screen.getByRole('link', { name: 'Terms of Service' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Privacy Policy' })).toBeTruthy();
   });
 });

@@ -7,6 +7,7 @@
  */
 
 import apiClient from './client';
+import { reportEngagement } from '../features/notifications/engagement';
 import type { LikeListTarget, LikeResponse } from './discover';
 
 /** Public details of the person who liked you, embedded in the Premium list (no profile call). */
@@ -75,6 +76,7 @@ export const likesApi = {
     const response = await apiClient.post<LikeResponse>(
       `/discovery/likes/received/${encodeURIComponent(likeId)}/like-back`,
     );
+    reportEngagement(response.data.isMatch ? 'match' : 'like');
     return response.data;
   },
 
