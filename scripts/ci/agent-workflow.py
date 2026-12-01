@@ -5,6 +5,7 @@ import argparse
 from datetime import datetime, timedelta, timezone
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import shutil
@@ -139,7 +140,7 @@ def main():
         base = ref(args.base)
         validate(reports, head, base)
         path = Path(run("git", "rev-parse", "--git-path", f"besync-agent-review-{head}.json"))
-        with path.open("w", opener=lambda name, flags: __import__("os").open(name, flags, 0o600)) as stream:
+        with open(path, "w", opener=lambda name, flags: os.open(name, flags, 0o600)) as stream:
             json.dump({"branch": branch, "baseBranch": args.base, "reports": reports}, stream)
         print(f"Recorded two independent reports for {head} against {base}.")
         return
