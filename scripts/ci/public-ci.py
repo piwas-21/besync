@@ -14,7 +14,7 @@ WORKFLOWS = {"CI", "Security", "Browser quality"}
 
 
 def gh(*args, payload=None):
-    return subprocess.check_output(["gh", *args], input=payload, text=True).strip()
+    return subprocess.check_output(["gh", *args], input=payload, text=True, timeout=30).strip()
 
 
 def private():
@@ -98,6 +98,7 @@ def main():
         raise ValueError("Wait for the initial PR-triggered workflow runs to settle on this exact head.")
     previous = {name: entry["run_attempt"] for name, entry in initial.items()}
     signal.signal(signal.SIGTERM, terminate)
+    signal.signal(signal.SIGHUP, terminate)
     try:
         visibility("public")
         activate_rules()
@@ -108,6 +109,8 @@ def main():
             current = {name: attempt(entry["id"]) for name, entry in initial.items()}
             live = json.loads(gh("pr", "view", str(args.pr), "--repo", REPO,
                                  "--json", "headRefOid,baseRefOid,state,reviewDecision"))
+            if live["state"] != "OPEN":
+                raise ValueError(f"PR is {live['state'].lower()}; ending the public window.")
             if (live["headRefOid"] != pr["headRefOid"] or live["baseRefOid"] != pr["baseRefOid"]
                     or not all(belongs_to(item, args.pr, pr) for item in current.values())):
                 raise ValueError("PR head or base changed during the window.")
@@ -130,12 +133,19 @@ def main():
     finally:
         signal.signal(signal.SIGTERM, signal.SIG_IGN)
         signal.signal(signal.SIGINT, signal.SIG_IGN)
-        visibility("private")
+        signal.signal(signal.SIGHUP, signal.SIG_IGN)
+        try:
+            visibility("private")
+        except (ValueError, KeyError, OSError, subprocess.SubprocessError):
+            try:
+                visibility("private")
+            except (ValueError, KeyError, OSError, subprocess.SubprocessError) as error:
+                raise RuntimeError("Run the private-visibility recovery command in docs/AI-WORKFLOW.md now.") from error
         print(f"Verified PRIVATE visibility for {REPO}.", flush=True)
 
 
 if __name__ == "__main__":
     try:
         sys.exit(main())
-    except (ValueError, KeyError, OSError, subprocess.CalledProcessError) as error:
+    except (ValueError, KeyError, OSError, RuntimeError, subprocess.SubprocessError) as error:
         sys.exit(f"BeSync public CI blocked: {error}")

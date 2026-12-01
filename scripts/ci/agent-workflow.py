@@ -72,7 +72,7 @@ def validate(reports, head, base):
         require(len(reviewer) >= 3 and len(author) >= 3 and reviewer != author, "Review must be independent of the author.")
         people.add(reviewer)
         authors.add(author)
-        timestamp = datetime.fromisoformat(report.get("reviewedAt", ""))
+        timestamp = datetime.fromisoformat(report.get("reviewedAt", "").replace("Z", "+00:00"))
         require(timestamp.tzinfo is not None, "A zoned review timestamp is required.")
         require(timedelta(0) <= datetime.now(timezone.utc) - timestamp <= timedelta(hours=24),
                 "QA/review expired or is future-dated.")
