@@ -56,6 +56,23 @@ describe('parseNotificationTarget: DATE_CHECK_IN (T-100)', () => {
   });
 });
 
+describe('parseNotificationTarget: CONVERSATION_CLOSED (T-200)', () => {
+  it('opens the conversation thread like DATE_PLAN', () => {
+    expect(parseNotificationTarget({ type: 'CONVERSATION_CLOSED', conversationId: 'c1' })).toEqual({
+      kind: 'datePlan',
+      conversationId: 'c1',
+    });
+  });
+
+  it.each([
+    [{ type: 'CONVERSATION_CLOSED' }],
+    [{ type: 'CONVERSATION_CLOSED', conversationId: '' }],
+    [{ type: 'CONVERSATION_CLOSED', conversationId: 7 }],
+  ])('returns null without a usable conversationId: %j', (data) => {
+    expect(parseNotificationTarget(data)).toBeNull();
+  });
+});
+
 describe('parseNotificationTarget: existing types', () => {
   it('keeps NEW_MESSAGE and NEW_MATCH and ignores unknown or invalid data', () => {
     expect(
