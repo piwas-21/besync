@@ -37,11 +37,13 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           SOURCE_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          PR_BODY: ${{ github.event.pull_request.body }}
         run: |
           scripts/ci/check-branch.sh "$HEAD_BRANCH" "$BASE_BRANCH" "$SOURCE_REPO" "$GITHUB_REPOSITORY"
           if [[ "$BASE_BRANCH" != main ]] || git cat-file -e "$BASE_SHA:scripts/ci/file-length-baseline.json"; then
             python3 scripts/ci/file-length.py --base "$BASE_SHA"
           fi
+          python3 scripts/ci/agent-workflow.py verify-body "$HEAD_SHA" "$BASE_SHA" <<< "$PR_BODY"
           git diff --check "$BASE_SHA...$HEAD_SHA"
 
   core-api:
