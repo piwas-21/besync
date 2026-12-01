@@ -81,6 +81,14 @@ export interface DatePlanPushEvent {
   presentUserIds: readonly string[];
 }
 
+export interface ConversationClosedPushEvent {
+  conversationId: string;
+  /** The person who closed the conversation; the other participant is notified. */
+  closedBy: string;
+  /** Same meaning as in {@link NewMessageEvent}. */
+  presentUserIds: readonly string[];
+}
+
 @Injectable()
 export class NotificationsService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(NotificationsService.name);
@@ -168,6 +176,34 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
       await this.send(recipientId, NotificationType.DATE_PLAN, data);
     } catch (error) {
       this.logger.warn(`Date-plan notification failed: ${this.describe(error)}`);
+    }
+  }
+
+  /**
+   * The other participant of the person who closed the conversation kindly, unless they are
+   * watching it (the socket event already reached them). Only after the close happened
+   * (match UNMATCHED). Never throws.
+   */
+  async notifyConversationClosed(event: ConversationClosedPushEvent): Promise<void> {
+    try {
+      const conversation = await this.prisma.conversation.findUnique({
+        where: { id: event.conversationId },
+        select: { match: { select: { user1Id: true, user2Id: true, status: true } } },
+      });
+      if (!conversation || conversation.match.status !== 'UNMATCHED') return;
+
+      const { user1Id, user2Id } = conversation.match;
+      if (event.closedBy !== user1Id && event.closedBy !== user2Id) return;
+      const recipientId = event.closedBy === user1Id ? user2Id : user1Id;
+      if (event.presentUserIds.includes(recipientId)) return;
+
+      // otherUserId only feeds the block check; the content builder leaves it out of the push
+      await this.send(recipientId, NotificationType.CONVERSATION_CLOSED, {
+        otherUserId: event.closedBy,
+        conversationId: event.conversationId,
+      });
+    } catch (error) {
+      this.logger.warn(`Conversation-closed notification failed: ${this.describe(error)}`);
     }
   }
 

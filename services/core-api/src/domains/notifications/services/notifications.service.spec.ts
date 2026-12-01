@@ -751,6 +751,86 @@ describe('NotificationsService', () => {
     });
   });
 
+  describe('notifyConversationClosed (T-200)', () => {
+    const conversation = (status = 'UNMATCHED') => ({
+      match: { user1Id: 'u1', user2Id: 'u2', status },
+    });
+    const event = (over: Record<string, unknown> = {}) => ({
+      conversationId: 'c1',
+      closedBy: 'u1',
+      presentUserIds: [] as string[],
+      ...over,
+    });
+    const pushed = () => expo.sendPushNotificationsAsync.mock.calls;
+
+    beforeEach(() => {
+      prisma.conversation.findUnique.mockResolvedValue(conversation());
+    });
+
+    it('pushes the other participant with a fixed text and no name or other-user id', async () => {
+      await service.notifyConversationClosed(event());
+
+      expect(prisma.deviceToken.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { userId: 'u2' } })
+      );
+      const [messages] = pushed()[0];
+      expect(messages[0]).toMatchObject({
+        title: 'BeSync',
+        body: 'A chat was closed with a kind goodbye. Tap to read it.',
+        data: { type: 'CONVERSATION_CLOSED', conversationId: 'c1' },
+      });
+      expect(Object.keys(messages[0].data).sort()).toEqual(['conversationId', 'type']);
+    });
+
+    it('the other direction (closed by user2) reaches user1', async () => {
+      await service.notifyConversationClosed(event({ closedBy: 'u2' }));
+      expect(prisma.deviceToken.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({ where: { userId: 'u1' } })
+      );
+    });
+
+    it('no push when the recipient is watching the conversation', async () => {
+      await service.notifyConversationClosed(event({ presentUserIds: ['u1', 'u2'] }));
+      expect(pushed()).toHaveLength(0);
+    });
+
+    it('pushes when only the closing person is watching', async () => {
+      await service.notifyConversationClosed(event({ presentUserIds: ['u1'] }));
+      expect(pushed()).toHaveLength(1);
+    });
+
+    it.each([
+      ['a match that is still ACTIVE', conversation('ACTIVE')],
+      ['an unknown conversation', null],
+    ])('no push for %s', async (_name, value) => {
+      prisma.conversation.findUnique.mockResolvedValue(value);
+      await service.notifyConversationClosed(event());
+      expect(pushed()).toHaveLength(0);
+    });
+
+    it('no push when closedBy is not a participant', async () => {
+      await service.notifyConversationClosed(event({ closedBy: 'u9' }));
+      expect(pushed()).toHaveLength(0);
+    });
+
+    it('no push when newMessage is off', async () => {
+      settings.getPreferences.mockResolvedValue({ newMatch: true, newMessage: false });
+      await service.notifyConversationClosed(event());
+      expect(pushed()).toHaveLength(0);
+    });
+
+    it('no push for a blocked pair', async () => {
+      prisma.block.findFirst.mockResolvedValue({ id: 'b1' });
+      await service.notifyConversationClosed(event());
+      expect(pushed()).toHaveLength(0);
+    });
+
+    it('swallows a database error', async () => {
+      prisma.conversation.findUnique.mockRejectedValue(new Error('db'));
+      await expect(service.notifyConversationClosed(event())).resolves.toBeUndefined();
+    });
+  });
+
   describe('notifyNewMessage', () => {
     const conversation = (status = 'ACTIVE') => ({
       match: { user1Id: 'u1', user2Id: 'u2', status },

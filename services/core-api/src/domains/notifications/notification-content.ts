@@ -1,7 +1,8 @@
 /**
  * Notification content
  *
- * Two types only (anti-dopamine, no marketing): NEW_MATCH and NEW_MESSAGE.
+ * Few types, no marketing (anti-dopamine): NEW_MATCH, NEW_MESSAGE and quiet conversation events
+ * (reminder, date plan, kind close).
  * Privacy: the push body never contains message text, only "New message from
  * <first name>", so it is safe on a lock screen.
  */
@@ -15,6 +16,8 @@ export enum NotificationType {
   DATE_CHECK_IN = 'DATE_CHECK_IN',
   /** T-074: the other person proposed, answered or cancelled a date. Never names anyone or anything. */
   DATE_PLAN = 'DATE_PLAN',
+  /** T-200: the other person closed the conversation kindly. Never names anyone. */
+  CONVERSATION_CLOSED = 'CONVERSATION_CLOSED',
 }
 
 export type DatePlanPushKind = 'proposed' | 'accepted' | 'declined' | 'cancelled';
@@ -36,6 +39,8 @@ export const PREFERENCE_KEY = {
   [NotificationType.DATE_CHECK_IN]: null,
   // Same opt-out as new messages: the date planner lives in the chat, there is no separate switch
   [NotificationType.DATE_PLAN]: 'newMessage',
+  // Same opt-out as new messages: it is about a conversation, there is no separate switch
+  [NotificationType.CONVERSATION_CLOSED]: 'newMessage',
 } as const;
 
 export interface NotificationData {
@@ -113,6 +118,16 @@ export function buildPushContent(
       if (data.conversationId) plan.conversationId = data.conversationId;
       if (data.planId) plan.planId = data.planId;
       return { title: 'BeSync', body: DATE_PLAN_BODY[kind], data: plan };
+    }
+    case NotificationType.CONVERSATION_CLOSED: {
+      // Lock-screen safe: no name, no otherUser* data; only what the app needs to open the thread
+      const closed: Record<string, string> = { type };
+      if (data.conversationId) closed.conversationId = data.conversationId;
+      return {
+        title: 'BeSync',
+        body: 'A chat was closed with a kind goodbye. Tap to read it.',
+        data: closed,
+      };
     }
   }
 }

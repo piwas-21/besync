@@ -91,6 +91,25 @@ describe('DATE_PLAN content (T-074)', () => {
   });
 });
 
+describe('CONVERSATION_CLOSED content (T-200)', () => {
+  it('has the fixed lock-screen text and only type and conversation in data', () => {
+    const content = buildPushContent(
+      NotificationType.CONVERSATION_CLOSED,
+      { otherUserId: 'u2', conversationId: 'c1' },
+      'Lotte'
+    );
+
+    expect(content.title).toBe('BeSync');
+    expect(content.body).toBe('A chat was closed with a kind goodbye. Tap to read it.');
+    expect(content.data).toEqual({ type: 'CONVERSATION_CLOSED', conversationId: 'c1' });
+    expect(JSON.stringify(content)).not.toMatch(/Lotte|u2|otherUser/);
+  });
+
+  it('is gated by the newMessage switch', () => {
+    expect(PREFERENCE_KEY[NotificationType.CONVERSATION_CLOSED]).toBe('newMessage');
+  });
+});
+
 describe('firstName', () => {
   it.each([
     ['Anna Maria Jansen', 'Anna'],
