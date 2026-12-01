@@ -51,7 +51,7 @@
 - The intention filter matches on any of a person's goals and stays free, dealbreaker included (T-228 decision).
 - Every 90 days, one calm "Still looking for a life partner?" card with Yes / Update. Tinder asks this every week, which is too often. Keeping intentions current is what makes a serious app work.
 - No "Marriage" option: "Life partner" already covers it with fewer words, and Bumble's two overlap.
-- "Ethical non-monogamy" is an owner decision. It is out of scope for a serious-monogamy positioning unless the owner wants it.
+- "Ethical non-monogamy": not added for now (owner decision, 2026-12-01).
 
 ### 2.2 Profile field list (screens 2, 3)
 | Bumble | BeSync today | Status |
@@ -164,5 +164,5 @@ Out of scope for now (recorded):
 - AI matchmaker / "Bee": NL users are sceptical.
 - GIFs and video calls.
 - Travel mode.
-- Ethical non-monogamy as an intention (owner decision).
+- Ethical non-monogamy as an intention (not added for now: owner decision, 2026-12-01).
 - A date-first "Suggest a date" step (the Breeze lesson). It builds on the existing date planner and is a candidate for after the beta.
