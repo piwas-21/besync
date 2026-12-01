@@ -25,17 +25,19 @@ interface LikeRow {
   toUserId: string;
   createdAt: Date;
   note?: string | null;
+  isResponse?: boolean;
 }
 
 interface LikeWhere {
   fromUserId: string;
   toUserId?: string;
   createdAt: { gte: Date };
+  isResponse?: boolean;
 }
 
 interface UpsertArgs {
   where: { fromUserId_toUserId: { fromUserId: string; toUserId: string } };
-  update: { createdAt: Date };
+  update: { createdAt: Date; isResponse?: boolean };
   create: LikeRow;
 }
 
@@ -43,9 +45,14 @@ interface Options {
   timezone?: string | null;
   /** When false the advisory lock is a no-op (control: shows the harness catches a race). */
   lock?: boolean;
+  /** Users with a live like to ME (what a reply answers). */
+  incoming?: string[];
 }
 
-function makeDb(initial: LikeRow[] = [], { timezone = null, lock = true }: Options = {}) {
+function makeDb(
+  initial: LikeRow[] = [],
+  { timezone = null, lock = true, incoming = [] }: Options = {}
+) {
   const likes: LikeRow[] = [...initial];
   const calls: string[] = [];
   const wheres: { label: string; where: LikeWhere }[] = [];
@@ -72,7 +79,8 @@ function makeDb(initial: LikeRow[] = [], { timezone = null, lock = true }: Optio
           (l) =>
             l.fromUserId === where.fromUserId &&
             l.createdAt >= where.createdAt.gte &&
-            (where.toUserId === undefined || l.toUserId === where.toUserId)
+            (where.toUserId === undefined || l.toUserId === where.toUserId) &&
+            (where.isResponse === undefined || (l.isResponse ?? false) === where.isResponse)
         )
         .map((l) => ({ toUserId: l.toUserId }));
     }),
@@ -85,16 +93,21 @@ function makeDb(initial: LikeRow[] = [], { timezone = null, lock = true }: Optio
       );
       if (existing) {
         existing.createdAt = update.createdAt;
+        existing.isResponse = update.isResponse ?? false;
         return { id: 'like', ...existing };
       }
       const row: LikeRow = {
         fromUserId: create.fromUserId,
         toUserId: create.toUserId,
         createdAt: create.createdAt,
+        isResponse: create.isResponse ?? false,
       };
       likes.push(row);
       return { id: 'like', ...row };
     }),
+    findFirst: jest.fn(async ({ where }: { where: { fromUserId: string } }) =>
+      incoming.includes(where.fromUserId) ? { id: 'incoming' } : null
+    ),
     findUnique: jest.fn(async () => null),
     deleteMany: jest.fn(),
   });
@@ -271,6 +284,64 @@ describe('Daily like allowance (T-197)', () => {
     });
   });
 
+  describe('replies to a received like (T-221)', () => {
+    it('a reply is allowed at the limit and is stored as a response', async () => {
+      const { db, likes } = makeDb(rows(10), { incoming: ['liked-me'] });
+      const service = await build(db);
+
+      await expect(
+        service.likeProfile(ME, 'liked-me', {}, false, { isResponse: true })
+      ).resolves.toMatchObject({ success: true });
+
+      expect(likes).toHaveLength(11);
+      expect(likes.find((l) => l.toUserId === 'liked-me')?.isResponse).toBe(true);
+    });
+
+    it('replies do not count toward the day: the 10 normal picks stay available', async () => {
+      const { db } = makeDb([], { incoming: ['reply-1', 'reply-2'] });
+      const service = await build(db);
+      await service.likeProfile(ME, 'reply-1', {}, false, { isResponse: true });
+      await service.likeProfile(ME, 'reply-2', {}, false, { isResponse: true });
+
+      for (let i = 1; i <= 10; i++) {
+        await expect(service.likeProfile(ME, `target-${i}`)).resolves.toMatchObject({
+          success: true,
+        });
+      }
+      expect((await refusal(service.likeProfile(ME, 'target-11')))?.getStatus()).toBe(429);
+    });
+
+    it('a reply whose like expired meanwhile is a normal like: checked and counted', async () => {
+      const { db, likes } = makeDb(rows(10), { incoming: [] });
+      const service = await build(db);
+
+      const error = await refusal(
+        service.likeProfile(ME, 'expired-liker', {}, false, { isResponse: true })
+      );
+
+      expect(error?.getStatus()).toBe(429);
+      expect(likes.some((l) => l.toUserId === 'expired-liker')).toBe(false);
+    });
+
+    it('an expired reply under the limit is stored as a normal pick', async () => {
+      const { db, likes } = makeDb([], { incoming: [] });
+      const service = await build(db);
+
+      await service.likeProfile(ME, 'expired-liker', {}, false, { isResponse: true });
+
+      expect(likes.find((l) => l.toUserId === 'expired-liker')?.isResponse).toBe(false);
+    });
+
+    it('a normal like never gets the exemption, whoever the target liked (no oracle)', async () => {
+      const { db } = makeDb(rows(10));
+      const service = await build(db);
+
+      const error = await refusal(service.likeProfile(ME, 'liked-me'));
+
+      expect(error?.getStatus()).toBe(429);
+    });
+  });
+
   describe('repeat likes', () => {
     it('a repeat like of someone already liked today is allowed at the limit and spends no pick', async () => {
       const { db, likes } = makeDb(rows(10));
@@ -373,8 +444,24 @@ describe('Daily like allowance (T-197)', () => {
 
       const feedWhere = wheres.find((w) => w.label === 'db')!.where;
       const likeWhere = wheres.find((w) => w.label === 'tx')!.where;
+      // feed hiding counts every like of the day; the allowance count leaves replies out
       expect(feedWhere).toEqual({ fromUserId: ME, createdAt: { gte: UTC_DAY_START } });
-      expect(likeWhere).toEqual(feedWhere);
+      expect(likeWhere).toEqual({ ...feedWhere, isResponse: false });
+    });
+
+    it('a liked-back profile stays out of the feed the same day, and spends no pick', async () => {
+      const { db } = makeDb([], { incoming: ['replied-to'] });
+      const service = await build(db);
+      await service.likeProfile(ME, 'replied-to', {}, false, { isResponse: true });
+
+      const feed = await service.getDiscoveryFeed(ME, false);
+
+      const calls = db.profile.findMany.mock.calls as unknown as {
+        where: { userId: { notIn: string[] } };
+      }[][];
+      const profileWhere = calls[0]![0]!;
+      expect(profileWhere.where.userId.notIn).toContain('replied-to');
+      expect(feed.remainingPicks).toBe(10);
     });
 
     it("both use the user's own day: Pacific/Auckland sees yesterday's like as yesterday", async () => {

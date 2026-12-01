@@ -18,8 +18,8 @@ const mockPrisma: any = {
     findMany: jest.fn(),
     findUnique: jest.fn(),
   },
-  photo: { findFirst: jest.fn() },
-  profilePrompt: { findFirst: jest.fn() },
+  photo: { findFirst: jest.fn(), findMany: jest.fn().mockResolvedValue([]) },
+  profilePrompt: { findFirst: jest.fn(), findMany: jest.fn().mockResolvedValue([]) },
   user: {
     findUnique: jest.fn(),
   },
@@ -105,6 +105,8 @@ describe('DiscoveryService', () => {
     mockVault.getVault.mockResolvedValue(null);
     mockPrisma.$queryRaw.mockResolvedValue([{ locked: 1 }]);
     mockPrisma.like.findMany.mockResolvedValue([]);
+    mockPrisma.photo.findMany.mockResolvedValue([]);
+    mockPrisma.profilePrompt.findMany.mockResolvedValue([]);
 
     const module: TestingModule = await Test.createTestingModule({
       providers: [
@@ -753,6 +755,45 @@ describe('DiscoveryService', () => {
           target: { type: 'photo', id: PHOTO },
         });
         expect(JSON.stringify(result)).not.toContain('secret');
+      });
+
+      it('puts the liked prompt itself and the comment into the openingContext of a match (T-218)', async () => {
+        const PROMPT = '770e8400-e29b-41d4-a716-446655440000';
+        mockPrisma.like.upsert.mockResolvedValue({
+          id: 'like-1',
+          createdAt: new Date('2026-11-30T10:00:00Z'),
+          note: null,
+          targetType: null,
+          targetId: null,
+        });
+        mockPrisma.like.findUnique.mockResolvedValue({
+          id: 'like-m',
+          expiresAt: future(),
+          createdAt: new Date('2026-11-30T09:00:00Z'),
+          fromUserId: 'user-target',
+          note: 'Same here',
+          targetType: 'prompt',
+          targetId: PROMPT,
+        });
+        mockPrisma.match.upsert.mockResolvedValue({ id: 'match-001', status: 'ACTIVE' });
+        // The prompt the target liked is one of mine (the liked person is the caller).
+        mockPrisma.profilePrompt.findMany.mockResolvedValue([
+          {
+            id: PROMPT,
+            answer: 'Long walks',
+            prompt: { text: 'My perfect day' },
+            profile: { userId: 'user-me' },
+          },
+        ]);
+
+        const result = await service.likeProfile('user-me', 'user-target');
+
+        expect(result.openingContext).toEqual({
+          fromUserId: 'user-target',
+          note: 'Same here',
+          target: { type: 'prompt', id: PROMPT },
+          item: { type: 'prompt', question: 'My perfect day', answer: 'Long walks' },
+        });
       });
 
       it('omits openingContext when neither like has a note', async () => {

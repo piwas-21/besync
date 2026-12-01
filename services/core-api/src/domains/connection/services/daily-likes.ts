@@ -1,11 +1,12 @@
 /**
  * The daily like allowance (T-197): one allowance, one count.
  *
- * The feed's `remainingPicks` and the `likeProfile` check both go through `todaysLikedUserIds`
- * (the likes the user created since the start of their own day), so they cannot disagree.
+ * The feed's `remainingPicks` and the `likeProfile` check both count through `todaysPickedUserIds`
+ * (the likes the user created since the start of their own day, replies excluded), so they cannot disagree.
  * A repeat like of someone already liked today refreshes that row and spends no new pick;
  * a repeat like of someone liked on an earlier day restarts `createdAt`, so it counts as
- * today's pick and is checked like any new like.
+ * today's pick and is checked like any new like. A like sent as a reply to a received like
+ * (`isResponse`, T-221) is neither checked nor counted: answering is not asking.
  */
 
 import { HttpException, HttpStatus } from '@nestjs/common';
@@ -44,6 +45,23 @@ export async function todaysLikedUserIds(
 ): Promise<string[]> {
   const likes = await db.like.findMany({
     where: activeLikeWhere(userId, dayStart),
+    select: { toUserId: true },
+  });
+  return likes.map((l) => l.toUserId);
+}
+
+/**
+ * Who the user spent a daily pick on since `dayStart`. A reply to a received like (`isResponse`,
+ * T-221) spends no pick, so it is left out here. Feed hiding and pass-undo keep using
+ * `todaysLikedUserIds`, which includes replies: a liked-back profile must stay out of Discover.
+ */
+export async function todaysPickedUserIds(
+  db: Pick<PrismaService, 'like'>,
+  userId: string,
+  dayStart: Date
+): Promise<string[]> {
+  const likes = await db.like.findMany({
+    where: { ...activeLikeWhere(userId, dayStart), isResponse: false },
     select: { toUserId: true },
   });
   return likes.map((l) => l.toUserId);

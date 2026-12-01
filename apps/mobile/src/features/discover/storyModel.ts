@@ -80,26 +80,35 @@ export function toPublicStoryProfile(profile: PublicProfile): StoryProfile {
   };
 }
 
+/** The story below the hero, split around the Lifestyle, Values and Causes cards (T-218). */
+export interface StorySections {
+  /** Photo, prompt, photo, prompt...; a prompt with a voice answer is followed by its voice. */
+  inline: StoryItem[];
+  /** Photos that found no prompt to pair with: they come after the cards. */
+  trailing: StoryItem[];
+}
+
 /**
- * The body of the story below the hero: a prompt, then a photo, then a prompt... so the page
- * never shows two walls of the same kind. A prompt with a voice answer is followed by its voice.
+ * The body of the story below the hero: a photo, then a prompt, then a photo... so the page never
+ * shows two walls of the same kind. Prompts left over after the photos run out follow each other;
+ * photos left over after the prompts run out go to `trailing`, after the lifestyle cards.
  */
-export function buildStoryItems(profile: StoryProfile): StoryItem[] {
-  const promptItems: StoryItem[] = profile.prompts.flatMap((prompt): StoryItem[] => [
-    ...(prompt.answer.trim() ? [{ kind: 'prompt' as const, prompt }] : []),
-    ...(prompt.voiceUrl ? [{ kind: 'voice' as const, prompt }] : []),
-  ]);
+export function buildStorySections(profile: StoryProfile): StorySections {
+  const promptGroups: StoryItem[][] = profile.prompts
+    .map((prompt): StoryItem[] => [
+      ...(prompt.answer.trim() ? [{ kind: 'prompt' as const, prompt }] : []),
+      ...(prompt.voiceUrl ? [{ kind: 'voice' as const, prompt }] : []),
+    ])
+    .filter((group) => group.length > 0);
   const photoItems: StoryItem[] = profile.photos
     .slice(1)
     .map((photo, i) => ({ kind: 'photo' as const, photo, position: i + 2 }));
 
-  const out: StoryItem[] = [];
-  const longest = Math.max(promptItems.length, photoItems.length);
-  for (let i = 0; i < longest; i += 1) {
-    if (promptItems[i]) out.push(promptItems[i]);
-    if (photoItems[i]) out.push(photoItems[i]);
-  }
-  return out;
+  const inline: StoryItem[] = [];
+  const pairs = Math.min(promptGroups.length, photoItems.length);
+  for (let i = 0; i < pairs; i += 1) inline.push(photoItems[i], ...promptGroups[i]);
+  inline.push(...promptGroups.slice(pairs).flat());
+  return { inline, trailing: photoItems.slice(pairs) };
 }
 
 const humanize = (value: string): string => {

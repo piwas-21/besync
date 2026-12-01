@@ -208,6 +208,41 @@ describe('Discovery v3 (T-217)', () => {
       expect(where.user).toMatchObject({ profilePausedAt: null, accountStatus: 'ACTIVE' });
     });
 
+    it('never counts someone who hid cannabis for a cannabis dealbreaker, and reads the viewer hidden fields', async () => {
+      mockPrisma.profile.findUnique.mockResolvedValue({
+        ...VIEWER,
+        cannabis: 'NEVER',
+        hiddenFields: [],
+      });
+      mockPrisma.profile.findMany.mockResolvedValue(
+        Array.from({ length: 7 }, (_, i) => card(`p${i}`))
+      );
+      await count.count('me', { cannabis: ['NEVER'], dealbreakers: ['cannabis'] });
+      const call = mockPrisma.profile.findMany.mock.calls[0][0];
+      expect(JSON.stringify(call.where.AND)).toContain('"NOT":{"hiddenFields":{"has":"cannabis"}}');
+      expect(call.select.hiddenFields).toBe(true);
+      expect(mockPrisma.profile.findUnique.mock.calls[0][0].select.hiddenFields).toBe(true);
+    });
+
+    it('a viewer who hid cannabis does not count for someone with a cannabis dealbreaker', async () => {
+      mockPrisma.profile.findUnique.mockResolvedValue({
+        ...VIEWER,
+        cannabis: 'NEVER',
+        hiddenFields: ['cannabis'],
+      });
+      mockPrisma.profile.findMany.mockResolvedValue([
+        ...Array.from({ length: 5 }, (_, i) => card(`ok${i}`)),
+        card('strict', {}, { dealbreakers: ['cannabis'], filters: { cannabis: ['NEVER'] } }),
+      ]);
+      expect((await count.count('me', {})).count).toBe(5);
+      mockPrisma.profile.findUnique.mockResolvedValue({
+        ...VIEWER,
+        cannabis: 'NEVER',
+        hiddenFields: [],
+      });
+      expect((await count.count('me', {})).count).toBe(10); // 6 people, rounded up
+    });
+
     it('puts 0 to 4 people in one bucket, so 0 and 1 cannot be told apart', async () => {
       for (const n of [0, 1, 4]) {
         mockPrisma.profile.findMany.mockResolvedValue(

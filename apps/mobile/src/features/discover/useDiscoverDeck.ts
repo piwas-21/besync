@@ -13,14 +13,29 @@ import {
   type FeedFilterParams,
   type FeedFiltersView,
   type LikeContent,
+  type OpeningContext,
 } from '../../api/discover';
+import { prefetchPhotos } from './prefetchPhotos';
+import { orderPhotos } from './storyModel';
 import { profileApi, type PublicProfile } from '../../api/profile';
 import { getApiErrorCode, isDailyLikesReached, isProfilePaused, isYourTurnLimit } from '../../api/apiError';
 import { haptics } from '../../design/haptics';
 import { track } from '../../services/analytics';
 import { subscribeUserBlocked } from '../../services/safetyEvents';
 
-const MATCH_BANNER_MS = 3000;
+/** How many cards after the current one get their first photo fetched ahead of time. */
+const PREFETCH_AHEAD = 2;
+
+/** The match the person is looking at (T-218): who, and what the like was about. */
+export interface MatchInfo {
+  userId: string;
+  name: string;
+  /** Their first photo. */
+  photoUrl: string | null;
+  matchId?: string;
+  /** The liked item and the comment, from either of the two likes. */
+  openingContext?: OpeningContext;
+}
 
 type Detail = PublicProfile | 'failed';
 
@@ -142,7 +157,7 @@ export interface DeckOptions {
 export function useDiscoverDeck({ filters, ready = true }: DeckOptions = {}) {
   const [state, dispatch] = useReducer(reducer, initialState);
   const [details, setDetails] = useState<Readonly<Record<string, Detail>>>({});
-  const [matchName, setMatchName] = useState<string | null>(null);
+  const [match, setMatch] = useState<MatchInfo | null>(null);
   const requested = useRef<Set<string>>(new Set());
   const mounted = useRef(true);
   const [canUndo, setCanUndo] = useState(false);
@@ -232,11 +247,16 @@ export function useDiscoverDeck({ filters, ready = true }: DeckOptions = {}) {
     [removeProfile],
   );
 
+  // The next two cards' first photos are fetched while this one is read, so a pass never waits on one.
+  const prefetchKey = state.queue
+    .slice(1, 1 + PREFETCH_AHEAD)
+    .map((p) => orderPhotos(p.photos)[0]?.url ?? '')
+    .join('|');
   useEffect(() => {
-    if (!matchName) return undefined;
-    const timer = setTimeout(() => setMatchName(null), MATCH_BANNER_MS);
-    return () => clearTimeout(timer);
-  }, [matchName]);
+    prefetchPhotos(prefetchKey.split('|'));
+  }, [prefetchKey]);
+
+  const dismissMatch = useCallback(() => setMatch(null), []);
 
   const pass = useCallback((profile: DiscoveryProfile) => {
     dispatch({ type: 'advance', id: profile.id, spentPick: false });
@@ -276,7 +296,15 @@ export function useDiscoverDeck({ filters, ready = true }: DeckOptions = {}) {
       if (result.isMatch) {
         track('match_created');
         haptics.success();
-        if (mounted.current) setMatchName(profile.displayName);
+        if (mounted.current) {
+          setMatch({
+            userId: profile.id,
+            name: profile.displayName,
+            photoUrl: orderPhotos(profile.photos)[0]?.url ?? null,
+            ...(result.matchId ? { matchId: result.matchId } : {}),
+            ...(result.openingContext ? { openingContext: result.openingContext } : {}),
+          });
+        }
       }
       // A like ends the undoable pass (the server clears it too).
       lastPassedId.current = null;
@@ -314,7 +342,8 @@ export function useDiscoverDeck({ filters, ready = true }: DeckOptions = {}) {
     feedFilters: state.filters,
     seen: state.seen,
     done: state.status === 'ready' && (state.queue.length === 0 || (state.remainingPicks <= 0 && state.queue[0]?.id !== state.restoredId)),
-    matchName,
+    match,
+    dismissMatch,
     reload: load,
     like,
     pass,

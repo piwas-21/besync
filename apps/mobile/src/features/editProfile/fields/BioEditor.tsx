@@ -3,6 +3,7 @@ import { KeyboardAvoidingView, Modal, Platform, TextInput, View } from 'react-na
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Icon, PressableScale, resolveFontFamily, Text, useTheme } from '../../../design';
 import { t } from '../../../i18n';
+import { WritingTips } from '../../coach/TipsPanel';
 import { BIO_MAX_LENGTH, validateBio } from '../validateProfileForm';
 import { useDiscardGuard } from './useDiscardGuard';
 import { useFieldDraft } from './useFieldDraft';
@@ -106,6 +107,7 @@ export function BioEditor({ visible, initial, onSave, onSaved, onClose }: Props)
               fontSize: type.body.fontSize,
             }}
           />
+          <WritingTips text={draft.value} kind="bio" />
           <View
             style={{ flexDirection: 'row', justifyContent: 'space-between', paddingBottom: Math.max(insets.bottom, space.sm) }}
           >

@@ -56,8 +56,8 @@ function TopFade() {
 
 /**
  * The sticky action bar: Not for me (secondary, left), Like (outlined, middle), Sync Signal (primary,
- * right). Lays out in normal flow; the caller pins and measures it. Selection haptic on Pass and Like,
- * a firm one on the Sync Signal.
+ * right). Lays out in normal flow; the caller pins and measures it. Selection haptic on Pass and Like
+ * (Like only opens the sheet; its Send gives the light impact), a light impact on the Sync Signal.
  */
 export function StoryActionBar({ name, onPass, onLike, onSignal, undo, hint }: Props) {
   const { colors, radius, space } = useTheme();

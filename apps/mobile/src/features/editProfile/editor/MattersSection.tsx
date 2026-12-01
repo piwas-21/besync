@@ -17,7 +17,7 @@ export function MattersSection({ profile, save, saveOptimistic }: Props) {
   const details = useDetailRows({ profile, save, saveOptimistic, fields: MATTERS_FIELDS });
   return (
     <>
-      <SettingsGroup title={t('editProfile.section.matters')}>{details.rows}</SettingsGroup>
+      <SettingsGroup title={t('editProfile.section.matters')} anchor="matters">{details.rows}</SettingsGroup>
       {details.sheet}
     </>
   );

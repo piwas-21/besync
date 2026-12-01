@@ -103,17 +103,30 @@ describe('DiscoveryService.getDiscoveryFeed filters (T-118)', () => {
 
     it('languages -> hasSome (shares at least one)', async () => {
       await feed({ languages: ['nl', 'en'] });
-      expect(lastWhere().where.AND).toEqual([{ languages: { hasSome: ['nl', 'en'] } }]);
+      expect(lastWhere().where.AND).toEqual([
+        {
+          AND: [
+            { NOT: { hiddenFields: { has: 'languages' } } },
+            { languages: { hasSome: ['nl', 'en'] } },
+          ],
+        },
+      ]);
     });
 
     it('familyPlans -> kidsWants in (strict: unset is excluded by the IN)', async () => {
       await feed({ familyPlans: ['WANTS'] });
-      expect(lastWhere().where.AND).toEqual([{ kidsWants: { in: ['WANTS'] } }]);
+      expect(lastWhere().where.AND).toEqual([
+        {
+          AND: [{ NOT: { hiddenFields: { has: 'kidsWants' } } }, { kidsWants: { in: ['WANTS'] } }],
+        },
+      ]);
     });
 
     it('smoking from a param is strict (no OR null)', async () => {
       await feed({ smoking: ['NEVER'] });
-      expect(lastWhere().where.AND).toEqual([{ smoking: { in: ['NEVER'] } }]);
+      expect(lastWhere().where.AND).toEqual([
+        { AND: [{ NOT: { hiddenFields: { has: 'smoking' } } }, { smoking: { in: ['NEVER'] } }] },
+      ]);
     });
 
     it('age -> dateOfBirth range and an over-fetch of 30', async () => {
@@ -308,7 +321,17 @@ describe('DiscoveryService.getDiscoveryFeed filters (T-118)', () => {
       const and = lastWhere().where.AND;
       expect(and).toContainEqual({ datingMode: { in: ['LONG_TERM_PARTNER'] } });
       expect(and).toContainEqual({
-        OR: [{ smoking: { in: ['NEVER', 'TRYING_TO_QUIT'] } }, { smoking: null }],
+        OR: [
+          {
+            AND: [
+              { NOT: { hiddenFields: { has: 'smoking' } } },
+              { smoking: { in: ['NEVER', 'TRYING_TO_QUIT'] } },
+            ],
+          },
+          { smoking: null },
+          { hiddenFields: { has: 'smoking' } },
+          { smoking: 'PREFER_NOT_TO_SAY' },
+        ],
       });
     });
 
@@ -325,7 +348,9 @@ describe('DiscoveryService.getDiscoveryFeed filters (T-118)', () => {
         maxAge: 'vault',
         smoking: 'query',
       });
-      expect(lastWhere().where.AND).toContainEqual({ smoking: { in: ['REGULARLY'] } });
+      expect(lastWhere().where.AND).toContainEqual({
+        AND: [{ NOT: { hiddenFields: { has: 'smoking' } } }, { smoking: { in: ['REGULARLY'] } }],
+      });
     });
 
     it('ANY overrides the Vault', async () => {

@@ -2,40 +2,29 @@
  * useReceivedLikes: the Likes tab data.
  *
  * - Always loads the summary first (GET /discovery/likes/received/summary): count and what was
- *   liked, never who. `identityVisible` false gives status 'free'.
+ *   liked. `identityVisible` false gives status 'free' (the tab then shows the one-at-a-time
+ *   view, see useLikeStream).
  * - With a pass it loads the list (GET /discovery/likes/received); each like carries the liker's
  *   public details, so there are no per-person profile calls. A 403 PREMIUM_REQUIRED (a pass that
  *   just ended or is paused) falls back to the free view.
  * - My own profile is loaded once to say what was liked (my photo or prompt answer).
- * - Like back and "Not for me" are single-flight per row, remove the row when they land and tell
+ * - Like back (spends no daily like) and "Not for me" are single-flight per row, remove the row when they land and tell
  *   the tab badge to refresh.
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { discoveryApi } from '../../api/discover';
 import { likesApi, type LikesSummary, type ReceivedLike } from '../../api/likes';
 import { profileApi, type Profile } from '../../api/profile';
-import { getApiErrorCode, isDailyLikesReached, isYourTurnLimit, PROFILE_PAUSED } from '../../api/apiError';
+import { getApiErrorCode } from '../../api/apiError';
 import { track } from '../../services/analytics';
 import { notifyLikesChanged } from './useLikesCount';
+import { outcomeFromError, statusOf, type LikeBackOutcome } from './likeBackOutcome';
 
 const PREMIUM_REQUIRED = 'PREMIUM_REQUIRED';
 
+export type { LikeBackOutcome };
+
 export type LikesStatus = 'loading' | 'error' | 'free' | 'premium';
-
-export type LikeBackOutcome =
-  | { kind: 'match' }
-  | { kind: 'sent' }
-  | { kind: 'yourTurnLimit'; count: number; cap: number }
-  | { kind: 'paused' }
-  /** 429 DAILY_LIKES_REACHED: today's likes are used up (T-197). */
-  | { kind: 'dailyLimit' }
-  | { kind: 'unavailable' }
-  | { kind: 'failed' }
-  | { kind: 'busy' };
-
-const statusOf = (err: unknown): number | undefined =>
-  (err as { response?: { status?: number } } | null)?.response?.status;
 
 const withoutUser = (likes: readonly ReceivedLike[], userId: string): readonly ReceivedLike[] =>
   likes.filter((l) => l.fromUserId !== userId);
@@ -122,23 +111,19 @@ export function useReceivedLikes() {
         like.id,
         async () => {
           try {
-            const result = await discoveryApi.like(like.fromUserId);
+            const result = await likesApi.likeBack(like.id);
             if (mounted.current) removeUser(like.fromUserId);
             notifyLikesChanged();
             if (!result.isMatch) return { kind: 'sent' };
             track('match_created');
             return { kind: 'match' };
           } catch (err) {
-            const limit = isYourTurnLimit(err);
-            if (limit) return { kind: 'yourTurnLimit', ...limit };
-            if (getApiErrorCode(err) === PROFILE_PAUSED) return { kind: 'paused' };
-            if (isDailyLikesReached(err)) return { kind: 'dailyLimit' };
-            if (statusOf(err) === 404) {
+            const outcome = outcomeFromError(err);
+            if (outcome.kind === 'unavailable') {
               if (mounted.current) removeUser(like.fromUserId);
               notifyLikesChanged();
-              return { kind: 'unavailable' };
             }
-            return { kind: 'failed' };
+            return outcome;
           }
         },
         { kind: 'busy' },

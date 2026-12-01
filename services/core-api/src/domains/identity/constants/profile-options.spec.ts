@@ -12,6 +12,11 @@ import {
 } from '../../../../prisma/generated/prisma/enums';
 import {
   CANNABIS_HABITS,
+  CANNABIS_PROFILE_VALUES,
+  DEFAULT_HIDDEN_FIELDS,
+  DRINKING_PROFILE_VALUES,
+  HIDEABLE_FIELDS,
+  SMOKING_PROFILE_VALUES,
   DRINKING_HABITS,
   EDUCATION_LEVELS,
   EXERCISE_HABITS,
@@ -36,9 +41,9 @@ describe('profile option lists', () => {
   it.each([
     ['EducationLevel', EDUCATION_LEVELS, EducationLevel],
     ['ExerciseHabit', EXERCISE_HABITS, ExerciseHabit],
-    ['DrinkingHabit', DRINKING_HABITS, DrinkingHabit],
-    ['SmokingHabit', SMOKING_HABITS, SmokingHabit],
-    ['CannabisHabit', CANNABIS_HABITS, CannabisHabit],
+    ['DrinkingHabit', DRINKING_PROFILE_VALUES, DrinkingHabit],
+    ['SmokingHabit', SMOKING_PROFILE_VALUES, SmokingHabit],
+    ['CannabisHabit', CANNABIS_PROFILE_VALUES, CannabisHabit],
     ['KidsStatus', KIDS_STATUSES, KidsStatus],
     ['KidsPlan', KIDS_PLANS, KidsPlan],
     ['Religion', RELIGIONS, Religion],
@@ -70,6 +75,20 @@ describe('profile option lists', () => {
     for (const required of ['nl', 'en', 'de', 'fr', 'es', 'it', 'pt', 'tr', 'ar', 'pl', 'ro']) {
       expect(LANGUAGE_CODES).toContain(required);
     }
+  });
+});
+
+describe('visibility and "prefer not to say" (T-219)', () => {
+  it('keeps "prefer not to say" out of the lists the filters and options endpoint use', () => {
+    for (const list of [DRINKING_HABITS, SMOKING_HABITS, CANNABIS_HABITS]) {
+      expect(list as readonly string[]).not.toContain('PREFER_NOT_TO_SAY');
+    }
+  });
+
+  it('lists unique hideable keys and starts with religion, politics and cannabis hidden', () => {
+    expect(new Set(HIDEABLE_FIELDS).size).toBe(HIDEABLE_FIELDS.length);
+    expect([...DEFAULT_HIDDEN_FIELDS].sort()).toEqual(['cannabis', 'politics', 'religion']);
+    for (const key of DEFAULT_HIDDEN_FIELDS) expect(HIDEABLE_FIELDS).toContain(key);
   });
 });
 

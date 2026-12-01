@@ -20,7 +20,10 @@ jest.mock('../../../api/profile', () => ({
   profileApi: { getProfile: (...a: unknown[]) => mockGetProfile(...a) },
 }));
 jest.mock('../../../services/analytics', () => ({ track: jest.fn() }));
+jest.mock('expo-image', () => ({ Image: { prefetch: jest.fn(() => Promise.resolve(true)) } }));
 
+import { Image } from 'expo-image';
+import { haptics } from '../../../design/haptics';
 import { useDiscoverDeck } from '../useDiscoverDeck';
 import { feedProfile, pausedError, publicProfile, yourTurnError } from './fixtures';
 
@@ -107,22 +110,45 @@ describe('useDiscoverDeck', () => {
     expect(result.current).toMatchObject({ remainingPicks: 0, done: true });
   });
 
-  it('reports a match name that clears itself', async () => {
-    mockLike.mockResolvedValue({ success: true, isMatch: true });
+
+  it('keeps the match (who, their photo, the liked item and comment) until it is dismissed, with one success haptic', async () => {
+    const openingContext = {
+      fromUserId: 'me',
+      note: 'Love this',
+      target: { type: 'prompt', id: 'a' },
+      item: { type: 'prompt', question: 'Q', answer: 'A' },
+    };
+    mockLike.mockResolvedValue({ success: true, isMatch: true, matchId: 'm-1', openingContext });
     const { result } = await loaded();
-    jest.useFakeTimers();
-    try {
-      await act(async () => {
-        await result.current.like(result.current.current!);
-      });
-      expect(result.current.matchName).toBe('Person 1');
-      act(() => {
-        jest.advanceTimersByTime(3100);
-      });
-      expect(result.current.matchName).toBeNull();
-    } finally {
-      jest.useRealTimers();
-    }
+    const success = jest.spyOn(haptics, 'success').mockImplementation(() => undefined);
+    await act(async () => {
+      await result.current.like(result.current.current!, { note: 'Love this' });
+    });
+    expect(result.current.match).toEqual({
+      userId: '1',
+      name: 'Person 1',
+      photoUrl: 'https://img/1-1.jpg',
+      matchId: 'm-1',
+      openingContext,
+    });
+    expect(success).toHaveBeenCalledTimes(1);
+    // No timer takes it away: the person closes it.
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 3500));
+    });
+    expect(result.current.match).not.toBeNull();
+    act(() => result.current.dismissMatch());
+    expect(result.current.match).toBeNull();
+    success.mockRestore();
+  }, 15000);
+
+  it('prefetches the first photo of the next two cards, and again as the deck advances', async () => {
+    const prefetch = Image.prefetch as jest.Mock;
+    prefetch.mockClear();
+    const { result } = await loaded(['1', '2', '3', '4']);
+    expect(prefetch).toHaveBeenLastCalledWith(['https://img/2-1.jpg', 'https://img/3-1.jpg']);
+    act(() => result.current.pass(result.current.current!));
+    expect(prefetch).toHaveBeenLastCalledWith(['https://img/3-1.jpg', 'https://img/4-1.jpg']);
   });
 
   it('keeps the card and reports the limit on a 409 YOUR_TURN_LIMIT', async () => {

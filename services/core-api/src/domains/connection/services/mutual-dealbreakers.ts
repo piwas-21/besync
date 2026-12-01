@@ -5,8 +5,8 @@
  * of the feed) AND I meet THEIRS. Their dealbreakers are stored server-side
  * (`DiscoveryFilterSettings`), so the feed can check them for both people.
  *
- * Same rule as Hinge: if I left the field empty or answered "Prefer not to say", their dealbreaker
- * on that field excludes me. Only preferences can be dealbreakers; age and distance are not mutual.
+ * Same rule as Hinge: if I left the field empty, answered "Prefer not to say" or hid the field
+ * (T-219 `hiddenFields`), their dealbreaker on that field excludes me: a hidden value is unset. Only preferences can be dealbreakers; age and distance are not mutual.
  *
  * @module Connection/Discovery
  */
@@ -47,12 +47,16 @@ export function storedDealbreakers(
   return Array.from(new Set(keys)).slice(0, MAX_DEALBREAKERS);
 }
 
+/** The viewer hides this detail from other people (T-219): it counts as unset. */
+const isHidden = (viewer: FilterCandidate, key: string): boolean =>
+  viewer.hiddenFields?.includes(key) === true;
+
 function meetsHeight(viewer: FilterCandidate, filters: Record<string, unknown>): boolean {
   const min = typeof filters.minHeightCm === 'number' ? filters.minHeightCm : undefined;
   const max = typeof filters.maxHeightCm === 'number' ? filters.maxHeightCm : undefined;
   if (min === undefined && max === undefined) return true;
   const h = viewer.heightCm;
-  if (typeof h !== 'number') return false;
+  if (typeof h !== 'number' || isHidden(viewer, 'heightCm')) return false;
   return (min === undefined || h >= min) && (max === undefined || h <= max);
 }
 
@@ -63,7 +67,7 @@ function meetsList(
 ): boolean {
   const { column, array } = LIST_COLUMNS[key];
   const value = viewer[column];
-  if (value === null || value === undefined) return false;
+  if (value === null || value === undefined || isHidden(viewer, column)) return false;
   if (array) {
     return (
       Array.isArray(value) &&

@@ -28,7 +28,7 @@ export function VitalsSection({ profile, save, saveOptimistic }: Props) {
   const details = useDetailRows({ profile, save, saveOptimistic, fields: VITALS_FIELDS });
   return (
     <>
-      <SettingsGroup title={t('editProfile.section.vitals')}>{details.rows}</SettingsGroup>
+      <SettingsGroup title={t('editProfile.section.vitals')} anchor="vitals">{details.rows}</SettingsGroup>
       {details.sheet}
     </>
   );

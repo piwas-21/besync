@@ -261,6 +261,7 @@ export class GdprExportService {
             religionVisible: profile.religionVisible,
             politics: profile.politics,
             politicsVisible: profile.politicsVisible,
+            hiddenFields: profile.hiddenFields,
           }
         : null,
       prompts: (profile?.prompts ?? []).map((p) => ({

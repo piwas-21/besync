@@ -58,13 +58,13 @@ describe('DiscoverDeck story', () => {
 describe('prompt reply and the like sheet', () => {
   it('opens the sheet from Reply and sends a prompt like with both notes', async () => {
     await renderDeck();
-    fireEvent.press(await screen.findByRole('button', { name: 'Reply to: Question a' }));
+    fireEvent.press(await screen.findByRole('button', { name: 'Like the answer to: Question a' }));
     expect(screen.getByText('Reply to Person 1')).toBeTruthy();
 
     fireEvent.changeText(screen.getByLabelText('Note to Person 1'), 'Same here!');
     fireEvent.changeText(screen.getByLabelText('Private note, only you see this'), 'ask about Rome');
     await act(async () => {
-      fireEvent.press(screen.getByRole('button', { name: 'Send' }));
+      fireEvent.press(screen.getByRole('button', { name: 'Send like' }));
     });
 
     expect(mockLike).toHaveBeenCalledWith('1', {
@@ -80,21 +80,21 @@ describe('prompt reply and the like sheet', () => {
   it('announces a match and records it', async () => {
     mockLike.mockResolvedValue({ success: true, isMatch: true, matchId: 'm' });
     await renderDeck();
-    fireEvent.press(await screen.findByRole('button', { name: 'Reply to: Question a' }));
+    fireEvent.press(await screen.findByRole('button', { name: 'Like the answer to: Question a' }));
     await act(async () => {
-      fireEvent.press(screen.getByRole('button', { name: 'Send' }));
+      fireEvent.press(screen.getByRole('button', { name: 'Send like' }));
     });
-    expect(await screen.findByText("It's a match with Person 1!")).toBeTruthy();
+    expect(await screen.findByText('You and Person 1 like each other')).toBeTruthy();
     expect(track).toHaveBeenCalledWith('match_created');
   });
 
   it('warns about a hurtful note with "Are you sure?" and still lets it go out', async () => {
     await renderDeck();
-    fireEvent.press(await screen.findByRole('button', { name: 'Reply to: Question a' }));
+    fireEvent.press(await screen.findByRole('button', { name: 'Like the answer to: Question a' }));
     fireEvent.changeText(screen.getByLabelText('Note to Person 1'), 'you idiot');
 
     await act(async () => {
-      fireEvent.press(screen.getByRole('button', { name: 'Send' }));
+      fireEvent.press(screen.getByRole('button', { name: 'Send like' }));
     });
     expect(screen.getByText(/Are you sure\?/)).toBeTruthy();
     expect(mockLike).not.toHaveBeenCalled();
@@ -108,9 +108,9 @@ describe('prompt reply and the like sheet', () => {
   it('keeps the sheet open with a message when the like fails', async () => {
     mockLike.mockRejectedValue({ response: { status: 500 } });
     await renderDeck();
-    fireEvent.press(await screen.findByRole('button', { name: 'Reply to: Question a' }));
+    fireEvent.press(await screen.findByRole('button', { name: 'Like the answer to: Question a' }));
     await act(async () => {
-      fireEvent.press(screen.getByRole('button', { name: 'Send' }));
+      fireEvent.press(screen.getByRole('button', { name: 'Send like' }));
     });
     expect(await screen.findByText("Couldn't send your like. Please try again.")).toBeTruthy();
     expect(screen.getByLabelText('Person 1 photo 1')).toBeTruthy();
@@ -119,9 +119,9 @@ describe('prompt reply and the like sheet', () => {
   it('tells the person when the profile is gone (404) before moving on', async () => {
     mockLike.mockRejectedValue({ response: { status: 404 } });
     await renderDeck();
-    fireEvent.press(await screen.findByRole('button', { name: 'Reply to: Question a' }));
+    fireEvent.press(await screen.findByRole('button', { name: 'Like the answer to: Question a' }));
     await act(async () => {
-      fireEvent.press(screen.getByRole('button', { name: 'Send' }));
+      fireEvent.press(screen.getByRole('button', { name: 'Send like' }));
     });
     expect(await screen.findByText('This profile is no longer available.')).toBeTruthy();
     expect(await screen.findByLabelText('Person 2 photo 1')).toBeTruthy();
@@ -130,9 +130,9 @@ describe('prompt reply and the like sheet', () => {
   it('shows the your-turn limit sheet with the count on a 409 YOUR_TURN_LIMIT', async () => {
     mockLike.mockRejectedValue(yourTurnError(6, 6));
     await renderDeck();
-    fireEvent.press(await screen.findByRole('button', { name: 'Reply to: Question a' }));
+    fireEvent.press(await screen.findByRole('button', { name: 'Like the answer to: Question a' }));
     await act(async () => {
-      fireEvent.press(screen.getByRole('button', { name: 'Send' }));
+      fireEvent.press(screen.getByRole('button', { name: 'Send like' }));
     });
     expect(await screen.findByText('6 of 6 chats are waiting for your reply')).toBeTruthy();
     fireEvent.press(screen.getByRole('button', { name: 'Go to chats' }));
@@ -152,7 +152,7 @@ describe('prompt reply and the like sheet', () => {
       await screen.findByTestId('profile-story');
       fireEvent.press(screen.getByRole('button', { name: 'Like Person 1' }));
       await act(async () => {
-        fireEvent.press(screen.getByRole('button', { name: 'Send' }));
+        fireEvent.press(screen.getByRole('button', { name: 'Send like' }));
       });
     };
 
@@ -206,7 +206,7 @@ describe('prompt reply and the like sheet', () => {
     await renderDeck();
     fireEvent.press(screen.getByRole('button', { name: 'Like Person 1' }));
     await act(async () => {
-      fireEvent.press(screen.getByRole('button', { name: 'Send' }));
+      fireEvent.press(screen.getByRole('button', { name: 'Send like' }));
     });
     expect(mockLike).toHaveBeenCalledWith('1', {});
   });
@@ -217,7 +217,7 @@ describe('photo likes', () => {
     await renderDeck();
     fireEvent.press(await screen.findByRole('button', { name: 'Like photo 2 of 2' }));
     await act(async () => {
-      fireEvent.press(screen.getByRole('button', { name: 'Send' }));
+      fireEvent.press(screen.getByRole('button', { name: 'Send like' }));
     });
     expect(mockLike).toHaveBeenCalledWith('1', { targetType: 'photo', targetId: '1-p2' });
   });
@@ -254,9 +254,9 @@ describe('photo likes', () => {
       publicProfile('1', { prompts: [prompt('v', { answer: '', voiceUrl: 'https://v/1.m4a', voiceDuration: 9 })] }),
     );
     await renderDeck();
-    fireEvent.press(await screen.findByRole('button', { name: 'Reply to voice answer: Question v' }));
+    fireEvent.press(await screen.findByRole('button', { name: 'Like the voice answer to: Question v' }));
     await act(async () => {
-      fireEvent.press(screen.getByRole('button', { name: 'Send' }));
+      fireEvent.press(screen.getByRole('button', { name: 'Send like' }));
     });
     expect(mockLike).toHaveBeenCalledWith('1', { targetType: 'voice', targetId: 'v' });
   });

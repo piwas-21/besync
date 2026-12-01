@@ -36,10 +36,15 @@ import {
   lockUserLikes,
   remainingPicks as picksLeft,
   todaysLikedUserIds,
+  todaysPickedUserIds,
 } from './daily-likes';
 import { startOfUserDay } from '../../../common/time/user-day';
 import type { LikeTargetType } from '../dto/discovery.dto';
-import { pickOpeningContext, type OpeningContext } from './like-opening-context';
+import {
+  attachOpeningItems,
+  pickOpeningContext,
+  type OpeningContext,
+} from './like-opening-context';
 import { NotificationsService } from '../../notifications/services/notifications.service';
 import { toDiscoveryProfile, type DiscoveryProfile } from './discovery-profile';
 import { PassUndoService } from './pass-undo.service';
@@ -73,6 +78,11 @@ export interface LikeContent {
   privateNote?: string;
 }
 
+/** `isResponse`: sent from the Likes tab as a reply; spends no daily pick (T-221). */
+export interface LikeOptions {
+  isResponse?: boolean;
+}
+
 export interface LikeResult {
   success: boolean;
   isMatch: boolean;
@@ -86,6 +96,8 @@ export interface PreparedScan {
   ctx: ScanContext;
   resolved: ResolvedFilters;
   likedIds: string[];
+  /** Today's picks (likes and Sync Signals): what the daily allowance counts. */
+  pickedIds: string[];
   /** The query that was resolved: the request without filters on fields the viewer never answered. */
   query: DiscoveryFeedQuery;
   /** The Vault dealbreakers the filters fell back to (null: none or not read). */
@@ -129,7 +141,7 @@ export class DiscoveryService {
     // "Today" is the user's own day (their timezone, else UTC): the same day the like check uses
     const dayStart = await loadUserDayStart(this.prisma, userId);
 
-    const { ctx, resolved, likedIds } = await this.prepareScan(userId, query, dayStart);
+    const { ctx, resolved, pickedIds } = await this.prepareScan(userId, query, dayStart);
 
     // Strict filters (and other people's dealbreakers) need the in-memory check, so scan up to
     // MAX_FILTER_BATCHES batches by karma until a page is full: a tight filter does not give an
@@ -165,7 +177,7 @@ export class DiscoveryService {
       .slice(0, DISCOVERY_PAGE_SIZE)
       .map((m) => toDiscoveryProfile(m.row, ctx.viewerPosition));
 
-    const remainingPicks = picksLeft(dailyLimit, likedIds.length);
+    const remainingPicks = picksLeft(dailyLimit, pickedIds.length);
 
     this.logger.log(
       `Discovery feed for ${userId}: ${discoveryProfiles.length} profiles, ${remainingPicks}/${dailyLimit} picks remaining`
@@ -189,10 +201,11 @@ export class DiscoveryService {
     query: DiscoveryFeedQuery,
     dayStart: Date
   ): Promise<PreparedScan> {
-    const [blockedIds, reportedIds, likedIds, viewer, dealbreakers] = await Promise.all([
+    const [blockedIds, reportedIds, likedIds, pickedIds, viewer, dealbreakers] = await Promise.all([
       this.getBlockedUserIds(userId),
       this.getReportedUserIds(userId),
       todaysLikedUserIds(this.prisma, userId, dayStart),
+      todaysPickedUserIds(this.prisma, userId, dayStart),
       this.prisma.profile.findUnique({ where: { userId }, select: VIEWER_FILTER_SELECT }),
       vaultMayApply(query) ? readVaultDealbreakers(this.vault, userId, this.logger) : null,
     ]);
@@ -204,6 +217,7 @@ export class DiscoveryService {
       ctx: { prisma: this.prisma, excludeIds, viewerPosition: viewer, viewer },
       resolved,
       likedIds,
+      pickedIds,
       vault: dealbreakers,
       query: answered,
     };
@@ -216,7 +230,8 @@ export class DiscoveryService {
     rawFromUserId: string,
     rawToUserId: string,
     content: LikeContent = {},
-    isPremium: boolean = false
+    isPremium: boolean = false,
+    options: LikeOptions = {}
   ): Promise<LikeResult> {
     // UUIDs are case-insensitive in Postgres: "ABC-..." and "abc-..." are the same
     // user. Compare and key everything on the lowercase form so the self check (and
@@ -289,8 +304,21 @@ export class DiscoveryService {
     // own subscription check (JWT strategy), never a request field.
     const ownLike = await this.prisma.$transaction(async (tx) => {
       await lockUserLikes(tx, fromUserId);
-      const likedToday = await todaysLikedUserIds(tx, fromUserId, dayStart);
-      assertWithinDailyLikes(likedToday, toUserId, dailyLimit);
+      // A reply spends no pick only while the like it answers is still live; checked here,
+      // in the same transaction as the write, so an expired like never leaves a free pick.
+      const isResponse =
+        options.isResponse === true &&
+        (await tx.like.findFirst({
+          where: {
+            fromUserId: toUserId,
+            toUserId: fromUserId,
+            dismissedAt: null,
+            expiresAt: { gt: new Date() },
+          },
+          select: { id: true },
+        })) !== null;
+      const likedToday = await todaysPickedUserIds(tx, fromUserId, dayStart);
+      if (!isResponse) assertWithinDailyLikes(likedToday, toUserId, dailyLimit);
 
       return tx.like.upsert({
         where: {
@@ -300,12 +328,13 @@ export class DiscoveryService {
           },
         },
         // dismissedAt: null - a fresh like from the same sender is a new like (T-119)
-        update: { expiresAt, dismissedAt: null, ...contentFields },
+        update: { expiresAt, dismissedAt: null, ...contentFields, isResponse },
         create: {
           fromUserId,
           toUserId,
           expiresAt,
           ...contentFields,
+          isResponse,
         },
       });
     });
@@ -411,7 +440,7 @@ export class DiscoveryService {
           .notifyNewMatch(user1Id, user2Id, outcome.matchId)
           .catch((error: unknown) => this.logger.warn(`Match push failed: ${String(error)}`));
       }
-      const openingContext = pickOpeningContext([
+      const baseContext = pickOpeningContext([
         {
           fromUserId,
           note: ownLike?.note ?? null,
@@ -425,6 +454,13 @@ export class DiscoveryService {
           targetType: mutualLike?.targetType ?? null,
           targetId: mutualLike?.targetId ?? null,
           createdAt: mutualLike?.createdAt ?? new Date(),
+        },
+      ]);
+      // The liked item belongs to the person who received that like.
+      const [openingContext] = await attachOpeningItems(this.prisma, [
+        {
+          context: baseContext,
+          ownerUserId: baseContext?.fromUserId === fromUserId ? toUserId : fromUserId,
         },
       ]);
       return {

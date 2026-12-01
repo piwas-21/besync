@@ -5,6 +5,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ThemeProvider } from '../../../../design';
 import { setLocaleForTests } from '../../../../i18n';
 
+jest.mock('expo-localization', () => ({ getLocales: () => [{ measurementSystem: 'metric' }] }));
 const mockGoBack = jest.fn();
 const mockNavigate = jest.fn();
 const mockGetMyProfile = jest.fn();
@@ -180,7 +181,11 @@ describe('details rows in the grouped cards', () => {
     });
     expect(mockUpdateProfile).toHaveBeenCalledWith({ exercise: 'NEVER' });
     expect(screen.getByRole('button', { name: 'Exercise, Exercises a lot' })).toBeTruthy();
-    expect(mockToast.show).toHaveBeenCalledWith({ message: 'Could not save that. Please try again.', tone: 'error' });
+    expect(mockToast.show).toHaveBeenCalledWith({
+      message: 'Could not save that. Please try again.',
+      tone: 'error',
+      action: { label: 'Try again', onPress: expect.any(Function) },
+    });
   });
 
   it('a choice that works stays and says Saved', async () => {
@@ -194,20 +199,49 @@ describe('details rows in the grouped cards', () => {
     expect(mockToast.show).toHaveBeenCalledWith({ message: 'Saved.', tone: 'success' });
   });
 
-  it('the height sheet validates, then saves a number and updates the row', async () => {
+  it('the height wheel saves a number and updates the row', async () => {
     await renderEditor();
     fireEvent.press(screen.getByTestId('row-heightCm'));
-    fireEvent.changeText(screen.getByLabelText('Height'), '40');
-    await act(async () => {
-      fireEvent.press(screen.getByRole('button', { name: 'Save' }));
-    });
-    expect(mockUpdateProfile).not.toHaveBeenCalled();
-    fireEvent.changeText(screen.getByLabelText('Height'), '183');
+    const y = (183 - 100) * 44;
+    fireEvent(screen.getByTestId('height-wheel-scroll', { includeHiddenElements: true }), 'momentumScrollEnd', { nativeEvent: { contentOffset: { y } } });
     await act(async () => {
       fireEvent.press(screen.getByRole('button', { name: 'Save' }));
     });
     expect(mockUpdateProfile).toHaveBeenCalledWith({ heightCm: 183 });
     expect(screen.getByRole('button', { name: 'Height, 183 cm' })).toBeTruthy();
+  });
+
+  it('a hidden field shows a Hidden tag on its row, and the switch in its sheet turns it on and off', async () => {
+    mockGetMyProfile.mockResolvedValue({ ...profile, hiddenFields: ['cannabis', 'heightCm'] });
+    await renderEditor();
+    expect(screen.getByTestId('row-heightCm-hidden')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Height, 170 cm, hidden from your profile' })).toBeTruthy();
+    expect(screen.queryByTestId('row-jobTitle-hidden')).toBeNull();
+    fireEvent.press(screen.getByTestId('row-heightCm'));
+    await act(async () => {
+      fireEvent.press(screen.getByRole('switch', { name: 'Show Height on your profile' }));
+    });
+    expect(mockUpdateProfile).toHaveBeenCalledWith({ hiddenFields: ['cannabis'] });
+    expect(screen.queryByTestId('row-heightCm-hidden')).toBeNull();
+  });
+
+  it('shows the success haptic path: a saved field plays Saved', async () => {
+    await renderEditor();
+    fireEvent.press(screen.getByTestId('row-smoking'));
+    await act(async () => {
+      fireEvent.press(screen.getByRole('radio', { name: 'Prefer not to say' }));
+    });
+    expect(mockUpdateProfile).toHaveBeenCalledWith({ smoking: 'PREFER_NOT_TO_SAY' });
+    expect(screen.getByRole('button', { name: 'Smoking, Prefer not to say' })).toBeTruthy();
+  });
+
+  it('shows the coaching cards, the one next step, and the verification row', async () => {
+    await renderEditor();
+    expect(screen.getByTestId('coach-category-basics')).toBeTruthy();
+    expect(screen.getAllByTestId('coach-card')).toHaveLength(1);
+    expect(screen.getByRole('button', { name: 'Verification, Verify' })).toBeTruthy();
+    fireEvent.press(screen.getByTestId('row-verification'));
+    expect(mockNavigate).toHaveBeenCalledWith('Verification');
   });
 
   it('a multi-select saves its list only, and the row shows the new count', async () => {

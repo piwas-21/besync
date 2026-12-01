@@ -38,6 +38,16 @@ const COLUMNS = {
   },
 } as const;
 
+/** The hidden list with `field` added or removed (T-219: kept in step with the visible flag). */
+function withHidden(
+  current: readonly string[] | undefined,
+  field: string,
+  hidden: boolean
+): string[] {
+  const rest = (current ?? []).filter((key) => key !== field);
+  return hidden ? [...rest, field] : rest;
+}
+
 export function isSensitiveProfileField(field: string): field is SensitiveProfileField {
   return (SENSITIVE_PROFILE_FIELDS as readonly string[]).includes(field);
 }
@@ -67,7 +77,7 @@ export class SensitiveProfileService {
     const visible = dto.visible ?? false;
 
     const consentedAt = await this.prisma.$transaction(async (tx) => {
-      await this.lockProfile(tx, userId);
+      const profile = await this.lockProfile(tx, userId);
       // One timestamp from the DATABASE clock, read after the lock and inside the transaction:
       // the consent row and the answer carry the same moment, and because every writer reads the
       // same clock, a later withdrawal gets a later createdAt than this grant even when the API
@@ -84,7 +94,11 @@ export class SensitiveProfileService {
       });
       await tx.profile.update({
         where: { userId },
-        data: { [columns.value]: dto.value, [columns.visible]: visible },
+        data: {
+          [columns.value]: dto.value,
+          [columns.visible]: visible,
+          hiddenFields: withHidden(profile.hiddenFields, field, !visible),
+        },
       });
       return consentedAt;
     });
@@ -114,7 +128,11 @@ export class SensitiveProfileService {
       });
       await tx.profile.update({
         where: { userId },
-        data: { [columns.value]: null, [columns.visible]: false },
+        data: {
+          [columns.value]: null,
+          [columns.visible]: false,
+          hiddenFields: withHidden(profile.hiddenFields, field, true),
+        },
       });
     });
 
@@ -146,6 +164,7 @@ export class SensitiveProfileService {
     religionVisible: boolean;
     politics: string | null;
     politicsVisible: boolean;
+    hiddenFields: string[];
   }> {
     const locked = await tx.$queryRaw<Array<{ one: number }>>`
       SELECT 1 AS "one" FROM "profiles" WHERE "user_id" = ${userId}::uuid FOR UPDATE`;
@@ -154,7 +173,13 @@ export class SensitiveProfileService {
     }
     const profile = await tx.profile.findUnique({
       where: { userId },
-      select: { religion: true, religionVisible: true, politics: true, politicsVisible: true },
+      select: {
+        religion: true,
+        religionVisible: true,
+        politics: true,
+        politicsVisible: true,
+        hiddenFields: true,
+      },
     });
     if (!profile) {
       throw new NotFoundException('Profile not found');

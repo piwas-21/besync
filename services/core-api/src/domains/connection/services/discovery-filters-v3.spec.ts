@@ -11,6 +11,7 @@ import { DiscoveryFeedQueryDto, type DiscoveryFeedQuery } from '../dto/discovery
 import {
   buildFilterWhere,
   canWiden,
+  flexibleMisses,
   matchesPublicFilters,
   resolveFeedFilters,
   widenFilters,
@@ -162,6 +163,55 @@ describe('mutual dealbreakers (T-217)', () => {
     expect(
       storedDealbreakers({ dealbreakers: ['age', 'height', 'smoking', 'kids', 'drinking'] })
     ).toEqual(['height', 'smoking', 'kids']);
+  });
+});
+
+describe('hidden fields count as unset (T-219 with T-217)', () => {
+  const theirs = (dealbreakers: string[], filters: Record<string, unknown>) => ({
+    dealbreakers,
+    filters,
+  });
+
+  it('a viewer who hid a field fails the other persons dealbreaker on it', () => {
+    const cannabis = theirs(['cannabis'], { cannabis: ['NEVER'] });
+    expect(
+      meetsTheirDealbreakers(person({ cannabis: 'NEVER', hiddenFields: ['cannabis'] }), cannabis)
+    ).toBe(false);
+    expect(meetsTheirDealbreakers(person({ cannabis: 'NEVER', hiddenFields: [] }), cannabis)).toBe(
+      true
+    );
+    const height = theirs(['height'], { minHeightCm: 170 });
+    expect(
+      meetsTheirDealbreakers(person({ heightCm: 180, hiddenFields: ['heightCm'] }), height)
+    ).toBe(false);
+    expect(
+      meetsTheirDealbreakers(person({ heightCm: 180, hiddenFields: ['smoking'] }), height)
+    ).toBe(true);
+    const langs = theirs(['languages'], { languages: ['nl'] });
+    expect(
+      meetsTheirDealbreakers(person({ languages: ['nl'], hiddenFields: ['languages'] }), langs)
+    ).toBe(false);
+  });
+
+  it('a strict cannabis filter only matches candidates who show it', () => {
+    const resolved = resolve({ cannabis: ['NEVER'], dealbreakers: ['cannabis'] });
+    const flat = JSON.stringify(buildFilterWhere(resolved, VIEWER, new Date(2026, 5, 15)));
+    expect(flat).toContain('"NOT":{"hiddenFields":{"has":"cannabis"}}');
+    expect(flat).toContain('"cannabis":{"in":["NEVER"]}');
+  });
+
+  it('a soft cannabis filter counts a hidden value as a miss and excludes nobody', () => {
+    const { filters } = resolve({ cannabis: ['NEVER'], dealbreakers: ['ANY'] });
+    expect(
+      JSON.stringify(
+        buildFilterWhere(resolve({ cannabis: ['NEVER'], dealbreakers: ['ANY'] }), VIEWER)
+      )
+    ).not.toContain('cannabis');
+    const hidden = person({ cannabis: 'NEVER', hiddenFields: ['cannabis'] });
+    const shown = person({ cannabis: 'NEVER', hiddenFields: [] });
+    expect(flexibleMisses(hidden, filters, VIEWER)).toBe(1);
+    expect(flexibleMisses(shown, filters, VIEWER)).toBe(0);
+    expect(flexibleMisses(person({ cannabis: 'PREFER_NOT_TO_SAY' }), filters, VIEWER)).toBe(1);
   });
 });
 

@@ -147,7 +147,11 @@ describe('ProfileEditor', () => {
       fireEvent.press(screen.getByRole('radio', { name: 'Woman' }));
     });
     expect(screen.getByRole('button', { name: 'Gender, Non-binary' })).toBeTruthy();
-    expect(mockToast.show).toHaveBeenCalledWith({ message: 'Could not save that. Please try again.', tone: 'error' });
+    expect(mockToast.show).toHaveBeenCalledWith({
+      message: 'Could not save that. Please try again.',
+      tone: 'error',
+      action: { label: 'Try again', onPress: expect.any(Function) },
+    });
   });
 
   it('an unknown stored gender shows humanized and stays selected in the picker', async () => {

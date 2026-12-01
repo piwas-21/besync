@@ -9,6 +9,10 @@
  *   latitude/longitude bounding box with margin; the exact value is checked in memory.
  * - Religion and politics are not query filters and never appear here (the Vault has no such
  *   dealbreaker yet; when it does they may only match values the other person made visible).
+ * - T-219 hidden values: a key in the candidate's `hiddenFields`, or a PREFER_NOT_TO_SAY value, is
+ *   UNSET for other people's filters and ranking. A strict filter on it excludes the candidate, a
+ *   flexible filter counts a miss, and the lenient Vault smoking path treats it like null. A hidden
+ *   field is never matched, whatever its value (no "use for matching" opt-in).
  * - T-208 flexible filters (`flexible` names the soft keys): a flexible filter never excludes. It
  *   stays out of the Prisma `where`, and candidates that miss it are ranked after those that
  *   match (stable, so the karma order is kept within each group).
@@ -108,6 +112,14 @@ export interface ResolvedFilters {
   /** Smoking came from the Vault: candidates without smoking set still pass (D3). */
   smokingLenient: boolean;
 }
+
+/** The stored value that means "no answer" (never matched, like null). */
+const PREFER_NOT_TO_SAY = 'PREFER_NOT_TO_SAY';
+
+/** Matches only candidates who show `key` (it is not in their hiddenFields) and whose column meets `cond`. */
+const whenShown = (key: string, column: Record<string, unknown>) => ({
+  AND: [{ NOT: { hiddenFields: { has: key } } }, column],
+});
 
 const VAULT_SMOKING_ALLOWED = ['NEVER', 'TRYING_TO_QUIT'];
 
@@ -343,10 +355,21 @@ export function buildFilterWhere(
     if (!values || isFlexible(filters, key)) continue;
     const { column, array } = LIST_COLUMNS[key];
     const condition = array ? { hasSome: values } : { in: values };
+    // The intention (datingMode) is not a detail a person can hide.
+    const shown =
+      key === 'intentions' ? { [column]: condition } : whenShown(column, { [column]: condition });
     clauses.push(
       key === 'smoking' && smokingLenient
-        ? { OR: [{ [column]: condition }, { [column]: null }] }
-        : { [column]: condition }
+        ? {
+            // Unset passes: no value, a hidden value, or "prefer not to say".
+            OR: [
+              shown,
+              { [column]: null },
+              { hiddenFields: { has: column } },
+              { [column]: PREFER_NOT_TO_SAY },
+            ],
+          }
+        : shown
     );
   }
 
@@ -354,7 +377,8 @@ export function buildFilterWhere(
     const height: { gte?: number; lte?: number } = {};
     if (filters.minHeightCm !== undefined) height.gte = filters.minHeightCm;
     if (filters.maxHeightCm !== undefined) height.lte = filters.maxHeightCm;
-    if (height.gte !== undefined || height.lte !== undefined) clauses.push({ heightCm: height });
+    if (height.gte !== undefined || height.lte !== undefined)
+      clauses.push(whenShown('heightCm', { heightCm: height }));
   }
 
   // Verified (selfie on the lead photo, or Soul ID): the exact lead-photo check is in memory
@@ -375,6 +399,8 @@ export function buildFilterWhere(
 export interface FilterCandidate extends GeoPoint {
   dateOfBirth: Date;
   heightCm?: number | null;
+  /** Detail keys the candidate hides from other people (T-219). */
+  hiddenFields?: readonly string[] | null;
   photos?: readonly { id: string; isPrimary: boolean; order: number; createdAt: Date }[];
   user?: {
     photoVerified?: boolean | null;
@@ -394,9 +420,11 @@ const distanceMatches = (c: FilterCandidate, f: FeedFilters, v: GeoPoint | null 
   return km !== undefined && km <= (f.maxDistanceKm ?? MAX_PUBLIC_DISTANCE_KM);
 };
 
+const isHidden = (c: FilterCandidate, key: string) => c.hiddenFields?.includes(key) === true;
+
 const heightMatches = (c: FilterCandidate, f: FeedFilters) => {
   const h = c.heightCm;
-  if (typeof h !== 'number') return false;
+  if (typeof h !== 'number' || isHidden(c, 'heightCm')) return false;
   return (
     (f.minHeightCm === undefined || h >= f.minHeightCm) &&
     (f.maxHeightCm === undefined || h <= f.maxHeightCm)
@@ -408,7 +436,10 @@ function listMatches(c: FilterCandidate, f: FeedFilters, key: ListKey, lenient: 
   if (!wanted) return true;
   const { column, array } = LIST_COLUMNS[key];
   const value = c[column];
-  if (value === null || value === undefined) return key === 'smoking' && lenient;
+  // Unset: no value, a hidden key, or "prefer not to say".
+  if (value === null || value === undefined || value === PREFER_NOT_TO_SAY || isHidden(c, column)) {
+    return key === 'smoking' && lenient;
+  }
   return array
     ? Array.isArray(value) && value.some((v) => wanted.includes(v as string))
     : wanted.includes(value as string);

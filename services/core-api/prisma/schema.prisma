@@ -192,6 +192,9 @@ model Profile {
   favoriteInterest String?        @map("favorite_interest") @db.VarChar(40)
   values           String[]       @default([])
   causes           String[]       @default([])
+  // Profile editor v3 (T-219): fields the person hides from other users. Religion, politics and
+  // cannabis start hidden. Religion/politics also need their own visible flag (consent flow).
+  hiddenFields     String[]       @default(["religion", "politics", "cannabis"]) @map("hidden_fields")
 
   // Timestamps
   createdAt DateTime @default(now()) @map("created_at")
@@ -374,6 +377,11 @@ model Like {
 
   // T-119: the receiver dismissed this like ("Not for me"). Never shown to the liker.
   dismissedAt DateTime? @map("dismissed_at")
+
+  // T-221: set when the like was sent from the Likes tab as a reply to a received like. A reply
+  // spends no daily pick (see daily-likes.ts); it never reveals who liked whom, because only
+  // the like-back endpoint, which needs a like the caller can already see, sets it.
+  isResponse Boolean @default(false) @map("is_response")
 
   fromUser User @relation("SentLikes", fields: [fromUserId], references: [id], onDelete: Cascade)
   toUser   User @relation("ReceivedLikes", fields: [toUserId], references: [id], onDelete: Cascade)
@@ -834,6 +842,7 @@ enum DrinkingHabit {
   SOCIALLY
   REGULARLY
   SOBER
+  PREFER_NOT_TO_SAY
 }
 
 enum SmokingHabit {
@@ -841,6 +850,7 @@ enum SmokingHabit {
   SOCIALLY
   REGULARLY
   TRYING_TO_QUIT
+  PREFER_NOT_TO_SAY
 }
 
 enum CannabisHabit {
@@ -848,6 +858,7 @@ enum CannabisHabit {
   SOCIALLY
   REGULARLY
   TRYING_TO_QUIT
+  PREFER_NOT_TO_SAY
 }
 
 enum KidsStatus {

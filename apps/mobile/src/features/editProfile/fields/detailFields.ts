@@ -59,6 +59,9 @@ export const DETAIL_SPECS: Readonly<Record<DetailField, DetailSpec>> = {
   causes: { kind: 'list', label: 'editProfile.row.causes' },
 };
 
+/** The sensitive lifestyle choices that offer "Prefer not to say" (stored, never shown to others). */
+export const PREFER_NOT_TO_SAY_FIELDS: readonly DetailField[] = ['drinking', 'smoking', 'cannabis'];
+
 /** The first two names, then "+n" for the rest. */
 function previewNames(names: readonly string[]): string {
   const shown = names.slice(0, 2).join(', ');

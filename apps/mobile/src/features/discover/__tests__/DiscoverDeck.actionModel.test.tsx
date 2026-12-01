@@ -66,13 +66,15 @@ describe('bottom bar', () => {
     expect(within(signal).getByText('Sync Signal')).toBeTruthy();
   });
 
-  it('plays a selection haptic on Not for me and Like, a firm one on Sync Signal', async () => {
+  it('ticks on Like (it only opens the sheet) and Not for me, and gives a light impact on Sync Signal and on Send like', async () => {
     await renderDeck();
     fireEvent.press(screen.getByRole('button', { name: 'Like Person 1' }));
     expect(Haptics.selectionAsync).toHaveBeenCalledTimes(1);
     expect(Haptics.impactAsync).not.toHaveBeenCalled();
-    fireEvent.press(screen.getByRole('button', { name: 'Send a Sync Signal' }));
+    fireEvent.press(await screen.findByRole('button', { name: 'Send like' }));
     expect(Haptics.impactAsync).toHaveBeenCalledTimes(1);
+    fireEvent.press(screen.getByRole('button', { name: 'Send a Sync Signal' }));
+    expect(Haptics.impactAsync).toHaveBeenCalledTimes(2);
     fireEvent.press(screen.getByRole('button', { name: 'Not for me' }));
     expect(Haptics.selectionAsync).toHaveBeenCalledTimes(2);
   });
@@ -247,7 +249,7 @@ describe('Today counter', () => {
     await renderDeck();
     fireEvent.press(screen.getByRole('button', { name: 'Like Person 1' }));
     await act(async () => {
-      fireEvent.press(await screen.findByRole('button', { name: 'Send' }));
+      fireEvent.press(await screen.findByRole('button', { name: 'Send like' }));
     });
     expect(await screen.findByText('6 likes left today')).toBeTruthy();
   });

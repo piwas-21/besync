@@ -31,18 +31,19 @@ import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import { cleanLikeText, MaxCodePoints } from '../../connection/dto/discovery.dto';
 import {
-  CANNABIS_HABITS,
+  CANNABIS_PROFILE_VALUES,
   CAUSE_KEYS,
-  DRINKING_HABITS,
+  DRINKING_PROFILE_VALUES,
   EDUCATION_LEVELS,
   EXERCISE_HABITS,
+  HIDEABLE_FIELDS,
   INTEREST_KEYS,
   KIDS_PLANS,
   KIDS_STATUSES,
   LANGUAGE_CODES,
   LOOKING_FOR_KEYS,
   PROFILE_LIMITS,
-  SMOKING_HABITS,
+  SMOKING_PROFILE_VALUES,
   STAR_SIGNS,
   VALUES_KEYS,
 } from '../constants/profile-options';
@@ -126,23 +127,23 @@ export class ProfileDetailsDto {
   @IsIn(EXERCISE_HABITS)
   exercise?: (typeof EXERCISE_HABITS)[number] | null;
 
-  @ApiPropertyOptional({ enum: DRINKING_HABITS, nullable: true })
+  @ApiPropertyOptional({ enum: DRINKING_PROFILE_VALUES, nullable: true })
   @RawValue()
   @IsOptional()
-  @IsIn(DRINKING_HABITS)
-  drinking?: (typeof DRINKING_HABITS)[number] | null;
+  @IsIn(DRINKING_PROFILE_VALUES)
+  drinking?: (typeof DRINKING_PROFILE_VALUES)[number] | null;
 
-  @ApiPropertyOptional({ enum: SMOKING_HABITS, nullable: true })
+  @ApiPropertyOptional({ enum: SMOKING_PROFILE_VALUES, nullable: true })
   @RawValue()
   @IsOptional()
-  @IsIn(SMOKING_HABITS)
-  smoking?: (typeof SMOKING_HABITS)[number] | null;
+  @IsIn(SMOKING_PROFILE_VALUES)
+  smoking?: (typeof SMOKING_PROFILE_VALUES)[number] | null;
 
-  @ApiPropertyOptional({ enum: CANNABIS_HABITS, nullable: true })
+  @ApiPropertyOptional({ enum: CANNABIS_PROFILE_VALUES, nullable: true })
   @RawValue()
   @IsOptional()
-  @IsIn(CANNABIS_HABITS)
-  cannabis?: (typeof CANNABIS_HABITS)[number] | null;
+  @IsIn(CANNABIS_PROFILE_VALUES)
+  cannabis?: (typeof CANNABIS_PROFILE_VALUES)[number] | null;
 
   @ApiPropertyOptional({ enum: KIDS_STATUSES, nullable: true })
   @RawValue()
@@ -242,4 +243,18 @@ export class ProfileDetailsDto {
   @ArrayUnique()
   @IsIn(CAUSE_KEYS, { each: true })
   causes?: string[] | null;
+
+  @ApiPropertyOptional({
+    type: [String],
+    example: ['cannabis', 'starSign'],
+    description:
+      'Detail fields hidden from other users (T-219). The whole list is replaced; [] shows everything. Religion and politics also need their own visible flag.',
+  })
+  @RawKeys(false)
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(HIDEABLE_FIELDS.length)
+  @ArrayUnique()
+  @IsIn(HIDEABLE_FIELDS, { each: true })
+  hiddenFields?: string[];
 }

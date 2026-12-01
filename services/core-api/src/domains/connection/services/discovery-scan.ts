@@ -40,6 +40,7 @@ export const VIEWER_FILTER_SELECT = {
   lookingFor: true,
   starSign: true,
   cannabis: true,
+  hiddenFields: true,
   photos: { select: { id: true, isPrimary: true, order: true, createdAt: true } },
   user: { select: { photoVerified: true, photoVerifiedPhotoId: true, soulIdVerified: true } },
 } as const;

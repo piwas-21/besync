@@ -10,22 +10,29 @@ import { useNavigation } from '@react-navigation/native';
 import { useAuth } from '../../contexts/AuthContext';
 import { profileApi, type CompletenessData, type Profile } from '../../api/profile';
 import type { PublicProfileDetails } from '../profileDetails/types';
+import { hiddenKeys, omitHiddenDetails } from '../profileDetails/visibility';
 import type { WhyMe } from './whyYouTwo';
 
 /** Only the fields "Why you two" compares (T-117 D1); null columns are left out. */
 function compareDetails(profile: Profile): PublicProfileDetails {
-  return {
-    ...(profile.kidsWants ? { kidsWants: profile.kidsWants } : {}),
-    ...(profile.smoking ? { smoking: profile.smoking } : {}),
-    interests: profile.interests ?? [],
-    lookingFor: profile.lookingFor ?? [],
-    languages: profile.languages ?? [],
-  };
+  // T-219: a fact the person hides from others is not compared either.
+  return omitHiddenDetails(
+    {
+      ...(profile.kidsWants ? { kidsWants: profile.kidsWants } : {}),
+      ...(profile.smoking ? { smoking: profile.smoking } : {}),
+      interests: profile.interests ?? [],
+      lookingFor: profile.lookingFor ?? [],
+      languages: profile.languages ?? [],
+    },
+    hiddenKeys(profile),
+  );
 }
 
 export interface Viewer {
   context: WhyMe | null;
   completeness: CompletenessData | null;
+  /** Your first photo (the primary one), for the match card. */
+  photoUrl: string | null;
 }
 
 export function useViewerContext(): WhyMe | null {
@@ -86,6 +93,7 @@ export function useViewer(): Viewer {
           }
         : null,
       completeness: mine?.completeness ?? null,
+      photoUrl: (mine?.photos ?? []).find((p) => p.isPrimary)?.url ?? mine?.photos?.[0]?.url ?? null,
     }),
     [mine, verified],
   );
