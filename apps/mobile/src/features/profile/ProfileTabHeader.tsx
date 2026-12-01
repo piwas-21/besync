@@ -10,14 +10,14 @@ const ICON_SIZE = 24;
 
 function HeaderIconButton({
   icon,
-  label,
-  hint,
+  accessibilityLabel,
+  accessibilityHint,
   onPress,
   testID,
 }: {
   icon: IconName;
-  label: string;
-  hint: string;
+  accessibilityLabel: string;
+  accessibilityHint: string;
   onPress: () => void;
   testID: string;
 }) {
@@ -25,8 +25,8 @@ function HeaderIconButton({
     <PressableScale
       testID={testID}
       accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityHint={hint}
+      accessibilityLabel={accessibilityLabel}
+      accessibilityHint={accessibilityHint}
       onPress={onPress}
       style={{ width: minTouchTarget, height: minTouchTarget, alignItems: 'center', justifyContent: 'center' }}
     >
@@ -61,15 +61,15 @@ export function ProfileTabHeader({ insetTop }: { insetTop: number }) {
           <HeaderIconButton
             testID="profile-help"
             icon="help"
-            label={t('help.button')}
-            hint={t('help.button.hint')}
+            accessibilityLabel={t('help.button')}
+            accessibilityHint={t('help.button.hint')}
             onPress={() => navigation.navigate('HelpSafety')}
           />
           <HeaderIconButton
             testID="profile-settings"
             icon="settings"
-            label={t('profile.header.settings')}
-            hint={t('profile.header.settings.hint')}
+            accessibilityLabel={t('profile.header.settings')}
+            accessibilityHint={t('profile.header.settings.hint')}
             onPress={() => navigation.navigate('Settings')}
           />
         </View>

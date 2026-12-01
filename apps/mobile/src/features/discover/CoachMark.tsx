@@ -71,7 +71,12 @@ export function CoachMark({ anchor, text, dismissLabel, onDismiss, offset }: Pro
   return (
     <View testID="coach-mark-layer" pointerEvents="box-none" style={StyleSheet.absoluteFill}>
       {/* The whole screen is the dismiss target; it is not a second "Got it" for screen readers. */}
-      <Pressable testID="coach-dismiss-area" accessible={false} style={StyleSheet.absoluteFill} onPress={onDismiss} />
+      <Pressable
+        testID="coach-dismiss-area"
+        accessible={false}
+        accessibilityRole="button"
+        accessibilityLabel={dismissLabel}
+        style={StyleSheet.absoluteFill} onPress={onDismiss} />
       <Animated.View
         testID="coach-mark"
         accessibilityLiveRegion="polite"

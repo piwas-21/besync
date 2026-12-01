@@ -40,10 +40,10 @@ describe('youTwo: one card, nothing said twice', () => {
     expect(result.lines.map((l) => l.key)).toEqual(['intention']);
   });
 
-  it('shows interests, values and looking for as chips (four at most; the reasons are capped at five), family plans and smoking as sentences', () => {
+  it('shows interests, values and looking for as chips (four at most; the reasons are capped at five), family plans as a sentence (smoking falls past the five-reason cap)', () => {
     const result = youTwo(reasonsFor(shared, shared), true);
     expect(result.chips.map((c) => c.label)).toEqual(['Hiking', 'Cooking', 'Kindness', 'Humour']);
-    expect(result.lines.map((l) => l.key)).toEqual(['familyPlans', 'smoking']);
+    expect(result.lines.map((l) => l.key)).toEqual(['familyPlans']);
   });
 
   it('never has a sentence that repeats a chip', () => {
