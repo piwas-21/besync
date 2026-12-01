@@ -48,7 +48,7 @@ const service = {
 };
 const receipts = { getSettings: jest.fn(), updateSettings: jest.fn() };
 const yourTurn = { getStatus: jest.fn() };
-const gateway = { emitConversationClosed: jest.fn() };
+const gateway = { emitConversationClosed: jest.fn(), pushConversationClosed: jest.fn() };
 
 describe('ChatController', () => {
   let app: NestFastifyApplication;
@@ -280,6 +280,11 @@ describe('ChatController', () => {
       message: { id: MESSAGE, systemKey: 'not_ready' },
     };
 
+    beforeEach(() => {
+      gateway.emitConversationClosed.mockReset();
+      gateway.pushConversationClosed.mockReset().mockResolvedValue(undefined);
+    });
+
     it('closes with the default key, emits the socket event, hides the recipient id', async () => {
       service.closeConversation.mockResolvedValue(closed);
 
@@ -296,6 +301,35 @@ describe('ChatController', () => {
         { conversationId: CONVERSATION, closedBy: ME, message: closed.message },
         'other'
       );
+    });
+
+    it('pushes the other person after the socket emit, without waiting for it', async () => {
+      service.closeConversation.mockResolvedValue(closed);
+      const order: string[] = [];
+      gateway.emitConversationClosed.mockImplementation(() => order.push('emit'));
+      gateway.pushConversationClosed.mockImplementation(() => {
+        order.push('push');
+        return new Promise(() => undefined); // never settles
+      });
+
+      const res = await app.inject({ method: 'POST', url, headers });
+
+      expect(res.statusCode).toBe(200);
+      expect(order).toEqual(['emit', 'push']);
+      expect(gateway.pushConversationClosed).toHaveBeenCalledWith({
+        conversationId: CONVERSATION,
+        closedBy: ME,
+      });
+    });
+
+    it('still answers when the push rejects', async () => {
+      service.closeConversation.mockResolvedValue(closed);
+      gateway.pushConversationClosed.mockRejectedValue(new Error('push down'));
+
+      const res = await app.inject({ method: 'POST', url, headers });
+
+      expect(res.statusCode).toBe(200);
+      expect(res.json().conversationId).toBe(CONVERSATION);
     });
 
     it('passes a valid messageKey and rejects an unknown one with 400', async () => {
@@ -319,6 +353,7 @@ describe('ChatController', () => {
       const res = await app.inject({ method: 'POST', url, headers });
       expect(res.statusCode).toBe(404);
       expect(gateway.emitConversationClosed).not.toHaveBeenCalled();
+      expect(gateway.pushConversationClosed).not.toHaveBeenCalled();
     });
   });
 

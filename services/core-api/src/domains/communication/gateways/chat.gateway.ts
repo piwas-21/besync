@@ -592,6 +592,22 @@ export class ChatGateway implements OnGatewayInit, OnGatewayConnection, OnGatewa
   }
 
   /**
+   * Push the other participant after a kind close (T-200), under the same presence rule as
+   * messages. Fire-and-forget: never throws, so it cannot change the HTTP answer.
+   */
+  async pushConversationClosed(event: { conversationId: string; closedBy: string }): Promise<void> {
+    try {
+      const presentUserIds = await this.presentUserIdsFor(event.conversationId, event.closedBy);
+      if (!presentUserIds) return;
+      await this.notifications.notifyConversationClosed({ ...event, presentUserIds });
+    } catch (error) {
+      this.logger.warn(
+        `Conversation-closed push skipped for ${event.conversationId}: ${messageOf(error)}`
+      );
+    }
+  }
+
+  /**
    * Users watching the conversation right now (a socket in its room that reported foreground), or
    * null when the acting user is no longer ACTIVE (suspended/banned mid-session): that triggers
    * nothing.
