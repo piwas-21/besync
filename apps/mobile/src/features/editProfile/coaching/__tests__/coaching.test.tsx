@@ -1,5 +1,6 @@
 import React from 'react';
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { StyleSheet } from 'react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { ThemeProvider } from '../../../../design';
 import { setLocaleForTests } from '../../../../i18n';
 import type { Profile } from '../../../../api';
@@ -116,6 +117,30 @@ describe('CoachingSection', () => {
     expect(onJump).toHaveBeenCalledWith('prompts');
   });
 
+  it('is one compact card: icon, title with a one-line why, chevron, and quiet 44pt thumbs with labels', async () => {
+    render_();
+    await act(async () => undefined);
+    const card = screen.getByTestId('coach-card');
+    expect(within(card).getByTestId('icon-chat', { includeHiddenElements: true })).toBeTruthy();
+    expect(within(card).getByText('Answer a 1st prompt')).toBeTruthy();
+    expect(within(card).getByText('Prompts make it easy to start a chat.')).toBeTruthy();
+    expect(within(card).getByTestId('icon-chevronRight', { includeHiddenElements: true })).toBeTruthy();
+    expect(within(card).queryByText('Go')).toBeNull();
+    expect(screen.getByTestId('coach-go').props.accessibilityLabel).toBe('Go to: Answer a 1st prompt');
+    const up = screen.getByTestId('coach-helpful');
+    const down = screen.getByTestId('coach-not-helpful');
+    expect(up.props.accessibilityLabel).toBe('Helpful');
+    expect(down.props.accessibilityLabel).toBe('Not helpful');
+    expect(up.props.accessibilityRole).toBe('button');
+    expect(within(up).getByTestId('icon-thumbsUp', { includeHiddenElements: true })).toBeTruthy();
+    expect(within(down).getByTestId('icon-thumbsDown', { includeHiddenElements: true })).toBeTruthy();
+    for (const button of [up, down]) {
+      const style = StyleSheet.flatten(button.props.style);
+      expect(style.width).toBe(44);
+      expect(style.height).toBe(44);
+    }
+  });
+
   it('stores feedback under the account key and shows no second card this visit', async () => {
     render_('u1');
     await act(async () => undefined);
@@ -149,6 +174,8 @@ describe('CoachingSection', () => {
     render_();
     await act(async () => undefined);
     expect(screen.getByText('Beantwoord een 1e prompt')).toBeTruthy();
-    expect(screen.getByText('Nuttig')).toBeTruthy();
+    expect(screen.getByText('Met prompts begin je makkelijk een gesprek.')).toBeTruthy();
+    expect(screen.getByTestId('coach-helpful').props.accessibilityLabel).toBe('Nuttig');
+    expect(screen.getByTestId('coach-not-helpful').props.accessibilityLabel).toBe('Niet nuttig');
   });
 });

@@ -1,4 +1,5 @@
 import type { Profile } from '../../../api';
+import type { IconName } from '../../../design';
 import { MAX_PHOTOS } from '../../../api/photos';
 import type { TranslationKey } from '../../../i18n';
 import { getLocale } from '../../../i18n';
@@ -39,6 +40,10 @@ export interface CoachStep {
   /** Where the editor scrolls when the person taps the step. */
   anchor: EditorAnchor;
   label: TranslationKey;
+  /** The one-line reason for the step ("Profiles with a height get more replies"). */
+  why: TranslationKey;
+  /** The step's literal icon (shown duotone on the card). */
+  icon: IconName;
   /** The "{ordinal}" of "Add a 4th photo", when the step has one. */
   ordinal?: string;
 }
@@ -59,6 +64,25 @@ const FIELD_ANCHOR: Record<CoachField, EditorAnchor> = {
   exercise: 'lifestyle',
   drinking: 'vitals',
   smoking: 'vitals',
+};
+
+const STEP_ICON: Record<'photos' | 'prompts' | CoachField, IconName> = {
+  photos: 'image',
+  prompts: 'chat',
+  bio: 'edit',
+  heightCm: 'height',
+  jobTitle: 'work',
+  educationLevel: 'education',
+  homeCity: 'location',
+  kidsWants: 'familyPlans',
+  interests: 'interests',
+  languages: 'languages',
+  lookingFor: 'lookingFor',
+  values: 'values',
+  causes: 'causes',
+  exercise: 'exercise',
+  drinking: 'drinking',
+  smoking: 'smoking',
 };
 
 const CATEGORY_ANCHOR: Record<CoachCategoryId, EditorAnchor> = {
@@ -119,6 +143,8 @@ export function buildCoaching({ profile, photoCount }: CoachInput): CoachingMode
     category: 'photos',
     anchor: 'photos',
     label: 'editorV3.coach.step.photos',
+    why: 'editorV3.coach.why.photos',
+    icon: STEP_ICON.photos,
     ordinal: ordinal(photos + 1),
   });
   const promptStep = (): CoachStep => ({
@@ -126,6 +152,8 @@ export function buildCoaching({ profile, photoCount }: CoachInput): CoachingMode
     category: 'prompts',
     anchor: 'prompts',
     label: 'editorV3.coach.step.prompts',
+    why: 'editorV3.coach.why.prompts',
+    icon: STEP_ICON.prompts,
     ordinal: ordinal(prompts + 1),
   });
   const fieldSteps = (fields: readonly CoachField[], category: CoachCategoryId): CoachStep[] =>
@@ -136,6 +164,8 @@ export function buildCoaching({ profile, photoCount }: CoachInput): CoachingMode
         category,
         anchor: FIELD_ANCHOR[field],
         label: `editorV3.coach.step.${field}` as TranslationKey,
+        why: `editorV3.coach.why.${field}` as TranslationKey,
+        icon: STEP_ICON[field],
       }));
 
   const ordered: CoachStep[] = [

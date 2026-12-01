@@ -31,7 +31,6 @@ export const editorV3 = {
   'editorV3.coach.category.more': 'More about you',
   'editorV3.coach.category.a11y': '{label}, {done} of {total}. Go to this section.',
   'editorV3.coach.next': 'Next step',
-  'editorV3.coach.go': 'Go',
   'editorV3.coach.go.a11y': 'Go to: {step}',
   'editorV3.coach.helpful': 'Helpful',
   'editorV3.coach.notHelpful': 'Not helpful',
@@ -54,6 +53,30 @@ export const editorV3 = {
   'editorV3.coach.step.exercise': 'Say how often you exercise',
   'editorV3.coach.step.drinking': 'Add your drinking habits',
   'editorV3.coach.step.smoking': 'Add your smoking habits',
+
+  'editorV3.coach.why.photos': 'More photos show more of who you are.',
+  'editorV3.coach.why.prompts': 'Prompts make it easy to start a chat.',
+  'editorV3.coach.why.bio': 'A few lines give people a feel for you.',
+  'editorV3.coach.why.heightCm': 'Many people filter on height.',
+  'editorV3.coach.why.jobTitle': 'It gives people something to ask about.',
+  'editorV3.coach.why.educationLevel': 'It helps the right people find you.',
+  'editorV3.coach.why.homeCity': 'It shows where you come from.',
+  'editorV3.coach.why.kidsWants': 'For many people it is an early match point.',
+  'editorV3.coach.why.interests': 'Shared interests make a first message easier.',
+  'editorV3.coach.why.languages': 'It shows who you can chat with easily.',
+  'editorV3.coach.why.lookingFor': 'It shows what you hope to find.',
+  'editorV3.coach.why.values': 'It shows what matters to you in a partner.',
+  'editorV3.coach.why.causes': 'It shows what you care about.',
+  'editorV3.coach.why.exercise': 'It says a lot about your daily rhythm.',
+  'editorV3.coach.why.drinking': 'It helps avoid a mismatch early.',
+  'editorV3.coach.why.smoking': 'It helps avoid a mismatch early.',
+
+  // Editor chrome, bio card and the kids group
+  'editorV3.tabs.a11y': 'Edit or preview',
+  'editorV3.group.kids': 'Kids',
+  'editorV3.bio.placeholder': 'Share a few warm lines about yourself',
+  'editorV3.bio.more': 'more',
+  'editorV3.bio.hint': 'Opens the bio editor',
 
   // Verification row
   'editorV3.section.verification': 'Verification',

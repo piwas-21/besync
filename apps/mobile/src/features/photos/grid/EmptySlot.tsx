@@ -9,7 +9,7 @@ interface Props {
   onPress: () => void;
 }
 
-/** A soft "+" tile: surface fill, no dashed border. Not draggable; tapping adds a photo. */
+/** A soft "+" tile: surface fill, hairline border, the plus centred. Not draggable; tapping adds a photo. */
 export function EmptySlot({ uploading, onPress }: Props) {
   const { colors, radius } = useTheme();
   return (
@@ -30,7 +30,7 @@ export function EmptySlot({ uploading, onPress }: Props) {
         justifyContent: 'center',
       }}
     >
-      {uploading ? <ActivityIndicator color={colors.primary} /> : <Icon name="plus" size={24} color="textMuted" />}
+      {uploading ? <ActivityIndicator color={colors.primary} /> : <Icon name="plus" size={24} color="textSecondary" />}
     </PressableScale>
   );
 }

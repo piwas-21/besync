@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { View } from 'react-native';
-import { Button, useTheme } from '../../../design';
+import { Icon, PressableScale, Text, useTheme } from '../../../design';
 import { t } from '../../../i18n';
 import { FieldRow } from './FieldRow';
 import { HowWeUseSheet } from './HowWeUseSheet';
@@ -20,21 +20,26 @@ export function PrivateDetailsSection({ onOpen }: Props) {
       <SettingsGroup title={t('editProfile.section.private')}>
         <FieldRow
           testID="row-private"
+          icon="lock"
           label={t('editProfile.row.private')}
           value={null}
           placeholder={t('editProfile.manage')}
           onPress={onOpen}
         />
       </SettingsGroup>
-      <View style={{ marginTop: space.xs, alignItems: 'flex-start' }}>
-        <Button
+      <View style={{ alignItems: 'flex-start' }}>
+        <PressableScale
           testID="link-how-we-use"
-          label={t('editProfile.howWeUse')}
+          accessibilityRole="button"
           accessibilityLabel={t('editProfile.howWeUse.a11y')}
-          variant="quiet"
-          size="sm"
           onPress={() => setInfoOpen(true)}
-        />
+          style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: space.xs }}
+        >
+          <Icon name="info" size={16} color="textSecondary" />
+          <Text variant="callout" color="textSecondary">
+            {t('editProfile.howWeUse')}
+          </Text>
+        </PressableScale>
       </View>
       <HowWeUseSheet visible={infoOpen} onClose={() => setInfoOpen(false)} />
     </>

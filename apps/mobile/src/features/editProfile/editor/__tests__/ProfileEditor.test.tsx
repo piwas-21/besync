@@ -107,7 +107,7 @@ describe('ProfileEditor', () => {
     expect(screen.getByRole('button', { name: 'Name, Sam' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Gender, Non-binary' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Bio, Climbing and cooking' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Intention, Long-term relationship' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Relationship goal, Long-term relationship' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Written prompts, 2 of 3' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Voice prompt, Added' })).toBeTruthy();
   });
@@ -123,7 +123,7 @@ describe('ProfileEditor', () => {
     mockGetMyProfile.mockResolvedValue({ ...profile, gender: undefined, bio: '', prompts: [] });
     await renderEditor();
     expect(screen.getByRole('button', { name: 'Gender, Add' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Bio, Add' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Bio, Share a few warm lines about yourself' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Voice prompt, Add' })).toBeTruthy();
   });
 
@@ -169,7 +169,7 @@ describe('ProfileEditor', () => {
       fireEvent.press(screen.getByRole('radio', { name: /Fun, casual dates/ }));
     });
     expect(mockUpdateProfile).toHaveBeenCalledWith({ datingMode: 'CASUAL' });
-    expect(screen.getByRole('button', { name: 'Intention, Fun, casual dates' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Relationship goal, Fun, casual dates' })).toBeTruthy();
   });
 
   it('the name sheet saves the name key and closes with a Saved toast', async () => {

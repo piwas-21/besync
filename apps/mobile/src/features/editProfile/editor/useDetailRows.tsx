@@ -31,6 +31,7 @@ export function useDetailRows({ profile, save, saveOptimistic, fields }: Options
       testID={`row-${field}`}
       anchor={DETAIL_SPECS[field].anchor}
       label={t(DETAIL_SPECS[field].label)}
+      icon={DETAIL_SPECS[field].icon}
       value={formatDetailValue(field, profile)}
       hidden={isFieldHidden(profile, field)}
       onPress={() => setEditing(field)}

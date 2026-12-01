@@ -39,6 +39,7 @@ export function LookingForSection({ profile, save, saveOptimistic }: Props) {
       <SettingsGroup title={t('editProfile.section.lookingFor')}>
         <FieldRow
           testID="row-intention"
+          icon="intention"
           label={t('editProfile.row.intention')}
           value={formatIntention(profile.datingMode)}
           onPress={() => setOpen(true)}

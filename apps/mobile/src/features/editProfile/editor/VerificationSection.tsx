@@ -29,6 +29,7 @@ export function VerificationSection({ onOpen }: Props) {
     <SettingsGroup title={t('editorV3.section.verification')}>
       <FieldRow
         testID="row-verification"
+        icon="verified"
         label={t('editorV3.verification.row')}
         value={value}
         placeholder={t('editorV3.verification.none')}
