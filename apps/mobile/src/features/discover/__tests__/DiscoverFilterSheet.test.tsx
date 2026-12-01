@@ -40,6 +40,7 @@ const FULL_PROFILE = {
   lookingFor: ['kindness'],
   cannabis: 'NEVER',
   starSign: 'LEO',
+  interests: ['hiking'],
 };
 
 const setup = (overrides: FeedFilterParams = {}, server?: Parameters<typeof mergeFilters>[1], canReset = false) => {
@@ -107,9 +108,9 @@ describe('DiscoverFilterSheet (T-217)', () => {
     await settle();
   });
 
-  it('lists the thirteen preferences as noun rows that read "Open to all", each at least 56 pt', async () => {
+  it('lists the fourteen preferences as noun rows that read "Open to all", each at least 56 pt', async () => {
     setup();
-    for (const key of ['intentions', 'lookingFor', 'familyPlans', 'kids', 'height', 'languages', 'education', 'exercise', 'drinking', 'smoking', 'cannabis', 'starSign', 'verified']) {
+    for (const key of ['intentions', 'lookingFor', 'familyPlans', 'kids', 'height', 'languages', 'education', 'exercise', 'drinking', 'smoking', 'cannabis', 'starSign', 'interests', 'verified']) {
       expect(screen.getByTestId(`filter-row-${key}`).props.style).toMatchObject({ minHeight: 56 });
       expect(screen.getByTestId(`filter-value-${key}`).props.children).toBe('Open to all');
     }
@@ -140,7 +141,7 @@ describe('DiscoverFilterSheet (T-217)', () => {
     expect(screen.getByTestId('filter-value-smoking').props.children).toBe('Non-smoker');
     expect(screen.getByTestId('filter-dealbreaker-smoking')).toBeTruthy();
     fireEvent.press(screen.getByTestId('filter-apply'));
-    expect(onApply).toHaveBeenCalledWith(expect.objectContaining({ smoking: ['NEVER'], dealbreakers: ['smoking'] }));
+    expect(onApply).toHaveBeenCalledWith(expect.objectContaining({ smoking: ['NEVER'], dealbreakers: ['smoking'] }), []);
     await settle();
   });
 
@@ -171,7 +172,7 @@ describe('DiscoverFilterSheet (T-217)', () => {
     fireEvent.press(screen.getByTestId('filter-preference-done'));
     expect(screen.getByTestId('filter-value-height').props.children).toBe('From 143 cm');
     fireEvent.press(screen.getByTestId('filter-apply'));
-    expect(onApply).toHaveBeenCalledWith(expect.objectContaining({ verifiedOnly: true, minHeightCm: 143 }));
+    expect(onApply).toHaveBeenCalledWith(expect.objectContaining({ verifiedOnly: true, minHeightCm: 143 }), []);
     await settle();
   });
 
@@ -183,7 +184,7 @@ describe('DiscoverFilterSheet (T-217)', () => {
     expect(screen.getByTestId('filter-distance-value').props.children).toBe('Up to 25 km');
     fireEvent(screen.getByTestId('filter-run-out'), 'valueChange', true);
     fireEvent.press(screen.getByTestId('filter-apply'));
-    expect(onApply).toHaveBeenCalledWith(expect.objectContaining({ minAge: 27, maxAge: 40, maxDistanceKm: 25, runOut: true }));
+    expect(onApply).toHaveBeenCalledWith(expect.objectContaining({ minAge: 27, maxAge: 40, maxDistanceKm: 25, runOut: true }), []);
     await settle();
   });
 
@@ -251,11 +252,11 @@ describe('the sticky count button (T-217)', () => {
     expect(mockCount.mock.calls[0]?.[0]).toMatchObject({ minAge: 24 });
   });
 
-  it('reads "Show fewer than 5 people" for the one bucket of 0 to 4', async () => {
+  it('reads "See who matches" for the one bucket of 0 to 4, which also reads right at 0', async () => {
     mockCount.mockResolvedValue({ count: null, few: true, capped: false });
     setup();
     await settle();
-    expect(screen.getByText('Show fewer than 5 people')).toBeTruthy();
+    expect(screen.getByText('See who matches')).toBeTruthy();
     // Nothing is narrowed in this setup, so there is nothing to loosen: no advice line.
     expect(screen.queryByTestId('filter-advice')).toBeNull();
   });

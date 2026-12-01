@@ -210,7 +210,22 @@ export const discover: Translations<typeof en> = {
   'discover.filters.name.intentions': 'Op zoek naar', // NL: owner check
   'discover.filters.name.lookingFor': "Eigenschappen die ze waarderen", // NL: owner check
   'discover.filters.q.lookingFor': "Wat waarderen ze in een partner?", // NL: owner check
-  'discover.filters.applyFew': "Toon minder dan 5 mensen", // NL: owner check
+  'discover.filters.applyFew': "Bekijk wie er past", // NL: owner check
+  'discover.filters.q.interests': 'Waar houden ze van?', // NL: owner check
+  'discover.filters.tab.a11y': 'Filtergroepen', // NL: owner check
+  'discover.filters.tab.basic': 'Basis', // NL: owner check
+  'discover.filters.tab.advanced': 'Geavanceerd', // NL: owner check
+  'discover.filters.tab.advancedCount': 'Geavanceerd · {count}', // NL: owner check
+  'discover.filters.section.advanced': 'Geavanceerd', // NL: owner check
+  'discover.filters.advancedFree': 'Je basisfilters zijn altijd gratis. Geavanceerde filters horen bij Premium.', // NL: owner check
+  'discover.filters.premiumChip': 'Premium', // NL: owner check
+  'discover.filters.premiumHint': 'Hoort bij Premium. Opent een uitleg', // NL: owner check
+  'discover.filters.pausedValue': 'Gepauzeerd · terug met Premium', // NL: owner check
+  'discover.filters.premium.what': 'Kies wat je wilt bij "{name}". Wie past komt eerst, en je kunt er een dealbreaker van maken.', // NL: owner check
+  'discover.filters.premium.comes': 'Dit filter hoort bij Premium.', // NL: owner check
+  'discover.filters.premium.see': 'Bekijk Premium', // NL: owner check
+  'discover.filters.premium.notNow': 'Nu niet', // NL: owner check
+  'discover.filters.heightSelfReported': 'Lengte is zelf opgegeven, zie het als richtlijn.', // NL: owner check
   'discover.filters.noneYet': "Nog maar heel weinig mensen passen. Probeer een filter ruimer te zetten.", // NL: owner check
   'discover.filters.showYoursFirst': "Toon het eerst op je profiel", // NL: owner check
   'discover.filters.showYoursHint': "Opent je profiel zodat je dit veld eerst zichtbaar maakt", // NL: owner check
