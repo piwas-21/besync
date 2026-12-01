@@ -39,7 +39,7 @@ function withoutNativeExtensions(options) {
   return { ...options, extensions: options.extensions?.filter((ext) => !ext.includes('native')) };
 }
 
-/** @type {import('jest-resolve').SyncResolver} */
+/** Jest sync resolver: (request, options) => absolute path. */
 module.exports = (request, options) => {
   const inWorklets = isInsidePackage(options.basedir, 'react-native-worklets');
   const inReanimated = isInsidePackage(options.basedir, 'react-native-reanimated');
