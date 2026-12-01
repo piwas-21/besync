@@ -35,6 +35,8 @@ export const premium = {
   'premium.benefit.signals.info': 'A Sync Signal tells someone you noticed something specific about them. Free gives you {free} a day, a pass gives you {premium}.',
   'premium.benefit.likesReceived.label': 'See who liked you',
   'premium.benefit.likesReceived.info': 'Without a pass this stays locked: you do not see who liked you, and we show no count. With a pass you see who liked you and can like back or choose ‘Not for me’.',
+  'premium.benefit.advancedFilters.label': 'Advanced filters',
+  'premium.benefit.advancedFilters.info': 'Age, distance, what they are looking for, family plans, kids, languages and verified only are free for everyone. A pass adds height, education, lifestyle habits, star sign, interests and the qualities they value. When a pass ends, these filters pause and come back with your next pass.',
   'premium.benefit.verification.label': 'Verification',
   'premium.benefit.verification.info': 'Verification helps keep BeSync real. It is free for everyone and never needs a pass.',
   'premium.benefit.safety.label': 'Block and report',

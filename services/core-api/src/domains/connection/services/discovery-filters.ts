@@ -100,6 +100,8 @@ export interface FeedFilters {
   dealbreakers?: DealbreakerKey[];
   /** "Show others if I run out" widened age or distance to fill this page (T-217). */
   widened?: true;
+  /** Premium keys ignored from this request because the caller has no Premium (T-228). */
+  paused?: string[];
 }
 
 export interface ResolvedFilters {
