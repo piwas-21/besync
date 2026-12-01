@@ -9,7 +9,7 @@ import { haptics } from '../haptics';
 import { fillSpan, valueFromDrag } from '../components/RangeSlider';
 
 jest.mock('react-native-reanimated', () => {
-  const actual = jest.requireActual('react-native-reanimated');
+  const actual = jest.requireActual('../../../test/reanimated');
   const withSpring = jest.fn((...args: Parameters<typeof actual.withSpring>) => actual.withSpring(...args));
   return new Proxy(actual, { get: (target, key) => (key === 'withSpring' ? withSpring : target[key]) });
 });

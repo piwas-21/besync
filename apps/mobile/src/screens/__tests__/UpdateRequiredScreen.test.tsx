@@ -37,7 +37,7 @@ describe('UpdateRequiredScreen', () => {
     openURL.mockRejectedValueOnce(new Error('no handler'));
     render(<UpdateRequiredScreen />);
     fireEvent.press(screen.getByRole('button', { name: 'Update BeSync' }));
-    await new Promise((r) => setImmediate(r));
+    await new Promise<void>((r) => setImmediate(() => r()));
     expect(openURL).toHaveBeenLastCalledWith(
       'https://play.google.com/store/apps/details?id=app.besync.mobile'
     );

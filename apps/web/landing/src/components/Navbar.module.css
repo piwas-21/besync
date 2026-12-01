@@ -51,7 +51,6 @@
   object-fit: contain;
 }
 
-/* Navigation Links */
 .navLinks {
   display: flex;
   list-style: none;
@@ -59,12 +58,13 @@
 }
 
 .navLinks a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
   color: var(--text-secondary);
   font-size: 0.875rem;
   font-weight: 500;
-  transition:
-    color var(--duration-normal) var(--ease-breathe),
-    background var(--duration-normal) ease;
+  transition: color var(--duration-normal) var(--ease-breathe), background var(--duration-normal) ease;
   padding: 8px 12px;
   border-radius: 8px;
 }

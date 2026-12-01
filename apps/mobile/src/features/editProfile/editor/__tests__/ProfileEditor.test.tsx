@@ -12,6 +12,7 @@ const mockGetProfile = jest.fn();
 const mockUpdateProfile = jest.fn();
 const mockToast = { show: jest.fn() };
 
+jest.mock('../../../../utils/pickImage', () => ({ pickImage: jest.fn(async () => null) }));
 jest.mock('@react-navigation/native', () => ({
   useNavigation: () => ({
     goBack: mockGoBack,

@@ -78,7 +78,7 @@ export default function Features() {
         {/* Custom Header with Gradient Title */}
         <header className={styles.header}>
           <SectionBadge number={t('features.sectionNumber')} />
-          <h2 className={styles.title}>{t('features.title')}</h2>
+          <h2 id="features-title" className={styles.title}>{t('features.title')}</h2>
           <p className={styles.subtitle}>{t('features.subtitle')}</p>
         </header>
 
@@ -96,7 +96,7 @@ export default function Features() {
           </button>
 
           {/* Neural Dashboard Grid */}
-          <div className={styles.grid} ref={gridRef}>
+          <div className={styles.grid} ref={gridRef} tabIndex={0} role="region" aria-labelledby="features-title">
             
             {/* 1. HERO: Anti-Dopamine (Live Graph) */}
             <article className={`${styles.card} ${styles.cardLarge}`}>

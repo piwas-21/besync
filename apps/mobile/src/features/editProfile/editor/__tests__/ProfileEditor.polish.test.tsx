@@ -6,6 +6,7 @@ import { ThemeProvider, lightColors } from '../../../../design';
 import { setLocaleForTests } from '../../../../i18n';
 import { DETAIL_SPECS } from '../../fields/detailFields';
 
+jest.mock('../../../../utils/pickImage', () => ({ pickImage: jest.fn(async () => null) }));
 jest.mock('expo-localization', () => ({ getLocales: () => [{ measurementSystem: 'metric' }] }));
 const mockGetMyProfile = jest.fn();
 const mockGetProfile = jest.fn();

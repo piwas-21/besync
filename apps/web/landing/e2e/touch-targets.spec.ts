@@ -7,9 +7,8 @@ import { test, expect } from '@playwright/test';
 
 test.describe('Touch Target Accessibility (@mobile)', () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto('/');
-    // Set viewport to mobile width for touch target testing
     await page.setViewportSize({ width: 320, height: 568 });
+    await page.goto('/');
   });
 
   test('Hamburger menu button meets 44px minimum', async ({ page }) => {
@@ -22,7 +21,8 @@ test.describe('Touch Target Accessibility (@mobile)', () => {
   });
 
   test('Theme toggle button meets 44px minimum', async ({ page }) => {
-    const themeToggle = page.locator('button[aria-label*="theme" i]').first();
+    const themeToggle = page.getByRole('button', { name: 'Light', exact: true });
+    await expect(themeToggle).toBeVisible();
     const box = await themeToggle.boundingBox();
     
     expect(box).toBeTruthy();
@@ -93,21 +93,17 @@ test.describe('Touch Target Accessibility (@mobile)', () => {
 
 test.describe('Touch Target Accessibility (@desktop)', () => {
   test.beforeEach(async ({ page }) => {
-    await page.goto('/');
     await page.setViewportSize({ width: 1920, height: 1080 });
+    await page.goto('/');
   });
 
   test('Desktop nav links are accessible', async ({ page }) => {
-    const navLinks = page.locator('nav a').all();
-    const links = await navLinks;
-    
-    expect(links.length).toBeGreaterThan(0);
-    
-    for (const link of links) {
+    const nav = page.getByRole('navigation').first();
+    for (const name of ['Manifesto', 'Features', 'Pricing', 'Blog', 'About']) {
+      const link = nav.getByRole('link', { name, exact: true });
+      await expect(link).toBeVisible();
       const box = await link.boundingBox();
-      if (box && await link.isVisible()) {
-        expect(box.height).toBeGreaterThanOrEqual(32); // Desktop can be slightly smaller
-      }
+      expect(box?.height).toBeGreaterThanOrEqual(32);
     }
   });
 });

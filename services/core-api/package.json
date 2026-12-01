@@ -130,7 +130,10 @@
   },
   "pnpm": {
     "overrides": {
-      "effect": "^3.22.1"
+      "effect": "^3.22.1",
+      "cross-spawn@7": "^7.1.0",
+      "minimatch@9": "^9.0.7",
+      "ws@8": "^8.23.0"
     }
   }
 }

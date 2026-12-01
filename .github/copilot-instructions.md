@@ -1,0 +1,1 @@
+Follow the repository-wide instructions in [AGENTS.md](../AGENTS.md) and [docs/AI-WORKFLOW.md](../docs/AI-WORKFLOW.md). Verify local hooks before work and use independent QA and code review before a push or pull request.

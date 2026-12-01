@@ -23,7 +23,7 @@ const nav = navigationRef as unknown as {
 const getConversations = chatApi.getConversations as jest.Mock;
 const getOther = getOtherParticipant as jest.Mock;
 
-const flush = () => new Promise((resolve) => setImmediate(resolve));
+const flush = () => new Promise<void>((resolve) => setImmediate(() => resolve()));
 const threadRoute = (key: string, conversationId: string) => ({ key, name: 'ChatThread', params: { conversationId } });
 const onThread = (conversationId: string, key = `key-${conversationId}`) => {
   nav.getCurrentRoute.mockReturnValue({ key, name: 'ChatThread', params: { conversationId } });

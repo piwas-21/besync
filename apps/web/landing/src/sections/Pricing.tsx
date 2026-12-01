@@ -57,7 +57,7 @@ export default function Pricing() {
         {/* Header */}
         <header className={styles.header}>
           <SectionBadge number={t('pricing.sectionNumber')} />
-          <h2 className={styles.title}>{t('pricing.title')}</h2>
+          <h2 id="pricing-title" className={styles.title}>{t('pricing.title')}</h2>
           <p className={styles.subtitle}>{t('pricing.subtitle')}</p>
           <p className={styles.note}>{t('pricing.note')}</p>
         </header>
@@ -76,7 +76,7 @@ export default function Pricing() {
           </button>
 
           {/* Pricing Cards Grid */}
-          <div className={styles.grid} ref={gridRef}>
+          <div className={styles.grid} ref={gridRef} tabIndex={0} role="region" aria-labelledby="pricing-title">
             {packages.map((pkg) => (
               <article 
                 key={pkg.key} 
