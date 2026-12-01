@@ -43,6 +43,9 @@ export const profileOptions: Translations<typeof en> = {
   'profileOptions.drinking.SOCIALLY': 'Drinkt gezellig mee',
   'profileOptions.drinking.REGULARLY': 'Drinkt regelmatig',
   'profileOptions.drinking.SOBER': 'Leeft alcoholvrij',
+  'profileOptions.drinking.PREFER_NOT_TO_SAY': 'Zeg ik liever niet',
+  'profileOptions.smoking.PREFER_NOT_TO_SAY': 'Zeg ik liever niet',
+  'profileOptions.cannabis.PREFER_NOT_TO_SAY': 'Zeg ik liever niet',
 
   'profileOptions.smoking.NEVER': 'Rookt niet',
   'profileOptions.smoking.SOCIALLY': 'Rookt soms',

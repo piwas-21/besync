@@ -1,12 +1,12 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import type { Profile, UpdateProfileData } from '../../../api';
 import { GENDER_OPTIONS } from '../../../constants/gender';
-import { useToast } from '../../../design';
 import { t } from '../../../i18n';
 import { BioEditor } from '../fields/BioEditor';
 import { ChoiceSheet } from '../fields/ChoiceSheet';
 import { formatGender, formatTextPreview } from '../fields/formatFieldValue';
 import { NameSheet } from '../fields/NameSheet';
+import { useSaveFeedback } from '../fields/useSaveFeedback';
 import type { ChoiceOption } from '../fields/OptionList';
 import { FieldRow } from './FieldRow';
 import { SettingsGroup } from './SettingsGroup';
@@ -32,15 +32,15 @@ function selectedGender(value: string | undefined): string | null {
 
 /** Name, Gender, Bio, then Interests, Favorite interest, Languages and Star sign: each row opens its own editor that saves only that field. */
 export function AboutYouSection({ profile, save, saveOptimistic }: Props) {
-  const toast = useToast();
+  const feedback = useSaveFeedback();
   const details = useDetailRows({ profile, save, saveOptimistic, fields: ABOUT_FIELDS });
   const [editing, setEditing] = useState<Editing>(null);
   const close = useCallback(() => setEditing(null), []);
 
   const saved = useCallback(() => {
     setEditing(null);
-    toast.show({ message: t('toast.saved'), tone: 'success' });
-  }, [toast]);
+    feedback.saved();
+  }, [feedback]);
 
   const selected = selectedGender(profile.gender);
   const genderOptions = useMemo<ChoiceOption[]>(() => {
@@ -56,15 +56,14 @@ export function AboutYouSection({ profile, save, saveOptimistic }: Props) {
     async (value: string) => {
       setEditing(null);
       if (value === selected) return;
-      const ok = await saveOptimistic({ gender: value });
-      toast.show(ok ? { message: t('toast.saved'), tone: 'success' } : { message: t('editProfile.saveFailed'), tone: 'error' });
+      await feedback.run(() => saveOptimistic({ gender: value }));
     },
-    [saveOptimistic, selected, toast],
+    [feedback, saveOptimistic, selected],
   );
 
   return (
     <>
-      <SettingsGroup title={t('editProfile.section.aboutYou')}>
+      <SettingsGroup title={t('editProfile.section.aboutYou')} anchor="aboutYou">
         <FieldRow testID="row-name" label={t('editProfile.row.name')} value={profile.displayName} onPress={() => setEditing('name')} />
         <FieldRow
           testID="row-gender"

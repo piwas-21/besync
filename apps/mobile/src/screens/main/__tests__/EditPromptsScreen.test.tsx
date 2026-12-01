@@ -89,9 +89,10 @@ describe('EditPromptsScreen', () => {
     setLocaleForTests(null);
   });
 
-  it('shows the coach hint under the answer and keeps the 5-character save rule', async () => {
+  it('offers tips only on request and keeps the 5-character save rule', async () => {
     await openEditor();
-    expect(screen.getByText('Add an answer so people can get to know you.')).toBeTruthy();
+    expect(screen.queryByTestId('writing-tips')).toBeNull();
+    expect(screen.getByTestId('get-tips')).toBeTruthy();
     expect(saveButton().props.accessibilityState?.disabled).toBe(true);
 
     fireEvent.changeText(screen.getByLabelText('Your answer'), 'abcd');

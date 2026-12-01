@@ -251,6 +251,34 @@ describe('SetSensitiveProfileFieldDto (T-114)', () => {
     ).toContain('visible');
   });
 
+  it('accepts hiddenFields and the lifestyle "prefer not to say" on the update DTO (T-219)', async () => {
+    expect(
+      await messagesFor(UpdateProfileDto, { hiddenFields: ['heightCm', 'cannabis', 'religion'] })
+    ).toEqual([]);
+    expect(await messagesFor(UpdateProfileDto, { hiddenFields: [] })).toEqual([]);
+    expect(
+      await messagesFor(UpdateProfileDto, {
+        drinking: 'PREFER_NOT_TO_SAY',
+        smoking: 'PREFER_NOT_TO_SAY',
+        cannabis: 'PREFER_NOT_TO_SAY',
+      })
+    ).toEqual([]);
+  });
+
+  it('refuses unknown hiddenFields keys, duplicates and a non-list (T-219)', async () => {
+    const unknown = await messagesFor(UpdateProfileDto, { hiddenFields: ['email'] });
+    expect(unknown.join(' ')).toContain('hiddenFields');
+    const twice = await messagesFor(UpdateProfileDto, { hiddenFields: ['heightCm', 'heightCm'] });
+    expect(twice.join(' ')).toContain('hiddenFields');
+    const text = await messagesFor(UpdateProfileDto, { hiddenFields: 'heightCm' });
+    expect(text.join(' ')).toContain('hiddenFields');
+  });
+
+  it('still refuses "prefer not to say" where it makes no sense (T-219)', async () => {
+    const messages = await messagesFor(UpdateProfileDto, { kidsWants: 'PREFER_NOT_TO_SAY' });
+    expect(messages.join(' ')).toContain('kidsWants');
+  });
+
   it('requires a string value and refuses unknown fields', async () => {
     expect((await messagesFor(SetSensitiveProfileFieldDto, { consent: true })).join(' ')).toContain(
       'value'

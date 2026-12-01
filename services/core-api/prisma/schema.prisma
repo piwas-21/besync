@@ -190,6 +190,9 @@ model Profile {
   favoriteInterest String?        @map("favorite_interest") @db.VarChar(40)
   values           String[]       @default([])
   causes           String[]       @default([])
+  // Profile editor v3 (T-219): fields the person hides from other users. Religion, politics and
+  // cannabis start hidden. Religion/politics also need their own visible flag (consent flow).
+  hiddenFields     String[]       @default(["religion", "politics", "cannabis"]) @map("hidden_fields")
 
   // Timestamps
   createdAt DateTime @default(now()) @map("created_at")
@@ -821,6 +824,7 @@ enum DrinkingHabit {
   SOCIALLY
   REGULARLY
   SOBER
+  PREFER_NOT_TO_SAY
 }
 
 enum SmokingHabit {
@@ -828,6 +832,7 @@ enum SmokingHabit {
   SOCIALLY
   REGULARLY
   TRYING_TO_QUIT
+  PREFER_NOT_TO_SAY
 }
 
 enum CannabisHabit {
@@ -835,6 +840,7 @@ enum CannabisHabit {
   SOCIALLY
   REGULARLY
   TRYING_TO_QUIT
+  PREFER_NOT_TO_SAY
 }
 
 enum KidsStatus {

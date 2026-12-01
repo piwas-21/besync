@@ -3,6 +3,7 @@ import type { Profile, UpdateProfileData } from '../../../api';
 import { t } from '../../../i18n';
 import { DETAIL_SPECS, formatDetailValue, type DetailField } from '../fields/detailFields';
 import { DetailSheet } from '../fields/DetailSheet';
+import { isFieldHidden } from '../../profileDetails/visibility';
 import { FieldRow } from './FieldRow';
 
 interface Options {
@@ -31,6 +32,7 @@ export function useDetailRows({ profile, save, saveOptimistic, fields }: Options
       anchor={DETAIL_SPECS[field].anchor}
       label={t(DETAIL_SPECS[field].label)}
       value={formatDetailValue(field, profile)}
+      hidden={isFieldHidden(profile, field)}
       onPress={() => setEditing(field)}
     />
   ));

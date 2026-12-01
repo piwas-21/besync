@@ -57,6 +57,46 @@ export const STAR_SIGNS = [
   'PISCES',
 ] as const;
 
+/**
+ * Profile editor v3 (T-219): the lifestyle choices a person may answer with "Prefer not to say".
+ * The filter lists above stay without it (a filter never asks for "prefer not to say"); the
+ * profile accepts it, stores it and never shows it to other users.
+ */
+export const DRINKING_PROFILE_VALUES = [...DRINKING_HABITS, 'PREFER_NOT_TO_SAY'] as const;
+export const SMOKING_PROFILE_VALUES = [...SMOKING_HABITS, 'PREFER_NOT_TO_SAY'] as const;
+export const CANNABIS_PROFILE_VALUES = [...CANNABIS_HABITS, 'PREFER_NOT_TO_SAY'] as const;
+
+/**
+ * T-219: the fields a person can hide from other users (`Profile.hiddenFields`). Every key is a
+ * detail field of the public profile. Religion and politics are also here so one list answers
+ * "is this shown", but they additionally need their own visible flag (consent flow).
+ */
+export const HIDEABLE_FIELDS = [
+  'heightCm',
+  'jobTitle',
+  'homeCity',
+  'educationLevel',
+  'exercise',
+  'drinking',
+  'smoking',
+  'cannabis',
+  'kidsHas',
+  'kidsWants',
+  'starSign',
+  'languages',
+  'interests',
+  'favoriteInterest',
+  'lookingFor',
+  'values',
+  'causes',
+  'religion',
+  'politics',
+] as const;
+export type HideableField = (typeof HIDEABLE_FIELDS)[number];
+
+/** What a new profile hides until the person turns it on. */
+export const DEFAULT_HIDDEN_FIELDS: readonly HideableField[] = ['religion', 'politics', 'cannabis'];
+
 /** Special-category fields (GDPR Art. 9): only written through the sensitive endpoint. */
 export const SENSITIVE_PROFILE_FIELDS = ['religion', 'politics'] as const;
 export type SensitiveProfileField = (typeof SENSITIVE_PROFILE_FIELDS)[number];

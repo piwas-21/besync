@@ -28,6 +28,19 @@ export function useEditorAnchors(params: EditProfileParams | undefined, scrollTo
     setLayoutTick((n) => n + 1);
   }, []);
 
+  /** Scrolls to a row or section and flashes it (the coaching cards); a no-op until it has reported its place. */
+  const jump = useCallback(
+    (anchor: EditorAnchor) => {
+      const getY = getters.current.get(anchor);
+      if (!getY) return;
+      // The person asked for this position: a late layout shift must not move it again.
+      aligned.current.touched = true;
+      scrollTo(Math.max(0, getY() - SCROLL_MARGIN));
+      setHighlight(anchor);
+    },
+    [scrollTo],
+  );
+
   const onUserScroll = useCallback(() => {
     aligned.current.touched = true;
   }, []);
@@ -57,5 +70,5 @@ export function useEditorAnchors(params: EditProfileParams | undefined, scrollTo
     return () => clearTimeout(id);
   }, [highlight]);
 
-  return { highlight, report, onUserScroll };
+  return { highlight, report, onUserScroll, jump };
 }

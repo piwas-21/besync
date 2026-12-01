@@ -4,7 +4,9 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { ThemeProvider } from '../../../../design';
 import { setLocaleForTests } from '../../../../i18n';
 
+jest.mock('expo-localization', () => ({ getLocales: () => [{ measurementSystem: 'metric' }] }));
 const mockToast = { show: jest.fn() };
+let hiddenFields: string[] = [];
 jest.mock('expo-haptics', () => ({
   impactAsync: jest.fn(() => Promise.resolve()),
   selectionAsync: jest.fn(() => Promise.resolve()),
@@ -33,6 +35,7 @@ const profile = {
   languages: ['nl'],
   lookingFor: ['kindness', 'humour', 'calm'],
 } as unknown as Profile;
+const profileWith = (): Profile => ({ ...profile, hiddenFields }) as Profile;
 
 function setup(field: DetailField) {
   const save = jest.fn().mockResolvedValue(undefined);
@@ -40,7 +43,7 @@ function setup(field: DetailField) {
   const onClose = jest.fn();
   render(
     <ThemeProvider scheme="light">
-      <DetailSheet field={field} visible profile={profile} save={save} saveOptimistic={saveOptimistic} onClose={onClose} />
+      <DetailSheet field={field} visible profile={profileWith()} save={save} saveOptimistic={saveOptimistic} onClose={onClose} />
     </ThemeProvider>,
   );
   return { save, saveOptimistic, onClose };
@@ -48,6 +51,7 @@ function setup(field: DetailField) {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  hiddenFields = [];
   setLocaleForTests('en');
 });
 afterEach(() => setLocaleForTests(null));
@@ -58,50 +62,149 @@ const press = async (name: string) => {
   });
 };
 
-describe('height sheet', () => {
-  it('keeps digits only, and Save is off until the height changed', () => {
+const scrollWheelTo = (cm: number, min = 100) => {
+  const y = (cm - min) * 44;
+  fireEvent.scroll(screen.getByTestId('height-wheel-scroll', { includeHiddenElements: true }), { nativeEvent: { contentOffset: { y } } });
+  fireEvent(screen.getByTestId('height-wheel-scroll', { includeHiddenElements: true }), 'momentumScrollEnd', { nativeEvent: { contentOffset: { y } } });
+};
+
+describe('height sheet (wheel)', () => {
+  it('opens on the saved height, and Save is off until the wheel moves', () => {
     setup('heightCm');
+    expect(screen.getByTestId('height-wheel').props.accessibilityValue).toMatchObject({ text: '170 cm' });
     expect(screen.getByRole('button', { name: 'Save' }).props.accessibilityState).toMatchObject({ disabled: true });
-    fireEvent.changeText(screen.getByLabelText('Height'), '1a8x2');
-    expect(screen.getByLabelText('Height').props.value).toBe('182');
+    scrollWheelTo(182);
+    expect(screen.getByTestId('height-wheel').props.accessibilityValue).toMatchObject({ text: '182 cm' });
     expect(screen.getByRole('button', { name: 'Save' }).props.accessibilityState).toMatchObject({ disabled: false });
   });
 
-  it('blocks an out-of-range height with a message and sends nothing', async () => {
-    const { save } = setup('heightCm');
-    fireEvent.changeText(screen.getByLabelText('Height'), '99');
-    await press('Save');
-    expect(screen.getByText('Enter a whole number between 100 and 250 cm.')).toBeTruthy();
-    fireEvent.changeText(screen.getByLabelText('Height'), '251');
-    await press('Save');
-    expect(save).not.toHaveBeenCalled();
-  });
-
-  it('sends the height as a number and says Saved', async () => {
+  it('sends the height as a number, says Saved and closes', async () => {
     const { save, onClose } = setup('heightCm');
-    fireEvent.changeText(screen.getByLabelText('Height'), '182');
+    scrollWheelTo(182);
     await press('Save');
     expect(save).toHaveBeenCalledWith({ heightCm: 182 });
     expect(onClose).toHaveBeenCalled();
     expect(mockToast.show).toHaveBeenCalledWith({ message: 'Saved.', tone: 'success' });
   });
 
-  it('an empty field clears the height with null', async () => {
-    const { save } = setup('heightCm');
-    fireEvent.changeText(screen.getByLabelText('Height'), '');
-    await press('Save');
-    expect(save).toHaveBeenCalledWith({ heightCm: null });
+  it('Clear empties the height with null', async () => {
+    const { saveOptimistic } = setup('heightCm');
+    await press('Clear');
+    expect(saveOptimistic).toHaveBeenCalledWith({ heightCm: null });
   });
 
-  it('a failed save keeps the sheet open with the typed text and a localized message', async () => {
+  it('a failed save keeps the sheet open with a localized message and Try again', async () => {
     const { save, onClose } = setup('heightCm');
     save.mockRejectedValueOnce({ response: { status: 400, data: { message: ['heightCm must not be greater than 250'] } } });
-    fireEvent.changeText(screen.getByLabelText('Height'), '200');
+    scrollWheelTo(200);
     await press('Save');
     expect(onClose).not.toHaveBeenCalled();
-    expect(screen.getByLabelText('Height').props.value).toBe('200');
     expect(screen.getByText('These details could not be saved: Height. Check them and try again.')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy();
+  });
+
+  it('is adjustable for screen readers: increment and decrement move one centimetre', () => {
+    setup('heightCm');
+    const wheel = screen.getByTestId('height-wheel');
+    expect(wheel.props.accessibilityRole).toBe('adjustable');
+    act(() => wheel.props.onAccessibilityAction({ nativeEvent: { actionName: 'increment' } }));
+    expect(screen.getByTestId('height-wheel').props.accessibilityValue).toMatchObject({ text: '171 cm' });
+    act(() => screen.getByTestId('height-wheel').props.onAccessibilityAction({ nativeEvent: { actionName: 'decrement' } }));
+    act(() => screen.getByTestId('height-wheel').props.onAccessibilityAction({ nativeEvent: { actionName: 'decrement' } }));
+    expect(screen.getByTestId('height-wheel').props.accessibilityValue).toMatchObject({ text: '169 cm' });
+  });
+
+  it('switches to feet and inches and still saves whole centimetres', async () => {
+    const { save } = setup('heightCm');
+    await act(async () => {
+      fireEvent.press(screen.getByTestId('height-unit-ft'));
+    });
+    expect(screen.getByTestId('height-wheel').props.accessibilityValue).toMatchObject({ text: `5'7"` });
+    // The inch scale starts at 40 in (102 cm): 70 in is 5'10" and saves 178 cm.
+    const y = (70 - 40) * 44;
+    fireEvent(screen.getByTestId('height-wheel-scroll', { includeHiddenElements: true }), 'momentumScrollEnd', { nativeEvent: { contentOffset: { y } } });
+    expect(screen.getByTestId('height-wheel').props.accessibilityValue).toMatchObject({ text: `5'10"` });
+    await press('Save');
+    expect(save).toHaveBeenCalledWith({ heightCm: 178 });
+  });
+});
+
+describe('visibility switch in a sheet', () => {
+  it('turning "Show on profile" off saves hiddenFields with that key added, optimistic', async () => {
+    const { saveOptimistic } = setup('heightCm');
+    const toggle = screen.getByRole('switch', { name: 'Show Height on your profile' });
+    expect(toggle.props.accessibilityState).toMatchObject({ checked: true });
+    await act(async () => {
+      fireEvent.press(toggle);
+    });
+    expect(saveOptimistic).toHaveBeenCalledWith({ hiddenFields: ['heightCm'] });
+  });
+
+  it('a hidden field shows the switch off and turning it on removes only that key', async () => {
+    hiddenFields = ['cannabis', 'exercise'];
+    const { saveOptimistic } = setup('exercise');
+    const toggle = screen.getByRole('switch', { name: 'Show Exercise on your profile' });
+    expect(toggle.props.accessibilityState).toMatchObject({ checked: false });
+    await act(async () => {
+      fireEvent.press(toggle);
+    });
+    expect(saveOptimistic).toHaveBeenCalledWith({ hiddenFields: ['cannabis'] });
+  });
+
+  it('a failed visibility save offers a retry that sends it again', async () => {
+    const { saveOptimistic } = setup('exercise');
+    saveOptimistic.mockResolvedValueOnce(false);
+    await act(async () => {
+      fireEvent.press(screen.getByRole('switch', { name: 'Show Exercise on your profile' }));
+    });
+    const call = mockToast.show.mock.calls.find(([arg]) => arg.tone === 'error')![0];
+    expect(call.action.label).toBe('Try again');
+    await act(async () => call.action.onPress());
+    expect(saveOptimistic).toHaveBeenCalledTimes(2);
+    expect(mockToast.show).toHaveBeenLastCalledWith({ message: 'Saved.', tone: 'success' });
+  });
+});
+
+describe('prefer not to say', () => {
+  it.each(['drinking', 'smoking', 'cannabis'] as const)('%s offers it and saves the key', async (field) => {
+    const { saveOptimistic } = setup(field);
+    await act(async () => {
+      fireEvent.press(screen.getByRole('radio', { name: 'Prefer not to say' }));
+    });
+    expect(saveOptimistic).toHaveBeenCalledWith({ [field]: 'PREFER_NOT_TO_SAY' });
+  });
+
+  it('is not offered on fields where it makes no sense', () => {
+    setup('exercise');
+    expect(screen.queryByRole('radio', { name: 'Prefer not to say' })).toBeNull();
+  });
+});
+
+describe('home city search', () => {
+  it('suggests bundled cities while typing and a tap fills the field', async () => {
+    const { save } = setup('homeCity');
+    fireEvent.changeText(screen.getByLabelText('Search for a city'), 'utr');
+    fireEvent.press(screen.getByTestId('city-suggestion-Utrecht'));
+    expect(screen.getByLabelText('Search for a city').props.value).toBe('Utrecht');
+    await press('Save');
+    expect(save).toHaveBeenCalledWith({ homeCity: 'Utrecht' });
+  });
+
+  it('keeps any free text that is not in the list', async () => {
+    const { save } = setup('homeCity');
+    fireEvent.changeText(screen.getByLabelText('Search for a city'), 'Kerkrade');
+    expect(screen.queryByTestId('city-suggestion-Kerkrade')).toBeNull();
+    await press('Save');
+    expect(save).toHaveBeenCalledWith({ homeCity: 'Kerkrade' });
+  });
+});
+
+describe('language search', () => {
+  it('filters the languages by what is typed', () => {
+    setup('languages');
+    fireEvent.changeText(screen.getByLabelText('Search languages'), 'dut');
+    expect(screen.getByText('Dutch')).toBeTruthy();
+    expect(screen.queryByText('German')).toBeNull();
   });
 });
 
@@ -123,7 +226,7 @@ describe('text sheets', () => {
 
   it('a whitespace-only home city sends nothing: it was empty already', () => {
     setup('homeCity');
-    fireEvent.changeText(screen.getByLabelText('Home city'), '   ');
+    fireEvent.changeText(screen.getByLabelText('Search for a city'), '   ');
     expect(screen.getByRole('button', { name: 'Save' }).props.accessibilityState).toMatchObject({ disabled: true });
   });
 });
@@ -145,7 +248,11 @@ describe('choice sheets', () => {
     await act(async () => {
       fireEvent.press(screen.getByRole('radio', { name: 'Rarely exercises' }));
     });
-    expect(mockToast.show).toHaveBeenCalledWith({ message: 'Could not save that. Please try again.', tone: 'error' });
+    expect(mockToast.show).toHaveBeenCalledWith({
+      message: 'Could not save that. Please try again.',
+      tone: 'error',
+      action: { label: 'Try again', onPress: expect.any(Function) },
+    });
   });
 
   it('choosing what is already saved sends nothing', async () => {

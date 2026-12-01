@@ -15,11 +15,13 @@ interface Props {
   onClear?: () => void;
   /** One line shown instead of the list when there is nothing to choose from. */
   emptyHint?: string;
+  /** Below the list and Clear (the "Show on profile" switch). */
+  footer?: React.ReactNode;
   onClose: () => void;
 }
 
 /** A single choice in a bottom sheet (gender, intention, details): tap an option to choose and save. */
-export function ChoiceSheet({ visible, title, options, selected, onSelect, onClear, emptyHint, onClose }: Props) {
+export function ChoiceSheet({ visible, title, options, selected, onSelect, onClear, emptyHint, footer, onClose }: Props) {
   const { space } = useTheme();
   return (
     <Sheet visible={visible} onClose={onClose} title={title} closeLabel={t('common.close')}>
@@ -41,6 +43,7 @@ export function ChoiceSheet({ visible, title, options, selected, onSelect, onCle
           />
         </View>
       ) : null}
+      {footer}
     </Sheet>
   );
 }
