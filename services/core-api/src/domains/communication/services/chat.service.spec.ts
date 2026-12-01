@@ -16,7 +16,11 @@ import { ReadReceiptsService } from './read-receipts.service';
 import { RecordStoreService } from '../../../common/redis/record-store.service';
 
 // Mock data
-type MockedDb = { photo: { findMany: jest.Mock }; profilePrompt: { findMany: jest.Mock } };
+type MockedDb = {
+  photo: { findMany: jest.Mock };
+  profilePrompt: { findMany: jest.Mock };
+  syncSignal: { findMany: jest.Mock };
+};
 
 const mockUserId = 'user-123';
 const mockOtherUserId = 'user-456';
@@ -74,6 +78,7 @@ describe('ChatService', () => {
           provide: PrismaService,
           useValue: {
             like: { findMany: jest.fn().mockResolvedValue([]) },
+            syncSignal: { findMany: jest.fn().mockResolvedValue([]) },
             photo: { findMany: jest.fn().mockResolvedValue([]) },
             profilePrompt: { findMany: jest.fn().mockResolvedValue([]) },
             conversation: {
@@ -577,6 +582,106 @@ describe('ChatService', () => {
       });
       const where = (likeFindMany.mock.calls[0]![0] as { where: { AND: unknown[] } }).where;
       expect(JSON.stringify(where.AND[0])).toContain('targetType');
+    });
+
+    describe('accepted Sync Signal as opening context (T-225)', () => {
+      const likeWithNote = {
+        fromUserId: mockUserId,
+        toUserId: mockOtherUserId,
+        note: 'A like note',
+        targetType: null,
+        targetId: null,
+        createdAt: new Date('2026-11-20T09:00:00Z'),
+      };
+
+      it('should_use_the_accepted_signal_over_likes_with_source_signal_and_the_receivers_item', async () => {
+        const db = prisma as unknown as MockedDb;
+        jest
+          .spyOn(prisma.match, 'findMany')
+          .mockResolvedValue([mockMatchWithConversation] as never);
+        jest.spyOn(prisma.like, 'findMany').mockResolvedValue([likeWithNote] as never);
+        // The other user sent the signal, so the receiver (the viewer) owns the item.
+        db.syncSignal.findMany.mockResolvedValue([
+          {
+            fromUserId: mockOtherUserId,
+            toUserId: mockUserId,
+            message: 'Your trail photo is great',
+            targetType: 'photo',
+            targetId: 'photo-9',
+            createdAt: new Date('2026-11-28T09:00:00Z'),
+          },
+        ]);
+        db.photo.findMany.mockResolvedValue([
+          { id: 'photo-9', url: 'https://cdn/mine.jpg', profile: { userId: mockUserId } },
+        ]);
+
+        const [conversation] = await service.getUserConversations(mockUserId);
+
+        expect(conversation!.openingContext).toEqual({
+          fromUserId: mockOtherUserId,
+          note: 'Your trail photo is great',
+          target: { type: 'photo', id: 'photo-9' },
+          item: { type: 'photo', url: 'https://cdn/mine.jpg' },
+          source: 'signal',
+        });
+        const query = db.syncSignal.findMany.mock.calls[0]![0] as { where: { AND?: unknown[] } };
+        expect(JSON.stringify(query.where)).toContain('"responded":true');
+        expect(db.syncSignal.findMany).toHaveBeenCalledTimes(1);
+        expect(db.photo.findMany).toHaveBeenCalledTimes(1);
+      });
+
+      it('should_pick_the_earliest_accepted_signal_when_both_directions_exist_and_hide_a_foreign_item', async () => {
+        const db = prisma as unknown as MockedDb;
+        jest
+          .spyOn(prisma.match, 'findMany')
+          .mockResolvedValue([mockMatchWithConversation] as never);
+        db.syncSignal.findMany.mockResolvedValue([
+          {
+            fromUserId: mockOtherUserId,
+            toUserId: mockUserId,
+            message: 'Later one here',
+            targetType: null,
+            targetId: null,
+            createdAt: new Date('2026-11-29T09:00:00Z'),
+          },
+          {
+            fromUserId: mockUserId,
+            toUserId: mockOtherUserId,
+            message: 'Earliest signal',
+            targetType: 'photo',
+            targetId: 'photo-1',
+            createdAt: new Date('2026-11-28T09:00:00Z'),
+          },
+        ]);
+        // The photo is not the receiver's (the other user): left out.
+        db.photo.findMany.mockResolvedValue([
+          { id: 'photo-1', url: 'https://cdn/x.jpg', profile: { userId: mockUserId } },
+        ]);
+
+        const [conversation] = await service.getUserConversations(mockUserId);
+
+        expect(conversation!.openingContext).toEqual({
+          fromUserId: mockUserId,
+          note: 'Earliest signal',
+          target: { type: 'photo', id: 'photo-1' },
+          source: 'signal',
+        });
+      });
+
+      it('should_keep_the_like_context_without_a_source_when_no_signal_was_accepted', async () => {
+        jest
+          .spyOn(prisma.match, 'findMany')
+          .mockResolvedValue([mockMatchWithConversation] as never);
+        jest.spyOn(prisma.like, 'findMany').mockResolvedValue([likeWithNote] as never);
+
+        const [conversation] = await service.getUserConversations(mockUserId);
+
+        expect(conversation!.openingContext).toEqual({
+          fromUserId: mockUserId,
+          note: 'A like note',
+          target: null,
+        });
+      });
     });
 
     it('should_omit_openingContext_when_no_like_has_a_note', async () => {

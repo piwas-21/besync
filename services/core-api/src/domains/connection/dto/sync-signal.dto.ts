@@ -18,6 +18,7 @@ import {
   MinLength,
   ValidateIf,
 } from 'class-validator';
+import type { OpeningContext, OpeningItem } from '../services/like-opening-context';
 
 /** Longest "Why" message a signal may carry (after trimming). */
 export const MAX_SIGNAL_MESSAGE_LENGTH = 500;
@@ -120,6 +121,47 @@ export class ReceivedSignalDto {
 
   @ApiPropertyOptional({ description: 'Sender primary photo URL' })
   senderPhoto?: string;
+
+  @ApiProperty({
+    enum: SIGNAL_TARGET_TYPES,
+    nullable: true,
+    description: 'What the sender reacted to; null for a whole-profile signal',
+  })
+  targetType!: SignalTargetType | null;
+
+  @ApiProperty({ nullable: true, description: 'ID of the photo or prompt; null when none' })
+  targetId!: string | null;
+
+  @ApiPropertyOptional({
+    description:
+      'The photo or prompt itself, only when it still exists and belongs to the receiver: ' +
+      '{ type: "photo", url } or { type: "prompt", question, answer } (or voice: { type, question })',
+    type: 'object',
+    additionalProperties: true,
+  })
+  item?: OpeningItem;
+}
+
+/**
+ * DTO for the accept response (T-225)
+ */
+export class AcceptSignalResponseDto {
+  @ApiProperty({ description: 'Always true: failures are HTTP errors (403/404/409)' })
+  success!: boolean;
+
+  @ApiProperty({ description: 'The ACTIVE match (new, or the existing one on a repeat)' })
+  matchId!: string;
+
+  @ApiProperty({ description: 'The conversation of that match' })
+  conversationId!: string;
+
+  @ApiPropertyOptional({
+    description:
+      'The signal as the pair opening context: { fromUserId, note, target, item?, source: "signal" }',
+    type: 'object',
+    additionalProperties: true,
+  })
+  openingContext?: OpeningContext;
 }
 
 /**

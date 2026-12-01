@@ -26,12 +26,15 @@ import {
   SyncSignalService,
 } from './sync-signal.service';
 import { PrismaService } from '../../../common/prisma/prisma.service';
+import { NotificationsService } from '../../notifications/services/notifications.service';
 
 const SENDER_ID = 'user-123';
 const RECEIVER_ID = 'user-456';
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 // Mock PrismaService
+const mockNotifications = { notifyNewMatch: jest.fn() };
+
 const mockPrismaService = {
   user: {
     findUnique: jest.fn(),
@@ -44,12 +47,16 @@ const mockPrismaService = {
     findFirst: jest.fn(),
     count: jest.fn(),
     findMany: jest.fn(),
+    findUnique: jest.fn(),
+    update: jest.fn(),
   },
+  match: { findUnique: jest.fn(), upsert: jest.fn() },
+  conversation: { upsert: jest.fn() },
   profile: {
     updateMany: jest.fn(),
   },
-  photo: { findFirst: jest.fn() },
-  profilePrompt: { findFirst: jest.fn() },
+  photo: { findFirst: jest.fn(), findMany: jest.fn() },
+  profilePrompt: { findFirst: jest.fn(), findMany: jest.fn() },
   $queryRaw: jest.fn(),
   $transaction: jest.fn(),
 };
@@ -127,6 +134,7 @@ describe('SyncSignalService', () => {
           provide: PrismaService,
           useValue: mockPrismaService,
         },
+        { provide: NotificationsService, useValue: mockNotifications },
       ],
     }).compile();
 
@@ -645,7 +653,11 @@ describe('SyncSignalService', () => {
     async function sendAll(honourLocks: boolean, isPremium = false) {
       const { db, signals } = createFakeDb({ honourLocks });
       const module = await Test.createTestingModule({
-        providers: [SyncSignalService, { provide: PrismaService, useValue: db }],
+        providers: [
+          SyncSignalService,
+          { provide: PrismaService, useValue: db },
+          { provide: NotificationsService, useValue: mockNotifications },
+        ],
       }).compile();
       const svc = module.get(SyncSignalService);
 
@@ -689,7 +701,11 @@ describe('SyncSignalService', () => {
         return { count: 1 };
       };
       const module = await Test.createTestingModule({
-        providers: [SyncSignalService, { provide: PrismaService, useValue: db }],
+        providers: [
+          SyncSignalService,
+          { provide: PrismaService, useValue: db },
+          { provide: NotificationsService, useValue: mockNotifications },
+        ],
       }).compile();
       const svc = module.get(SyncSignalService);
 
@@ -704,6 +720,45 @@ describe('SyncSignalService', () => {
 
   describe('getReceivedSignals', () => {
     const userId = 'user-456';
+
+    it('returns targetType, targetId and the receiver-owned item; hides a foreign item (AC7)', async () => {
+      const base = {
+        fromUserId: 'user-123',
+        toUserId: userId,
+        message: 'Great profile!',
+        createdAt: new Date(),
+        fromUser: { id: 'user-123', profile: { displayName: 'John' } },
+      };
+      mockPrismaService.syncSignal.findMany.mockResolvedValue([
+        { ...base, id: 's-1', targetType: 'photo', targetId: 'ph-1' },
+        { ...base, id: 's-2', targetType: 'prompt', targetId: 'pp-1' },
+        { ...base, id: 's-3', targetType: null, targetId: null },
+      ]);
+      mockPrismaService.photo.findMany.mockResolvedValue([
+        { id: 'ph-1', url: 'https://cdn/a.jpg', profile: { userId } },
+      ]);
+      mockPrismaService.profilePrompt.findMany.mockResolvedValue([
+        {
+          id: 'pp-1',
+          answer: 'Tea',
+          prompt: { text: 'Morning' },
+          profile: { userId: 'someone-else' },
+        },
+      ]);
+
+      const result = await service.getReceivedSignals(userId);
+
+      expect(result[0]).toMatchObject({
+        targetType: 'photo',
+        targetId: 'ph-1',
+        item: { type: 'photo', url: 'https://cdn/a.jpg' },
+      });
+      expect(result[1]).toMatchObject({ targetType: 'prompt', targetId: 'pp-1' });
+      expect(result[1]).not.toHaveProperty('item');
+      expect(result[2]).toMatchObject({ targetType: null, targetId: null });
+      expect(result[2]).not.toHaveProperty('item');
+      expect(mockPrismaService.photo.findMany).toHaveBeenCalledTimes(1);
+    });
 
     it('should return received signals with sender info', async () => {
       mockPrismaService.syncSignal.findMany.mockResolvedValue([
@@ -730,6 +785,7 @@ describe('SyncSignalService', () => {
 
       const args = mockPrismaService.syncSignal.findMany.mock.calls[0]![0];
       expect(args.where.toUserId).toBe(userId);
+      expect(args.where.responded).toBe(false);
       expect(args.where.fromUser).toEqual({
         accountStatus: 'ACTIVE',
         deletedAt: null,
@@ -1018,5 +1074,259 @@ describe('SyncSignalService', () => {
 
       expect(mockPrismaService.profile.updateMany).not.toHaveBeenCalled();
     });
+  });
+});
+
+describe('SyncSignalService.acceptSignal (T-225)', () => {
+  const SENDER = 'user-123';
+  const RECEIVER = 'user-456';
+  const SIGNAL_ID = 'sig-1';
+  let service: SyncSignalService;
+
+  const liveSignal = (over: Record<string, unknown> = {}) => ({
+    id: SIGNAL_ID,
+    fromUserId: SENDER,
+    toUserId: RECEIVER,
+    message: 'Love your hiking photo',
+    targetType: 'photo',
+    targetId: 'ph-1',
+    expiresAt: new Date(Date.now() + DAY_MS),
+    responded: false,
+    readAt: null,
+    createdAt: new Date('2026-11-30T10:00:00Z'),
+    fromUser: { accountStatus: 'ACTIVE', deletedAt: null, profilePausedAt: null },
+    ...over,
+  });
+  const receiverRow = {
+    id: RECEIVER,
+    accountStatus: 'ACTIVE',
+    deletedAt: null,
+    profilePausedAt: null,
+  };
+
+  /** Happy-path wiring; each test overrides what it needs. */
+  function wire() {
+    mockPrismaService.user.findUnique.mockResolvedValue(receiverRow);
+    mockPrismaService.syncSignal.findUnique.mockResolvedValue(liveSignal());
+    mockPrismaService.block.findFirst.mockResolvedValue(null);
+    mockPrismaService.match.findUnique.mockResolvedValue(null);
+    mockPrismaService.match.upsert.mockResolvedValue({ id: 'm-1', status: 'ACTIVE' });
+    mockPrismaService.conversation.upsert.mockResolvedValue({ id: 'c-1' });
+    mockPrismaService.syncSignal.update.mockResolvedValue({});
+    mockPrismaService.photo.findMany.mockResolvedValue([
+      { id: 'ph-1', url: 'https://cdn/a.jpg', profile: { userId: RECEIVER } },
+    ]);
+    mockPrismaService.profilePrompt.findMany.mockResolvedValue([]);
+  }
+
+  async function expectNotFound(promise: Promise<unknown>) {
+    const e = await expectStatus(promise, 404);
+    expect(e.message).toBe('Sync Signal not found');
+  }
+  function expectNothingWritten() {
+    expect(mockPrismaService.match.upsert).not.toHaveBeenCalled();
+    expect(mockPrismaService.conversation.upsert).not.toHaveBeenCalled();
+    expect(mockPrismaService.syncSignal.update).not.toHaveBeenCalled();
+    expect(mockNotifications.notifyNewMatch).not.toHaveBeenCalled();
+  }
+
+  beforeEach(async () => {
+    jest.resetAllMocks();
+    mockPrismaService.$transaction.mockImplementation(
+      async (fn: (tx: typeof mockPrismaService) => unknown) => fn(mockPrismaService)
+    );
+    mockNotifications.notifyNewMatch.mockResolvedValue(undefined);
+    const module: TestingModule = await Test.createTestingModule({
+      providers: [
+        SyncSignalService,
+        { provide: PrismaService, useValue: mockPrismaService },
+        { provide: NotificationsService, useValue: mockNotifications },
+      ],
+    }).compile();
+    service = module.get(SyncSignalService);
+    wire();
+  });
+
+  it('AC1: the receiver creates an ACTIVE match + conversation, marks the signal responded/read, gets the context', async () => {
+    const result = await service.acceptSignal(RECEIVER, SIGNAL_ID);
+
+    expect(result).toEqual({
+      success: true,
+      matchId: 'm-1',
+      conversationId: 'c-1',
+      openingContext: {
+        fromUserId: SENDER,
+        note: 'Love your hiking photo',
+        target: { type: 'photo', id: 'ph-1' },
+        item: { type: 'photo', url: 'https://cdn/a.jpg' },
+        source: 'signal',
+      },
+    });
+    const upsert = mockPrismaService.match.upsert.mock.calls[0]![0];
+    expect(upsert.where).toEqual({ user1Id_user2Id: { user1Id: SENDER, user2Id: RECEIVER } });
+    expect(mockPrismaService.conversation.upsert.mock.calls[0]![0].where).toEqual({
+      matchId: 'm-1',
+    });
+    const upd = mockPrismaService.syncSignal.update.mock.calls[0]![0];
+    expect(upd.where).toEqual({ id: SIGNAL_ID });
+    expect(upd.data).toMatchObject({ responded: true, isRead: true });
+    expect(upd.data.readAt).toBeInstanceOf(Date);
+    // spends no daily like and no signal
+    expect(mockPrismaService.syncSignal.count).not.toHaveBeenCalled();
+  });
+
+  it('AC1: orders the pair ids when the receiver sorts first', async () => {
+    mockPrismaService.syncSignal.findUnique.mockResolvedValue(
+      liveSignal({ fromUserId: 'user-900', toUserId: 'user-100' })
+    );
+    mockPrismaService.user.findUnique.mockResolvedValue({ ...receiverRow, id: 'user-100' });
+
+    await service.acceptSignal('user-100', SIGNAL_ID);
+
+    expect(mockPrismaService.match.upsert.mock.calls[0]![0].where).toEqual({
+      user1Id_user2Id: { user1Id: 'user-100', user2Id: 'user-900' },
+    });
+  });
+
+  it('AC2: the sender cannot accept their own signal (404)', async () => {
+    mockPrismaService.user.findUnique.mockResolvedValue({ ...receiverRow, id: SENDER });
+    await expectNotFound(service.acceptSignal(SENDER, SIGNAL_ID));
+    expectNothingWritten();
+  });
+
+  it('AC2: a third user cannot accept (404)', async () => {
+    mockPrismaService.user.findUnique.mockResolvedValue({ ...receiverRow, id: 'user-777' });
+    await expectNotFound(service.acceptSignal('user-777', SIGNAL_ID));
+    expectNothingWritten();
+  });
+
+  it('AC2: unknown id and expired signal give the same 404', async () => {
+    mockPrismaService.syncSignal.findUnique.mockResolvedValue(null);
+    await expectNotFound(service.acceptSignal(RECEIVER, 'nope'));
+    mockPrismaService.syncSignal.findUnique.mockResolvedValue(
+      liveSignal({ expiresAt: new Date(Date.now() - 1000) })
+    );
+    await expectNotFound(service.acceptSignal(RECEIVER, SIGNAL_ID));
+    expectNothingWritten();
+  });
+
+  it.each([
+    ['not ACTIVE', { accountStatus: 'SUSPENDED', deletedAt: null, profilePausedAt: null }],
+    ['deleted', { accountStatus: 'ACTIVE', deletedAt: new Date(), profilePausedAt: null }],
+    ['paused', { accountStatus: 'ACTIVE', deletedAt: null, profilePausedAt: new Date() }],
+  ])('AC3: a sender who is %s gives 404, nothing written', async (_n, fromUser) => {
+    mockPrismaService.syncSignal.findUnique.mockResolvedValue(liveSignal({ fromUser }));
+    await expectNotFound(service.acceptSignal(RECEIVER, SIGNAL_ID));
+    expectNothingWritten();
+  });
+
+  it('AC3: a block (either direction) before the transaction gives 404', async () => {
+    mockPrismaService.block.findFirst.mockResolvedValue({ id: 'b-1' });
+    await expectNotFound(service.acceptSignal(RECEIVER, SIGNAL_ID));
+    const where = mockPrismaService.block.findFirst.mock.calls[0]![0].where;
+    expect(where.OR).toEqual([
+      { blockerUserId: SENDER, blockedUserId: RECEIVER },
+      { blockerUserId: RECEIVER, blockedUserId: SENDER },
+    ]);
+    expectNothingWritten();
+  });
+
+  it('AC3: a block landing between the first check and the write writes no match', async () => {
+    mockPrismaService.block.findFirst
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ id: 'b-late' });
+    await expectNotFound(service.acceptSignal(RECEIVER, SIGNAL_ID));
+    expectNothingWritten();
+  });
+
+  it('AC4: a paused receiver gets 409 PROFILE_PAUSED, nothing written', async () => {
+    mockPrismaService.user.findUnique.mockResolvedValue({
+      ...receiverRow,
+      profilePausedAt: new Date(),
+    });
+    const e = await expectStatus(service.acceptSignal(RECEIVER, SIGNAL_ID), 409);
+    expect((e.getResponse() as { code: string }).code).toBe('PROFILE_PAUSED');
+    expectNothingWritten();
+  });
+
+  it.each([
+    ['not ACTIVE', { accountStatus: 'SUSPENDED', deletedAt: null }],
+    ['deleted', { accountStatus: 'ACTIVE', deletedAt: new Date() }],
+  ])('AC4: a receiver who is %s gets 403', async (_n, over) => {
+    mockPrismaService.user.findUnique.mockResolvedValue({ ...receiverRow, ...over });
+    await expectStatus(service.acceptSignal(RECEIVER, SIGNAL_ID), 403);
+    expectNothingWritten();
+  });
+
+  it.each(['BLOCKED', 'UNMATCHED'])(
+    'AC5: an existing %s match is not revived (404)',
+    async (status) => {
+      mockPrismaService.match.findUnique.mockResolvedValue({ id: 'm-old', status });
+      await expectNotFound(service.acceptSignal(RECEIVER, SIGNAL_ID));
+      expectNothingWritten();
+    }
+  );
+
+  it('AC5: accepting twice returns the same ids; push only for the new match', async () => {
+    const first = await service.acceptSignal(RECEIVER, SIGNAL_ID);
+    expect(mockNotifications.notifyNewMatch).toHaveBeenCalledTimes(1);
+    expect(mockNotifications.notifyNewMatch).toHaveBeenCalledWith(SENDER, RECEIVER, 'm-1');
+
+    mockPrismaService.match.findUnique.mockResolvedValue({ id: 'm-1', status: 'ACTIVE' });
+    mockPrismaService.syncSignal.findUnique.mockResolvedValue(
+      liveSignal({ responded: true, readAt: new Date() })
+    );
+    const second = await service.acceptSignal(RECEIVER, SIGNAL_ID);
+
+    expect(second.matchId).toBe(first.matchId);
+    expect(second.conversationId).toBe(first.conversationId);
+    expect(mockNotifications.notifyNewMatch).toHaveBeenCalledTimes(1);
+    // an already answered signal is not rewritten
+    expect(mockPrismaService.syncSignal.update).toHaveBeenCalledTimes(1);
+  });
+
+  it('AC5: a push failure never fails the accept', async () => {
+    mockNotifications.notifyNewMatch.mockRejectedValue(new Error('expo down'));
+    await expect(service.acceptSignal(RECEIVER, SIGNAL_ID)).resolves.toMatchObject({
+      success: true,
+    });
+  });
+
+  it('AC5: a P2002 race on match/conversation resolves to the existing rows, not a 500', async () => {
+    let calls = 0;
+    mockPrismaService.$transaction.mockImplementation(
+      async (fn: (tx: typeof mockPrismaService) => unknown) => {
+        calls += 1;
+        if (calls === 1) throw Object.assign(new Error('unique'), { code: 'P2002' });
+        return fn(mockPrismaService);
+      }
+    );
+    mockPrismaService.match.findUnique.mockResolvedValue({ id: 'm-1', status: 'ACTIVE' });
+    await expect(service.acceptSignal(RECEIVER, SIGNAL_ID)).resolves.toMatchObject({
+      matchId: 'm-1',
+    });
+    expect(calls).toBe(2);
+  });
+
+  it("AC6: an item that is gone or not the receiver's is left out of the context", async () => {
+    mockPrismaService.photo.findMany.mockResolvedValue([
+      { id: 'ph-1', url: 'https://cdn/x.jpg', profile: { userId: 'someone-else' } },
+    ]);
+    const result = await service.acceptSignal(RECEIVER, SIGNAL_ID);
+    expect(result.openingContext).toEqual({
+      fromUserId: SENDER,
+      note: 'Love your hiking photo',
+      target: { type: 'photo', id: 'ph-1' },
+      source: 'signal',
+    });
+  });
+
+  it('AC6: a whole-profile signal has a note, no target', async () => {
+    mockPrismaService.syncSignal.findUnique.mockResolvedValue(
+      liveSignal({ targetType: null, targetId: null })
+    );
+    const result = await service.acceptSignal(RECEIVER, SIGNAL_ID);
+    expect(result.openingContext).toMatchObject({ note: 'Love your hiking photo', target: null });
+    expect(result.openingContext?.source).toBe('signal');
   });
 });

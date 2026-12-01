@@ -406,15 +406,46 @@ export class ChatService {
       )
     );
 
-    const baseContexts = visible.map((match) =>
-      pickOpeningContext(
-        noteLikes.filter(
-          (l) =>
-            (l.fromUserId === match.user1Id && l.toUserId === match.user2Id) ||
-            (l.fromUserId === match.user2Id && l.toUserId === match.user1Id)
-        )
-      )
-    );
+    // T-225: an accepted Sync Signal is what made the match, so it wins over likes.
+    const acceptedSignals =
+      visible.length === 0
+        ? []
+        : await this.prisma.syncSignal.findMany({
+            where: {
+              responded: true,
+              OR: visible.flatMap((m) => [
+                { fromUserId: m.user1Id, toUserId: m.user2Id },
+                { fromUserId: m.user2Id, toUserId: m.user1Id },
+              ]),
+            },
+            select: {
+              fromUserId: true,
+              toUserId: true,
+              message: true,
+              targetType: true,
+              targetId: true,
+              createdAt: true,
+            },
+          });
+
+    const baseContexts = visible.map((match) => {
+      const samePair = (a: string, b: string) =>
+        (a === match.user1Id && b === match.user2Id) ||
+        (a === match.user2Id && b === match.user1Id);
+      const signalContext = pickOpeningContext(
+        acceptedSignals
+          .filter((s) => samePair(s.fromUserId, s.toUserId))
+          .map((s) => ({
+            fromUserId: s.fromUserId,
+            note: s.message,
+            targetType: s.targetType,
+            targetId: s.targetId,
+            createdAt: s.createdAt,
+          }))
+      );
+      if (signalContext) return { ...signalContext, source: 'signal' as const };
+      return pickOpeningContext(noteLikes.filter((l) => samePair(l.fromUserId, l.toUserId)));
+    });
     // The liked photo or prompt belongs to the person who received that like.
     const openingContexts = await attachOpeningItems(
       this.prisma,

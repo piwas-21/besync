@@ -55,6 +55,7 @@ function build(receiptsOff: string[] = []) {
     },
     match: { findMany: jest.fn().mockResolvedValue([]) },
     like: { findMany: jest.fn().mockResolvedValue([]) },
+    syncSignal: { findMany: jest.fn().mockResolvedValue([]) },
     block: {
       findFirst: jest.fn().mockResolvedValue(null),
       findMany: jest.fn().mockResolvedValue([]),

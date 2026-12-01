@@ -255,5 +255,7 @@ export class ConversationResponseDto {
       | { type: 'photo'; url: string }
       | { type: 'prompt'; question: string; answer: string }
       | { type: 'voice'; question: string };
+    /** T-225: 'signal' when the pair matched through an accepted Sync Signal. Absent for likes. */
+    source?: 'like' | 'signal';
   };
 }

@@ -5,15 +5,30 @@
  *
  * Endpoints:
  * - POST /sync-signal/send - Send a Sync Signal
- * - GET /sync-signal/received - Get received signals
+ * - GET /sync-signal/received - Get received (not yet accepted) signals
+ * - POST /sync-signal/:signalId/accept - Accept a signal: match + conversation (T-225)
  * - GET /sync-signal/remaining - Get remaining signals for today
  *
  * @module SyncSignalController
  */
 
-import { Controller, Post, Get, Body, Query, UseGuards, Request, HttpStatus } from '@nestjs/common';
+import {
+  Controller,
+  Post,
+  Get,
+  Body,
+  Param,
+  ParseUUIDPipe,
+  Query,
+  UseGuards,
+  Request,
+  HttpCode,
+  HttpStatus,
+} from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
+import { SkipThrottle } from '@nestjs/throttler';
 import { JwtAuthGuard } from '../../identity/guards/jwt-auth.guard';
+import { UserRateLimit, type UserRateLimitOptions } from '../../safety/guards/user-throttler.guard';
 import { ListLimitQueryDto } from '../../../common/pagination/list-limit-query.dto';
 import { YourTurnService } from '../../communication/services/your-turn.service';
 import {
@@ -26,7 +41,15 @@ import {
   SignalResponseDto,
   ReceivedSignalDto,
   RemainingSignalsDto,
+  AcceptSignalResponseDto,
 } from '../dto/sync-signal.dto';
+
+/** Accepts per user: 30 per minute (same as the like-back). */
+export const SIGNAL_ACCEPT_RATE_LIMIT: UserRateLimitOptions = {
+  name: 'sync-signal-accept',
+  limit: 30,
+  ttl: 60 * 1000,
+};
 
 interface AuthenticatedRequest extends Request {
   user: {
@@ -108,7 +131,7 @@ export class SyncSignalController {
   @ApiOperation({
     summary: 'Get received Sync Signals',
     description:
-      'Returns the newest non-expired Sync Signals received by the user (optional limit, default 100, max 200)',
+      'Returns the newest non-expired, not yet accepted Sync Signals received by the user, each with the item the sender reacted to (optional limit, default 100, max 200)',
   })
   @ApiResponse({
     status: HttpStatus.OK,
@@ -121,6 +144,36 @@ export class SyncSignalController {
   ): Promise<ReceivedSignalDto[]> {
     const userId = req.user.sub;
     return this.syncSignalService.getReceivedSignals(userId, query.limit);
+  }
+
+  /**
+   * Accept a received Sync Signal: ACTIVE match + conversation, signal marked answered (T-225)
+   */
+  @Post(':signalId/accept')
+  @HttpCode(HttpStatus.OK)
+  @SkipThrottle({ default: true, short: true, medium: true, long: true })
+  @UserRateLimit(SIGNAL_ACCEPT_RATE_LIMIT)
+  @ApiOperation({
+    summary: 'Accept a received Sync Signal (match)',
+    description:
+      'Only the receiver. Creates (or reuses) the ACTIVE match and its conversation and marks ' +
+      'the signal answered. Idempotent. Spends no daily like and no Sync Signal. Unknown, ' +
+      'expired, not yours, sender gone/paused or blocked: the same 404.',
+  })
+  @ApiResponse({ status: HttpStatus.OK, type: AcceptSignalResponseDto })
+  @ApiResponse({ status: HttpStatus.FORBIDDEN, description: 'Your account is not active' })
+  @ApiResponse({ status: HttpStatus.NOT_FOUND, description: 'Sync Signal not found' })
+  @ApiResponse({
+    status: HttpStatus.CONFLICT,
+    description: 'PROFILE_PAUSED (resume first) or YOUR_TURN_LIMIT',
+  })
+  async acceptSignal(
+    @Request() req: AuthenticatedRequest,
+    @Param('signalId', new ParseUUIDPipe()) signalId: string
+  ): Promise<AcceptSignalResponseDto> {
+    // T-073: too many conversations waiting on this user -> 409 YOUR_TURN_LIMIT
+    await this.yourTurn.assertBelowCap(req.user.sub);
+    return this.syncSignalService.acceptSignal(req.user.sub, signalId);
   }
 
   /**
