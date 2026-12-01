@@ -56,5 +56,6 @@ jobs:
           cache: pnpm
           cache-dependency-path: apps/mobile/pnpm-lock.yaml
       - run: pnpm install --frozen-lockfile
-      - run: npx tsc --noEmit
+      # pnpm exec uses the TypeScript in apps/mobile; npx can pick up another copy.
+      - run: pnpm exec tsc --noEmit
       - run: pnpm test:ci
