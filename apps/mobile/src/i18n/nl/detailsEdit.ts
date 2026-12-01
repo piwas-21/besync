@@ -7,13 +7,9 @@ export const detailsEdit: Translations<typeof en> = {
   'detailsEdit.saveInvalid': 'Sommige gegevens konden niet worden opgeslagen. Controleer ze en probeer het opnieuw.', // NL: native-speaker check
   'detailsEdit.saveInvalidFields': 'Deze gegevens konden niet worden opgeslagen: {fields}. Controleer ze en probeer het opnieuw.', // NL: native-speaker check
   'detailsEdit.close': 'Sluiten',
-  'detailsEdit.done': 'Klaar',
   'detailsEdit.counter': '{count} van {max}',
 
-  'detailsEdit.height.placeholder': 'Bijvoorbeeld 178',
-  'detailsEdit.height.invalid': 'Vul een heel getal in tussen {min} en {max} cm.',
   'detailsEdit.job.placeholder': 'Wat doe je?',
-  'detailsEdit.city.placeholder': 'Waar woon je?',
 
   'detailsEdit.clear': 'Wissen',
   'detailsEdit.clear.a11y': '{field} wissen',
@@ -26,12 +22,9 @@ export const detailsEdit: Translations<typeof en> = {
   'detailsEdit.causes.hint': 'Kies maximaal {max} doelen waar je om geeft.',
   'detailsEdit.favorite.empty': 'Voeg eerst interesses toe, en kies dan je favoriet daaruit.',
   'detailsEdit.languages.hint': 'Kies maximaal {max} talen die je spreekt.',
-  'detailsEdit.languages.add': 'Talen toevoegen',
-  'detailsEdit.languages.sheetTitle': 'Talen die je spreekt',
   'detailsEdit.languages.searchLabel': 'Zoek talen',
   'detailsEdit.languages.searchPlaceholder': 'Zoeken',
   'detailsEdit.languages.none': 'Geen taal gevonden.',
-  'detailsEdit.languages.remove': '{name} verwijderen',
 
   'detailsEdit.sensitive.title': 'Religie en politiek',
   'detailsEdit.sensitive.intro':
@@ -78,14 +71,4 @@ export const detailsEdit: Translations<typeof en> = {
     'We wissen het van je profiel en trekken je toestemming in. Je kunt het later opnieuw toevoegen.',
   'detailsEdit.removeConfirm.confirm': 'Verwijderen',
   'detailsEdit.removeConfirm.cancel': 'Bewaren',
-
-  'detailsEdit.onboarding.interests.title': 'Waar hou jij van?',
-  'detailsEdit.onboarding.interests.hint': 'Kies er maximaal {max}. Zo hebben mensen iets om mee te beginnen.',
-  'detailsEdit.onboarding.interests.continueEmpty': 'Verder zonder interesses',
-  'detailsEdit.onboarding.family.title': 'Toekomstplannen met kinderen',
-  'detailsEdit.onboarding.family.hint': 'Eerlijke antwoorden besparen iedereen tijd. Je kunt dit altijd aanpassen.',
-  'detailsEdit.onboarding.family.continueEmpty': 'Verder zonder antwoord',
-  'detailsEdit.onboarding.languages.title': 'Welke talen spreek je?',
-  'detailsEdit.onboarding.languages.hint': 'Kies er maximaal {max}.',
-  'detailsEdit.onboarding.languages.continueEmpty': 'Verder zonder talen',
 };

@@ -41,8 +41,6 @@ export const help = {
   'help.privacy.terms': 'Terms of service',
   'help.privacy.settings': 'Open settings',
 
-  'help.contact.title': 'Contact support',
-  'help.contact.body': 'Questions or something went wrong? Write to us.',
   'help.contact.cta': 'Email support',
   'help.contact.subject': 'BeSync support',
   'help.contact.fallback': 'We could not open your email app. Write to us at {email}.',

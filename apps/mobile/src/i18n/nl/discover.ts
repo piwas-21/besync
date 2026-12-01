@@ -64,7 +64,6 @@ export const discover: Translations<typeof en> = {
   'discover.signal.sendLabel': 'Sync Signal versturen',
   'discover.signal.continue': 'Doorgaan',
   'discover.like.hello': 'Zeg hallo tegen {name}. Een berichtje is optioneel, maar maakt het makkelijker om een gesprek te beginnen.',
-  'discover.like.photoHint': 'Je liket deze foto.',
   'discover.like.voiceAnswer': 'Spraakantwoord',
   'discover.like.noteLabel': 'Voeg een berichtje toe (optioneel)',
   'discover.like.noteA11y': 'Berichtje voor {name}',
@@ -128,11 +127,8 @@ export const discover: Translations<typeof en> = {
   'discover.story.likeAnswerA11y': 'Like het antwoord op: {prompt}',
   'discover.story.likeVoiceA11y': 'Like het spraakantwoord op: {prompt}',
   'discover.filters.title': 'Filters',
-  'discover.filters.button.label': 'Filters', // NL: owner check
-  'discover.filters.button.labelActive': 'Filters · {count}', // NL: owner check
   'discover.filters.button.a11y': 'Filters',
   'discover.filters.button.a11yActive': 'Filters, {count} actief',
-  'discover.filters.age': 'Leeftijd',
   'discover.filters.ageHeading': '{min}–{max}',
   'discover.filters.ageHeadingOpen': '{min}–{max}+',
   'discover.filters.ageHeadingFrom': '{min}+',

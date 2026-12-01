@@ -5,13 +5,9 @@ export const detailsEdit = {
   'detailsEdit.saveInvalid': 'Some details could not be saved. Check them and try again.',
   'detailsEdit.saveInvalidFields': 'These details could not be saved: {fields}. Check them and try again.',
   'detailsEdit.close': 'Close',
-  'detailsEdit.done': 'Done',
   'detailsEdit.counter': '{count} of {max}',
 
-  'detailsEdit.height.placeholder': 'For example 178',
-  'detailsEdit.height.invalid': 'Enter a whole number between {min} and {max} cm.',
   'detailsEdit.job.placeholder': 'What do you do?',
-  'detailsEdit.city.placeholder': 'Where do you live?',
 
   'detailsEdit.clear': 'Clear',
   'detailsEdit.clear.a11y': 'Clear {field}',
@@ -24,12 +20,9 @@ export const detailsEdit = {
   'detailsEdit.causes.hint': 'Pick up to {max} causes you care about.',
   'detailsEdit.favorite.empty': 'Add some interests first, then pick your favorite from them.',
   'detailsEdit.languages.hint': 'Pick up to {max} languages you speak.',
-  'detailsEdit.languages.add': 'Add languages',
-  'detailsEdit.languages.sheetTitle': 'Languages you speak',
   'detailsEdit.languages.searchLabel': 'Search languages',
   'detailsEdit.languages.searchPlaceholder': 'Search',
   'detailsEdit.languages.none': 'No language found.',
-  'detailsEdit.languages.remove': 'Remove {name}',
 
   'detailsEdit.sensitive.title': 'Religion and politics',
   'detailsEdit.sensitive.intro':
@@ -75,14 +68,4 @@ export const detailsEdit = {
     'We erase it from your profile and withdraw your consent. You can add it again later.',
   'detailsEdit.removeConfirm.confirm': 'Remove',
   'detailsEdit.removeConfirm.cancel': 'Keep it',
-
-  'detailsEdit.onboarding.interests.title': 'What are you into?',
-  'detailsEdit.onboarding.interests.hint': 'Pick up to {max}. It gives people something to start talking about.',
-  'detailsEdit.onboarding.interests.continueEmpty': 'Continue without interests',
-  'detailsEdit.onboarding.family.title': 'Family plans',
-  'detailsEdit.onboarding.family.hint': 'Honest answers save everyone time. You can change this any time.',
-  'detailsEdit.onboarding.family.continueEmpty': 'Continue without answering',
-  'detailsEdit.onboarding.languages.title': 'Which languages do you speak?',
-  'detailsEdit.onboarding.languages.hint': 'Pick up to {max}.',
-  'detailsEdit.onboarding.languages.continueEmpty': 'Continue without languages',
 } as const;
