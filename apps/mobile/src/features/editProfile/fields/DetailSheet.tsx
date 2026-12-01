@@ -9,6 +9,7 @@ import { LookingForPicker } from '../../profileDetails/edit/LookingForPicker';
 import { KeyPicker } from '../../profileDetails/edit/KeyPicker';
 import { causeLabel, interestLabel, optionLabel, valueLabel } from '../../profileDetails/labels';
 import type { EnumField } from '../../profileDetails/types';
+import { BUNDLED_PROFILE_OPTIONS } from '../../profileDetails/bundledOptions';
 import { useProfileOptions } from '../../profileDetails/useProfileOptions';
 import { HeightSheet } from '../height/HeightSheet';
 import { buildFieldPatch, DETAIL_SPECS, FILTERABLE_DETAIL_FIELDS, PREFER_NOT_TO_SAY_FIELDS, type DetailField, type ListDetail } from './detailFields';
@@ -199,8 +200,15 @@ function ListDetailSheet(props: Props) {
   const max = options.limits[key];
   // Values and causes are fixed server lists: a stored key the list no longer knows is dropped
   // from the draft and from what is sent (the server answers 400 for it).
-  const known: readonly string[] | null =
-    key === 'values' ? options.values : key === 'causes' ? options.causes : null;
+  // Only the server's list may drop a key: the bundled copy can be older than the server.
+  const fromServer = options !== BUNDLED_PROFILE_OPTIONS;
+  const known: readonly string[] | null = !fromServer
+    ? null
+    : key === 'values'
+      ? options.values
+      : key === 'causes'
+        ? options.causes
+        : null;
   const initial = useMemo(
     () => (known ? dropUnknownKeys(profile[key] ?? [], known) : (profile[key] ?? [])),
     [known, profile, key],

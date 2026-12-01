@@ -16,9 +16,11 @@ jest.mock('../../../../design', () => ({
   ...jest.requireActual('../../../../design'),
   useToast: () => mockToast,
 }));
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const mockServerOptions = { ...require('../../../profileDetails/bundledOptions').BUNDLED_PROFILE_OPTIONS };
 jest.mock('../../../profileDetails/useProfileOptions', () => ({
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  useProfileOptions: () => require('../../../profileDetails/bundledOptions').BUNDLED_PROFILE_OPTIONS,
+  // A copy stands for the server's list (the bundled object itself never drops keys).
+  useProfileOptions: () => mockServerOptions,
 }));
 
 import type { Profile } from '../../../../api';
