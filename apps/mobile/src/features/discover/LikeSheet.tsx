@@ -2,13 +2,16 @@ import React, { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { Image } from 'expo-image';
 import type { LikeContent } from '../../api/discover';
-import { Button, Card, Sheet, Text, useTheme } from '../../design';
+import { syncSignalApi, type RemainingSyncSignals } from '../../api/syncSignal';
+import { Button, Card, Sheet, Switch, Text, useTheme } from '../../design';
 import { checkKindness } from '../coach/kindness';
 import { getCoachMessage } from '../coach/messages';
 import { getLocale, t } from '../../i18n';
+import { MIN_SIGNAL_MESSAGE_LENGTH } from '../../utils/syncSignal';
 import { NoteInput } from './NoteInput';
 import {
   NOTE_MAX,
+  buildOpener,
   countCodePoints,
   likeSheetTitle,
   limitCodePoints,
@@ -29,14 +32,17 @@ interface Props {
   onClose: (notes: LikeNotes) => void;
   /** Sends the like. Resolves with an error message to show, or null when it went through. */
   onSubmit: (content: LikeContent) => Promise<string | null>;
+  /** Sends the comment as a Sync Signal instead. Resolves with an error message, or null when it went through. */
+  onSubmitSignal: (message: string) => Promise<string | null>;
   /** Notes to start with (a like that was refused while paused); empty fields when absent. */
   prefill?: LikeNotes | null;
 }
 
-const PREVIEW_SIZE = 72;
+const PHOTO_ASPECT = 0.8;
 
-function TargetPreview({ target, name }: { target: LikeTarget; name: string }) {
-  const { radius, space } = useTheme();
+/** The liked item, enlarged: the photo, or the question with its answer in the display face. */
+function ItemPreview({ target, name }: { target: LikeTarget; name: string }) {
+  const { colors, radius, space } = useTheme();
   if (target.kind === 'profile') {
     return (
       <Text variant="callout" color="textSecondary">
@@ -46,30 +52,32 @@ function TargetPreview({ target, name }: { target: LikeTarget; name: string }) {
   }
   if (target.kind === 'photo') {
     return (
-      <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-        <Image
-          source={{ uri: target.url }}
-          accessibilityLabel={target.label}
-          contentFit="cover"
-          style={{ width: PREVIEW_SIZE, height: PREVIEW_SIZE, borderRadius: radius.md }}
-        />
-        <Text variant="callout" color="textSecondary" style={{ flex: 1, marginLeft: space.md }}>
-          {t('discover.like.photoHint')}
-        </Text>
-      </View>
+      <Image
+        testID="like-item-photo"
+        source={{ uri: target.url }}
+        accessibilityLabel={target.label}
+        contentFit="cover"
+        style={{
+          width: '100%',
+          aspectRatio: PHOTO_ASPECT,
+          maxHeight: 360,
+          borderRadius: radius.md,
+          backgroundColor: colors.surfaceMuted,
+        }}
+      />
     );
   }
   return (
-    <Card padding="md">
+    <Card padding="md" testID="like-item-prompt">
       <Text variant="label" color="textSecondary">
         {target.question}
       </Text>
       {target.kind === 'prompt' ? (
-        <Text variant="body" style={{ marginTop: space.xxs }}>
+        <Text variant="prompt" style={{ marginTop: space.xs }}>
           {target.answer}
         </Text>
       ) : (
-        <Text variant="body" color="textSecondary" style={{ marginTop: space.xxs }}>
+        <Text variant="body" color="textSecondary" style={{ marginTop: space.xs }}>
           {t('discover.like.voiceAnswer')}
         </Text>
       )}
@@ -78,10 +86,12 @@ function TargetPreview({ target, name }: { target: LikeTarget; name: string }) {
 }
 
 /**
- * The like, with an optional note the other person sees and a private note only you see.
- * A hurtful-sounding note gets one "Are you sure?" and can still be sent.
+ * The like of one item: the item enlarged, an optional comment, one suggested opener built on this
+ * device from the item, and "Send like". Inside the sheet a switch sends the comment as a Sync
+ * Signal instead (it respects the daily limit). A hurtful-sounding comment gets one "Are you sure?"
+ * and can still be sent. The like button gives a light impact.
  */
-export function LikeSheet({ visible, target, name, onClose, onSubmit, prefill }: Props) {
+export function LikeSheet({ visible, target, name, onClose, onSubmit, onSubmitSignal, prefill }: Props) {
   const { colors, radius, space } = useTheme();
   const [note, setNote] = useState('');
   const [privateNote, setPrivateNote] = useState('');
@@ -89,6 +99,8 @@ export function LikeSheet({ visible, target, name, onClose, onSubmit, prefill }:
   const [warning, setWarning] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [asSignal, setAsSignal] = useState(false);
+  const [signals, setSignals] = useState<RemainingSyncSignals | null>(null);
   const prefillRef = useRef(prefill);
   prefillRef.current = prefill;
 
@@ -100,6 +112,20 @@ export function LikeSheet({ visible, target, name, onClose, onSubmit, prefill }:
     setWarning(null);
     setError(null);
     setSubmitting(false);
+    setAsSignal(false);
+  }, [visible, target]);
+
+  // The daily Sync Signal allowance, read when the sheet opens; unknown means the switch stays available.
+  useEffect(() => {
+    if (!visible) return undefined;
+    let active = true;
+    syncSignalApi
+      .getRemaining()
+      .then((r) => active && setSignals(r))
+      .catch(() => active && setSignals(null));
+    return () => {
+      active = false;
+    };
   }, [visible, target]);
 
   if (!target) return null;
@@ -107,6 +133,11 @@ export function LikeSheet({ visible, target, name, onClose, onSubmit, prefill }:
   const confirmed = warnedNote !== null && warnedNote === note;
   const count = countCodePoints(note);
   const replying = target.kind === 'prompt' || target.kind === 'voice';
+  const opener = buildOpener(target, name);
+  const signalsUsedUp = signals !== null && signals.remaining <= 0;
+  const signalOn = asSignal && !signalsUsedUp;
+  const noteLength = note.trim().length;
+  const signalNeedsNote = signalOn && noteLength < MIN_SIGNAL_MESSAGE_LENGTH;
 
   const changeNote = (text: string) => {
     setNote(limitCodePoints(text));
@@ -124,20 +155,41 @@ export function LikeSheet({ visible, target, name, onClose, onSubmit, prefill }:
         return;
       }
     }
+    if (signalNeedsNote) {
+      setError(t('discover.like.signalNeedsNote', { min: MIN_SIGNAL_MESSAGE_LENGTH }));
+      return;
+    }
     setSubmitting(true);
     setError(null);
-    const failure = await onSubmit({
-      ...targetContent(target),
-      ...(note.trim() ? { note: note.trim() } : {}),
-      ...(privateNote.trim() ? { privateNote: privateNote.trim() } : {}),
-    });
+    const failure = signalOn
+      ? await onSubmitSignal(note.trim())
+      : await onSubmit({
+          ...targetContent(target),
+          ...(note.trim() ? { note: note.trim() } : {}),
+          ...(privateNote.trim() ? { privateNote: privateNote.trim() } : {}),
+        });
     setSubmitting(false);
     if (failure) setError(failure);
   };
 
+  const sendLabel = confirmed
+    ? t('discover.like.sendAnyway')
+    : signalOn
+      ? t('discover.like.sendSignal')
+      : t('discover.like.send');
+  const signalHint = signalsUsedUp
+    ? t('discover.signalError.limitRefresh')
+    : signals
+      ? t('discover.like.signalHint', {
+          min: MIN_SIGNAL_MESSAGE_LENGTH,
+          remaining: signals.remaining,
+          limit: signals.dailyLimit,
+        })
+      : t('discover.like.signalHintPlain', { min: MIN_SIGNAL_MESSAGE_LENGTH });
+
   return (
     <Sheet visible={visible} onClose={() => onClose({ note, privateNote })} title={likeSheetTitle(target, name)} testID="like-sheet">
-      <TargetPreview target={target} name={name} />
+      <ItemPreview target={target} name={name} />
 
       <View style={{ marginTop: space.lg }}>
         <Text variant="label" color="textSecondary" style={{ marginBottom: space.xs }}>
@@ -150,7 +202,6 @@ export function LikeSheet({ visible, target, name, onClose, onSubmit, prefill }:
           placeholder={
             replying ? t('discover.like.notePlaceholderReply') : t('discover.like.notePlaceholder', { name })
           }
-          autoFocus={replying}
           editable={!submitting}
         />
         <Text variant="caption" color="textSecondary" style={{ alignSelf: 'flex-end', marginTop: space.xxs }}>
@@ -158,17 +209,68 @@ export function LikeSheet({ visible, target, name, onClose, onSubmit, prefill }:
         </Text>
       </View>
 
-      <View style={{ marginTop: space.md }}>
-        <Text variant="label" color="textSecondary" style={{ marginBottom: space.xs }}>
-          {t('discover.like.privateLabel')}
-        </Text>
-        <NoteInput
-          value={privateNote}
-          onChangeText={(text) => setPrivateNote(limitCodePoints(text))}
-          accessibilityLabel={t('discover.like.privateLabel')}
-          placeholder={t('discover.like.privatePlaceholder')}
-          lines={2}
-          editable={!submitting}
+      {note.trim() !== opener ? (
+        <View
+          testID="like-opener"
+          style={{
+            marginTop: space.sm,
+            padding: space.md,
+            borderRadius: radius.md,
+            backgroundColor: colors.surfaceMuted,
+            borderColor: colors.border,
+            borderWidth: 1,
+          }}
+        >
+          <Text variant="caption" color="textSecondary">
+            {t('discover.like.opener.label')}
+          </Text>
+          <Text variant="body" style={{ marginTop: space.xxs }}>
+            {opener}
+          </Text>
+          <View style={{ alignItems: 'flex-end', marginTop: space.xxs }}>
+            <Button
+              label={t('discover.like.opener.use')}
+              variant="quiet"
+              size="sm"
+              haptic="selection"
+              onPress={() => changeNote(opener)}
+            />
+          </View>
+        </View>
+      ) : null}
+
+      {!signalOn ? (
+        <View style={{ marginTop: space.md }}>
+          <Text variant="label" color="textSecondary" style={{ marginBottom: space.xs }}>
+            {t('discover.like.privateLabel')}
+          </Text>
+          <NoteInput
+            value={privateNote}
+            onChangeText={(text) => setPrivateNote(limitCodePoints(text))}
+            accessibilityLabel={t('discover.like.privateLabel')}
+            placeholder={t('discover.like.privatePlaceholder')}
+            lines={2}
+            editable={!submitting}
+          />
+        </View>
+      ) : null}
+
+      <View style={{ marginTop: space.lg, flexDirection: 'row', alignItems: 'center' }}>
+        <View style={{ flex: 1, marginRight: space.md }}>
+          <Text variant="body">{t('discover.like.signalToggle')}</Text>
+          <Text variant="caption" color="textSecondary" style={{ marginTop: space.xxs }}>
+            {signalHint}
+          </Text>
+        </View>
+        <Switch
+          value={signalOn}
+          disabled={signalsUsedUp || submitting}
+          accessibilityRole="switch"
+          accessibilityLabel={t('discover.like.signalToggle')}
+          onValueChange={(next) => {
+            setAsSignal(next);
+            setError(null);
+          }}
         />
       </View>
 
@@ -193,12 +295,7 @@ export function LikeSheet({ visible, target, name, onClose, onSubmit, prefill }:
       ) : null}
 
       <View style={{ marginTop: space.lg }}>
-        <Button
-          label={confirmed ? t('discover.like.sendAnyway') : t('discover.like.send')}
-          onPress={() => void send()}
-          loading={submitting}
-          haptic="commit"
-        />
+        <Button label={sendLabel} onPress={() => void send()} loading={submitting} haptic="commit" />
       </View>
     </Sheet>
   );

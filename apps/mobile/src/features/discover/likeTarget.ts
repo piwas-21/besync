@@ -4,7 +4,7 @@ import { t } from '../../i18n';
 /** What the person is liking: the whole profile, one photo, one prompt answer or one voice answer. */
 export type LikeTarget =
   | { kind: 'profile' }
-  | { kind: 'photo'; id: string; url: string; label: string }
+  | { kind: 'photo'; id: string; url: string; label: string; /** 1-based position among their photos. */ position?: number }
   | { kind: 'prompt'; id: string; question: string; answer: string }
   | { kind: 'voice'; id: string; question: string };
 
@@ -27,6 +27,32 @@ export function sameLikeTarget(a: LikeTarget, b: LikeTarget): boolean {
 export function targetContent(target: LikeTarget): Pick<LikeContent, 'targetType' | 'targetId'> {
   if (target.kind === 'profile') return {};
   return { targetType: target.kind, targetId: target.id };
+}
+
+const OPENER_QUESTION_MAX = 60;
+
+const shorten = (text: string, max: number): string => {
+  const points = Array.from(text.trim());
+  return points.length <= max ? points.join('') : `${points.slice(0, max - 1).join('').trimEnd()}…`;
+};
+
+/**
+ * One suggested opener, built on this device from the liked item (the prompt's question, or the
+ * photo's position). Never AI and never sent anywhere until the person sends it as their note.
+ */
+export function buildOpener(target: LikeTarget, name: string): string {
+  switch (target.kind) {
+    case 'photo':
+      return target.position
+        ? t('discover.like.opener.photo', { position: target.position })
+        : t('discover.like.opener.photoPlain');
+    case 'prompt':
+      return t('discover.like.opener.prompt', { question: shorten(target.question, OPENER_QUESTION_MAX) });
+    case 'voice':
+      return t('discover.like.opener.voice', { question: shorten(target.question, OPENER_QUESTION_MAX) });
+    default:
+      return t('discover.like.opener.profile', { name });
+  }
 }
 
 /** Sheet title, in plain words. */

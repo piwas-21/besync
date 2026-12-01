@@ -4,6 +4,7 @@ import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { Badge, Icon, PressableScale, Text, minTouchTarget, useTheme } from '../../design';
 import { t } from '../../i18n';
 import { IntentionBadge } from '../../components/IntentionBadge';
+import { SCRIM_HEIGHT_RATIO, SCRIM_STOPS } from './heroScrim';
 import { StoryPhoto } from './StoryPhoto';
 import type { StoryProfile } from './storyModel';
 
@@ -14,22 +15,21 @@ interface Props {
   onMore?: () => void;
 }
 
-const SCRIM_HEIGHT_RATIO = 0.55;
-const SCRIM_STRENGTH = 0.88;
-
 /** Darkens the lower part of the photo so the name stays readable on any picture. */
 function Scrim() {
   const { colors } = useTheme();
   return (
     <View
+      testID="hero-scrim"
       pointerEvents="none"
       style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: `${SCRIM_HEIGHT_RATIO * 100}%` }}
     >
       <Svg width="100%" height="100%">
         <Defs>
           <LinearGradient id="storyScrim" x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor={colors.scrim} stopOpacity={0} />
-            <Stop offset="1" stopColor={colors.scrim} stopOpacity={SCRIM_STRENGTH} />
+            {SCRIM_STOPS.map(([offset, opacity]) => (
+              <Stop key={offset} offset={offset} stopColor={colors.scrim} stopOpacity={opacity} />
+            ))}
           </LinearGradient>
         </Defs>
         <Rect x="0" y="0" width="100%" height="100%" fill="url(#storyScrim)" />
@@ -38,17 +38,23 @@ function Scrim() {
   );
 }
 
-/** First photo edge to edge, with name, age and badges on the scrim, and the "⋯" on the name row. No heart: Like lives in the action bar. */
+/**
+ * First photo edge to edge with a 24 radius at the bottom. Only the name, age, the verified seal and
+ * the intention sit on it (on the scrim), plus the "⋯" on the name row. No heart: Like lives in the
+ * action bar.
+ */
 export function StoryHero({ profile, height, onMore }: Props) {
-  const { colors, space } = useTheme();
+  const { colors, radius, space } = useTheme();
   const first = profile.photos[0];
   const verified = profile.badges.includes('verified');
   const label = t('discover.story.photoLabel', { name: profile.displayName, position: 1 });
+  const shape = { height, borderBottomLeftRadius: radius.lg, borderBottomRightRadius: radius.lg };
 
   const identity = (
     <>
       <Scrim />
       <View
+        testID="hero-identity"
         style={{
           position: 'absolute',
           left: space.lg,
@@ -57,7 +63,13 @@ export function StoryHero({ profile, height, onMore }: Props) {
         }}
       >
         <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-          <Text variant="display" color="onMedia" accessibilityRole="header" style={{ flexShrink: 1 }}>
+          <Text
+            variant="display"
+            color="onMedia"
+            accessibilityRole="header"
+            numberOfLines={2}
+            style={{ flexShrink: 1 }}
+          >
             {profile.displayName}, {profile.age}
           </Text>
           {onMore ? (
@@ -76,7 +88,7 @@ export function StoryHero({ profile, height, onMore }: Props) {
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', marginTop: space.xs }}>
             {verified ? (
               <View style={{ marginRight: space.xs, marginBottom: space.xxs }}>
-                <Badge label="Verified" variant="verified" />
+                <Badge label={t('verification.status.done')} variant="verified" />
               </View>
             ) : null}
             {profile.datingMode ? (
@@ -93,9 +105,12 @@ export function StoryHero({ profile, height, onMore }: Props) {
   if (!first) {
     return (
       <View
-        style={{ height, backgroundColor: colors.surfaceMuted, alignItems: 'center', justifyContent: 'center' }}
+        style={[
+          shape,
+          { backgroundColor: colors.surfaceMuted, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+        ]}
         accessible
-        accessibilityLabel={`${profile.displayName} has no photos`}
+        accessibilityLabel={t('discover.story.noPhotos', { name: profile.displayName })}
       >
         <Icon name="profile" size={64} color="textMuted" />
         {identity}
@@ -104,13 +119,8 @@ export function StoryHero({ profile, height, onMore }: Props) {
   }
 
   return (
-    <StoryPhoto
-      url={first.url}
-      label={label}
-      style={{ height }}
-    >
+    <StoryPhoto testID="story-hero" url={first.url} label={label} style={shape}>
       {identity}
     </StoryPhoto>
   );
 }
-

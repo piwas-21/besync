@@ -16,7 +16,7 @@ function Pill({ label, icon, emoji }: { label: string; icon?: DetailChip['icon']
         alignSelf: 'flex-start',
         // Long job titles (100) and city names (85) wrap inside the pill instead of running off screen.
         maxWidth: '100%',
-        backgroundColor: colors.surface,
+        backgroundColor: colors.surfaceMuted,
         borderColor: colors.border,
         borderWidth: 1,
         borderRadius: radius.full,
@@ -59,10 +59,20 @@ interface SectionProps {
  * the items ("178 cm, Wants kids"), not the title again. Renders nothing without content.
  */
 function Section({ title, icon, lead, labels, children }: SectionProps) {
-  const { space } = useTheme();
+  const { colors, radius, space } = useTheme();
   if (labels.length === 0) return null;
   return (
-    <View style={{ marginBottom: space.lg }}>
+    <View
+      testID="detail-card"
+      style={{
+        marginBottom: space.lg,
+        backgroundColor: colors.surface,
+        borderColor: colors.border,
+        borderWidth: 1,
+        borderRadius: radius.lg,
+        padding: space.md,
+      }}
+    >
       <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: space.xs }}>
         {icon ? (
           <View style={{ marginRight: space.xxs }}>

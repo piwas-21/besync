@@ -1,17 +1,18 @@
 import React from 'react';
 import { View } from 'react-native';
 import { Button, Card, useTheme } from '../../design';
+import { t } from '../../i18n';
 import { VoicePromptBubble } from '../../components/VoicePromptBubble';
 import type { PublicProfilePrompt } from '../../api/profile';
 
 interface Props {
   prompt: PublicProfilePrompt;
-  /** Shows the Reply button (a voice like). Absent on a plain profile. */
-  onReply?: () => void;
+  /** Shows the Like button (a voice like). Absent on a plain profile. */
+  onLike?: () => void;
 }
 
-/** A voice answer: the question, the player, and (when liking is on) a Reply. */
-export function StoryVoice({ prompt, onReply }: Props) {
+/** A voice answer: the question, the player, and (when liking is on) a Like. */
+export function StoryVoice({ prompt, onLike }: Props) {
   const { space } = useTheme();
   if (!prompt.voiceUrl) return null;
   return (
@@ -21,15 +22,16 @@ export function StoryVoice({ prompt, onReply }: Props) {
         duration={prompt.voiceDuration ?? 0}
         promptText={prompt.prompt.text}
       />
-      {onReply ? (
+      {onLike ? (
         <View style={{ marginTop: space.xs, alignItems: 'flex-end' }}>
           <Button
-            label="Reply"
-            variant="quiet"
+            label={t('discover.story.likeShort')}
+            variant="secondary"
             size="sm"
-            icon="chat"
-            accessibilityLabel={`Reply to voice answer: ${prompt.prompt.text}`}
-            onPress={onReply}
+            icon="heart"
+            accessibilityLabel={t('discover.story.likeVoiceA11y', { prompt: prompt.prompt.text })}
+            haptic="selection"
+            onPress={onLike}
           />
         </View>
       ) : null}

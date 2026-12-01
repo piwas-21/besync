@@ -26,6 +26,8 @@ function compareDetails(profile: Profile): PublicProfileDetails {
 export interface Viewer {
   context: WhyMe | null;
   completeness: CompletenessData | null;
+  /** Your first photo (the primary one), for the match card. */
+  photoUrl: string | null;
 }
 
 export function useViewerContext(): WhyMe | null {
@@ -86,6 +88,7 @@ export function useViewer(): Viewer {
           }
         : null,
       completeness: mine?.completeness ?? null,
+      photoUrl: (mine?.photos ?? []).find((p) => p.isPrimary)?.url ?? mine?.photos?.[0]?.url ?? null,
     }),
     [mine, verified],
   );

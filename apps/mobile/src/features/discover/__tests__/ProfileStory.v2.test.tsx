@@ -103,9 +103,9 @@ describe('ProfileStory: Basics and Lifestyle chips', () => {
     renderStory({ details });
     expect(screen.getByText('Basics').props.accessibilityRole).toBe('header');
     expect(screen.getByText('Lifestyle').props.accessibilityRole).toBe('header');
-    expect(screen.getByLabelText("180 cm, Master's degree, Nurse, Dutch, English, Looking for: Kindness")).toBeTruthy();
-    const lifestyle = screen.getByLabelText(/Wants kids/);
-    expect(lifestyle.props.accessibilityLabel.split(', ')).toHaveLength(6);
+    expect(screen.getByLabelText('Nurse, Looking for: Kindness')).toBeTruthy();
+    const lifestyle = screen.getByLabelText(/Non-smoker/);
+    expect(lifestyle.props.accessibilityLabel.split(', ')).toHaveLength(3);
     expect(order('Basics', 'Lifestyle')[0]).toBeLessThan(order('Basics', 'Lifestyle')[1]);
   });
 
@@ -193,8 +193,8 @@ describe('ProfileStory: the end of the profile', () => {
 
 describe('ProfileStory: gender, nudge and bottom space', () => {
   it('puts gender first in Basics instead of a lone chip at the end', () => {
-    renderStory({ gender: 'WOMAN', details: { heightCm: 170 } });
-    expect(screen.getByLabelText('Woman, 170 cm')).toBeTruthy();
+    renderStory({ gender: 'WOMAN', details: { jobTitle: 'Nurse' } });
+    expect(screen.getByLabelText('Woman, Nurse')).toBeTruthy();
     expect(screen.getAllByText('Woman')).toHaveLength(1);
   });
 

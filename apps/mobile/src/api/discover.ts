@@ -116,11 +116,22 @@ export interface LikeContent {
   privateNote?: string;
 }
 
-/** Present on a match when one of the two likes carried a note. Never the private note. */
+/** The liked photo or answer itself, as its owner published it (T-218). */
+export type OpeningItem =
+  | { type: 'photo'; url: string }
+  | { type: 'prompt'; question: string; answer: string }
+  | { type: 'voice'; question: string };
+
+/**
+ * Present on a match when one of the two likes carried a note or pointed at an item. Never the
+ * private note. `note` is empty when the like only pointed at an item.
+ */
 export interface OpeningContext {
   fromUserId: string;
   note: string;
   target: { type: LikeTargetType; id: string | null } | null;
+  /** Absent on older servers, or when the item no longer exists. */
+  item?: OpeningItem;
 }
 
 export interface LikeResponse {

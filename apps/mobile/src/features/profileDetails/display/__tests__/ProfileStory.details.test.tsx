@@ -32,7 +32,7 @@ describe('ProfileStory details blocks', () => {
       details: {
         homeCity: 'Utrecht',
         heightCm: 178,
-        kidsWants: 'WANTS',
+        smoking: 'NEVER',
         interests: ['hiking'],
         lookingFor: ['kindness'],
         languages: ['nl'],
@@ -40,8 +40,8 @@ describe('ProfileStory details blocks', () => {
       },
     });
     expect(screen.getByText('Lives in Utrecht · 12 km away')).toBeTruthy();
-    expect(screen.getByLabelText('178 cm, Dutch, Looking for: Kindness')).toBeTruthy();
-    expect(screen.getByLabelText('Wants kids')).toBeTruthy();
+    expect(screen.getByLabelText('Looking for: Kindness')).toBeTruthy();
+    expect(screen.getByLabelText('Non-smoker')).toBeTruthy();
     expect(screen.getByLabelText('Hiking')).toBeTruthy();
     expect(screen.getByLabelText('Patience')).toBeTruthy();
     expect(screen.getByText('Basics').props.accessibilityRole).toBe('header');
@@ -70,9 +70,10 @@ describe('ProfileStory details blocks', () => {
   });
 
   it('keeps gender and badge facts working next to the details', () => {
-    renderStory({ gender: 'WOMAN', badges: ['verified'], details: { heightCm: 170 } });
+    renderStory({ gender: 'WOMAN', badges: ['verified'], details: { heightCm: 170, jobTitle: 'Nurse' } });
     expect(screen.getByText('Woman')).toBeTruthy();
     expect(screen.getByText('170 cm')).toBeTruthy();
+    expect(screen.getByText('Nurse')).toBeTruthy();
   });
 });
 

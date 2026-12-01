@@ -39,7 +39,11 @@ import {
 } from './daily-likes';
 import { startOfUserDay } from '../../../common/time/user-day';
 import type { LikeTargetType } from '../dto/discovery.dto';
-import { pickOpeningContext, type OpeningContext } from './like-opening-context';
+import {
+  attachOpeningItems,
+  pickOpeningContext,
+  type OpeningContext,
+} from './like-opening-context';
 import { NotificationsService } from '../../notifications/services/notifications.service';
 import {
   DISCOVERY_PROFILE_SELECT,
@@ -401,7 +405,7 @@ export class DiscoveryService {
           .notifyNewMatch(user1Id, user2Id, outcome.matchId)
           .catch((error: unknown) => this.logger.warn(`Match push failed: ${String(error)}`));
       }
-      const openingContext = pickOpeningContext([
+      const baseContext = pickOpeningContext([
         {
           fromUserId,
           note: ownLike?.note ?? null,
@@ -415,6 +419,13 @@ export class DiscoveryService {
           targetType: mutualLike?.targetType ?? null,
           targetId: mutualLike?.targetId ?? null,
           createdAt: mutualLike?.createdAt ?? new Date(),
+        },
+      ]);
+      // The liked item belongs to the person who received that like.
+      const [openingContext] = await attachOpeningItems(this.prisma, [
+        {
+          context: baseContext,
+          ownerUserId: baseContext?.fromUserId === fromUserId ? toUserId : fromUserId,
         },
       ]);
       return {

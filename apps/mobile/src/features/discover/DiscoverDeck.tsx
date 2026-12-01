@@ -1,16 +1,24 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { View, useWindowDimensions } from 'react-native';
+import { View } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { LikeContent } from '../../api/discover';
+import { chatApi } from '../../api/chat';
+import { isProfilePaused, isYourTurnLimit } from '../../api/apiError';
 import { syncSignalApi } from '../../api/syncSignal';
-import { Card, EmptyState, Skeleton, Text, screenGutter, useTheme, useToast } from '../../design';
+import { Card, EmptyState, Text, screenGutter, useTheme, useToast } from '../../design';
 import { t, tp } from '../../i18n';
+import { mapSyncSignalError } from '../../utils/syncSignal';
 import { PausedNotice } from '../pause/PausedNotice';
 import { SyncSignalModal } from '../../components/SyncSignalModal';
 import { BannerStack } from './BannerStack';
+import { DeckSkeleton } from './DeckSkeleton';
 import { DiscoverHeader } from './DiscoverHeader';
 import { LikeSheet } from './LikeSheet';
+import { MatchMoment } from './MatchMoment';
+import { cardEntering } from './cardTransition';
+import { useAfterDelay } from './useAfterDelay';
 import { ProfileStory } from './ProfileStory';
 import { SafetyOverflowSheet } from './SafetyOverflowSheet';
 import { TodayDone } from './TodayDone';
@@ -45,20 +53,22 @@ interface LikeDraft {
   privateNote: string;
 }
 
-const MATCH_BANNER_GAP = 64;
+const BANNER_GAP = 64;
 const NOTICE_MS = 4000;
-const HERO_PLACEHOLDER_RATIO = 0.55;
 
 /** The discovery deck: one person at a time as a story, with like, pass and Sync Signal. */
 export function DiscoverDeck() {
   const navigation = useNavigation<any>();
   const insets = useSafeAreaInsets();
-  const { height } = useWindowDimensions();
-  const { colors, radius, space } = useTheme();
+  const { colors, radius, space, reduceMotion } = useTheme();
   const { user } = useAuth();
   const filters = useDiscoverFilters(user?.id ? String(user.id) : undefined);
   const deck = useDiscoverDeck({ filters: filters.overrides, ready: filters.ready });
-  const { context: viewer, completeness } = useViewer();
+  const { context: viewer, completeness, photoUrl: myPhotoUrl } = useViewer();
+  const showSkeleton = useAfterDelay(deck.status === 'loading');
+  /** The first card arrives without a transition; every later one springs in (a cross-fade under Reduce Motion). */
+  const cardShown = useRef(false);
+  const [openingChat, setOpeningChat] = useState(false);
   const nudgeDismissals = useNudgeDismissals();
   const toast = useToast();
   const mounted = useRef(true);
@@ -156,6 +166,9 @@ export function DiscoverDeck() {
   const currentId = current?.id;
   useEffect(() => setScrolled(false), [currentId]);
   useEffect(() => {
+    if (currentId) cardShown.current = true;
+  }, [currentId]);
+  useEffect(() => {
     setDraft((previous) => (previous && previous.profileId !== currentId ? null : previous));
   }, [currentId]);
 
@@ -198,6 +211,79 @@ export function DiscoverDeck() {
       return null;
     },
     [current, like, likeTarget],
+  );
+
+  /** The comment from the like sheet, sent as a Sync Signal (its own daily limit; the card goes on success). */
+  const submitSignal = useCallback(
+    async (message: string): Promise<string | null> => {
+      if (!current) return t('discover.deck.sendFailed');
+      try {
+        await syncSignalApi.send(current.id, message);
+      } catch (err) {
+        const limitFound = isYourTurnLimit(err);
+        if (limitFound) {
+          setLikeTarget(null);
+          setLimit(limitFound);
+          return null;
+        }
+        if (isProfilePaused(err)) {
+          setLikeTarget(null);
+          setPausedNotice(true);
+          return null;
+        }
+        const info = mapSyncSignalError(err);
+        if (info.action === 'removeProfile') {
+          setLikeTarget(null);
+          setNotice(t('discover.deck.gone'));
+          deck.removeProfile(current.id);
+          return null;
+        }
+        return info.message;
+      }
+      setLikeTarget(null);
+      setDraft(null);
+      // The signal made no Like row; drop the card so a second send (409) is not possible from the deck.
+      deck.removeProfile(current.id);
+      toast.show({ message: t('discover.signal.sent', { name: current.displayName }), tone: 'success' });
+      return null;
+    },
+    [current, deck, toast],
+  );
+
+  const { match, dismissMatch } = deck;
+  /** "Say hi": open the chat the match made (it is created once, so this is safe to repeat). */
+  const sayHi = useCallback(async () => {
+    if (!match || openingChat) return;
+    setOpeningChat(true);
+    let conversationId: string | null = null;
+    try {
+      if (match.matchId) conversationId = (await chatApi.createConversation(match.matchId)).conversationId;
+    } catch {
+      // Falls back to the chat list below.
+    }
+    if (!mounted.current) return;
+    setOpeningChat(false);
+    dismissMatch();
+    if (conversationId) {
+      navigation.navigate('ChatThread', {
+        conversationId,
+        otherUserId: match.userId,
+        otherUserName: match.name,
+        otherUserPhotoUrl: match.photoUrl,
+      });
+    } else {
+      navigation.navigate('Main', { screen: 'Chat' });
+    }
+  }, [match, openingChat, dismissMatch, navigation]);
+  const matchMoment = (
+    <MatchMoment
+      match={match}
+      meId={userId}
+      myPhotoUrl={myPhotoUrl}
+      onSayHi={() => void sayHi()}
+      onKeepLooking={dismissMatch}
+      busy={openingChat}
+    />
   );
 
   const { undo, canUndo } = deck;
@@ -260,18 +346,9 @@ export function DiscoverDeck() {
         }
       : null;
 
-  const showBanners = Boolean(deck.matchName) || Boolean(notice) || pausedNotice;
+  const showBanners = Boolean(notice) || pausedNotice;
   const banners = showBanners ? (
-    <BannerStack top={insets.top + MATCH_BANNER_GAP}>
-      {deck.matchName ? (
-        <View pointerEvents="none" testID="match-banner">
-          <Card tone="trust" padding="md" accessibilityLiveRegion="polite" accessibilityRole="alert">
-            <Text variant="headline" color="onTrustSoft" style={{ textAlign: 'center' }}>
-              {t('discover.deck.match', { name: deck.matchName })}
-            </Text>
-          </Card>
-        </View>
-      ) : null}
+    <BannerStack top={insets.top + BANNER_GAP}>
       {notice ? (
         <View pointerEvents="none" testID="gone-notice">
           <Card padding="md" accessibilityLiveRegion="polite" accessibilityRole="alert">
@@ -292,10 +369,8 @@ export function DiscoverDeck() {
         accessibilityLabel={t('discover.deck.finding')}
         style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top + space.xs }}
       >
-        <Skeleton height={Math.round(height * HERO_PLACEHOLDER_RATIO)} />
-        <View style={{ padding: screenGutter }}>
-          <Skeleton height={space.xl} width="60%" />
-        </View>
+        {/* Only after 300 ms: a fast load never flashes a skeleton. */}
+        {showSkeleton ? <DeckSkeleton /> : null}
       </View>
     );
   }
@@ -357,6 +432,7 @@ export function DiscoverDeck() {
         ) : null}
         {banners}
         {filterSheet}
+        {matchMoment}
       </View>
     );
   }
@@ -366,8 +442,12 @@ export function DiscoverDeck() {
       {header}
       {/* Outside the story on purpose: it is about you, not part of their profile. */}
       <CompletenessNudge completeness={completeness} {...nudgeDismissals} compact />
-      <ProfileStory
+      <Animated.View
         key={current.id}
+        style={{ flex: 1 }}
+        entering={cardShown.current ? cardEntering(reduceMotion) : undefined}
+      >
+      <ProfileStory
         profile={story}
         reasons={reasons}
         detailLoading={deck.detailLoading}
@@ -389,6 +469,7 @@ export function DiscoverDeck() {
           hint: signalHintBar,
         }}
       />
+      </Animated.View>
 
       {banners}
 
@@ -410,8 +491,11 @@ export function DiscoverDeck() {
           setLikeTarget(null);
         }}
         onSubmit={submitLike}
+        onSubmitSignal={submitSignal}
         prefill={prefill}
       />
+
+      {matchMoment}
 
       <YourTurnLimitSheet
         visible={limit !== null}

@@ -13,15 +13,16 @@ interface Props {
   /** Screen reader label naming the photo ("Like photo 2 of 5"). */
   likeLabel?: string;
   style?: StyleProp<ViewStyle>;
+  testID?: string;
   /** Laid over the photo, under the heart (the hero puts the scrim and name here). */
   children?: React.ReactNode;
 }
 
 /** A full-width photo with an optional heart. The heart only exists when liking this photo is possible. */
-export function StoryPhoto({ url, label, onLike, likeLabel, style, children }: Props) {
+export function StoryPhoto({ url, label, onLike, likeLabel, style, testID, children }: Props) {
   const { colors, space, reduceMotion, motion } = useTheme();
   return (
-    <View style={[{ overflow: 'hidden', backgroundColor: colors.surfaceMuted }, style]}>
+    <View testID={testID} style={[{ overflow: 'hidden', backgroundColor: colors.surfaceMuted }, style]}>
       <Image
         source={{ uri: url }}
         accessible

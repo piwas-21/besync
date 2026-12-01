@@ -56,8 +56,8 @@ function TopFade() {
 
 /**
  * The sticky action bar: Not for me (secondary, left), Like (outlined, middle), Sync Signal (primary,
- * right). Lays out in normal flow; the caller pins and measures it. Selection haptic on Pass and Like,
- * a firm one on the Sync Signal.
+ * right). Lays out in normal flow; the caller pins and measures it. Selection haptic on Pass, a light
+ * impact on Like and Sync Signal (haptics map: light impact for like and send).
  */
 export function StoryActionBar({ name, onPass, onLike, onSignal, undo, hint }: Props) {
   const { colors, radius, space } = useTheme();
@@ -94,7 +94,7 @@ export function StoryActionBar({ name, onPass, onLike, onSignal, undo, hint }: P
           <PressableScale
             accessibilityRole="button"
             accessibilityLabel={t('discover.story.like', { name })}
-            haptic="selection"
+            haptic="commit"
             onPress={onLike}
             style={{
               width: LIKE_SIZE,
