@@ -22,7 +22,7 @@ const renderToasted = async () => {
 
 const send = async () => {
   await act(async () => {
-    fireEvent.press(screen.getByRole('button', { name: 'Send' }));
+    fireEvent.press(screen.getByRole('button', { name: 'Send like' }));
   });
 };
 
@@ -111,18 +111,17 @@ describe('a like refused while paused keeps its notes', () => {
 
   it('opens empty for a different target on the same card', async () => {
     await likeWithNotes();
-    fireEvent.press(await screen.findByRole('button', { name: 'Reply to: Question a' }));
+    fireEvent.press(await screen.findByRole('button', { name: 'Like the answer to: Question a' }));
     expect(screen.getByLabelText('Note to Person 1').props.value).toBe('');
     expect(screen.getByLabelText('Private note, only you see this').props.value).toBe('');
   });
 });
 
 describe('the banner stack', () => {
-  it('holds the match banner, the gone notice and the paused notice as siblings, none with its own top', async () => {
+  it('holds the gone notice and the paused notice as siblings, none with its own top', async () => {
     mockLike
       .mockRejectedValueOnce(pausedError())
-      .mockRejectedValueOnce({ response: { status: 404 } })
-      .mockResolvedValueOnce({ success: true, isMatch: true, matchId: 'm' });
+      .mockRejectedValueOnce({ response: { status: 404 } });
     await renderToasted();
 
     fireEvent.press(screen.getByRole('button', { name: 'Like Person 1' }));
@@ -134,19 +133,15 @@ describe('the banner stack', () => {
     await screen.findByLabelText('Person 2 photo 1');
     expect(await screen.findByText('This profile is no longer available.')).toBeTruthy();
 
-    fireEvent.press(screen.getByRole('button', { name: 'Like Person 2' }));
-    await send();
-    expect(await screen.findByText("It's a match with Person 2!")).toBeTruthy();
-
     const stack = screen.getByTestId('banner-stack');
     const idOf = (node: ReactTestInstance | string): string =>
       typeof node === 'string' ? '' : (node.props.testID ?? idOf(node.children[0]));
     const order = stack.children.map(idOf);
-    expect(order).toEqual(['match-banner', 'gone-notice', 'paused-notice']);
+    expect(order).toEqual(['gone-notice', 'paused-notice']);
     expect(StyleSheet.flatten(stack.props.style)).toMatchObject({ position: 'absolute' });
     expect(StyleSheet.flatten(stack.props.style).top).toBeDefined();
 
-    for (const id of ['match-banner', 'gone-notice', 'paused-notice']) {
+    for (const id of ['gone-notice', 'paused-notice']) {
       const banner = within(stack).getByTestId(id);
       const style = StyleSheet.flatten(banner.props.style) ?? {};
       expect(style.position).toBeUndefined();
@@ -154,7 +149,6 @@ describe('the banner stack', () => {
     }
     // The paused notice stays pressable; the others let touches through.
     expect(stack.props.pointerEvents).toBe('box-none');
-    expect(within(stack).getByTestId('match-banner').props.pointerEvents).toBe('none');
     expect(within(stack).getByTestId('gone-notice').props.pointerEvents).toBe('none');
   });
 
@@ -183,7 +177,7 @@ describe('the like sheet and story in Dutch', () => {
     fireEvent.press(screen.getByRole('button', { name: 'Like Person 1' }));
     expect(screen.getByLabelText('Berichtje voor Person 1')).toBeTruthy();
     expect(screen.getByLabelText('Privénotitie, alleen jij ziet dit')).toBeTruthy();
-    expect(screen.getByRole('button', { name: 'Versturen' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Like versturen' })).toBeTruthy();
     expect(screen.getByText('Voeg een berichtje toe (optioneel)')).toBeTruthy();
   });
 });

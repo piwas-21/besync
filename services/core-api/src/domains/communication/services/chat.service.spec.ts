@@ -16,6 +16,8 @@ import { ReadReceiptsService } from './read-receipts.service';
 import { RecordStoreService } from '../../../common/redis/record-store.service';
 
 // Mock data
+type MockedDb = { photo: { findMany: jest.Mock }; profilePrompt: { findMany: jest.Mock } };
+
 const mockUserId = 'user-123';
 const mockOtherUserId = 'user-456';
 const mockConversationId = 'conv-123';
@@ -72,6 +74,8 @@ describe('ChatService', () => {
           provide: PrismaService,
           useValue: {
             like: { findMany: jest.fn().mockResolvedValue([]) },
+            photo: { findMany: jest.fn().mockResolvedValue([]) },
+            profilePrompt: { findMany: jest.fn().mockResolvedValue([]) },
             conversation: {
               findUnique: jest.fn(),
               create: jest.fn(),
@@ -513,6 +517,66 @@ describe('ChatService', () => {
       const query = likeFindMany.mock.calls[0]![0] as { select: Record<string, boolean> };
       expect(query.select).not.toHaveProperty('privateNote');
       expect(JSON.stringify(conversation)).not.toContain('privateNote');
+    });
+
+    it('should_show_the_liked_photo_and_the_comment_as_the_opening_card_of_a_conversation', async () => {
+      jest.spyOn(prisma.match, 'findMany').mockResolvedValue([mockMatchWithConversation] as never);
+      jest.spyOn(prisma.like, 'findMany').mockResolvedValue([
+        {
+          fromUserId: mockUserId,
+          toUserId: mockOtherUserId,
+          note: 'Love this trail',
+          targetType: 'photo',
+          targetId: 'photo-1',
+          createdAt: new Date('2026-11-28T09:00:00Z'),
+        },
+      ] as never);
+      // The photo belongs to the liked person (the other user).
+      (prisma as unknown as MockedDb).photo.findMany.mockResolvedValue([
+        { id: 'photo-1', url: 'https://cdn/trail.jpg', profile: { userId: mockOtherUserId } },
+      ]);
+
+      const [conversation] = await service.getUserConversations(mockUserId);
+
+      expect(conversation!.openingContext).toEqual({
+        fromUserId: mockUserId,
+        note: 'Love this trail',
+        target: { type: 'photo', id: 'photo-1' },
+        item: { type: 'photo', url: 'https://cdn/trail.jpg' },
+      });
+    });
+
+    it('should_keep_a_like_that_only_pointed_at_an_item_as_the_opening_card', async () => {
+      jest.spyOn(prisma.match, 'findMany').mockResolvedValue([mockMatchWithConversation] as never);
+      const likeFindMany = jest.spyOn(prisma.like, 'findMany').mockResolvedValue([
+        {
+          fromUserId: mockOtherUserId,
+          toUserId: mockUserId,
+          note: null,
+          targetType: 'prompt',
+          targetId: 'pp-1',
+          createdAt: new Date('2026-11-28T09:00:00Z'),
+        },
+      ] as never);
+      (prisma as unknown as MockedDb).profilePrompt.findMany.mockResolvedValue([
+        {
+          id: 'pp-1',
+          answer: 'Tea',
+          prompt: { text: 'Morning ritual' },
+          profile: { userId: mockUserId },
+        },
+      ]);
+
+      const [conversation] = await service.getUserConversations(mockUserId);
+
+      expect(conversation!.openingContext).toEqual({
+        fromUserId: mockOtherUserId,
+        note: '',
+        target: { type: 'prompt', id: 'pp-1' },
+        item: { type: 'prompt', question: 'Morning ritual', answer: 'Tea' },
+      });
+      const where = (likeFindMany.mock.calls[0]![0] as { where: { AND: unknown[] } }).where;
+      expect(JSON.stringify(where.AND[0])).toContain('targetType');
     });
 
     it('should_omit_openingContext_when_no_like_has_a_note', async () => {

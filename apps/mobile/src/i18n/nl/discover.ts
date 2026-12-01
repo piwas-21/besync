@@ -21,7 +21,36 @@ export const discover: Translations<typeof en> = {
   'discover.hint.dismiss': 'Begrepen', // NL: owner check
   'discover.hint.signal': 'Een Sync Signal is een like met een bericht — je hebt er {limit} per dag.', // NL: owner check
   'discover.hint.signalPlain': 'Een Sync Signal is een like met een bericht.', // NL: owner check
-  'discover.deck.match': 'Het is een match met {name}!',
+  'discover.match.a11y': 'Het is een match met {name}',
+  'discover.match.title': 'Jij en {name} vinden elkaar leuk',
+  'discover.match.photoYou': 'Jouw foto',
+  'discover.match.itemMine': 'Dit vond jij leuk',
+  'discover.match.itemTheirs': 'Dit vond {name} leuk',
+  'discover.match.sayHi': 'Zeg hoi',
+  'discover.match.keepLooking': 'Blijf kijken',
+  'discover.vitals.a11y': 'Belangrijkste feiten over {name}',
+  'discover.vitals.item': '{field}, {value}',
+  'discover.vitals.location': 'Locatie',
+  'discover.vitals.more': '{items} +{count}',
+  'discover.vitals.centimetres': '{cm} centimeter',
+  'discover.vitals.metres': { one: '{count} meter {cm}', other: '{count} meter {cm}' },
+  'discover.vitals.metresRound': { one: '{count} meter', other: '{count} meter' },
+  'discover.like.opener.label': 'Een idee om te beginnen?',
+  'discover.like.opener.use': 'Gebruik deze opener',
+  'discover.like.opener.photo': 'Waar is foto {position} genomen?',
+  'discover.like.opener.photoPlain': 'Door deze foto moest ik lachen. Wat is het verhaal?',
+  'discover.like.opener.prompt': 'Je antwoord op “{question}” maakte me aan het lachen. Hoe kwam je erop?',
+  'discover.like.opener.voice': 'Ik vond je antwoord op “{question}” fijn om te horen.',
+  'discover.like.opener.profile': 'Hoi {name}, je profiel viel me op.',
+  'discover.like.signalToggle': 'Stuur als Sync Signal',
+  'discover.like.signalHint': 'Vraagt een bericht van minstens {min} tekens. Nog {remaining} van {limit} over vandaag.',
+  'discover.like.signalHintPlain': 'Vraagt een bericht van minstens {min} tekens.',
+  'discover.like.signalNeedsNote': 'Schrijf een bericht van minstens {min} tekens om een Sync Signal te sturen.',
+  'discover.like.sendSignal': 'Sync Signal versturen',
+  'discover.like.itemPhotoA11y': 'De gelikete foto',
+  'discover.story.noPhotos': '{name} heeft geen foto’s',
+  'discover.today.resetAt': 'Nieuwe mensen om {time}',
+  'discover.today.resetMidnight': 'Nieuwe mensen om middernacht',
   'discover.deck.sendFailed': 'Je like kon niet worden verstuurd. Probeer het opnieuw.',
   'discover.deck.gone': 'Dit profiel is niet meer beschikbaar.',
   'discover.signal.sent': 'Sync Signal verstuurd. Je bericht is onderweg naar {name}.',
@@ -44,7 +73,7 @@ export const discover: Translations<typeof en> = {
   'discover.like.privateLabel': 'Privénotitie, alleen jij ziet dit',
   'discover.like.privatePlaceholder': 'Een geheugensteun voor jezelf',
   'discover.like.counter': '{count}/{max}',
-  'discover.like.send': 'Versturen',
+  'discover.like.send': 'Like versturen',
   'discover.like.sendAnyway': 'Toch versturen',
   'discover.like.title.profile': 'Like {name}',
   'discover.like.title.photo': 'Like de foto van {name}',
@@ -96,8 +125,8 @@ export const discover: Translations<typeof en> = {
   'discover.yourTurn.body': 'Om gesprekken vriendelijk en echt te houden, kunnen er maar een paar tegelijk op jou wachten. Beantwoord er een, of sluit er een op een vriendelijke manier af, en dan kun je weer iemand nieuws benaderen.', // NL: owner check
   'discover.yourTurn.goToChats': 'Naar chats', // NL: owner check
   'discover.yourTurn.notNow': 'Niet nu', // NL: owner check
-  'discover.story.reply': 'Reageren', // NL: owner check
-  'discover.story.replyA11y': 'Reageren op: {prompt}', // NL: owner check
+  'discover.story.likeAnswerA11y': 'Like het antwoord op: {prompt}',
+  'discover.story.likeVoiceA11y': 'Like het spraakantwoord op: {prompt}',
   'discover.filters.title': 'Filters',
   'discover.filters.button.label': 'Filters', // NL: owner check
   'discover.filters.button.labelActive': 'Filters · {count}', // NL: owner check

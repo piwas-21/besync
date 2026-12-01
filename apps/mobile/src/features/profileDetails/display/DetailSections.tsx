@@ -16,7 +16,7 @@ function Pill({ label, icon, emoji }: { label: string; icon?: DetailChip['icon']
         alignSelf: 'flex-start',
         // Long job titles (100) and city names (85) wrap inside the pill instead of running off screen.
         maxWidth: '100%',
-        backgroundColor: colors.surface,
+        backgroundColor: colors.surfaceMuted,
         borderColor: colors.border,
         borderWidth: 1,
         borderRadius: radius.full,
@@ -59,10 +59,20 @@ interface SectionProps {
  * the items ("178 cm, Wants kids"), not the title again. Renders nothing without content.
  */
 function Section({ title, icon, lead, labels, children }: SectionProps) {
-  const { space } = useTheme();
+  const { colors, radius, space } = useTheme();
   if (labels.length === 0) return null;
   return (
-    <View style={{ marginBottom: space.lg }}>
+    <View
+      testID="detail-card"
+      style={{
+        marginBottom: space.lg,
+        backgroundColor: colors.surface,
+        borderColor: colors.border,
+        borderWidth: 1,
+        borderRadius: radius.lg,
+        padding: space.md,
+      }}
+    >
       <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: space.xs }}>
         {icon ? (
           <View style={{ marginRight: space.xxs }}>
@@ -76,39 +86,6 @@ function Section({ title, icon, lead, labels, children }: SectionProps) {
       <View accessible accessibilityLabel={labels.join(', ')}>
         {lead}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>{children}</View>
-      </View>
-    </View>
-  );
-}
-
-/** "Lives in Utrecht · 12 km away" as a card at the end of the profile. Nothing when empty. */
-export function LocationCard({ lines }: { lines: readonly DetailChip[] }) {
-  const { colors, radius, space } = useTheme();
-  if (lines.length === 0) return null;
-  const text = lines.map((l) => l.label).join(' · ');
-  return (
-    <View style={{ marginBottom: space.lg }}>
-      <Text variant="label" color="textMuted" accessibilityRole="header" style={{ marginBottom: space.xs }}>
-        {t('detailsView.location')}
-      </Text>
-      <View
-        testID="details-location"
-        accessible
-        accessibilityLabel={t('detailsView.locationLabel', { items: lines.map((l) => l.label).join(', ') })}
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          backgroundColor: colors.surface,
-          borderColor: colors.border,
-          borderWidth: 1,
-          borderRadius: radius.lg,
-          padding: space.md,
-        }}
-      >
-        <Icon name="location" size={20} color="textMuted" />
-        <Text variant="body" style={{ marginLeft: space.sm, flexShrink: 1 }}>
-          {text}
-        </Text>
       </View>
     </View>
   );

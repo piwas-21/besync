@@ -15,7 +15,10 @@ import {
   Logger,
 } from '@nestjs/common';
 import { PrismaService } from '../../../common/prisma/prisma.service';
-import { pickOpeningContext } from '../../connection/services/like-opening-context';
+import {
+  attachOpeningItems,
+  pickOpeningContext,
+} from '../../connection/services/like-opening-context';
 import type { Message } from '../../../../prisma/generated/prisma/client';
 import { isYourTurn } from './your-turn.service';
 import { cancelOpenDatePlans } from '../date-planner/cancel-open-plans';
@@ -364,11 +367,16 @@ export class ChatService {
         ? []
         : await this.prisma.like.findMany({
             where: {
-              note: { not: null },
-              OR: visible.flatMap((m) => [
-                { fromUserId: m.user1Id, toUserId: m.user2Id },
-                { fromUserId: m.user2Id, toUserId: m.user1Id },
-              ]),
+              AND: [
+                // A note, or a like that pointed at one photo or prompt (T-218).
+                { OR: [{ note: { not: null } }, { targetType: { not: null } }] },
+                {
+                  OR: visible.flatMap((m) => [
+                    { fromUserId: m.user1Id, toUserId: m.user2Id },
+                    { fromUserId: m.user2Id, toUserId: m.user1Id },
+                  ]),
+                },
+              ],
             },
             select: {
               fromUserId: true,
@@ -398,17 +406,29 @@ export class ChatService {
       )
     );
 
-    const items = visible.map((match) => {
-      const conv = match.conversation!;
-      const lastMessage = conv.messages[0];
-      const closed = match.status === 'UNMATCHED';
-      const openingContext = pickOpeningContext(
+    const baseContexts = visible.map((match) =>
+      pickOpeningContext(
         noteLikes.filter(
           (l) =>
             (l.fromUserId === match.user1Id && l.toUserId === match.user2Id) ||
             (l.fromUserId === match.user2Id && l.toUserId === match.user1Id)
         )
-      );
+      )
+    );
+    // The liked photo or prompt belongs to the person who received that like.
+    const openingContexts = await attachOpeningItems(
+      this.prisma,
+      baseContexts.map((context, i) => {
+        const m = visible[i]!;
+        return { context, ownerUserId: context?.fromUserId === m.user1Id ? m.user2Id : m.user1Id };
+      })
+    );
+
+    const items = visible.map((match, index) => {
+      const conv = match.conversation!;
+      const lastMessage = conv.messages[0];
+      const closed = match.status === 'UNMATCHED';
+      const openingContext = openingContexts[index];
 
       return {
         id: conv.id,

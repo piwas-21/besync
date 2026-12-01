@@ -23,7 +23,7 @@ describe('a like refused by the daily allowance (T-197)', () => {
 
     fireEvent.press(screen.getByRole('button', { name: 'Like Person 1' }));
     await act(async () => {
-      fireEvent.press(screen.getByRole('button', { name: 'Send' }));
+      fireEvent.press(screen.getByRole('button', { name: 'Send like' }));
     });
 
     expect(await screen.findByText("That's today's set — new people tomorrow")).toBeTruthy();

@@ -250,5 +250,10 @@ export class ConversationResponseDto {
     fromUserId: string;
     note: string;
     target: { type: string; id: string | null } | null;
+    /** T-218: the liked photo or prompt itself, when it still exists. */
+    item?:
+      | { type: 'photo'; url: string }
+      | { type: 'prompt'; question: string; answer: string }
+      | { type: 'voice'; question: string };
   };
 }

@@ -11,10 +11,14 @@ import { StoryPrompt } from './StoryPrompt';
 import { StoryVoice } from './StoryVoice';
 import { ProfileEndActions } from './ProfileEndActions';
 import { SharedStrip } from './SharedStrip';
+import { VitalsRow } from './VitalsRow';
 import { WhyYouTwoCard } from './WhyYouTwoCard';
+import { HERO_HEIGHT_RATIO } from './layout';
+import { useAfterDelay } from './useAfterDelay';
+import { VITAL_DETAIL_KEYS, buildVitals } from './vitalsModel';
 import { buildDetailsView } from '../profileDetails/display/detailsModel';
-import { AboutGroups, ChipSection, InterestsSection, LocationCard } from '../profileDetails/display/DetailSections';
-import { buildFacts, buildStoryItems, genderLabel, type StoryItem, type StoryProfile } from './storyModel';
+import { AboutGroups, ChipSection, InterestsSection } from '../profileDetails/display/DetailSections';
+import { buildFacts, buildStorySections, genderLabel, type StoryItem, type StoryProfile } from './storyModel';
 import { sharedStrip, type WhyReason } from './whyYouTwo';
 
 export interface StoryActions {
@@ -39,20 +43,39 @@ interface Props {
   safety?: { onMore: () => void; onReport: () => void; onBlock: () => void };
   /** Tells the Discover header when the content has scrolled (for its hairline). */
   onScrolledChange?: (scrolled: boolean) => void;
-  /** Turns on hearts and Reply buttons. Absent on a plain profile (nothing to like). */
+  /** Turns on the Like buttons of photos and answers. Absent on a plain profile (nothing to like). */
   onLikeTarget?: (target: LikeTarget) => void;
   /** Turns on the sticky action bar. */
   actions?: StoryActions;
 }
 
-const HERO_HEIGHT_RATIO = 0.68;
 const PHOTO_ASPECT_RATIO = 0.8;
 const SKELETON_HEIGHT = 96;
 
+/** A photo as a rounded card on the warm surface; its radius sits one padding inside the card's (24 - 8). */
+function PhotoCard({ children }: { children: React.ReactNode }) {
+  const { colors, radius, space } = useTheme();
+  return (
+    <View
+      testID="story-card"
+      style={{
+        backgroundColor: colors.surface,
+        borderColor: colors.border,
+        borderWidth: 1,
+        borderRadius: radius.lg,
+        padding: space.xs,
+      }}
+    >
+      {children}
+    </View>
+  );
+}
+
 /**
- * One person as a story: photo-first hero (name, age, badges), the "You both…" strip, why you two,
- * bio, Basics and Lifestyle chips, their words and photos, then interests, values and causes, a
- * few facts, a location card and, last, report and block.
+ * One person as a story: a photo-first hero (name, age, verified, intention), one row of vitals,
+ * the "You both…" strip, why you two, bio, then photo and prompt cards in turn, the Basics,
+ * Lifestyle, interest, values and causes cards, the photos that found no prompt, a few facts, a
+ * location card and, last, report and block.
  * Shared by Discover and the public profile; the like affordances and the action bar only
  * appear when the caller passes the handlers.
  */
@@ -65,12 +88,24 @@ export function ProfileStory({
   onLikeTarget,
   actions,
 }: Props) {
-  const { colors, radius, space } = useTheme();
+  const { radius, colors, space } = useTheme();
   const { height } = useWindowDimensions();
-  const items = useMemo(() => buildStoryItems(profile), [profile]);
+  const sections = useMemo(() => buildStorySections(profile), [profile]);
   const facts = useMemo(() => buildFacts(profile), [profile]);
-  const view = useMemo(() => buildDetailsView(profile.details, profile.distanceKm, genderLabel(profile.gender)), [profile]);
+  const vitals = useMemo(
+    () => buildVitals(profile.details, profile.distanceKm),
+    [profile],
+  );
+  const view = useMemo(() => buildDetailsView(profile.details, genderLabel(profile.gender)), [profile]);
+  // The vitals row already shows these; the cards keep the rest.
+  const basics = useMemo(() => {
+    const rest = view.basics.filter((c) => !VITAL_DETAIL_KEYS.has(c.key));
+    // Gender never stands alone under a "Basics" header.
+    return rest.every((c) => c.key === 'gender') ? [] : rest;
+  }, [view]);
+  const lifestyle = useMemo(() => view.lifestyle.filter((c) => !VITAL_DETAIL_KEYS.has(c.key)), [view]);
   const strip = useMemo(() => sharedStrip(reasons), [reasons]);
+  const showSkeleton = useAfterDelay(detailLoading);
   const name = profile.displayName;
   const [barHeight, setBarHeight] = useState(0);
   const scrolled = useRef(false);
@@ -83,24 +118,25 @@ export function ProfileStory({
   };
   const onBarLayout = (event: LayoutChangeEvent) => setBarHeight(Math.round(event.nativeEvent.layout.height));
 
-  const photoTarget = (photo: { id?: string; url: string }, label: string): (() => void) | undefined =>
-    onLikeTarget && photo.id
-      ? () => onLikeTarget({ kind: 'photo', id: photo.id as string, url: photo.url, label })
-      : undefined;
-
   const renderItem = (item: StoryItem) => {
     switch (item.kind) {
       case 'photo': {
-        const label = t('discover.story.photoLabel', { name, position: item.position });
+        const { photo, position } = item;
+        const label = t('discover.story.photoLabel', { name, position });
         return (
-          <StoryPhoto
-            key={`photo-${item.position}`}
-            url={item.photo.url}
-            label={label}
-            likeLabel={t('discover.story.likePhoto', { position: item.position, total: profile.photos.length })}
-            onLike={photoTarget(item.photo, label)}
-            style={{ aspectRatio: PHOTO_ASPECT_RATIO, borderRadius: radius.lg }}
-          />
+          <PhotoCard key={`photo-${position}`}>
+            <StoryPhoto
+              url={photo.url}
+              label={label}
+              likeLabel={t('discover.story.likePhoto', { position, total: profile.photos.length })}
+              onLike={
+                onLikeTarget && photo.id
+                  ? () => onLikeTarget({ kind: 'photo', id: photo.id as string, url: photo.url, label, position })
+                  : undefined
+              }
+              style={{ aspectRatio: PHOTO_ASPECT_RATIO, borderRadius: radius.md }}
+            />
+          </PhotoCard>
         );
       }
       case 'prompt':
@@ -108,7 +144,7 @@ export function ProfileStory({
           <StoryPrompt
             key={`prompt-${item.prompt.id}`}
             prompt={item.prompt}
-            onReply={
+            onLike={
               onLikeTarget
                 ? () =>
                     onLikeTarget({
@@ -126,7 +162,7 @@ export function ProfileStory({
           <StoryVoice
             key={`voice-${item.prompt.id}`}
             prompt={item.prompt}
-            onReply={
+            onLike={
               onLikeTarget
                 ? () => onLikeTarget({ kind: 'voice', id: item.prompt.id, question: item.prompt.prompt.text })
                 : undefined
@@ -135,6 +171,13 @@ export function ProfileStory({
         );
     }
   };
+
+  const renderItems = (items: readonly StoryItem[]) =>
+    items.map((item) => (
+      <View key={itemKey(item)} style={{ marginBottom: space.lg }}>
+        {renderItem(item)}
+      </View>
+    ));
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.bg }}>
@@ -150,6 +193,7 @@ export function ProfileStory({
           height={Math.round(height * HERO_HEIGHT_RATIO)}
           onMore={safety?.onMore}
         />
+        <VitalsRow name={name} vitals={vitals} />
         <View style={{ paddingHorizontal: screenGutter, paddingTop: space.lg }}>
           <SharedStrip chips={strip} />
           {reasons.length > 0 ? (
@@ -158,17 +202,22 @@ export function ProfileStory({
             </View>
           ) : null}
           {profile.bio ? (
-            <Text variant="body" style={{ marginBottom: space.lg }}>
-              {profile.bio}
-            </Text>
-          ) : null}
-          <AboutGroups basics={view.basics} lifestyle={view.lifestyle} />
-          {items.map((item) => (
-            <View key={itemKey(item)} style={{ marginBottom: space.lg }}>
-              {renderItem(item)}
+            <View
+              testID="bio-card"
+              style={{
+                backgroundColor: colors.surface,
+                borderColor: colors.border,
+                borderWidth: 1,
+                borderRadius: radius.lg,
+                padding: space.md,
+                marginBottom: space.lg,
+              }}
+            >
+              <Text variant="body">{profile.bio}</Text>
             </View>
-          ))}
-          {detailLoading ? (
+          ) : null}
+          {renderItems(sections.inline)}
+          {detailLoading && showSkeleton ? (
             <View accessible accessibilityLabel={t('discover.story.loadingMore', { name })}>
               <View style={{ marginBottom: space.lg }}>
                 <Skeleton height={SKELETON_HEIGHT} />
@@ -176,11 +225,12 @@ export function ProfileStory({
               <Skeleton height={SKELETON_HEIGHT} />
             </View>
           ) : null}
+          <AboutGroups basics={basics} lifestyle={lifestyle} />
           <InterestsSection interests={view.interests} favorite={view.favoriteInterest} />
           <ChipSection title={t('detailsView.values')} icon="values" items={view.values} />
           <ChipSection title={t('detailsView.causes')} icon="causes" items={view.causes} />
+          {renderItems(sections.trailing)}
           <FactsChips facts={facts} />
-          <LocationCard lines={view.location} />
           {safety ? <ProfileEndActions name={name} onReport={safety.onReport} onBlock={safety.onBlock} /> : null}
         </View>
       </ScrollView>

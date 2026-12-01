@@ -1,4 +1,4 @@
-import { buildFacts, buildStoryItems, genderLabel, orderPhotos, toPublicStoryProfile, toStoryProfile } from '../storyModel';
+import { buildFacts, buildStorySections, genderLabel, orderPhotos, toPublicStoryProfile, toStoryProfile } from '../storyModel';
 import { countCodePoints, likeSheetTitle, limitCodePoints, NOTE_MAX, targetContent } from '../likeTarget';
 import { whyYouTwo } from '../whyYouTwo';
 import { feedProfile, prompt, publicProfile } from './fixtures';
@@ -45,8 +45,29 @@ describe('toStoryProfile', () => {
   });
 });
 
-describe('buildStoryItems', () => {
-  it('alternates prompt and photo, skipping the hero photo, with voice after its prompt', () => {
+const label = (i: ReturnType<typeof buildStorySections>['inline'][number]) =>
+  i.kind === 'photo' ? `photo${i.position}` : `${i.kind}:${i.prompt.id}`;
+
+describe('buildStorySections', () => {
+  it('puts leftover photos after the lifestyle cards and keeps leftover prompts in the run', () => {
+    const photos = (n: number) =>
+      Array.from({ length: n }, (_, i) => ({ id: `p${i}`, url: `p${i}`, isPrimary: i === 0, order: i }));
+    const manyPhotos = toPublicStoryProfile(
+      publicProfile('1', { photos: photos(5), prompts: [prompt('a'), prompt('b', { order: 1 })] }),
+    );
+    const sections = buildStorySections(manyPhotos);
+    expect(sections.inline.map(label)).toEqual(['photo2', 'prompt:a', 'photo3', 'prompt:b']);
+    expect(sections.trailing.map(label)).toEqual(['photo4', 'photo5']);
+
+    const manyPrompts = toPublicStoryProfile(
+      publicProfile('1', { photos: photos(2), prompts: [prompt('a'), prompt('b', { order: 1 }), prompt('c', { order: 2 })] }),
+    );
+    const second = buildStorySections(manyPrompts);
+    expect(second.inline.map(label)).toEqual(['photo2', 'prompt:a', 'prompt:b', 'prompt:c']);
+    expect(second.trailing).toEqual([]);
+  });
+
+  it('starts with a photo, then alternates, skipping the hero, with voice right after its prompt', () => {
     const story = toPublicStoryProfile(
       publicProfile('1', {
         photos: [
@@ -57,9 +78,9 @@ describe('buildStoryItems', () => {
         prompts: [prompt('a', { voiceUrl: 'v', voiceDuration: 12 }), prompt('b', { order: 1 })],
       }),
     );
-    expect(buildStoryItems(story).map((i) => (i.kind === 'photo' ? `photo${i.position}` : `${i.kind}:${i.prompt.id}`))).toEqual([
-      'prompt:a',
+    expect(buildStorySections(story).inline.map(label)).toEqual([
       'photo2',
+      'prompt:a',
       'voice:a',
       'photo3',
       'prompt:b',
@@ -70,7 +91,7 @@ describe('buildStoryItems', () => {
     const story = toPublicStoryProfile(
       publicProfile('1', { photos: [], prompts: [prompt('a', { answer: '  ', voiceUrl: 'v' })] }),
     );
-    expect(buildStoryItems(story).map((i) => i.kind)).toEqual(['voice']);
+    expect(buildStorySections(story).inline.map((i) => i.kind)).toEqual(['voice']);
   });
 });
 

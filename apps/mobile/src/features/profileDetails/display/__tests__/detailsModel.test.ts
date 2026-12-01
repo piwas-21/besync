@@ -1,7 +1,6 @@
-import { buildBasics, buildDetailsView, buildLifestyle, buildLocation } from '../detailsModel';
+import { buildBasics, buildDetailsView, buildLifestyle } from '../detailsModel';
 
 const EMPTY = {
-  location: [],
   basics: [],
   lifestyle: [],
   lookingFor: [],
@@ -94,31 +93,11 @@ describe('buildBasics and buildLifestyle', () => {
   it('does not mutate its input', () => {
     const input = { heightCm: 170, interests: ['hiking'] };
     const copy = JSON.parse(JSON.stringify(input));
-    buildDetailsView(input, 5);
+    buildDetailsView(input);
     expect(input).toEqual(copy);
   });
 });
 
-describe('buildLocation', () => {
-  it('shows the city and the rounded distance', () => {
-    expect(buildLocation({ homeCity: 'Utrecht' }, 12).map((l) => l.label)).toEqual(['Lives in Utrecht', '12 km away']);
-  });
-
-  it.each([
-    [0, 'Less than 1 km away'],
-    [100, '100+ km away'],
-    [250, '100+ km away'],
-  ])('distance %s reads %s', (km, text) => {
-    expect(buildLocation({}, km).map((l) => l.label)).toEqual([text]);
-  });
-
-  it('has no distance line when absent or broken, and no block without a city either', () => {
-    expect(buildLocation({}, undefined)).toEqual([]);
-    expect(buildLocation({}, null)).toEqual([]);
-    expect(buildLocation({}, -3)).toEqual([]);
-    expect(buildLocation({ homeCity: 'Gent' }, undefined).map((l) => l.label)).toEqual(['Lives in Gent']);
-  });
-});
 
 describe('buildDetailsView', () => {
   it('maps interests with emoji (unknown ones without), looking for and languages', () => {

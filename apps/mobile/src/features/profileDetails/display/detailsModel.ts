@@ -1,6 +1,6 @@
 import type { IconName } from '../../../design';
 import { t, type TranslationKey } from '../../../i18n';
-import { formatDistance, formatHeight } from '../format';
+import { formatHeight } from '../format';
 import {
   causeEmoji,
   causeLabel,
@@ -28,8 +28,6 @@ export interface InterestChip {
 }
 
 export interface DetailsView {
-  /** "Lives in Utrecht", "12 km away": the lines under the hero. */
-  location: DetailChip[];
   /** Height, education, work, languages, looking for (and star sign): the "Basics" group. */
   basics: DetailChip[];
   /** Exercise, drinking, smoking, cannabis, kids, family plans, then religion and politics when visible. */
@@ -122,15 +120,6 @@ export function buildLifestyle(details: PublicProfileDetails): DetailChip[] {
   return LIFESTYLE_ENUMS.flatMap((spec) => enumChip(details, spec));
 }
 
-export function buildLocation(details: PublicProfileDetails, distanceKm: number | undefined | null): DetailChip[] {
-  const city = clean(details.homeCity);
-  const distance = formatDistance(distanceKm);
-  return [
-    ...(city ? [{ key: 'homeCity', label: t('detailsView.livesIn', { city }), icon: 'location' as IconName }] : []),
-    ...(distance ? [{ key: 'distance', label: distance, icon: 'distance' as IconName }] : []),
-  ];
-}
-
 const chipsOf = (
   keys: readonly string[] | undefined,
   label: (key: string) => string,
@@ -147,13 +136,11 @@ function favoriteChip(details: PublicProfileDetails): InterestChip | null {
 /** Everything the story shows from the details, ready to render. Never mutates its inputs. */
 export function buildDetailsView(
   details: PublicProfileDetails | undefined | null,
-  distanceKm?: number | null,
   /** Already a readable word ("Woman"); shown first in Basics. */
   gender?: string | null,
 ): DetailsView {
   const source = details ?? {};
   return {
-    location: buildLocation(source, distanceKm),
     basics: buildBasics(source, gender),
     lifestyle: buildLifestyle(source),
     // Deduped again after labelling: two keys may share a label (e.g. 'nl' and 'NL').

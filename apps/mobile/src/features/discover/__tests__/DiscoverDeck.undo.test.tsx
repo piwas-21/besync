@@ -70,7 +70,7 @@ describe('DiscoverDeck undo (T-120)', () => {
     await act(async () => {
       fireEvent.press(screen.getByRole('button', { name: 'Like Person 2' }));
     });
-    fireEvent.press(await screen.findByRole('button', { name: 'Send' }));
+    fireEvent.press(await screen.findByRole('button', { name: 'Send like' }));
     await act(async () => undefined);
     expect(undoButton()).toBeNull();
   });

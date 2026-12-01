@@ -1,10 +1,11 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { View } from 'react-native';
 import { Button, Card, Text, screenGutter, useTheme } from '../../design';
 import { useSubscription } from '../../contexts/SubscriptionContext';
 import { t, tp } from '../../i18n';
 import { TodayDoneIllustration } from '../../design/illustrations';
 import { PauseToggle } from '../pause/PauseToggle';
+import { resetCopy } from './resetTime';
 
 interface Props {
   /** People per day on this plan (the feed's dailyLimit); 0 when unknown. */
@@ -20,6 +21,8 @@ export function TodayDone({ dailyLimit, remainingPicks, onOpenChats, onOpenPremi
   const { isPremium, status } = useSubscription();
   // A paused pass is not "premium" to the server, but it is still theirs to manage (resume).
   const hasPass = isPremium || !!status?.isFrozen;
+  // When the next set arrives: the local time of the next daily reset (T-197), not a countdown.
+  const resetLine = useMemo(() => resetCopy(new Date()), []);
 
   const body =
     remainingPicks > 0
@@ -37,6 +40,11 @@ export function TodayDone({ dailyLimit, remainingPicks, onOpenChats, onOpenPremi
       <Text variant="body" color="textSecondary" style={{ textAlign: 'center', marginTop: space.xs }}>
         {body}
       </Text>
+      {resetLine ? (
+        <Text testID="reset-time" variant="callout" color="textSecondary" style={{ textAlign: 'center', marginTop: space.xs }}>
+          {resetLine}
+        </Text>
+      ) : null}
       <View style={{ marginTop: space.xl, alignSelf: 'stretch' }}>
         <Button label={t('discover.today.openChats')} onPress={onOpenChats} />
       </View>

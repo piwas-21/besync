@@ -7,8 +7,8 @@ import type { ProfilePrompt } from '../../api/prompts';
 
 interface Props {
   prompt: PublicProfilePrompt;
-  /** Shows the Reply button (a prompt like with the note focused). Absent on a plain profile. */
-  onReply?: () => void;
+  /** Shows the Like button (opens the like sheet for this answer). Absent on a plain profile. */
+  onLike?: () => void;
 }
 
 /** PromptCard expects the own-profile shape; fill the fields the public DTO omits. */
@@ -23,20 +23,21 @@ const toPromptCardData = (p: PublicProfilePrompt): ProfilePrompt => ({
   updatedAt: '',
 });
 
-export function StoryPrompt({ prompt, onReply }: Props) {
+export function StoryPrompt({ prompt, onLike }: Props) {
   return (
     <PromptCard
       promptAnswer={toPromptCardData(prompt)}
       showCategory={false}
       footer={
-        onReply ? (
+        onLike ? (
           <Button
-            label={t('discover.story.reply')}
-            variant="quiet"
+            label={t('discover.story.likeShort')}
+            variant="secondary"
             size="sm"
-            icon="chat"
-            accessibilityLabel={t('discover.story.replyA11y', { prompt: prompt.prompt.text })}
-            onPress={onReply}
+            icon="heart"
+            accessibilityLabel={t('discover.story.likeAnswerA11y', { prompt: prompt.prompt.text })}
+            haptic="selection"
+            onPress={onLike}
           />
         ) : undefined
       }
