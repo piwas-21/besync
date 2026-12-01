@@ -167,6 +167,8 @@ export interface OpeningContext {
   target: { type: LikeTargetType; id: string | null } | null;
   /** Absent on older servers, or when the item no longer exists. */
   item?: OpeningItem;
+  /** What made the match: a like (the default) or an accepted Sync Signal (T-225). */
+  source?: 'like' | 'signal';
 }
 
 export interface LikeResponse {

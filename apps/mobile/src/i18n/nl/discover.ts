@@ -26,6 +26,8 @@ export const discover: Translations<typeof en> = {
   'discover.match.photoYou': 'Jouw foto',
   'discover.match.itemMine': 'Dit vond jij leuk',
   'discover.match.itemTheirs': 'Dit vond {name} leuk',
+  'discover.match.signalItemMine': 'Hierop reageerde jij',
+  'discover.match.signalItemTheirs': '{name} reageerde hierop',
   'discover.match.sayHi': 'Zeg hoi',
   'discover.match.keepLooking': 'Blijf kijken',
   'discover.vitals.a11y': 'Belangrijkste feiten over {name}',

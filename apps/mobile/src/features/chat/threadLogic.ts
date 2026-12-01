@@ -58,6 +58,14 @@ export interface OpeningCopy {
 
 export function openingCopy(ctx: OpeningContext, me: string | undefined, otherName: string): OpeningCopy {
   const fromMe = !!me && ctx.fromUserId === me;
+  if (ctx.source === 'signal') {
+    return {
+      title: t(fromMe ? 'chat.opening.signalMine' : 'chat.opening.signalTheirs', { name: otherName }),
+      noteLabel: ctx.note
+        ? t(fromMe ? 'chat.opening.signalNoteMine' : 'chat.opening.signalNoteTheirs', { name: otherName })
+        : undefined,
+    };
+  }
   const kind = ctx.target?.type ?? 'profile';
   const title = fromMe ? OPENING_MINE[kind] : OPENING_THEIRS[kind];
   return {

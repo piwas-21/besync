@@ -60,6 +60,18 @@ export function MatchMoment({ match, meId, myPhotoUrl, onSayHi, onKeepLooking, b
   const context = match?.openingContext;
   const fromMe = !!context && !!meId && context.fromUserId === meId;
   const hasStory = !!context && (!!context.item || context.note.length > 0);
+  const name = match?.name ?? '';
+  const fromSignal = context?.source === 'signal';
+  const itemLabel = fromSignal
+    ? t(fromMe ? 'discover.match.signalItemMine' : 'discover.match.signalItemTheirs', { name })
+    : fromMe
+      ? t('discover.match.itemMine')
+      : t('discover.match.itemTheirs', { name });
+  const noteLabel = fromSignal
+    ? t(fromMe ? 'chat.opening.signalNoteMine' : 'chat.opening.signalNoteTheirs', { name })
+    : fromMe
+      ? t('chat.opening.noteMine')
+      : t('chat.opening.noteTheirs', { name });
 
   return (
     <Modal
@@ -127,7 +139,7 @@ export function MatchMoment({ match, meId, myPhotoUrl, onSayHi, onKeepLooking, b
                 {context.item ? (
                   <>
                     <Text variant="label" color="textSecondary">
-                      {fromMe ? t('discover.match.itemMine') : t('discover.match.itemTheirs', { name: match.name })}
+                      {itemLabel}
                     </Text>
                     <OpeningItemView item={context.item} />
                   </>
@@ -135,7 +147,7 @@ export function MatchMoment({ match, meId, myPhotoUrl, onSayHi, onKeepLooking, b
                 {context.note ? (
                   <View style={{ marginTop: context.item ? space.md : 0 }}>
                     <Text variant="caption" color="textMuted">
-                      {fromMe ? t('chat.opening.noteMine') : t('chat.opening.noteTheirs', { name: match.name })}
+                      {noteLabel}
                     </Text>
                     <Text variant="prompt" style={{ marginTop: space.xxs }}>
                       {`“${context.note}”`}

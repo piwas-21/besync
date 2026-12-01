@@ -87,4 +87,17 @@ describe('opening context', () => {
     const fromMe = buildStarters({ fromUserId: ME, note: '', target: { type: 'prompt', id: 'p' } }, ME);
     expect(fromMe).toEqual(['I really liked your answer. What is the story behind it?']);
   });
+
+  it('labels a Sync Signal context as a Sync Signal, from either side', () => {
+    const theirs = openingCopy({ fromUserId: THEM, note: 'Hi', target: { type: 'photo', id: 'x' }, source: 'signal' }, ME, 'Sam');
+    expect(theirs).toEqual({ title: 'Sam sent you a Sync Signal', noteLabel: "Sam's Sync Signal" });
+    const mine = openingCopy({ fromUserId: ME, note: 'Hi', target: null, source: 'signal' }, ME, 'Sam');
+    expect(mine).toEqual({ title: 'You sent Sam a Sync Signal', noteLabel: 'Your Sync Signal' });
+  });
+
+  it('leaves a like context unchanged', () => {
+    expect(openingCopy({ fromUserId: THEM, note: 'x', target: null, source: 'like' }, ME, 'Sam').title).toBe(
+      'Sam liked your profile',
+    );
+  });
 });

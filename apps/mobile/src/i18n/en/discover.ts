@@ -23,6 +23,8 @@ export const discover = {
   'discover.match.photoYou': 'Your photo',
   'discover.match.itemMine': 'You liked this',
   'discover.match.itemTheirs': '{name} liked this',
+  'discover.match.signalItemMine': 'You reacted to this',
+  'discover.match.signalItemTheirs': '{name} reacted to this',
   'discover.match.sayHi': 'Say hi',
   'discover.match.keepLooking': 'Keep looking',
   'discover.vitals.a11y': 'Key facts about {name}',
