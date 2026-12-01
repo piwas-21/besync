@@ -44,8 +44,6 @@ export const help: Translations<typeof en> = {
   'help.privacy.terms': 'Gebruiksvoorwaarden',
   'help.privacy.settings': 'Open instellingen',
 
-  'help.contact.title': 'Contact met support',
-  'help.contact.body': 'Vragen of is er iets misgegaan? Schrijf ons.',
   'help.contact.cta': 'Mail support',
   'help.contact.subject': 'BeSync support',
   'help.contact.fallback': 'We konden je mailapp niet openen. Schrijf ons op {email}.',

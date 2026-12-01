@@ -4,7 +4,6 @@ export const onboarding = {
   'onboarding.welcome.taglineEnd': 'Be Sync.',
   'onboarding.welcome.mission': 'Find connections that matter. No ads, no games, just real people.',
   'onboarding.welcome.createAccount': 'Create account',
-  'onboarding.welcome.or': 'or',
   'onboarding.welcome.email': 'Sign in with email',
   'onboarding.welcome.legalBefore': 'By continuing, you agree to our ',
   'onboarding.welcome.legalTerms': 'Terms of Service',
