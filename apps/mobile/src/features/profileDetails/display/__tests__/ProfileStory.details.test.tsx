@@ -39,7 +39,8 @@ describe('ProfileStory details blocks', () => {
         values: ['patience'],
       },
     });
-    expect(screen.getByText('Lives in Utrecht · 12 km away')).toBeTruthy();
+    expect(screen.getByLabelText('Location, Utrecht · 12 km away')).toBeTruthy();
+    expect(screen.queryByTestId('details-location')).toBeNull();
     expect(screen.getByLabelText('Looking for: Kindness')).toBeTruthy();
     expect(screen.getByLabelText('Non-smoker')).toBeTruthy();
     expect(screen.getByLabelText('Hiking')).toBeTruthy();

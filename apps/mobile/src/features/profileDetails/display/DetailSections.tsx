@@ -91,39 +91,6 @@ function Section({ title, icon, lead, labels, children }: SectionProps) {
   );
 }
 
-/** "Lives in Utrecht · 12 km away" as a card at the end of the profile. Nothing when empty. */
-export function LocationCard({ lines }: { lines: readonly DetailChip[] }) {
-  const { colors, radius, space } = useTheme();
-  if (lines.length === 0) return null;
-  const text = lines.map((l) => l.label).join(' · ');
-  return (
-    <View style={{ marginBottom: space.lg }}>
-      <Text variant="label" color="textMuted" accessibilityRole="header" style={{ marginBottom: space.xs }}>
-        {t('detailsView.location')}
-      </Text>
-      <View
-        testID="details-location"
-        accessible
-        accessibilityLabel={t('detailsView.locationLabel', { items: lines.map((l) => l.label).join(', ') })}
-        style={{
-          flexDirection: 'row',
-          alignItems: 'center',
-          backgroundColor: colors.surface,
-          borderColor: colors.border,
-          borderWidth: 1,
-          borderRadius: radius.lg,
-          padding: space.md,
-        }}
-      >
-        <Icon name="location" size={20} color="textMuted" />
-        <Text variant="body" style={{ marginLeft: space.sm, flexShrink: 1 }}>
-          {text}
-        </Text>
-      </View>
-    </View>
-  );
-}
-
 /** Basics and Lifestyle: two small groups of icon chips. Each group renders nothing when empty. */
 export function AboutGroups({ basics, lifestyle }: { basics: readonly DetailChip[]; lifestyle: readonly DetailChip[] }) {
   return (

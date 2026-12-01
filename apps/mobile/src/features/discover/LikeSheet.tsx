@@ -101,6 +101,7 @@ export function LikeSheet({ visible, target, name, onClose, onSubmit, onSubmitSi
   const [error, setError] = useState<string | null>(null);
   const [asSignal, setAsSignal] = useState(false);
   const [signals, setSignals] = useState<RemainingSyncSignals | null>(null);
+  const inFlight = useRef(false);
   const prefillRef = useRef(prefill);
   prefillRef.current = prefill;
 
@@ -146,7 +147,8 @@ export function LikeSheet({ visible, target, name, onClose, onSubmit, onSubmitSi
   };
 
   const send = async () => {
-    if (submitting) return;
+    // A ref, not state: two quick presses land before the re-render that would disable the button.
+    if (submitting || inFlight.current) return;
     if (!confirmed) {
       const verdict = checkKindness(note, getLocale());
       if (verdict.nudge && verdict.reason) {
@@ -159,17 +161,22 @@ export function LikeSheet({ visible, target, name, onClose, onSubmit, onSubmitSi
       setError(t('discover.like.signalNeedsNote', { min: MIN_SIGNAL_MESSAGE_LENGTH }));
       return;
     }
+    inFlight.current = true;
     setSubmitting(true);
     setError(null);
-    const failure = signalOn
-      ? await onSubmitSignal(note.trim())
-      : await onSubmit({
-          ...targetContent(target),
-          ...(note.trim() ? { note: note.trim() } : {}),
-          ...(privateNote.trim() ? { privateNote: privateNote.trim() } : {}),
-        });
-    setSubmitting(false);
-    if (failure) setError(failure);
+    try {
+      const failure = signalOn
+        ? await onSubmitSignal(note.trim())
+        : await onSubmit({
+            ...targetContent(target),
+            ...(note.trim() ? { note: note.trim() } : {}),
+            ...(privateNote.trim() ? { privateNote: privateNote.trim() } : {}),
+          });
+      if (failure) setError(failure);
+    } finally {
+      inFlight.current = false;
+      setSubmitting(false);
+    }
   };
 
   const sendLabel = confirmed

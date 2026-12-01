@@ -1,9 +1,8 @@
 import type { IconName } from '../../design';
-import { t, tp, type TranslationKey } from '../../i18n';
+import { t, tp } from '../../i18n';
 import { formatDistance, formatHeight } from '../profileDetails/format';
 import { fieldLabel, languageLabel, optionLabel } from '../profileDetails/labels';
 import { PREFER_NOT_TO_SAY, type EnumField, type PublicProfileDetails } from '../profileDetails/types';
-import { INTENTION_CONFIG, type DatingMode } from '../../constants/intentionBadge';
 
 /** One fact in the vitals row: a literal icon, the field it answers and a short value. */
 export interface Vital {
@@ -68,21 +67,15 @@ function enumVital(
 }
 
 /**
- * The vitals row, in the spec's order: intention, family plans and kids, height, where they are,
+ * The vitals row: family plans and kids (the intention lives on the hero badge), height, where they are,
  * languages, education, exercise. A fact the server did not send (or the person keeps private) is
  * absent; with nothing to show the list is empty and the row does not render.
  */
 export function buildVitals(
-  datingMode: string | null,
   details: PublicProfileDetails,
   distanceKm: number | null,
 ): Vital[] {
   const out: Vital[] = [];
-
-  if (datingMode && datingMode in INTENTION_CONFIG) {
-    const label = t(`onboarding.intention.${datingMode as DatingMode}.label` as TranslationKey);
-    out.push(item('intention', 'intention', t('discover.vitals.intention'), label));
-  }
 
   out.push(...enumVital(details, 'kidsWants', 'familyPlans'), ...enumVital(details, 'kidsHas', 'kids'));
 

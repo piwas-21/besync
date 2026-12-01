@@ -1,36 +1,48 @@
 /**
- * The scrim under the name on the hero photo (spec section 3, check 5): a gradient from clear at
- * the top to a strong dark at the bottom, so white text keeps 4.5:1 over any photo, even a white one.
+ * The scrim under the name on the hero photo (spec section 3, check 5): white text keeps 4.5:1 over
+ * any photo, even a white one, at any font scale. The scrim is sized from the measured name block,
+ * not from a guess: it is at least 40 points taller than the block, and its opacity has reached
+ * the floor by the top edge of the block.
  */
 
-/** Share of the hero the scrim covers, measured from the bottom edge. */
+/** Share of the hero the scrim covers at the least, measured from the bottom edge. */
 export const SCRIM_HEIGHT_RATIO = 0.62;
 
-/** Gradient stops, top (0) to bottom (1): [offset, opacity]. */
-export const SCRIM_STOPS: ReadonlyArray<readonly [number, number]> = [
-  [0, 0],
-  [0.35, 0.62],
-  [1, 0.92],
-];
+/** Extra scrim above the top of the name block, so the fade starts clear of the first line. */
+export const SCRIM_TOP_PAD = 40;
 
-/**
- * The tallest the name block (name, badges and the bottom gutter) gets, in points. Longer names wrap,
- * but the block is capped by design at two name lines plus one badge row.
- */
-export const IDENTITY_MAX_HEIGHT = 160;
+/** Opacity at the top edge of the name block: enough for 4.5:1 for white text over a white photo. */
+export const SCRIM_FLOOR = 0.65;
 
-/** Scrim opacity at a position 0 (top of the scrim) to 1 (bottom edge). */
-export function scrimOpacityAt(position: number): number {
-  const p = Math.min(1, Math.max(0, position));
-  for (let i = 1; i < SCRIM_STOPS.length; i += 1) {
-    const [x0, a0] = SCRIM_STOPS[i - 1];
-    const [x1, a1] = SCRIM_STOPS[i];
-    if (p <= x1) return a0 + ((p - x0) / (x1 - x0)) * (a1 - a0);
-  }
-  return SCRIM_STOPS[SCRIM_STOPS.length - 1][1];
+/** Opacity at the bottom edge of the photo. */
+export const SCRIM_BOTTOM = 0.92;
+
+/** The name block's height until it has been measured (name, badges and the bottom gutter, normal font scale). */
+export const IDENTITY_ESTIMATE = 160;
+
+/** The scrim's height in points for this hero and name block. */
+export function scrimHeight(heroHeight: number, blockHeight: number): number {
+  return Math.max(Math.round(heroHeight * SCRIM_HEIGHT_RATIO), Math.ceil(blockHeight) + SCRIM_TOP_PAD);
 }
 
-/** Where the top of the name block sits on the scrim (0 to 1) for a hero of this height. */
-export function identityTopPosition(heroHeight: number): number {
-  return 1 - IDENTITY_MAX_HEIGHT / (heroHeight * SCRIM_HEIGHT_RATIO);
+/** Gradient stops, top (0) to bottom (1): [offset, opacity]. */
+export function scrimStops(heroHeight: number, blockHeight: number): Array<readonly [number, number]> {
+  const total = scrimHeight(heroHeight, blockHeight);
+  const blockTop = 1 - Math.ceil(blockHeight) / total;
+  return [
+    [0, 0],
+    [blockTop, SCRIM_FLOOR],
+    [1, SCRIM_BOTTOM],
+  ];
+}
+
+/** Scrim opacity at a position 0 (top of the scrim) to 1 (bottom edge). */
+export function scrimOpacityAt(stops: ReadonlyArray<readonly [number, number]>, position: number): number {
+  const p = Math.min(1, Math.max(0, position));
+  for (let i = 1; i < stops.length; i += 1) {
+    const [x0, a0] = stops[i - 1];
+    const [x1, a1] = stops[i];
+    if (p <= x1) return x1 === x0 ? a1 : a0 + ((p - x0) / (x1 - x0)) * (a1 - a0);
+  }
+  return stops[stops.length - 1][1];
 }

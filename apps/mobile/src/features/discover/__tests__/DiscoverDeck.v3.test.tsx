@@ -165,7 +165,7 @@ describe('loading and the end of the day', () => {
     mockGetFeed.mockResolvedValue(feed(['1'], 0));
     render(<DiscoverDeck />);
     const line = await screen.findByTestId('reset-time');
-    expect(String(line.props.children)).toMatch(/^New people at \d{1,2}:\d{2}/);
+    expect(line.props.children).toBe('New people at midnight');
     expect(screen.queryByText('Manage Premium')).toBeNull();
     expect(screen.queryByText(/upgrade|get premium/i)).toBeNull();
   });

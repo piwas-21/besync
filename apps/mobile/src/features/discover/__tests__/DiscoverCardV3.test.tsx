@@ -33,10 +33,11 @@ import { ProfileStory } from '../ProfileStory';
 import { StoryHero } from '../StoryHero';
 import { VitalsRow } from '../VitalsRow';
 import { cardEntering } from '../cardTransition';
-import { IDENTITY_MAX_HEIGHT, SCRIM_HEIGHT_RATIO, identityTopPosition, scrimOpacityAt } from '../heroScrim';
+import { HERO_HEIGHT_RATIO } from '../layout';
+import { IDENTITY_ESTIMATE, SCRIM_TOP_PAD, scrimHeight, scrimOpacityAt, scrimStops } from '../heroScrim';
 import type { LikeTarget } from '../likeTarget';
 import { buildOpener } from '../likeTarget';
-import { formatResetTime, nextDayStart } from '../resetTime';
+import { formatResetTime, nextDayStart, resetCopy } from '../resetTime';
 import { toPublicStoryProfile } from '../storyModel';
 import { SKELETON_DELAY_MS, useAfterDelay } from '../useAfterDelay';
 import { buildVitals } from '../vitalsModel';
@@ -71,23 +72,53 @@ afterEach(() => {
 describe('hero: scrim, badge and shape', () => {
   const verified = story({ displayName: 'Mila', age: 31, badges: ['verified'], datingMode: 'LONG_TERM' });
 
-  it('keeps white text at 4.5:1 or better over a pure white photo, at the top of the name block, on every phone height', () => {
-    const SCRIM = '#0B0C16';
-    const WHITE_TEXT = '#FFFFFF';
-    // A worst-case photo is white: blend the scrim over it at the opacity found at the name's top edge.
-    for (const heroHeight of [440, 520, 600, 700, 800]) {
-      const alpha = scrimOpacityAt(identityTopPosition(heroHeight));
-      const channel = Math.round(255 * (1 - alpha) + 11 * alpha);
-      const backdrop = `#${[channel, channel, Math.round(255 * (1 - alpha) + 22 * alpha)]
-        .map((c) => c.toString(16).padStart(2, '0'))
-        .join('')}`;
-      expect(contrastRatio(WHITE_TEXT, backdrop)).toBeGreaterThanOrEqual(4.5);
+  /** White text over a pure white photo with the scrim at `alpha` on top: the worst case for contrast. */
+  const worstCase = (alpha: number): number => {
+    const mix = (photo: number, scrim: number) => Math.round(photo * (1 - alpha) + scrim * alpha);
+    const backdrop = `#${[mix(255, 11), mix(255, 12), mix(255, 22)].map((c) => c.toString(16).padStart(2, '0')).join('')}`;
+    return contrastRatio('#FFFFFF', backdrop);
+  };
+
+  it('keeps white text at 4.5:1 or better over a white photo, at the top of the measured name block, for any block height', () => {
+    // 667 pt is the smallest phone; the hero is 69 percent of it. 300 and 400 are the name block at the
+    // largest font scale (two name lines plus a wrapped badge row), well above the old 160 guess.
+    const hero = Math.round(667 * HERO_HEIGHT_RATIO);
+    for (const block of [120, 160, 220, 300, 400]) {
+      const stops = scrimStops(hero, block);
+      const total = scrimHeight(hero, block);
+      // The scrim reaches past the block by the padding, and is at its floor by the block's top edge.
+      expect(total).toBeGreaterThanOrEqual(block + SCRIM_TOP_PAD);
+      const blockTop = 1 - block / total;
+      expect(worstCase(scrimOpacityAt(stops, blockTop))).toBeGreaterThanOrEqual(4.5);
+      // Every line of the block sits below its top edge, where the scrim only gets stronger.
+      expect(worstCase(scrimOpacityAt(stops, 1))).toBeGreaterThan(worstCase(scrimOpacityAt(stops, blockTop)));
     }
-    expect(SCRIM_HEIGHT_RATIO).toBeGreaterThan(0.5);
-    expect(IDENTITY_MAX_HEIGHT).toBeGreaterThan(0);
-    expect(scrimOpacityAt(0)).toBe(0);
-    expect(scrimOpacityAt(1)).toBeGreaterThan(0.85);
-    expect(contrastRatio(WHITE_TEXT, SCRIM)).toBeGreaterThan(15);
+    expect(scrimOpacityAt(scrimStops(hero, 160), 0)).toBe(0);
+  });
+
+  it('sizes the scrim from the measured name block, so a tall block at max font scale on a 667 pt phone stays readable', () => {
+    const hero = Math.round(667 * HERO_HEIGHT_RATIO);
+    render(<StoryHero profile={verified} height={hero} />);
+    // Before measuring, the estimate applies and the 62 percent minimum wins.
+    expect(StyleSheet.flatten(screen.getByTestId('hero-scrim').props.style).height).toBe(
+      scrimHeight(hero, IDENTITY_ESTIMATE),
+    );
+    // At the largest font scale the block is 320 pt tall (plus the 20 pt gutter).
+    act(() => {
+      fireEvent(screen.getByTestId('hero-identity'), 'layout', {
+        nativeEvent: { layout: { x: 0, y: 0, width: 340, height: 320 } },
+      });
+    });
+    const height = StyleSheet.flatten(screen.getByTestId('hero-scrim').props.style).height as number;
+    expect(height).toBe(scrimHeight(hero, 340));
+    expect(height).toBeGreaterThanOrEqual(340 + SCRIM_TOP_PAD);
+    const stops = scrimStops(hero, 340);
+    expect(worstCase(scrimOpacityAt(stops, 1 - 340 / height))).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('caps how far the name grows with the font scale', () => {
+    render(<StoryHero profile={verified} height={460} />);
+    expect(screen.getByText('Mila, 31').props.maxFontSizeMultiplier).toBe(1.3);
   });
 
   it('shows the scrim, the name and age as a header, the verified seal and the intention under it', () => {
@@ -110,11 +141,10 @@ describe('hero: scrim, badge and shape', () => {
 });
 
 describe('vitals row', () => {
-  it('lists intention, family plans, kids, height, place, languages, education and exercise, in that order', () => {
+  it('lists family plans, kids, height, place, languages, education and exercise, in that order', () => {
     const profile = story({ datingMode: 'LONG_TERM', details: DETAILS, distanceKm: 12 } as Partial<PublicProfile>);
-    const vitals = buildVitals(profile.datingMode, profile.details, 12);
+    const vitals = buildVitals(profile.details, 12);
     expect(vitals.map((v) => v.key)).toEqual([
-      'intention',
       'kidsWants',
       'kidsHas',
       'heightCm',
@@ -124,7 +154,6 @@ describe('vitals row', () => {
       'exercise',
     ]);
     expect(vitals.map((v) => v.icon)).toEqual([
-      'intention',
       'familyPlans',
       'kids',
       'height',
@@ -136,13 +165,12 @@ describe('vitals row', () => {
   });
 
   it('is a list whose items read as "Height, 1 metre 78"', () => {
-    const vitals = buildVitals('LONG_TERM', DETAILS, 12);
+    const vitals = buildVitals(DETAILS, 12);
     render(<VitalsRow name="Mila" vitals={vitals} />);
     expect(screen.getByTestId('vitals-row').props.accessibilityRole).toBe('list');
     expect(screen.getByTestId('vitals-row').props.horizontal).toBe(true);
     const labels = screen.getAllByTestId('vital').map((node) => node.props.accessibilityLabel);
     expect(labels).toEqual([
-      'Looking for, Long-term relationship',
       'Family plans, Wants kids',
       'Kids, No kids',
       'Height, 1 metre 78',
@@ -155,17 +183,33 @@ describe('vitals row', () => {
   });
 
   it('speaks a round height in metres and a short one in centimetres, and reads Dutch', () => {
-    expect(buildVitals(null, { heightCm: 200 }, null)[0].a11y).toBe('Height, 2 metres');
-    expect(buildVitals(null, { heightCm: 95 }, null)[0].a11y).toBe('Height, 95 centimetres');
+    expect(buildVitals({ heightCm: 200 }, null)[0].a11y).toBe('Height, 2 metres');
+    expect(buildVitals({ heightCm: 95 }, null)[0].a11y).toBe('Height, 95 centimetres');
     setLocaleForTests('nl');
-    expect(buildVitals(null, { heightCm: 178 }, null)[0].a11y).toBe('Lengte, 1 meter 78');
+    expect(buildVitals({ heightCm: 178 }, null)[0].a11y).toBe('Lengte, 1 meter 78');
   });
 
   it('shortens a long language list on screen but reads all of it, and hides private values', () => {
-    const [languages] = buildVitals(null, { languages: ['nl', 'en', 'de', 'fr'] }, null);
+    const [languages] = buildVitals({ languages: ['nl', 'en', 'de', 'fr'] }, null);
     expect(languages.value).toBe('Dutch, English +2');
     expect(languages.a11y).toBe('Languages, Dutch, English, German, French');
-    expect(buildVitals(null, { exercise: 'PREFER_NOT_TO_SAY' }, null)).toEqual([]);
+    expect(buildVitals({ exercise: 'PREFER_NOT_TO_SAY' }, null)).toEqual([]);
+  });
+
+  it.each([
+    [0, 'Less than 1 km away'],
+    [12, '12 km away'],
+    [250, '100+ km away'],
+  ])('puts the city and a rounded distance of %s km in one item: %s', (km, text) => {
+    expect(buildVitals({ homeCity: 'Utrecht' }, km)[0].value).toBe(`Utrecht · ${text}`);
+    expect(buildVitals({}, km)[0].value).toBe(text);
+  });
+
+  it('has no location item without a city and with a missing or broken distance, and never an intention item', () => {
+    expect(buildVitals({}, null)).toEqual([]);
+    expect(buildVitals({}, -3)).toEqual([]);
+    expect(buildVitals({ homeCity: 'Gent' }, null)[0].value).toBe('Gent');
+    expect(buildVitals({ kidsWants: 'WANTS' }, 5).map((v) => v.key)).not.toContain('intention');
   });
 
   it('renders nothing without facts', () => {
@@ -211,7 +255,6 @@ describe('the card order', () => {
       at('Interests'),
       at('Mila photo 4'),
       at('Mila photo 5'),
-      at('details-location'),
       at('profile-end-actions'),
     ];
     expect(sequence.every((i) => i > -1)).toBe(true);
@@ -303,6 +346,23 @@ describe('like sheet', () => {
     expect(props.onSubmit).toHaveBeenCalledWith({ targetType: 'photo', targetId: 'p3', note: 'Where is this?' });
     expect(props.onSubmitSignal).not.toHaveBeenCalled();
     expect(Haptics.impactAsync).toHaveBeenCalledWith('light');
+  });
+
+  it('sends once when Send like is pressed twice before the first send finishes', async () => {
+    let finish: (value: string | null) => void = () => undefined;
+    const onSubmit = jest.fn().mockReturnValue(new Promise<string | null>((resolve) => (finish = resolve)));
+    renderSheet(photoTarget, { onSubmit });
+    await act(async () => {});
+    const button = screen.getByRole('button', { name: 'Send like' });
+    // Both presses land before React re-renders with the busy state.
+    act(() => {
+      fireEvent.press(button);
+      fireEvent.press(button);
+    });
+    await act(async () => {
+      finish(null);
+    });
+    expect(onSubmit).toHaveBeenCalledTimes(1);
   });
 
   it('sends without a comment, and shows the error when sending fails', async () => {
@@ -525,6 +585,22 @@ describe('all caught up', () => {
     expect(nextDayStart(new Date('2026-10-24T23:30:00Z'), 'Europe/Amsterdam').toISOString()).toBe('2026-10-25T23:00:00.000Z');
     // No zone stored: UTC, like the server.
     expect(nextDayStart(new Date('2026-11-30T20:00:00Z'), null).toISOString()).toBe('2026-12-01T00:00:00.000Z');
+  });
+
+  it('says "midnight" when the day resets at the clock\'s midnight, in both languages', () => {
+    const now = new Date('2026-11-30T20:00:00Z');
+    expect(resetCopy(now, 'Europe/Amsterdam', 'Europe/Amsterdam')).toBe('New people at midnight');
+    expect(resetCopy(now, null, 'UTC')).toBe('New people at midnight');
+    setLocaleForTests('nl');
+    expect(resetCopy(now, 'Europe/Amsterdam', 'Europe/Amsterdam')).toBe('Nieuwe mensen om middernacht');
+  });
+
+  it('falls back to the time when the reset is not at local midnight', () => {
+    // Resets at Tokyo midnight (15:00 UTC) but the person is in Amsterdam, where it is 16:00.
+    const now = new Date('2026-11-30T10:00:00Z');
+    expect(resetCopy(now, 'Asia/Tokyo', 'Europe/Amsterdam')).toBe('New people at 4:00 PM');
+    setLocaleForTests('nl');
+    expect(resetCopy(now, 'Asia/Tokyo', 'Europe/Amsterdam')).toBe('Nieuwe mensen om 16:00');
   });
 
   it('formats that moment in the zone the person is in, in the app language', () => {

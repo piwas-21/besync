@@ -122,15 +122,15 @@ Research: [Hinge how we connect](https://hinge.co/how-we-connect-daters), [Bumbl
 Research: [Hinge 2025 product](https://hinge.co/newsroom/hinge-2025-product-evolution), [Tinder 2026 redesign](https://techcrunch.com/?p=3101549), [Bumble 72 h](https://techcrunch.com/2026/08/11/bumble-ditches-its-rule-that-kept-men-from-making-the-first-move/), [Hinge Your Turn Limits](https://hinge.co/press/your-turn-limits).
 
 - **Hero.** Full-bleed with a 24 radius at the bottom, about 68–70 % of the screen height. Name and age in Fraunces, plus the verified badge, on a bottom gradient scrim (4.5:1). The intention badge sits under the name. A small ⋯ (T-207) stays top-right.
-- **Vitals row.** One horizontally scrolling row right under the hero, led by intention and kids/family plans, then height, location, languages, education and exercise. It uses the Phosphor regular icons. This replaces the two stacked chip groups and keeps the facts in one glance (Hinge pattern).
-- **Order.** "You both…" strip, then photo, prompt, photo, prompt, then Lifestyle, Values and Causes cards, then more photos, then location and Report/Block (T-207). Each item is a rounded card on a warm surface.
+- **Vitals row.** One horizontally scrolling row right under the hero, led by kids and family plans (the intention already sits on the hero badge), then height, city and distance, languages, education and exercise. It uses the Phosphor regular icons. This replaces the two stacked chip groups and keeps the facts in one glance (Hinge pattern).
+- **Order.** "You both…" strip, then photo, prompt, photo, prompt, then Lifestyle, Values and Causes cards, then more photos, then Report/Block (T-207). City and distance live only in the vitals row; there is no end-of-profile location card. Each item is a rounded card on a warm surface.
 - **Item like.**
   - The heart on a photo or prompt opens a bottom sheet with that item enlarged.
   - The sheet has an optional comment (300 chars) with one suggested opener built on the device from the item, and a "Send like" button. A Sync Signal toggle lives inside the sheet.
   - The comment and the item become the first message of the match. Prompt likes lead to more dates than photo likes (Hinge, +47 %).
 - **Action bar.** Keep T-196: Not for me, Like, Sync Signal. Add a light haptic on like and a spring transition to the next profile. Prefetch the next two profiles, with blurhash placeholders.
 - **Match moment.** A calm full-screen card with both first photos, the liked item and its comment, and "Say hi" or "Keep looking". Success haptic. No confetti under Reduce Motion.
-- **Ends.** "All caught up" shows the refresh time ("New people at 9:00"), with no upsell.
+- **Ends.** "All caught up" shows when new people arrive: "New people at midnight" when the daily reset is at local midnight, otherwise "New people at 9:00", with no upsell.
 
 ## 4. Profile editor and onboarding (T-219, T-220)
 

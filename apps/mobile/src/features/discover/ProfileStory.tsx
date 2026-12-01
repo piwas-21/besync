@@ -17,7 +17,7 @@ import { HERO_HEIGHT_RATIO } from './layout';
 import { useAfterDelay } from './useAfterDelay';
 import { VITAL_DETAIL_KEYS, buildVitals } from './vitalsModel';
 import { buildDetailsView } from '../profileDetails/display/detailsModel';
-import { AboutGroups, ChipSection, InterestsSection, LocationCard } from '../profileDetails/display/DetailSections';
+import { AboutGroups, ChipSection, InterestsSection } from '../profileDetails/display/DetailSections';
 import { buildFacts, buildStorySections, genderLabel, type StoryItem, type StoryProfile } from './storyModel';
 import { sharedStrip, type WhyReason } from './whyYouTwo';
 
@@ -93,10 +93,10 @@ export function ProfileStory({
   const sections = useMemo(() => buildStorySections(profile), [profile]);
   const facts = useMemo(() => buildFacts(profile), [profile]);
   const vitals = useMemo(
-    () => buildVitals(profile.datingMode, profile.details, profile.distanceKm),
+    () => buildVitals(profile.details, profile.distanceKm),
     [profile],
   );
-  const view = useMemo(() => buildDetailsView(profile.details, profile.distanceKm, genderLabel(profile.gender)), [profile]);
+  const view = useMemo(() => buildDetailsView(profile.details, genderLabel(profile.gender)), [profile]);
   // The vitals row already shows these; the cards keep the rest.
   const basics = useMemo(() => {
     const rest = view.basics.filter((c) => !VITAL_DETAIL_KEYS.has(c.key));
@@ -231,7 +231,6 @@ export function ProfileStory({
           <ChipSection title={t('detailsView.causes')} icon="causes" items={view.causes} />
           {renderItems(sections.trailing)}
           <FactsChips facts={facts} />
-          <LocationCard lines={view.location} />
           {safety ? <ProfileEndActions name={name} onReport={safety.onReport} onBlock={safety.onBlock} /> : null}
         </View>
       </ScrollView>

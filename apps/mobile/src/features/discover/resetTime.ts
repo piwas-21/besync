@@ -1,4 +1,4 @@
-import { getLocale } from '../../i18n';
+import { getLocale, t } from '../../i18n';
 import { deviceTimezone } from '../../services/timezoneSync';
 
 /**
@@ -39,6 +39,37 @@ export function nextDayStart(now: Date, timeZone: string | null): Date {
 }
 
 const LOCALE_TAG = { en: 'en-US', nl: 'nl-NL' } as const;
+
+/** True when `at` is exactly midnight on the clock of `zone` (the device zone when null). */
+function isLocalMidnight(at: Date, zone: string | null): boolean {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    hour: 'numeric',
+    minute: 'numeric',
+    hourCycle: 'h23',
+    ...(zone ? { timeZone: zone } : {}),
+  }).formatToParts(at);
+  const value = (type: string): number => Number(parts.find((p) => p.type === type)?.value ?? NaN);
+  return value('hour') % 24 === 0 && value('minute') === 0;
+}
+
+/**
+ * The line under "That's today's set": "New people at midnight" when the day resets at the clock's
+ * midnight (the usual case, since the zone is the device's), else "New people at 9:00" with the
+ * time. Null when the time cannot be worked out.
+ */
+export function resetCopy(
+  now: Date,
+  resetZone: string | null = deviceTimezone(),
+  displayZone: string | null = deviceTimezone(),
+): string | null {
+  try {
+    if (isLocalMidnight(nextDayStart(now, resetZone), displayZone)) return t('discover.today.resetMidnight');
+  } catch {
+    return null;
+  }
+  const time = formatResetTime(now, resetZone, displayZone);
+  return time ? t('discover.today.resetAt', { time }) : null;
+}
 
 /**
  * "9:00" or "12:00 AM": the moment the next set arrives, shown in the zone the person is in now

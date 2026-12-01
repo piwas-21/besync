@@ -147,19 +147,19 @@ describe('ProfileStory: interests, favorite, values and causes', () => {
 });
 
 describe('ProfileStory: the end of the profile', () => {
-  it('ends with the location card, then Report and Block, in that order', () => {
+  it('goes straight from the last card to Report and Block, with no location card', () => {
     renderStory({ distanceKm: 4, details: { homeCity: 'Amsterdam', interests: ['hiking'] } });
-    expect(screen.getByText('Lives in Amsterdam · 4 km away')).toBeTruthy();
-    expect(screen.getByText('Location').props.accessibilityRole).toBe('header');
-    const [interestsAt, locationAt, endAt] = order('Interests', 'details-location', 'profile-end-actions');
-    expect(interestsAt).toBeLessThan(locationAt);
-    expect(locationAt).toBeLessThan(endAt);
+    expect(screen.queryByTestId('details-location')).toBeNull();
+    const [interestsAt, endAt] = order('Interests', 'profile-end-actions');
+    expect(interestsAt).toBeGreaterThan(-1);
+    expect(interestsAt).toBeLessThan(endAt);
   });
 
-  it('shows no location at the top any more', () => {
+  it('keeps city and distance in the vitals row, under the hero and before the bio', () => {
     renderStory({ distanceKm: 4, details: { homeCity: 'Amsterdam' }, bio: 'Hello there' });
-    const [bioAt, locationAt] = order('Hello there', 'details-location');
-    expect(bioAt).toBeLessThan(locationAt);
+    expect(screen.getByLabelText('Location, Amsterdam · 4 km away')).toBeTruthy();
+    const [vitalsAt, bioAt] = order('vitals-row', 'Hello there');
+    expect(vitalsAt).toBeLessThan(bioAt);
   });
 
   it('offers two quiet text buttons that say what happens, wired to the report and block flows', () => {
@@ -183,11 +183,11 @@ describe('ProfileStory: the end of the profile', () => {
     expect(handlers.onMore).toHaveBeenCalledTimes(1);
   });
 
-  it('has no safety controls without a handler, and keeps the location card (the editor preview)', () => {
+  it('has no safety controls without a handler, and keeps the vitals row (the editor preview)', () => {
     renderStory({ details: { homeCity: 'Utrecht' } }, { safety: undefined });
     expect(screen.queryByTestId('profile-end-actions')).toBeNull();
     expect(screen.queryByTestId('story-overflow')).toBeNull();
-    expect(screen.getByText('Lives in Utrecht')).toBeTruthy();
+    expect(screen.getByLabelText('Location, Utrecht')).toBeTruthy();
   });
 });
 
