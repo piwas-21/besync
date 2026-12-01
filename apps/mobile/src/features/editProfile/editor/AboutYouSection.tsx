@@ -4,10 +4,11 @@ import { GENDER_OPTIONS } from '../../../constants/gender';
 import { t } from '../../../i18n';
 import { BioEditor } from '../fields/BioEditor';
 import { ChoiceSheet } from '../fields/ChoiceSheet';
-import { formatGender, formatTextPreview } from '../fields/formatFieldValue';
+import { formatGender } from '../fields/formatFieldValue';
 import { NameSheet } from '../fields/NameSheet';
 import { useSaveFeedback } from '../fields/useSaveFeedback';
 import type { ChoiceOption } from '../fields/OptionList';
+import { BioCard } from './BioCard';
 import { FieldRow } from './FieldRow';
 import { SettingsGroup } from './SettingsGroup';
 import { useDetailRows } from './useDetailRows';
@@ -30,7 +31,7 @@ function selectedGender(value: string | undefined): string | null {
   return known ? known.value : stored;
 }
 
-/** Name, Gender, Bio, then Interests, Favorite interest, Languages and Star sign: each row opens its own editor that saves only that field. */
+/** The Bio card, then a card with Name, Gender, Interests, Favorite interest, Languages and Star sign: each row opens its own editor that saves only that field. */
 export function AboutYouSection({ profile, save, saveOptimistic }: Props) {
   const feedback = useSaveFeedback();
   const details = useDetailRows({ profile, save, saveOptimistic, fields: ABOUT_FIELDS });
@@ -63,20 +64,21 @@ export function AboutYouSection({ profile, save, saveOptimistic }: Props) {
 
   return (
     <>
+      <BioCard bio={profile.bio} onPress={() => setEditing('bio')} />
       <SettingsGroup title={t('editProfile.section.aboutYou')} anchor="aboutYou">
-        <FieldRow testID="row-name" label={t('editProfile.row.name')} value={profile.displayName} onPress={() => setEditing('name')} />
+        <FieldRow
+          testID="row-name"
+          icon="profile"
+          label={t('editProfile.row.name')}
+          value={profile.displayName}
+          onPress={() => setEditing('name')}
+        />
         <FieldRow
           testID="row-gender"
+          icon="gender"
           label={t('editProfile.row.gender')}
           value={formatGender(profile.gender)}
           onPress={() => setEditing('gender')}
-        />
-        <FieldRow
-          testID="row-bio"
-          anchor="bio"
-          label={t('editProfile.row.bio')}
-          value={formatTextPreview(profile.bio)}
-          onPress={() => setEditing('bio')}
         />
         {details.rows}
       </SettingsGroup>

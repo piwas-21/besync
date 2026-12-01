@@ -1,6 +1,5 @@
 import React from 'react';
-import { View } from 'react-native';
-import { PressableScale, Text, useTheme } from '../../../design';
+import { SegmentedControl } from '../../../design';
 import { t } from '../../../i18n';
 
 export type EditorTab = 'edit' | 'preview';
@@ -10,49 +9,18 @@ interface Props {
   onChange: (tab: EditorTab) => void;
 }
 
-const TABS: readonly EditorTab[] = ['edit', 'preview'];
-
-/** The two-segment control under the header: Edit · Preview. */
+/** Edit · Preview under the header: the shared sliding SegmentedControl, full width of the 20 pt gutters. */
 export function EditPreviewTabs({ value, onChange }: Props) {
-  const { colors, radius, space } = useTheme();
   return (
-    <View
-      accessibilityRole="tablist"
-      style={{
-        flexDirection: 'row',
-        padding: space.xxs,
-        borderRadius: radius.full,
-        backgroundColor: colors.surface,
-        borderWidth: 1,
-        borderColor: colors.border,
-      }}
-    >
-      {TABS.map((tab) => {
-        const selected = tab === value;
-        const label = t(tab === 'edit' ? 'editProfile.tab.edit' : 'editProfile.tab.preview');
-        return (
-          <PressableScale
-            key={tab}
-            accessibilityRole="tab"
-            accessibilityLabel={label}
-            accessibilityState={{ selected }}
-            haptic="selection"
-            onPress={() => onChange(tab)}
-            style={{
-              flex: 1,
-              minHeight: 44,
-              alignItems: 'center',
-              justifyContent: 'center',
-              borderRadius: radius.full,
-              backgroundColor: selected ? colors.primarySoft : 'transparent',
-            }}
-          >
-            <Text variant="label" color={selected ? 'onPrimarySoft' : 'textSecondary'}>
-              {label}
-            </Text>
-          </PressableScale>
-        );
-      })}
-    </View>
+    <SegmentedControl
+      testID="editor-tabs"
+      accessibilityLabel={t('editorV3.tabs.a11y')}
+      value={value}
+      onChange={(id) => onChange(id === 'preview' ? 'preview' : 'edit')}
+      segments={[
+        { id: 'edit', label: t('editProfile.tab.edit'), testID: 'editor-tab-edit' },
+        { id: 'preview', label: t('editProfile.tab.preview'), testID: 'editor-tab-preview' },
+      ]}
+    />
   );
 }

@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { View } from 'react-native';
 import type { Profile } from '../../../api';
-import { Button, Card, Icon, PressableScale, Text, useTheme } from '../../../design';
+import { Icon, PressableScale, Text, useTheme, type IconName } from '../../../design';
 import { t, type TranslationKey } from '../../../i18n';
 import type { EditorAnchor } from '../editor/anchors';
+import { SectionHeader } from '../editor/SectionHeader';
 import { buildCoaching, categoryAnchor, pickCoachStep, type CoachCategory, type CoachStep, type CoachVote } from './coachingModel';
 import { useCoachFeedback } from './useCoachFeedback';
 
@@ -38,33 +39,33 @@ export function CoachingSection({ profile, photoCount, userId, onJump }: Props) 
   const step = feedback && answered === null ? pickCoachStep(model.steps, feedback) : null;
 
   return (
-    <View testID="coaching" style={{ marginTop: space.xl, gap: space.md }}>
-      <Text variant="label" color="textSecondary" accessibilityRole="header" style={{ marginLeft: space.xs }}>
-        {t('editorV3.coach.title')}
-      </Text>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
-        {model.categories.map((category) => (
-          <CategoryCard key={category.id} category={category} onPress={() => onJump(categoryAnchor(model, category.id))} />
-        ))}
+    <View testID="coaching" style={{ marginTop: space.xl }}>
+      <SectionHeader title={t('editorV3.coach.title')} />
+      <View style={{ gap: space.md }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+          {model.categories.map((category) => (
+            <CategoryCard key={category.id} category={category} onPress={() => onJump(categoryAnchor(model, category.id))} />
+          ))}
+        </View>
+        {answered !== null ? (
+          <Text variant="callout" color="textSecondary" testID="coach-thanks" accessibilityLiveRegion="polite">
+            {t('editorV3.coach.feedback.thanks')}
+          </Text>
+        ) : step ? (
+          <CoachCard
+            step={step}
+            onGo={() => onJump(step.anchor)}
+            onVote={(value) => {
+              vote(step.id, value);
+              setAnswered(value);
+            }}
+          />
+        ) : feedback && model.steps.length === 0 ? (
+          <Text variant="callout" color="textSecondary" testID="coach-all-done">
+            {t('editorV3.coach.allDone')}
+          </Text>
+        ) : null}
       </View>
-      {answered !== null ? (
-        <Text variant="callout" color="textSecondary" testID="coach-thanks" accessibilityLiveRegion="polite">
-          {t('editorV3.coach.feedback.thanks')}
-        </Text>
-      ) : step ? (
-        <CoachCard
-          step={step}
-          onGo={() => onJump(step.anchor)}
-          onVote={(value) => {
-            vote(step.id, value);
-            setAnswered(value);
-          }}
-        />
-      ) : feedback && model.steps.length === 0 ? (
-        <Text variant="callout" color="textSecondary" testID="coach-all-done">
-          {t('editorV3.coach.allDone')}
-        </Text>
-      ) : null}
     </View>
   );
 }
@@ -117,28 +118,92 @@ function CategoryCard({ category, onPress }: { category: CoachCategory; onPress:
   );
 }
 
+const FEEDBACK_SIZE = 44;
+
+/**
+ * One compact card: a duotone icon, the step with its one-line why, and a chevron (the whole row
+ * is the button). Two quiet 44 pt thumb buttons sit at the bottom trailing edge.
+ */
 function CoachCard({ step, onGo, onVote }: { step: CoachStep; onGo: () => void; onVote: (vote: CoachVote) => void }) {
-  const { space } = useTheme();
+  const { colors, space, radius, elevation } = useTheme();
   const text = t(step.label, { ordinal: step.ordinal ?? '' });
+  const why = t(step.why);
   return (
-    <Card testID="coach-card" style={{ gap: space.sm }}>
-      <Text variant="caption" color="textSecondary">
-        {t('editorV3.coach.next')}
-      </Text>
-      <Text variant="headline">{text}</Text>
-      <View style={{ alignItems: 'flex-start' }}>
-        <Button
-          testID="coach-go"
-          label={t('editorV3.coach.go')}
-          accessibilityLabel={t('editorV3.coach.go.a11y', { step: text })}
-          size="sm"
-          onPress={onGo}
+    <View
+      testID="coach-card"
+      style={[
+        elevation.card,
+        {
+          paddingTop: space.md,
+          paddingHorizontal: space.md,
+          paddingBottom: space.xxs,
+          borderRadius: radius.lg,
+          borderWidth: 1,
+          borderColor: colors.border,
+          backgroundColor: colors.surface,
+        },
+      ]}
+    >
+      <PressableScale
+        testID="coach-go"
+        accessibilityRole="button"
+        accessibilityLabel={t('editorV3.coach.go.a11y', { step: text })}
+        onPress={onGo}
+        style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm }}
+      >
+        <View
+          style={{
+            width: 40,
+            height: 40,
+            borderRadius: radius.full,
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: colors.primarySoft,
+          }}
+        >
+          <Icon name={step.icon} size={24} weight="duotone" color="primary" />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text variant="caption" color="textSecondary">
+            {t('editorV3.coach.next')}
+          </Text>
+          <Text variant="headline" numberOfLines={2}>
+            {text}
+          </Text>
+          <Text variant="callout" color="textSecondary" numberOfLines={2}>
+            {why}
+          </Text>
+        </View>
+        <Icon name="chevronRight" size={20} color="textMuted" />
+      </PressableScale>
+      <View
+        accessibilityRole="toolbar"
+        accessibilityLabel={t('editorV3.coach.feedback.question')}
+        style={{ flexDirection: 'row', justifyContent: 'flex-end' }}
+      >
+        <ThumbVote testID="coach-helpful" icon="thumbsUp" label={t('editorV3.coach.helpful')} onPress={() => onVote('helpful')} />
+        <ThumbVote
+          testID="coach-not-helpful"
+          icon="thumbsDown"
+          label={t('editorV3.coach.notHelpful')}
+          onPress={() => onVote('not_helpful')}
         />
       </View>
-      <View accessibilityRole="toolbar" accessibilityLabel={t('editorV3.coach.feedback.question')} style={{ flexDirection: 'row', gap: space.xs }}>
-        <Button testID="coach-helpful" label={t('editorV3.coach.helpful')} variant="quiet" size="sm" onPress={() => onVote('helpful')} />
-        <Button testID="coach-not-helpful" label={t('editorV3.coach.notHelpful')} variant="quiet" size="sm" onPress={() => onVote('not_helpful')} />
-      </View>
-    </Card>
+    </View>
+  );
+}
+
+function ThumbVote({ icon, label, onPress, testID }: { icon: IconName; label: string; onPress: () => void; testID: string }) {
+  return (
+    <PressableScale
+      testID={testID}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      haptic="selection"
+      onPress={onPress}
+      style={{ width: FEEDBACK_SIZE, height: FEEDBACK_SIZE, alignItems: 'center', justifyContent: 'center' }}
+    >
+      <Icon name={icon} size={20} color="textSecondary" />
+    </PressableScale>
   );
 }

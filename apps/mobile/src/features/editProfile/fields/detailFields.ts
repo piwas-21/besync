@@ -1,4 +1,5 @@
 import type { Profile, UpdateProfileData } from '../../../api';
+import type { IconName } from '../../../design';
 import { t, tp, type TranslationKey } from '../../../i18n';
 import type { EditorAnchor } from '../editor/anchors';
 import { buildDetailsPatch, formFromProfile, type DetailsForm } from '../../profileDetails/edit/detailsForm';
@@ -35,28 +36,30 @@ export type TextDetail = 'jobTitle' | 'homeCity';
 interface DetailSpec {
   kind: DetailKind;
   label: TranslationKey;
+  /** The literal attribute icon (from `design/icons.ts`) the editor row leads with. */
+  icon: IconName;
   /** Where a deep link lands on this row, when one does. */
   anchor?: EditorAnchor;
 }
 
 export const DETAIL_SPECS: Readonly<Record<DetailField, DetailSpec>> = {
-  interests: { kind: 'list', label: 'editProfile.row.interests', anchor: 'interests' },
-  languages: { kind: 'list', label: 'editProfile.row.languages', anchor: 'languages' },
-  starSign: { kind: 'enum', label: 'editProfile.row.starSign' },
-  heightCm: { kind: 'height', label: 'editProfile.row.height', anchor: 'height' },
-  jobTitle: { kind: 'text', label: 'editProfile.row.job', anchor: 'job' },
-  educationLevel: { kind: 'enum', label: 'editProfile.row.education', anchor: 'education' },
-  homeCity: { kind: 'text', label: 'editProfile.row.homeCity' },
-  exercise: { kind: 'enum', label: 'editProfile.row.exercise', anchor: 'lifestyle' },
-  drinking: { kind: 'enum', label: 'editProfile.row.drinking' },
-  smoking: { kind: 'enum', label: 'editProfile.row.smoking' },
-  cannabis: { kind: 'enum', label: 'editProfile.row.cannabis' },
-  kidsHas: { kind: 'enum', label: 'editProfile.row.kidsHas' },
-  kidsWants: { kind: 'enum', label: 'editProfile.row.kidsWants', anchor: 'familyPlans' },
-  lookingFor: { kind: 'list', label: 'editProfile.row.lookingForQualities', anchor: 'lookingFor' },
-  favoriteInterest: { kind: 'favorite', label: 'editProfile.row.favoriteInterest' },
-  values: { kind: 'list', label: 'editProfile.row.values' },
-  causes: { kind: 'list', label: 'editProfile.row.causes' },
+  interests: { kind: 'list', label: 'editProfile.row.interests', icon: 'interests', anchor: 'interests' },
+  languages: { kind: 'list', label: 'editProfile.row.languages', icon: 'languages', anchor: 'languages' },
+  starSign: { kind: 'enum', label: 'editProfile.row.starSign', icon: 'starSign' },
+  heightCm: { kind: 'height', label: 'editProfile.row.height', icon: 'height', anchor: 'height' },
+  jobTitle: { kind: 'text', label: 'editProfile.row.job', icon: 'work', anchor: 'job' },
+  educationLevel: { kind: 'enum', label: 'editProfile.row.education', icon: 'education', anchor: 'education' },
+  homeCity: { kind: 'text', label: 'editProfile.row.homeCity', icon: 'location' },
+  exercise: { kind: 'enum', label: 'editProfile.row.exercise', icon: 'exercise', anchor: 'lifestyle' },
+  drinking: { kind: 'enum', label: 'editProfile.row.drinking', icon: 'drinking' },
+  smoking: { kind: 'enum', label: 'editProfile.row.smoking', icon: 'smoking' },
+  cannabis: { kind: 'enum', label: 'editProfile.row.cannabis', icon: 'cannabis' },
+  kidsHas: { kind: 'enum', label: 'editProfile.row.kidsHas', icon: 'kids' },
+  kidsWants: { kind: 'enum', label: 'editProfile.row.kidsWants', icon: 'familyPlans', anchor: 'familyPlans' },
+  lookingFor: { kind: 'list', label: 'editProfile.row.lookingForQualities', icon: 'lookingFor', anchor: 'lookingFor' },
+  favoriteInterest: { kind: 'favorite', label: 'editProfile.row.favoriteInterest', icon: 'star' },
+  values: { kind: 'list', label: 'editProfile.row.values', icon: 'values' },
+  causes: { kind: 'list', label: 'editProfile.row.causes', icon: 'causes' },
 };
 
 /** The sensitive lifestyle choices that offer "Prefer not to say" (stored, never shown to others). */

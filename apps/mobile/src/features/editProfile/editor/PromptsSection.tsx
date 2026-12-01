@@ -20,12 +20,14 @@ export function PromptsSection({ profile, onOpen }: Props) {
     <SettingsGroup title={t('editProfile.section.prompts')} anchor="prompts">
       <FieldRow
         testID="row-written-prompts"
+        icon="chat"
         label={t('editProfile.row.writtenPrompts')}
         value={written > 0 ? t('editProfile.prompts.count', { count: written, max: MAX_WRITTEN_PROMPTS }) : null}
         onPress={onOpen}
       />
       <FieldRow
         testID="row-voice-prompt"
+        icon="microphone"
         label={t('editProfile.row.voicePrompt')}
         value={hasVoice ? t('editProfile.prompts.voiceAdded') : null}
         onPress={onOpen}

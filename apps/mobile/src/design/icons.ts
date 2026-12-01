@@ -79,6 +79,8 @@ import { SlidersHorizontalIcon } from 'phosphor-react-native/src/icons/SlidersHo
 import { SparkleIcon } from 'phosphor-react-native/src/icons/Sparkle';
 import { StarIcon } from 'phosphor-react-native/src/icons/Star';
 import { TargetIcon } from 'phosphor-react-native/src/icons/Target';
+import { ThumbsDownIcon } from 'phosphor-react-native/src/icons/ThumbsDown';
+import { ThumbsUpIcon } from 'phosphor-react-native/src/icons/ThumbsUp';
 import { TrashIcon } from 'phosphor-react-native/src/icons/Trash';
 import { TranslateIcon } from 'phosphor-react-native/src/icons/Translate';
 import { TrayIcon } from 'phosphor-react-native/src/icons/Tray';
@@ -163,6 +165,8 @@ export const ICONS = {
   microphone: MicrophoneIcon,
   camera: CameraIcon,
   image: ImageIcon,
+  thumbsUp: ThumbsUpIcon,
+  thumbsDown: ThumbsDownIcon,
   // Status, safety and communication
   info: InfoIcon,
   warning: WarningIcon,

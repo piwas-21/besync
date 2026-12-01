@@ -142,13 +142,13 @@ describe('details rows in the grouped cards', () => {
     for (const label of ['Drinking', 'Smoking', 'Has kids', 'Wants kids']) {
       expect(screen.getByRole('button', { name: `${label}, Add` })).toBeTruthy();
     }
-    expect(screen.getByRole('button', { name: 'What I look for, Kindness' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: "Qualities I'm looking for, Kindness" })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Religion and politics, Manage' })).toBeTruthy();
   });
 
-  it('puts the rows in the order of the design: About you has the details after Bio', async () => {
+  it('puts the rows in the order of the design: the Bio card comes first, then About you with the details', async () => {
     await renderEditor();
-    const order = ['row-name', 'row-gender', 'row-bio', 'row-interests', 'row-languages', 'row-starSign'];
+    const order = ['row-bio', 'row-name', 'row-gender', 'row-interests', 'row-languages', 'row-starSign'];
     const all = screen.getAllByTestId(/^row-(?!.*-slot$)/).map((n) => n.props.testID as string);
     expect(all.filter((id) => order.includes(id))).toEqual(order);
     expect(all.indexOf('row-heightCm')).toBeGreaterThan(all.indexOf('row-starSign'));
@@ -156,13 +156,13 @@ describe('details rows in the grouped cards', () => {
     expect(all.indexOf('row-lookingFor')).toBe(all.indexOf('row-intention') + 1);
   });
 
-  it('every row has a button role, a label with its value, and at least 52pt height', async () => {
+  it('every row has a button role, a label with its value, and at least 56pt height', async () => {
     await renderEditor();
     const row = screen.getByTestId('row-heightCm');
     expect(row.props.accessibilityRole).toBe('button');
     expect(row.props.accessibilityLabel).toBe('Height, 170 cm');
     const style = typeof row.props.style === 'function' ? row.props.style({ pressed: false }) : row.props.style;
-    expect(style.minHeight).toBeGreaterThanOrEqual(44);
+    expect(style.minHeight).toBeGreaterThanOrEqual(56);
   });
 
   it('the private details row opens the existing sensitive screen and saves nothing', async () => {
