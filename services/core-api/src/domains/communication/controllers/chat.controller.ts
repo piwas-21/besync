@@ -158,6 +158,10 @@ export class ChatController {
       dto.messageKey
     );
     this.gateway.emitConversationClosed(closed, recipientId);
+    // Push fallback for a recipient who is not watching; not awaited, never changes the answer
+    void Promise.resolve(
+      this.gateway.pushConversationClosed({ conversationId, closedBy: closed.closedBy })
+    ).catch(() => undefined); // the gateway logs its own failures
     return closed;
   }
 

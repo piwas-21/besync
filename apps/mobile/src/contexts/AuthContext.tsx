@@ -22,6 +22,7 @@ import authApi, {
 } from '../api/auth';
 import { onSessionEnded } from '../api/sessionEvents';
 import { setDetailsQueueOwner } from '../features/profileDetails/edit/detailsQueueOwner';
+import { useClearDismissalsOnSignOut } from '../features/completeness/useClearDismissalsOnSignOut';
 import { useClearFiltersOnSignOut } from '../features/discover/filters/useClearFiltersOnSignOut';
 
 interface AuthContextType {
@@ -77,6 +78,9 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
   // The Discover filter overrides belong to one account: dropped on logout, 401, deletion and user switch.
   useClearFiltersOnSignOut(userId === undefined ? undefined : String(userId));
+
+  // The profile nudge's "Not now" map belongs to one account too (and the old device-wide key goes).
+  useClearDismissalsOnSignOut(userId === undefined ? undefined : String(userId));
 
   // Queued onboarding details PATCHes belong to one account: dropped on logout, 401 and user switch.
   useEffect(() => {

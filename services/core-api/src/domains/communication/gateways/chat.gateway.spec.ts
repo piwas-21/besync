@@ -34,7 +34,11 @@ describe('ChatGateway safety enforcement', () => {
     markAsRead: jest.fn(),
     getPresencePeerIds: jest.fn(),
   };
-  const notifications = { notifyNewMessage: jest.fn(), notifyDatePlan: jest.fn() };
+  const notifications = {
+    notifyNewMessage: jest.fn(),
+    notifyDatePlan: jest.fn(),
+    notifyConversationClosed: jest.fn(),
+  };
   const jwtService = { verify: jest.fn() };
   const blacklist = { isBlacklisted: jest.fn() };
   const authService = { isSessionCurrent: jest.fn() };
@@ -49,6 +53,7 @@ describe('ChatGateway safety enforcement', () => {
     chatService.getPresencePeerIds.mockResolvedValue([]);
     notifications.notifyNewMessage.mockResolvedValue(undefined);
     notifications.notifyDatePlan.mockResolvedValue(undefined);
+    notifications.notifyConversationClosed.mockResolvedValue(undefined);
     authService.isSessionCurrent.mockResolvedValue(true);
     events = new SafetyEventsService();
     gateway = new ChatGateway(
@@ -244,6 +249,47 @@ describe('ChatGateway safety enforcement', () => {
 
       chatService.isAccountActive.mockRejectedValue(new Error('db down'));
       await expect(gateway.pushDatePlanChange(event)).resolves.toBeUndefined();
+    });
+  });
+
+  describe('push notification for a kind close (T-200)', () => {
+    const inRoom = (sockets: { userId?: unknown; foreground?: unknown }[]) =>
+      server.in.mockReturnValue({
+        fetchSockets: jest.fn().mockResolvedValue(sockets.map((data) => ({ data }))),
+      });
+    const event = { conversationId: C1, closedBy: 'u1' };
+
+    beforeEach(() => {
+      chatService.isAccountActive.mockResolvedValue(true);
+    });
+
+    it('passes the users with a foreground socket in the room as present', async () => {
+      inRoom([
+        { userId: 'u2', foreground: true },
+        { userId: 'u1', foreground: false },
+      ]);
+      await gateway.pushConversationClosed(event);
+      expect(server.in).toHaveBeenCalledWith(`conversation:${C1}`);
+      expect(notifications.notifyConversationClosed).toHaveBeenCalledWith({
+        ...event,
+        presentUserIds: ['u2'],
+      });
+    });
+
+    it('an actor who is no longer ACTIVE triggers nothing', async () => {
+      chatService.isAccountActive.mockResolvedValue(false);
+      inRoom([]);
+      await gateway.pushConversationClosed(event);
+      expect(chatService.isAccountActive).toHaveBeenCalledWith('u1');
+      expect(notifications.notifyConversationClosed).not.toHaveBeenCalled();
+    });
+
+    it('never throws, whatever fails', async () => {
+      inRoom([]);
+      notifications.notifyConversationClosed.mockRejectedValue(new Error('push failed'));
+      await expect(gateway.pushConversationClosed(event)).resolves.toBeUndefined();
+      chatService.isAccountActive.mockRejectedValue(new Error('db down'));
+      await expect(gateway.pushConversationClosed(event)).resolves.toBeUndefined();
     });
   });
 
