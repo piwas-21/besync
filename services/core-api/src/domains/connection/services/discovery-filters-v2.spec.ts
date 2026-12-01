@@ -21,7 +21,24 @@ import {
   resolveFeedFilters,
 } from './discovery-filters';
 
-const VIEWER = { latitude: 52.0, longitude: 5.0 };
+// The viewer answered every field, so none of their filters is ignored (T-217 fairness rule)
+const VIEWER = {
+  latitude: 52.0,
+  longitude: 5.0,
+  heightCm: 175,
+  datingMode: 'LONG_TERM',
+  languages: ['nl'],
+  kidsWants: 'WANTS',
+  smoking: 'NEVER',
+  interests: ['hiking'],
+  educationLevel: 'BACHELORS',
+  exercise: 'ACTIVE',
+  drinking: 'SOCIALLY',
+  kidsHas: 'NONE',
+  lookingFor: ['kindness'],
+  starSign: 'LEO',
+  cannabis: 'NEVER',
+};
 const NOW = new Date(2026, 5, 15);
 
 const resolve = (query: DiscoveryFeedQuery) => resolveFeedFilters(query, null, VIEWER);

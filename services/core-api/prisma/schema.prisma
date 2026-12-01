@@ -109,6 +109,8 @@ model User {
   sentSignals        SyncSignal[]       @relation("SentSignals")
   receivedSignals    SyncSignal[]       @relation("ReceivedSignals")
   refreshTokens      RefreshToken[]
+  // T-217: saved Discover filter settings (mutual dealbreakers read the other person's row)
+  discoveryFilters   DiscoveryFilterSettings?
 
   // Push notifications
   deviceTokens           DeviceToken[]
@@ -206,6 +208,22 @@ model Profile {
   // Discovery feed: ORDER BY karma_score DESC, created_at DESC LIMIT n
   @@index([karmaScore(sort: Desc), createdAt(sort: Desc)])
   @@map("profiles")
+}
+
+/// T-217: the person's saved Discover filters, one row per account. `filters` holds the same
+/// values the feed query takes (validated on write); `dealbreakers` (at most 3 keys) are mutual:
+/// the feed reads the row of every candidate to check that the viewer meets it.
+model DiscoveryFilterSettings {
+  userId       String   @id @map("user_id") @db.Uuid
+  filters      Json     @default("{}")
+  dealbreakers String[] @default([])
+  runOut       Boolean  @default(false) @map("run_out")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("discovery_filter_settings")
 }
 
 model Photo {

@@ -1,4 +1,5 @@
 import React from 'react';
+import { Alert } from 'react-native';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
 
 jest.mock('@react-native-community/slider', () => {
@@ -21,13 +22,27 @@ jest.mock('../../../utils/storage', () => ({
   },
 }));
 
-import { DiscoverDeck, feed, mockGetFeed, mockUndoPass, mockPass } from './deckHarness';
+import {
+  DiscoverDeck,
+  feed,
+  mockGetFeed,
+  mockUndoPass,
+  mockPass,
+  mockGetFilterSettings,
+  mockGetMyProfile,
+  mockSaveFilterSettings,
+  mockResetFilterSettings,
+} from './deckHarness';
 import { ToastProvider } from '../../../design';
 import { feedProfile } from './fixtures';
 import { filtersKeyFor } from '../filters/storage';
 
 
 const filterButton = () => screen.getByTestId('discover-filter-button');
+
+/** The account has these filters saved (T-217). */
+const saved = (filters: Record<string, unknown>, dealbreakers: string[] = []) =>
+  mockGetFilterSettings.mockResolvedValue({ filters, dealbreakers, runOut: false, updatedAt: '2026-12-01T10:00:00Z' });
 
 const renderDeck = async () => {
   render(
@@ -43,11 +58,28 @@ beforeEach(() => {
 });
 
 describe('DiscoverDeck filters (T-118)', () => {
-  it('asks for the feed with the saved overrides on the first call', async () => {
-    mockStore.set(filtersKeyFor('me'), JSON.stringify({ minAge: 30, intentions: ['CASUAL'] }));
+  it('asks for the feed with the filters saved on the account on the first call', async () => {
+    saved({ minAge: 30, intentions: ['CASUAL'] }, ['intentions']);
     await renderDeck();
     expect(mockGetFeed).toHaveBeenCalledTimes(1);
-    expect(mockGetFeed).toHaveBeenCalledWith({ minAge: 30, intentions: ['CASUAL'] });
+    expect(mockGetFeed).toHaveBeenCalledWith({ minAge: 30, intentions: ['CASUAL'], dealbreakers: ['intentions'] });
+  });
+
+  it('moves filters an older build left on the device to the account, then clears them', async () => {
+    mockStore.set(filtersKeyFor('me'), JSON.stringify({ minAge: 30, intentions: ['CASUAL'] }));
+    await renderDeck();
+    const migrated = { minAge: 30, intentions: ['CASUAL'], dealbreakers: ['intentions'] };
+    expect(mockGetFeed).toHaveBeenCalledWith(migrated);
+    expect(mockSaveFilterSettings).toHaveBeenCalledWith(migrated);
+    expect(mockStore.has(filtersKeyFor('me'))).toBe(false);
+  });
+
+  it('keeps the device copy when the account cannot be reached', async () => {
+    mockGetFilterSettings.mockRejectedValue(new Error('offline'));
+    mockStore.set(filtersKeyFor('me'), JSON.stringify({ minAge: 30 }));
+    await renderDeck();
+    expect(mockGetFeed).toHaveBeenCalledWith({ minAge: 30 });
+    expect(mockStore.has(filtersKeyFor('me'))).toBe(true);
   });
 
   it('shows the active-filter count from the server answer, Vault filters included', async () => {
@@ -65,36 +97,45 @@ describe('DiscoverDeck filters (T-118)', () => {
     expect(screen.queryByTestId('discover-filter-count')).toBeNull();
   });
 
-  it('Apply refetches the feed with only what the person changed, and saves it', async () => {
+  it('Apply refetches the feed with what the person changed, and saves it on the account', async () => {
+    mockGetMyProfile.mockResolvedValue({ datingMode: 'LONG_TERM', smoking: 'SOCIALLY', prompts: [{ prompt: { id: 'q-a' } }] });
     await renderDeck();
     fireEvent.press(filterButton());
     const distanceThumb = await screen.findByTestId('filter-distance-high');
     for (let i = 0; i < 85; i += 1) {
       fireEvent(distanceThumb, 'accessibilityAction', { nativeEvent: { actionName: 'decrement' } });
     }
-    fireEvent.press(screen.getByTestId('filter-tab-advanced'));
-    fireEvent.press(screen.getByTestId('filter-add-smoking'));
+    fireEvent.press(await screen.findByTestId('filter-open-smoking'));
     fireEvent.press(screen.getByTestId('filter-chip-smoking-NEVER'));
+    fireEvent.press(screen.getByTestId('filter-preference-done'));
     mockGetFeed.mockResolvedValueOnce(feed(['9']));
     fireEvent.press(screen.getByTestId('filter-apply'));
 
     await waitFor(() => expect(mockGetFeed).toHaveBeenCalledTimes(2));
-    expect(mockGetFeed).toHaveBeenLastCalledWith({ maxDistanceKm: 15, smoking: ['NEVER'] });
+    const sent = { maxDistanceKm: 15, smoking: ['NEVER'], dealbreakers: [] };
+    expect(mockGetFeed).toHaveBeenLastCalledWith(sent);
     expect(await screen.findByLabelText('Person 9 photo 1')).toBeTruthy();
-    await waitFor(() =>
-      expect(JSON.parse(mockStore.get(filtersKeyFor('me')) ?? '{}')).toEqual({ maxDistanceKm: 15, smoking: ['NEVER'] }),
-    );
+    await waitFor(() => expect(mockSaveFilterSettings).toHaveBeenCalledWith(sent));
   });
 
-  it('Reset drops the overrides, refetches without params and clears the device', async () => {
-    mockStore.set(filtersKeyFor('me'), JSON.stringify({ minAge: 30 }));
+  it('Reset asks first, then drops the filters, refetches without params and clears the account', async () => {
+    saved({ minAge: 30 });
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     await renderDeck();
     fireEvent.press(filterButton());
     fireEvent.press(await screen.findByTestId('filter-reset'));
+    expect(alert).toHaveBeenCalledTimes(1);
+    expect(mockResetFilterSettings).not.toHaveBeenCalled();
+    const buttons = alert.mock.calls[0]?.[2] ?? [];
+    const confirm = buttons.find((b) => b.style === 'destructive');
+    await act(async () => {
+      confirm?.onPress?.();
+    });
 
     await waitFor(() => expect(mockGetFeed).toHaveBeenCalledTimes(2));
     expect(mockGetFeed).toHaveBeenLastCalledWith({});
-    await waitFor(() => expect(mockStore.has(filtersKeyFor('me'))).toBe(false));
+    await waitFor(() => expect(mockResetFilterSettings).toHaveBeenCalledTimes(1));
+    alert.mockRestore();
   });
 
   it('says so when filters leave nobody, and Adjust filters opens the sheet', async () => {
@@ -127,7 +168,7 @@ describe('DiscoverDeck filters (T-118)', () => {
   });
 
   it('keeps Undo working with filters on', async () => {
-    mockStore.set(filtersKeyFor('me'), JSON.stringify({ minAge: 30 }));
+    saved({ minAge: 30 });
     mockUndoPass.mockResolvedValue(feedProfile('1'));
     await renderDeck();
     fireEvent.press(screen.getByRole('button', { name: 'Not for me' }));

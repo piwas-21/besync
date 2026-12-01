@@ -91,6 +91,7 @@ function createPrisma() {
     dateAvailability: { findMany: jest.fn().mockResolvedValue([]) },
     datePlan: { findMany: jest.fn().mockResolvedValue([]) },
     dateCheckIn: { findMany: jest.fn().mockResolvedValue([]) },
+    discoveryFilterSettings: { findUnique: jest.fn().mockResolvedValue(null) },
   };
 }
 
@@ -113,6 +114,34 @@ describe('GdprExportService', () => {
     prisma.user.findUnique.mockResolvedValue(null);
 
     await expect(service.build('nonexistent')).rejects.toThrow(NotFoundException);
+  });
+
+  describe('saved Discover filters (T-217)', () => {
+    it('exports the filters, dealbreakers and run-out switch with their dates', async () => {
+      prisma.discoveryFilterSettings.findUnique.mockResolvedValue({
+        userId: USER_ID,
+        filters: { smoking: ['NEVER'] },
+        dealbreakers: ['smoking'],
+        runOut: true,
+        createdAt: created,
+        updatedAt: later,
+      });
+      const result = await build();
+      expect(prisma.discoveryFilterSettings.findUnique).toHaveBeenCalledWith({
+        where: { userId: USER_ID },
+      });
+      expect(result.discoverFilters).toEqual({
+        filters: { smoking: ['NEVER'] },
+        dealbreakers: ['smoking'],
+        runOut: true,
+        createdAt: created,
+        updatedAt: later,
+      });
+    });
+
+    it('is null when nothing is saved', async () => {
+      expect((await build()).discoverFilters).toBeNull();
+    });
   });
 
   describe('base structure (unchanged contract)', () => {

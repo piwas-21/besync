@@ -21,7 +21,24 @@ const mockPrisma = {
 };
 const mockVault = { getVault: jest.fn() };
 
-const VIEWER = { latitude: 52.0, longitude: 5.0 };
+// The viewer answered every field, so none of their filters is ignored (T-217 fairness rule)
+const VIEWER = {
+  latitude: 52.0,
+  longitude: 5.0,
+  heightCm: 175,
+  datingMode: 'LONG_TERM',
+  languages: ['nl'],
+  kidsWants: 'WANTS',
+  smoking: 'NEVER',
+  interests: ['hiking'],
+  educationLevel: 'BACHELORS',
+  exercise: 'ACTIVE',
+  drinking: 'SOCIALLY',
+  kidsHas: 'NONE',
+  lookingFor: ['kindness'],
+  starSign: 'LEO',
+  cannabis: 'NEVER',
+};
 
 function card(id: string, over: Record<string, unknown> = {}) {
   return {

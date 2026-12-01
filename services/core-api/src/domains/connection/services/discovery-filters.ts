@@ -29,8 +29,12 @@ import {
 import {
   DATING_MODES,
   FILTER_ANY,
+  DEALBREAKER_KEYS,
+  FILTER_MAX_AGE,
   FILTER_MAX_DISTANCE_KM,
+  FILTER_MIN_AGE,
   FLEXIBLE_KEYS,
+  type DealbreakerKey,
   type DiscoveryFeedQuery,
   type FlexibleKey,
 } from '../dto/discovery-filters.dto';
@@ -50,12 +54,13 @@ type ListKey =
   | 'drinking'
   | 'kids'
   | 'lookingFor'
-  | 'starSign';
+  | 'starSign'
+  | 'cannabis';
 type FilterKey =
   'minAge' | 'maxAge' | 'maxDistanceKm' | 'minHeightCm' | 'maxHeightCm' | 'verifiedOnly' | ListKey;
 
 /** Where each list filter lives on the profile; `array` columns match when one value is shared. */
-const LIST_COLUMNS: Record<ListKey, { column: string; array: boolean }> = {
+export const LIST_COLUMNS: Record<ListKey, { column: string; array: boolean }> = {
   intentions: { column: 'datingMode', array: false },
   languages: { column: 'languages', array: true },
   familyPlans: { column: 'kidsWants', array: false },
@@ -67,6 +72,7 @@ const LIST_COLUMNS: Record<ListKey, { column: string; array: boolean }> = {
   kids: { column: 'kidsHas', array: false },
   lookingFor: { column: 'lookingFor', array: true },
   starSign: { column: 'starSign', array: false },
+  cannabis: { column: 'cannabis', array: false },
 };
 const LIST_KEYS = Object.keys(LIST_COLUMNS) as ListKey[];
 
@@ -88,12 +94,17 @@ export interface FeedFilters {
   kids?: string[];
   lookingFor?: string[];
   starSign?: string[];
+  cannabis?: string[];
   verifiedOnly?: true;
   /** The flexible keys that have an active filter (soft: they rank, they do not exclude). */
   flexible?: FlexibleKey[];
   sources: Partial<Record<FilterKey, FilterSource>>;
   /** The viewer has no position, so the distance filter was not applied. */
   distanceUnavailable?: true;
+  /** The active preferences that are strict (dealbreakers; Vault ones included). */
+  dealbreakers?: DealbreakerKey[];
+  /** "Show others if I run out" widened age or distance to fill this page (T-217). */
+  widened?: true;
 }
 
 export interface ResolvedFilters {
@@ -125,7 +136,7 @@ export const MAX_FILTER_BATCHES = 3;
 export const DISTANCE_BOX_MARGIN_KM = 2.2;
 const EARTH_RADIUS_KM = 6371;
 
-const isListFilter = (v: string[] | undefined): v is string[] =>
+export const isListFilter = (v: string[] | undefined): v is string[] =>
   Array.isArray(v) && !(v.length === 1 && v[0] === FILTER_ANY);
 const unique = (values: string[]) => Array.from(new Set(values));
 const isFiniteNumber = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
@@ -229,22 +240,39 @@ export function resolveFeedFilters(
   if (isDistanceFilterOn(filters) && !hasValidPosition(viewerPosition)) {
     filters.distanceUnavailable = true;
   }
-  const flexible = activeFlexibleKeys(query.flexible, filters);
+  const flexible = activeFlexibleKeys(requestedSoftKeys(query), filters);
   if (flexible.length > 0) filters.flexible = flexible;
+  const strict = DEALBREAKER_KEYS.filter((k) => isKeyActive(filters, k) && !flexible.includes(k));
+  // Echoed only for a request that names its dealbreakers; Vault-sourced filters say so in `sources`
+  if (query.dealbreakers !== undefined && strict.length > 0) filters.dealbreakers = strict;
   return { filters, smokingLenient };
+}
+
+/**
+ * The soft keys the request asks for: an explicit `flexible` wins; otherwise, when `dealbreakers`
+ * is given (T-217), every preference that is not a dealbreaker. No `dealbreakers` = all strict.
+ */
+function requestedSoftKeys(query: DiscoveryFeedQuery): string[] | undefined {
+  if (query.flexible !== undefined) return query.flexible;
+  if (query.dealbreakers === undefined) return undefined;
+  const strict = new Set(isListFilter(query.dealbreakers) ? query.dealbreakers : []);
+  return DEALBREAKER_KEYS.filter((k) => !strict.has(k));
+}
+
+/** Does the resolved filter set have a real value for this key? */
+export function isKeyActive(f: FeedFilters, key: FlexibleKey): boolean {
+  if (key === 'age') return f.minAge !== undefined || f.maxAge !== undefined;
+  if (key === 'distance') return isDistanceApplied(f);
+  if (key === 'height') return f.minHeightCm !== undefined || f.maxHeightCm !== undefined;
+  if (key === 'verified') return f.verifiedOnly === true;
+  return f[key] !== undefined;
 }
 
 /** The requested flexible keys that have an active filter, in the canonical order. */
 function activeFlexibleKeys(requested: string[] | undefined, f: FeedFilters): FlexibleKey[] {
   if (!isListFilter(requested)) return [];
   const asked = new Set(requested);
-  const active = (key: FlexibleKey): boolean => {
-    if (key === 'age') return f.minAge !== undefined || f.maxAge !== undefined;
-    if (key === 'distance') return isDistanceApplied(f);
-    if (key === 'height') return f.minHeightCm !== undefined || f.maxHeightCm !== undefined;
-    return f[key] !== undefined;
-  };
-  return FLEXIBLE_KEYS.filter((key) => asked.has(key) && active(key));
+  return FLEXIBLE_KEYS.filter((key) => asked.has(key) && isKeyActive(f, key));
 }
 
 const isFlexible = (f: FeedFilters, key: FlexibleKey) => f.flexible?.includes(key) === true;
@@ -354,7 +382,7 @@ export function buildFilterWhere(
   }
 
   // Verified (selfie on the lead photo, or Soul ID): the exact lead-photo check is in memory
-  if (filters.verifiedOnly) {
+  if (filters.verifiedOnly && !isFlexible(filters, 'verified')) {
     clauses.push({ user: { OR: [{ photoVerified: true }, { soulIdVerified: true }] } });
   }
 
@@ -368,7 +396,7 @@ export function buildFilterWhere(
   return clauses;
 }
 
-interface FilterCandidate extends GeoPoint {
+export interface FilterCandidate extends GeoPoint {
   dateOfBirth: Date;
   heightCm?: number | null;
   /** Detail keys the candidate hides from other people (T-219). */
@@ -417,7 +445,7 @@ function listMatches(c: FilterCandidate, f: FeedFilters, key: ListKey, lenient: 
     : wanted.includes(value as string);
 }
 
-function isVerified(c: FilterCandidate): boolean {
+export function isVerified(c: FilterCandidate): boolean {
   const user = c.user ?? {};
   return isPhotoVerified(user, pickLeadPhoto(c.photos ?? [])?.id) || user.soulIdVerified === true;
 }
@@ -441,7 +469,9 @@ export function matchesPublicFilters(
   ) {
     return false;
   }
-  if (filters.verifiedOnly && !isVerified(candidate)) return false;
+  if (filters.verifiedOnly && !isFlexible(filters, 'verified') && !isVerified(candidate)) {
+    return false;
+  }
   return true;
 }
 
@@ -464,7 +494,9 @@ export function flexibleMisses(
           ? distanceMatches(candidate, filters, viewerPosition)
           : key === 'height'
             ? heightMatches(candidate, filters)
-            : listMatches(candidate, filters, key, smokingLenient);
+            : key === 'verified'
+              ? isVerified(candidate)
+              : listMatches(candidate, filters, key, smokingLenient);
     if (!ok) misses++;
   }
   return misses;
@@ -497,5 +529,41 @@ export function vaultMayApply(query: DiscoveryFeedQuery): boolean {
     query.maxAge === undefined ||
     query.intentions === undefined ||
     query.smoking === undefined
+  );
+}
+
+/** "Show others if I run out" (T-217): age widens by up to this many years each way. */
+export const RUN_OUT_AGE_YEARS = 3;
+/** ...and distance by up to this share (25 %), never past the "no limit" value. */
+export const RUN_OUT_DISTANCE_FACTOR = 1.25;
+
+/**
+ * The same filters with the basics widened a little (a new object). Preferences, strict or soft,
+ * are untouched, so a dealbreaker is never relaxed.
+ */
+export function widenFilters(filters: FeedFilters): FeedFilters {
+  const widened: FeedFilters = { ...filters, widened: true };
+  if (filters.minAge !== undefined) {
+    widened.minAge = Math.max(FILTER_MIN_AGE, filters.minAge - RUN_OUT_AGE_YEARS);
+  }
+  if (filters.maxAge !== undefined) {
+    widened.maxAge = Math.min(FILTER_MAX_AGE, filters.maxAge + RUN_OUT_AGE_YEARS);
+  }
+  if (isDistanceFilterOn(filters)) {
+    widened.maxDistanceKm = Math.min(
+      FILTER_MAX_DISTANCE_KM,
+      Math.ceil((filters.maxDistanceKm as number) * RUN_OUT_DISTANCE_FACTOR)
+    );
+  }
+  return widened;
+}
+
+/** True when widening would change anything (a bound that can still move). */
+export function canWiden(filters: FeedFilters): boolean {
+  const w = widenFilters(filters);
+  return (
+    w.minAge !== filters.minAge ||
+    w.maxAge !== filters.maxAge ||
+    (isDistanceApplied(filters) && w.maxDistanceKm !== filters.maxDistanceKm)
   );
 }

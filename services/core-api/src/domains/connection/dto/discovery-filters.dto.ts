@@ -8,6 +8,11 @@
  * T-208: more filters (interests, height, education, exercise, drinking, kids, looking for, star
  * sign, verified only) and `flexible`: the filter keys that are soft (matches rank first, others
  * follow) instead of strict (others are excluded).
+ *
+ * T-217: preferences are soft by default. `dealbreakers` (at most 3 preference keys, `ANY` alone =
+ * none) names the strict ones; when it is given, every other active preference only ranks. Age and
+ * distance stay strict (widened only by `runOut`). The same fields are the body of
+ * `PUT /discovery/filters`, where the dealbreakers are also stored so they can be mutual.
  */
 
 import { applyDecorators } from '@nestjs/common';
@@ -26,6 +31,7 @@ import {
   type ValidationArguments,
 } from 'class-validator';
 import {
+  CANNABIS_HABITS,
   DRINKING_HABITS,
   EDUCATION_LEVELS,
   EXERCISE_HABITS,
@@ -65,6 +71,9 @@ export const MAX_DRINKING = 5;
 export const MAX_KIDS = 2;
 export const MAX_LOOKING_FOR = 6;
 export const MAX_STAR_SIGNS = 12;
+export const MAX_CANNABIS = 4;
+/** At most this many dealbreakers, so the pool cannot collapse (T-217). */
+export const MAX_DEALBREAKERS = 3;
 
 /**
  * Filter keys that can be made flexible. `age`, `distance` and `height` cover their range; the
@@ -85,8 +94,16 @@ export const FLEXIBLE_KEYS = [
   'kids',
   'lookingFor',
   'starSign',
+  'cannabis',
+  'verified',
 ] as const;
 export type FlexibleKey = (typeof FLEXIBLE_KEYS)[number];
+
+/** The preferences (everything but the basics, age and distance): the keys that can be a dealbreaker. */
+export const DEALBREAKER_KEYS = FLEXIBLE_KEYS.filter(
+  (k): k is Exclude<FlexibleKey, 'age' | 'distance'> => k !== 'age' && k !== 'distance'
+);
+export type DealbreakerKey = (typeof DEALBREAKER_KEYS)[number];
 
 /** The parsed query, as the service sees it. */
 export interface DiscoveryFeedQuery {
@@ -106,8 +123,14 @@ export interface DiscoveryFeedQuery {
   kids?: string[];
   lookingFor?: string[];
   starSign?: string[];
+  cannabis?: string[];
   verifiedOnly?: boolean;
+  /** The soft keys. When absent they derive from `dealbreakers` (T-217). */
   flexible?: string[];
+  /** The strict preference keys (T-217); every other active preference is soft when given. */
+  dealbreakers?: string[];
+  /** Widen age by up to 3 years and distance by up to 25 % when the strict set runs out. */
+  runOut?: boolean;
 }
 
 /** "a,b" or ["a,b", "c"] (repeated param) -> ["a", "b", "c"]; other types pass through. */
@@ -251,6 +274,9 @@ export class DiscoveryFeedQueryDto implements DiscoveryFeedQuery {
   @csvList(STAR_SIGNS, MAX_STAR_SIGNS, 'Star signs.')
   starSign?: string[];
 
+  @csvList(CANNABIS_HABITS, MAX_CANNABIS, 'Cannabis habits.')
+  cannabis?: string[];
+
   @ApiPropertyOptional({ description: 'Only people with the verified badge.' })
   @IsOptional()
   // Read the raw query value: implicit conversion would turn any non-empty string into true
@@ -264,7 +290,25 @@ export class DiscoveryFeedQueryDto implements DiscoveryFeedQuery {
   @csvList(
     FLEXIBLE_KEYS,
     FLEXIBLE_KEYS.length,
-    'Filter keys that are flexible: matches rank first, the rest follow instead of being excluded.'
+    'Filter keys that are flexible: matches rank first, the rest follow instead of being excluded. Wins over `dealbreakers`.'
   )
   flexible?: string[];
+
+  @csvList(
+    DEALBREAKER_KEYS,
+    MAX_DEALBREAKERS,
+    'Preference keys that are dealbreakers (strict, and mutual). Other preferences only rank.'
+  )
+  dealbreakers?: string[];
+
+  @ApiPropertyOptional({
+    description: 'Show others if the strict set runs out: age up to 3 years, distance up to 25 %.',
+  })
+  @IsOptional()
+  @Transform(({ obj, key }) => {
+    const raw: unknown = (obj as Record<string, unknown>)[key];
+    return raw === 'true' || raw === true ? true : raw === 'false' || raw === false ? false : raw;
+  })
+  @IsBoolean()
+  runOut?: boolean;
 }

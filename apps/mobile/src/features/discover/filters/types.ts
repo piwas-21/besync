@@ -16,28 +16,55 @@ export const HEIGHT_SERVER_MIN = 100;
 export const HEIGHT_SERVER_MAX = 250;
 /** The one list value that turns a list filter off, also over the Vault. */
 export const ANY = 'ANY';
+/** At most this many dealbreakers, so the pool cannot collapse (the server checks it too). */
+export const MAX_DEALBREAKERS = 3;
 
-/** Same keys as the feed params (api/discover.ts); kept here so tests that mock the API still load. */
+/**
+ * The list preferences (same keys as the feed params). Interests have no row in the screen, but a
+ * stored interests value is kept and sent as it is (the server still applies it).
+ */
 export const LIST_KEYS = [
   'intentions',
   'languages',
   'familyPlans',
   'smoking',
   'interests',
+  'lookingFor',
   'education',
   'exercise',
   'drinking',
   'kids',
-  'lookingFor',
   'starSign',
+  'cannabis',
 ] as const;
 export type ListKey = (typeof LIST_KEYS)[number];
 
-/** Filters whose strictness can be switched: the three ranges and every list (same keys as the server). */
-export const FLEXIBLE_KEYS = ['age', 'distance', 'height', ...LIST_KEYS] as const;
-export type FlexibleKey = (typeof FLEXIBLE_KEYS)[number];
+/**
+ * The preferences in the order the screen lists them. `intentions` is "Looking for", `lookingFor`
+ * "Qualities they value"; `height` is a
+ * range; `verified` is a switch. Every one of them can be a dealbreaker.
+ */
+export const PREF_KEYS = [
+  'intentions',
+  'lookingFor',
+  'familyPlans',
+  'kids',
+  'height',
+  'languages',
+  'education',
+  'exercise',
+  'drinking',
+  'smoking',
+  'cannabis',
+  'starSign',
+  'verified',
+] as const;
+export type PrefKey = (typeof PREF_KEYS)[number];
 
-/** What the person set in the sheet, kept per user on this device. Same shape as the feed params. */
+/** A row of the screen: the two basics that are sliders, or a preference. */
+export type RowKey = 'age' | 'distance' | PrefKey;
+
+/** What the person set in the sheet, saved on their account. Same shape as the feed params. */
 export type FilterOverrides = FeedFilterParams;
 
 /** What the sheet edits: every field has a value. */
@@ -52,15 +79,18 @@ export interface FilterDraft {
   familyPlans: readonly string[];
   smoking: readonly string[];
   interests: readonly string[];
+  lookingFor: readonly string[];
   education: readonly string[];
   exercise: readonly string[];
   drinking: readonly string[];
   kids: readonly string[];
-  lookingFor: readonly string[];
   starSign: readonly string[];
+  cannabis: readonly string[];
   verifiedOnly: boolean;
-  /** The filters that are soft: people who do not match are ranked after, not hidden. */
-  flexible: readonly FlexibleKey[];
+  /** The preferences that are strict and mutual (at most 3). The others only rank people. */
+  dealbreakers: readonly PrefKey[];
+  /** Show others if the strict set runs out. */
+  runOut: boolean;
 }
 
 /** The filters in effect, with where each came from. */

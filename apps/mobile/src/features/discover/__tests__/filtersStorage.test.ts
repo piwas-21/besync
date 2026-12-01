@@ -14,25 +14,43 @@ jest.mock('../../../utils/storage', () => ({
   },
 }));
 
+// The account is unreachable unless a test says otherwise (the account flow is also in DiscoverDeck.filters.test)
+const mockAccountGet = jest.fn();
+const mockAccountSave = jest.fn();
+const mockAccountReset = jest.fn();
+jest.mock('../../../api/discover', () => ({
+  discoveryApi: {
+    getFilterSettings: (...a: unknown[]) => mockAccountGet(...a),
+    saveFilterSettings: (...a: unknown[]) => mockAccountSave(...a),
+    resetFilterSettings: (...a: unknown[]) => mockAccountReset(...a),
+  },
+}));
+
 import {
   clearFilterOverrides,
   filtersKeyFor,
   loadFilterOverrides,
+  loadPendingSync,
+  markFilterSyncPending,
   sanitizeOverrides,
   saveFilterOverrides,
 } from '../filters/storage';
-import { useClearFiltersOnSignOut, useDiscoverFilters } from '../filters/useDiscoverFilters';
+import { useClearFiltersOnSignOut } from '../filters/useClearFiltersOnSignOut';
+import { useDiscoverFilters } from '../filters/useDiscoverFilters';
 
 beforeEach(() => {
   mockStore.clear();
   mockGet.mockClear();
+  mockAccountGet.mockReset().mockRejectedValue(new Error('offline'));
+  mockAccountSave.mockReset().mockRejectedValue(new Error('offline'));
+  mockAccountReset.mockReset().mockResolvedValue(undefined);
 });
 
 describe('filter override storage', () => {
   it('saves and loads per user id', async () => {
     await saveFilterOverrides('u1', { minAge: 25, languages: ['nl'] });
     await saveFilterOverrides('u2', { maxDistanceKm: 5 });
-    expect(await loadFilterOverrides('u1')).toEqual({ minAge: 25, languages: ['nl'] });
+    expect(await loadFilterOverrides('u1')).toEqual({ minAge: 25, languages: ['nl'], dealbreakers: ['languages'] });
     expect(await loadFilterOverrides('u2')).toEqual({ maxDistanceKm: 5 });
   });
 
@@ -62,6 +80,7 @@ describe('filter override storage', () => {
       familyPlans: many.slice(0, 4),
       smoking: many.slice(0, 4),
       intentions: many.slice(0, 6),
+      dealbreakers: ['intentions', 'familyPlans', 'languages'],
     });
   });
 
@@ -75,7 +94,7 @@ describe('filter override storage', () => {
         languages: 'nl',
         extra: 'x',
       }),
-    ).toEqual({ maxAge: 60, intentions: ['CASUAL'] });
+    ).toEqual({ maxAge: 60, intentions: ['CASUAL'], dealbreakers: ['intentions'] });
     expect(sanitizeOverrides({ minAge: 50, maxAge: 30 })).toEqual({});
     expect(sanitizeOverrides(null)).toEqual({});
     expect(sanitizeOverrides([1])).toEqual({});
@@ -136,5 +155,124 @@ describe('useClearFiltersOnSignOut', () => {
     });
     rerender({ id: 'u1' });
     expect(await loadFilterOverrides('u1')).toEqual({ minAge: 30 });
+  });
+});
+
+describe('no lost saves (T-217)', () => {
+  const account = (updatedAt: string | null, filters: Record<string, unknown> = {}) => ({
+    filters,
+    dealbreakers: [],
+    runOut: false,
+    updatedAt,
+  });
+  const mount = async (id = 'u1') => {
+    const view = renderHook(() => useDiscoverFilters(id));
+    await waitFor(() => expect(view.result.current.ready).toBe(true));
+    return view;
+  };
+
+  it('keeps a failed save pending, and the next load pushes it while the account is unchanged', async () => {
+    mockAccountGet.mockResolvedValue(account('s1', { minAge: 25 }));
+    const first = await mount();
+    act(() => first.result.current.apply({ minAge: 33 }));
+    await waitFor(async () => expect(await loadPendingSync('u1')).toMatchObject({ seq: 1, base: 's1' }));
+    expect(mockStore.get(filtersKeyFor('u1'))).toContain('33');
+    first.unmount();
+
+    // the account still carries the stamp the change was made on: push it
+    mockAccountSave.mockResolvedValue({ updatedAt: 's2' });
+    const second = await mount();
+    expect(mockAccountSave).toHaveBeenCalledWith({ minAge: 33 });
+    expect(second.result.current.overrides).toEqual({ minAge: 33 });
+    expect(await loadPendingSync('u1')).toBeNull();
+    expect(mockStore.has(filtersKeyFor('u1'))).toBe(false);
+  });
+
+  it('pushes a change made while the account could not be read at all (stamp unknown)', async () => {
+    const first = await mount();
+    act(() => first.result.current.apply({ minAge: 33 }));
+    await waitFor(async () => expect(await loadPendingSync('u1')).not.toBeNull());
+    first.unmount();
+    mockAccountGet.mockResolvedValue(account('s1', { minAge: 25 }));
+    mockAccountSave.mockResolvedValue({ updatedAt: 's2' });
+    const second = await mount();
+    expect(mockAccountSave).toHaveBeenCalledWith({ minAge: 33 });
+    expect(second.result.current.overrides).toEqual({ minAge: 33 });
+  });
+
+  it('lets the account win when its stamp moved (changed from another phone), whatever the device clock says', async () => {
+    await saveFilterOverrides('u1', { minAge: 33 });
+    await markFilterSyncPending('u1', false, 's1');
+    mockAccountGet.mockResolvedValue(account('s7', { minAge: 40 }));
+    const { result } = await mount();
+    expect(mockAccountSave).not.toHaveBeenCalled();
+    expect(result.current.overrides).toMatchObject({ minAge: 40 });
+    expect(await loadPendingSync('u1')).toBeNull();
+    expect(mockStore.has(filtersKeyFor('u1'))).toBe(false);
+  });
+
+  it('replays a Reset that never reached the account, while the stamp matches', async () => {
+    mockAccountGet.mockResolvedValue(account('s1', { minAge: 25 }));
+    mockAccountReset.mockRejectedValue(new Error('offline'));
+    const first = await mount();
+    act(() => first.result.current.reset());
+    await waitFor(async () => expect(await loadPendingSync('u1')).toMatchObject({ reset: true, base: 's1' }));
+    first.unmount();
+    mockAccountReset.mockClear();
+
+    mockAccountReset.mockRejectedValueOnce(new Error('offline'));
+    const second = await mount();
+    // the replay failed too: nothing is shown from the old account copy, and it stays pending
+    expect(second.result.current.overrides).toEqual({});
+    expect((await loadPendingSync('u1'))?.reset).toBe(true);
+    second.unmount();
+
+    mockAccountReset.mockResolvedValue(undefined);
+    const third = await mount();
+    expect(mockAccountReset).toHaveBeenCalledTimes(2);
+    expect(third.result.current.overrides).toEqual({});
+    expect(await loadPendingSync('u1')).toBeNull();
+  });
+
+  it('numbers the device copies, and a change waiting behind a confirmed save builds on its stamp', async () => {
+    mockAccountGet.mockResolvedValue(account('s1'));
+    let confirmFirst: (v: unknown) => void = () => undefined;
+    mockAccountSave.mockImplementationOnce(() => new Promise((r) => (confirmFirst = r)));
+    const { result } = await mount();
+    act(() => result.current.apply({ minAge: 30 }));
+    await waitFor(() => expect(mockAccountSave).toHaveBeenCalledTimes(1)); // in flight
+    act(() => result.current.apply({ minAge: 31 }));
+    await waitFor(async () => expect((await loadPendingSync('u1'))?.seq).toBe(2));
+    await act(async () => {
+      confirmFirst({ updatedAt: 's2' });
+      await new Promise((r) => setTimeout(r, 20));
+    });
+    expect(await loadPendingSync('u1')).toMatchObject({ seq: 2, base: 's2' });
+  });
+
+  it('sends saves in order and drops one that a newer change overtook', async () => {
+    mockAccountGet.mockResolvedValue(account(null));
+    mockAccountSave.mockResolvedValue({});
+    const { result } = await mount();
+    act(() => {
+      result.current.apply({ minAge: 30 });
+      result.current.apply({ minAge: 31 });
+      result.current.apply({ minAge: 32 });
+    });
+    await waitFor(() => expect(mockAccountSave).toHaveBeenCalled());
+    await waitFor(async () => expect(await loadPendingSync('u1')).toBeNull());
+    expect(mockAccountSave.mock.calls.map((c) => c[0])).toEqual([{ minAge: 32 }]);
+  });
+
+  it('a Reset after a save wins: the older save is not sent after it', async () => {
+    mockAccountGet.mockResolvedValue(account(null));
+    mockAccountSave.mockResolvedValue({});
+    const { result } = await mount();
+    act(() => {
+      result.current.apply({ minAge: 30 });
+      result.current.reset();
+    });
+    await waitFor(() => expect(mockAccountReset).toHaveBeenCalledTimes(1));
+    expect(mockAccountSave).not.toHaveBeenCalled();
   });
 });

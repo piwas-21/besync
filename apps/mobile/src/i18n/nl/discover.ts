@@ -144,19 +144,13 @@ export const discover: Translations<typeof en> = {
   'discover.filters.distanceUpTo': 'Tot {km} km',
   'discover.filters.noLimit': 'Geen limiet',
   'discover.filters.distanceUnavailable': 'Voeg je locatie toe om op afstand te filteren.',
-  'discover.filters.intentions': 'Op zoek naar',
-  'discover.filters.anyHint': 'Niets geselecteerd betekent iedereen.',
   'discover.filters.limit': 'Je kunt er maximaal {max} kiezen.',
   'discover.filters.vault': 'Uit je Vault',
   'discover.filters.apply': 'Toon mensen',
   'discover.filters.reset': 'Herstel',
-  'discover.filters.resetHint': 'Herstel gaat terug naar je Vault-waarden.',
   'discover.filters.empty.title': 'Op dit moment past niemand bij je filters',
   'discover.filters.empty.body': 'Probeer ze ruimer te zetten. Elke dag komen er nieuwe mensen bij.',
   'discover.filters.empty.adjust': 'Filters aanpassen',
-  'discover.filters.tab.basic': 'Basis',
-  'discover.filters.tab.advanced': 'Uitgebreid',
-  'discover.filters.tabs.a11y': 'Soort filter',
   'discover.filters.q.age': 'Hoe oud zijn ze?',
   'discover.filters.q.distance': 'Hoe ver weg zijn ze?',
   'discover.filters.q.height': 'Hoe lang zijn ze?',
@@ -164,16 +158,13 @@ export const discover: Translations<typeof en> = {
   'discover.filters.q.languages': 'Welke talen spreken ze?',
   'discover.filters.q.familyPlans': 'Willen ze kinderen?',
   'discover.filters.q.smoking': 'Roken ze?',
-  'discover.filters.q.interests': 'Waar houden ze van?',
   'discover.filters.q.education': 'Wat is hun opleiding?',
   'discover.filters.q.exercise': 'Hoe vaak sporten ze?',
   'discover.filters.q.drinking': 'Drinken ze?',
   'discover.filters.q.kids': 'Hebben ze kinderen?',
-  'discover.filters.q.lookingFor': 'Wat zoeken ze in een partner?',
   'discover.filters.q.starSign': 'Wat is hun sterrenbeeld?',
   'discover.filters.name.age': 'Leeftijd',
   'discover.filters.name.distance': 'Afstand',
-  'discover.filters.name.intentions': 'Op zoek naar',
   'discover.filters.ageYears': '{count} jaar',
   'discover.filters.ageYearsOpen': '{count} jaar of ouder',
   'discover.filters.heightMin': 'Minimale lengte',
@@ -186,15 +177,41 @@ export const discover: Translations<typeof en> = {
   'discover.filters.heightUnit.a11y': 'Eenheid van lengte',
   'discover.filters.heightUnit.cm': 'cm',
   'discover.filters.heightUnit.ft': 'ft',
-  'discover.filters.flexible.range': 'Toon ook mensen buiten dit bereik',
-  'discover.filters.flexible.list': 'Toon ook mensen die niet passen',
-  'discover.filters.flexible.hint': 'Ze komen na de mensen die wel passen.',
-  'discover.filters.add': 'Dit filter toevoegen',
-  'discover.filters.addA11y': 'Voeg het filter {name} toe',
   'discover.filters.clearA11y': 'Verwijder het filter {name}',
-  'discover.filters.collapseA11y': 'Sluit het filter {name}',
   'discover.filters.verified': 'Alleen geverifieerd',
-  'discover.filters.verifiedWhat': 'Wat is dit?',
   'discover.filters.verifiedExplain':
     'Geverifieerde mensen hebben met een selfie of een ID-check bevestigd dat hun foto’s echt van hen zijn.',
+  'discover.filters.section.basics': 'Basis', // NL: owner check
+  'discover.filters.section.preferences': 'Voorkeuren', // NL: owner check
+  'discover.filters.basicsHint': 'Geldt altijd.', // NL: owner check
+  'discover.filters.preferencesHint': 'Wie past, komt eerst. Maak een voorkeur een dealbreaker om alleen matches te zien.', // NL: owner check
+  'discover.filters.runOut': 'Toon anderen als ik door mijn opties heen ben', // NL: owner check
+  'discover.filters.runOutHint': 'Rekt leeftijd op met maximaal 3 jaar en afstand met maximaal 25%. Nooit voorbij een dealbreaker.', // NL: owner check
+  'discover.filters.openToAll': 'Open voor iedereen', // NL: owner check
+  'discover.filters.addYoursFirst': 'Vul eerst die van jou in', // NL: owner check
+  'discover.filters.addYoursHint': 'Opent je profiel zodat je dit eerst invult', // NL: owner check
+  'discover.filters.dealbreaker': 'Dealbreaker', // NL: owner check
+  'discover.filters.dealbreakerExplain': 'Toon alleen mensen die passen. Zij zien jou ook niet als jij niet bij hen past.', // NL: owner check
+  'discover.filters.dealbreakerEmpty': 'Mensen die dit niet hebben ingevuld, zie je niet.', // NL: owner check
+  'discover.filters.dealbreakerPick': 'Kies eerst iets om er een dealbreaker van te maken.', // NL: owner check
+  'discover.filters.dealbreakerFull': 'Je kunt maximaal {max} dealbreakers hebben. Zet er een uit om een andere toe te voegen.', // NL: owner check
+  'discover.filters.done': 'Klaar', // NL: owner check
+  'discover.filters.applyCount': 'Toon {count} mensen', // NL: owner check
+  'discover.filters.applyCapped': 'Toon {count}+ mensen', // NL: owner check
+  'discover.filters.advice': 'Als je {name} uitzet, komen er ongeveer {count} mensen bij.', // NL: owner check
+  'discover.filters.adviceMore': 'Als je {name} uitzet, komen er meer dan {count} mensen bij.', // NL: owner check
+  'discover.filters.resetTitle': 'Filters herstellen?', // NL: owner check
+  'discover.filters.resetMessage': 'Dit wist al je filters en gaat terug naar je Vault-waarden.', // NL: owner check
+  'discover.filters.resetHint': 'Wist alle filters nadat je bevestigt', // NL: owner check
+  'discover.filters.verifiedValue': 'Alleen geverifieerd', // NL: owner check
+  'discover.filters.q.cannabis': 'Gebruiken ze cannabis?', // NL: owner check
+  'discover.filters.q.verified': 'Alleen geverifieerde mensen?', // NL: owner check
+  'discover.filters.name.verified': 'Geverifieerd', // NL: owner check
+  'discover.filters.name.intentions': 'Op zoek naar', // NL: owner check
+  'discover.filters.name.lookingFor': "Eigenschappen die ze waarderen", // NL: owner check
+  'discover.filters.q.lookingFor': "Wat waarderen ze in een partner?", // NL: owner check
+  'discover.filters.applyFew': "Toon minder dan 5 mensen", // NL: owner check
+  'discover.filters.noneYet': "Nog maar heel weinig mensen passen. Probeer een filter ruimer te zetten.", // NL: owner check
+  'discover.filters.showYoursFirst': "Toon het eerst op je profiel", // NL: owner check
+  'discover.filters.showYoursHint': "Opent je profiel zodat je dit veld eerst zichtbaar maakt", // NL: owner check
 };
