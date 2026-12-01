@@ -18,7 +18,7 @@ concurrency:
 jobs:
   browser:
     name: Browser quality
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 18
     env:
       COREPACK_ENABLE_PROJECT_SPEC: '0'
@@ -53,6 +53,7 @@ jobs:
           AXE_PATH: ${{ runner.temp }}/axe/node_modules/axe-core/axe.min.js
           WEB_PORT: '4173'
         run: |
+          set -o pipefail
           (cd apps/web/landing && exec node node_modules/vite/bin/vite.js preview --host 127.0.0.1 --port "$WEB_PORT" --strictPort) &
           web_pid=$!
           trap 'kill "$web_pid" 2>/dev/null || true' EXIT
