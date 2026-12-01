@@ -100,7 +100,36 @@ test.describe('Browser-Specific Rendering', () => {
 
   test('No console errors on page load', async ({ page }) => {
     const consoleErrors: string[] = [];
-    
+
+    // Supply the read-only aggregation result for the CI demo project.
+    await page.route('https://firestore.googleapis.com/**', async (route) => {
+      const request = route.request();
+      if (!new URL(request.url()).pathname.endsWith(':runAggregationQuery')) {
+        await route.continue();
+        return;
+      }
+
+      const headers = {
+        'Access-Control-Allow-Origin': new URL(page.url()).origin,
+        'Access-Control-Allow-Credentials': 'true',
+        'Access-Control-Allow-Methods': 'POST, OPTIONS',
+        'Access-Control-Allow-Headers': request.headers()['access-control-request-headers'] ?? 'content-type',
+      };
+      if (request.method() === 'OPTIONS') {
+        await route.fulfill({ status: 204, headers });
+        return;
+      }
+
+      const query = request.postDataJSON().structuredAggregationQuery;
+      const alias = query.aggregations[0].alias;
+      await route.fulfill({
+        json: [{
+          result: { aggregateFields: { [alias]: { integerValue: '25' } } },
+        }],
+        headers,
+      });
+    });
+
     page.on('console', msg => {
       if (msg.type() === 'error') {
         consoleErrors.push(msg.text());

@@ -51,9 +51,8 @@ test.describe('Responsive Breakpoints', () => {
     await page.goto('/');
     
     // Desktop nav should be visible
-    const navLinks = page.locator('nav a');
-    const count = await navLinks.count();
-    expect(count).toBeGreaterThan(0);
+    const featuresLink = page.getByRole('navigation').first().getByRole('link', { name: 'Features', exact: true });
+    await expect(featuresLink).toBeVisible();
   });
 
   test('Tablet (768px): smooth transition', async ({ page }) => {
@@ -103,7 +102,7 @@ test.describe('Typography Scaling', () => {
     await page.setViewportSize(BREAKPOINTS.mobile);
     await page.goto('/');
     
-    const bodyText = page.locator('p').first();
+    const bodyText = page.locator('#manifesto p').first();
     const fontSize = await bodyText.evaluate((el) => {
       return parseFloat(window.getComputedStyle(el).fontSize);
     });

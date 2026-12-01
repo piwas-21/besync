@@ -47,7 +47,7 @@ export default function FAQ() {
                 <span className={styles.questionText}>
                   {t(`faq.items.${item}.question`)}
                 </span>
-                <span className={`${styles.icon} ${openIndex === index ? styles.iconOpen : ''}`}>
+                <span aria-hidden="true" className={`${styles.icon} ${openIndex === index ? styles.iconOpen : ''}`}>
                   +
                 </span>
               </button>
