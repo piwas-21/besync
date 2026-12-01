@@ -12,6 +12,10 @@ const mockNavigate = jest.fn();
 jest.mock('@react-navigation/native', () => ({
   useNavigation: () => ({ navigate: mockNavigate }),
 }));
+let mockUserId: string | undefined = 'u1';
+jest.mock('../../../contexts/AuthContext', () => ({
+  useAuth: () => ({ user: mockUserId === undefined ? null : { id: mockUserId } }),
+}));
 
 const mockStore = new Map<string, string>();
 jest.mock('../../../utils/storage', () => ({
@@ -36,6 +40,7 @@ const wrap = (ui: React.ReactElement) => render(<ThemeProvider>{ui}</ThemeProvid
 beforeEach(() => {
   mockStore.clear();
   mockNavigate.mockClear();
+  mockUserId = 'u1';
 });
 
 describe('CompletenessRing', () => {
@@ -114,7 +119,7 @@ describe('CompletenessNudge', () => {
   });
 
   it('stays hidden for a recently dismissed item', async () => {
-    mockStore.set('besync.completeness.nudgeDismissed', JSON.stringify({ languages: Date.now() - 1000 }));
+    mockStore.set('besync.completeness.nudgeDismissed.u1', JSON.stringify({ languages: Date.now() - 1000 }));
     wrap(<Nudge completeness={data(['languages'])} />);
     await waitFor(() => expect(require('../../../utils/storage').storage.getItem).toHaveBeenCalled());
     expect(screen.queryByTestId('completeness-nudge')).toBeNull();

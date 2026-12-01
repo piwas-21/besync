@@ -7,6 +7,8 @@
  * NEW_MESSAGE -> the conversation thread; NEW_MATCH -> the Chat tab;
  * DATE_PLAN (T-074: kind, conversationId, planId, no names) -> the conversation thread.
  * DATE_CHECK_IN (conversationId, planId, no names) -> the same thread, which shows the date plan.
+ * CONVERSATION_CLOSED (T-200: conversationId only, no names) -> the same thread, which shows the
+ * kind goodbye; without a conversationId it is ignored.
  */
 
 export type NotificationTarget =
@@ -44,7 +46,11 @@ export function parseNotificationTarget(data: unknown): NotificationTarget | nul
   // thread, so it is not validated: only the conversation matters for routing.
   // DATE_CHECK_IN carries conversationId and planId only and opens the same thread; without a
   // conversationId there is nothing to open, so it is ignored.
-  if (payload.type === 'DATE_PLAN' || payload.type === 'DATE_CHECK_IN') {
+  if (
+    payload.type === 'DATE_PLAN' ||
+    payload.type === 'DATE_CHECK_IN' ||
+    payload.type === 'CONVERSATION_CLOSED'
+  ) {
     const conversationId = text(payload.conversationId);
     return conversationId ? { kind: 'datePlan', conversationId } : null;
   }
