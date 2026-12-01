@@ -361,7 +361,11 @@ export class SyncSignalService {
    * Idempotent: a repeat returns the same match and conversation (no second push). A BLOCKED or
    * UNMATCHED pair is not revived. Spends no daily like and no signal.
    */
-  async acceptSignal(rawReceiverId: string, signalId: string): Promise<AcceptSignalResult> {
+  async acceptSignal(
+    rawReceiverId: string,
+    signalId: string,
+    options: { beforeNewMatch?: () => Promise<void> } = {}
+  ): Promise<AcceptSignalResult> {
     const receiverId = rawReceiverId.toLowerCase();
     await this.assertReceiverCanAccept(receiverId);
 
@@ -399,6 +403,15 @@ export class SyncSignalService {
     }
 
     const [user1Id, user2Id] = [senderId, receiverId].sort() as [string, string];
+    // Gates that only apply to a new match (the Your Turn cap) run after the 404/403/409 checks
+    // above, so a repeat accept of an existing ACTIVE match always returns the same ids.
+    if (options.beforeNewMatch) {
+      const prior = await this.prisma.match.findUnique({
+        where: { user1Id_user2Id: { user1Id, user2Id } },
+        select: { status: true },
+      });
+      if (!prior) await options.beforeNewMatch();
+    }
     const run = () =>
       this.prisma.$transaction(async (tx) => {
         // A block filed since the first check writes nothing (same as discovery likeProfile).
@@ -413,11 +426,14 @@ export class SyncSignalService {
         if (existing && existing.status !== 'ACTIVE') {
           throw new NotFoundException(SIGNAL_NOT_FOUND);
         }
-        const match = await tx.match.upsert({
-          where: { user1Id_user2Id: { user1Id, user2Id } },
-          update: {},
-          create: { user1: { connect: { id: user1Id } }, user2: { connect: { id: user2Id } } },
-        });
+        // create (not upsert) when none exists: a parallel accept that won the race raises
+        // P2002 here, the retry below then finds its row, and only one request pushes.
+        const match =
+          existing ??
+          (await tx.match.create({
+            data: { user1: { connect: { id: user1Id } }, user2: { connect: { id: user2Id } } },
+            select: { id: true, status: true },
+          }));
         if (match.status !== 'ACTIVE') {
           throw new NotFoundException(SIGNAL_NOT_FOUND);
         }

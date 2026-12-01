@@ -171,9 +171,12 @@ export class SyncSignalController {
     @Request() req: AuthenticatedRequest,
     @Param('signalId', new ParseUUIDPipe()) signalId: string
   ): Promise<AcceptSignalResponseDto> {
-    // T-073: too many conversations waiting on this user -> 409 YOUR_TURN_LIMIT
-    await this.yourTurn.assertBelowCap(req.user.sub);
-    return this.syncSignalService.acceptSignal(req.user.sub, signalId);
+    const userId = req.user.sub;
+    // T-073: too many conversations waiting on this user -> 409 YOUR_TURN_LIMIT. Checked only
+    // for a new match, after the pause/404 checks, so a repeat accept returns the same ids.
+    return this.syncSignalService.acceptSignal(userId, signalId, {
+      beforeNewMatch: () => this.yourTurn.assertBelowCap(userId),
+    });
   }
 
   /**

@@ -50,7 +50,7 @@ const mockPrismaService = {
     findUnique: jest.fn(),
     update: jest.fn(),
   },
-  match: { findUnique: jest.fn(), upsert: jest.fn() },
+  match: { findUnique: jest.fn(), create: jest.fn() },
   conversation: { upsert: jest.fn() },
   profile: {
     updateMany: jest.fn(),
@@ -1110,7 +1110,7 @@ describe('SyncSignalService.acceptSignal (T-225)', () => {
     mockPrismaService.syncSignal.findUnique.mockResolvedValue(liveSignal());
     mockPrismaService.block.findFirst.mockResolvedValue(null);
     mockPrismaService.match.findUnique.mockResolvedValue(null);
-    mockPrismaService.match.upsert.mockResolvedValue({ id: 'm-1', status: 'ACTIVE' });
+    mockPrismaService.match.create.mockResolvedValue({ id: 'm-1', status: 'ACTIVE' });
     mockPrismaService.conversation.upsert.mockResolvedValue({ id: 'c-1' });
     mockPrismaService.syncSignal.update.mockResolvedValue({});
     mockPrismaService.photo.findMany.mockResolvedValue([
@@ -1124,7 +1124,7 @@ describe('SyncSignalService.acceptSignal (T-225)', () => {
     expect(e.message).toBe('Sync Signal not found');
   }
   function expectNothingWritten() {
-    expect(mockPrismaService.match.upsert).not.toHaveBeenCalled();
+    expect(mockPrismaService.match.create).not.toHaveBeenCalled();
     expect(mockPrismaService.conversation.upsert).not.toHaveBeenCalled();
     expect(mockPrismaService.syncSignal.update).not.toHaveBeenCalled();
     expect(mockNotifications.notifyNewMatch).not.toHaveBeenCalled();
@@ -1162,8 +1162,11 @@ describe('SyncSignalService.acceptSignal (T-225)', () => {
         source: 'signal',
       },
     });
-    const upsert = mockPrismaService.match.upsert.mock.calls[0]![0];
-    expect(upsert.where).toEqual({ user1Id_user2Id: { user1Id: SENDER, user2Id: RECEIVER } });
+    const created = mockPrismaService.match.create.mock.calls[0]![0];
+    expect(created.data).toEqual({
+      user1: { connect: { id: SENDER } },
+      user2: { connect: { id: RECEIVER } },
+    });
     expect(mockPrismaService.conversation.upsert.mock.calls[0]![0].where).toEqual({
       matchId: 'm-1',
     });
@@ -1183,9 +1186,37 @@ describe('SyncSignalService.acceptSignal (T-225)', () => {
 
     await service.acceptSignal('user-100', SIGNAL_ID);
 
-    expect(mockPrismaService.match.upsert.mock.calls[0]![0].where).toEqual({
-      user1Id_user2Id: { user1Id: 'user-100', user2Id: 'user-900' },
+    expect(mockPrismaService.match.create.mock.calls[0]![0].data).toEqual({
+      user1: { connect: { id: 'user-100' } },
+      user2: { connect: { id: 'user-900' } },
     });
+  });
+
+  it('AC4: the new-match gate (Your Turn cap) runs for a new match and its 409 writes nothing', async () => {
+    const gate = jest.fn().mockRejectedValue(
+      Object.assign(new ConflictException('cap'), { code: 'YOUR_TURN_LIMIT' })
+    );
+    await expectStatus(service.acceptSignal(RECEIVER, SIGNAL_ID, { beforeNewMatch: gate }), 409);
+    expect(gate).toHaveBeenCalledTimes(1);
+    expectNothingWritten();
+  });
+
+  it('AC5: a repeat accept of an ACTIVE match skips the new-match gate and returns the same ids', async () => {
+    mockPrismaService.match.findUnique.mockResolvedValue({ id: 'm-1', status: 'ACTIVE' });
+    const gate = jest.fn().mockRejectedValue(new ConflictException('cap'));
+
+    const result = await service.acceptSignal(RECEIVER, SIGNAL_ID, { beforeNewMatch: gate });
+
+    expect(gate).not.toHaveBeenCalled();
+    expect(result).toMatchObject({ matchId: 'm-1', conversationId: 'c-1' });
+    expect(mockPrismaService.match.create).not.toHaveBeenCalled();
+  });
+
+  it('AC4: a paused receiver gets PROFILE_PAUSED before the new-match gate', async () => {
+    mockPrismaService.user.findUnique.mockResolvedValue({ ...receiverRow, profilePausedAt: new Date() });
+    const gate = jest.fn();
+    await expectStatus(service.acceptSignal(RECEIVER, SIGNAL_ID, { beforeNewMatch: gate }), 409);
+    expect(gate).not.toHaveBeenCalled();
   });
 
   it('AC2: the sender cannot accept their own signal (404)', async () => {

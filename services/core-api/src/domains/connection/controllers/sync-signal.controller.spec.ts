@@ -136,30 +136,37 @@ describe('SyncSignalController', () => {
   describe('acceptSignal (T-225)', () => {
     const signalId = '3f1c0d3e-6f7b-4f57-9d0e-0a3b7f0c9a11';
 
-    it('checks the Your Turn cap first, then accepts for the caller only', async () => {
-      const order: string[] = [];
-      mockYourTurn.assertBelowCap.mockImplementation(async () => {
-        order.push('cap');
-      });
-      mockSyncSignalService.acceptSignal.mockImplementation(async () => {
-        order.push('accept');
-        return { success: true, matchId: 'm', conversationId: 'c' };
-      });
+    it('accepts for the caller only and hands the Your Turn cap over as the new-match gate', async () => {
+      mockSyncSignalService.acceptSignal.mockImplementation(
+        async (_u: string, _s: string, opts: { beforeNewMatch: () => Promise<void> }) => {
+          await opts.beforeNewMatch();
+          return { success: true, matchId: 'm', conversationId: 'c' };
+        }
+      );
 
       const result = await controller.acceptSignal(freeReq, signalId);
 
-      expect(order).toEqual(['cap', 'accept']);
-      expect(mockSyncSignalService.acceptSignal).toHaveBeenCalledWith('user-1', signalId);
+      expect(mockSyncSignalService.acceptSignal).toHaveBeenCalledWith(
+        'user-1',
+        signalId,
+        expect.objectContaining({ beforeNewMatch: expect.any(Function) })
+      );
+      expect(mockYourTurn.assertBelowCap).toHaveBeenCalledWith('user-1');
       expect(result).toEqual({ success: true, matchId: 'm', conversationId: 'c' });
     });
 
-    it('at the Your Turn cap nothing is accepted (409 passes through)', async () => {
+    it('at the Your Turn cap the 409 from the gate passes through', async () => {
       mockYourTurn.assertBelowCap.mockRejectedValue(new ConflictException('cap'));
+      mockSyncSignalService.acceptSignal.mockImplementation(
+        async (_u: string, _s: string, opts: { beforeNewMatch: () => Promise<void> }) => {
+          await opts.beforeNewMatch();
+          return { success: true, matchId: 'm', conversationId: 'c' };
+        }
+      );
 
       await expect(controller.acceptSignal(freeReq, signalId)).rejects.toBeInstanceOf(
         ConflictException
       );
-      expect(mockSyncSignalService.acceptSignal).not.toHaveBeenCalled();
     });
   });
 });
