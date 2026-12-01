@@ -216,23 +216,49 @@ export function whyYouTwo(me: WhyMe | null, them: WhyThem): WhyReason[] {
 }
 
 /**
- * Up to three shared items for the "You both…" strip, in reason order. Every reason gets its first
- * chip before any gets a second, so three shared interests do not push out family plans.
+ * Up to `max` shared items, in reason order. Every reason gets its first chip before any gets a
+ * second, so three shared interests do not push out family plans.
  */
-export function sharedStrip(reasons: readonly WhyReason[]): SharedChip[] {
+export function sharedStrip(reasons: readonly WhyReason[], max: number = MAX_STRIP_CHIPS): SharedChip[] {
   const taken = new Set<string>();
   const labels = new Set<string>();
   const picked: { order: number; chip: SharedChip }[] = [];
   const maxDepth = Math.max(0, ...reasons.map((r) => r.chips?.length ?? 0));
-  for (let depth = 0; depth < maxDepth && picked.length < MAX_STRIP_CHIPS; depth += 1) {
+  for (let depth = 0; depth < maxDepth && picked.length < max; depth += 1) {
     reasons.forEach((reason, index) => {
       const chip = reason.chips?.[depth];
       // The same word can be a quality and something you look for (Kindness): show it once.
-      if (!chip || picked.length >= MAX_STRIP_CHIPS || taken.has(chip.key) || labels.has(chip.label)) return;
+      if (!chip || picked.length >= max || taken.has(chip.key) || labels.has(chip.label)) return;
       taken.add(chip.key);
       labels.add(chip.label);
       picked.push({ order: index * 10 + depth, chip });
     });
   }
   return picked.sort((a, b) => a.order - b.order).map((p) => p.chip);
+}
+
+/** The reasons whose items read on their own as a chip ("Hiking", "Kindness"); the rest need a sentence. */
+const CHIP_REASON_KEYS: ReadonlySet<string> = new Set(['interests', 'values', 'lookingFor', 'languages']);
+const MAX_YOU_TWO_CHIPS = 4;
+
+/** What the single "You two" card shows: shared items as chips on top, sentences below. */
+export interface YouTwo {
+  chips: SharedChip[];
+  lines: WhyReason[];
+}
+
+/**
+ * Merges "You both…" and "Why you two" into one card without saying anything twice:
+ * - the intention is left out when the hero already shows it as a badge;
+ * - a reason is either chips (interests, values, looking for, languages) or one sentence (family plans,
+ *   smoking, verified, a shared prompt), never both, so no sentence repeats a chip.
+ * Both lists empty means the card is not shown.
+ */
+export function youTwo(reasons: readonly WhyReason[], heroShowsIntention: boolean): YouTwo {
+  const kept = reasons.filter((reason) => !(heroShowsIntention && reason.key === 'intention'));
+  const chipReasons = kept.filter((reason) => CHIP_REASON_KEYS.has(reason.key));
+  return {
+    chips: sharedStrip(chipReasons, MAX_YOU_TWO_CHIPS),
+    lines: kept.filter((reason) => !CHIP_REASON_KEYS.has(reason.key)),
+  };
 }

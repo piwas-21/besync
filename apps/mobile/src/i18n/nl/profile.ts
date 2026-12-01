@@ -16,15 +16,16 @@ export const profile: Translations<typeof en> = {
   'profile.signOutLabel': 'Uitloggen',
   'profile.signOutFailed': 'Uitloggen is niet gelukt. Probeer het opnieuw.',
   'profile.age': { one: '{count} jaar oud', other: '{count} jaar oud' },
-  'profile.voicePrompts': 'Spraakprompts',
-  'profile.lookingFor': 'Op zoek naar',
-  'profile.verify.email.yes': 'E-mail geverifieerd',
-  'profile.verify.email.no': 'E-mail niet geverifieerd',
-  'profile.verify.phone.yes': 'Telefoon geverifieerd',
-  'profile.verify.phone.no': 'Telefoon niet geverifieerd',
-  'profile.verify.selfie.yes': 'Selfie geverifieerd',
-  'profile.verify.selfie.no': 'Selfie niet geverifieerd',
-  'profile.section.more': 'Meer',
+  'profile.header.settings': 'Instellingen',
+  'profile.header.settings.hint': 'Meldingen, privacy en geblokkeerde gebruikers',
+  'profile.verify.get': 'Laat je verifiëren', // NL: owner check
+  'profile.verify.get.body': 'Met een snelle selfie zien mensen dat je echt bent.', // NL: owner check
+  'profile.verify.done.body': 'De badge staat op je profiel.', // NL: owner check
+  'profile.counters.likes': 'Likes over vandaag', // NL: owner check
+  'profile.counters.signals': 'Sync Signals over vandaag', // NL: owner check
+  'profile.counters.a11y': '{label}: {remaining} van {limit}', // NL: owner check
+  'profile.counters.unknown': '{label}: niet beschikbaar', // NL: owner check
+  'profile.counters.valueUnknown': '–',
   'profile.row.edit': 'Profiel bewerken',
   'profile.row.edit.hint': 'Werk je gegevens bij',
   'profile.row.prompts': 'Mijn prompts',
@@ -33,10 +34,6 @@ export const profile: Translations<typeof en> = {
   'profile.row.signals.hint': 'Berichten die mensen je stuurden',
   'profile.row.passes': 'Premium',
   'profile.row.passes.hint': 'Eenmalige passen, geen automatische verlenging',
-  'profile.row.verification': 'Verificatie',
-  'profile.row.verification.hint': 'Verifieer je telefoon en selfie',
   'profile.row.vault': 'De Vault',
   'profile.row.vault.hint': 'Beheer je dealbreakers',
-  'profile.row.settings': 'Instellingen',
-  'profile.row.settings.hint': 'Meldingen, privacy en geblokkeerde gebruikers',
 };

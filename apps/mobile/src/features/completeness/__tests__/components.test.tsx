@@ -96,15 +96,14 @@ describe('CompletenessNudge', () => {
     expect(mockNavigate).toHaveBeenCalledWith('EditProfile', { mode: 'edit', focus: 'familyPlans' });
   });
 
-  it('has a compact banner form with the same Add and Not now actions', async () => {
-    function Compact() {
-      const dismissals = useNudgeDismissals();
-      return <CompletenessNudge completeness={data(['languages'])} {...dismissals} compact />;
-    }
-    wrap(<Compact />);
-    expect(await screen.findByTestId('completeness-nudge')).toBeTruthy();
-    fireEvent.press(screen.getByRole('button', { name: 'Not now' }));
-    await waitFor(() => expect(screen.queryByTestId('completeness-nudge')).toBeNull());
+  it('is one compact card with Add and Not now side by side, sized for the Profile tab', async () => {
+    wrap(<Nudge completeness={data(['languages'])} />);
+    const card = await screen.findByTestId('completeness-nudge');
+    expect(screen.getAllByTestId('completeness-nudge')).toHaveLength(1);
+    // No extra gutter or ground of its own: the Profile tab places it.
+    expect(card.props.style).toBeUndefined();
+    expect(screen.getByRole('button', { name: 'Add' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Not now' })).toBeTruthy();
   });
 
   it('"Not now" hides it and stores the dismissal', async () => {

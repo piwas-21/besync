@@ -27,6 +27,21 @@ describe.each(schemes)('control tokens in %s', (_name, colors: Readonly<ColorRol
     expect(contrastRatio(colors.onPrimary, colors.primary)).toBeGreaterThanOrEqual(4.5);
   });
 
+  it('the Sync Signal gold button holds 3:1 on the surface and the ground, and its icon reads on it', () => {
+    expect(contrastRatio(colors.accent, colors.surface)).toBeGreaterThanOrEqual(3);
+    expect(contrastRatio(colors.accent, colors.bg)).toBeGreaterThanOrEqual(3);
+    expect(contrastRatio(colors.onAccent, colors.accent)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('the Pass button (surface) is a round, dark icon on a light fill: icon 4.5:1, edge visible on the ground', () => {
+    expect(contrastRatio(colors.text, colors.surface)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(colors.borderStrong, colors.bg)).toBeGreaterThan(1);
+  });
+
+  it('the Like button keeps a white icon on terracotta at 4.5:1 in light (dark ink in dark mode)', () => {
+    expect(contrastRatio(colors.onPrimary, colors.primary)).toBeGreaterThanOrEqual(4.5);
+  });
+
   it('the Vault off track holds 3:1 on the Vault surface and its knob stands out', () => {
     expect(contrastRatio(colors.vaultControlOff, colors.vaultSurface)).toBeGreaterThanOrEqual(3);
     expect(contrastRatio(colors.vaultText, colors.vaultControlOff)).toBeGreaterThanOrEqual(3);

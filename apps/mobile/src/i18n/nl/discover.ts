@@ -15,11 +15,10 @@ export const discover: Translations<typeof en> = {
   'discover.header.title': 'Ontdekken',
   'discover.header.likesLeft': { one: '{count} like over vandaag', other: '{count} likes over vandaag' }, // NL: owner check
   'discover.header.noLikesLeft': 'Geen likes meer vandaag', // NL: owner check
-  'discover.strip.title': 'Jullie allebei…', // NL: owner check
-  'discover.deck.todayTip': 'Je kunt {total} mensen per dag liken. Overslaan is gratis, en morgen komen er nieuwe mensen.', // NL: owner check
+  'discover.deck.todayTip': 'Je kunt {total} mensen per dag liken. Overslaan is gratis.', // NL: owner check
   'discover.deck.overflow': 'Melden of blokkeren', // NL: owner check
   'discover.hint.dismiss': 'Begrepen', // NL: owner check
-  'discover.hint.signal': 'Een Sync Signal is een like met een bericht — je hebt er {limit} per dag.', // NL: owner check
+  'discover.hint.signal': 'Een Sync Signal is een like met een bericht. Je krijgt er {limit} per dag.', // NL: owner check
   'discover.hint.signalPlain': 'Een Sync Signal is een like met een bericht.', // NL: owner check
   'discover.match.a11y': 'Het is een match met {name}',
   'discover.match.title': 'Jij en {name} vinden elkaar leuk',
@@ -79,7 +78,7 @@ export const discover: Translations<typeof en> = {
   'discover.like.title.photo': 'Like de foto van {name}',
   'discover.like.title.prompt': 'Reageer op {name}',
   'discover.like.title.voice': 'Reageer op het spraakantwoord van {name}',
-  'discover.whyYouTwo.title': 'Waarom jullie',
+  'discover.youTwo.title': 'Jullie twee', // NL: owner check
   'discover.story.photoLabel': '{name} foto {position}',
   'discover.story.likeShort': 'Like',
   'discover.story.likePhoto': 'Like foto {position} van {total}',

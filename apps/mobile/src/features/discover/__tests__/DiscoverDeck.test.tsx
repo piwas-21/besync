@@ -25,9 +25,12 @@ describe('DiscoverDeck story', () => {
     expect(screen.getByText('8 likes left today')).toBeTruthy();
   });
 
-  it('shows why you two once the public profile has loaded, and hides it without reasons', async () => {
+  it('does not say the intention a second time: the hero badge has it, so an intention-only match has no card', async () => {
     await renderDeck();
-    expect(await screen.findByText("You're both looking for: Long-term relationship")).toBeTruthy();
+    await screen.findByText('Answer a');
+    expect(screen.getByLabelText('Looking for: Long-term relationship')).toBeTruthy();
+    expect(screen.queryByTestId('you-two')).toBeNull();
+    expect(screen.queryByText("You're both looking for: Long-term relationship")).toBeNull();
     // Answering the same prompt question is not a shared trait: it never shows beside a real reason.
     expect(screen.queryByText('You both answered "Question a"')).toBeNull();
   });
@@ -215,6 +218,8 @@ describe('prompt reply and the like sheet', () => {
 describe('photo likes', () => {
   it('sends a photo like with the photo id from the heart on a later photo', async () => {
     await renderDeck();
+    // Let the public profile land first: the cards are settled by then.
+    await screen.findByText('Answer a');
     fireEvent.press(await screen.findByRole('button', { name: 'Like photo 2 of 2' }));
     await act(async () => {
       fireEvent.press(screen.getByRole('button', { name: 'Send like' }));

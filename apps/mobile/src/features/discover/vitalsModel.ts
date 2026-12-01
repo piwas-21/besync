@@ -110,3 +110,11 @@ export function buildVitals(
   out.push(...enumVital(details, 'educationLevel', 'education'), ...enumVital(details, 'exercise', 'exercise'));
   return out;
 }
+
+/** With fewer vitals than this there is no row: a lone pill looks broken, so they become one meta line. */
+export const MIN_VITALS_FOR_ROW = 3;
+
+/** "Amsterdam · 4 km away": the few vitals as one inline line under the name; null when there are none. */
+export function vitalsMetaLine(vitals: readonly Vital[]): string | null {
+  return vitals.length === 0 ? null : vitals.map((vital) => vital.value).join(' · ');
+}

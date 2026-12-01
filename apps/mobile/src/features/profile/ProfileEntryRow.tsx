@@ -1,16 +1,23 @@
 import React from 'react';
 import { View } from 'react-native';
-import { Icon, PressableScale, Text, minTouchTarget, useTheme, type IconName } from '../../design';
+import { Icon, PressableScale, Text, useTheme, type IconName } from '../../design';
+
+/** Every menu row is this tall (56pt), so the groups read as one rhythm. */
+export const ROW_HEIGHT = 56;
+const TILE = 36;
 
 interface Props {
   icon: IconName;
   label: string;
+  /** Spoken as the hint; not shown, so the rows stay one line each. */
   hint: string;
   onPress: () => void;
+  /** A hairline above the row (every row but the first of its group). */
+  divider?: boolean;
 }
 
-/** One entry on the profile menu: icon, label, a one-line hint and a chevron. */
-export function ProfileEntryRow({ icon, label, hint, onPress }: Props) {
+/** One entry on the profile menu: an icon in a soft tile, one label and a chevron. */
+export function ProfileEntryRow({ icon, label, hint, onPress, divider = false }: Props) {
   const { colors, radius, space } = useTheme();
   return (
     <PressableScale
@@ -21,24 +28,28 @@ export function ProfileEntryRow({ icon, label, hint, onPress }: Props) {
       style={{
         flexDirection: 'row',
         alignItems: 'center',
-        minHeight: minTouchTarget,
-        padding: space.md,
-        marginTop: space.xs,
-        backgroundColor: colors.surface,
-        borderColor: colors.border,
-        borderWidth: 1,
-        borderRadius: radius.md,
+        minHeight: ROW_HEIGHT,
+        paddingHorizontal: space.md,
+        borderTopWidth: divider ? 1 : 0,
+        borderTopColor: colors.border,
       }}
     >
-      <View style={{ width: space.xl, alignItems: 'center', marginRight: space.sm }}>
-        <Icon name={icon} size={24} color="primary" />
+      <View
+        style={{
+          width: TILE,
+          height: TILE,
+          borderRadius: radius.sm,
+          backgroundColor: colors.surfaceMuted,
+          alignItems: 'center',
+          justifyContent: 'center',
+          marginRight: space.sm,
+        }}
+      >
+        <Icon name={icon} size={20} />
       </View>
-      <View style={{ flex: 1 }}>
-        <Text variant="body">{label}</Text>
-        <Text variant="caption" color="textSecondary" style={{ marginTop: space.xxs }}>
-          {hint}
-        </Text>
-      </View>
+      <Text variant="body" style={{ flex: 1 }}>
+        {label}
+      </Text>
       <Icon name="chevronRight" size={20} color="textMuted" />
     </PressableScale>
   );

@@ -4,31 +4,28 @@ import { Skeleton, Text, screenGutter, useTheme } from '../../design';
 import { t } from '../../i18n';
 import type { LikeTarget } from './likeTarget';
 import { FactsChips } from './FactsChips';
-import { StoryActionBar, type BarHint, type BarUndo } from './StoryActionBar';
+import { StoryActionBar, type BarUndo } from './StoryActionBar';
 import { StoryHero } from './StoryHero';
 import { StoryPhoto } from './StoryPhoto';
 import { StoryPrompt } from './StoryPrompt';
 import { StoryVoice } from './StoryVoice';
 import { ProfileEndActions } from './ProfileEndActions';
-import { SharedStrip } from './SharedStrip';
 import { VitalsRow } from './VitalsRow';
-import { WhyYouTwoCard } from './WhyYouTwoCard';
-import { HERO_HEIGHT_RATIO } from './layout';
+import { YouTwoCard } from './YouTwoCard';
+import { ACTION_CLEARANCE, heroHeightFor } from './layout';
 import { useAfterDelay } from './useAfterDelay';
-import { VITAL_DETAIL_KEYS, buildVitals } from './vitalsModel';
+import { MIN_VITALS_FOR_ROW, VITAL_DETAIL_KEYS, buildVitals, vitalsMetaLine } from './vitalsModel';
 import { buildDetailsView } from '../profileDetails/display/detailsModel';
 import { AboutGroups, ChipSection, InterestsSection } from '../profileDetails/display/DetailSections';
 import { buildFacts, buildStorySections, genderLabel, type StoryItem, type StoryProfile } from './storyModel';
-import { sharedStrip, type WhyReason } from './whyYouTwo';
+import { youTwo, type WhyReason } from './whyYouTwo';
 
 export interface StoryActions {
   onPass: () => void;
   onLike: () => void;
   onSignal: () => void;
-  /** Present for five seconds after a pass (T-120): the toast inside the bar. */
+  /** Present for five seconds after a pass (T-120): the pill above the buttons. */
   undo?: BarUndo | null;
-  /** One-time line about the Sync Signal. */
-  hint?: BarHint | null;
 }
 
 interface Props {
@@ -45,7 +42,7 @@ interface Props {
   onScrolledChange?: (scrolled: boolean) => void;
   /** Turns on the Like buttons of photos and answers. Absent on a plain profile (nothing to like). */
   onLikeTarget?: (target: LikeTarget) => void;
-  /** Turns on the sticky action bar. */
+  /** Turns on the floating action buttons. */
   actions?: StoryActions;
 }
 
@@ -72,12 +69,12 @@ function PhotoCard({ children }: { children: React.ReactNode }) {
 }
 
 /**
- * One person as a story: a photo-first hero (name, age, verified, intention), one row of vitals,
- * the "You both…" strip, why you two, bio, then photo and prompt cards in turn, the Basics,
- * Lifestyle, interest, values and causes cards, the photos that found no prompt, a few facts, a
- * location card and, last, report and block.
- * Shared by Discover and the public profile; the like affordances and the action bar only
- * appear when the caller passes the handlers.
+ * One person as a story: a photo-first hero (name, age, verified, intention), one row of vitals (or,
+ * with fewer than three, one meta line on the hero), the "You two" card, bio, then photo and prompt
+ * cards in turn, the Basics, Lifestyle, interest, values and causes cards, the photos that found no
+ * prompt, a few facts and, last, report and block.
+ * Shared by Discover and the public profile; the like affordances and the floating action buttons
+ * only appear when the caller passes the handlers.
  */
 export function ProfileStory({
   profile,
@@ -104,10 +101,14 @@ export function ProfileStory({
     return rest.every((c) => c.key === 'gender') ? [] : rest;
   }, [view]);
   const lifestyle = useMemo(() => view.lifestyle.filter((c) => !VITAL_DETAIL_KEYS.has(c.key)), [view]);
-  const strip = useMemo(() => sharedStrip(reasons), [reasons]);
+  const showVitalsRow = vitals.length >= MIN_VITALS_FOR_ROW;
+  const metaLine = useMemo(() => (showVitalsRow ? null : vitalsMetaLine(vitals)), [showVitalsRow, vitals]);
+  // The hero badge already says what they are looking for: the card must not say it again.
+  const together = useMemo(() => youTwo(reasons, Boolean(profile.datingMode)), [reasons, profile.datingMode]);
   const showSkeleton = useAfterDelay(detailLoading);
   const name = profile.displayName;
-  const [barHeight, setBarHeight] = useState(0);
+  /** The measured height of the story area (below the header, above the tab bar): the hero never reaches the buttons. */
+  const [viewportHeight, setViewportHeight] = useState<number | null>(null);
   const scrolled = useRef(false);
   const onScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
     if (!onScrolledChange) return;
@@ -116,7 +117,7 @@ export function ProfileStory({
     scrolled.current = next;
     onScrolledChange(next);
   };
-  const onBarLayout = (event: LayoutChangeEvent) => setBarHeight(Math.round(event.nativeEvent.layout.height));
+  const onViewportLayout = (event: LayoutChangeEvent) => setViewportHeight(Math.round(event.nativeEvent.layout.height));
 
   const renderItem = (item: StoryItem) => {
     switch (item.kind) {
@@ -180,25 +181,25 @@ export function ProfileStory({
     ));
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.bg }}>
+    <View style={{ flex: 1, backgroundColor: colors.bg }} onLayout={actions ? onViewportLayout : undefined}>
       <ScrollView
         testID="profile-story"
-        contentContainerStyle={{ paddingBottom: actions ? barHeight + screenGutter : space.xxl }}
+        contentContainerStyle={{ paddingBottom: actions ? ACTION_CLEARANCE : space.xxl }}
         showsVerticalScrollIndicator={false}
         onScroll={onScrolledChange ? onScroll : undefined}
         scrollEventThrottle={16}
       >
         <StoryHero
           profile={profile}
-          height={Math.round(height * HERO_HEIGHT_RATIO)}
+          height={heroHeightFor(height, viewportHeight, Boolean(actions))}
           onMore={safety?.onMore}
+          metaLine={metaLine}
         />
-        <VitalsRow name={name} vitals={vitals} />
+        {showVitalsRow ? <VitalsRow name={name} vitals={vitals} /> : null}
         <View style={{ paddingHorizontal: screenGutter, paddingTop: space.lg }}>
-          <SharedStrip chips={strip} />
-          {reasons.length > 0 ? (
+          {together.chips.length > 0 || together.lines.length > 0 ? (
             <View style={{ marginBottom: space.lg }}>
-              <WhyYouTwoCard reasons={reasons} />
+              <YouTwoCard {...together} />
             </View>
           ) : null}
           {profile.bio ? (
@@ -235,15 +236,7 @@ export function ProfileStory({
         </View>
       </ScrollView>
 
-      {actions ? (
-        <View
-          testID="story-action-bar-wrap"
-          onLayout={onBarLayout}
-          style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }}
-        >
-          <StoryActionBar name={name} {...actions} />
-        </View>
-      ) : null}
+      {actions ? <StoryActionBar name={name} {...actions} /> : null}
     </View>
   );
 }

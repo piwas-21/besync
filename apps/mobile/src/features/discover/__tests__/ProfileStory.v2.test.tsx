@@ -1,6 +1,6 @@
 import React from 'react';
 import { StyleSheet } from 'react-native';
-import { fireEvent, render, screen, within } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 
 jest.mock('react-native-safe-area-context', () => ({
   useSafeAreaInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }),
@@ -14,6 +14,7 @@ jest.mock('expo-glass-effect', () => ({ isLiquidGlassAvailable: () => false, Gla
 
 import { ProfileStory } from '../ProfileStory';
 import { StoryHero } from '../StoryHero';
+import { ACTION_CLEARANCE } from '../layout';
 import { toPublicStoryProfile } from '../storyModel';
 import { whyYouTwo } from '../whyYouTwo';
 import { publicProfile } from './fixtures';
@@ -62,25 +63,58 @@ describe('StoryHero: a clean photo', () => {
   });
 });
 
-describe('ProfileStory: "You both…" strip', () => {
-  it('shows up to three shared items right under the hero, before the Why you two card', () => {
+describe('ProfileStory: the "You two" card', () => {
+  it('is one card: shared items as chips on top, the sentences that need words below', () => {
     renderStory({ details: SHARED }, { reasons: reasonsFor(SHARED) });
-    const strip = screen.getByTestId('shared-strip');
-    expect(within(strip).getByText('You both…').props.accessibilityRole).toBe('header');
-    expect(within(strip).getAllByTestId('shared-chip')).toHaveLength(3);
-    expect(within(strip).getByText('Wants kids')).toBeTruthy();
-    expect(within(strip).getByText('Hiking')).toBeTruthy();
-    expect(within(strip).getByText('Dutch')).toBeTruthy();
-    const [stripAt, whyAt] = order('shared-strip', 'why-you-two');
-    expect(stripAt).toBeGreaterThan(-1);
-    expect(stripAt).toBeLessThan(whyAt);
+    const card = screen.getByTestId('you-two');
+    expect(within(card).getByText('You two').props.accessibilityRole).toBe('header');
+    const chips = within(card).getAllByTestId('you-two-chip');
+    expect(chips).toHaveLength(3);
+    expect(within(card).getByText('Hiking')).toBeTruthy();
+    expect(within(card).getByText('Cooking')).toBeTruthy();
+    expect(within(card).getByText('Dutch')).toBeTruthy();
+    const reasons = within(card).getAllByTestId('you-two-reason');
+    expect(reasons).toHaveLength(1);
+    expect(within(reasons[0]!).getByText(/want/i)).toBeTruthy();
+    const [chipsAt, reasonAt] = order('you-two-chips', 'you-two-reason');
+    expect(chipsAt).toBeGreaterThan(-1);
+    expect(chipsAt).toBeLessThan(reasonAt);
+  });
+
+  it('replaces the old "You both…" strip and the "Why you two" card', () => {
+    renderStory({ details: SHARED }, { reasons: reasonsFor(SHARED) });
+    expect(screen.queryByTestId('shared-strip')).toBeNull();
+    expect(screen.queryByTestId('why-you-two')).toBeNull();
+    expect(screen.queryByText('You both…')).toBeNull();
+    expect(screen.queryByText('Why you two')).toBeNull();
+  });
+
+  it('never says the intention again when the hero badge shows it', () => {
+    const reasons = whyYouTwo(
+      { datingMode: 'LONG_TERM', verified: false, promptQuestionIds: [], details: SHARED },
+      { datingMode: 'LONG_TERM', badges: [], prompts: [], details: SHARED },
+    );
+    expect(reasons.map((r) => r.key)).toContain('intention');
+    renderStory({ datingMode: 'LONG_TERM', details: SHARED }, { reasons });
+    expect(screen.queryByText(/looking for: Long-term/i)).toBeNull();
+    // The hero badge is the one place.
+    expect(within(screen.getByTestId('hero-identity')).getByText('Long-term relationship')).toBeTruthy();
+    expect(screen.getAllByText('Long-term relationship')).toHaveLength(1);
+  });
+
+  it('is not drawn when only the intention would be in it (the card would be empty)', () => {
+    const reasons = whyYouTwo(
+      { datingMode: 'LONG_TERM', verified: false, promptQuestionIds: [], details: {} },
+      { datingMode: 'LONG_TERM', badges: [], prompts: [], details: {} },
+    );
+    renderStory({ datingMode: 'LONG_TERM' }, { reasons });
+    expect(screen.queryByTestId('you-two')).toBeNull();
   });
 
   it('is absent when nothing is shared, and never lists religion or politics', () => {
     const sensitive = { religion: 'OTHER', politics: 'CENTRE' };
     renderStory({ details: sensitive }, { reasons: reasonsFor(sensitive) });
-    expect(screen.queryByTestId('shared-strip')).toBeNull();
-    expect(screen.queryByText('You both…')).toBeNull();
+    expect(screen.queryByTestId('you-two')).toBeNull();
   });
 });
 
@@ -155,11 +189,40 @@ describe('ProfileStory: the end of the profile', () => {
     expect(interestsAt).toBeLessThan(endAt);
   });
 
-  it('keeps city and distance in the vitals row, under the hero and before the bio', () => {
+  it('shows fewer than three vitals as one meta line under the name, not as a lone pill', () => {
     renderStory({ distanceKm: 4, details: { homeCity: 'Amsterdam' }, bio: 'Hello there' });
-    expect(screen.getByLabelText('Location, Amsterdam · 4 km away')).toBeTruthy();
+    expect(screen.queryByTestId('vitals-row')).toBeNull();
+    expect(screen.queryByTestId('vital')).toBeNull();
+    const identity = within(screen.getByTestId('hero-identity'));
+    expect(identity.getByTestId('hero-meta').props.children).toBe('Amsterdam · 4 km away');
+    // Between the name and the badges.
+    const [nameAt, metaAt, badgeAt] = order('Person 1, 30', 'hero-meta', 'Long-term relationship');
+    expect(nameAt).toBeLessThan(metaAt);
+    expect(metaAt).toBeLessThan(badgeAt);
+  });
+
+  it('shows two vitals as one inline line, joined', () => {
+    renderStory({ distanceKm: 4, details: { homeCity: 'Amsterdam', heightCm: 178 } });
+    expect(screen.queryByTestId('vitals-row')).toBeNull();
+    expect(screen.getByTestId('hero-meta').props.children).toBe('178 cm · Amsterdam · 4 km away');
+  });
+
+  it('keeps the vitals row from three facts up, and then no meta line', () => {
+    renderStory({
+      distanceKm: 4,
+      details: { homeCity: 'Amsterdam', heightCm: 178, languages: ['nl'] },
+      bio: 'Hello there',
+    });
+    expect(screen.getAllByTestId('vital')).toHaveLength(3);
+    expect(screen.queryByTestId('hero-meta')).toBeNull();
     const [vitalsAt, bioAt] = order('vitals-row', 'Hello there');
     expect(vitalsAt).toBeLessThan(bioAt);
+  });
+
+  it('has neither row nor meta line without facts', () => {
+    renderStory({});
+    expect(screen.queryByTestId('vitals-row')).toBeNull();
+    expect(screen.queryByTestId('hero-meta')).toBeNull();
   });
 
   it('offers two quiet text buttons that say what happens, wired to the report and block flows', () => {
@@ -183,11 +246,11 @@ describe('ProfileStory: the end of the profile', () => {
     expect(handlers.onMore).toHaveBeenCalledTimes(1);
   });
 
-  it('has no safety controls without a handler, and keeps the vitals row (the editor preview)', () => {
+  it('has no safety controls without a handler, and keeps the facts (the editor preview)', () => {
     renderStory({ details: { homeCity: 'Utrecht' } }, { safety: undefined });
     expect(screen.queryByTestId('profile-end-actions')).toBeNull();
     expect(screen.queryByTestId('story-overflow')).toBeNull();
-    expect(screen.getByLabelText('Location, Utrecht')).toBeTruthy();
+    expect(screen.getByTestId('hero-meta').props.children).toBe('Utrecht');
   });
 });
 
@@ -209,11 +272,32 @@ describe('ProfileStory: gender, nudge and bottom space', () => {
     expect(screen.queryByTestId('completeness-nudge')).toBeNull();
   });
 
-  it('keeps the measured bar height plus one gutter below the content, no more', () => {
+  it('keeps the buttons, the fade and one gutter below the content, no more', () => {
     renderStory({}, { actions: { onPass: jest.fn(), onLike: jest.fn(), onSignal: jest.fn() } });
-    fireEvent(screen.getByTestId('story-action-bar-wrap'), 'layout', { nativeEvent: { layout: { height: 120 } } });
     const style = StyleSheet.flatten(screen.getByTestId('profile-story').props.contentContainerStyle);
-    expect(style.paddingBottom).toBe(120 + 20);
+    // 16 (from the bottom) + 60 (button) + 12 (fade) + 20 (gutter)
+    expect(style.paddingBottom).toBe(ACTION_CLEARANCE);
+    expect(ACTION_CLEARANCE).toBe(108);
+  });
+
+  it('caps the hero so its name stays clear of the floating buttons once the area is measured', () => {
+    renderStory({}, { actions: { onPass: jest.fn(), onLike: jest.fn(), onSignal: jest.fn() } });
+    const before = StyleSheet.flatten(screen.getByTestId('story-hero').props.style).height as number;
+    act(() => {
+      fireEvent(screen.getByTestId('profile-story'), 'layout', {
+        nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 300 } },
+      });
+    });
+    const after = StyleSheet.flatten(screen.getByTestId('story-hero').props.style).height as number;
+    expect(after).toBe(300 - 88);
+    expect(after).toBeLessThan(before);
+  });
+
+  it('does not cap or pad the story without buttons (the public profile, the editor preview)', () => {
+    renderStory({});
+    const style = StyleSheet.flatten(screen.getByTestId('profile-story').props.contentContainerStyle);
+    expect(style.paddingBottom).toBe(32);
+    expect(screen.queryByTestId('story-action-bar')).toBeNull();
   });
 
   it('puts one labelled Like button on photos after the first, never on the hero', () => {

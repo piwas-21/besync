@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { View } from 'react-native';
-import { Button, Text, minTouchTarget, useTheme } from '../../design';
+import { Button, Text, useTheme } from '../../design';
 import { t } from '../../i18n';
 
 /** How long a pass can be taken back from the toast. */
@@ -17,9 +17,12 @@ interface Props {
   busy?: boolean;
 }
 
-/** Free, one step: "Passed on Mila · Undo" for five seconds after a pass. Never an upsell. */
+/**
+ * Free, one step: a small floating pill, "Passed on Mila · Undo", for five seconds after a pass.
+ * Never an upsell. The caller centres it above the action buttons.
+ */
 export function UndoPassToast({ name, seq, onUndo, onExpire, busy = false }: Props) {
-  const { space } = useTheme();
+  const { colors, radius, space, elevation } = useTheme();
   const expire = useRef(onExpire);
   expire.current = onExpire;
 
@@ -32,9 +35,23 @@ export function UndoPassToast({ name, seq, onUndo, onExpire, busy = false }: Pro
     <View
       testID="undo-toast"
       accessibilityLiveRegion="polite"
-      style={{ flexDirection: 'row', alignItems: 'center', minHeight: minTouchTarget, marginBottom: space.xs }}
+      style={[
+        elevation.float,
+        {
+          flexDirection: 'row',
+          alignItems: 'center',
+          alignSelf: 'center',
+          maxWidth: '100%',
+          paddingLeft: space.md,
+          paddingRight: space.xxs,
+          borderRadius: radius.full,
+          borderWidth: 1,
+          borderColor: colors.border,
+          backgroundColor: colors.surface,
+        },
+      ]}
     >
-      <Text variant="callout" numberOfLines={1} style={{ flex: 1 }}>
+      <Text variant="callout" numberOfLines={1} style={{ flexShrink: 1 }}>
         {t('discover.undo.passed', { name })}
       </Text>
       <Button

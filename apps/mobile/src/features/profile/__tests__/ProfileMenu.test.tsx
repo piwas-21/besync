@@ -30,6 +30,22 @@ describe('ProfileMenu', () => {
     expect(screen.queryByRole('button', { name: 'Your details' })).toBeNull();
   });
 
+  it('leaves "Edit profile" out when the identity card already offers it', () => {
+    render(
+      <ThemeProvider scheme="light">
+        <ProfileMenu hideEdit />
+      </ThemeProvider>,
+    );
+    expect(screen.queryByRole('button', { name: 'Edit profile' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'My prompts' })).toBeTruthy();
+  });
+
+  it('lists the rows in two groups with Premium and the Vault in the second', () => {
+    renderMenu();
+    const rows = screen.getAllByRole('button').map((row) => row.props.accessibilityLabel);
+    expect(rows).toEqual(['Edit profile', 'My prompts', 'Sync Signals', 'Premium', 'The Vault']);
+  });
+
   it('opens the editor in edit mode, and no DetailsEdit route is ever navigated to', () => {
     renderMenu();
     fireEvent.press(screen.getByRole('button', { name: 'Edit profile' }));

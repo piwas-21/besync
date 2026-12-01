@@ -14,6 +14,8 @@ export interface PressableScaleProps extends PressableProps {
   accessibilityRole: NonNullable<PressableProps['accessibilityRole']>;
   accessibilityLabel: string;
   haptic?: HapticKind;
+  /** How far the element shrinks while pressed (default 0.97; the round action buttons use 0.94). */
+  pressedScale?: number;
 }
 
 /** selection and commit go through the haptics helper (it never throws). */
@@ -27,6 +29,7 @@ export function PressableScale({
   accessibilityRole,
   accessibilityLabel,
   haptic,
+  pressedScale = PRESSED_SCALE,
   onPress,
   onPressIn,
   onPressOut,
@@ -53,7 +56,7 @@ export function PressableScale({
       accessibilityLabel={accessibilityLabel}
       onPressIn={(e: GestureResponderEvent) => {
         setPressed(true);
-        animate(PRESSED_SCALE);
+        animate(pressedScale);
         onPressIn?.(e);
       }}
       onPressOut={(e: GestureResponderEvent) => {

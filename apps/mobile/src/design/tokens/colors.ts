@@ -18,6 +18,10 @@ export interface ColorRoles {
   primaryPressed: string;
   primarySoft: string;
   onPrimarySoft: string;
+  /** The Sync Signal accent (gold): a fill that holds 3:1 on the surface and the ground. */
+  accent: string;
+  /** Icon or text on the accent fill: dark ink in both schemes (4.5:1). */
+  onAccent: string;
   trust: string;
   trustSoft: string;
   onTrustSoft: string;
@@ -61,6 +65,8 @@ export const lightColors: Readonly<ColorRoles> = {
   primaryPressed: p.syncPressed,
   primarySoft: p.syncSoft,
   onPrimarySoft: p.syncPressed,
+  accent: p.gold,
+  onAccent: p.ink,
   trust: p.trust,
   trustSoft: p.trustSoft,
   onTrustSoft: p.trust,
@@ -90,6 +96,8 @@ export const darkColors: Readonly<ColorRoles> = {
   primaryPressed: d.syncPressed,
   primarySoft: d.syncSoft,
   onPrimarySoft: d.syncSoftText,
+  accent: d.gold,
+  onAccent: d.onSync,
   trust: d.trust,
   trustSoft: d.trustSoft,
   onTrustSoft: d.trust,
