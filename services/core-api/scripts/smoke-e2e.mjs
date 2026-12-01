@@ -564,30 +564,25 @@ async function main() {
     return { detail: 'message_read delivered to A' };
   });
 
-  // -- 12. Vault
-  const dealbreakers = {
-    physical: { minAge: 25, maxAge: 40 },
-    lifestyle: { acceptSmokers: false, acceptDrinkers: true },
-    values: { relationshipGoals: ['LONG_TERM', 'LONG_TERM_PARTNER'] },
-  };
-  await step('vault: write then read back', async () => {
-    const put = expectStatus(await http('PUT', '/vault', { token: bearer(A), body: { dealbreakers } }), 200);
-    assert(put.body?.dealbreakers, 'PUT /vault returned no dealbreakers', put.status);
-    const get = expectStatus(await http('GET', '/vault', { token: bearer(A) }), 200);
-    assert(JSON.stringify(get.body?.dealbreakers) === JSON.stringify(dealbreakers), 'vault read does not match what was written', get.status);
-    return { status: get.status, detail: 'round trip equals input' };
+  // -- 12. Saved Discover filters
+  const filterPath = '/discovery/filters';
+  await step('saved filters: write then read back', async () => {
+    const bounds = { minAge: 25, maxAge: 40 };
+    expectStatus(await http('PUT', filterPath, { token: bearer(A), body: bounds }), 200);
+    const get = expectStatus(await http('GET', filterPath, { token: bearer(A) }), 200);
+    assert(get.body?.filters?.minAge === bounds.minAge && get.body.filters.maxAge === bounds.maxAge, 'saved age range does not match the written range', get.status);
+    return { status: get.status, detail: 'saved age range round trip' };
   });
-  await step('vault: users are isolated (own data only, auth required)', async () => {
-    expectStatus(await http('GET', '/vault'), 401);
-    const before = expectStatus(await http('GET', '/vault', { token: bearer(B) }), 200, 204);
-    assert(!before.body?.dealbreakers, "user B sees a vault before writing one (user A's?)", before.status);
-    const own = { physical: { minAge: 30, maxAge: 50 }, lifestyle: { acceptSmokers: true } };
-    expectStatus(await http('PUT', '/vault', { token: bearer(B), body: { dealbreakers: own } }), 200);
-    const readB = expectStatus(await http('GET', '/vault', { token: bearer(B) }), 200);
-    assert(JSON.stringify(readB.body?.dealbreakers) === JSON.stringify(own), "user B does not read back B's own vault", readB.status);
-    const readA = expectStatus(await http('GET', '/vault', { token: bearer(A) }), 200);
-    assert(JSON.stringify(readA.body?.dealbreakers) === JSON.stringify(dealbreakers), "user A's vault changed after B wrote theirs", readA.status);
-    return { status: readA.status, detail: 'B starts empty, B writes and reads only B, A unchanged' };
+  await step('saved filters: account isolation and required authentication', async () => {
+    expectStatus(await http('GET', filterPath), 401);
+    const before = expectStatus(await http('GET', filterPath, { token: bearer(B) }), 200);
+    assert(Object.keys(before.body?.filters ?? {}).length === 0, 'user B should start with no saved filters', before.status);
+    expectStatus(await http('PUT', filterPath, { token: bearer(B), body: { minAge: 30, maxAge: 50 } }), 200);
+    const readB = expectStatus(await http('GET', filterPath, { token: bearer(B) }), 200);
+    assert(readB.body?.filters?.minAge === 30 && readB.body.filters.maxAge === 50, "B could not read back B's age range", readB.status);
+    const readA = expectStatus(await http('GET', filterPath, { token: bearer(A) }), 200);
+    assert(readA.body?.filters?.minAge === 25 && readA.body.filters.maxAge === 40, "B's write affected A's age range", readA.status);
+    return { status: readA.status, detail: 'separate age ranges for both users' };
   });
 
   // -- 13. Block and report
