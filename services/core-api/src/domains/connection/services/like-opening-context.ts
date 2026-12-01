@@ -22,6 +22,8 @@ export interface OpeningContext {
   target: { type: string; id: string | null } | null;
   /** The liked photo or prompt, when it still exists and belongs to the liked person. */
   item?: OpeningItem;
+  /** T-225: 'signal' when the context comes from an accepted Sync Signal. Absent for likes. */
+  source?: 'like' | 'signal';
 }
 
 export interface LikeContextRow {

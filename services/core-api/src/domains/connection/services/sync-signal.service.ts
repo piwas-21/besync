@@ -62,6 +62,13 @@ import {
 } from '../dto/sync-signal.dto';
 import { startOfUserDay } from '../../../common/time/user-day';
 import { loadUserDayStart } from './daily-likes';
+import { NotificationsService } from '../../notifications/services/notifications.service';
+import {
+  attachOpeningItems,
+  pickOpeningContext,
+  type OpeningContext,
+  type OpeningItem,
+} from './like-opening-context';
 
 // Limits
 /** Received signals returned when the client sends no limit. */
@@ -112,7 +119,20 @@ export interface ReceivedSignal {
   createdAt: Date;
   senderName?: string;
   senderPhoto?: string;
+  targetType: SignalTargetType | null;
+  targetId: string | null;
+  /** The reacted photo or prompt, only when it still exists and belongs to the receiver. */
+  item?: OpeningItem;
 }
+
+export interface AcceptSignalResult {
+  success: true;
+  matchId: string;
+  conversationId: string;
+  openingContext?: OpeningContext;
+}
+
+const SIGNAL_NOT_FOUND = 'Sync Signal not found';
 
 /** What the send transaction decided, returned to apply karma after it commits. */
 interface SendOutcome {
@@ -127,7 +147,10 @@ type SignalDb = Pick<PrismaService, 'syncSignal'>;
 export class SyncSignalService {
   private readonly logger = new Logger(SyncSignalService.name);
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly notifications: NotificationsService
+  ) {}
 
   /**
    * Send a Sync Signal to another user. Throws an HTTP exception on any failure.
@@ -266,6 +289,7 @@ export class SyncSignalService {
     const signals = await this.prisma.syncSignal.findMany({
       where: {
         toUserId: userId,
+        responded: false, // T-225: an accepted signal is a match now
         expiresAt: { gt: new Date() }, // Only non-expired
         fromUser: {
           accountStatus: 'ACTIVE',
@@ -299,14 +323,190 @@ export class SyncSignalService {
       take: limit,
     });
 
-    return signals.map((s) => ({
-      id: s.id,
-      fromUserId: s.fromUserId,
-      message: s.message,
-      createdAt: s.createdAt,
-      senderName: s.fromUser?.profile?.displayName,
-      senderPhoto: s.fromUser?.profile?.photos?.[0]?.url,
-    }));
+    // The reacted item must belong to the receiver (the caller); one batched lookup.
+    const contexts = await attachOpeningItems(
+      this.prisma,
+      signals.map((s) => ({
+        context: s.targetType
+          ? {
+              fromUserId: s.fromUserId,
+              note: '',
+              target: { type: s.targetType, id: s.targetId ?? null },
+            }
+          : null,
+        ownerUserId: userId,
+      }))
+    );
+
+    return signals.map((s, i) => {
+      const item = contexts[i]?.item;
+      return {
+        id: s.id,
+        fromUserId: s.fromUserId,
+        message: s.message,
+        createdAt: s.createdAt,
+        senderName: s.fromUser?.profile?.displayName,
+        senderPhoto: s.fromUser?.profile?.photos?.[0]?.url,
+        targetType: (s.targetType as SignalTargetType | null) ?? null,
+        targetId: s.targetId ?? null,
+        ...(item ? { item } : {}),
+      };
+    });
+  }
+
+  /**
+   * Accept a received Sync Signal (T-225): ACTIVE match + conversation + signal answered, in one
+   * transaction. Only the receiver; every other failure about the signal or the sender is the
+   * same 404, so nothing leaks. A paused receiver gets 409 PROFILE_PAUSED, an inactive one 403.
+   * Idempotent: a repeat returns the same match and conversation (no second push). A BLOCKED or
+   * UNMATCHED pair is not revived. Spends no daily like and no signal.
+   */
+  async acceptSignal(rawReceiverId: string, signalId: string): Promise<AcceptSignalResult> {
+    const receiverId = rawReceiverId.toLowerCase();
+    await this.assertReceiverCanAccept(receiverId);
+
+    const signal = await this.prisma.syncSignal.findUnique({
+      where: { id: signalId },
+      select: {
+        id: true,
+        fromUserId: true,
+        toUserId: true,
+        message: true,
+        targetType: true,
+        targetId: true,
+        expiresAt: true,
+        responded: true,
+        readAt: true,
+        createdAt: true,
+        fromUser: { select: { accountStatus: true, deletedAt: true, profilePausedAt: true } },
+      },
+    });
+    const sender = signal?.fromUser;
+    if (
+      !signal ||
+      signal.toUserId.toLowerCase() !== receiverId ||
+      signal.expiresAt.getTime() <= Date.now() ||
+      !sender ||
+      sender.accountStatus !== 'ACTIVE' ||
+      sender.deletedAt ||
+      sender.profilePausedAt
+    ) {
+      throw new NotFoundException(SIGNAL_NOT_FOUND);
+    }
+    const senderId = signal.fromUserId.toLowerCase();
+    if (await this.isBlockedPair(this.prisma, senderId, receiverId)) {
+      throw new NotFoundException(SIGNAL_NOT_FOUND);
+    }
+
+    const [user1Id, user2Id] = [senderId, receiverId].sort() as [string, string];
+    const run = () =>
+      this.prisma.$transaction(async (tx) => {
+        // A block filed since the first check writes nothing (same as discovery likeProfile).
+        if (await this.isBlockedPair(tx, senderId, receiverId)) {
+          throw new NotFoundException(SIGNAL_NOT_FOUND);
+        }
+        const existing = await tx.match.findUnique({
+          where: { user1Id_user2Id: { user1Id, user2Id } },
+          select: { id: true, status: true },
+        });
+        // A BLOCKED or UNMATCHED match is not revived.
+        if (existing && existing.status !== 'ACTIVE') {
+          throw new NotFoundException(SIGNAL_NOT_FOUND);
+        }
+        const match = await tx.match.upsert({
+          where: { user1Id_user2Id: { user1Id, user2Id } },
+          update: {},
+          create: { user1: { connect: { id: user1Id } }, user2: { connect: { id: user2Id } } },
+        });
+        if (match.status !== 'ACTIVE') {
+          throw new NotFoundException(SIGNAL_NOT_FOUND);
+        }
+        const conversation = await tx.conversation.upsert({
+          where: { matchId: match.id },
+          update: {},
+          create: { matchId: match.id },
+        });
+        if (!signal.responded) {
+          await tx.syncSignal.update({
+            where: { id: signal.id },
+            data: { responded: true, isRead: true, readAt: signal.readAt ?? new Date() },
+          });
+        }
+        return { matchId: match.id, conversationId: conversation.id, created: !existing };
+      });
+
+    let outcome: Awaited<ReturnType<typeof run>>;
+    try {
+      outcome = await run();
+    } catch (error) {
+      if ((error as { code?: string } | null)?.code !== 'P2002') throw error;
+      // A parallel accept created the match or conversation first: run again, it now finds them.
+      outcome = await run();
+    }
+
+    this.logger.log(`Sync Signal accepted: ${senderId} <-> ${receiverId}`);
+    if (outcome.created) {
+      // After commit, fire-and-forget: a push failure never affects the accept.
+      void this.notifications
+        .notifyNewMatch(user1Id, user2Id, outcome.matchId)
+        .catch((error: unknown) => this.logger.warn(`Match push failed: ${String(error)}`));
+    }
+
+    const base = pickOpeningContext([
+      {
+        fromUserId: senderId,
+        note: signal.message,
+        targetType: signal.targetType,
+        targetId: signal.targetId,
+        createdAt: signal.createdAt,
+      },
+    ]);
+    // The reacted item belongs to the receiver.
+    const [context] = await attachOpeningItems(this.prisma, [
+      { context: base, ownerUserId: receiverId },
+    ]);
+    return {
+      success: true,
+      matchId: outcome.matchId,
+      conversationId: outcome.conversationId,
+      ...(context ? { openingContext: { ...context, source: 'signal' as const } } : {}),
+    };
+  }
+
+  /** Receiver gate: not ACTIVE / deleted -> 403, paused -> 409 PROFILE_PAUSED. */
+  private async assertReceiverCanAccept(receiverId: string): Promise<void> {
+    const receiver = await this.prisma.user.findUnique({
+      where: { id: receiverId },
+      select: { accountStatus: true, deletedAt: true, profilePausedAt: true },
+    });
+    if (!receiver || receiver.accountStatus !== 'ACTIVE' || receiver.deletedAt) {
+      throw new ForbiddenException('Your account cannot accept Sync Signals');
+    }
+    if (receiver.profilePausedAt) {
+      throw new ConflictException({
+        statusCode: 409,
+        error: 'Conflict',
+        message: 'Your profile is paused. Resume it to accept Sync Signals.',
+        code: PROFILE_PAUSED,
+      });
+    }
+  }
+
+  private async isBlockedPair(
+    db: Pick<PrismaService, 'block'>,
+    a: string,
+    b: string
+  ): Promise<boolean> {
+    const block = await db.block.findFirst({
+      where: {
+        OR: [
+          { blockerUserId: a, blockedUserId: b },
+          { blockerUserId: b, blockedUserId: a },
+        ],
+      },
+      select: { id: true },
+    });
+    return !!block;
   }
 
   /**

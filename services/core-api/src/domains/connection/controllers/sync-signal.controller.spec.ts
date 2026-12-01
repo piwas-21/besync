@@ -7,12 +7,16 @@ import { SyncSignalController } from './sync-signal.controller';
 import { SyncSignalService } from '../services/sync-signal.service';
 import { JwtAuthGuard } from '../../identity/guards/jwt-auth.guard';
 import { ConflictException } from '@nestjs/common';
+import { RedisService } from '../../../common/redis/redis.service';
+import { SlidingWindowService } from '../../../common/redis/sliding-window.service';
+import { createMockRedisService } from '../../../common/redis/testing/mock-redis';
 import { YourTurnService } from '../../communication/services/your-turn.service';
 
 const mockSyncSignalService = {
   sendSignal: jest.fn(),
   getReceivedSignals: jest.fn(),
   getRemainingSignals: jest.fn(),
+  acceptSignal: jest.fn(),
 };
 
 const mockYourTurn = { assertBelowCap: jest.fn() };
@@ -31,6 +35,8 @@ describe('SyncSignalController', () => {
       providers: [
         { provide: SyncSignalService, useValue: mockSyncSignalService },
         { provide: YourTurnService, useValue: mockYourTurn },
+        { provide: RedisService, useFactory: () => createMockRedisService() },
+        SlidingWindowService,
       ],
     })
       .overrideGuard(JwtAuthGuard)
@@ -125,5 +131,35 @@ describe('SyncSignalController', () => {
     await controller.getReceivedSignals(freeReq, { limit: 30 });
 
     expect(mockSyncSignalService.getReceivedSignals).toHaveBeenCalledWith('user-1', 30);
+  });
+
+  describe('acceptSignal (T-225)', () => {
+    const signalId = '3f1c0d3e-6f7b-4f57-9d0e-0a3b7f0c9a11';
+
+    it('checks the Your Turn cap first, then accepts for the caller only', async () => {
+      const order: string[] = [];
+      mockYourTurn.assertBelowCap.mockImplementation(async () => {
+        order.push('cap');
+      });
+      mockSyncSignalService.acceptSignal.mockImplementation(async () => {
+        order.push('accept');
+        return { success: true, matchId: 'm', conversationId: 'c' };
+      });
+
+      const result = await controller.acceptSignal(freeReq, signalId);
+
+      expect(order).toEqual(['cap', 'accept']);
+      expect(mockSyncSignalService.acceptSignal).toHaveBeenCalledWith('user-1', signalId);
+      expect(result).toEqual({ success: true, matchId: 'm', conversationId: 'c' });
+    });
+
+    it('at the Your Turn cap nothing is accepted (409 passes through)', async () => {
+      mockYourTurn.assertBelowCap.mockRejectedValue(new ConflictException('cap'));
+
+      await expect(controller.acceptSignal(freeReq, signalId)).rejects.toBeInstanceOf(
+        ConflictException
+      );
+      expect(mockSyncSignalService.acceptSignal).not.toHaveBeenCalled();
+    });
   });
 });

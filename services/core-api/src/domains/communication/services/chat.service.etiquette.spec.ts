@@ -69,6 +69,7 @@ function build() {
       })),
     },
     like: { findMany: jest.fn().mockResolvedValue([]) },
+    syncSignal: { findMany: jest.fn().mockResolvedValue([]) },
     block: {
       findMany: jest.fn().mockResolvedValue([]),
       findFirst: jest.fn().mockResolvedValue(null),
