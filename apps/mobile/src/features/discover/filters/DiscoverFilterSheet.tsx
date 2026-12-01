@@ -33,19 +33,20 @@ interface Props {
 /** "Show 23 people", "Show 50+ people"; plain "Show people" while loading or when the count failed. */
 export function applyLabel(state: CountState): string {
   if (state.status !== 'ok') return t('discover.filters.apply');
-  const { count, capped } = state.count;
+  const { count, capped, few } = state.count;
+  if (few || count === null) return t('discover.filters.applyFew');
   return capped ? t('discover.filters.applyCapped', { count }) : t('discover.filters.applyCount', { count });
 }
 
 /** The line under a low count: which dealbreaker to turn off, or a plain "no one yet". */
 function adviceLine(state: CountState): string | null {
   if (state.status !== 'ok') return null;
-  const { count, advice } = state.count;
+  const { few, advice } = state.count;
   if (advice) {
     const name = filterName(advice.key as PrefKey);
     return t(advice.atLeast ? 'discover.filters.adviceMore' : 'discover.filters.advice', { name, count: advice.adds });
   }
-  return count === 0 ? t('discover.filters.noneYet') : null;
+  return few ? t('discover.filters.noneYet') : null;
 }
 
 /**

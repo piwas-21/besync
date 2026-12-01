@@ -13,6 +13,8 @@ const full: FilterDraft = {
   minHeightCm: 140,
   maxHeightCm: 210,
   cannabis: [],
+  interests: [],
+  lookingFor: [],
   education: [],
   exercise: [],
   drinking: [],

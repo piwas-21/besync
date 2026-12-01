@@ -3,11 +3,12 @@
  *
  * The count uses the same scan as the feed (blocks, pauses, exclusions, strict filters and other
  * people's dealbreakers), so it can never promise someone the feed would not show. It is rounded
- * up to a multiple of 5 and capped at 50 ("50+"), and the endpoint is rate-limited, so changing
- * one filter at a time cannot be used to learn about a single profile.
+ * up to a multiple of 5 and capped at 50 ("50+"), 0 to 4 are one bucket ("few") and the endpoint
+ * is rate-limited, so changing one filter at a time cannot be used to learn about a single profile.
  *
- * When the count is low, at most {@link MAX_ADVICE_COUNTS} extra counts find the dealbreaker whose
- * removal adds the most people ("Turning off Height adds about 120 people").
+ * When the count is low but not "few" (5 to 19), at most {@link MAX_ADVICE_COUNTS} extra counts
+ * find the dealbreaker whose removal adds the most people ("Turning off Height adds about 120
+ * people"). The advice is only given for a gain of 5 or more, and never when the base is under 5.
  *
  * @module Connection/Discovery
  */
@@ -38,8 +39,13 @@ export const COUNT_CAP = 50;
 export const COUNT_STEP = 5;
 /** Below this the advice is computed. */
 export const LOW_COUNT = 20;
-/** The advice counts look further than the shown one, to say "about 120". */
-export const ADVICE_LIMIT = 200;
+/** The advice counts look further than the shown one, to say "about 80". */
+export const ADVICE_LIMIT = 100;
+/** The advice scans are smaller than the main count: 3 batches of 50 candidates. */
+const ADVICE_BATCH_SIZE = 50;
+const ADVICE_MAX_BATCHES = 3;
+/** Counts under this are one bucket, and advice needs at least this gain. */
+export const FEW_COUNT = 5;
 export const MAX_ADVICE_COUNTS = MAX_DEALBREAKERS;
 const COUNT_BATCH_SIZE = 100;
 const COUNT_MAX_BATCHES = 6;
@@ -56,16 +62,18 @@ export interface FilterAdvice {
 }
 
 export interface FilterCount {
-  /** Rounded up to a multiple of 5, or {@link COUNT_CAP}. 0 only when nobody matches. */
-  count: number;
+  /** Rounded up to a multiple of 5, or {@link COUNT_CAP}. Null for "few" (0 to 4 people). */
+  count: number | null;
+  /** Fewer than {@link FEW_COUNT} people: one bucket, so 0 and 1 cannot be told apart. */
+  few?: true;
   /** The real number is at least {@link COUNT_CAP}. */
   capped: boolean;
   advice?: FilterAdvice;
 }
 
-/** 0 stays 0; otherwise round up to a multiple of 5; from 50 on it is "50+". */
-export function roundCount(n: number): { count: number; capped: boolean } {
-  if (n <= 0) return { count: 0, capped: false };
+/** 0 to 4 is one bucket ("few"); otherwise round up to a multiple of 5; from 50 on it is "50+". */
+export function roundCount(n: number): { count: number | null; few?: true; capped: boolean } {
+  if (n < FEW_COUNT) return { count: null, few: true, capped: false };
   const rounded = Math.ceil(n / COUNT_STEP) * COUNT_STEP;
   return rounded >= COUNT_CAP
     ? { count: COUNT_CAP, capped: true }
@@ -88,13 +96,14 @@ export class DiscoveryCountService {
   async count(userId: string, query: DiscoveryFeedQuery): Promise<FilterCount> {
     const dayStart = await loadUserDayStart(this.prisma, userId);
     const prepared = await this.discovery.prepareScan(userId, query, dayStart);
-    const { ctx, resolved } = prepared;
+    const { ctx, resolved, query: answered } = prepared;
 
-    const base = await this.countEligible(ctx, resolved, resolved.filters, query, COUNT_CAP);
+    const base = await this.countEligible(ctx, resolved, resolved.filters, answered, COUNT_CAP);
     const shown = roundCount(base);
-    if (base >= LOW_COUNT) return shown;
+    // Advice only for a low count that is not "few": it would pin down a tiny set of people
+    if (base >= LOW_COUNT || base < FEW_COUNT) return shown;
 
-    const advice = await this.adviceFor(prepared, query, base);
+    const advice = await this.adviceFor(prepared, base);
     return advice ? { ...shown, advice } : shown;
   }
 
@@ -107,11 +116,14 @@ export class DiscoveryCountService {
     resolved: ResolvedFilters,
     filters: FeedFilters,
     query: DiscoveryFeedQuery,
-    limit: number
-  ): Promise<number> {
-    const options = {
+    limit: number,
+    scanSize: { batchSize: number; maxBatches: number } = {
       batchSize: COUNT_BATCH_SIZE,
       maxBatches: COUNT_MAX_BATCHES,
+    }
+  ): Promise<number> {
+    const options = {
+      ...scanSize,
       stopAtFullMatches: Infinity,
       stopAtMatches: limit,
       smokingLenient: resolved.smokingLenient,
@@ -126,8 +138,7 @@ export class DiscoveryCountService {
 
   /** The dealbreaker whose removal adds the most people; at most MAX_ADVICE_COUNTS extra counts. */
   private async adviceFor(
-    { ctx, resolved, vault }: PreparedScan,
-    query: DiscoveryFeedQuery,
+    { ctx, resolved, vault, query }: PreparedScan,
     base: number
   ): Promise<FilterAdvice | undefined> {
     const strictKeys = (query.dealbreakers ?? []).filter(
@@ -147,9 +158,12 @@ export class DiscoveryCountService {
         dealbreakers: rest.length ? rest : [FILTER_ANY],
       };
       const r = resolveFeedFilters(without, vault, ctx.viewerPosition);
-      const n = await this.countEligible(ctx, r, r.filters, without, ADVICE_LIMIT);
+      const n = await this.countEligible(ctx, r, r.filters, without, ADVICE_LIMIT, {
+        batchSize: ADVICE_BATCH_SIZE,
+        maxBatches: ADVICE_MAX_BATCHES,
+      });
       const gain = n - base;
-      if (gain > bestGain) {
+      if (gain >= FEW_COUNT && gain > bestGain) {
         bestGain = gain;
         best = { key, adds: roundAdds(gain), atLeast: n >= ADVICE_LIMIT };
       }

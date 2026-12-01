@@ -9,6 +9,8 @@
  */
 
 import { Injectable } from '@nestjs/common';
+import { VIEWER_FILTER_SELECT } from './discovery-scan';
+import { stripUnanswered } from './viewer-answers';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 import {
   DEALBREAKER_KEYS,
@@ -102,7 +104,12 @@ export class DiscoveryFilterSettingsService {
 
   /** Replace the saved settings. The body was validated by the DTO (at most 3 dealbreakers). */
   async save(userId: string, body: DiscoveryFeedQuery): Promise<FilterSettings> {
-    const data = toStoredSettings(body);
+    // Fairness: nothing is stored for a field the person never answered (and so no dealbreaker on it)
+    const viewer = await this.prisma.profile.findUnique({
+      where: { userId },
+      select: VIEWER_FILTER_SELECT,
+    });
+    const data = toStoredSettings(stripUnanswered(body, viewer));
     const row = await this.prisma.discoveryFilterSettings.upsert({
       where: { userId },
       create: { userId, ...data, filters: data.filters as object },

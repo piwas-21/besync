@@ -50,6 +50,8 @@ export function mergeFilters(overrides: FilterOverrides, server?: FeedFiltersVie
     exercise: withoutAny(from.exercise),
     drinking: withoutAny(from.drinking),
     kids: withoutAny(from.kids),
+    interests: withoutAny(from.interests),
+    lookingFor: withoutAny(from.lookingFor),
     starSign: withoutAny(from.starSign),
     cannabis: withoutAny(from.cannabis),
     verifiedOnly: from.verifiedOnly === true,

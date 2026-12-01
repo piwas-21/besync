@@ -1,7 +1,7 @@
 import type { FeedFiltersView } from '../../../api/discover';
 import { serializeFeedParams } from '../../../api/discover';
 import { valueFromDrag } from '../../../design/components/RangeSlider';
-import { answeredPrefs, prefSummary } from '../filters/filterFields';
+import { answeredPrefs, filterIcon, prefSummary } from '../filters/filterFields';
 import { applyLabel } from '../filters/DiscoverFilterSheet';
 import {
   activeFilterCount,
@@ -129,7 +129,7 @@ describe('sanitizeOverrides and the move from the old build (T-217)', () => {
     });
     // intentions has no value; kids is soft; languages, smoking, drinking fill the three
     expect(out.dealbreakers).toEqual(['languages', 'drinking', 'smoking']);
-    expect(out).not.toHaveProperty('interests');
+    expect(out.interests).toEqual(['hiking']); // kept, never dropped
     expect(out).not.toHaveProperty('flexible');
   });
 
@@ -139,6 +139,13 @@ describe('sanitizeOverrides and the move from the old build (T-217)', () => {
       dealbreakers: ['cannabis'],
       runOut: true,
     });
+  });
+
+  it('keeps stored interests and qualities, and the list limits', () => {
+    const out = sanitizeOverrides({ interests: ['hiking'], lookingFor: ['kindness'] });
+    expect(out).toMatchObject({ interests: ['hiking'], lookingFor: ['kindness'] });
+    // Interests have no row: they never become a dealbreaker here, but the stored value stays
+    expect(out.dealbreakers).toEqual(['lookingFor']);
   });
 
   it('is empty for nothing, and drops a reversed height range', () => {
@@ -171,10 +178,15 @@ describe('rows and the fairness rule (T-217)', () => {
     expect(set.has('drinking')).toBe(false);
     expect(set.has('familyPlans')).toBe(false);
     expect(set.has('cannabis')).toBe(false);
+    expect(set.has('lookingFor')).toBe(false);
     // not profile fields: always offered
     expect(set.has('intentions')).toBe(true);
     expect(set.has('verified')).toBe(true);
   });
+});
+
+it('gives Qualities they value its own literal icon', () => {
+  expect(filterIcon('lookingFor')).toBe('values');
 });
 
 describe('count button label (T-217)', () => {
@@ -182,6 +194,9 @@ describe('count button label (T-217)', () => {
     expect(applyLabel({ status: 'loading' })).toBe('Show people');
     expect(applyLabel({ status: 'error' })).toBe('Show people');
     expect(applyLabel({ status: 'ok', count: { count: 25, capped: false } })).toBe('Show 25 people');
+    expect(applyLabel({ status: 'ok', count: { count: null, few: true, capped: false } })).toBe(
+      'Show fewer than 5 people',
+    );
     expect(applyLabel({ status: 'ok', count: { count: 50, capped: true } })).toBe('Show 50+ people');
   });
 });

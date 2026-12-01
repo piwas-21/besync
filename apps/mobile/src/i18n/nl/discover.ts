@@ -171,7 +171,6 @@ export const discover: Translations<typeof en> = {
   'discover.filters.applyCapped': 'Toon {count}+ mensen', // NL: owner check
   'discover.filters.advice': 'Als je {name} uitzet, komen er ongeveer {count} mensen bij.', // NL: owner check
   'discover.filters.adviceMore': 'Als je {name} uitzet, komen er meer dan {count} mensen bij.', // NL: owner check
-  'discover.filters.noneYet': 'Nog niemand past. Probeer een filter ruimer te zetten.', // NL: owner check
   'discover.filters.resetTitle': 'Filters herstellen?', // NL: owner check
   'discover.filters.resetMessage': 'Dit wist al je filters en gaat terug naar je Vault-waarden.', // NL: owner check
   'discover.filters.resetHint': 'Wist alle filters nadat je bevestigt', // NL: owner check
@@ -180,4 +179,8 @@ export const discover: Translations<typeof en> = {
   'discover.filters.q.verified': 'Alleen geverifieerde mensen?', // NL: owner check
   'discover.filters.name.verified': 'Geverifieerd', // NL: owner check
   'discover.filters.name.intentions': 'Op zoek naar', // NL: owner check
+  'discover.filters.name.lookingFor': "Eigenschappen die ze waarderen", // NL: owner check
+  'discover.filters.q.lookingFor': "Wat waarderen ze in een partner?", // NL: owner check
+  'discover.filters.applyFew': "Toon minder dan 5 mensen", // NL: owner check
+  'discover.filters.noneYet': "Nog maar heel weinig mensen passen. Probeer een filter ruimer te zetten.", // NL: owner check
 };

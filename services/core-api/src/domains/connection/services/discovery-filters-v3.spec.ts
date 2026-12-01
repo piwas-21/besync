@@ -189,9 +189,10 @@ describe('run out: widening (T-217)', () => {
 });
 
 describe('count rounding (T-217)', () => {
-  it('rounds up to 5, caps at 50 and keeps 0 as 0', () => {
-    expect(roundCount(0)).toEqual({ count: 0, capped: false });
-    expect(roundCount(1)).toEqual({ count: 5, capped: false });
+  it('puts 0 to 4 in one bucket, rounds up to 5 and caps at 50', () => {
+    expect(roundCount(0)).toEqual({ count: null, few: true, capped: false });
+    expect(roundCount(1)).toEqual({ count: null, few: true, capped: false });
+    expect(roundCount(4)).toEqual({ count: null, few: true, capped: false });
     expect(roundCount(5)).toEqual({ count: 5, capped: false });
     expect(roundCount(6)).toEqual({ count: 10, capped: false });
     expect(roundCount(46)).toEqual({ count: 50, capped: true });

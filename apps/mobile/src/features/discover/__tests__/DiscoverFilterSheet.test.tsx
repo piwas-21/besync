@@ -36,6 +36,7 @@ const FULL_PROFILE = {
   exercise: 'ACTIVE',
   drinking: 'SOCIALLY',
   smoking: 'NEVER',
+  lookingFor: ['kindness'],
   cannabis: 'NEVER',
   starSign: 'LEO',
 };
@@ -72,12 +73,13 @@ describe('DiscoverFilterSheet (T-217)', () => {
     await settle();
   });
 
-  it('lists the twelve preferences as noun rows that read "Open to all", each at least 56 pt', async () => {
+  it('lists the thirteen preferences as noun rows that read "Open to all", each at least 56 pt', async () => {
     setup();
-    for (const key of ['intentions', 'familyPlans', 'kids', 'height', 'languages', 'education', 'exercise', 'drinking', 'smoking', 'cannabis', 'starSign', 'verified']) {
+    for (const key of ['intentions', 'lookingFor', 'familyPlans', 'kids', 'height', 'languages', 'education', 'exercise', 'drinking', 'smoking', 'cannabis', 'starSign', 'verified']) {
       expect(screen.getByTestId(`filter-row-${key}`).props.style).toMatchObject({ minHeight: 56 });
       expect(screen.getByTestId(`filter-value-${key}`).props.children).toBe('Open to all');
     }
+    expect(screen.getByText('Qualities they value')).toBeTruthy();
     expect(screen.getByText('Cannabis')).toBeTruthy();
     expect(screen.getByText('Family plans')).toBeTruthy();
     await settle();
@@ -176,11 +178,12 @@ describe('DiscoverFilterSheet (T-217)', () => {
     expect(screen.getByTestId('filter-clear-smoking')).toBeTruthy();
   });
 
-  it('does not lock anything when the profile cannot be read', async () => {
+  it('fails closed when the profile cannot be read: only the always-open rows stay open', async () => {
     mockGetMyProfile.mockRejectedValue(new Error('offline'));
     setup();
-    await settle();
-    expect(screen.queryByTestId('filter-locked-smoking')).toBeNull();
+    expect(await screen.findByTestId('filter-locked-smoking')).toBeTruthy();
+    expect(screen.getByTestId('filter-open-intentions')).toBeTruthy();
+    expect(screen.getByTestId('filter-open-verified')).toBeTruthy();
   });
 });
 
@@ -203,6 +206,16 @@ describe('the sticky count button (T-217)', () => {
     expect(mockCount.mock.calls[0]?.[0]).toMatchObject({ minAge: 24 });
   });
 
+  it('reads "Show fewer than 5 people" for the one bucket of 0 to 4', async () => {
+    mockCount.mockResolvedValue({ count: null, few: true, capped: false });
+    setup();
+    await settle();
+    expect(screen.getByText('Show fewer than 5 people')).toBeTruthy();
+    expect(screen.getByTestId('filter-advice').props.children).toBe(
+      'Very few people match yet. Try loosening a filter.',
+    );
+  });
+
   it('reads "Show 50+ people" when capped and falls back to "Show people" on an error', async () => {
     mockCount.mockResolvedValue({ count: 50, capped: true });
     setup();
@@ -219,13 +232,6 @@ describe('the sticky count button (T-217)', () => {
     setup({ minHeightCm: 190, dealbreakers: ['height'] });
     await settle();
     expect(screen.getByTestId('filter-advice').props.children).toBe('Turning off Height adds about 120 people.');
-  });
-
-  it('says so when no one matches and there is nothing to turn off', async () => {
-    mockCount.mockResolvedValue({ count: 0, capped: false });
-    setup();
-    await settle();
-    expect(screen.getByTestId('filter-advice').props.children).toBe('No one matches yet. Try loosening a filter.');
   });
 });
 

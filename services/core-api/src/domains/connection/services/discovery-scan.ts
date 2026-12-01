@@ -55,12 +55,14 @@ export const SCAN_SELECT = {
   },
 } as const;
 
+const NO_PROFILE = {} as FilterCandidate;
+
 export interface ScanContext {
   prisma: Pick<PrismaService, 'profile'>;
   /** Self, blocked (both ways), reported and already liked today. */
   excludeIds: readonly string[];
   viewerPosition: GeoPoint | null | undefined;
-  /** The viewer's own row, for the mutual check. Null: nobody's dealbreakers can be checked. */
+  /** The viewer's own row, for the mutual check. Null (no profile): fails every dealbreaker of others. */
   viewer: FilterCandidate | null;
 }
 
@@ -139,7 +141,8 @@ export async function scanCandidates(
       if (seen.has(row.userId)) continue;
       seen.add(row.userId);
       if (!matchesPublicFilters(row, filters, ctx.viewerPosition)) continue;
-      if (ctx.viewer && !meetsTheirDealbreakers(ctx.viewer, row.user?.discoveryFilters)) continue;
+      // A viewer without a profile row answers nothing: they fail every dealbreaker of others
+      if (!meetsTheirDealbreakers(ctx.viewer ?? NO_PROFILE, row.user?.discoveryFilters)) continue;
       const misses = flexibleMisses(row, filters, ctx.viewerPosition, options.smokingLenient);
       if (misses === 0) fullMatches++;
       matched.push({ row, misses });

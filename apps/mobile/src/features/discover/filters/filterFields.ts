@@ -3,7 +3,7 @@ import type { IconName } from '../../../design';
 import { t, type TranslationKey } from '../../../i18n';
 import type { Profile } from '../../../api/profile';
 import type { EditorAnchor } from '../../editProfile/editor/anchors';
-import { fieldLabel, languageLabel, optionLabel } from '../../profileDetails/labels';
+import { fieldLabel, interestLabel, languageLabel, lookingForLabel, optionLabel } from '../../profileDetails/labels';
 import type { ProfileOptions } from '../../profileDetails/types';
 import { PREFER_NOT_TO_SAY } from '../../profileDetails/types';
 import { defaultHeightUnit } from './heightUnits';
@@ -28,6 +28,7 @@ const ICONS: Record<RowKey, IconName> = {
   age: 'age',
   distance: 'distance',
   intentions: 'intention',
+  lookingFor: 'values',
   familyPlans: 'familyPlans',
   kids: 'kids',
   height: 'height',
@@ -53,6 +54,7 @@ export function filterName(key: RowKey): string {
     case 'age':
     case 'distance':
     case 'intentions':
+    case 'lookingFor':
     case 'verified':
       return t(`discover.filters.name.${key}` as TranslationKey);
     case 'height':
@@ -97,6 +99,10 @@ export function listChoices(key: ListKey, options: ProfileOptions): Choices {
       return { values: options.enums.kidsHas, label: (v) => optionLabel('kidsHas', v) };
     case 'starSign':
       return { values: options.enums.starSign, label: (v) => optionLabel('starSign', v) };
+    case 'interests':
+      return { values: options.interests.map((i) => i.key), label: interestLabel };
+    case 'lookingFor':
+      return { values: options.lookingFor, label: lookingForLabel };
     case 'cannabis':
       return { values: options.enums.cannabis, label: (v) => optionLabel('cannabis', v) };
   }
@@ -120,6 +126,7 @@ export function answeredPrefs(profile: Profile): ReadonlySet<PrefKey> {
   if (filled(profile.smoking)) answered.add('smoking');
   if (filled(profile.cannabis)) answered.add('cannabis');
   if (filled(profile.starSign)) answered.add('starSign');
+  if ((profile.lookingFor?.length ?? 0) > 0) answered.add('lookingFor');
   return answered;
 }
 
@@ -132,6 +139,7 @@ export const EDITOR_ANCHOR: Partial<Record<PrefKey, EditorAnchor>> = {
   kids: 'familyPlans',
   height: 'height',
   languages: 'languages',
+  lookingFor: 'lookingFor',
   education: 'education',
   exercise: 'lifestyle',
   drinking: 'lifestyle',

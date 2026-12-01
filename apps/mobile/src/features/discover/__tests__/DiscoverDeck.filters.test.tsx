@@ -134,7 +134,7 @@ describe('DiscoverDeck filters (T-118)', () => {
 
     await waitFor(() => expect(mockGetFeed).toHaveBeenCalledTimes(2));
     expect(mockGetFeed).toHaveBeenLastCalledWith({});
-    expect(mockResetFilterSettings).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(mockResetFilterSettings).toHaveBeenCalledTimes(1));
     alert.mockRestore();
   });
 

@@ -19,12 +19,17 @@ export const ANY = 'ANY';
 /** At most this many dealbreakers, so the pool cannot collapse (the server checks it too). */
 export const MAX_DEALBREAKERS = 3;
 
-/** The list preferences (same keys as the feed params). Interests and qualities are not offered. */
+/**
+ * The list preferences (same keys as the feed params). Interests have no row in the screen, but a
+ * stored interests value is kept and sent as it is (the server still applies it).
+ */
 export const LIST_KEYS = [
   'intentions',
   'languages',
   'familyPlans',
   'smoking',
+  'interests',
+  'lookingFor',
   'education',
   'exercise',
   'drinking',
@@ -35,11 +40,13 @@ export const LIST_KEYS = [
 export type ListKey = (typeof LIST_KEYS)[number];
 
 /**
- * The preferences in the order the screen lists them. `intentions` is "Looking for"; `height` is a
+ * The preferences in the order the screen lists them. `intentions` is "Looking for", `lookingFor`
+ * "Qualities they value"; `height` is a
  * range; `verified` is a switch. Every one of them can be a dealbreaker.
  */
 export const PREF_KEYS = [
   'intentions',
+  'lookingFor',
   'familyPlans',
   'kids',
   'height',
@@ -71,6 +78,8 @@ export interface FilterDraft {
   languages: readonly string[];
   familyPlans: readonly string[];
   smoking: readonly string[];
+  interests: readonly string[];
+  lookingFor: readonly string[];
   education: readonly string[];
   exercise: readonly string[];
   drinking: readonly string[];

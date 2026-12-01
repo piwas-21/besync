@@ -168,7 +168,6 @@ export const discover = {
   'discover.filters.applyCapped': 'Show {count}+ people',
   'discover.filters.advice': 'Turning off {name} adds about {count} people.',
   'discover.filters.adviceMore': 'Turning off {name} adds more than {count} people.',
-  'discover.filters.noneYet': 'No one matches yet. Try loosening a filter.',
   'discover.filters.resetTitle': 'Reset filters?',
   'discover.filters.resetMessage': 'This clears all your filters and goes back to your Vault values.',
   'discover.filters.resetHint': 'Clears all filters after you confirm',
@@ -177,4 +176,8 @@ export const discover = {
   'discover.filters.q.verified': 'Only verified people?',
   'discover.filters.name.verified': 'Verified',
   'discover.filters.name.intentions': 'Looking for',
+  'discover.filters.name.lookingFor': "Qualities they value",
+  'discover.filters.q.lookingFor': "What do they value in a partner?",
+  'discover.filters.applyFew': "Show fewer than 5 people",
+  'discover.filters.noneYet': "Very few people match yet. Try loosening a filter.",
 } as const;

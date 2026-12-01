@@ -14,12 +14,15 @@ jest.mock('../../../utils/storage', () => ({
   },
 }));
 
-// The account is unreachable here: the device copy stands in (the account flow is in DiscoverDeck.filters.test)
+// The account is unreachable unless a test says otherwise (the account flow is also in DiscoverDeck.filters.test)
+const mockAccountGet = jest.fn();
+const mockAccountSave = jest.fn();
+const mockAccountReset = jest.fn();
 jest.mock('../../../api/discover', () => ({
   discoveryApi: {
-    getFilterSettings: jest.fn().mockRejectedValue(new Error('offline')),
-    saveFilterSettings: jest.fn().mockRejectedValue(new Error('offline')),
-    resetFilterSettings: jest.fn().mockResolvedValue(undefined),
+    getFilterSettings: (...a: unknown[]) => mockAccountGet(...a),
+    saveFilterSettings: (...a: unknown[]) => mockAccountSave(...a),
+    resetFilterSettings: (...a: unknown[]) => mockAccountReset(...a),
   },
 }));
 
@@ -27,14 +30,20 @@ import {
   clearFilterOverrides,
   filtersKeyFor,
   loadFilterOverrides,
+  loadPendingSync,
+  markFilterSyncPending,
   sanitizeOverrides,
   saveFilterOverrides,
 } from '../filters/storage';
-import { useClearFiltersOnSignOut, useDiscoverFilters } from '../filters/useDiscoverFilters';
+import { useClearFiltersOnSignOut } from '../filters/useClearFiltersOnSignOut';
+import { useDiscoverFilters } from '../filters/useDiscoverFilters';
 
 beforeEach(() => {
   mockStore.clear();
   mockGet.mockClear();
+  mockAccountGet.mockReset().mockRejectedValue(new Error('offline'));
+  mockAccountSave.mockReset().mockRejectedValue(new Error('offline'));
+  mockAccountReset.mockReset().mockResolvedValue(undefined);
 });
 
 describe('filter override storage', () => {
@@ -146,5 +155,94 @@ describe('useClearFiltersOnSignOut', () => {
     });
     rerender({ id: 'u1' });
     expect(await loadFilterOverrides('u1')).toEqual({ minAge: 30 });
+  });
+});
+
+describe('no lost saves (T-217)', () => {
+  const account = (updatedAt: string | null, filters: Record<string, unknown> = {}) => ({
+    filters,
+    dealbreakers: [],
+    runOut: false,
+    updatedAt,
+  });
+  const mount = async (id = 'u1') => {
+    const view = renderHook(() => useDiscoverFilters(id));
+    await waitFor(() => expect(view.result.current.ready).toBe(true));
+    return view;
+  };
+
+  it('keeps a failed save pending, and the next load pushes it when it is newer than the account', async () => {
+    const first = await mount();
+    act(() => first.result.current.apply({ minAge: 33 }));
+    await waitFor(async () => expect(await loadPendingSync('u1')).not.toBeNull());
+    expect(mockStore.get(filtersKeyFor('u1'))).toContain('33');
+    first.unmount();
+
+    mockAccountGet.mockResolvedValue(account('2020-01-01T00:00:00Z', { minAge: 25 }));
+    mockAccountSave.mockResolvedValue({});
+    const second = await mount();
+    expect(mockAccountSave).toHaveBeenCalledWith({ minAge: 33 });
+    expect(second.result.current.overrides).toEqual({ minAge: 33 });
+    expect(await loadPendingSync('u1')).toBeNull();
+    expect(mockStore.has(filtersKeyFor('u1'))).toBe(false);
+  });
+
+  it('replays a Reset that never reached the account', async () => {
+    mockAccountReset.mockRejectedValue(new Error('offline'));
+    const first = await mount();
+    act(() => first.result.current.reset());
+    await waitFor(async () => expect((await loadPendingSync('u1'))?.reset).toBe(true));
+    first.unmount();
+    mockAccountReset.mockClear();
+    mockAccountReset.mockRejectedValueOnce(new Error('offline'));
+    mockAccountGet.mockResolvedValue(account('2020-01-01T00:00:00Z', { minAge: 25 }));
+    const second = await mount();
+    // the replay failed too: nothing is shown from the old account copy, and it stays pending
+    expect(second.result.current.overrides).toEqual({});
+    expect((await loadPendingSync('u1'))?.reset).toBe(true);
+    second.unmount();
+
+    mockAccountReset.mockResolvedValue(undefined);
+    const third = await mount();
+    expect(mockAccountReset).toHaveBeenCalledTimes(2);
+    expect(third.result.current.overrides).toEqual({});
+    expect(await loadPendingSync('u1')).toBeNull();
+  });
+
+  it('lets a newer account copy win over an older pending change', async () => {
+    await saveFilterOverrides('u1', { minAge: 33 });
+    await markFilterSyncPending('u1', false);
+    mockAccountGet.mockResolvedValue(account(new Date(Date.now() + 60_000).toISOString(), { minAge: 40 }));
+    const { result } = await mount();
+    expect(mockAccountSave).not.toHaveBeenCalled();
+    expect(result.current.overrides).toMatchObject({ minAge: 40 });
+    expect(await loadPendingSync('u1')).toBeNull();
+    expect(mockStore.has(filtersKeyFor('u1'))).toBe(false);
+  });
+
+  it('sends saves in order and drops one that a newer change overtook', async () => {
+    mockAccountGet.mockResolvedValue(account(null));
+    mockAccountSave.mockResolvedValue({});
+    const { result } = await mount();
+    act(() => {
+      result.current.apply({ minAge: 30 });
+      result.current.apply({ minAge: 31 });
+      result.current.apply({ minAge: 32 });
+    });
+    await waitFor(() => expect(mockAccountSave).toHaveBeenCalled());
+    await waitFor(async () => expect(await loadPendingSync('u1')).toBeNull());
+    expect(mockAccountSave.mock.calls.map((c) => c[0])).toEqual([{ minAge: 32 }]);
+  });
+
+  it('a Reset after a save wins: the older save is not sent after it', async () => {
+    mockAccountGet.mockResolvedValue(account(null));
+    mockAccountSave.mockResolvedValue({});
+    const { result } = await mount();
+    act(() => {
+      result.current.apply({ minAge: 30 });
+      result.current.reset();
+    });
+    await waitFor(() => expect(mockAccountReset).toHaveBeenCalledTimes(1));
+    expect(mockAccountSave).not.toHaveBeenCalled();
   });
 });

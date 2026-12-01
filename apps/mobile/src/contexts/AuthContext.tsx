@@ -22,7 +22,7 @@ import authApi, {
 } from '../api/auth';
 import { onSessionEnded } from '../api/sessionEvents';
 import { setDetailsQueueOwner } from '../features/profileDetails/edit/detailsQueueOwner';
-import { useClearFiltersOnSignOut } from '../features/discover/filters/useDiscoverFilters';
+import { useClearFiltersOnSignOut } from '../features/discover/filters/useClearFiltersOnSignOut';
 
 interface AuthContextType {
   user: User | null;

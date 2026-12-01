@@ -58,6 +58,7 @@ import {
   type FeedFilters,
   type ResolvedFilters,
 } from './discovery-filters';
+import { stripUnanswered } from './viewer-answers';
 import { VIEWER_FILTER_SELECT, scanCandidates, type ScanContext } from './discovery-scan';
 
 export type { DiscoveryProfile } from './discovery-profile';
@@ -85,6 +86,8 @@ export interface PreparedScan {
   ctx: ScanContext;
   resolved: ResolvedFilters;
   likedIds: string[];
+  /** The query that was resolved: the request without filters on fields the viewer never answered. */
+  query: DiscoveryFeedQuery;
   /** The Vault dealbreakers the filters fell back to (null: none or not read). */
   vault: DealbreakersDto | null;
 }
@@ -193,13 +196,16 @@ export class DiscoveryService {
       this.prisma.profile.findUnique({ where: { userId }, select: VIEWER_FILTER_SELECT }),
       vaultMayApply(query) ? readVaultDealbreakers(this.vault, userId, this.logger) : null,
     ]);
-    const resolved = resolveFeedFilters(query, dealbreakers, viewer);
+    // Fairness: filters on fields the viewer never answered are ignored (T-217)
+    const answered = stripUnanswered(query, viewer);
+    const resolved = resolveFeedFilters(answered, dealbreakers, viewer);
     const excludeIds = Array.from(new Set([userId, ...blockedIds, ...reportedIds, ...likedIds]));
     return {
       ctx: { prisma: this.prisma, excludeIds, viewerPosition: viewer, viewer },
       resolved,
       likedIds,
       vault: dealbreakers,
+      query: answered,
     };
   }
 

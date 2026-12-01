@@ -110,7 +110,7 @@ describe('DiscoverDeck clearing a Vault-backed filter (T-192)', () => {
     });
     expect(mockGetFeed).toHaveBeenCalledTimes(2);
     expect(mockGetFeed).toHaveBeenLastCalledWith({});
-    expect(mockResetFilterSettings).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(mockResetFilterSettings).toHaveBeenCalledTimes(1));
     expect(mockSaveFilterSettings).not.toHaveBeenCalled();
   });
 

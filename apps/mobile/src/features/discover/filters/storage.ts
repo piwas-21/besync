@@ -27,6 +27,8 @@ export const LIST_LIMITS = {
   languages: 5,
   familyPlans: 4,
   smoking: 4,
+  interests: 8,
+  lookingFor: 6,
   education: 5,
   exercise: 4,
   drinking: 5,
@@ -116,6 +118,46 @@ export async function saveFilterOverrides(userId: string, overrides: FilterOverr
 export async function clearFilterOverrides(userId: string): Promise<void> {
   try {
     await storage.deleteItem(filtersKeyFor(userId));
+  } catch {
+    // Best effort.
+  }
+}
+
+const PENDING_PREFIX = 'besync.discover.filters.pending.';
+
+/** A change (or a Reset) the account has not confirmed yet, with the time it was made. */
+export interface PendingSync {
+  at: number;
+  /** The change is a Reset: the account's copy must be deleted, not replaced. */
+  reset: boolean;
+}
+
+const pendingKeyFor = (userId: string): string => `${PENDING_PREFIX}${userId}`;
+
+export async function markFilterSyncPending(userId: string, reset: boolean): Promise<void> {
+  try {
+    const entry: PendingSync = { at: Date.now(), reset };
+    await storage.setItem(pendingKeyFor(userId), JSON.stringify(entry));
+  } catch {
+    // Best effort.
+  }
+}
+
+export async function loadPendingSync(userId: string): Promise<PendingSync | null> {
+  try {
+    const raw = await storage.getItem(pendingKeyFor(userId));
+    const parsed: unknown = raw ? JSON.parse(raw) : null;
+    if (!parsed || typeof parsed !== 'object') return null;
+    const { at, reset } = parsed as Record<string, unknown>;
+    return typeof at === 'number' && Number.isFinite(at) ? { at, reset: reset === true } : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function clearPendingSync(userId: string): Promise<void> {
+  try {
+    await storage.deleteItem(pendingKeyFor(userId));
   } catch {
     // Best effort.
   }

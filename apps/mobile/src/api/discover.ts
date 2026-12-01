@@ -89,8 +89,10 @@ export interface FeedFilterParams extends ListFilters<readonly string[]> {
 
 /** The answer of GET /discovery/filters/count (T-217): rounded, capped, never a single profile. */
 export interface FilterCount {
-  /** Rounded up to a multiple of 5; 50 when `capped`. */
-  count: number;
+  /** Rounded up to a multiple of 5; 50 when `capped`; null when `few`. */
+  count: number | null;
+  /** Fewer than 5 people: one bucket, so 0 and 1 cannot be told apart. */
+  few?: true;
   capped: boolean;
   /** When the count is low: the dealbreaker whose removal adds the most people. */
   advice?: { key: string; adds: number; atLeast: boolean };
