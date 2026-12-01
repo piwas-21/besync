@@ -4,6 +4,7 @@
 import argparse
 import json
 from pathlib import Path
+import signal
 import subprocess
 import sys
 import time
@@ -35,16 +36,36 @@ def activate_rules():
            "--input", "-", payload=json.dumps(rule))
 
 
-def runs(branch, head):
-    listing = gh("run", "list", "--repo", REPO, "--branch", branch, "--commit", head,
-                 "--event", "pull_request", "--limit", "75",
-                 "--json", "databaseId,workflowName,status,conclusion")
-    return {entry["workflowName"]: entry for entry in reversed(json.loads(listing))
-            if entry["workflowName"] in WORKFLOWS}
+def belongs_to(run, number, pr):
+    return any(
+        item["number"] == number and item["head"]["sha"] == pr["headRefOid"]
+        and item["base"]["sha"] == pr["baseRefOid"]
+        for item in run.get("pull_requests", [])
+    )
 
 
 def attempt(run_id):
     return json.loads(gh("api", f"repos/{REPO}/actions/runs/{run_id}"))
+
+
+def runs(number, pr):
+    listing = gh("run", "list", "--repo", REPO, "--branch", pr["headRefName"],
+                 "--commit", pr["headRefOid"], "--event", "pull_request", "--limit", "75",
+                 "--json", "databaseId,workflowName")
+    selected = {}
+    for entry in json.loads(listing):
+        name = entry["workflowName"]
+        if name in WORKFLOWS and name not in selected:
+            run = attempt(entry["databaseId"])
+            if belongs_to(run, number, pr):
+                selected[name] = run
+        if set(selected) == WORKFLOWS:
+            break
+    return selected
+
+
+def terminate(_signum, _frame):
+    raise SystemExit(143)
 
 
 def main():
@@ -72,21 +93,23 @@ def main():
     current = json.loads(gh("pr", "view", str(args.pr), "--repo", REPO, "--json", fields))
     if current != pr or not private():
         raise ValueError("PR or repository visibility changed before publication.")
-    initial = runs(pr["headRefName"], pr["headRefOid"])
+    initial = runs(args.pr, pr)
     if set(initial) != WORKFLOWS or any(entry["status"] != "completed" for entry in initial.values()):
         raise ValueError("Wait for the initial PR-triggered workflow runs to settle on this exact head.")
-    previous = {name: attempt(entry["databaseId"])["run_attempt"] for name, entry in initial.items()}
+    previous = {name: entry["run_attempt"] for name, entry in initial.items()}
+    signal.signal(signal.SIGTERM, terminate)
     try:
         visibility("public")
         activate_rules()
         for entry in initial.values():
-            gh("run", "rerun", str(entry["databaseId"]), "--repo", REPO)
+            gh("run", "rerun", str(entry["id"]), "--repo", REPO)
         deadline = time.monotonic() + 40 * 60
         while time.monotonic() < deadline:
-            current = {name: attempt(entry["databaseId"]) for name, entry in initial.items()}
+            current = {name: attempt(entry["id"]) for name, entry in initial.items()}
             live = json.loads(gh("pr", "view", str(args.pr), "--repo", REPO,
                                  "--json", "headRefOid,baseRefOid,state,reviewDecision"))
-            if live["headRefOid"] != pr["headRefOid"] or live["baseRefOid"] != pr["baseRefOid"]:
+            if (live["headRefOid"] != pr["headRefOid"] or live["baseRefOid"] != pr["baseRefOid"]
+                    or not all(belongs_to(item, args.pr, pr) for item in current.values())):
                 raise ValueError("PR head or base changed during the window.")
             if all(item["status"] == "completed" and item["run_attempt"] > previous[name]
                    for name, item in current.items()):
@@ -105,6 +128,8 @@ def main():
             time.sleep(20)
         raise ValueError("Timed out waiting for exact-head public CI.")
     finally:
+        signal.signal(signal.SIGTERM, signal.SIG_IGN)
+        signal.signal(signal.SIGINT, signal.SIG_IGN)
         visibility("private")
         print(f"Verified PRIVATE visibility for {REPO}.", flush=True)
 
