@@ -9,6 +9,8 @@
  * - POST /discovery/pass - Pass on a profile
  * - POST /discovery/pass/undo - Take back the last pass (free, one step)
  * - GET /discovery/pass/undo - Is there a pass to take back?
+ * - GET /discovery/filters/count - Approximate "Show N people" count (T-217)
+ * - GET/PUT/DELETE /discovery/filters - Saved filter settings, per account (T-217)
  *
  * @module Connection/Discovery
  */
@@ -23,6 +25,8 @@ import {
   HttpStatus,
   HttpCode,
   Query,
+  Put,
+  Delete,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../identity/guards/jwt-auth.guard';
@@ -33,6 +37,8 @@ import { PassUndoService } from '../services/pass-undo.service';
 import { UserRateLimit, type UserRateLimitOptions } from '../../safety/guards/user-throttler.guard';
 import { LikeProfileDto, PassProfileDto } from '../dto/discovery.dto';
 import { DiscoveryFeedQueryDto } from '../dto/discovery-filters.dto';
+import { DiscoveryCountService } from '../services/discovery-count.service';
+import { DiscoveryFilterSettingsService } from '../services/discovery-filter-settings.service';
 
 interface AuthenticatedRequest extends Request {
   user: {
@@ -56,6 +62,23 @@ export const PASS_UNDO_RATE_LIMIT: UserRateLimitOptions = {
   ttl: 60 * 1000,
 };
 
+/**
+ * Filter counts per user: 30 per minute; 400s do not count. With the rounding and the cap this
+ * keeps the count from working as a probe.
+ */
+export const FILTER_COUNT_RATE_LIMIT: UserRateLimitOptions = {
+  name: 'discovery-filter-count',
+  limit: 30,
+  ttl: 60 * 1000,
+};
+
+/** Saving filters per user: 30 per minute. */
+export const FILTER_SETTINGS_RATE_LIMIT: UserRateLimitOptions = {
+  name: 'discovery-filter-settings',
+  limit: 30,
+  ttl: 60 * 1000,
+};
+
 @ApiTags('Discovery')
 @ApiBearerAuth()
 @UseGuards(JwtAuthGuard)
@@ -64,7 +87,9 @@ export class DiscoveryController {
   constructor(
     private readonly discoveryService: DiscoveryService,
     private readonly yourTurn: YourTurnService,
-    private readonly passUndo: PassUndoService
+    private readonly passUndo: PassUndoService,
+    private readonly filterCount: DiscoveryCountService,
+    private readonly filterSettings: DiscoveryFilterSettingsService
   ) {}
 
   /**
@@ -87,6 +112,52 @@ export class DiscoveryController {
     const userId = req.user.sub;
     const isPremium = req.user.isPremium ?? false;
     return this.discoveryService.getDiscoveryFeed(userId, isPremium, query);
+  }
+
+  /**
+   * "Show N people": an approximate count for the same query as the feed.
+   */
+  @Get('filters/count')
+  @SkipThrottle({ default: true, short: true, medium: true, long: true })
+  @UserRateLimit(FILTER_COUNT_RATE_LIMIT)
+  @ApiOperation({
+    summary: 'Approximate count for a filter set',
+    description:
+      'Same query as the feed. Rounded up to a multiple of 5 and capped at 50 (`capped`), so it ' +
+      "cannot single out one profile. Respects blocks, pauses, exclusions and other people's " +
+      'dealbreakers. When low, `advice` names the dealbreaker whose removal adds the most people.',
+  })
+  @ApiResponse({ status: HttpStatus.OK, description: '{ count, capped, advice? }' })
+  async countFilters(@Request() req: AuthenticatedRequest, @Query() query?: DiscoveryFeedQueryDto) {
+    return this.filterCount.count(req.user.sub, query ?? {});
+  }
+
+  @Get('filters')
+  @ApiOperation({ summary: 'Saved filter settings (follow the account)' })
+  async getFilterSettings(@Request() req: AuthenticatedRequest) {
+    return this.filterSettings.get(req.user.sub);
+  }
+
+  /**
+   * Save the filter settings. At most 3 dealbreakers; they are mutual (the other person's feed
+   * checks them against you).
+   */
+  @Put('filters')
+  @SkipThrottle({ default: true, short: true, medium: true, long: true })
+  @UserRateLimit(FILTER_SETTINGS_RATE_LIMIT)
+  @ApiOperation({ summary: 'Save filter settings (replaces them)' })
+  async saveFilterSettings(
+    @Request() req: AuthenticatedRequest,
+    @Body() body: DiscoveryFeedQueryDto
+  ) {
+    return this.filterSettings.save(req.user.sub, body);
+  }
+
+  @Delete('filters')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Reset the saved filter settings' })
+  async resetFilterSettings(@Request() req: AuthenticatedRequest) {
+    return this.filterSettings.reset(req.user.sub);
   }
 
   /**

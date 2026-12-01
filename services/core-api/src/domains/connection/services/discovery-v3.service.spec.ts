@@ -1,0 +1,296 @@
+/**
+ * Discovery v3 service behaviour (T-217): mutual dealbreakers in the feed, run-out widening, the
+ * count (exclusions, rounding, advice, cost), saved settings and the rate limits.
+ */
+
+import 'reflect-metadata';
+import { Test } from '@nestjs/testing';
+import { DiscoveryService } from './discovery.service';
+import { DiscoveryCountService } from './discovery-count.service';
+import { DiscoveryFilterSettingsService } from './discovery-filter-settings.service';
+import { PrismaService } from '../../../common/prisma/prisma.service';
+import { PassUndoService } from './pass-undo.service';
+import { VaultService } from './vault.service';
+import { NotificationsService } from '../../notifications/services/notifications.service';
+import { DiscoveryController } from '../controllers/discovery.controller';
+
+const mockPrisma = {
+  profile: { findMany: jest.fn(), findUnique: jest.fn() },
+  user: { findUnique: jest.fn() },
+  like: { findMany: jest.fn() },
+  block: { findMany: jest.fn() },
+  report: { findMany: jest.fn() },
+  discoveryFilterSettings: { findUnique: jest.fn(), upsert: jest.fn(), deleteMany: jest.fn() },
+};
+
+const VIEWER = {
+  dateOfBirth: new Date(1994, 0, 1),
+  latitude: 52.0,
+  longitude: 5.0,
+  smoking: null,
+  heightCm: 165,
+  languages: ['nl'],
+  photos: [],
+  user: { photoVerified: false },
+};
+
+function card(id: string, over: Record<string, unknown> = {}, theirs?: unknown) {
+  return {
+    userId: id,
+    displayName: id,
+    dateOfBirth: new Date(1995, 0, 1),
+    gender: 'FEMALE',
+    bio: null,
+    datingMode: 'LONG_TERM',
+    karmaScore: 100,
+    gentlemanBadge: false,
+    ladyBadge: false,
+    photos: [],
+    user: { id, discoveryFilters: theirs ?? null },
+    latitude: 52.0,
+    longitude: 5.0,
+    ...over,
+  };
+}
+
+describe('Discovery v3 (T-217)', () => {
+  let discovery: DiscoveryService;
+  let count: DiscoveryCountService;
+
+  beforeEach(async () => {
+    jest.resetAllMocks();
+    jest.useFakeTimers().setSystemTime(new Date(2026, 5, 15));
+    mockPrisma.block.findMany.mockResolvedValue([]);
+    mockPrisma.report.findMany.mockResolvedValue([]);
+    mockPrisma.like.findMany.mockResolvedValue([]);
+    mockPrisma.profile.findUnique.mockResolvedValue(VIEWER);
+    mockPrisma.user.findUnique.mockResolvedValue({ timezone: null });
+    mockPrisma.profile.findMany.mockResolvedValue([]);
+
+    const module = await Test.createTestingModule({
+      providers: [
+        DiscoveryService,
+        DiscoveryCountService,
+        { provide: PrismaService, useValue: mockPrisma },
+        { provide: NotificationsService, useValue: { notifyNewMatch: jest.fn() } },
+        { provide: PassUndoService, useValue: { record: jest.fn(), clear: jest.fn() } },
+        { provide: VaultService, useValue: { getVault: jest.fn().mockResolvedValue(null) } },
+      ],
+    }).compile();
+    discovery = module.get(DiscoveryService);
+    count = module.get(DiscoveryCountService);
+  });
+
+  afterEach(() => jest.useRealTimers());
+
+  describe('feed: mutual dealbreakers', () => {
+    it('hides a person whose dealbreaker the viewer does not meet, keeps the others', async () => {
+      const wantsNonSmokers = {
+        dealbreakers: ['smoking'],
+        filters: { smoking: ['NEVER'] },
+      };
+      mockPrisma.profile.findMany.mockResolvedValue([
+        card('picky', {}, wantsNonSmokers), // viewer left smoking empty: excluded
+        card('easy'),
+        card('tall', {}, { dealbreakers: ['height'], filters: { minHeightCm: 180 } }), // viewer 165
+        card('softOnly', {}, { dealbreakers: [], filters: { smoking: ['NEVER'] } }),
+      ]);
+      const result = await discovery.getDiscoveryFeed('me', false, {});
+      expect(result.profiles.map((p) => p.id)).toEqual(['easy', 'softOnly']);
+    });
+
+    it('applies both directions: my dealbreaker in the where, theirs in memory', async () => {
+      mockPrisma.profile.findMany.mockResolvedValue([
+        card(
+          'ok',
+          { smoking: 'NEVER' },
+          { dealbreakers: ['languages'], filters: { languages: ['nl'] } }
+        ),
+        card(
+          'no',
+          { smoking: 'NEVER' },
+          { dealbreakers: ['languages'], filters: { languages: ['de'] } }
+        ),
+      ]);
+      const result = await discovery.getDiscoveryFeed('me', false, {
+        smoking: ['NEVER'],
+        dealbreakers: ['smoking'],
+      });
+      const where = mockPrisma.profile.findMany.mock.calls[0][0];
+      expect(JSON.stringify(where.where.AND)).toContain('"smoking":{"in":["NEVER"]}');
+      expect(result.profiles.map((p) => p.id)).toEqual(['ok']);
+    });
+
+    it('reads the other persons stored settings with the candidates', async () => {
+      await discovery.getDiscoveryFeed('me', false, {});
+      const select = mockPrisma.profile.findMany.mock.calls[0][0].select;
+      expect(select.user.select.discoveryFilters).toEqual({
+        select: { filters: true, dealbreakers: true },
+      });
+    });
+  });
+
+  describe('feed: show others if I run out', () => {
+    const rows = () => [
+      card('inside', { dateOfBirth: new Date(1995, 0, 1) }), // 31
+      card('near', { dateOfBirth: new Date(1993, 0, 1) }), // 33
+      card('far', { dateOfBirth: new Date(1980, 0, 1) }), // 46
+      card(
+        'blocked-by-them',
+        { dateOfBirth: new Date(1993, 0, 1) },
+        {
+          dealbreakers: ['height'],
+          filters: { minHeightCm: 190 },
+        }
+      ),
+    ];
+
+    it('without it only the strict set is shown', async () => {
+      mockPrisma.profile.findMany.mockResolvedValue(rows());
+      const r = await discovery.getDiscoveryFeed('me', false, { minAge: 30, maxAge: 32 });
+      expect(r.profiles.map((p) => p.id)).toEqual(['inside']);
+      expect(r.filters.widened).toBeUndefined();
+    });
+
+    it('with it widens age by 3 years after the strict ones, never past a dealbreaker', async () => {
+      mockPrisma.profile.findMany.mockResolvedValue(rows());
+      const r = await discovery.getDiscoveryFeed('me', false, {
+        minAge: 30,
+        maxAge: 32,
+        runOut: true,
+      });
+      expect(r.profiles.map((p) => p.id)).toEqual(['inside', 'near']);
+      expect(r.filters.widened).toBe(true);
+      expect(r.filters.minAge).toBe(30); // the echo is the person's own filter
+    });
+
+    it('does not widen when a page is already full', async () => {
+      const full = Array.from({ length: 10 }, (_, i) => card(`p${i}`));
+      mockPrisma.profile.findMany.mockResolvedValue(full);
+      await discovery.getDiscoveryFeed('me', false, { minAge: 25, maxAge: 40, runOut: true });
+      expect(mockPrisma.profile.findMany).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('count', () => {
+    it('rounds up to 5 and respects blocks, reports, likes and pauses', async () => {
+      mockPrisma.block.findMany.mockResolvedValue([{ blockerUserId: 'me', blockedUserId: 'b1' }]);
+      mockPrisma.report.findMany.mockResolvedValue([{ reportedId: 'r1' }]);
+      mockPrisma.like.findMany.mockResolvedValue([{ toUserId: 'l1' }]);
+      mockPrisma.profile.findMany.mockResolvedValue([card('a'), card('b'), card('c')]);
+      const result = await count.count('me', {});
+      expect(result).toEqual({ count: 5, capped: false });
+      const { where } = mockPrisma.profile.findMany.mock.calls[0][0];
+      expect(where.userId.notIn).toEqual(expect.arrayContaining(['me', 'b1', 'r1', 'l1']));
+      expect(where.user).toMatchObject({ profilePausedAt: null, accountStatus: 'ACTIVE' });
+    });
+
+    it('caps at 50 and does not count people whose dealbreaker the viewer fails', async () => {
+      const many = Array.from({ length: 70 }, (_, i) => card(`p${i}`));
+      mockPrisma.profile.findMany.mockResolvedValue(many);
+      expect(await count.count('me', {})).toEqual({ count: 50, capped: true });
+
+      mockPrisma.profile.findMany.mockResolvedValue([
+        card('x', {}, { dealbreakers: ['height'], filters: { minHeightCm: 190 } }),
+        card('y'),
+      ]);
+      expect((await count.count('me', {})).count).toBe(5);
+    });
+
+    it('says 0 when nobody matches and names the dealbreaker whose removal adds the most', async () => {
+      const everyone = Array.from({ length: 118 }, (_, i) => card(`p${i}`));
+      mockPrisma.profile.findMany.mockImplementation(
+        async (args: { where: unknown; take: number; skip: number }) =>
+          JSON.stringify(args.where).includes('heightCm')
+            ? []
+            : everyone.slice(args.skip, args.skip + args.take)
+      );
+      const result = await count.count('me', {
+        minHeightCm: 190,
+        smoking: ['NEVER'],
+        dealbreakers: ['height', 'smoking'],
+      });
+      expect(result).toEqual({
+        count: 0,
+        capped: false,
+        advice: { key: 'height', adds: 120, atLeast: false },
+      });
+      // 1 base count + at most 3 extra counts (here 2: one per dealbreaker)
+      expect(mockPrisma.profile.findMany.mock.calls.length).toBeLessThanOrEqual(4);
+    });
+
+    it('runs no advice counts when the count is not low', async () => {
+      mockPrisma.profile.findMany.mockResolvedValue(
+        Array.from({ length: 30 }, (_, i) => card(`p${i}`))
+      );
+      const r = await count.count('me', { smoking: ['NEVER'], dealbreakers: ['smoking'] });
+      expect(r.advice).toBeUndefined();
+      expect(mockPrisma.profile.findMany).toHaveBeenCalledTimes(1);
+    });
+
+    it('gives no advice without a dealbreaker', async () => {
+      const r = await count.count('me', { smoking: ['NEVER'], dealbreakers: ['ANY'] });
+      expect(r).toEqual({ count: 0, capped: false });
+    });
+
+    it('counts the widened set when run-out is on and the strict set is small', async () => {
+      mockPrisma.profile.findMany.mockResolvedValue([
+        card('inside', { dateOfBirth: new Date(1995, 0, 1) }),
+        card('near', { dateOfBirth: new Date(1993, 0, 1) }),
+      ]);
+      const strict = await count.count('me', { minAge: 30, maxAge: 32 });
+      const wide = await count.count('me', { minAge: 30, maxAge: 32, runOut: true });
+      expect(strict.count).toBe(5); // 1 person, rounded up
+      expect(wide.count).toBe(5); // 2 people, rounded up
+    });
+  });
+
+  describe('saved settings', () => {
+    let settings: DiscoveryFilterSettingsService;
+    beforeEach(() => {
+      settings = new DiscoveryFilterSettingsService(mockPrisma as never);
+    });
+
+    it('returns defaults when nothing is saved', async () => {
+      mockPrisma.discoveryFilterSettings.findUnique.mockResolvedValue(null);
+      expect(await settings.get('me')).toEqual({
+        filters: {},
+        dealbreakers: [],
+        runOut: false,
+        updatedAt: null,
+      });
+    });
+
+    it('upserts the validated body for the signed-in user only', async () => {
+      const at = new Date();
+      mockPrisma.discoveryFilterSettings.upsert.mockResolvedValue({ updatedAt: at });
+      const saved = await settings.save('me', {
+        smoking: ['NEVER'],
+        dealbreakers: ['smoking'],
+        runOut: true,
+      });
+      expect(mockPrisma.discoveryFilterSettings.upsert).toHaveBeenCalledWith({
+        where: { userId: 'me' },
+        create: expect.objectContaining({ userId: 'me', dealbreakers: ['smoking'], runOut: true }),
+        update: expect.objectContaining({ dealbreakers: ['smoking'], runOut: true }),
+      });
+      expect(saved).toMatchObject({ dealbreakers: ['smoking'], runOut: true, updatedAt: at });
+    });
+
+    it('reset deletes the row', async () => {
+      await settings.reset('me');
+      expect(mockPrisma.discoveryFilterSettings.deleteMany).toHaveBeenCalledWith({
+        where: { userId: 'me' },
+      });
+    });
+  });
+
+  it('rate limits the count and the settings save per user', () => {
+    expect(
+      Reflect.getMetadata('user-rate-limit', DiscoveryController.prototype.countFilters)
+    ).toMatchObject({ name: 'discovery-filter-count', limit: 30 });
+    expect(
+      Reflect.getMetadata('user-rate-limit', DiscoveryController.prototype.saveFilterSettings)
+    ).toMatchObject({ limit: 30 });
+  });
+});

@@ -6,23 +6,24 @@ import {
   AGE_WIRE_MAX,
   ANY,
   DISTANCE_MAX,
-  FLEXIBLE_KEYS,
   HEIGHT_MAX,
   HEIGHT_MIN,
   LIST_KEYS,
+  MAX_DEALBREAKERS,
+  PREF_KEYS,
   type FilterDraft,
   type FilterOverrides,
   type FilterView,
-  type FlexibleKey,
+  type PrefKey,
 } from './types';
 
 const withoutAny = (list: readonly string[] | undefined): readonly string[] =>
   list ? list.filter((value) => value !== ANY) : [];
 
-const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
+/** Lists the Vault can also fill (see `mustSayAny`). */
+const VAULT_LISTS: readonly string[] = ['intentions', 'smoking'];
 
-const flexibleKeys = (list: readonly string[] | undefined): readonly FlexibleKey[] =>
-  FLEXIBLE_KEYS.filter((key) => list?.includes(key));
+const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
 /** Source of the age filter: the server may report it under either bound or one `age` key. */
 const ageSource = (sources: FilterView['sources']): FilterSource | undefined =>
@@ -45,23 +46,29 @@ export function mergeFilters(overrides: FilterOverrides, server?: FeedFiltersVie
     languages: withoutAny(from.languages),
     familyPlans: withoutAny(from.familyPlans),
     smoking: withoutAny(from.smoking),
-    interests: withoutAny(from.interests),
     education: withoutAny(from.education),
     exercise: withoutAny(from.exercise),
     drinking: withoutAny(from.drinking),
     kids: withoutAny(from.kids),
-    lookingFor: withoutAny(from.lookingFor),
     starSign: withoutAny(from.starSign),
+    cannabis: withoutAny(from.cannabis),
     verifiedOnly: from.verifiedOnly === true,
-    flexible: [],
+    dealbreakers: [],
+    runOut: overrides.runOut === true,
   };
-  const withFlexible = { ...draft, flexible: flexibleKeys(from.flexible) };
+  // The person's own list wins; before they saved one, a Vault value is a dealbreaker (it is strict).
+  const vaultStrict = VAULT_LISTS.filter((key) => server?.sources?.[key] === 'vault');
+  const strictFrom: readonly string[] = overrides.dealbreakers ?? vaultStrict;
+  const dealbreakers = PREF_KEYS.filter((key) => strictFrom.includes(key) && isPrefSet(draft, key)).slice(
+    0,
+    MAX_DEALBREAKERS,
+  );
   const sources: Partial<Record<string, FilterSource>> = { ...(server?.sources ?? {}) };
   if (!server) {
     for (const key of Object.keys(overrides)) sources[key] = 'query';
   }
   return {
-    draft: { ...withFlexible, flexible: activeFlexible(withFlexible) },
+    draft: { ...draft, dealbreakers },
     sources,
     distanceUnavailable: server?.distanceUnavailable === true,
     maxAgeRaw: from.maxAge,
@@ -72,16 +79,12 @@ export const isAgeSet = (d: FilterDraft): boolean => d.minAge > AGE_MIN || d.max
 export const isDistanceSet = (d: FilterDraft): boolean => d.maxDistanceKm < DISTANCE_MAX;
 export const isHeightSet = (d: FilterDraft): boolean => d.minHeightCm > HEIGHT_MIN || d.maxHeightCm < HEIGHT_MAX;
 
-/** True when the filter named by `key` narrows the deck in this draft. */
-export function isFilterSet(d: FilterDraft, key: FlexibleKey): boolean {
-  if (key === 'age') return isAgeSet(d);
-  if (key === 'distance') return isDistanceSet(d);
+/** True when the preference named by `key` narrows the deck in this draft. */
+export function isPrefSet(d: FilterDraft, key: PrefKey): boolean {
   if (key === 'height') return isHeightSet(d);
+  if (key === 'verified') return d.verifiedOnly;
   return d[key].length > 0;
 }
-
-/** The flexible keys whose filter is still set (a soft filter that is off means nothing). */
-const activeFlexible = (d: FilterDraft): readonly FlexibleKey[] => d.flexible.filter((key) => isFilterSet(d, key));
 
 /** How many filters really narrow the deck (a full range or "No limit" does not count). */
 export function activeFilterCount(view: FilterView): number {
@@ -89,9 +92,7 @@ export function activeFilterCount(view: FilterView): number {
   let count = 0;
   if (isAgeSet(draft)) count += 1;
   if (isDistanceSet(draft) && !view.distanceUnavailable) count += 1;
-  if (isHeightSet(draft)) count += 1;
-  for (const key of LIST_KEYS) if (draft[key].length > 0) count += 1;
-  if (draft.verifiedOnly) count += 1;
+  for (const key of PREF_KEYS) if (isPrefSet(draft, key)) count += 1;
   return count;
 }
 
@@ -101,11 +102,6 @@ const sameSet = (a: readonly string[], b: readonly string[]): boolean =>
 /** True when the Vault contributes this key (age: either bound). */
 export const isFromVault = (view: FilterView, key: string): boolean =>
   (key === 'minAge' || key === 'maxAge' ? ageSource(view.sources) : view.sources[key]) === 'vault';
-
-/**
- * Lists the Vault can also fill (see `mustSayAny`).
- */
-const VAULT_LISTS: readonly string[] = ['intentions', 'smoking'];
 
 /**
  * The server keeps no state: an omitted list falls back to the Vault, only ANY switches it off. So a
@@ -166,20 +162,44 @@ export function draftToOverrides(
     if (draft.verifiedOnly) next.verifiedOnly = true;
     else delete next.verifiedOnly;
   }
-  const flexible = activeFlexible(draft);
-  if (!sameSet(flexible, view.draft.flexible)) {
-    if (flexible.length > 0) next.flexible = [...flexible];
-    else delete next.flexible;
+  // Dealbreakers are always sent as an explicit list once the person has saved: that is what makes the
+  // other preferences soft. Back at none with nothing saved before, the override is dropped.
+  const dealbreakers = PREF_KEYS.filter((key) => draft.dealbreakers.includes(key) && isPrefSet(draft, key));
+  // An explicit list is what makes the other preferences soft: sent when it names something, when the
+  // person sets a preference of their own, or when it turns a Vault dealbreaker off. Otherwise dropped.
+  const vaultLost = view.draft.dealbreakers.some((key) => isFromVault(view, key) && !dealbreakers.includes(key));
+  delete next.dealbreakers;
+  const onlyVault = dealbreakers.every((key) => isFromVault(view, key) && view.draft.dealbreakers.includes(key));
+  if (!onlyVault || hasOwnPref(next) || vaultLost) {
+    next.dealbreakers = dealbreakers;
   }
+  if (draft.runOut) next.runOut = true;
+  else delete next.runOut;
   return next as FilterOverrides;
+}
+
+/** True when the overrides set a preference of the person's own (not `ANY`, which only switches one off). */
+function hasOwnPref(next: Record<string, unknown>): boolean {
+  if (next.minHeightCm !== undefined || next.maxHeightCm !== undefined || next.verifiedOnly === true) return true;
+  return LIST_KEYS.some((key) => {
+    const list = next[key];
+    return Array.isArray(list) && list.length > 0 && !list.includes(ANY);
+  });
 }
 
 export const toggleValue = (list: readonly string[], value: string): readonly string[] =>
   list.includes(value) ? list.filter((item) => item !== value) : [...list, value];
 
-/** Adds the key to, or removes it from, the flexible set. */
-export function toggleFlexible(list: readonly FlexibleKey[], key: FlexibleKey): readonly FlexibleKey[] {
-  return list.includes(key) ? list.filter((item) => item !== key) : [...list, key];
+/**
+ * Turns the dealbreaker for a preference on or off. A fourth one is refused (the draft comes back
+ * unchanged): the server allows three so the pool cannot collapse.
+ */
+export function toggleDealbreaker(draft: FilterDraft, key: PrefKey): FilterDraft {
+  if (draft.dealbreakers.includes(key)) {
+    return { ...draft, dealbreakers: draft.dealbreakers.filter((k) => k !== key) };
+  }
+  if (draft.dealbreakers.length >= MAX_DEALBREAKERS) return draft;
+  return { ...draft, dealbreakers: [...draft.dealbreakers, key] };
 }
 
 /** The range after one bound moved: the other bound is pushed along so min never passes max. */
@@ -208,11 +228,10 @@ export const moveAge = (draft: FilterDraft, bound: 'min' | 'max', value: number)
 export const moveHeight = (draft: FilterDraft, bound: 'min' | 'max', value: number): FilterDraft =>
   moveRange(draft, { min: 'minHeightCm', max: 'maxHeightCm' }, bound, value, [HEIGHT_MIN, HEIGHT_MAX]);
 
-/** Clears one filter back to "no filter" (and makes it strict again). */
-export function clearFilter(draft: FilterDraft, key: FlexibleKey): FilterDraft {
-  const flexible = draft.flexible.filter((item) => item !== key);
-  if (key === 'age') return { ...draft, minAge: AGE_MIN, maxAge: AGE_MAX, flexible };
-  if (key === 'distance') return { ...draft, maxDistanceKm: DISTANCE_MAX, flexible };
-  if (key === 'height') return { ...draft, minHeightCm: HEIGHT_MIN, maxHeightCm: HEIGHT_MAX, flexible };
-  return { ...draft, [key]: [], flexible };
+/** Clears one preference back to "Open to all" (and drops its dealbreaker). */
+export function clearPref(draft: FilterDraft, key: PrefKey): FilterDraft {
+  const dealbreakers = draft.dealbreakers.filter((item) => item !== key);
+  if (key === 'height') return { ...draft, minHeightCm: HEIGHT_MIN, maxHeightCm: HEIGHT_MAX, dealbreakers };
+  if (key === 'verified') return { ...draft, verifiedOnly: false, dealbreakers };
+  return { ...draft, [key]: [], dealbreakers };
 }

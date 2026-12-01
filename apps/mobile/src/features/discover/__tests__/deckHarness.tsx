@@ -13,6 +13,10 @@ export const mockGetFeed = jest.fn();
 export const mockLike = jest.fn();
 export const mockPass = jest.fn();
 export const mockUndoPass = jest.fn();
+export const mockGetFilterSettings = jest.fn();
+export const mockSaveFilterSettings = jest.fn();
+export const mockResetFilterSettings = jest.fn();
+export const mockCountFilters = jest.fn();
 export const mockGetProfile = jest.fn();
 export const mockGetMyProfile = jest.fn();
 export const mockBlockUser = jest.fn();
@@ -50,6 +54,10 @@ jest.mock('../../../api/discover', () => ({
     like: (...a: unknown[]) => mockLike(...a),
     pass: (...a: unknown[]) => mockPass(...a),
     undoPass: (...a: unknown[]) => mockUndoPass(...a),
+    getFilterSettings: (...a: unknown[]) => mockGetFilterSettings(...a),
+    saveFilterSettings: (...a: unknown[]) => mockSaveFilterSettings(...a),
+    resetFilterSettings: (...a: unknown[]) => mockResetFilterSettings(...a),
+    countFilters: (...a: unknown[]) => mockCountFilters(...a),
   },
   NOTHING_TO_UNDO: 'NOTHING_TO_UNDO',
   UNDO_UNAVAILABLE: 'UNDO_UNAVAILABLE',
@@ -119,6 +127,10 @@ beforeEach(() => {
   jest.clearAllMocks();
   resetSafetyEvents();
   mockGetFeed.mockResolvedValue(feed(['1', '2']));
+  mockGetFilterSettings.mockResolvedValue({ filters: {}, dealbreakers: [], runOut: false, updatedAt: null });
+  mockSaveFilterSettings.mockResolvedValue({});
+  mockResetFilterSettings.mockResolvedValue(undefined);
+  mockCountFilters.mockResolvedValue({ count: 10, capped: false });
   mockGetProfile.mockImplementation((id: string) => Promise.resolve(publicProfile(id)));
   mockGetMyProfile.mockResolvedValue({ datingMode: 'LONG_TERM', prompts: [{ prompt: { id: 'q-a' } }] });
   mockLike.mockResolvedValue({ success: true, isMatch: false });

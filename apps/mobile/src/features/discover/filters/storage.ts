@@ -1,7 +1,9 @@
 /**
- * The person's own discovery filter overrides, kept on this device per user id (the app's `storage`
- * wrapper). Best effort: a failed read means "no overrides", a failed write is ignored. Nothing
- * here is the Vault: only values the person set in the filter sheet.
+ * The person's discovery filter overrides on this device, per user id (the app's `storage`
+ * wrapper). Since T-217 the filters are saved on the account; the device copy is only (1) what
+ * older builds saved, which moves to the account on first load and is then cleared, and (2) the
+ * fallback when saving to the account failed, which moves the next time. Best effort: a failed
+ * read means "no overrides", a failed write is ignored. Nothing here is the Vault.
  */
 import { storage } from '../../../utils/storage';
 import {
@@ -9,11 +11,13 @@ import {
   AGE_MIN,
   DISTANCE_MAX,
   DISTANCE_MIN,
-  FLEXIBLE_KEYS,
   HEIGHT_SERVER_MAX,
   HEIGHT_SERVER_MIN,
   LIST_KEYS,
+  MAX_DEALBREAKERS,
+  PREF_KEYS,
   type FilterOverrides,
+  type PrefKey,
 } from './types';
 
 const KEY_PREFIX = 'besync.discover.filters.';
@@ -23,13 +27,12 @@ export const LIST_LIMITS = {
   languages: 5,
   familyPlans: 4,
   smoking: 4,
-  interests: 8,
   education: 5,
   exercise: 4,
   drinking: 5,
   kids: 2,
-  lookingFor: 6,
   starSign: 12,
+  cannabis: 4,
 } as const;
 const MAX_VALUE_LENGTH = 40;
 
@@ -61,15 +64,35 @@ export function sanitizeOverrides(raw: unknown): FilterOverrides {
     delete out.maxHeightCm;
   }
   if (source.verifiedOnly === true) out.verifiedOnly = true;
-  if (Array.isArray(source.flexible)) {
-    const keys = FLEXIBLE_KEYS.filter((key) => (source.flexible as unknown[]).includes(key));
-    if (keys.length > 0) out.flexible = keys;
-  }
+  if (source.runOut === true) out.runOut = true;
   if (typeof out.minAge === 'number' && typeof out.maxAge === 'number' && out.minAge > out.maxAge) {
     delete out.minAge;
     delete out.maxAge;
   }
+  // Once anything is set the list is explicit (even empty): that is what makes preferences soft
+  const dealbreakers = pickDealbreakers(source, out);
+  if (dealbreakers.length > 0 || PREF_KEYS.some((key) => isSet(out, key))) out.dealbreakers = dealbreakers;
   return out as FilterOverrides;
+}
+
+const isSet = (out: Record<string, unknown>, key: PrefKey): boolean => {
+  if (key === 'height') return out.minHeightCm !== undefined || out.maxHeightCm !== undefined;
+  if (key === 'verified') return out.verifiedOnly === true;
+  return Array.isArray(out[key]) && (out[key] as unknown[]).length > 0;
+};
+
+/**
+ * The dealbreakers of a stored entry: its own list when it has one. Older builds had "flexible"
+ * (soft) keys and everything else strict; the first three strict preferences become dealbreakers
+ * (the rest turn soft), so a migrated filter never hides more people than it did.
+ */
+function pickDealbreakers(source: Record<string, unknown>, out: Record<string, unknown>): PrefKey[] {
+  const own = Array.isArray(source.dealbreakers) ? (source.dealbreakers as unknown[]) : null;
+  const soft = Array.isArray(source.flexible) ? (source.flexible as unknown[]) : [];
+  return PREF_KEYS.filter((key) => isSet(out, key) && (own ? own.includes(key) : !soft.includes(key))).slice(
+    0,
+    MAX_DEALBREAKERS,
+  );
 }
 
 export async function loadFilterOverrides(userId: string): Promise<FilterOverrides> {

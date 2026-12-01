@@ -14,6 +14,15 @@ jest.mock('../../../utils/storage', () => ({
   },
 }));
 
+// The account is unreachable here: the device copy stands in (the account flow is in DiscoverDeck.filters.test)
+jest.mock('../../../api/discover', () => ({
+  discoveryApi: {
+    getFilterSettings: jest.fn().mockRejectedValue(new Error('offline')),
+    saveFilterSettings: jest.fn().mockRejectedValue(new Error('offline')),
+    resetFilterSettings: jest.fn().mockResolvedValue(undefined),
+  },
+}));
+
 import {
   clearFilterOverrides,
   filtersKeyFor,
@@ -32,7 +41,7 @@ describe('filter override storage', () => {
   it('saves and loads per user id', async () => {
     await saveFilterOverrides('u1', { minAge: 25, languages: ['nl'] });
     await saveFilterOverrides('u2', { maxDistanceKm: 5 });
-    expect(await loadFilterOverrides('u1')).toEqual({ minAge: 25, languages: ['nl'] });
+    expect(await loadFilterOverrides('u1')).toEqual({ minAge: 25, languages: ['nl'], dealbreakers: ['languages'] });
     expect(await loadFilterOverrides('u2')).toEqual({ maxDistanceKm: 5 });
   });
 
@@ -62,6 +71,7 @@ describe('filter override storage', () => {
       familyPlans: many.slice(0, 4),
       smoking: many.slice(0, 4),
       intentions: many.slice(0, 6),
+      dealbreakers: ['intentions', 'familyPlans', 'languages'],
     });
   });
 
@@ -75,7 +85,7 @@ describe('filter override storage', () => {
         languages: 'nl',
         extra: 'x',
       }),
-    ).toEqual({ maxAge: 60, intentions: ['CASUAL'] });
+    ).toEqual({ maxAge: 60, intentions: ['CASUAL'], dealbreakers: ['intentions'] });
     expect(sanitizeOverrides({ minAge: 50, maxAge: 30 })).toEqual({});
     expect(sanitizeOverrides(null)).toEqual({});
     expect(sanitizeOverrides([1])).toEqual({});

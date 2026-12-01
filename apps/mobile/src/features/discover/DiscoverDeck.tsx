@@ -26,6 +26,7 @@ import { useNudgeDismissals } from '../completeness/useNudgeDismissals';
 import { whyYouTwo } from './whyYouTwo';
 import { sameLikeTarget, type LikeTarget } from './likeTarget';
 import { useAuth } from '../../contexts/AuthContext';
+import type { EditorAnchor } from '../editProfile/editor/anchors';
 import { DiscoverFilterSheet } from './filters/DiscoverFilterSheet';
 import { activeFilterCount, clearsVaultList, draftToOverrides, mergeFilters } from './filters/model';
 import { loadVaultHint } from './filters/vaultHint';
@@ -131,12 +132,22 @@ export function DiscoverDeck() {
     applySeq.current += 1;
     resetFilters();
   }, [resetFilters]);
+  // "Add yours first": the filter sheet closes and the profile editor opens at that field (T-204 link).
+  const onAddFilterField = useCallback(
+    (anchor: EditorAnchor | undefined) => {
+      setFiltersOpen(false);
+      navigation.navigate('EditProfile', { mode: 'edit', ...(anchor ? { focus: anchor } : {}) });
+    },
+    [navigation],
+  );
   const openFilters = useCallback(() => setFiltersOpen(true), []);
   const filterSheet = !filtersOpen ? null : (
     <DiscoverFilterSheet
       visible={filtersOpen}
       view={filterView}
+      overrides={filters.overrides}
       canReset={Object.keys(filters.overrides).length > 0}
+      onAddField={onAddFilterField}
       onClose={() => setFiltersOpen(false)}
       onApply={onApplyFilters}
       onReset={onResetFilters}

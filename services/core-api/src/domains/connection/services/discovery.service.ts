@@ -41,26 +41,24 @@ import { startOfUserDay } from '../../../common/time/user-day';
 import type { LikeTargetType } from '../dto/discovery.dto';
 import { pickOpeningContext, type OpeningContext } from './like-opening-context';
 import { NotificationsService } from '../../notifications/services/notifications.service';
-import {
-  DISCOVERY_PROFILE_SELECT,
-  toDiscoveryProfile,
-  type DiscoveryProfile,
-} from './discovery-profile';
+import { toDiscoveryProfile, type DiscoveryProfile } from './discovery-profile';
 import { PassUndoService } from './pass-undo.service';
 import { VaultService } from './vault.service';
 import type { DiscoveryFeedQuery } from '../dto/discovery-filters.dto';
+import type { DealbreakersDto } from '../dto/vault.dto';
 import {
   FILTERED_FETCH_SIZE,
   MAX_FILTER_BATCHES,
-  buildFilterWhere,
-  flexibleMisses,
-  matchesPublicFilters,
+  canWiden,
   needsInMemoryCheck,
   readVaultDealbreakers,
   resolveFeedFilters,
   vaultMayApply,
+  widenFilters,
   type FeedFilters,
+  type ResolvedFilters,
 } from './discovery-filters';
+import { VIEWER_FILTER_SELECT, scanCandidates, type ScanContext } from './discovery-scan';
 
 export type { DiscoveryProfile } from './discovery-profile';
 
@@ -80,6 +78,15 @@ export interface LikeResult {
   matchId?: string;
   /** Present on a match when one of the two likes carried a note. Never the private note. */
   openingContext?: OpeningContext;
+}
+
+/** What a feed page or a count scans with (see {@link DiscoveryService.prepareScan}). */
+export interface PreparedScan {
+  ctx: ScanContext;
+  resolved: ResolvedFilters;
+  likedIds: string[];
+  /** The Vault dealbreakers the filters fell back to (null: none or not read). */
+  vault: DealbreakersDto | null;
 }
 
 export { DEFAULT_DAILY_PICKS, PREMIUM_DAILY_PICKS };
@@ -119,71 +126,41 @@ export class DiscoveryService {
     // "Today" is the user's own day (their timezone, else UTC): the same day the like check uses
     const dayStart = await loadUserDayStart(this.prisma, userId);
 
-    // Get IDs to exclude: self, blocked, reported, already liked
-    const [blockedIds, reportedIds, likedIds, viewerPosition, dealbreakers] = await Promise.all([
-      this.getBlockedUserIds(userId),
-      this.getReportedUserIds(userId),
-      todaysLikedUserIds(this.prisma, userId, dayStart),
-      this.prisma.profile.findUnique({
-        where: { userId },
-        select: { latitude: true, longitude: true },
-      }),
-      vaultMayApply(query) ? readVaultDealbreakers(this.vault, userId, this.logger) : null,
-    ]);
+    const { ctx, resolved, likedIds } = await this.prepareScan(userId, query, dayStart);
 
-    const resolved = resolveFeedFilters(query, dealbreakers, viewerPosition);
-    const filterWhere = buildFilterWhere(resolved, viewerPosition);
-
-    const excludeIds = new Set([userId, ...blockedIds, ...reportedIds, ...likedIds]);
-
-    // Query profiles not in the exclude list
-    const where = {
-      userId: { notIn: Array.from(excludeIds) },
-      user: {
-        accountStatus: 'ACTIVE' as const,
-        deletedAt: null,
-        // T-075: paused profiles are hidden from new people
-        profilePausedAt: null,
-      },
-      ...(filterWhere.length > 0 ? { AND: filterWhere } : {}),
+    // Strict filters (and other people's dealbreakers) need the in-memory check, so scan up to
+    // MAX_FILTER_BATCHES batches by karma until a page is full: a tight filter does not give an
+    // empty deck. Soft filters (T-208): candidates that miss one are kept but ranked after full
+    // matches.
+    const scanOptions = {
+      // Without an in-memory filter only other people's dealbreakers can drop a row: stay small
+      batchSize: needsInMemoryCheck(resolved.filters) ? FILTERED_FETCH_SIZE : DISCOVERY_PAGE_SIZE,
+      maxBatches: MAX_FILTER_BATCHES,
+      stopAtFullMatches: DISCOVERY_PAGE_SIZE,
+      smokingLenient: resolved.smokingLenient,
     };
-    // With an in-memory check (age, distance) scan up to MAX_FILTER_BATCHES batches by karma
-    // until a page is full, so a tight filter does not give an empty deck.
-    const checked = needsInMemoryCheck(resolved.filters);
-    const take = checked ? FILTERED_FETCH_SIZE : DISCOVERY_PAGE_SIZE;
-    // Flexible filters (T-208): candidates that miss one are kept but ranked after full matches
-    const matched: { profile: DiscoveryProfile; misses: number }[] = [];
-    let fullMatches = 0;
-    const seenIds = new Set<string>();
-    for (let batch = 0; batch < (checked ? MAX_FILTER_BATCHES : 1); batch++) {
-      const rows = await this.prisma.profile.findMany({
-        where,
-        select: DISCOVERY_PROFILE_SELECT,
-        take,
-        skip: batch * take,
-        orderBy: [
-          { karmaScore: 'desc' }, // Higher karma = more visibility
-          { createdAt: 'desc' },
-          { userId: 'asc' }, // Unique tie-breaker: skip-based batches stay stable
-        ],
+    let filters = resolved.filters;
+    let matched = await scanCandidates(ctx, resolved, filters, scanOptions);
+
+    // "Show others if I run out" (T-217): widen age and distance a little, never past a
+    // dealbreaker (only the basics move). The widened people follow the strict ones.
+    if (query.runOut === true && matched.length < DISCOVERY_PAGE_SIZE && canWiden(filters)) {
+      const widenedFilters = widenFilters(filters);
+      const skipIds = new Set(matched.map((m) => m.row.userId));
+      const extra = await scanCandidates(ctx, resolved, widenedFilters, {
+        ...scanOptions,
+        skipIds,
       });
-      for (const p of rows) {
-        // A karma change between batches can still move a row into a later batch
-        if (seenIds.has(p.userId)) continue;
-        seenIds.add(p.userId);
-        if (!matchesPublicFilters(p, resolved.filters, viewerPosition)) continue;
-        const misses = flexibleMisses(p, resolved.filters, viewerPosition, resolved.smokingLenient);
-        if (misses === 0) fullMatches++;
-        matched.push({ profile: toDiscoveryProfile(p, viewerPosition), misses });
+      if (extra.length > 0) {
+        matched = [...matched, ...extra.map((m) => ({ ...m, misses: m.misses + 1000 }))];
+        filters = { ...filters, widened: true };
       }
-      // Without flexible filters every match is a full match; with them keep scanning for more
-      if (fullMatches >= DISCOVERY_PAGE_SIZE || rows.length < take) break;
     }
     // Array.prototype.sort is stable: the karma order holds within each group
     const discoveryProfiles = [...matched]
       .sort((x, y) => x.misses - y.misses)
       .slice(0, DISCOVERY_PAGE_SIZE)
-      .map((m) => m.profile);
+      .map((m) => toDiscoveryProfile(m.row, ctx.viewerPosition));
 
     const remainingPicks = picksLeft(dailyLimit, likedIds.length);
 
@@ -195,7 +172,34 @@ export class DiscoveryService {
       profiles: discoveryProfiles,
       remainingPicks,
       dailyLimit,
-      filters: resolved.filters,
+      filters,
+    };
+  }
+
+  /**
+   * Everything a feed page or a filter count needs: the exclusions (self, blocked both ways,
+   * reported, already liked today), the viewer's own row (for other people's dealbreakers) and the
+   * resolved filters. Pauses and inactive accounts are in the candidate `where` of the scan.
+   */
+  async prepareScan(
+    userId: string,
+    query: DiscoveryFeedQuery,
+    dayStart: Date
+  ): Promise<PreparedScan> {
+    const [blockedIds, reportedIds, likedIds, viewer, dealbreakers] = await Promise.all([
+      this.getBlockedUserIds(userId),
+      this.getReportedUserIds(userId),
+      todaysLikedUserIds(this.prisma, userId, dayStart),
+      this.prisma.profile.findUnique({ where: { userId }, select: VIEWER_FILTER_SELECT }),
+      vaultMayApply(query) ? readVaultDealbreakers(this.vault, userId, this.logger) : null,
+    ]);
+    const resolved = resolveFeedFilters(query, dealbreakers, viewer);
+    const excludeIds = Array.from(new Set([userId, ...blockedIds, ...reportedIds, ...likedIds]));
+    return {
+      ctx: { prisma: this.prisma, excludeIds, viewerPosition: viewer, viewer },
+      resolved,
+      likedIds,
+      vault: dealbreakers,
     };
   }
 

@@ -1,66 +1,62 @@
 import { INTENTION_OPTIONS } from '../../../constants/intentionBadge';
 import type { IconName } from '../../../design';
 import { t, type TranslationKey } from '../../../i18n';
-import {
-  fieldLabel,
-  interestLabel,
-  languageLabel,
-  lookingForLabel,
-  optionLabel,
-} from '../../profileDetails/labels';
+import type { Profile } from '../../../api/profile';
+import type { EditorAnchor } from '../../editProfile/editor/anchors';
+import { fieldLabel, languageLabel, optionLabel } from '../../profileDetails/labels';
 import type { ProfileOptions } from '../../profileDetails/types';
-import type { FlexibleKey, ListKey } from './types';
+import { PREFER_NOT_TO_SAY } from '../../profileDetails/types';
+import { defaultHeightUnit } from './heightUnits';
+import { isPrefSet } from './model';
+import { heightHeading } from './rangeLabels';
+import type { FilterDraft, ListKey, PrefKey, RowKey } from './types';
 
-/** The filters behind "Add this filter": everything except age, distance and intentions (Basic). */
-export const ADVANCED_KEYS = [
-  'height',
-  'languages',
-  'familyPlans',
-  'smoking',
-  'interests',
-  'education',
-  'exercise',
-  'drinking',
-  'kids',
-  'lookingFor',
-  'starSign',
-] as const satisfies readonly FlexibleKey[];
-export type AdvancedKey = (typeof ADVANCED_KEYS)[number];
+/**
+ * What a set row shows on its right ("Never, Sometimes", "170–185 cm", "Verified only"), or null
+ * when the preference is open to all.
+ */
+export function prefSummary(key: PrefKey, draft: FilterDraft, options: ProfileOptions): string | null {
+  if (!isPrefSet(draft, key)) return null;
+  if (key === 'height') return heightHeading(draft, defaultHeightUnit());
+  if (key === 'verified') return t('discover.filters.verifiedValue');
+  const choices = listChoices(key, options);
+  return draft[key].map(choices.label).join(', ');
+}
 
-const ICONS: Record<FlexibleKey, IconName> = {
+/** One literal icon per attribute (design spec, section 1). */
+const ICONS: Record<RowKey, IconName> = {
   age: 'age',
   distance: 'distance',
-  height: 'height',
   intentions: 'intention',
-  languages: 'languages',
   familyPlans: 'familyPlans',
-  smoking: 'smoking',
-  interests: 'interests',
+  kids: 'kids',
+  height: 'height',
+  languages: 'languages',
   education: 'education',
   exercise: 'exercise',
   drinking: 'drinking',
-  kids: 'kids',
-  lookingFor: 'lookingFor',
+  smoking: 'smoking',
+  cannabis: 'cannabis',
   starSign: 'starSign',
+  verified: 'verified',
 };
 
-export const filterIcon = (key: FlexibleKey): IconName => ICONS[key];
+export const filterIcon = (key: RowKey): IconName => ICONS[key];
 
-/** The question that heads a filter ("How old are they?"). */
-export const filterQuestion = (key: FlexibleKey): string =>
+/** The question that heads a preference sheet ("Do they smoke?"). */
+export const filterQuestion = (key: RowKey): string =>
   t(`discover.filters.q.${key}` as TranslationKey);
 
-/** The short name of a filter, for the "Add this filter" row and screen readers. */
-export function filterName(key: FlexibleKey): string {
+/** The noun that names a row ("Smoking"), also what screen readers say. */
+export function filterName(key: RowKey): string {
   switch (key) {
     case 'age':
-      return t('discover.filters.name.age');
     case 'distance':
-      return t('discover.filters.name.distance');
+    case 'intentions':
+    case 'verified':
+      return t(`discover.filters.name.${key}` as TranslationKey);
     case 'height':
       return fieldLabel('heightCm');
-    case 'intentions':
-      return t('discover.filters.name.intentions');
     case 'familyPlans':
       return fieldLabel('kidsWants');
     case 'education':
@@ -77,7 +73,7 @@ export interface Choices {
   label: (value: string) => string;
 }
 
-/** The values a list filter offers, and how each one is named. */
+/** The values a list preference offers, and how each one is named. */
 export function listChoices(key: ListKey, options: ProfileOptions): Choices {
   switch (key) {
     case 'intentions':
@@ -91,8 +87,6 @@ export function listChoices(key: ListKey, options: ProfileOptions): Choices {
       return { values: options.enums.kidsWants, label: (v) => optionLabel('kidsWants', v) };
     case 'smoking':
       return { values: options.enums.smoking, label: (v) => optionLabel('smoking', v) };
-    case 'interests':
-      return { values: options.interests.map((i) => i.key), label: interestLabel };
     case 'education':
       return { values: options.enums.educationLevel, label: (v) => optionLabel('educationLevel', v) };
     case 'exercise':
@@ -101,9 +95,46 @@ export function listChoices(key: ListKey, options: ProfileOptions): Choices {
       return { values: options.enums.drinking, label: (v) => optionLabel('drinking', v) };
     case 'kids':
       return { values: options.enums.kidsHas, label: (v) => optionLabel('kidsHas', v) };
-    case 'lookingFor':
-      return { values: options.lookingFor, label: lookingForLabel };
     case 'starSign':
       return { values: options.enums.starSign, label: (v) => optionLabel('starSign', v) };
+    case 'cannabis':
+      return { values: options.enums.cannabis, label: (v) => optionLabel('cannabis', v) };
   }
 }
+
+/**
+ * Fairness rule: a preference is offered only to someone who answered that field on their own
+ * profile (an answer of "Prefer not to say" is not an answer). Looking for always has an answer
+ * (everyone has an intention) and verified only is not a profile field.
+ */
+export function answeredPrefs(profile: Profile): ReadonlySet<PrefKey> {
+  const filled = (v: string | null | undefined) => !!v && v !== PREFER_NOT_TO_SAY;
+  const answered = new Set<PrefKey>(['intentions', 'verified']);
+  if (filled(profile.kidsWants)) answered.add('familyPlans');
+  if (filled(profile.kidsHas)) answered.add('kids');
+  if (typeof profile.heightCm === 'number') answered.add('height');
+  if ((profile.languages?.length ?? 0) > 0) answered.add('languages');
+  if (filled(profile.educationLevel)) answered.add('education');
+  if (filled(profile.exercise)) answered.add('exercise');
+  if (filled(profile.drinking)) answered.add('drinking');
+  if (filled(profile.smoking)) answered.add('smoking');
+  if (filled(profile.cannabis)) answered.add('cannabis');
+  if (filled(profile.starSign)) answered.add('starSign');
+  return answered;
+}
+
+/**
+ * Where "Add yours first" lands in the profile editor (the T-204 deep link). A field without its
+ * own anchor opens the editor at the lifestyle row nearest to it; Star sign has none yet.
+ */
+export const EDITOR_ANCHOR: Partial<Record<PrefKey, EditorAnchor>> = {
+  familyPlans: 'familyPlans',
+  kids: 'familyPlans',
+  height: 'height',
+  languages: 'languages',
+  education: 'education',
+  exercise: 'lifestyle',
+  drinking: 'lifestyle',
+  smoking: 'lifestyle',
+  cannabis: 'lifestyle',
+};

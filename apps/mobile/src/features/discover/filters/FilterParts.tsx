@@ -1,6 +1,6 @@
 import React from 'react';
 import { View } from 'react-native';
-import { Chip, Switch, Text, minTouchTarget, useTheme } from '../../../design';
+import { Chip, Switch, Text, useTheme } from '../../../design';
 import { t } from '../../../i18n';
 import { LIST_LIMITS } from './storage';
 import type { ListKey } from './types';
@@ -11,7 +11,7 @@ interface SectionProps {
   children: React.ReactNode;
 }
 
-/** A filter block headed by its question. */
+/** A section of the screen ("Basics", "Preferences"): a small header over its content. */
 export function Section({ title, fromVault = false, children }: SectionProps) {
   const { space } = useTheme();
   return (
@@ -71,15 +71,16 @@ interface SwitchRowProps {
   value: boolean;
   onChange: (value: boolean) => void;
   testID: string;
+  disabled?: boolean;
 }
 
-/** A labelled on/off row (flexible filters, verified only). */
-export function SwitchRow({ label, hint, value, onChange, testID }: SwitchRowProps) {
+/** A labelled on/off row (dealbreaker, verified only, show others if I run out). */
+export function SwitchRow({ label, hint, value, onChange, testID, disabled = false }: SwitchRowProps) {
   const { space } = useTheme();
   return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: minTouchTarget, marginTop: space.xs }}>
-      <View style={{ flex: 1, paddingRight: space.sm }}>
-        <Text variant="callout">{label}</Text>
+    <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 56, gap: space.md }}>
+      <View style={{ flex: 1 }}>
+        <Text variant="body">{label}</Text>
       </View>
       <Switch
         testID={testID}
@@ -87,6 +88,7 @@ export function SwitchRow({ label, hint, value, onChange, testID }: SwitchRowPro
         accessibilityLabel={label}
         accessibilityHint={hint}
         value={value}
+        disabled={disabled}
         onValueChange={onChange}
       />
     </View>

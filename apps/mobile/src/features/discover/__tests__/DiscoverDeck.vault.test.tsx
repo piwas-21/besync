@@ -23,9 +23,16 @@ jest.mock('../../../utils/storage', () => ({
 const mockGetVault = jest.fn();
 jest.mock('../../../api/vault', () => ({ vaultApi: { getVault: (...a: unknown[]) => mockGetVault(...a) } }));
 
-import { DiscoverDeck, feed, mockGetFeed } from './deckHarness';
+import { Alert } from 'react-native';
+import {
+  DiscoverDeck,
+  feed,
+  mockGetFeed,
+  mockGetFilterSettings,
+  mockResetFilterSettings,
+  mockSaveFilterSettings,
+} from './deckHarness';
 import { ToastProvider } from '../../../design';
-import { filtersKeyFor } from '../filters/storage';
 
 const renderDeck = async () => {
   render(
@@ -37,8 +44,16 @@ const renderDeck = async () => {
 };
 
 /** A deck with the person's own "Non-smoker" filter in effect (source: query). */
+const saveOwnSmoking = () =>
+  mockGetFilterSettings.mockResolvedValue({
+    filters: { smoking: ['NEVER'] },
+    dealbreakers: [],
+    runOut: false,
+    updatedAt: '2026-12-01T10:00:00Z',
+  });
+
 const withOwnSmokingFilter = async () => {
-  mockStore.set(filtersKeyFor('me'), JSON.stringify({ smoking: ['NEVER'] }));
+  saveOwnSmoking();
   mockGetFeed.mockResolvedValue({
     ...feed(['1', '2']),
     filters: { smoking: ['NEVER'], sources: { smoking: 'query' } },
@@ -48,7 +63,7 @@ const withOwnSmokingFilter = async () => {
 
 const clearSmokingAndApply = async () => {
   fireEvent.press(screen.getByTestId('discover-filter-button'));
-  fireEvent.press(await screen.findByTestId('filter-tab-advanced'));
+  await screen.findByTestId('filter-row-smoking');
   fireEvent.press(screen.getByTestId('filter-clear-smoking'));
   fireEvent.press(screen.getByTestId('filter-apply'));
 };
@@ -56,7 +71,13 @@ const clearSmokingAndApply = async () => {
 beforeEach(() => {
   mockStore.clear();
   mockGetVault.mockReset();
+  // Reset asks first: confirm it at once
+  jest.spyOn(Alert, 'alert').mockImplementation((_t, _m, buttons) => {
+    buttons?.find((b) => b.style === 'destructive')?.onPress?.();
+  });
 });
+
+afterEach(() => jest.restoreAllMocks());
 
 describe('DiscoverDeck clearing a Vault-backed filter (T-192)', () => {
   it('sends ANY when the Vault has a smoking dealbreaker underneath', async () => {
@@ -72,7 +93,7 @@ describe('DiscoverDeck clearing a Vault-backed filter (T-192)', () => {
     await clearSmokingAndApply();
     await waitFor(() => expect(mockGetFeed).toHaveBeenCalledTimes(2));
     expect(mockGetFeed).toHaveBeenLastCalledWith({});
-    await waitFor(() => expect(mockStore.has(filtersKeyFor('me'))).toBe(false));
+    await waitFor(() => expect(mockSaveFilterSettings).toHaveBeenLastCalledWith({}));
   });
 
   it('a slow older apply does not undo a Reset pressed meanwhile', async () => {
@@ -89,13 +110,14 @@ describe('DiscoverDeck clearing a Vault-backed filter (T-192)', () => {
     });
     expect(mockGetFeed).toHaveBeenCalledTimes(2);
     expect(mockGetFeed).toHaveBeenLastCalledWith({});
-    expect(mockStore.has(filtersKeyFor('me'))).toBe(false);
+    expect(mockResetFilterSettings).toHaveBeenCalledTimes(1);
+    expect(mockSaveFilterSettings).not.toHaveBeenCalled();
   });
 
   it('an apply that finishes after the deck unmounted saves nothing', async () => {
     let answer: (v: unknown) => void = () => undefined;
     mockGetVault.mockReturnValue(new Promise((r) => (answer = r)));
-    mockStore.set(filtersKeyFor('me'), JSON.stringify({ smoking: ['NEVER'] }));
+    saveOwnSmoking();
     mockGetFeed.mockResolvedValue({
       ...feed(['1', '2']),
       filters: { smoking: ['NEVER'], sources: { smoking: 'query' } },
@@ -108,11 +130,10 @@ describe('DiscoverDeck clearing a Vault-backed filter (T-192)', () => {
     await screen.findByTestId('profile-story');
     await clearSmokingAndApply();
     view.unmount();
-    mockStore.delete(filtersKeyFor('me')); // what sign-out does
     await act(async () => {
       answer({ dealbreakers: { lifestyle: { acceptSmokers: false } } });
       await new Promise((r) => setTimeout(r, 0));
     });
-    expect(mockStore.has(filtersKeyFor('me'))).toBe(false);
+    expect(mockSaveFilterSettings).not.toHaveBeenCalled();
   });
 });
