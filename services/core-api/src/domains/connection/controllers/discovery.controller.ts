@@ -153,6 +153,14 @@ export class DiscoveryController {
     return this.filterSettings.save(req.user.sub, body);
   }
 
+  /** The one-time "we moved your Vault preferences" line was shown (T-222). */
+  @Post('filters/notice-ack')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: 'Mark the Vault move notice as shown' })
+  async acknowledgeVaultNotice(@Request() req: AuthenticatedRequest) {
+    await this.filterSettings.acknowledgeNotice(req.user.sub);
+  }
+
   @Delete('filters')
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Reset the saved filter settings' })

@@ -10,6 +10,7 @@ import { VIEWER_FILTER_SELECT } from './discovery-scan';
 import { DiscoveryService } from './discovery.service';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 import { PassUndoService } from './pass-undo.service';
+import { VaultMigrationService } from './vault-migration.service';
 import { NotificationsService } from '../../notifications/services/notifications.service';
 
 const mockPrisma: any = {
@@ -109,6 +110,7 @@ describe('DiscoveryService', () => {
         { provide: PrismaService, useValue: mockPrisma },
         { provide: NotificationsService, useValue: mockNotifications },
         { provide: PassUndoService, useValue: mockPassUndo },
+        { provide: VaultMigrationService, useValue: { ensureMigrated: jest.fn() } },
       ],
     }).compile();
 

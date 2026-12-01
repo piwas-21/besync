@@ -92,6 +92,21 @@ describe('DiscoverFilterSheet (T-217)', () => {
     await settle();
   });
 
+  it('shows the one-time "we moved your Vault preferences" line, reports it as shown, and is quiet otherwise', async () => {
+    const onNoticeShown = jest.fn();
+    const view = mergeFilters({});
+    const props = { view, overrides: {}, canReset: false, onApply: jest.fn(), onReset: jest.fn(), onClose: jest.fn(), onAddField: jest.fn() };
+    const first = render(<DiscoverFilterSheet visible movedNotice onNoticeShown={onNoticeShown} {...props} />);
+    expect(screen.getByTestId('filter-moved-notice')).toBeTruthy();
+    expect(screen.getByText(/We moved your Vault preferences here\. Dealbreakers work both ways/)).toBeTruthy();
+    expect(onNoticeShown).toHaveBeenCalledTimes(1);
+    first.unmount();
+    render(<DiscoverFilterSheet visible movedNotice={false} onNoticeShown={onNoticeShown} {...props} />);
+    expect(screen.queryByTestId('filter-moved-notice')).toBeNull();
+    expect(onNoticeShown).toHaveBeenCalledTimes(1);
+    await settle();
+  });
+
   it('lists the thirteen preferences as noun rows that read "Open to all", each at least 56 pt', async () => {
     setup();
     for (const key of ['intentions', 'lookingFor', 'familyPlans', 'kids', 'height', 'languages', 'education', 'exercise', 'drinking', 'smoking', 'cannabis', 'starSign', 'verified']) {

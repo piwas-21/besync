@@ -7,6 +7,7 @@ import { Test } from '@nestjs/testing';
 import { DiscoveryService } from './discovery.service';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 import { PassUndoService } from './pass-undo.service';
+import { VaultMigrationService } from './vault-migration.service';
 import { NotificationsService } from '../../notifications/services/notifications.service';
 import type { DiscoveryFeedQuery } from '../dto/discovery-filters.dto';
 
@@ -77,6 +78,7 @@ describe('DiscoveryService.getDiscoveryFeed filters (T-118)', () => {
         { provide: PrismaService, useValue: mockPrisma },
         { provide: NotificationsService, useValue: { notifyNewMatch: jest.fn() } },
         { provide: PassUndoService, useValue: { record: jest.fn(), clear: jest.fn() } },
+        { provide: VaultMigrationService, useValue: { ensureMigrated: jest.fn() } },
       ],
     }).compile();
     service = module.get(DiscoveryService);

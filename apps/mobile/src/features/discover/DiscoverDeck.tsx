@@ -136,6 +136,8 @@ export function DiscoverDeck() {
       view={filterView}
       overrides={filters.overrides}
       canReset={Object.keys(filters.overrides).length > 0}
+      movedNotice={filters.movedNotice}
+      onNoticeShown={filters.acknowledgeMoved}
       onAddField={onAddFilterField}
       onClose={() => setFiltersOpen(false)}
       onApply={onApplyFilters}

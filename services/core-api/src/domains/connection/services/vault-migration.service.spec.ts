@@ -8,6 +8,7 @@ import { fillFromVault, VaultMigrationService } from './vault-migration.service'
 import { DiscoveryFilterSettingsService } from './discovery-filter-settings.service';
 import { buildFilterWhere, resolveFeedFilters } from './discovery-filters';
 import type { DiscoveryFeedQuery } from '../dto/discovery-filters.dto';
+import { stripUnanswered } from './viewer-answers';
 
 const USER = 'u1';
 const POSITION = { latitude: 52.0, longitude: 5.0 };
@@ -31,7 +32,7 @@ const FULL_VAULT = {
 };
 
 interface World {
-  vaultRow: { migratedToFiltersAt: Date | null } | null;
+  vaultRow: { migratedToFiltersAt: Date | null; migrationNoticePending: boolean } | null;
   settings: { filters: Record<string, unknown>; dealbreakers: string[]; runOut: boolean } | null;
   profile: Record<string, unknown> | null;
   vaultData: unknown;
@@ -42,11 +43,23 @@ function build(world: World) {
   const prisma = {
     vault: {
       findUnique: jest.fn(async () => world.vaultRow),
-      updateMany: jest.fn(async ({ data }: { data: { migratedToFiltersAt: Date } }) => {
-        if (!world.vaultRow || world.vaultRow.migratedToFiltersAt) return { count: 0 };
-        world.vaultRow.migratedToFiltersAt = data.migratedToFiltersAt;
-        return { count: 1 };
-      }),
+      updateMany: jest.fn(
+        async ({
+          data,
+        }: {
+          data: { migratedToFiltersAt?: Date; migrationNoticePending?: boolean };
+        }) => {
+          if (!world.vaultRow) return { count: 0 };
+          if (data.migratedToFiltersAt) {
+            if (world.vaultRow.migratedToFiltersAt) return { count: 0 };
+            world.vaultRow.migratedToFiltersAt = data.migratedToFiltersAt;
+          }
+          if (data.migrationNoticePending !== undefined) {
+            world.vaultRow.migrationNoticePending = data.migrationNoticePending;
+          }
+          return { count: 1 };
+        }
+      ),
     },
     profile: { findUnique: jest.fn(async () => world.profile) },
     discoveryFilterSettings: {
@@ -68,6 +81,9 @@ function build(world: World) {
       }),
     },
   };
+  // The claim and the write share one transaction: the mock runs it against the same client
+  (prisma as Record<string, unknown>).$transaction = async (fn: (tx: unknown) => unknown) =>
+    fn(prisma);
   const vault = {
     getVault: jest.fn(async () => {
       if (world.vaultError) throw new Error('Vault data could not be read');
@@ -80,7 +96,7 @@ function build(world: World) {
 }
 
 const world = (over: Partial<World> = {}): World => ({
-  vaultRow: { migratedToFiltersAt: null },
+  vaultRow: { migratedToFiltersAt: null, migrationNoticePending: false },
   settings: null,
   profile: ANSWERED,
   vaultData: FULL_VAULT,
@@ -201,17 +217,85 @@ describe('VaultMigrationService', () => {
     expect(w.settings?.dealbreakers).toEqual(['languages', 'interests', 'intentions']);
   });
 
-  it('stores nothing for a field the person never answered or hides (fairness rule)', async () => {
-    const w = world({
-      profile: { ...ANSWERED, smoking: null, hiddenFields: ['heightCm'] },
-    });
-    const { migration } = build(w);
+  it('keeps the values for fields the person has not answered or hides, and they take effect once answered or shown', async () => {
+    const w = world({ profile: { ...ANSWERED, smoking: null, hiddenFields: ['heightCm'] } });
+    const { migration, settings } = build(w);
 
     await migration.ensureMigrated(USER);
 
-    expect(w.settings?.filters).not.toHaveProperty('smoking');
-    expect(w.settings?.filters).not.toHaveProperty('minHeightCm');
-    expect(w.settings?.dealbreakers).toEqual(['intentions', 'kids', 'drinking']);
+    // nothing is lost: stored as mapped, dealbreakers by priority
+    expect(w.settings?.filters).toMatchObject({
+      smoking: ['NEVER', 'TRYING_TO_QUIT'],
+      minHeightCm: 170,
+    });
+    expect(w.settings?.dealbreakers).toEqual(['intentions', 'smoking', 'kids']);
+
+    // read time: the feed ignores a filter on a field its owner does not answer or shows...
+    const saved = await settings.get(USER);
+    const query = { ...saved.filters, dealbreakers: saved.dealbreakers } as DiscoveryFeedQuery;
+    const hidden = { ...ANSWERED, smoking: null, hiddenFields: ['heightCm'] };
+    const stripped = stripUnanswered(query, hidden as never);
+    expect(stripped.smoking).toBeUndefined();
+    expect(stripped.minHeightCm).toBeUndefined();
+    expect(stripped.dealbreakers).not.toContain('smoking');
+    // ...and applies it as soon as they answer it and show the height
+    const answered = stripUnanswered(query, { ...ANSWERED, hiddenFields: [] } as never);
+    expect(answered.smoking).toEqual(['NEVER', 'TRYING_TO_QUIT']);
+    expect(answered.minHeightCm).toBe(170);
+    expect(answered.dealbreakers).toContain('smoking');
+    expect(resolveFeedFilters(answered, POSITION).filters.smoking).toEqual([
+      'NEVER',
+      'TRYING_TO_QUIT',
+    ]);
+  });
+
+  it('a second, concurrent run loses the claim and writes nothing (claim inside the transaction)', async () => {
+    const w = world();
+    const { migration, prisma } = build(w);
+
+    await migration.ensureMigrated(USER);
+    prisma.discoveryFilterSettings.upsert.mockClear();
+    // another request read the row as unmigrated before the first one claimed it
+    await (migration as unknown as { migrate(id: string): Promise<void> }).migrate(USER);
+
+    expect(prisma.discoveryFilterSettings.upsert).not.toHaveBeenCalled();
+  });
+
+  it('claims before it writes, both inside one transaction', async () => {
+    const w = world();
+    const { migration, prisma } = build(w);
+    const order: string[] = [];
+    const claim = prisma.vault.updateMany.getMockImplementation()!;
+    prisma.vault.updateMany.mockImplementation(
+      async (arg: { data: { migratedToFiltersAt?: Date; migrationNoticePending?: boolean } }) => {
+        order.push('claim');
+        return claim(arg);
+      }
+    );
+    prisma.discoveryFilterSettings.upsert.mockImplementationOnce(async () => {
+      order.push('write');
+      return { updatedAt: new Date() };
+    });
+
+    await migration.ensureMigrated(USER);
+
+    expect(order.slice(0, 2)).toEqual(['claim', 'write']);
+  });
+
+  it('shows the one-time notice only when values were moved, until it is acknowledged', async () => {
+    const w = world();
+    const { settings } = build(w);
+
+    expect((await settings.get(USER)).migratedFromVault).toBe(true);
+    expect((await settings.get(USER)).migratedFromVault).toBe(true);
+    await settings.acknowledgeNotice(USER);
+    expect((await settings.get(USER)).migratedFromVault).toBe(false);
+  });
+
+  it('shows no notice for an empty Vault or when nothing was added', async () => {
+    const w = world({ vaultData: {} });
+    const { settings } = build(w);
+    expect((await settings.get(USER)).migratedFromVault).toBe(false);
   });
 
   it('an unreadable Vault never fails the request, is not marked done and is retried', async () => {

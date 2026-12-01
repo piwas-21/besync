@@ -24,9 +24,7 @@ import {
   type DealbreakerKey,
   type DiscoveryFeedQuery,
 } from '../dto/discovery-filters.dto';
-import { VIEWER_FILTER_SELECT } from './discovery-scan';
 import { toStoredSettings } from './filter-settings-values';
-import { stripUnanswered } from './viewer-answers';
 import { mapVaultToFilters, pickDealbreakers } from './vault-to-filters';
 import { VaultService } from './vault.service';
 
@@ -104,38 +102,63 @@ export class VaultMigrationService {
   }
 
   private async migrate(userId: string): Promise<void> {
+    // Decrypt first: an unreadable Vault claims nothing and is retried on the next read
     const vault = await this.vault.getVault(userId);
+    // Everything is stored, answered or not: the fairness rule is enforced when the filters are
+    // read (the feed ignores a filter on a field its owner never answered or hides), so the value
+    // takes effect as soon as the person answers or shows that field. Nothing is lost.
     const mapped = mapVaultToFilters(vault?.dealbreakers).filters;
+    const claimedAt = new Date();
 
-    const [viewer, existing] = await Promise.all([
-      this.prisma.profile.findUnique({ where: { userId }, select: VIEWER_FILTER_SELECT }),
-      this.prisma.discoveryFilterSettings.findUnique({ where: { userId } }),
-    ]);
-    // Same fairness rule as a save: nothing is stored for a field the person never answered
-    const answered = stripUnanswered(mapped as DiscoveryFeedQuery, viewer) as Filters;
-    const saved = isObject(existing?.filters) ? existing.filters : {};
-    const { filters, added } = fillFromVault(saved, answered);
-
-    if (added.length > 0) {
+    const added = await this.prisma.$transaction(async (tx) => {
+      // Claim first, in the same transaction as the write: only one caller moves the values, and
+      // a save that lands meanwhile cannot be overwritten by a stale copy.
+      const { count } = await tx.vault.updateMany({
+        where: { userId, migratedToFiltersAt: null },
+        data: { migratedToFiltersAt: claimedAt },
+      });
+      if (count !== 1) return null;
+      const existing = await tx.discoveryFilterSettings.findUnique({ where: { userId } });
+      const saved = isObject(existing?.filters) ? existing.filters : {};
+      const { filters, added: keys } = fillFromVault(saved, mapped);
+      if (keys.length === 0) return 0;
       const have = (existing?.dealbreakers ?? []) as DealbreakerKey[];
-      const free = MAX_DEALBREAKERS - have.length;
-      const onlyAdded = Object.fromEntries(added.map((k) => [k, filters[k]]));
-      const fresh = pickDealbreakers(onlyAdded, free).filter((k) => !have.includes(k));
+      const onlyAdded = Object.fromEntries(keys.map((k) => [k, filters[k]]));
+      const fresh = pickDealbreakers(onlyAdded, MAX_DEALBREAKERS - have.length).filter(
+        (k) => !have.includes(k)
+      );
       const data = toStoredSettings({
         ...(filters as DiscoveryFeedQuery),
         dealbreakers: [...have, ...fresh],
         runOut: existing?.runOut === true,
       });
-      await this.prisma.discoveryFilterSettings.upsert({
+      await tx.discoveryFilterSettings.upsert({
         where: { userId },
         create: { userId, ...data, filters: data.filters as object },
         update: { ...data, filters: data.filters as object },
       });
-    }
-    await this.prisma.vault.updateMany({
-      where: { userId, migratedToFiltersAt: null },
-      data: { migratedToFiltersAt: new Date() },
+      await tx.vault.updateMany({ where: { userId }, data: { migrationNoticePending: true } });
+      return keys.length;
     });
-    this.logger.log(`Vault of user ${userId} moved to the filters (${added.length} keys)`);
+    if (added !== null) {
+      this.logger.log(`Vault of user ${userId} moved to the filters (${added} keys)`);
+    }
+  }
+
+  /** Is the one-time "we moved your Vault preferences" line still to be shown? */
+  async noticePending(userId: string): Promise<boolean> {
+    const row = await this.prisma.vault.findUnique({
+      where: { userId },
+      select: { migrationNoticePending: true },
+    });
+    return row?.migrationNoticePending === true;
+  }
+
+  /** The line was shown: never show it again. */
+  async acknowledgeNotice(userId: string): Promise<void> {
+    await this.prisma.vault.updateMany({
+      where: { userId, migrationNoticePending: true },
+      data: { migrationNoticePending: false },
+    });
   }
 }

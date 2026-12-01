@@ -23,6 +23,9 @@ interface Props {
   overrides: FeedFilterParams;
   /** The person has overrides of their own, so Reset has something to undo. */
   canReset: boolean;
+  /** The Vault was just moved in: one quiet line says so, the first time the sheet opens (T-222). */
+  movedNotice?: boolean;
+  onNoticeShown?: () => void;
   onClose: () => void;
   onApply: (draft: FilterDraft) => void;
   onReset: () => void;
@@ -57,12 +60,28 @@ function adviceLine(state: CountState, narrowed: boolean): string | null {
  * preferences and dealbreakers (the Vault screen was retired into it, T-222); a quiet line at the top
  * says they are private.
  */
-export function DiscoverFilterSheet({ visible, view, overrides, canReset, onClose, onApply, onReset, onAddField }: Props) {
+export function DiscoverFilterSheet({
+  visible,
+  view,
+  overrides,
+  canReset,
+  movedNotice = false,
+  onNoticeShown,
+  onClose,
+  onApply,
+  onReset,
+  onAddField,
+}: Props) {
   const { space } = useTheme();
   const options = useProfileOptions();
   const answered = useAnsweredPrefs(visible);
   const [draft, setDraft] = useState<FilterDraft>(view.draft);
   const [open, setOpen] = useState<PrefKey | null>(null);
+  // Kept for this opening, so the line stays while the sheet is open and is gone the next time
+  const [showNotice] = useState(movedNotice);
+  useEffect(() => {
+    if (visible && showNotice) onNoticeShown?.();
+  }, [visible, showNotice]);
 
   // Each opening starts from the filters in effect.
   useEffect(() => {
@@ -129,6 +148,19 @@ export function DiscoverFilterSheet({ visible, view, overrides, canReset, onClos
           {t('discover.filters.privacy')}
         </Text>
       </View>
+
+      {showNotice ? (
+        <View
+          testID="filter-moved-notice"
+          accessible
+          accessibilityLabel={t('discover.filters.moved')}
+          style={{ marginTop: space.sm }}
+        >
+          <Text variant="caption" color="textSecondary">
+            {t('discover.filters.moved')}
+          </Text>
+        </View>
+      ) : null}
 
       <Section title={t('discover.filters.section.basics')}>
         <Text variant="callout" color="textSecondary">

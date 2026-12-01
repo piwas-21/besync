@@ -289,6 +289,8 @@ model Vault {
   // T-222: set once the Vault values were copied into discovery_filter_settings. The encrypted
   // row stays for a grace period (GDPR export and erasure still cover it), then a follow-up drops it.
   migratedToFiltersAt DateTime? @map("migrated_to_filters_at")
+  // The one-time "we moved your Vault preferences" line in the filter sheet, until it was shown.
+  migrationNoticePending Boolean @default(false) @map("migration_notice_pending")
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")

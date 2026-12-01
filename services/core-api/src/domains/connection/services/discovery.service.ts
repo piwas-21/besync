@@ -47,6 +47,7 @@ import {
 } from './like-opening-context';
 import { NotificationsService } from '../../notifications/services/notifications.service';
 import { toDiscoveryProfile, type DiscoveryProfile } from './discovery-profile';
+import { VaultMigrationService } from './vault-migration.service';
 import { PassUndoService } from './pass-undo.service';
 import type { DiscoveryFeedQuery } from '../dto/discovery-filters.dto';
 import {
@@ -116,7 +117,8 @@ export class DiscoveryService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly notifications: NotificationsService,
-    private readonly passUndo: PassUndoService
+    private readonly passUndo: PassUndoService,
+    private readonly vaultMigration: VaultMigrationService
   ) {}
 
   /**
@@ -193,6 +195,8 @@ export class DiscoveryService {
     query: DiscoveryFeedQuery,
     dayStart: Date
   ): Promise<PreparedScan> {
+    // Cheap once done; an offline filter read can no longer leave the feed without Vault values
+    await this.vaultMigration.ensureMigrated(userId);
     const [blockedIds, reportedIds, likedIds, pickedIds, viewer] = await Promise.all([
       this.getBlockedUserIds(userId),
       this.getReportedUserIds(userId),

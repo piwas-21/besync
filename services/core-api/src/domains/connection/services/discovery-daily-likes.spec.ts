@@ -12,6 +12,7 @@ import { HttpException } from '@nestjs/common';
 import { DiscoveryService } from './discovery.service';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 import { PassUndoService } from './pass-undo.service';
+import { VaultMigrationService } from './vault-migration.service';
 import { NotificationsService } from '../../notifications/services/notifications.service';
 import { DAILY_LIKES_REACHED } from './daily-likes';
 
@@ -156,6 +157,7 @@ describe('Daily like allowance (T-197)', () => {
         { provide: PrismaService, useValue: db },
         { provide: NotificationsService, useValue: mockNotifications },
         { provide: PassUndoService, useValue: mockPassUndo },
+        { provide: VaultMigrationService, useValue: { ensureMigrated: jest.fn() } },
       ],
     }).compile();
     return module.get(DiscoveryService);

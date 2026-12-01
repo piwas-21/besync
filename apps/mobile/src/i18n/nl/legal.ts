@@ -55,7 +55,7 @@ export const legal: Translations<typeof en> = {
     'Wij bewaren je persoonsgegevens zolang je account actief is. Na het verwijderen van je account worden je gegevens binnen 30 dagen definitief gewist. Geanonimiseerde analysegegevens kunnen langer worden bewaard.',
   'legal.privacy.s8.title': '8. Beveiliging van gegevens',
   'legal.privacy.s8.p1':
-    'Wij nemen beveiligingsmaatregelen die bij de stand van de techniek passen, waaronder versleuteling tijdens verzending (TLS 1.3), versleutelde opslag (AES-256) en regelmatige beveiligingsaudits. Toch is geen enkel systeem 100% veilig.',
+    'Wij nemen beveiligingsmaatregelen die bij de stand van de techniek passen, waaronder versleuteling tijdens verzending (TLS 1.3) en regelmatige beveiligingsaudits. Je antwoorden in de oudere Vault-functie zijn ook versleuteld opgeslagen (AES-256); overige gegevens worden door de app niet apart versleuteld. Toch is geen enkel systeem 100% veilig.',
   'legal.privacy.s9.title': '9. Privacy van kinderen',
   'legal.privacy.s9.p1':
     'BeSync is uitsluitend bestemd voor gebruikers van 18 jaar en ouder. Wij verzamelen niet bewust gegevens van personen onder de 18. Als wij zulke gegevens aantreffen, worden ze direct verwijderd.',

@@ -22,6 +22,8 @@ export interface FilterSettings {
   runOut: boolean;
   /** Null: nothing saved yet. */
   updatedAt: Date | null;
+  /** The Vault was just moved in and the one-time notice was not shown yet (T-222). */
+  migratedFromVault: boolean;
 }
 
 @Injectable()
@@ -34,7 +36,10 @@ export class DiscoveryFilterSettingsService {
   async get(userId: string): Promise<FilterSettings> {
     await this.vaultMigration.ensureMigrated(userId);
     const row = await this.prisma.discoveryFilterSettings.findUnique({ where: { userId } });
-    if (!row) return { filters: {}, dealbreakers: [], runOut: false, updatedAt: null };
+    const migratedFromVault = await this.vaultMigration.noticePending(userId);
+    if (!row) {
+      return { filters: {}, dealbreakers: [], runOut: false, updatedAt: null, migratedFromVault };
+    }
     return {
       filters:
         row.filters && typeof row.filters === 'object' && !Array.isArray(row.filters)
@@ -43,7 +48,13 @@ export class DiscoveryFilterSettingsService {
       dealbreakers: row.dealbreakers as DealbreakerKey[],
       runOut: row.runOut,
       updatedAt: row.updatedAt,
+      migratedFromVault,
     };
+  }
+
+  /** The notice was shown. */
+  async acknowledgeNotice(userId: string): Promise<void> {
+    await this.vaultMigration.acknowledgeNotice(userId);
   }
 
   /** Replace the saved settings. The body was validated by the DTO (at most 3 dealbreakers). */
@@ -60,7 +71,7 @@ export class DiscoveryFilterSettingsService {
       create: { userId, ...data, filters: data.filters as object },
       update: { ...data, filters: data.filters as object },
     });
-    return { ...data, updatedAt: row.updatedAt };
+    return { ...data, updatedAt: row.updatedAt, migratedFromVault: false };
   }
 
   /** Reset: back to the defaults (a missing row means the same). */
@@ -68,6 +79,12 @@ export class DiscoveryFilterSettingsService {
     // Migrate first, so the Vault cannot come back after a Reset
     await this.vaultMigration.ensureMigrated(userId);
     await this.prisma.discoveryFilterSettings.deleteMany({ where: { userId } });
-    return { filters: {}, dealbreakers: [], runOut: false, updatedAt: null };
+    return {
+      filters: {},
+      dealbreakers: [],
+      runOut: false,
+      updatedAt: null,
+      migratedFromVault: false,
+    };
   }
 }

@@ -10,6 +10,7 @@ import { validate } from 'class-validator';
 import { DiscoveryService } from './discovery.service';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 import { PassUndoService } from './pass-undo.service';
+import { VaultMigrationService } from './vault-migration.service';
 import { NotificationsService } from '../../notifications/services/notifications.service';
 import { DiscoveryFeedQueryDto, type DiscoveryFeedQuery } from '../dto/discovery-filters.dto';
 import {
@@ -339,6 +340,7 @@ describe('DiscoveryService.getDiscoveryFeed flexible ordering (T-208)', () => {
         { provide: PrismaService, useValue: mockPrisma },
         { provide: NotificationsService, useValue: {} },
         { provide: PassUndoService, useValue: {} },
+        { provide: VaultMigrationService, useValue: { ensureMigrated: jest.fn() } },
       ],
     }).compile();
     service = module.get(DiscoveryService);

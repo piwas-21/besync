@@ -141,6 +141,8 @@ export const discover = {
   'discover.filters.noLimit': 'No limit',
   'discover.filters.distanceUnavailable': 'Add your location to filter by distance.',
   'discover.filters.limit': 'You can pick up to {max}.',
+  'discover.filters.moved':
+    "We moved your Vault preferences here. Dealbreakers work both ways: people who don't match them won't see you either.",
   'discover.filters.privacy': "Your preferences are private. They're never shown to anyone.",
   'discover.filters.apply': 'Show people',
   'discover.filters.reset': 'Reset',

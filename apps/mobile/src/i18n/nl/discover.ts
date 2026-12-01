@@ -144,6 +144,8 @@ export const discover: Translations<typeof en> = {
   'discover.filters.noLimit': 'Geen limiet',
   'discover.filters.distanceUnavailable': 'Voeg je locatie toe om op afstand te filteren.',
   'discover.filters.limit': 'Je kunt er maximaal {max} kiezen.',
+  'discover.filters.moved':
+    'We hebben je Vault-voorkeuren hierheen verplaatst. Dealbreakers werken twee kanten op: mensen die er niet aan voldoen, zien jou ook niet.',
   'discover.filters.privacy': 'Je voorkeuren zijn privé. Ze worden aan niemand getoond.',
   'discover.filters.apply': 'Toon mensen',
   'discover.filters.reset': 'Herstel',

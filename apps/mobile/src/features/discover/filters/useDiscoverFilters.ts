@@ -38,6 +38,8 @@ export function settingsToOverrides(saved: SavedFilterSettings): FilterOverrides
 export function useDiscoverFilters(userId: string | undefined) {
   const [overrides, setOverrides] = useState<FilterOverrides>({});
   const [ready, setReady] = useState(false);
+  /** The one-time "we moved your Vault preferences" notice is waiting (T-222). */
+  const [movedNotice, setMovedNotice] = useState(false);
   const owner = useRef(userId);
   /** The newest change made here; an older queued send is dropped. */
   const seq = useRef(0);
@@ -71,6 +73,7 @@ export function useDiscoverFilters(userId: string | undefined) {
       try {
         const saved = await discoveryApi.getFilterSettings();
         stamp.current = saved.updatedAt;
+        if (alive) setMovedNotice(saved.migratedFromVault === true);
         if (pending && (pending.base === undefined || pending.base === saved.updatedAt)) {
           // A change made here that the account never confirmed, on top of the copy it still has.
           if (pending.reset) {
@@ -148,5 +151,11 @@ export function useDiscoverFilters(userId: string | undefined) {
     if (owner.current) sync(owner.current, seq.current, true, {});
   }, [sync]);
 
-  return { overrides, ready, apply, reset };
+  /** The notice was shown: it goes away here and on the account. */
+  const acknowledgeMoved = useCallback(() => {
+    setMovedNotice(false);
+    void discoveryApi.acknowledgeVaultNotice().catch(() => undefined);
+  }, []);
+
+  return { overrides, ready, apply, reset, movedNotice, acknowledgeMoved };
 }
