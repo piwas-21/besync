@@ -5,6 +5,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ThemeProvider } from '../../../../design';
 import { setLocaleForTests } from '../../../../i18n';
 
+jest.mock('../../../../utils/pickImage', () => ({ pickImage: jest.fn(async () => null) }));
 jest.mock('expo-localization', () => ({ getLocales: () => [{ measurementSystem: 'metric' }] }));
 const mockGoBack = jest.fn();
 const mockNavigate = jest.fn();

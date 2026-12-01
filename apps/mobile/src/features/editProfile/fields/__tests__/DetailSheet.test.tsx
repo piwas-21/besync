@@ -400,12 +400,17 @@ describe('values and causes drop stored keys the server no longer knows (T-214)'
 describe('choice sheets, quick taps', () => {
   it('two taps in a row send one PATCH', async () => {
     const { saveOptimistic } = setup('exercise');
-    saveOptimistic.mockImplementation(() => new Promise((resolve) => setTimeout(() => resolve(true), 10)));
+    let finishSave!: (ok: boolean) => void;
+    saveOptimistic.mockImplementation(() => new Promise<boolean>((resolve) => {
+      finishSave = resolve;
+    }));
     await act(async () => {
       fireEvent.press(screen.getByRole('radio', { name: 'Never exercises' }));
       fireEvent.press(screen.getByRole('radio', { name: 'Never exercises' }));
     });
     expect(saveOptimistic).toHaveBeenCalledTimes(1);
+    await act(async () => finishSave(true));
+    expect(mockToast.show).toHaveBeenCalledWith({ message: 'Saved.', tone: 'success' });
   });
 });
 

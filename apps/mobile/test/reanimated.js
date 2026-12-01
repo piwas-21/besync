@@ -9,7 +9,10 @@ if (hasSyntheticWindow) {
   delete global.window;
 }
 try {
-  module.exports = require('react-native-reanimated/mock');
+  const animationMock = require('react-native-reanimated/mock');
+  const { FadeIn, SlideInRight } = jest.requireActual('react-native-reanimated');
+  // Keep the real builders for tests that assert the selected animation and spring settings.
+  module.exports = { ...animationMock, FadeIn, SlideInRight };
 } finally {
   if (hasSyntheticWindow) {
     global.window = nativeWindow;
