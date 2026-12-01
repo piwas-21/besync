@@ -114,7 +114,7 @@ describe('DiscoverFilterSheet Basic and Advanced (T-228)', () => {
     openAdvanced();
     fireEvent.press(screen.getByTestId('filter-premium-smoking'));
     expect(screen.getByRole('header', { name: 'Do they smoke?' })).toBeTruthy();
-    expect(screen.getByTestId('filter-premium-what').props.children).toContain('Smoking');
+    expect(screen.getByTestId('filter-premium-what').props.children).toContain('dealbreaker');
     expect(screen.getByText('This filter comes with Premium.')).toBeTruthy();
     expect(screen.queryByTestId('filter-preference-sheet')).toBeNull();
 

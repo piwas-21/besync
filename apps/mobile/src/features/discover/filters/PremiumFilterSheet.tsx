@@ -2,7 +2,7 @@ import React from 'react';
 import { View } from 'react-native';
 import { Button, Sheet, Text, useTheme } from '../../../design';
 import { t } from '../../../i18n';
-import { filterName, filterQuestion } from './filterFields';
+import { filterQuestion } from './filterFields';
 import type { PrefKey } from './types';
 
 interface Props {
@@ -36,7 +36,7 @@ export function PremiumFilterSheet({ prefKey, onClose, onSeePremium }: Props) {
       {prefKey ? (
         <View style={{ gap: space.sm }}>
           <Text variant="body" testID="filter-premium-what">
-            {t('discover.filters.premium.what', { name: filterName(prefKey) })}
+            {t('discover.filters.premium.what')}
           </Text>
           {prefKey === 'height' ? (
             <Text variant="callout" color="textSecondary" testID="filter-premium-self-reported">

@@ -221,7 +221,7 @@ export const discover: Translations<typeof en> = {
   'discover.filters.premiumChip': 'Premium', // NL: owner check
   'discover.filters.premiumHint': 'Hoort bij Premium. Opent een uitleg', // NL: owner check
   'discover.filters.pausedValue': 'Gepauzeerd · terug met Premium', // NL: owner check
-  'discover.filters.premium.what': 'Kies wat je wilt bij "{name}". Wie past komt eerst, en je kunt er een dealbreaker van maken.', // NL: owner check
+  'discover.filters.premium.what': 'Wie bij je keuze past komt eerst, en je kunt er een dealbreaker van maken.', // NL: owner check
   'discover.filters.premium.comes': 'Dit filter hoort bij Premium.', // NL: owner check
   'discover.filters.premium.see': 'Bekijk Premium', // NL: owner check
   'discover.filters.premium.notNow': 'Nu niet', // NL: owner check

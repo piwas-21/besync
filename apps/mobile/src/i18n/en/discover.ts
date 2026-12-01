@@ -218,7 +218,7 @@ export const discover = {
   'discover.filters.premiumChip': 'Premium',
   'discover.filters.premiumHint': 'Comes with Premium. Opens an explanation',
   'discover.filters.pausedValue': 'Paused · back with Premium',
-  'discover.filters.premium.what': 'Choose what you prefer for "{name}". People who match come first, and you can make it a dealbreaker.',
+  'discover.filters.premium.what': 'People who match your choice come first, and you can make it a dealbreaker.',
   'discover.filters.premium.comes': 'This filter comes with Premium.',
   'discover.filters.premium.see': 'See Premium',
   'discover.filters.premium.notNow': 'Not now',
