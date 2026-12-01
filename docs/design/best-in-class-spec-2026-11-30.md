@@ -139,7 +139,7 @@ Research: [Hinge edit profile](https://help.hinge.co/hc/en-us/articles/360011053
 - **Visibility per field.**
   - Each fact row in the editor has a "Show on profile" switch (Hinge).
   - Religion, politics and cannabis start hidden until the person turns them on.
-  - Hidden fields still count for dealbreakers only if the person allows it in the same sheet ("Use for matching").
+  - A hidden field is never used in other people's filters, dealbreakers, counts or ranking (owner-safe default; there is no "Use for matching" opt-in). A strict filter on it excludes the person, a flexible filter counts a miss, the Vault smoking path treats it as unset.
 - **Inputs.**
   - Height: a wheel picker with a cm/ft switch.
   - Hometown and current city: search with suggestions.

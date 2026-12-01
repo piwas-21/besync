@@ -1,4 +1,4 @@
-import React, { useCallback } from 'react';
+import React, { useCallback, useRef } from 'react';
 import { View } from 'react-native';
 import type { Profile, UpdateProfileData } from '../../../api';
 import { Switch, Text, useTheme } from '../../../design';
@@ -24,13 +24,17 @@ export function VisibilityToggle({ field, label, profile, saveOptimistic }: Prop
   const { colors, space, radius } = useTheme();
   const feedback = useSaveFeedback();
   const visible = !isFieldHidden(profile, field);
+  // A retry rebuilds the patch from the newest profile, so it cannot undo a later change.
+  const latest = useRef(profile);
+  latest.current = profile;
 
   const change = useCallback(
     (next: boolean) => {
-      const hiddenFields = withFieldVisibility(profile, field, next);
-      void feedback.run(() => saveOptimistic({ hiddenFields }));
+      void feedback.run(() =>
+        saveOptimistic({ hiddenFields: withFieldVisibility(latest.current, field, next) }),
+      );
     },
-    [feedback, field, profile, saveOptimistic],
+    [feedback, field, saveOptimistic],
   );
 
   return (

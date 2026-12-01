@@ -119,6 +119,7 @@ export function HeightWheel({ stops, unit, valueCm, onChange }: Props) {
         testID="height-wheel-scroll"
         showsVerticalScrollIndicator={false}
         nestedScrollEnabled
+        contentOffset={{ x: 0, y: selected * WHEEL_ITEM_HEIGHT }}
         snapToInterval={WHEEL_ITEM_HEIGHT}
         decelerationRate="fast"
         scrollEventThrottle={16}

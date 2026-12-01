@@ -189,16 +189,33 @@ describe('buildFilterWhere', () => {
       })
     ).toEqual([
       { datingMode: { in: ['LONG_TERM'] } },
-      { languages: { hasSome: ['nl', 'en'] } },
-      { kidsWants: { in: ['WANTS'] } },
-      { smoking: { in: ['NEVER'] } },
+      {
+        AND: [
+          { NOT: { hiddenFields: { has: 'languages' } } },
+          { languages: { hasSome: ['nl', 'en'] } },
+        ],
+      },
+      { AND: [{ NOT: { hiddenFields: { has: 'kidsWants' } } }, { kidsWants: { in: ['WANTS'] } }] },
+      { AND: [{ NOT: { hiddenFields: { has: 'smoking' } } }, { smoking: { in: ['NEVER'] } }] },
     ]);
   });
 
   it('lets unset smoking through for the Vault-derived filter only', () => {
     const resolved = resolveFeedFilters({}, { lifestyle: { acceptSmokers: false } }, VIEWER);
     expect(buildFilterWhere(resolved, VIEWER, NOW)).toEqual([
-      { OR: [{ smoking: { in: ['NEVER', 'TRYING_TO_QUIT'] } }, { smoking: null }] },
+      {
+        OR: [
+          {
+            AND: [
+              { NOT: { hiddenFields: { has: 'smoking' } } },
+              { smoking: { in: ['NEVER', 'TRYING_TO_QUIT'] } },
+            ],
+          },
+          { smoking: null },
+          { hiddenFields: { has: 'smoking' } },
+          { smoking: 'PREFER_NOT_TO_SAY' },
+        ],
+      },
     ]);
   });
 

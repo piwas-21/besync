@@ -311,6 +311,16 @@ describe('ProfileService', () => {
       expect(data).toEqual({ hiddenFields: ['heightCm', 'religion'], religionVisible: false });
     });
 
+    it('stores hiddenFields: null as an empty list (T-219)', async () => {
+      jest.spyOn(prisma.profile, 'findUnique').mockResolvedValue(mockProfile);
+      const updateSpy = jest.spyOn(prisma.profile, 'update').mockResolvedValue(mockProfile);
+
+      await service.update('user-123', { hiddenFields: null } as never);
+
+      const data = (updateSpy.mock.calls[0]![0] as { data: Record<string, unknown> }).data;
+      expect(data).toEqual({ hiddenFields: [] });
+    });
+
     it('leaves the sensitive visible flags alone when only other fields are hidden (T-219)', async () => {
       jest.spyOn(prisma.profile, 'findUnique').mockResolvedValue(mockProfile);
       const updateSpy = jest.spyOn(prisma.profile, 'update').mockResolvedValue(mockProfile);
