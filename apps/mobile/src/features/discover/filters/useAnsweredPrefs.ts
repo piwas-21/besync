@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { profileApi } from '../../../api/profile';
-import { answeredPrefs } from './filterFields';
+import { answeredPrefs, hiddenPrefs } from './filterFields';
 import type { PrefKey } from './types';
 
 /** What is offered without an answer of one's own: the intention every profile has, and verified. */
@@ -12,15 +12,22 @@ const ALWAYS_OFFERED: ReadonlySet<PrefKey> = new Set<PrefKey>(['intentions', 've
  * read. When it cannot be read the rows fail closed (locked, "Add yours first"): the server ignores
  * filters on unanswered fields anyway, so offering them would be a promise it does not keep.
  */
-export function useAnsweredPrefs(enabled: boolean): ReadonlySet<PrefKey> | null {
-  const [answered, setAnswered] = useState<ReadonlySet<PrefKey> | null>(null);
+export interface PrefAnswers {
+  /** Answered and shown: the preference is offered. */
+  answered: ReadonlySet<PrefKey>;
+  /** Answered but hidden from other people: "Show it on your profile first". */
+  hidden: ReadonlySet<PrefKey>;
+}
+
+export function useAnsweredPrefs(enabled: boolean): PrefAnswers | null {
+  const [answered, setAnswered] = useState<PrefAnswers | null>(null);
   useEffect(() => {
     if (!enabled) return undefined;
     let alive = true;
     profileApi
       .getMyProfile()
-      .then((profile) => alive && setAnswered(answeredPrefs(profile)))
-      .catch(() => alive && setAnswered(ALWAYS_OFFERED));
+      .then((profile) => alive && setAnswered({ answered: answeredPrefs(profile), hidden: hiddenPrefs(profile) }))
+      .catch(() => alive && setAnswered({ answered: ALWAYS_OFFERED, hidden: new Set() }));
     return () => {
       alive = false;
     };

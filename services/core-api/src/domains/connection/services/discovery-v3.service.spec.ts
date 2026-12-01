@@ -49,6 +49,12 @@ function card(id: string, over: Record<string, unknown> = {}, theirs?: unknown) 
     user: { id, discoveryFilters: theirs ?? null },
     latitude: 52.0,
     longitude: 5.0,
+    // answered and shown, so the dealbreakers they store are still theirs (T-217)
+    heightCm: 180,
+    smoking: 'NEVER',
+    languages: ['nl'],
+    cannabis: 'NEVER',
+    hiddenFields: [],
     ...over,
   };
 }
@@ -391,6 +397,20 @@ describe('Discovery v3 (T-217)', () => {
         where: { userId: 'me' },
       });
     });
+  });
+
+  it('ignores a stored dealbreaker whose owner left the field empty or hid it', async () => {
+    const wants = {
+      dealbreakers: ['languages', 'smoking'],
+      filters: { languages: ['de'], smoking: ['REGULARLY'] },
+    };
+    mockPrisma.profile.findMany.mockResolvedValue([
+      card('stands-behind', {}, wants), // answered and shown: the viewer (nl, no smoking answer) fails it
+      card('left-empty', { languages: [], smoking: null }, wants),
+      card('hid-both', { hiddenFields: ['languages', 'smoking'] }, wants),
+    ]);
+    const r = await discovery.getDiscoveryFeed('me', false, {});
+    expect(r.profiles.map((p) => p.id)).toEqual(['left-empty', 'hid-both']);
   });
 
   it('rate limits the count and the settings save per user', () => {

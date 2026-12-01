@@ -170,6 +170,17 @@ describe('DiscoverFilterSheet (T-217)', () => {
     await settle();
   });
 
+  it('says "Show it on your profile first" for a field the person hides, and links to the editor', async () => {
+    mockGetMyProfile.mockResolvedValue({ ...FULL_PROFILE, hiddenFields: ['smoking'] });
+    const { onAddField } = setup();
+    expect(await screen.findByTestId('filter-locked-smoking')).toBeTruthy();
+    expect(screen.getByTestId('filter-value-smoking').props.children).toBe('Show it on your profile first');
+    fireEvent.press(screen.getByTestId('filter-locked-smoking'));
+    expect(onAddField).toHaveBeenCalledWith('lifestyle');
+    expect(screen.getByTestId('filter-open-drinking')).toBeTruthy();
+    await settle();
+  });
+
   it('keeps a set row usable even when the person has no answer of their own any more', async () => {
     mockGetMyProfile.mockResolvedValue({ ...FULL_PROFILE, smoking: null });
     setup({ smoking: ['NEVER'], dealbreakers: [] });

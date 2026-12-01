@@ -171,15 +171,16 @@ describe('no lost saves (T-217)', () => {
     return view;
   };
 
-  it('keeps a failed save pending, and the next load pushes it when it is newer than the account', async () => {
+  it('keeps a failed save pending, and the next load pushes it while the account is unchanged', async () => {
+    mockAccountGet.mockResolvedValue(account('s1', { minAge: 25 }));
     const first = await mount();
     act(() => first.result.current.apply({ minAge: 33 }));
-    await waitFor(async () => expect(await loadPendingSync('u1')).not.toBeNull());
+    await waitFor(async () => expect(await loadPendingSync('u1')).toMatchObject({ seq: 1, base: 's1' }));
     expect(mockStore.get(filtersKeyFor('u1'))).toContain('33');
     first.unmount();
 
-    mockAccountGet.mockResolvedValue(account('2020-01-01T00:00:00Z', { minAge: 25 }));
-    mockAccountSave.mockResolvedValue({});
+    // the account still carries the stamp the change was made on: push it
+    mockAccountSave.mockResolvedValue({ updatedAt: 's2' });
     const second = await mount();
     expect(mockAccountSave).toHaveBeenCalledWith({ minAge: 33 });
     expect(second.result.current.overrides).toEqual({ minAge: 33 });
@@ -187,15 +188,39 @@ describe('no lost saves (T-217)', () => {
     expect(mockStore.has(filtersKeyFor('u1'))).toBe(false);
   });
 
-  it('replays a Reset that never reached the account', async () => {
+  it('pushes a change made while the account could not be read at all (stamp unknown)', async () => {
+    const first = await mount();
+    act(() => first.result.current.apply({ minAge: 33 }));
+    await waitFor(async () => expect(await loadPendingSync('u1')).not.toBeNull());
+    first.unmount();
+    mockAccountGet.mockResolvedValue(account('s1', { minAge: 25 }));
+    mockAccountSave.mockResolvedValue({ updatedAt: 's2' });
+    const second = await mount();
+    expect(mockAccountSave).toHaveBeenCalledWith({ minAge: 33 });
+    expect(second.result.current.overrides).toEqual({ minAge: 33 });
+  });
+
+  it('lets the account win when its stamp moved (changed from another phone), whatever the device clock says', async () => {
+    await saveFilterOverrides('u1', { minAge: 33 });
+    await markFilterSyncPending('u1', false, 's1');
+    mockAccountGet.mockResolvedValue(account('s7', { minAge: 40 }));
+    const { result } = await mount();
+    expect(mockAccountSave).not.toHaveBeenCalled();
+    expect(result.current.overrides).toMatchObject({ minAge: 40 });
+    expect(await loadPendingSync('u1')).toBeNull();
+    expect(mockStore.has(filtersKeyFor('u1'))).toBe(false);
+  });
+
+  it('replays a Reset that never reached the account, while the stamp matches', async () => {
+    mockAccountGet.mockResolvedValue(account('s1', { minAge: 25 }));
     mockAccountReset.mockRejectedValue(new Error('offline'));
     const first = await mount();
     act(() => first.result.current.reset());
-    await waitFor(async () => expect((await loadPendingSync('u1'))?.reset).toBe(true));
+    await waitFor(async () => expect(await loadPendingSync('u1')).toMatchObject({ reset: true, base: 's1' }));
     first.unmount();
     mockAccountReset.mockClear();
+
     mockAccountReset.mockRejectedValueOnce(new Error('offline'));
-    mockAccountGet.mockResolvedValue(account('2020-01-01T00:00:00Z', { minAge: 25 }));
     const second = await mount();
     // the replay failed too: nothing is shown from the old account copy, and it stays pending
     expect(second.result.current.overrides).toEqual({});
@@ -209,15 +234,20 @@ describe('no lost saves (T-217)', () => {
     expect(await loadPendingSync('u1')).toBeNull();
   });
 
-  it('lets a newer account copy win over an older pending change', async () => {
-    await saveFilterOverrides('u1', { minAge: 33 });
-    await markFilterSyncPending('u1', false);
-    mockAccountGet.mockResolvedValue(account(new Date(Date.now() + 60_000).toISOString(), { minAge: 40 }));
+  it('numbers the device copies, and a change waiting behind a confirmed save builds on its stamp', async () => {
+    mockAccountGet.mockResolvedValue(account('s1'));
+    let confirmFirst: (v: unknown) => void = () => undefined;
+    mockAccountSave.mockImplementationOnce(() => new Promise((r) => (confirmFirst = r)));
     const { result } = await mount();
-    expect(mockAccountSave).not.toHaveBeenCalled();
-    expect(result.current.overrides).toMatchObject({ minAge: 40 });
-    expect(await loadPendingSync('u1')).toBeNull();
-    expect(mockStore.has(filtersKeyFor('u1'))).toBe(false);
+    act(() => result.current.apply({ minAge: 30 }));
+    await waitFor(() => expect(mockAccountSave).toHaveBeenCalledTimes(1)); // in flight
+    act(() => result.current.apply({ minAge: 31 }));
+    await waitFor(async () => expect((await loadPendingSync('u1'))?.seq).toBe(2));
+    await act(async () => {
+      confirmFirst({ updatedAt: 's2' });
+      await new Promise((r) => setTimeout(r, 20));
+    });
+    expect(await loadPendingSync('u1')).toMatchObject({ seq: 2, base: 's2' });
   });
 
   it('sends saves in order and drops one that a newer change overtook', async () => {

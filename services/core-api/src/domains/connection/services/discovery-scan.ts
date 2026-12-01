@@ -143,7 +143,8 @@ export async function scanCandidates(
       seen.add(row.userId);
       if (!matchesPublicFilters(row, filters, ctx.viewerPosition)) continue;
       // A viewer without a profile row answers nothing: they fail every dealbreaker of others
-      if (!meetsTheirDealbreakers(ctx.viewer ?? NO_PROFILE, row.user?.discoveryFilters)) continue;
+      if (!meetsTheirDealbreakers(ctx.viewer ?? NO_PROFILE, row.user?.discoveryFilters, row))
+        continue;
       const misses = flexibleMisses(row, filters, ctx.viewerPosition, options.smokingLenient);
       if (misses === 0) fullMatches++;
       matched.push({ row, misses });

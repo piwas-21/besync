@@ -6,6 +6,7 @@ import {
   loadFilterOverrides,
   loadPendingSync,
   markFilterSyncPending,
+  rebasePendingSync,
   sanitizeOverrides,
   saveFilterOverrides,
 } from './storage';
@@ -24,10 +25,12 @@ export function settingsToOverrides(saved: SavedFilterSettings): FilterOverrides
  * so they follow the account to a new phone.
  *
  * Nothing is lost when the account cannot be reached. Every change and every Reset is first written
- * to the device with a "pending" mark (and its time); the mark goes away once the account confirmed
- * it. On the next load a pending change that is newer than the account's copy is pushed, a pending
- * Reset is replayed, and an account copy that is newer wins. Saves are sent one at a time in order,
- * and one that a newer change has overtaken is dropped (the newer one carries the whole state).
+ * to the device with a "pending" mark that carries the account's own `updatedAt` stamp it was made
+ * on top of (and a sequence number); the mark goes away once the account confirmed it. On the next
+ * load a pending change (or Reset) is pushed while the account still has that stamp; if the stamp
+ * moved, the account was changed from another phone and its copy wins. The device clock is never
+ * compared with the account's. Saves are sent one at a time in order, and one that a newer change
+ * has overtaken is dropped (the newer one carries the whole state).
  * What an older build left on the device (no mark) moves to the account on the first load.
  *
  * `ready` turns true after the first read so the deck's first feed call already carries them.
@@ -40,11 +43,14 @@ export function useDiscoverFilters(userId: string | undefined) {
   const seq = useRef(0);
   /** Sends one after another. */
   const queue = useRef<Promise<void>>(Promise.resolve());
+  /** The account's `updatedAt` as last read or confirmed; undefined while it is not known. */
+  const stamp = useRef<string | null | undefined>(undefined);
 
   useEffect(() => {
     owner.current = userId;
     let alive = true;
     setReady(false);
+    stamp.current = undefined;
     if (!userId) {
       setOverrides({});
       setReady(true);
@@ -64,18 +70,24 @@ export function useDiscoverFilters(userId: string | undefined) {
       const pending = await loadPendingSync(userId);
       try {
         const saved = await discoveryApi.getFilterSettings();
-        const accountAt = saved.updatedAt ? Date.parse(saved.updatedAt) : 0;
-        if (pending && pending.at > accountAt) {
-          // A change made here that the account never confirmed, and it is the newer one.
-          if (pending.reset) await discoveryApi.resetFilterSettings();
-          else await discoveryApi.saveFilterSettings(device);
+        stamp.current = saved.updatedAt;
+        if (pending && (pending.base === undefined || pending.base === saved.updatedAt)) {
+          // A change made here that the account never confirmed, on top of the copy it still has.
+          if (pending.reset) {
+            await discoveryApi.resetFilterSettings();
+            stamp.current = null;
+          } else {
+            const confirmed = await discoveryApi.saveFilterSettings(device);
+            stamp.current = confirmed?.updatedAt ?? null;
+          }
           await settle();
           finish(pending.reset ? {} : device);
           return;
         }
         if (!pending && saved.updatedAt === null && hasOverrides(device)) {
           // First load after the update: the device copy becomes the account's.
-          await discoveryApi.saveFilterSettings(device);
+          const confirmed = await discoveryApi.saveFilterSettings(device);
+          stamp.current = confirmed?.updatedAt ?? null;
           await settle();
           finish(device);
           return;
@@ -84,6 +96,7 @@ export function useDiscoverFilters(userId: string | undefined) {
         finish(settingsToOverrides(saved));
       } catch {
         // Offline: what was last chosen here stands in, and stays marked for the next load.
+        stamp.current = pending?.base;
         finish(pending?.reset ? {} : device);
       }
     })();
@@ -97,15 +110,20 @@ export function useDiscoverFilters(userId: string | undefined) {
     void (async () => {
       if (reset) await clearFilterOverrides(id);
       else await saveFilterOverrides(id, next);
-      await markFilterSyncPending(id, reset);
+      await markFilterSyncPending(id, reset, stamp.current);
       queue.current = queue.current.then(async () => {
         if (mine !== seq.current) return;
         try {
+          let confirmed: string | null = null;
           if (reset) await discoveryApi.resetFilterSettings();
-          else await discoveryApi.saveFilterSettings(next);
+          else confirmed = (await discoveryApi.saveFilterSettings(next))?.updatedAt ?? null;
+          stamp.current = confirmed;
           if (mine === seq.current) {
             await clearFilterOverrides(id);
             await clearPendingSync(id);
+          } else {
+            // A newer change is waiting: it now builds on the stamp this save produced.
+            await rebasePendingSync(id, confirmed);
           }
         } catch {
           // Stays pending: pushed on the next load.

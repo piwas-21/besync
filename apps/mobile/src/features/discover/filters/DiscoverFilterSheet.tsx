@@ -74,6 +74,11 @@ export function DiscoverFilterSheet({ visible, view, overrides, canReset, onClos
   const count = useFilterCount(params, visible);
   const advice = adviceLine(count);
 
+  /** Why a row is closed: the person has no answer of their own, or hides it from other people. */
+  const lockFor = (key: PrefKey): 'add' | 'show' | null => {
+    if (answered === null || answered.answered.has(key)) return null;
+    return answered.hidden.has(key) ? 'show' : 'add';
+  };
   const confirmReset = () =>
     Alert.alert(t('discover.filters.resetTitle'), t('discover.filters.resetMessage'), [
       { text: t('common.cancel'), style: 'cancel' },
@@ -160,7 +165,7 @@ export function DiscoverFilterSheet({ visible, view, overrides, canReset, onClos
               prefKey={key}
               summary={prefSummary(key, draft, options)}
               dealbreaker={draft.dealbreakers.includes(key)}
-              locked={answered !== null && !answered.has(key)}
+              lock={lockFor(key)}
               fromVault={vaultMarked(key)}
               onOpen={() => setOpen(key)}
               onClear={() => setDraft((p) => clearPref(p, key))}

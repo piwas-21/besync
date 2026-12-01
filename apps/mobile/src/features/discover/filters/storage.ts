@@ -125,22 +125,44 @@ export async function clearFilterOverrides(userId: string): Promise<void> {
 
 const PENDING_PREFIX = 'besync.discover.filters.pending.';
 
-/** A change (or a Reset) the account has not confirmed yet, with the time it was made. */
+/**
+ * A change (or a Reset) the account has not confirmed yet. `base` is the account's own `updatedAt`
+ * stamp the change was made on top of (null: nothing was saved; undefined: not known, the account
+ * could not be read). The device clock is never compared with the account's: the change is pushed
+ * only while the account still carries that stamp, so nobody changed it from another phone since.
+ * `seq` orders the device copies (each new change gets the next number).
+ */
 export interface PendingSync {
-  at: number;
+  seq: number;
   /** The change is a Reset: the account's copy must be deleted, not replaced. */
   reset: boolean;
+  base?: string | null;
 }
 
 const pendingKeyFor = (userId: string): string => `${PENDING_PREFIX}${userId}`;
 
-export async function markFilterSyncPending(userId: string, reset: boolean): Promise<void> {
+const writePending = async (userId: string, entry: PendingSync): Promise<void> => {
   try {
-    const entry: PendingSync = { at: Date.now(), reset };
     await storage.setItem(pendingKeyFor(userId), JSON.stringify(entry));
   } catch {
     // Best effort.
   }
+};
+
+/** Marks a new change pending, on top of the account stamp it started from (undefined: unknown). */
+export async function markFilterSyncPending(
+  userId: string,
+  reset: boolean,
+  base?: string | null,
+): Promise<void> {
+  const previous = await loadPendingSync(userId);
+  await writePending(userId, { seq: (previous?.seq ?? 0) + 1, reset, base });
+}
+
+/** An earlier save was confirmed while a newer change waits: the newer one now builds on that stamp. */
+export async function rebasePendingSync(userId: string, base: string | null): Promise<void> {
+  const current = await loadPendingSync(userId);
+  if (current) await writePending(userId, { ...current, base });
 }
 
 export async function loadPendingSync(userId: string): Promise<PendingSync | null> {
@@ -148,8 +170,10 @@ export async function loadPendingSync(userId: string): Promise<PendingSync | nul
     const raw = await storage.getItem(pendingKeyFor(userId));
     const parsed: unknown = raw ? JSON.parse(raw) : null;
     if (!parsed || typeof parsed !== 'object') return null;
-    const { at, reset } = parsed as Record<string, unknown>;
-    return typeof at === 'number' && Number.isFinite(at) ? { at, reset: reset === true } : null;
+    const { seq, reset, base } = parsed as Record<string, unknown>;
+    if (typeof seq !== 'number' || !Number.isFinite(seq)) return null;
+    const stamp = typeof base === 'string' || base === null ? base : undefined;
+    return { seq, reset: reset === true, ...(stamp !== undefined ? { base: stamp } : {}) };
   } catch {
     return null;
   }

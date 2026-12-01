@@ -108,12 +108,40 @@ export function listChoices(key: ListKey, options: ProfileOptions): Choices {
   }
 }
 
+/** The profile detail key (what `hiddenFields` names) behind each preference. */
+const PROFILE_KEY: Partial<Record<PrefKey, string>> = {
+  familyPlans: 'kidsWants',
+  kids: 'kidsHas',
+  height: 'heightCm',
+  education: 'educationLevel',
+};
+
 /**
  * Fairness rule: a preference is offered only to someone who answered that field on their own
- * profile (an answer of "Prefer not to say" is not an answer). Looking for always has an answer
- * (everyone has an intention) and verified only is not a profile field.
+ * profile and shows it (an answer of "Prefer not to say", or a field hidden from other people, is
+ * not an answer: the server ignores such filters). Looking for always has an answer (everyone has
+ * an intention) and verified only is not a profile field.
  */
 export function answeredPrefs(profile: Profile): ReadonlySet<PrefKey> {
+  const hidden = hiddenPrefs(profile);
+  const answered = new Set<PrefKey>(allAnswered(profile));
+  for (const key of hidden) answered.delete(key);
+  return answered;
+}
+
+/** Preferences the person answered but hides from other people ("Show it on your profile first"). */
+export function hiddenPrefs(profile: Profile): ReadonlySet<PrefKey> {
+  const hiddenFields = new Set(profile.hiddenFields ?? []);
+  const out = new Set<PrefKey>();
+  for (const key of allAnswered(profile)) {
+    if (hiddenFields.has(PROFILE_KEY[key] ?? key)) out.add(key);
+  }
+  out.delete('intentions');
+  out.delete('verified');
+  return out;
+}
+
+function allAnswered(profile: Profile): ReadonlySet<PrefKey> {
   const filled = (v: string | null | undefined) => !!v && v !== PREFER_NOT_TO_SAY;
   const answered = new Set<PrefKey>(['intentions', 'verified']);
   if (filled(profile.kidsWants)) answered.add('familyPlans');

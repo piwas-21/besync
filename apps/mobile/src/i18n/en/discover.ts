@@ -209,4 +209,6 @@ export const discover = {
   'discover.filters.q.lookingFor': "What do they value in a partner?",
   'discover.filters.applyFew': "Show fewer than 5 people",
   'discover.filters.noneYet': "Very few people match yet. Try loosening a filter.",
+  'discover.filters.showYoursFirst': "Show it on your profile first",
+  'discover.filters.showYoursHint': "Opens your profile so you can show this field first",
 } as const;

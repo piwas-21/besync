@@ -212,4 +212,6 @@ export const discover: Translations<typeof en> = {
   'discover.filters.q.lookingFor': "Wat waarderen ze in een partner?", // NL: owner check
   'discover.filters.applyFew': "Toon minder dan 5 mensen", // NL: owner check
   'discover.filters.noneYet': "Nog maar heel weinig mensen passen. Probeer een filter ruimer te zetten.", // NL: owner check
+  'discover.filters.showYoursFirst': "Toon het eerst op je profiel", // NL: owner check
+  'discover.filters.showYoursHint': "Opent je profiel zodat je dit veld eerst zichtbaar maakt", // NL: owner check
 };

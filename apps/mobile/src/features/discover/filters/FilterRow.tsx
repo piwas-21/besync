@@ -15,8 +15,8 @@ interface Props {
   dealbreaker: boolean;
   /** The value comes from the person's Vault and they have not changed it. */
   fromVault?: boolean;
-  /** The person has not answered this field on their own profile: the row links to the editor. */
-  locked: boolean;
+  /** The person has not answered this field on their own profile ('add'), or hides it ('show'): the row links to the editor. */
+  lock: 'add' | 'show' | null;
   onOpen: () => void;
   onClear: () => void;
   onAddYours: () => void;
@@ -26,12 +26,12 @@ interface Props {
  * One preference: a literal icon, a noun label and the value in muted text on the right. A set row
  * shows an × to clear it. A preference the person never answered themselves says "Add yours first".
  */
-export function FilterRow({ prefKey, summary, dealbreaker, fromVault = false, locked, onOpen, onClear, onAddYours }: Props) {
+export function FilterRow({ prefKey, summary, dealbreaker, fromVault = false, lock, onOpen, onClear, onAddYours }: Props) {
   const { colors, space } = useTheme();
   const name = filterName(prefKey);
   const set = summary !== null;
-  const showLocked = locked && !set;
-  const valueText = showLocked ? t('discover.filters.addYoursFirst') : (summary ?? t('discover.filters.openToAll'));
+  const showLocked = lock !== null && !set;
+  const valueText = showLocked ? t(lock === 'show' ? 'discover.filters.showYoursFirst' : 'discover.filters.addYoursFirst') : (summary ?? t('discover.filters.openToAll'));
 
   return (
     <View
@@ -42,7 +42,7 @@ export function FilterRow({ prefKey, summary, dealbreaker, fromVault = false, lo
         testID={showLocked ? `filter-locked-${prefKey}` : `filter-open-${prefKey}`}
         accessibilityRole="button"
         accessibilityLabel={`${name}: ${valueText}${dealbreaker ? `, ${t('discover.filters.dealbreaker')}` : ''}`}
-        accessibilityHint={showLocked ? t('discover.filters.addYoursHint') : undefined}
+        accessibilityHint={showLocked ? t(lock === 'show' ? 'discover.filters.showYoursHint' : 'discover.filters.addYoursHint') : undefined}
         onPress={showLocked ? onAddYours : onOpen}
         style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: ROW_MIN_HEIGHT }}
       >

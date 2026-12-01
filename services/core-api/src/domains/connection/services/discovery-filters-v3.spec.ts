@@ -18,6 +18,7 @@ import {
   type FilterCandidate,
 } from './discovery-filters';
 import { meetsTheirDealbreakers, storedDealbreakers } from './mutual-dealbreakers';
+import { stripUnanswered } from './viewer-answers';
 import { toStoredSettings } from './discovery-filter-settings.service';
 import { roundAdds, roundCount } from './discovery-count.service';
 
@@ -163,6 +164,60 @@ describe('mutual dealbreakers (T-217)', () => {
     expect(
       storedDealbreakers({ dealbreakers: ['age', 'height', 'smoking', 'kids', 'drinking'] })
     ).toEqual(['height', 'smoking', 'kids']);
+  });
+});
+
+describe('a field the viewer hid is unanswered for their own filters too', () => {
+  const query = {
+    smoking: ['NEVER'],
+    minHeightCm: 170,
+    languages: ['nl'],
+    dealbreakers: ['smoking', 'height', 'languages'],
+  };
+
+  it('strips the filter and its dealbreaker', () => {
+    const out = stripUnanswered(
+      query,
+      person({
+        smoking: 'NEVER',
+        heightCm: 180,
+        languages: ['nl'],
+        hiddenFields: ['smoking', 'heightCm'],
+      })
+    );
+    expect(out.smoking).toBeUndefined();
+    expect(out.minHeightCm).toBeUndefined();
+    expect(out.languages).toEqual(['nl']);
+    expect(out.dealbreakers).toEqual(['languages']);
+  });
+
+  it('keeps everything the viewer shows', () => {
+    const out = stripUnanswered(
+      query,
+      person({ smoking: 'NEVER', heightCm: 180, languages: ['nl'], hiddenFields: [] })
+    );
+    expect(out).toEqual(query);
+  });
+
+  it('ignores a stored dealbreaker when its owner left the field empty or hid it', () => {
+    const want = { dealbreakers: ['smoking'], filters: { smoking: ['NEVER'] } };
+    const viewer = person({ smoking: 'REGULARLY' });
+    expect(meetsTheirDealbreakers(viewer, want, person({ smoking: 'NEVER' }))).toBe(false);
+    expect(meetsTheirDealbreakers(viewer, want, person({ smoking: null }))).toBe(true);
+    expect(
+      meetsTheirDealbreakers(viewer, want, person({ smoking: 'NEVER', hiddenFields: ['smoking'] }))
+    ).toBe(true);
+    const tall = { dealbreakers: ['height'], filters: { minHeightCm: 190 } };
+    expect(
+      meetsTheirDealbreakers(
+        person({ heightCm: 170 }),
+        tall,
+        person({ heightCm: 185, hiddenFields: ['heightCm'] })
+      )
+    ).toBe(true);
+    expect(meetsTheirDealbreakers(person({ heightCm: 170 }), tall, person({ heightCm: 185 }))).toBe(
+      false
+    );
   });
 });
 

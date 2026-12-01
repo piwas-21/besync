@@ -19,6 +19,7 @@ import {
   type DealbreakerKey,
 } from '../dto/discovery-filters.dto';
 import { LIST_COLUMNS, isVerified, type FilterCandidate } from './discovery-filters';
+import { isFieldAnswered } from './viewer-answers';
 
 /** A stored settings row, as the feed reads it from another person's account. */
 export interface StoredFilterSettings {
@@ -81,12 +82,14 @@ function meetsList(
 
 /**
  * Does `viewer` meet the dealbreakers stored by the other person? No row, no dealbreakers or a
- * dealbreaker whose filter is off all pass. `viewer` is the viewer's own profile row (with photos
- * and user for the verified check).
+ * dealbreaker whose filter is off all pass. A dealbreaker its owner no longer stands behind (they
+ * left the field empty or hid it) is ignored. `viewer` is the viewer's own profile row (with photos
+ * and user for the verified check); `owner` is the other person's row.
  */
 export function meetsTheirDealbreakers(
   viewer: FilterCandidate,
-  theirs: StoredFilterSettings | null | undefined
+  theirs: StoredFilterSettings | null | undefined,
+  owner?: FilterCandidate | null
 ): boolean {
   const keys = storedDealbreakers(theirs);
   if (keys.length === 0) return true;
@@ -95,6 +98,7 @@ export function meetsTheirDealbreakers(
       ? (theirs.filters as Record<string, unknown>)
       : {};
   for (const key of keys) {
+    if (owner && !isFieldAnswered(owner, key)) continue;
     if (key === 'height') {
       if (!meetsHeight(viewer, filters)) return false;
     } else if (key === 'verified') {

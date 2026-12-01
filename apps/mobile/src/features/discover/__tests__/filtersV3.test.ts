@@ -1,7 +1,7 @@
 import type { FeedFiltersView } from '../../../api/discover';
 import { serializeFeedParams } from '../../../api/discover';
 import { valueFromDrag } from '../../../design/components/RangeSlider';
-import { answeredPrefs, filterIcon, prefSummary } from '../filters/filterFields';
+import { answeredPrefs, filterIcon, hiddenPrefs, prefSummary } from '../filters/filterFields';
 import { applyLabel } from '../filters/DiscoverFilterSheet';
 import {
   activeFilterCount,
@@ -187,6 +187,25 @@ describe('rows and the fairness rule (T-217)', () => {
 
 it('gives Qualities they value its own literal icon', () => {
   expect(filterIcon('lookingFor')).toBe('values');
+});
+
+describe('a hidden field is not an answer for your own filters (T-217)', () => {
+  const profile = {
+    heightCm: 180,
+    smoking: 'NEVER',
+    kidsWants: 'WANTS',
+    cannabis: 'NEVER',
+    hiddenFields: ['heightCm', 'smoking', 'kidsWants'],
+  } as never;
+
+  it('closes the row of a hidden field and says it is hidden, not empty', () => {
+    const answered = answeredPrefs(profile);
+    for (const key of ['height', 'smoking', 'familyPlans'] as const) expect(answered.has(key)).toBe(false);
+    expect(answered.has('cannabis')).toBe(true);
+    expect([...hiddenPrefs(profile)].sort()).toEqual(['familyPlans', 'height', 'smoking']);
+    // an unanswered field is "add", not "hidden"
+    expect(hiddenPrefs({ hiddenFields: ['drinking'] } as never).has('drinking')).toBe(false);
+  });
 });
 
 describe('count button label (T-217)', () => {
