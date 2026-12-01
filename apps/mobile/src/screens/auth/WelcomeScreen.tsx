@@ -13,7 +13,7 @@ import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AuthStackParamList } from '../../navigation/types';
 import { SocialSignInSection } from '../../components/SocialSignInSection';
-import { Button, Text, useTheme } from '../../design';
+import { Button, Text, screenGutter, useTheme } from '../../design';
 import { t } from '../../i18n';
 import { LegalLine } from '../../features/auth/LegalLine';
 
@@ -43,16 +43,23 @@ export const WelcomeScreen: React.FC<Props> = ({ navigation }) => {
   }, [reduceMotion, motion, opacity, lift]);
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.bg, paddingTop: insets.top, paddingBottom: insets.bottom }]}>
+    <View
+      style={[
+        styles.container,
+        { backgroundColor: colors.bg, paddingTop: insets.top, paddingBottom: insets.bottom },
+      ]}
+    >
       <StatusBar barStyle={scheme === 'dark' ? 'light-content' : 'dark-content'} />
       <Animated.View
         style={[
           styles.content,
-          { paddingHorizontal: space.lg, paddingTop: space.x4, paddingBottom: space.lg },
+          { paddingHorizontal: screenGutter, paddingTop: space.xl, paddingBottom: space.lg },
           { opacity, transform: [{ translateY: lift }] },
         ]}
       >
-        <View style={[styles.brand, { marginTop: space.xxl }]}>
+        {/* The brand fills the space above the actions and sits in its optical centre; the actions and
+            the legal line stay at the bottom, within thumb reach, as in every leading dating app. */}
+        <View style={styles.brand}>
           <Text variant="display" color="primary" accessibilityRole="header">
             BeSync
           </Text>
@@ -64,12 +71,16 @@ export const WelcomeScreen: React.FC<Props> = ({ navigation }) => {
               {t('onboarding.welcome.taglineEnd')}
             </Text>
           </View>
-          <Text variant="body" color="textSecondary" style={[styles.centered, { marginTop: space.lg }]}>
+          <Text
+            variant="body"
+            color="textSecondary"
+            style={[styles.centered, { marginTop: space.lg }]}
+          >
             {t('onboarding.welcome.mission')}
           </Text>
         </View>
 
-        <View style={{ gap: space.sm }}>
+        <View style={{ gap: space.sm, paddingBottom: space.md }}>
           <Button
             label={t('onboarding.welcome.createAccount')}
             icon="userPlus"
@@ -79,24 +90,18 @@ export const WelcomeScreen: React.FC<Props> = ({ navigation }) => {
           {/* Apple (iOS, when available) and Google (when configured); renders nothing otherwise. */}
           <SocialSignInSection />
 
-          <View style={[styles.divider, { marginVertical: space.xxs }]}>
-            <View style={[styles.line, { backgroundColor: colors.border }]} />
-            <Text variant="caption" color="textSecondary" style={{ marginHorizontal: space.md }}>
-              {t('onboarding.welcome.or')}
-            </Text>
-            <View style={[styles.line, { backgroundColor: colors.border }]} />
-          </View>
-
           <Button
             label={t('onboarding.welcome.email')}
-            variant="quiet"
-            size="sm"
+            variant="secondary"
             onPress={() => navigation.navigate('Login')}
           />
         </View>
 
-        <View style={{ paddingTop: space.md }}>
-          <LegalLine onTerms={() => navigation.navigate('Terms')} onPrivacy={() => navigation.navigate('Privacy')} />
+        <View>
+          <LegalLine
+            onTerms={() => navigation.navigate('Terms')}
+            onPrivacy={() => navigation.navigate('Privacy')}
+          />
         </View>
       </Animated.View>
     </View>
@@ -105,10 +110,8 @@ export const WelcomeScreen: React.FC<Props> = ({ navigation }) => {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  content: { flex: 1, justifyContent: 'space-between' },
-  brand: { alignItems: 'center' },
+  content: { flex: 1 },
+  brand: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   tagline: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center' },
   centered: { textAlign: 'center' },
-  divider: { flexDirection: 'row', alignItems: 'center' },
-  line: { flex: 1, height: StyleSheet.hairlineWidth },
 });

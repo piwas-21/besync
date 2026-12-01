@@ -21,24 +21,38 @@ export function OnboardingProgress({ stepIndex, onBack }: Props) {
   const segments = sectionProgress(stepIndex);
   const section = STEPS[stepIndex]?.section ?? 'about';
   const sectionName = t(`onboarding.section.${section}`);
-  const label = t('onboarding.progress.a11y', { section: sectionName, current: stepIndex + 1, total: QUESTION_COUNT });
+  const label = t('onboarding.progress.a11y', {
+    section: sectionName,
+    current: stepIndex + 1,
+    total: QUESTION_COUNT,
+  });
+  // Without a back arrow (the first question) the bar and its label start at the content edge, so
+  // nothing hangs off an empty slot; with the arrow they start right after it.
+  const barStart = onBack ? minTouchTarget + space.xxs : screenGutter;
 
   return (
     <View style={{ paddingTop: space.xxs }}>
-      <View style={[styles.row, { paddingLeft: space.xxs, paddingRight: screenGutter }]}>
-        <View style={{ width: minTouchTarget, height: minTouchTarget }}>
-          {onBack ? (
-            <PressableScale
-              testID="onboarding-back"
-              accessibilityRole="button"
-              accessibilityLabel={t('onboarding.back')}
-              onPress={onBack}
-              style={styles.back}
-            >
-              <Icon name="back" size={24} color="text" />
-            </PressableScale>
-          ) : null}
-        </View>
+      <View
+        style={[
+          styles.row,
+          {
+            height: minTouchTarget,
+            paddingLeft: onBack ? space.xxs : screenGutter,
+            paddingRight: screenGutter,
+          },
+        ]}
+      >
+        {onBack ? (
+          <PressableScale
+            testID="onboarding-back"
+            accessibilityRole="button"
+            accessibilityLabel={t('onboarding.back')}
+            onPress={onBack}
+            style={styles.back}
+          >
+            <Icon name="back" size={24} color="text" />
+          </PressableScale>
+        ) : null}
         <View
           accessible
           accessibilityRole="progressbar"
@@ -69,7 +83,11 @@ export function OnboardingProgress({ stepIndex, onBack }: Props) {
           ))}
         </View>
       </View>
-      <Text variant="caption" color="textSecondary" style={{ marginLeft: minTouchTarget + space.xxs, marginTop: space.xxs }}>
+      <Text
+        variant="caption"
+        color="textSecondary"
+        style={{ marginLeft: barStart, marginTop: space.xxs }}
+      >
         {sectionName}
       </Text>
     </View>
@@ -78,6 +96,11 @@ export function OnboardingProgress({ stepIndex, onBack }: Props) {
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center' },
-  back: { width: minTouchTarget, height: minTouchTarget, alignItems: 'center', justifyContent: 'center' },
+  back: {
+    width: minTouchTarget,
+    height: minTouchTarget,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   track: { flex: 1, flexDirection: 'row' },
 });

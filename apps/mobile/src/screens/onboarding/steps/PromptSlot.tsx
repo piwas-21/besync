@@ -63,7 +63,10 @@ export function PromptSlot({
         accessibilityLabel={t('onboarding.prompts.edit', { n })}
         haptic="selection"
         onPress={onOpen}
-        style={[frame, { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 64 }]}
+        style={[
+          frame,
+          { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 64 },
+        ]}
       >
         <View style={{ flex: 1 }}>
           <Text variant="caption" color="textSecondary">
@@ -76,7 +79,11 @@ export function PromptSlot({
             {answered ? prompt.answer : t('onboarding.prompts.empty')}
           </Text>
         </View>
-        <Icon name={answered ? 'checkCircle' : 'chevronRight'} size={24} color={answered ? 'primary' : 'textMuted'} />
+        <Icon
+          name={answered ? 'checkCircle' : 'chevronRight'}
+          size={24}
+          color={answered ? 'primary' : 'textMuted'}
+        />
       </PressableScale>
     );
   }
@@ -109,9 +116,20 @@ export function PromptSlot({
               fontSize: type.body.fontSize,
             }}
           />
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-            <Button label={t('onboarding.prompts.change')} variant="quiet" size="sm" onPress={onChangeQuestion} />
-            <Text variant="caption" color={prompt.answer.trim().length >= MIN_ANSWER_LENGTH ? 'textSecondary' : 'danger'}>
+          <View
+            style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}
+          >
+            <Button
+              label={t('onboarding.prompts.change')}
+              variant="quiet"
+              size="sm"
+              style={{ paddingHorizontal: 0 }}
+              onPress={onChangeQuestion}
+            />
+            <Text
+              variant="caption"
+              color={prompt.answer.trim().length >= MIN_ANSWER_LENGTH ? 'textSecondary' : 'danger'}
+            >
               {prompt.answer.length > 0 && prompt.answer.trim().length < MIN_ANSWER_LENGTH
                 ? t('onboarding.prompts.tooShort', { min: MIN_ANSWER_LENGTH })
                 : `${prompt.answer.length}/${MAX_ANSWER_LENGTH}`}
@@ -123,7 +141,12 @@ export function PromptSlot({
           <Text variant="body" color="textSecondary" accessibilityRole="alert">
             {t('onboarding.prompts.loadFailed')}
           </Text>
-          <Button label={t('onboarding.prompts.retry')} variant="secondary" size="sm" onPress={onRetry} />
+          <Button
+            label={t('onboarding.prompts.retry')}
+            variant="secondary"
+            size="sm"
+            onPress={onRetry}
+          />
         </View>
       ) : catalogueState === 'loading' ? (
         <Text variant="body" color="textSecondary">

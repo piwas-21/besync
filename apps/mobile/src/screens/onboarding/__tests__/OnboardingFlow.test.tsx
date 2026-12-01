@@ -479,6 +479,21 @@ describe('OnboardingFlow: progress survives an app kill', () => {
     expect(screen.getByText('What should people know about you?')).toBeTruthy();
   });
 
+  it('pins "Take selfie" as the main action of the selfie step and opens the front camera from it', async () => {
+    const picker = jest.requireMock('expo-image-picker') as { launchCameraAsync: jest.Mock };
+    picker.launchCameraAsync.mockResolvedValueOnce({ canceled: true, assets: [] });
+    await seed('selfie', COMPLETE);
+    await renderFlow();
+    expect(screen.getByText('Want a verified badge?')).toBeTruthy();
+    await act(async () => {
+      press('Take selfie');
+    });
+    expect(picker.launchCameraAsync).toHaveBeenCalledWith(expect.objectContaining({ cameraType: 'front' }));
+    // A cancelled shot keeps the person on the step, with no upload.
+    expect(mockInitiateSelfie).not.toHaveBeenCalled();
+    expect(screen.getByText('Want a verified badge?')).toBeTruthy();
+  });
+
   it('shows a calm loading state until the saved progress is read, not the first question', async () => {
     await seed('height');
     const view = render(<OnboardingFlow {...props} />);
