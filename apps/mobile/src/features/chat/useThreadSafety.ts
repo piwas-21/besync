@@ -1,23 +1,25 @@
 /**
- * Report / block from the chat thread (moved out of ChatThreadScreen): the report form, and the
- * shared block flow (useBlockUser: confirm, one request at a time, safety event, analytics, toast).
+ * Report / block from the chat thread: which step the shared SafetySheet opens at (the header menu's
+ * Report opens the reason step, Block opens the block confirm) and the thread's blocked state.
  */
 
 import { useCallback, useEffect, useState } from 'react';
 import { useToast } from '../../design';
 import { t } from '../../i18n';
-import { useBlockUser } from '../safety/useBlockUser';
-import { emitUserBlocked, isUserBlocked, subscribeUserBlocked } from '../../services/safetyEvents';
+import type { SafetyEntry } from '../safety/useSafetyFlow';
+import { isUserBlocked, subscribeUserBlocked } from '../../services/safetyEvents';
 
 export type SafetyAction = 'report' | 'block';
 
-export function useThreadSafety(otherUserId: string | null | undefined, otherUserName: string) {
-  const [reportOpen, setReportOpen] = useState(false);
+const ENTRY: Record<SafetyAction, SafetyEntry> = { report: 'reason', block: 'blockConfirm' };
+
+export function useThreadSafety(otherUserId: string | null | undefined) {
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [initialStep, setInitialStep] = useState<SafetyEntry>('reason');
   const [safetyBlocked, setSafetyBlocked] = useState(() => !!otherUserId && isUserBlocked(otherUserId));
-  const { confirmBlock: block } = useBlockUser();
   const toast = useToast();
 
-  // Blocked/reported elsewhere (e.g. from the public profile screen) while this thread is open.
+  // Blocked or reported (from this sheet, or elsewhere such as the public profile screen) while the thread is open.
   useEffect(() => {
     if (!otherUserId) return undefined;
     return subscribeUserBlocked((id) => {
@@ -25,33 +27,20 @@ export function useThreadSafety(otherUserId: string | null | undefined, otherUse
     });
   }, [otherUserId]);
 
-  const confirmBlock = useCallback(() => {
-    if (otherUserId) block(otherUserId, otherUserName, () => setSafetyBlocked(true));
-  }, [block, otherUserId, otherUserName]);
-
   const onSafetyAction = useCallback(
     (action: SafetyAction) => {
       if (!otherUserId) {
         toast.show({ message: t('safety.unknownUser'), tone: 'error' });
         return;
       }
-      if (action === 'report') setReportOpen(true);
-      else confirmBlock();
+      setInitialStep(ENTRY[action]);
+      setSheetOpen(true);
     },
-    [otherUserId, confirmBlock, toast]
+    [otherUserId, toast],
   );
 
-  const onReported = useCallback(() => {
-    setReportOpen(false);
-    if (otherUserId) emitUserBlocked(otherUserId);
-    setSafetyBlocked(true);
-  }, [otherUserId]);
+  const closeSheet = useCallback(() => setSheetOpen(false), []);
+  const onDone = useCallback(() => setSafetyBlocked(true), []);
 
-  return {
-    safetyBlocked,
-    reportOpen,
-    closeReport: () => setReportOpen(false),
-    onReported,
-    onSafetyAction,
-  };
+  return { safetyBlocked, sheetOpen, initialStep, closeSheet, onDone, onSafetyAction };
 }

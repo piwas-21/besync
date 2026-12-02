@@ -6,6 +6,7 @@ const mockGoBack = jest.fn();
 const mockGetProfile = jest.fn();
 const mockGetMyProfile = jest.fn();
 const mockBlockUser = jest.fn();
+const mockReportUser = jest.fn();
 
 jest.mock('@react-navigation/native', () => ({
   useNavigation: () => ({ goBack: mockGoBack, navigate: jest.fn() }),
@@ -30,7 +31,10 @@ jest.mock('../../../api/profile', () => ({
   },
 }));
 jest.mock('../../../api/safety', () => ({
-  safetyApi: { blockUser: (...a: unknown[]) => mockBlockUser(...a) },
+  safetyApi: {
+    blockUser: (...a: unknown[]) => mockBlockUser(...a),
+    reportUser: (...a: unknown[]) => mockReportUser(...a),
+  },
   getSafetyErrorMessage: (_e: unknown, fallback: string) => fallback,
   REPORT_DESCRIPTION_MAX: 1000,
 }));
@@ -41,8 +45,8 @@ import { PublicProfileScreen } from '../PublicProfileScreen';
 import { resetSafetyEvents, subscribeUserBlocked } from '../../../services/safetyEvents';
 import { prompt, publicProfile } from '../../../features/discover/__tests__/fixtures';
 
-/** The report / block sheet (the end-of-profile buttons carry the same names). */
-const inSheet = () => within(screen.getByTestId('safety-overflow-sheet'));
+/** The safety sheet (report, block; no Hide here, there is no deck). */
+const inSheet = () => within(screen.getByTestId('safety-sheet'));
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -98,42 +102,60 @@ describe('PublicProfileScreen', () => {
     expect(await screen.findByLabelText('Person u1 photo 1')).toBeTruthy();
   });
 
-  it('blocks from the overflow, emits the safety event and goes back', async () => {
+  it('has no Hide row, only Report and Block', async () => {
+    render(<PublicProfileScreen />);
+    fireEvent.press(await screen.findByRole('button', { name: 'Report or block' }));
+    expect(inSheet().queryByRole('button', { name: 'Hide Person u1' })).toBeNull();
+    expect(inSheet().getByRole('button', { name: 'Report Person u1' })).toBeTruthy();
+    expect(inSheet().getByRole('button', { name: 'Block Person u1' })).toBeTruthy();
+  });
+
+  it('blocks from the overflow after the in-sheet confirm, emits the safety event and goes back', async () => {
     const seen = jest.fn();
     subscribeUserBlocked(seen);
     mockBlockUser.mockResolvedValue({});
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     render(<PublicProfileScreen />);
     fireEvent.press(await screen.findByRole('button', { name: 'Report or block' }));
-    expect(inSheet().getByRole('button', { name: 'Report Person u1' })).toBeTruthy();
     fireEvent.press(inSheet().getByRole('button', { name: 'Block Person u1' }));
+    expect(mockBlockUser).not.toHaveBeenCalled();
 
     await act(async () => {
-      await alert.mock.calls[0]![2]!.find((b) => b.text === 'Block')!.onPress!();
+      fireEvent.press(inSheet().getByRole('button', { name: 'Block Person u1' }));
     });
+    expect(alert).not.toHaveBeenCalled();
     expect(mockBlockUser).toHaveBeenCalledWith('u1');
     expect(seen).toHaveBeenCalledWith('u1');
     expect(mockGoBack).toHaveBeenCalled();
   });
 
-  it('blocks from the quiet text at the end of the profile with the same confirm, then goes back', async () => {
-    mockBlockUser.mockResolvedValue({});
-    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+  it('opens the same menu from the quiet row at the end of the profile', async () => {
     render(<PublicProfileScreen />);
-    fireEvent.press(await screen.findByRole('button', { name: 'Block Person u1' }));
-    expect(screen.queryByTestId('safety-overflow-sheet')).toBeNull();
+    fireEvent.press(await screen.findByRole('button', { name: 'Report or block Person u1' }));
+    expect(inSheet().getByRole('button', { name: 'Report Person u1' })).toBeTruthy();
     expect(mockBlockUser).not.toHaveBeenCalled();
-    await act(async () => {
-      await alert.mock.calls[0]![2]!.find((b) => b.text === 'Block')!.onPress!();
-    });
-    expect(mockBlockUser).toHaveBeenCalledWith('u1');
-    expect(mockGoBack).toHaveBeenCalled();
   });
 
-  it('reports from the end of the profile: only the report form comes up, not the menu sheet', async () => {
+  it('reports through the sheet, then goes back when the done step is dismissed', async () => {
+    mockReportUser.mockResolvedValue({});
+    const seen = jest.fn();
+    subscribeUserBlocked(seen);
     render(<PublicProfileScreen />);
-    fireEvent.press(await screen.findByRole('button', { name: 'Report Person u1' }));
-    expect(await screen.findByText('Fake profile')).toBeTruthy();
-    expect(screen.queryByTestId('safety-overflow-sheet')).toBeNull();
+    fireEvent.press(await screen.findByRole('button', { name: 'Report or block' }));
+    fireEvent.press(inSheet().getByRole('button', { name: 'Report Person u1' }));
+    fireEvent.press(inSheet().getByRole('radio', { name: 'Harassment' }));
+    await act(async () => {
+      fireEvent.press(inSheet().getByRole('button', { name: 'Send report' }));
+    });
+    expect(mockReportUser).toHaveBeenCalledWith({
+      reportedUserId: 'u1',
+      reason: 'HARASSMENT',
+      description: undefined,
+      conversationId: undefined,
+    });
+    expect(mockGoBack).not.toHaveBeenCalled();
+    fireEvent.press(inSheet().getByRole('button', { name: 'Done' }));
+    expect(seen).toHaveBeenCalledWith('u1');
+    expect(mockGoBack).toHaveBeenCalledTimes(1);
   });
 });

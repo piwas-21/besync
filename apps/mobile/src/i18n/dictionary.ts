@@ -15,6 +15,7 @@ import { profile as en_profile } from './en/profile';
 import { settings as en_settings } from './en/settings';
 import { pause as en_pause } from './en/pause';
 import { discover as en_discover } from './en/discover';
+import { discoverFilters as en_discoverFilters } from './en/discoverFilters';
 import { auth as en_auth } from './en/auth';
 import { verification as en_verification } from './en/verification';
 import { legal as en_legal } from './en/legal';
@@ -48,6 +49,7 @@ import { profile as nl_profile } from './nl/profile';
 import { settings as nl_settings } from './nl/settings';
 import { pause as nl_pause } from './nl/pause';
 import { discover as nl_discover } from './nl/discover';
+import { discoverFilters as nl_discoverFilters } from './nl/discoverFilters';
 import { auth as nl_auth } from './nl/auth';
 import { verification as nl_verification } from './nl/verification';
 import { legal as nl_legal } from './nl/legal';
@@ -83,6 +85,7 @@ export const en = {
   ...en_settings,
   ...en_pause,
   ...en_discover,
+  ...en_discoverFilters,
   ...en_auth,
   ...en_verification,
   ...en_legal,
@@ -121,6 +124,7 @@ export const nl: Translations<Dictionary> = {
   ...nl_settings,
   ...nl_pause,
   ...nl_discover,
+  ...nl_discoverFilters,
   ...nl_auth,
   ...nl_verification,
   ...nl_legal,
