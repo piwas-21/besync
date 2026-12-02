@@ -63,13 +63,21 @@ export function dropPrefs(overrides: FilterOverrides, keys: readonly PrefKey[]):
 }
 
 /**
- * A Reset the account answered with the paused values it kept, overtaken by a newer change made
- * without them: the newer change keeps every value of its own, and the kept preferences it does not
- * hold come back (paused first among the dealbreakers, as the server orders them), except a key
- * removed since. Returns `now` itself when nothing comes back.
+ * The paused values an account answer kept that the screen lost (a Reset a newer change overtook):
+ * only Premium preferences this person cannot use now come back, because those are never sent
+ * without Premium and so the screen is the one out of date. A key removed since stays removed, and
+ * every other value is the newer change's own. Dealbreakers list the paused ones first (the server
+ * keeps their slots, at most 3). Returns `now` itself when nothing comes back.
  */
-export function withKeptPaused(now: FilterOverrides, kept: FilterOverrides, removed: readonly string[]): FilterOverrides {
-  const back = PREF_KEYS.filter((key) => isStored(kept, key) && !isStored(now, key) && !removed.includes(key));
+export function withKeptPaused(
+  now: FilterOverrides,
+  kept: FilterOverrides,
+  removed: readonly string[],
+  access: FilterAccess,
+): FilterOverrides {
+  const back = PREF_KEYS.filter(
+    (key) => isGated(access, key) && isStored(kept, key) && !isStored(now, key) && !removed.includes(key),
+  );
   if (back.length === 0) return now;
   const record = kept as Record<string, unknown>;
   const values = Object.fromEntries(back.flatMap((key) => fieldsOf(key).filter((f) => f in record).map((f) => [f, record[f]])));

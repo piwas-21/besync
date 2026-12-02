@@ -188,6 +188,36 @@ describe('a Reset is reconciled with what the account answers', () => {
     expect(result.current.overrides).toEqual({ minAge: 25, smoking: ['NEVER'], dealbreakers: ['smoking'] });
   });
 
+  it('a stale save answer never brings back a value a Premium user removed meanwhile', async () => {
+    mockAccountGet.mockResolvedValueOnce(account(true, {}, [], 's1'));
+    const { result } = await mount();
+    let answer: (value: unknown) => void = () => undefined;
+    mockAccountSave.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+    act(() => result.current.apply({ education: ['MASTERS'] }));
+    await waitFor(() => expect(mockAccountSave).toHaveBeenCalledTimes(1));
+    mockAccountSave.mockResolvedValue(account(true, {}, [], 's3'));
+    act(() => result.current.apply({}));
+    await act(async () => answer(account(true, { education: ['MASTERS'] }, [], 's2')));
+    await waitFor(async () => expect(await loadPendingSync('u1')).toBeNull());
+    expect(result.current.overrides).toEqual({});
+    expect(mockAccountSave).toHaveBeenLastCalledWith({});
+  });
+
+  it('a stale save answer never brings back a Basic value a free user removed meanwhile', async () => {
+    mockAccountGet.mockResolvedValueOnce(account(false, {}, [], 's1'));
+    const { result } = await mount();
+    let answer: (value: unknown) => void = () => undefined;
+    mockAccountSave.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+    act(() => result.current.apply({ intentions: ['LONG_TERM'] }));
+    await waitFor(() => expect(mockAccountSave).toHaveBeenCalledTimes(1));
+    mockAccountSave.mockResolvedValue(account(false, { minAge: 30 }, [], 's3'));
+    act(() => result.current.apply({ minAge: 30 }));
+    await act(async () => answer(account(false, { intentions: ['LONG_TERM'] }, [], 's2')));
+    await waitFor(async () => expect(await loadPendingSync('u1')).toBeNull());
+    expect(result.current.overrides).toEqual({ minAge: 30 });
+    expect(mockAccountSave).toHaveBeenLastCalledWith({ minAge: 30 });
+  });
+
   it('on a fully deleted account (null stamp) shows nothing and builds on null', async () => {
     mockAccountGet.mockResolvedValueOnce(account(true, { minAge: 30 }));
     const { result } = await mount();

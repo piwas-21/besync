@@ -133,7 +133,7 @@ export function useDiscoverFilters(userId: string | undefined) {
             const sent = await send(reset, next, clear);
             stamp.current = sent.stamp;
             // Paused values the account kept but the screen lost (a Reset a Basic edit overtook) come back.
-            const merged = sent.overrides && withKeptPaused(shown.current, sent.overrides, cleared.current);
+            const merged = sent.overrides && withKeptPaused(shown.current, sent.overrides, cleared.current, accessRef.current);
             const back = merged && merged !== shown.current && owner.current === id ? merged : undefined;
             if (mine === seq.current) {
               cleared.current = [];
