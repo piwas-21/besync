@@ -3,6 +3,10 @@ import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { supportedLanguages, languageNames, type SupportedLanguage } from '../i18n/config'
 import styles from './Navbar.module.css'
+import controlsStyles from './NavbarControls.module.css'
+import mobileStyles from './NavbarMobile.module.css'
+import drawerStyles from './NavbarDrawer.module.css'
+import extrasStyles from './NavbarDrawerExtras.module.css'
 
 interface NavbarProps {
   theme: 'dark' | 'light'
@@ -108,7 +112,7 @@ export default function Navbar({ theme, onThemeToggle, onMobileMenuChange }: Nav
       name: 'Instagram', 
       url: 'https://instagram.com/BeSyncdating',
       icon: (
-        <svg viewBox="0 0 24 24" className={styles.socialIcon}>
+        <svg viewBox="0 0 24 24" className={extrasStyles.socialIcon}>
           <rect x="2" y="2" width="20" height="20" rx="5" ry="5" />
           <circle cx="12" cy="12" r="4" />
           <circle cx="17.5" cy="6.5" r="1.5" />
@@ -119,7 +123,7 @@ export default function Navbar({ theme, onThemeToggle, onMobileMenuChange }: Nav
       name: 'X', 
       url: 'https://twitter.com/BeSyncdating',
       icon: (
-        <svg viewBox="0 0 24 24" className={styles.socialIcon}>
+        <svg viewBox="0 0 24 24" className={extrasStyles.socialIcon}>
           <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
         </svg>
       )
@@ -128,7 +132,7 @@ export default function Navbar({ theme, onThemeToggle, onMobileMenuChange }: Nav
       name: 'TikTok', 
       url: 'https://tiktok.com/@BeSyncdating',
       icon: (
-        <svg viewBox="0 0 24 24" className={styles.socialIcon}>
+        <svg viewBox="0 0 24 24" className={extrasStyles.socialIcon}>
           <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z" />
         </svg>
       )
@@ -137,7 +141,7 @@ export default function Navbar({ theme, onThemeToggle, onMobileMenuChange }: Nav
       name: 'LinkedIn', 
       url: 'https://linkedin.com/company/BeSyncdating',
       icon: (
-        <svg viewBox="0 0 24 24" className={styles.socialIcon}>
+        <svg viewBox="0 0 24 24" className={extrasStyles.socialIcon}>
           <path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z" />
           <rect x="2" y="9" width="4" height="12" />
           <circle cx="4" cy="4" r="2" />
@@ -173,8 +177,6 @@ export default function Navbar({ theme, onThemeToggle, onMobileMenuChange }: Nav
             />
             <span className={styles.logoText}>BeSync</span>
           </a>
-          
-          
           {/* Desktop Navigation Links */}
           <ul className={styles.navLinks}>
             <li><a href="/#manifesto">{t('nav.manifesto')}</a></li>
@@ -183,15 +185,14 @@ export default function Navbar({ theme, onThemeToggle, onMobileMenuChange }: Nav
             <li><a href="/blog">{t('nav.blog', 'Blog')}</a></li>
             <li><a href="/about">{t('nav.about')}</a></li>
           </ul>
-          
           {/* Desktop Controls - Unified Cluster */}
-          <div className={styles.controlCluster}>
+          <div className={controlsStyles.controlCluster}>
             {/* Language Selector */}
-            <div className={styles.languageWrapper}>
+            <div className={controlsStyles.languageWrapper}>
               <select 
                 value={i18n.language}
                 onChange={(e) => changeLanguage(e.target.value as SupportedLanguage)}
-                className={styles.languageSelect}
+                className={controlsStyles.languageSelect}
                 aria-label={t('language.select')}
               >
                 {supportedLanguages.map((lang) => (
@@ -200,8 +201,8 @@ export default function Navbar({ theme, onThemeToggle, onMobileMenuChange }: Nav
                   </option>
                 ))}
               </select>
-              <div className={styles.languageButton} aria-hidden="true">
-                <svg className={styles.icon} viewBox="0 0 24 24">
+              <div className={controlsStyles.languageButton} aria-hidden="true">
+                <svg className={controlsStyles.icon} viewBox="0 0 24 24">
                   <circle cx="12" cy="12" r="10" />
                   <line x1="2" y1="12" x2="22" y2="12" />
                   <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
@@ -210,17 +211,16 @@ export default function Navbar({ theme, onThemeToggle, onMobileMenuChange }: Nav
               </div>
             </div>
 
-            <div className={styles.divider} />
-            
+            <div className={controlsStyles.divider} />
             {/* Theme Toggle */}
             <button 
               onClick={onThemeToggle}
-              className={styles.themeToggle}
+              className={controlsStyles.themeToggle}
               aria-label={theme === 'dark' ? t('theme.light') : t('theme.dark')}
             >
               {theme === 'dark' ? (
                 // Sun Icon
-                <svg className={styles.icon} viewBox="0 0 24 24">
+                <svg className={controlsStyles.icon} viewBox="0 0 24 24">
                   <circle cx="12" cy="12" r="5" />
                   <line x1="12" y1="1" x2="12" y2="3" />
                   <line x1="12" y1="21" x2="12" y2="23" />
@@ -233,7 +233,7 @@ export default function Navbar({ theme, onThemeToggle, onMobileMenuChange }: Nav
                 </svg>
               ) : (
                 // Moon Icon
-                <svg className={styles.icon} viewBox="0 0 24 24">
+                <svg className={controlsStyles.icon} viewBox="0 0 24 24">
                   <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
                 </svg>
               )}
@@ -243,29 +243,29 @@ export default function Navbar({ theme, onThemeToggle, onMobileMenuChange }: Nav
             {isLegalPage ? (
               <button 
                 onClick={handleCloseLegalPage}
-                className={styles.closePageButton}
+                className={controlsStyles.closePageButton}
                 aria-label="Close page"
               >
-                <svg viewBox="0 0 24 24" className={styles.closePageIcon}>
+                <svg viewBox="0 0 24 24" className={controlsStyles.closePageIcon}>
                   <line x1="18" y1="6" x2="6" y2="18" />
                   <line x1="6" y1="6" x2="18" y2="18" />
                 </svg>
               </button>
             ) : (
-              <a href="/#cta" className={styles.ctaButton}>
+              <a href="/#cta" className={controlsStyles.ctaButton}>
                 {t('nav.joinWaitlist')}
               </a>
             )}
           </div>
 
           {/* Mobile Controls - Language, Theme, Hamburger/Close */}
-          <div className={styles.mobileControls}>
+          <div className={mobileStyles.mobileControls}>
             {/* Language Selector (Mobile) */}
-            <div className={styles.mobileLanguageWrapper}>
+            <div className={mobileStyles.mobileLanguageWrapper}>
               <select 
                 value={i18n.language}
                 onChange={(e) => changeLanguage(e.target.value as SupportedLanguage)}
-                className={styles.languageSelect}
+                className={controlsStyles.languageSelect}
                 aria-label={t('language.select')}
               >
                 {supportedLanguages.map((lang) => (
@@ -274,8 +274,8 @@ export default function Navbar({ theme, onThemeToggle, onMobileMenuChange }: Nav
                   </option>
                 ))}
               </select>
-              <div className={styles.mobileLanguageButton} aria-hidden="true">
-                <svg className={styles.icon} viewBox="0 0 24 24">
+              <div className={mobileStyles.mobileLanguageButton} aria-hidden="true">
+                <svg className={controlsStyles.icon} viewBox="0 0 24 24">
                   <circle cx="12" cy="12" r="10" />
                   <line x1="2" y1="12" x2="22" y2="12" />
                   <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
@@ -283,16 +283,16 @@ export default function Navbar({ theme, onThemeToggle, onMobileMenuChange }: Nav
               </div>
             </div>
 
-            <div className={styles.mobileDivider} />
+            <div className={mobileStyles.mobileDivider} />
             
             {/* Theme Toggle (Mobile) */}
             <button 
               onClick={onThemeToggle}
-              className={styles.mobileThemeToggle}
+              className={mobileStyles.mobileThemeToggle}
               aria-label={theme === 'dark' ? t('theme.light') : t('theme.dark')}
             >
               {theme === 'dark' ? (
-                <svg className={styles.icon} viewBox="0 0 24 24">
+                <svg className={controlsStyles.icon} viewBox="0 0 24 24">
                   <circle cx="12" cy="12" r="5" />
                   <line x1="12" y1="1" x2="12" y2="3" />
                   <line x1="12" y1="21" x2="12" y2="23" />
@@ -304,7 +304,7 @@ export default function Navbar({ theme, onThemeToggle, onMobileMenuChange }: Nav
                   <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
                 </svg>
               ) : (
-                <svg className={styles.icon} viewBox="0 0 24 24">
+                <svg className={controlsStyles.icon} viewBox="0 0 24 24">
                   <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
                 </svg>
               )}
@@ -313,25 +313,25 @@ export default function Navbar({ theme, onThemeToggle, onMobileMenuChange }: Nav
             {/* Close Button (Legal Pages) OR Hamburger Button (Other Pages) */}
             {isLegalPage ? (
               <button
-                className={styles.mobileCloseButton}
+                className={mobileStyles.mobileCloseButton}
                 onClick={handleCloseLegalPage}
                 aria-label="Close page"
               >
-                <svg viewBox="0 0 24 24" className={styles.mobileCloseIcon}>
+                <svg viewBox="0 0 24 24" className={mobileStyles.mobileCloseIcon}>
                   <line x1="18" y1="6" x2="6" y2="18" />
                   <line x1="6" y1="6" x2="18" y2="18" />
                 </svg>
               </button>
             ) : (
               <button
-                className={`${styles.hamburgerButton} ${isMenuOpen ? styles.hamburgerOpen : ''}`}
+                className={`${mobileStyles.hamburgerButton} ${isMenuOpen ? mobileStyles.hamburgerOpen : ''}`}
                 onClick={() => setIsMenuOpen(!isMenuOpen)}
                 aria-label={isMenuOpen ? 'Close menu' : 'Open menu'}
                 aria-expanded={isMenuOpen}
               >
-                <span className={styles.hamburgerLine} />
-                <span className={styles.hamburgerLine} />
-                <span className={styles.hamburgerLine} />
+                <span className={mobileStyles.hamburgerLine} />
+                <span className={mobileStyles.hamburgerLine} />
+                <span className={mobileStyles.hamburgerLine} />
               </button>
             )}
           </div>
@@ -341,36 +341,36 @@ export default function Navbar({ theme, onThemeToggle, onMobileMenuChange }: Nav
       {/* Mobile Drawer Overlay - Only shown on non-legal pages */}
       {!isLegalPage && (
         <div 
-          className={`${styles.mobileDrawer} ${isMenuOpen ? styles.drawerOpen : ''}`}
+          className={`${drawerStyles.mobileDrawer} ${isMenuOpen ? drawerStyles.drawerOpen : ''}`}
           aria-hidden={!isMenuOpen}
         >
           {/* Backdrop */}
           <div 
-            className={styles.drawerBackdrop} 
+            className={drawerStyles.drawerBackdrop}
             onClick={() => setIsMenuOpen(false)}
             aria-hidden="true"
           />
           
           {/* Drawer Content */}
-          <div className={styles.drawerContent}>
+          <div className={drawerStyles.drawerContent}>
             {/* Drawer Header */}
-            <div className={styles.drawerHeader}>
+            <div className={drawerStyles.drawerHeader}>
               <button
-                className={styles.closeButton}
+                className={drawerStyles.closeButton}
                 onClick={() => setIsMenuOpen(false)}
                 aria-label="Close menu"
               >
-                <svg viewBox="0 0 24 24" className={styles.closeIcon}>
+                <svg viewBox="0 0 24 24" className={drawerStyles.closeIcon}>
                   <line x1="18" y1="6" x2="6" y2="18" />
                   <line x1="6" y1="6" x2="18" y2="18" />
                 </svg>
               </button>
               
-              <a href="/" className={styles.drawerLogo} onClick={() => setIsMenuOpen(false)}>
+              <a href="/" className={drawerStyles.drawerLogo} onClick={() => setIsMenuOpen(false)}>
                 <img 
                   src={theme === 'dark' ? '/logo-dark.png' : '/logo-light.png'} 
                   alt="BeSync" 
-                  className={styles.drawerLogoIcon}
+                  className={drawerStyles.drawerLogoIcon}
                 />
                 <span>BeSync</span>
               </a>
@@ -378,11 +378,11 @@ export default function Navbar({ theme, onThemeToggle, onMobileMenuChange }: Nav
               {/* Theme Toggle in Header */}
               <button 
                 onClick={onThemeToggle}
-                className={styles.drawerThemeToggle}
+                className={drawerStyles.drawerThemeToggle}
                 aria-label={theme === 'dark' ? t('theme.light') : t('theme.dark')}
               >
                 {theme === 'dark' ? (
-                  <svg className={styles.icon} viewBox="0 0 24 24">
+                  <svg className={controlsStyles.icon} viewBox="0 0 24 24">
                     <circle cx="12" cy="12" r="5" />
                     <line x1="12" y1="1" x2="12" y2="3" />
                     <line x1="12" y1="21" x2="12" y2="23" />
@@ -394,7 +394,7 @@ export default function Navbar({ theme, onThemeToggle, onMobileMenuChange }: Nav
                     <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
                   </svg>
                 ) : (
-                  <svg className={styles.icon} viewBox="0 0 24 24">
+                  <svg className={controlsStyles.icon} viewBox="0 0 24 24">
                     <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
                   </svg>
                 )}
@@ -402,12 +402,12 @@ export default function Navbar({ theme, onThemeToggle, onMobileMenuChange }: Nav
             </div>
 
             {/* Navigation Links */}
-            <nav className={styles.drawerNav}>
+            <nav className={drawerStyles.drawerNav}>
               {navItems.map((item, index) => (
                 <a
                   key={item.href}
                   href={item.href}
-                  className={styles.drawerNavItem}
+                  className={drawerStyles.drawerNavItem}
                   onClick={(e) => handleNavClick(e, item.href)}
                   style={{ transitionDelay: `${100 + index * 50}ms` }}
                 >
@@ -417,9 +417,9 @@ export default function Navbar({ theme, onThemeToggle, onMobileMenuChange }: Nav
             </nav>
 
             {/* Language Selector in Drawer */}
-            <div className={styles.drawerLanguage}>
-              <div className={styles.drawerLanguageWrapper}>
-                <svg className={styles.icon} viewBox="0 0 24 24">
+            <div className={extrasStyles.drawerLanguage}>
+              <div className={extrasStyles.drawerLanguageWrapper}>
+                <svg className={extrasStyles.icon} viewBox="0 0 24 24">
                   <circle cx="12" cy="12" r="10" />
                   <line x1="2" y1="12" x2="22" y2="12" />
                   <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
@@ -427,7 +427,7 @@ export default function Navbar({ theme, onThemeToggle, onMobileMenuChange }: Nav
                 <select 
                   value={i18n.language}
                   onChange={(e) => changeLanguage(e.target.value as SupportedLanguage)}
-                  className={styles.drawerLanguageSelect}
+                  className={extrasStyles.drawerLanguageSelect}
                   aria-label={t('language.select')}
                 >
                   {supportedLanguages.map((lang) => (
@@ -440,15 +440,15 @@ export default function Navbar({ theme, onThemeToggle, onMobileMenuChange }: Nav
             </div>
 
             {/* Drawer Footer */}
-            <div className={styles.drawerFooter}>
+            <div className={extrasStyles.drawerFooter}>
               <a 
                 href="/contact" 
-                className={styles.drawerContactLink}
+                className={extrasStyles.drawerContactLink}
                 onClick={() => setIsMenuOpen(false)}
               >
                 Contact
               </a>
-              <div className={styles.drawerSocial}>
+              <div className={extrasStyles.drawerSocial}>
                 {socialLinks.map((link) => (
                   <a
                     key={link.name}
@@ -456,7 +456,7 @@ export default function Navbar({ theme, onThemeToggle, onMobileMenuChange }: Nav
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label={link.name}
-                    className={styles.drawerSocialLink}
+                    className={extrasStyles.drawerSocialLink}
                   >
                     {link.icon}
                   </a>
