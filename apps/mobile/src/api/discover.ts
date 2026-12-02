@@ -9,6 +9,10 @@
 import apiClient from './client';
 import { reportEngagement } from '../features/notifications/engagement';
 import type { PublicProfileDetails } from '../features/profileDetails/types';
+import { filtersApi, serializeFeedParams, type FeedFilterParams, type ListFilters } from './discoverFilters';
+
+export { serializeFeedParams } from './discoverFilters';
+export type { FeedFilterParams, FilterAccess, FilterCount, SavedFilterSettings } from './discoverFilters';
 
 export interface DiscoveryPhoto {
   /** Needed for a photo like (targetType 'photo'). Absent on servers that predate T-069. */
@@ -37,24 +41,6 @@ export interface DiscoveryProfile {
 /** Where an effective feed filter came from: the app's query (the Vault fallback is gone, T-222). */
 export type FilterSource = 'query';
 
-/** The list filters (comma-separated in the query; `['ANY']` turns one off). Same keys as the server. */
-const FEED_LIST_KEYS = [
-  'intentions',
-  'languages',
-  'familyPlans',
-  'smoking',
-  'interests',
-  'education',
-  'exercise',
-  'drinking',
-  'kids',
-  'lookingFor',
-  'starSign',
-  'cannabis',
-] as const;
-
-type ListFilters<T> = { [K in (typeof FEED_LIST_KEYS)[number]]?: T };
-
 /** The viewer's own effective feed filters, as the server applied them (T-118, T-208). Absent on older servers. */
 export interface FeedFiltersView extends ListFilters<string[]> {
   minAge?: number;
@@ -72,42 +58,8 @@ export interface FeedFiltersView extends ListFilters<string[]> {
   sources?: Partial<Record<string, FilterSource>>;
   /** The viewer has no position, so the distance filter was not applied. */
   distanceUnavailable?: boolean;
-}
-
-/** The filters the app sends: only what the person set. A list of `['ANY']` turns that filter off. */
-export interface FeedFilterParams extends ListFilters<readonly string[]> {
-  minAge?: number;
-  maxAge?: number;
-  maxDistanceKm?: number;
-  minHeightCm?: number;
-  maxHeightCm?: number;
-  verifiedOnly?: boolean;
-  /** Up to 3 preference keys that are strict and mutual; the other preferences only rank (T-217). */
-  dealbreakers?: readonly string[];
-  /** Show others if the strict set runs out: age up to 3 years, distance up to 25 %. */
-  runOut?: boolean;
-}
-
-/** The answer of GET /discovery/filters/count (T-217): rounded, capped, never a single profile. */
-export interface FilterCount {
-  /** Rounded up to a multiple of 5; 50 when `capped`; null when `few`. */
-  count: number | null;
-  /** Fewer than 5 people: one bucket, so 0 and 1 cannot be told apart. */
-  few?: true;
-  capped: boolean;
-  /** When the count is low: the dealbreaker whose removal adds the most people. */
-  advice?: { key: string; adds: number; atLeast: boolean };
-}
-
-/** The saved settings (GET/PUT /discovery/filters): the same values as the feed, as JSON. */
-export interface SavedFilterSettings {
-  filters: FeedFilterParams;
-  dealbreakers: string[];
-  runOut: boolean;
-  /** Null when nothing was saved yet. */
-  updatedAt: string | null;
-  /** The old Vault was just moved in and the one-time notice was not shown yet (T-222). */
-  migratedFromVault?: boolean;
+  /** Premium filter keys the server ignored for this person (no Premium): their values stay saved, paused (T-228). Omitted when none. */
+  paused?: string[];
 }
 
 export interface DiscoveryFeedResponse {
@@ -116,27 +68,6 @@ export interface DiscoveryFeedResponse {
   dailyLimit: number;
   /** Absent on servers that predate T-118. */
   filters?: FeedFiltersView;
-}
-
-/** Query params of GET /discovery/feed: only set filters, lists as comma-separated text. */
-export function serializeFeedParams(filters?: FeedFilterParams): Record<string, string | number> {
-  const out: Record<string, string | number> = {};
-  if (!filters) return out;
-  for (const key of ['minAge', 'maxAge', 'maxDistanceKm', 'minHeightCm', 'maxHeightCm'] as const) {
-    const value = filters[key];
-    if (value !== undefined) out[key] = value;
-  }
-  for (const key of FEED_LIST_KEYS) {
-    const list = filters[key];
-    if (list && list.length > 0) out[key] = list.join(',');
-  }
-  if (filters.verifiedOnly === true) out.verifiedOnly = 'true';
-  // An explicit list (even an empty one: ANY) switches preferences to soft-by-default
-  if (filters.dealbreakers) {
-    out.dealbreakers = filters.dealbreakers.length > 0 ? filters.dealbreakers.join(',') : 'ANY';
-  }
-  if (filters.runOut === true) out.runOut = 'true';
-  return out;
 }
 
 export type LikeTargetType = 'photo' | 'prompt' | 'voice';
@@ -218,35 +149,8 @@ export const discoveryApi = {
     return response.data;
   },
 
-  /** "Show N people": the approximate count for a filter set (T-217). */
-  countFilters: async (filters?: FeedFilterParams, signal?: AbortSignal): Promise<FilterCount> => {
-    const response = await apiClient.get<FilterCount>('/discovery/filters/count', {
-      params: serializeFeedParams(filters),
-      signal,
-    });
-    return response.data;
-  },
-
-  /** The filters saved on the account (T-217). */
-  getFilterSettings: async (): Promise<SavedFilterSettings> => {
-    const response = await apiClient.get<SavedFilterSettings>('/discovery/filters');
-    return response.data;
-  },
-
-  /** Replace the saved filters; the server keeps at most 3 dealbreakers. */
-  saveFilterSettings: async (filters: FeedFilterParams): Promise<SavedFilterSettings> => {
-    const response = await apiClient.put<SavedFilterSettings>('/discovery/filters', filters);
-    return response.data;
-  },
-
-  /** The "we moved your Vault preferences" line was shown: never show it again. */
-  acknowledgeVaultNotice: async (): Promise<void> => {
-    await apiClient.post('/discovery/filters/notice-ack');
-  },
-
-  resetFilterSettings: async (): Promise<void> => {
-    await apiClient.delete('/discovery/filters');
-  },
+  /** Count, read, save, reset and acknowledge the filters saved on the account (see ./discoverFilters). */
+  ...filtersApi,
 
   /**
    * Like a profile, optionally a specific photo / prompt / voice and with a note.

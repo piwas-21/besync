@@ -78,7 +78,7 @@
   "private": true,
   "jest": {
     "preset": "jest-expo",
-    "resolver": "react-native-reanimated/jest/resolver",
+    "resolver": "<rootDir>/jest.resolver.js",
     "testTimeout": 30000,
     "moduleNameMapper": {
       "^phosphor-react-native/src/icons/(.*)$": "<rootDir>/node_modules/phosphor-react-native/lib/commonjs/icons/$1"

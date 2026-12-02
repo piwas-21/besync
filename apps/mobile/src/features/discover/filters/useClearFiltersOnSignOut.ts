@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
-import { clearFilterOverrides, clearPendingSync } from './storage';
+import { clearPendingSync } from './pendingSync';
+import { clearFilterOverrides } from './storage';
 
 /**
  * Drops the previous user's device copy (and its pending-sync mark) when the signed-in user goes

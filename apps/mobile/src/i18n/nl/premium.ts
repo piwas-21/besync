@@ -37,6 +37,8 @@ export const premium: Translations<typeof en> = {
   'premium.benefit.signals.info': 'Met een Sync Signal laat je iemand weten dat jou iets specifieks aan diegene is opgevallen. Gratis krijg je er {free} per dag, met een pas {premium}.',
   'premium.benefit.likesReceived.label': 'Zien wie je leuk vindt',
   'premium.benefit.likesReceived.info': 'Zonder pas blijft dit op slot: je ziet niet wie je leuk vindt en we tonen geen aantal. Met een pas zie je wie je leuk vindt en kun je terug liken of ‘Niet voor mij’ kiezen.',
+  'premium.benefit.advancedFilters.label': 'Geavanceerde filters', // NL: owner check
+  'premium.benefit.advancedFilters.info': 'Leeftijd, afstand, wat ze zoeken, gezinsplannen, kinderen, talen en alleen geverifieerd zijn gratis voor iedereen. Een pas voegt lengte, opleiding, leefstijl, sterrenbeeld, interesses en de eigenschappen die ze waarderen toe. Als een pas afloopt, pauzeren deze filters en komen ze terug met je volgende pas.', // NL: owner check
   'premium.benefit.verification.label': 'Verificatie',
   'premium.benefit.verification.info': 'Verificatie helpt BeSync echt te houden. Het is voor iedereen gratis en vraagt nooit om een pas.',
   'premium.benefit.safety.label': 'Blokkeren en melden',

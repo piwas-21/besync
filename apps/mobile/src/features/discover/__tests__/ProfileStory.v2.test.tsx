@@ -21,7 +21,7 @@ import { publicProfile } from './fixtures';
 import type { PublicProfile } from '../../../api/profile';
 import type { PublicProfileDetails } from '../../profileDetails/types';
 
-const safety = () => ({ onMore: jest.fn(), onReport: jest.fn(), onBlock: jest.fn() });
+const safety = () => ({ onMore: jest.fn() });
 
 const story = (over: Partial<PublicProfile> = {}) => toPublicStoryProfile(publicProfile('1', over));
 
@@ -181,10 +181,10 @@ describe('ProfileStory: interests, favorite, values and causes', () => {
 });
 
 describe('ProfileStory: the end of the profile', () => {
-  it('goes straight from the last card to Report and Block, with no location card', () => {
+  it('goes straight from the last card to the safety row, with no location card', () => {
     renderStory({ distanceKm: 4, details: { homeCity: 'Amsterdam', interests: ['hiking'] } });
     expect(screen.queryByTestId('details-location')).toBeNull();
-    const [interestsAt, endAt] = order('Interests', 'profile-end-actions');
+    const [interestsAt, endAt] = order('Interests', 'profile-safety-row');
     expect(interestsAt).toBeGreaterThan(-1);
     expect(interestsAt).toBeLessThan(endAt);
   });
@@ -225,18 +225,15 @@ describe('ProfileStory: the end of the profile', () => {
     expect(screen.queryByTestId('hero-meta')).toBeNull();
   });
 
-  it('offers two quiet text buttons that say what happens, wired to the report and block flows', () => {
+  it('ends with one quiet row, in a neutral colour, that opens the safety sheet', () => {
     const handlers = safety();
     renderStory({ displayName: 'Sam' }, { safety: handlers });
-    const end = screen.getByTestId('profile-end-actions');
-    expect(within(end).getByText('Report Sam')).toBeTruthy();
-    expect(within(end).getByText('Block Sam')).toBeTruthy();
-    expect(within(end).getByText(/ends any chat/)).toBeTruthy();
-    expect(within(end).getByText(/won't see you/)).toBeTruthy();
-    fireEvent.press(within(end).getByRole('button', { name: 'Report Sam' }));
-    expect(handlers.onReport).toHaveBeenCalledTimes(1);
-    fireEvent.press(within(end).getByRole('button', { name: 'Block Sam' }));
-    expect(handlers.onBlock).toHaveBeenCalledTimes(1);
+    const row = screen.getByTestId('profile-safety-row');
+    expect(within(row).getByText('Report or block Sam')).toBeTruthy();
+    expect(screen.queryByText('Report Sam')).toBeNull();
+    expect(screen.queryByText('Block Sam')).toBeNull();
+    fireEvent.press(within(row).getByRole('button', { name: 'Report or block Sam' }));
+    expect(handlers.onMore).toHaveBeenCalledTimes(1);
   });
 
   it('opens the sheet from the "⋯" on the name row', () => {
@@ -248,7 +245,7 @@ describe('ProfileStory: the end of the profile', () => {
 
   it('has no safety controls without a handler, and keeps the facts (the editor preview)', () => {
     renderStory({ details: { homeCity: 'Utrecht' } }, { safety: undefined });
-    expect(screen.queryByTestId('profile-end-actions')).toBeNull();
+    expect(screen.queryByTestId('profile-safety-row')).toBeNull();
     expect(screen.queryByTestId('story-overflow')).toBeNull();
     expect(screen.getByTestId('hero-meta').props.children).toBe('Utrecht');
   });

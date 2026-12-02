@@ -21,14 +21,14 @@ import { MatchMoment } from './MatchMoment';
 import { cardEntering } from './cardTransition';
 import { useAfterDelay } from './useAfterDelay';
 import { ProfileStory } from './ProfileStory';
-import { SafetyOverflowSheet } from './SafetyOverflowSheet';
+import { SafetySheet } from '../safety/SafetySheet';
 import { TodayDone } from './TodayDone';
 import { UndoPassToast } from './UndoPassToast';
 import { YourTurnLimitSheet } from './YourTurnLimitSheet';
 import { toStoryProfile } from './storyModel';
 import { useDiscoverDeck } from './useDiscoverDeck';
 import { useCoachTips } from './useCoachTips';
-import { useProfileSafety } from './useProfileSafety';
+import { useDeckPass } from './useDeckPass';
 import { useViewer } from './useViewerContext';
 import { publishLikeAllowance } from '../profile/likeAllowance';
 import { whyYouTwo } from './whyYouTwo';
@@ -38,7 +38,8 @@ import { useAuth } from '../../contexts/AuthContext';
 import type { EditorAnchor } from '../editProfile/editor/anchors';
 import { DiscoverFilterSheet } from './filters/DiscoverFilterSheet';
 import { activeFilterCount, draftToOverrides, mergeFilters } from './filters/model';
-import type { FilterDraft } from './filters/types';
+import { dropPrefs, pausedPrefs } from './filters/premiumAccess';
+import type { FilterDraft, PrefKey } from './filters/types';
 import { useDiscoverFilters } from './filters/useDiscoverFilters';
 
 interface Limit {
@@ -66,7 +67,7 @@ export function DiscoverDeck() {
   const { colors, space, reduceMotion } = useTheme();
   const { user } = useAuth();
   const filters = useDiscoverFilters(user?.id ? String(user.id) : undefined);
-  const deck = useDiscoverDeck({ filters: filters.overrides, ready: filters.ready });
+  const deck = useDiscoverDeck({ filters: filters.feedParams, ready: filters.ready });
   const { context: viewer, photoUrl: myPhotoUrl } = useViewer();
   const showSkeleton = useAfterDelay(deck.status === 'loading');
   /** The first card arrives without a transition; every later one springs in (a cross-fade under Reduce Motion). */
@@ -91,11 +92,7 @@ export function DiscoverDeck() {
   const [notice, setNotice] = useState<string | null>(null);
   const [pausedNotice, setPausedNotice] = useState(false);
   const [draft, setDraft] = useState<LikeDraft | null>(null);
-  const [undoBusy, setUndoBusy] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
-  /** The pass that can be taken back from the toast; seq restarts its five seconds on every pass. */
-  const [undoOffer, setUndoOffer] = useState<{ seq: number; name: string } | null>(null);
-  const undoSeq = useRef(0);
   /** The measured header height: the likes-left tip points at the line under the title. */
   const [headerHeight, setHeaderHeight] = useState(0);
   const onHeaderLayout = useCallback(
@@ -104,18 +101,22 @@ export function DiscoverDeck() {
   );
 
   // The filters in effect: the server's answer over the person's own overrides.
+  // Without Premium the Premium values stay saved but are not in effect: the view reads what is sent.
   const filterView = useMemo(
-    () => mergeFilters(filters.overrides, deck.feedFilters),
-    [filters.overrides, deck.feedFilters],
+    () => mergeFilters(filters.feedParams, deck.feedFilters),
+    [filters.feedParams, deck.feedFilters],
   );
+  const pausedKeys = useMemo(() => pausedPrefs(filters.overrides, filters.access), [filters.overrides, filters.access]);
   const filterCount = activeFilterCount(filterView);
   const { apply: applyFilters, reset: resetFilters } = filters;
   const onApplyFilters = useCallback(
-    (draft: FilterDraft) => {
+    (draft: FilterDraft, cleared: readonly PrefKey[]) => {
       setFiltersOpen(false);
-      applyFilters(draftToOverrides(filters.overrides, filterView, draft));
+      // Paused Premium values stay saved unless the person removed them (then the server is told to clear them).
+      const keep = pausedKeys.filter((key) => !cleared.includes(key));
+      applyFilters(dropPrefs(draftToOverrides(filters.overrides, filterView, draft, keep), cleared), cleared);
     },
-    [applyFilters, filters.overrides, filterView],
+    [applyFilters, filters.overrides, filterView, pausedKeys],
   );
   const onResetFilters = useCallback(() => {
     setFiltersOpen(false);
@@ -129,7 +130,17 @@ export function DiscoverDeck() {
     },
     [navigation],
   );
-  const openFilters = useCallback(() => setFiltersOpen(true), []);
+  // "See Premium": the filter sheet closes first, then the Premium screen opens.
+  const onOpenPremiumFromFilters = useCallback(() => {
+    setFiltersOpen(false);
+    navigation.navigate('Premium');
+  }, [navigation]);
+  const { refreshAccess } = filters;
+  // Who has Premium is asked again each time the sheet opens (a purchase or a lapse changes it).
+  const openFilters = useCallback(() => {
+    refreshAccess();
+    setFiltersOpen(true);
+  }, [refreshAccess]);
   const filterSheet = !filtersOpen ? null : (
     <DiscoverFilterSheet
       visible={filtersOpen}
@@ -142,11 +153,14 @@ export function DiscoverDeck() {
       onClose={() => setFiltersOpen(false)}
       onApply={onApplyFilters}
       onReset={onResetFilters}
+      access={filters.access}
+      pausedKeys={pausedKeys}
+      onOpenPremium={onOpenPremiumFromFilters}
     />
   );
 
   const { current, detail, like } = deck;
-  const safety = useProfileSafety(current?.id ?? '', current?.displayName ?? '');
+  const { passCurrent, undoToast, safety } = useDeckPass(deck, current);
   const story = useMemo(() => (current ? toStoryProfile(current, detail) : null), [current, detail]);
   const prefill =
     draft && current && likeTarget && draft.profileId === current.id && sameLikeTarget(draft.target, likeTarget)
@@ -278,31 +292,6 @@ export function DiscoverDeck() {
     />
   );
 
-  const { undo, canUndo } = deck;
-  const onUndo = useCallback(async (offerName: string) => {
-    setUndoBusy(true);
-    const outcome = await undo();
-    if (mounted.current) setUndoBusy(false);
-    if (outcome.kind === 'restored') setUndoOffer(null);
-    else if (outcome.kind === 'unavailable') toast.show({ message: t('discover.undo.gone') });
-    else if (outcome.kind === 'failed') {
-      toast.show({ message: t('discover.undo.failed'), tone: 'error' });
-      // Bring the Undo button back for a fresh five seconds so the person can try again, also when
-      // the window ran out while the request was in flight.
-      setUndoOffer({ name: offerName, seq: ++undoSeq.current });
-    }
-  }, [undo, toast]);
-
-  const undoToast =
-    canUndo && undoOffer
-      ? {
-          name: undoOffer.name,
-          seq: undoOffer.seq,
-          onUndo: () => void onUndo(undoOffer.name),
-          onExpire: () => setUndoOffer(null),
-          busy: undoBusy,
-        }
-      : null;
   const hasAllowance = deck.dailyLimit > 0;
   // At most one first-use tip at a time, never while a sheet or the match moment is up.
   const tip = useCoachTips(userId, deck.dailyLimit);
@@ -429,14 +418,11 @@ export function DiscoverDeck() {
         profile={story}
         reasons={reasons}
         detailLoading={deck.detailLoading}
-        safety={safety.story}
+        safety={{ onMore: safety.open }}
         onScrolledChange={setScrolled}
         onLikeTarget={setLikeTarget}
         actions={{
-          onPass: () => {
-            deck.pass(current);
-            setUndoOffer({ seq: ++undoSeq.current, name: current.displayName });
-          },
+          onPass: passCurrent,
           onLike: () => setLikeTarget({ kind: 'profile' }),
           onSignal: () => setSignalOpen(true),
           undo: undoToast,
@@ -489,7 +475,7 @@ export function DiscoverDeck() {
         onOpenChats={openChats}
       />
 
-      <SafetyOverflowSheet {...safety.sheet} />
+      <SafetySheet {...safety.sheetProps} onOpenSafetyTips={() => navigation.navigate('HelpSafety')} />
 
       <SyncSignalModal
         visible={signalOpen}

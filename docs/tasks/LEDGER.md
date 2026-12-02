@@ -168,6 +168,26 @@
 | T-224 | Profile editor visual polish: literal icon per row, one section-header edge, compact next-step card with thumbs, bio card, kids group, renamed looking-for labels, SegmentedControl tabs | M | — | merged (see develop log) | — | — | — | docs/design/best-in-class-spec-2026-11-30.md |
 | T-225 | Sync Signal reply/accept flow so a signal can become a match, then use the stored signal item (T-214 target_type/target_id) as the opening context; expose the item in the received-signals list | M | — | merged (develop): POST /v1/sync-signal/:id/accept (receiver only, same 404 for everything else, paused 409, Your Turn cap for a new match only, idempotent, one push), accepted signal is the chat opening context (source signal), received list shows the reacted item and hides accepted signals; no migration. Reviewer APPROVED twice (security scenarios hold); visual QA on Expo web 390x844 fixed half-width photo, heavy message type, duplicate opening card in an empty chat, repeated caption, heart icon and like-wording starter for a signal. Competitor comparison in docs/tasks/T-225.md. Follow-ups: received signals are only reachable from Profile > Sync Signals (surface them in the Likes tab), gentle decline with undo, item snapshot when the owner deletes it | — | — | — | docs/design/best-in-class-spec-2026-11-30.md |
 | T-226 | Cleanup: unused i18n keys after T-220 (editProfile.photosStep.*, create-form keys, detailsEdit.languages.add/sheetTitle, detailsEdit.onboarding.*); after closed beta drop the Vault table, VaultService and VAULT_* env vars and remove the AES sentence from the privacy policy | S | — | in progress (part 1 done: 64 unused i18n keys removed, en and nl; part 2 Vault drop and AES sentence waits on the closed beta) | — | — | — | docs/tasks/LEDGER.md |
+| T-227 | Safety actions redesign (owner feedback 2026-12-01: "Report and Block look amateur"; end-of-profile red underlined links with clipped sentences): one calm safety sheet (Hide, Report, Block) from the profile "…" and one quiet end row, a short report-reason flow, clear confirmation and feedback; same pattern in chat and public profile | M | — | merged (develop): SafetySheet (menu, reason, details, done, block confirm) replaces ReportModal, SafetyOverflowSheet and ProfileEndActions; chat Report/Block open the same sheet; no API change, no migration, no new mobile dependency. Reviewer (sonnet) APPROVED, MEDIUM fixed (person and name fixed when the sheet opens, safety event still sent on unmount). Visual QA on Expo web 390x844 and 360 px fixed red underlined Safety tips / Report instead / Cancel and the next card's name in the closing sheet. Checks: tsc 0, knip 0, test:ci 0. Research in docs/tasks/T-227.md | orchestrator | claude/t227-safety-actions-801750 | .claude/worktrees/t200-account-state-99a125 | docs/tasks/T-227.md |
+| T-228 | Filters v2: Basic/Advanced segments, free vs Premium split from one server config (server-enforced, calm lock + one tap to the existing paywall), interests row, CTA "See who matches" for 0-4, competitor research (Hinge, Bumble, Tinder, The League, CMB) | L | D=5 risk=3 route=R2 workers=architect, implementer:sonnet x2 (API a37d0ea, mobile e85b0dd), reviewer:sonnet (other model) spawns=4 | merged (e2413ef): free = age, distance, run-out, intention, family plans, kids, languages, verified (incl. dealbreakers); Premium = height, qualities, education, exercise, drinking, smoking, cannabis, star sign, interests (connection/config/filter-tiers.ts; empty list = all free, owner veto; also drop the Advanced filters row in features/premium/benefits.ts). Server gates feed, count+advice, PUT (403 PREMIUM_FILTER_REQUIRED), DELETE, mutual dealbreakers; lapsed values paused, not deleted. No migration, no new deps, no env vars. Reviewer APPROVED (free user cannot reach Premium filters via API; MEDIUM follow-up: failed PUT with clear not replayed). Live API check free 403/paused, Premium 200. Visual QA Expo web 390x844 free + Premium (fixed explainer copy, added Advanced filters row to Passes table). Checks on e6a5287 (= merge tree): API build 0, typecheck 0, lint:check 0 (352/352), env 0, test 0 (152/3171); mobile pnpm exec tsc 0, knip 0, test:ci 0 (199/2466). Blue Refreshing banner = Expo dev Fast Refresh indicator, not app UI. Follow-ups: religion/politics filters (consent for matching), clear replay | orchestrator session | claude/t228-filters-v2-a4a8bc | t225-signal-accept-ba8f1c | docs/tasks/T-228.md |
+| T-229 | P0 Show me (gender preference), mutual: onboarding step (required), Settings row, applied in discovery feed, count, likes and Sync Signals; migration via prisma migrate diff; specs. Discovery has no gender preference today | L | — | planned (P0, before closed beta) | — | — | — | docs/design/research/competitor-gap-analysis-2026-12-01.md §2.3 |
+| T-230 | Identity v2: Woman/Man/Nonbinary + optional specific identity sheet, "Tell us if we're missing something" (note to support, not stored on profile), show-on-profile toggle with "Shown as" preview, up to 4 optional pronouns, optional orientation behind its own art. 9 consent (hidden by default), tap-to-define terms | L | — | planned (P1, after T-229) | — | — | — | docs/design/research/competitor-gap-analysis-2026-12-01.md §2.3 |
+| T-231 | Intentions v2: 1 or 2 relationship goals (array + migration), main goal on hero and second as quiet chip, filter matches any (free, mutual dealbreaker), calm 90-day "still looking for…?" card | L | — | planned (P1) | — | — | — | docs/design/research/competitor-gap-analysis-2026-12-01.md §2.1 |
+| T-232 | First message v2: calm time-left line under the name (no countdown), 3 starter chips from their profile that wrap (insert, never send), optional private Match Note read before the first message | M | — | planned (P1) | — | — | — | docs/design/research/competitor-gap-analysis-2026-12-01.md §2.5 |
+| T-233 | Chat safety sheet v2: Share my date link (no account, editable, expires), Did you meet? (private, feeds matching, report route), Close kindly, Unmatch, Report, Block; report still possible after unmatch; user-owned Hidden words for notes and first messages | L | — | planned (P1) | — | — | — | docs/design/research/competitor-gap-analysis-2026-12-01.md §2.6 |
+| T-234 | Likes v2: category chips with counts (All, With a note, Sync Signals, Nearby, New), signals and notes first, context line per card; closes the T-225 follow-up; likes stay free and unblurred | M | — | planned (P2) | — | — | — | docs/design/research/competitor-gap-analysis-2026-12-01.md §2.4 |
+| T-235 | Profile story finish: "New here" hero badge, end-of-profile location card ("Lives in Amsterdam · 4 km away") | S | — | planned (P2, after T-227) | — | — | — | docs/design/research/competitor-gap-analysis-2026-12-01.md §2.7 |
+| T-236 | Visual defect sweep (round 3 §3): SegmentedControl pill overflow, sheet scrim not covering header and sheet top-edge jump, cut-off starter chip, truncated editor values, Discover tip over hero, empty space under new matches in Chats, hidden 6th goal option with no scroll hint | S | — | planned (P0, quick win) | — | — | — | docs/design/research/competitor-gap-analysis-2026-12-01.md §3 |
+| T-237 | Design tokens single source (no visual change): packages/design-tokens (W3C DTCG 2025.10 JSON, OKLCH), Terrazzo → TS for mobile + CSS variables for landing; value-match test equals today's tokens; old names re-exported | M | — | planned (DS 2.0 step 1, can start before colour decision) | — | — | — | docs/design/design-system-2.0.md §9–10 |
+| T-238 | Brand assets: sync-wave mark, app icon light/dark/tinted, splash light/dark on ground (no #FFFFFF), adaptive icon, notification colour from tokens (drop indigo #6366F1), wordmark; ErrorBoundary onto tokens | M | — | planned (DS 2.0 step 2) | — | — | — | docs/design/design-system-2.0.md §7–8 |
+| T-239 | Colour + type 2.0 in the app: chosen direction (A/B/C, owner), 6-size scale, variable Fraunces SOFT + Inter, warm elevation, control token ≥3:1; screen by screen with before/after 390×844 light+dark; contrast gate blocking | L | — | planned (waits for owner's colour choice) | — | — | — | docs/design/design-system-2.0.md §3–5 |
+| T-240 | Motion + sync wave: motion tokens (100/160/240/320/560), wave loader replacing spinners, empty states, mutual-match sync moment, Reduce Motion cross-fades, haptic audit | M | — | planned (after T-239) | — | — | — | docs/design/design-system-2.0.md §6–7 |
+| T-241 | Landing on Design System 2.0: shared tokens + self-hosted fonts, remove cyan/violet/Playfair, ambient wave hero, build-time pre-rendering, Lighthouse ≥95, NL/EN/TR | L | — | planned (after T-237, colour choice) | — | — | — | docs/design/design-system-2.0.md §9–10 |
+| T-242 | Storybook RN v10 (device + web) and visual regression: Playwright screenshots of Storybook-web and landing, Maestro assertScreenshot for key flows, baselines in CI | M | — | planned (after T-239) | — | — | — | docs/design/research/design-system-tooling-2026-12-02.md |
+| T-243 | Kind endings: one-way thank-you note after a chat or date (receiver can't reply) plus a private "was this person respectful?" check feeding reputation; no red/sound/haptic on negative events | M | — | planned (phase 3) | — | — | — | docs/design/FINAL-PLAN-design-2026-12-02.md §2, §5 |
+| T-244 | Date safety code a friend can hold (support can act on it) and a safety page split before / during / after the date; links into T-233 | M | — | planned (phase 3) | — | — | — | docs/design/FINAL-PLAN-design-2026-12-02.md §2, §5 |
+| T-245 | "How recommendations work" page (app + landing) with last-updated date: filters, mutual dealbreakers, why sensitive topics are left out (EU transparency) | S | — | planned (phase 3) | — | — | — | docs/design/FINAL-PLAN-design-2026-12-02.md §2, §5 |
+| T-246 | Multi-theme: ThemeProvider takes {themeId, scheme} from tokens (theme × light/dark modes); Settings → Appearance with live preview cards; free = A Dusk Clay light+dark+system and high contrast; Premium = B Sage at Dusk, C Nocturne Plum (light+dark), calm lock chip, no pop-up; choice synced to the account; gentle fallback to A when Premium ends; Premium table row "Themes" | M | — | planned (after T-237/T-239) | — | — | — | docs/design/design-system-2.0.md §3 |
 | T-248a | Classify the mobile Jest bootstrap as test code in SonarQube (issue #19): move `apps/mobile/jest.setup.js` to `apps/mobile/test/jest.setup.js` (already covered by the `**/test/**` Sonar test globs) and update `setupFiles`; no test or app behavior change | S | — | in review (consolidated PR, refs/heads/chore/issue-sweep-2026-12) | — | refs/heads/chore/t248a-jest-setup-sonar-test-scope | — | GitHub issue #19 |
 | T-247 | CI: policy check reads the live PR body (fixes #17: fresh receipt without draft/ready toggle), documented one-job rerun recovery, unit tests for agent-workflow; CodeQL job gets `actions: read` (#16; private-repo scanning still needs GitHub Advanced Security) | S | — | in review (consolidated PR, refs/heads/chore/issue-sweep-2026-12) | claude (T-247 session) | refs/heads/chore/t247-fresh-policy-checks | — | GitHub issues #16, #17 |
 | T-249a | Windows tooling: file-length.py passes a POSIX baseline path to git show; agent-workflow.py bootstrap reads the hook mode from the git index on Windows (same hunks as PR #20) | S | — | in review (consolidated PR, refs/heads/chore/issue-sweep-2026-12) | T-249 session | refs/heads/chore/t249a-windows-tooling | — | GitHub PR |
@@ -179,6 +199,69 @@
 | T-249g | Issue #8: move the constants, payload types and pure helpers of mobile useChatThread.ts (689 lines) into hooks/chatThreadHelpers.ts. AC: (1) no behaviour change, with declarations moved verbatim (only export keywords added); (2) useChatThread still exports MAX_GAP_PAGES, MAX_JOIN_RETRIES, ThreadStatus and the hook itself; (3) tests untouched, and tsc --noEmit plus the full jest suite are green; (4) the new file is within the 200-line hooks limit, and the baseline allowance is lowered to the new length | S | D=2 risk=1 parts=1 reads=y route=R0 workers=test-engineer:sonnet/medium, reviewer:sonnet/medium spawns=2/4 | in review (consolidated PR, refs/heads/chore/issue-sweep-2026-12) | T-249 session | refs/heads/chore/t249g-split-chat-thread-helpers | — | GitHub issue #8 |
 | T-249h | Issue #8: split landing Experience.module.css (883 lines) into cohesive CSS modules (Features, Store, Phone, Screen, Profile, Background). AC: (1) zero visual change: 0-pixel screenshot diff at 1440x900 and 390x844 and identical computed styles in the section; (2) every new CSS file within 200 lines, and the baseline allowance lowered to the new length; (3) landing build, lint and test:cov green | S | D=4 risk=0 parts=1 reads=y route=R1 workers=implementer:sonnet/medium, test-engineer:sonnet/medium, reviewer:sonnet/medium spawns=3/5 | in review (consolidated PR, refs/heads/chore/issue-sweep-2026-12) | T-249 session | refs/heads/chore/t249h-split-experience-css | — | GitHub issue #8 |
 | T-249i | Issue #8: split landing Navbar.module.css (805 lines) into cohesive CSS modules (Controls, Mobile, Drawer, DrawerExtras). AC: (1) zero visual change: 0-pixel screenshot diff at 1440x900 and 390x844 (light and dark, mobile menu closed and open) and identical computed styles for every navbar element and pseudo-element; (2) every new CSS file within 200 lines, and the baseline allowance for Navbar.module.css removed; (3) landing build, lint and test:cov green | S | D=4 risk=0 parts=1 reads=y route=R1 workers=implementer:sonnet/medium, test-engineer:sonnet/medium, reviewer:sonnet/medium spawns=3/5 | in review (consolidated PR, refs/heads/chore/issue-sweep-2026-12) | T-249 session | refs/heads/chore/t249i-split-navbar-css | — | GitHub issue #8 |
+## Resume here after the move to the GitHub organisation (written 2026-12-02)
+
+**State.**
+- develop = origin/develop, with CI green.
+- T-220, T-225, T-226 (part 1), T-200, T-227 and T-228 are merged.
+- No task branches or worktrees are open.
+- main is far behind develop. A release PR develop → main needs the owner's approval.
+
+**First steps in the new clone:**
+1. Clone the org repo and check out `develop`.
+2. Run `pnpm install` at the root, in `apps/mobile` and in `services/core-api`.
+3. In `services/core-api`, run `pnpm prisma:generate`.
+4. Recreate the gitignored env files (`.env`, `services/core-api/.env`, `.env.local`) from `.env.example` and `docs/ENVIRONMENT.md`. They are not in git.
+5. Update `git remote -v` and check `gh` access (`gh repo view`).
+6. Collaborator `mahmutkaya` (write) has to be re-added in the org if the transfer does not keep it.
+
+**Owner decisions recorded 2026-12-01..02:**
+- **Design philosophy "In Phase"** (`docs/design/FINAL-PLAN-design-2026-12-02.md`):
+  - one idea: the sync wave / phase lock;
+  - rhythm, not a feed;
+  - designed peaks (match lock, first date);
+  - kind endings;
+  - visible trust;
+  - a native Dutch voice;
+  - no streaks, red badges, fake urgency or paywalled likes.
+- **Themes** (`docs/design/design-system-2.0.md` §3, values in `docs/design/tokens-audit/themes.json`):
+  - free for everyone: A "Dusk Clay", light and dark, plus follow-system;
+  - Premium: B "Sage at Dusk" and C "Nocturne Plum", each light and dark;
+  - dark mode and high contrast always stay free;
+  - every new theme must pass `node docs/design/tokens-audit/audit.mjs --build` (exit 0).
+- **Not adding** the ethical non-monogamy intention.
+- **main has no branch protection:** a private repo on GitHub Free does not support it. Owner-approved PRs only.
+- **Visual boards:** the owner's design canvas "BeSync UI Prototype", page "Design System 2.0 (2 Dec)", on claude.ai (owner's account).
+
+**Still waiting on the owner:**
+- landing page languages (NL + EN + TR proposed);
+- the weekly "Sunday Letter" (later);
+- the T-228 Dutch strings check.
+
+**Order of work** (one session per task; each task follows the full delivery workflow: review, checks, visual QA at 390×844, merge into develop, CI green, Turkish Expo Go steps, archive the session):
+1. **Phase 0:**
+   - T-229 Show me / gender preference (P0, before the closed beta);
+   - T-236 visual defect sweep;
+   - T-237 single token source (generates today's values exactly, then theme × mode).
+2. **Phase 1:**
+   - T-238 brand assets;
+   - T-239 colour and type 2.0 (theme A default);
+   - T-246 multi-theme picker;
+   - T-241 landing page.
+3. **Phase 2:**
+   - T-240 motion and the sync wave;
+   - T-232, T-233, T-234, T-235.
+4. **Phase 3:**
+   - T-243, T-244, T-245;
+   - T-242 Storybook and visual regression;
+   - a user test with 5–8 Dutch and Dutch-Turkish users.
+5. **Then:** T-230, T-231. After that, the older planned tasks T-205/T-194/T-193, T-210, T-202, T-203.
+
+**Rules learned:**
+- After every push, check CI: `gh run list --branch develop --limit 1`. A red run blocks the next merge.
+- Mobile typecheck is `pnpm exec tsc --noEmit`, never `npx tsc`.
+- Ports 3000 (core-api) and 8081 (Metro) belong to the owner's Expo Go. Task sessions use other ports; for web QA use Metro on 8082, which the dev CORS list allows.
+- Before removing a worktree, unlink its `node_modules` junctions with `cmd /c rmdir <link>`, so the main checkout's `node_modules` is not deleted.
 
 ## Next session (written 2026-11-29)
 

@@ -144,8 +144,8 @@ describe('sanitizeOverrides and the move from the old build (T-217)', () => {
   it('keeps stored interests and qualities, and the list limits', () => {
     const out = sanitizeOverrides({ interests: ['hiking'], lookingFor: ['kindness'] });
     expect(out).toMatchObject({ interests: ['hiking'], lookingFor: ['kindness'] });
-    // Interests have no row: they never become a dealbreaker here, but the stored value stays
-    expect(out.dealbreakers).toEqual(['lookingFor']);
+    // Interests have a row since T-228: a stored value can be a dealbreaker like any other
+    expect(out.dealbreakers).toEqual(['lookingFor', 'interests']);
   });
 
   it('is empty for nothing, and drops a reversed height range', () => {
@@ -214,7 +214,7 @@ describe('count button label (T-217)', () => {
     expect(applyLabel({ status: 'error' })).toBe('Show people');
     expect(applyLabel({ status: 'ok', count: { count: 25, capped: false } })).toBe('Show 25 people');
     expect(applyLabel({ status: 'ok', count: { count: null, few: true, capped: false } })).toBe(
-      'Show fewer than 5 people',
+      'See who matches',
     );
     expect(applyLabel({ status: 'ok', count: { count: 50, capped: true } })).toBe('Show 50+ people');
   });

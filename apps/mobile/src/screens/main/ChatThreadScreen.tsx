@@ -18,7 +18,7 @@ import { useChatThread } from '../../hooks/useChatThread';
 import { useDatePlan } from '../../hooks/useDatePlan';
 import { chatApi, type CloseMessageKey, type Message } from '../../api/chat';
 import { MessageBubble } from '../../components/chat/MessageBubble';
-import { ReportModal } from '../../components/ReportModal';
+import { SafetySheet } from '../../features/safety/SafetySheet';
 import { isUnknownThreadName } from '../../features/chat/threadName';
 import { track } from '../../services/analytics';
 import { Text, useTheme } from '../../design';
@@ -35,19 +35,9 @@ import {
 } from '../../features/chat/conversationStore';
 import { markClosed } from '../../features/chat/sectionConversations';
 import { buildStarters, hasWritten, isActivePlan, isMyTurn, isReadyToMeet } from '../../features/chat/threadLogic';
+import { blockedReasonText } from '../../features/chat/blockedReason';
 import { useThreadSafety } from '../../features/chat/useThreadSafety';
 import { PlanDateSheet } from '../../features/dates/PlanDateSheet';
-
-/**
- * The server's refusal text is English; never show it. Known reasons map to a key, anything
- * else gets a neutral localized line.
- */
-function blockedReasonText(reason: string): string {
-  if (/unmatched|not matched/i.test(reason)) return t('chat.thread.reason.unmatched');
-  if (/blocked/i.test(reason)) return t('chat.thread.reason.blocked');
-  if (/no longer available|not available/i.test(reason)) return t('chat.thread.reason.unavailable');
-  return t('chat.thread.reason.unknown');
-}
 
 type ThreadRoute = RouteProp<RootStackParamList, 'ChatThread'>;
 type ThreadNav = NativeStackNavigationProp<RootStackParamList, 'ChatThread'>;
@@ -66,7 +56,7 @@ export const ChatThreadScreen: React.FC = () => {
   const thread = useChatThread(conversationId, me, conversation?.closed ?? false);
   const { messages, isLoading, isLoadingMore, hasMore, status, isOtherTyping, error, blockedReason } = thread;
   const planner = useDatePlan(conversationId, me);
-  const safety = useThreadSafety(otherUserId, otherUserName);
+  const safety = useThreadSafety(otherUserId);
 
   const [menuOpen, setMenuOpen] = useState(false);
   const [planOpen, setPlanOpen] = useState(false);
@@ -213,12 +203,13 @@ export const ChatThreadScreen: React.FC = () => {
       )}
 
       {otherUserId ? (
-        <ReportModal
-          visible={safety.reportOpen}
-          onClose={safety.closeReport}
-          onReported={safety.onReported}
-          targetUserId={otherUserId}
-          targetUserName={otherUserName}
+        <SafetySheet
+          visible={safety.sheetOpen}
+          initialStep={safety.initialStep}
+          onClose={safety.closeSheet}
+          onDone={safety.onDone}
+          userId={otherUserId}
+          userName={otherUserName}
           conversationId={conversationId}
         />
       ) : null}
