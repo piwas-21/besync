@@ -1,4 +1,4 @@
-"""Unit tests for public-ci.py: visibility changes settle, and the window waits for CodeQL code scanning."""
+"""Unit tests for public-ci.py: visibility changes settle, and the window waits for a CodeQL result of its own."""
 
 import importlib.util
 import json
@@ -12,38 +12,56 @@ SPEC.loader.exec_module(public_ci)
 
 HEAD = "a" * 40
 BASE = "b" * 40
-SINCE = "2026-12-02T19:00:00Z"
 
 
-def check(started, app="github-advanced-security", status="completed", conclusion="success"):
-    return {"app": {"slug": app}, "started_at": started, "status": status, "conclusion": conclusion}
+def check(run_id, app="github-advanced-security", status="completed", conclusion="success"):
+    return {"id": run_id, "app": {"slug": app}, "status": status, "conclusion": conclusion}
 
 
 class CodeScanningTest(unittest.TestCase):
     def scan(self, runs):
         with mock.patch.object(public_ci, "gh", return_value=json.dumps({"check_runs": runs})) as gh:
-            found = public_ci.code_scanning(HEAD, SINCE)
+            found = public_ci.code_scanning(HEAD)
         self.assertIn(f"commits/{HEAD}/check-runs?check_name=CodeQL", gh.call_args.args[1])
         return found
 
     def test_none_until_the_check_appears(self):
         self.assertIsNone(self.scan([]))
 
-    def test_ignores_checks_from_earlier_windows_and_other_apps(self):
-        runs = [check("2026-12-02T18:00:00Z", conclusion="failure"), check("2026-12-02T19:05:00Z", app="other")]
-        self.assertIsNone(self.scan(runs))
+    def test_ignores_other_apps(self):
+        self.assertIsNone(self.scan([check(7, app="other")]))
 
     def test_ignores_malformed_answers(self):
-        self.assertIsNone(self.scan([None, {"app": None, "started_at": "2026-12-02T19:05:00Z"}]))
+        self.assertIsNone(self.scan([None, {"app": None, "id": 3}, check(None)]))
         with mock.patch.object(public_ci, "gh", return_value=json.dumps({"check_runs": None})):
-            self.assertIsNone(public_ci.code_scanning(HEAD, SINCE))
+            self.assertIsNone(public_ci.code_scanning(HEAD))
         with mock.patch.object(public_ci, "gh", return_value="[]"):
-            self.assertIsNone(public_ci.code_scanning(HEAD, SINCE))
+            self.assertIsNone(public_ci.code_scanning(HEAD))
 
-    def test_takes_the_newest_check_of_this_window(self):
-        runs = [check("2026-12-02T19:01:00Z", conclusion="failure"), check("2026-12-02T19:09:00Z"), check(None)]
-        self.assertEqual(self.scan(runs)["started_at"], "2026-12-02T19:09:00Z")
+    def test_takes_the_newest_check(self):
+        self.assertEqual(self.scan([check(5, conclusion="failure"), check(9), check(7)])["id"], 9)
 
+
+class ReportableTest(unittest.TestCase):
+    def test_a_pass_counts_even_from_before_the_window(self):
+        self.assertTrue(public_ci.reportable(check(5), check(5)))
+
+    def test_an_unfinished_or_missing_check_does_not_count(self):
+        self.assertFalse(public_ci.reportable(None, None))
+        self.assertFalse(public_ci.reportable(check(5, status="in_progress", conclusion=None), None))
+
+    def test_a_failure_left_from_an_earlier_window_does_not_count(self):
+        old = check(5, conclusion="failure")
+        self.assertFalse(public_ci.reportable(dict(old), old))
+
+    def test_a_failure_set_during_this_window_counts(self):
+        self.assertTrue(public_ci.reportable(check(6, conclusion="failure"), check(5, conclusion="failure")))
+        self.assertTrue(public_ci.reportable(check(5, conclusion="failure"),
+                                             check(5, status="in_progress", conclusion=None)))
+        self.assertTrue(public_ci.reportable(check(5, conclusion="failure"), None))
+
+    def test_an_earlier_failure_updated_in_place_to_success_counts(self):
+        self.assertTrue(public_ci.reportable(check(5), check(5, conclusion="failure")))
 
 LOCKED = "gh: Repository has been locked. (HTTP 403)"
 IN_PROGRESS = "HTTP 422: Failed to update visibility. A previous visibility change is still in progress."
@@ -115,7 +133,7 @@ def fake_gh(*args, payload=None):
 
 
 class WindowTest(unittest.TestCase):
-    def run_window(self, scans, conclusion="success", clock=None):
+    def run_window(self, scans, conclusion="success", clock=None, before=None):
         initial = {name: workflow_run(1) for name in public_ci.WORKFLOWS}
         patches = [
             mock.patch.object(public_ci, "private", return_value=True),
@@ -133,7 +151,7 @@ class WindowTest(unittest.TestCase):
         for item in patches:
             item.start()
             self.addCleanup(item.stop)
-        scan = mock.patch.object(public_ci, "code_scanning", side_effect=scans).start()
+        scan = mock.patch.object(public_ci, "code_scanning", side_effect=[before, *scans]).start()
         self.addCleanup(mock.patch.stopall)
         self.seen = mock.patch.object(public_ci, "visibility").start()
         with mock.patch("builtins.print"):
@@ -144,26 +162,33 @@ class WindowTest(unittest.TestCase):
         return [call.args[0] for call in self.seen.call_args_list]
 
     def test_keeps_the_window_open_until_code_scanning_completes(self):
-        scans = [None, check("2026-12-02T19:10:00Z", status="in_progress"), check("2026-12-02T19:10:00Z")]
+        scans = [None, check(5, status="in_progress", conclusion=None), check(5)]
         result, scan, seen = self.run_window(scans)
         self.assertEqual(result, 0)
-        self.assertEqual(scan.call_count, 3)
+        self.assertEqual(scan.call_count, 4)
+        self.assertEqual(seen, ["public", "private"])
+
+    def test_waits_while_an_earlier_failure_is_updated_in_place(self):
+        old = check(5, conclusion="failure")
+        result, scan, seen = self.run_window([dict(old), dict(old), check(5)], before=old)
+        self.assertEqual(result, 0)
+        self.assertEqual(scan.call_count, 4)
         self.assertEqual(seen, ["public", "private"])
 
     def test_a_failed_code_scanning_check_fails_the_window_and_restores_private(self):
-        result, _, seen = self.run_window([check("2026-12-02T19:10:00Z", conclusion="failure")])
+        result, _, seen = self.run_window([check(6, conclusion="failure")], before=check(5, conclusion="failure"))
         self.assertEqual(result, 1)
         self.assertEqual(seen, ["public", "private"])
 
     def test_a_failed_workflow_ends_the_window_without_waiting_for_code_scanning(self):
         result, scan, seen = self.run_window([], conclusion="failure")
         self.assertEqual(result, 1)
-        scan.assert_not_called()
+        self.assertEqual(scan.call_count, 1)
         self.assertEqual(seen, ["public", "private"])
 
     def test_a_code_scanning_check_that_never_finishes_times_out_and_restores_private(self):
         ticks = iter([0.0, 0.0, 41 * 60.0])
-        pending = check("2026-12-02T19:10:00Z", status="in_progress")
+        pending = check(5, status="in_progress", conclusion=None)
         with self.assertRaisesRegex(ValueError, "Timed out"):
             self.run_window([pending], clock=lambda: next(ticks))
         self.assertEqual(self.switches(), ["public", "private"])

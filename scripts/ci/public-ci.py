@@ -2,7 +2,6 @@
 """Run an explicitly approved public CI window and restore private visibility."""
 
 import argparse
-from datetime import datetime, timedelta, timezone
 import json
 from pathlib import Path
 import signal
@@ -97,13 +96,26 @@ def runs(number, pr):
     return selected
 
 
-def code_scanning(sha, since):
-    """The newest CodeQL code-scanning check on `sha` that started in this window, or None until it appears."""
+def code_scanning(sha):
+    """The newest CodeQL code-scanning check on `sha`, or None until one appears."""
     data = json.loads(gh("api", f"repos/{REPO}/commits/{sha}/check-runs?check_name=CodeQL&filter=all&per_page=100"))
     listed = data.get("check_runs") if isinstance(data, dict) else None
     found = [run for run in listed or [] if isinstance(run, dict)
-             and (run.get("app") or {}).get("slug") == SCANNER and (run.get("started_at") or "") >= since]
-    return max(found, key=lambda run: run["started_at"], default=None)
+             and (run.get("app") or {}).get("slug") == SCANNER and isinstance(run.get("id"), int)]
+    return max(found, key=lambda run: run["id"], default=None)
+
+
+def reportable(scan, before):
+    """A finished check counts if it passed or if GitHub set its result during this window.
+
+    GitHub may add a new check or update an earlier one in place (keeping its timestamps), so a
+    result left from an earlier window is told apart by comparing it with the check seen before going public.
+    """
+    if scan is None or scan.get("status") != "completed":
+        return False
+    if scan.get("conclusion") == "success":
+        return True
+    return before is None or (scan["id"], scan.get("conclusion")) != (before["id"], before.get("conclusion"))
 
 
 def terminate(_signum, _frame):
@@ -141,8 +153,7 @@ def main():
         raise ValueError("PR or repository visibility changed before publication.")
     for hangup in HANGUPS:
         signal.signal(hangup, terminate)
-    # A margin for clock skew; a CodeQL check from an earlier window is older than this.
-    opened = (datetime.now(timezone.utc) - timedelta(minutes=2)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    before = code_scanning(pr["headRefOid"])
     try:
         visibility("public")
         activate_rules()
@@ -166,8 +177,8 @@ def main():
                     return 1
                 # GitHub processes the uploaded CodeQL results after the workflows end, and only while the
                 # repository is public: keep the window open until its code-scanning check has finished.
-                scan = code_scanning(pr["headRefOid"], opened)
-                if scan is None or scan.get("status") != "completed":
+                scan = code_scanning(pr["headRefOid"])
+                if not reportable(scan, before):
                     time.sleep(20)
                     continue
                 results["CodeQL code scanning"] = scan["conclusion"]
