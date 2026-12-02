@@ -83,7 +83,6 @@
   "services/core-api/src/domains/identity/dto/public-profile-details.ts": 149,
   "services/core-api/src/domains/identity/dto/public-profile.dto.ts": 215,
   "services/core-api/src/domains/identity/jobs/account-purge.job.ts": 332,
-  "services/core-api/src/domains/identity/services/auth.service.ts": 1104,
   "services/core-api/src/domains/identity/services/gdpr-export.service.ts": 493,
   "services/core-api/src/domains/identity/services/phone.service.ts": 357,
   "services/core-api/src/domains/identity/services/photo.service.ts": 619,
