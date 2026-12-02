@@ -29,8 +29,8 @@ import { syncSignalApi } from '../../../api/syncSignal';
 import { hintStorageKey } from '../useFirstUseHint';
 import { UNDO_WINDOW_MS, UndoPassToast } from '../UndoPassToast';
 
-/** The report / block sheet (the end-of-profile buttons carry the same names). */
-const inSheet = () => within(screen.getByTestId('safety-overflow-sheet'));
+/** The safety sheet (hide, report, block). */
+const inSheet = () => within(screen.getByTestId('safety-sheet'));
 
 const renderDeck = async () => {
   const utils = render(
@@ -394,7 +394,7 @@ describe('coach marks', () => {
 });
 
 describe('Block', () => {
-  it('asks first, in words that say what it does, and only then blocks', async () => {
+  it('asks first in the sheet, in words that say what it does, and only then blocks', async () => {
     mockBlockUser.mockResolvedValue({});
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     await renderDeck();
@@ -402,22 +402,22 @@ describe('Block', () => {
     fireEvent.press(inSheet().getByRole('button', { name: 'Block Person 1' }));
 
     expect(mockBlockUser).not.toHaveBeenCalled();
-    expect(alert).toHaveBeenCalledTimes(1);
-    expect(alert.mock.calls[0]![1]).toBe(
-      "Block Person 1? They won't see you and any chat with them ends. You can unblock them in Settings.",
-    );
+    expect(alert).not.toHaveBeenCalled();
+    expect(inSheet().getByText('Block Person 1?')).toBeTruthy();
+    expect(inSheet().getByText('Any chat with them ends.')).toBeTruthy();
+    expect(inSheet().getByText('You can unblock anytime in Settings, under Blocked users.')).toBeTruthy();
     await act(async () => {
-      await alert.mock.calls[0]![2]!.find((b) => b.text === 'Block')!.onPress!();
+      fireEvent.press(inSheet().getByRole('button', { name: 'Block Person 1' }));
     });
     expect(mockBlockUser).toHaveBeenCalledWith('1');
   });
 
-  it('cancelling the confirm blocks nobody', async () => {
-    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
+  it('cancelling the confirm blocks nobody and returns to the menu', async () => {
     await renderDeck();
     fireEvent.press(screen.getByRole('button', { name: 'Report or block' }));
     fireEvent.press(inSheet().getByRole('button', { name: 'Block Person 1' }));
-    alert.mock.calls[0]![2]!.find((b) => b.style === 'cancel')?.onPress?.();
+    fireEvent.press(inSheet().getByRole('button', { name: 'Cancel' }));
     expect(mockBlockUser).not.toHaveBeenCalled();
+    expect(inSheet().getByRole('button', { name: 'Report Person 1' })).toBeTruthy();
   });
 });

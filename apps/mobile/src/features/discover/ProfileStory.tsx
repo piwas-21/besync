@@ -9,7 +9,7 @@ import { StoryHero } from './StoryHero';
 import { StoryPhoto } from './StoryPhoto';
 import { StoryPrompt } from './StoryPrompt';
 import { StoryVoice } from './StoryVoice';
-import { ProfileEndActions } from './ProfileEndActions';
+import { ProfileSafetyRow } from './ProfileSafetyRow';
 import { VitalsRow } from './VitalsRow';
 import { YouTwoCard } from './YouTwoCard';
 import { ACTION_CLEARANCE, heroHeightFor } from './layout';
@@ -34,10 +34,10 @@ interface Props {
   /** The public profile behind the card is still loading: prompts and voice are on their way. */
   detailLoading?: boolean;
   /**
-   * Report / block: the "⋯" on the name row and the two text buttons at the end. Absent on a
+   * Report / block: the "⋯" on the name row and the quiet row at the end. Absent on a
    * person's own profile (the editor preview): then none of them.
    */
-  safety?: { onMore: () => void; onReport: () => void; onBlock: () => void };
+  safety?: { onMore: () => void };
   /** Tells the Discover header when the content has scrolled (for its hairline). */
   onScrolledChange?: (scrolled: boolean) => void;
   /** Turns on the Like buttons of photos and answers. Absent on a plain profile (nothing to like). */
@@ -232,7 +232,7 @@ export function ProfileStory({
           <ChipSection title={t('detailsView.causes')} icon="causes" items={view.causes} />
           {renderItems(sections.trailing)}
           <FactsChips facts={facts} />
-          {safety ? <ProfileEndActions name={name} onReport={safety.onReport} onBlock={safety.onBlock} /> : null}
+          {safety ? <ProfileSafetyRow name={name} onPress={safety.onMore} /> : null}
         </View>
       </ScrollView>
 

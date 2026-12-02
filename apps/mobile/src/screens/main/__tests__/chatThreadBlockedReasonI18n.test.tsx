@@ -46,7 +46,6 @@ jest.mock('../../../services/safetyEvents', () => ({
   isUserBlocked: jest.fn(() => false),
   subscribeUserBlocked: jest.fn(() => () => undefined),
 }));
-jest.mock('../../../components/ReportModal', () => ({ ReportModal: () => null }));
 
 import { ChatThreadScreen } from '../ChatThreadScreen';
 import { rememberConversations } from '../../../features/chat/conversationStore';

@@ -282,12 +282,30 @@ describe('DiscoveryController', () => {
       count: 5,
       capped: false,
     });
-    expect(mockCount.count).toHaveBeenCalledWith('user-9', { smoking: ['NEVER'] });
+    expect(mockCount.count).toHaveBeenCalledWith('user-9', { smoking: ['NEVER'] }, false);
     await controller.getFilterSettings(req);
     await controller.saveFilterSettings(req, { dealbreakers: ['height'] } as never);
     await controller.resetFilterSettings(req);
-    expect(mockSettings.get).toHaveBeenCalledWith('user-9');
-    expect(mockSettings.save).toHaveBeenCalledWith('user-9', { dealbreakers: ['height'] });
-    expect(mockSettings.reset).toHaveBeenCalledWith('user-9');
+    expect(mockSettings.get).toHaveBeenCalledWith('user-9', false);
+    expect(mockSettings.save).toHaveBeenCalledWith('user-9', { dealbreakers: ['height'] }, false);
+    expect(mockSettings.reset).toHaveBeenCalledWith('user-9', false);
+  });
+
+  it('forwards the server-side Premium flag to the count and the settings (T-228)', async () => {
+    const premium = { user: { sub: 'user-9', email: 'a@b.c', isPremium: true } } as never;
+    await controller.countFilters(premium, {} as never);
+    await controller.getFilterSettings(premium);
+    await controller.saveFilterSettings(premium, { smoking: ['NEVER'] } as never);
+    await controller.resetFilterSettings(premium);
+    expect(mockCount.count).toHaveBeenLastCalledWith('user-9', {}, true);
+    expect(mockSettings.get).toHaveBeenLastCalledWith('user-9', true);
+    expect(mockSettings.save).toHaveBeenLastCalledWith('user-9', { smoking: ['NEVER'] }, true);
+    expect(mockSettings.reset).toHaveBeenLastCalledWith('user-9', true);
+  });
+
+  it('treats a missing or non-true isPremium as free (T-228)', async () => {
+    const odd = { user: { sub: 'user-9', email: 'a@b.c', isPremium: 'true' } } as never;
+    await controller.countFilters(odd, {} as never);
+    expect(mockCount.count).toHaveBeenLastCalledWith('user-9', {}, false);
   });
 });

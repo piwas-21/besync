@@ -34,7 +34,13 @@ import { DiscoveryService } from '../services/discovery.service';
 import { YourTurnService } from '../../communication/services/your-turn.service';
 import { SkipThrottle } from '@nestjs/throttler';
 import { PassUndoService } from '../services/pass-undo.service';
-import { UserRateLimit, type UserRateLimitOptions } from '../../safety/guards/user-throttler.guard';
+import { UserRateLimit } from '../../safety/guards/user-throttler.guard';
+import {
+  FILTER_COUNT_RATE_LIMIT,
+  FILTER_SETTINGS_RATE_LIMIT,
+  PASS_RATE_LIMIT,
+  PASS_UNDO_RATE_LIMIT,
+} from './discovery-rate-limits';
 import { LikeProfileDto, PassProfileDto } from '../dto/discovery.dto';
 import { DiscoveryFeedQueryDto } from '../dto/discovery-filters.dto';
 import { DiscoveryCountService } from '../services/discovery-count.service';
@@ -47,37 +53,6 @@ interface AuthenticatedRequest extends Request {
     isPremium?: boolean;
   };
 }
-
-/** Passes per user: 60 per minute (a generous ceiling, not a pacing tool). */
-export const PASS_RATE_LIMIT: UserRateLimitOptions = {
-  name: 'discovery-pass',
-  limit: 60,
-  ttl: 60 * 1000,
-};
-
-/** Undos per user: 60 per minute. 404s (nothing to undo, no longer available) do not count. */
-export const PASS_UNDO_RATE_LIMIT: UserRateLimitOptions = {
-  name: 'discovery-pass-undo',
-  limit: 60,
-  ttl: 60 * 1000,
-};
-
-/**
- * Filter counts per user: 30 per minute; 400s do not count. With the rounding and the cap this
- * keeps the count from working as a probe.
- */
-export const FILTER_COUNT_RATE_LIMIT: UserRateLimitOptions = {
-  name: 'discovery-filter-count',
-  limit: 30,
-  ttl: 60 * 1000,
-};
-
-/** Saving filters per user: 30 per minute. */
-export const FILTER_SETTINGS_RATE_LIMIT: UserRateLimitOptions = {
-  name: 'discovery-filter-settings',
-  limit: 30,
-  ttl: 60 * 1000,
-};
 
 @ApiTags('Discovery')
 @ApiBearerAuth()
@@ -101,8 +76,9 @@ export class DiscoveryController {
     summary: 'Get discovery feed',
     description:
       'Returns a curated list of profiles. Free users get 10 picks/day, ' +
-      'Premium users get 25. Ordered by karma score. Optional filters (all free); ' +
-      'the effective filters are returned as `filters`.',
+      'Premium users get 25. Ordered by karma score. Optional filters; the Premium ones ' +
+      '(`premiumKeys` of GET /discovery/filters) are ignored for a caller without Premium and named in ' +
+      '`filters.paused`. The effective filters are returned as `filters`.',
   })
   @ApiResponse({
     status: HttpStatus.OK,
@@ -129,13 +105,18 @@ export class DiscoveryController {
   })
   @ApiResponse({ status: HttpStatus.OK, description: '{ count, capped, advice? }' })
   async countFilters(@Request() req: AuthenticatedRequest, @Query() query?: DiscoveryFeedQueryDto) {
-    return this.filterCount.count(req.user.sub, query ?? {});
+    return this.filterCount.count(req.user.sub, query ?? {}, req.user.isPremium === true);
   }
 
   @Get('filters')
-  @ApiOperation({ summary: 'Saved filter settings (follow the account)' })
+  @ApiOperation({
+    summary: 'Saved filter settings (follow the account)',
+    description:
+      'Also `premiumKeys` (the Premium filters), `premium` and `paused` (Premium keys with a saved ' +
+      'value while the caller has no Premium).',
+  })
   async getFilterSettings(@Request() req: AuthenticatedRequest) {
-    return this.filterSettings.get(req.user.sub);
+    return this.filterSettings.get(req.user.sub, req.user.isPremium === true);
   }
 
   /**
@@ -145,12 +126,17 @@ export class DiscoveryController {
   @Put('filters')
   @SkipThrottle({ default: true, short: true, medium: true, long: true })
   @UserRateLimit(FILTER_SETTINGS_RATE_LIMIT)
-  @ApiOperation({ summary: 'Save filter settings (replaces them)' })
+  @ApiOperation({
+    summary: 'Save filter settings (replaces them)',
+    description:
+      'Without Premium: saved Premium values are kept when absent from the body, `ANY` or `clear` ' +
+      'removes one, and a new Premium value or dealbreaker is 403 PREMIUM_FILTER_REQUIRED.',
+  })
   async saveFilterSettings(
     @Request() req: AuthenticatedRequest,
     @Body() body: DiscoveryFeedQueryDto
   ) {
-    return this.filterSettings.save(req.user.sub, body);
+    return this.filterSettings.save(req.user.sub, body, req.user.isPremium === true);
   }
 
   /** The one-time "we moved your Vault preferences" line was shown (T-222). */
@@ -165,7 +151,7 @@ export class DiscoveryController {
   @HttpCode(HttpStatus.OK)
   @ApiOperation({ summary: 'Reset the saved filter settings' })
   async resetFilterSettings(@Request() req: AuthenticatedRequest) {
-    return this.filterSettings.reset(req.user.sub);
+    return this.filterSettings.reset(req.user.sub, req.user.isPremium === true);
   }
 
   /**

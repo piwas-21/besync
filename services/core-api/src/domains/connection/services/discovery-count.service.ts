@@ -69,6 +69,8 @@ export interface FilterCount {
   /** The real number is at least {@link COUNT_CAP}. */
   capped: boolean;
   advice?: FilterAdvice;
+  /** Premium keys ignored from this count because the caller has no Premium (T-228). */
+  paused?: string[];
 }
 
 /** 0 to 4 is one bucket ("few"); otherwise round up to a multiple of 5; from 50 on it is "50+". */
@@ -93,13 +95,13 @@ export class DiscoveryCountService {
     private readonly discovery: DiscoveryService
   ) {}
 
-  async count(userId: string, query: DiscoveryFeedQuery): Promise<FilterCount> {
+  async count(userId: string, query: DiscoveryFeedQuery, isPremium: boolean): Promise<FilterCount> {
     const dayStart = await loadUserDayStart(this.prisma, userId);
-    const prepared = await this.discovery.prepareScan(userId, query, dayStart);
-    const { ctx, resolved, query: answered } = prepared;
+    const prepared = await this.discovery.prepareScan(userId, query, dayStart, isPremium);
+    const { ctx, resolved, query: answered, paused } = prepared;
 
     const base = await this.countEligible(ctx, resolved, resolved.filters, answered, COUNT_CAP);
-    const shown = roundCount(base);
+    const shown: FilterCount = { ...roundCount(base), ...(paused.length > 0 ? { paused } : {}) };
     // Advice only for a low count that is not "few": it would pin down a tiny set of people
     if (base >= LOW_COUNT || base < FEW_COUNT) return shown;
 

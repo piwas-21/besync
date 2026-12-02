@@ -21,7 +21,7 @@ const renderStory = (over: Partial<PublicProfile>) =>
     <ProfileStory
       profile={toPublicStoryProfile(publicProfile('1', over))}
       reasons={[]}
-      safety={{ onMore: jest.fn(), onReport: jest.fn(), onBlock: jest.fn() }}
+      safety={{ onMore: jest.fn() }}
     />,
   );
 
@@ -83,12 +83,12 @@ describe('ProfileStory without safety (the editor preview)', () => {
     render(<ProfileStory profile={toPublicStoryProfile(publicProfile('1', {}))} reasons={[]} />);
     expect(screen.queryByTestId('story-overflow')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Report or block' })).toBeNull();
-    expect(screen.queryByTestId('profile-end-actions')).toBeNull();
+    expect(screen.queryByTestId('profile-safety-row')).toBeNull();
   });
 
   it('still shows them for Discover and the public profile, which pass safety', () => {
     renderStory({});
     expect(screen.getByTestId('story-overflow')).toBeTruthy();
-    expect(screen.getByTestId('profile-end-actions')).toBeTruthy();
+    expect(screen.getByTestId('profile-safety-row')).toBeTruthy();
   });
 });

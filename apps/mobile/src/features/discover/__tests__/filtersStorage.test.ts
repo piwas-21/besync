@@ -30,11 +30,10 @@ import {
   clearFilterOverrides,
   filtersKeyFor,
   loadFilterOverrides,
-  loadPendingSync,
-  markFilterSyncPending,
   sanitizeOverrides,
   saveFilterOverrides,
 } from '../filters/storage';
+import { loadPendingSync, markFilterSyncPending } from '../filters/pendingSync';
 import { useClearFiltersOnSignOut } from '../filters/useClearFiltersOnSignOut';
 import { useDiscoverFilters } from '../filters/useDiscoverFilters';
 
