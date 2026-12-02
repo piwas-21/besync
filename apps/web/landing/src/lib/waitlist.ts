@@ -84,7 +84,7 @@ export async function addToWaitlist(
     if (!existingDocs.empty) {
       // Email already registered - send reminder email instead
       console.log('[BeSync] Email already on waitlist:', normalizedEmail)
-      triggerAlreadyRegisteredEmail(normalizedEmail, locale)
+      void triggerAlreadyRegisteredEmail(normalizedEmail, locale)
       return { success: true, isExisting: true }
     }
 
@@ -100,7 +100,7 @@ export async function addToWaitlist(
     cachedCount = cachedCount !== null ? cachedCount + 1 : null
     
     // Trigger confirmation email (non-blocking)
-    triggerWaitlistEmail(normalizedEmail, locale)
+    void triggerWaitlistEmail(normalizedEmail, locale)
     
     console.log('[BeSync] Waitlist signup:', normalizedEmail, 'from', source)
     return { success: true }

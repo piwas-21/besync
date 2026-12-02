@@ -55,7 +55,7 @@ export const EditPromptsScreen: React.FC = () => {
   const [showPicker, setShowPicker] = useState(false);
 
   useEffect(() => {
-    loadData();
+    void loadData();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

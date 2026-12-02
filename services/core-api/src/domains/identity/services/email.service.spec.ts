@@ -219,7 +219,7 @@ describe('EmailService', () => {
 
       expect(mocked.createTestAccount).toHaveBeenCalledTimes(1);
       expect(mocked.createTransport).toHaveBeenCalledWith(
-        expect.objectContaining({ host: 'smtp.ethereal.email' })
+        expect.objectContaining({ host: 'smtp.ethereal.email', port: 587, requireTLS: true })
       );
     });
 

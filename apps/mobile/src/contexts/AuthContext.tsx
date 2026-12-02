@@ -65,8 +65,8 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
   // RevenueCat app user id = our user id (login, register, session restore); logOut on logout / 401.
   useEffect(() => {
-    if (userId) loginPurchases(String(userId));
-    else logoutPurchases();
+    if (userId) void loginPurchases(String(userId));
+    else void logoutPurchases();
   }, [userId]);
 
   // Analytics: identify by user id only, and only if the server holds an analytics consent;
@@ -122,7 +122,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       }
     };
 
-    checkAuth();
+    void checkAuth();
   }, []);
 
   const login = useCallback(async (credentials: LoginCredentials): Promise<AuthResponse> => {

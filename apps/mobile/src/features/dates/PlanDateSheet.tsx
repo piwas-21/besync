@@ -7,7 +7,7 @@ import { dateErrorMessage, type DatePlanner } from './dateCopy';
 import { DatePlanCard } from './DatePlanCard';
 import { DateSafety } from './DateSafety';
 import { EveningPicker } from './EveningPicker';
-import { plannerDays, sameDays, toggleDay } from './dateUtils';
+import { compareDays, plannerDays, sameDays, toggleDay } from './dateUtils';
 import { ProposeForm } from './ProposeForm';
 
 interface Props {
@@ -46,7 +46,7 @@ export function PlanDateSheet({ visible, onClose, planner, myUserId, otherName, 
   const days = useMemo(() => {
     const window = plannerDays(new Date(openedAt));
     const extra = myDates.filter((d) => d >= window[0] && !window.includes(d));
-    return [...window, ...extra].sort();
+    return [...window, ...extra].sort(compareDays);
   }, [openedAt, myDates]);
   const overlap = (availability?.overlap ?? []).filter((d) => d >= days[0]);
   const active = isActivePlan(plan) ? plan : null;

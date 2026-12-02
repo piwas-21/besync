@@ -97,16 +97,27 @@ export function checkInOptions(plan: Pick<DatePlan, 'startsAt' | 'time'>): Check
 
 export const sameInstant = (a: string, b: string): boolean => Date.parse(a) === Date.parse(b);
 
+/**
+ * Orders `YYYY-MM-DD` days by UTF-16 code unit, which for this fixed-width format is calendar
+ * order. Not localeCompare: the result feeds `>=` window checks and equality, so it must never
+ * depend on the device locale.
+ */
+export function compareDays(a: string, b: string): number {
+  if (a < b) return -1;
+  if (a > b) return 1;
+  return 0;
+}
+
 /** Adds or removes a day; adding beyond the maximum leaves the selection as it is. */
 export function toggleDay(selected: readonly string[], day: string, max = MAX_EVENINGS): string[] {
   if (selected.includes(day)) return selected.filter((d) => d !== day);
   if (selected.length >= max) return [...selected];
-  return [...selected, day].sort();
+  return [...selected, day].sort(compareDays);
 }
 
 /** Same days, any order. */
 export const sameDays = (a: readonly string[], b: readonly string[]): boolean =>
-  a.length === b.length && [...a].sort().join() === [...b].sort().join();
+  a.length === b.length && [...a].sort(compareDays).join() === [...b].sort(compareDays).join();
 
 /**
  * What "Share with a friend" sends: the day, time and place only. Nothing about the match

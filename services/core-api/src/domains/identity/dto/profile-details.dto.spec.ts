@@ -86,7 +86,7 @@ describe('UpdateProfileDto - profile details (T-114)', () => {
   describe('text fields', () => {
     it('trims, strips control/bidi/zero-width characters and collapses whitespace', async () => {
       const dto = await parse(UpdateProfileDto, {
-        jobTitle: '  Product ‮designer​ \n at   Acme\u0000 ',
+        jobTitle: '  Product \u202Edesigner\u200B \n at   Acme\u0000 ',
         homeCity: '\tDen   Haag ',
       });
       expect(dto.jobTitle).toBe('Product designer at Acme');

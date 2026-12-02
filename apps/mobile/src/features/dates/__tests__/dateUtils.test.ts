@@ -4,6 +4,7 @@ import {
   amsterdamOffsetMs,
   amsterdamToday,
   checkInOptions,
+  compareDays,
   formatDay,
   MAX_EVENINGS,
   plannerDays,
@@ -74,7 +75,25 @@ describe('evening selection', () => {
     expect(toggleDay(full, '2026-12-20')).toEqual(full);
   });
 
+  it('keeps a toggled-in day in calendar order, across month and year ends', () => {
+    expect(toggleDay(['2026-12-31', '2027-01-02'], '2027-01-01')).toEqual(['2026-12-31', '2027-01-01', '2027-01-02']);
+    expect(toggleDay(['2026-12-09', '2026-12-11'], '2026-12-10')).toEqual(['2026-12-09', '2026-12-10', '2026-12-11']);
+  });
+
+  it('orders days by code unit, never by locale', () => {
+    expect(['2026-12-10', '2026-12-09', '2027-01-01', '2026-11-30'].sort(compareDays)).toEqual([
+      '2026-11-30',
+      '2026-12-09',
+      '2026-12-10',
+      '2027-01-01',
+    ]);
+    // A locale-aware compare would put 'é' before 'f'; code-unit order puts it after 'z'.
+    expect(['é', 'f', 'B', 'a'].sort(compareDays)).toEqual(['B', 'a', 'f', 'é']);
+    expect(compareDays('2026-12-01', '2026-12-01')).toBe(0);
+  });
+
   it('compares day sets in any order', () => {
+    expect(sameDays(['2026-12-10', '2026-12-09'], ['2026-12-09', '2026-12-10'])).toBe(true);
     expect(sameDays(['a', 'b'], ['b', 'a'])).toBe(true);
     expect(sameDays(['a'], ['a', 'b'])).toBe(false);
   });

@@ -107,7 +107,7 @@ export const PremiumScreen: React.FC<{ navigation?: Nav }> = ({ navigation }) =>
 
   // Returning to the screen retries a charge the server has not confirmed yet.
   useEffect(() => {
-    if (activationPending) retryActivation();
+    if (activationPending) void retryActivation();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

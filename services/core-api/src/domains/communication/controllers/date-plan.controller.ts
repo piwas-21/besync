@@ -165,7 +165,7 @@ export class DatePlanController {
       { conversationId: result.plan.conversationId, plan: result.plan, message: result.message },
       participantIds
     );
-    this.pushInBackground({
+    void this.pushInBackground({
       conversationId: result.plan.conversationId,
       planId: result.plan.id,
       kind,
@@ -175,11 +175,11 @@ export class DatePlanController {
   }
 
   /** The gateway never throws; this also covers a rejection or throw it did not expect. */
-  private pushInBackground(event: Parameters<ChatGateway['pushDatePlanChange']>[0]): void {
+  private async pushInBackground(
+    event: Parameters<ChatGateway['pushDatePlanChange']>[0]
+  ): Promise<void> {
     try {
-      void Promise.resolve(this.gateway.pushDatePlanChange(event)).catch((error: unknown) =>
-        this.logPushFailure(error)
-      );
+      await this.gateway.pushDatePlanChange(event);
     } catch (error) {
       this.logPushFailure(error);
     }

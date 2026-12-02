@@ -55,6 +55,7 @@ import { DISCOVERY_PAGE_SIZE, scanFeedPage } from './discovery-feed-scan';
 import { stripUnanswered } from './viewer-answers';
 import { gateQuery } from '../config/filter-tiers';
 import { VIEWER_FILTER_SELECT, type ScanContext } from './discovery-scan';
+import { byCodeUnit } from '../../../common/ordering/code-unit-order';
 
 export type { DiscoveryProfile } from './discovery-profile';
 
@@ -346,10 +347,9 @@ export class DiscoveryService {
     const mutualLikeActive = !!mutualLike && mutualLike.expiresAt > new Date();
 
     if (mutualLikeActive) {
-      // Create match with ordered user IDs
-      const sorted = [fromUserId, toUserId].sort();
-      const user1Id = sorted[0]!;
-      const user2Id = sorted[1]!;
+      // Create the match with the pair in code-unit order, the same order Sync Signal
+      // accept and the paused-profile lookup use, so every path finds the same row.
+      const [user1Id, user2Id] = [fromUserId, toUserId].sort(byCodeUnit) as [string, string];
 
       // The block check above ran before this point, so a block filed in the
       // meantime could otherwise leave an ACTIVE match for a blocked pair.

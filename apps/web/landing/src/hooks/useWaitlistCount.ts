@@ -40,7 +40,7 @@ export function useWaitlistCount(fallback: number = 1451): UseWaitlistCountResul
       }
     }
 
-    fetchCount()
+    void fetchCount()
 
     return () => {
       mounted = false

@@ -89,6 +89,14 @@ describe('PlanDateSheet: evenings and proposing', () => {
     expect(screen.getByTestId('evening-2026-12-14')).toBeTruthy();
   });
 
+  it('lists a saved evening past the window after the window, in calendar order', () => {
+    show(planner({ availability: { myDates: ['2026-12-20', '2026-12-14', '2026-11-28'], overlap: [] } }));
+    const days = screen.getAllByTestId(/^evening-/).map((el) => String(el.props.testID).slice('evening-'.length));
+    expect(days).toHaveLength(17);
+    expect(days.slice(0, 2)).toEqual(['2026-11-29', '2026-11-30']);
+    expect(days.slice(-3)).toEqual(['2026-12-13', '2026-12-14', '2026-12-20']);
+  });
+
   it('stops at 7 evenings', () => {
     const myDates = ['2026-11-29', '2026-11-30', '2026-12-01', '2026-12-02', '2026-12-03', '2026-12-04', '2026-12-05'];
     show(planner({ availability: { myDates, overlap: [] } }));
