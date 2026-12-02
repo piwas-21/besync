@@ -79,7 +79,17 @@ Everything in `best-in-class-spec-2026-11-30.md` that is not covered here still 
 11. **Never colour alone.** Icon + label + colour. Colour-blind-safe pairs (blue/orange-type, never red/green for like/pass).
 12. **Own one thing.** A stock serif no longer sets anyone apart: Tinder (2026) and Hinge campaigns both use serif headlines. BeSync owns the **sync wave**.
 
-## 3. Colour: three directions (owner chooses one)
+## 3. Colour: themes
+
+**Owner decision, 2026-12-02: multiple themes.**
+- **Free for everyone:** Theme A "Dusk Clay", in light and dark, plus "follow system". It is the default theme and the brand's face: logo, landing page and store screenshots.
+- **Premium:** Theme B "Sage at Dusk" and theme C "Nocturne Plum", each in light and dark. More themes can follow, and each new theme must pass the gate in `docs/design/tokens-audit/`.
+- **Free regardless of theme:**
+  - Dark mode and high contrast stay free, because they are accessibility features.
+  - When Premium ends, the user returns gently to theme A with a short note. Nothing about it should feel like a penalty.
+- **Same in every theme:** the sync wave, the typeface, layout, motion, haptics, and what each role means. Danger, verified and the Premium lock look and mean the same everywhere.
+
+The three palettes below are the first proposal. The final values come from the professional colour audit in `docs/design/tokens-audit/report.md`.
 
 All values are OKLCH as the source, then converted to sRGB hex. Contrast was computed with `scratchpad/palette.mjs` and is listed below; every text and button pair passes WCAG 2.2 AA in both modes.
 
