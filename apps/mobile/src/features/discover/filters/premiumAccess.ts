@@ -66,8 +66,8 @@ export function dropPrefs(overrides: FilterOverrides, keys: readonly PrefKey[]):
  * The paused values an account answer kept that the screen lost (a Reset a newer change overtook):
  * only Premium preferences this person cannot use now come back, because those are never sent
  * without Premium and so the screen is the one out of date. A key removed since stays removed, and
- * every other value is the newer change's own. Dealbreakers list the paused ones first (the server
- * keeps their slots, at most 3). Returns `now` itself when nothing comes back.
+ * every other value is the newer change's own. Dealbreakers follow the server (mergeDealbreakers):
+ * the paused ones keep their slots, the own ones fill the rest of the 3. Returns `now` when nothing comes back.
  */
 export function withKeptPaused(
   now: FilterOverrides,
@@ -81,8 +81,9 @@ export function withKeptPaused(
   if (back.length === 0) return now;
   const record = kept as Record<string, unknown>;
   const values = Object.fromEntries(back.flatMap((key) => fieldsOf(key).filter((f) => f in record).map((f) => [f, record[f]])));
-  const keptBreakers = (kept.dealbreakers ?? []).filter((key) => back.includes(key as PrefKey));
-  const dealbreakers = [...new Set([...keptBreakers, ...(now.dealbreakers ?? [])])].slice(0, MAX_DEALBREAKERS);
+  const paused = (kept.dealbreakers ?? []).filter((key) => back.includes(key as PrefKey));
+  const own = (now.dealbreakers ?? []).filter((key) => !paused.includes(key));
+  const dealbreakers = [...own.slice(0, MAX_DEALBREAKERS - paused.length), ...paused];
   return { ...now, ...values, ...(dealbreakers.length > 0 ? { dealbreakers } : {}) } as FilterOverrides;
 }
 

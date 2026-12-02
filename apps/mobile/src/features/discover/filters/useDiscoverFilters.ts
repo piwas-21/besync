@@ -27,17 +27,14 @@ import type { FilterOverrides } from './types';
  */
 export function useDiscoverFilters(userId: string | undefined) {
   const [overrides, setShown] = useState<FilterOverrides>({});
-  /** What is on screen now, for a change that has to build on it outside a render. */
-  const shown = useRef<FilterOverrides>({});
+  const shown = useRef<FilterOverrides>({}); // what is on screen, for a change made outside a render
   const setOverrides = useCallback((next: FilterOverrides) => {
     shown.current = next;
     setShown(next);
   }, []);
-  /** Sends a change made here (`apply`), for a Reset answer a newer change overtook. */
   const resend = useRef<(next: FilterOverrides) => void>(() => undefined);
   const [ready, setReady] = useState(false);
-  /** The one-time "we moved your Vault preferences" notice is waiting (T-222). */
-  const [movedNotice, setMovedNotice] = useState(false);
+  const [movedNotice, setMovedNotice] = useState(false); // the one-time Vault-move notice (T-222)
   const owner = useRef(userId);
   const seq = useRef(0); // the newest change made here; an older queued send is dropped
   const queue = useRef<Promise<void>>(Promise.resolve()); // sends one after another
@@ -130,10 +127,13 @@ export function useDiscoverFilters(userId: string | undefined) {
         queue.current = queue.current.then(async () => {
           if (mine !== seq.current) return;
           try {
+            const had = accessRef.current.premium;
             const sent = await send(reset, next, clear);
             stamp.current = sent.stamp;
-            // Paused values the account kept but the screen lost (a Reset a Basic edit overtook) come back.
-            const merged = sent.overrides && withKeptPaused(shown.current, sent.overrides, cleared.current, accessRef.current);
+            // Paused values the account kept but the screen lost (a Reset a Basic edit overtook) come back;
+            // a value removed while Premium was still on is never one of them, even if Premium lapsed since.
+            const access = { ...accessRef.current, premium: had || accessRef.current.premium };
+            const merged = sent.overrides && withKeptPaused(shown.current, sent.overrides, cleared.current, access);
             const back = merged && merged !== shown.current && owner.current === id ? merged : undefined;
             if (mine === seq.current) {
               cleared.current = [];
@@ -167,7 +167,9 @@ export function useDiscoverFilters(userId: string | undefined) {
     },
     [sync, setOverrides],
   );
-  resend.current = apply;
+  useEffect(() => {
+    resend.current = apply; // for an answer whose paused values a newer change lost
+  }, [apply]);
 
   /** Back to no filters: no overrides left, on screen, on the account and on the device. */
   const reset = useCallback(() => {

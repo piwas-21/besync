@@ -218,6 +218,34 @@ describe('a Reset is reconciled with what the account answers', () => {
     expect(mockAccountSave).toHaveBeenLastCalledWith({ minAge: 30 });
   });
 
+  it('a Premium value removed while Premium lapses during an older save stays removed', async () => {
+    mockAccountGet.mockResolvedValueOnce(account(true, {}, [], 's1'));
+    const { result } = await mount();
+    let answer: (value: unknown) => void = () => undefined;
+    mockAccountSave.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+    act(() => result.current.apply({ education: ['MASTERS'] }));
+    await waitFor(() => expect(mockAccountSave).toHaveBeenCalledTimes(1));
+    mockAccountSave.mockResolvedValue(account(false, {}, [], 's3'));
+    act(() => result.current.apply({}));
+    await act(async () => answer(account(false, { education: ['MASTERS'] }, [], 's2')));
+    await waitFor(async () => expect(await loadPendingSync('u1')).toBeNull());
+    expect(result.current.overrides).toEqual({});
+  });
+
+  it('paused dealbreakers keep their slots and the newer ones fill the rest, as the server stores them', async () => {
+    mockAccountGet.mockResolvedValueOnce(account(false, { smoking: ['NEVER'] }, ['smoking']));
+    const { result } = await mount();
+    let answer: (value: unknown) => void = () => undefined;
+    mockAccountReset.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    act(() => result.current.reset());
+    await waitFor(() => expect(mockAccountReset).toHaveBeenCalledTimes(1));
+    const own = { intentions: ['LONG_TERM'], familyPlans: ['WANTS'], kids: ['NONE'] };
+    act(() => result.current.apply({ ...own, dealbreakers: ['intentions', 'familyPlans', 'kids'] }));
+    await act(async () => answer(account(false, { smoking: ['NEVER'] }, ['smoking'], 's9')));
+    await waitFor(() => expect(result.current.overrides).toMatchObject({ smoking: ['NEVER'] }));
+    expect(result.current.overrides.dealbreakers).toEqual(['intentions', 'familyPlans', 'smoking']);
+  });
+
   it('on a fully deleted account (null stamp) shows nothing and builds on null', async () => {
     mockAccountGet.mockResolvedValueOnce(account(true, { minAge: 30 }));
     const { result } = await mount();
