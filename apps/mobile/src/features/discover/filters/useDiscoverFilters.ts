@@ -26,11 +26,11 @@ import type { FilterOverrides } from './types';
  * `ready` turns true after the first read so the deck's first feed call already carries them.
  */
 export function useDiscoverFilters(userId: string | undefined) {
-  const [overrides, setShown] = useState<FilterOverrides>({});
+  const [overrides, setOverrides] = useState<FilterOverrides>({});
   const shown = useRef<FilterOverrides>({}); // what is on screen, for a change made outside a render
-  const setOverrides = useCallback((next: FilterOverrides) => {
+  const show = useCallback((next: FilterOverrides) => {
     shown.current = next;
-    setShown(next);
+    setOverrides(next);
   }, []);
   const resend = useRef<(next: FilterOverrides) => void>(() => undefined);
   const [ready, setReady] = useState(false);
@@ -63,7 +63,7 @@ export function useDiscoverFilters(userId: string | undefined) {
     accessRef.current = NO_ACCESS;
     setAccess(NO_ACCESS);
     if (!userId) {
-      setOverrides({});
+      show({});
       setReady(true);
       return undefined;
     }
@@ -72,13 +72,13 @@ export function useDiscoverFilters(userId: string | undefined) {
     };
     void loadFilters({ userId, stamp, cleared, adopt, onMovedNotice }).then((value) => {
       if (!alive) return;
-      setOverrides(value);
+      show(value);
       setReady(true);
     });
     return () => {
       alive = false;
     };
-  }, [userId, adopt, setOverrides]);
+  }, [userId, adopt, show]);
 
   /**
    * The account refused a Premium value (403 PREMIUM_FILTER_REQUIRED): drop the pending mark, read the
@@ -93,12 +93,12 @@ export function useDiscoverFilters(userId: string | undefined) {
         const saved = await discoveryApi.getFilterSettings();
         stamp.current = saved.updatedAt;
         adopt(saved);
-        if (owner.current === id) setOverrides(settingsToOverrides(saved));
+        if (owner.current === id) show(settingsToOverrides(saved));
       } catch {
         // Offline: the next load reads it.
       }
     },
-    [adopt, setOverrides],
+    [adopt, show],
   );
 
   /** Sends one change to the account; returns the stamp it produced and the settings the account answered. */
@@ -141,8 +141,8 @@ export function useDiscoverFilters(userId: string | undefined) {
               await clearPendingSync(id);
               // A Reset the account answered with paused values it kept: they stay on screen.
               if (reset && sent.overrides && Object.keys(sent.overrides).length > 0 && owner.current === id) {
-                setOverrides(sent.overrides);
-              } else if (back) setOverrides(back);
+                show(sent.overrides);
+              } else if (back) show(back);
             } else {
               // A newer change is waiting: it builds on this stamp, and on the values that came back.
               await rebasePendingSync(id, sent.stamp);
@@ -155,17 +155,17 @@ export function useDiscoverFilters(userId: string | undefined) {
         });
       })();
     },
-    [send, takeAccountCopy, setOverrides],
+    [send, takeAccountCopy, show],
   );
 
   const apply = useCallback(
     (next: FilterOverrides, removed: readonly string[] = []) => {
-      setOverrides(next);
+      show(next);
       seq.current += 1;
       cleared.current = accumulateClears(cleared.current, next, removed);
       if (owner.current) sync(owner.current, seq.current, false, next, cleared.current);
     },
-    [sync, setOverrides],
+    [sync, show],
   );
   useEffect(() => {
     resend.current = apply; // for an answer whose paused values a newer change lost
@@ -173,11 +173,11 @@ export function useDiscoverFilters(userId: string | undefined) {
 
   /** Back to no filters: no overrides left, on screen, on the account and on the device. */
   const reset = useCallback(() => {
-    setOverrides({});
+    show({});
     seq.current += 1;
     cleared.current = [];
     if (owner.current) sync(owner.current, seq.current, true, {}, []);
-  }, [sync, setOverrides]);
+  }, [sync, show]);
 
   /** The notice was shown: it goes away here and on the account. */
   const acknowledgeMoved = useCallback(() => {
