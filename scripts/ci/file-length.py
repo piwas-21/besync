@@ -66,11 +66,11 @@ def main():
         print(json.dumps({name: lines for name, lines, cap in files if lines > cap}, indent=2))
         return 0
 
-    content = git("show", f":{BASELINE}") if args.staged else BASELINE.read_bytes()
+    content = git("show", f":{BASELINE.as_posix()}") if args.staged else BASELINE.read_bytes()
     baseline = json.loads(content)
     errors = []
     if args.base:
-        previous = json.loads(git("show", f"{args.base}:{BASELINE}"))
+        previous = json.loads(git("show", f"{args.base}:{BASELINE.as_posix()}"))
         errors.extend(f"{name}: legacy limit cannot be added or raised"
                       for name, cap in baseline.items() if cap > previous.get(name, 0))
 
