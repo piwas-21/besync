@@ -12,7 +12,7 @@
  *    `sid` in the access token is the family id, so logout can end exactly one session.
  *
  * The service is a thin facade: the work lives in the collaborators under `./auth/`
- * (SessionStore, RefreshRotation, AccountTokenFlows, SocialAuth), built from the same
+ * (SessionStore, RefreshRotation, AccountTokenFlows, SocialAuth, SessionRevocation), built from the same
  * dependencies so the constructor and public API are unchanged.
  *
  * @module Identity/Auth
