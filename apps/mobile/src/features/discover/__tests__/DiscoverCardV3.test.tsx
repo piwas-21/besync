@@ -238,7 +238,7 @@ describe('the card order', () => {
           { datingMode: null, badges: [], prompts: [], details: shared },
         )}
         onLikeTarget={jest.fn()}
-        safety={{ onMore: jest.fn(), onReport: jest.fn(), onBlock: jest.fn() }}
+        safety={{ onMore: jest.fn() }}
       />,
     );
     const json = JSON.stringify(screen.toJSON());
@@ -255,7 +255,7 @@ describe('the card order', () => {
       at('Interests'),
       at('Mila photo 4'),
       at('Mila photo 5'),
-      at('profile-end-actions'),
+      at('profile-safety-row'),
     ];
     expect(sequence.every((i) => i > -1)).toBe(true);
     expect([...sequence].sort((x, y) => x - y)).toEqual(sequence);

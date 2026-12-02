@@ -2,18 +2,46 @@ import type { Translations } from '../types';
 import type { safety as en } from '../en/safety';
 
 export const safety: Translations<typeof en> = {
-  'safety.block.title': 'Gebruiker blokkeren',
-  'safety.block.message':
-    'Wil je {name} blokkeren? Die persoon ziet je niet meer en jullie chat stopt. Je kunt de blokkade opheffen in Instellingen.', // NL: owner check
-  'safety.block.confirm': 'Blokkeren',
-  'safety.block.failed': 'Blokkeren is niet gelukt. Probeer het opnieuw.',
   'safety.unknownUser': 'Deze gebruiker kon niet worden herkend. Probeer het later opnieuw.',
-  'safety.sheet.intro':
-    'Melden geeft dit profiel door aan onze moderators. Melden of blokkeren verbergt die persoon voor jou en beëindigt elke chat met die persoon.', // NL: owner check
-  'safety.sheet.report': 'Melden',
-  'safety.sheet.reportLabel': '{name} melden',
-  'safety.sheet.block': 'Blokkeren',
-  'safety.sheet.blockLabel': '{name} blokkeren',
-  'safety.end.reportBody': 'Geef dit profiel door aan onze moderators. Die persoon wordt ook voor jou verborgen en elke chat stopt.', // NL: owner check
-  'safety.end.blockBody': 'Die persoon ziet je niet meer en elke chat stopt. Je kunt de blokkade opheffen in Instellingen.', // NL: owner check
+  'safety.block.failed': 'Blokkeren is niet gelukt. Probeer het opnieuw.',
+  'safety.block.done': '{name} is geblokkeerd.',
+  'safety.back': 'Terug',
+  'safety.row.hint': 'Opent de volgende stap',
+  'safety.menu.notTold': '{name} krijgt hier niets van te horen.',
+  'safety.menu.hide': '{name} verbergen',
+  'safety.menu.hideBody': 'Niet voor mij. Verborgen in Ontdekken, en je kunt het meteen ongedaan maken.',
+  'safety.menu.report': '{name} melden',
+  'safety.menu.reportBody': 'Ons team bekijkt elke melding. Die persoon is geblokkeerd en meteen uit beeld.',
+  'safety.menu.block': '{name} blokkeren',
+  'safety.menu.blockBody': 'Jullie zien elkaar niet meer.',
+  'safety.menu.tips': 'Veiligheidstips',
+  'safety.reason.title': '{name} melden',
+  'safety.reason.intro': '{name} krijgt hier niets van te horen. Die persoon is geblokkeerd en meteen uit beeld.',
+  'safety.reason.introChat':
+    '{name} krijgt hier niets van te horen. Die persoon is geblokkeerd en meteen uit beeld, en deze chat stopt.',
+  'safety.reason.hint': 'Kies deze reden en ga naar de volgende stap',
+  'safety.reason.emergency': 'Direct in gevaar? Bel 112.',
+  'safety.details.reason': 'Reden: {reason}',
+  'safety.details.changeHint': 'Ga terug om een andere reden te kiezen',
+  'safety.details.noteLabel': 'Extra toelichting (optioneel)',
+  'safety.details.noteA11y': 'Extra toelichting',
+  'safety.details.notePlaceholder': 'Vertel wat er is gebeurd, als je wilt.',
+  'safety.details.submit': 'Melding versturen',
+  'safety.details.submitting': 'Versturen...',
+  'safety.details.failed': 'Melding versturen is niet gelukt. Probeer het opnieuw.',
+  'safety.done.title': 'Bedankt dat je het ons vertelt',
+  'safety.done.body': 'Ons team bekijkt je melding. {name} is geblokkeerd, dus je ziet die persoon niet meer terug.',
+  'safety.done.bodyChat': 'Ons team bekijkt je melding. {name} is geblokkeerd, dus je ziet die persoon niet meer terug en deze chat is gestopt.',
+  'safety.done.follow': 'Je volgt de melding in Help, onder Supportupdates.',
+  'safety.done.close': 'Klaar',
+  'safety.blockConfirm.title': '{name} blokkeren?',
+  'safety.blockConfirm.hidden': 'Jullie zien elkaar niet meer.',
+  'safety.blockConfirm.chat': 'Elke chat met die persoon stopt.',
+  'safety.blockConfirm.notTold': '{name} krijgt hier niets van te horen.',
+  'safety.blockConfirm.unblock': 'Je kunt de blokkade altijd opheffen in Instellingen, onder Geblokkeerde gebruikers.',
+  'safety.blockConfirm.confirm': '{name} blokkeren',
+  'safety.blockConfirm.reportInstead': 'Liever {name} melden',
+  'safety.blockConfirm.cancel': 'Annuleren',
+  'safety.profileRow': '{name} melden of blokkeren',
+  'safety.profileRow.hint': 'Opent de veiligheidsopties',
 };

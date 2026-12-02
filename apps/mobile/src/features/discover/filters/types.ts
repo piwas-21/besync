@@ -19,10 +19,7 @@ export const ANY = 'ANY';
 /** At most this many dealbreakers, so the pool cannot collapse (the server checks it too). */
 export const MAX_DEALBREAKERS = 3;
 
-/**
- * The list preferences (same keys as the feed params). Interests have no row in the screen, but a
- * stored interests value is kept and sent as it is (the server still applies it).
- */
+/** The list preferences (same keys as the feed params). */
 export const LIST_KEYS = [
   'intentions',
   'languages',
@@ -57,6 +54,7 @@ export const PREF_KEYS = [
   'smoking',
   'cannabis',
   'starSign',
+  'interests',
   'verified',
 ] as const;
 export type PrefKey = (typeof PREF_KEYS)[number];

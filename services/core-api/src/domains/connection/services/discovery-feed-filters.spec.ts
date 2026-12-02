@@ -59,7 +59,7 @@ function card(id: string, over: Record<string, unknown> = {}) {
 
 describe('DiscoveryService.getDiscoveryFeed filters (T-118)', () => {
   let service: DiscoveryService;
-  const feed = (query?: DiscoveryFeedQuery, isPremium = false) =>
+  const feed = (query?: DiscoveryFeedQuery, isPremium = true) =>
     service.getDiscoveryFeed('me', isPremium, query);
   const lastWhere = () => mockPrisma.profile.findMany.mock.calls.at(-1)[0];
 

@@ -39,6 +39,7 @@ const ICONS: Record<RowKey, IconName> = {
   smoking: 'smoking',
   cannabis: 'cannabis',
   starSign: 'starSign',
+  interests: 'interests',
   verified: 'verified',
 };
 
@@ -154,6 +155,7 @@ function allAnswered(profile: Profile): ReadonlySet<PrefKey> {
   if (filled(profile.smoking)) answered.add('smoking');
   if (filled(profile.cannabis)) answered.add('cannabis');
   if (filled(profile.starSign)) answered.add('starSign');
+  if ((profile.interests?.length ?? 0) > 0) answered.add('interests');
   if ((profile.lookingFor?.length ?? 0) > 0) answered.add('lookingFor');
   return answered;
 }
@@ -175,4 +177,5 @@ export const EDITOR_ANCHOR: Partial<Record<PrefKey, EditorAnchor>> = {
   smoking: 'smoking',
   cannabis: 'cannabis',
   starSign: 'starSign',
+  interests: 'interests',
 };
