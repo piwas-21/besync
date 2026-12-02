@@ -1,7 +1,7 @@
 /**
  * Global Jest setup.
  */
-jest.mock('react-native-reanimated', () => require('./test/reanimated'));
+jest.mock('react-native-reanimated', () => require('./reanimated'));
 
 // Native blur draws behind its children. The test renderer only needs that view boundary.
 jest.mock('expo-blur', () => {

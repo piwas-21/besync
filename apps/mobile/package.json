@@ -84,7 +84,7 @@
       "^phosphor-react-native/src/icons/(.*)$": "<rootDir>/node_modules/phosphor-react-native/lib/commonjs/icons/$1"
     },
     "setupFiles": [
-      "<rootDir>/jest.setup.js"
+      "<rootDir>/test/jest.setup.js"
     ],
     "testMatch": [
       "**/__tests__/**/*.test.ts",
