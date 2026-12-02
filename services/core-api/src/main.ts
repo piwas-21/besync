@@ -24,6 +24,7 @@ import {
 import { SentryExceptionFilter } from './common/monitoring';
 import { assertRedisConfigured } from './common/redis/redis-config';
 import { useRedisSocketAdapter } from './common/redis/redis-io.adapter';
+import { defaultStartupFailureDeps, handleStartupFailure } from './common/startup/startup-failure';
 import {
   isProductionLike,
   parseTrustProxy,
@@ -163,4 +164,7 @@ async function bootstrap() {
   `);
 }
 
-bootstrap();
+// A failed start logs, reports to Sentry when enabled, and exits 1 (never a half-started process).
+bootstrap().catch((error: unknown) =>
+  handleStartupFailure(error, defaultStartupFailureDeps(monitoringEnabled))
+);
