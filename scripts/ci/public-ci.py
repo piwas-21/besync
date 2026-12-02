@@ -4,6 +4,7 @@
 import argparse
 import json
 from pathlib import Path
+import re
 import signal
 import subprocess
 import sys
@@ -14,6 +15,11 @@ WORKFLOWS = {"CI", "Security", "Browser quality"}
 # SIGHUP does not exist on Windows; the window still restores private visibility there.
 HANGUPS = tuple(getattr(signal, name) for name in ("SIGTERM", "SIGHUP") if hasattr(signal, name))
 SCANNER = "github-advanced-security"  # the app behind the "CodeQL" code-scanning check of the rulesets
+# A PR check record links to the workflow run behind it: .../actions/runs/<run id>/job/<job id>.
+RUN_URL = re.compile(rf"https://github\.com/{re.escape(REPO)}/actions/runs/(\d+)(?:/job/\d+)?")
+# Toggled in the PR body to fire one `edited` event, which every PR workflow listens to; the receipt stays intact.
+TRIGGER = "<!-- besync-public-ci: missing-run trigger -->"
+NEW_RUN_SECONDS = 600
 
 
 # GitHub applies a visibility change in the background and locks the repository meanwhile.
@@ -80,20 +86,81 @@ def attempt(run_id):
     return json.loads(gh("api", f"repos/{REPO}/actions/runs/{run_id}"))
 
 
-def runs(number, pr):
+def matches(run, number, pr):
+    """The run is one of our PR workflows, started by a `pull_request` event for this PR's exact head and base."""
+    return (run.get("name") in WORKFLOWS and run.get("event") == "pull_request"
+            and run.get("head_sha") == pr["headRefOid"] and belongs_to(run, number, pr))
+
+
+def checked_runs(number):
+    """Run ids the PR's check records point to; GitHub's filtered run list has omitted runs these still show."""
+    data = json.loads(gh("pr", "view", str(number), "--repo", REPO, "--json", "statusCheckRollup"))
+    links = [item.get("detailsUrl") for item in data.get("statusCheckRollup") or [] if isinstance(item, dict)]
+    return {int(found.group(1)) for found in (RUN_URL.fullmatch(link or "") for link in links) if found}
+
+
+def runs(number, pr, newer_than=0):
+    """The newest verified run of each workflow, from the filtered run list and then from the PR's check records."""
     listing = gh("run", "list", "--repo", REPO, "--branch", pr["headRefName"],
                  "--commit", pr["headRefOid"], "--event", "pull_request", "--limit", "75",
                  "--json", "databaseId,workflowName")
-    selected = {}
+    selected, seen = {}, set()
+
+    def consider(run_id):
+        seen.add(run_id)
+        run = attempt(run_id)
+        if matches(run, number, pr) and run["id"] > selected.get(run["name"], {}).get("id", 0):
+            selected[run["name"]] = run
+
     for entry in json.loads(listing):
-        name = entry["workflowName"]
-        if name in WORKFLOWS and name not in selected:
-            run = attempt(entry["databaseId"])
-            if belongs_to(run, number, pr):
-                selected[name] = run
-        if set(selected) == WORKFLOWS:
-            break
+        if entry["workflowName"] in WORKFLOWS - set(selected) and entry["databaseId"] > newer_than:
+            consider(entry["databaseId"])
+    if set(selected) != WORKFLOWS:
+        for run_id in sorted(checked_runs(number) - seen):
+            if run_id > newer_than:
+                consider(run_id)
     return selected
+
+
+def newest_run_id():
+    data = json.loads(gh("api", f"repos/{REPO}/actions/runs?per_page=1"))
+    return max((run["id"] for run in data.get("workflow_runs") or []), default=0)
+
+
+def trigger(number, pr):
+    """Fire one `edited` PR event and wait for the new runs it creates on the same head and base."""
+    floor = newest_run_id()
+    body = pr["body"]
+    edited = f"{body.replace(TRIGGER, '').rstrip()}\n" if TRIGGER in body else f"{body.rstrip()}\n\n{TRIGGER}\n"
+    settled("pr", "edit", str(number), "--repo", REPO, "--body-file", "-", payload=edited)
+    deadline = time.monotonic() + NEW_RUN_SECONDS
+    while time.monotonic() < deadline:
+        found = runs(number, pr, newer_than=floor)
+        if set(found) == WORKFLOWS:
+            return found
+        time.sleep(15)
+    raise ValueError("GitHub created no new PR runs of every workflow on this head and base.")
+
+
+def publishable(initial, may_trigger):
+    """The workflows with no PR run on this head; raises while one is active, or when one is absent unapproved."""
+    if any(entry["status"] != "completed" for entry in initial.values()):
+        raise ValueError("Wait for the initial PR-triggered workflow runs to settle on this exact head.")
+    missing = sorted(WORKFLOWS - set(initial))
+    if missing and not may_trigger:
+        raise ValueError(f"No PR-triggered run of {', '.join(missing)} exists on this exact head and base. "
+                         "After approval, add --trigger-missing-runs (see docs/AI-WORKFLOW.md).")
+    return missing
+
+
+def start_runs(number, pr, initial, missing):
+    """Rerun the initial runs, or, when a workflow has none, trigger new runs of all of them (never both:
+    the workflows cancel an older run of the same PR). Returns each run id with the attempt to wait for."""
+    if missing:
+        return {name: (run["id"], 1) for name, run in trigger(number, pr).items()}
+    for entry in initial.values():
+        settled("run", "rerun", str(entry["id"]), "--repo", REPO)
+    return {name: (entry["id"], entry["run_attempt"] + 1) for name, entry in initial.items()}
 
 
 def code_scanning(sha):
@@ -127,6 +194,8 @@ def main():
     parser.add_argument("pr", type=int)
     parser.add_argument("--publish-approved", action="store_true", required=True,
                         help="Attest approval to expose the entire repository and Actions history.")
+    parser.add_argument("--trigger-missing-runs", action="store_true",
+                        help="Attest approval to edit the PR body once in the window when a workflow has no PR run.")
     parser.add_argument("--merge-if-ready", action="store_true", help="Merge only after all hosted checks and GitHub review pass.")
     args = parser.parse_args()
     if not private():
@@ -145,9 +214,7 @@ def main():
                     "+refs/heads/*:refs/remotes/besync-public-audit/*"], check=True)
     subprocess.run(["gitleaks", "git", "--log-opts=--all", "--redact=100", "--no-banner"], check=True)
     initial = runs(args.pr, pr)
-    if set(initial) != WORKFLOWS or any(entry["status"] != "completed" for entry in initial.values()):
-        raise ValueError("Wait for the initial PR-triggered workflow runs to settle on this exact head.")
-    previous = {name: entry["run_attempt"] for name, entry in initial.items()}
+    missing = publishable(initial, args.trigger_missing_runs)
     current = json.loads(gh("pr", "view", str(args.pr), "--repo", REPO, "--json", fields))
     if current != pr or not private():
         raise ValueError("PR or repository visibility changed before publication.")
@@ -157,19 +224,18 @@ def main():
     try:
         visibility("public")
         activate_rules()
-        for entry in initial.values():
-            settled("run", "rerun", str(entry["id"]), "--repo", REPO)
+        targets = start_runs(args.pr, pr, initial, missing)
         deadline = time.monotonic() + 40 * 60
         while time.monotonic() < deadline:
-            current = {name: attempt(entry["id"]) for name, entry in initial.items()}
+            current = {name: attempt(run_id) for name, (run_id, _) in targets.items()}
             live = json.loads(gh("pr", "view", str(args.pr), "--repo", REPO,
                                  "--json", "headRefOid,baseRefOid,state,reviewDecision"))
             if live["state"] != "OPEN":
                 raise ValueError(f"PR is {live['state'].lower()}; ending the public window.")
             if (live["headRefOid"] != pr["headRefOid"] or live["baseRefOid"] != pr["baseRefOid"]
-                    or not all(belongs_to(item, args.pr, pr) for item in current.values())):
+                    or not all(matches(item, args.pr, pr) for item in current.values())):
                 raise ValueError("PR head or base changed during the window.")
-            if all(item["status"] == "completed" and item["run_attempt"] > previous[name]
+            if all(item["status"] == "completed" and item["run_attempt"] >= targets[name][1]
                    for name, item in current.items()):
                 results = {name: entry["conclusion"] for name, entry in current.items()}
                 if any(item["conclusion"] != "success" for item in current.values()):

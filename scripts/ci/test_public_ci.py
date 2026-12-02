@@ -121,36 +121,57 @@ PR = {"state": "OPEN", "isCrossRepository": False, "headRefName": "feature/x", "
 LIVE = {"headRefOid": HEAD, "baseRefOid": BASE, "state": "OPEN", "reviewDecision": "APPROVED"}
 
 
-def workflow_run(attempt, conclusion="success"):
-    return {"id": 1, "run_attempt": attempt, "status": "completed", "conclusion": conclusion,
+def workflow_run(attempt, conclusion="success", run_id=1, name="CI", status="completed"):
+    return {"id": run_id, "name": name, "event": "pull_request", "head_sha": HEAD, "run_attempt": attempt,
+            "status": status, "conclusion": conclusion,
             "pull_requests": [{"number": 20, "head": {"sha": HEAD}, "base": {"sha": BASE}}]}
 
 
-def fake_gh(*args, payload=None):
-    if args[:2] == ("pr", "view"):
-        return json.dumps(LIVE if "reviewDecision" in args[-1] else PR)
-    return ""
+def link(run_id, repo=public_ci.REPO):
+    return {"detailsUrl": f"https://github.com/{repo}/actions/runs/{run_id}/job/9{run_id}"}
+
+
+def answers(listing=(), rollup=()):
+    """A gh stand-in: the filtered run list, the PR's check records, and the PR itself."""
+    def answer(*args, payload=None):
+        if args[:2] == ("run", "list"):
+            return json.dumps([{"databaseId": run_id, "workflowName": name} for run_id, name in listing])
+        if args[:2] == ("pr", "view") and args[-1] == "statusCheckRollup":
+            return json.dumps({"statusCheckRollup": list(rollup)})
+        if args[:2] == ("pr", "view"):
+            return json.dumps(LIVE if "reviewDecision" in args[-1] else PR)
+        return ""
+    return answer
+
+
+fake_gh = answers()
 
 
 class WindowTest(unittest.TestCase):
-    def run_window(self, scans, conclusion="success", clock=None, before=None):
-        initial = {name: workflow_run(1) for name in public_ci.WORKFLOWS}
+    def run_window(self, scans, conclusion="success", clock=None, before=None, flags=(), discover=None, gh=fake_gh,
+                   attempt=None):
+        """`discover` lists what each runs() call finds; None finds every initial run, and "live" runs the real one."""
+        initial = {name: workflow_run(1, name=name) for name in public_ci.WORKFLOWS}
+        self.writes = mock.patch.object(public_ci, "settled", side_effect=gh)
         patches = [
             mock.patch.object(public_ci, "private", return_value=True),
-            mock.patch.object(public_ci, "gh", side_effect=fake_gh),
-            mock.patch.object(public_ci, "settled", side_effect=fake_gh),
-            mock.patch.object(public_ci, "runs", return_value=initial),
-            mock.patch.object(public_ci, "attempt", return_value=workflow_run(2, conclusion)),
+            mock.patch.object(public_ci, "gh", side_effect=gh),
+            mock.patch.object(public_ci, "runs", wraps=public_ci.runs) if discover == "live" else
+            mock.patch.object(public_ci, "runs", side_effect=discover, return_value=initial),
+            mock.patch.object(public_ci, "newest_run_id", return_value=100),
+            mock.patch.object(public_ci, "attempt", side_effect=attempt or (lambda run_id: workflow_run(
+                1 if run_id > 100 else 2, conclusion, run_id))),
             mock.patch.object(public_ci, "activate_rules"),
             mock.patch.object(public_ci.subprocess, "run"),
             mock.patch.object(public_ci.signal, "signal"),
             mock.patch.object(public_ci.time, "sleep"),
             mock.patch.object(public_ci.time, "monotonic", side_effect=clock or (lambda: 0.0)),
-            mock.patch("sys.argv", ["public-ci.py", "20", "--publish-approved"]),
+            mock.patch("sys.argv", ["public-ci.py", "20", "--publish-approved", *flags]),
         ]
         for item in patches:
             item.start()
             self.addCleanup(item.stop)
+        self.writes = self.writes.start()
         scan = mock.patch.object(public_ci, "code_scanning", side_effect=[before, *scans]).start()
         self.addCleanup(mock.patch.stopall)
         self.seen = mock.patch.object(public_ci, "visibility").start()
@@ -196,6 +217,131 @@ class WindowTest(unittest.TestCase):
     def test_registers_only_the_hangup_signals_this_platform_has(self):
         names = {getattr(public_ci.signal, name, None) for name in ("SIGTERM", "SIGHUP")} - {None}
         self.assertEqual(set(public_ci.HANGUPS), names)
+
+
+    def test_reruns_initial_runs_that_only_the_pr_check_records_show(self):
+        listing = [(11, "CI"), (12, "Security")]
+        gh = answers(listing, [link(13), link(12)])
+        known = {11: "CI", 12: "Security", 13: "Browser quality"}
+        rerun = set()
+
+        def write(*args, payload=None):
+            rerun.update(int(arg) for arg in args[2:3] if args[:2] == ("run", "rerun"))
+            return gh(*args, payload=payload)
+        result, _, seen = self.run_window([check(5)], discover="live", gh=write, attempt=lambda run_id: workflow_run(
+            2 if run_id in rerun else 1, run_id=run_id, name=known[run_id]))
+        self.assertEqual(result, 0)
+        self.assertEqual(rerun, {11, 12, 13})
+        self.assertEqual(seen, ["public", "private"])
+
+    def test_an_absent_workflow_without_approval_stops_before_publication(self):
+        partial = {"CI": workflow_run(1, run_id=11, name="CI")}
+        with self.assertRaisesRegex(ValueError, "No PR-triggered run of Browser quality, Security exists"):
+            self.run_window([], discover=[partial])
+        self.assertEqual(self.switches(), [])
+        self.writes.assert_not_called()
+
+    def test_an_absent_workflow_with_approval_triggers_one_edit_and_waits_for_the_new_runs(self):
+        partial = {"CI": workflow_run(1, run_id=11, name="CI")}
+        fresh = {name: workflow_run(1, run_id=101 + index, name=name)
+                 for index, name in enumerate(sorted(public_ci.WORKFLOWS))}
+        result, _, seen = self.run_window([check(5)], flags=["--trigger-missing-runs"],
+                                          discover=[partial, {}, fresh])
+        self.assertEqual(result, 0)
+        self.assertEqual(seen, ["public", "private"])
+        writes = [call.args[:2] for call in self.writes.call_args_list]
+        self.assertEqual(writes, [("pr", "edit")])
+        self.assertIn(public_ci.TRIGGER, self.writes.call_args.kwargs["payload"])
+        self.assertEqual(public_ci.runs.call_args.kwargs, {"newer_than": 100})
+
+    def test_no_new_runs_after_the_trigger_times_out_and_restores_private(self):
+        ticks = iter([0.0, 0.0, public_ci.NEW_RUN_SECONDS + 1.0])
+        partial = {"CI": workflow_run(1, run_id=11, name="CI")}
+        with self.assertRaisesRegex(ValueError, "created no new PR runs"):
+            self.run_window([], flags=["--trigger-missing-runs"], discover=[partial, {}],
+                            clock=lambda: next(ticks))
+        self.assertEqual(self.switches(), ["public", "private"])
+
+    def test_an_active_run_waits_even_with_approval_to_trigger(self):
+        active = {"CI": workflow_run(1, run_id=11, name="CI", status="in_progress")}
+        with self.assertRaisesRegex(ValueError, "Wait for the initial"):
+            self.run_window([], flags=["--trigger-missing-runs"], discover=[active])
+        self.assertEqual(self.switches(), [])
+
+
+class DiscoveryTest(unittest.TestCase):
+    def discover(self, listing, rollup, known, newer_than=0):
+        def attempt(run_id):
+            return known[run_id]
+        with mock.patch.object(public_ci, "gh", side_effect=answers(listing, rollup)), \
+                mock.patch.object(public_ci, "attempt", side_effect=attempt) as fetched:
+            found = public_ci.runs(20, PR, newer_than=newer_than)
+        self.fetched = {call.args[0] for call in fetched.call_args_list}
+        return {name: run["id"] for name, run in found.items()}
+
+    def test_the_check_records_fill_in_a_run_the_filtered_list_omits(self):
+        known = {11: workflow_run(1, run_id=11, name="CI"), 12: workflow_run(1, run_id=12, name="Security"),
+                 13: workflow_run(1, run_id=13, name="Browser quality")}
+        found = self.discover([(11, "CI"), (12, "Security")], [link(11), link(13), {"detailsUrl": None}], known)
+        self.assertEqual(found, {"CI": 11, "Security": 12, "Browser quality": 13})
+
+    def test_the_check_records_are_not_read_when_the_list_is_complete(self):
+        known = {run_id: workflow_run(1, run_id=run_id, name=name)
+                 for run_id, name in [(11, "CI"), (12, "Security"), (13, "Browser quality")]}
+        with mock.patch.object(public_ci, "checked_runs") as checked:
+            self.discover([(11, "CI"), (12, "Security"), (13, "Browser quality")], [], known)
+        checked.assert_not_called()
+
+    def test_keeps_the_newest_verified_run_of_each_workflow(self):
+        known = {11: workflow_run(1, run_id=11, name="CI"), 40: workflow_run(1, run_id=40, name="CI")}
+        self.assertEqual(self.discover([(11, "CI")], [link(40)], known), {"CI": 40})
+
+    def test_rejects_runs_of_another_workflow_event_head_base_or_pr(self):
+        def variant(run_id, **change):
+            run = workflow_run(1, run_id=run_id, name="Browser quality")
+            pull = dict(run["pull_requests"][0], **change.pop("pull", {}))
+            return {**run, **change, "pull_requests": [pull]}
+        known = {21: variant(21, name="Deploy"), 22: variant(22, event="workflow_dispatch"),
+                 23: variant(23, head_sha="c" * 40), 24: variant(24, pull={"base": {"sha": "c" * 40}}),
+                 25: variant(25, pull={"number": 19}), 26: variant(26, pull={"head": {"sha": "c" * 40}})}
+        self.assertEqual(self.discover([(21, "Browser quality")], [link(run_id) for run_id in range(22, 27)], known), {})
+        self.assertEqual(self.fetched, set(known))
+
+    def test_ignores_check_records_of_other_repositories_or_pages(self):
+        rollup = [link(31, repo="someone/else"), {"detailsUrl": "https://example.com/actions/runs/32"},
+                  {"detailsUrl": f"https://github.com/{public_ci.REPO}/actions/runs/33/attempts/2"}]
+        self.assertEqual(self.discover([], rollup, {}), {})
+        self.assertEqual(self.fetched, set())
+
+    def test_ignores_runs_created_before_the_trigger(self):
+        known = {90: workflow_run(1, run_id=90, name="CI"), 101: workflow_run(1, run_id=101, name="Security")}
+        found = self.discover([(90, "CI"), (101, "Security")], [link(90)], known, newer_than=100)
+        self.assertEqual(found, {"Security": 101})
+        self.assertNotIn(90, self.fetched)
+
+
+class TriggerTest(unittest.TestCase):
+    def edit(self, body):
+        found = {name: workflow_run(1, run_id=101, name=name) for name in public_ci.WORKFLOWS}
+        with mock.patch.object(public_ci, "newest_run_id", return_value=100), \
+                mock.patch.object(public_ci, "runs", return_value=found) as discovered, \
+                mock.patch.object(public_ci, "settled") as write:
+            self.assertEqual(public_ci.trigger(20, {**PR, "body": body}), found)
+        discovered.assert_called_once_with(20, {**PR, "body": body}, newer_than=100)
+        self.assertEqual(write.call_args.args[:2], ("pr", "edit"))
+        return write.call_args.kwargs["payload"]
+
+    def test_toggles_the_trigger_line_and_keeps_the_receipt(self):
+        receipt = 'Summary\n\n<!-- besync-agent-review:v1 {"head":"x"} -->\n'
+        added = self.edit(receipt)
+        self.assertEqual(added, f"{receipt}\n{public_ci.TRIGGER}\n")
+        self.assertEqual(self.edit(added), receipt)
+
+    def test_newest_run_id_reads_the_repository_wide_watermark(self):
+        with mock.patch.object(public_ci, "gh", return_value=json.dumps({"workflow_runs": [{"id": 7}]})):
+            self.assertEqual(public_ci.newest_run_id(), 7)
+        with mock.patch.object(public_ci, "gh", return_value=json.dumps({"workflow_runs": []})):
+            self.assertEqual(public_ci.newest_run_id(), 0)
 
 
 if __name__ == "__main__":
