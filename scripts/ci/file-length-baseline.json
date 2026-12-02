@@ -14,7 +14,7 @@
   "apps/mobile/src/features/discover/whyYouTwo.ts": 264,
   "apps/mobile/src/features/editProfile/fields/DetailSheet.tsx": 261,
   "apps/mobile/src/features/photos/grid/usePhotoGrid.ts": 386,
-  "apps/mobile/src/hooks/useChatThread.ts": 689,
+  "apps/mobile/src/hooks/useChatThread.ts": 601,
   "apps/mobile/src/hooks/useDatePlan.ts": 268,
   "apps/mobile/src/i18n/en/discover.ts": 214,
   "apps/mobile/src/i18n/en/profileOptions.ts": 233,

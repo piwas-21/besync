@@ -11,7 +11,6 @@ import type { Socket } from 'socket.io-client';
 import { chatApi, Message } from '../api';
 import type { ConversationClosedPayload } from '../api/chat';
 import { t } from '../i18n';
-import type { DatePlan } from '../api/datePlan';
 import {
   getChatSocket,
   disconnectChatSocket,
@@ -19,121 +18,34 @@ import {
   SocketAckError,
   WS_EVENTS,
 } from '../services/chatSocket';
+import {
+  PAGE_SIZE,
+  MAX_GAP_PAGES,
+  JOIN_RETRY_MS,
+  MAX_JOIN_RETRIES,
+  TYPING_IDLE_MS,
+  TYPING_EXPIRE_MS,
+  CLOSED_CODE,
+  UNAVAILABLE_REASON,
+  CLOSE_SYSTEM_KEYS,
+  REFUSAL_PATTERN,
+  isForeground,
+  reportAppState,
+  errorMessage,
+  isRefusal,
+  isPermanentClientError,
+  compareNewestFirst,
+  mergeMessages,
+} from './chatThreadHelpers';
+import type {
+  SendFields,
+  ThreadStatus,
+  CatchUp,
+  DatePlanUpdatedPayload,
+} from './chatThreadHelpers';
 
-const PAGE_SIZE = 50;
-// A reconnect catch-up walks back at most this many pages (500 messages) looking for a
-// message it already has; beyond that the list is reset to the newest page.
-export const MAX_GAP_PAGES = 10;
-const JOIN_RETRY_MS = 3000;
-export const MAX_JOIN_RETRIES = 5;
-const TYPING_IDLE_MS = 2000;
-const TYPING_EXPIRE_MS = 5000;
-// Permanent refusals only. The gateway's generic "Cannot join conversation" is also
-// returned for transient failures, so it is retried instead of treated as a refusal.
-const REFUSAL_CODE = 'CONVERSATION_UNAVAILABLE';
-// A send into a conversation that was closed kindly: not an error, the thread turns read-only.
-const CLOSED_CODE = 'CONVERSATION_CLOSED';
-/** Reason passed to block() when the server gives none. ChatThreadScreen maps it to a localized line, so it stays English. */
-const UNAVAILABLE_REASON = 'This conversation is not available.';
-
-/** What `send_message` carries besides the conversation id (a voice message has no text). */
-interface SendFields {
-  content: string;
-  isVoiceNote?: boolean;
-  voiceKey?: string;
-  voiceDurationSec?: number;
-}
-// Goodbye system messages of "Close kindly". A closed conversation never reopens, so seeing one
-// in the history proves the state even when the live event was missed while offline.
-const CLOSE_SYSTEM_KEYS: ReadonlySet<string> = new Set([
-  'thanks_not_a_match',
-  'not_ready',
-  'met_someone',
-]);
-const REFUSAL_PATTERN =
-  /forbidden|blocked|not a participant|not matched|unmatched|no longer available/i;
-
-const APP_STATE_RETRY_MS = 1000;
-const MAX_APP_STATE_RETRIES = 5;
-
-/** 'unknown' / null (iOS cold start, before the first event) count as foreground. */
-const isForeground = (state: string | null | undefined): boolean =>
-  state === 'active' || state === 'unknown' || !state;
-
-/**
- * Tell the server whether the app is in the foreground. The server only suppresses a
- * push when this is true AND the socket is in the conversation room (default false).
- * Sent with an ack: right after 'connect' the server may still be authenticating and
- * answers 'Not authenticated', so it is retried (with the then-current value).
- * join_conversation also carries the flag, which is the reliable path.
- */
-const reportAppState = async (
-  sock: Socket,
-  getForeground: () => boolean,
-  attempt = 0
-): Promise<void> => {
-  try {
-    await emitWithAck(sock, WS_EVENTS.APP_STATE, { foreground: getForeground() });
-  } catch {
-    if (attempt < MAX_APP_STATE_RETRIES && sock.connected) {
-      setTimeout(() => {
-        if (sock.connected) void reportAppState(sock, getForeground, attempt + 1);
-      }, APP_STATE_RETRY_MS);
-    }
-  }
-};
-
-export type ThreadStatus = 'connecting' | 'online' | 'offline';
-
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const errorMessage = (err: any, fallback: string): string =>
-  err?.response?.data?.message || err?.message || fallback;
-
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const isRefusal = (err: any): boolean =>
-  err?.response?.status === 403 ||
-  (err instanceof SocketAckError &&
-    (err.code === REFUSAL_CODE || REFUSAL_PATTERN.test(err.message)));
-
-/** Permanent client errors (e.g. 400 for a deleted cursor message) are not worth retrying. */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const isPermanentClientError = (err: any): boolean => {
-  const status = err?.response?.status;
-  return (
-    typeof status === 'number' && status >= 400 && status < 500 && status !== 408 && status !== 429
-  );
-};
-
-/** Same order as the server keyset: createdAt desc, then id desc for equal instants. */
-const compareNewestFirst = (a: Message, b: Message): number => {
-  const diff = new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
-  if (diff !== 0) return diff;
-  return a.id < b.id ? 1 : a.id > b.id ? -1 : 0;
-};
-
-/** Newest-first list, de-duplicated by id. */
-const mergeMessages = (current: Message[], incoming: Message[]): Message[] => {
-  const seen = new Set(current.map((m) => m.id));
-  const added = incoming.filter((m) => !seen.has(m.id));
-  return [...current, ...added].sort(compareNewestFirst);
-};
-
-interface CatchUp {
-  page: Message[];
-  /** Replace the list with `page` (plus live arrivals) instead of merging into it. */
-  reset: boolean;
-  /** Ids held when the catch-up started; anything else in the list arrived during it. */
-  known: Set<string>;
-  failure?: unknown;
-  stale?: boolean;
-}
-
-/** Payload of the `date_plan_updated` socket event (the plan never carries a check-in). */
-interface DatePlanUpdatedPayload {
-  conversationId: string;
-  plan: DatePlan;
-  message?: Message;
-}
+export { MAX_GAP_PAGES, MAX_JOIN_RETRIES } from './chatThreadHelpers';
+export type { ThreadStatus } from './chatThreadHelpers';
 
 /**
  * @param initiallyClosed the conversation is already closed (from the list); the hook also
