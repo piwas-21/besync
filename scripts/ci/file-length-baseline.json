@@ -91,5 +91,5 @@
   "services/core-api/src/domains/identity/services/soul-verification.service.ts": 487,
   "services/core-api/src/domains/notifications/services/notifications.service.ts": 480,
   "services/core-api/src/domains/safety/services/safety.service.ts": 375,
-  "services/core-api/src/domains/subscription/services/entitlement.service.ts": 808
+  "services/core-api/src/domains/subscription/services/entitlement.service.ts": 458
 }
