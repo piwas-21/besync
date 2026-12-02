@@ -1,6 +1,6 @@
 import React from 'react';
 import { Alert } from 'react-native';
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { ThemeProvider } from '../../../../design';
 import { setLocaleForTests } from '../../../../i18n';
 
@@ -406,6 +406,11 @@ describe('choice sheets, quick taps', () => {
       fireEvent.press(screen.getByRole('radio', { name: 'Never exercises' }));
     });
     expect(saveOptimistic).toHaveBeenCalledTimes(1);
+    // The slow save is still in flight: wait for it to finish (it plays the success haptic and shows
+    // "Saved."). Ending the test first would let that timer fire after Jest tore the environment down,
+    // which crashes whichever suite runs next.
+    await waitFor(() => expect(mockToast.show).toHaveBeenCalledWith({ message: 'Saved.', tone: 'success' }));
+    expect(mockToast.show).toHaveBeenCalledTimes(1);
   });
 });
 
