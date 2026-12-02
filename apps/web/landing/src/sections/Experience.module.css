@@ -2,53 +2,8 @@
    Experience Section - Exact Legacy Port
    Uses SectionWrapper with secondary variant
    ============================================ */
-
 .sectionContent {
   position: relative;
-}
-
-/* Background Orbs - Exact Legacy Style */
-.background {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-
-.orb1 {
-  position: absolute;
-  width: 500px;
-  height: 500px;
-  background: var(--electric-violet);
-  top: -20%;
-  right: -10%;
-  border-radius: 50%;
-  filter: blur(120px);
-  opacity: 0.15;
-}
-
-.orb2 {
-  position: absolute;
-  width: 400px;
-  height: 400px;
-  background: var(--bio-cyan);
-  bottom: -15%;
-  left: -5%;
-  border-radius: 50%;
-  filter: blur(120px);
-  opacity: 0.12;
-}
-
-.orb3 {
-  position: absolute;
-  width: 300px;
-  height: 300px;
-  background: var(--bio-cyan);
-  top: 50%;
-  left: 40%;
-  transform: translateY(-50%);
-  border-radius: 50%;
-  filter: blur(120px);
-  opacity: 0.08;
 }
 
 .container {
@@ -83,19 +38,6 @@
   grid-area: subtitle;
 }
 
-.featuresGrid {
-  grid-area: features;
-}
-
-.phoneContainer {
-  grid-area: phone;
-  grid-row: 1 / -1; /* Span all rows */
-}
-
-.storeButtons {
-  grid-area: store;
-}
-
 .title {
   font-family: var(--font-display);
   font-size: clamp(2.5rem, 5vw, 3.5rem);
@@ -118,433 +60,6 @@
   font-size: 1.15rem;
   line-height: 1.7;
   margin-bottom: 40px;
-}
-
-/* ============================================
-   Feature Grid - 2x2 Glass Cards
-   ============================================ */
-.featuresGrid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 16px;
-  margin-bottom: 48px;
-}
-
-.featureItem {
-  display: flex;
-  align-items: flex-start;
-  gap: 16px;
-  padding: 16px 20px;
-  /* Bi-Modal: Light in light, glass in dark */
-  background: var(--experience-card-bg);
-  border: 1px solid var(--experience-card-border);
-  border-radius: 16px;
-  transition: all 0.3s ease;
-}
-
-.featureItem:hover {
-  border-color: var(--experience-card-hover-border);
-  background: var(--glass-highlight);
-  transform: translateX(8px);
-}
-
-.featureIcon {
-  font-size: 1.5rem;
-  flex-shrink: 0;
-}
-
-.featureText {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.featureText strong {
-  font-size: 0.95rem;
-  color: var(--text-primary);
-}
-
-.featureText span {
-  font-size: 0.85rem;
-  color: var(--text-secondary);
-}
-
-/* ============================================
-   Store Buttons - High-Contrast Actions
-   ============================================ */
-.storeButtons {
-  display: flex;
-  gap: 16px;
-  flex-wrap: wrap;
-}
-
-.storeButton {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  /* Bi-Modal: Solid dark for contrast in both themes */
-  background: var(--experience-store-bg);
-  border: 1px solid var(--experience-store-border);
-  border-radius: 14px;
-  padding: 14px 28px;
-  text-decoration: none;
-  color: var(--experience-store-text);
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  cursor: pointer;
-  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3), 0 2px 4px -1px rgba(0, 0, 0, 0.2);
-  position: relative;
-  overflow: hidden;
-}
-
-/* Hover: Lift + Specific Glows */
-.storeButton:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5), 0 10px 10px -5px rgba(0, 0, 0, 0.3);
-}
-
-/* Specific styling for differentiation via Nth-child or if we added classes. 
-   Since we don't have separate classes in JSX yet, we'll use :nth-child 
-   assuming order: 1. App Store, 2. Google Play */
-
-/* App Store (Silver/White Glow) */
-.storeButton:nth-child(1):hover {
-  border-color: rgba(255, 255, 255, 0.5);
-  box-shadow: 0 0 20px rgba(255, 255, 255, 0.15);
-}
-
-/* Google Play (Cyan/Color Glow) */
-.storeButton:nth-child(2):hover {
-  border-color: rgba(34, 211, 238, 0.5); /* Cyan */
-  box-shadow: 0 0 20px rgba(34, 211, 238, 0.15);
-}
-
-.storeIcon {
-  width: 32px; /* Slightly Larger Icon */
-  height: 32px;
-  color: #fff; /* Pure white icon */
-  filter: drop-shadow(0 2px 4px rgba(0,0,0,0.5));
-}
-
-.storeText {
-  display: flex;
-  flex-direction: column;
-  text-align: left;
-}
-
-.storeLabel {
-  font-size: 0.75rem; /* Slightly larger readability */
-  color: #94a3b8; /* Slate-400 */
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  font-weight: 500;
-}
-
-.storeName {
-  font-size: 1.25rem; /* Larger Title */
-  font-weight: 700;
-  color: #fff;
-  line-height: 1.2;
-}
-
-/* ============================================
-   Phone Container & Glow - EXACT LEGACY
-   ============================================ */
-.phoneContainer {
-  position: relative;
-  display: flex;
-  justify-content: center;
-}
-
-.phoneGlow {
-  position: absolute;
-  width: 300px;
-  height: 500px;
-  background: linear-gradient(135deg, var(--electric-violet), var(--bio-cyan));
-  filter: blur(100px);
-  opacity: 0.3;
-  border-radius: 50%;
-  animation: phoneGlow 4s ease-in-out infinite alternate;
-}
-
-@keyframes phoneGlow {
-  0% { opacity: 0.2; transform: scale(0.9); }
-  100% { opacity: 0.4; transform: scale(1.1); }
-}
-
-/* ============================================
-   Phone Mockup - EXACT LEGACY STYLING
-   ============================================ */
-.phoneMockup {
-  position: relative;
-  z-index: 1;
-}
-
-.phoneFrame {
-  width: 280px;
-  height: 580px;
-  background: linear-gradient(145deg, #2a2a3e 0%, #1a1a2e 100%);
-  border-radius: 40px;
-  padding: 12px;
-  box-shadow: 
-    0 50px 100px rgba(0, 0, 0, 0.5),
-    0 0 0 1px rgba(255, 255, 255, 0.1),
-    inset 0 1px 0 rgba(255, 255, 255, 0.1);
-  position: relative;
-}
-
-.phoneNotch {
-  position: absolute;
-  top: 12px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 100px;
-  height: 28px;
-  background: #0a0a0f;
-  border-radius: 0 0 20px 20px;
-  z-index: 10;
-}
-
-.phoneScreen {
-  width: 100%;
-  height: 100%;
-  background: linear-gradient(180deg, #1a1a2e 0%, #16162a 100%);
-  border-radius: 30px;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-}
-
-/* Screen Header - EXACT LEGACY */
-.screenHeader {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 40px 20px 16px;
-  background: rgba(0, 0, 0, 0.3);
-}
-
-.screenLogo {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-family: var(--font-display);
-  font-size: 1rem;
-  font-weight: 600;
-  color: white;
-}
-
-.screenLogoIcon {
-  width: 20px;
-  height: 20px;
-  object-fit: contain;
-}
-
-.premiumBadge {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  background: linear-gradient(135deg, rgba(168, 85, 247, 0.3), rgba(0, 212, 255, 0.3));
-  border: 1px solid rgba(168, 85, 247, 0.5);
-  border-radius: 100px;
-  padding: 6px 12px;
-  font-size: 0.65rem;
-  font-weight: 600;
-  color: #a855f7;
-}
-
-.badgeDot {
-  width: 6px;
-  height: 6px;
-  background: #22c55e;
-  border-radius: 50%;
-  animation: pulse 2s ease-in-out infinite;
-}
-
-@keyframes pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.5; }
-}
-
-/* Profile Card - EXACT LEGACY WITH VIBRANT GRADIENT */
-.profileCard {
-  flex: 1;
-  padding: 16px;
-  display: flex;
-  flex-direction: column;
-}
-
-.profileImage {
-  flex: 1;
-  background: linear-gradient(45deg, #ff6b6b, #feca57, #48dbfb);
-  border-radius: 20px;
-  position: relative;
-  overflow: hidden;
-  min-height: 240px;
-}
-
-.profileGradient {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(135deg, #f97316 0%, #ec4899 50%, #8b5cf6 100%);
-  opacity: 0.9;
-}
-
-.sparkle {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  font-size: 3rem;
-  animation: sparkle 2s ease-in-out infinite;
-}
-
-@keyframes sparkle {
-  0%, 100% { transform: translate(-50%, -50%) scale(1) rotate(0deg); }
-  50% { transform: translate(-50%, -50%) scale(1.1) rotate(10deg); }
-}
-
-.profileInfo {
-  padding: 16px 0 8px;
-}
-
-.profileInfo h4 {
-  font-family: var(--font-display);
-  font-size: 1.4rem;
-  font-weight: 700;
-  color: white;
-  margin-bottom: 4px;
-}
-
-.profileInfo p {
-  font-size: 0.85rem;
-  color: rgba(255, 255, 255, 0.6);
-  margin-bottom: 12px;
-}
-
-.profileTags {
-  display: flex;
-  gap: 8px;
-}
-
-.tagVerified {
-  padding: 6px 12px;
-  border-radius: 100px;
-  font-size: 0.7rem;
-  font-weight: 600;
-  background: rgba(34, 197, 94, 0.2);
-  color: #22c55e;
-  border: 1px solid rgba(34, 197, 94, 0.3);
-}
-
-.tagOnline {
-  padding: 6px 12px;
-  border-radius: 100px;
-  font-size: 0.7rem;
-  font-weight: 600;
-  background: rgba(59, 130, 246, 0.2);
-  color: #60a5fa;
-  border: 1px solid rgba(59, 130, 246, 0.3);
-}
-
-/* Action Buttons - EXACT LEGACY */
-.actionButtons {
-  display: flex;
-  justify-content: center;
-  gap: 20px;
-  padding: 16px;
-}
-
-.actionBtn {
-  width: 56px;
-  height: 56px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 1.3rem;
-  transition: all 0.3s ease;
-  border: none;
-  cursor: pointer;
-}
-
-.btnSkip {
-  background: rgba(239, 68, 68, 0.15);
-  color: #ef4444;
-  border: 2px solid rgba(239, 68, 68, 0.3);
-}
-
-.btnStar {
-  background: rgba(234, 179, 8, 0.15);
-  color: #eab308;
-  border: 2px solid rgba(234, 179, 8, 0.3);
-}
-
-.btnLike {
-  background: rgba(34, 197, 94, 0.15);
-  color: #22c55e;
-  border: 2px solid rgba(34, 197, 94, 0.3);
-}
-
-.actionBtn:hover {
-  transform: scale(1.1);
-}
-
-/* ============================================
-   Floating Elements - EXACT LEGACY
-   ============================================ */
-.floatingCards {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: 2;
-}
-
-.floatCard {
-  position: absolute;
-  display: none; /* Mobile-first: Hidden by default */
-  align-items: center;
-  gap: 10px;
-  /* Bi-Modal: White in light theme, dark in dark theme */
-  background: var(--experience-float-bg);
-  border: 1px solid var(--experience-float-border);
-  border-radius: 12px;
-  padding: 12px 16px;
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.15);
-  animation: float 3s ease-in-out infinite;
-}
-
-.floatIcon {
-  font-size: 1.2rem;
-}
-
-.floatText {
-  font-size: 0.85rem;
-  font-weight: 600;
-  color: var(--text-primary);
-  white-space: nowrap;
-}
-
-.float1 {
-  top: 80px;
-  right: -150px; /* Card width approximation - touches edge from outside */
-  animation-delay: 0s;
-}
-
-.float2 {
-  top: 45%;
-  right: -182px; /* Card width approximation - touches edge from outside */
-  animation-delay: 2s;
-}
-
-.float3 {
-  bottom: 150px;
-  left: -150px; /* Card width approximation - touches edge from outside */
-  animation-delay: 1s;
-}
-
-@keyframes float {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-15px); }
 }
 
 /* ============================================
@@ -587,195 +102,56 @@
   text-align: center;
 }
 
-.phoneContainer {
-  grid-row: auto;
-  justify-self: center;
-}
-
-.featuresGrid {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  max-width: 100%;
-  margin: 0 auto;
-  justify-self: center;
-}
-
-.featureItem {
-  padding: 12px 16px;
-  text-align: left;
-}
-
-.featureItem:hover {
-  transform: translateY(-4px);
-}
-
-.storeButtons {
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  justify-content: center;
-  justify-self: center;
-}
-
-.storeButton {
-  width: 100%;
-  max-width: 280px;
-  justify-content: center;
-}
-
-.phoneFrame {
-  width: 240px;
-  height: 500px;
-}
-
-.phoneScreen {
-  border-radius: 24px;
-}
-
-.actionButtons {
-  padding: 12px 16px 20px;
-  gap: 16px;
-}
-
-.actionBtn {
-  width: 48px;
-  height: 48px;
-  font-size: 1.1rem;
-}
-
-.profileImage {
-  min-height: 180px;
-}
-
-.profileInfo h4 {
-  font-size: 1.2rem;
-}
-
-.profileInfo p {
-  font-size: 0.8rem;
-}
-
-.screenHeader {
-  padding: 28px 14px 10px;
-  justify-content: center;
-  gap: 12px;
-}
-
-.screenLogo {
-  font-size: 0.9rem;
-  gap: 5px;
-}
-
-.screenLogoIcon {
-  width: 18px;
-  height: 18px;
-}
-
-.premiumBadge {
-  padding: 3px 8px;
-  font-size: 0.55rem;
-  gap: 4px;
-}
-
-.badgeDot {
-  width: 5px;
-  height: 5px;
-}
-
 /* LARGE MOBILE: 600px+ */
-@media (min-width: 37.5rem) { /* 600px */
-  .section {
+@media (min-width: 37.5rem) {
+ /* 600px */
+
+.section {
     padding: 100px 0 60px;
   }
 
-  .header {
+.header {
     margin-bottom: var(--space-12);
   }
 
-  .title {
+.title {
     font-size: clamp(2rem, 5vw, 2.5rem);
     margin-bottom: 12px;
   }
 
-  .subtitle {
+.subtitle {
     font-size: 1.05rem;
     margin-bottom: 24px;
   }
 
-  .content {
+.content {
     gap: 32px;
   }
 
-  .container {
+.container {
     padding: 0 24px;
-  }
-
-  .phoneFrame {
-    width: 260px;
-    height: 540px;
-  }
-
-  .phoneScreen {
-    border-radius: 28px;
-  }
-
-  .profileImage {
-    min-height: 210px;
-  }
-
-  .profileInfo h4 {
-    font-size: 1.3rem;
-  }
-
-  .profileInfo p {
-    font-size: 0.825rem;
-  }
-
-  .actionBtn {
-    width: 52px;
-    height: 52px;
-    font-size: 1.2rem;
-  }
-
-  .screenHeader {
-    padding: 32px 16px 12px;
-  }
-}
-
-/* TABLET: 768px+ */
-@media (min-width: 48rem) { /* 768px */
-  .featuresGrid {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    max-width: 100%;
-    gap: 12px;
-  }
-
-  /* Move action buttons up on tablet */
-  .actionButtons {
-    padding: 8px 16px 16px;
   }
 }
 
 /* DESKTOP: 1024px+ - Full two-column layout with floating cards */
-@media (min-width: 64rem) { /* 1024px */
-  .section {
+@media (min-width: 64rem) {
+ /* 1024px */
+
+.section {
     padding: 120px 0;
   }
 
-  .title {
+.title {
     font-size: clamp(2.5rem, 5vw, 3.5rem);
     margin-bottom: 20px;
   }
 
-  .subtitle {
+.subtitle {
     font-size: 1.15rem;
     margin-bottom: 40px;
   }
 
-  .content {
+.content {
     grid-template-columns: 1fr 1fr;
     grid-template-areas:
       "subtitle phone"
@@ -784,100 +160,4 @@
     gap: 24px 80px;
     text-align: left;
   }
-
-  .phoneContainer {
-    grid-row: 1 / -1; /* Span all rows */
-  }
-
-  .featuresGrid {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 16px;
-    margin-bottom: 48px;
-    max-width: none;
-  }
-
-  .featureItem {
-    padding: 16px 20px;
-  }
-
-  .featureItem:hover {
-    transform: translateX(8px);
-  }
-
-  .storeButtons {
-    flex-direction: row;
-    align-items: flex-start;
-    gap: 16px;
-    width: auto;
-    justify-content: flex-start;
-    justify-self: start;
-  }
-
-  .storeButton {
-    width: auto;
-  }
-
-  .phoneFrame {
-    width: 280px;
-    height: 580px;
-  }
-
-  .phoneScreen {
-    border-radius: 30px;
-  }
-
-  .actionButtons {
-    padding: 8px 16px 16px; /* Reduced top padding to move buttons up */
-    gap: 20px;
-  }
-
-  .actionBtn {
-    width: 56px;
-    height: 56px;
-    font-size: 1.3rem;
-  }
-
-  .profileImage {
-    min-height: 240px;
-  }
-
-  .profileInfo h4 {
-    font-size: 1.4rem;
-  }
-
-  .profileInfo p {
-    font-size: 0.85rem;
-  }
-
-  .screenHeader {
-    padding: 40px 20px 16px;
-    justify-content: space-between;
-  }
-
-  .screenLogo {
-    font-size: 1rem;
-    gap: 6px;
-  }
-
-  .screenLogoIcon {
-    width: 20px;
-    height: 20px;
-  }
-
-  .premiumBadge {
-    padding: 6px 12px;
-    font-size: 0.65rem;
-    gap: 6px;
-  }
-
-  .badgeDot {
-    width: 6px;
-    height: 6px;
-  }
-
-  /* CRITICAL: Show floating cards only on desktop */
-  .floatCard {
-    display: flex;
-  }
 }
-
