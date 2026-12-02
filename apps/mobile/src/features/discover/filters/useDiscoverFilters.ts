@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { discoveryApi, type FilterAccess, type SavedFilterSettings } from '../../../api/discover';
 import { loadFilters } from './loadFilters';
 import { clearPendingSync, markFilterSyncPending, rebasePendingSync } from './pendingSync';
-import { accumulateClears, isPremiumRequired, NO_ACCESS, toWire } from './premiumAccess';
+import { accumulateClears, isPremiumRequired, NO_ACCESS, toWire, withKeptPaused } from './premiumAccess';
 import { pushOverrides } from './replayPending';
 import { accessOf, afterReset, settingsToOverrides } from './savedSettings';
 import { clearFilterOverrides, saveFilterOverrides } from './storage';
@@ -20,21 +20,27 @@ import type { FilterOverrides } from './types';
  * its copy wins. The device clock is never compared with the account's. Saves are sent one at a
  * time in order, and one that a newer change has overtaken is dropped (the newer one carries the
  * whole state, and every removed paused key until a save is confirmed).
- * A Reset is reconciled with the account's answer: without Premium the paused values stay.
+ * Every answer is reconciled: paused values the account kept (no Premium) stay, even past a Reset.
  * What an older build left on the device (no mark) moves to the account on the first load.
  *
  * `ready` turns true after the first read so the deck's first feed call already carries them.
  */
 export function useDiscoverFilters(userId: string | undefined) {
-  const [overrides, setOverrides] = useState<FilterOverrides>({});
+  const [overrides, setShown] = useState<FilterOverrides>({});
+  /** What is on screen now, for a change that has to build on it outside a render. */
+  const shown = useRef<FilterOverrides>({});
+  const setOverrides = useCallback((next: FilterOverrides) => {
+    shown.current = next;
+    setShown(next);
+  }, []);
+  /** Sends a change made here (`apply`), for a Reset answer a newer change overtook. */
+  const resend = useRef<(next: FilterOverrides) => void>(() => undefined);
   const [ready, setReady] = useState(false);
   /** The one-time "we moved your Vault preferences" notice is waiting (T-222). */
   const [movedNotice, setMovedNotice] = useState(false);
   const owner = useRef(userId);
-  /** The newest change made here; an older queued send is dropped. */
-  const seq = useRef(0);
-  /** Sends one after another. */
-  const queue = useRef<Promise<void>>(Promise.resolve());
+  const seq = useRef(0); // the newest change made here; an older queued send is dropped
+  const queue = useRef<Promise<void>>(Promise.resolve()); // sends one after another
   /** The account's `updatedAt` as last read or confirmed; undefined while it is not known. */
   const stamp = useRef<string | null | undefined>(undefined);
   /** Paused Premium keys removed since the account last confirmed a save. */
@@ -75,7 +81,7 @@ export function useDiscoverFilters(userId: string | undefined) {
     return () => {
       alive = false;
     };
-  }, [userId, adopt]);
+  }, [userId, adopt, setOverrides]);
 
   /**
    * The account refused a Premium value (403 PREMIUM_FILTER_REQUIRED): drop the pending mark, read the
@@ -95,10 +101,10 @@ export function useDiscoverFilters(userId: string | undefined) {
         // Offline: the next load reads it.
       }
     },
-    [adopt],
+    [adopt, setOverrides],
   );
 
-  /** Sends one change to the account; returns the stamp it produced and the overrides to show (Reset only). */
+  /** Sends one change to the account; returns the stamp it produced and the settings the account answered. */
   const send = useCallback(
     async (reset: boolean, next: FilterOverrides, clear: readonly string[]) => {
       if (reset) {
@@ -109,7 +115,7 @@ export function useDiscoverFilters(userId: string | undefined) {
       // Without Premium the body carries no Premium value; `clear` names the paused ones removed.
       const saved = await pushOverrides(next, accessRef.current, clear);
       adopt(saved);
-      return { overrides: undefined, stamp: saved?.updatedAt ?? null };
+      return { overrides: saved && settingsToOverrides(saved), stamp: saved?.updatedAt ?? null };
     },
     [adopt],
   );
@@ -126,17 +132,21 @@ export function useDiscoverFilters(userId: string | undefined) {
           try {
             const sent = await send(reset, next, clear);
             stamp.current = sent.stamp;
+            // Paused values the account kept but the screen lost (a Reset a Basic edit overtook) come back.
+            const merged = sent.overrides && withKeptPaused(shown.current, sent.overrides, cleared.current);
+            const back = merged && merged !== shown.current && owner.current === id ? merged : undefined;
             if (mine === seq.current) {
               cleared.current = [];
               await clearFilterOverrides(id);
               await clearPendingSync(id);
               // A Reset the account answered with paused values it kept: they stay on screen.
-              if (sent.overrides && Object.keys(sent.overrides).length > 0 && owner.current === id) {
+              if (reset && sent.overrides && Object.keys(sent.overrides).length > 0 && owner.current === id) {
                 setOverrides(sent.overrides);
-              }
+              } else if (back) setOverrides(back);
             } else {
-              // A newer change is waiting: it now builds on the stamp this save produced.
+              // A newer change is waiting: it builds on this stamp, and on the values that came back.
               await rebasePendingSync(id, sent.stamp);
+              if (back) resend.current(back);
             }
           } catch (error) {
             if (isPremiumRequired(error)) await takeAccountCopy(id);
@@ -145,7 +155,7 @@ export function useDiscoverFilters(userId: string | undefined) {
         });
       })();
     },
-    [send, takeAccountCopy],
+    [send, takeAccountCopy, setOverrides],
   );
 
   const apply = useCallback(
@@ -155,8 +165,9 @@ export function useDiscoverFilters(userId: string | undefined) {
       cleared.current = accumulateClears(cleared.current, next, removed);
       if (owner.current) sync(owner.current, seq.current, false, next, cleared.current);
     },
-    [sync],
+    [sync, setOverrides],
   );
+  resend.current = apply;
 
   /** Back to no filters: no overrides left, on screen, on the account and on the device. */
   const reset = useCallback(() => {
@@ -164,7 +175,7 @@ export function useDiscoverFilters(userId: string | undefined) {
     seq.current += 1;
     cleared.current = [];
     if (owner.current) sync(owner.current, seq.current, true, {}, []);
-  }, [sync]);
+  }, [sync, setOverrides]);
 
   /** The notice was shown: it goes away here and on the account. */
   const acknowledgeMoved = useCallback(() => {

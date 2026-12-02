@@ -138,6 +138,56 @@ describe('a Reset is reconciled with what the account answers', () => {
     expect(mockAccountSave.mock.calls[0]).toEqual([{ minAge: 44, dealbreakers: [] }]);
   });
 
+  it('a Basic edit made while the Reset runs keeps the paused values it answered, so renewal filters at once', async () => {
+    mockAccountGet.mockResolvedValueOnce(account(false, { minAge: 30, smoking: ['NEVER'] }, ['smoking']));
+    const { result } = await mount();
+    let answer: (value: unknown) => void = () => undefined;
+    mockAccountReset.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    act(() => result.current.reset());
+    await waitFor(() => expect(mockAccountReset).toHaveBeenCalledTimes(1));
+    mockAccountSave.mockResolvedValue(account(false, { minAge: 25, smoking: ['NEVER'] }, ['smoking'], 's10'));
+    act(() => result.current.apply({ minAge: 25 }));
+    await act(async () => answer(pausedAnswer));
+    await waitFor(() =>
+      expect(result.current.overrides).toEqual({ minAge: 25, smoking: ['NEVER'], dealbreakers: ['smoking'] }),
+    );
+    await waitFor(async () => expect(await loadPendingSync('u1')).toBeNull());
+    expect(mockAccountSave).toHaveBeenLastCalledWith({ minAge: 25, dealbreakers: [] });
+
+    // Premium is renewed in the same session: the feed carries the paused filter again, no remount.
+    mockAccountGet.mockResolvedValue(account(true, { minAge: 25, smoking: ['NEVER'] }, ['smoking'], 's2'));
+    act(() => result.current.refreshAccess());
+    await waitFor(() => expect(result.current.access.premium).toBe(true));
+    expect(result.current.feedParams).toEqual({ minAge: 25, smoking: ['NEVER'], dealbreakers: ['smoking'] });
+  });
+
+  it('a newer edit keeps its own values and leaves out a paused key it removed', async () => {
+    mockAccountGet.mockResolvedValueOnce(account(false, { smoking: ['NEVER'], drinking: ['NEVER'] }, ['smoking']));
+    const { result } = await mount();
+    let answer: (value: unknown) => void = () => undefined;
+    mockAccountReset.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    act(() => result.current.reset());
+    await waitFor(() => expect(mockAccountReset).toHaveBeenCalledTimes(1));
+    act(() => result.current.apply({ minAge: 25 }, ['drinking']));
+    await act(async () => answer(account(false, { smoking: ['NEVER'], drinking: ['NEVER'] }, ['smoking'], 's9')));
+    await waitFor(() => expect(result.current.overrides).toMatchObject({ smoking: ['NEVER'] }));
+    expect(result.current.overrides).toEqual({ minAge: 25, smoking: ['NEVER'], dealbreakers: ['smoking'] });
+  });
+
+  it('a Reset a Basic edit overtook before it was sent: the save answer brings the paused values back', async () => {
+    mockAccountGet.mockResolvedValueOnce(account(false, { minAge: 30, smoking: ['NEVER'] }, ['smoking']));
+    const { result } = await mount();
+    mockAccountSave.mockResolvedValue(account(false, { minAge: 25, smoking: ['NEVER'] }, ['smoking'], 's10'));
+    act(() => {
+      result.current.reset();
+      result.current.apply({ minAge: 25 });
+    });
+    await waitFor(() => expect(result.current.overrides).toMatchObject({ smoking: ['NEVER'] }));
+    expect(mockAccountReset).not.toHaveBeenCalled();
+    expect(mockAccountSave).toHaveBeenCalledTimes(1);
+    expect(result.current.overrides).toEqual({ minAge: 25, smoking: ['NEVER'], dealbreakers: ['smoking'] });
+  });
+
   it('on a fully deleted account (null stamp) shows nothing and builds on null', async () => {
     mockAccountGet.mockResolvedValueOnce(account(true, { minAge: 30 }));
     const { result } = await mount();

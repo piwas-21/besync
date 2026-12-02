@@ -419,6 +419,30 @@ describe('SafetySheet target stays fixed (review T-227)', () => {
     expect(seen).toEqual(['u9']);
   });
 
+  it('a report from an earlier opening emits for its own target and never advances the reopened sheet', async () => {
+    let release: (value: unknown) => void = () => undefined;
+    mockReportUser.mockReturnValueOnce(new Promise((resolve) => (release = resolve)));
+    const seen: string[] = [];
+    subscribeUserBlocked((id) => seen.push(id));
+    const { update } = renderSheet();
+    toReportDetails();
+    await act(async () => {
+      press('Send report');
+    });
+    // Closed from outside while Sam's report is in flight, then reopened for Kim.
+    update({ visible: false });
+    update({ visible: true, userId: 'u10', userName: 'Kim' });
+    await act(async () => {
+      release({});
+    });
+    expect(mockReportUser).toHaveBeenCalledWith(expect.objectContaining({ reportedUserId: 'u9' }));
+    expect(seen).toEqual(['u9']);
+    expect(screen.queryByRole('button', { name: 'Done' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Report Kim' })).toBeTruthy();
+    update({ visible: false });
+    expect(seen).toEqual(['u9']);
+  });
+
   it('emits once, only when the done step is dismissed, when the sheet stays mounted', async () => {
     let release: (value: unknown) => void = () => undefined;
     mockReportUser.mockReturnValue(new Promise((resolve) => (release = resolve)));

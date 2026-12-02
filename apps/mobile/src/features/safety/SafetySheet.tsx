@@ -80,7 +80,7 @@ export function SafetySheet({
   const report = useReportSubmit(targetId, conversationId);
   const { blockUser, blocking } = useBlockUser();
   const finished = useRef(false);
-  const { reported: markReported, emitNow } = useReportEmit(visible);
+  const { currentSession, reported: markReported, emitNow } = useReportEmit(visible);
   const busy = report.submitting || blocking;
   const { step } = flow;
 
@@ -102,10 +102,10 @@ export function SafetySheet({
   const finishReport = useCallback(() => {
     if (finished.current) return;
     finished.current = true;
-    emitNow(targetId);
+    emitNow();
     onClose();
     onDone?.();
-  }, [targetId, onClose, onDone, emitNow]);
+  }, [onClose, onDone, emitNow]);
 
   const requestClose = useCallback(() => {
     if (busy) return;
@@ -134,7 +134,8 @@ export function SafetySheet({
   const sendReport = async () => {
     if (!flow.reason) return;
     const reported = targetId;
-    if ((await report.submit(flow.reason, flow.note)) && markReported(reported)) {
+    const sentIn = currentSession();
+    if ((await report.submit(flow.reason, flow.note)) && markReported(reported, sentIn)) {
       flow.go('done');
     }
   };

@@ -1,6 +1,6 @@
 import type { FilterAccess } from '../../../api/discover';
 import { isPrefSet } from './model';
-import { ANY, PREF_KEYS, type FilterDraft, type FilterOverrides, type PrefKey } from './types';
+import { ANY, MAX_DEALBREAKERS, PREF_KEYS, type FilterDraft, type FilterOverrides, type PrefKey } from './types';
 
 /** The 403 code of PUT /discovery/filters when a Premium value or dealbreaker was sent without Premium. */
 export const PREMIUM_FILTER_REQUIRED = 'PREMIUM_FILTER_REQUIRED';
@@ -60,6 +60,22 @@ export function dropPrefs(overrides: FilterOverrides, keys: readonly PrefKey[]):
   for (const key of keys) for (const field of fieldsOf(key)) delete next[field];
   if (overrides.dealbreakers) next.dealbreakers = overrides.dealbreakers.filter((k) => !keys.includes(k as PrefKey));
   return next as FilterOverrides;
+}
+
+/**
+ * A Reset the account answered with the paused values it kept, overtaken by a newer change made
+ * without them: the newer change keeps every value of its own, and the kept preferences it does not
+ * hold come back (paused first among the dealbreakers, as the server orders them), except a key
+ * removed since. Returns `now` itself when nothing comes back.
+ */
+export function withKeptPaused(now: FilterOverrides, kept: FilterOverrides, removed: readonly string[]): FilterOverrides {
+  const back = PREF_KEYS.filter((key) => isStored(kept, key) && !isStored(now, key) && !removed.includes(key));
+  if (back.length === 0) return now;
+  const record = kept as Record<string, unknown>;
+  const values = Object.fromEntries(back.flatMap((key) => fieldsOf(key).filter((f) => f in record).map((f) => [f, record[f]])));
+  const keptBreakers = (kept.dealbreakers ?? []).filter((key) => back.includes(key as PrefKey));
+  const dealbreakers = [...new Set([...keptBreakers, ...(now.dealbreakers ?? [])])].slice(0, MAX_DEALBREAKERS);
+  return { ...now, ...values, ...(dealbreakers.length > 0 ? { dealbreakers } : {}) } as FilterOverrides;
 }
 
 /** Premium preferences that are saved but paused: the person has no Premium right now. */
