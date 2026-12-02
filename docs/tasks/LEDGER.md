@@ -188,6 +188,70 @@
 | T-244 | Date safety code a friend can hold (support can act on it) and a safety page split before / during / after the date; links into T-233 | M | — | planned (phase 3) | — | — | — | docs/design/FINAL-PLAN-design-2026-12-02.md §2, §5 |
 | T-245 | "How recommendations work" page (app + landing) with last-updated date: filters, mutual dealbreakers, why sensitive topics are left out (EU transparency) | S | — | planned (phase 3) | — | — | — | docs/design/FINAL-PLAN-design-2026-12-02.md §2, §5 |
 | T-246 | Multi-theme: ThemeProvider takes {themeId, scheme} from tokens (theme × light/dark modes); Settings → Appearance with live preview cards; free = A Dusk Clay light+dark+system and high contrast; Premium = B Sage at Dusk, C Nocturne Plum (light+dark), calm lock chip, no pop-up; choice synced to the account; gentle fallback to A when Premium ends; Premium table row "Themes" | M | — | planned (after T-237/T-239) | — | — | — | docs/design/design-system-2.0.md §3 |
+## Resume here after the move to the GitHub organisation (written 2026-12-02)
+
+**State.**
+- develop = origin/develop, with CI green.
+- T-220, T-225, T-226 (part 1), T-200, T-227 and T-228 are merged.
+- No task branches or worktrees are open.
+- main is far behind develop. A release PR develop → main needs the owner's approval.
+
+**First steps in the new clone:**
+1. Clone the org repo and check out `develop`.
+2. Run `pnpm install` at the root, in `apps/mobile` and in `services/core-api`.
+3. In `services/core-api`, run `pnpm prisma:generate`.
+4. Recreate the gitignored env files (`.env`, `services/core-api/.env`, `.env.local`) from `.env.example` and `docs/ENVIRONMENT.md`. They are not in git.
+5. Update `git remote -v` and check `gh` access (`gh repo view`).
+6. Collaborator `mahmutkaya` (write) has to be re-added in the org if the transfer does not keep it.
+
+**Owner decisions recorded 2026-12-01..02:**
+- **Design philosophy "In Phase"** (`docs/design/FINAL-PLAN-design-2026-12-02.md`):
+  - one idea: the sync wave / phase lock;
+  - rhythm, not a feed;
+  - designed peaks (match lock, first date);
+  - kind endings;
+  - visible trust;
+  - a native Dutch voice;
+  - no streaks, red badges, fake urgency or paywalled likes.
+- **Themes** (`docs/design/design-system-2.0.md` §3, values in `docs/design/tokens-audit/themes.json`):
+  - free for everyone: A "Dusk Clay", light and dark, plus follow-system;
+  - Premium: B "Sage at Dusk" and C "Nocturne Plum", each light and dark;
+  - dark mode and high contrast always stay free;
+  - every new theme must pass `node docs/design/tokens-audit/audit.mjs --build` (exit 0).
+- **Not adding** the ethical non-monogamy intention.
+- **main has no branch protection:** a private repo on GitHub Free does not support it. Owner-approved PRs only.
+- **Visual boards:** the owner's design canvas "BeSync UI Prototype", page "Design System 2.0 (2 Dec)", on claude.ai (owner's account).
+
+**Still waiting on the owner:**
+- landing page languages (NL + EN + TR proposed);
+- the weekly "Sunday Letter" (later);
+- the T-228 Dutch strings check.
+
+**Order of work** (one session per task; each task follows the full delivery workflow: review, checks, visual QA at 390×844, merge into develop, CI green, Turkish Expo Go steps, archive the session):
+1. **Phase 0:**
+   - T-229 Show me / gender preference (P0, before the closed beta);
+   - T-236 visual defect sweep;
+   - T-237 single token source (generates today's values exactly, then theme × mode).
+2. **Phase 1:**
+   - T-238 brand assets;
+   - T-239 colour and type 2.0 (theme A default);
+   - T-246 multi-theme picker;
+   - T-241 landing page.
+3. **Phase 2:**
+   - T-240 motion and the sync wave;
+   - T-232, T-233, T-234, T-235.
+4. **Phase 3:**
+   - T-243, T-244, T-245;
+   - T-242 Storybook and visual regression;
+   - a user test with 5–8 Dutch and Dutch-Turkish users.
+5. **Then:** T-230, T-231. After that, the older planned tasks T-205/T-194/T-193, T-210, T-202, T-203.
+
+**Rules learned:**
+- After every push, check CI: `gh run list --branch develop --limit 1`. A red run blocks the next merge.
+- Mobile typecheck is `pnpm exec tsc --noEmit`, never `npx tsc`.
+- Ports 3000 (core-api) and 8081 (Metro) belong to the owner's Expo Go. Task sessions use other ports; for web QA use Metro on 8082, which the dev CORS list allows.
+- Before removing a worktree, unlink its `node_modules` junctions with `cmd /c rmdir <link>`, so the main checkout's `node_modules` is not deleted.
+
 ## Next session (written 2026-11-29)
 
 - State: `develop` local only, nothing pushed, no PR. Verified on `develop` at 39d6d7d by the orchestrator: mobile `tsc --noEmit` 0, `pnpm test:ci` 1071/1071 (90 suites) 0, `knip` 0; core-api build 0, lint:check 0, identity tests 888/888 0. Merged today: T-074, T-080, T-077 + T-078 (b44e692), T-082 (A 2fe6a05, C 714895c, B 152f20d, cleanup 39d6d7d; no old `COLORS` left in screens). Device check of T-082 not done (partial).
