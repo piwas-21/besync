@@ -8,6 +8,8 @@
 
 import { BadRequestException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../../common/prisma/prisma.service';
+import { MY_REPORT_SELECT, toMyReportItem, type MyReportItem } from './my-reports';
+import { DEFAULT_PAGE_SIZE, queryModerationQueue } from './moderation-queue';
 import { SafetyEventsService } from './safety-events.service';
 import {
   CreateBlockDto,
@@ -18,9 +20,6 @@ import {
   UpdateReportDto,
 } from '../dto/safety.dto';
 
-const DEFAULT_PAGE_SIZE = 20;
-const PRIORITY_REASONS = ['UNDERAGE', 'SCAM'] as const;
-
 type TxClient = Pick<PrismaService, 'block' | 'match' | 'user' | 'report'>;
 
 export interface BlockResponse {
@@ -29,27 +28,7 @@ export interface BlockResponse {
   createdAt: Date;
 }
 
-/** What the reporter sees; never the raw moderation state, sanction or notes. */
-export type ReportUserStatus = 'received' | 'in_review' | 'reviewed' | 'action_taken';
-
-export interface MyReportItem {
-  id: string;
-  createdAt: Date;
-  reason: string;
-  status: ReportUserStatus;
-  reviewedAt: Date | null;
-  /** Display name the reporter already saw; null when the reported account is deleted. */
-  reportedName: string | null;
-}
-
-/** Only a review that really changed the account counts as action taken. */
-function userStatus(status: string, action: string | null): ReportUserStatus {
-  if (status === 'REVIEWING') return 'in_review';
-  if (status === 'RESOLVED' || status === 'DISMISSED') {
-    return action && action !== 'NONE' ? 'action_taken' : 'reviewed';
-  }
-  return 'received';
-}
+export type { MyReportItem, ReportUserStatus } from './my-reports';
 
 /** Blocks returned by GET /safety/blocks when the client sends no limit. */
 export const DEFAULT_BLOCKS_LIMIT = 200;
@@ -163,31 +142,11 @@ export class SafetyService {
         orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
         skip: (page - 1) * limit,
         take: limit,
-        select: {
-          id: true,
-          createdAt: true,
-          reason: true,
-          status: true,
-          reviewedAt: true,
-          action: true,
-          reported: {
-            select: { accountStatus: true, profile: { select: { displayName: true } } },
-          },
-        },
+        select: MY_REPORT_SELECT,
       }),
     ]);
 
-    const data: MyReportItem[] = rows.map((r) => {
-      const deleted = !r.reported || r.reported.accountStatus === 'DELETED';
-      return {
-        id: r.id,
-        createdAt: r.createdAt,
-        reason: r.reason,
-        status: userStatus(r.status, r.action),
-        reviewedAt: r.status === 'RESOLVED' || r.status === 'DISMISSED' ? r.reviewedAt : null,
-        reportedName: deleted ? null : (r.reported?.profile?.displayName ?? null),
-      };
-    });
+    const data: MyReportItem[] = rows.map(toMyReportItem);
     return { data, meta: { total, page, limit } };
   }
 
@@ -197,53 +156,7 @@ export class SafetyService {
    * Moderation queue: UNDERAGE and SCAM first, then oldest first.
    */
   async listReports(query: ListReportsQueryDto) {
-    const page = query.page ?? 1;
-    const limit = query.limit ?? DEFAULT_PAGE_SIZE;
-    const skip = (page - 1) * limit;
-    const base = query.status ? { status: query.status } : {};
-    const priorityWhere = { ...base, reason: { in: [...PRIORITY_REASONS] } };
-    const normalWhere = { ...base, reason: { notIn: [...PRIORITY_REASONS] } };
-    const orderBy = { createdAt: 'asc' as const };
-
-    // One snapshot for the counts and the page, so meta.total always matches
-    // the rows even while reports are being filed or reviewed.
-    const { priorityCount, normalCount, priorityRows, normalRows } = await this.prisma.$transaction(
-      async (tx) => {
-        const [pCount, nCount] = await Promise.all([
-          tx.report.count({ where: priorityWhere }),
-          tx.report.count({ where: normalWhere }),
-        ]);
-
-        const pRows =
-          skip < pCount
-            ? await tx.report.findMany({ where: priorityWhere, orderBy, skip, take: limit })
-            : [];
-
-        const remaining = limit - pRows.length;
-        const nRows =
-          remaining > 0
-            ? await tx.report.findMany({
-                where: normalWhere,
-                orderBy,
-                skip: Math.max(0, skip - pCount),
-                take: remaining,
-              })
-            : [];
-
-        return {
-          priorityCount: pCount,
-          normalCount: nCount,
-          priorityRows: pRows,
-          normalRows: nRows,
-        };
-      },
-      { isolationLevel: 'RepeatableRead' }
-    );
-
-    return {
-      data: [...priorityRows, ...normalRows],
-      meta: { total: priorityCount + normalCount, page, limit },
-    };
+    return queryModerationQueue(this.prisma, query);
   }
 
   async updateReport(adminId: string, reportId: string, dto: UpdateReportDto) {

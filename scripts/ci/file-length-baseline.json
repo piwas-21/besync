@@ -48,9 +48,6 @@
   "apps/web/landing/src/sections/Hero.module.css": 533,
   "apps/web/landing/src/sections/Pricing.module.css": 459,
   "apps/web/landing/src/sections/Trust.module.css": 356,
-  "services/core-api/src/common/redis/login-backoff.service.ts": 309,
-  "services/core-api/src/common/redis/record-store.service.ts": 339,
-  "services/core-api/src/common/storage/storage.service.ts": 367,
   "services/core-api/src/domains/communication/controllers/chat.controller.ts": 180,
   "services/core-api/src/domains/communication/controllers/date-plan.controller.ts": 191,
   "services/core-api/src/domains/communication/dto/chat.dto.ts": 261,
@@ -86,7 +83,5 @@
   "services/core-api/src/domains/identity/services/photo.service.ts": 619,
   "services/core-api/src/domains/identity/services/profile.service.ts": 480,
   "services/core-api/src/domains/identity/services/soul-verification.service.ts": 487,
-  "services/core-api/src/domains/notifications/services/notifications.service.ts": 480,
-  "services/core-api/src/domains/safety/services/safety.service.ts": 375,
   "services/core-api/src/domains/subscription/services/entitlement.service.ts": 808
 }
