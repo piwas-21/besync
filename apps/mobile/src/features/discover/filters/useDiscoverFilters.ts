@@ -130,24 +130,21 @@ export function useDiscoverFilters(userId: string | undefined) {
             const had = accessRef.current.premium;
             const sent = await send(reset, next, clear);
             stamp.current = sent.stamp;
-            // Paused values the account kept but the screen lost (a Reset a Basic edit overtook) come back;
-            // a value removed while Premium was still on is never one of them, even if Premium lapsed since.
-            const access = { ...accessRef.current, premium: had || accessRef.current.premium };
-            const merged = sent.overrides && withKeptPaused(shown.current, sent.overrides, cleared.current, access);
-            const back = merged && merged !== shown.current && owner.current === id ? merged : undefined;
             if (mine === seq.current) {
               cleared.current = [];
               await clearFilterOverrides(id);
               await clearPendingSync(id);
-              // A Reset the account answered with paused values it kept: they stay on screen.
-              if (reset && sent.overrides && Object.keys(sent.overrides).length > 0 && owner.current === id) {
-                show(sent.overrides);
-              } else if (back) show(back);
-            } else {
-              // A newer change is waiting: it builds on this stamp, and on the values that came back.
-              await rebasePendingSync(id, sent.stamp);
-              if (back) resend.current(back);
-            }
+            } else await rebasePendingSync(id, sent.stamp); // the newer change builds on this stamp
+            if (owner.current !== id || !sent.overrides) return;
+            // Against the newest edit, after the awaits: paused values the account kept but the screen lost
+            // (a Reset a Basic edit overtook) come back; a value removed while Premium was still on is never
+            // one of them, even if Premium lapsed since. A Reset still the newest shows what the account kept.
+            const access = { ...accessRef.current, premium: had || accessRef.current.premium };
+            const latest = mine === seq.current;
+            const kept = latest && reset ? sent.overrides : withKeptPaused(shown.current, sent.overrides, cleared.current, access);
+            if (kept === shown.current) return;
+            if (latest) show(kept);
+            else resend.current(kept);
           } catch (error) {
             if (isPremiumRequired(error)) await takeAccountCopy(id);
             // Otherwise it stays pending: pushed on the next load.

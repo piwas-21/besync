@@ -443,6 +443,56 @@ describe('SafetySheet target stays fixed (review T-227)', () => {
     expect(seen).toEqual(['u9']);
   });
 
+  it('a late failure from an earlier opening never shows in the reopened form, which still sends', async () => {
+    let fail: (error: unknown) => void = () => undefined;
+    mockReportUser.mockReturnValueOnce(new Promise((_, reject) => (fail = reject)));
+    const seen: string[] = [];
+    subscribeUserBlocked((id) => seen.push(id));
+    const { update } = renderSheet();
+    toReportDetails();
+    await act(async () => {
+      press('Send report');
+    });
+    update({ visible: false });
+    update({ visible: true, userId: 'u10', userName: 'Kim' });
+    press('Report Kim');
+    press('Harassment', 'radio');
+    await act(async () => fail(new Error('offline')));
+    expect(screen.queryByText(/Failed to send the report/)).toBeNull();
+    expect(seen).toEqual([]);
+
+    mockReportUser.mockResolvedValueOnce({});
+    await pressAsync('Send report');
+    expect(mockReportUser).toHaveBeenLastCalledWith(expect.objectContaining({ reportedUserId: 'u10' }));
+    await pressAsync('Done');
+    expect(seen).toEqual(['u10']);
+  });
+
+  it('the reopened form sends its own report while the earlier one is still running', async () => {
+    let finish: (value: unknown) => void = () => undefined;
+    mockReportUser.mockReturnValueOnce(new Promise((resolve) => (finish = resolve)));
+    const seen: string[] = [];
+    subscribeUserBlocked((id) => seen.push(id));
+    const { update } = renderSheet();
+    toReportDetails();
+    await act(async () => {
+      press('Send report');
+    });
+    update({ visible: false });
+    update({ visible: true, userId: 'u10', userName: 'Kim' });
+    press('Report Kim');
+    press('Harassment', 'radio');
+    mockReportUser.mockResolvedValueOnce({});
+    await pressAsync('Send report');
+    expect(mockReportUser).toHaveBeenCalledTimes(2);
+    expect(mockReportUser).toHaveBeenLastCalledWith(expect.objectContaining({ reportedUserId: 'u10' }));
+    await act(async () => finish({}));
+    expect(seen).toEqual(['u9']);
+    expect(screen.getByRole('button', { name: 'Done' })).toBeTruthy();
+    await pressAsync('Done');
+    expect(seen).toEqual(['u9', 'u10']);
+  });
+
   it('emits once, only when the done step is dismissed, when the sheet stays mounted', async () => {
     let release: (value: unknown) => void = () => undefined;
     mockReportUser.mockReturnValue(new Promise((resolve) => (release = resolve)));

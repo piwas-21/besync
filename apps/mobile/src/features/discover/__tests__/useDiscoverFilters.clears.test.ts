@@ -161,6 +161,39 @@ describe('a Reset is reconciled with what the account answers', () => {
     expect(result.current.feedParams).toEqual({ minAge: 25, smoking: ['NEVER'], dealbreakers: ['smoking'] });
   });
 
+  it('an edit made while the pending mark is rebased wins: shown and sent with the paused values', async () => {
+    const { storage } = jest.requireMock('../../../utils/storage');
+    mockAccountGet.mockResolvedValueOnce(account(false, { minAge: 30, smoking: ['NEVER'] }, ['smoking']));
+    const { result } = await mount();
+    let answer: (value: unknown) => void = () => undefined;
+    mockAccountReset.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    act(() => result.current.reset());
+    await waitFor(() => expect(mockAccountReset).toHaveBeenCalledTimes(1));
+    act(() => result.current.apply({ minAge: 35 }));
+    await waitFor(async () => expect(await loadPendingSync('u1')).toMatchObject({ reset: false }));
+    // Hold the next read of the pending mark: the rebase that follows the Reset answer.
+    let resume: () => void = () => undefined;
+    let held = false;
+    const read = storage.getItem.getMockImplementation();
+    storage.getItem.mockImplementation(async (key: string) => {
+      if (key === PENDING_KEY && !held) {
+        held = true;
+        await new Promise<void>((done) => (resume = done));
+      }
+      return read(key);
+    });
+    mockAccountSave.mockResolvedValue(account(false, { minAge: 44, smoking: ['NEVER'] }, ['smoking'], 's10'));
+    await act(async () => answer(pausedAnswer));
+    await waitFor(() => expect(held).toBe(true));
+    act(() => result.current.apply({ minAge: 44 }));
+    await act(async () => resume());
+    storage.getItem.mockImplementation(read);
+    await waitFor(() => expect(result.current.overrides).toEqual({ minAge: 44, smoking: ['NEVER'], dealbreakers: ['smoking'] }));
+    await waitFor(async () => expect(await loadPendingSync('u1')).toBeNull());
+    expect(result.current.overrides.minAge).toBe(44);
+    expect(mockAccountSave).toHaveBeenLastCalledWith({ minAge: 44, dealbreakers: [] });
+  });
+
   it('a newer edit keeps its own values and leaves out a paused key it removed', async () => {
     mockAccountGet.mockResolvedValueOnce(account(false, { smoking: ['NEVER'], drinking: ['NEVER'] }, ['smoking']));
     const { result } = await mount();
