@@ -19,10 +19,10 @@ import { useBlockUser } from '../useBlockUser';
 const onBlocked = jest.fn();
 
 function Harness() {
-  const { confirmBlock, blocking } = useBlockUser();
+  const { blockUser, blocking } = useBlockUser();
   return (
     <>
-      <Text onPress={() => confirmBlock('u1', 'Sam', onBlocked)}>ask</Text>
+      <Text onPress={() => void blockUser('u1', onBlocked)}>block</Text>
       <Text>{blocking ? 'blocking' : 'idle'}</Text>
     </>
   );
@@ -41,9 +41,6 @@ const renderHarness = () =>
     </SafeAreaProvider>,
   );
 
-const buttonsOf = (alert: jest.SpyInstance) =>
-  alert.mock.calls[0]![2] as { text: string; style?: string; onPress?: () => Promise<void> | void }[];
-
 describe('useBlockUser', () => {
   let alert: jest.SpyInstance;
 
@@ -58,16 +55,15 @@ describe('useBlockUser', () => {
     setLocaleForTests(null);
   });
 
-  it('asks first, with a destructive Block and a Cancel', () => {
+  it('blocks right away without a native Alert (the confirm is the sheet step)', async () => {
+    mockBlockUser.mockResolvedValue(undefined);
     renderHarness();
-    fireEvent.press(screen.getByText('ask'));
-    expect(alert).toHaveBeenCalledTimes(1);
-    expect(alert.mock.calls[0]![0]).toBe('Block user');
-    expect(alert.mock.calls[0]![1]).toContain('Block Sam?');
-    const buttons = buttonsOf(alert);
-    expect(buttons.find((b) => b.text === 'Cancel')?.style).toBe('cancel');
-    expect(buttons.find((b) => b.text === 'Block')?.style).toBe('destructive');
-    expect(mockBlockUser).not.toHaveBeenCalled();
+    await act(async () => {
+      fireEvent.press(screen.getByText('block'));
+    });
+    expect(alert).not.toHaveBeenCalled();
+    expect(mockBlockUser).toHaveBeenCalledTimes(1);
+    expect(mockBlockUser).toHaveBeenCalledWith('u1');
   });
 
   it('blocks once even on a double tap, then emits the safety event and the analytics event', async () => {
@@ -76,39 +72,20 @@ describe('useBlockUser', () => {
     const seen = jest.fn();
     subscribeUserBlocked(seen);
     renderHarness();
-    fireEvent.press(screen.getByText('ask'));
-    const block = buttonsOf(alert).find((b) => b.text === 'Block')!;
-
-    let first: Promise<void> | void;
     await act(async () => {
-      first = block.onPress!();
-      void block.onPress!();
+      fireEvent.press(screen.getByText('block'));
+      fireEvent.press(screen.getByText('block'));
     });
     expect(screen.getByText('blocking')).toBeTruthy();
-    // A second ask while the request runs is ignored.
-    fireEvent.press(screen.getByText('ask'));
-    expect(alert).toHaveBeenCalledTimes(1);
 
     await act(async () => {
       release();
-      await first;
     });
     expect(mockBlockUser).toHaveBeenCalledTimes(1);
-    expect(mockBlockUser).toHaveBeenCalledWith('u1');
     expect(track).toHaveBeenCalledWith('block_submitted');
     expect(seen).toHaveBeenCalledWith('u1');
     expect(onBlocked).toHaveBeenCalledTimes(1);
     expect(screen.getByText('idle')).toBeTruthy();
-  });
-
-  it('Cancel calls nothing', () => {
-    renderHarness();
-    fireEvent.press(screen.getByText('ask'));
-    const cancel = buttonsOf(alert).find((b) => b.text === 'Cancel')!;
-    expect(cancel.onPress).toBeUndefined();
-    expect(mockBlockUser).not.toHaveBeenCalled();
-    expect(track).not.toHaveBeenCalled();
-    expect(onBlocked).not.toHaveBeenCalled();
   });
 
   it('shows a toast, not an Alert, when blocking fails, and allows another try', async () => {
@@ -116,26 +93,21 @@ describe('useBlockUser', () => {
     const seen = jest.fn();
     subscribeUserBlocked(seen);
     renderHarness();
-    fireEvent.press(screen.getByText('ask'));
     await act(async () => {
-      await buttonsOf(alert).find((b) => b.text === 'Block')!.onPress!();
+      fireEvent.press(screen.getByText('block'));
     });
-    expect(alert).toHaveBeenCalledTimes(1);
+    expect(alert).not.toHaveBeenCalled();
     expect(screen.getByText('Failed to block user. Please try again.')).toBeTruthy();
     expect(track).not.toHaveBeenCalled();
     expect(seen).not.toHaveBeenCalled();
     expect(onBlocked).not.toHaveBeenCalled();
     expect(screen.getByText('idle')).toBeTruthy();
 
-    fireEvent.press(screen.getByText('ask'));
-    expect(alert).toHaveBeenCalledTimes(2);
-  });
-
-  it('speaks Dutch on a Dutch device', () => {
-    setLocaleForTests('nl');
-    renderHarness();
-    fireEvent.press(screen.getByText('ask'));
-    expect(alert.mock.calls[0]![0]).toBe('Gebruiker blokkeren');
-    expect(buttonsOf(alert).map((b) => b.text)).toEqual(['Annuleren', 'Blokkeren']);
+    mockBlockUser.mockResolvedValueOnce(undefined);
+    await act(async () => {
+      fireEvent.press(screen.getByText('block'));
+    });
+    expect(mockBlockUser).toHaveBeenCalledTimes(2);
+    expect(onBlocked).toHaveBeenCalledTimes(1);
   });
 });

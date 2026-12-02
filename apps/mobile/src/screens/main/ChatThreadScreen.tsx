@@ -18,7 +18,7 @@ import { useChatThread } from '../../hooks/useChatThread';
 import { useDatePlan } from '../../hooks/useDatePlan';
 import { chatApi, type CloseMessageKey, type Message } from '../../api/chat';
 import { MessageBubble } from '../../components/chat/MessageBubble';
-import { ReportModal } from '../../components/ReportModal';
+import { SafetySheet } from '../../features/safety/SafetySheet';
 import { isUnknownThreadName } from '../../features/chat/threadName';
 import { track } from '../../services/analytics';
 import { Text, useTheme } from '../../design';
@@ -66,7 +66,7 @@ export const ChatThreadScreen: React.FC = () => {
   const thread = useChatThread(conversationId, me, conversation?.closed ?? false);
   const { messages, isLoading, isLoadingMore, hasMore, status, isOtherTyping, error, blockedReason } = thread;
   const planner = useDatePlan(conversationId, me);
-  const safety = useThreadSafety(otherUserId, otherUserName);
+  const safety = useThreadSafety(otherUserId);
 
   const [menuOpen, setMenuOpen] = useState(false);
   const [planOpen, setPlanOpen] = useState(false);
@@ -213,12 +213,13 @@ export const ChatThreadScreen: React.FC = () => {
       )}
 
       {otherUserId ? (
-        <ReportModal
-          visible={safety.reportOpen}
-          onClose={safety.closeReport}
-          onReported={safety.onReported}
-          targetUserId={otherUserId}
-          targetUserName={otherUserName}
+        <SafetySheet
+          visible={safety.sheetOpen}
+          initialStep={safety.initialStep}
+          onClose={safety.closeSheet}
+          onDone={safety.onDone}
+          userId={otherUserId}
+          userName={otherUserName}
           conversationId={conversationId}
         />
       ) : null}

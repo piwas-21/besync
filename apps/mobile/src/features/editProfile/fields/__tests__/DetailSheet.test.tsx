@@ -1,6 +1,6 @@
 import React from 'react';
 import { Alert } from 'react-native';
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { ThemeProvider } from '../../../../design';
 import { setLocaleForTests } from '../../../../i18n';
 
@@ -400,17 +400,17 @@ describe('values and causes drop stored keys the server no longer knows (T-214)'
 describe('choice sheets, quick taps', () => {
   it('two taps in a row send one PATCH', async () => {
     const { saveOptimistic } = setup('exercise');
-    let finishSave!: (ok: boolean) => void;
-    saveOptimistic.mockImplementation(() => new Promise<boolean>((resolve) => {
-      finishSave = resolve;
-    }));
+    saveOptimistic.mockImplementation(() => new Promise((resolve) => setTimeout(() => resolve(true), 10)));
     await act(async () => {
       fireEvent.press(screen.getByRole('radio', { name: 'Never exercises' }));
       fireEvent.press(screen.getByRole('radio', { name: 'Never exercises' }));
     });
     expect(saveOptimistic).toHaveBeenCalledTimes(1);
-    await act(async () => finishSave(true));
-    expect(mockToast.show).toHaveBeenCalledWith({ message: 'Saved.', tone: 'success' });
+    // The slow save is still in flight: wait for it to finish (it plays the success haptic and shows
+    // "Saved."). Ending the test first would let that timer fire after Jest tore the environment down,
+    // which crashes whichever suite runs next.
+    await waitFor(() => expect(mockToast.show).toHaveBeenCalledWith({ message: 'Saved.', tone: 'success' }));
+    expect(mockToast.show).toHaveBeenCalledTimes(1);
   });
 });
 

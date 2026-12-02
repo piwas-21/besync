@@ -10,7 +10,7 @@ Dating app for people seeking a serious relationship ("Don't just match. Be Sync
   - Build: `pnpm build` · Typecheck: `pnpm typecheck` · Lint check (no fixes, what CI runs; capped by `--max-warnings` in `package.json`, a number that must only go down, never up): `pnpm lint:check` · Lint with autofix: `pnpm lint`
   - Test all: `pnpm test` · single file: `pnpm test -- src/domains/<path>.spec.ts` · coverage: `pnpm test:cov`
   - Run: `pnpm start:dev` (watch mode)
-- mobile (`cd apps/mobile`): no test or lint scripts. Verify with `npx tsc --noEmit` (reported as partial). Run with `pnpm start`.
+- mobile (`cd apps/mobile`): typecheck `pnpm exec tsc --noEmit` (not `npx tsc`, which can pick up the root's older TypeScript and pass where CI fails) · tests `pnpm test:ci` · run `pnpm start`.
 - ai-service (`cd services/ai-service`): `pytest` (uses local `venv/`).
 
 ## Layout
@@ -32,7 +32,8 @@ Dating app for people seeking a serious relationship ("Don't just match. Be Sync
 - Boot fails without `JWT_SECRET` (production: >= 32 bytes, no placeholder), `VAULT_ENCRYPTION_SECRET` (>= 32 chars, no placeholder in production) and, in production, `DATABASE_URL` and `REDIS_URL` (rate limits, OTP/selfie state, socket rooms and receipt checks are shared between instances through Redis; unset in development/test means single instance with in-memory fallbacks). Auth tuning: `JWT_ACCESS_TTL`, `JWT_REFRESH_TTL`, `JWT_REFRESH_MAX_TTL`, `JWT_LOST_RESPONSE_WINDOW`; behind a proxy set `TRUST_PROXY`; production mail needs `SMTP_HOST`/`SMTP_USER`/`SMTP_PASS`. Names only; values, defaults and which are required in production are in `docs/ENVIRONMENT.md`. Photo, phone, selfie, Premium and email features need their own variables and fail or stay disabled without them.
 - A new env var read in `services/core-api/src` must be added to `.env.example` (CI `pnpm check:env-example` fails otherwise) and to `docs/ENVIRONMENT.md`.
 - `.env` files are gitignored. `.worktreeinclude` copies the root and `services/core-api/.env` into new worktrees; `apps/mobile/.env` is not included. Never open or copy real `.env` values into docs.
-- Mobile changes have no automated tests: verification is `tsc --noEmit` and is reported as partial.
+- Mobile tests cover logic and screens with jest-expo, but not a real device: report device checks as partial.
+- CI (`.github/workflows/ci.yml`) runs on every push to `develop`. After a push, check it with `gh run list --branch develop --limit 1`. A red run blocks the next merge.
 - `EXPO_PUBLIC_*` values are inlined at build time and are not secret.
 
 ## Workflow

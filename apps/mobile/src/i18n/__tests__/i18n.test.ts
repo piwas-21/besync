@@ -71,13 +71,13 @@ describe('t, tp and the locale', () => {
   it('returns English text and fills placeholders', () => {
     setLocaleForTests('en');
     expect(t('common.cancel')).toBe('Cancel');
-    expect(t('safety.block.message', { name: 'Sam' })).toContain('Block Sam?');
+    expect(t('safety.blockConfirm.title', { name: 'Sam' })).toBe('Block Sam?');
   });
 
   it('returns Dutch text after setLocaleForTests(nl)', () => {
     setLocaleForTests('nl');
     expect(t('common.cancel')).toBe('Annuleren');
-    expect(t('safety.sheet.blockLabel', { name: 'Sam' })).toBe('Sam blokkeren');
+    expect(t('safety.menu.block', { name: 'Sam' })).toBe('Sam blokkeren');
   });
 
   it('follows the device language: nl gives NL, de falls back to EN', () => {
@@ -108,7 +108,7 @@ describe('t, tp and the locale', () => {
 
   it('keeps an unknown placeholder visible instead of printing undefined', () => {
     setLocaleForTests('en');
-    expect(t('safety.block.message')).toContain('{name}');
+    expect(t('safety.blockConfirm.title')).toContain('{name}');
   });
 
   it('picks the plural form by count', () => {

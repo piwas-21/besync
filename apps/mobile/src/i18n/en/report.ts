@@ -1,10 +1,6 @@
-/** Report-user modal (T-082). */
+/** Report reasons (T-082), shown as the rows of the safety sheet (T-227). */
 export const report = {
-  'report.title': 'Report user',
-  'report.cancel': 'Cancel',
   'report.thisUser': 'this user',
-  'report.intro': 'Why are you reporting {name}? They will also be blocked.',
-  'report.introChat': 'Why are you reporting {name}? They will also be blocked, and this chat will end.',
   'report.reason.FAKE_PROFILE': 'Fake profile',
   'report.reason.HARASSMENT': 'Harassment',
   'report.reason.INAPPROPRIATE_CONTENT': 'Inappropriate content',
@@ -12,16 +8,4 @@ export const report = {
   'report.reason.UNDERAGE': 'Appears underage',
   'report.reason.SCAM': 'Scam / catfish',
   'report.reason.OTHER': 'Other',
-  'report.detailsLabel': 'Additional details',
-  'report.detailsOptional': 'Additional details (optional)',
-  'report.detailsPlaceholder': 'Tell us more...',
-  'report.submit': 'Submit report',
-  'report.submitting': 'Submitting...',
-  'report.noReasonTitle': 'Select a reason',
-  'report.noReasonBody': 'Please select why you are reporting this user.',
-  'report.doneTitle': 'Report submitted',
-  'report.doneBody': 'Thank you for keeping BeSync safe. {name} has also been blocked.',
-  'report.doneBodyChat': 'Thank you for keeping BeSync safe. {name} has been blocked and this chat has ended.',
-  'report.failedTitle': 'Could not submit report',
-  'report.failedFallback': 'Failed to submit report. Please try again.',
 } as const;

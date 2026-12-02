@@ -14,7 +14,21 @@ import { stripUnanswered } from './viewer-answers';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 import type { DealbreakerKey, DiscoveryFeedQuery } from '../dto/discovery-filters.dto';
 import { toStoredSettings } from './filter-settings-values';
+import { PREMIUM_FILTER_KEYS } from '../config/filter-tiers';
+import {
+  applyClear,
+  applyFreeSave,
+  mergeDealbreakers,
+  pausedKeys,
+  pausedOnly,
+  type StoredSettings,
+} from './filter-settings-gate';
 import { VaultMigrationService } from './vault-migration.service';
+
+const filtersOf = (value: unknown): Record<string, unknown> =>
+  value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {};
 
 export interface FilterSettings {
   filters: Record<string, unknown>;
@@ -24,6 +38,30 @@ export interface FilterSettings {
   updatedAt: Date | null;
   /** The Vault was just moved in and the one-time notice was not shown yet (T-222). */
   migratedFromVault: boolean;
+  /** The Premium filter keys (T-228); empty means everything is free. */
+  premiumKeys: string[];
+  /** The caller has Premium right now. */
+  premium: boolean;
+  /** Premium keys with a stored value or dealbreaker while not Premium (kept, not applied). */
+  paused: string[];
+}
+
+type SettingsData = Pick<FilterSettings, 'filters' | 'dealbreakers' | 'runOut'>;
+
+/** The access fields of every response. */
+function withAccess(
+  data: SettingsData,
+  rest: { updatedAt: Date | null; migratedFromVault: boolean },
+  isPremium: boolean
+): FilterSettings {
+  const stored: StoredSettings = { filters: data.filters, dealbreakers: data.dealbreakers };
+  return {
+    ...data,
+    ...rest,
+    premiumKeys: [...PREMIUM_FILTER_KEYS],
+    premium: isPremium,
+    paused: pausedKeys(stored, isPremium),
+  };
 }
 
 @Injectable()
@@ -33,23 +71,26 @@ export class DiscoveryFilterSettingsService {
     private readonly vaultMigration: VaultMigrationService
   ) {}
 
-  async get(userId: string): Promise<FilterSettings> {
+  async get(userId: string, isPremium: boolean): Promise<FilterSettings> {
     await this.vaultMigration.ensureMigrated(userId);
     const row = await this.prisma.discoveryFilterSettings.findUnique({ where: { userId } });
     const migratedFromVault = await this.vaultMigration.noticePending(userId);
     if (!row) {
-      return { filters: {}, dealbreakers: [], runOut: false, updatedAt: null, migratedFromVault };
+      return withAccess(
+        { filters: {}, dealbreakers: [], runOut: false },
+        { updatedAt: null, migratedFromVault },
+        isPremium
+      );
     }
-    return {
-      filters:
-        row.filters && typeof row.filters === 'object' && !Array.isArray(row.filters)
-          ? (row.filters as Record<string, unknown>)
-          : {},
-      dealbreakers: row.dealbreakers as DealbreakerKey[],
-      runOut: row.runOut,
-      updatedAt: row.updatedAt,
-      migratedFromVault,
-    };
+    return withAccess(
+      {
+        filters: filtersOf(row.filters),
+        dealbreakers: row.dealbreakers as DealbreakerKey[],
+        runOut: row.runOut,
+      },
+      { updatedAt: row.updatedAt, migratedFromVault },
+      isPremium
+    );
   }
 
   /** The notice was shown. */
@@ -57,34 +98,71 @@ export class DiscoveryFilterSettingsService {
     await this.vaultMigration.acknowledgeNotice(userId);
   }
 
-  /** Replace the saved settings. The body was validated by the DTO (at most 3 dealbreakers). */
-  async save(userId: string, body: DiscoveryFeedQuery): Promise<FilterSettings> {
+  /**
+   * Replace the saved settings. The body was validated by the DTO (at most 3 dealbreakers). A
+   * caller without Premium keeps the saved Premium values and cannot set new ones (T-228, 403).
+   */
+  async save(
+    userId: string,
+    body: DiscoveryFeedQuery,
+    isPremium: boolean
+  ): Promise<FilterSettings> {
     await this.vaultMigration.ensureMigrated(userId);
+    const [viewer, row] = await Promise.all([
+      this.prisma.profile.findUnique({ where: { userId }, select: VIEWER_FILTER_SELECT }),
+      isPremium
+        ? Promise.resolve(null)
+        : this.prisma.discoveryFilterSettings.findUnique({ where: { userId } }),
+    ]);
+    const stored: StoredSettings = {
+      filters: filtersOf(row?.filters),
+      dealbreakers: row?.dealbreakers ?? [],
+    };
+    const free = isPremium ? null : applyFreeSave(body, stored);
     // Fairness: nothing is stored for a field the person never answered (and so no dealbreaker on it)
-    const viewer = await this.prisma.profile.findUnique({
-      where: { userId },
-      select: VIEWER_FILTER_SELECT,
-    });
-    const data = toStoredSettings(stripUnanswered(body, viewer));
-    const row = await this.prisma.discoveryFilterSettings.upsert({
+    const base = toStoredSettings(stripUnanswered(applyClear(free?.body ?? body), viewer));
+    const data = free
+      ? {
+          ...base,
+          filters: { ...base.filters, ...free.keptFilters },
+          dealbreakers: mergeDealbreakers(base.dealbreakers, free.keptDealbreakers),
+        }
+      : base;
+    const saved = await this.prisma.discoveryFilterSettings.upsert({
       where: { userId },
       create: { userId, ...data, filters: data.filters as object },
       update: { ...data, filters: data.filters as object },
     });
-    return { ...data, updatedAt: row.updatedAt, migratedFromVault: false };
+    return withAccess(data, { updatedAt: saved.updatedAt, migratedFromVault: false }, isPremium);
   }
 
-  /** Reset: back to the defaults (a missing row means the same). */
-  async reset(userId: string): Promise<FilterSettings> {
+  /**
+   * Reset: back to the defaults (a missing row means the same). Without Premium the paused
+   * Premium values stay: they come back with Premium, and `clear` removes one on purpose.
+   */
+  async reset(userId: string, isPremium: boolean): Promise<FilterSettings> {
     // Migrate first, so the Vault cannot come back after a Reset
     await this.vaultMigration.ensureMigrated(userId);
-    await this.prisma.discoveryFilterSettings.deleteMany({ where: { userId } });
-    return {
-      filters: {},
-      dealbreakers: [],
-      runOut: false,
-      updatedAt: null,
-      migratedFromVault: false,
-    };
+    const row = isPremium
+      ? null
+      : await this.prisma.discoveryFilterSettings.findUnique({ where: { userId } });
+    const kept = row
+      ? pausedOnly({ filters: filtersOf(row.filters), dealbreakers: row.dealbreakers })
+      : null;
+    if (!kept) {
+      await this.prisma.discoveryFilterSettings.deleteMany({ where: { userId } });
+      return withAccess(
+        { filters: {}, dealbreakers: [], runOut: false },
+        { updatedAt: null, migratedFromVault: false },
+        isPremium
+      );
+    }
+    const data = { ...kept, runOut: false };
+    const saved = await this.prisma.discoveryFilterSettings.upsert({
+      where: { userId },
+      create: { userId, ...data, filters: data.filters as object },
+      update: { ...data, filters: data.filters as object },
+    });
+    return withAccess(data, { updatedAt: saved.updatedAt, migratedFromVault: false }, isPremium);
   }
 }

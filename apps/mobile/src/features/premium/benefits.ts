@@ -36,6 +36,8 @@ export const BENEFITS: readonly Benefit[] = Object.freeze([
   row('daily-picks', 'picks', 10, 25),
   row('sync-signals', 'signals', 1, 5),
   row('likes-received', 'likesReceived', false, true),
+  // T-228: mirrors PREMIUM_FILTER_KEYS (core-api connection/config/filter-tiers.ts); drop this row if that list is emptied
+  row('advanced-filters', 'advancedFilters', false, true),
   row('verification', 'verification', true, true),
   row('block-report', 'safety', true, true),
   row('messaging', 'messaging', true, true),

@@ -72,6 +72,8 @@ export interface FeedFiltersView extends ListFilters<string[]> {
   sources?: Partial<Record<string, FilterSource>>;
   /** The viewer has no position, so the distance filter was not applied. */
   distanceUnavailable?: boolean;
+  /** Premium filter keys the server ignored for this person (no Premium): their values stay saved, paused (T-228). Omitted when none. */
+  paused?: string[];
 }
 
 /** The filters the app sends: only what the person set. A list of `['ANY']` turns that filter off. */
@@ -97,6 +99,14 @@ export interface FilterCount {
   capped: boolean;
   /** When the count is low: the dealbreaker whose removal adds the most people. */
   advice?: { key: string; adds: number; atLeast: boolean };
+  /** Premium filter keys the server ignored for this count (no Premium). */
+  paused?: string[];
+}
+
+/** Which filters are Premium and whether this person has Premium (T-228): the server decides, the app never guesses. */
+export interface FilterAccess {
+  premiumKeys: readonly string[];
+  premium: boolean;
 }
 
 /** The saved settings (GET/PUT /discovery/filters): the same values as the feed, as JSON. */
@@ -108,6 +118,12 @@ export interface SavedFilterSettings {
   updatedAt: string | null;
   /** The old Vault was just moved in and the one-time notice was not shown yet (T-222). */
   migratedFromVault?: boolean;
+  /** The Premium filter keys (T-228). Absent on older servers: nothing is Premium. */
+  premiumKeys?: string[];
+  /** The person has Premium now, by the server's own check. */
+  premium?: boolean;
+  /** Premium keys with a saved value or dealbreaker that is paused because Premium is not active. */
+  paused?: string[];
 }
 
 export interface DiscoveryFeedResponse {
@@ -233,9 +249,13 @@ export const discoveryApi = {
     return response.data;
   },
 
-  /** Replace the saved filters; the server keeps at most 3 dealbreakers. */
-  saveFilterSettings: async (filters: FeedFilterParams): Promise<SavedFilterSettings> => {
-    const response = await apiClient.put<SavedFilterSettings>('/discovery/filters', filters);
+  /**
+   * Replace the saved filters; the server keeps at most 3 dealbreakers. A person without Premium
+   * never sends Premium values: `clear` names the paused keys they removed (T-228).
+   */
+  saveFilterSettings: async (filters: FeedFilterParams, clear?: readonly string[]): Promise<SavedFilterSettings> => {
+    const body = clear && clear.length > 0 ? { ...filters, clear } : filters;
+    const response = await apiClient.put<SavedFilterSettings>('/discovery/filters', body);
     return response.data;
   },
 
