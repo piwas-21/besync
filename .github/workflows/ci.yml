@@ -23,12 +23,16 @@ jobs:
     name: Repository policy
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           fetch-depth: 0
           persist-credentials: false
       - run: python3 scripts/ci/file-length.py
+      - run: python3 -m unittest discover -s scripts/ci -p 'test_*.py'
       - name: Validate PR branch and ratchet
         if: github.event_name == 'pull_request'
         env:
@@ -37,13 +41,14 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           SOURCE_REPO: ${{ github.event.pull_request.head.repo.full_name }}
-          PR_BODY: ${{ github.event.pull_request.body }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           scripts/ci/check-branch.sh "$HEAD_BRANCH" "$BASE_BRANCH" "$SOURCE_REPO" "$GITHUB_REPOSITORY"
           if [[ "$BASE_BRANCH" != main ]] || git cat-file -e "$BASE_SHA:scripts/ci/file-length-baseline.json"; then
             python3 scripts/ci/file-length.py --base "$BASE_SHA"
           fi
-          python3 scripts/ci/agent-workflow.py verify-body "$HEAD_SHA" "$BASE_SHA" <<< "$PR_BODY"
+          python3 scripts/ci/agent-workflow.py verify-body --pr "$PR_NUMBER" "$HEAD_SHA" "$BASE_SHA"
           git diff --check "$BASE_SHA...$HEAD_SHA"
 
   core-api:
