@@ -41,7 +41,7 @@
 
 Keep the repository private between tasks. After a reviewed PR is open and its initial PR runs have settled, a repository admin obtains explicit publication approval for this window. Review the whole repository, branches, tags, issues, PRs, Actions logs and artifacts before approval. An approved PR alone does not grant publication permission for the rest of the repository. Coordinate one window owner at a time.
 
-Run `python3 scripts/ci/public-ci.py PR_NUMBER --publish-approved`. It validates the reviewed head, scans fetched history, opens the public window, reapplies the public rulesets, reruns the PR workflows and restores private visibility after reporting terminal results. Keep the command running. If interrupted or if visibility readback fails, use the recovery command immediately and verify the result.
+Run `python3 scripts/ci/public-ci.py PR_NUMBER --publish-approved`. It validates the reviewed head, scans fetched history, opens the public window, reapplies the public rulesets, reruns the PR workflows, waits for the CodeQL code-scanning check that GitHub runs on the uploaded results (it only completes while the repository is public), and restores private visibility after reporting terminal results. Keep the command running. If interrupted or if visibility readback fails, use the recovery command immediately and verify the result.
 
     gh repo edit piwas-21/besync --visibility private --accept-visibility-change-consequences
     gh repo view piwas-21/besync --json visibility

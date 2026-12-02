@@ -2,6 +2,7 @@
 """Run an explicitly approved public CI window and restore private visibility."""
 
 import argparse
+from datetime import datetime, timedelta, timezone
 import json
 from pathlib import Path
 import signal
@@ -11,6 +12,9 @@ import time
 
 REPO = "piwas-21/besync"
 WORKFLOWS = {"CI", "Security", "Browser quality"}
+# SIGHUP does not exist on Windows; the window still restores private visibility there.
+HANGUPS = tuple(getattr(signal, name) for name in ("SIGTERM", "SIGHUP") if hasattr(signal, name))
+SCANNER = "github-advanced-security"  # the app behind the "CodeQL" code-scanning check of the rulesets
 
 
 def gh(*args, payload=None):
@@ -64,6 +68,15 @@ def runs(number, pr):
     return selected
 
 
+def code_scanning(sha, since):
+    """The newest CodeQL code-scanning check on `sha` that started in this window, or None until it appears."""
+    data = json.loads(gh("api", f"repos/{REPO}/commits/{sha}/check-runs?check_name=CodeQL&filter=all&per_page=100"))
+    listed = data.get("check_runs") if isinstance(data, dict) else None
+    found = [run for run in listed or [] if isinstance(run, dict)
+             and (run.get("app") or {}).get("slug") == SCANNER and (run.get("started_at") or "") >= since]
+    return max(found, key=lambda run: run["started_at"], default=None)
+
+
 def terminate(_signum, _frame):
     raise SystemExit(143)
 
@@ -97,8 +110,10 @@ def main():
     current = json.loads(gh("pr", "view", str(args.pr), "--repo", REPO, "--json", fields))
     if current != pr or not private():
         raise ValueError("PR or repository visibility changed before publication.")
-    signal.signal(signal.SIGTERM, terminate)
-    signal.signal(signal.SIGHUP, terminate)
+    for hangup in HANGUPS:
+        signal.signal(hangup, terminate)
+    # A margin for clock skew; a CodeQL check from an earlier window is older than this.
+    opened = (datetime.now(timezone.utc) - timedelta(minutes=2)).strftime("%Y-%m-%dT%H:%M:%SZ")
     try:
         visibility("public")
         activate_rules()
@@ -116,8 +131,19 @@ def main():
                 raise ValueError("PR head or base changed during the window.")
             if all(item["status"] == "completed" and item["run_attempt"] > previous[name]
                    for name, item in current.items()):
-                print(json.dumps({name: entry["conclusion"] for name, entry in current.items()}), flush=True)
+                results = {name: entry["conclusion"] for name, entry in current.items()}
                 if any(item["conclusion"] != "success" for item in current.values()):
+                    print(json.dumps(results), flush=True)
+                    return 1
+                # GitHub processes the uploaded CodeQL results after the workflows end, and only while the
+                # repository is public: keep the window open until its code-scanning check has finished.
+                scan = code_scanning(pr["headRefOid"], opened)
+                if scan is None or scan.get("status") != "completed":
+                    time.sleep(20)
+                    continue
+                results["CodeQL code scanning"] = scan["conclusion"]
+                print(json.dumps(results), flush=True)
+                if scan["conclusion"] != "success":
                     return 1
                 if args.merge_if_ready:
                     if live["state"] != "OPEN" or live["reviewDecision"] != "APPROVED":
@@ -131,9 +157,8 @@ def main():
             time.sleep(20)
         raise ValueError("Timed out waiting for exact-head public CI.")
     finally:
-        signal.signal(signal.SIGTERM, signal.SIG_IGN)
-        signal.signal(signal.SIGINT, signal.SIG_IGN)
-        signal.signal(signal.SIGHUP, signal.SIG_IGN)
+        for stop in (*HANGUPS, signal.SIGINT):
+            signal.signal(stop, signal.SIG_IGN)
         try:
             visibility("private")
         except (ValueError, KeyError, OSError, subprocess.SubprocessError):

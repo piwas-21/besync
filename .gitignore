@@ -84,3 +84,7 @@ trash/
 # AIDD orchestrator
 .claude/worktrees/
 .aidd/
+
+# Python bytecode
+__pycache__/
+*.pyc
