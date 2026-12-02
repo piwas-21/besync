@@ -171,7 +171,7 @@ export function SafetySheet({
           inChat={inChat}
           selected={flow.reason}
           onChoose={(reason) => {
-            report.reset();
+            report.clearError();
             flow.chooseReason(reason);
           }}
         />

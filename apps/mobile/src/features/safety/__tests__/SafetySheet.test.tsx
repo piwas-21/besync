@@ -182,6 +182,26 @@ describe('SafetySheet report', () => {
     expect(screen.getByText('Thanks for telling us')).toBeTruthy();
   });
 
+  it('changing the reason while a report is sending never sends a second one in the same opening', async () => {
+    let release: () => void = () => undefined;
+    mockReportUser.mockReturnValue(new Promise<void>((resolve) => (release = resolve)));
+    renderSheet();
+    toReportDetails('Spam');
+    await pressAsync('Send report');
+    press('Reason: Spam');
+    press('Scam / catfish', 'radio');
+    // Still the same opening: the button keeps showing the running send, and pressing it sends nothing.
+    await act(async () => {
+      fireEvent.press(screen.getByRole('button', { name: /^(Send report|Sending\.\.\.)$/ }));
+    });
+    expect(mockReportUser).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      release();
+    });
+    expect(screen.getByText('Thanks for telling us')).toBeTruthy();
+    expect(mockReportUser).toHaveBeenCalledTimes(1);
+  });
+
   it('stays on the details step with the message when sending fails, and the limit text for a 429', async () => {
     mockReportUser.mockRejectedValueOnce(new Error('offline'));
     const onDone = jest.fn();

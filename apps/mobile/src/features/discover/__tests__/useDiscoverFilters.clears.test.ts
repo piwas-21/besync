@@ -316,3 +316,38 @@ describe('a Reset is reconciled with what the account answers', () => {
     await waitFor(async () => expect(await loadPendingSync('u1')).toMatchObject({ base: null }));
   });
 });
+
+describe('an older save never wipes a newer change from the device', () => {
+  it('a newer edit written while the older cleanup runs keeps its copy and mark, and is replayed after a remount', async () => {
+    const { storage } = jest.requireMock('../../../utils/storage');
+    mockAccountGet.mockResolvedValue(account(false, { minAge: 30 }));
+    const first = await mount();
+    // Hold the first delete of the device copy: the cleanup after the age-35 save is confirmed.
+    let resume: () => void = () => undefined;
+    let held = false;
+    const remove = storage.deleteItem.getMockImplementation();
+    storage.deleteItem.mockImplementation(async (key: string) => {
+      if (key === 'besync.discover.filters.u1' && !held) {
+        held = true;
+        await new Promise<void>((done) => (resume = done));
+      }
+      return remove(key);
+    });
+    mockAccountSave.mockResolvedValueOnce(account(false, { minAge: 35 }, [], 's2')).mockRejectedValue(offline);
+    act(() => first.result.current.apply({ minAge: 35 }));
+    await waitFor(() => expect(held).toBe(true));
+    act(() => first.result.current.apply({ minAge: 44 }));
+    await act(async () => resume());
+    storage.deleteItem.mockImplementation(remove);
+    await waitFor(() => expect(mockAccountSave).toHaveBeenCalledTimes(2));
+    await waitFor(async () => expect(await loadPendingSync('u1')).toMatchObject({ reset: false, base: 's2' }));
+    first.unmount();
+
+    mockAccountSave.mockReset().mockResolvedValue(account(false, { minAge: 44 }, [], 's3'));
+    mockAccountGet.mockResolvedValue(account(false, { minAge: 35 }, [], 's2'));
+    const second = await mount();
+    await waitFor(() => expect(mockAccountSave).toHaveBeenCalledTimes(1));
+    expect(mockAccountSave.mock.calls[0][0]).toMatchObject({ minAge: 44 });
+    await waitFor(() => expect(second.result.current.overrides.minAge).toBe(44));
+  });
+});

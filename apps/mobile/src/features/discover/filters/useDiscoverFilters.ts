@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { discoveryApi, type FilterAccess, type SavedFilterSettings } from '../../../api/discover';
 import { loadFilters } from './loadFilters';
-import { clearPendingSync, markFilterSyncPending, rebasePendingSync } from './pendingSync';
+import { clearPendingSync, markFilterSyncPending, onDevice, rebasePendingSync } from './pendingSync';
 import { accumulateClears, isPremiumRequired, NO_ACCESS, toWire, withKeptPaused } from './premiumAccess';
 import { pushOverrides } from './replayPending';
 import { accessOf, afterReset, settingsToOverrides } from './savedSettings';
@@ -121,20 +121,23 @@ export function useDiscoverFilters(userId: string | undefined) {
   const sync = useCallback(
     (id: string, mine: number, reset: boolean, next: FilterOverrides, clear: readonly string[]) => {
       void (async () => {
-        if (reset) await clearFilterOverrides(id);
-        else await saveFilterOverrides(id, next);
-        await markFilterSyncPending(id, reset, stamp.current, clear);
+        await onDevice(async () => {
+          if (reset) await clearFilterOverrides(id);
+          else await saveFilterOverrides(id, next);
+          await markFilterSyncPending(id, reset, stamp.current, clear);
+        });
         queue.current = queue.current.then(async () => {
           if (mine !== seq.current) return;
           try {
             const had = accessRef.current.premium;
             const sent = await send(reset, next, clear);
             stamp.current = sent.stamp;
-            if (mine === seq.current) {
+            await onDevice(async () => {
+              if (mine !== seq.current) return rebasePendingSync(id, sent.stamp); // the newer one builds on it
               cleared.current = [];
               await clearFilterOverrides(id);
               await clearPendingSync(id);
-            } else await rebasePendingSync(id, sent.stamp); // the newer change builds on this stamp
+            });
             if (owner.current !== id || !sent.overrides) return;
             // Against the newest edit, after the awaits: paused values the account kept but the screen lost
             // (a Reset a Basic edit overtook) come back; a value removed while Premium was still on is never

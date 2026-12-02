@@ -11,6 +11,8 @@ export interface ReportSubmit {
   submit(reason: ReportReason, note: string): Promise<boolean>;
   /** A new opening of the sheet: forgets any request still running, so its outcome never shows here. */
   reset(): void;
+  /** Hides the last error in the same opening (a new reason was chosen); a request still running stays locked. */
+  clearError(): void;
 }
 
 /**
@@ -62,5 +64,7 @@ export function useReportSubmit(userId: string, conversationId?: string): Report
     setError(null);
   }, []);
 
-  return { submitting, error, submit, reset };
+  const clearError = useCallback(() => setError(null), []);
+
+  return { submitting, error, submit, reset, clearError };
 }
