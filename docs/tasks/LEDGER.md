@@ -170,6 +170,7 @@
 | T-226 | Cleanup: unused i18n keys after T-220 (editProfile.photosStep.*, create-form keys, detailsEdit.languages.add/sheetTitle, detailsEdit.onboarding.*); after closed beta drop the Vault table, VaultService and VAULT_* env vars and remove the AES sentence from the privacy policy | S | — | in progress (part 1 done: 64 unused i18n keys removed, en and nl; part 2 Vault drop and AES sentence waits on the closed beta) | — | — | — | docs/tasks/LEDGER.md |
 | T-248a | Classify the mobile Jest bootstrap as test code in SonarQube (issue #19): move `apps/mobile/jest.setup.js` to `apps/mobile/test/jest.setup.js` (already covered by the `**/test/**` Sonar test globs) and update `setupFiles`; no test or app behavior change | S | — | in review (PR) | — | claude/great-jepsen-4822bf | — | — |
 | T-247 | CI: policy check reads the live PR body (fixes #17: fresh receipt without draft/ready toggle), documented one-job rerun recovery, unit tests for agent-workflow; CodeQL job gets `actions: read` (#16; private-repo scanning still needs GitHub Advanced Security) | S | — | in review | claude (T-247 session) | chore/t247-fresh-policy-checks | — | — |
+| T-249a | Windows tooling: file-length.py passes a POSIX baseline path to git show; agent-workflow.py bootstrap reads the hook mode from the git index on Windows (same hunks as PR #20) | S | — | in review (PR) | T-249 session | refs/heads/chore/t249a-windows-tooling | — | GitHub PR |
 
 ## Next session (written 2026-11-29)
 
