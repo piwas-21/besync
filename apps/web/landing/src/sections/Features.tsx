@@ -128,7 +128,7 @@ export default function Features() {
             {/* 4. Flex Premium (Interactive Switch) */}
             <article className={`${styles.card} ${styles.cardMedium}`}>
               <div className={styles.visualContainer}>
-                <PremiumSwitch />
+                <PremiumSwitch label={t('features.items.flexPremium.title')} />
               </div>
               <h3 className={styles.cardTitle}>{t('features.items.flexPremium.title')}</h3>
               <p className={styles.cardDescription}>{t('features.items.flexPremium.description')}</p>
