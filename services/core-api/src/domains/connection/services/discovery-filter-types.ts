@@ -5,7 +5,7 @@
  * @module Connection/Discovery
  */
 
-import type { DealbreakerKey, FlexibleKey } from '../dto/discovery-filters.dto';
+import type { DealbreakerKey, FilterValues, FlexibleKey } from '../dto/discovery-filters.dto';
 
 export type FilterSource = 'query';
 export type ListKey =
@@ -25,24 +25,7 @@ export type FilterKey =
   'minAge' | 'maxAge' | 'maxDistanceKm' | 'minHeightCm' | 'maxHeightCm' | 'verifiedOnly' | ListKey;
 
 /** The effective filters echoed in the feed response: the viewer's own values only. */
-export interface FeedFilters {
-  minAge?: number;
-  maxAge?: number;
-  maxDistanceKm?: number;
-  intentions?: string[];
-  languages?: string[];
-  familyPlans?: string[];
-  smoking?: string[];
-  interests?: string[];
-  minHeightCm?: number;
-  maxHeightCm?: number;
-  education?: string[];
-  exercise?: string[];
-  drinking?: string[];
-  kids?: string[];
-  lookingFor?: string[];
-  starSign?: string[];
-  cannabis?: string[];
+export interface FeedFilters extends FilterValues {
   verifiedOnly?: true;
   /** The flexible keys that have an active filter (soft: they rank, they do not exclude). */
   flexible?: FlexibleKey[];

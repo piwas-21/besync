@@ -90,6 +90,17 @@ describe('DiscoveryFilterSettingsService and the Premium tiers (T-228)', () => {
       expect(mockPrisma.discoveryFilterSettings.upsert).toHaveBeenCalledTimes(1);
     });
 
+    it('retries when the conflict is raised by a write inside the transaction', async () => {
+      stored(PAUSED_ROW);
+      mockPrisma.discoveryFilterSettings.upsert
+        .mockRejectedValueOnce(Object.assign(new Error('conflict'), { code: 'P2034' }))
+        .mockResolvedValue({ updatedAt: new Date() });
+      const saved = await service.save('me', { minAge: 30 }, false);
+      expect(mockPrisma.$transaction).toHaveBeenCalledTimes(2);
+      expect(mockPrisma.discoveryFilterSettings.findUnique).toHaveBeenCalledTimes(2);
+      expect(saved.filters.minAge).toBe(30);
+    });
+
     it('does not retry other errors', async () => {
       mockPrisma.$transaction.mockRejectedValue(new Error('db down'));
       await expect(service.save('me', { minAge: 30 }, false)).rejects.toThrow('db down');

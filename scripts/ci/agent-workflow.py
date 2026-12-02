@@ -26,6 +26,13 @@ def require(condition, message):
         raise ValueError(message)
 
 
+def hook_executable(name):
+    if os.name != "nt":
+        return bool(Path(".githooks", name).stat().st_mode & 0o111)
+    # Windows file systems report no executable bits: use the mode Git checks out instead.
+    return run("git", "ls-files", "--stage", "--", f".githooks/{name}").split(" ")[0] == "100755"
+
+
 def bootstrap():
     for tool in ("git", "gh", "gitleaks"):
         require(shutil.which(tool), f"Install {tool} before starting work.")
@@ -42,10 +49,7 @@ def bootstrap():
         subprocess.run(["git", "config", "--local", "core.hooksPath", ".githooks"], check=True)
     require(run("git", "config", "core.hooksPath") == ".githooks", "BeSync hooks are inactive.")
     for name in ("pre-commit", "pre-push"):
-        # The mode Git checks out; Windows file systems do not report executable bits.
-        mode = run("git", "ls-files", "--stage", "--", f".githooks/{name}").split(" ")[0]
-        require(Path(".githooks", name).is_file() and mode == "100755",
-                f"Missing executable hook {name}.")
+        require(Path(".githooks", name).is_file() and hook_executable(name), f"Missing executable hook {name}.")
     print("BeSync hooks and GitHub authentication verified.")
 
 

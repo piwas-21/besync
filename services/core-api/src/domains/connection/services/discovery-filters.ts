@@ -35,15 +35,15 @@ import {
 } from '../dto/discovery-filters.dto';
 import { isPhotoVerified, pickLeadPhoto } from '../../identity/services/photo-verification';
 import { calculateAge } from './discovery-profile';
-import type {
+import type { FeedFilters, ListKey, ResolvedFilters } from './discovery-filter-types';
+
+export type {
   FeedFilters,
   FilterKey,
   FilterSource,
   ListKey,
   ResolvedFilters,
 } from './discovery-filter-types';
-
-export type { FeedFilters, FilterKey, FilterSource, ListKey, ResolvedFilters };
 
 /** Where each list filter lives on the profile; `array` columns match when one value is shared. */
 export const LIST_COLUMNS: Record<ListKey, { column: string; array: boolean }> = {

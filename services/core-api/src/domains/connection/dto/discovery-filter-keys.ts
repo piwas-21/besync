@@ -65,8 +65,8 @@ export const DEALBREAKER_KEYS = FLEXIBLE_KEYS.filter(
 );
 export type DealbreakerKey = (typeof DEALBREAKER_KEYS)[number];
 
-/** The parsed query, as the service sees it. */
-export interface DiscoveryFeedQuery {
+/** The filter values shared by the parsed query and the effective filters of a feed. */
+export interface FilterValues {
   minAge?: number;
   maxAge?: number;
   maxDistanceKm?: number;
@@ -84,6 +84,10 @@ export interface DiscoveryFeedQuery {
   lookingFor?: string[];
   starSign?: string[];
   cannabis?: string[];
+}
+
+/** The parsed query, as the service sees it. */
+export interface DiscoveryFeedQuery extends FilterValues {
   verifiedOnly?: boolean;
   /** The soft keys. When absent they derive from `dealbreakers` (T-217). */
   flexible?: string[];
