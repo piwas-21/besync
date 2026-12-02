@@ -234,7 +234,7 @@ def preflight(args):
 
 
 def toggle_ready(number):
-    """Start one ready_for_review event; whatever interrupts it, try to leave the PR ready for review."""
+    """Start one ready_for_review event; if anything interrupts it, leave the PR ready and end the window."""
     ready = ("pr", "ready", str(number), "--repo", REPO)
     try:
         settled(*ready, "--undo")
@@ -244,8 +244,7 @@ def toggle_ready(number):
             settled(*ready)
         except (OSError, subprocess.SubprocessError):
             raise RuntimeError(f"PR {number} was left as a draft; run gh pr ready {number} --repo {REPO}.") from error
-        if not isinstance(error, Exception):
-            raise
+        raise
 
 
 def start_runs(number, initial, missing):

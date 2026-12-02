@@ -408,14 +408,20 @@ class WindowTest(unittest.TestCase):
             self.run_window([], initial={}, flags=["--trigger-missing-runs"], settle=self.failing_ready([True] * 3))
         self.assertEqual(self.switches(), ["public", "private"])
 
-    def test_a_failed_ready_after_the_undo_is_retried_so_the_pr_is_not_left_as_a_draft(self):
-        fresh = {name: workflow_run(1, run_id=60, name=name) for name in public_ci.WORKFLOWS}
-        with mock.patch("sys.stderr"):
-            result, _, seen = self.run_window([check(5)], initial={}, flags=["--trigger-missing-runs"],
-                                              later=[fresh], settle=self.failing_ready([False, True, False]))
-        self.assertEqual(result, 0)
+    def test_a_failed_ready_after_the_undo_is_retried_then_ends_the_window(self):
+        with mock.patch("sys.stderr"), self.assertRaises(public_ci.subprocess.CalledProcessError):
+            self.run_window([], initial={}, flags=["--trigger-missing-runs"],
+                            settle=self.failing_ready([False, True, False]))
         self.assertEqual(self.ready_calls(), ["--undo", public_ci.REPO, public_ci.REPO])
-        self.assertEqual(seen, ["public", "private"])
+        self.assertEqual(self.runs.call_count, 1)
+        self.assertEqual(self.switches(), ["public", "private"])
+
+    def test_a_failed_undo_ends_the_window_instead_of_waiting_for_runs_never_started(self):
+        with mock.patch("sys.stderr"), self.assertRaises(public_ci.subprocess.CalledProcessError):
+            self.run_window([], initial={}, flags=["--trigger-missing-runs"], settle=self.failing_ready([True, False]))
+        self.assertEqual(self.ready_calls(), ["--undo", public_ci.REPO])
+        self.assertEqual(self.runs.call_count, 1)
+        self.assertEqual(self.switches(), ["public", "private"])
 
     def test_a_signal_between_the_undo_and_the_ready_still_restores_ready_and_private(self):
         def interrupted(*args, payload=None):
