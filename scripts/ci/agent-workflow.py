@@ -91,6 +91,13 @@ def verify_marker(body, expected_head, expected_base):
             and len(set(hashes.values())) == 2, "PR does not identify separate QA/review reports.")
 
 
+def live_body(number, head):
+    """Read the current PR body through the API: an event payload can predate a receipt refresh."""
+    pr = json.loads(run("gh", "api", f"repos/{REPO}/pulls/{number}"))
+    require(pr["head"]["sha"] == head, "The PR head moved after this run started; a newer run covers it.")
+    return pr["body"] or ""
+
+
 def recorded(head, branch, expected_base=None):
     target = Path(run("git", "rev-parse", "--git-path", f"besync-agent-review-{head}.json"))
     require(target.is_file(), "No recorded QA/review for this commit. See docs/AI-WORKFLOW.md.")
@@ -120,9 +127,11 @@ def main():
     verify = commands.add_parser("verify-body")
     verify.add_argument("head")
     verify.add_argument("base")
+    verify.add_argument("--pr", type=int, help="Read the live body of this PR instead of stdin.")
     args = parser.parse_args()
     if args.command == "verify-body":
-        verify_marker(sys.stdin.read(), args.head, args.base)
+        body = live_body(args.pr, args.head) if args.pr else sys.stdin.read()
+        verify_marker(body, args.head, args.base)
         return
     if args.command == "bootstrap":
         bootstrap()
@@ -162,6 +171,8 @@ def main():
         action = ["create", "--head", branch, "--base", args.base]
     subprocess.run(["gh", "pr", *action, "--repo", REPO, "--title", args.title, "--body-file", "-"],
                    input=f"{body.rstrip()}\n\n<!-- besync-agent-review:v1 {marker} -->\n", text=True, check=True)
+    print("Receipt updated. If a check still shows the old receipt, rerun it (docs/AI-WORKFLOW.md, "
+          "'Receipt refresh and missing fresh checks').")
 
 
 if __name__ == "__main__":
