@@ -7,6 +7,14 @@
 1. Read the repo instructions, check the current branch and worktree, and preserve other contributors' changes. Use an owned work branch based on the latest `develop`.
 2. Run `python3 scripts/ci/agent-workflow.py bootstrap`. Install Git, GitHub CLI, Python 3.10+ and Gitleaks from their normal distribution channels before retrying. On macOS, Homebrew provides `gh`, `python` and `gitleaks`. Authenticate with `gh auth login --hostname github.com` if needed.
 3. If an existing custom hook is detected, inspect and integrate it with the tracked hooks before replacing anything. Verify both existing behavior and the BeSync checks. Continue only after bootstrap succeeds.
+4. Check the identity and repository in the terminal that will run the BeSync commands. Use the available Python 3 executable on Windows.
+
+       gh auth status --hostname github.com
+       gh api user --jq .login
+       gh repo view piwas-21/besync --json nameWithOwner,viewerPermission,isPrivate
+       git config --get core.hooksPath
+
+   The login must be the expected contributor, a public CI window operator must see `ADMIN`, and the hooks path must be `.githooks`. A GitHub MCP sign-in does not establish a local `gh` session. `GH_TOKEN` or `GITHUB_TOKEN` in that terminal takes precedence over a stored `gh auth login` credential, so check the effective login. Never print or paste a token.
 
 ## Before any push or PR
 
@@ -41,7 +49,11 @@
 
 Keep the repository private between tasks. After a reviewed PR is open and its initial PR runs have settled, a repository admin obtains explicit publication approval for this window. Review the whole repository, branches, tags, issues, PRs, Actions logs and artifacts before approval. An approved PR alone does not grant publication permission for the rest of the repository. Coordinate one window owner at a time.
 
-Run `python3 scripts/ci/public-ci.py PR_NUMBER --publish-approved`. It validates the reviewed head, scans fetched history, opens the public window, reapplies the public rulesets, reruns the PR workflows, waits for the CodeQL code-scanning check that GitHub runs on the uploaded results (it only completes while the repository is public; GitHub may add a new check or update an earlier failed one in place, so the command takes a pass or a result set during the window), and restores private visibility after reporting terminal results. GitHub applies a visibility change in the background and locks the repository meanwhile, so the command retries locked writes and waits for the visibility readback for up to three minutes. Keep the command running. If interrupted or if visibility readback fails, use the recovery command immediately and verify the result.
+Run `python3 scripts/ci/public-ci.py PR_NUMBER --publish-approved`. It validates the reviewed head, scans fetched history, opens the public window, reapplies the public rulesets, reruns the PR workflows, waits for the CodeQL code-scanning check that GitHub runs on the uploaded results, and restores private visibility after reporting terminal results. GitHub applies a visibility change in the background and locks the repository meanwhile, so the command retries locked writes and waits for the visibility readback for up to three minutes. Keep the command running. If interrupted or if visibility readback fails, use the recovery command immediately and verify the result.
+
+The CodeQL check only completes while the repository is public, and GitHub may add a new check or update an earlier one in place. The command therefore counts it only after both CodeQL languages have processed analyses uploaded by this window's Security run, on a merge commit of the current base and head. A failure must also differ from the check seen before publication.
+
+The command finds the initial runs through GitHub's filtered run listing and falls back to the PR head's check records, because the listing can omit a run. It accepts only a run of the PR workflow started by a `pull_request` event for this PR on the exact head and base. A run that is still active stops the command before publication: wait and retry. If a workflow has no run at all, the command also stops before publication. With explicit approval for that path, add `--trigger-missing-runs`: inside the window it reapplies the rules, starts one `ready_for_review` event (converts a ready PR to draft and back) and waits for newly created runs on the same head and base. Private visibility is restored on every exit of that path as well.
 
     gh repo edit piwas-21/besync --visibility private --accept-visibility-change-consequences
     gh repo view piwas-21/besync --json visibility
