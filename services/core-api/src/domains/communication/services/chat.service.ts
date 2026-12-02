@@ -15,15 +15,20 @@ import {
   Logger,
 } from '@nestjs/common';
 import { PrismaService } from '../../../common/prisma/prisma.service';
-import {
-  attachOpeningItems,
-  pickOpeningContext,
-} from '../../connection/services/like-opening-context';
 import type { Message } from '../../../../prisma/generated/prisma/client';
 import { isYourTurn } from './your-turn.service';
 import { cancelOpenDatePlans } from '../date-planner/cancel-open-plans';
 import { ReadReceiptsService } from './read-receipts.service';
 import { VOICE_FALLBACK_TEXT, VoiceMessageService } from './voice-message.service';
+import {
+  fetchConversationMatches,
+  findAcceptedSignals,
+  findBlockedPeerIds,
+  findNoteLikes,
+  resolveOpeningContexts,
+  toParticipant,
+} from './conversation-list.queries';
+import { toMessageResponseDto } from './message-response';
 import {
   CLOSE_MESSAGES,
   CloseMessageKey,
@@ -33,8 +38,9 @@ import {
   MessageReadResultDto,
   VoiceUploadResponseDto,
   ConversationResponseDto,
-  ConversationParticipantDto,
 } from '../dto';
+
+export { toMessageResponseDto } from './message-response';
 
 export const CONVERSATION_UNAVAILABLE = 'CONVERSATION_UNAVAILABLE';
 export const NOT_PARTICIPANT = 'NOT_PARTICIPANT';
@@ -292,61 +298,9 @@ export class ChatService {
     userId: string,
     limit: number = DEFAULT_CONVERSATION_LIMIT
   ): Promise<ConversationResponseDto[]> {
-    const activeUser = { accountStatus: 'ACTIVE' as const, deletedAt: null };
-    const participantSelect = {
-      id: true,
-      profile: {
-        select: {
-          displayName: true,
-          photos: {
-            // Primary photo first; falls back to the lead photo if none is flagged.
-            orderBy: [{ isPrimary: 'desc' as const }, { order: 'asc' as const }],
-            take: 1,
-            select: { url: true },
-          },
-        },
-      },
-    };
-
-    const fetchMatches = (status: 'ACTIVE' | 'UNMATCHED', take: number) =>
-      this.prisma.match.findMany({
-        where: {
-          OR: [{ user1Id: userId }, { user2Id: userId }],
-          status,
-          user1: activeUser,
-          user2: activeUser,
-        },
-        include: {
-          conversation: {
-            include: {
-              messages: {
-                orderBy: { createdAt: 'desc' },
-                take: 1,
-              },
-            },
-          },
-          user1: { select: participantSelect },
-          user2: { select: participantSelect },
-        },
-        orderBy: {
-          conversation: { updatedAt: 'desc' },
-        },
-        take,
-      });
-
-    // ACTIVE chats first (up to the limit), closed-kindly (UNMATCHED) ones fill what is left:
-    // newer closed chats can never push an active conversation out of the list.
-    const listMatches = async () => {
-      const active = await fetchMatches('ACTIVE', limit);
-      if (active.length >= limit) return active;
-      const seen = new Set(active.map((m) => m.id));
-      const closed = await fetchMatches('UNMATCHED', limit - active.length);
-      return [...active, ...closed.filter((m) => !seen.has(m.id))];
-    };
-
     const [matches, blockedIds] = await Promise.all([
-      listMatches(),
-      this.getBlockedPeerIds(userId),
+      fetchConversationMatches(this.prisma, userId, limit),
+      findBlockedPeerIds(this.prisma, userId),
     ]);
 
     if (matches.length >= limit) {
@@ -361,32 +315,7 @@ export class ChatService {
       .filter((m) => !blockedIds.has(m.user1Id === userId ? m.user2Id : m.user1Id));
 
     // T-070: the note of the like that led to the match is the conversation's opening context.
-    // Only the public `note` column is selected; the private note is never read here.
-    const noteLikes =
-      visible.length === 0
-        ? []
-        : await this.prisma.like.findMany({
-            where: {
-              AND: [
-                // A note, or a like that pointed at one photo or prompt (T-218).
-                { OR: [{ note: { not: null } }, { targetType: { not: null } }] },
-                {
-                  OR: visible.flatMap((m) => [
-                    { fromUserId: m.user1Id, toUserId: m.user2Id },
-                    { fromUserId: m.user2Id, toUserId: m.user1Id },
-                  ]),
-                },
-              ],
-            },
-            select: {
-              fromUserId: true,
-              toUserId: true,
-              note: true,
-              targetType: true,
-              targetId: true,
-              createdAt: true,
-            },
-          });
+    const noteLikes = await findNoteLikes(this.prisma, visible);
 
     const peerOf = (m: { user1Id: string; user2Id: string }) =>
       m.user1Id === userId ? m.user2Id : m.user1Id;
@@ -407,52 +336,12 @@ export class ChatService {
     );
 
     // T-225: an accepted Sync Signal is what made the match, so it wins over likes.
-    const acceptedSignals =
-      visible.length === 0
-        ? []
-        : await this.prisma.syncSignal.findMany({
-            where: {
-              responded: true,
-              OR: visible.flatMap((m) => [
-                { fromUserId: m.user1Id, toUserId: m.user2Id },
-                { fromUserId: m.user2Id, toUserId: m.user1Id },
-              ]),
-            },
-            select: {
-              fromUserId: true,
-              toUserId: true,
-              message: true,
-              targetType: true,
-              targetId: true,
-              createdAt: true,
-            },
-          });
-
-    const baseContexts = visible.map((match) => {
-      const samePair = (a: string, b: string) =>
-        (a === match.user1Id && b === match.user2Id) ||
-        (a === match.user2Id && b === match.user1Id);
-      const signalContext = pickOpeningContext(
-        acceptedSignals
-          .filter((s) => samePair(s.fromUserId, s.toUserId))
-          .map((s) => ({
-            fromUserId: s.fromUserId,
-            note: s.message,
-            targetType: s.targetType,
-            targetId: s.targetId,
-            createdAt: s.createdAt,
-          }))
-      );
-      if (signalContext) return { ...signalContext, source: 'signal' as const };
-      return pickOpeningContext(noteLikes.filter((l) => samePair(l.fromUserId, l.toUserId)));
-    });
-    // The liked photo or prompt belongs to the person who received that like.
-    const openingContexts = await attachOpeningItems(
+    const acceptedSignals = await findAcceptedSignals(this.prisma, visible);
+    const openingContexts = await resolveOpeningContexts(
       this.prisma,
-      baseContexts.map((context, i) => {
-        const m = visible[i]!;
-        return { context, ownerUserId: context?.fromUserId === m.user1Id ? m.user2Id : m.user1Id };
-      })
+      visible,
+      noteLikes,
+      acceptedSignals
     );
 
     const items = visible.map((match, index) => {
@@ -464,7 +353,7 @@ export class ChatService {
       return {
         id: conv.id,
         matchId: match.id,
-        participants: [this.toParticipant(match.user1), this.toParticipant(match.user2)].sort(
+        participants: [toParticipant(match.user1), toParticipant(match.user2)].sort(
           (a, b) => Number(b.id === userId) - Number(a.id === userId)
         ),
         lastMessage: lastMessage ? lastMessages.get(lastMessage.id) : undefined,
@@ -559,34 +448,12 @@ export class ChatService {
         orderBy: [{ matchedAt: 'desc' }, { id: 'desc' }],
         take: PRESENCE_PEER_LIMIT,
       }),
-      this.getBlockedPeerIds(userId),
+      findBlockedPeerIds(this.prisma, userId),
     ]);
 
     return matches
       .map((m) => (m.user1Id === userId ? m.user2Id : m.user1Id))
       .filter((peerId) => !blockedIds.has(peerId));
-  }
-
-  /** Ids of users the given user has blocked or been blocked by. */
-  private async getBlockedPeerIds(userId: string): Promise<Set<string>> {
-    const blocks = await this.prisma.block.findMany({
-      where: { OR: [{ blockerUserId: userId }, { blockedUserId: userId }] },
-      select: { blockerUserId: true, blockedUserId: true },
-    });
-    return new Set(
-      blocks.map((b) => (b.blockerUserId === userId ? b.blockedUserId : b.blockerUserId))
-    );
-  }
-
-  private toParticipant(user: {
-    id: string;
-    profile?: { displayName?: string | null; photos?: { url: string }[] } | null;
-  }): ConversationParticipantDto {
-    return {
-      id: user.id,
-      name: user.profile?.displayName ?? null,
-      photoUrl: user.profile?.photos?.[0]?.url ?? null,
-    };
   }
 
   /**
@@ -771,21 +638,4 @@ export class ChatService {
   private toMessageResponse(message: Message): MessageResponseDto {
     return toMessageResponseDto(message);
   }
-}
-
-/** A stored message as the API returns it (also used for the date planner's system messages). */
-export function toMessageResponseDto(message: Message): MessageResponseDto {
-  return {
-    id: message.id,
-    conversationId: message.conversationId,
-    senderId: message.senderId,
-    content: message.content,
-    isVoiceNote: message.isVoiceNote,
-    isRead: message.isRead,
-    createdAt: message.createdAt,
-    expiresAt: message.expiresAt,
-    systemKey: message.systemKey ?? null,
-    systemRef: message.systemRef ?? null,
-    systemReason: message.systemReason ?? null,
-  };
 }
