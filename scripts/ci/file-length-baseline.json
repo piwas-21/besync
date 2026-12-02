@@ -59,7 +59,7 @@
   "services/core-api/src/domains/communication/dto/chat.dto.ts": 261,
   "services/core-api/src/domains/communication/dto/date-plan.dto.ts": 141,
   "services/core-api/src/domains/communication/gateways/chat.gateway.ts": 731,
-  "services/core-api/src/domains/communication/services/chat.service.ts": 791,
+  "services/core-api/src/domains/communication/services/chat.service.ts": 641,
   "services/core-api/src/domains/communication/services/date-plan.service.ts": 658,
   "services/core-api/src/domains/connection/alignment/dto/alignment.dto.ts": 190,
   "services/core-api/src/domains/connection/controllers/discovery.controller.ts": 270,
