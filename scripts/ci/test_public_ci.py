@@ -14,8 +14,8 @@ HEAD = "a" * 40
 BASE = "b" * 40
 
 
-def check(run_id, app="github-advanced-security", status="completed", conclusion="success"):
-    return {"id": run_id, "app": {"slug": app}, "status": status, "conclusion": conclusion}
+def check(run_id, app="github-advanced-security", status="completed", conclusion="success", completed=None):
+    return {"id": run_id, "app": {"slug": app}, "status": status, "conclusion": conclusion, "completed_at": completed}
 
 
 class CodeScanningTest(unittest.TestCase):
@@ -43,29 +43,46 @@ class CodeScanningTest(unittest.TestCase):
 
 
 class ReportableTest(unittest.TestCase):
-    def test_a_pass_counts_once_fresh_analyses_tie_it_to_this_window(self):
-        self.assertTrue(public_ci.reportable(check(5), check(5), True))
+    GRACE = public_ci.GRACE_POLLS
+
+    def counts(self, scan, before, fresh_polls=1):
+        return public_ci.reportable(scan, before, fresh_polls, STARTED)
+
+    def test_a_new_pass_counts_once_fresh_analyses_tie_it_to_this_window(self):
+        self.assertTrue(self.counts(check(6), check(5)))
+        self.assertTrue(self.counts(check(6), None))
+
+    def test_a_pass_completed_during_this_window_counts(self):
+        self.assertTrue(self.counts(check(5, completed="2026-12-02T14:20:00Z"),
+                                    check(5, completed="2026-12-02T13:00:00Z")))
 
     def test_an_unchanged_earlier_pass_does_not_count_without_fresh_analyses(self):
-        self.assertFalse(public_ci.reportable(check(5), check(5), False))
-        self.assertFalse(public_ci.reportable(check(6), None, False))
+        self.assertFalse(self.counts(check(5), check(5), 0))
+        self.assertFalse(self.counts(check(6), None, 0))
+
+    def test_an_unchanged_earlier_pass_waits_for_the_grace_polls_after_fresh_analyses(self):
+        old = check(5, completed="2026-12-02T13:00:00Z")
+        self.assertFalse(self.counts(dict(old), old, 1))
+        self.assertFalse(self.counts(dict(old), old, self.GRACE))
+        self.assertTrue(self.counts(dict(old), old, self.GRACE + 1))
 
     def test_an_unfinished_or_missing_check_does_not_count(self):
-        self.assertFalse(public_ci.reportable(None, None, True))
-        self.assertFalse(public_ci.reportable(check(5, status="in_progress", conclusion=None), None, True))
+        self.assertFalse(self.counts(None, None))
+        self.assertFalse(self.counts(check(5, status="in_progress", conclusion=None), None))
 
     def test_a_failure_left_from_an_earlier_window_does_not_count(self):
         old = check(5, conclusion="failure")
-        self.assertFalse(public_ci.reportable(dict(old), old, True))
+        self.assertFalse(self.counts(dict(old), old, self.GRACE + 1))
 
     def test_a_failure_set_during_this_window_counts(self):
-        self.assertTrue(public_ci.reportable(check(6, conclusion="failure"), check(5, conclusion="failure"), True))
-        self.assertTrue(public_ci.reportable(check(5, conclusion="failure"),
-                                             check(5, status="in_progress", conclusion=None), True))
-        self.assertTrue(public_ci.reportable(check(5, conclusion="failure"), None, True))
+        self.assertTrue(self.counts(check(6, conclusion="failure"), check(5, conclusion="failure")))
+        self.assertTrue(self.counts(check(5, conclusion="failure"), check(5, status="in_progress", conclusion=None)))
+        self.assertTrue(self.counts(check(5, conclusion="failure"), None))
+        self.assertTrue(self.counts(check(5, conclusion="failure", completed="2026-12-02T14:20:00Z"),
+                                    check(5, conclusion="failure", completed="2026-12-02T13:00:00Z")))
 
     def test_an_earlier_failure_updated_in_place_to_success_counts(self):
-        self.assertTrue(public_ci.reportable(check(5), check(5, conclusion="failure"), True))
+        self.assertTrue(self.counts(check(5), check(5, conclusion="failure")))
 
 
 STARTED = "2026-12-02T14:00:00Z"
@@ -232,6 +249,11 @@ class RunsTest(unittest.TestCase):
         found = self.discover([], [self.link(run_id) for run_id in runs] + ["https://example.com/x"], runs)
         self.assertEqual(found, {})
 
+    def test_the_newest_run_wins_across_the_listing_and_the_check_records(self):
+        runs = {31: workflow_run(1, run_id=31, name="CI"), 35: workflow_run(1, run_id=35, name="CI")}
+        found = self.discover([("CI", 31)], [self.link(35)], runs)
+        self.assertEqual(found["CI"]["id"], 35)
+
     def test_the_newest_verified_run_wins_and_older_runs_are_skipped_after_a_trigger(self):
         runs = {31: workflow_run(1, run_id=31, name="CI"), 35: workflow_run(1, run_id=35, name="CI")}
         found = self.discover([], [self.link(31), self.link(35)], runs)
@@ -283,10 +305,11 @@ class WindowTest(unittest.TestCase):
 
     def test_an_unchanged_earlier_pass_waits_for_fresh_analyses_of_this_window(self):
         old = check(5)
-        result, scan, seen = self.run_window([dict(old), dict(old), dict(old)], before=old,
-                                             fresh=[False, False, True])
+        polls = public_ci.GRACE_POLLS + 2
+        result, scan, seen = self.run_window([dict(old)] * polls, before=old,
+                                             fresh=[False] + [True] * (polls - 1))
         self.assertEqual(result, 0)
-        self.assertEqual(scan.call_count, 4)
+        self.assertEqual(scan.call_count, polls + 1)
         self.assertEqual(self.fresh.call_args.args, (20, PR, STARTED))
         self.assertEqual(seen, ["public", "private"])
 
@@ -367,13 +390,41 @@ class WindowTest(unittest.TestCase):
             self.run_window([], initial={}, flags=["--trigger-missing-runs"], later=[{}], clock=lambda: next(ticks))
         self.assertEqual(self.switches(), ["public", "private"])
 
-    def test_the_trigger_path_restores_private_when_the_event_fails(self):
-        def failing(*args, payload=None):
-            if args[:2] == ("pr", "ready"):
+    def failing_ready(self, failures):
+        """A settled() fake whose `gh pr ready` calls fail according to `failures` (True = fail)."""
+        outcomes = iter(failures)
+
+        def fake(*args, payload=None):
+            if args[:2] == ("pr", "ready") and next(outcomes, False):
                 raise refused("HTTP 500")
             return fake_gh(*args, payload=payload)
-        with mock.patch("sys.stderr"), self.assertRaises(public_ci.subprocess.CalledProcessError):
-            self.run_window([], initial={}, flags=["--trigger-missing-runs"], settle=failing)
+        return fake
+
+    def ready_calls(self):
+        return [call.args[-1] for call in self.settled.call_args_list if call.args[:2] == ("pr", "ready")]
+
+    def test_the_trigger_path_restores_private_and_reports_a_draft_left_behind(self):
+        with mock.patch("sys.stderr"), self.assertRaisesRegex(RuntimeError, "left as a draft"):
+            self.run_window([], initial={}, flags=["--trigger-missing-runs"], settle=self.failing_ready([True] * 3))
+        self.assertEqual(self.switches(), ["public", "private"])
+
+    def test_a_failed_ready_after_the_undo_is_retried_so_the_pr_is_not_left_as_a_draft(self):
+        fresh = {name: workflow_run(1, run_id=60, name=name) for name in public_ci.WORKFLOWS}
+        with mock.patch("sys.stderr"):
+            result, _, seen = self.run_window([check(5)], initial={}, flags=["--trigger-missing-runs"],
+                                              later=[fresh], settle=self.failing_ready([False, True, False]))
+        self.assertEqual(result, 0)
+        self.assertEqual(self.ready_calls(), ["--undo", public_ci.REPO, public_ci.REPO])
+        self.assertEqual(seen, ["public", "private"])
+
+    def test_a_signal_between_the_undo_and_the_ready_still_restores_ready_and_private(self):
+        def interrupted(*args, payload=None):
+            if args[:2] == ("pr", "ready") and args[-1] == "--undo":
+                public_ci.terminate(None, None)
+            return fake_gh(*args, payload=payload)
+        with self.assertRaises(SystemExit):
+            self.run_window([], initial={}, flags=["--trigger-missing-runs"], settle=interrupted)
+        self.assertEqual(self.ready_calls(), ["--undo", public_ci.REPO])
         self.assertEqual(self.switches(), ["public", "private"])
 
     def test_registers_only_the_hangup_signals_this_platform_has(self):

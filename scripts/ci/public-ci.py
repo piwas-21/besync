@@ -18,6 +18,7 @@ HANGUPS = tuple(getattr(signal, name) for name in ("SIGTERM", "SIGHUP") if hasat
 SCANNER = "github-advanced-security"  # the app behind the "CodeQL" code-scanning check of the rulesets
 CODEQL_LANGUAGES = ("javascript-typescript", "python")  # the Security workflow's CodeQL matrix
 RUN_LINK = re.compile(rf"https://github\.com/{re.escape(REPO)}/actions/runs/(\d+)(?:/|$)")
+GRACE_POLLS = 3  # polls (20 s apart) that an unchanged earlier pass must outlast once fresh analyses are in
 FIELDS = "state,isCrossRepository,isDraft,headRefName,headRefOid,baseRefName,baseRefOid,body"
 
 
@@ -112,15 +113,12 @@ def linked_runs(pr):
 def runs(number, pr, floor=0):
     """The newest verified run of each PR workflow with an id above `floor`."""
     selected = {}
-    for source in (listed_runs, linked_runs):
-        for run_id in source(pr):
-            if set(selected) == WORKFLOWS:
-                return selected
-            if run_id <= floor or any(run["id"] == run_id for run in selected.values()):
-                continue
-            run = attempt(run_id)
-            if verified(run, number, pr) and run["name"] not in selected:
-                selected[run["name"]] = run
+    for run_id in sorted({*listed_runs(pr), *linked_runs(pr)}, reverse=True):
+        if set(selected) == WORKFLOWS or run_id <= floor:
+            break
+        run = attempt(run_id)
+        if verified(run, number, pr) and run["name"] not in selected:
+            selected[run["name"]] = run
     return selected
 
 
@@ -168,18 +166,21 @@ def fresh_analyses(number, pr, started):
     return found == set(CODEQL_LANGUAGES)
 
 
-def reportable(scan, before, fresh):
-    """A finished check counts once fresh analyses tie it to this window, if it passed or changed during it.
+def reportable(scan, before, fresh_polls, started):
+    """A finished check counts once fresh analyses tie it to this window and it changed during the window.
 
-    GitHub may add a new check or update an earlier one in place (keeping its timestamps), so a pass is only
-    trusted after this window's uploads were processed, and a failure only if it differs from the check seen
-    before going public.
+    `fresh_polls` counts the consecutive polls that saw this window's analyses processed. GitHub may add a new
+    check or update an earlier one in place, and may keep its timestamps, so a pass identical to the check seen
+    before going public only counts after GRACE_POLLS further polls; a failure only counts if it changed.
     """
-    if scan is None or scan.get("status") != "completed" or not fresh:
+    if scan is None or scan.get("status") != "completed" or fresh_polls < 1:
         return False
-    if scan.get("conclusion") == "success":
-        return True
-    return before is None or (scan["id"], scan.get("conclusion")) != (before["id"], before.get("conclusion"))
+    sign = ("id", "conclusion", "completed_at")
+    changed = before is None or any(scan.get(key) != before.get(key) for key in sign)
+    if scan.get("conclusion") != "success":
+        return changed
+    finished = scan.get("completed_at")
+    return changed or bool(finished and moment(finished) >= moment(started)) or fresh_polls > GRACE_POLLS
 
 
 def terminate(_signum, _frame):
@@ -232,11 +233,25 @@ def preflight(args):
     return pr, initial, missing
 
 
+def toggle_ready(number):
+    """Start one ready_for_review event; whatever interrupts it, try to leave the PR ready for review."""
+    ready = ("pr", "ready", str(number), "--repo", REPO)
+    try:
+        settled(*ready, "--undo")
+        settled(*ready)
+    except BaseException as error:
+        try:
+            settled(*ready)
+        except (OSError, subprocess.SubprocessError):
+            raise RuntimeError(f"PR {number} was left as a draft; run gh pr ready {number} --repo {REPO}.") from error
+        if not isinstance(error, Exception):
+            raise
+
+
 def start_runs(number, initial, missing):
     """Rerun the initial runs, or start one ready_for_review event when a workflow has no run at all."""
     if missing:
-        settled("pr", "ready", str(number), "--repo", REPO, "--undo")
-        settled("pr", "ready", str(number), "--repo", REPO)
+        toggle_ready(number)
         return {}, max((entry["id"] for entry in initial.values()), default=0)
     for entry in initial.values():
         settled("run", "rerun", str(entry["id"]), "--repo", REPO)
@@ -257,6 +272,7 @@ def watch(args, pr, initial, missing, before):
     """Wait for the window's runs and CodeQL check; returns the exit code."""
     previous, floor = start_runs(args.pr, initial, missing)
     tracked = {} if missing else initial
+    fresh_polls = 0
     deadline = time.monotonic() + 40 * 60
     while time.monotonic() < deadline:
         if set(tracked) != WORKFLOWS:
@@ -279,7 +295,9 @@ def watch(args, pr, initial, missing, before):
             # GitHub processes the uploaded CodeQL results after the workflows end, and only while the
             # repository is public: keep the window open until this window's code-scanning result is in.
             scan = code_scanning(pr["headRefOid"])
-            if not reportable(scan, before, fresh_analyses(args.pr, pr, current["Security"]["run_started_at"])):
+            started = current["Security"]["run_started_at"]
+            fresh_polls = fresh_polls + 1 if fresh_analyses(args.pr, pr, started) else 0
+            if not reportable(scan, before, fresh_polls, started):
                 time.sleep(20)
                 continue
             results["CodeQL code scanning"] = scan["conclusion"]
