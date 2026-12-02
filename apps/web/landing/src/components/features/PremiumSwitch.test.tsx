@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import PremiumSwitch from './PremiumSwitch'
@@ -39,5 +39,14 @@ describe('PremiumSwitch', () => {
     await user.tab()
     await user.keyboard('a')
     expect(toggle).toHaveAttribute('aria-checked', 'true')
+  })
+
+  it('prevents the default action (page scroll) only for Space and Enter', () => {
+    render(<PremiumSwitch label="Flex Premium" />)
+    const toggle = screen.getByRole('switch', { name: 'Flex Premium' })
+    // fireEvent returns false when the handler called preventDefault.
+    expect(fireEvent.keyDown(toggle, { key: ' ' })).toBe(false)
+    expect(fireEvent.keyDown(toggle, { key: 'Enter' })).toBe(false)
+    expect(fireEvent.keyDown(toggle, { key: 'a' })).toBe(true)
   })
 })
