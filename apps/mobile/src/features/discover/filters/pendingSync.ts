@@ -41,18 +41,6 @@ const cleanClear = (raw: unknown): string[] => {
   return [...new Set(keys)].slice(0, MAX_CLEAR_KEYS);
 };
 
-let deviceTurn: Promise<unknown> = Promise.resolve();
-
-/**
- * Runs device writes one block at a time, so a check and the writes it decides on are never split
- * by another change's writes (an older save's cleanup cannot delete a newer change's copy or mark).
- */
-export function onDevice<T>(work: () => Promise<T>): Promise<T> {
-  const run = deviceTurn.then(work, work);
-  deviceTurn = run.catch(() => undefined);
-  return run;
-}
-
 /**
  * Marks a new change pending, on top of the account stamp it started from (undefined: unknown).
  * `clear` is every paused key removed since the account last confirmed a save (the caller

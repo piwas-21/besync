@@ -351,3 +351,27 @@ describe('an older save never wipes a newer change from the device', () => {
     await waitFor(() => expect(second.result.current.overrides.minAge).toBe(44));
   });
 });
+
+describe('a refused older save never overrides a newer change', () => {
+  it('a 403 on an older save keeps the newer edit on screen and on the device, and replays it after a remount', async () => {
+    const forbidden = { response: { status: 403, data: { code: 'PREMIUM_FILTER_REQUIRED', keys: ['smoking'] } } };
+    mockAccountGet.mockResolvedValue(account(false, { minAge: 30 }));
+    const first = await mount();
+    let refuse: (error: unknown) => void = () => undefined;
+    mockAccountSave.mockReturnValueOnce(new Promise((_, reject) => (refuse = reject))).mockRejectedValue(offline);
+    act(() => first.result.current.apply({ minAge: 35, smoking: ['NEVER'] }));
+    await waitFor(() => expect(mockAccountSave).toHaveBeenCalledTimes(1));
+    act(() => first.result.current.apply({ minAge: 44 }));
+    await waitFor(async () => expect(await loadPendingSync('u1')).toMatchObject({ seq: 2 }));
+    await act(async () => refuse(forbidden));
+    await waitFor(() => expect(mockAccountSave).toHaveBeenCalledTimes(2));
+    expect(first.result.current.overrides).toEqual({ minAge: 44 });
+    await waitFor(async () => expect(await loadPendingSync('u1')).toMatchObject({ seq: 2, reset: false }));
+    first.unmount();
+
+    mockAccountSave.mockReset().mockResolvedValue(account(false, { minAge: 44 }, [], 's3'));
+    await mount();
+    await waitFor(() => expect(mockAccountSave).toHaveBeenCalledTimes(1));
+    expect(mockAccountSave.mock.calls[0][0]).toMatchObject({ minAge: 44 });
+  });
+});

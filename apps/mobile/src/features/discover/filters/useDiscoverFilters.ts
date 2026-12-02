@@ -1,12 +1,20 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { discoveryApi, type FilterAccess, type SavedFilterSettings } from '../../../api/discover';
 import { loadFilters } from './loadFilters';
-import { clearPendingSync, markFilterSyncPending, onDevice, rebasePendingSync } from './pendingSync';
+import { onDevice, settleOnDevice } from './deviceTurn';
+import { markFilterSyncPending } from './pendingSync';
 import { accumulateClears, isPremiumRequired, NO_ACCESS, toWire, withKeptPaused } from './premiumAccess';
 import { pushOverrides } from './replayPending';
 import { accessOf, afterReset, settingsToOverrides } from './savedSettings';
 import { clearFilterOverrides, saveFilterOverrides } from './storage';
 import type { FilterOverrides } from './types';
+
+/** In a device turn: is `mine` still the newest? Its clears then end before the deletes; a later edit adds its own. */
+const claim = (mine: number, seq: RefObject<number>, cleared: RefObject<string[]>) => () => {
+  if (mine !== seq.current) return false;
+  cleared.current = [];
+  return true;
+};
 
 /**
  * The person's filters for this account (T-217): read from the server once, saved there on change,
@@ -81,19 +89,17 @@ export function useDiscoverFilters(userId: string | undefined) {
   }, [userId, adopt, show]);
 
   /**
-   * The account refused a Premium value (403 PREMIUM_FILTER_REQUIRED): drop the pending mark, read the
-   * account's copy and its Premium answer, and show that. Never retried, so it cannot loop.
+   * A Premium value was refused (403 PREMIUM_FILTER_REQUIRED): drop the mark, show the account's copy; never
+   * retried. A newer change made meanwhile carries the whole state and is sent next: it stays as it is.
    */
   const takeAccountCopy = useCallback(
-    async (id: string) => {
-      await clearFilterOverrides(id);
-      await clearPendingSync(id);
-      cleared.current = [];
+    async (id: string, mine: number) => {
+      if (!(await settleOnDevice(id, claim(mine, seq, cleared)))) return;
       try {
         const saved = await discoveryApi.getFilterSettings();
         stamp.current = saved.updatedAt;
         adopt(saved);
-        if (owner.current === id) show(settingsToOverrides(saved));
+        if (owner.current === id && mine === seq.current) show(settingsToOverrides(saved));
       } catch {
         // Offline: the next load reads it.
       }
@@ -132,16 +138,10 @@ export function useDiscoverFilters(userId: string | undefined) {
             const had = accessRef.current.premium;
             const sent = await send(reset, next, clear);
             stamp.current = sent.stamp;
-            await onDevice(async () => {
-              if (mine !== seq.current) return rebasePendingSync(id, sent.stamp); // the newer one builds on it
-              cleared.current = [];
-              await clearFilterOverrides(id);
-              await clearPendingSync(id);
-            });
+            await settleOnDevice(id, claim(mine, seq, cleared), sent.stamp);
             if (owner.current !== id || !sent.overrides) return;
-            // Against the newest edit, after the awaits: paused values the account kept but the screen lost
-            // (a Reset a Basic edit overtook) come back; a value removed while Premium was still on is never
-            // one of them, even if Premium lapsed since. A Reset still the newest shows what the account kept.
+            // Against the newest edit: paused values the account kept but the screen lost (a Reset a Basic edit
+            // overtook) come back, never one removed while Premium was on. A newest Reset shows the account's.
             const access = { ...accessRef.current, premium: had || accessRef.current.premium };
             const latest = mine === seq.current;
             const kept = latest && reset ? sent.overrides : withKeptPaused(shown.current, sent.overrides, cleared.current, access);
@@ -149,7 +149,7 @@ export function useDiscoverFilters(userId: string | undefined) {
             if (latest) show(kept);
             else resend.current(kept);
           } catch (error) {
-            if (isPremiumRequired(error)) await takeAccountCopy(id);
+            if (isPremiumRequired(error)) await takeAccountCopy(id, mine);
             // Otherwise it stays pending: pushed on the next load.
           }
         });
