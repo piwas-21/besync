@@ -8,6 +8,7 @@
 
 import { IsEmail, IsString, Length } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
+import { NormalizeEmail } from './normalize-email';
 
 /**
  * DTO for verifying email with token
@@ -30,6 +31,7 @@ export class ResendVerificationDto {
     description: 'Email address to resend verification to',
     example: 'user@example.com',
   })
+  @NormalizeEmail()
   @IsEmail()
   email!: string;
 }

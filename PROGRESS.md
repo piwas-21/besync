@@ -1,22 +1,104 @@
 # BeSync Development Progress
 
-> **Current Sprint**: Sprint 3: Full-Stack Auth Vertical  
-> **Last Updated**: February 3, 2026  
-> **Project Status**: ✅ Pre-Launch Complete → 🚀 Sprint 3 (Mobile App Shell)  
-> **Development Approach**: Full-Stack Vertical (UI + Backend + Integration per feature)  
-> **GitHub**: https://github.com/emredursun/besync
+> **Current Phase**: Faz 0–1 (Nov 2026) — pre-closed-beta, Amsterdam single city  
+> **Last Updated**: November 26, 2026  
+> **Project Status**: Faz 0–1 merged to local `develop`; closed beta waits on the human prerequisites in the Faz 0–1 section  
+> **Development Approach**: Backend-First → UI Redesign → Integration  
+> **GitHub**: https://github.com/emredursun/besync  
+> **Task Ledger**: `docs/tasks/LEDGER.md` · **Old sprint plan (superseded, Stripe replaced by RevenueCat)**: `docs/sprints/sprint-5a1-push-stripe.md`
 
 ---
 
-## 🎯 Current Sprint (Sprint 3: Full-Stack Auth Vertical)
+## Faz 0–1 (Nov 2026)
 
-| Day | Task                      | Status  | Priority | Notes                                |
-| --- | ------------------------- | ------- | -------- | ------------------------------------ |
-| 1   | React Native + Expo Setup | ✅ Done | P0       | 28 files, Expo initialized           |
-| 2-3 | Login/Register Screens    | ✅ Done | P0       | All auth screens + validation        |
-| 3-4 | API Integration Layer     | ✅ Done | P0       | Axios + AuthContext + SecureStore    |
-| 4-5 | Navigation Shell          | ✅ Done | P0       | RootNavigator + AuthStack + MainTabs |
-| 5   | Backend Integration Test  | 📌 Next | P0       | Test with NestJS API                 |
+Work merged to local `develop` since 2026-11-25. Task IDs refer to `docs/tasks/LEDGER.md`. Launch plan: Amsterdam first; audience people seeking a serious relationship, aged 25–40; MVP differentiator is The Vault plus the intention badge.
+
+### Delivered
+
+| Area | What shipped | Tasks |
+| --- | --- | --- |
+| CI and cleanup | GitHub Actions CI (core-api typecheck, lint, tests; mobile `tsc`), migration sync, alignment JWT guard, actions pinned by SHA | T-002, T-009a |
+| Safety | Report and block API, enforcement, moderation queue (admins via `ADMIN_USER_IDS`); mobile report/block UI, Settings, Blocked users | T-003, T-003b |
+| Chat | Mobile chat thread with realtime updates; chat join retry budget | T-004, T-009a |
+| Verification | Photo picker and verification UI; verification persistence; photo-verification integrity; idempotent photo confirm with `MAX_PHOTOS` limit; phone refund only on definite provider failure | T-005, T-010, T-009b |
+| Push | Expo push for `NEW_MATCH` and `NEW_MESSAGE` only | T-006 |
+| Premium | RevenueCat non-renewing passes (`premium_1m`, `premium_3m`), server-side pause, permanent transaction markers, mobile Premium flow, ledger follow-ups | T-007, T-007M, T-014 |
+| Monitoring | Sentry error reporting in mobile and API (EU DSN, PII scrubbing) | T-008 |
+| Sync Signal and profiles | Guards for blocks, status, self and length; karma cap; verified sender; public profile DTO without coordinates | T-016 |
+| The Vault | AES-GCM auth tag, AAD bound to the user, key versioning and rotation, no silent decrypt failures, array size limit | T-017a |
+| Discover and chat | Discover gate no longer resets on refocus; chat foreground keeps its retry budget | T-009a |
+
+### In progress (not done yet)
+
+- **T-015 auth/session hardening**: short access tokens with rotating refresh tokens, token revocation, Redis fail-closed, production-safe defaults (`NODE_ENV`, Swagger, SMTP), login backoff, JWT secret strength.
+- **T-017b GDPR**: deletion with re-authentication, purge job (database and R2), complete export, consent storage.
+- **T-011 product analytics** with consent.
+- **T-012 multi-instance readiness**: rate limits, OTP bindings, selfie requests and socket events move to Redis.
+
+### Before closed beta (human prerequisites)
+
+- [ ] Owner confirms the Premium model (fixed non-renewing passes via RevenueCat). Decided overnight on 2026-11-25; reversible until store products exist.
+- [ ] Confirm the bundle id and Android package `app.besync.mobile` in `apps/mobile/app.json`. It cannot change after App Store and Play products are created.
+- [ ] Create the Apple and Google products `premium_1m` and `premium_3m` (non-renewing).
+- [ ] RevenueCat project: set `REVENUECAT_WEBHOOK_AUTH` and `REVENUECAT_SECRET_API_KEY` on the API, and the iOS and Android public keys in the mobile `.env`.
+- [ ] `eas init` in `apps/mobile`; push credentials with `eas credentials` (APNs key for iOS, FCM for Android).
+- [ ] Sentry project in the EU region: `SENTRY_DSN` (API) and `EXPO_PUBLIC_SENTRY_DSN` (mobile).
+- [ ] SMTP provider: `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM`.
+- [ ] MessageBird Verify key: `MESSAGEBIRD_API_KEY`.
+- [ ] AWS Rekognition access in `eu-central-1` (IAM role or `AWS_*` keys). Without it selfie checks fail closed.
+- [ ] Cloudflare R2 lifecycle rule to expire the `staging/` prefix (ops, T-009).
+- [ ] A real PostgreSQL to apply the migrations in `services/core-api/prisma/migrations/`. The dev machine has no database, so the migrations have not been run against a live database.
+- [ ] Deploy with `NODE_ENV=production` and the required variables from [docs/ENVIRONMENT.md](./docs/ENVIRONMENT.md).
+
+---
+
+## 📊 Phase 5A: Backend Completeness
+
+| Deliverable                          | Status         | Location                                  |
+| ------------------------------------ | -------------- | ----------------------------------------- |
+| **Competitive Intelligence Report**  | ✅ PO-Approved | `docs/competitive_intelligence_report.md` |
+| **Strategic Roadmap v1.1**           | ✅ Active      | `docs/strategic_roadmap.md`               |
+| **F1: Rich Profile Prompts**         | ✅ Complete    | Schema + Service + Controller + 15 tests  |
+| **F2: Sync Mode Badge**              | ✅ Complete    | 6 modes + IntentionBadge component        |
+| **F3: Voice Notes + Voice Prompts**  | ✅ Complete    | Schema + Service + Mobile components      |
+| **Sprint 5A.1 Plan (Push + Stripe)** | 📌 Ready       | `docs/sprints/sprint-5a1-push-stripe.md`  |
+
+## 🔄 Tier-1 Remediation Sprints
+
+| Sprint | Focus                      | Tasks | Status      | Commit    |
+| ------ | -------------------------- | ----- | ----------- | --------- |
+| **R1** | Auth Overhaul + Onboarding | 9     | ✅ Complete | `55c68b2` |
+| **R2** | Core Mobile Features       | 10    | ✅ Complete | `fb9ff94` |
+| **R3** | GDPR Compliance + Legal    | 8     | ✅ Complete | `0e202db` |
+| **R4** | Test Coverage + Hardening  | 12    | ✅ Complete | `c32d9a5` |
+
+## 🚀 Production Readiness Sprint
+
+| PR       | Focus                        | Status      | Commit    |
+| -------- | ---------------------------- | ----------- | --------- |
+| **PR-1** | E2E Integration Tests        | ✅ Complete | `d74d4a8` |
+| **PR-2** | OWASP Security Hardening     | ✅ Complete | merged    |
+| **PR-3** | Cloudflare R2 Photo Storage  | ✅ Complete | `0f54795` |
+| **PR-4** | Social Auth SDK Verification | ✅ Complete | `ee8464c` |
+
+---
+
+## 🎯 Sprint 3: Full-Stack Auth Vertical (COMPLETE)
+
+| Day | Task                       | Status  | Priority | Notes                                |
+| --- | -------------------------- | ------- | -------- | ------------------------------------ |
+| 1   | React Native + Expo Setup  | ✅ Done | P0       | 28 files, Expo initialized           |
+| 2-3 | Login/Register Screens     | ✅ Done | P0       | All auth screens + validation        |
+| 3-4 | API Integration Layer      | ✅ Done | P0       | Axios + AuthContext + SecureStore    |
+| 4-5 | Navigation Shell           | ✅ Done | P0       | RootNavigator + AuthStack + MainTabs |
+| 5   | Backend Integration Test   | ✅ Done | P0       | Docker + NestJS working locally      |
+| 6   | Mobile API Integration     | ✅ Done | P0       | Auth flow complete, web verified     |
+| 6   | Chat Integration           | ✅ Done | P1       | ChatScreen + API service             |
+| 6   | TheVault Feature           | ✅ Done | P2       | Encrypted dealbreakers (full-stack)  |
+| 7   | Profile Completion         | ✅ Done | P0       | Full-stack + JWT bug fix             |
+| 7   | Auth Competitive Analysis  | ✅ Done | P1       | 5 competitors, 11 backlog items      |
+| 7   | Quality Gate Protocol      | ✅ Done | P0       | Tier-1 mandatory governance          |
+| 8   | Tier-1 Retrospective Audit | ✅ Done | P0       | C+ verdict, 39-task remediation plan |
 
 ### Sprint Goal
 
@@ -24,6 +106,21 @@ Working mobile app shell with complete authentication flow connected to existing
 
 ### Session Log
 
+- **Session 070 (Feb 10, 2026)**: **Phase 5 F1-F3 + Roadmap Restructuring**. F1: Rich Profile Prompts (ProfilePrompt model, service, controller, 15 tests, MyPromptsSection mobile). F2: Sync Mode Badge (DatingMode 3→6, IntentionBadge component, 4 screens updated). F3: Voice Prompts (VoicePrompt model, service, VoicePromptBubble, useVoiceRecorder hook). Visual verification in Expo web mode. **Staff Engineer Technical Assessment**: restructured roadmap to Phase 5A/5B/5C (backend-first). Key decisions: Expo Push API, Stripe test mode, OpenAI for AI safety. Created Sprint 5A.1 plan (`docs/sprints/sprint-5a1-push-stripe.md`). Updated `strategic_roadmap.md` to v1.1. Synced `feature_backlog.md` with current status.
+- **Session 069 (Feb 10, 2026)**: **Product Roadmap Restructuring + PathForge Sync**. PathForge: added 3 agents, 6 commands, 2 skills, CheatSheet. PO-approved ADR-009 (feature removals), strategic roadmap, future_features.md. Commit: `4d68fc4`.
+- **Session 068 (Feb 9, 2026)**: **Tier-1 Competitive Intelligence Report**. Deep market research on 5 competitors (Tinder, Bumble, Hinge, Happn, Muzz). 25+ features mapped with BeSync gap analysis. Identified 17 product gaps (7 HIGH, 6 MEDIUM, 4 LOW). Proposed revised vision statements, product manifesto, and 19-feature roadmap (Phase 5-7). Recommended 6 features for removal (conflict with anti-dopamine manifesto). Report saved to `docs/competitive_intelligence_report.md`. **Awaiting PO review.** Commit: `29c70e8`.
+- **Session 067 (Feb 8-9, 2026)**: **Production Readiness Sprint — PR-1 through PR-4**. PR-1: 31 E2E tests (Auth 16, Vault 9, Chat 6), bcrypt 6.0 fix. PR-2: OWASP Security Hardening (Quality Gate research). PR-3: Cloudflare R2 photo storage — StorageModule (@Global), StorageService (presigned URLs, CDN, GDPR delete), PhotoService (6-photo limit, primary, reorder), PhotoController (6 endpoints), 29 new tests. PR-4: Social auth SDK verification — replaced insecure base64 decoding with google-auth-library + apple-signin-auth (RS256/JWKS + audience validation). **209/209 unit tests, 17 suites.** Commits: `aaeb571`, `d74d4a8`, `0f54795`, `ee8464c`.
+- **Session 066 (Feb 7, 2026)**: **R3 GDPR Compliance + R4 Test Coverage**. GdprService (Art. 7/15/17/20), GdprController, PrivacyPolicyScreen, TermsOfServiceScreen, ConsentCheckbox, GDPR API client. 6 new test files: AuthController (10), DiscoveryController (6), GdprController (5), GdprService (8), DiscoveryService (10), DTO validation (18). Fixed `discovery.service.ts` Prisma `match.upsert` type error. **180/180 tests, 15 suites.** Commits: `0e202db`, `c32d9a5`.
+- **Session 065 (Feb 7, 2026)**: **Tier-1 Retrospective Audit + Remediation Planning**. Full quality audit (C+ verdict), 39-task remediation plan across 4 sprints (R1-R4). Commits: `d7cfa69`.
+- **Session 064 (Feb 7, 2026)**: **Profile Completion + Auth Analysis + Quality Gate**. Fixed JWT bug (`sub` vs `id` mismatch), created EditProfileScreen + Profile API client, browser E2E verified. Competitive auth analysis: Tinder, Bumble, Hinge, Happn, Muzz — 11 new backlog items. Established Tier-1 Quality Gate Protocol (`.agent/rules/quality-gate.md`). Total features 57→68. Commits: `1ede2b4`, `b028ef9`, `3be8a01`, `1c61567`.
+- **Session 063 (Feb 6, 2026)**: **TheVault Feature**. VaultService with AES-256-GCM encryption, VaultController (GET/PUT/DELETE /v1/vault), CurrentUser decorator, 10/10 unit tests. VaultScreen with age/height sliders, relationship goals picker, lifestyle toggles. Profile → Vault navigation.
+- **Session 062 (Feb 6, 2026)**: CommunicationModule Fix + Mobile Chat Integration. Fixed JWT DI issue, created ChatScreen with API service, 104/104 tests passing.
+- **Session 059 (Feb 5, 2026)**: Antigravity AI Kit v1.1.0 Enhancement. Validated all 23 skills (0 errors), fixed brainstorm workflow checklist, updated architecture templates with skills/workflows, created comprehensive cheatsheet (66 capabilities), standardized version to v1.1.0.
+- **Session 058 (Feb 5, 2026)**: Auth Flow Completion. Fixed AuthResponse alignment (token vs accessToken), created platform-aware storage.ts utility (SecureStore/localStorage), updated ProfileScreen, CORS for Expo ports. End-to-end auth verified on web.
+- **Session 057 (Feb 5, 2026)**: Mobile API Integration. Platform-aware URLs, RegisterData DTO alignment, removed name fields from UI.
+- **Session 056 (Feb 5, 2026)**: Backend Integration Test. Fixed Docker PostGIS image, PrismaPg adapter SASL password issue, MessageBird import. Auth endpoints tested (register 201, login 200). Backend fully operational at localhost:3000.
+- **Session 055 (Feb 4, 2026)**: Documentation Template Upgrade. Updated commands from 19→33 with 5 new sections (Git, Research, Database, Operations). Removed version annotations for cleaner maintenance.
+- **Session 054 (Feb 4, 2026)**: Architecture Enhancement & Documentation Audit. Created 4 new commands (/track, /implement, /onboard, /setup), product.md, knowledge-hub.md. Updated commands to 19, upgraded session-state schema to v2.0.
 - **Session 053 (Feb 3, 2026)**: Sprint 3 Day 1 complete - Mobile app shell with auth screens, navigation, API layer. Tested on Expo Go, Android Emulator, and Web.
 
 ---

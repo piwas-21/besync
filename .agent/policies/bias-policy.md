@@ -1,8 +1,9 @@
-# BeSync Bias Detection & Mitigation Policy
+# Antigravity AI Kit — Bias Detection & Mitigation Policy
 
-> **Version**: 1.0  
-> **Scope**: Algorithmic fairness across all agents  
-> **Enforced By**: Safety Agent + Alignment Engine
+> **Platform**: Antigravity AI Kit  
+> **Origin**: BeSync Trust-Grade AI Governance  
+> **Purpose**: Algorithmic fairness across all agents  
+> **Updated**: February 4, 2026
 
 ---
 

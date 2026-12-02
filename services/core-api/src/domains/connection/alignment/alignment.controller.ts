@@ -5,13 +5,9 @@
  */
 
 import { Controller, Post, Get, Body, UseGuards } from '@nestjs/common';
-import { JwtAuthGuard } from '../../../common/guards/jwt-auth.guard';
+import { JwtAuthGuard } from '../../identity/guards/jwt-auth.guard';
 import { AlignmentService } from './alignment.service';
-import {
-  CalculateAlignmentDto,
-  AlignmentScoreDto,
-  MutualAlignmentDto,
-} from './dto/alignment.dto';
+import { CalculateAlignmentDto, AlignmentScoreDto, MutualAlignmentDto } from './dto/alignment.dto';
 
 @Controller('connection/alignment')
 export class AlignmentController {
@@ -23,9 +19,7 @@ export class AlignmentController {
    */
   @Post()
   @UseGuards(JwtAuthGuard)
-  async calculateAlignment(
-    @Body() dto: CalculateAlignmentDto,
-  ): Promise<AlignmentScoreDto> {
+  async calculateAlignment(@Body() dto: CalculateAlignmentDto): Promise<AlignmentScoreDto> {
     return this.alignmentService.calculateAlignment(dto);
   }
 
@@ -35,9 +29,7 @@ export class AlignmentController {
    */
   @Post('mutual')
   @UseGuards(JwtAuthGuard)
-  async getMutualAlignment(
-    @Body() dto: CalculateAlignmentDto,
-  ): Promise<MutualAlignmentDto> {
+  async getMutualAlignment(@Body() dto: CalculateAlignmentDto): Promise<MutualAlignmentDto> {
     return this.alignmentService.getMutualAlignment(dto);
   }
 

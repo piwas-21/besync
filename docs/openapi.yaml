@@ -352,43 +352,6 @@ paths:
                 $ref: '#/components/schemas/SuccessResponse'
 
   # ============================================
-  # VAULT ENDPOINTS
-  # ============================================
-  /vault:
-    get:
-      tags: [Matching]
-      summary: Get my vault (dealbreakers)
-      operationId: getVault
-      security:
-        - bearerAuth: []
-      responses:
-        '200':
-          description: Vault data
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/VaultResponse'
-    put:
-      tags: [Matching]
-      summary: Update my vault
-      operationId: updateVault
-      security:
-        - bearerAuth: []
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/VaultUpdateRequest'
-      responses:
-        '200':
-          description: Vault updated
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/VaultResponse'
-
-  # ============================================
   # CHAT ENDPOINTS (Slot System)
   # ============================================
   /chat/slots:
@@ -956,36 +919,6 @@ components:
         isSerendipity:
           type: boolean
         hasActiveChat:
-          type: boolean
-
-    # ============================================
-    # VAULT SCHEMAS
-    # ============================================
-    VaultResponse:
-      type: object
-      properties:
-        dealbreakers:
-          type: array
-          items:
-            $ref: '#/components/schemas/Dealbreaker'
-
-    VaultUpdateRequest:
-      type: object
-      properties:
-        dealbreakers:
-          type: array
-          items:
-            $ref: '#/components/schemas/Dealbreaker'
-
-    Dealbreaker:
-      type: object
-      properties:
-        category:
-          type: string
-          enum: [SMOKING, POLITICS, RELIGION, CHILDREN, LIFESTYLE]
-        value:
-          type: string
-        isRequired:
           type: boolean
 
     # ============================================

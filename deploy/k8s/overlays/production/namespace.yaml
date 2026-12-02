@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: besync-production
+  labels:
+    besync.app/phase: config
+    besync.app/environment: production

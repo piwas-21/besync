@@ -19,7 +19,6 @@ import {
 describe('AlignmentService', () => {
   let service: AlignmentService;
   let httpService: jest.Mocked<HttpService>;
-  let configService: jest.Mocked<ConfigService>;
 
   const mockProfileA: ProfileDataDto = {
     id: 'profile-a-123',
@@ -30,7 +29,7 @@ describe('AlignmentService', () => {
     bio: 'Love hiking and photography',
     latitude: 52.3676,
     longitude: 4.9041,
-    dating_mode: DatingMode.DATING,
+    dating_mode: DatingMode.OPEN_TO_EITHER,
     karma_score: 7.5,
     email_verified: true,
     photo_verified: true,
@@ -45,7 +44,7 @@ describe('AlignmentService', () => {
     bio: 'Enjoy hiking outdoors and coffee',
     latitude: 52.3702,
     longitude: 4.8952,
-    dating_mode: DatingMode.DATING,
+    dating_mode: DatingMode.OPEN_TO_EITHER,
     karma_score: 8.0,
     email_verified: true,
     photo_verified: false,
@@ -100,7 +99,6 @@ describe('AlignmentService', () => {
 
     service = module.get<AlignmentService>(AlignmentService);
     httpService = module.get(HttpService);
-    configService = module.get(ConfigService);
   });
 
   it('should be defined', () => {
@@ -132,7 +130,7 @@ describe('AlignmentService', () => {
       expect(result.profile_b_id).toBe('profile-b-456');
       expect(httpService.post).toHaveBeenCalledWith(
         'http://localhost:8000/api/matching/alignment',
-        dto,
+        dto
       );
     });
 
@@ -142,12 +140,10 @@ describe('AlignmentService', () => {
         profile_b: mockProfileB,
       };
 
-      httpService.post.mockReturnValue(
-        throwError(() => new Error('Connection refused')),
-      );
+      httpService.post.mockReturnValue(throwError(() => new Error('Connection refused')));
 
       await expect(service.calculateAlignment(dto)).rejects.toThrow(
-        'Alignment service unavailable',
+        'Alignment service unavailable'
       );
     });
   });
@@ -175,7 +171,7 @@ describe('AlignmentService', () => {
       expect(result.is_strong_match).toBe(true);
       expect(httpService.post).toHaveBeenCalledWith(
         'http://localhost:8000/api/matching/mutual',
-        dto,
+        dto
       );
     });
   });
@@ -202,9 +198,7 @@ describe('AlignmentService', () => {
       const result = await service.getFactorsInfo();
 
       expect(result.factors).toBeDefined();
-      expect(httpService.get).toHaveBeenCalledWith(
-        'http://localhost:8000/api/matching/factors',
-      );
+      expect(httpService.get).toHaveBeenCalledWith('http://localhost:8000/api/matching/factors');
     });
   });
 
@@ -226,9 +220,7 @@ describe('AlignmentService', () => {
     });
 
     it('should return unavailable when ai-service is down', async () => {
-      httpService.get.mockReturnValue(
-        throwError(() => new Error('Connection refused')),
-      );
+      httpService.get.mockReturnValue(throwError(() => new Error('Connection refused')));
 
       const result = await service.checkHealth();
 

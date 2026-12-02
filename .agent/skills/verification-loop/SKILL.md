@@ -6,7 +6,16 @@ trigger: /verify command
 
 # Verification Loop Skill
 
-Comprehensive verification system for BeSync development sessions.
+> **Platform**: Antigravity AI Kit  
+> **Origin**: BeSync Trust-Grade AI Governance  
+> **Purpose**: Comprehensive quality gate verification system  
+> **Updated**: February 5, 2026
+
+---
+
+## Overview
+
+Run all quality gates to ensure code is ready for PR or deployment. Provides a single command to verify build, types, lint, tests, coverage, and security. This skill is MANDATORY before creating PRs or deploying to production.
 
 ---
 
@@ -229,3 +238,21 @@ For long sessions, run verification at logical checkpoints:
 2. **Fix as you go** — Address failures immediately
 3. **Don't skip phases** — All gates matter
 4. **Track trends** — Monitor coverage over time
+
+---
+
+## Quick Reference
+
+| Phase | Pass Criteria |
+|:------|:--------------|
+| Build | Zero errors |
+| Types | Zero TS errors |
+| Lint | Zero errors |
+| Tests | All pass |
+| Coverage |  80% |
+| Security | 0 CRITICAL |
+
+### Verification Command
+```bash
+pnpm test && pnpm lint && pnpm typecheck
+```

@@ -3,31 +3,76 @@
     "name": "mobile",
     "slug": "mobile",
     "version": "1.0.0",
+    "scheme": [
+      "besync",
+      "app.besync.mobile"
+    ],
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
-    "newArchEnabled": true,
-    "splash": {
-      "image": "./assets/splash-icon.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#ffffff"
-    },
     "ios": {
-      "supportsTablet": true
+      "bundleIdentifier": "app.besync.mobile",
+      "supportsTablet": true,
+      "usesAppleSignIn": true
     },
     "android": {
+      "package": "app.besync.mobile",
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#ffffff"
       },
-      "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false
     },
     "web": {
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-image-picker",
+        {
+          "microphonePermission": false,
+          "photosPermission": "BeSync needs access to your photos so you can add pictures to your profile.",
+          "cameraPermission": "BeSync needs camera access to take profile photos and verification selfies."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#6366F1",
+          "sounds": [],
+          "defaultChannel": "default"
+        }
+      ],
+      "@sentry/react-native",
+      "expo-localization",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "BeSync uses your location to show you people nearby. It is never shown to anyone as a map point."
+        }
+      ],
+      "expo-web-browser",
+      "expo-apple-authentication",
+      "expo-font",
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "BeSync needs microphone access so you can send voice messages in chat."
+        }
+      ],
+      "expo-asset",
+      "expo-image",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "backgroundColor": "#ffffff"
+        }
+      ],
+      "expo-status-bar"
     ]
   }
 }

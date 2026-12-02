@@ -1,8 +1,9 @@
-# Agent Router
+# Antigravity AI Kit — Agent Router
 
-> **Version**: 10.0  
+> **Platform**: Antigravity AI Kit  
+> **Origin**: BeSync Trust-Grade AI Governance  
 > **Purpose**: Select appropriate agent(s) based on classified intent  
-> **Input**: Intent from Intent Classifier
+> **Updated**: February 4, 2026
 
 ---
 

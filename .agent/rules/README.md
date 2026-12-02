@@ -1,8 +1,9 @@
-# BeSync Rules Reference
+# Antigravity AI Kit — Rules Reference
 
-> **Version**: 9.0 (Generative AI Agent Architecture)  
+> **Platform**: Antigravity AI Kit  
+> **Origin**: BeSync Trust-Grade AI Governance  
 > **Purpose**: Modular, atomic rule files for specific domains  
-> **Total Modules**: 8
+> **Updated**: February 4, 2026
 
 ---
 

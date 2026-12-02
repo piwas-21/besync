@@ -27,3 +27,6 @@ test
 # IDE
 .vscode
 .idea
+
+# Generated Prisma client (regenerated inside the image)
+prisma/generated

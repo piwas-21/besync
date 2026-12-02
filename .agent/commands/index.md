@@ -1,8 +1,9 @@
-# /index Command
+# Antigravity AI Kit — /index Command
 
-> **Agent**: Knowledge Agent  
+> **Platform**: Antigravity AI Kit  
+> **Origin**: BeSync Trust-Grade AI Governance  
 > **Purpose**: Trigger knowledge base indexing  
-> **Version**: 10.0
+> **Updated**: February 4, 2026
 
 ---
 

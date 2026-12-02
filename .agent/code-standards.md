@@ -1,6 +1,9 @@
-# BeSync Code Standards
+# Antigravity AI Kit — Code Standards
 
-> Quality First: Every piece of code must be testable, modular, and robust.
+> **Platform**: Antigravity AI Kit  
+> **Origin**: BeSync Trust-Grade AI Governance  
+> **Purpose**: TypeScript code quality standards and BeSync-specific conventions  
+> **Updated**: February 4, 2026
 
 ---
 

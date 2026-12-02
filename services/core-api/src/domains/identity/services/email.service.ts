@@ -4,12 +4,20 @@
  * Handles sending transactional emails (verification, password reset)
  * Uses Nodemailer for SMTP communication
  *
+ * Without SMTP_HOST + SMTP_USER no mail is sent: in production-like mode (an unset or unknown
+ * NODE_ENV counts as production) the service refuses with a clear error; in development/test it
+ * logs a WARN that mail is disabled. An Ethereal throw-away account (which sends REAL mail to the
+ * internet, readable by anyone with the link) is opt-in: EMAIL_DEV_TRANSPORT=ethereal in
+ * development/test only, ignored in production-like mode.
+ * Preview URLs (which contain the links) are only logged outside production.
+ *
  * @module Identity/Email
  */
 
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import * as nodemailer from 'nodemailer';
+import { isProductionLike } from '../config/runtime-env';
 
 export interface EmailOptions {
   to: string;
@@ -18,46 +26,103 @@ export interface EmailOptions {
   text?: string;
 }
 
+export const MAIL_DISABLED_MESSAGE =
+  'Mail is disabled: SMTP_HOST and SMTP_USER are not set (see EMAIL_DEV_TRANSPORT in .env.example for an opt-in development inbox; it sends real mail to the internet)';
+
+export const SMTP_NOT_CONFIGURED_MESSAGE =
+  'SMTP is not configured (set SMTP_HOST, SMTP_USER and SMTP_PASS): refusing to send email in production';
+
+const EMAIL_ADDRESS_PATTERN = /[^\s<>"',;:()[\]]+@[^\s<>"',;:()[\]]+/g;
+
+/**
+ * Loggable description of a mail transport error. SMTP errors often quote the recipient
+ * ("550 5.1.1 <person@example.com> does not exist"), so only the error code / response code and
+ * a message with every address removed are logged, never the raw error object (whose fields
+ * `address`, `command`, `response` can hold the recipient).
+ */
+export function describeMailError(error: unknown): string {
+  const err = error as { code?: unknown; responseCode?: unknown; message?: unknown } | null;
+  const parts: string[] = [];
+  if (typeof err?.code === 'string') parts.push(err.code);
+  if (typeof err?.responseCode === 'number') parts.push(String(err.responseCode));
+  const message = typeof err?.message === 'string' ? err.message : '';
+  if (message) {
+    parts.push(message.replace(EMAIL_ADDRESS_PATTERN, '[address]').slice(0, 200));
+  }
+  return parts.length > 0 ? parts.join(' ') : 'unknown error';
+}
+
 @Injectable()
 export class EmailService {
   private readonly logger = new Logger(EmailService.name);
-  private transporter!: nodemailer.Transporter;
+  private readonly production = isProductionLike(process.env.NODE_ENV);
+  private transporterPromise: Promise<nodemailer.Transporter | null> | null = null;
 
   constructor(private readonly configService: ConfigService) {
-    this.initializeTransporter();
+    if (this.production && !this.hasSmtpConfig()) {
+      this.logger.error(SMTP_NOT_CONFIGURED_MESSAGE);
+    } else if (!this.hasSmtpConfig() && !this.etherealEnabled()) {
+      this.logger.warn(MAIL_DISABLED_MESSAGE);
+    }
+  }
+
+  /** Ethereal is opt-in (EMAIL_DEV_TRANSPORT=ethereal) and never available in production-like mode. */
+  private etherealEnabled(): boolean {
+    return (
+      !this.production &&
+      this.configService.get<string>('EMAIL_DEV_TRANSPORT')?.trim().toLowerCase() === 'ethereal'
+    );
+  }
+
+  private hasSmtpConfig(): boolean {
+    return Boolean(
+      this.configService.get<string>('SMTP_HOST') && this.configService.get<string>('SMTP_USER')
+    );
   }
 
   /**
-   * Initialize Nodemailer transporter
+   * Resolve the transporter once. Returns null when email must not be sent
+   * (no SMTP and Ethereal not opted in, or Ethereal could not be created).
    */
-  private initializeTransporter() {
-    const host = this.configService.get<string>('SMTP_HOST');
-    const port = this.configService.get<number>('SMTP_PORT', 587);
-    const user = this.configService.get<string>('SMTP_USER');
-    const pass = this.configService.get<string>('SMTP_PASS');
+  private getTransporter(): Promise<nodemailer.Transporter | null> {
+    if (!this.transporterPromise) {
+      this.transporterPromise = this.createTransporter();
+    }
+    return this.transporterPromise;
+  }
 
-    // If no SMTP config, use Ethereal for development
-    if (!host || !user) {
-      this.logger.warn('SMTP not configured. Using Ethereal for development.');
-      this.createEtherealTransporter();
-      return;
+  private async createTransporter(): Promise<nodemailer.Transporter | null> {
+    if (this.hasSmtpConfig()) {
+      const port = Number(this.configService.get<string>('SMTP_PORT', '587'));
+      return nodemailer.createTransport({
+        host: this.configService.get<string>('SMTP_HOST'),
+        port,
+        secure: port === 465,
+        auth: {
+          user: this.configService.get<string>('SMTP_USER'),
+          pass: this.configService.get<string>('SMTP_PASS'),
+        },
+      });
     }
 
-    this.transporter = nodemailer.createTransport({
-      host,
-      port,
-      secure: port === 465,
-      auth: { user, pass },
-    });
+    if (!this.etherealEnabled()) {
+      return null;
+    }
+
+    this.logger.warn(
+      'SMTP not configured. Using Ethereal (EMAIL_DEV_TRANSPORT=ethereal): mail goes to the internet.'
+    );
+    return this.createEtherealTransporter();
   }
 
   /**
-   * Create Ethereal test account for development
+   * Create Ethereal test account (development / test only)
    */
-  private async createEtherealTransporter() {
+  private async createEtherealTransporter(): Promise<nodemailer.Transporter | null> {
     try {
       const testAccount = await nodemailer.createTestAccount();
-      this.transporter = nodemailer.createTransport({
+      this.logger.log(`Ethereal test account: ${testAccount.user}`);
+      return nodemailer.createTransport({
         host: 'smtp.ethereal.email',
         port: 587,
         secure: false,
@@ -66,23 +131,32 @@ export class EmailService {
           pass: testAccount.pass,
         },
       });
-      this.logger.log(`Ethereal test account: ${testAccount.user}`);
     } catch (error) {
-      this.logger.error('Failed to create Ethereal account', error);
+      this.logger.error(`Failed to create Ethereal account: ${describeMailError(error)}`);
+      return null;
     }
   }
 
   /**
-   * Send an email
+   * Send an email. Returns false (never throws) when it could not be sent.
    */
   async sendEmail(options: EmailOptions): Promise<boolean> {
     try {
-      const from = this.configService.get<string>(
-        'EMAIL_FROM',
-        'noreply@besync.app',
-      );
+      const transporter = await this.getTransporter();
+      if (!transporter) {
+        if (this.production) {
+          this.logger.error(SMTP_NOT_CONFIGURED_MESSAGE);
+        } else if (this.etherealEnabled()) {
+          this.logger.error('No email transport available');
+        } else {
+          this.logger.warn(`Email not sent. ${MAIL_DISABLED_MESSAGE}`);
+        }
+        return false;
+      }
 
-      const info = await this.transporter.sendMail({
+      const from = this.configService.get<string>('EMAIL_FROM', 'noreply@besync.app');
+
+      const info = await transporter.sendMail({
         from,
         to: options.to,
         subject: options.subject,
@@ -92,8 +166,9 @@ export class EmailService {
 
       this.logger.log(`Email sent: ${info.messageId}`);
 
-      // Log Ethereal preview URL in development
-      if (info.messageId && info.envelope) {
+      // Ethereal preview URLs embed the full message (verification / reset links):
+      // development and test only.
+      if (!this.production) {
         const previewUrl = nodemailer.getTestMessageUrl(info);
         if (previewUrl) {
           this.logger.log(`Preview URL: ${previewUrl}`);
@@ -102,7 +177,7 @@ export class EmailService {
 
       return true;
     } catch (error) {
-      this.logger.error('Failed to send email', error);
+      this.logger.error(`Failed to send email: ${describeMailError(error)}`);
       return false;
     }
   }
@@ -113,7 +188,7 @@ export class EmailService {
   async sendVerificationEmail(email: string, token: string): Promise<boolean> {
     const verificationUrl = this.configService.get<string>(
       'EMAIL_VERIFICATION_URL',
-      'http://localhost:3000/verify-email',
+      'http://localhost:3000/verify-email'
     );
     const url = `${verificationUrl}?token=${token}`;
 
@@ -152,7 +227,7 @@ export class EmailService {
   async sendPasswordResetEmail(email: string, token: string): Promise<boolean> {
     const resetUrl = this.configService.get<string>(
       'PASSWORD_RESET_URL',
-      'http://localhost:3000/reset-password',
+      'http://localhost:3000/reset-password'
     );
     const url = `${resetUrl}?token=${token}`;
 

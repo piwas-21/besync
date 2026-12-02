@@ -1,6 +1,10 @@
-# Task Templates
+# Antigravity AI Kit — Task Templates
 
+> **Platform**: Antigravity AI Kit  
+> **Origin**: BeSync Trust-Grade AI Governance  
 > **Purpose**: Consistent structure for common development tasks  
+> **Updated**: February 4, 2026
+
 > **Usage**: Copy template content when starting a new task  
 > **Location**: `.agent/templates/`
 

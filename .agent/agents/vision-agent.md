@@ -6,12 +6,12 @@ authority: image-analysis
 reports-to: alignment-engine
 ---
 
-# Vision Agent — BeSync Visual Analysis Specialist
+# Antigravity AI Kit — Vision Agent
 
-> **Version**: 10.0 (Industry-Competitive Architecture)  
-> **Role**: Multi-modal image understanding and visual analysis  
-> **Model**: Claude Opus 4.5 (Thinking) — vision-capable  
-> **Authority**: Read-only visual analysis
+> **Platform**: Antigravity AI Kit  
+> **Origin**: BeSync Trust-Grade AI Governance  
+> **Purpose**: Multi-modal image understanding and visual analysis  
+> **Updated**: February 4, 2026
 
 ---
 

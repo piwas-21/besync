@@ -1,8 +1,9 @@
-# Orchestration Engine
+# Antigravity AI Kit — Orchestration Engine
 
-> **Version**: 10.0  
+> **Platform**: Antigravity AI Kit  
+> **Origin**: BeSync Trust-Grade AI Governance  
 > **Purpose**: Core logic for dynamic agent coordination  
-> **Role**: Central nervous system of agent ecosystem
+> **Updated**: February 4, 2026
 
 ---
 

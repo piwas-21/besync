@@ -1,132 +1,68 @@
+// design: tokens-only
 /**
  * BeSync Profile Screen
+ *
+ * The Profile tab: a hub, not a second profile page. Header (title, help, settings), the identity
+ * card with the completeness ring, one verification row, today's free counters, at most one
+ * completeness nudge, the menu in two cards and a quiet sign out. Four states: loading, no profile
+ * (create it in Onboarding), could not load (retry), and the profile. The pieces live in features/profile.
  */
 
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { ActivityIndicator, ScrollView, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { screenGutter, useTheme } from '../../design';
 import { useAuth } from '../../contexts/AuthContext';
-import { COLORS, SPACING, FONT_SIZES } from '../../constants';
+import { CompletenessNudge } from '../../features/completeness/NudgeCard';
+import { useNudgeDismissals } from '../../features/completeness/useNudgeDismissals';
+import { DailyCounters } from '../../features/profile/DailyCounters';
+import { NoProfileView } from '../../features/profile/NoProfileView';
+import { ProfileHeader, isProfileComplete } from '../../features/profile/ProfileHeader';
+import { ProfileMenu } from '../../features/profile/ProfileMenu';
+import { ProfileTabHeader } from '../../features/profile/ProfileTabHeader';
+import { SignOutAction } from '../../features/profile/SignOutAction';
+import { VerificationRow } from '../../features/profile/VerificationRow';
+import { useMyProfile } from '../../features/profile/useMyProfile';
+import { t } from '../../i18n';
 
 export const ProfileScreen: React.FC = () => {
-  const { user, logout, isLoading } = useAuth();
-
-  const handleLogout = async () => {
-    await logout();
-  };
+  const { user } = useAuth();
+  const { colors, space } = useTheme();
+  const insets = useSafeAreaInsets();
+  const nudgeDismissals = useNudgeDismissals();
+  const { state, reload } = useMyProfile();
+  const userId = user?.id ? String(user.id) : undefined;
 
   return (
-    <View style={styles.container}>
-      {/* Profile Header */}
-      <View style={styles.header}>
-        <View style={styles.avatar}>
-          <Text style={styles.avatarText}>
-            {user?.firstName?.[0]?.toUpperCase() ?? 'U'}
-          </Text>
+    <View style={{ flex: 1, backgroundColor: colors.bg }}>
+      <ProfileTabHeader insetTop={insets.top} />
+      {state.status === 'loading' ? (
+        <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+          <ActivityIndicator size="large" color={colors.primary} accessibilityLabel={t('profile.loading')} />
         </View>
-        <Text style={styles.name}>
-          {user?.firstName} {user?.lastName}
-        </Text>
-        <Text style={styles.email}>{user?.email}</Text>
-      </View>
-
-      {/* Profile Info */}
-      <View style={styles.infoCard}>
-        <View style={styles.infoRow}>
-          <Text style={styles.infoLabel}>Email Verified</Text>
-          <Text style={[styles.infoValue, user?.isVerified ? styles.verified : styles.notVerified]}>
-            {user?.isVerified ? '✓ Verified' : '✗ Not Verified'}
-          </Text>
-        </View>
-      </View>
-
-      {/* Logout Button */}
-      <TouchableOpacity
-        style={styles.logoutButton}
-        onPress={handleLogout}
-        disabled={isLoading}
-      >
-        {isLoading ? (
-          <ActivityIndicator color={COLORS.error} />
-        ) : (
-          <Text style={styles.logoutText}>Sign Out</Text>
-        )}
-      </TouchableOpacity>
+      ) : (
+        <ScrollView
+          contentContainerStyle={{
+            paddingHorizontal: screenGutter,
+            paddingTop: space.xs,
+            paddingBottom: space.xxl,
+            gap: space.md,
+          }}
+        >
+          {state.status === 'ready' ? (
+            <>
+              <ProfileHeader profile={state.profile} />
+              <VerificationRow user={user} />
+              <DailyCounters userId={userId} />
+              <CompletenessNudge completeness={state.profile.completeness ?? null} {...nudgeDismissals} />
+              <ProfileMenu hideEdit={isProfileComplete(state.profile)} />
+              <SignOutAction />
+            </>
+          ) : (
+            <NoProfileView reason={state.status} onRetry={() => void reload()} />
+          )}
+        </ScrollView>
+      )}
     </View>
   );
 };
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: COLORS.background,
-    padding: SPACING.lg,
-  },
-  header: {
-    alignItems: 'center',
-    marginVertical: SPACING.xl,
-  },
-  avatar: {
-    width: 100,
-    height: 100,
-    borderRadius: 50,
-    backgroundColor: COLORS.primary,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: SPACING.md,
-  },
-  avatarText: {
-    fontSize: 42,
-    fontWeight: 'bold',
-    color: COLORS.textPrimary,
-  },
-  name: {
-    fontSize: FONT_SIZES.xxl,
-    fontWeight: '600',
-    color: COLORS.textPrimary,
-    marginBottom: SPACING.xs,
-  },
-  email: {
-    fontSize: FONT_SIZES.md,
-    color: COLORS.textSecondary,
-  },
-  infoCard: {
-    backgroundColor: COLORS.surface,
-    borderRadius: 12,
-    padding: SPACING.lg,
-    marginBottom: SPACING.lg,
-  },
-  infoRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  infoLabel: {
-    fontSize: FONT_SIZES.md,
-    color: COLORS.textSecondary,
-  },
-  infoValue: {
-    fontSize: FONT_SIZES.md,
-    fontWeight: '500',
-  },
-  verified: {
-    color: COLORS.success,
-  },
-  notVerified: {
-    color: COLORS.warning,
-  },
-  logoutButton: {
-    backgroundColor: COLORS.surface,
-    borderRadius: 8,
-    padding: SPACING.md,
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: COLORS.error,
-  },
-  logoutText: {
-    color: COLORS.error,
-    fontSize: FONT_SIZES.md,
-    fontWeight: '600',
-  },
-});
-
-export default ProfileScreen;

@@ -1,8 +1,9 @@
-# Tool Registry
+# Antigravity AI Kit — Tool Registry
 
-> **Version**: 10.0  
+> **Platform**: Antigravity AI Kit  
+> **Origin**: BeSync Trust-Grade AI Governance  
 > **Purpose**: Catalog of available external tools  
-> **Format**: MCP-compatible tool definitions
+> **Updated**: February 4, 2026
 
 ---
 

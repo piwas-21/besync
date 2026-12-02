@@ -1,0 +1,17 @@
+{
+  "$schema": "https://unpkg.com/knip@5/schema.json",
+  "entry": [
+    "src/main.ts",
+    "scripts/*.{js,mjs,cjs}",
+    "prisma/seed-prompts.ts",
+    "test/*.e2e-spec.ts",
+    "test/test-setup.ts"
+  ],
+  "project": ["src/**/*.ts", "test/**/*.ts", "scripts/**", "load/**", "prisma/*.ts"],
+  "ignoreExportsUsedInFile": true,
+  "ignoreDependencies": ["@prisma/client"],
+  "ignoreIssues": {
+    "src/domains/connection/alignment/dto/alignment.dto.ts": ["enumMembers"],
+    "src/domains/safety/dto/safety.dto.ts": ["enumMembers"]
+  }
+}

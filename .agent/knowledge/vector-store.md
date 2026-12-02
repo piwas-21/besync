@@ -1,8 +1,9 @@
-# Vector Store Configuration
+# Antigravity AI Kit — Vector Store Configuration
 
-> **Version**: 10.0  
-> **Provider**: ChromaDB (embedded) or Pinecone (production)  
-> **Embedding Model**: OpenAI text-embedding-3-small
+> **Platform**: Antigravity AI Kit  
+> **Origin**: BeSync Trust-Grade AI Governance  
+> **Purpose**: Vector database configuration for knowledge retrieval  
+> **Updated**: February 4, 2026
 
 ---
 

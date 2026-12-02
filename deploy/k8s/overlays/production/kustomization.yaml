@@ -1,0 +1,64 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+# Production: 2 core-api and 2 ai-service replicas, PodDisruptionBudgets, larger resources.
+#   kubectl kustomize deploy/k8s/overlays/production
+namespace: besync-production
+
+resources:
+  - ../../base
+  - namespace.yaml
+  - core-api-pdb.yaml
+  - ai-service-pdb.yaml
+
+# Images keep their logical names here. The deploy workflow rewrites them to
+# <registry>/<name>:<git sha>; for a manual deploy see docs/operations/DEPLOY.md.
+
+configMapGenerator:
+  - name: core-api-config
+    behavior: merge
+    literals:
+      - SENTRY_ENVIRONMENT=production
+      - REVENUECAT_ALLOW_SANDBOX=false
+      # PLACEHOLDER hostnames: replace with the real production domain before the first deploy.
+      - CORS_ORIGINS=https://besync.app
+      - EMAIL_VERIFICATION_URL=https://besync.app/verify-email
+      - PASSWORD_RESET_URL=https://besync.app/reset-password
+
+patches:
+  # The Scaleway Project that holds the PRODUCTION secrets (Project ID, not a secret).
+  - target:
+      kind: SecretStore
+      name: scaleway
+    patch: |-
+      - op: replace
+        path: /spec/provider/scaleway/projectId
+        value: 00000000-0000-0000-0000-000000000000
+  - target:
+      kind: Deployment
+      name: core-api
+    patch: |-
+      - op: replace
+        path: /spec/replicas
+        value: 2
+      - op: replace
+        path: /spec/template/spec/containers/0/resources
+        value:
+          requests:
+            cpu: 250m
+            memory: 384Mi
+          limits:
+            memory: 768Mi
+  # Reserved load balancer IP from Terraform (ID placeholder to replace, see the file).
+  - path: service-lb-ip.patch.yaml
+  # ai-service: two replicas (with the PodDisruptionBudget below) so a node drain or rollout never
+  # leaves core-api without its alignment engine.
+  - target:
+      kind: Deployment
+      name: ai-service
+    patch: |-
+      - op: replace
+        path: /spec/replicas
+        value: 2
+  # TLS on the load balancer: uncomment after creating the certificate (DEPLOY.md, "DNS and TLS").
+  # - path: service-tls.patch.yaml
