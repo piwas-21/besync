@@ -17,8 +17,34 @@ HANGUPS = tuple(getattr(signal, name) for name in ("SIGTERM", "SIGHUP") if hasat
 SCANNER = "github-advanced-security"  # the app behind the "CodeQL" code-scanning check of the rulesets
 
 
+# GitHub applies a visibility change in the background and locks the repository meanwhile.
+SETTLE_SECONDS = 180
+BUSY = ("Repository has been locked", "visibility change is still in progress")
+
+
 def gh(*args, payload=None):
-    return subprocess.check_output(["gh", *args], input=payload, text=True, timeout=30).strip()
+    try:
+        return subprocess.check_output(["gh", *args], input=payload, text=True, timeout=30,
+                                       stderr=subprocess.PIPE).strip()
+    except subprocess.CalledProcessError as error:
+        sys.stderr.write(error.stderr or "")
+        raise
+
+
+def busy(error):
+    return isinstance(error, subprocess.CalledProcessError) and any(sign in (error.stderr or "") for sign in BUSY)
+
+
+def settled(*args, payload=None):
+    """Run a gh write, retrying while GitHub still applies a visibility change; locked requests change nothing."""
+    deadline = time.monotonic() + SETTLE_SECONDS
+    while True:
+        try:
+            return gh(*args, payload=payload)
+        except subprocess.CalledProcessError as error:
+            if not busy(error) or time.monotonic() >= deadline:
+                raise
+        time.sleep(5)
 
 
 def private():
@@ -26,9 +52,12 @@ def private():
 
 
 def visibility(value):
-    gh("repo", "edit", REPO, "--visibility", value, "--accept-visibility-change-consequences")
-    if private() != (value == "private"):
-        raise ValueError(f"GitHub did not confirm {value} visibility.")
+    settled("repo", "edit", REPO, "--visibility", value, "--accept-visibility-change-consequences")
+    deadline = time.monotonic() + SETTLE_SECONDS
+    while private() != (value == "private"):
+        if time.monotonic() >= deadline:
+            raise ValueError(f"GitHub did not confirm {value} visibility.")
+        time.sleep(5)
 
 
 def activate_rules():
@@ -36,8 +65,8 @@ def activate_rules():
     current = {item["name"]: item["id"] for item in json.loads(gh("api", route))}
     for rule in json.loads(Path("scripts/ci/public-rulesets.json").read_text()):
         existing = current.get(rule["name"])
-        gh("api", "-X", "PUT" if existing else "POST", f"{route}/{existing}" if existing else route,
-           "--input", "-", payload=json.dumps(rule))
+        settled("api", "-X", "PUT" if existing else "POST", f"{route}/{existing}" if existing else route,
+                "--input", "-", payload=json.dumps(rule))
 
 
 def belongs_to(run, number, pr):
@@ -118,7 +147,7 @@ def main():
         visibility("public")
         activate_rules()
         for entry in initial.values():
-            gh("run", "rerun", str(entry["id"]), "--repo", REPO)
+            settled("run", "rerun", str(entry["id"]), "--repo", REPO)
         deadline = time.monotonic() + 40 * 60
         while time.monotonic() < deadline:
             current = {name: attempt(entry["id"]) for name, entry in initial.items()}

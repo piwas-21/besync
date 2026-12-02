@@ -1,4 +1,4 @@
-"""Unit tests for public-ci.py: the window waits for the CodeQL code-scanning check before it closes."""
+"""Unit tests for public-ci.py: visibility changes settle, and the window waits for CodeQL code scanning."""
 
 import importlib.util
 import json
@@ -45,6 +45,59 @@ class CodeScanningTest(unittest.TestCase):
         self.assertEqual(self.scan(runs)["started_at"], "2026-12-02T19:09:00Z")
 
 
+LOCKED = "gh: Repository has been locked. (HTTP 403)"
+IN_PROGRESS = "HTTP 422: Failed to update visibility. A previous visibility change is still in progress."
+
+
+def refused(message):
+    return public_ci.subprocess.CalledProcessError(1, ["gh"], stderr=message)
+
+
+class SettleTest(unittest.TestCase):
+    def setUp(self):
+        for item in (mock.patch.object(public_ci.time, "sleep"), mock.patch("sys.stderr")):
+            item.start()
+        self.addCleanup(mock.patch.stopall)
+
+    def test_retries_a_write_while_the_repository_is_locked(self):
+        with mock.patch.object(public_ci, "gh", side_effect=[refused(LOCKED), refused(IN_PROGRESS), "ok"]) as gh:
+            self.assertEqual(public_ci.settled("api", "-X", "PUT", "route", payload="{}"), "ok")
+        self.assertEqual(gh.call_count, 3)
+        self.assertEqual(gh.call_args.kwargs["payload"], "{}")
+
+    def test_other_failures_are_not_retried(self):
+        with mock.patch.object(public_ci, "gh", side_effect=refused("HTTP 404: Not Found")) as gh:
+            with self.assertRaises(public_ci.subprocess.CalledProcessError):
+                public_ci.settled("run", "rerun", "1")
+        self.assertEqual(gh.call_count, 1)
+
+    def test_gives_up_when_the_lock_outlasts_the_settle_time(self):
+        ticks = iter([0.0, 10.0, public_ci.SETTLE_SECONDS + 1.0])
+        with mock.patch.object(public_ci.time, "monotonic", side_effect=lambda: next(ticks)),                 mock.patch.object(public_ci, "gh", side_effect=refused(LOCKED)) as gh:
+            with self.assertRaises(public_ci.subprocess.CalledProcessError):
+                public_ci.settled("repo", "edit")
+        self.assertEqual(gh.call_count, 2)
+
+    def test_visibility_retries_the_edit_and_waits_for_the_readback(self):
+        with mock.patch.object(public_ci, "gh", side_effect=[refused(IN_PROGRESS), ""]) as gh,                 mock.patch.object(public_ci, "private", side_effect=[False, False, True]) as readback:
+            public_ci.visibility("private")
+        self.assertEqual(gh.call_count, 2)
+        self.assertEqual(readback.call_count, 3)
+
+    def test_visibility_fails_when_github_never_confirms(self):
+        ticks = iter([0.0, 0.0, 0.0, public_ci.SETTLE_SECONDS + 1.0])
+        with mock.patch.object(public_ci.time, "monotonic", side_effect=lambda: next(ticks)),                 mock.patch.object(public_ci, "gh", return_value=""),                 mock.patch.object(public_ci, "private", return_value=True):
+            with self.assertRaisesRegex(ValueError, "did not confirm public"):
+                public_ci.visibility("public")
+
+    def test_gh_reports_the_refusal_and_keeps_its_text_for_the_retry(self):
+        with mock.patch.object(public_ci.subprocess, "check_output", side_effect=refused(LOCKED)):
+            with self.assertRaises(public_ci.subprocess.CalledProcessError) as caught:
+                public_ci.gh("api", "route")
+        self.assertTrue(public_ci.busy(caught.exception))
+        public_ci.sys.stderr.write.assert_called_with(LOCKED)
+
+
 PR = {"state": "OPEN", "isCrossRepository": False, "headRefName": "feature/x", "headRefOid": HEAD,
       "baseRefName": "develop", "baseRefOid": BASE, "body": "receipt"}
 LIVE = {"headRefOid": HEAD, "baseRefOid": BASE, "state": "OPEN", "reviewDecision": "APPROVED"}
@@ -67,6 +120,7 @@ class WindowTest(unittest.TestCase):
         patches = [
             mock.patch.object(public_ci, "private", return_value=True),
             mock.patch.object(public_ci, "gh", side_effect=fake_gh),
+            mock.patch.object(public_ci, "settled", side_effect=fake_gh),
             mock.patch.object(public_ci, "runs", return_value=initial),
             mock.patch.object(public_ci, "attempt", return_value=workflow_run(2, conclusion)),
             mock.patch.object(public_ci, "activate_rules"),
