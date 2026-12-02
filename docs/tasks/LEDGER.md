@@ -188,6 +188,7 @@
 | T-244 | Date safety code a friend can hold (support can act on it) and a safety page split before / during / after the date; links into T-233 | M | — | planned (phase 3) | — | — | — | docs/design/FINAL-PLAN-design-2026-12-02.md §2, §5 |
 | T-245 | "How recommendations work" page (app + landing) with last-updated date: filters, mutual dealbreakers, why sensitive topics are left out (EU transparency) | S | — | planned (phase 3) | — | — | — | docs/design/FINAL-PLAN-design-2026-12-02.md §2, §5 |
 | T-246 | Multi-theme: ThemeProvider takes {themeId, scheme} from tokens (theme × light/dark modes); Settings → Appearance with live preview cards; free = A Dusk Clay light+dark+system and high contrast; Premium = B Sage at Dusk, C Nocturne Plum (light+dark), calm lock chip, no pop-up; choice synced to the account; gentle fallback to A when Premium ends; Premium table row "Themes" | M | — | planned (after T-237/T-239) | — | — | — | docs/design/design-system-2.0.md §3 |
+| T-253 | Issue #8 (Refs, not Fixes): split 31 over-long core-api files (common redis/storage, communication, connection, identity, notifications, safety) under their role limits with no behaviour change; originals keep their public exports, lower or remove their baseline allowances | L | D=3 risk=1 parts=5 route=R2 workers=implementer:sonnet x5, QA+review on a different model | in progress | side session t253 | chore/t253-core-api-file-length | .claude/worktrees/t253-core-api-splits-317d1b | issue #8 |
 ## Resume here after the move to the GitHub organisation (written 2026-12-02)
 
 **State.**
