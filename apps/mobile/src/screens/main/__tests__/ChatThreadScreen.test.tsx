@@ -196,7 +196,7 @@ describe('ChatThreadScreen', () => {
     render(<ChatThreadScreen />);
     fireEvent.press(screen.getByRole('button', { name: 'More options' }));
     fireEvent.press(screen.getByRole('menuitem', { name: 'Report' }));
-    expect(screen.getByText("Sam won't be told. They're hidden from you right away and this chat ends.")).toBeTruthy();
+    expect(screen.getByText("Sam won't be told. They're blocked and hidden from you right away, and this chat ends.")).toBeTruthy();
     expect(screen.getAllByRole('radio')).toHaveLength(7);
     expect(screen.queryByTestId('safety-menu')).toBeNull();
     expect(safetyApi.blockUser).not.toHaveBeenCalled();
@@ -216,7 +216,7 @@ describe('ChatThreadScreen', () => {
       description: undefined,
       conversationId: 'c1',
     });
-    expect(screen.getByText("Our team will review it. You won't see Sam again and this chat has ended.")).toBeTruthy();
+    expect(screen.getByText("Our team will review it. Sam is blocked, so you won't see them again, and this chat has ended.")).toBeTruthy();
     // The thread reacts when the done step is dismissed, once.
     expect(safetyEvents.emitUserBlocked).not.toHaveBeenCalled();
     fireEvent.press(screen.getByRole('button', { name: 'Done' }));

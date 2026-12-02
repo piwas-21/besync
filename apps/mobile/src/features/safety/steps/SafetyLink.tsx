@@ -15,7 +15,7 @@ interface Props {
  * A secondary way out of a step (Safety tips, Report instead): neutral text with its icon and a
  * chevron. No red and no underline, so it never competes with the step's own action.
  */
-export function SafetyLink({ icon, label, onPress, disabled = false, testID }: Props) {
+export function SafetyLink({ icon, label, onPress, disabled = false, testID }: Readonly<Props>) {
   const { space } = useTheme();
   return (
     <PressableScale

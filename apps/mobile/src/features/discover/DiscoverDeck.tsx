@@ -28,7 +28,7 @@ import { YourTurnLimitSheet } from './YourTurnLimitSheet';
 import { toStoryProfile } from './storyModel';
 import { useDiscoverDeck } from './useDiscoverDeck';
 import { useCoachTips } from './useCoachTips';
-import { useProfileSafety } from './useProfileSafety';
+import { useDeckPass } from './useDeckPass';
 import { useViewer } from './useViewerContext';
 import { publishLikeAllowance } from '../profile/likeAllowance';
 import { whyYouTwo } from './whyYouTwo';
@@ -92,11 +92,7 @@ export function DiscoverDeck() {
   const [notice, setNotice] = useState<string | null>(null);
   const [pausedNotice, setPausedNotice] = useState(false);
   const [draft, setDraft] = useState<LikeDraft | null>(null);
-  const [undoBusy, setUndoBusy] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
-  /** The pass that can be taken back from the toast; seq restarts its five seconds on every pass. */
-  const [undoOffer, setUndoOffer] = useState<{ seq: number; name: string } | null>(null);
-  const undoSeq = useRef(0);
   /** The measured header height: the likes-left tip points at the line under the title. */
   const [headerHeight, setHeaderHeight] = useState(0);
   const onHeaderLayout = useCallback(
@@ -164,13 +160,7 @@ export function DiscoverDeck() {
   );
 
   const { current, detail, like } = deck;
-  // Hide = the deck's own pass, with its Undo toast (also what the Pass button runs).
-  const passCurrent = useCallback(() => {
-    if (!current) return;
-    deck.pass(current);
-    setUndoOffer({ seq: ++undoSeq.current, name: current.displayName });
-  }, [current, deck]);
-  const safety = useProfileSafety(current?.id ?? '', current?.displayName ?? '', { onHide: passCurrent });
+  const { passCurrent, undoToast, safety } = useDeckPass(deck, current);
   const story = useMemo(() => (current ? toStoryProfile(current, detail) : null), [current, detail]);
   const prefill =
     draft && current && likeTarget && draft.profileId === current.id && sameLikeTarget(draft.target, likeTarget)
@@ -302,31 +292,6 @@ export function DiscoverDeck() {
     />
   );
 
-  const { undo, canUndo } = deck;
-  const onUndo = useCallback(async (offerName: string) => {
-    setUndoBusy(true);
-    const outcome = await undo();
-    if (mounted.current) setUndoBusy(false);
-    if (outcome.kind === 'restored') setUndoOffer(null);
-    else if (outcome.kind === 'unavailable') toast.show({ message: t('discover.undo.gone') });
-    else if (outcome.kind === 'failed') {
-      toast.show({ message: t('discover.undo.failed'), tone: 'error' });
-      // Bring the Undo button back for a fresh five seconds so the person can try again, also when
-      // the window ran out while the request was in flight.
-      setUndoOffer({ name: offerName, seq: ++undoSeq.current });
-    }
-  }, [undo, toast]);
-
-  const undoToast =
-    canUndo && undoOffer
-      ? {
-          name: undoOffer.name,
-          seq: undoOffer.seq,
-          onUndo: () => void onUndo(undoOffer.name),
-          onExpire: () => setUndoOffer(null),
-          busy: undoBusy,
-        }
-      : null;
   const hasAllowance = deck.dailyLimit > 0;
   // At most one first-use tip at a time, never while a sheet or the match moment is up.
   const tip = useCoachTips(userId, deck.dailyLimit);

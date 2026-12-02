@@ -3,7 +3,6 @@ import React, { useCallback, useEffect, useRef } from 'react';
 import { AccessibilityInfo, View } from 'react-native';
 import { Button, Sheet, useTheme, useToast } from '../../design';
 import { t } from '../../i18n';
-import { emitUserBlocked } from '../../services/safetyEvents';
 import { BackRow } from './steps/BackRow';
 import { BlockConfirmStep } from './steps/BlockConfirmStep';
 import { ReportDetailsStep } from './steps/ReportDetailsStep';
@@ -11,6 +10,7 @@ import { ReportDoneStep } from './steps/ReportDoneStep';
 import { ReportReasonStep } from './steps/ReportReasonStep';
 import { SafetyMenuStep } from './steps/SafetyMenuStep';
 import { useBlockUser } from './useBlockUser';
+import { useReportEmit } from './useReportEmit';
 import { useReportSubmit } from './useReportSubmit';
 import { useSafetyFlow, type SafetyEntry, type SafetyStep } from './useSafetyFlow';
 
@@ -63,7 +63,7 @@ export function SafetySheet({
   onHide,
   onDone,
   onOpenSafetyTips,
-}: SafetySheetProps) {
+}: Readonly<SafetySheetProps>) {
   const { space } = useTheme();
   const toast = useToast();
   const inChat = !!conversationId;
@@ -80,8 +80,7 @@ export function SafetySheet({
   const report = useReportSubmit(targetId, conversationId);
   const { blockUser, blocking } = useBlockUser();
   const finished = useRef(false);
-  /** A report went through but the rest of the app was not told yet (the done step still shows). */
-  const pendingEmit = useRef<string | null>(null);
+  const { reported: markReported, emitNow } = useReportEmit(visible);
   const busy = report.submitting || blocking;
   const { step } = flow;
 
@@ -103,25 +102,10 @@ export function SafetySheet({
   const finishReport = useCallback(() => {
     if (finished.current) return;
     finished.current = true;
-    pendingEmit.current = null;
-    emitUserBlocked(targetId);
+    emitNow(targetId);
     onClose();
     onDone?.();
-  }, [targetId, onClose, onDone]);
-
-  // Unmounted (navigation, tab teardown) or closed from outside while the done step showed: the
-  // report stands, so the reported person is still hidden everywhere.
-  useEffect(() => {
-    if (visible || !pendingEmit.current) return;
-    emitUserBlocked(pendingEmit.current);
-    pendingEmit.current = null;
-  }, [visible]);
-  useEffect(
-    () => () => {
-      if (pendingEmit.current) emitUserBlocked(pendingEmit.current);
-    },
-    [],
-  );
+  }, [targetId, onClose, onDone, emitNow]);
 
   const requestClose = useCallback(() => {
     if (busy) return;
@@ -149,8 +133,8 @@ export function SafetySheet({
 
   const sendReport = async () => {
     if (!flow.reason) return;
-    if (await report.submit(flow.reason, flow.note)) {
-      pendingEmit.current = targetId;
+    const reported = targetId;
+    if ((await report.submit(flow.reason, flow.note)) && markReported(reported)) {
       flow.go('done');
     }
   };

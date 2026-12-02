@@ -17,7 +17,7 @@ interface Props {
  * The calm explainer of a locked filter (T-228): the filter's question as the title, one sentence on
  * what it does, one that it comes with Premium. Two plain buttons. It opens only on a tap, never by itself.
  */
-export function PremiumFilterSheet({ prefKey, onClose, onSeePremium }: Props) {
+export function PremiumFilterSheet({ prefKey, onClose, onSeePremium }: Readonly<Props>) {
   const { space } = useTheme();
   return (
     <Sheet

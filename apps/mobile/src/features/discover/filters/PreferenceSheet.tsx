@@ -70,7 +70,7 @@ function PreferenceBody({
  * The focused sheet of one preference: its question as the heading, the choices, and a Dealbreaker
  * switch with one line that says what it does. Changes apply to the draft at once.
  */
-export function PreferenceSheet({ prefKey, draft, setDraft, options, reservedDealbreakers = 0, onClose }: Props) {
+export function PreferenceSheet({ prefKey, draft, setDraft, options, reservedDealbreakers = 0, onClose }: Readonly<Props>) {
   const { space } = useTheme();
   const set = prefKey ? isPrefSet(draft, prefKey) : false;
   const on = prefKey ? draft.dealbreakers.includes(prefKey) : false;

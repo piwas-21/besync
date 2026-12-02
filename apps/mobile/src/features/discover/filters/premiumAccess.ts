@@ -30,7 +30,7 @@ function fieldsOf(key: PrefKey): readonly string[] {
 }
 
 /** True when the overrides hold a value or a dealbreaker for this preference. */
-function isStored(overrides: FilterOverrides, key: PrefKey): boolean {
+export function isStored(overrides: FilterOverrides, key: PrefKey): boolean {
   const record = overrides as Record<string, unknown>;
   const valued = fieldsOf(key).some((field) => {
     const value = record[field];
@@ -38,6 +38,19 @@ function isStored(overrides: FilterOverrides, key: PrefKey): boolean {
     return value !== undefined && value !== false;
   });
   return valued || (overrides.dealbreakers ?? []).includes(key);
+}
+
+/**
+ * The paused keys removed since the account last confirmed a save: the earlier ones plus this
+ * change's own, minus any the person set again meanwhile (the new overrides hold a value for it).
+ */
+export function accumulateClears(
+  before: readonly string[],
+  next: FilterOverrides,
+  cleared: readonly string[],
+): string[] {
+  const kept = before.filter((key) => !isStored(next, key as PrefKey));
+  return [...new Set([...kept, ...cleared])];
 }
 
 /** The overrides without these preferences: their values and their dealbreakers. */

@@ -1,18 +1,18 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Alert, View } from 'react-native';
 import type { FeedFilterParams, FilterAccess } from '../../../api/discover';
-import { Button, Icon, SegmentedControl, Sheet, Text, useTheme } from '../../../design';
+import { Button, Sheet, Text, useTheme } from '../../../design';
 import { t } from '../../../i18n';
 import type { EditorAnchor } from '../../editProfile/editor/anchors';
 import { useProfileOptions } from '../../profileDetails/useProfileOptions';
 import { filterName } from './filterFields';
-import { Section, SwitchRow } from './FilterParts';
+import { Section } from './FilterParts';
+import { BasicsSection, FilterNotices, FilterTabs, type FilterTab } from './FilterSections';
 import { draftToOverrides } from './model';
 import { PrefRows } from './PrefRows';
 import { PreferenceSheet } from './PreferenceSheet';
 import { PremiumFilterSheet } from './PremiumFilterSheet';
 import { advancedActiveCount, advancedKeys, NO_ACCESS, toWire } from './premiumAccess';
-import { AgeRange, DistanceRange } from './RangeControls';
 import { PREF_KEYS, type FilterDraft, type FilterView, type PrefKey } from './types';
 import { useAnsweredPrefs } from './useAnsweredPrefs';
 import { useFilterCount, type CountState } from './useFilterCount';
@@ -41,8 +41,6 @@ interface Props {
   /** "See Premium": the caller closes the filters and opens the Premium screen. */
   onOpenPremium?: () => void;
 }
-
-type Tab = 'basic' | 'advanced';
 
 /** "Show 23 people", "Show 50+ people"; plain "Show people" while loading or when the count failed. */
 export function applyLabel(state: CountState): string {
@@ -93,7 +91,7 @@ export function DiscoverFilterSheet({
   const answered = useAnsweredPrefs(visible);
   const [draft, setDraft] = useState<FilterDraft>(view.draft);
   const [open, setOpen] = useState<PrefKey | null>(null);
-  const [tab, setTab] = useState<Tab>('basic');
+  const [tab, setTab] = useState<FilterTab>('basic');
   const [premiumFor, setPremiumFor] = useState<PrefKey | null>(null);
   const [cleared, setCleared] = useState<readonly PrefKey[]>([]);
   // Kept for this opening, so the line stays while the sheet is open and is gone the next time
@@ -183,82 +181,10 @@ export function DiscoverFilterSheet({
         </View>
       }
     >
-      {split ? (
-        <View style={{ marginBottom: space.sm }}>
-          <SegmentedControl
-            testID="filter-tabs"
-            accessibilityLabel={t('discover.filters.tab.a11y')}
-            value={tab}
-            onChange={(id) => setTab(id === 'advanced' ? 'advanced' : 'basic')}
-            segments={[
-              { id: 'basic', label: t('discover.filters.tab.basic'), testID: 'filter-tab-basic' },
-              {
-                id: 'advanced',
-                label:
-                  advancedCount > 0
-                    ? t('discover.filters.tab.advancedCount', { count: advancedCount })
-                    : t('discover.filters.tab.advanced'),
-                testID: 'filter-tab-advanced',
-              },
-            ]}
-          />
-        </View>
-      ) : null}
-
-      <View
-        testID="filter-privacy"
-        accessible
-        accessibilityLabel={t('discover.filters.privacy')}
-        style={{ flexDirection: 'row', alignItems: 'center', gap: space.xs }}
-      >
-        <Icon name="lock" size={14} color="textSecondary" />
-        <Text variant="caption" color="textSecondary" style={{ flexShrink: 1 }}>
-          {t('discover.filters.privacy')}
-        </Text>
-      </View>
-
-      {showNotice ? (
-        <View
-          testID="filter-moved-notice"
-          accessible
-          accessibilityLabel={t('discover.filters.moved')}
-          style={{ marginTop: space.sm }}
-        >
-          <Text variant="caption" color="textSecondary">
-            {t('discover.filters.moved')}
-          </Text>
-        </View>
-      ) : null}
-
+      {split ? <FilterTabs tab={tab} onChange={setTab} advancedCount={advancedCount} /> : null}
+      <FilterNotices showNotice={showNotice} />
       {showBasic ? (
-      <Section title={t('discover.filters.section.basics')}>
-        <Text variant="callout" color="textSecondary">
-          {t('discover.filters.basicsHint')}
-        </Text>
-        <View style={{ marginTop: space.md }}>
-          <Text variant="label" color="textSecondary" style={{ marginBottom: space.xxs }}>
-            {t('discover.filters.name.age')}
-          </Text>
-          <AgeRange draft={draft} setDraft={setDraft} />
-        </View>
-        <View style={{ marginTop: space.md }}>
-          <Text variant="label" color="textSecondary" style={{ marginBottom: space.xxs }}>
-            {t('discover.filters.name.distance')}
-          </Text>
-          <DistanceRange draft={draft} setDraft={setDraft} unavailable={view.distanceUnavailable} />
-        </View>
-        <View style={{ marginTop: space.xs }}>
-          <SwitchRow
-            testID="filter-run-out"
-            label={t('discover.filters.runOut')}
-            value={draft.runOut}
-            onChange={(value) => setDraft((p) => ({ ...p, runOut: value }))}
-          />
-          <Text variant="caption" color="textSecondary">
-            {t('discover.filters.runOutHint')}
-          </Text>
-        </View>
-      </Section>
+        <BasicsSection draft={draft} setDraft={setDraft} distanceUnavailable={view.distanceUnavailable} />
       ) : null}
 
       {showBasic ? (

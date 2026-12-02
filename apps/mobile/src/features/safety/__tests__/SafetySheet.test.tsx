@@ -71,7 +71,7 @@ describe('SafetySheet menu', () => {
     renderSheet();
     expect(screen.getByText('Sam')).toBeTruthy();
     expect(screen.getByText("Sam won't be told.")).toBeTruthy();
-    expect(screen.getByText("Our team reviews every report. They're hidden from you right away.")).toBeTruthy();
+    expect(screen.getByText("Our team reviews every report. They're blocked and hidden from you right away.")).toBeTruthy();
     expect(screen.getByText("You won't see each other again.")).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Report Sam' })).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Block Sam' })).toBeTruthy();
@@ -117,7 +117,7 @@ describe('SafetySheet report', () => {
     press('Report Sam');
 
     expect(screen.getByText('Report Sam')).toBeTruthy();
-    expect(screen.getByText("Sam won't be told. They're hidden from you right away.")).toBeTruthy();
+    expect(screen.getByText("Sam won't be told. They're blocked and hidden from you right away.")).toBeTruthy();
     expect(screen.getByText('In danger right now? Call 112.')).toBeTruthy();
     expect(screen.getAllByRole('radio')).toHaveLength(7);
     expect(mockReportUser).not.toHaveBeenCalled();
@@ -134,7 +134,7 @@ describe('SafetySheet report', () => {
     expect(track).toHaveBeenCalledWith('report_submitted');
 
     expect(screen.getByText('Thanks for telling us')).toBeTruthy();
-    expect(screen.getByText("Our team will review it. You won't see Sam again.")).toBeTruthy();
+    expect(screen.getByText("Our team will review it. Sam is blocked, so you won't see them again.")).toBeTruthy();
     expect(screen.getByText('You can follow it in Help, under Support updates.')).toBeTruthy();
     expect(onDone).not.toHaveBeenCalled();
     expect(props.onClose).not.toHaveBeenCalled();
@@ -154,7 +154,7 @@ describe('SafetySheet report', () => {
   it('sends the conversation id from a chat, and the copy says the chat ends', async () => {
     mockReportUser.mockResolvedValue({});
     renderSheet({ initialStep: 'reason', conversationId: 'c1' });
-    expect(screen.getByText("Sam won't be told. They're hidden from you right away and this chat ends.")).toBeTruthy();
+    expect(screen.getByText("Sam won't be told. They're blocked and hidden from you right away, and this chat ends.")).toBeTruthy();
     press('Fake profile', 'radio');
     await pressAsync('Send report');
     expect(mockReportUser).toHaveBeenCalledWith({
@@ -163,7 +163,7 @@ describe('SafetySheet report', () => {
       description: undefined,
       conversationId: 'c1',
     });
-    expect(screen.getByText("Our team will review it. You won't see Sam again and this chat has ended.")).toBeTruthy();
+    expect(screen.getByText("Our team will review it. Sam is blocked, so you won't see them again, and this chat has ended.")).toBeTruthy();
   });
 
   it('sends once on a double tap', async () => {
@@ -396,6 +396,46 @@ describe('SafetySheet target stays fixed (review T-227)', () => {
     toReportDetails();
     await pressAsync('Send report');
     update({ visible: false });
+    expect(seen).toEqual(['u9']);
+  });
+
+  it('emits one event for the original target when unmounted while the report is pending', async () => {
+    let release: (value: unknown) => void = () => undefined;
+    mockReportUser.mockReturnValue(new Promise((resolve) => (release = resolve)));
+    const seen: string[] = [];
+    subscribeUserBlocked((id) => seen.push(id));
+    const { unmount, update } = renderSheet();
+    toReportDetails();
+    await act(async () => {
+      press('Send report');
+    });
+    // The person behind the sheet changes, then the sheet goes away before the server answers.
+    update({ userId: 'u10', userName: 'Kim' });
+    unmount();
+    expect(seen).toEqual([]);
+    await act(async () => {
+      release({});
+    });
+    expect(seen).toEqual(['u9']);
+  });
+
+  it('emits once, only when the done step is dismissed, when the sheet stays mounted', async () => {
+    let release: (value: unknown) => void = () => undefined;
+    mockReportUser.mockReturnValue(new Promise((resolve) => (release = resolve)));
+    const seen: string[] = [];
+    subscribeUserBlocked((id) => seen.push(id));
+    const { unmount } = renderSheet();
+    toReportDetails();
+    await act(async () => {
+      press('Send report');
+    });
+    await act(async () => {
+      release({});
+    });
+    expect(seen).toEqual([]);
+    await pressAsync('Done');
+    expect(seen).toEqual(['u9']);
+    unmount();
     expect(seen).toEqual(['u9']);
   });
 

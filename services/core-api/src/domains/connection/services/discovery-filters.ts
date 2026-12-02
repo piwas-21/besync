@@ -30,29 +30,20 @@ import {
   FILTER_MAX_DISTANCE_KM,
   FILTER_MIN_AGE,
   FLEXIBLE_KEYS,
-  type DealbreakerKey,
   type DiscoveryFeedQuery,
   type FlexibleKey,
 } from '../dto/discovery-filters.dto';
 import { isPhotoVerified, pickLeadPhoto } from '../../identity/services/photo-verification';
 import { calculateAge } from './discovery-profile';
+import type {
+  FeedFilters,
+  FilterKey,
+  FilterSource,
+  ListKey,
+  ResolvedFilters,
+} from './discovery-filter-types';
 
-export type FilterSource = 'query';
-type ListKey =
-  | 'intentions'
-  | 'languages'
-  | 'familyPlans'
-  | 'smoking'
-  | 'interests'
-  | 'education'
-  | 'exercise'
-  | 'drinking'
-  | 'kids'
-  | 'lookingFor'
-  | 'starSign'
-  | 'cannabis';
-type FilterKey =
-  'minAge' | 'maxAge' | 'maxDistanceKm' | 'minHeightCm' | 'maxHeightCm' | 'verifiedOnly' | ListKey;
+export type { FeedFilters, FilterKey, FilterSource, ListKey, ResolvedFilters };
 
 /** Where each list filter lives on the profile; `array` columns match when one value is shared. */
 export const LIST_COLUMNS: Record<ListKey, { column: string; array: boolean }> = {
@@ -70,43 +61,6 @@ export const LIST_COLUMNS: Record<ListKey, { column: string; array: boolean }> =
   cannabis: { column: 'cannabis', array: false },
 };
 const LIST_KEYS = Object.keys(LIST_COLUMNS) as ListKey[];
-
-/** The effective filters echoed in the feed response: the viewer's own values only. */
-export interface FeedFilters {
-  minAge?: number;
-  maxAge?: number;
-  maxDistanceKm?: number;
-  intentions?: string[];
-  languages?: string[];
-  familyPlans?: string[];
-  smoking?: string[];
-  interests?: string[];
-  minHeightCm?: number;
-  maxHeightCm?: number;
-  education?: string[];
-  exercise?: string[];
-  drinking?: string[];
-  kids?: string[];
-  lookingFor?: string[];
-  starSign?: string[];
-  cannabis?: string[];
-  verifiedOnly?: true;
-  /** The flexible keys that have an active filter (soft: they rank, they do not exclude). */
-  flexible?: FlexibleKey[];
-  sources: Partial<Record<FilterKey, FilterSource>>;
-  /** The viewer has no position, so the distance filter was not applied. */
-  distanceUnavailable?: true;
-  /** The active preferences that are strict (dealbreakers). */
-  dealbreakers?: DealbreakerKey[];
-  /** "Show others if I run out" widened age or distance to fill this page (T-217). */
-  widened?: true;
-  /** Premium keys ignored from this request because the caller has no Premium (T-228). */
-  paused?: string[];
-}
-
-export interface ResolvedFilters {
-  filters: FeedFilters;
-}
 
 /** The stored value that means "no answer" (never matched, like null). */
 const PREFER_NOT_TO_SAY = 'PREFER_NOT_TO_SAY';

@@ -13,7 +13,7 @@ interface Props {
  * The very end of a profile: one quiet row that opens the safety sheet. Neutral colour, no
  * underline, wraps instead of clipping.
  */
-export function ProfileSafetyRow({ name, onPress }: Props) {
+export function ProfileSafetyRow({ name, onPress }: Readonly<Props>) {
   const { space } = useTheme();
   return (
     <PressableScale

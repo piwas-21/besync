@@ -13,7 +13,7 @@ const CONSEQUENCES: readonly { icon: IconName; text: TranslationKey }[] = [
 ];
 
 /** What blocking does, one line each, and a way to report instead. Block and Cancel are in the sheet footer. */
-export function BlockConfirmStep({ name, onReportInstead, busy }: { name: string; onReportInstead: () => void; busy: boolean }) {
+export function BlockConfirmStep({ name, onReportInstead, busy }: Readonly<{ name: string; onReportInstead: () => void; busy: boolean }>) {
   const { space, colors } = useTheme();
   return (
     <View testID="safety-block-confirm" style={{ gap: space.sm }}>

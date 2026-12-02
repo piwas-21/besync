@@ -35,19 +35,9 @@ import {
 } from '../../features/chat/conversationStore';
 import { markClosed } from '../../features/chat/sectionConversations';
 import { buildStarters, hasWritten, isActivePlan, isMyTurn, isReadyToMeet } from '../../features/chat/threadLogic';
+import { blockedReasonText } from '../../features/chat/blockedReason';
 import { useThreadSafety } from '../../features/chat/useThreadSafety';
 import { PlanDateSheet } from '../../features/dates/PlanDateSheet';
-
-/**
- * The server's refusal text is English; never show it. Known reasons map to a key, anything
- * else gets a neutral localized line.
- */
-function blockedReasonText(reason: string): string {
-  if (/unmatched|not matched/i.test(reason)) return t('chat.thread.reason.unmatched');
-  if (/blocked/i.test(reason)) return t('chat.thread.reason.blocked');
-  if (/no longer available|not available/i.test(reason)) return t('chat.thread.reason.unavailable');
-  return t('chat.thread.reason.unknown');
-}
 
 type ThreadRoute = RouteProp<RootStackParamList, 'ChatThread'>;
 type ThreadNav = NativeStackNavigationProp<RootStackParamList, 'ChatThread'>;

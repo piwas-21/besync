@@ -87,7 +87,7 @@ describe('DiscoverDeck Premium filters (T-228)', () => {
     await renderDeck();
     openSheet();
     fireEvent.press(await screen.findByTestId('filter-tab-advanced'));
-    expect(screen.getAllByTestId('filter-premium-chip').length).toBe(KEYS.length);
+    expect(screen.getAllByTestId('filter-premium-chip')).toHaveLength(KEYS.length);
     fireEvent.press(screen.getByTestId('filter-premium-drinking'));
     expect(screen.getByTestId('filter-premium-sheet')).toBeTruthy();
     expect(mockNavigate).not.toHaveBeenCalled();

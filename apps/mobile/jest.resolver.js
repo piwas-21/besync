@@ -32,7 +32,7 @@ const WEB_ONLY_IN_JEST = new Set([
 
 /** True when `basedir` is inside the installed package folder `node_modules/<name>/`. */
 function isInsidePackage(basedir, name) {
-  return `${basedir.replace(/\\/g, '/')}/`.includes(`/node_modules/${name}/`);
+  return `${basedir.replaceAll('\\', '/')}/`.includes(`/node_modules/${name}/`);
 }
 
 function withoutNativeExtensions(options) {
@@ -40,7 +40,7 @@ function withoutNativeExtensions(options) {
 }
 
 /** Jest sync resolver: (request, options) => absolute path. */
-module.exports = (request, options) => {
+module.exports = function jestResolver(request, options) {
   const inWorklets = isInsidePackage(options.basedir, 'react-native-worklets');
   const inReanimated = isInsidePackage(options.basedir, 'react-native-reanimated');
 

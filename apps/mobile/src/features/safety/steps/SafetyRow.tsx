@@ -18,7 +18,7 @@ interface Props {
 }
 
 /** A menu row: icon in a soft circle, label, one wrapped line of what happens, chevron. */
-export function SafetyRow({ icon, label, body, hint, onPress, tone = 'neutral', testID }: Props) {
+export function SafetyRow({ icon, label, body, hint, onPress, tone = 'neutral', testID }: Readonly<Props>) {
   const { colors, space, radius } = useTheme();
   const danger = tone === 'danger';
   return (

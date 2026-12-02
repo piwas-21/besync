@@ -6,6 +6,7 @@ import { EDITOR_ANCHOR, prefSummary } from './filterFields';
 import { FilterRow } from './FilterRow';
 import { clearPref } from './model';
 import { isGated } from './premiumAccess';
+import type { PremiumState } from './rowState';
 import type { FilterDraft, PrefKey } from './types';
 
 interface Props {
@@ -37,12 +38,17 @@ export function PrefRows({
   onOpenPremium,
   onClearPaused,
   onAddField,
-}: Props) {
+}: Readonly<Props>) {
+  /** Not Premium-gated: no state. Gated: a saved value is paused, otherwise the row is locked. */
+  const premiumStateOf = (key: PrefKey, gated: boolean): PremiumState | null => {
+    if (!gated) return null;
+    return paused.includes(key) ? 'paused' : 'locked';
+  };
   return (
     <>
       {keys.map((key) => {
         const gated = isGated(access, key);
-        const premium = gated ? (paused.includes(key) ? 'paused' : 'locked') : null;
+        const premium = premiumStateOf(key, gated);
         return (
           <FilterRow
             key={key}

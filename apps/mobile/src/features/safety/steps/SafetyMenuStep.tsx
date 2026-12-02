@@ -16,7 +16,7 @@ interface Props {
 }
 
 /** The first step: what happens with each choice, and that the other person is never told. */
-export function SafetyMenuStep({ name, onHide, onReport, onBlock, onOpenSafetyTips }: Props) {
+export function SafetyMenuStep({ name, onHide, onReport, onBlock, onOpenSafetyTips }: Readonly<Props>) {
   const { space, colors } = useTheme();
   const hint = t('safety.row.hint');
   return (

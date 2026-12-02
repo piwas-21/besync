@@ -42,7 +42,9 @@ def bootstrap():
         subprocess.run(["git", "config", "--local", "core.hooksPath", ".githooks"], check=True)
     require(run("git", "config", "core.hooksPath") == ".githooks", "BeSync hooks are inactive.")
     for name in ("pre-commit", "pre-push"):
-        require(Path(".githooks", name).is_file() and Path(".githooks", name).stat().st_mode & 0o111,
+        # The mode Git checks out; Windows file systems do not report executable bits.
+        mode = run("git", "ls-files", "--stage", "--", f".githooks/{name}").split(" ")[0]
+        require(Path(".githooks", name).is_file() and mode == "100755",
                 f"Missing executable hook {name}.")
     print("BeSync hooks and GitHub authentication verified.")
 

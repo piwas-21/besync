@@ -16,7 +16,7 @@ interface Props {
 }
 
 /** The seven reasons as radio rows; a tap picks one and moves on. The 112 line is always there. */
-export function ReportReasonStep({ name, inChat, selected, onChoose }: Props) {
+export function ReportReasonStep({ name, inChat, selected, onChoose }: Readonly<Props>) {
   const { colors, space, radius } = useTheme();
   return (
     <View testID="safety-reasons" style={{ gap: space.xs }}>

@@ -1,29 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { discoveryApi, type FilterAccess, type SavedFilterSettings } from '../../../api/discover';
-import { isPremiumRequired, NO_ACCESS, toWire } from './premiumAccess';
-import {
-  clearFilterOverrides,
-  clearPendingSync,
-  loadFilterOverrides,
-  loadPendingSync,
-  markFilterSyncPending,
-  rebasePendingSync,
-  sanitizeOverrides,
-  saveFilterOverrides,
-} from './storage';
+import { loadFilters } from './loadFilters';
+import { clearPendingSync, markFilterSyncPending, rebasePendingSync } from './pendingSync';
+import { accumulateClears, isPremiumRequired, NO_ACCESS, toWire } from './premiumAccess';
+import { pushOverrides } from './replayPending';
+import { accessOf, afterReset, settingsToOverrides } from './savedSettings';
+import { clearFilterOverrides, saveFilterOverrides } from './storage';
 import type { FilterOverrides } from './types';
-
-/** The access answer inside a settings response; an older server (or a bare answer) means nothing is Premium. */
-const accessOf = (saved: SavedFilterSettings | undefined): FilterAccess =>
-  saved && Array.isArray(saved.premiumKeys) ? { premiumKeys: saved.premiumKeys, premium: saved.premium === true } : NO_ACCESS;
-
-const hasOverrides = (o: FilterOverrides): boolean => Object.keys(o).length > 0;
-
-/** The saved account settings as overrides (same shape the feed takes); nothing saved = none. */
-export function settingsToOverrides(saved: SavedFilterSettings): FilterOverrides {
-  if (saved.updatedAt === null) return {};
-  return sanitizeOverrides({ ...saved.filters, dealbreakers: saved.dealbreakers, runOut: saved.runOut });
-}
 
 /**
  * The person's filters for this account (T-217): read from the server once, saved there on change,
@@ -31,11 +14,13 @@ export function settingsToOverrides(saved: SavedFilterSettings): FilterOverrides
  *
  * Nothing is lost when the account cannot be reached. Every change and every Reset is first written
  * to the device with a "pending" mark that carries the account's own `updatedAt` stamp it was made
- * on top of (and a sequence number); the mark goes away once the account confirmed it. On the next
- * load a pending change (or Reset) is pushed while the account still has that stamp; if the stamp
- * moved, the account was changed from another phone and its copy wins. The device clock is never
- * compared with the account's. Saves are sent one at a time in order, and one that a newer change
- * has overtaken is dropped (the newer one carries the whole state).
+ * on top of (and a sequence number, and the paused Premium keys removed so far); the mark goes away
+ * once the account confirmed it. On the next load a pending change (or Reset) is pushed while the
+ * account still has that stamp; if the stamp moved, the account was changed from another phone and
+ * its copy wins. The device clock is never compared with the account's. Saves are sent one at a
+ * time in order, and one that a newer change has overtaken is dropped (the newer one carries the
+ * whole state, and every removed paused key until a save is confirmed).
+ * A Reset is reconciled with the account's answer: without Premium the paused values stay.
  * What an older build left on the device (no mark) moves to the account on the first load.
  *
  * `ready` turns true after the first read so the deck's first feed call already carries them.
@@ -52,6 +37,8 @@ export function useDiscoverFilters(userId: string | undefined) {
   const queue = useRef<Promise<void>>(Promise.resolve());
   /** The account's `updatedAt` as last read or confirmed; undefined while it is not known. */
   const stamp = useRef<string | null | undefined>(undefined);
+  /** Paused Premium keys removed since the account last confirmed a save. */
+  const cleared = useRef<string[]>([]);
   /** Which filters are Premium and whether this person has it, as the server last said (T-228). */
   const [access, setAccess] = useState<FilterAccess>(NO_ACCESS);
   const accessRef = useRef<FilterAccess>(NO_ACCESS);
@@ -69,6 +56,7 @@ export function useDiscoverFilters(userId: string | undefined) {
     let alive = true;
     setReady(false);
     stamp.current = undefined;
+    cleared.current = [];
     accessRef.current = NO_ACCESS;
     setAccess(NO_ACCESS);
     if (!userId) {
@@ -76,69 +64,14 @@ export function useDiscoverFilters(userId: string | undefined) {
       setReady(true);
       return undefined;
     }
-    const finish = (value: FilterOverrides) => {
+    const onMovedNotice = (waiting: boolean) => {
+      if (alive) setMovedNotice(waiting);
+    };
+    void loadFilters({ userId, stamp, cleared, adopt, onMovedNotice }).then((value) => {
       if (!alive) return;
       setOverrides(value);
       setReady(true);
-    };
-    /** Re-reads the account (after a 403) and adopts it: its values, its stamp and its Premium answer. */
-    const readAccount = async (): Promise<FilterOverrides> => {
-      try {
-        const saved = await discoveryApi.getFilterSettings();
-        stamp.current = saved.updatedAt;
-        adopt(saved);
-        return settingsToOverrides(saved);
-      } catch {
-        return {};
-      }
-    };
-    const settle = async () => {
-      await clearFilterOverrides(userId);
-      await clearPendingSync(userId);
-    };
-    void (async () => {
-      const device = await loadFilterOverrides(userId);
-      const pending = await loadPendingSync(userId);
-      try {
-        const saved = await discoveryApi.getFilterSettings();
-        stamp.current = saved.updatedAt;
-        const known = adopt(saved);
-        if (alive) setMovedNotice(saved.migratedFromVault === true);
-        if (pending && (pending.base === undefined || pending.base === saved.updatedAt)) {
-          // A change made here that the account never confirmed, on top of the copy it still has.
-          if (pending.reset) {
-            await discoveryApi.resetFilterSettings();
-            stamp.current = null;
-          } else {
-            const confirmed = await discoveryApi.saveFilterSettings(toWire(device, known));
-            stamp.current = confirmed?.updatedAt ?? null;
-          }
-          await settle();
-          finish(pending.reset ? {} : device);
-          return;
-        }
-        if (!pending && saved.updatedAt === null && hasOverrides(device)) {
-          // First load after the update: the device copy becomes the account's.
-          const confirmed = await discoveryApi.saveFilterSettings(toWire(device, known));
-          stamp.current = confirmed?.updatedAt ?? null;
-          await settle();
-          finish(device);
-          return;
-        }
-        await settle();
-        finish(settingsToOverrides(saved));
-      } catch (error) {
-        if (isPremiumRequired(error)) {
-          // The account refused what the device had: take the account's copy, never retry.
-          await settle();
-          finish(await readAccount());
-          return;
-        }
-        // Offline: what was last chosen here stands in, and stays marked for the next load.
-        stamp.current = pending?.base;
-        finish(pending?.reset ? {} : device);
-      }
-    })();
+    });
     return () => {
       alive = false;
     };
@@ -152,6 +85,7 @@ export function useDiscoverFilters(userId: string | undefined) {
     async (id: string) => {
       await clearFilterOverrides(id);
       await clearPendingSync(id);
+      cleared.current = [];
       try {
         const saved = await discoveryApi.getFilterSettings();
         stamp.current = saved.updatedAt;
@@ -164,35 +98,45 @@ export function useDiscoverFilters(userId: string | undefined) {
     [adopt],
   );
 
+  /** Sends one change to the account; returns the stamp it produced and the overrides to show (Reset only). */
+  const send = useCallback(
+    async (reset: boolean, next: FilterOverrides, clear: readonly string[]) => {
+      if (reset) {
+        const answer = await discoveryApi.resetFilterSettings();
+        adopt(answer);
+        return afterReset(answer);
+      }
+      // Without Premium the body carries no Premium value; `clear` names the paused ones removed.
+      const saved = await pushOverrides(next, accessRef.current, clear);
+      adopt(saved);
+      return { overrides: undefined, stamp: saved?.updatedAt ?? null };
+    },
+    [adopt],
+  );
+
   /** Marks the change pending on the device, then sends it in order; the mark ends when confirmed. */
   const sync = useCallback(
     (id: string, mine: number, reset: boolean, next: FilterOverrides, clear: readonly string[]) => {
       void (async () => {
         if (reset) await clearFilterOverrides(id);
         else await saveFilterOverrides(id, next);
-        await markFilterSyncPending(id, reset, stamp.current);
+        await markFilterSyncPending(id, reset, stamp.current, clear);
         queue.current = queue.current.then(async () => {
           if (mine !== seq.current) return;
           try {
-            let confirmed: string | null = null;
-            if (reset) await discoveryApi.resetFilterSettings();
-            else {
-              // Without Premium the body carries no Premium value; `clear` names the paused ones removed.
-              const body = toWire(next, accessRef.current);
-              const saved =
-                clear.length > 0
-                  ? await discoveryApi.saveFilterSettings(body, clear)
-                  : await discoveryApi.saveFilterSettings(body);
-              confirmed = saved?.updatedAt ?? null;
-              adopt(saved);
-            }
-            stamp.current = confirmed;
+            const sent = await send(reset, next, clear);
+            stamp.current = sent.stamp;
             if (mine === seq.current) {
+              cleared.current = [];
               await clearFilterOverrides(id);
               await clearPendingSync(id);
+              // A Reset the account answered with paused values it kept: they stay on screen.
+              if (sent.overrides && Object.keys(sent.overrides).length > 0 && owner.current === id) {
+                setOverrides(sent.overrides);
+              }
             } else {
               // A newer change is waiting: it now builds on the stamp this save produced.
-              await rebasePendingSync(id, confirmed);
+              await rebasePendingSync(id, sent.stamp);
             }
           } catch (error) {
             if (isPremiumRequired(error)) await takeAccountCopy(id);
@@ -201,14 +145,15 @@ export function useDiscoverFilters(userId: string | undefined) {
         });
       })();
     },
-    [adopt, takeAccountCopy],
+    [send, takeAccountCopy],
   );
 
   const apply = useCallback(
-    (next: FilterOverrides, cleared: readonly string[] = []) => {
+    (next: FilterOverrides, removed: readonly string[] = []) => {
       setOverrides(next);
       seq.current += 1;
-      if (owner.current) sync(owner.current, seq.current, false, next, cleared);
+      cleared.current = accumulateClears(cleared.current, next, removed);
+      if (owner.current) sync(owner.current, seq.current, false, next, cleared.current);
     },
     [sync],
   );
@@ -217,6 +162,7 @@ export function useDiscoverFilters(userId: string | undefined) {
   const reset = useCallback(() => {
     setOverrides({});
     seq.current += 1;
+    cleared.current = [];
     if (owner.current) sync(owner.current, seq.current, true, {}, []);
   }, [sync]);
 

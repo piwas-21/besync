@@ -134,6 +134,20 @@ describe('safety sheet', () => {
     expect(mockBlockUser).not.toHaveBeenCalled();
   });
 
+  it('Hide passes the person named in the sheet when the deck advanced behind it', async () => {
+    const { emitUserBlocked } = jest.requireActual('../../../services/safetyEvents');
+    await renderDeck();
+    openSafety();
+    // Person 1 leaves the deck while the sheet is open (blocked elsewhere): Person 2 is now the card.
+    act(() => emitUserBlocked('1'));
+    expect(await screen.findByLabelText('Person 2 photo 1')).toBeTruthy();
+    expect(inSheet().getByRole('button', { name: 'Hide Person 1' })).toBeTruthy();
+    fireEvent.press(inSheet().getByRole('button', { name: 'Hide Person 1' }));
+    expect(mockPass).toHaveBeenCalledTimes(1);
+    expect(mockPass).toHaveBeenCalledWith('1');
+    expect(mockPass).not.toHaveBeenCalledWith('2');
+  });
+
   it('opens the reason step from Report, with the seven reasons', async () => {
     await renderDeck();
     openSafety();

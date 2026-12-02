@@ -1,0 +1,177 @@
+import { act, renderHook, waitFor } from '@testing-library/react-native';
+
+const mockStore = new Map<string, string>();
+jest.mock('../../../utils/storage', () => ({
+  storage: {
+    getItem: jest.fn(async (key: string) => mockStore.get(key) ?? null),
+    setItem: jest.fn(async (key: string, value: string) => {
+      mockStore.set(key, value);
+    }),
+    deleteItem: jest.fn(async (key: string) => {
+      mockStore.delete(key);
+    }),
+  },
+}));
+const mockAccountGet = jest.fn();
+const mockAccountSave = jest.fn();
+const mockAccountReset = jest.fn();
+jest.mock('../../../api/discover', () => ({
+  discoveryApi: {
+    getFilterSettings: (...a: unknown[]) => mockAccountGet(...a),
+    saveFilterSettings: (...a: unknown[]) => mockAccountSave(...a),
+    resetFilterSettings: (...a: unknown[]) => mockAccountReset(...a),
+  },
+}));
+
+import { loadPendingSync, markFilterSyncPending } from '../filters/pendingSync';
+import { useDiscoverFilters } from '../filters/useDiscoverFilters';
+
+const KEYS = ['height', 'lookingFor', 'education', 'exercise', 'drinking', 'smoking', 'cannabis', 'starSign', 'interests'];
+const account = (premium: boolean, filters: Record<string, unknown>, dealbreakers: string[] = [], updatedAt: string | null = 's1') => ({
+  filters,
+  dealbreakers,
+  runOut: false,
+  updatedAt,
+  premiumKeys: KEYS,
+  premium,
+  paused: [],
+});
+const PENDING_KEY = 'besync.discover.filters.pending.u1';
+const offline = new Error('offline');
+
+const mount = async () => {
+  const hook = renderHook(() => useDiscoverFilters('u1'));
+  await waitFor(() => expect(hook.result.current.ready).toBe(true));
+  return hook;
+};
+
+beforeEach(() => {
+  mockStore.clear();
+  mockAccountGet.mockReset();
+  mockAccountSave.mockReset().mockResolvedValue({ updatedAt: 's2' });
+  mockAccountReset.mockReset().mockResolvedValue(undefined);
+});
+
+describe('explicit clears survive an offline retry', () => {
+  it('persists the cleared keys with the pending change and sends them again after a remount', async () => {
+    mockAccountGet.mockResolvedValue(account(false, { minAge: 30, smoking: ['NEVER'] }, ['smoking']));
+    const first = await mount();
+    mockAccountSave.mockRejectedValueOnce(offline);
+    act(() => first.result.current.apply({ minAge: 35 }, ['smoking']));
+    await waitFor(async () => expect(await loadPendingSync('u1')).toMatchObject({ seq: 1, base: 's1', clear: ['smoking'] }));
+    await waitFor(() => expect(mockAccountSave).toHaveBeenCalledTimes(1));
+    first.unmount();
+
+    mockAccountSave.mockClear();
+    await mount();
+    await waitFor(() => expect(mockAccountSave).toHaveBeenCalledTimes(1));
+    expect(mockAccountSave.mock.calls[0]).toEqual([{ minAge: 35 }, ['smoking']]);
+    await waitFor(async () => expect(await loadPendingSync('u1')).toBeNull());
+  });
+
+  it('still loads a marker written before clears were stored, and retries it as a plain save', async () => {
+    mockStore.set(PENDING_KEY, JSON.stringify({ seq: 3, reset: false, base: 's1' }));
+    mockStore.set('besync.discover.filters.u1', JSON.stringify({ minAge: 41 }));
+    expect(await loadPendingSync('u1')).toEqual({ seq: 3, reset: false, base: 's1' });
+    mockAccountGet.mockResolvedValue(account(false, { minAge: 30 }));
+    await mount();
+    await waitFor(() => expect(mockAccountSave).toHaveBeenCalledTimes(1));
+    expect(mockAccountSave.mock.calls[0]).toEqual([{ minAge: 41 }]);
+  });
+
+  it('ignores a malformed clear list in a marker', async () => {
+    mockStore.set(PENDING_KEY, JSON.stringify({ seq: 1, reset: false, base: null, clear: ['smoking', 7, '', 'x'.repeat(80)] }));
+    expect(await loadPendingSync('u1')).toEqual({ seq: 1, reset: false, base: null, clear: ['smoking'] });
+    await markFilterSyncPending('u1', false, 's1', []);
+    expect(await loadPendingSync('u1')).toEqual({ seq: 2, reset: false, base: 's1' });
+  });
+
+  it('keeps every cleared key when a newer change overtakes the first save (online race)', async () => {
+    mockAccountGet.mockResolvedValue(account(false, { minAge: 30, smoking: ['NEVER'] }, ['smoking']));
+    const { result } = await mount();
+    act(() => {
+      result.current.apply({ minAge: 35 }, ['smoking']);
+      result.current.apply({ minAge: 36 });
+    });
+    await waitFor(() => expect(mockAccountSave).toHaveBeenCalledTimes(1));
+    expect(mockAccountSave.mock.calls[0]).toEqual([{ minAge: 36 }, ['smoking']]);
+    await waitFor(async () => expect(await loadPendingSync('u1')).toBeNull());
+    // confirmed: the next change does not send them again
+    act(() => result.current.apply({ minAge: 37 }));
+    await waitFor(() => expect(mockAccountSave).toHaveBeenCalledTimes(2));
+    expect(mockAccountSave.mock.calls[1]).toEqual([{ minAge: 37 }]);
+  });
+
+  it('drops a key from the accumulated clears when it is set again before the save', async () => {
+    mockAccountGet.mockResolvedValue(account(true, { smoking: ['NEVER'] }, ['smoking']));
+    const { result } = await mount();
+    act(() => {
+      result.current.apply({ minAge: 35 }, ['smoking']);
+      result.current.apply({ minAge: 36, smoking: ['NEVER'], dealbreakers: ['smoking'] });
+    });
+    await waitFor(() => expect(mockAccountSave).toHaveBeenCalledTimes(1));
+    expect(mockAccountSave.mock.calls[0]).toEqual([{ minAge: 36, smoking: ['NEVER'], dealbreakers: ['smoking'] }]);
+  });
+});
+
+describe('a Reset is reconciled with what the account answers', () => {
+  const pausedAnswer = account(false, { smoking: ['NEVER'] }, ['smoking'], 's9');
+
+  it('keeps the paused values and the new stamp, so a later offline edit is replayed after a restart', async () => {
+    mockAccountGet.mockResolvedValueOnce(account(false, { minAge: 30, smoking: ['NEVER'] }, ['smoking']));
+    const first = await mount();
+    mockAccountReset.mockResolvedValue(pausedAnswer);
+    act(() => first.result.current.reset());
+    await waitFor(() => expect(first.result.current.overrides).toMatchObject({ smoking: ['NEVER'] }));
+    expect(first.result.current.overrides.minAge).toBeUndefined();
+    expect(await loadPendingSync('u1')).toBeNull();
+
+    mockAccountSave.mockRejectedValueOnce(offline);
+    act(() => first.result.current.apply({ smoking: ['NEVER'], dealbreakers: ['smoking'], minAge: 44 }));
+    await waitFor(async () => expect(await loadPendingSync('u1')).toMatchObject({ base: 's9' }));
+    first.unmount();
+
+    mockAccountSave.mockClear().mockResolvedValue({ updatedAt: 's10' });
+    mockAccountGet.mockResolvedValue(pausedAnswer);
+    await mount();
+    await waitFor(() => expect(mockAccountSave).toHaveBeenCalledTimes(1));
+    expect(mockAccountSave.mock.calls[0]).toEqual([{ minAge: 44, dealbreakers: [] }]);
+  });
+
+  it('on a fully deleted account (null stamp) shows nothing and builds on null', async () => {
+    mockAccountGet.mockResolvedValueOnce(account(true, { minAge: 30 }));
+    const { result } = await mount();
+    mockAccountReset.mockResolvedValue(account(true, {}, [], null));
+    mockAccountSave.mockRejectedValueOnce(offline);
+    act(() => result.current.reset());
+    await waitFor(() => expect(mockAccountReset).toHaveBeenCalledTimes(1));
+    expect(result.current.overrides).toEqual({});
+    act(() => result.current.apply({ minAge: 22 }));
+    await waitFor(async () => expect(await loadPendingSync('u1')).toMatchObject({ base: null }));
+  });
+
+  it('startup: replays a pending Reset and shows the paused values the account kept', async () => {
+    await markFilterSyncPending('u1', true, 's1');
+    mockAccountGet.mockResolvedValue(account(false, { minAge: 30, smoking: ['NEVER'] }, ['smoking']));
+    mockAccountReset.mockResolvedValue(pausedAnswer);
+    const { result } = await mount();
+    expect(mockAccountReset).toHaveBeenCalledTimes(1);
+    expect(result.current.overrides).toMatchObject({ smoking: ['NEVER'] });
+    expect(result.current.overrides.minAge).toBeUndefined();
+    expect(await loadPendingSync('u1')).toBeNull();
+    // the stamp it builds on is the one the Reset produced
+    mockAccountSave.mockRejectedValueOnce(offline);
+    act(() => result.current.apply({ smoking: ['NEVER'], minAge: 50 }));
+    await waitFor(async () => expect(await loadPendingSync('u1')).toMatchObject({ base: 's9' }));
+  });
+
+  it('startup: a pending Reset the account answers empty shows nothing and builds on null', async () => {
+    await markFilterSyncPending('u1', true, 's1');
+    mockAccountGet.mockResolvedValue(account(true, { minAge: 30 }));
+    const { result } = await mount();
+    expect(result.current.overrides).toEqual({});
+    mockAccountSave.mockRejectedValueOnce(offline);
+    act(() => result.current.apply({ minAge: 50 }));
+    await waitFor(async () => expect(await loadPendingSync('u1')).toMatchObject({ base: null }));
+  });
+});

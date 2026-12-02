@@ -11,6 +11,7 @@ import type { DiscoveryFeedQuery } from '../dto/discovery-filters.dto';
 const mockPrisma = {
   profile: { findUnique: jest.fn() },
   discoveryFilterSettings: { findUnique: jest.fn(), upsert: jest.fn(), deleteMany: jest.fn() },
+  $transaction: jest.fn(),
 };
 const migration = {
   ensureMigrated: jest.fn(),
@@ -62,7 +63,46 @@ describe('DiscoveryFilterSettingsService and the Premium tiers (T-228)', () => {
     mockPrisma.profile.findUnique.mockResolvedValue(VIEWER);
     mockPrisma.discoveryFilterSettings.upsert.mockResolvedValue({ updatedAt: new Date() });
     stored(null);
+    mockPrisma.$transaction.mockImplementation((work: (db: unknown) => unknown) =>
+      work(mockPrisma)
+    );
     service = new DiscoveryFilterSettingsService(mockPrisma as never, migration as never);
+  });
+
+  describe('concurrent saves and the fairness rule on kept values', () => {
+    it('reads and writes in one Serializable transaction', async () => {
+      stored(PAUSED_ROW);
+      await service.save('me', { minAge: 30 }, false);
+      expect(mockPrisma.$transaction).toHaveBeenCalledWith(expect.any(Function), {
+        isolationLevel: 'Serializable',
+      });
+      await service.reset('me', false);
+      expect(mockPrisma.$transaction).toHaveBeenCalledTimes(2);
+    });
+
+    it('retries once with fresh data when another device wrote in between', async () => {
+      mockPrisma.$transaction
+        .mockRejectedValueOnce(Object.assign(new Error('conflict'), { code: 'P2034' }))
+        .mockImplementation((work: (db: unknown) => unknown) => work(mockPrisma));
+      stored(PAUSED_ROW);
+      await service.save('me', { minAge: 30 }, false);
+      expect(mockPrisma.$transaction).toHaveBeenCalledTimes(2);
+      expect(mockPrisma.discoveryFilterSettings.upsert).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not retry other errors', async () => {
+      mockPrisma.$transaction.mockRejectedValue(new Error('db down'));
+      await expect(service.save('me', { minAge: 30 }, false)).rejects.toThrow('db down');
+      expect(mockPrisma.$transaction).toHaveBeenCalledTimes(1);
+    });
+
+    it('drops a kept Premium value and its dealbreaker once the viewer hides that field', async () => {
+      stored({ ...PAUSED_ROW, filters: { ...PAUSED_ROW.filters, smoking: ['NEVER'] } });
+      mockPrisma.profile.findUnique.mockResolvedValue({ ...VIEWER, hiddenFields: ['smoking'] });
+      await service.save('me', { minAge: 30 }, false);
+      expect(upserted().update.filters.smoking).toBeUndefined();
+      expect(upserted().update.dealbreakers).not.toContain('smoking');
+    });
   });
 
   const refusal = async (body: DiscoveryFeedQuery) => {
@@ -167,7 +207,7 @@ describe('DiscoveryFilterSettingsService and the Premium tiers (T-228)', () => {
       expect(upserted().update.filters.smoking).toBeUndefined();
     });
 
-    it('keeps the cap: body dealbreakers first, then paused ones, at most 3', async () => {
+    it('keeps the cap of 3: paused Premium dealbreakers keep their slots, the body fills the rest', async () => {
       stored({
         filters: { smoking: ['NEVER'], minHeightCm: 180, interests: ['hiking'] },
         dealbreakers: ['smoking', 'height', 'interests'],
@@ -179,7 +219,65 @@ describe('DiscoveryFilterSettingsService and the Premium tiers (T-228)', () => {
         { languages: ['nl'], kids: ['NONE'], dealbreakers: ['languages', 'kids'] },
         false
       );
+      expect(upserted().update.dealbreakers).toEqual(['height', 'smoking', 'interests']);
+    });
+
+    it('lists the body dealbreakers first when a slot is left', async () => {
+      stored({
+        filters: { minHeightCm: 180 },
+        dealbreakers: ['height'],
+        runOut: false,
+        updatedAt: new Date(),
+      });
+      await service.save(
+        'me',
+        { languages: ['nl'], kids: ['NONE'], dealbreakers: ['languages', 'kids'] },
+        false
+      );
       expect(upserted().update.dealbreakers).toEqual(['languages', 'kids', 'height']);
+    });
+
+    describe('a save that fills all three Basic slots (PR 20 review)', () => {
+      const FULL = {
+        languages: ['nl'],
+        intentions: ['LONG_TERM'],
+        familyPlans: ['WANTS'],
+        dealbreakers: ['languages', 'intentions', 'familyPlans'],
+      } as unknown as DiscoveryFeedQuery;
+      const row = {
+        filters: { minHeightCm: 180 },
+        dealbreakers: ['height'],
+        runOut: false,
+        updatedAt: new Date(2026, 4, 1),
+      };
+
+      it('lapse: the paused dealbreaker and its value survive, at most 3 are stored', async () => {
+        stored(row);
+        await service.save('me', FULL, false);
+        const saved = upserted().update;
+        expect(saved.dealbreakers).toEqual(['languages', 'intentions', 'height']);
+        expect(saved.dealbreakers).toHaveLength(3);
+        expect(saved.filters.minHeightCm).toBe(180);
+      });
+
+      it('renewal: the strict setting is back for a Premium caller', async () => {
+        stored(row);
+        await service.save('me', FULL, false);
+        const { dealbreakers, filters } = upserted().update;
+        stored({ filters, dealbreakers, runOut: false, updatedAt: new Date() });
+        const premium = await service.get('me', true);
+        expect(premium.dealbreakers).toContain('height');
+        expect(premium.filters.minHeightCm).toBe(180);
+        expect(premium.paused).toEqual([]);
+      });
+
+      it('`clear` frees the slot on purpose', async () => {
+        stored(row);
+        await service.save('me', { ...FULL, clear: ['height'] } as DiscoveryFeedQuery, false);
+        const saved = upserted().update;
+        expect(saved.dealbreakers).toEqual(['languages', 'intentions', 'familyPlans']);
+        expect(saved.filters.minHeightCm).toBeUndefined();
+      });
     });
 
     describe('bypass attempts are 403 PREMIUM_FILTER_REQUIRED', () => {

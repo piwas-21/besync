@@ -22,6 +22,7 @@ const mockPrisma = {
   block: { findMany: jest.fn() },
   report: { findMany: jest.fn() },
   discoveryFilterSettings: { findUnique: jest.fn(), upsert: jest.fn(), deleteMany: jest.fn() },
+  $transaction: jest.fn(),
 };
 
 const VIEWER = {
@@ -375,6 +376,9 @@ describe('Discovery v3 (T-217)', () => {
     beforeEach(() => {
       migration.ensureMigrated.mockResolvedValue(undefined);
       migration.noticePending.mockResolvedValue(false);
+      mockPrisma.$transaction.mockImplementation((work: (db: unknown) => unknown) =>
+        work(mockPrisma)
+      );
       settings = new DiscoveryFilterSettingsService(mockPrisma as never, migration as never);
     });
 

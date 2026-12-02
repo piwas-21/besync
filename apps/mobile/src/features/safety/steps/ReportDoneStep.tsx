@@ -10,7 +10,7 @@ interface Props {
 }
 
 /** Calm and lasting: what happened, that a person reviews it, and where to follow it. */
-export function ReportDoneStep({ name, inChat }: Props) {
+export function ReportDoneStep({ name, inChat }: Readonly<Props>) {
   const { space } = useTheme();
   return (
     <View testID="safety-done" style={{ alignItems: 'center', gap: space.sm, paddingVertical: space.sm }}>

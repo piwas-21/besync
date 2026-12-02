@@ -5,7 +5,7 @@ import { minTouchTarget } from '../../../design/tokens/layout';
 import { t } from '../../../i18n';
 
 /** "‹ Back" at the top of every step after the first (the sheet header only holds the title and Close). */
-export function BackRow({ onPress }: { onPress: () => void }) {
+export function BackRow({ onPress }: Readonly<{ onPress: () => void }>) {
   const { space } = useTheme();
   return (
     <PressableScale

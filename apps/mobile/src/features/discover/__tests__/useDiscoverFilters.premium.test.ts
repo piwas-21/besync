@@ -23,7 +23,7 @@ jest.mock('../../../api/discover', () => ({
   },
 }));
 
-import { loadPendingSync } from '../filters/storage';
+import { loadPendingSync } from '../filters/pendingSync';
 import { useDiscoverFilters } from '../filters/useDiscoverFilters';
 
 const KEYS = ['height', 'lookingFor', 'education', 'exercise', 'drinking', 'smoking', 'cannabis', 'starSign', 'interests'];

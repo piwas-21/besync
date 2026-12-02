@@ -19,7 +19,7 @@ interface Props {
 }
 
 /** The chosen reason (tap to change), an optional note and, when a send failed, why. */
-export function ReportDetailsStep({ reason, note, onNoteChange, onChangeReason, error }: Props) {
+export function ReportDetailsStep({ reason, note, onNoteChange, onChangeReason, error }: Readonly<Props>) {
   const { colors, space, radius } = useTheme();
   const option = REPORT_REASONS.find((r) => r.value === reason);
   const label = option ? t(option.label) : reason;

@@ -50,19 +50,11 @@ import { toDiscoveryProfile, type DiscoveryProfile } from './discovery-profile';
 import { VaultMigrationService } from './vault-migration.service';
 import { PassUndoService } from './pass-undo.service';
 import type { DiscoveryFeedQuery } from '../dto/discovery-filters.dto';
-import {
-  FILTERED_FETCH_SIZE,
-  MAX_FILTER_BATCHES,
-  canWiden,
-  needsInMemoryCheck,
-  resolveFeedFilters,
-  widenFilters,
-  type FeedFilters,
-  type ResolvedFilters,
-} from './discovery-filters';
+import { resolveFeedFilters, type FeedFilters, type ResolvedFilters } from './discovery-filters';
+import { DISCOVERY_PAGE_SIZE, scanFeedPage } from './discovery-feed-scan';
 import { stripUnanswered } from './viewer-answers';
 import { gateQuery } from '../config/filter-tiers';
-import { VIEWER_FILTER_SELECT, scanCandidates, type ScanContext } from './discovery-scan';
+import { VIEWER_FILTER_SELECT, type ScanContext } from './discovery-scan';
 
 export type { DiscoveryProfile } from './discovery-profile';
 
@@ -103,7 +95,6 @@ export interface PreparedScan {
 }
 
 export { DEFAULT_DAILY_PICKS, PREMIUM_DAILY_PICKS };
-const DISCOVERY_PAGE_SIZE = 10;
 
 export interface DiscoveryResult {
   profiles: DiscoveryProfile[];
@@ -146,33 +137,7 @@ export class DiscoveryService {
       isPremium
     );
 
-    // Strict filters (and other people's dealbreakers) need the in-memory check, so scan up to
-    // MAX_FILTER_BATCHES batches by karma until a page is full: a tight filter does not give an
-    // empty deck. Soft filters (T-208): candidates that miss one are kept but ranked after full
-    // matches.
-    const scanOptions = {
-      // Without an in-memory filter only other people's dealbreakers can drop a row: stay small
-      batchSize: needsInMemoryCheck(resolved.filters) ? FILTERED_FETCH_SIZE : DISCOVERY_PAGE_SIZE,
-      maxBatches: MAX_FILTER_BATCHES,
-      stopAtFullMatches: DISCOVERY_PAGE_SIZE,
-    };
-    let filters = resolved.filters;
-    let matched = await scanCandidates(ctx, resolved, filters, scanOptions);
-
-    // "Show others if I run out" (T-217): widen age and distance a little, never past a
-    // dealbreaker (only the basics move). The widened people follow the strict ones.
-    if (query.runOut === true && matched.length < DISCOVERY_PAGE_SIZE && canWiden(filters)) {
-      const widenedFilters = widenFilters(filters);
-      const skipIds = new Set(matched.map((m) => m.row.userId));
-      const extra = await scanCandidates(ctx, resolved, widenedFilters, {
-        ...scanOptions,
-        skipIds,
-      });
-      if (extra.length > 0) {
-        matched = [...matched, ...extra.map((m) => ({ ...m, misses: m.misses + 1000 }))];
-        filters = { ...filters, widened: true };
-      }
-    }
+    const { matched, filters } = await scanFeedPage(ctx, resolved, query.runOut === true);
     // Array.prototype.sort is stable: the karma order holds within each group
     const discoveryProfiles = [...matched]
       .sort((x, y) => x.misses - y.misses)

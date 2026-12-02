@@ -201,4 +201,3 @@ export function renderReportBlock(doc, result, exitCode) {
     `### G13. Every role, every theme (${REQUIRED_ROLES.length} roles)`, roleTable(doc, finals, REQUIRED_ROLES),
   ].join('\n\n');
 }
-

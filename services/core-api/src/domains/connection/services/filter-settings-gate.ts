@@ -19,6 +19,7 @@ import {
   PREMIUM_FILTER_ERROR_CODE,
   PREMIUM_FILTER_KEYS,
   hasActiveField,
+  isPremiumKey,
   queryFieldsOf,
   type PremiumableKey,
 } from '../config/filter-tiers';
@@ -77,6 +78,36 @@ export interface FreeSave {
   keptDealbreakers: DealbreakerKey[];
 }
 
+const isOff = (body: DiscoveryFeedQuery, key: PremiumableKey): boolean =>
+  (body.clear as readonly string[] | undefined)?.includes(key) === true || isSwitchedOff(body, key);
+
+/** Does the body give this Premium key a new active value or a new dealbreaker? */
+function isRefused(
+  body: DiscoveryFeedQuery,
+  stored: StoredSettings,
+  storedBreakers: ReadonlySet<string>,
+  key: PremiumableKey
+): boolean {
+  if (isOff(body, key)) return false;
+  const newValue = hasActiveField(body, key) && !isUnchanged(body, stored.filters, key);
+  const newBreaker = body.dealbreakers?.includes(key) === true && !storedBreakers.has(key);
+  return newValue || newBreaker;
+}
+
+const withoutFields = (
+  body: DiscoveryFeedQuery,
+  list: readonly PremiumableKey[]
+): DiscoveryFeedQuery => {
+  const out: DiscoveryFeedQuery = { ...body };
+  for (const key of list) {
+    for (const field of queryFieldsOf(key)) delete out[field];
+  }
+  if (body.dealbreakers !== undefined) {
+    out.dealbreakers = body.dealbreakers.filter((k) => !isPremiumKey(k, list));
+  }
+  return out;
+};
+
 /**
  * The body of a caller without Premium, checked against what is stored. Throws
  * {@link PremiumFilterRequiredException} for every Premium key that gets a new active value or a
@@ -87,34 +118,18 @@ export function applyFreeSave(
   stored: StoredSettings,
   list: readonly PremiumableKey[] = PREMIUM_FILTER_KEYS
 ): FreeSave {
-  const clear = new Set(body.clear ?? []);
   const storedBreakers = new Set(storedDealbreakers(stored));
-  const refused: PremiumableKey[] = [];
-  const out: DiscoveryFeedQuery = { ...body };
-  const keptFilters: Record<string, unknown> = {};
-  const keptDealbreakers: DealbreakerKey[] = [];
-  const bodyBreakers = new Set(body.dealbreakers ?? []);
-
-  for (const key of list) {
-    const off = clear.has(key) || isSwitchedOff(body, key);
-    const active = !off && hasActiveField(body, key);
-    const asksBreaker = !off && bodyBreakers.has(key);
-    if (active && !isUnchanged(body, stored.filters, key)) refused.push(key);
-    else if (asksBreaker && !storedBreakers.has(key)) refused.push(key);
-    for (const field of queryFieldsOf(key)) delete out[field];
-    if (off) continue;
-    if (hasValue(stored.filters, key)) {
-      for (const field of queryFieldsOf(key)) {
-        if (stored.filters[field] !== undefined) keptFilters[field] = stored.filters[field];
-      }
-      if (storedBreakers.has(key)) keptDealbreakers.push(key);
-    }
-  }
+  const refused = list.filter((key) => isRefused(body, stored, storedBreakers, key));
   if (refused.length > 0) throw new PremiumFilterRequiredException(refused);
-  if (body.dealbreakers !== undefined) {
-    out.dealbreakers = body.dealbreakers.filter((k) => !list.some((p) => p === k));
-  }
-  return { body: out, keptFilters, keptDealbreakers };
+  const kept = pausedOnly(
+    stored,
+    list.filter((key) => !isOff(body, key))
+  );
+  return {
+    body: withoutFields(body, list),
+    keptFilters: kept?.filters ?? {},
+    keptDealbreakers: kept?.dealbreakers ?? [],
+  };
 }
 
 /** The body without the keys named in `clear` (value fields and dealbreaker), for any caller. */
@@ -129,11 +144,21 @@ export function applyClear(body: DiscoveryFeedQuery): DiscoveryFeedQuery {
   return out;
 }
 
-/** Body dealbreakers first, then the kept paused ones, unique, at most {@link MAX_DEALBREAKERS}. */
+/**
+ * The dealbreakers to store for a caller without Premium, at most {@link MAX_DEALBREAKERS}. The
+ * kept paused Premium ones keep their slots (they are lost for good if dropped: the strict
+ * setting would be gone on renewal); the body's dealbreakers fill the slots left, in order. To
+ * free a slot on purpose the caller sends the key in `clear`. Body ones are listed first.
+ */
 export const mergeDealbreakers = (
-  stored: readonly DealbreakerKey[],
+  fromBody: readonly DealbreakerKey[],
   kept: readonly DealbreakerKey[]
-): DealbreakerKey[] => Array.from(new Set([...stored, ...kept])).slice(0, MAX_DEALBREAKERS);
+): DealbreakerKey[] => {
+  const paused = Array.from(new Set(kept)).slice(0, MAX_DEALBREAKERS);
+  const room = MAX_DEALBREAKERS - paused.length;
+  const own = Array.from(new Set(fromBody)).filter((k) => !paused.includes(k));
+  return [...own.slice(0, room), ...paused];
+};
 
 /** The Premium keys with a stored value or dealbreaker. Empty for a Premium caller. */
 export function pausedKeys(

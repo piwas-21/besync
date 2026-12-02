@@ -10,8 +10,10 @@
 
 import { Injectable } from '@nestjs/common';
 import { VIEWER_FILTER_SELECT } from './discovery-scan';
+import type { Prisma } from '../../../../prisma/generated/prisma/client';
 import { stripUnanswered } from './viewer-answers';
 import { PrismaService } from '../../../common/prisma/prisma.service';
+import { FILTER_ANY } from '../dto/discovery-filters.dto';
 import type { DealbreakerKey, DiscoveryFeedQuery } from '../dto/discovery-filters.dto';
 import { toStoredSettings } from './filter-settings-values';
 import { PREMIUM_FILTER_KEYS } from '../config/filter-tiers';
@@ -47,6 +49,28 @@ export interface FilterSettings {
 }
 
 type SettingsData = Pick<FilterSettings, 'filters' | 'dealbreakers' | 'runOut'>;
+
+/** Prisma's code for a Serializable transaction that lost to a concurrent write. */
+const WRITE_CONFLICT = 'P2034';
+
+const isWriteConflict = (error: unknown): boolean =>
+  (error as { code?: unknown } | null)?.code === WRITE_CONFLICT;
+
+/**
+ * Paused Premium values a free save keeps, under the same fairness rule as the body: nothing is
+ * kept for a field the person no longer answers or shows (and so no dealbreaker on it).
+ */
+function keptAnswered(
+  kept: { keptFilters: Record<string, unknown>; keptDealbreakers: DealbreakerKey[] },
+  viewer: Parameters<typeof stripUnanswered>[1]
+): { filters: Record<string, unknown>; dealbreakers: DealbreakerKey[] } {
+  const query = { ...kept.keptFilters, dealbreakers: kept.keptDealbreakers } as DiscoveryFeedQuery;
+  const { dealbreakers, ...filters } = stripUnanswered(query, viewer);
+  return {
+    filters,
+    dealbreakers: (dealbreakers ?? []).filter((key): key is DealbreakerKey => key !== FILTER_ANY),
+  };
+}
 
 /** The access fields of every response. */
 function withAccess(
@@ -108,11 +132,21 @@ export class DiscoveryFilterSettingsService {
     isPremium: boolean
   ): Promise<FilterSettings> {
     await this.vaultMigration.ensureMigrated(userId);
+    return this.serializable((db) => this.saveOnce(db, userId, body, isPremium));
+  }
+
+  /** One read-then-write of a save; runs inside {@link serializable}. */
+  private async saveOnce(
+    db: Prisma.TransactionClient,
+    userId: string,
+    body: DiscoveryFeedQuery,
+    isPremium: boolean
+  ): Promise<FilterSettings> {
     const [viewer, row] = await Promise.all([
-      this.prisma.profile.findUnique({ where: { userId }, select: VIEWER_FILTER_SELECT }),
+      db.profile.findUnique({ where: { userId }, select: VIEWER_FILTER_SELECT }),
       isPremium
         ? Promise.resolve(null)
-        : this.prisma.discoveryFilterSettings.findUnique({ where: { userId } }),
+        : db.discoveryFilterSettings.findUnique({ where: { userId } }),
     ]);
     const stored: StoredSettings = {
       filters: filtersOf(row?.filters),
@@ -121,19 +155,35 @@ export class DiscoveryFilterSettingsService {
     const free = isPremium ? null : applyFreeSave(body, stored);
     // Fairness: nothing is stored for a field the person never answered (and so no dealbreaker on it)
     const base = toStoredSettings(stripUnanswered(applyClear(free?.body ?? body), viewer));
-    const data = free
+    const kept = free ? keptAnswered(free, viewer) : null;
+    const data = kept
       ? {
           ...base,
-          filters: { ...base.filters, ...free.keptFilters },
-          dealbreakers: mergeDealbreakers(base.dealbreakers, free.keptDealbreakers),
+          filters: { ...base.filters, ...kept.filters },
+          dealbreakers: mergeDealbreakers(base.dealbreakers, kept.dealbreakers),
         }
       : base;
-    const saved = await this.prisma.discoveryFilterSettings.upsert({
+    const saved = await db.discoveryFilterSettings.upsert({
       where: { userId },
       create: { userId, ...data, filters: data.filters as object },
       update: { ...data, filters: data.filters as object },
     });
     return withAccess(data, { updatedAt: saved.updatedAt, migratedFromVault: false }, isPremium);
+  }
+
+  /**
+   * Runs a read-then-write of the settings row as one Serializable transaction, so a change from
+   * another device between the read and the write (for example a clear) is not undone. A lost
+   * race is retried once with fresh data.
+   */
+  private async serializable<T>(work: (db: Prisma.TransactionClient) => Promise<T>): Promise<T> {
+    const run = () => this.prisma.$transaction(work, { isolationLevel: 'Serializable' });
+    try {
+      return await run();
+    } catch (error) {
+      if (!isWriteConflict(error)) throw error;
+      return run();
+    }
   }
 
   /**
@@ -143,14 +193,23 @@ export class DiscoveryFilterSettingsService {
   async reset(userId: string, isPremium: boolean): Promise<FilterSettings> {
     // Migrate first, so the Vault cannot come back after a Reset
     await this.vaultMigration.ensureMigrated(userId);
+    return this.serializable((db) => this.resetOnce(db, userId, isPremium));
+  }
+
+  /** One read-then-write of a reset; runs inside {@link serializable}. */
+  private async resetOnce(
+    db: Prisma.TransactionClient,
+    userId: string,
+    isPremium: boolean
+  ): Promise<FilterSettings> {
     const row = isPremium
       ? null
-      : await this.prisma.discoveryFilterSettings.findUnique({ where: { userId } });
+      : await db.discoveryFilterSettings.findUnique({ where: { userId } });
     const kept = row
       ? pausedOnly({ filters: filtersOf(row.filters), dealbreakers: row.dealbreakers })
       : null;
     if (!kept) {
-      await this.prisma.discoveryFilterSettings.deleteMany({ where: { userId } });
+      await db.discoveryFilterSettings.deleteMany({ where: { userId } });
       return withAccess(
         { filters: {}, dealbreakers: [], runOut: false },
         { updatedAt: null, migratedFromVault: false },
@@ -158,7 +217,7 @@ export class DiscoveryFilterSettingsService {
       );
     }
     const data = { ...kept, runOut: false };
-    const saved = await this.prisma.discoveryFilterSettings.upsert({
+    const saved = await db.discoveryFilterSettings.upsert({
       where: { userId },
       create: { userId, ...data, filters: data.filters as object },
       update: { ...data, filters: data.filters as object },
