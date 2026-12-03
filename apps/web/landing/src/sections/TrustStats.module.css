@@ -1,0 +1,151 @@
+/* Trust Section - Stats grid and badges */
+
+/* Stats Grid - Desktop 4-column */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--space-4);
+}
+
+.badge {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-6) var(--space-4);
+  background: var(--icon-wrapper-bg);
+  border: 1px solid var(--card-border-subtle);
+  border-radius: var(--radius-trust);
+  text-align: center;
+  transition: all var(--duration-normal) var(--ease-breathe);
+}
+
+.badge:hover {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(0, 212, 255, 0.2);
+  transform: translateY(-4px);
+}
+
+.badgeIcon {
+  font-size: 2rem;
+}
+
+.badgeValue {
+  font-family: var(--font-body);
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  letter-spacing: -0.01em;
+}
+
+.badgeLabel {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+/* ============================================
+   Responsive Design - Mobile-First Strategy
+   ============================================ */
+
+/* BASE: Mobile styles (320px-480px) */
+/* 2x2 Ultra-Compact Grid */
+.grid {
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--space-2);
+}
+
+/* Premium Compact Badge Design (Horizontal) */
+.badge {
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  text-align: left;
+  border-radius: var(--radius-md);
+  min-height: auto;
+}
+
+.badge:hover {
+  transform: none;
+}
+
+.badgeIcon {
+  font-size: 1.25rem;
+  flex-shrink: 0;
+}
+
+/* Stack value and label in compact space */
+.badge > .badgeValue {
+  font-size: 0.8rem;
+  line-height: 1.3;
+}
+
+.badge > .badgeLabel {
+  display: none; /* Hide labels on smallest mobile for cleaner look */
+}
+
+/* ============================================
+   LARGE MOBILE / SMALL TABLET: 480px+
+   ============================================ */
+@media (min-width: 30rem) { /* 480px */
+  /* Still 2x2 but slightly less compact */
+  .grid {
+    gap: var(--space-3);
+  }
+
+  .badge {
+    padding: var(--space-4) var(--space-3);
+    gap: var(--space-1);
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+
+  .badge:hover {
+    transform: translateY(-4px);
+  }
+
+  .badgeIcon {
+    font-size: 1.5rem;
+  }
+
+  .badgeValue {
+    font-size: 0.95rem;
+  }
+
+  .badgeLabel {
+    display: block;
+    font-size: 0.7rem;
+  }
+}
+
+/* ============================================
+   TABLET: 768px+ (2x2 → 4-column transition)
+   ============================================ */
+@media (min-width: 48rem) { /* 768px */
+  /* 4-column desktop grid */
+  .grid {
+    grid-template-columns: repeat(4, 1fr);
+    gap: var(--space-4);
+  }
+
+  .badge {
+    flex-direction: column;
+    padding: var(--space-6) var(--space-4);
+    gap: var(--space-2);
+    text-align: center;
+  }
+
+  .badgeIcon {
+    font-size: 2rem;
+  }
+
+  .badgeValue {
+    font-size: 1.1rem;
+  }
+
+  .badgeLabel {
+    font-size: 0.8rem;
+  }
+}

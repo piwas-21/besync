@@ -1,0 +1,104 @@
+/* Contact Page - Form Card */
+
+/* Form Card */
+.formCard {
+  background: var(--glass-surface);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-10);
+  box-shadow: var(--glass-shadow);
+  position: relative;
+  overflow: hidden;
+}
+
+.formCard::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--bio-cyan), var(--electric-violet));
+}
+
+.formTitle {
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: var(--space-2);
+}
+
+.formSubtitle {
+  color: var(--text-secondary);
+  margin-bottom: var(--space-6);
+}
+
+.responseHint {
+  display: block;
+  margin-top: var(--space-2);
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+/* Form Styles */
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.formRow {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--space-4);
+}
+
+.formGroup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.formLabel {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+/* Responsive - BASE: Mobile (320px-480px) */
+.formCard {
+  padding: var(--space-5);
+}
+
+.formTitle {
+  font-size: 1.5rem;
+}
+
+.formRow {
+  grid-template-columns: 1fr;
+}
+
+/* LARGE MOBILE: 480px+ */
+@media (min-width: 30rem) { /* 480px */
+ .formCard {
+    padding: var(--space-6);
+  }
+
+  .formTitle {
+    font-size: 1.75rem;
+  }
+}
+
+/* TABLET: 768px+ */
+@media (min-width: 48rem) { /* 768px */
+  .formCard {
+    padding: var(--space-10);
+  }
+
+  .formRow {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}

@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import SectionWrapper from '../components/SectionWrapper'
 import styles from './Comparison.module.css'
+import layoutStyles from './ComparisonLayout.module.css'
 
 /**
  * Comparison Section
@@ -29,11 +30,11 @@ export default function Comparison() {
         
         {/* LEFT: THE INDUSTRY */}
         <div className={`${styles.column} ${styles.others}`}>
-          <div className={styles.columnHeader}>
+          <div className={layoutStyles.columnHeader}>
             <span className={styles.columnIcon} role="img" aria-label="Dead rose">🥀</span>
             <span className={styles.columnLabel}>{t('comparison.others.label')}</span>
           </div>
-          <ul className={styles.list}>
+          <ul className={layoutStyles.list}>
             {othersItems.map((item, index) => (
               <li key={index} className={styles.listItem}>
                 <div className={styles.iconWrapper}>
@@ -50,11 +51,11 @@ export default function Comparison() {
 
         {/* RIGHT: THE SYNC WAY */}
         <div className={`${styles.column} ${styles.besync}`}>
-          <div className={styles.columnHeader}>
+          <div className={layoutStyles.columnHeader}>
             <span className={styles.columnIcon} role="img" aria-label="Diamond">💎</span>
             <span className={styles.columnLabel}>{t('comparison.besync.label')}</span>
           </div>
-          <ul className={styles.list}>
+          <ul className={layoutStyles.list}>
             {besyncItems.map((item, index) => (
               <li key={index} className={styles.listItem}>
                 <div className={styles.iconWrapper}>

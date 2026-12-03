@@ -1,0 +1,104 @@
+/* About Page - Stats, team and location sections */
+
+/* Team Section */
+.teamSection {
+  text-align: center;
+  margin-bottom: var(--space-20);
+}
+
+.teamNote {
+  color: var(--text-secondary);
+  font-size: 1rem;
+  max-width: 600px;
+  margin: 0 auto var(--space-8);
+  line-height: 1.6;
+}
+
+.teamCta {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-8);
+  background: linear-gradient(135deg, var(--bio-cyan), var(--electric-violet));
+  color: var(--deep-ocean);
+  font-weight: 600;
+  border-radius: var(--radius-human);
+  transition: all 0.3s ease;
+}
+
+.teamCta:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 25px rgba(34, 211, 238, 0.3);
+}
+
+/* Stats Section */
+.statsSection {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--space-6);
+  margin-bottom: var(--space-20);
+}
+
+.statCard {
+  text-align: center;
+  padding: var(--space-6);
+  background: var(--glass-surface);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-lg);
+}
+
+.statValue {
+  font-family: var(--font-display);
+  font-size: 2.5rem;
+  font-weight: 800;
+  background: var(--text-gradient-primary);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.statLabel {
+  font-size: 0.9rem;
+  color: var(--text-muted);
+  margin-top: var(--space-2);
+}
+
+/* Location Section */
+.locationSection {
+  text-align: center;
+  padding: var(--space-12);
+  background: var(--glass-surface);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-lg);
+}
+
+.locationFlag {
+  font-size: 3rem;
+  margin-bottom: var(--space-4);
+}
+
+.locationTitle {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: var(--space-2);
+}
+
+.locationText {
+  color: var(--text-secondary);
+}
+
+/* Responsive - Mobile-First */
+
+/* BASE: Mobile (320px-480px) */
+.statsSection {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+/* DESKTOP: 1024px+ */
+@media (min-width: 64rem) { /* 1024px */
+  .statsSection {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}

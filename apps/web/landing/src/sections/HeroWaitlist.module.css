@@ -1,0 +1,148 @@
+/* Hero waitlist form and social proof counter */
+
+/* Waitlist Form - Pill Group Design */
+.waitlistForm {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  max-width: 480px;
+  /* Glass System - Bi-Modal */
+  background: var(--glass-surface);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--glass-border);
+  border-radius: 9999px; /* Full Pill */
+  padding: 6px;
+  margin: 0 auto var(--space-4);
+  transition: all 0.3s ease;
+  box-shadow: var(--glass-shadow);
+  /* Scroll offset for fixed navbar */
+  scroll-margin-top: 100px;
+}
+
+.waitlistForm:focus-within {
+  border-color: rgba(34, 211, 238, 0.4);
+  box-shadow:
+    0 8px 30px rgba(0, 0, 0, 0.3),
+    0 0 0 2px rgba(34, 211, 238, 0.1);
+  transform: translateY(-2px);
+}
+
+.emailInput {
+  flex: 1;
+  padding: 12px 24px;
+  background: transparent;
+  border: none;
+  color: var(--text-primary);
+  font-size: 1rem;
+  font-family: var(--font-body);
+  outline: none;
+  width: 100%;
+}
+
+.emailInput::placeholder {
+  color: var(--input-placeholder); /* Semantic Placeholder */
+}
+
+.submitButton {
+  padding: 12px 32px;
+  background: linear-gradient(135deg, var(--bio-cyan), var(--electric-violet));
+  border: none;
+  border-radius: 9999px; /* Nested Pill */
+  color: white;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--duration-normal) var(--ease-breathe);
+  white-space: nowrap;
+  position: relative;
+  box-shadow: 0 4px 15px rgba(167, 139, 250, 0.3);
+}
+
+/* Breathing glow effect for CTA */
+.submitButton::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(135deg, var(--bio-cyan), var(--electric-violet));
+  filter: blur(12px);
+  opacity: 0.5;
+  z-index: -1;
+  animation: breathe var(--duration-breathe) infinite var(--ease-breathe);
+  transition: opacity 0.3s ease;
+}
+
+.submitButton:hover {
+  transform: scale(1.05);
+  box-shadow: 0 6px 20px rgba(167, 139, 250, 0.4);
+}
+
+.submitButton:hover::before {
+  opacity: 0.8;
+  filter: blur(16px);
+}
+
+/* Social Proof */
+.socialProof {
+  font-size: 0.875rem;
+  color: var(--text-muted);
+}
+
+/* Animated counter with tabular nums for smooth animation */
+.counter {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  color: var(--bio-cyan);
+  transition: transform 0.3s var(--ease-breathe);
+}
+
+/* Mobile base overrides */
+/* Stacked form for mobile */
+.waitlistForm {
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: 24px;
+}
+
+.emailInput {
+  padding: 14px 20px;
+  text-align: center;
+}
+
+.submitButton {
+  width: 100%;
+  padding: 14px 24px;
+}
+
+.socialProof {
+  font-size: 0.8rem;
+}
+
+@media (min-width: 30rem) {
+  /* 480px */
+  .socialProof {
+    font-size: 0.875rem;
+  }
+}
+
+@media (min-width: 48rem) {
+  /* 768px */
+  /* Restore horizontal form layout */
+  .waitlistForm {
+    flex-direction: row;
+    padding: 6px;
+    border-radius: 9999px; /* Full pill */
+  }
+
+  .emailInput {
+    text-align: left;
+    padding: 12px 24px;
+  }
+
+  .submitButton {
+    width: auto; /* Shrink to content */
+    padding: 12px 32px;
+  }
+}

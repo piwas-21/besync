@@ -1,0 +1,105 @@
+/* Careers Page - Values and perks sections */
+
+/* Values Section */
+.valuesSection {
+  margin-bottom: var(--space-16);
+}
+
+.valuesGrid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--space-6);
+}
+
+.valueCard {
+  display: flex;
+  gap: var(--space-4);
+  padding: var(--space-6);
+  background: var(--glass-surface);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-lg);
+  transition: all 0.3s ease;
+}
+
+.valueCard:hover {
+  border-color: var(--bio-cyan);
+  transform: translateY(-2px);
+}
+
+.valueIcon {
+  font-size: 2rem;
+  flex-shrink: 0;
+}
+
+.valueContent h3 {
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: var(--space-1);
+}
+
+.valueContent p {
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+/* Perks Section */
+.perksSection {
+  margin-bottom: var(--space-16);
+}
+
+.perksGrid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--space-4);
+}
+
+.perkCard {
+  text-align: center;
+  padding: var(--space-6);
+  background: var(--glass-surface);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-md);
+}
+
+.perkIcon {
+  font-size: 2rem;
+  margin-bottom: var(--space-3);
+}
+
+.perkTitle {
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: var(--text-primary);
+}
+
+/* Responsive - Mobile-First */
+
+/* BASE: Mobile (320px-480px) */
+.valuesGrid {
+  grid-template-columns: 1fr;
+}
+
+.perksGrid {
+  grid-template-columns: 1fr;
+}
+
+/* TABLET: 768px+ */
+@media (min-width: 48rem) { /* 768px */
+  .valuesGrid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .perksGrid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* DESKTOP: 1024px+ */
+@media (min-width: 64rem) { /* 1024px */
+  .perksGrid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}

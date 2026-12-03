@@ -1,0 +1,132 @@
+/* Features Page - Teased features and philosophy */
+
+/* ============================================
+   Teased Features - Coming Soon
+   ============================================ */
+.teasedSection {
+  padding: var(--space-16) 0;
+  background:
+    radial-gradient(ellipse at 70% 50%, rgba(167, 139, 250, 0.05) 0%, transparent 50%);
+}
+
+.teasedGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: var(--space-5);
+}
+
+.teasedCard {
+  position: relative;
+  background: var(--ocean-subtle);
+  border: 1px solid var(--ocean-border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-6);
+  transition: all var(--duration-normal) var(--ease-breathe);
+}
+
+.teasedCard:hover {
+  border-color: rgba(167, 139, 250, 0.4);
+  transform: translateY(-2px);
+}
+
+.comingSoonBadge {
+  position: absolute;
+  top: var(--space-4);
+  right: var(--space-4);
+  padding: 4px 10px;
+  background: rgba(167, 139, 250, 0.15);
+  color: var(--electric-violet);
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  border-radius: 100px;
+  border: 1px solid rgba(167, 139, 250, 0.3);
+}
+
+.teasedIcon {
+  font-size: 2.5rem;
+  display: block;
+  margin-bottom: var(--space-3);
+}
+
+.teasedTitle {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  color: var(--text-primary);
+  margin-bottom: var(--space-1);
+}
+
+.teasedTagline {
+  font-size: 0.9rem;
+  color: var(--electric-violet);
+  font-weight: 500;
+  margin-bottom: var(--space-3);
+}
+
+.teasedDescription {
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+  line-height: 1.6;
+}
+
+/* ============================================
+   Philosophy Section
+   ============================================ */
+.philosophySection {
+  padding: var(--space-16) 0;
+}
+
+.philosophyGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: var(--space-8);
+}
+
+.philosophyItem {
+  text-align: center;
+  padding: var(--space-6);
+}
+
+.philosophyTitle {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  color: var(--text-primary);
+  margin-bottom: var(--space-3);
+  position: relative;
+  display: inline-block;
+}
+
+.philosophyTitle::after {
+  content: '';
+  position: absolute;
+  bottom: -8px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 40px;
+  height: 2px;
+  background: linear-gradient(90deg, var(--bio-cyan), var(--electric-violet));
+}
+
+.philosophyDescription {
+  font-size: 0.95rem;
+  color: var(--text-secondary);
+  line-height: 1.7;
+  margin-top: var(--space-4);
+}
+
+/* ============================================
+   Responsive Design
+   ============================================ */
+
+/* Mobile */
+@media (max-width: 600px) {
+  .teasedGrid,
+  .philosophyGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .teasedCard {
+    padding: var(--space-6);
+  }
+}

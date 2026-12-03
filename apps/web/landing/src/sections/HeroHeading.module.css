@@ -1,0 +1,136 @@
+/* Hero heading: tagline, typed title, manifesto quote */
+
+/* Tagline */
+.tagline {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  background: var(--ocean-subtle);
+  border: 1px solid var(--ocean-border);
+  border-radius: var(--radius-human); /* Human Core - organic pill shape */
+  padding: var(--space-2) var(--space-4);
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+  margin-bottom: var(--space-6);
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--bio-cyan);
+  animation: pulse 2s infinite var(--ease-breathe);
+}
+
+/* Title - Crystalline Organic Typography (Token-based) */
+.title {
+  font-size: var(--text-display-2xl); /* Fluid: clamp(2.25rem, 5vw + 1rem, 4.5rem) — 36px → 72px */
+  font-weight: var(--font-black); /* 900 */
+  line-height: var(--leading-tight); /* 1.15 */
+  margin-bottom: var(--space-6);
+  letter-spacing: var(--tracking-tight); /* -0.03em */
+  /* Reserve space to prevent layout shift during render (2 lines × 1.15 line-height) */
+  min-height: 2.5em;
+}
+
+.accent {
+  display: block;
+  background: linear-gradient(135deg, var(--bio-cyan), var(--electric-violet));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  padding-bottom: 0.1em; /* Extra space for descenders (g, y, p, etc.) */
+}
+
+/* Typing cursor effect - positioned inline after typed text */
+.cursor {
+  display: inline;
+  background: none;
+  -webkit-background-clip: unset;
+  background-clip: unset;
+  -webkit-text-fill-color: var(--bio-cyan);
+  color: var(--bio-cyan);
+  animation: blink 1s step-end infinite;
+  font-weight: 400;
+  margin-left: 2px;
+}
+
+@keyframes blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0;
+  }
+}
+
+/* Description */
+.description {
+  font-size: var(--text-body-lg); /* 18px (1.125rem) systematic */
+  font-weight: var(--font-normal);
+  line-height: var(--leading-relaxed); /* 1.625 */
+  color: var(--text-secondary);
+  margin-bottom: var(--space-8);
+  max-width: 600px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.description strong {
+  color: var(--text-primary);
+}
+
+/* Manifesto Fade Quote */
+.manifesto {
+  margin-bottom: var(--space-8);
+  min-height: 3rem;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.manifestoText {
+  font-size: var(--text-heading-sm); /* 20px systematic scale (was 24px hardcoded) */
+  font-style: italic;
+  font-weight: var(--font-light);
+  color: var(--brand-primary); /* Solid color — gradient removed (function first) */
+  letter-spacing: 0.02em;
+  text-align: center;
+  max-width: 600px;
+  transition:
+    opacity 0.6s ease-in-out,
+    transform 0.6s ease-in-out;
+
+  /* Fixed 2-line height to prevent layout shifts */
+  line-height: 1.5;
+  min-height: 3em; /* 2 lines × 1.5 line-height = 3em */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Fade animations */
+.fadeIn {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.fadeOut {
+  opacity: 0;
+  transform: translateY(8px);
+}
+
+/* Mobile base overrides */
+.tagline {
+  font-size: 0.8rem;
+  padding: var(--space-1) var(--space-3);
+}
+
+@media (min-width: 30rem) {
+  /* 480px */
+  .tagline {
+    font-size: 0.875rem; /* Standard label size */
+    padding: var(--space-2) var(--space-4);
+  }
+}

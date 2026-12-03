@@ -67,145 +67,6 @@
 }
 
 /* ============================================
-   Form - Pill Group Design (matches Hero)
-   ============================================ */
-.form {
-  display: flex;
-  align-items: center;
-  width: 100%;
-  max-width: 480px;
-  /* Glass System - Bi-Modal */
-  background: var(--glass-surface);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid var(--glass-border);
-  border-radius: 9999px; /* Full Pill */
-  padding: 6px;
-  margin: 0 auto var(--space-4);
-  transition: all 0.3s ease;
-  box-shadow: var(--glass-shadow);
-}
-
-.form:focus-within {
-  border-color: rgba(34, 211, 238, 0.4);
-  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.3), 0 0 0 2px rgba(34, 211, 238, 0.1);
-  transform: translateY(-2px);
-}
-
-.input {
-  flex: 1;
-  padding: 12px 24px;
-  background: transparent;
-  border: none;
-  color: var(--text-primary);
-  font-size: 1rem;
-  font-family: var(--font-body);
-  outline: none;
-  width: 100%;
-}
-
-.input::placeholder {
-  color: var(--input-placeholder);
-}
-
-/* CTA Button - Nested Pill with Gradient */
-.ctaButton {
-  padding: 12px 32px;
-  background: linear-gradient(135deg, var(--bio-cyan), var(--electric-violet));
-  border: none;
-  border-radius: 9999px; /* Nested Pill */
-  color: white;
-  font-size: 1rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all var(--duration-normal) var(--ease-breathe);
-  white-space: nowrap;
-  position: relative;
-  box-shadow: 0 4px 15px rgba(167, 139, 250, 0.3);
-}
-
-/* Breathing glow effect for CTA */
-.ctaButton::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: linear-gradient(135deg, var(--bio-cyan), var(--electric-violet));
-  filter: blur(12px);
-  opacity: 0.5;
-  z-index: -1;
-  animation: breathe var(--duration-breathe) infinite var(--ease-breathe);
-  transition: opacity 0.3s ease;
-}
-
-.ctaButton:hover {
-  transform: scale(1.05);
-  box-shadow: 0 6px 20px rgba(167, 139, 250, 0.4);
-}
-
-.ctaButton:hover::before {
-  opacity: 0.8;
-  filter: blur(16px);
-}
-
-.ctaButton:focus-visible {
-  outline: 2px solid var(--bio-cyan);
-  outline-offset: 2px;
-}
-
-.ctaButton:disabled {
-  opacity: 0.7;
-  cursor: not-allowed;
-}
-
-/* Social Proof Counter */
-.socialProof {
-  font-size: 0.875rem;
-  color: var(--text-muted);
-  margin-bottom: var(--space-8);
-}
-
-.socialProof strong {
-  font-variant-numeric: tabular-nums;
-  font-weight: 600;
-  color: var(--bio-cyan);
-}
-
-/* Trust Indicators Row */
-.trustRow {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-8);
-  flex-wrap: wrap;
-}
-
-.trustItem {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-size: 0.85rem;
-  font-weight: 500;
-  color: var(--text-secondary);
-  opacity: 0.8;
-  transition: opacity var(--duration-fast) ease;
-}
-
-.trustItem:hover {
-  opacity: 1;
-}
-
-/* Specific icon colors */
-.iconGold { color: #fbbf24; }
-.iconCyan { color: var(--bio-cyan); }
-.iconText { 
-  font-weight: 800; 
-  font-size: 0.75rem; 
-  color: var(--text-muted);
-  letter-spacing: 0.05em;
-}
-
-/* ============================================
    Responsive Design - Mobile-First
    ============================================ */
 
@@ -220,38 +81,9 @@
   height: 200px;
 }
 
-/* Form: Stacked layout with full-width elements */
-.form {
-  flex-direction: column;
-  gap: var(--space-2);
-  padding: var(--space-3);
-  border-radius: 24px;
-  max-width: 100%;
-}
-
-.input {
-  padding: 14px 20px;
-  text-align: center;
-  width: 100%;
-}
-
-.ctaButton {
-  width: 100%;
-  padding: 14px 24px;
-}
-
-.socialProof {
-  font-size: 0.8rem;
-}
-
-.trustRow {
-  flex-direction: column;
-  gap: var(--space-3);
-}
-
 /* TABLET: 640px+ - Horizontal form */
 @media (min-width: 40rem) { /* 640px */
-  
+
   .section {
     padding: var(--space-16) 0;
   }
@@ -259,32 +91,5 @@
   .section::before {
     width: 800px;
     height: 400px;
-  }
-
-  .form {
-    flex-direction: row;
-    gap: 0;
-    padding: 6px;
-    border-radius: 9999px;
-    max-width: 480px;
-  }
-
-  .input {
-    padding: 12px 24px;
-    text-align: left;
-  }
-
-  .ctaButton {
-    width: auto;
-    padding: 12px 32px;
-  }
-
-  .socialProof {
-    font-size: 0.875rem;
-  }
-
-  .trustRow {
-    flex-direction: row;
-    gap: var(--space-8);
   }
 }

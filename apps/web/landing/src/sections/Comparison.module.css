@@ -85,28 +85,10 @@
   animation: float 6s ease-in-out infinite;
 }
 
-/* --- HEADER IN COLUMNS --- */
-.columnHeader {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  margin-bottom: var(--space-10);
-  text-align: center;
-}
-
 .columnLabel {
   font-family: var(--font-display);
   font-weight: var(--font-extrabold);     /* 800 */
   line-height: var(--leading-tight);      /* 1.15 */
-}
-
-/* --- LIST ITEMS --- */
-.list {
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-6);
-  width: 100%;
 }
 
 .listItem {
@@ -191,17 +173,17 @@
   .table {
     grid-template-columns: 1fr 1fr;
   }
-  
+
   .others {
     border-right: 1px solid var(--panel-border);
     border-bottom: none;
     padding: var(--space-12) var(--space-10);
   }
-  
+
   .besync {
     padding: var(--space-12) var(--space-10);
   }
-  
+
   .table:hover .besync {
     transform: scale(1.02); /* Re-enable scale */
   }

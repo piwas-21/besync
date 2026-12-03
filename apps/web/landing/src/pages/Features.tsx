@@ -1,4 +1,6 @@
 import styles from './Features.module.css'
+import coreStyles from './FeaturesCore.module.css'
+import teasedStyles from './FeaturesTeased.module.css'
 
 /**
  * Features Page — BeSync Feature Showcase
@@ -98,7 +100,7 @@ export default function Features() {
 
       <main className={styles.main}>
         {/* Core Features - The Three Promises */}
-        <section className={styles.coreSection}>
+        <section className={coreStyles.coreSection}>
           <div className={styles.sectionHeader}>
             <h2 className={styles.sectionTitle}>Our Three Promises</h2>
             <p className={styles.sectionSubtitle}>
@@ -106,21 +108,21 @@ export default function Features() {
             </p>
           </div>
           
-          <div className={styles.coreGrid}>
+          <div className={coreStyles.coreGrid}>
             {coreFeatures.map((feature, index) => (
-              <article key={index} className={styles.coreCard}>
-                <div className={styles.coreHighlight}>{feature.highlight}</div>
-                <span className={styles.coreIcon}>{feature.icon}</span>
-                <h3 className={styles.coreTitle}>{feature.title}</h3>
-                <p className={styles.coreTagline}>{feature.tagline}</p>
-                <p className={styles.coreDescription}>{feature.description}</p>
+              <article key={index} className={coreStyles.coreCard}>
+                <div className={coreStyles.coreHighlight}>{feature.highlight}</div>
+                <span className={coreStyles.coreIcon}>{feature.icon}</span>
+                <h3 className={coreStyles.coreTitle}>{feature.title}</h3>
+                <p className={coreStyles.coreTagline}>{feature.tagline}</p>
+                <p className={coreStyles.coreDescription}>{feature.description}</p>
               </article>
             ))}
           </div>
         </section>
 
         {/* Teased Features */}
-        <section className={styles.teasedSection}>
+        <section className={teasedStyles.teasedSection}>
           <div className={styles.sectionHeader}>
             <h2 className={styles.sectionTitle}>What's Coming</h2>
             <p className={styles.sectionSubtitle}>
@@ -128,23 +130,23 @@ export default function Features() {
             </p>
           </div>
           
-          <div className={styles.teasedGrid}>
+          <div className={teasedStyles.teasedGrid}>
             {teasedFeatures.map((feature, index) => (
-              <article key={index} className={styles.teasedCard}>
+              <article key={index} className={teasedStyles.teasedCard}>
                 {feature.comingSoon && (
-                  <span className={styles.comingSoonBadge}>Coming Soon</span>
+                  <span className={teasedStyles.comingSoonBadge}>Coming Soon</span>
                 )}
-                <span className={styles.teasedIcon}>{feature.icon}</span>
-                <h3 className={styles.teasedTitle}>{feature.title}</h3>
-                <p className={styles.teasedTagline}>{feature.tagline}</p>
-                <p className={styles.teasedDescription}>{feature.description}</p>
+                <span className={teasedStyles.teasedIcon}>{feature.icon}</span>
+                <h3 className={teasedStyles.teasedTitle}>{feature.title}</h3>
+                <p className={teasedStyles.teasedTagline}>{feature.tagline}</p>
+                <p className={teasedStyles.teasedDescription}>{feature.description}</p>
               </article>
             ))}
           </div>
         </section>
 
         {/* Philosophy Section */}
-        <section className={styles.philosophySection}>
+        <section className={teasedStyles.philosophySection}>
           <div className={styles.sectionHeader}>
             <h2 className={styles.sectionTitle}>Our Philosophy</h2>
             <p className={styles.sectionSubtitle}>
@@ -152,11 +154,11 @@ export default function Features() {
             </p>
           </div>
           
-          <div className={styles.philosophyGrid}>
+          <div className={teasedStyles.philosophyGrid}>
             {philosophy.map((item, index) => (
-              <div key={index} className={styles.philosophyItem}>
-                <h3 className={styles.philosophyTitle}>{item.title}</h3>
-                <p className={styles.philosophyDescription}>{item.description}</p>
+              <div key={index} className={teasedStyles.philosophyItem}>
+                <h3 className={teasedStyles.philosophyTitle}>{item.title}</h3>
+                <p className={teasedStyles.philosophyDescription}>{item.description}</p>
               </div>
             ))}
           </div>

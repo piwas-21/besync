@@ -1,4 +1,7 @@
 import styles from './About.module.css'
+import storyStyles from './AboutStory.module.css'
+import promiseStyles from './AboutPromises.module.css'
+import teamStyles from './AboutTeam.module.css'
 
 export default function About() {
   const values = [
@@ -64,10 +67,10 @@ export default function About() {
       {/* Main Content */}
       <main className={styles.main}>
         {/* Story Section */}
-        <section className={styles.storySection}>
+        <section className={storyStyles.storySection}>
           <h2 className={styles.sectionTitle}>The Problem We're Solving</h2>
-          <div className={styles.storyContent}>
-            <div className={styles.storyText}>
+          <div className={storyStyles.storyContent}>
+            <div className={storyStyles.storyText}>
               <p>
                 Modern dating apps have turned relationship-seeking into a game with no winners. 
                 Endless swiping creates decision fatigue. Gamification hijacks dopamine receptors. 
@@ -82,34 +85,34 @@ export default function About() {
                 a quiet, safe room where souls can finally hear each other through the digital noise.
               </p>
             </div>
-            <blockquote className={styles.storyQuote}>
+            <blockquote className={storyStyles.storyQuote}>
               "Don't just match. Be Sync."
             </blockquote>
           </div>
         </section>
 
         {/* Values Grid */}
-        <section className={styles.valuesSection}>
+        <section className={storyStyles.valuesSection}>
           <h2 className={styles.sectionTitle}>Our Principles</h2>
-          <div className={styles.valuesGrid}>
+          <div className={storyStyles.valuesGrid}>
             {values.map((value, index) => (
-              <div key={index} className={styles.valueCard}>
-                <span className={styles.valueIcon}>{value.icon}</span>
-                <h3 className={styles.valueTitle}>{value.title}</h3>
-                <p className={styles.valueDesc}>{value.desc}</p>
+              <div key={index} className={storyStyles.valueCard}>
+                <span className={storyStyles.valueIcon}>{value.icon}</span>
+                <h3 className={storyStyles.valueTitle}>{value.title}</h3>
+                <p className={storyStyles.valueDesc}>{value.desc}</p>
               </div>
             ))}
           </div>
         </section>
 
         {/* Promises Section */}
-        <section className={styles.promisesSection}>
+        <section className={promiseStyles.promisesSection}>
           <h2 className={styles.sectionTitle}>Our Three Promises</h2>
-          <div className={styles.promisesList}>
+          <div className={promiseStyles.promisesList}>
             {promises.map((promise, index) => (
-              <div key={index} className={styles.promiseItem}>
-                <span className={styles.promiseIcon}>{promise.icon}</span>
-                <div className={styles.promiseContent}>
+              <div key={index} className={promiseStyles.promiseItem}>
+                <span className={promiseStyles.promiseIcon}>{promise.icon}</span>
+                <div className={promiseStyles.promiseContent}>
                   <h3>{promise.title}</h3>
                   <p>{promise.desc}</p>
                 </div>
@@ -119,33 +122,33 @@ export default function About() {
         </section>
 
         {/* Stats Section */}
-        <section className={styles.statsSection}>
+        <section className={teamStyles.statsSection}>
           {stats.map((stat, index) => (
-            <div key={index} className={styles.statCard}>
-              <span className={styles.statValue}>{stat.value}</span>
-              <span className={styles.statLabel}>{stat.label}</span>
+            <div key={index} className={teamStyles.statCard}>
+              <span className={teamStyles.statValue}>{stat.value}</span>
+              <span className={teamStyles.statLabel}>{stat.label}</span>
             </div>
           ))}
         </section>
 
         {/* Team Section */}
-        <section className={styles.teamSection}>
+        <section className={teamStyles.teamSection}>
           <h2 className={styles.sectionTitle}>We're Building Something Different</h2>
-          <p className={styles.teamNote}>
+          <p className={teamStyles.teamNote}>
             BeSync is not just a software project. It's an <strong>Anthropological Intervention</strong>. 
             We're challenging a $9.9 billion industry that profits from loneliness, proving that 
             technology can be a force for genuine human connection.
           </p>
-          <a href="/careers" className={styles.teamCta}>
+          <a href="/careers" className={teamStyles.teamCta}>
             Join Our Mission →
           </a>
         </section>
 
         {/* Location Section */}
-        <section className={styles.locationSection}>
-          <span className={styles.locationFlag}>🇳🇱</span>
-          <h3 className={styles.locationTitle}>Amsterdam, Netherlands</h3>
-          <p className={styles.locationText}>
+        <section className={teamStyles.locationSection}>
+          <span className={teamStyles.locationFlag}>🇳🇱</span>
+          <h3 className={teamStyles.locationTitle}>Amsterdam, Netherlands</h3>
+          <p className={teamStyles.locationText}>
             Remote-first team • GDPR compliant • EU data residency
           </p>
         </section>

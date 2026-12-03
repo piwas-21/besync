@@ -1,0 +1,133 @@
+/* Footer - Frame, container, main grid and brand column */
+
+.footer {
+  position: relative;
+  background: var(--footer-abyss);
+  overflow: hidden;
+}
+
+/* Premium gradient separator line */
+.footer::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--footer-separator);
+  opacity: 0.8;
+}
+
+.container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: var(--space-16) var(--space-6);
+}
+
+/* Main Grid Layout - Mobile-First Responsive Design
+ *
+ * MOBILE (<768px): Single column vertical stack
+ * TABLET (768-1023px): 2 rows - Brand full width, then 3 columns for links
+ * DESKTOP (≥1024px): 4 columns - Brand + Product + Company + Legal
+ */
+.mainGrid {
+  display: grid;
+  grid-template-columns: 1fr; /* Mobile: single column */
+  gap: var(--space-10);
+  margin-bottom: var(--space-12);
+  align-items: start;
+}
+
+.brandColumn {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  /* Mobile: centered */
+  align-items: center;
+  text-align: center;
+}
+
+/* ============================================
+   Responsive Design - Mobile-First Strategy
+   ============================================ */
+
+/* BASE: Mobile (320px-480px) - Compact centered layout */
+
+.container {
+  padding: var(--space-10) var(--space-3);
+}
+
+.mainGrid {
+  grid-template-columns: 1fr;
+  gap: var(--space-8);
+}
+
+.brandColumn {
+  grid-column: span 1;
+  align-items: center;
+  text-align: center;
+}
+
+/* ============================================
+   LARGE MOBILE: 480px+
+   ============================================ */
+@media (min-width: 30rem) { /* 480px */
+
+  .container {
+    padding: var(--space-12) var(--space-4);
+  }
+}
+
+/* ============================================
+   TABLET: 768px+ - Still centered single column
+   ============================================ */
+@media (min-width: 48rem) { /* 768px */
+
+  .container {
+    padding: var(--space-16) var(--space-6);
+  }
+
+  .mainGrid {
+    grid-template-columns: repeat(3, 1fr); /* 3 columns */
+    gap: var(--space-8);
+  }
+
+  .brandColumn {
+    grid-column: 1 / -1; /* Span all 3 columns = full width row */
+    margin-bottom: var(--space-6);
+    align-items: center;
+    text-align: center;
+  }
+}
+
+/* ============================================
+   LARGE TABLET / DESKTOP: 1024px+ - 4-column grid
+   ============================================ */
+@media (min-width: 64rem) { /* 1024px */
+
+  .mainGrid {
+    grid-template-columns: 1fr 1fr 1fr 1fr;
+    gap: var(--space-8); /* 32px - consistent with desktop */
+  }
+
+  .brandColumn {
+    grid-column: span 1;
+    align-items: flex-start;
+    text-align: left;
+  }
+}
+
+/* ============================================
+   DESKTOP: 1200px+ - 4-column grid
+   ============================================ */
+@media (min-width: 75rem) { /* 1200px */
+
+  .mainGrid {
+    grid-template-columns: 1fr 1fr 1fr 1fr;
+    gap: var(--space-8); /* 32px - balanced spacing */
+  }
+
+  .brandColumn {
+    grid-column: span 1;
+  }
+}

@@ -1,0 +1,138 @@
+/* Footer - Social icons (bottom bar and brand column) */
+
+/* Bottom Social Icons - Left aligned */
+.bottomSocialRow {
+  display: flex;
+  gap: var(--space-3);
+}
+
+.bottomSocialLink {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  background: transparent;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-md);
+  transition: all 0.2s ease;
+}
+
+.bottomSocialLink:hover {
+  border-color: var(--bio-cyan);
+  background: var(--glass-surface);
+  transform: translateY(-2px);
+}
+
+.bottomSocialLink .socialIcon {
+  width: 16px;
+  height: 16px;
+  fill: var(--text-secondary);
+  transition: fill 0.2s ease;
+}
+
+.bottomSocialLink:hover .socialIcon {
+  fill: var(--bio-cyan);
+}
+
+/* Social Icon base style */
+.socialIcon {
+  width: 18px;
+  height: 18px;
+  fill: var(--text-secondary);
+  stroke: none;
+  transition: fill 0.2s ease;
+}
+
+/* ============================================
+   BRAND COLUMN: Social Icons Row
+   ============================================ */
+.brandSocialRow {
+  display: flex;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+  justify-content: center;
+}
+
+.brandSocialLink {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  color: var(--text-secondary);
+  transition: all 0.2s ease;
+  border-radius: 8px;
+}
+
+.brandSocialLink:hover {
+  color: var(--bio-cyan);
+  background: var(--nav-hover-bg);
+  transform: translateY(-2px);
+}
+
+/* Social icon SVGs inside brand social links */
+.brandSocialLink .socialIcon {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* X (Twitter) uses fill */
+.brandSocialLink:nth-child(2) .socialIcon {
+  fill: currentColor;
+  stroke: none;
+}
+
+/* TikTok uses fill */
+.brandSocialLink:nth-child(3) .socialIcon {
+  fill: currentColor;
+  stroke: none;
+}
+
+/* ============================================
+   Responsive Design - Mobile-First Strategy
+   ============================================ */
+
+/* BASE: Mobile (320px-480px) - Compact centered layout */
+.bottomSocialRow {
+  order: 2;
+}
+
+.bottomSocialLink {
+  width: 44px;
+  height: 44px;
+}
+
+.bottomSocialLink .socialIcon {
+  width: 14px;
+  height: 14px;
+}
+
+/* ============================================
+   LARGE MOBILE: 480px+
+   ============================================ */
+@media (min-width: 30rem) { /* 480px */
+  .bottomSocialLink {
+    width: 44px;
+    height: 44px;
+  }
+
+  .bottomSocialLink .socialIcon {
+    width: 16px;
+    height: 16px;
+  }
+}
+
+/* ============================================
+   LARGE TABLET / DESKTOP: 1024px+ - 4-column grid
+   ============================================ */
+@media (min-width: 64rem) { /* 1024px */
+  .bottomSocialRow {
+    order: 0;
+  }
+}

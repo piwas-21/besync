@@ -1,0 +1,116 @@
+/* About Page - Story and values sections */
+
+/* Story Section */
+.storySection {
+  margin-bottom: var(--space-20);
+}
+
+.storyContent {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-12);
+  align-items: center;
+}
+
+.storyText {
+  color: var(--text-secondary);
+  line-height: 1.8;
+}
+
+.storyText p {
+  margin-bottom: var(--space-4);
+}
+
+.storyQuote {
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  font-weight: 700;
+  font-style: italic;
+  color: var(--text-primary);
+  line-height: 1.4;
+  padding-left: var(--space-6);
+  border-left: 3px solid var(--electric-violet);
+}
+
+/* Values Grid */
+.valuesSection {
+  margin-bottom: var(--space-20);
+}
+
+.valuesGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-6);
+}
+
+.valueCard {
+  background: var(--glass-surface);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-8);
+  text-align: center;
+  transition: all 0.3s ease;
+}
+
+.valueCard:hover {
+  border-color: var(--bio-cyan);
+  transform: translateY(-4px);
+}
+
+.valueIcon {
+  font-size: 2.5rem;
+  margin-bottom: var(--space-4);
+}
+
+.valueTitle {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: var(--space-2);
+}
+
+.valueDesc {
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+  line-height: 1.6;
+}
+
+/* Responsive - Mobile-First */
+
+/* BASE: Mobile (320px-480px) */
+.storyContent {
+  grid-template-columns: 1fr;
+  gap: var(--space-8);
+}
+
+.storyQuote {
+  font-size: 1.5rem;
+}
+
+.valuesGrid {
+  grid-template-columns: 1fr;
+}
+
+/* TABLET: 768px+ */
+@media (min-width: 48rem) { /* 768px */
+  .storyContent {
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-12);
+  }
+
+  .storyQuote {
+    font-size: 1.75rem;
+  }
+
+  .valuesGrid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* DESKTOP: 1024px+ */
+@media (min-width: 64rem) { /* 1024px */
+  .valuesGrid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}

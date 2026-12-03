@@ -7,6 +7,9 @@ import { useWaitlistCount } from '../hooks/useWaitlistCount'
 import { addToWaitlist } from '../lib/waitlist'
 import Toast from '../components/Toast'
 import styles from './Hero.module.css'
+import headingStyles from './HeroHeading.module.css'
+import promiseStyles from './HeroPromises.module.css'
+import waitlistStyles from './HeroWaitlist.module.css'
 
 export default function Hero() {
   const { t, i18n } = useTranslation('landing')
@@ -95,42 +98,42 @@ export default function Hero() {
       
       <div className={styles.container}>
         {/* Tagline */}
-        <div className={styles.tagline}>
-          <span className={styles.dot} />
+        <div className={headingStyles.tagline}>
+          <span className={headingStyles.dot} />
           <span>{t('hero.tagline')}</span>
         </div>
         
         {/* Title with Typing Effect */}
-        <h1 className={styles.title}>
+        <h1 className={headingStyles.title}>
           {t('hero.title')}
-          <span className={styles.accent}>
+          <span className={headingStyles.accent}>
             {typedText}
-            <span className={styles.cursor} aria-hidden="true">|</span>
+            <span className={headingStyles.cursor} aria-hidden="true">|</span>
           </span>
         </h1>
         
         {/* Manifesto Fade Quote */}
-        <div className={styles.manifesto}>
-          <span className={`${styles.manifestoText} ${isVisible ? styles.fadeIn : styles.fadeOut}`}>
+        <div className={headingStyles.manifesto}>
+          <span className={`${headingStyles.manifestoText} ${isVisible ? headingStyles.fadeIn : headingStyles.fadeOut}`}>
             "{currentQuote}"
           </span>
         </div>
         
         {/* Promise Pills */}
-        <div className={styles.promises}>
-          <span className={styles.promisePill} data-type="danger">
+        <div className={promiseStyles.promises}>
+          <span className={promiseStyles.promisePill} data-type="danger">
             <span className="icon">🚫</span>
             {t('hero.promises.noAds')}
           </span>
-          <span className={styles.promisePill} data-type="info">
+          <span className={promiseStyles.promisePill} data-type="info">
             <span className="icon">💳</span>
             {t('hero.promises.noAutoRenewal')}
           </span>
-          <span className={styles.promisePill} data-type="warning">
+          <span className={promiseStyles.promisePill} data-type="warning">
             <span className="icon">⏸️</span>
             {t('hero.promises.pausePremium')}
           </span>
-          <span className={styles.promisePill} data-type="brand">
+          <span className={promiseStyles.promisePill} data-type="brand">
             <span className="icon">✈️</span>
             {t('hero.promises.travelMatching')}
           </span>
@@ -138,19 +141,19 @@ export default function Hero() {
         
         {/* Waitlist Form */}
         <div id="waitlist">
-          <form className={styles.waitlistForm} onSubmit={handleSubmit}>
+          <form className={waitlistStyles.waitlistForm} onSubmit={handleSubmit}>
             <input 
               type="email" 
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder={t('form.emailPlaceholder', { ns: 'common' })}
-              className={styles.emailInput}
+              className={waitlistStyles.emailInput}
               required
               disabled={isLoading}
             />
             <button 
               type="submit" 
-              className={styles.submitButton}
+              className={waitlistStyles.submitButton}
               disabled={isLoading}
             >
               {isLoading ? 'Joining...' : t('buttons.getEarlyAccess', { ns: 'common' })}
@@ -159,16 +162,16 @@ export default function Hero() {
         </div>
         
         {/* Social Proof with Count-Up Animation */}
-        <p className={styles.socialProof}>
-          Join <span className={styles.counter}>{formattedCount}</span> others • No spam, ever
+        <p className={waitlistStyles.socialProof}>
+          Join <span className={waitlistStyles.counter}>{formattedCount}</span> others • No spam, ever
         </p>
 
         {/* Trust Pillars Value Block */}
-        <div className={styles.valueBlock}>
-          <span className={styles.valuePill}>🔒 {t('hero.valueBlock.privacy')}</span>
-          <span className={styles.valuePill}>⚖️ {t('hero.valueBlock.ethical')}</span>
-          <span className={styles.valuePill}>🚫 {t('hero.valueBlock.noScroll')}</span>
-          <span className={styles.valuePill}>💎 {t('hero.valueBlock.intent')}</span>
+        <div className={promiseStyles.valueBlock}>
+          <span className={promiseStyles.valuePill}>🔒 {t('hero.valueBlock.privacy')}</span>
+          <span className={promiseStyles.valuePill}>⚖️ {t('hero.valueBlock.ethical')}</span>
+          <span className={promiseStyles.valuePill}>🚫 {t('hero.valueBlock.noScroll')}</span>
+          <span className={promiseStyles.valuePill}>💎 {t('hero.valueBlock.intent')}</span>
         </div>
       </div>
 
