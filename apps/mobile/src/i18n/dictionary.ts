@@ -32,6 +32,7 @@ import { dates as en_dates } from './en/dates';
 import { chat as en_chat } from './en/chat';
 import { help as en_help } from './en/help';
 import { profileOptions as en_profileOptions } from './en/profileOptions';
+import { profileOptionLists as en_profileOptionLists } from './en/profileOptionLists';
 import { detailsEdit as en_detailsEdit } from './en/detailsEdit';
 import { detailsView as en_detailsView } from './en/detailsView';
 import { completeness as en_completeness } from './en/completeness';
@@ -66,6 +67,7 @@ import { dates as nl_dates } from './nl/dates';
 import { chat as nl_chat } from './nl/chat';
 import { help as nl_help } from './nl/help';
 import { profileOptions as nl_profileOptions } from './nl/profileOptions';
+import { profileOptionLists as nl_profileOptionLists } from './nl/profileOptionLists';
 import { detailsEdit as nl_detailsEdit } from './nl/detailsEdit';
 import { detailsView as nl_detailsView } from './nl/detailsView';
 import { completeness as nl_completeness } from './nl/completeness';
@@ -102,6 +104,7 @@ export const en = {
   ...en_chat,
   ...en_help,
   ...en_profileOptions,
+  ...en_profileOptionLists,
   ...en_detailsEdit,
   ...en_detailsView,
   ...en_completeness,
@@ -141,6 +144,7 @@ export const nl: Translations<Dictionary> = {
   ...nl_chat,
   ...nl_help,
   ...nl_profileOptions,
+  ...nl_profileOptionLists,
   ...nl_detailsEdit,
   ...nl_detailsView,
   ...nl_completeness,

@@ -5,10 +5,6 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
-import type { Socket } from 'socket.io-client';
-import { getApiErrorCode } from '../api/apiError';
 import {
   datePlanApi,
   type Availability,
@@ -17,52 +13,10 @@ import {
   type DatePlanResult,
   type ProposeDatePlan,
 } from '../api/datePlan';
-import { getChatSocket, WS_EVENTS } from '../services/chatSocket';
+import { mapDatePlanError, withOwnCheckIn, type DatePlanErrorKey } from './datePlanModel';
+import { useDatePlanLive } from './useDatePlanLive';
 
-/** Why the last action failed; the screen turns the key into kind copy. */
-export type DatePlanErrorKey =
-  | 'availability_limit'
-  | 'availability_date_limit'
-  | 'date_not_in_overlap'
-  | 'plan_not_open'
-  | 'only_other_can_answer'
-  | 'conversation_closed'
-  | 'unknown';
-
-interface DatePlanUpdatedPayload {
-  conversationId: string;
-  plan: DatePlan;
-}
-
-/** Maps a failed request to an error key (429 AVAILABILITY_CHANGE_LIMIT, 409 DATE_*, ...). */
-export const mapDatePlanError = (err: unknown): DatePlanErrorKey => {
-  const code = getApiErrorCode(err);
-  const status = (err as { response?: { status?: number } } | null)?.response?.status;
-  // 429 AVAILABILITY_DATE_LIMIT (T-074): the day's cap of 10 different evenings, not the 3 changes.
-  if (code === 'AVAILABILITY_DATE_LIMIT' && status === 429) return 'availability_date_limit';
-  if (code === 'AVAILABILITY_CHANGE_LIMIT' || status === 429) return 'availability_limit';
-  switch (code) {
-    case 'DATE_NOT_IN_OVERLAP':
-      return 'date_not_in_overlap';
-    case 'DATE_PLAN_NOT_OPEN':
-      return 'plan_not_open';
-    case 'ONLY_OTHER_CAN_ANSWER':
-      return 'only_other_can_answer';
-    case 'CONVERSATION_CLOSED':
-      return 'conversation_closed';
-    default:
-      return 'unknown';
-  }
-};
-
-/**
- * The socket plan replaces ours, but never carries a check-in (it is per user), so the
- * check-in we already know for the same plan is kept.
- */
-const withOwnCheckIn = (incoming: DatePlan, current: DatePlan | null): DatePlan =>
-  current && current.id === incoming.id && current.checkIn
-    ? { ...incoming, checkIn: current.checkIn }
-    : incoming;
+export { mapDatePlanError, type DatePlanErrorKey } from './datePlanModel';
 
 export function useDatePlan(conversationId: string, myUserId: string | undefined) {
   const [availability, setAvailability] = useState<Availability | null>(null);
@@ -75,7 +29,6 @@ export function useDatePlan(conversationId: string, myUserId: string | undefined
   const planRef = useRef<DatePlan | null>(null);
   // The action that is running (a double tap must send one request); reset per conversation.
   const inFlightRef = useRef<object | null>(null);
-  const navigation = useNavigation();
   planRef.current = plan;
 
   const isCurrent = useCallback(
@@ -111,55 +64,8 @@ export function useDatePlan(conversationId: string, myUserId: string | undefined
     void refresh();
   }, [conversationId, refresh]);
 
-  // Live updates. The event reaches every socket of the user, so other conversations are ignored.
-  // Same mechanism as useChatThread.attach(): the shared socket is torn down when another thread
-  // closes (disconnectChatSocket) and rebuilt on demand, so the listeners are bound to whatever
-  // getChatSocket() returns now, again on app foreground and screen focus, and the plan is read
-  // again afterwards (an update may have been missed meanwhile).
-  useEffect(() => {
-    let cancelled = false;
-    let bound: Socket | null = null;
-    const onUpdated = (payload: DatePlanUpdatedPayload) => {
-      if (payload?.conversationId !== conversationId || !payload.plan) return;
-      setPlan((current) => withOwnCheckIn(payload.plan, current));
-    };
-    const onConnect = () => {
-      void refresh();
-    };
-    const unbind = () => {
-      bound?.off(WS_EVENTS.DATE_PLAN_UPDATED, onUpdated);
-      bound?.off('connect', onConnect);
-      bound = null;
-    };
-    const attach = async (resume: boolean) => {
-      try {
-        const sock = await getChatSocket();
-        if (cancelled) return;
-        const replaced = bound !== null && bound !== sock;
-        if (bound !== sock) {
-          unbind();
-          sock.on(WS_EVENTS.DATE_PLAN_UPDATED, onUpdated);
-          sock.on('connect', onConnect);
-          bound = sock;
-        }
-        if (resume || replaced) void refresh();
-      } catch {
-        // no socket: the plan still loads and changes over REST
-      }
-    };
-    void attach(false);
-
-    const appSub = AppState.addEventListener('change', (state) => {
-      if (state === 'active') void attach(true);
-    });
-    const offFocus = navigation.addListener('focus', () => void attach(true));
-    return () => {
-      cancelled = true;
-      appSub.remove();
-      offFocus();
-      unbind();
-    };
-  }, [conversationId, refresh, navigation]);
+  // Live updates over the shared chat socket (`date_plan_updated`), rebound on foreground and focus.
+  useDatePlanLive(conversationId, refresh, setPlan);
 
   /** Runs one action; true when it went through. A second call while one runs does nothing. */
   const run = useCallback(

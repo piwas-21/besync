@@ -22,10 +22,11 @@ import {
   type VoiceStage,
 } from './voiceRecorderState';
 import { uploadVoiceNote } from './uploadVoice';
+import { releaseRecordingMode, stopLeftoverRecording, stopRecorder } from './recorderControl';
+import { useDiscardUndo } from './useDiscardUndo';
 
 const TICK_MS = 200;
-/** How long a discarded recording can be taken back. */
-export const UNDO_WINDOW_MS = 5000;
+export { UNDO_WINDOW_MS } from './useDiscardUndo';
 
 export interface VoiceSend {
   voiceKey: string;
@@ -38,24 +39,11 @@ interface Options {
   onSend: (voice: VoiceSend) => Promise<boolean>;
 }
 
-/** Back to the normal playback mode; a failure here must never lose a recording or throw. */
-async function releaseRecordingMode(): Promise<void> {
-  try {
-    await setAudioModeAsync({ allowsRecording: false, playsInSilentMode: true });
-  } catch {
-    // The next recording or playback sets the mode again.
-  }
-}
-
 export function useVoiceRecorder({ conversationId, onSend }: Options) {
   const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
   const [phase, setPhase] = useState<VoicePhase>('idle');
   const [elapsedMs, setElapsedMs] = useState(0);
   const [notice, setNotice] = useState<string | null>(null);
-  // A discarded recording is only paused for UNDO_WINDOW_MS; undo resumes it, the timeout stops it for good.
-  const [undoable, setUndoable] = useState(false);
-  const undoTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const pausedAt = useRef(0);
   const startedAt = useRef(0);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
   const phaseRef = useRef<VoicePhase>('idle');
@@ -77,16 +65,7 @@ export function useVoiceRecorder({ conversationId, onSend }: Options) {
   /** Stops the recorder and returns the file, or null when there is none. */
   const halt = useCallback(async (): Promise<string | null> => {
     clearTimer();
-    let uri: string | null = null;
-    try {
-      await recorder.stop();
-      uri = recorder.uri ?? null;
-    } catch {
-      uri = null;
-    }
-    // Separate from the stop: a mode failure must not discard a good recording.
-    await releaseRecordingMode();
-    return uri;
+    return stopRecorder(recorder);
   }, [recorder, clearTimer]);
 
   const fail = useCallback(
@@ -151,22 +130,17 @@ export function useVoiceRecorder({ conversationId, onSend }: Options) {
     startTicker();
   }, [recorder, fail, go, startTicker]);
 
-  const clearUndoTimer = useCallback(() => {
-    if (undoTimer.current) clearTimeout(undoTimer.current);
-    undoTimer.current = null;
-  }, []);
-
-  /** The undo window is over (or a new recording starts): stop the paused recording for good. */
-  const settling = useRef<Promise<unknown> | null>(null);
-  const settleDiscard = useCallback(async () => {
-    clearUndoTimer();
-    if (mounted.current) setUndoable(false);
-    const run = halt().finally(() => {
-      if (settling.current === run) settling.current = null;
-    });
-    settling.current = run;
-    await run;
-  }, [clearUndoTimer, halt]);
+  const { undoable, undoTimer, settling, settleDiscard, cancel, undo } = useDiscardUndo({
+    recorder,
+    phaseRef,
+    startedAt,
+    mounted,
+    go,
+    fail,
+    clearTimer,
+    halt,
+    startTicker,
+  });
 
   const start = useCallback(async () => {
     if (undoTimer.current) await settleDiscard();
@@ -183,7 +157,7 @@ export function useVoiceRecorder({ conversationId, onSend }: Options) {
     } catch {
       fail('record');
     }
-  }, [beginRecording, fail, go, settleDiscard]);
+  }, [beginRecording, fail, go, settleDiscard, settling, undoTimer]);
 
   const allow = useCallback(async () => {
     if (phaseRef.current !== 'prePermission') return;
@@ -196,45 +170,6 @@ export function useVoiceRecorder({ conversationId, onSend }: Options) {
       fail('record');
     }
   }, [beginRecording, fail, go]);
-
-  /** Discards the recording, but keeps it paused for UNDO_WINDOW_MS so `undo` can bring it back. */
-  const cancel = useCallback(async () => {
-    if (phaseRef.current !== 'recording') {
-      go('idle');
-      return;
-    }
-    clearTimer();
-    try {
-      recorder.pause();
-    } catch {
-      // Cannot pause: discard at once, no undo.
-      await halt();
-      go('idle');
-      return;
-    }
-    pausedAt.current = Date.now();
-    go('idle');
-    setUndoable(true);
-    clearUndoTimer();
-    undoTimer.current = setTimeout(() => void settleDiscard(), UNDO_WINDOW_MS);
-  }, [go, halt, recorder, clearTimer, clearUndoTimer, settleDiscard]);
-
-  /** Takes the discard back: the recording resumes where it was paused. */
-  const undo = useCallback(() => {
-    if (!undoTimer.current || phaseRef.current !== 'idle') return;
-    clearUndoTimer();
-    setUndoable(false);
-    try {
-      recorder.record();
-    } catch {
-      void halt();
-      fail('record');
-      return;
-    }
-    startedAt.current += Date.now() - pausedAt.current;
-    go('recording');
-    startTicker();
-  }, [clearUndoTimer, recorder, halt, fail, go, startTicker]);
 
   const dismiss = useCallback(() => {
     if (phaseRef.current === 'prePermission' || phaseRef.current === 'denied') go('idle');
@@ -253,19 +188,9 @@ export function useVoiceRecorder({ conversationId, onSend }: Options) {
       const paused = undoTimer.current !== null;
       if (undoTimer.current) clearTimeout(undoTimer.current);
       undoTimer.current = null;
-      // The microphone must not stay live: stop whenever the recorder really is recording.
-      // expo-audio may already have released the recorder: any native throw is swallowed here.
-      try {
-        if (phaseRef.current === 'recording' || recorder.isRecording || paused) {
-          void Promise.resolve(recorder.stop())
-            .catch(() => undefined)
-            .then(releaseRecordingMode);
-        }
-      } catch {
-        // Nothing left to stop.
-      }
+      stopLeftoverRecording(recorder, phaseRef.current === 'recording', paused);
     };
-  }, [recorder, clearTimer]);
+  }, [recorder, clearTimer, undoTimer]);
 
   return { phase, elapsedMs, notice, undoable, start, stop: finish, cancel, undo, allow, dismiss, openSettings };
 }
