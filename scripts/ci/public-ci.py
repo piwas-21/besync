@@ -2,8 +2,10 @@
 """Run an explicitly approved public CI window and restore private visibility."""
 
 import argparse
+from datetime import datetime
 import json
 from pathlib import Path
+import re
 import signal
 import subprocess
 import sys
@@ -11,10 +13,46 @@ import time
 
 REPO = "piwas-21/besync"
 WORKFLOWS = {"CI", "Security", "Browser quality"}
+# SIGHUP does not exist on Windows; the window still restores private visibility there.
+HANGUPS = tuple(getattr(signal, name) for name in ("SIGTERM", "SIGHUP") if hasattr(signal, name))
+SCANNER = "github-advanced-security"  # the app behind the "CodeQL" code-scanning check of the rulesets
+# A PR check record links to the workflow run behind it: .../actions/runs/<run id>/job/<job id>.
+RUN_URL = re.compile(rf"https://github\.com/{re.escape(REPO)}/actions/runs/(\d+)(?:/job/\d+)?")
+# Toggled in the PR body to fire one `edited` event, which every PR workflow listens to; the receipt stays intact.
+TRIGGER = "<!-- besync-public-ci: missing-run trigger -->"
+NEW_RUN_SECONDS = 600
+CODEQL_LANGUAGES = ("javascript-typescript", "python")  # the Security workflow's CodeQL matrix
+GRACE_POLLS = 3  # polls (20 s apart) that an unchanged earlier pass must outlast once fresh analyses are in
+
+
+# GitHub applies a visibility change in the background and locks the repository meanwhile.
+SETTLE_SECONDS = 180
+BUSY = ("Repository has been locked", "visibility change is still in progress")
 
 
 def gh(*args, payload=None):
-    return subprocess.check_output(["gh", *args], input=payload, text=True, timeout=30).strip()
+    try:
+        return subprocess.check_output(["gh", *args], input=payload, text=True, timeout=30,
+                                       stderr=subprocess.PIPE).strip()
+    except subprocess.CalledProcessError as error:
+        sys.stderr.write(error.stderr or "")
+        raise
+
+
+def busy(error):
+    return isinstance(error, subprocess.CalledProcessError) and any(sign in (error.stderr or "") for sign in BUSY)
+
+
+def settled(*args, payload=None):
+    """Run a gh write, retrying while GitHub still applies a visibility change; locked requests change nothing."""
+    deadline = time.monotonic() + SETTLE_SECONDS
+    while True:
+        try:
+            return gh(*args, payload=payload)
+        except subprocess.CalledProcessError as error:
+            if not busy(error) or time.monotonic() >= deadline:
+                raise
+        time.sleep(5)
 
 
 def private():
@@ -22,9 +60,12 @@ def private():
 
 
 def visibility(value):
-    gh("repo", "edit", REPO, "--visibility", value, "--accept-visibility-change-consequences")
-    if private() != (value == "private"):
-        raise ValueError(f"GitHub did not confirm {value} visibility.")
+    settled("repo", "edit", REPO, "--visibility", value, "--accept-visibility-change-consequences")
+    deadline = time.monotonic() + SETTLE_SECONDS
+    while private() != (value == "private"):
+        if time.monotonic() >= deadline:
+            raise ValueError(f"GitHub did not confirm {value} visibility.")
+        time.sleep(5)
 
 
 def activate_rules():
@@ -32,8 +73,8 @@ def activate_rules():
     current = {item["name"]: item["id"] for item in json.loads(gh("api", route))}
     for rule in json.loads(Path("scripts/ci/public-rulesets.json").read_text()):
         existing = current.get(rule["name"])
-        gh("api", "-X", "PUT" if existing else "POST", f"{route}/{existing}" if existing else route,
-           "--input", "-", payload=json.dumps(rule))
+        settled("api", "-X", "PUT" if existing else "POST", f"{route}/{existing}" if existing else route,
+                "--input", "-", payload=json.dumps(rule))
 
 
 def belongs_to(run, number, pr):
@@ -48,20 +89,136 @@ def attempt(run_id):
     return json.loads(gh("api", f"repos/{REPO}/actions/runs/{run_id}"))
 
 
-def runs(number, pr):
+def matches(run, number, pr):
+    """The run is one of our PR workflows, started by a `pull_request` event for this PR's exact head and base."""
+    return (run.get("name") in WORKFLOWS and run.get("event") == "pull_request"
+            and run.get("head_sha") == pr["headRefOid"] and belongs_to(run, number, pr))
+
+
+def checked_runs(number):
+    """Run ids the PR's check records point to; GitHub's filtered run list has omitted runs these still show."""
+    data = json.loads(gh("pr", "view", str(number), "--repo", REPO, "--json", "statusCheckRollup"))
+    links = [item.get("detailsUrl") for item in data.get("statusCheckRollup") or [] if isinstance(item, dict)]
+    return {int(found.group(1)) for found in (RUN_URL.fullmatch(link or "") for link in links) if found}
+
+
+def runs(number, pr, newer_than=0):
+    """The newest verified run of each workflow, from the filtered run list and the PR's check records."""
     listing = gh("run", "list", "--repo", REPO, "--branch", pr["headRefName"],
                  "--commit", pr["headRefOid"], "--event", "pull_request", "--limit", "75",
                  "--json", "databaseId,workflowName")
+    listed = {entry["databaseId"] for entry in json.loads(listing) if entry["workflowName"] in WORKFLOWS}
     selected = {}
-    for entry in json.loads(listing):
-        name = entry["workflowName"]
-        if name in WORKFLOWS and name not in selected:
-            run = attempt(entry["databaseId"])
-            if belongs_to(run, number, pr):
-                selected[name] = run
-        if set(selected) == WORKFLOWS:
+    # Both sources, newest first: the filtered list can omit the newest run while still showing an older one.
+    for run_id in sorted(listed | checked_runs(number), reverse=True):
+        if set(selected) == WORKFLOWS or run_id <= newer_than:
             break
+        run = attempt(run_id)
+        if matches(run, number, pr) and run["name"] not in selected:
+            selected[run["name"]] = run
     return selected
+
+
+def newest_run_id():
+    data = json.loads(gh("api", f"repos/{REPO}/actions/runs?per_page=1"))
+    return max((run["id"] for run in data.get("workflow_runs") or []), default=0)
+
+
+def trigger(number, pr):
+    """Fire one `edited` PR event and wait for the new runs it creates on the same head and base."""
+    floor = newest_run_id()
+    body = pr["body"]
+    edited = f"{body.replace(TRIGGER, '').rstrip()}\n" if TRIGGER in body else f"{body.rstrip()}\n\n{TRIGGER}\n"
+    settled("pr", "edit", str(number), "--repo", REPO, "--body-file", "-", payload=edited)
+    deadline = time.monotonic() + NEW_RUN_SECONDS
+    while time.monotonic() < deadline:
+        found = runs(number, pr, newer_than=floor)
+        if set(found) == WORKFLOWS:
+            return found
+        time.sleep(15)
+    raise ValueError("GitHub created no new PR runs of every workflow on this head and base.")
+
+
+def publishable(initial, may_trigger):
+    """The workflows with no PR run on this head; raises while one is active, or when one is absent unapproved."""
+    if any(entry["status"] != "completed" for entry in initial.values()):
+        raise ValueError("Wait for the initial PR-triggered workflow runs to settle on this exact head.")
+    missing = sorted(WORKFLOWS - set(initial))
+    if missing and not may_trigger:
+        raise ValueError(f"No PR-triggered run of {', '.join(missing)} exists on this exact head and base. "
+                         "After approval, add --trigger-missing-runs (see docs/AI-WORKFLOW.md).")
+    return missing
+
+
+def start_runs(number, pr, initial, missing):
+    """Rerun the initial runs, or, when a workflow has none, trigger new runs of all of them (never both:
+    the workflows cancel an older run of the same PR). Returns each run id with the attempt to wait for."""
+    if missing:
+        return {name: (run["id"], 1) for name, run in trigger(number, pr).items()}
+    for entry in initial.values():
+        settled("run", "rerun", str(entry["id"]), "--repo", REPO)
+    return {name: (entry["id"], entry["run_attempt"] + 1) for name, entry in initial.items()}
+
+
+def code_scanning(sha):
+    """The newest CodeQL code-scanning check on `sha`, or None until one appears."""
+    data = json.loads(gh("api", f"repos/{REPO}/commits/{sha}/check-runs?check_name=CodeQL&filter=all&per_page=100"))
+    listed = data.get("check_runs") if isinstance(data, dict) else None
+    found = [run for run in listed or [] if isinstance(run, dict)
+             and (run.get("app") or {}).get("slug") == SCANNER and isinstance(run.get("id"), int)]
+    return max(found, key=lambda run: run["id"], default=None)
+
+
+def moment(text):
+    return datetime.fromisoformat(str(text).replace("Z", "+00:00"))
+
+
+def analyses(number):
+    try:
+        data = json.loads(gh("api", f"repos/{REPO}/code-scanning/analyses?ref=refs/pull/{number}/merge&per_page=100"))
+    except subprocess.CalledProcessError as error:
+        if "no analysis found" in (error.stderr or "").lower():
+            return []
+        raise
+    return [item for item in data if isinstance(item, dict)] if isinstance(data, list) else []
+
+
+def fresh_analyses(number, pr, started):
+    """True once every CodeQL language has a processed analysis that this window's Security run uploaded.
+
+    The analysis must be newer than the run's start and made on a merge commit of the current base and head,
+    so a result left from an earlier window, head or base never counts.
+    """
+    parents, found = {}, set()
+    for item in analyses(number):
+        language = str(item.get("category") or "").removeprefix("/language:")
+        if (language not in CODEQL_LANGUAGES or item.get("error") or (item.get("tool") or {}).get("name") != "CodeQL"
+                or not item.get("created_at") or moment(item["created_at"]) < moment(started)):
+            continue
+        sha = item.get("commit_sha")
+        if sha not in parents:
+            commit = json.loads(gh("api", f"repos/{REPO}/commits/{sha}"))
+            parents[sha] = [parent.get("sha") for parent in commit.get("parents") or []]
+        if parents[sha] == [pr["baseRefOid"], pr["headRefOid"]]:
+            found.add(language)
+    return found == set(CODEQL_LANGUAGES)
+
+
+def reportable(scan, before, fresh_polls, started):
+    """A finished check counts once fresh analyses tie it to this window and it changed during the window.
+
+    `fresh_polls` counts the consecutive polls that saw this window's analyses processed. GitHub may add a new
+    check or update an earlier one in place, and may keep its timestamps, so a pass identical to the check seen
+    before going public only counts after GRACE_POLLS further polls; a failure only counts if it changed.
+    """
+    if scan is None or scan.get("status") != "completed" or fresh_polls < 1:
+        return False
+    sign = ("id", "conclusion", "completed_at")
+    changed = before is None or any(scan.get(key) != before.get(key) for key in sign)
+    if scan.get("conclusion") != "success":
+        return changed
+    finished = scan.get("completed_at")
+    return changed or bool(finished and moment(finished) >= moment(started)) or fresh_polls > GRACE_POLLS
 
 
 def terminate(_signum, _frame):
@@ -73,6 +230,8 @@ def main():
     parser.add_argument("pr", type=int)
     parser.add_argument("--publish-approved", action="store_true", required=True,
                         help="Attest approval to expose the entire repository and Actions history.")
+    parser.add_argument("--trigger-missing-runs", action="store_true",
+                        help="Attest approval to edit the PR body once in the window when a workflow has no PR run.")
     parser.add_argument("--merge-if-ready", action="store_true", help="Merge only after all hosted checks and GitHub review pass.")
     args = parser.parse_args()
     if not private():
@@ -91,33 +250,45 @@ def main():
                     "+refs/heads/*:refs/remotes/besync-public-audit/*"], check=True)
     subprocess.run(["gitleaks", "git", "--log-opts=--all", "--redact=100", "--no-banner"], check=True)
     initial = runs(args.pr, pr)
-    if set(initial) != WORKFLOWS or any(entry["status"] != "completed" for entry in initial.values()):
-        raise ValueError("Wait for the initial PR-triggered workflow runs to settle on this exact head.")
-    previous = {name: entry["run_attempt"] for name, entry in initial.items()}
+    missing = publishable(initial, args.trigger_missing_runs)
     current = json.loads(gh("pr", "view", str(args.pr), "--repo", REPO, "--json", fields))
     if current != pr or not private():
         raise ValueError("PR or repository visibility changed before publication.")
-    signal.signal(signal.SIGTERM, terminate)
-    signal.signal(signal.SIGHUP, terminate)
+    for hangup in HANGUPS:
+        signal.signal(hangup, terminate)
+    before = code_scanning(pr["headRefOid"])
     try:
         visibility("public")
         activate_rules()
-        for entry in initial.values():
-            gh("run", "rerun", str(entry["id"]), "--repo", REPO)
+        targets = start_runs(args.pr, pr, initial, missing)
+        fresh_polls = 0
         deadline = time.monotonic() + 40 * 60
         while time.monotonic() < deadline:
-            current = {name: attempt(entry["id"]) for name, entry in initial.items()}
+            current = {name: attempt(run_id) for name, (run_id, _) in targets.items()}
             live = json.loads(gh("pr", "view", str(args.pr), "--repo", REPO,
                                  "--json", "headRefOid,baseRefOid,state,reviewDecision"))
             if live["state"] != "OPEN":
                 raise ValueError(f"PR is {live['state'].lower()}; ending the public window.")
             if (live["headRefOid"] != pr["headRefOid"] or live["baseRefOid"] != pr["baseRefOid"]
-                    or not all(belongs_to(item, args.pr, pr) for item in current.values())):
+                    or not all(matches(item, args.pr, pr) for item in current.values())):
                 raise ValueError("PR head or base changed during the window.")
-            if all(item["status"] == "completed" and item["run_attempt"] > previous[name]
+            if all(item["status"] == "completed" and item["run_attempt"] >= targets[name][1]
                    for name, item in current.items()):
-                print(json.dumps({name: entry["conclusion"] for name, entry in current.items()}), flush=True)
+                results = {name: entry["conclusion"] for name, entry in current.items()}
                 if any(item["conclusion"] != "success" for item in current.values()):
+                    print(json.dumps(results), flush=True)
+                    return 1
+                # GitHub processes the uploaded CodeQL results after the workflows end, and only while the
+                # repository is public: keep the window open until this window's code-scanning result is in.
+                scan = code_scanning(pr["headRefOid"])
+                started = current["Security"]["run_started_at"]
+                fresh_polls = fresh_polls + 1 if fresh_analyses(args.pr, pr, started) else 0
+                if not reportable(scan, before, fresh_polls, started):
+                    time.sleep(20)
+                    continue
+                results["CodeQL code scanning"] = scan["conclusion"]
+                print(json.dumps(results), flush=True)
+                if scan["conclusion"] != "success":
                     return 1
                 if args.merge_if_ready:
                     if live["state"] != "OPEN" or live["reviewDecision"] != "APPROVED":
@@ -131,9 +302,8 @@ def main():
             time.sleep(20)
         raise ValueError("Timed out waiting for exact-head public CI.")
     finally:
-        signal.signal(signal.SIGTERM, signal.SIG_IGN)
-        signal.signal(signal.SIGINT, signal.SIG_IGN)
-        signal.signal(signal.SIGHUP, signal.SIG_IGN)
+        for stop in (*HANGUPS, signal.SIGINT):
+            signal.signal(stop, signal.SIG_IGN)
         try:
             visibility("private")
         except (ValueError, KeyError, OSError, subprocess.SubprocessError):
