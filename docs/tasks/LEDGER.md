@@ -188,6 +188,7 @@
 | T-244 | Date safety code a friend can hold (support can act on it) and a safety page split before / during / after the date; links into T-233 | M | — | planned (phase 3) | — | — | — | docs/design/FINAL-PLAN-design-2026-12-02.md §2, §5 |
 | T-245 | "How recommendations work" page (app + landing) with last-updated date: filters, mutual dealbreakers, why sensitive topics are left out (EU transparency) | S | — | planned (phase 3) | — | — | — | docs/design/FINAL-PLAN-design-2026-12-02.md §2, §5 |
 | T-246 | Multi-theme: ThemeProvider takes {themeId, scheme} from tokens (theme × light/dark modes); Settings → Appearance with live preview cards; free = A Dusk Clay light+dark+system and high contrast; Premium = B Sage at Dusk, C Nocturne Plum (light+dark), calm lock chip, no pop-up; choice synced to the account; gentle fallback to A when Premium ends; Premium table row "Themes" | M | — | planned (after T-237/T-239) | — | — | — | docs/design/design-system-2.0.md §3 |
+| T-252 | Issue #8, mobile part: split 19 apps/mobile/src files under their role-based length limits (types, pure helpers, sub-hooks, subcomponents moved to siblings; public exports re-exported) and remove their 19 baseline allowances; no behaviour change | M | D=3 risk=1 route=R1 author=orchestrator:opus, QA+review=independent sonnet agents | in review (PR, Refs #8) | T-252 session | chore/t252-mobile-file-length | .claude/worktrees/t252-mobile-splits-2bc5b8 | Issue #8 |
 ## Resume here after the move to the GitHub organisation (written 2026-12-02)
 
 **State.**
