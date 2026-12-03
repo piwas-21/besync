@@ -130,6 +130,7 @@ def public_window(number):
             break
         except KeyboardInterrupt:
             print("Waiting for the public CI window to restore private visibility.", file=sys.stderr, flush=True)
+    code = code if code >= 0 else 1  # a signal-killed window reports a negative code
     outcome = "passed" if code == 0 else f"failed with exit code {code}"
     print(f"Public CI window for PR #{number} {outcome}.", flush=True)
     return code

@@ -48,6 +48,9 @@ class PublicWindowTest(unittest.TestCase):
         self.assertEqual(self.launch(Child(1)), 1)
         self.assertIn("failed with exit code 1", self.shown)
 
+    def test_a_signal_killed_window_still_fails(self):
+        self.assertEqual(self.launch(Child(-15)), 1)
+
     def test_ctrl_c_keeps_waiting_so_the_window_can_restore_private(self):
         child = Child(1, interrupts=2)
         self.assertEqual(self.launch(child), 1)

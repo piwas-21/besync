@@ -27,7 +27,7 @@ CODEQL_LANGUAGES = ("javascript-typescript", "python")  # the Security workflow'
 GRACE_POLLS = 3  # polls (20 s apart) that an unchanged earlier pass must outlast once fresh analyses are in
 
 
-QUEUE_MINUTES = 60  # default bound on waiting for another window: its 40-minute run plus visibility settling
+QUEUE_MINUTES = 90  # default bound on waiting for another window: its initial-run wait, 40-minute run and settling
 INITIAL_SECONDS = 30 * 60  # how long active initial PR runs may take to finish before publication
 APPEAR_SECONDS = 180  # grace for the initial runs of a just-opened or just-updated PR to appear
 LOCK_NAME = "besync-public-ci.lock"  # in the git common dir, so every worktree on this machine shares it
@@ -354,6 +354,8 @@ def window(args):
     subprocess.run(["git", "fetch", f"https://github.com/{REPO}.git", "--tags",
                     "+refs/heads/*:refs/remotes/besync-public-audit/*"], check=True)
     subprocess.run(["gitleaks", "git", "--log-opts=--all", "--redact=100", "--no-banner"], check=True)
+    # Discover again: a PR edit fires new runs that can appear during the scan; rerun the newest ones.
+    initial = initial_runs(args.pr, pr)
     missing = publishable(initial, args.trigger_missing_runs)
     current = json.loads(gh("pr", "view", str(args.pr), "--repo", REPO, "--json", fields))
     if current != pr or not private():

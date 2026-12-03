@@ -340,7 +340,7 @@ class WindowTest(unittest.TestCase):
     def test_an_absent_workflow_without_approval_stops_before_publication(self):
         partial = {"CI": workflow_run(1, run_id=11, name="CI")}
         with self.assertRaisesRegex(ValueError, "No PR-triggered run of Browser quality, Security exists"):
-            self.run_window([], discover=[partial])
+            self.run_window([], discover=[partial, partial])
         self.assertEqual(self.switches(), [])
         self.writes.assert_not_called()
 
@@ -349,7 +349,7 @@ class WindowTest(unittest.TestCase):
         fresh = {name: workflow_run(1, run_id=101 + index, name=name)
                  for index, name in enumerate(sorted(public_ci.WORKFLOWS))}
         result, _, seen = self.run_window([check(5)], flags=["--trigger-missing-runs"],
-                                          discover=[partial, {}, fresh])
+                                          discover=[partial, partial, {}, fresh])
         self.assertEqual(result, 0)
         self.assertEqual(seen, ["public", "private"])
         writes = [call.args[:2] for call in self.writes.call_args_list]
@@ -358,17 +358,17 @@ class WindowTest(unittest.TestCase):
         self.assertEqual(public_ci.runs.call_args.kwargs, {"newer_than": 100})
 
     def test_no_new_runs_after_the_trigger_times_out_and_restores_private(self):
-        ticks = iter([0.0, 0.0, public_ci.NEW_RUN_SECONDS + 1.0])
+        ticks = iter([0.0, 0.0, 0.0, public_ci.NEW_RUN_SECONDS + 1.0])  # two discoveries, then the trigger wait
         partial = {"CI": workflow_run(1, run_id=11, name="CI")}
         with self.assertRaisesRegex(ValueError, "created no new PR runs"):
-            self.run_window([], flags=["--trigger-missing-runs"], discover=[partial, {}],
+            self.run_window([], flags=["--trigger-missing-runs"], discover=[partial, partial, {}],
                             clock=lambda: next(ticks))
         self.assertEqual(self.switches(), ["public", "private"])
 
     def test_a_run_still_active_after_the_initial_wait_stops_before_publication(self):
         active = {"CI": workflow_run(1, run_id=11, name="CI", status="in_progress")}
         with self.assertRaisesRegex(ValueError, "Wait for the initial"):
-            self.run_window([], flags=["--trigger-missing-runs"], discover=[active])
+            self.run_window([], flags=["--trigger-missing-runs"], discover=[active, active])
         self.assertEqual(self.switches(), [])
 
     def initial(self, **change):
@@ -376,10 +376,23 @@ class WindowTest(unittest.TestCase):
                 for index, name in enumerate(sorted(public_ci.WORKFLOWS))}
 
     def test_waits_for_just_opened_runs_to_appear_and_settle_then_publishes(self):
-        discover = [{}, self.initial(status="in_progress"), self.initial()]
+        discover = [{}, self.initial(status="in_progress"), self.initial(), self.initial()]
         result, _, seen = self.run_window([check(5)], discover=discover, waits=1800)
         self.assertEqual(result, 0)
-        self.assertEqual(public_ci.runs.call_count, 3)
+        self.assertEqual(public_ci.runs.call_count, 4)
+        self.assertEqual(seen, ["public", "private"])
+
+    def test_reruns_the_newest_runs_found_again_after_the_history_scan(self):
+        newer = {name: workflow_run(1, run_id=run_id + 20, name=name) for name, run_id in
+                 ((name, entry["id"]) for name, entry in self.initial().items())}
+        rerun = []
+
+        def write(*args, payload=None):
+            rerun.extend(int(arg) for arg in args[2:3] if args[:2] == ("run", "rerun"))
+            return fake_gh(*args, payload=payload)
+        result, _, seen = self.run_window([check(5)], discover=[self.initial(), newer], gh=write)
+        self.assertEqual(result, 0)
+        self.assertEqual(sorted(rerun), [31, 32, 33])
         self.assertEqual(seen, ["public", "private"])
 
 
@@ -484,8 +497,19 @@ class QueueTest(unittest.TestCase):
             self.assertEqual(public_ci.main(), 0)
         self.assertEqual(order, [("queue", 300), "window", "released"])
 
+    def test_the_lock_is_released_when_the_window_fails(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder, public_ci.LOCK_NAME)
+            with self.assertRaisesRegex(ValueError, "boom"):
+                with public_ci.window_lock(0, path):
+                    raise ValueError("boom")
+            with public_ci.window_lock(0, path):
+                pass
+
     def test_a_queue_timeout_never_opens_or_closes_a_window(self):
-        with mock.patch.object(public_ci, "lock_path", return_value=Path(tempfile.gettempdir(), "besync-test.lock")), \
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        with mock.patch.object(public_ci, "lock_path", return_value=Path(folder.name, public_ci.LOCK_NAME)), \
                 mock.patch.object(public_ci, "private", return_value=False), \
                 mock.patch.object(public_ci, "window") as window, \
                 mock.patch.object(public_ci, "visibility") as change, \
