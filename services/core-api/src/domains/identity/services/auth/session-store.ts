@@ -8,7 +8,7 @@
 import { Logger } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
-import * as crypto from 'crypto';
+import * as crypto from 'node:crypto';
 import { PrismaService } from '../../../../common/prisma/prisma.service';
 import {
   DEFAULT_ACCESS_TTL,

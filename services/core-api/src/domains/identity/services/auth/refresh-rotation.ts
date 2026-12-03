@@ -6,7 +6,7 @@
  */
 
 import { Logger, UnauthorizedException } from '@nestjs/common';
-import * as crypto from 'crypto';
+import * as crypto from 'node:crypto';
 import { PrismaService } from '../../../../common/prisma/prisma.service';
 import { TokenBlacklistService } from '../../../../common/redis/token-blacklist.service';
 import { SessionEventsService } from '../session-events.service';
@@ -85,7 +85,7 @@ export class RefreshRotation {
     }
 
     const user = await this.prisma.user.findUnique({ where: { id: existing.userId } });
-    if (!user || user.accountStatus !== 'ACTIVE') {
+    if (user?.accountStatus !== 'ACTIVE') {
       await this.store.revokeFamily(existing.familyId, now);
       throw new UnauthorizedException('User not found or inactive');
     }
@@ -119,7 +119,7 @@ export class RefreshRotation {
    * Returns the new raw token (with the tokenVersion read under the lock), or null when the
    * retry is not allowed.
    */
-  private async retryAfterLostResponse(
+  private retryAfterLostResponse(
     existing: ExistingRefreshToken,
     user: IssuableUser,
     now: Date
@@ -145,8 +145,7 @@ export class RefreshRotation {
   ): Promise<number> {
     const current = await this.store.lockUserRow(tx, userId);
     if (
-      !current ||
-      current.account_status !== 'ACTIVE' ||
+      current?.account_status !== 'ACTIVE' ||
       current.token_version !== (snapshot.tokenVersion ?? 0)
     ) {
       throw new UnauthorizedException('Session is no longer valid');
@@ -251,7 +250,7 @@ export class RefreshRotation {
    * just created. Returns the raw token with the tokenVersion read under the lock, or null when
    * the claim is lost and the token is not a valid lost-response retry either.
    */
-  private async rotate(
+  private rotate(
     existing: ExistingRefreshToken,
     user: IssuableUser,
     now: Date

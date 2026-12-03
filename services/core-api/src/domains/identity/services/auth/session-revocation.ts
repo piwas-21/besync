@@ -39,7 +39,7 @@ export class SessionRevocation {
       const record = await this.prisma.refreshToken.findUnique({
         where: { tokenHash: hashToken(refreshToken) },
       });
-      if (record && record.userId === userId) familyIds.add(record.familyId);
+      if (record?.userId === userId) familyIds.add(record.familyId);
     }
 
     if (familyIds.size > 0) {
@@ -48,12 +48,10 @@ export class SessionRevocation {
       // waits for us (and then finds its token revoked), so no token survives the logout.
       await this.prisma.$transaction(async (tx) => {
         await this.store.lockUserRow(tx, userId);
-        for (const familyId of familyIds) {
-          await tx.refreshToken.updateMany({
-            where: { familyId, userId, revokedAt: null },
-            data: { revokedAt: now },
-          });
-        }
+        await tx.refreshToken.updateMany({
+          where: { familyId: { in: [...familyIds] }, userId, revokedAt: null },
+          data: { revokedAt: now },
+        });
       });
     }
     if (jti) {

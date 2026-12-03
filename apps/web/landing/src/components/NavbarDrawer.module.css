@@ -32,12 +32,12 @@
   right: 0;
   bottom: 0;
   width: 100%;
-  max-width: 420px;
   background: var(--deep-ocean);
   display: flex;
   flex-direction: column;
   transform: translateX(100%);
   transition: transform 0.35s cubic-bezier(0.32, 0.72, 0, 1);
+  max-width: 100%;
 }
 
 .drawerOpen .drawerContent {
@@ -64,7 +64,8 @@
   color: var(--text-secondary);
   cursor: pointer;
   border-radius: 10px;
-  transition: all 0.2s ease;
+  transition-property: background, color, border-color, box-shadow, transform;
+  transition-duration: 0.2s;
 }
 
 .closeButton:hover {
@@ -112,7 +113,8 @@
   border-radius: 10px;
   color: var(--text-secondary);
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition-property: background, color, border-color, box-shadow, transform;
+  transition-duration: 0.2s;
 }
 
 .drawerThemeToggle:hover {
@@ -137,7 +139,8 @@
   text-decoration: none;
   padding: var(--space-5) 0;
   border-bottom: 1px solid var(--glass-border);
-  transition: all 0.3s ease;
+  transition-property: color, opacity, transform, padding-left, border-color;
+  transition-duration: 0.3s;
   opacity: 0;
   transform: translateX(20px);
 }
@@ -157,10 +160,6 @@
 }
 
 /* Drawer goes full width on smallest screens */
-.drawerContent {
-  max-width: 100%;
-}
-
 /* ============================================
    LARGE MOBILE: 480px+ - Narrower drawer
    ============================================ */

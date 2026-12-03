@@ -16,7 +16,8 @@
   border: 1px solid var(--glass-border);
   border-radius: 12px;
   cursor: pointer;
-  transition: all 0.3s ease;
+  transition-property: background, border-color, box-shadow, transform;
+  transition-duration: 0.3s;
   gap: 5px;
 }
 
@@ -30,7 +31,9 @@
   height: 2px;
   background: var(--text-primary);
   border-radius: 2px;
-  transition: all 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+  transition-property: background, opacity, transform;
+  transition-duration: 0.3s;
+  transition-timing-function: cubic-bezier(0.68, -0.55, 0.265, 1.55);
   transform-origin: center;
 }
 
@@ -48,12 +51,9 @@
   transform: translateY(-7px) rotate(-45deg);
 }
 
-/* ================================================
-   MOBILE CONTROLS CLUSTER
-   ================================================ */
+/* Mobile controls cluster */
 
 .mobileControls {
-  display: none;
   align-items: center;
   background: var(--glass-surface);
   backdrop-filter: blur(12px);
@@ -62,8 +62,10 @@
   border-radius: 9999px;
   padding: 4px;
   gap: 2px;
-  transition: all 0.3s ease;
+  transition-property: background, border-color, box-shadow;
+  transition-duration: 0.3s;
   box-shadow: var(--glass-shadow);
+  display: flex;
 }
 
 .mobileControls:hover {
@@ -86,7 +88,8 @@
   height: 44px;
   color: var(--text-secondary);
   border-radius: 50%;
-  transition: all 0.2s ease;
+  transition-property: background, color, border-color, box-shadow, transform;
+  transition-duration: 0.2s;
   cursor: pointer;
   pointer-events: none;
 }
@@ -118,7 +121,8 @@
   border: none;
   border-radius: 50%;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition-property: background, color, border-color, box-shadow, transform;
+  transition-duration: 0.2s;
 }
 
 .mobileThemeToggle:hover {
@@ -165,7 +169,8 @@
   border: none;
   border-radius: 50%;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition-property: background, color, border-color, box-shadow, transform;
+  transition-duration: 0.2s;
 }
 
 .mobileCloseButton:hover {
@@ -186,13 +191,8 @@
   stroke-linecap: round;
 }
 
-.mobileControls {
-  display: flex;
-}
-
+/* DESKTOP: 1024px+ */
 @media (min-width: 64rem) {
-  /* 1024px */
-
   .mobileControls {
     display: none;
   }

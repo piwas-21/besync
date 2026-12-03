@@ -5,7 +5,7 @@
  */
 
 import * as bcrypt from 'bcrypt';
-import * as crypto from 'crypto';
+import * as crypto from 'node:crypto';
 import { ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../../../../common/prisma/prisma.service';
 import { withDerivedPhotoVerified } from '../photo-verification';
