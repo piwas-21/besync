@@ -1,6 +1,5 @@
 /**
  * Profile Service
- *
  * Profile management operations for BeSync users
  *
  * @module Identity/Profile
@@ -32,6 +31,7 @@ import {
   PROFILE_LOCATION_RATE_LIMIT,
 } from '../constants/profile-rate-limits';
 import { computeProfileCompleteness } from './profile-completeness';
+import { byCodeUnit } from '../../../common/ordering/code-unit-order';
 
 /** Scalar detail columns: the DTO value (incl. null = clear) is written as is. */
 const DETAIL_SCALAR_FIELDS = [
@@ -387,7 +387,7 @@ export class ProfileService {
   }
 
   private async isMatched(viewerId: string, ownerId: string): Promise<boolean> {
-    const [user1Id, user2Id] = [viewerId, ownerId].map((id) => id.toLowerCase()).sort();
+    const [user1Id, user2Id] = [viewerId, ownerId].map((id) => id.toLowerCase()).sort(byCodeUnit);
     const match = await this.prisma.match.findFirst({
       where: { user1Id, user2Id, status: { in: ['ACTIVE', 'UNMATCHED'] } },
       select: { id: true },

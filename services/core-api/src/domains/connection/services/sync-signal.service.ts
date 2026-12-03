@@ -61,6 +61,7 @@ import {
   type SignalTargetType,
 } from '../dto/sync-signal.dto';
 import { startOfUserDay } from '../../../common/time/user-day';
+import { byCodeUnit } from '../../../common/ordering/code-unit-order';
 import { loadUserDayStart } from './daily-likes';
 import { NotificationsService } from '../../notifications/services/notifications.service';
 import {
@@ -402,7 +403,7 @@ export class SyncSignalService {
       throw new NotFoundException(SIGNAL_NOT_FOUND);
     }
 
-    const [user1Id, user2Id] = [senderId, receiverId].sort() as [string, string];
+    const [user1Id, user2Id] = [senderId, receiverId].sort(byCodeUnit) as [string, string];
     // Gates that only apply to a new match (the Your Turn cap) run after the 404/403/409 checks
     // above, so a repeat accept of an existing ACTIVE match always returns the same ids.
     if (options.beforeNewMatch) {
@@ -641,11 +642,10 @@ export class SyncSignalService {
   }
 
   /**
-   * Take a transaction-scoped advisory lock per user, in sorted id order so two users
-   * signalling each other at the same moment cannot deadlock. Held until commit/rollback.
+   * Per-user advisory xact locks in code-unit id order, so mutual signals never deadlock.
    */
   private async lockUsers(tx: Pick<PrismaService, '$queryRaw'>, userIds: string[]): Promise<void> {
-    for (const id of [...new Set(userIds)].sort()) {
+    for (const id of [...new Set(userIds)].sort(byCodeUnit)) {
       const key = `syncsignal:${id}`;
       await tx.$queryRaw`SELECT 1 AS locked FROM (SELECT pg_advisory_xact_lock(hashtext(${key}))) AS advisory`;
     }

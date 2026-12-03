@@ -579,6 +579,22 @@ describe('DiscoveryService', () => {
       expect(result.matchId).toBe('match-001');
     });
 
+    it('stores the match pair in code-unit order, not locale order', async () => {
+      // localeCompare puts 'user-é' first; the pair must follow the default sort.
+      mockPrisma.user.findUnique.mockResolvedValue({ ...activeTarget, id: 'user-f' });
+      mockPrisma.like.upsert.mockResolvedValue({ id: 'like-1' });
+      mockPrisma.like.findUnique.mockResolvedValue({ id: 'like-mutual', expiresAt: future() });
+      mockPrisma.match.upsert.mockResolvedValue({ id: 'match-001', status: 'ACTIVE' });
+
+      await service.likeProfile('user-é', 'user-f');
+
+      expect(mockPrisma.match.upsert).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { user1Id_user2Id: { user1Id: 'user-f', user2Id: 'user-é' } },
+        })
+      );
+    });
+
     describe('content-level like (T-070)', () => {
       const PHOTO = '660e8400-e29b-41d4-a716-446655440000';
       const codeOf = async (p: Promise<unknown>) => {

@@ -111,6 +111,27 @@ describe('haptics on Android', () => {
     await flush();
     expect(mocked.selectionAsync).toHaveBeenCalledTimes(1);
   });
+
+  it('falls back to the selection tick when the effect throws synchronously', async () => {
+    mocked.performAndroidHapticsAsync.mockImplementationOnce(() => {
+      throw new Error('no native effect');
+    });
+    expect(() => haptics.success()).not.toThrow();
+    await flush();
+    expect(mocked.selectionAsync).toHaveBeenCalledTimes(1);
+  });
+
+  it('plays no fallback when the effect played, and swallows a failing fallback', async () => {
+    haptics.tick();
+    await flush();
+    expect(mocked.selectionAsync).not.toHaveBeenCalled();
+
+    mocked.performAndroidHapticsAsync.mockRejectedValueOnce(new Error('unsupported'));
+    mocked.selectionAsync.mockRejectedValueOnce(new Error('also unsupported'));
+    expect(() => haptics.tick()).not.toThrow();
+    await flush();
+    expect(mocked.selectionAsync).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('haptics never break the caller', () => {

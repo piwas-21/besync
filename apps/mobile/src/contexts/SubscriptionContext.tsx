@@ -298,12 +298,12 @@ export const SubscriptionProvider: React.FC<{ children: ReactNode }> = ({ childr
       retryingRef.current = null;
       baselineRef.current = null;
       setPending(false);
-      refresh();
+      void refresh();
       // A marker left by a killed app: flag it pending and re-check with the server once.
-      readPendingMarker(userId).then((found) => {
+      void readPendingMarker(userId).then((found) => {
         if (!found || currentUser.current !== userId) return;
         setPending(true);
-        retryActivation();
+        void retryActivation();
       });
     } else {
       retryingRef.current = null;
@@ -320,9 +320,9 @@ export const SubscriptionProvider: React.FC<{ children: ReactNode }> = ({ childr
     if (!userId) return;
     const sub = AppState.addEventListener('change', (state) => {
       if (state !== 'active') return;
-      retryPurchasesIdentity();
-      if (pendingRef.current) retryActivation();
-      else run(subscriptionApi.getMe, false);
+      void retryPurchasesIdentity();
+      if (pendingRef.current) void retryActivation();
+      else void run(subscriptionApi.getMe, false);
     });
     return () => sub.remove();
   }, [userId, run, retryActivation]);

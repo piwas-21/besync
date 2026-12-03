@@ -549,6 +549,20 @@ describe('SyncSignalService', () => {
       expect(lockKeys()).toEqual(['syncsignal:user-aaa', 'syncsignal:user-zzz']);
     });
 
+    it('locks in code-unit order, not locale order, so every instance agrees', async () => {
+      // localeCompare puts 'user-é' first; code-unit order puts 'user-f' first.
+      mockUsers(activeUser, activeUser, { sender: 'user-é', receiver: 'user-f' });
+      mockPrismaService.block.findFirst.mockResolvedValue(null);
+      mockCounts(0);
+      mockPrismaService.syncSignal.findFirst.mockResolvedValue(null);
+      mockPrismaService.syncSignal.create.mockResolvedValue({ id: 's' });
+      mockPrismaService.profile.updateMany.mockResolvedValue({ count: 1 });
+
+      await service.sendSignal('user-é', 'user-f', message);
+
+      expect(lockKeys()).toEqual(['syncsignal:user-f', 'syncsignal:user-é']);
+    });
+
     it('takes the locks before reading any count', async () => {
       mockSendHappyPath();
       const order: string[] = [];
@@ -1189,6 +1203,26 @@ describe('SyncSignalService.acceptSignal (T-225)', () => {
     expect(mockPrismaService.match.create.mock.calls[0]![0].data).toEqual({
       user1: { connect: { id: 'user-100' } },
       user2: { connect: { id: 'user-900' } },
+    });
+  });
+
+  it('AC1: orders the pair ids by code unit, not by locale', async () => {
+    // localeCompare puts 'user-é' first; the stored pair must match the default sort.
+    mockPrismaService.syncSignal.findUnique.mockResolvedValue(
+      liveSignal({ fromUserId: 'user-é', toUserId: 'user-f' })
+    );
+    mockPrismaService.user.findUnique.mockResolvedValue({ ...receiverRow, id: 'user-f' });
+
+    await service.acceptSignal('user-f', SIGNAL_ID);
+
+    expect(mockPrismaService.match.findUnique).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { user1Id_user2Id: { user1Id: 'user-f', user2Id: 'user-é' } },
+      })
+    );
+    expect(mockPrismaService.match.create.mock.calls[0]![0].data).toEqual({
+      user1: { connect: { id: 'user-f' } },
+      user2: { connect: { id: 'user-é' } },
     });
   });
 

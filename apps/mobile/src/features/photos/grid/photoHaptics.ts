@@ -1,12 +1,16 @@
 import * as Haptics from 'expo-haptics';
 
-/** Haptics are a nicety: a missing native module or a rejected promise never breaks a drag. */
-function play(run: () => Promise<void>): void {
+async function attempt(run: () => Promise<void>): Promise<void> {
   try {
-    run().catch(() => undefined);
+    await run();
   } catch {
     // no haptics available
   }
+}
+
+/** Haptics are a nicety: a missing native module or a rejected promise never breaks a drag. */
+function play(run: () => Promise<void>): void {
+  void attempt(run);
 }
 
 /** The three moments of a photo drag. The sortable library's own haptics stay off. */

@@ -54,7 +54,7 @@ export async function submitContactForm(data: ContactFormData): Promise<ContactF
     })
 
     // Trigger admin notification email (non-blocking)
-    triggerContactNotification(data)
+    void triggerContactNotification(data)
     
     console.log('[BeSync] Contact form submitted:', data.email)
     return { success: true }

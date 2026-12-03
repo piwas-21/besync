@@ -126,6 +126,7 @@ export class EmailService {
         host: 'smtp.ethereal.email',
         port: 587,
         secure: false,
+        requireTLS: true, // STARTTLS on 587; never fall back to plaintext
         auth: {
           user: testAccount.user,
           pass: testAccount.pass,
