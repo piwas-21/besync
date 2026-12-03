@@ -6,7 +6,7 @@ interface PremiumSwitchProps {
   label: string
 }
 
-export default function PremiumSwitch({ label }: PremiumSwitchProps) {
+export default function PremiumSwitch({ label }: Readonly<PremiumSwitchProps>) {
   const [active, setActive] = useState(true)
   const toggle = () => setActive((current) => !current)
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {

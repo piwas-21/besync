@@ -12,7 +12,7 @@
   border-radius: 20px;
   position: relative;
   overflow: hidden;
-  min-height: 240px;
+  min-height: 180px;
 }
 
 .profileGradient {
@@ -42,16 +42,16 @@
 
 .profileInfo h4 {
   font-family: var(--font-display);
-  font-size: 1.4rem;
   font-weight: 700;
   color: white;
   margin-bottom: 4px;
+  font-size: 1.2rem;
 }
 
 .profileInfo p {
-  font-size: 0.85rem;
   color: rgba(255, 255, 255, 0.6);
   margin-bottom: 12px;
+  font-size: 0.8rem;
 }
 
 .profileTags {
@@ -77,18 +77,6 @@
   background: rgba(59, 130, 246, 0.2);
   color: #60a5fa;
   border: 1px solid rgba(59, 130, 246, 0.3);
-}
-
-.profileImage {
-  min-height: 180px;
-}
-
-.profileInfo h4 {
-  font-size: 1.2rem;
-}
-
-.profileInfo p {
-  font-size: 0.8rem;
 }
 
 /* LARGE MOBILE: 600px+ */
@@ -118,5 +106,12 @@
 
 .profileInfo p {
     font-size: 0.85rem;
+  }
+}
+
+/* Reduced motion: no sparkle pulse (index.css also shortens every animation) */
+@media (prefers-reduced-motion: reduce) {
+  .sparkle {
+    animation: none;
   }
 }

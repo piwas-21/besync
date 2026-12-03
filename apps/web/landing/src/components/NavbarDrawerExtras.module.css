@@ -16,7 +16,9 @@
   border: 1px solid var(--glass-border);
   border-radius: 12px;
   padding: var(--space-3) var(--space-4);
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  transition-property: background, border-color, box-shadow, transform;
+  transition-duration: 0.3s;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
   box-shadow: var(--glass-shadow);
   overflow: hidden;
 }
@@ -79,7 +81,8 @@
   background-repeat: no-repeat;
   background-position: right center;
   padding-right: 20px;
-  transition: all 0.2s ease;
+  transition-property: background, color;
+  transition-duration: 0.2s;
 }
 
 .drawerLanguageSelect:hover {
@@ -132,7 +135,8 @@
   width: 36px;
   height: 36px;
   color: var(--text-secondary);
-  transition: all 0.2s ease;
+  transition-property: background, color, border-color, box-shadow, transform;
+  transition-duration: 0.2s;
   border-radius: 8px;
 }
 
@@ -166,4 +170,11 @@
   stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+
+/* Reduced motion: the language icon turns without animating (index.css also shortens transitions) */
+@media (prefers-reduced-motion: reduce) {
+  .drawerLanguageWrapper .icon {
+    transition: none;
+  }
 }

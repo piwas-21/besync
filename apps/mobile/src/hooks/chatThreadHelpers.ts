@@ -95,7 +95,8 @@ export const isPermanentClientError = (err: any): boolean => {
 export const compareNewestFirst = (a: Message, b: Message): number => {
   const diff = new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
   if (diff !== 0) return diff;
-  return a.id < b.id ? 1 : a.id > b.id ? -1 : 0;
+  if (a.id === b.id) return 0;
+  return a.id < b.id ? 1 : -1;
 };
 
 /** Newest-first list, de-duplicated by id. */

@@ -1,16 +1,18 @@
 .storeButtons {
   grid-area: store;
+  display: flex;
+  flex-wrap: wrap;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  justify-content: center;
+  justify-self: center;
 }
 
 /* ============================================
    Store Buttons - High-Contrast Actions
    ============================================ */
-.storeButtons {
-  display: flex;
-  gap: 16px;
-  flex-wrap: wrap;
-}
-
 .storeButton {
   display: flex;
   align-items: center;
@@ -22,11 +24,16 @@
   padding: 14px 28px;
   text-decoration: none;
   color: var(--experience-store-text);
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  transition-property: background, color, border-color, box-shadow, transform;
+  transition-duration: 0.3s;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
   cursor: pointer;
   box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3), 0 2px 4px -1px rgba(0, 0, 0, 0.2);
   position: relative;
   overflow: hidden;
+  width: 100%;
+  max-width: 280px;
+  justify-content: center;
 }
 
 /* Hover: Lift + Specific Glows */
@@ -77,21 +84,6 @@
   font-weight: 700;
   color: #fff;
   line-height: 1.2;
-}
-
-.storeButtons {
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  justify-content: center;
-  justify-self: center;
-}
-
-.storeButton {
-  width: 100%;
-  max-width: 280px;
-  justify-content: center;
 }
 
 /* DESKTOP: 1024px+ - Full two-column layout with floating cards */

@@ -73,7 +73,7 @@ export async function relay(
     );
   }
 
-  const last = kept[kept.length - 1];
+  const last = kept.at(-1);
   await tx.user.update({
     where: { id: userId },
     data: last
