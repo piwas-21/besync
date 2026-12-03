@@ -27,7 +27,7 @@ CODEQL_LANGUAGES = ("javascript-typescript", "python")  # the Security workflow'
 GRACE_POLLS = 3  # polls (20 s apart) that an unchanged earlier pass must outlast once fresh analyses are in
 
 
-QUEUE_MINUTES = 90  # default bound on waiting for another window: its initial-run wait, 40-minute run and settling
+QUEUE_MINUTES = 120  # default bound on waiting for another window: its 30-minute initial-run wait, 40-minute run, settling
 INITIAL_SECONDS = 30 * 60  # how long active initial PR runs may take to finish before publication
 APPEAR_SECONDS = 180  # grace for the initial runs of a just-opened or just-updated PR to appear
 LOCK_NAME = "besync-public-ci.lock"  # in the git common dir, so every worktree on this machine shares it
@@ -343,19 +343,19 @@ def window(args):
     pr = json.loads(gh("pr", "view", str(args.pr), "--repo", REPO, "--json", fields))
     if pr["state"] != "OPEN" or pr["isCrossRepository"]:
         raise ValueError("The public window requires an open same-repository PR.")
+    # Wait for the initial runs before the receipt checks and the history scan, so both are fresh at publication.
+    initial_runs(args.pr, pr)
     workflow = [sys.executable, "scripts/ci/agent-workflow.py"]
     subprocess.run([*workflow, "bootstrap"], check=True)
     subprocess.run([*workflow, "check", pr["headRefOid"], pr["headRefName"], "--base", pr["baseRefName"]],
                    check=True)
     subprocess.run([*workflow, "verify-body", pr["headRefOid"], pr["baseRefOid"]],
                    input=pr["body"], text=True, check=True)
-    # Wait for the initial runs first, so the history scan below stays fresh at publication.
-    initial = initial_runs(args.pr, pr)
     subprocess.run(["git", "fetch", f"https://github.com/{REPO}.git", "--tags",
                     "+refs/heads/*:refs/remotes/besync-public-audit/*"], check=True)
     subprocess.run(["gitleaks", "git", "--log-opts=--all", "--redact=100", "--no-banner"], check=True)
-    # Discover again: a PR edit fires new runs that can appear during the scan; rerun the newest ones.
-    initial = initial_runs(args.pr, pr)
+    # Discover again without waiting: a PR edit fires new runs that can appear meanwhile; rerun the newest ones.
+    initial = runs(args.pr, pr)
     missing = publishable(initial, args.trigger_missing_runs)
     current = json.loads(gh("pr", "view", str(args.pr), "--repo", REPO, "--json", fields))
     if current != pr or not private():

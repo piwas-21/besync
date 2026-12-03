@@ -358,7 +358,7 @@ class WindowTest(unittest.TestCase):
         self.assertEqual(public_ci.runs.call_args.kwargs, {"newer_than": 100})
 
     def test_no_new_runs_after_the_trigger_times_out_and_restores_private(self):
-        ticks = iter([0.0, 0.0, 0.0, public_ci.NEW_RUN_SECONDS + 1.0])  # two discoveries, then the trigger wait
+        ticks = iter([0.0, 0.0, public_ci.NEW_RUN_SECONDS + 1.0])
         partial = {"CI": workflow_run(1, run_id=11, name="CI")}
         with self.assertRaisesRegex(ValueError, "created no new PR runs"):
             self.run_window([], flags=["--trigger-missing-runs"], discover=[partial, partial, {}],
@@ -381,6 +381,22 @@ class WindowTest(unittest.TestCase):
         self.assertEqual(result, 0)
         self.assertEqual(public_ci.runs.call_count, 4)
         self.assertEqual(seen, ["public", "private"])
+
+    def test_waits_before_the_receipt_checks_and_scan_and_looks_up_again_without_waiting(self):
+        answers = iter([{}, self.initial(), self.initial()])
+        seen_commands = []
+
+        def discover(*_args, **_kwargs):
+            seen_commands.append(public_ci.subprocess.run.call_count)
+            return next(answers)
+        result, _, _ = self.run_window([check(5)], discover=discover, waits=1800)
+        self.assertEqual(result, 0)
+        commands = [call.args[0] for call in public_ci.subprocess.run.call_args_list]
+        self.assertIn("bootstrap", commands[0])
+        self.assertEqual(commands[-1][0], "gitleaks")
+        # Both waiting lookups come before any receipt check; the last lookup follows the scan directly.
+        self.assertEqual(seen_commands, [0, 0, len(commands)])
+        public_ci.time.sleep.assert_called_once_with(15)
 
     def test_reruns_the_newest_runs_found_again_after_the_history_scan(self):
         newer = {name: workflow_run(1, run_id=run_id + 20, name=name) for name, run_id in
