@@ -63,7 +63,7 @@ export function useVoiceRecorder({ conversationId, onSend }: Options) {
   }, []);
 
   /** Stops the recorder and returns the file, or null when there is none. */
-  const halt = useCallback(async (): Promise<string | null> => {
+  const halt = useCallback((): Promise<string | null> => {
     clearTimer();
     return stopRecorder(recorder);
   }, [recorder, clearTimer]);

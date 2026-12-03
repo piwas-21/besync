@@ -91,7 +91,7 @@ export function sanitizeProperties(event: AnalyticsEventName, properties: unknow
   const rules: Record<string, unknown> = ALLOWED_PROPERTIES[event];
   const entries = Object.entries(properties).filter(
     (entry): entry is [string, SafeValue] =>
-      Object.prototype.hasOwnProperty.call(rules, entry[0]) && isAllowedValue(rules[entry[0]], entry[1]),
+      Object.hasOwn(rules, entry[0]) && isAllowedValue(rules[entry[0]], entry[1]),
   );
   return entries.length > 0 ? Object.fromEntries(entries) : undefined;
 }

@@ -18,7 +18,7 @@ interface Props {
   onMatch: () => void;
 }
 
-export function SignalCard({ item, busyId, onOpenProfile, onMatch }: Props) {
+export function SignalCard({ item, busyId, onOpenProfile, onMatch }: Readonly<Props>) {
   const { colors, space, radius } = useTheme();
   const name = item.senderName || t('syncSignals.someone');
   return (

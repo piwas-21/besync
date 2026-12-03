@@ -13,12 +13,12 @@ import { useSaveFeedback } from './useSaveFeedback';
 import { VisibilityToggle } from './VisibilityToggle';
 
 export interface DetailSheetProps {
-  field: DetailField;
-  visible: boolean;
-  profile: Profile;
-  save: (patch: UpdateProfileData) => Promise<void>;
-  saveOptimistic: (patch: UpdateProfileData) => Promise<boolean>;
-  onClose: () => void;
+  readonly field: DetailField;
+  readonly visible: boolean;
+  readonly profile: Profile;
+  readonly save: (patch: UpdateProfileData) => Promise<void>;
+  readonly saveOptimistic: (patch: UpdateProfileData) => Promise<boolean>;
+  readonly onClose: () => void;
 }
 
 /**

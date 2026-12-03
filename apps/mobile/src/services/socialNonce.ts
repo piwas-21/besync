@@ -49,11 +49,11 @@ export const registerSocialNonceSurface = (purpose: SocialNoncePurpose): (() => 
 export const setSocialNonceOwner = (userId: string | null): void => {
   if (userId === nonceOwner) return;
   nonceOwner = userId;
-  for (const key of [...nonceCache.keys()]) if (key !== 'login') nonceCache.delete(key);
-  for (const key of [...nonceInFlight.keys()]) if (key !== 'login') nonceInFlight.delete(key);
+  for (const key of nonceCache.keys()) if (key !== 'login') nonceCache.delete(key);
+  for (const key of nonceInFlight.keys()) if (key !== 'login') nonceInFlight.delete(key);
   // A mounted surface must not wait for its next tick to have a nonce for the new user.
   if (userId === null) return;
-  for (const purpose of [...registeredPurposes.keys()]) if (purpose !== 'login') void prefetchSocialNonce(purpose);
+  for (const purpose of registeredPurposes.keys()) if (purpose !== 'login') void prefetchSocialNonce(purpose);
 };
 
 /**

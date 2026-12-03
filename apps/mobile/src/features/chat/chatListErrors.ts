@@ -9,7 +9,7 @@ export const errorMessage = (err: unknown, fallback: string): string => {
 /** Only an axios request that got no reply (and was not cancelled) counts as offline. */
 export const isNetworkError = (err: unknown): boolean => {
   const e = err as { isAxiosError?: unknown; response?: unknown; code?: unknown } | null;
-  return !!e && e.isAxiosError === true && e.response == null && e.code !== 'ERR_CANCELED';
+  return e?.isAxiosError === true && e.response == null && e.code !== 'ERR_CANCELED';
 };
 
 export const statusOf = (err: unknown): number | undefined =>

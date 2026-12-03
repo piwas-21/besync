@@ -22,7 +22,7 @@ const MAX_SHARED_VALUES = 2;
 const MAX_SHARED_LOOKING_FOR = 2;
 const MAX_SHARED_LANGUAGES = 2;
 
-const known = (key: string): boolean => Object.prototype.hasOwnProperty.call(en, key);
+const known = (key: string): boolean => Object.hasOwn(en, key);
 
 const usable = (value: string | null | undefined): value is string =>
   typeof value === 'string' && value !== '' && value !== PREFER_NOT_TO_SAY;
@@ -58,7 +58,7 @@ function sharedKeys(
 
 function joinList(items: readonly string[]): string {
   if (items.length < 2) return items[0] ?? '';
-  return t('why.listAnd', { head: items.slice(0, -1).join(', '), last: items[items.length - 1] });
+  return t('why.listAnd', { head: items.slice(0, -1).join(', '), last: items.at(-1) ?? '' });
 }
 
 export function detailReasons(mine?: PublicProfileDetails, theirs?: PublicProfileDetails): WhyReason[] {

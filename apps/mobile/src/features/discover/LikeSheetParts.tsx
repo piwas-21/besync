@@ -9,7 +9,7 @@ import type { LikeTarget } from './likeTarget';
 const PHOTO_ASPECT = 0.8;
 
 /** The liked item, enlarged: the photo, or the question with its answer in the display face. */
-export function LikeItemPreview({ target, name }: { target: LikeTarget; name: string }) {
+export function LikeItemPreview({ target, name }: Readonly<{ target: LikeTarget; name: string }>) {
   const { colors, radius, space } = useTheme();
   if (target.kind === 'profile') {
     return (
@@ -54,7 +54,7 @@ export function LikeItemPreview({ target, name }: { target: LikeTarget; name: st
 }
 
 /** One suggested opener built on this device from the liked item, with "Use" to put it in the comment. */
-export function OpenerSuggestion({ opener, onUse }: { opener: string; onUse: () => void }) {
+export function OpenerSuggestion({ opener, onUse }: Readonly<{ opener: string; onUse: () => void }>) {
   const { colors, radius, space } = useTheme();
   return (
     <View

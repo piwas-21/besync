@@ -11,7 +11,7 @@ export const WAVEFORM_BARS = 20;
 /** Deterministic "waveform" pattern from the url's characters: one height (0.3..0.99) per bar. */
 export function waveformBarHeights(voiceUrl: string, bars: number = WAVEFORM_BARS): number[] {
   return Array.from({ length: bars }, (_, i) => {
-    const seed = voiceUrl.charCodeAt(i % voiceUrl.length) || 50;
+    const seed = voiceUrl.codePointAt(i % voiceUrl.length) || 50;
     return 0.3 + (seed % 70) / 100;
   });
 }
