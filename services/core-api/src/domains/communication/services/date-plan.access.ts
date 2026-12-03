@@ -12,6 +12,8 @@ import { CONVERSATION_CLOSED } from './chat.service';
 import type { DatePlanView } from '../dto';
 import { conflict, toDatePlanView } from './date-plan.shared';
 
+const CONVERSATION_NOT_FOUND = 'Conversation not found';
+
 export class DatePlanAccess {
   constructor(private readonly prisma: PrismaService) {}
 
@@ -27,7 +29,7 @@ export class DatePlanAccess {
     });
     const match = conversation?.match;
     if (!match || (match.user1Id !== userId && match.user2Id !== userId)) {
-      throw new NotFoundException('Conversation not found');
+      throw new NotFoundException(CONVERSATION_NOT_FOUND);
     }
     const otherUserId = match.user1Id === userId ? match.user2Id : match.user1Id;
 
@@ -35,7 +37,7 @@ export class DatePlanAccess {
       throw conflict('This conversation was closed', CONVERSATION_CLOSED);
     }
     if (match.status !== 'ACTIVE') {
-      throw new NotFoundException('Conversation not found');
+      throw new NotFoundException(CONVERSATION_NOT_FOUND);
     }
     const [block, users] = await Promise.all([
       this.prisma.block.findFirst({
@@ -53,7 +55,7 @@ export class DatePlanAccess {
       }),
     ]);
     if (block || users.length !== 2 || users.some((u) => u.accountStatus !== 'ACTIVE')) {
-      throw new NotFoundException('Conversation not found');
+      throw new NotFoundException(CONVERSATION_NOT_FOUND);
     }
     return otherUserId;
   }

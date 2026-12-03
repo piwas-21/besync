@@ -15,7 +15,7 @@ export function cleanProfileText(value: unknown): unknown {
   if (value === undefined || value === null) return value;
   const cleaned = cleanLikeText(value);
   if (cleaned === undefined) return null;
-  return typeof cleaned === 'string' ? cleaned.replace(/\s+/g, ' ') : cleaned;
+  return typeof cleaned === 'string' ? cleaned.replaceAll(/\s+/g, ' ') : cleaned;
 }
 
 /** List of keys: strings are trimmed (and optionally lowercased); `null` and `[]` both clear. */

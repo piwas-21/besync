@@ -25,20 +25,13 @@ import { PrismaService } from '../../../common/prisma/prisma.service';
 import { toLiker, toReceivedLike, toTarget } from './received-likes.mapper';
 import {
   LIKE_SELECT,
-  type LikeTarget,
   type NextReceivedLike,
   type NextReceivedLikeResult,
-  type ReceivedLiker,
   type ReceivedLikesSummary,
 } from './received-likes.types';
 
-export type {
-  LikeTarget,
-  NextReceivedLike,
-  NextReceivedLikeResult,
-  ReceivedLiker,
-  ReceivedLikesSummary,
-};
+export type { LikeTarget, ReceivedLiker } from './received-likes.types';
+export type { NextReceivedLike, NextReceivedLikeResult, ReceivedLikesSummary };
 
 @Injectable()
 export class ReceivedLikesService {

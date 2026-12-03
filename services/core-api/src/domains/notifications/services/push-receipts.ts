@@ -5,7 +5,7 @@
  * @module Notifications
  */
 
-import * as crypto from 'crypto';
+import * as crypto from 'node:crypto';
 import type { ExpoPushMessage, ExpoPushTicket } from 'expo-server-sdk';
 import { PUSH_TTL_SECONDS, RECEIPT_MAX_AGE_MS } from './notification-push.types';
 
@@ -93,9 +93,9 @@ export function readTickets(
   deadTokens: string[]
 ): string[] {
   const errors: string[] = [];
-  tickets.forEach((ticket, index) => {
+  for (const [index, ticket] of tickets.entries()) {
     const token = chunk[index]?.to;
-    if (typeof token !== 'string') return;
+    if (typeof token !== 'string') continue;
     if (ticket.status === 'ok') {
       receiptTokens.set(ticket.id, token);
     } else if (ticket.details?.error === 'DeviceNotRegistered') {
@@ -103,6 +103,6 @@ export function readTickets(
     } else {
       errors.push(String(ticket.details?.error ?? ticket.message));
     }
-  });
+  }
   return errors;
 }

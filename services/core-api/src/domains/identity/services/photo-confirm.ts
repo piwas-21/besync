@@ -30,7 +30,7 @@ export interface PhotoConfirmDeps {
 
 const NOT_IN_STORAGE = 'Photo not found in storage. The upload may have failed or expired.';
 
-async function findOwnPhoto(deps: PhotoConfirmDeps, profileId: string, photoId: string) {
+function findOwnPhoto(deps: PhotoConfirmDeps, profileId: string, photoId: string) {
   return deps.prisma.photo.findFirst({ where: { id: photoId, profileId } });
 }
 
@@ -114,9 +114,7 @@ export async function confirmPhotoUpload(
   const stagingKey = await resolveStagingKey(deps, userId, photoId);
   if (!stagingKey) {
     // A concurrent confirm of the same photo may have moved the object already
-    const winner = await findOwnPhoto(deps, profile.id, photoId);
-    if (winner) return toPhotoRecord(winner);
-    throw new NotFoundException(NOT_IN_STORAGE);
+    return winnerOrThrow(deps, profile.id, photoId, () => new NotFoundException(NOT_IN_STORAGE));
   }
 
   // Immutable copy: the presigned PUT URL stays valid for a few minutes and
@@ -125,37 +123,19 @@ export async function confirmPhotoUpload(
   // and the staging object is removed right after the copy.
   const extension = stagingKey.slice(stagingKey.lastIndexOf('.') + 1);
   const finalKey = storage.generateFinalPhotoKey(userId, photoId, extension);
-  try {
-    await storage.copyObject(stagingKey, finalKey);
-  } catch (error) {
+  if (!(await copyStagedObject(storage, stagingKey, finalKey))) {
     // Staging object already consumed by a concurrent confirm of this photo
-    if (isNoSuchKey(error)) {
-      const winner = await findOwnPhoto(deps, profile.id, photoId);
-      if (winner) return toPhotoRecord(winner);
-      throw new NotFoundException(NOT_IN_STORAGE);
-    }
-    throw error;
+    return winnerOrThrow(deps, profile.id, photoId, () => new NotFoundException(NOT_IN_STORAGE));
   }
   await removeStagingObject(deps, stagingKey);
 
-  let photo;
-  let leadChanged = false;
+  let created;
   try {
-    const created = await createPhotoRow(prisma, storage, profile.id, photoId, finalKey, options);
-    photo = created.photo;
-    leadChanged = created.leadChanged;
+    created = await createPhotoRow(prisma, storage, profile.id, photoId, finalKey, options);
   } catch (error) {
-    if (isUniqueViolation(error)) {
-      // A concurrent confirm of the same photo won; its row owns the object
-      // at its own final key, ours is a surplus copy.
-      await storage.deleteObject(finalKey).catch(() => undefined);
-      const winner = await findOwnPhoto(deps, profile.id, photoId);
-      if (winner) return toPhotoRecord(winner);
-      throw new ConflictException('This upload was already confirmed.');
-    }
-    await storage.deleteObject(finalKey).catch(() => undefined);
-    throw error;
+    return recoverFromInsertFailure(deps, error, profile.id, photoId, finalKey);
   }
+  const { photo, leadChanged } = created;
 
   // A new lead photo voids a verification made against the old one
   if (leadChanged) {
@@ -165,4 +145,54 @@ export async function confirmPhotoUpload(
   deps.logger.log(`Photo confirmed: ${photoId} for user ${userId} (primary: ${photo.isPrimary})`);
 
   return toPhotoRecord(photo);
+}
+
+/** The photo a concurrent confirm of the same id created, or the given failure when there is none. */
+async function winnerOrThrow(
+  deps: PhotoConfirmDeps,
+  profileId: string,
+  photoId: string,
+  failure: () => Error
+): Promise<PhotoRecord> {
+  const winner = await findOwnPhoto(deps, profileId, photoId);
+  if (winner) return toPhotoRecord(winner);
+  throw failure();
+}
+
+/** Copies the staged object; false when it is already gone (a concurrent confirm consumed it). */
+async function copyStagedObject(
+  storage: StorageService,
+  stagingKey: string,
+  finalKey: string
+): Promise<boolean> {
+  try {
+    await storage.copyObject(stagingKey, finalKey);
+    return true;
+  } catch (error) {
+    if (isNoSuchKey(error)) return false;
+    throw error;
+  }
+}
+
+/**
+ * The row insert failed: our copy is a surplus object. On a unique violation a concurrent confirm of
+ * the same photo won and its row owns the object at its own final key, so its photo is returned.
+ */
+async function recoverFromInsertFailure(
+  deps: PhotoConfirmDeps,
+  error: unknown,
+  profileId: string,
+  photoId: string,
+  finalKey: string
+): Promise<PhotoRecord> {
+  await deps.storage.deleteObject(finalKey).catch(() => undefined);
+  if (isUniqueViolation(error)) {
+    return winnerOrThrow(
+      deps,
+      profileId,
+      photoId,
+      () => new ConflictException('This upload was already confirmed.')
+    );
+  }
+  throw error;
 }

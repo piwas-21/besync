@@ -10,19 +10,12 @@ import { IsOptional, ValidateNested } from 'class-validator';
 import { Type } from 'class-transformer';
 import {
   LifestylePreferencesDto,
-  MAX_VAULT_ARRAY_ITEMS,
-  MAX_VAULT_ITEM_LENGTH,
   PhysicalPreferencesDto,
   ValuesPreferencesDto,
 } from './vault-preferences.dto';
 
-export {
-  LifestylePreferencesDto,
-  MAX_VAULT_ARRAY_ITEMS,
-  MAX_VAULT_ITEM_LENGTH,
-  PhysicalPreferencesDto,
-  ValuesPreferencesDto,
-};
+export { MAX_VAULT_ARRAY_ITEMS, MAX_VAULT_ITEM_LENGTH } from './vault-preferences.dto';
+export { LifestylePreferencesDto, PhysicalPreferencesDto, ValuesPreferencesDto };
 
 /**
  * Complete dealbreakers structure

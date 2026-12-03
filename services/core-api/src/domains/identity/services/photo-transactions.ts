@@ -29,7 +29,7 @@ export async function lockProfilePhotos(
  * serialised: the MAX_PHOTOS cap and "exactly one primary" are decided on
  * the rows as they are after any earlier confirm committed.
  */
-export async function createPhotoRow(
+export function createPhotoRow(
   prisma: PrismaService,
   storage: StorageService,
   profileId: string,

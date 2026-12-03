@@ -4,7 +4,7 @@
  */
 
 import { InternalServerErrorException, Logger } from '@nestjs/common';
-import * as crypto from 'crypto';
+import * as crypto from 'node:crypto';
 import { DealbreakersDto } from '../dto/vault.dto';
 
 const ALGORITHM = 'aes-256-gcm';
@@ -135,27 +135,46 @@ function tryDecrypt(
   }
 }
 
+/** The base64 fields of a stored envelope: `v1:<iv>:<tag>:<ct>` or the legacy `<iv>:<tag>:<ct>`. */
+function splitEnvelope(stored: string): {
+  ivB64: string;
+  tagB64: string;
+  ctB64: string;
+  isLegacy: boolean;
+} {
+  const parts = stored.split(':');
+  if (parts.length === 4 && parts[0] === ENVELOPE_VERSION) {
+    const [, ivB64, tagB64, ctB64] = parts as [string, string, string, string];
+    return { ivB64, tagB64, ctB64, isLegacy: false };
+  }
+  if (parts.length === 3) {
+    const [ivB64, tagB64, ctB64] = parts as [string, string, string];
+    return { ivB64, tagB64, ctB64, isLegacy: true };
+  }
+  throw new VaultCryptoError('malformed_envelope');
+}
+
+/** Parses a decrypted payload; anything but a JSON object is an invalid payload. */
+function parseDealbreakers(plaintext: string): DealbreakersDto {
+  let data: DealbreakersDto;
+  try {
+    data = JSON.parse(plaintext) as DealbreakersDto;
+  } catch {
+    throw new VaultCryptoError('invalid_payload');
+  }
+  if (data === null || typeof data !== 'object' || Array.isArray(data)) {
+    throw new VaultCryptoError('invalid_payload');
+  }
+  return data;
+}
+
 /** Decrypt a stored envelope; throws VaultCryptoError with a reason code on any failure. */
 export function decryptEnvelope(
   keyring: VaultKeyring,
   userId: string,
   stored: string
 ): DecryptResult {
-  const parts = stored.split(':');
-
-  let ivB64: string;
-  let tagB64: string;
-  let ctB64: string;
-  let isLegacy: boolean;
-  if (parts.length === 4 && parts[0] === ENVELOPE_VERSION) {
-    [, ivB64, tagB64, ctB64] = parts as [string, string, string, string];
-    isLegacy = false;
-  } else if (parts.length === 3) {
-    [ivB64, tagB64, ctB64] = parts as [string, string, string];
-    isLegacy = true;
-  } else {
-    throw new VaultCryptoError('malformed_envelope');
-  }
+  const { ivB64, tagB64, ctB64, isLegacy } = splitEnvelope(stored);
 
   if (isLegacy && !keyring.allowLegacy) {
     throw new VaultCryptoError('legacy_not_allowed');
@@ -183,16 +202,7 @@ export function decryptEnvelope(
     if (plaintext === null) {
       continue;
     }
-    let data: DealbreakersDto;
-    try {
-      data = JSON.parse(plaintext) as DealbreakersDto;
-    } catch {
-      throw new VaultCryptoError('invalid_payload');
-    }
-    if (data === null || typeof data !== 'object' || Array.isArray(data)) {
-      throw new VaultCryptoError('invalid_payload');
-    }
-    return { data, needsUpgrade: isLegacy || isPrevious };
+    return { data: parseDealbreakers(plaintext), needsUpgrade: isLegacy || isPrevious };
   }
   throw new VaultCryptoError('authentication_failed');
 }

@@ -41,7 +41,7 @@ export function isDevAutoApproveEnabled(configService: ConfigService, logger: Lo
  * between check and write, reads derive the state from the stored photo id
  * (see photo-verification.ts), so the badge cannot attach to the new photo.
  */
-export async function persistVerifiedPhoto(
+export function persistVerifiedPhoto(
   prisma: PrismaService,
   userId: string,
   comparedPhotoId: string

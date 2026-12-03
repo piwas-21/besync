@@ -5,7 +5,7 @@
  * @module Common/Storage
  */
 
-import { randomBytes, randomUUID } from 'crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 
 /** `photos/<id>/`: ends with a slash and names at least two path segments. */
 export function isSafeFolderPrefix(prefix: string): boolean {

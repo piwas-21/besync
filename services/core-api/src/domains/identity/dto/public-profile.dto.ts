@@ -18,17 +18,16 @@
 
 import { isPhotoVerified, pickLeadPhoto } from '../services/photo-verification';
 import { toPublicProfileDetails } from './public-profile-details';
-import { PUBLIC_PROFILE_SELECT, PUBLIC_PROMPT_SELECT } from './public-profile.select';
 import type {
   PublicProfile,
-  PublicProfilePhoto,
   PublicProfileSource,
   PublicPromptAnswer,
   PublicPromptRow,
 } from './public-profile.types';
 
-export { PUBLIC_PROFILE_SELECT, PUBLIC_PROMPT_SELECT };
-export type { PublicProfile, PublicProfilePhoto, PublicPromptAnswer };
+export { PUBLIC_PROFILE_SELECT, PUBLIC_PROMPT_SELECT } from './public-profile.select';
+export type { PublicProfilePhoto } from './public-profile.types';
+export type { PublicProfile, PublicPromptAnswer };
 
 export function calculateAge(dateOfBirth: Date, now: Date = new Date()): number {
   const birth = new Date(dateOfBirth);

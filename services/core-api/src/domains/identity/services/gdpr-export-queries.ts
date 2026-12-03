@@ -15,7 +15,7 @@ export const MESSAGE_EXPORT_LIMIT = 50_000;
 /** Id prefix of the Flex Premium pause log rows in payment_webhook_events (type PREMIUM_PAUSE). */
 const PAUSE_EVENT_TYPE = 'PREMIUM_PAUSE';
 
-export async function findExportUser(prisma: PrismaService, userId: string) {
+export function findExportUser(prisma: PrismaService, userId: string) {
   return prisma.user.findUnique({
     where: { id: userId },
     include: {
@@ -31,7 +31,7 @@ export async function findExportUser(prisma: PrismaService, userId: string) {
 
 export type ExportUser = NonNullable<Awaited<ReturnType<typeof findExportUser>>>;
 
-export async function fetchExportRows(
+export function fetchExportRows(
   prisma: PrismaService,
   userId: string,
   readVault: () => Promise<Record<string, unknown> | null>

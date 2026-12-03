@@ -5,7 +5,7 @@
  */
 
 import type { CompareFacesCommandOutput } from '@aws-sdk/client-rekognition';
-import * as crypto from 'crypto';
+import * as crypto from 'node:crypto';
 import { Logger } from '@nestjs/common';
 import {
   FaceComparisonResult,

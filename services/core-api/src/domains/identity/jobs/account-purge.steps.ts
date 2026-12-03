@@ -77,7 +77,7 @@ export async function beginPurge(
   cutoff: Date
 ): Promise<BeginOutcome> {
   const row = await lockUser(tx, userId);
-  if (!row || row.account_status !== 'DELETED' || !row.deleted_at) {
+  if (row?.account_status !== 'DELETED' || !row.deleted_at) {
     return { status: 'skipped' };
   }
   // A purge that already started is resumed whatever the clock says; a new one needs the cutoff.
@@ -96,7 +96,7 @@ export async function finishPurge(
   userId: string
 ): Promise<FinishOutcome> {
   const row = await lockUser(tx, userId);
-  if (!row || row.account_status !== 'DELETED' || !row.purge_started_at) {
+  if (row?.account_status !== 'DELETED' || !row.purge_started_at) {
     return { status: 'skipped' };
   }
 

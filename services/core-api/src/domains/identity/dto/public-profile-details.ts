@@ -11,13 +11,9 @@
  */
 
 import { PREFER_NOT_TO_SAY } from '../constants/profile-options';
-import {
-  PUBLIC_DETAILS_SELECT,
-  type ProfileDetailsSource,
-  type PublicProfileDetails,
-} from './public-profile-details.types';
+import type { ProfileDetailsSource, PublicProfileDetails } from './public-profile-details.types';
 
-export { PUBLIC_DETAILS_SELECT };
+export { PUBLIC_DETAILS_SELECT } from './public-profile-details.types';
 export type { ProfileDetailsSource, PublicProfileDetails };
 
 const SCALAR_KEYS = [
