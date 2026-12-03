@@ -1,0 +1,124 @@
+/* Hero promise pills and trust-pillar value block */
+
+/* Promise Pills Container */
+.promises {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-4); /* 16px - generous space between pills */
+  margin-bottom: var(--space-8); /* 32px - tighter space before email form */
+}
+
+/* Promise Pills (Value Proposition Pills) */
+.promisePill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  background: var(--surface-elevated-1); /* Token-based surface */
+  border: 1px solid var(--border-default); /* Token-based border */
+  border-radius: var(--radius-human); /* Human Core radius */
+  font-size: var(--text-label-lg); /* 14px systematic */
+  font-weight: var(--font-medium); /* 500 */
+  color: var(--text-secondary);
+  transition: all var(--duration-normal) var(--ease-breathe);
+}
+
+.promisePill:hover {
+  background: var(--state-hover); /* Interaction state token */
+  border-color: var(--border-interactive);
+  transform: translateY(-1px);
+}
+
+/* Promise Pill Icon Wrapper - Systematic Colored Backgrounds */
+.promisePill .icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+}
+
+/* Semantic Icon Backgrounds (Using Design Tokens) */
+.promisePill[data-type='danger'] .icon {
+  background: var(--icon-bg-danger); /* Red — No Ads */
+}
+
+.promisePill[data-type='info'] .icon {
+  background: var(--icon-bg-info); /* Blue — No Auto-Renewal */
+}
+
+.promisePill[data-type='warning'] .icon {
+  background: var(--icon-bg-warning); /* Amber — Flex Premium */
+}
+
+.promisePill[data-type='brand'] .icon {
+  background: var(--icon-bg-brand); /* Violet — Travel Matching */
+}
+
+/* Value Block - Trust Pillars */
+.valueBlock {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+  margin-top: var(--space-6);
+  padding-top: var(--space-6);
+  border-top: 1px solid var(--ocean-border);
+  max-width: 600px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.valuePill {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  background: var(--glass-surface);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-full);
+  padding: var(--space-1) var(--space-3);
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  transition: all var(--duration-normal) var(--ease-breathe);
+}
+
+.valuePill:hover {
+  border-color: var(--bio-cyan);
+  color: var(--text-primary);
+}
+
+/* Mobile base overrides */
+/* Promise pills keep flex-wrap on mobile (3+1 layout) */
+.promises {
+  gap: var(--space-2); /* Tighter gap on mobile */
+  margin-bottom: var(--space-8);
+}
+
+.promisePill {
+  font-size: 0.75rem;
+  padding: var(--space-1) var(--space-3);
+}
+
+@media (min-width: 30rem) {
+  /* 480px */
+  /* Increase gap for better spacing */
+  .promises {
+    gap: var(--space-3);
+  }
+
+  .promisePill {
+    font-size: var(--text-label-lg); /* 14px systematic */
+  }
+}
+
+@media (min-width: 48rem) {
+  /* 768px */
+  .promises {
+    gap: var(--space-4);
+  }
+}

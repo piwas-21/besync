@@ -1,0 +1,154 @@
+/* ========================================
+   CSS CUSTOM PROPERTIES (Design Tokens)
+   ======================================== */
+
+:root {
+  /* Deep Ocean Palette (Bioluminescent Theme) */
+  --deep-ocean: #020617;
+  --ocean-mid: #0f172a;
+  --ocean-subtle: #1e293b;
+  --ocean-border: #334155;
+
+  /* Footer Frame - Darker than content for visual separation */
+  --footer-abyss: #010410; /* Near-black, creates visual frame */
+  --footer-separator: linear-gradient(90deg, transparent 0%, rgba(34, 211, 238, 0.5) 25%, rgba(167, 139, 250, 0.5) 75%, transparent 100%);
+
+  /* Bioluminescent Accents (Aligned with Strategy) */
+  --bio-cyan: #22d3ee; /* Cyan Emitter - Cognitive Activity */
+  --bio-cyan-glow: rgba(34, 211, 238, 0.4);
+  --electric-violet: #a78bfa; /* Violet Emitter - Human Connection */
+  --electric-violet-glow: rgba(167, 139, 250, 0.4);
+  --warm-rose: #f472b6;
+  --trust-purple: #7c3aed;
+
+  /* Semantic Colors */
+  --success: #10b981;
+  --warning: #f59e0b;
+  --error: #ef4444;
+
+  /* Text Colors */
+  --text-primary: #f8fafc;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+
+  /* Typography - Crystalline Organic */
+  --font-display:
+    'Playfair Display', Georgia, serif; /* Editorial Serif - Voice of the Orchestrator */
+  --font-body: 'Inter', system-ui, sans-serif; /* Clean body text */
+
+  /* Spacing Scale */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+  --space-20: 5rem;
+  --space-24: 6rem;
+  --space-32: 8rem;
+
+  /* Animation */
+  --ease-breathe: cubic-bezier(0.4, 0, 0.2, 1);
+  --duration-fast: 150ms;
+  --duration-normal: 300ms;
+  --duration-slow: 500ms;
+  --duration-breathe: 4s;
+
+  /* Border Radius - Trust Frame vs Human Core */
+  --radius-trust: 4px; /* Trust Frame: Sharp, precise, AI Container */
+  --radius-sm: 4px; /* Alias for Trust Frame */
+  --radius-md: 0.5rem;
+  --radius-lg: 1rem;
+  --radius-human: 9999px; /* Human Core: Organic, flowing, pill buttons */
+  --radius-full: 9999px; /* Alias for Human Core */
+
+  /* Shadows - Ambient Bioluminescence */
+  --shadow-glow: 0 0 20px var(--bio-cyan-glow);
+  --shadow-glow-violet: 0 0 20px var(--electric-violet-glow);
+  --shadow-ambient: 0 4px 30px rgba(34, 211, 238, 0.15);
+  /* Glass System - Semantic Tokens (Bi-Modal) */
+  --glass-surface: rgba(13, 13, 18, 0.6); /* Dark Mode: Deep Glass */
+  --glass-border: rgba(255, 255, 255, 0.08);
+  --glass-highlight: rgba(255, 255, 255, 0.04);
+  --glass-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+
+  --section-bg: var(--deep-ocean);
+  --card-bg-solid: rgba(15, 23, 42, 0.95);
+
+  --text-gradient-primary: linear-gradient(to right, #fff, #cbd5e1);
+  --watermark-color: transparent;
+  --watermark-stroke: rgba(255, 255, 255, 0.08);
+
+  /* --- SEMANTIC TOKEN SYSTEM --- */
+
+  /* Forms (CTA) */
+  --input-bg: rgba(15, 23, 42, 0.6);
+  --input-border: rgba(148, 163, 184, 0.2);
+  --input-text: #f8fafc;
+  --input-placeholder: #94a3b8;
+  --input-focus-bg: rgba(15, 23, 42, 0.8);
+
+  /* Comparison Table */
+  --panel-bg: rgba(15, 23, 42, 0.6);
+  --panel-border: rgba(255, 255, 255, 0.05);
+
+  --comp-industry-bg: rgba(255, 50, 50, 0.02);
+  --comp-industry-text: var(--text-secondary);
+  --comp-industry-icon: grayscale(0.8) opacity(0.7);
+
+  --comp-sync-bg: rgba(34, 211, 238, 0.03);
+  --comp-sync-text: #ffffff;
+  --comp-sync-hover: rgba(34, 211, 238, 0.08);
+
+  /* Trust & Features */
+  --card-border-subtle: rgba(255, 255, 255, 0.06);
+  --icon-wrapper-bg: transparent;
+
+  /* Pricing Card - Popular/Best Value */
+  --card-popular-bg: rgba(15, 23, 42, 0.95); /* Dark Mode: Deep */
+  --card-popular-text: #f8fafc;
+
+  /* Experience Section - Bi-Modal */
+  --experience-card-bg: rgba(255, 255, 255, 0.03);
+  --experience-card-border: rgba(255, 255, 255, 0.08);
+  --experience-card-hover-border: rgba(255, 255, 255, 0.15);
+  --experience-float-bg: rgba(17, 17, 24, 0.95);
+  --experience-float-border: rgba(255, 255, 255, 0.08);
+  --experience-store-bg: rgba(15, 23, 42, 0.95);
+  --experience-store-border: rgba(255, 255, 255, 0.15);
+  --experience-store-text: #ffffff;
+  --experience-store-label: #94a3b8;
+
+  /* Navigation Hover - Dark Mode */
+  --nav-hover-bg: rgba(255, 255, 255, 0.08);
+
+  /* ----------------------------------------
+     GLOBAL BUTTON TOKENS
+     Centralized button styling for consistency
+     ---------------------------------------- */
+
+  /* Primary Button (CTA) */
+  --btn-primary-bg: linear-gradient(135deg, #22d3ee 0%, #a78bfa 100%);
+  --btn-primary-bg-hover: linear-gradient(135deg, #67e8f9 0%, #c4b5fd 100%);
+  --btn-primary-text: #020617;
+  --btn-primary-shadow: 0 4px 15px rgba(34, 211, 238, 0.3);
+  --btn-primary-shadow-hover: 0 8px 25px rgba(34, 211, 238, 0.4), 0 0 20px rgba(167, 139, 250, 0.3);
+  --btn-primary-shadow-active: 0 4px 15px rgba(34, 211, 238, 0.35);
+
+  /* Secondary Button (Outlined) */
+  --btn-secondary-bg: transparent;
+  --btn-secondary-bg-hover: rgba(255, 255, 255, 0.08);
+  --btn-secondary-text: var(--text-primary);
+  --btn-secondary-text-hover: var(--bio-cyan);
+  --btn-secondary-border: var(--ocean-border);
+  --btn-secondary-border-hover: var(--bio-cyan);
+
+  /* Ghost Button (Minimal) */
+  --btn-ghost-text: var(--text-secondary);
+  --btn-ghost-text-hover: var(--bio-cyan);
+  --btn-ghost-bg-hover: rgba(255, 255, 255, 0.05);
+}

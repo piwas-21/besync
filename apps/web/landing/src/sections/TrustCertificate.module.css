@@ -1,0 +1,120 @@
+/* Trust Section - Certificate badge */
+
+/* Certificate Badge - Premium Design */
+.certificate {
+  display: flex;
+  justify-content: center;
+  margin-bottom: var(--space-10);
+}
+
+.certificateInner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-6);
+  background: linear-gradient(135deg, rgba(167, 139, 250, 0.1), rgba(34, 211, 238, 0.1));
+  border: 1px solid rgba(167, 139, 250, 0.3);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-glow-violet);
+}
+
+.certificateIcon {
+  color: var(--electric-violet);
+}
+
+.certificateText {
+  display: flex;
+  flex-direction: column;
+}
+
+.certificateLabel {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+.certificateName {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+/* ============================================
+   Responsive Design - Mobile-First Strategy
+   ============================================ */
+
+/* BASE: Mobile styles (320px-480px) */
+.certificate {
+  margin-bottom: var(--space-5);
+}
+
+.certificateInner {
+  flex-direction: row;
+  padding: var(--space-2) var(--space-4);
+  gap: var(--space-3);
+  border-radius: var(--radius-human);
+}
+
+.certificateIcon svg {
+  width: 28px;
+  height: 28px;
+}
+
+.certificateLabel {
+  font-size: 0.65rem;
+}
+
+.certificateName {
+  font-size: 0.95rem;
+}
+
+/* ============================================
+   LARGE MOBILE / SMALL TABLET: 480px+
+   ============================================ */
+@media (min-width: 30rem) { /* 480px */
+  .certificate {
+    margin-bottom: var(--space-6);
+  }
+
+  .certificateInner {
+    padding: var(--space-3) var(--space-4);
+  }
+
+  .certificateIcon svg {
+    width: 36px;
+    height: 36px;
+  }
+
+  .certificateLabel {
+    font-size: 0.75rem;
+  }
+
+  .certificateName {
+    font-size: 1.1rem;
+  }
+}
+
+/* ============================================
+   TABLET: 768px+ (2x2 → 4-column transition)
+   ============================================ */
+@media (min-width: 48rem) { /* 768px */
+  .certificate {
+    margin-bottom: var(--space-10);
+  }
+
+  .certificateInner {
+    padding: var(--space-4) var(--space-6);
+    gap: var(--space-4);
+  }
+
+  .certificateIcon svg {
+    width: 48px;
+    height: 48px;
+  }
+
+  .certificateName {
+    font-size: 1.25rem;
+  }
+}
