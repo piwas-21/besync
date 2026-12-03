@@ -6,9 +6,9 @@ const plan = (id: string, extra: Partial<DatePlan> = {}) => ({ id, state: 'PROPO
 describe('withOwnCheckIn', () => {
   it('keeps our check-in for the same plan', () => {
     const checkIn = { at: '2026-12-05T19:00:00.000Z' } as unknown as DatePlan['checkIn'];
-    expect(withOwnCheckIn(plan('p1', { state: 'ACCEPTED' } as Partial<DatePlan>), plan('p1', { checkIn }))).toMatchObject({
+    expect(withOwnCheckIn(plan('p1', { state: 'CONFIRMED' }), plan('p1', { checkIn }))).toMatchObject({
       id: 'p1',
-      state: 'ACCEPTED',
+      state: 'CONFIRMED',
       checkIn,
     });
   });
