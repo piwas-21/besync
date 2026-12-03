@@ -7,6 +7,11 @@
 import { pendingRefundKey } from './entitlement-markers';
 import { EntitlementTx, PurchaseOwnerChangedError } from './entitlement.types';
 
+/** Plain code-unit order, the same order the `other > id` check in lockUsers relies on. */
+export function compareIds(a: string, b: string): number {
+  return Number(a > b) - Number(a < b);
+}
+
 export class EntitlementLocks {
   private readonly heldLocks = new WeakMap<object, Set<string>>();
   private readonly heldAdvisory = new WeakMap<object, Set<string>>();
@@ -28,7 +33,7 @@ export class EntitlementLocks {
    */
   async lockUsers(tx: EntitlementTx, userIds: readonly string[]): Promise<void> {
     const held = this.held(tx);
-    for (const id of [...new Set(userIds)].sort()) {
+    for (const id of [...new Set(userIds)].sort(compareIds)) {
       if (held.has(id)) continue;
       for (const other of held) {
         if (other > id) throw new PurchaseOwnerChangedError();

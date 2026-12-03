@@ -248,14 +248,13 @@ export class AccountTokenFlows {
     return { success: true, message: 'Password has been reset successfully' };
   }
 
-  /** Run a mail send without awaiting it; failures are logged, never thrown. */
+  /**
+   * Run a mail send without awaiting it; failures are logged, never thrown. The executor starts
+   * `send` synchronously and turns a synchronous throw into a rejection, so both are logged.
+   */
   private sendInBackground(send: () => Promise<unknown>, label: string): void {
-    try {
-      Promise.resolve(send()).catch((error) =>
-        this.logger.error(`Failed to send ${label}: ${describeMailError(error)}`)
-      );
-    } catch (error) {
-      this.logger.error(`Failed to send ${label}: ${describeMailError(error)}`);
-    }
+    void new Promise<unknown>((resolve) => resolve(send())).catch((error: unknown) =>
+      this.logger.error(`Failed to send ${label}: ${describeMailError(error)}`)
+    );
   }
 }

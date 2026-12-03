@@ -4,6 +4,7 @@
  * @module Identity/Auth
  */
 
+import * as bcrypt from 'bcrypt';
 import * as crypto from 'crypto';
 import { ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../../../../common/prisma/prisma.service';
@@ -18,11 +19,18 @@ export const RESEND_COOLDOWN_MINUTES = 5;
 export const MAIL_REQUESTS_PER_HOUR = 3;
 export const MAIL_WINDOW_SECONDS = 60 * 60;
 
+/** bcrypt cost of stored password hashes and of the dummy hash below. */
+export const PASSWORD_HASH_COST = 12;
+
 /**
- * A valid cost-12 bcrypt hash of a throw-away value. Compared against when the email is
- * unknown so the response time does not reveal whether the account exists.
+ * A cost-12 bcrypt hash of a random value, made once per process at module load. Compared
+ * against when the email is unknown so the response time does not reveal whether the account
+ * exists. No known input matches it.
  */
-export const DUMMY_PASSWORD_HASH = '$2b$12$eAuIvsdsCDA4MSl3Fphc4.aHVbP58FIYCywCXh0hMAUz47.smA.SW';
+export const DUMMY_PASSWORD_HASH = bcrypt.hashSync(
+  crypto.randomBytes(32).toString('hex'),
+  PASSWORD_HASH_COST
+);
 
 export const UNKNOWN_IP = 'unknown';
 

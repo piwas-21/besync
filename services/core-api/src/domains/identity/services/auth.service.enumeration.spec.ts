@@ -68,6 +68,18 @@ describe('AuthService enumeration safety', () => {
         RESET_GENERIC
       );
     });
+
+    it('does not fail the request when the mail send throws synchronously', async () => {
+      h.prisma.user.findUnique.mockResolvedValue(mockUser);
+      h.email.sendPasswordResetEmail.mockImplementation(() => {
+        throw new Error('transport not configured');
+      });
+
+      await expect(h.service.requestPasswordReset('test@example.com')).resolves.toEqual(
+        RESET_GENERIC
+      );
+      expect(h.email.sendPasswordResetEmail).toHaveBeenCalledTimes(1);
+    });
   });
 
   describe('resendVerificationEmail', () => {
