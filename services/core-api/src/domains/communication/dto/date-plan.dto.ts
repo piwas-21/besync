@@ -19,7 +19,10 @@ import {
 import { Transform } from 'class-transformer';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { cleanLikeText, MaxCodePoints } from '../../connection/dto/discovery.dto';
-import type { MessageResponseDto } from './chat.dto';
+import { CANCEL_REASON_KEYS, type CancelReasonKey } from './date-plan-view.dto';
+
+// The keys and views live in date-plan-view.dto.ts; re-exported so importers keep working.
+export * from './date-plan-view.dto';
 
 export const MAX_AVAILABILITY_DATES = 7;
 export const MAX_PLACE_LENGTH = 120;
@@ -31,18 +34,6 @@ export const OFFSET_DATETIME =
 
 export const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 export const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
-
-/** Why a plan was cancelled; the kind wording is rendered by the app from the key. */
-export const CANCEL_REASON_KEYS = ['something_came_up', 'not_feeling_it', 'reschedule'] as const;
-export type CancelReasonKey = (typeof CANCEL_REASON_KEYS)[number];
-
-/** Keys of the system messages the date planner writes into the chat. */
-export const DATE_SYSTEM_KEYS = {
-  proposed: 'date_proposed',
-  confirmed: 'date_confirmed',
-  declined: 'date_declined',
-  cancelled: 'date_cancelled',
-} as const;
 
 export class SetAvailabilityDto {
   @ApiProperty({
@@ -98,44 +89,4 @@ export class SetCheckInDto {
   @IsDateString()
   @Matches(OFFSET_DATETIME, { message: 'at must carry an offset (Z or +HH:MM)' })
   at!: string;
-}
-
-/** What the caller sees of their own check-in. */
-export class DateCheckInView {
-  at!: string;
-  sent!: boolean;
-}
-
-/** A plan as both participants see it; `checkIn` is only ever the caller's own. */
-export class DatePlanView {
-  id!: string;
-  conversationId!: string;
-  proposedBy!: string;
-  state!: 'PROPOSED' | 'CONFIRMED' | 'DECLINED' | 'CANCELLED';
-  /** YYYY-MM-DD, Europe/Amsterdam */
-  date!: string;
-  /** HH:mm, Europe/Amsterdam */
-  time!: string;
-  startsAt!: string;
-  place!: string;
-  note!: string | null;
-  cancelReasonKey!: CancelReasonKey | null;
-  cancelledBy!: string | null;
-  createdAt!: string;
-  updatedAt!: string;
-  checkIn?: DateCheckInView | null;
-}
-
-/** `{ myDates, overlap }`; the other person's own set is never part of it. */
-export class AvailabilityView {
-  myDates!: string[];
-  overlap!: string[];
-}
-
-/** Payload of the `date_plan_updated` socket event (no check-in: it is per user). */
-export class DatePlanUpdatedPayload {
-  conversationId!: string;
-  plan!: DatePlanView;
-  /** The system message written into the chat, when the change has one. */
-  message?: MessageResponseDto;
 }
