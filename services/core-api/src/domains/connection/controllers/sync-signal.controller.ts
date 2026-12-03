@@ -25,7 +25,7 @@ import {
   HttpCode,
   HttpStatus,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiBearerAuth } from '@nestjs/swagger';
+import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 import { SkipThrottle } from '@nestjs/throttler';
 import { JwtAuthGuard } from '../../identity/guards/jwt-auth.guard';
 import { UserRateLimit, type UserRateLimitOptions } from '../../safety/guards/user-throttler.guard';
@@ -43,6 +43,12 @@ import {
   RemainingSignalsDto,
   AcceptSignalResponseDto,
 } from '../dto/sync-signal.dto';
+import {
+  ApiAcceptSignal,
+  ApiReceivedSignals,
+  ApiRemainingSignals,
+  ApiSendSignal,
+} from './sync-signal.controller.docs';
 
 /** Accepts per user: 30 per minute (same as the like-back). */
 export const SIGNAL_ACCEPT_RATE_LIMIT: UserRateLimitOptions = {
@@ -78,38 +84,7 @@ export class SyncSignalController {
    * - Karma boost: +0.2 sender, +0.5 receiver
    */
   @Post('send')
-  @ApiOperation({
-    summary: 'Send a Sync Signal (Super Like)',
-    description:
-      'Send a Sync Signal to express special interest. Includes mandatory message. ' +
-      'Requires a verified email or phone. ' +
-      'Free users: 1/day. Premium users: 5/day.',
-  })
-  @ApiResponse({
-    status: HttpStatus.CREATED,
-    description: 'Signal sent successfully',
-    type: SignalResponseDto,
-  })
-  @ApiResponse({
-    status: HttpStatus.BAD_REQUEST,
-    description: 'Invalid request or signal to yourself',
-  })
-  @ApiResponse({
-    status: HttpStatus.FORBIDDEN,
-    description: 'Sender has no verified email or phone',
-  })
-  @ApiResponse({
-    status: HttpStatus.NOT_FOUND,
-    description: 'Target user not found (also returned for inactive or blocked users)',
-  })
-  @ApiResponse({
-    status: HttpStatus.CONFLICT,
-    description: 'A Sync Signal to this user was already sent',
-  })
-  @ApiResponse({
-    status: HttpStatus.TOO_MANY_REQUESTS,
-    description: 'Daily Sync Signal limit reached',
-  })
+  @ApiSendSignal()
   async sendSignal(
     @Request() req: AuthenticatedRequest,
     @Body() dto: SendSignalDto
@@ -128,22 +103,12 @@ export class SyncSignalController {
    * Get signals received by the authenticated user
    */
   @Get('received')
-  @ApiOperation({
-    summary: 'Get received Sync Signals',
-    description:
-      'Returns the newest non-expired, not yet accepted Sync Signals received by the user, each with the item the sender reacted to (optional limit, default 100, max 200)',
-  })
-  @ApiResponse({
-    status: HttpStatus.OK,
-    description: 'List of received signals',
-    type: [ReceivedSignalDto],
-  })
+  @ApiReceivedSignals()
   async getReceivedSignals(
     @Request() req: AuthenticatedRequest,
     @Query() query: ListLimitQueryDto = {}
   ): Promise<ReceivedSignalDto[]> {
-    const userId = req.user.sub;
-    return this.syncSignalService.getReceivedSignals(userId, query.limit);
+    return this.syncSignalService.getReceivedSignals(req.user.sub, query.limit);
   }
 
   /**
@@ -153,20 +118,7 @@ export class SyncSignalController {
   @HttpCode(HttpStatus.OK)
   @SkipThrottle({ default: true, short: true, medium: true, long: true })
   @UserRateLimit(SIGNAL_ACCEPT_RATE_LIMIT)
-  @ApiOperation({
-    summary: 'Accept a received Sync Signal (match)',
-    description:
-      'Only the receiver. Creates (or reuses) the ACTIVE match and its conversation and marks ' +
-      'the signal answered. Idempotent. Spends no daily like and no Sync Signal. Unknown, ' +
-      'expired, not yours, sender gone/paused or blocked: the same 404.',
-  })
-  @ApiResponse({ status: HttpStatus.OK, type: AcceptSignalResponseDto })
-  @ApiResponse({ status: HttpStatus.FORBIDDEN, description: 'Your account is not active' })
-  @ApiResponse({ status: HttpStatus.NOT_FOUND, description: 'Sync Signal not found' })
-  @ApiResponse({
-    status: HttpStatus.CONFLICT,
-    description: 'PROFILE_PAUSED (resume first) or YOUR_TURN_LIMIT',
-  })
+  @ApiAcceptSignal()
   async acceptSignal(
     @Request() req: AuthenticatedRequest,
     @Param('signalId', new ParseUUIDPipe()) signalId: string
@@ -183,15 +135,7 @@ export class SyncSignalController {
    * Get remaining signals for today
    */
   @Get('remaining')
-  @ApiOperation({
-    summary: 'Get remaining Sync Signals for today',
-    description: 'Returns count of signals remaining and daily limit based on subscription',
-  })
-  @ApiResponse({
-    status: HttpStatus.OK,
-    description: 'Remaining signals info',
-    type: RemainingSignalsDto,
-  })
+  @ApiRemainingSignals()
   async getRemainingSignals(@Request() req: AuthenticatedRequest): Promise<RemainingSignalsDto> {
     const userId = req.user.sub;
     const isPremium = req.user.isPremium ?? false;

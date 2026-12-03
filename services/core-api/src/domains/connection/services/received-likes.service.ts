@@ -22,98 +22,23 @@ import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { LIKES_LIST_LIMIT } from '../connection.constants';
 import { DiscoveryService, type LikeResult } from './discovery.service';
 import { PrismaService } from '../../../common/prisma/prisma.service';
-import { calculateAge } from '../../identity/dto/public-profile.dto';
-import { isPhotoVerified, pickLeadPhoto } from '../../identity/services/photo-verification';
+import { toLiker, toReceivedLike, toTarget } from './received-likes.mapper';
+import {
+  LIKE_SELECT,
+  type LikeTarget,
+  type NextReceivedLike,
+  type NextReceivedLikeResult,
+  type ReceivedLiker,
+  type ReceivedLikesSummary,
+} from './received-likes.types';
 
-export interface LikeTarget {
-  type: string;
-  id: string | null;
-}
-
-export interface ReceivedLikesSummary {
-  count: number;
-  identityVisible: boolean;
-  items: { target: LikeTarget | null }[];
-  /** True when `count` is more than the `items` returned (the list is cut at the cap). */
-  truncated: boolean;
-}
-
-/** One received like as the one-at-a-time view shows it (T-221). */
-export interface NextReceivedLike {
-  id: string;
-  fromUserId: string;
-  createdAt: Date;
-  expiresAt: Date;
-  target: LikeTarget | null;
-  note: string | null;
-  liker: ReceivedLiker;
-}
-
-export interface NextReceivedLikeResult {
-  /** `null` when nobody is waiting. */
-  like: NextReceivedLike | null;
-  /** Everybody waiting, including `like` (the "3 people liked you" counter). */
-  count: number;
-}
-
-export interface ReceivedLiker {
-  id: string;
-  displayName: string;
-  age: number;
-  photoUrl: string | null;
-  verified: boolean;
-}
-
-/** What a received like needs: ids, target, comment and the sender's public card parts. */
-const LIKE_SELECT = {
-  id: true,
-  fromUserId: true,
-  createdAt: true,
-  expiresAt: true,
-  targetType: true,
-  targetId: true,
-  note: true,
-  fromUser: {
-    select: {
-      photoVerified: true,
-      photoVerifiedPhotoId: true,
-      soulIdVerified: true,
-      profile: {
-        select: {
-          displayName: true,
-          dateOfBirth: true,
-          photos: {
-            orderBy: { order: 'asc' as const },
-            select: { id: true, url: true, isPrimary: true, order: true, createdAt: true },
-          },
-        },
-      },
-    },
-  },
-} as const;
-
-interface LikerRow {
-  fromUserId: string;
-  fromUser: {
-    photoVerified: boolean;
-    photoVerifiedPhotoId: string | null;
-    soulIdVerified: boolean;
-    profile: {
-      displayName: string;
-      dateOfBirth: Date;
-      photos: readonly {
-        id: string;
-        url: string;
-        isPrimary: boolean;
-        order: number;
-        createdAt: Date;
-      }[];
-    } | null;
-  } | null;
-}
-
-const toTarget = (type: string | null, id: string | null): LikeTarget | null =>
-  type ? { type, id } : null;
+export type {
+  LikeTarget,
+  NextReceivedLike,
+  NextReceivedLikeResult,
+  ReceivedLiker,
+  ReceivedLikesSummary,
+};
 
 @Injectable()
 export class ReceivedLikesService {
@@ -164,17 +89,9 @@ export class ReceivedLikesService {
     const now = new Date();
     const result = [];
     for (const l of likes) {
-      const liker = this.toLiker(l, now);
+      const liker = toLiker(l, now);
       if (!liker) continue; // no profile row: nothing to show
-      result.push({
-        id: l.id,
-        fromUserId: l.fromUserId,
-        createdAt: l.createdAt,
-        expiresAt: l.expiresAt,
-        target: toTarget(l.targetType, l.targetId),
-        note: l.note,
-        liker,
-      });
+      result.push(toReceivedLike(l, liker));
     }
     // `total` and `truncated` are additive: existing clients keep reading `likes` (T-197)
     return { likes: result, total, truncated: total > likes.length };
@@ -202,20 +119,9 @@ export class ReceivedLikesService {
         select: LIKE_SELECT,
         orderBy: { createdAt: 'desc' },
       }));
-    const liker = row ? this.toLiker(row, new Date()) : null;
+    const liker = row ? toLiker(row, new Date()) : null;
     if (!row || !liker) return { like: null, count };
-    return {
-      like: {
-        id: row.id,
-        fromUserId: row.fromUserId,
-        createdAt: row.createdAt,
-        expiresAt: row.expiresAt,
-        target: toTarget(row.targetType, row.targetId),
-        note: row.note,
-        liker,
-      },
-      count,
-    };
+    return { like: toReceivedLike(row, liker) satisfies NextReceivedLike, count };
   }
 
   /**
@@ -232,19 +138,6 @@ export class ReceivedLikesService {
     });
     if (!like) throw new NotFoundException('Like not found');
     return this.discovery.likeProfile(userId, like.fromUserId, {}, isPremium, { isResponse: true });
-  }
-
-  private toLiker(l: LikerRow, now: Date): ReceivedLiker | null {
-    const profile = l.fromUser?.profile;
-    if (!l.fromUser || !profile) return null;
-    const lead = pickLeadPhoto(profile.photos);
-    return {
-      id: l.fromUserId,
-      displayName: profile.displayName,
-      age: calculateAge(profile.dateOfBirth, now),
-      photoUrl: lead?.url ?? null,
-      verified: isPhotoVerified(l.fromUser, lead?.id) || l.fromUser.soulIdVerified === true,
-    };
   }
 
   private findListRows(where: Awaited<ReturnType<ReceivedLikesService['buildWhere']>>) {

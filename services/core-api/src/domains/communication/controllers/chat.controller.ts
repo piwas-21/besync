@@ -1,11 +1,4 @@
-/**
- * Chat Controller
- *
- * REST endpoints for conversation and message management
- * Real-time messaging is handled via WebSocket gateway
- *
- * @module Communication/Chat
- */
+/** Chat REST endpoints (real-time messaging runs through the WebSocket gateway). */
 
 import {
   Controller,
@@ -22,12 +15,12 @@ import {
   Request,
 } from '@nestjs/common';
 import { SkipThrottle } from '@nestjs/throttler';
-import { ApiTags, ApiOperation, ApiBearerAuth, ApiResponse, ApiParam } from '@nestjs/swagger';
+import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../identity/guards/jwt-auth.guard';
 import type { AuthenticatedRequest } from '../../identity/types/authenticated-request';
 import { ChatService } from '../services/chat.service';
 import { ReadReceiptsService } from '../services/read-receipts.service';
-import { UserRateLimit, UserRateLimitOptions } from '../../safety/guards/user-throttler.guard';
+import { UserRateLimit } from '../../safety/guards/user-throttler.guard';
 import { YourTurnService } from '../services/your-turn.service';
 import { ChatGateway } from '../gateways/chat.gateway';
 import {
@@ -38,13 +31,19 @@ import {
   VoiceUploadDto,
 } from '../dto';
 import { ListLimitQueryDto } from '../../../common/pagination/list-limit-query.dto';
+import {
+  DocCloseConversation,
+  DocCreateConversation,
+  DocCreateVoiceUpload,
+  DocGetConversations,
+  DocGetMessages,
+  DocGetSettings,
+  DocGetYourTurn,
+  DocUpdateSettings,
+  VOICE_UPLOAD_RATE_LIMIT,
+} from './chat.controller.docs';
 
-/** Voice upload URLs per user: 30 per 10 minutes (400/404 refused requests do not count). */
-export const VOICE_UPLOAD_RATE_LIMIT: UserRateLimitOptions = {
-  name: 'chat-voice-upload',
-  limit: 30,
-  ttl: 10 * 60 * 1000,
-};
+export { VOICE_UPLOAD_RATE_LIMIT };
 
 @ApiTags('Chat')
 @Controller('chat')
@@ -59,37 +58,25 @@ export class ChatController {
   ) {}
 
   @Get('conversations')
-  @ApiOperation({ summary: 'Get user conversations' })
-  @ApiResponse({
-    status: 200,
-    description: 'Conversations; participants are { id, name, photoUrl } objects',
-  })
+  @DocGetConversations()
   async getConversations(@Request() req: AuthenticatedRequest, @Query() query: ListLimitQueryDto) {
     return this.chatService.getUserConversations(req.user.sub, query.limit);
   }
 
   @Get('your-turn')
-  @ApiOperation({
-    summary:
-      'How many conversations wait for the user, and the cap (likes and Sync Signals stop at it)',
-  })
-  @ApiResponse({ status: 200, description: '{ yourTurnCount, yourTurnCap }' })
+  @DocGetYourTurn()
   async getYourTurn(@Request() req: AuthenticatedRequest) {
     return this.yourTurn.getStatus(req.user.sub);
   }
 
   @Get('settings')
-  @ApiOperation({ summary: 'Chat settings of the user' })
-  @ApiResponse({ status: 200, description: '{ readReceipts }' })
+  @DocGetSettings()
   async getSettings(@Request() req: AuthenticatedRequest): Promise<ChatSettingsDto> {
     return this.receipts.getSettings(req.user.sub);
   }
 
   @Patch('settings')
-  @ApiOperation({
-    summary: 'Change chat settings: readReceipts off means you neither send nor see receipts',
-  })
-  @ApiResponse({ status: 200, description: '{ readReceipts }' })
+  @DocUpdateSettings()
   async updateSettings(
     @Request() req: AuthenticatedRequest,
     @Body() dto: UpdateChatSettingsDto
@@ -101,14 +88,7 @@ export class ChatController {
   @HttpCode(HttpStatus.OK)
   @SkipThrottle({ default: true, short: true, medium: true, long: true })
   @UserRateLimit(VOICE_UPLOAD_RATE_LIMIT)
-  @ApiOperation({
-    summary:
-      'Presigned PUT (audio/mp4, 5 min) for a voice message; then send it with voiceKey and voiceDurationSec',
-  })
-  @ApiParam({ name: 'conversationId', description: 'Conversation UUID' })
-  @ApiResponse({ status: 200, description: '{ voiceKey, uploadUrl, expiresIn }' })
-  @ApiResponse({ status: 403, description: 'Not a participant, or conversation not available' })
-  @ApiResponse({ status: 409, description: 'CONVERSATION_CLOSED' })
+  @DocCreateVoiceUpload()
   async createVoiceUpload(
     @Request() req: AuthenticatedRequest,
     @Param('conversationId', ParseUUIDPipe) conversationId: string,
@@ -119,11 +99,7 @@ export class ChatController {
   }
 
   @Get('conversations/:conversationId/messages')
-  @ApiOperation({
-    summary: 'Get messages in a conversation (newest first, keyset pagination)',
-  })
-  @ApiParam({ name: 'conversationId', description: 'Conversation UUID' })
-  @ApiResponse({ status: 200, description: 'List of messages' })
+  @DocGetMessages()
   async getMessages(
     @Request() req: AuthenticatedRequest,
     @Param('conversationId', ParseUUIDPipe) conversationId: string,
@@ -140,13 +116,7 @@ export class ChatController {
 
   @Post('conversations/:conversationId/close')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({
-    summary:
-      'Close a conversation kindly: one final fixed message, then closed for both (no block)',
-  })
-  @ApiParam({ name: 'conversationId', description: 'Conversation UUID' })
-  @ApiResponse({ status: 200, description: '{ conversationId, closedBy, message }' })
-  @ApiResponse({ status: 404, description: 'Unknown, foreign or already closed conversation' })
+  @DocCloseConversation()
   async closeConversation(
     @Request() req: AuthenticatedRequest,
     @Param('conversationId', ParseUUIDPipe) conversationId: string,
@@ -166,10 +136,7 @@ export class ChatController {
   }
 
   @Post('conversations/:matchId')
-  @ApiOperation({ summary: 'Create conversation for a match (participants only)' })
-  @ApiParam({ name: 'matchId', description: 'Match UUID' })
-  @ApiResponse({ status: 201, description: 'Conversation created' })
-  @ApiResponse({ status: 403, description: 'Not a participant, or match not active' })
+  @DocCreateConversation()
   async createConversation(
     @Request() req: AuthenticatedRequest,
     @Param('matchId', ParseUUIDPipe) matchId: string
