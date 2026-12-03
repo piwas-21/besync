@@ -11,7 +11,7 @@ type ContactFormProps = {
   onSubmit: (e: FormEvent) => void
 }
 
-export default function ContactForm({ formData, setFormData, isSubmitting, onSubmit }: ContactFormProps) {
+export default function ContactForm({ formData, setFormData, isSubmitting, onSubmit }: Readonly<ContactFormProps>) {
   const { t } = useTranslation('legal')
 
   const subjectOptions = [

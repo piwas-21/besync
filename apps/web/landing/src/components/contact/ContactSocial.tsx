@@ -19,9 +19,9 @@ export default function ContactSocial() {
         {t('contact.social.subtitle', 'Stay updated on our journey')}
       </p>
       <div className={styles.socialGrid}>
-        {socialLinks.map((link, index) => (
+        {socialLinks.map((link) => (
           <a
-            key={index}
+            key={link.url}
             href={link.url}
             target="_blank"
             rel="noopener noreferrer"

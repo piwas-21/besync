@@ -51,8 +51,8 @@ export default function Trust() {
 
         {/* Stats Grid */}
         <div className={statsStyles.grid}>
-          {badges.map((badge, index) => (
-            <div key={index} className={statsStyles.badge}>
+          {badges.map((badge) => (
+            <div key={badge.label} className={statsStyles.badge}>
               <span className={statsStyles.badgeIcon}>{badge.icon}</span>
               <span className={statsStyles.badgeValue}>{badge.value}</span>
               <span className={statsStyles.badgeLabel}>{badge.label}</span>

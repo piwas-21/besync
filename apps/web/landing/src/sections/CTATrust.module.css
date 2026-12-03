@@ -5,8 +5,9 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: var(--space-8);
   flex-wrap: wrap;
+  flex-direction: column;
+  gap: var(--space-3);
 }
 
 .trustItem {
@@ -39,11 +40,6 @@
    ============================================ */
 
 /* BASE: Mobile (320px-640px) - Stacked form */
-
-.trustRow {
-  flex-direction: column;
-  gap: var(--space-3);
-}
 
 /* TABLET: 640px+ - Horizontal form */
 @media (min-width: 40rem) { /* 640px */

@@ -75,10 +75,9 @@ const alreadyRegisteredTemplates: Record<SupportedLocale, AlreadyRegisteredTempl
 /**
  * Generate already-registered reminder email HTML — Premium Version
  */
-export function getAlreadyRegisteredEmailHtml(locale: SupportedLocale, email?: string): string {
+export function getAlreadyRegisteredEmailHtml(locale: SupportedLocale, email = ''): string {
   const content = alreadyRegisteredTemplates[locale] ?? alreadyRegisteredTemplates.en
   const preheader = preheaderTexts.alreadyRegistered[locale] ?? preheaderTexts.alreadyRegistered.en
-  const safeEmail = email ?? ''
 
   return `
 <!DOCTYPE html>
@@ -127,7 +126,7 @@ ${'          '}
           </p>
 ${'          '}
           <!-- Unsubscribe Link (GDPR/CAN-SPAM) -->
-          ${safeEmail ? getUnsubscribeHtml(safeEmail, locale) : ''}
+          ${email ? getUnsubscribeHtml(email, locale) : ''}
 ${'          '}
           <p style="margin: 16px 0 0 0; color: #475569;">© ${new Date().getFullYear()} BeSync. All rights reserved.</p>
         </div>

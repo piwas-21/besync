@@ -62,9 +62,9 @@
 /* Departments Preview */
 .departmentsGrid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
   gap: var(--space-4);
   margin-top: var(--space-10);
+  grid-template-columns: 1fr;
 }
 
 .departmentCard {
@@ -90,9 +90,6 @@
 /* Responsive - Mobile-First */
 
 /* BASE: Mobile (320px-480px) */
-.departmentsGrid {
-  grid-template-columns: 1fr;
-}
 
 /* TABLET: 768px+ */
 @media (min-width: 48rem) { /* 768px */

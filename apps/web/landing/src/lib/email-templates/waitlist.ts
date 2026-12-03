@@ -76,10 +76,9 @@ const waitlistTemplates: Record<SupportedLocale, WaitlistTemplateContent> = {
 /**
  * Generate waitlist confirmation email HTML — Premium Version
  */
-export function getWaitlistEmailHtml(locale: SupportedLocale, email?: string): string {
+export function getWaitlistEmailHtml(locale: SupportedLocale, email = ''): string {
   const content = waitlistTemplates[locale] ?? waitlistTemplates.en
   const preheader = preheaderTexts.waitlist[locale] ?? preheaderTexts.waitlist.en
-  const safeEmail = email ?? ''
 
   return `
 <!DOCTYPE html>
@@ -137,7 +136,7 @@ ${'          '}
           </p>
 ${'          '}
           <!-- Unsubscribe Link (GDPR/CAN-SPAM) -->
-          ${safeEmail ? getUnsubscribeHtml(safeEmail, locale) : ''}
+          ${email ? getUnsubscribeHtml(email, locale) : ''}
 ${'          '}
           <p style="margin: 16px 0 0 0; color: #475569;">© ${new Date().getFullYear()} BeSync. All rights reserved.</p>
         </div>

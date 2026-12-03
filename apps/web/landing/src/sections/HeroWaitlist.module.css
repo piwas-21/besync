@@ -10,14 +10,16 @@
   background: var(--glass-surface);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  border: 1px solid var(--glass-border);
-  border-radius: 9999px; /* Full Pill */
-  padding: 6px;
+  border: 1px solid var(--glass-border); /* Full Pill */
   margin: 0 auto var(--space-4);
-  transition: all 0.3s ease;
+  transition: color 0.3s ease, background-color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease, transform 0.3s ease;
   box-shadow: var(--glass-shadow);
   /* Scroll offset for fixed navbar */
   scroll-margin-top: 100px;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: 24px;
 }
 
 .waitlistForm:focus-within {
@@ -30,7 +32,6 @@
 
 .emailInput {
   flex: 1;
-  padding: 12px 24px;
   background: transparent;
   border: none;
   color: var(--text-primary);
@@ -38,6 +39,8 @@
   font-family: var(--font-body);
   outline: none;
   width: 100%;
+  padding: 14px 20px;
+  text-align: center;
 }
 
 .emailInput::placeholder {
@@ -45,7 +48,6 @@
 }
 
 .submitButton {
-  padding: 12px 32px;
   background: linear-gradient(135deg, var(--bio-cyan), var(--electric-violet));
   border: none;
   border-radius: 9999px; /* Nested Pill */
@@ -57,6 +59,8 @@
   white-space: nowrap;
   position: relative;
   box-shadow: 0 4px 15px rgba(167, 139, 250, 0.3);
+  width: 100%;
+  padding: 14px 24px;
 }
 
 /* Breathing glow effect for CTA */
@@ -85,8 +89,8 @@
 
 /* Social Proof */
 .socialProof {
-  font-size: 0.875rem;
   color: var(--text-muted);
+  font-size: 0.8rem;
 }
 
 /* Animated counter with tabular nums for smooth animation */
@@ -99,26 +103,6 @@
 
 /* Mobile base overrides */
 /* Stacked form for mobile */
-.waitlistForm {
-  flex-direction: column;
-  gap: var(--space-2);
-  padding: var(--space-3);
-  border-radius: 24px;
-}
-
-.emailInput {
-  padding: 14px 20px;
-  text-align: center;
-}
-
-.submitButton {
-  width: 100%;
-  padding: 14px 24px;
-}
-
-.socialProof {
-  font-size: 0.8rem;
-}
 
 @media (min-width: 30rem) {
   /* 480px */
@@ -144,5 +128,11 @@
   .submitButton {
     width: auto; /* Shrink to content */
     padding: 12px 32px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .waitlistForm {
+    transition: none;
   }
 }

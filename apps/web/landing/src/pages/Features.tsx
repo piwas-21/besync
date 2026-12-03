@@ -109,8 +109,8 @@ export default function Features() {
           </div>
           
           <div className={coreStyles.coreGrid}>
-            {coreFeatures.map((feature, index) => (
-              <article key={index} className={coreStyles.coreCard}>
+            {coreFeatures.map((feature) => (
+              <article key={feature.title} className={coreStyles.coreCard}>
                 <div className={coreStyles.coreHighlight}>{feature.highlight}</div>
                 <span className={coreStyles.coreIcon}>{feature.icon}</span>
                 <h3 className={coreStyles.coreTitle}>{feature.title}</h3>
@@ -131,8 +131,8 @@ export default function Features() {
           </div>
           
           <div className={teasedStyles.teasedGrid}>
-            {teasedFeatures.map((feature, index) => (
-              <article key={index} className={teasedStyles.teasedCard}>
+            {teasedFeatures.map((feature) => (
+              <article key={feature.title} className={teasedStyles.teasedCard}>
                 {feature.comingSoon && (
                   <span className={teasedStyles.comingSoonBadge}>Coming Soon</span>
                 )}
@@ -155,8 +155,8 @@ export default function Features() {
           </div>
           
           <div className={teasedStyles.philosophyGrid}>
-            {philosophy.map((item, index) => (
-              <div key={index} className={teasedStyles.philosophyItem}>
+            {philosophy.map((item) => (
+              <div key={item.title} className={teasedStyles.philosophyItem}>
                 <h3 className={teasedStyles.philosophyTitle}>{item.title}</h3>
                 <p className={teasedStyles.philosophyDescription}>{item.description}</p>
               </div>

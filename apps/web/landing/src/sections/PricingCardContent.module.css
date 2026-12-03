@@ -2,12 +2,12 @@
 
 /* Card content */
 .cardName {
-  font-family: var(--font-display);
-  font-size: var(--text-heading-md);      /* 24px systematic (was 1.5rem) */
+  font-family: var(--font-display);      /* 24px systematic (was 1.5rem) */
   font-weight: var(--font-bold);          /* 700 */
   line-height: var(--leading-snug);       /* 1.375 */
   color: var(--text-primary);
   margin-bottom: var(--space-2);
+  font-size: 1.25rem;
 }
 
 .priceWrapper {
@@ -22,9 +22,9 @@
 
 .price {
   font-family: var(--font-display);
-  font-size: 3rem;
   font-weight: 800;
   color: var(--text-primary);
+  font-size: 2.25rem;
 }
 
 .unit {
@@ -42,13 +42,13 @@
   display: flex;
   align-items: center;
   justify-content: flex-start;
-  gap: var(--space-2);
-  padding: var(--space-2) 0;
-  font-size: var(--text-body-sm);         /* 14px systematic (was 0.9rem) */
+  gap: var(--space-2);         /* 14px systematic (was 0.9rem) */
   font-weight: var(--font-normal);
   line-height: var(--leading-normal);     /* 1.5 */
   color: var(--text-secondary);
   text-align: left;
+  font-size: 0.85rem;
+  padding: var(--space-1) 0;
 }
 
 .featureItem::before {
@@ -63,8 +63,6 @@
   align-items: center;
   justify-content: center;
   width: 100%;
-  padding: var(--space-3) var(--space-6);
-  font-size: 1rem;
   font-weight: 600;
   font-family: var(--font-body);
   color: var(--deep-ocean);
@@ -75,6 +73,8 @@
   transition: all var(--duration-normal) var(--ease-breathe);
   text-decoration: none;
   text-align: center;
+  padding: var(--space-3) var(--space-4);
+  font-size: 0.9rem;
 }
 
 .ctaButton:hover {
@@ -83,23 +83,6 @@
 }
 
 /* Mobile base overrides */
-.cardName {
-  font-size: 1.25rem;
-}
-
-.price {
-  font-size: 2.25rem;
-}
-
-.featureItem {
-  font-size: 0.85rem;
-  padding: var(--space-1) 0;
-}
-
-.ctaButton {
-  padding: var(--space-3) var(--space-4);
-  font-size: 0.9rem;
-}
 
 @media (min-width: 30rem) { /* 480px */
   .cardName {

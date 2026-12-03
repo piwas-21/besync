@@ -7,17 +7,19 @@
   display: flex;
   align-items: center;
   width: 100%;
-  max-width: 480px;
   /* Glass System - Bi-Modal */
   background: var(--glass-surface);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  border: 1px solid var(--glass-border);
-  border-radius: 9999px; /* Full Pill */
-  padding: 6px;
+  border: 1px solid var(--glass-border); /* Full Pill */
   margin: 0 auto var(--space-4);
-  transition: all 0.3s ease;
+  transition: color 0.3s ease, background-color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease, transform 0.3s ease;
   box-shadow: var(--glass-shadow);
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: 24px;
+  max-width: 100%;
 }
 
 .form:focus-within {
@@ -28,13 +30,14 @@
 
 .input {
   flex: 1;
-  padding: 12px 24px;
   background: transparent;
   border: none;
   color: var(--text-primary);
   font-size: 1rem;
   font-family: var(--font-body);
   outline: none;
+  padding: 14px 20px;
+  text-align: center;
   width: 100%;
 }
 
@@ -44,7 +47,6 @@
 
 /* CTA Button - Nested Pill with Gradient */
 .ctaButton {
-  padding: 12px 32px;
   background: linear-gradient(135deg, var(--bio-cyan), var(--electric-violet));
   border: none;
   border-radius: 9999px; /* Nested Pill */
@@ -56,6 +58,8 @@
   white-space: nowrap;
   position: relative;
   box-shadow: 0 4px 15px rgba(167, 139, 250, 0.3);
+  width: 100%;
+  padding: 14px 24px;
 }
 
 /* Breathing glow effect for CTA */
@@ -94,9 +98,9 @@
 
 /* Social Proof Counter */
 .socialProof {
-  font-size: 0.875rem;
   color: var(--text-muted);
   margin-bottom: var(--space-8);
+  font-size: 0.8rem;
 }
 
 .socialProof strong {
@@ -112,28 +116,6 @@
 /* BASE: Mobile (320px-640px) - Stacked form */
 
 /* Form: Stacked layout with full-width elements */
-.form {
-  flex-direction: column;
-  gap: var(--space-2);
-  padding: var(--space-3);
-  border-radius: 24px;
-  max-width: 100%;
-}
-
-.input {
-  padding: 14px 20px;
-  text-align: center;
-  width: 100%;
-}
-
-.ctaButton {
-  width: 100%;
-  padding: 14px 24px;
-}
-
-.socialProof {
-  font-size: 0.8rem;
-}
 
 /* TABLET: 640px+ - Horizontal form */
 @media (min-width: 40rem) { /* 640px */
@@ -157,5 +139,11 @@
 
   .socialProof {
     font-size: 0.875rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .form {
+    transition: none;
   }
 }

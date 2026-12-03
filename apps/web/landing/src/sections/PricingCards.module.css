@@ -2,17 +2,23 @@
 
 /* Pricing Cards Grid */
 .grid {
-  display: grid;
   grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: var(--space-4);
-  margin-bottom: var(--space-8);
   flex: 1;
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+  gap: var(--space-4);
+  padding: 0 var(--space-4) var(--space-4);
+  margin-bottom: var(--space-6);
+  /* Hide scrollbar but keep functionality */
+  scrollbar-width: none;
+  -ms-overflow-style: none;
 }
 
 /* Pricing Card */
 .card {
   position: relative;
-  padding: var(--space-8);
   /* Glass System - Bi-Modal */
   background: var(--glass-surface);
   backdrop-filter: blur(20px);
@@ -22,14 +28,17 @@
   transition: all var(--duration-normal) var(--ease-breathe);
   text-align: center;
   box-shadow: var(--glass-shadow);
+  flex: 0 0 260px;
+  min-width: 260px;
+  scroll-snap-align: center;
+  padding: var(--space-6);
 }
 
 /* Hover Effect (Token-based elevation for light theme visibility) */
 .card:hover {
   background: var(--glass-highlight);
   border-color: var(--border-interactive);
-  transform: translateY(-4px);
-  box-shadow: var(--elevation-4), var(--glow-gradient); /* Stronger elevation + brand glow */
+  box-shadow: var(--elevation-4), var(--glow-gradient); /* Stronger elevation + brand glow */ transform: none;
 }
 
 /* Popular card highlight - Bi-Modal Theming */
@@ -37,6 +46,8 @@
   border-color: var(--electric-violet);
   background: var(--card-popular-bg); /* Bi-modal: dark in dark, violet-tint in light */
   color: var(--card-popular-text);
+  flex: 0 0 280px;
+  min-width: 280px;
 }
 
 .cardPopular::before {
@@ -70,40 +81,12 @@
 
 /* Mobile base overrides */
 /* Horizontal scroll carousel */
-.grid {
-  display: flex;
-  overflow-x: auto;
-  scroll-snap-type: x mandatory;
-  -webkit-overflow-scrolling: touch;
-  gap: var(--space-4);
-  padding: 0 var(--space-4) var(--space-4);
-  margin-bottom: var(--space-6);
-
-  /* Hide scrollbar but keep functionality */
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-}
 
 .grid::-webkit-scrollbar {
   display: none;
 }
 
-.card {
-  flex: 0 0 260px;
-  min-width: 260px;
-  scroll-snap-align: center;
-  padding: var(--space-6);
-}
-
-.cardPopular {
-  flex: 0 0 280px;
-  min-width: 280px;
-}
-
 /* Remove hover transform on touch devices */
-.card:hover {
-  transform: none;
-}
 
 /* ============================================
    LARGE MOBILE: 480px+

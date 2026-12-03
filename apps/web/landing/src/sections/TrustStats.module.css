@@ -3,31 +3,34 @@
 /* Stats Grid - Desktop 4-column */
 .grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: var(--space-4);
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--space-2);
 }
 
 .badge {
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-6) var(--space-4);
   background: var(--icon-wrapper-bg);
   border: 1px solid var(--card-border-subtle);
-  border-radius: var(--radius-trust);
-  text-align: center;
   transition: all var(--duration-normal) var(--ease-breathe);
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  text-align: left;
+  border-radius: var(--radius-md);
+  min-height: auto;
 }
 
 .badge:hover {
   background: rgba(255, 255, 255, 0.04);
   border-color: rgba(0, 212, 255, 0.2);
-  transform: translateY(-4px);
+  transform: none;
 }
 
 .badgeIcon {
-  font-size: 2rem;
+  font-size: 1.25rem;
+  flex-shrink: 0;
 }
 
 .badgeValue {
@@ -49,31 +52,8 @@
 
 /* BASE: Mobile styles (320px-480px) */
 /* 2x2 Ultra-Compact Grid */
-.grid {
-  grid-template-columns: repeat(2, 1fr);
-  gap: var(--space-2);
-}
 
 /* Premium Compact Badge Design (Horizontal) */
-.badge {
-  flex-direction: row;
-  align-items: center;
-  justify-content: flex-start;
-  gap: var(--space-2);
-  padding: var(--space-3);
-  text-align: left;
-  border-radius: var(--radius-md);
-  min-height: auto;
-}
-
-.badge:hover {
-  transform: none;
-}
-
-.badgeIcon {
-  font-size: 1.25rem;
-  flex-shrink: 0;
-}
 
 /* Stack value and label in compact space */
 .badge > .badgeValue {

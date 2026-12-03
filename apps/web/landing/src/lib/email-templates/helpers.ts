@@ -31,7 +31,7 @@ export function getPreheaderHtml(text: string): string {
 function generateUnsubscribeToken(email: string): string {
   // Simple hash - in production use HMAC with secret
   const hash = email.split('').reduce((a, b) => {
-    a = ((a << 5) - a) + b.charCodeAt(0)
+    a = ((a << 5) - a) + (b.codePointAt(0) ?? 0)
     return a & a
   }, 0)
   return Math.abs(hash).toString(36)

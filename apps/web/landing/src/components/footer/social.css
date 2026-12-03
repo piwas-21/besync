@@ -4,18 +4,19 @@
 .bottomSocialRow {
   display: flex;
   gap: var(--space-3);
+  order: 2;
 }
 
 .bottomSocialLink {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 44px;
-  height: 44px;
   background: transparent;
   border: 1px solid var(--glass-border);
   border-radius: var(--radius-md);
-  transition: all 0.2s ease;
+  transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+  width: 44px;
+  height: 44px;
 }
 
 .bottomSocialLink:hover {
@@ -25,10 +26,10 @@
 }
 
 .bottomSocialLink .socialIcon {
-  width: 16px;
-  height: 16px;
   fill: var(--text-secondary);
   transition: fill 0.2s ease;
+  width: 14px;
+  height: 14px;
 }
 
 .bottomSocialLink:hover .socialIcon {
@@ -61,7 +62,7 @@
   width: 44px;
   height: 44px;
   color: var(--text-secondary);
-  transition: all 0.2s ease;
+  transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
   border-radius: 8px;
 }
 
@@ -99,19 +100,6 @@
    ============================================ */
 
 /* BASE: Mobile (320px-480px) - Compact centered layout */
-.bottomSocialRow {
-  order: 2;
-}
-
-.bottomSocialLink {
-  width: 44px;
-  height: 44px;
-}
-
-.bottomSocialLink .socialIcon {
-  width: 14px;
-  height: 14px;
-}
 
 /* ============================================
    LARGE MOBILE: 480px+
@@ -134,5 +122,12 @@
 @media (min-width: 64rem) { /* 1024px */
   .bottomSocialRow {
     order: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bottomSocialLink,
+  .brandSocialLink {
+    transition: none;
   }
 }

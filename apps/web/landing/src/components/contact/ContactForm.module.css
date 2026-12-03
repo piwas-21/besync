@@ -7,10 +7,10 @@
   -webkit-backdrop-filter: blur(20px);
   border: 1px solid var(--glass-border);
   border-radius: var(--radius-lg);
-  padding: var(--space-10);
   box-shadow: var(--glass-shadow);
   position: relative;
   overflow: hidden;
+  padding: var(--space-5);
 }
 
 .formCard::before {
@@ -25,10 +25,10 @@
 
 .formTitle {
   font-family: var(--font-display);
-  font-size: 1.75rem;
   font-weight: 700;
   color: var(--text-primary);
   margin-bottom: var(--space-2);
+  font-size: 1.5rem;
 }
 
 .formSubtitle {
@@ -52,8 +52,8 @@
 
 .formRow {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
   gap: var(--space-4);
+  grid-template-columns: 1fr;
 }
 
 .formGroup {
@@ -69,17 +69,6 @@
 }
 
 /* Responsive - BASE: Mobile (320px-480px) */
-.formCard {
-  padding: var(--space-5);
-}
-
-.formTitle {
-  font-size: 1.5rem;
-}
-
-.formRow {
-  grid-template-columns: 1fr;
-}
 
 /* LARGE MOBILE: 480px+ */
 @media (min-width: 30rem) { /* 480px */

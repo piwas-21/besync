@@ -95,8 +95,8 @@ export default function About() {
         <section className={storyStyles.valuesSection}>
           <h2 className={styles.sectionTitle}>Our Principles</h2>
           <div className={storyStyles.valuesGrid}>
-            {values.map((value, index) => (
-              <div key={index} className={storyStyles.valueCard}>
+            {values.map((value) => (
+              <div key={value.title} className={storyStyles.valueCard}>
                 <span className={storyStyles.valueIcon}>{value.icon}</span>
                 <h3 className={storyStyles.valueTitle}>{value.title}</h3>
                 <p className={storyStyles.valueDesc}>{value.desc}</p>
@@ -109,8 +109,8 @@ export default function About() {
         <section className={promiseStyles.promisesSection}>
           <h2 className={styles.sectionTitle}>Our Three Promises</h2>
           <div className={promiseStyles.promisesList}>
-            {promises.map((promise, index) => (
-              <div key={index} className={promiseStyles.promiseItem}>
+            {promises.map((promise) => (
+              <div key={promise.title} className={promiseStyles.promiseItem}>
                 <span className={promiseStyles.promiseIcon}>{promise.icon}</span>
                 <div className={promiseStyles.promiseContent}>
                   <h3>{promise.title}</h3>
@@ -123,8 +123,8 @@ export default function About() {
 
         {/* Stats Section */}
         <section className={teamStyles.statsSection}>
-          {stats.map((stat, index) => (
-            <div key={index} className={teamStyles.statCard}>
+          {stats.map((stat) => (
+            <div key={stat.label} className={teamStyles.statCard}>
               <span className={teamStyles.statValue}>{stat.value}</span>
               <span className={teamStyles.statLabel}>{stat.label}</span>
             </div>

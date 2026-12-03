@@ -5,6 +5,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-6);
+  grid-template-columns: 1fr;
 }
 
 /* Info Card */
@@ -15,7 +16,7 @@
   border: 1px solid var(--glass-border);
   border-radius: var(--radius-lg);
   padding: var(--space-6);
-  transition: all 0.3s ease;
+  transition: color 0.3s ease, background-color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease, transform 0.3s ease;
 }
 
 .infoCard:hover {
@@ -117,9 +118,6 @@
 }
 
 /* Responsive - BASE: Mobile (320px-480px) */
-.infoSidebar {
-  grid-template-columns: 1fr;
-}
 
 /* DESKTOP: 1024px+ */
 @media (min-width: 64rem) { /* 1024px */
@@ -127,5 +125,15 @@
     display: flex;
     flex-direction: column;
     grid-template-columns: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .responseDot {
+    animation: none;
+  }
+
+  .infoCard {
+    transition: none;
   }
 }

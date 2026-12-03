@@ -22,10 +22,10 @@
 
 .faqGrid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
   gap: var(--space-4);
   max-width: 900px;
   margin: 0 auto;
+  grid-template-columns: 1fr;
 }
 
 .faqItem {
@@ -81,9 +81,6 @@
 }
 
 /* Responsive - BASE: Mobile (320px-480px) */
-.faqGrid {
-  grid-template-columns: 1fr;
-}
 
 /* TABLET: 768px+ */
 @media (min-width: 48rem) { /* 768px */

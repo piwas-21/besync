@@ -65,8 +65,8 @@ export default function Careers() {
         <section className={valueStyles.valuesSection}>
           <h2 className={styles.sectionTitle}>Working at BeSync</h2>
           <div className={valueStyles.valuesGrid}>
-            {values.map((value, index) => (
-              <div key={index} className={valueStyles.valueCard}>
+            {values.map((value) => (
+              <div key={value.title} className={valueStyles.valueCard}>
                 <span className={valueStyles.valueIcon}>{value.icon}</span>
                 <div className={valueStyles.valueContent}>
                   <h3>{value.title}</h3>
@@ -94,8 +94,8 @@ export default function Careers() {
 
             {/* Department Preview */}
             <div className={positionStyles.departmentsGrid}>
-              {departments.map((dept, index) => (
-                <div key={index} className={positionStyles.departmentCard}>
+              {departments.map((dept) => (
+                <div key={dept.name} className={positionStyles.departmentCard}>
                   <span className={positionStyles.departmentIcon}>{dept.icon}</span>
                   <span className={positionStyles.departmentName}>{dept.name}</span>
                 </div>
@@ -121,8 +121,8 @@ export default function Careers() {
         <section className={valueStyles.perksSection}>
           <h2 className={styles.sectionTitle}>What We Offer</h2>
           <div className={valueStyles.perksGrid}>
-            {perks.map((perk, index) => (
-              <div key={index} className={valueStyles.perkCard}>
+            {perks.map((perk) => (
+              <div key={perk.title} className={valueStyles.perkCard}>
                 <span className={valueStyles.perkIcon}>{perk.icon}</span>
                 <span className={valueStyles.perkTitle}>{perk.title}</span>
               </div>

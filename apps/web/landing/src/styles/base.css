@@ -16,6 +16,12 @@ html {
   -moz-osx-font-smoothing: grayscale;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
 /* Scroll offset for fixed navbar - applies to all anchor targets */
 section[id],
 div[id],

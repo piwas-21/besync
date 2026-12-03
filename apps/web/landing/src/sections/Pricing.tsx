@@ -8,7 +8,7 @@ import contentStyles from './PricingCardContent.module.css'
 
 export default function Pricing() {
   const { t } = useTranslation('landing')
-  const gridRef = useRef<HTMLDivElement>(null)
+  const gridRef = useRef<HTMLElement>(null)
 
   const packages = [
     { key: 'weekly', popular: false },
@@ -78,7 +78,7 @@ export default function Pricing() {
           </button>
 
           {/* Pricing Cards Grid */}
-          <div className={cardStyles.grid} ref={gridRef} tabIndex={0} role="region" aria-labelledby="pricing-title">
+          <section className={cardStyles.grid} ref={gridRef} aria-labelledby="pricing-title">
             {packages.map((pkg) => (
               <article 
                 key={pkg.key} 
@@ -100,8 +100,8 @@ export default function Pricing() {
                   </span>
                 </div>
                 <ul className={contentStyles.featuresList}>
-                  {(t(`pricing.packages.${pkg.key}.features`, { returnObjects: true }) as string[]).map((feature, index) => (
-                    <li key={index} className={contentStyles.featureItem}>
+                  {(t(`pricing.packages.${pkg.key}.features`, { returnObjects: true }) as string[]).map((feature) => (
+                    <li key={feature} className={contentStyles.featureItem}>
                       {feature}
                     </li>
                   ))}
@@ -111,7 +111,7 @@ export default function Pricing() {
                 </a>
               </article>
             ))}
-          </div>
+          </section>
 
           {/* Right Arrow */}
           <button 

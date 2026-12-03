@@ -9,6 +9,7 @@ export default function ContactInfoCards() {
       icon: '📧',
       title: t('contact.cards.general.title', 'General Inquiries'),
       text: t('contact.cards.general.description', 'Questions about BeSync? We\'re here to help.'),
+      id: 'admin',
       link: 'admin@besync.app',
       active: true,
     },
@@ -16,6 +17,7 @@ export default function ContactInfoCards() {
       icon: '💼',
       title: t('contact.cards.business.title', 'Business & Press'),
       text: t('contact.cards.business.description', 'Partnership and media inquiries.'),
+      id: 'press',
       link: 'press@besync.app',
       active: false,
     },
@@ -23,6 +25,7 @@ export default function ContactInfoCards() {
       icon: '🛡️',
       title: t('contact.cards.privacy.title', 'Privacy & Data'),
       text: t('contact.cards.privacy.description', 'GDPR requests and data concerns.'),
+      id: 'privacy',
       link: 'privacy@besync.app',
       active: false,
     },
@@ -31,8 +34,8 @@ export default function ContactInfoCards() {
   return (
     <div className={styles.infoSidebar}>
       {/* Info Cards */}
-      {infoCards.map((card, index) => (
-        <div key={index} className={`${styles.infoCard} ${!card.active ? styles.infoCardInactive : ''}`}>
+      {infoCards.map((card) => (
+        <div key={card.id} className={`${styles.infoCard} ${!card.active ? styles.infoCardInactive : ''}`}>
           <div className={styles.infoCardHeader}>
             <div className={styles.infoCardIcon}>{card.icon}</div>
             {!card.active && (

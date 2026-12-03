@@ -8,10 +8,10 @@
   background: var(--ocean-subtle);
   border: 1px solid var(--ocean-border);
   border-radius: var(--radius-human); /* Human Core - organic pill shape */
-  padding: var(--space-2) var(--space-4);
-  font-size: 0.875rem;
   color: var(--text-secondary);
   margin-bottom: var(--space-6);
+  font-size: 0.8rem;
+  padding: var(--space-1) var(--space-3);
 }
 
 .dot {
@@ -122,10 +122,6 @@
 }
 
 /* Mobile base overrides */
-.tagline {
-  font-size: 0.8rem;
-  padding: var(--space-1) var(--space-3);
-}
 
 @media (min-width: 30rem) {
   /* 480px */

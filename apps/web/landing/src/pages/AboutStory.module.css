@@ -7,9 +7,9 @@
 
 .storyContent {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: var(--space-12);
   align-items: center;
+  grid-template-columns: 1fr;
+  gap: var(--space-8);
 }
 
 .storyText {
@@ -23,13 +23,13 @@
 
 .storyQuote {
   font-family: var(--font-display);
-  font-size: 1.75rem;
   font-weight: 700;
   font-style: italic;
   color: var(--text-primary);
   line-height: 1.4;
   padding-left: var(--space-6);
   border-left: 3px solid var(--electric-violet);
+  font-size: 1.5rem;
 }
 
 /* Values Grid */
@@ -39,8 +39,8 @@
 
 .valuesGrid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
   gap: var(--space-6);
+  grid-template-columns: 1fr;
 }
 
 .valueCard {
@@ -49,7 +49,7 @@
   border-radius: var(--radius-lg);
   padding: var(--space-8);
   text-align: center;
-  transition: all 0.3s ease;
+  transition: color 0.3s ease, background-color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease, transform 0.3s ease;
 }
 
 .valueCard:hover {
@@ -79,18 +79,6 @@
 /* Responsive - Mobile-First */
 
 /* BASE: Mobile (320px-480px) */
-.storyContent {
-  grid-template-columns: 1fr;
-  gap: var(--space-8);
-}
-
-.storyQuote {
-  font-size: 1.5rem;
-}
-
-.valuesGrid {
-  grid-template-columns: 1fr;
-}
 
 /* TABLET: 768px+ */
 @media (min-width: 48rem) { /* 768px */
@@ -112,5 +100,11 @@
 @media (min-width: 64rem) { /* 1024px */
   .valuesGrid {
     grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .valueCard {
+    transition: none;
   }
 }

@@ -7,7 +7,9 @@
   align-items: center;
   padding-top: var(--space-8);
   border-top: 1px solid var(--ocean-border);
-  gap: var(--space-6);
+  flex-direction: column;
+  gap: var(--space-4);
+  text-align: center;
 }
 
 /* ============================================
@@ -21,7 +23,7 @@
   background: var(--glass-surface);
   border: 1px solid var(--glass-border);
   border-radius: var(--radius-lg);
-  transition: all 0.2s ease;
+  transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
 .madeInBadge:hover {
@@ -47,6 +49,7 @@
   color: var(--text-secondary);
   letter-spacing: 0.01em;
   text-align: center;
+  order: 1;
 }
 
 /* Language Selector - Right aligned, 20% larger */
@@ -54,6 +57,7 @@
   position: relative;
   display: flex;
   align-items: center;
+  order: 3;
 }
 
 .languageSelect {
@@ -81,7 +85,7 @@
   font-weight: 600;
   color: var(--text-secondary);
   min-height: 44px;
-  transition: all 0.2s ease;
+  transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
   pointer-events: none;
 }
 
@@ -106,19 +110,6 @@
    ============================================ */
 
 /* BASE: Mobile (320px-480px) - Compact centered layout */
-.bottomBar {
-  flex-direction: column;
-  gap: var(--space-4);
-  text-align: center;
-}
-
-.copyright {
-  order: 1;
-}
-
-.languageWrapper {
-  order: 3;
-}
 
 /* ============================================
    LARGE TABLET / DESKTOP: 1024px+ - 4-column grid

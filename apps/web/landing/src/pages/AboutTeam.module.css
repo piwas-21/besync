@@ -23,7 +23,7 @@
   color: var(--deep-ocean);
   font-weight: 600;
   border-radius: var(--radius-human);
-  transition: all 0.3s ease;
+  transition: color 0.3s ease, background-color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease, transform 0.3s ease;
 }
 
 .teamCta:hover {
@@ -34,9 +34,9 @@
 /* Stats Section */
 .statsSection {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
   gap: var(--space-6);
   margin-bottom: var(--space-20);
+  grid-template-columns: repeat(2, 1fr);
 }
 
 .statCard {
@@ -92,13 +92,16 @@
 /* Responsive - Mobile-First */
 
 /* BASE: Mobile (320px-480px) */
-.statsSection {
-  grid-template-columns: repeat(2, 1fr);
-}
 
 /* DESKTOP: 1024px+ */
 @media (min-width: 64rem) { /* 1024px */
   .statsSection {
     grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .teamCta {
+    transition: none;
   }
 }

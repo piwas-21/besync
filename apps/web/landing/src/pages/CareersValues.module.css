@@ -7,8 +7,8 @@
 
 .valuesGrid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
   gap: var(--space-6);
+  grid-template-columns: 1fr;
 }
 
 .valueCard {
@@ -18,7 +18,7 @@
   background: var(--glass-surface);
   border: 1px solid var(--glass-border);
   border-radius: var(--radius-lg);
-  transition: all 0.3s ease;
+  transition: color 0.3s ease, background-color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease, transform 0.3s ease;
 }
 
 .valueCard:hover {
@@ -52,8 +52,8 @@
 
 .perksGrid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
   gap: var(--space-4);
+  grid-template-columns: 1fr;
 }
 
 .perkCard {
@@ -78,13 +78,6 @@
 /* Responsive - Mobile-First */
 
 /* BASE: Mobile (320px-480px) */
-.valuesGrid {
-  grid-template-columns: 1fr;
-}
-
-.perksGrid {
-  grid-template-columns: 1fr;
-}
 
 /* TABLET: 768px+ */
 @media (min-width: 48rem) { /* 768px */
@@ -101,5 +94,11 @@
 @media (min-width: 64rem) { /* 1024px */
   .perksGrid {
     grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .valueCard {
+    transition: none;
   }
 }

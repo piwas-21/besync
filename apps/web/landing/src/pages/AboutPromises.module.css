@@ -6,7 +6,7 @@
   background: var(--glass-surface);
   border: 1px solid var(--glass-border);
   border-radius: var(--radius-lg);
-  padding: var(--space-12);
+  padding: var(--space-8);
 }
 
 .promisesList {
@@ -19,6 +19,8 @@
   display: flex;
   gap: var(--space-6);
   align-items: flex-start;
+  flex-direction: column;
+  text-align: center;
 }
 
 .promiseIcon {
@@ -42,14 +44,6 @@
 /* Responsive - Mobile-First */
 
 /* BASE: Mobile (320px-480px) */
-.promisesSection {
-  padding: var(--space-8);
-}
-
-.promiseItem {
-  flex-direction: column;
-  text-align: center;
-}
 
 /* TABLET: 768px+ */
 @media (min-width: 48rem) { /* 768px */
