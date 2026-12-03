@@ -40,7 +40,7 @@ import {
 import { MATCH_SELECT, otherParticipant } from './conversation-recipient';
 import { NotificationSettingsService } from './notification-settings.service';
 import { PushReceiptProcessor } from './push-receipt-processor';
-import { buildPushMessages, readTickets } from './push-receipts';
+import { buildPushMessages, describeError, readTickets } from './push-receipts';
 
 // Everything that used to be defined here keeps its export name.
 export {
@@ -291,6 +291,6 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
   }
 
   private describe(error: unknown): string {
-    return error instanceof Error ? error.message : String(error);
+    return describeError(error);
   }
 }

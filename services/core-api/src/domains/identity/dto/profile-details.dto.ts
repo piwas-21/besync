@@ -16,59 +16,13 @@
  * @module Identity/Profile
  */
 
-import { ArrayMaxSize, ArrayUnique, IsArray, IsIn, IsOptional } from 'class-validator';
-import { ApiPropertyOptional } from '@nestjs/swagger';
-import {
-  CAUSE_KEYS,
-  HIDEABLE_FIELDS,
-  PROFILE_LIMITS,
-  VALUES_KEYS,
-} from '../constants/profile-options';
-import { ProfileListsDetailsDto } from './profile-details-lists.dto';
-import { RawKeys } from './profile-details.transforms';
+import { ProfileValuesDetailsDto } from './profile-details-values.dto';
 
 export { cleanKeyList, cleanProfileText } from './profile-details.transforms';
 
-export class ProfileDetailsDto extends ProfileListsDetailsDto {
-  @ApiPropertyOptional({
-    type: [String],
-    nullable: true,
-    example: ['kindness', 'honesty'],
-    description: `Qualities I value, keys from GET /profiles/options (max ${PROFILE_LIMITS.values}, unique). null or [] clears.`,
-  })
-  @RawKeys(false)
-  @IsOptional()
-  @IsArray()
-  @ArrayMaxSize(PROFILE_LIMITS.values)
-  @ArrayUnique()
-  @IsIn(VALUES_KEYS, { each: true })
-  values?: string[] | null;
-
-  @ApiPropertyOptional({
-    type: [String],
-    nullable: true,
-    example: ['environment'],
-    description: `Causes I care about, keys from GET /profiles/options (max ${PROFILE_LIMITS.causes}, unique). null or [] clears.`,
-  })
-  @RawKeys(false)
-  @IsOptional()
-  @IsArray()
-  @ArrayMaxSize(PROFILE_LIMITS.causes)
-  @ArrayUnique()
-  @IsIn(CAUSE_KEYS, { each: true })
-  causes?: string[] | null;
-
-  @ApiPropertyOptional({
-    type: [String],
-    example: ['cannabis', 'starSign'],
-    description:
-      'Detail fields hidden from other users (T-219). The whole list is replaced; [] shows everything. Religion and politics also need their own visible flag.',
-  })
-  @RawKeys(false)
-  @IsOptional()
-  @IsArray()
-  @ArrayMaxSize(HIDEABLE_FIELDS.length)
-  @ArrayUnique()
-  @IsIn(HIDEABLE_FIELDS, { each: true })
-  hiddenFields?: string[];
-}
+/**
+ * The fields are declared on the parent classes (basics -> habits -> lists -> values) and this
+ * class declares none of its own. class-validator lists a class's own constraints before the
+ * inherited ones, so keeping the leaf empty keeps the 400 messages in the original field order.
+ */
+export class ProfileDetailsDto extends ProfileValuesDetailsDto {}

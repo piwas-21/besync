@@ -9,6 +9,10 @@ import * as crypto from 'crypto';
 import type { ExpoPushMessage, ExpoPushTicket } from 'expo-server-sdk';
 import { PUSH_TTL_SECONDS, RECEIPT_MAX_AGE_MS } from './notification-push.types';
 
+/** The message of an error for a log line; non-Error values are stringified. */
+export const describeError = (error: unknown): string =>
+  error instanceof Error ? error.message : String(error);
+
 /** One-way id of a push token, safe to keep in the shared queue. */
 export const hashToken = (token: string): string =>
   crypto.createHash('sha256').update(token).digest('hex').slice(0, 32);

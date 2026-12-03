@@ -21,10 +21,7 @@ import {
   RECEIPT_QUEUE,
   type ExpoPushClient,
 } from './notification-push.types';
-import { classifyReceiptMembers, hashToken } from './push-receipts';
-
-const describe = (error: unknown): string =>
-  error instanceof Error ? error.message : String(error);
+import { classifyReceiptMembers, describeError, hashToken } from './push-receipts';
 
 export interface ReceiptProcessorDeps {
   prisma: PrismaService;
@@ -58,7 +55,7 @@ export class PushReceiptProcessor {
         )
       );
     } catch (error) {
-      this.deps.logger.warn(`Scheduling receipt checks failed: ${describe(error)}`);
+      this.deps.logger.warn(`Scheduling receipt checks failed: ${describeError(error)}`);
     }
   }
 
@@ -100,7 +97,7 @@ export class PushReceiptProcessor {
       await this.deps.queue.ack(RECEIPT_QUEUE, finished);
       return finished.length;
     } catch (error) {
-      this.deps.logger.warn(`Processing receipt checks failed: ${describe(error)}`);
+      this.deps.logger.warn(`Processing receipt checks failed: ${describeError(error)}`);
       return 0;
     } finally {
       this.processing = false;
@@ -126,7 +123,7 @@ export class PushReceiptProcessor {
           }
         }
       } catch (error) {
-        logger.warn(`Expo receipt check failed: ${describe(error)}`);
+        logger.warn(`Expo receipt check failed: ${describeError(error)}`);
       }
     }
     if (deadTokens.length > 0) await this.deps.removeTokens(deadTokens);

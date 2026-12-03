@@ -2,6 +2,7 @@ import { RECEIPT_MAX_AGE_MS } from './notification-push.types';
 import {
   buildPushMessages,
   classifyReceiptMembers,
+  describeError,
   hashToken,
   parseReceiptEntry,
   readTickets,
@@ -9,6 +10,18 @@ import {
 
 const entry = (over: Record<string, unknown> = {}) =>
   JSON.stringify({ id: 'r1', u: 'u1', h: 'h1', at: 1000, ...over });
+
+describe('describeError', () => {
+  it('uses the message of an Error', () => {
+    expect(describeError(new Error('boom'))).toBe('boom');
+  });
+
+  it('stringifies anything else', () => {
+    expect(describeError('plain')).toBe('plain');
+    expect(describeError(42)).toBe('42');
+    expect(describeError(undefined)).toBe('undefined');
+  });
+});
 
 describe('hashToken', () => {
   it('is a stable 32 char hex id that does not contain the token', () => {
