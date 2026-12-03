@@ -1,8 +1,12 @@
 """Unit tests for public-ci.py: run discovery, the missing-run trigger, settled visibility and a CodeQL result of the window's own."""
 
+import contextlib
 import importlib.util
 import json
 from pathlib import Path
+import subprocess
+import sys
+import tempfile
 import unittest
 from unittest import mock
 
@@ -229,12 +233,15 @@ fake_gh = answers()
 
 class WindowTest(unittest.TestCase):
     def run_window(self, scans, conclusion="success", clock=None, before=None, flags=(), discover=None, gh=fake_gh,
-                   attempt=None, fresh=None):
+                   attempt=None, fresh=None, waits=0):
         """`discover` lists what each runs() call finds; None finds every initial run, and "live" runs the real one."""
         initial = {name: workflow_run(1, name=name) for name in public_ci.WORKFLOWS}
         self.writes = mock.patch.object(public_ci, "settled", side_effect=gh)
         patches = [
             mock.patch.object(public_ci, "private", return_value=True),
+            mock.patch.object(public_ci, "queue", return_value=contextlib.nullcontext()),
+            mock.patch.object(public_ci, "APPEAR_SECONDS", waits),
+            mock.patch.object(public_ci, "INITIAL_SECONDS", waits),
             mock.patch.object(public_ci, "gh", side_effect=gh),
             mock.patch.object(public_ci, "runs", wraps=public_ci.runs) if discover == "live" else
             mock.patch.object(public_ci, "runs", side_effect=discover, return_value=initial),
@@ -358,11 +365,135 @@ class WindowTest(unittest.TestCase):
                             clock=lambda: next(ticks))
         self.assertEqual(self.switches(), ["public", "private"])
 
-    def test_an_active_run_waits_even_with_approval_to_trigger(self):
+    def test_a_run_still_active_after_the_initial_wait_stops_before_publication(self):
         active = {"CI": workflow_run(1, run_id=11, name="CI", status="in_progress")}
         with self.assertRaisesRegex(ValueError, "Wait for the initial"):
             self.run_window([], flags=["--trigger-missing-runs"], discover=[active])
         self.assertEqual(self.switches(), [])
+
+    def initial(self, **change):
+        return {name: workflow_run(1, run_id=11 + index, name=name, **change)
+                for index, name in enumerate(sorted(public_ci.WORKFLOWS))}
+
+    def test_waits_for_just_opened_runs_to_appear_and_settle_then_publishes(self):
+        discover = [{}, self.initial(status="in_progress"), self.initial()]
+        result, _, seen = self.run_window([check(5)], discover=discover, waits=1800)
+        self.assertEqual(result, 0)
+        self.assertEqual(public_ci.runs.call_count, 3)
+        self.assertEqual(seen, ["public", "private"])
+
+
+class InitialRunsTest(unittest.TestCase):
+    def wait(self, discovered, ticks):
+        clock = iter(ticks)
+        with mock.patch.object(public_ci, "runs", side_effect=discovered) as found, \
+                mock.patch.object(public_ci.time, "monotonic", side_effect=lambda: next(clock)), \
+                mock.patch.object(public_ci.time, "sleep"), mock.patch("builtins.print"):
+            result = public_ci.initial_runs(20, PR)
+        return result, found.call_count
+
+    def test_returns_at_once_when_every_workflow_has_a_completed_run(self):
+        done = {name: workflow_run(1, name=name) for name in public_ci.WORKFLOWS}
+        self.assertEqual(self.wait([done], []), (done, 1))
+
+    def test_a_missing_workflow_gets_the_appear_grace_then_falls_through(self):
+        partial = {"CI": workflow_run(1, name="CI")}
+        result, polls = self.wait([partial] * 3, [0.0, 60.0, public_ci.APPEAR_SECONDS])
+        self.assertEqual((result, polls), (partial, 3))
+        with self.assertRaisesRegex(ValueError, "No PR-triggered run"):
+            public_ci.publishable(result, False)
+
+    def test_an_active_run_gets_the_longer_initial_wait(self):
+        active = {name: workflow_run(1, name=name, status="in_progress") for name in public_ci.WORKFLOWS}
+        result, polls = self.wait([active] * 3, [0.0, public_ci.APPEAR_SECONDS + 1.0, public_ci.INITIAL_SECONDS])
+        self.assertEqual(polls, 3)
+        with self.assertRaisesRegex(ValueError, "Wait for the initial"):
+            public_ci.publishable(result, True)
+
+
+HOLDER = """
+import importlib.util, sys
+spec = importlib.util.spec_from_file_location("public_ci", sys.argv[1])
+module = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(module)
+with module.window_lock(0, sys.argv[2]):
+    print("held", flush=True)
+    sys.stdin.read()
+"""
+
+
+class QueueTest(unittest.TestCase):
+    def setUp(self):
+        for item in (mock.patch.object(public_ci.time, "sleep"), mock.patch("builtins.print")):
+            item.start()
+        self.addCleanup(mock.patch.stopall)
+
+    def test_the_lock_lives_in_the_git_common_dir_shared_by_worktrees(self):
+        with mock.patch.object(public_ci.subprocess, "check_output", return_value="/repo/.git\n") as git:
+            self.assertEqual(public_ci.lock_path(), Path("/repo/.git") / public_ci.LOCK_NAME)
+        self.assertIn("--git-common-dir", git.call_args.args[0])
+
+    def test_a_second_process_waits_for_the_lock_and_times_out(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder, public_ci.LOCK_NAME)
+            holder = subprocess.Popen([sys.executable, "-c", HOLDER, str(Path(public_ci.__file__)), str(path)],
+                                      stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+            try:
+                self.assertEqual(holder.stdout.readline().strip(), "held")
+                ticks = iter([0.0, 10.0, 20.0])
+                with mock.patch.object(public_ci.time, "monotonic", side_effect=lambda: next(ticks)):
+                    with self.assertRaisesRegex(ValueError, "Another local public CI window"):
+                        with public_ci.window_lock(15.0, path):
+                            self.fail("took a lock another process holds")
+                public_ci.time.sleep.assert_called_with(15)
+            finally:
+                holder.communicate("")
+            with public_ci.window_lock(0, path) as held:
+                self.assertEqual(held, path)
+            with public_ci.window_lock(0, path):
+                pass  # released on exit
+
+    def test_waits_while_the_repository_is_public_without_touching_visibility(self):
+        with mock.patch.object(public_ci, "private", side_effect=[False, False, True]) as readback, \
+                mock.patch.object(public_ci.time, "monotonic", return_value=0.0), \
+                mock.patch.object(public_ci, "visibility") as change:
+            public_ci.wait_private(60.0)
+        self.assertEqual(readback.call_count, 3)
+        change.assert_not_called()
+
+    def test_gives_up_when_the_repository_stays_public(self):
+        ticks = iter([0.0, 10.0, 61.0])
+        with mock.patch.object(public_ci, "private", return_value=False), \
+                mock.patch.object(public_ci.time, "monotonic", side_effect=lambda: next(ticks)), \
+                mock.patch.object(public_ci, "visibility") as change:
+            with self.assertRaisesRegex(ValueError, "stayed public.*recovery command"):
+                public_ci.wait_private(60.0)
+        change.assert_not_called()
+
+    def test_main_queues_for_the_given_minutes_before_the_window(self):
+        order = []
+
+        @contextlib.contextmanager
+        def queued(seconds):
+            order.append(("queue", seconds))
+            yield None
+            order.append("released")
+        with mock.patch.object(public_ci, "queue", side_effect=queued), \
+                mock.patch.object(public_ci, "window", side_effect=lambda args: order.append("window") or 0), \
+                mock.patch("sys.argv", ["public-ci.py", "20", "--publish-approved", "--queue-minutes", "5"]):
+            self.assertEqual(public_ci.main(), 0)
+        self.assertEqual(order, [("queue", 300), "window", "released"])
+
+    def test_a_queue_timeout_never_opens_or_closes_a_window(self):
+        with mock.patch.object(public_ci, "lock_path", return_value=Path(tempfile.gettempdir(), "besync-test.lock")), \
+                mock.patch.object(public_ci, "private", return_value=False), \
+                mock.patch.object(public_ci, "window") as window, \
+                mock.patch.object(public_ci, "visibility") as change, \
+                mock.patch("sys.argv", ["public-ci.py", "20", "--publish-approved", "--queue-minutes", "0"]):
+            with self.assertRaisesRegex(ValueError, "stayed public"):
+                public_ci.main()
+        window.assert_not_called()
+        change.assert_not_called()
 
 
 class DiscoveryTest(unittest.TestCase):

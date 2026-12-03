@@ -108,6 +108,33 @@ def recorded(head, branch, expected_base=None):
     return data, base
 
 
+def open_pr(branch, base):
+    """The number of the one open same-repository PR from `branch` into `base`, or None."""
+    numbers = [item["number"] for item in json.loads(run(
+        "gh", "pr", "list", "--repo", REPO, "--state", "open", "--head", branch, "--base", base,
+        "--json", "number,isCrossRepository")) if not item["isCrossRepository"]]
+    require(len(numbers) <= 1, "Multiple matching PRs; resolve ambiguity first.")
+    return numbers[0] if numbers else None
+
+
+def public_window(number):
+    """Run the approved public CI window for the PR and return its exit code.
+
+    The window restores private visibility in its own `finally`, so it must never be killed: Ctrl+C reaches it
+    too, and subprocess.run would kill it after a fraction of a second. Keep waiting until it exits instead.
+    """
+    child = subprocess.Popen([sys.executable, "scripts/ci/public-ci.py", str(number), "--publish-approved"])
+    while True:
+        try:
+            code = child.wait()
+            break
+        except KeyboardInterrupt:
+            print("Waiting for the public CI window to restore private visibility.", file=sys.stderr, flush=True)
+    outcome = "passed" if code == 0 else f"failed with exit code {code}"
+    print(f"Public CI window for PR #{number} {outcome}.", flush=True)
+    return code
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -123,6 +150,8 @@ def main():
     create.add_argument("--base", choices=["main", "develop"], default="develop")
     create.add_argument("--title", required=True)
     create.add_argument("--body-file", required=True)
+    create.add_argument("--no-public-ci", action="store_true",
+                        help="Only create or update the PR; skip the approved public CI window that runs afterwards.")
     verify = commands.add_parser("verify-body")
     verify.add_argument("head")
     verify.add_argument("base")
@@ -158,20 +187,22 @@ def main():
     hashes = {item["role"]: hashlib.sha256(json.dumps(item, sort_keys=True).encode()).hexdigest()
               for item in data["reports"]}
     marker = json.dumps({"head": head, "base": base, "reports": hashes}, separators=(",", ":"))
-    existing = json.loads(run("gh", "pr", "list", "--repo", REPO, "--state", "open",
-                              "--head", branch, "--base", args.base, "--json", "number,isCrossRepository"))
-    candidates = [item["number"] for item in existing if not item["isCrossRepository"]]
-    require(len(candidates) <= 1, "Multiple matching PRs; resolve ambiguity first.")
-    if candidates:
-        action = ["edit", str(candidates[0])]
+    number = open_pr(branch, args.base)
+    if number:
+        action = ["edit", str(number)]
     else:
         action = ["create", "--head", branch, "--base", args.base]
     subprocess.run(["gh", "pr", *action, "--repo", REPO, "--title", args.title, "--body-file", "-"],
                    input=f"{body.rstrip()}\n\n<!-- besync-agent-review:v1 {marker} -->\n", text=True, check=True)
+    if args.no_public_ci:
+        return 0
+    number = number or open_pr(branch, args.base)
+    require(number, "Could not find the PR that was just created.")
+    return public_window(number)
 
 
 if __name__ == "__main__":
     try:
-        main()
+        sys.exit(main())
     except (ValueError, KeyError, TypeError, OSError, subprocess.CalledProcessError) as error:
         sys.exit(f"BeSync workflow blocked: {error}")

@@ -1,0 +1,117 @@
+"""Unit tests for agent-workflow.py `pr`: it opens the approved public CI window afterwards unless opted out."""
+
+import importlib.util
+import json
+from pathlib import Path
+import tempfile
+import unittest
+from unittest import mock
+
+SPEC = importlib.util.spec_from_file_location("agent_workflow", Path(__file__).with_name("agent-workflow.py"))
+agent_workflow = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(agent_workflow)
+
+HEAD = "a" * 40
+BASE = "b" * 40
+REPORTS = [{"role": "qa", "reviewer": "qa-agent"}, {"role": "review", "reviewer": "review-agent"}]
+
+
+class Child:
+    """A Popen stand-in whose wait() raises the given interrupts before returning the exit code."""
+
+    def __init__(self, code, interrupts=0):
+        self.code, self.interrupts, self.waits = code, interrupts, 0
+
+    def wait(self):
+        self.waits += 1
+        if self.waits <= self.interrupts:
+            raise KeyboardInterrupt
+        return self.code
+
+
+class PublicWindowTest(unittest.TestCase):
+    def launch(self, child):
+        with mock.patch.object(agent_workflow.subprocess, "Popen", return_value=child) as popen, \
+                mock.patch("builtins.print") as shown:
+            code = agent_workflow.public_window(38)
+        self.command = popen.call_args.args[0]
+        self.shown = " ".join(str(call.args[0]) for call in shown.call_args_list)
+        return code
+
+    def test_runs_the_approved_window_with_the_same_interpreter_and_returns_its_code(self):
+        self.assertEqual(self.launch(Child(0)), 0)
+        self.assertEqual(self.command, [agent_workflow.sys.executable, "scripts/ci/public-ci.py", "38",
+                                        "--publish-approved"])
+        self.assertIn("PR #38 passed", self.shown)
+
+    def test_a_failed_window_gives_its_exit_code(self):
+        self.assertEqual(self.launch(Child(1)), 1)
+        self.assertIn("failed with exit code 1", self.shown)
+
+    def test_ctrl_c_keeps_waiting_so_the_window_can_restore_private(self):
+        child = Child(1, interrupts=2)
+        self.assertEqual(self.launch(child), 1)
+        self.assertEqual(child.waits, 3)
+        self.assertIn("restore private visibility", self.shown)
+
+
+class PrCommandTest(unittest.TestCase):
+    def pr(self, listed, flags=()):
+        """Run `pr` with every outside effect stubbed; `listed` gives each `gh pr list` answer in turn."""
+        answers = iter(listed)
+
+        def run(*args):
+            if args[:3] == ("gh", "pr", "list"):
+                return json.dumps([{"number": number, "isCrossRepository": False} for number in next(answers)])
+            return {("git", "rev-parse", "HEAD"): HEAD, ("git", "branch", "--show-current"): "fix/x",
+                    ("git", "status", "--porcelain"): ""}[args]
+        with tempfile.TemporaryDirectory() as folder:
+            body = Path(folder, "pr.md")
+            body.write_text("Summary\n")
+            patches = [
+                mock.patch.object(agent_workflow, "run", side_effect=run),
+                mock.patch.object(agent_workflow, "bootstrap"),
+                mock.patch.object(agent_workflow, "recorded", return_value=({"reports": REPORTS}, BASE)),
+                mock.patch.object(agent_workflow, "ref", return_value=HEAD),
+                mock.patch.object(agent_workflow.subprocess, "run"),
+                mock.patch("sys.argv", ["agent-workflow.py", "pr", "--title", "T", "--body-file", str(body), *flags]),
+            ]
+            for item in patches:
+                item.start()
+            self.addCleanup(mock.patch.stopall)
+            self.window = mock.patch.object(agent_workflow, "public_window", return_value=7).start()
+            try:
+                return agent_workflow.main()
+            finally:
+                self.gh = [call.args[0] for call in agent_workflow.subprocess.run.call_args_list
+                           if call.args[0][0] == "gh"]
+
+    def test_a_new_pr_opens_the_public_window_and_returns_its_result(self):
+        self.assertEqual(self.pr([[], [41]]), 7)
+        self.assertEqual(self.gh[0][:3], ["gh", "pr", "create"])
+        self.window.assert_called_once_with(41)
+
+    def test_an_updated_pr_opens_the_public_window_for_that_pr(self):
+        self.assertEqual(self.pr([[38]]), 7)
+        self.assertEqual(self.gh[0][:4], ["gh", "pr", "edit", "38"])
+        self.window.assert_called_once_with(38)
+
+    def test_the_opt_out_only_creates_or_updates_the_pr(self):
+        self.assertEqual(self.pr([[]], flags=["--no-public-ci"]), 0)
+        self.assertEqual(self.gh[0][:3], ["gh", "pr", "create"])
+        self.window.assert_not_called()
+
+    def test_no_window_when_the_created_pr_cannot_be_found(self):
+        with self.assertRaisesRegex(ValueError, "Could not find the PR"):
+            self.pr([[], []])
+        self.window.assert_not_called()
+
+    def test_ambiguous_prs_stop_before_any_change(self):
+        with self.assertRaisesRegex(ValueError, "Multiple matching PRs"):
+            self.pr([[38, 39]])
+        self.assertEqual(self.gh, [])
+        self.window.assert_not_called()
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -6,4 +6,4 @@ Every new checkout or agent session starts with the GitHub identity and reposito
 
 Branch from `develop`. Before pushing or opening any PR, obtain separate independent QA and code-review reports for the committed head and current target SHA. Use the reviewed PR command in the workflow. Stop before push/PR if either reviewer is unavailable or has unresolved findings.
 
-Use the documented temporary public CI window only with explicit repository publication approval. Verify private visibility at the end of the task.
+The reviewed PR command runs the documented temporary public CI window automatically, as approved by the owner and the CI owner. Each run makes the repository public for about 10–40 minutes; add `--no-public-ci` to skip it. Other public CI options still need explicit approval. Verify private visibility at the end of the task.
