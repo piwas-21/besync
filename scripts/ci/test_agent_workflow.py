@@ -1,9 +1,11 @@
-"""Unit tests for agent-workflow.py: receipt verification, check refresh, the bash it runs shell scripts with, and `pr` with its public CI window."""
+"""Unit tests for agent-workflow.py: receipt verification, check refresh, hooks setup, the bash it runs shell scripts with, and `pr` with its public CI window."""
 
 import importlib.util
 import io
 import json
+import os
 from pathlib import Path, PureWindowsPath
+import subprocess
 import tempfile
 import unittest
 from unittest import mock
@@ -288,6 +290,101 @@ class VerifyBodyStdinTest(unittest.TestCase):
                 mock.patch.object(agent_workflow, "verify_marker") as verify:
             agent_workflow.main()
         verify.assert_called_once_with(text, HEAD, BASE)
+
+
+class HooksPathTest(unittest.TestCase):
+    """`bootstrap` against real repositories: a main checkout, a linked worktree and an isolated Git config."""
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name).resolve()
+        self.global_config = self.root / "global.gitconfig"
+        self.global_config.write_text("[user]\n\tname = t\n\temail = t@example.invalid\n", encoding="utf-8")
+        environment = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
+        environment.update(GIT_CONFIG_GLOBAL=str(self.global_config), GIT_CONFIG_NOSYSTEM="1")
+        patched = mock.patch.dict(os.environ, environment, clear=True)
+        patched.start()
+        self.addCleanup(patched.stop)
+        self.main, self.linked = self.root / "main", self.root / "linked"
+        self.git(self.root, "init", "-q", str(self.main))
+        (self.main / ".githooks").mkdir()
+        for name in ("pre-commit", "pre-push"):
+            (self.main / ".githooks" / name).write_bytes(b"#!/bin/sh\n")
+            (self.main / ".githooks" / name).chmod(0o755)
+        self.git(self.main, "add", ".githooks")
+        self.git(self.main, "update-index", "--chmod=+x", ".githooks/pre-commit", ".githooks/pre-push")
+        self.git(self.main, "commit", "-qm", "hooks")
+        self.git(self.main, "config", "extensions.worktreeConfig", "true")
+        self.git(self.main, "config", "core.hooksPath", ".githooks")
+        self.git(self.main, "worktree", "add", "-q", "--detach", str(self.linked))
+        self.addCleanup(os.chdir, os.getcwd())
+        os.chdir(self.linked)
+
+    def git(self, folder, *args):
+        return subprocess.check_output(["git", "-C", str(folder), *args], encoding="utf-8").strip()
+
+    def bootstrap(self):
+        real = subprocess.run
+
+        def run(args, **options):
+            return mock.Mock(returncode=0) if args[0] == "gh" else real(args, **options)
+        with mock.patch.object(agent_workflow.shutil, "which", return_value="tool"), \
+                mock.patch.object(agent_workflow.subprocess, "run", side_effect=run), mock.patch("builtins.print"):
+            agent_workflow.bootstrap()
+
+    def settings(self):
+        return self.git(self.linked, "config", "--show-scope", "--get-all", "core.hooksPath").splitlines()
+
+    def assert_blocked_and_untouched(self):
+        before = self.settings()
+        with self.assertRaisesRegex(ValueError, "manual integration"):
+            self.bootstrap()
+        self.assertEqual(self.settings(), before)
+
+    def test_a_worktree_override_to_the_main_checkout_hooks_is_restored(self):
+        self.git(self.linked, "config", "--worktree", "core.hooksPath", str(self.main / ".githooks"))
+        self.bootstrap()
+        self.assertEqual(self.settings(), ["local\t.githooks", "worktree\t.githooks"])
+
+    def test_a_worktree_override_to_its_own_hooks_is_restored(self):
+        self.git(self.linked, "config", "--worktree", "core.hooksPath", str(self.linked / ".githooks"))
+        self.bootstrap()
+        self.assertEqual(self.settings(), ["local\t.githooks", "worktree\t.githooks"])
+
+    def test_a_rewritten_shared_config_is_restored(self):
+        self.git(self.linked, "config", "core.hooksPath", str(self.main / ".githooks"))
+        self.bootstrap()
+        self.assertEqual(self.settings(), ["local\t.githooks"])
+
+    def test_both_rewrites_together_are_restored(self):
+        for scope in ("--local", "--worktree"):
+            self.git(self.linked, "config", scope, "core.hooksPath", str(self.main / ".githooks"))
+        self.bootstrap()
+        self.assertEqual(self.settings(), ["local\t.githooks", "worktree\t.githooks"])
+
+    def test_an_unset_path_is_configured(self):
+        self.git(self.main, "config", "--unset", "core.hooksPath")
+        self.bootstrap()
+        self.assertEqual(self.settings(), ["local\t.githooks"])
+
+    def test_foreign_paths_stay_blocked(self):
+        other = self.root / "other" / ".githooks"
+        for value in (str(other), str(self.main / ".husky"), str(self.main / ".git" / "hooks"), ".husky",
+                      "../main/.githooks"):
+            with self.subTest(value=value):
+                self.git(self.linked, "config", "--worktree", "core.hooksPath", value)
+                self.assert_blocked_and_untouched()
+
+    def test_one_foreign_value_blocks_the_repair_of_the_others(self):
+        self.git(self.linked, "config", "--local", "core.hooksPath", str(self.root / "foreign"))
+        self.git(self.linked, "config", "--worktree", "core.hooksPath", str(self.main / ".githooks"))
+        self.assert_blocked_and_untouched()
+
+    def test_a_global_setting_is_not_repaired(self):
+        with self.global_config.open("a", encoding="utf-8") as stream:
+            stream.write(f"[core]\n\thooksPath = {(self.main / '.githooks').as_posix()}\n")
+        self.assert_blocked_and_untouched()
 
 
 if __name__ == "__main__":

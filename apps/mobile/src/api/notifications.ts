@@ -19,9 +19,12 @@ export const notificationsApi = {
 
   /** `timeoutMs` bounds the call (used on logout, which must not hang). */
   unregisterDevice: async (token: string, timeoutMs?: number): Promise<void> => {
-    await apiClient.delete(`/notifications/devices/${encodeURIComponent(token)}`, {
-      ...(timeoutMs ? { timeout: timeoutMs } : {}),
-    });
+    // The token goes in the body, not the URL path, so it stays out of access logs.
+    await apiClient.post(
+      '/notifications/devices/unregister',
+      { token },
+      timeoutMs ? { timeout: timeoutMs } : undefined,
+    );
   },
 
   getPreferences: async (): Promise<NotificationPreferences> => {

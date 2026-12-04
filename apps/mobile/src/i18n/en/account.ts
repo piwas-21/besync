@@ -5,8 +5,6 @@ export const account = {
     'Your account will be deactivated immediately and your data permanently deleted after a short waiting period (you will see the exact date once it is done). Enter your password and type DELETE to confirm.',
   'account.delete.bodySocial':
     'Your account will be deactivated immediately and your data permanently deleted after a short waiting period (you will see the exact date once it is done). Your account signs in with Google or Apple, so type DELETE and then confirm with the same provider.',
-  'account.delete.passwordLabel': 'Password',
-  'account.delete.passwordPlaceholder': 'Password',
   'account.delete.confirmLabel': 'Type DELETE to confirm',
   'account.delete.confirmPlaceholder': 'DELETE',
   'account.delete.hintPassword':
