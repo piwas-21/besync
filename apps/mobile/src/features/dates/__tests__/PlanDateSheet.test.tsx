@@ -143,6 +143,27 @@ describe('PlanDateSheet: evenings and proposing', () => {
     expect(screen.getByText(/did not work out/)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Save my evenings' })).toBeTruthy();
   });
+
+  it('says when the last plan was cancelled and lets you plan again', () => {
+    show(planner({ plan: plan({ state: 'CANCELLED' }) }));
+    expect(screen.getByText('The last plan was cancelled. You can suggest another evening.')).toBeTruthy();
+    expect(screen.queryByText(/did not work out/)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Save my evenings' })).toBeTruthy();
+  });
+
+  it('shows only a spinner while the plan loads', () => {
+    show(planner({ loading: true, plan: plan() }));
+    expect(screen.getByLabelText('Loading the date plan')).toBeTruthy();
+    expect(screen.queryByText('Sam suggested a date')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Save my evenings' })).toBeNull();
+  });
+
+  it('offers the 15 evenings with nothing picked and no overlap before availability is known', () => {
+    show(planner({ availability: null }));
+    expect(screen.getAllByTestId(/^evening-/)).toHaveLength(15);
+    expect(screen.getByTestId('evening-2026-11-29').props.accessibilityState).toMatchObject({ selected: false });
+    expect(screen.getByTestId('no-overlap')).toBeTruthy();
+  });
 });
 
 describe('PlanDateSheet: an open or confirmed plan', () => {

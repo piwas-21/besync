@@ -152,6 +152,20 @@ describe('DiscoverDeck filters (T-118)', () => {
     expect(await screen.findByTestId('discover-filter-sheet')).toBeTruthy();
   });
 
+  it('offers "Adjust filters" beside "Try again" when the feed fails with filters on', async () => {
+    saved({ maxDistanceKm: 5 });
+    mockGetFeed.mockRejectedValue(new Error('offline'));
+    render(
+      <ToastProvider>
+        <DiscoverDeck />
+      </ToastProvider>,
+    );
+    expect(await screen.findByText("Couldn't load people")).toBeTruthy();
+    fireEvent.press(await screen.findByRole('button', { name: 'Adjust filters' }));
+    expect(await screen.findByTestId('discover-filter-sheet')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeTruthy();
+  });
+
   it('an empty deck without filters is still "that is today\'s set"', async () => {
     mockGetFeed.mockResolvedValue({ profiles: [], remainingPicks: 8, dailyLimit: 10 });
     render(

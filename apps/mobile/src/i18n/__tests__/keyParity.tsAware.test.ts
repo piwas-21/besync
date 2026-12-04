@@ -68,6 +68,18 @@ describe('key parity rules fail on broken sources', () => {
     expect(namespaceKeys('a.ts', `export const a: Translations<typeof en> = { bare: 'x' };`)).toEqual(['bare']);
   });
 
+  it('reads only plain keys of object literals, across declarations, skipping everything else', () => {
+    const source = [
+      "import { other } from './other';",
+      'let pending;',
+      "const list = ['not', 'an', 'object'];",
+      "export const a = ({ 'a.one': 'x', ...other, ['computed']: 'y', 2: 'z' }) satisfies Record<string, string>;",
+      "export const b = { 'b.one': 'x' }, c = { c: 'y' };",
+      'function ignored() { return { inner: 1 }; }',
+    ].join('\n');
+    expect(namespaceKeys('a.ts', source)).toEqual(['a.one', 'b.one', 'c']);
+  });
+
   it('flags a key defined in two namespaces and names both files', () => {
     const failures = findDuplicateKeys('en', {
       'en/a.ts': namespaceKeys('a.ts', `export const a = { 'shared.key': 'x', 'a.only': 'y' } as const;`),
@@ -102,6 +114,25 @@ describe('key parity rules fail on broken sources', () => {
       'dictionary.ts does not spread en/b.ts into en',
       'dictionary.ts does not spread en/c.ts into en',
     ]);
+  });
+
+  it('spreads only named imports of the language folder into the object of that name', () => {
+    const tricky = `
+      import * as all from './en/star';
+      import fallback from './en/default';
+      import { deep } from './en/nested/deep';
+      import { x as en_x } from '../en/x';
+      import { util } from 'some-package';
+      import { a as en_a } from './en/a';
+      import { b as en_b } from './en/b';
+      let en;
+      const other = { ...en_b };
+      export const en2 = { ...en_a };
+      export const en = ({ ...all, ...fallback, ...deep, ...en_x, ...util, ...en_a, ...(en_b), ...unknown, key: 'v' });
+    `;
+    // Any three-segment path whose middle segment is the language counts, '../en/x' included.
+    expect(spreadNamespaces(tricky, 'en')).toEqual(['x', 'a']);
+    expect(spreadNamespaces(tricky, 'nl')).toEqual([]);
   });
 
   const source = [

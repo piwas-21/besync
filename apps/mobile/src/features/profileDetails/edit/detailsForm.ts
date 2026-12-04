@@ -123,26 +123,39 @@ export type PatchResult = { ok: true; patch: UpdateProfileData } | { ok: false; 
  * to clear a scalar, `[]` to clear a list. Never contains religion or politics.
  */
 export function buildDetailsPatch(initial: DetailsForm, current: DetailsForm, range: HeightRange): PatchResult {
-  const patch: Record<string, unknown> = {};
-
   const before = parseHeight(initial.heightCm, range);
   const after = parseHeight(current.heightCm, range);
   if (!after.ok) return { ok: false, heightInvalid: true };
   const beforeValue = before.ok ? before.value : null;
-  if (after.value !== beforeValue) patch.heightCm = after.value;
 
-  for (const field of TEXT_FIELDS) {
-    const next = current[field].trim();
-    if (next !== initial[field].trim()) patch[field] = next === '' ? null : next;
-  }
-  for (const field of ENUMS) {
-    if (current[field] !== initial[field]) patch[field] = current[field];
-  }
-  for (const field of SCALARS_V2) {
-    if (current[field] !== initial[field]) patch[field] = current[field];
-  }
-  for (const field of LISTS) {
-    if (!sameSet(current[field], initial[field])) patch[field] = [...current[field]];
-  }
+  const patch: Record<string, unknown> = {
+    ...(after.value === beforeValue ? {} : { heightCm: after.value }),
+    ...changedTexts(initial, current),
+    ...changedScalars([...ENUMS, ...SCALARS_V2], initial, current),
+    ...changedLists(initial, current),
+  };
   return { ok: true, patch: patch as UpdateProfileData };
 }
+
+/** Changed text fields, trimmed; an emptied one is cleared with `null`. */
+const changedTexts = (initial: DetailsForm, current: DetailsForm): Record<string, string | null> =>
+  Object.fromEntries(
+    TEXT_FIELDS.filter((field) => current[field].trim() !== initial[field].trim()).map((field) => {
+      const next = current[field].trim();
+      return [field, next === '' ? null : next];
+    }),
+  );
+
+/** Changed single-choice fields, as they are now (`null` clears). */
+const changedScalars = (
+  fields: readonly (EnumField | (typeof SCALARS_V2)[number])[],
+  initial: DetailsForm,
+  current: DetailsForm,
+): Record<string, string | null> =>
+  Object.fromEntries(fields.filter((field) => current[field] !== initial[field]).map((field) => [field, current[field]]));
+
+/** Lists that hold other values (order does not count), as a copy (`[]` clears). */
+const changedLists = (initial: DetailsForm, current: DetailsForm): Record<string, string[]> =>
+  Object.fromEntries(
+    LISTS.filter((field) => !sameSet(current[field], initial[field])).map((field) => [field, [...current[field]]]),
+  );

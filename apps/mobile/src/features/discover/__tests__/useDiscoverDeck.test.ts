@@ -142,6 +142,37 @@ describe('useDiscoverDeck', () => {
     success.mockRestore();
   }, 15000);
 
+  it('keeps a match without photo, match id or opening context to who it is', async () => {
+    mockLike.mockResolvedValue({ success: true, isMatch: true });
+    const { result } = await loaded();
+    const success = jest.spyOn(haptics, 'success').mockImplementation(() => undefined);
+    await act(async () => {
+      await result.current.like({ ...result.current.current!, photos: [] });
+    });
+    expect(result.current.match).toEqual({ userId: '1', name: 'Person 1', photoUrl: null });
+    expect(Object.keys(result.current.match ?? {})).toEqual(['userId', 'name', 'photoUrl']);
+    expect(success).toHaveBeenCalledTimes(1);
+    success.mockRestore();
+  });
+
+  it('still answers a like that lands after the screen is gone, without touching its state', async () => {
+    const { result, unmount } = await loaded();
+    const profile = result.current.current!;
+    const { like } = result.current;
+    const success = jest.spyOn(haptics, 'success').mockImplementation(() => undefined);
+    unmount();
+    mockLike.mockResolvedValueOnce({ success: true, isMatch: true, matchId: 'm-2' });
+    await expect(like(profile)).resolves.toEqual({ kind: 'sent', isMatch: true });
+    expect(success).toHaveBeenCalledTimes(1);
+    mockLike.mockRejectedValueOnce({ response: { status: 429, data: { code: 'DAILY_LIKES_REACHED' } } });
+    await expect(like(profile)).resolves.toEqual({ kind: 'dailyLimit' });
+    mockLike.mockRejectedValueOnce({ response: { status: 404 } });
+    await expect(like(profile)).resolves.toEqual({ kind: 'unavailable' });
+    expect(result.current.match).toBeNull();
+    expect(result.current.current?.id).toBe('1');
+    success.mockRestore();
+  });
+
   it('prefetches the first photo of the next two cards, and again as the deck advances', async () => {
     const prefetch = Image.prefetch as jest.Mock;
     prefetch.mockClear();
