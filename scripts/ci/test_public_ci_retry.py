@@ -23,6 +23,7 @@ REFUSAL = ("The job was not started because recent account payments have failed 
            "increased. Please check the 'Billing & plans' section in your settings")
 REFUSED = ("Repository policy", "Mobile quality", "API runtime smoke", "Core API quality",
            "Alignment service quality", "Landing quality")
+REAL_SETTLED = public_ci.settled
 RUN_IDS = {"Browser quality": 201, "CI": 202, "Security": 203}
 FIRST_START, RERUN_START = "2026-12-04T15:15:33Z", "2026-12-04T15:23:00Z"
 BEFORE_RERUN = "2026-12-04T15:18:00Z"  # an analysis of the first attempt: older than the rerun's start
@@ -62,7 +63,7 @@ class FakeGitHub:
                 "run_started_at": FIRST_START if self.attempts[name] == self.first[name] else RERUN_START,
                 "pull_requests": [{"number": 46, "head": {"sha": HEAD}, "base": {"sha": BASE}}]}
 
-    def write(self, *args, payload=None):
+    def write(self, *args, payload=None, deadline=None):
         self.writes.append(args)
         if args[:2] == ("run", "rerun"):
             name = next(name for name, run_id in RUN_IDS.items() if str(run_id) == args[2])
@@ -214,6 +215,80 @@ class RefusedJobsTest(WindowHarness):
         with self.assertRaisesRegex(ValueError, "rerun refused"):
             public_ci.main()
         self.assertEqual(self.switches(), ["public", "private"])
+
+
+class LockedRerunTest(unittest.TestCase):
+    """The reviewer's case: a 2,400 s window, and a repository locked until after it while the rerun is sent."""
+
+    DEADLINE, UNLOCKS = 2400.0, 2405.0
+
+    def setUp(self):
+        self.now, self.sent = 2270.0, []
+
+        def advance(seconds):
+            self.now += seconds
+
+        def gh(*args, payload=None):
+            self.sent.append(self.now)
+            if self.now < self.UNLOCKS:
+                raise public_ci.subprocess.CalledProcessError(1, ["gh"], stderr="Repository has been locked.")
+            return ""
+
+        for item in (mock.patch.object(public_ci, "gh", side_effect=gh),
+                     mock.patch.object(public_ci.time, "sleep", side_effect=advance),
+                     mock.patch.object(public_ci.time, "monotonic", side_effect=lambda: self.now),
+                     mock.patch("builtins.print")):
+            item.start()
+        self.addCleanup(mock.patch.stopall)
+
+    def test_no_rerun_attempt_starts_at_or_after_the_window_deadline(self):
+        tracked = public_ci.Attempts({"CI": (202, 1)}, self.DEADLINE)
+        run = {"status": "completed", "conclusion": "failure", "run_attempt": 1, "run_started_at": FIRST_START}
+        with mock.patch.object(public_ci, "fetch", return_value={"jobs": [{"name": "Repository policy"}]}), \
+                mock.patch.object(public_ci, "refused", return_value=True), \
+                self.assertRaisesRegex(ValueError, "deadline passed"):
+            tracked.retry_refused({"CI": run})
+        self.assertTrue(self.sent)
+        self.assertLess(max(self.sent), self.DEADLINE)
+        self.assertEqual(self.now, self.DEADLINE)
+
+    def test_a_write_without_a_deadline_still_outlasts_the_lock(self):
+        public_ci.settled("repo", "edit")
+        self.assertGreaterEqual(self.sent[-1], self.UNLOCKS)
+
+
+class LockedRerunWindowTest(WindowHarness):
+    def test_the_window_restores_private_when_the_lock_outlasts_its_deadline(self):
+        for path in ({}, {"branch": "develop"}):
+            with self.subTest(path=path.get("branch", "pr")):
+                self.open(script={"CI": [REFUSED_JOBS]}, **path)
+                world, now, sent = self.github, [0.0], []
+
+                def advance(seconds):
+                    now[0] += seconds
+
+                def locked(*args, payload=None):
+                    if "--failed" not in args:
+                        return world.write(*args, payload=payload)
+                    sent.append(now[0])
+                    raise public_ci.subprocess.CalledProcessError(1, ["gh"], stderr="Repository has been locked.")
+
+                def gh(*args, payload=None):
+                    writes = args[:2] in (("run", "rerun"), ("workflow", "run"))
+                    return locked(*args, payload=payload) if writes else world(*args, payload=payload)
+
+                public_ci.settled.side_effect = REAL_SETTLED
+                public_ci.gh.side_effect = gh
+                self.sleep.side_effect = advance
+                public_ci.time.monotonic.side_effect = lambda: now[0]
+                # The backoff ends 10 s before the deadline; the lock lasts longer than that.
+                with mock.patch.object(public_ci, "RETRY_WAITS", (public_ci.WINDOW_SECONDS - 10,)), \
+                        self.assertRaisesRegex(ValueError, "deadline passed"):
+                    public_ci.main()
+                self.assertTrue(sent)
+                self.assertLess(max(sent), public_ci.WINDOW_SECONDS)
+                self.assertEqual(self.switches(), ["public", "private"])
+                mock.patch.stopall()
 
 
 class PredatingRunsTest(WindowHarness):

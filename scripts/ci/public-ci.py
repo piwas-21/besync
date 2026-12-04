@@ -106,16 +106,22 @@ def fetch(*args):
         waited, pause = waited + pause, min(pause * 2, LAST_RETRY_SECONDS)
 
 
-def settled(*args, payload=None):
-    """Run a gh write, retrying while GitHub still applies a visibility change; locked requests change nothing."""
-    deadline = time.monotonic() + SETTLE_SECONDS
+def settled(*args, payload=None, deadline=None):
+    """Run a gh write, retrying while GitHub still applies a visibility change; locked requests change nothing.
+
+    With a `deadline` (the window's own), no attempt starts at or after it, so a locked repository cannot carry
+    the write, and with it the private restore, past the window.
+    """
+    give_up = time.monotonic() + SETTLE_SECONDS
     while True:
+        if deadline is not None and time.monotonic() >= deadline:
+            raise ValueError(f"The window's deadline passed before gh {' '.join(args[:2])} could be sent.")
         try:
             return gh(*args, payload=payload)
         except subprocess.CalledProcessError as error:
-            if not busy(error) or time.monotonic() >= deadline:
+            if not busy(error) or time.monotonic() >= give_up:
                 raise
-        time.sleep(5)
+        time.sleep(5 if deadline is None else max(0, min(5, deadline - time.monotonic())))
 
 
 def private():
@@ -392,7 +398,7 @@ class Attempts:
             print(f"Actions refused to start {', '.join(names)} in {name} (billing); rerunning the failed jobs "
                   f"in {wait} s (retry {self.retries[name] + 1} of {len(RETRY_WAITS)}).", flush=True)
             time.sleep(wait)
-            settled("run", "rerun", str(run_id), "--failed", "--repo", REPO)
+            settled("run", "rerun", str(run_id), "--failed", "--repo", REPO, deadline=self.deadline)
             self.first_started.setdefault(name, run["run_started_at"])
             self.targets[name] = (run_id, run["run_attempt"] + 1)
             self.retries[name] += 1

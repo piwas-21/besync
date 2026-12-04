@@ -88,7 +88,7 @@ class BranchWindowTest(unittest.TestCase):
 
         patches = [
             mock.patch.object(public_ci, "gh", side_effect=self.github),
-            mock.patch.object(public_ci, "settled", side_effect=lambda *args, payload=None: self.writes.append(args)),
+            mock.patch.object(public_ci, "settled", side_effect=lambda *args, **_: self.writes.append(args)),
             mock.patch.object(public_ci, "queue", return_value=contextlib.nullcontext()),
             mock.patch.object(public_ci, "activate_rules"),
             mock.patch.object(public_ci.subprocess, "run", side_effect=scan),
