@@ -51,7 +51,7 @@ export class DiscoveryController {
   /** The discovery feed (card stack): profiles filtered by preferences, karma and daily limits. */
   @Get('feed')
   @Doc.DocFeed()
-  async getFeed(@Request() req: AuthenticatedRequest, @Query() query?: DiscoveryFeedQueryDto) {
+  getFeed(@Request() req: AuthenticatedRequest, @Query() query?: DiscoveryFeedQueryDto) {
     const isPremium = req.user.isPremium ?? false;
     return this.discoveryService.getDiscoveryFeed(req.user.sub, isPremium, query);
   }
@@ -60,13 +60,13 @@ export class DiscoveryController {
   @Get('filters/count')
   @PerUserLimit(Limit.FILTER_COUNT_RATE_LIMIT)
   @Doc.DocFilterCount()
-  async countFilters(@Request() req: AuthenticatedRequest, @Query() query?: DiscoveryFeedQueryDto) {
+  countFilters(@Request() req: AuthenticatedRequest, @Query() query?: DiscoveryFeedQueryDto) {
     return this.filterCount.count(req.user.sub, query ?? {}, req.user.isPremium === true);
   }
 
   @Get('filters')
   @Doc.DocFilterSettings()
-  async getFilterSettings(@Request() req: AuthenticatedRequest) {
+  getFilterSettings(@Request() req: AuthenticatedRequest) {
     return this.filterSettings.get(req.user.sub, req.user.isPremium === true);
   }
 
@@ -77,10 +77,7 @@ export class DiscoveryController {
   @Put('filters')
   @PerUserLimit(Limit.FILTER_SETTINGS_RATE_LIMIT)
   @Doc.DocSaveFilterSettings()
-  async saveFilterSettings(
-    @Request() req: AuthenticatedRequest,
-    @Body() body: DiscoveryFeedQueryDto
-  ) {
+  saveFilterSettings(@Request() req: AuthenticatedRequest, @Body() body: DiscoveryFeedQueryDto) {
     return this.filterSettings.save(req.user.sub, body, req.user.isPremium === true);
   }
 
@@ -95,7 +92,7 @@ export class DiscoveryController {
   @Delete('filters')
   @HttpCode(HttpStatus.OK)
   @Doc.DocResetFilters()
-  async resetFilterSettings(@Request() req: AuthenticatedRequest) {
+  resetFilterSettings(@Request() req: AuthenticatedRequest) {
     return this.filterSettings.reset(req.user.sub, req.user.isPremium === true);
   }
 
@@ -119,7 +116,7 @@ export class DiscoveryController {
   /** The user's own live likes. The only endpoint that returns `privateNote`, and only to the liker. */
   @Get('likes/sent')
   @Doc.DocSentLikes()
-  async sentLikes(@Request() req: AuthenticatedRequest) {
+  sentLikes(@Request() req: AuthenticatedRequest) {
     return this.discoveryService.getSentLikes(req.user.sub);
   }
 
@@ -127,7 +124,7 @@ export class DiscoveryController {
   @Post('pass')
   @PerUserLimit(Limit.PASS_RATE_LIMIT)
   @Doc.DocPass()
-  async passProfile(@Request() req: AuthenticatedRequest, @Body() dto: PassProfileDto) {
+  passProfile(@Request() req: AuthenticatedRequest, @Body() dto: PassProfileDto) {
     const userId = req.user.sub;
     return this.discoveryService.passProfile(userId, dto.toUserId);
   }
@@ -137,7 +134,7 @@ export class DiscoveryController {
   @HttpCode(HttpStatus.OK)
   @PerUserLimit(Limit.PASS_UNDO_RATE_LIMIT)
   @Doc.DocUndoPass()
-  async undoPass(@Request() req: AuthenticatedRequest) {
+  undoPass(@Request() req: AuthenticatedRequest) {
     return this.passUndo.undo(req.user.sub);
   }
 

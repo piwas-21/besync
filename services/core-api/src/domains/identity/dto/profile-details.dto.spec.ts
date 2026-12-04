@@ -16,7 +16,7 @@ const pipe = new ValidationPipe({
   transformOptions: { enableImplicitConversion: true },
 });
 
-async function parse<T>(metatype: new () => T, body: unknown): Promise<T> {
+function parse<T>(metatype: new () => T, body: unknown): Promise<T> {
   return pipe.transform(body, { type: 'body', metatype }) as Promise<T>;
 }
 

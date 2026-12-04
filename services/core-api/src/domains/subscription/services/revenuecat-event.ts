@@ -1,3 +1,5 @@
+import { BadRequestException } from '@nestjs/common';
+
 /** Reading the fields of a RevenueCat webhook event: strings and our (canonical) user ids. */
 
 export type RevenueCatEvent = Record<string, unknown> & { id: string; type: string };
@@ -27,4 +29,17 @@ export function asUserIds(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
   const ids = value.flatMap((v) => asUserId(v) ?? []);
   return [...new Set(ids)];
+}
+
+/** The `event` of a RevenueCat webhook payload, once it has the id and type every event needs. */
+export function parseRevenueCatEvent(payload: unknown): RevenueCatEvent {
+  const event = (payload as { event?: unknown } | null)?.event;
+  if (!event || typeof event !== 'object') {
+    throw new BadRequestException('Invalid RevenueCat payload');
+  }
+  const { id, type } = event as { id?: unknown; type?: unknown };
+  if (typeof id !== 'string' || !id || typeof type !== 'string' || !type) {
+    throw new BadRequestException('Invalid RevenueCat event');
+  }
+  return event as RevenueCatEvent;
 }

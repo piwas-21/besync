@@ -60,7 +60,7 @@ export class GdprController {
     status: HttpStatus.OK,
     description: 'Personal data returned',
   })
-  async getPersonalData(@Request() req: AuthenticatedRequest) {
+  getPersonalData(@Request() req: AuthenticatedRequest) {
     return this.gdprService.getUserData(req.user.sub);
   }
 
@@ -79,7 +79,7 @@ export class GdprController {
     status: HttpStatus.ACCEPTED,
     description: 'Data export queued',
   })
-  async requestExport(@Request() req: AuthenticatedRequest) {
+  requestExport(@Request() req: AuthenticatedRequest) {
     return this.gdprService.requestDataExport(req.user.sub);
   }
 
@@ -97,7 +97,7 @@ export class GdprController {
     status: HttpStatus.OK,
     description: 'Consent recorded',
   })
-  async recordConsent(@Request() req: AuthenticatedRequest, @Body() dto: RecordConsentDto) {
+  recordConsent(@Request() req: AuthenticatedRequest, @Body() dto: RecordConsentDto) {
     return this.gdprService.recordConsent(req.user.sub, dto);
   }
 
@@ -111,7 +111,7 @@ export class GdprController {
       'GDPR Art. 7 — The latest recorded answer (and policy version) for each consent type.',
   })
   @ApiResponse({ status: HttpStatus.OK, description: 'Current consent state' })
-  async getConsent(@Request() req: AuthenticatedRequest) {
+  getConsent(@Request() req: AuthenticatedRequest) {
     return this.gdprService.getConsent(req.user.sub);
   }
 
@@ -121,7 +121,7 @@ export class GdprController {
   @Post('delete')
   @UserRateLimit(DELETE_ACCOUNT_RATE_LIMIT)
   @ApiRequestDeletionDocs()
-  async requestDeletion(@Request() req: AuthenticatedRequest, @Body() dto: DeleteAccountDto) {
+  requestDeletion(@Request() req: AuthenticatedRequest, @Body() dto: DeleteAccountDto) {
     return this.gdprService.requestAccountDeletion(req.user.sub, dto);
   }
 }

@@ -8,6 +8,7 @@ import { EntitlementService, pendingRefundKey } from './entitlement.service';
 import { FakePrisma } from '../testing/fake-prisma';
 import { DAY_MS } from '../subscription.utils';
 
+import { asPromise } from '../../../common/async/as-promise';
 const U1 = '11111111-1111-4111-8111-111111111111';
 const U2 = '22222222-2222-4222-8222-222222222222';
 const U3 = '33333333-3333-4333-8333-333333333333';
@@ -486,8 +487,8 @@ describe('RevenueCatWebhookService', () => {
       db.addUser(U1);
       db.addUser(U2);
       await service.handle(evt('NON_RENEWING_PURCHASE', { transaction_id: 'tx-move' }));
-      revenueCat.getPurchases.mockImplementation(async (id: string) =>
-        id === U2 ? [rc('tx-move')] : []
+      revenueCat.getPurchases.mockImplementation((id: string) =>
+        asPromise(() => (id === U2 ? [rc('tx-move')] : []))
       );
 
       await service.handle(evt('TRANSFER', { transferred_from: [U1], transferred_to: [U2] }));
@@ -558,8 +559,8 @@ describe('RevenueCatWebhookService', () => {
         evt('NON_RENEWING_PURCHASE', { transaction_id: 'tx-owned-by-u1', app_user_id: U1 })
       );
       db.lockLog = [];
-      revenueCat.getPurchases.mockImplementation(async (id: string) =>
-        id === U3 ? [rc('tx-owned-by-u1')] : []
+      revenueCat.getPurchases.mockImplementation((id: string) =>
+        asPromise(() => (id === U3 ? [rc('tx-owned-by-u1')] : []))
       );
 
       await service.handle(evt('TRANSFER', { transferred_from: [U2], transferred_to: [U3] }));
@@ -574,12 +575,14 @@ describe('RevenueCatWebhookService', () => {
       db.addUser(U1);
       db.addUser(U2);
       db.addUser(U3);
-      revenueCat.getPurchases.mockImplementation(async (id: string) =>
-        id === U1
-          ? [rc('tx-z'), rc('tx-a')]
-          : id === U2
-            ? [rc('tx-m'), rc('tx-a')]
-            : [rc('tx-sender-only')]
+      revenueCat.getPurchases.mockImplementation((id: string) =>
+        asPromise(() =>
+          id === U1
+            ? [rc('tx-z'), rc('tx-a')]
+            : id === U2
+              ? [rc('tx-m'), rc('tx-a')]
+              : [rc('tx-sender-only')]
+        )
       );
       const advisory = jest.spyOn(db, '$queryRaw');
       const lockOwners = jest.spyOn(entitlement, 'lockPurchaseOwners');

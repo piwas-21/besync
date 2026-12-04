@@ -8,7 +8,8 @@ import { MAX_GAP_PAGES, PAGE_SIZE } from '../chatThreadHelpers';
 import type { Message } from '../../api';
 
 const msg = (id: string) => ({ id }) as Message;
-const page = (prefix: string, size = PAGE_SIZE) => Array.from({ length: size }, (_, i) => msg(`${prefix}${i}`));
+const page = (prefix: string, size = PAGE_SIZE) =>
+  Array.from({ length: size }, (_, i) => msg(`${prefix}${i}`));
 const current = () => true;
 
 beforeEach(() => mockGetMessages.mockReset());
@@ -33,7 +34,9 @@ describe('fetchCatchUp', () => {
   });
 
   it('resets to the newest page past MAX_GAP_PAGES', async () => {
-    mockGetMessages.mockImplementation(async (_c: string, _l: number, before?: string) => page(before ?? 'x'));
+    mockGetMessages.mockImplementation((_c: string, _l: number, before?: string) =>
+      Promise.resolve(page(before ?? 'x'))
+    );
     const result = await fetchCatchUp('c1', [msg('known')], current);
     expect(mockGetMessages).toHaveBeenCalledTimes(MAX_GAP_PAGES);
     expect(result.reset).toBe(true);

@@ -12,7 +12,8 @@
  * Failures bubble up as non-2xx so RevenueCat retries. SANDBOX events are ignored in production.
  */
 
-import { BadRequestException, Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
+import { asPromise } from '../../../common/async/as-promise';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 import {
   SubscriptionEnvironment,
@@ -21,7 +22,13 @@ import {
 import { getPremiumProduct } from '../subscription.products';
 import { EntitlementService, EntitlementTx, PendingRefund } from './entitlement.service';
 import { RevenueCatClient, RevenueCatPurchase, mapStore } from './revenuecat.client';
-import { RevenueCatEvent, asString, asUserId, asUserIds } from './revenuecat-event';
+import {
+  RevenueCatEvent,
+  asString,
+  asUserId,
+  asUserIds,
+  parseRevenueCatEvent,
+} from './revenuecat-event';
 
 export interface WebhookResult {
   status: 'processed' | 'duplicate' | 'ignored';
@@ -45,9 +52,12 @@ export class RevenueCatWebhookService {
     private readonly revenueCat: RevenueCatClient
   ) {}
 
-  async handle(payload: unknown): Promise<WebhookResult> {
-    const event = this.parseEvent(payload);
+  /** A malformed payload rejects (a 400 to RevenueCat); it never throws synchronously. */
+  handle(payload: unknown): Promise<WebhookResult> {
+    return asPromise(() => this.route(parseRevenueCatEvent(payload)));
+  }
 
+  private route(event: RevenueCatEvent): Promise<WebhookResult> | WebhookResult {
     if (event.environment === 'SANDBOX' && !this.entitlement.isSandboxAllowed()) {
       this.logger.warn(
         `Ignoring SANDBOX RevenueCat event ${event.id} (${event.type}) in production`
@@ -284,17 +294,5 @@ export class RevenueCatWebhookService {
       return null;
     }
     return user.id;
-  }
-
-  private parseEvent(payload: unknown): RevenueCatEvent {
-    const event = (payload as { event?: unknown } | null)?.event;
-    if (!event || typeof event !== 'object') {
-      throw new BadRequestException('Invalid RevenueCat payload');
-    }
-    const { id, type } = event as { id?: unknown; type?: unknown };
-    if (typeof id !== 'string' || !id || typeof type !== 'string' || !type) {
-      throw new BadRequestException('Invalid RevenueCat event');
-    }
-    return event as RevenueCatEvent;
   }
 }

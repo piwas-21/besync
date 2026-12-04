@@ -113,7 +113,7 @@ const toPurchases = (spec: Spec): RevenueCatPurchase[] =>
 export type Counts = { granted: number; moved: number };
 
 /** The NEW implementation, through the public service entry point. */
-export async function runNew(db: IntegrationDb, spec: Spec): Promise<Counts> {
+export function runNew(db: IntegrationDb, spec: Spec): Promise<Counts> {
   const service = new EntitlementService(db.prisma as never, { get: () => 'test' } as never);
   return db.prisma.$transaction(
     (tx) =>
@@ -135,7 +135,7 @@ export async function runNew(db: IntegrationDb, spec: Spec): Promise<Counts> {
  * random id, which would make the comparison itself nondeterministic. The tie case has its own
  * scenario that compares sets instead.
  */
-export async function runOld(
+export function runOld(
   db: IntegrationDb,
   spec: Spec,
   options: { stampCreatedAt: boolean } = { stampCreatedAt: true }

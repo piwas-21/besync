@@ -155,7 +155,7 @@ export class SafetyService {
   /**
    * Moderation queue: UNDERAGE and SCAM first, then oldest first.
    */
-  async listReports(query: ListReportsQueryDto) {
+  listReports(query: ListReportsQueryDto) {
     return queryModerationQueue(this.prisma, query);
   }
 

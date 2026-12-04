@@ -48,12 +48,13 @@ const ANDROID_CHANNEL_ID = 'default';
 // push when the recipient is inside that conversation).
 try {
   Notifications.setNotificationHandler({
-    handleNotification: async () => ({
-      shouldShowBanner: true,
-      shouldShowList: true,
-      shouldPlaySound: false,
-      shouldSetBadge: false,
-    }),
+    handleNotification: () =>
+      Promise.resolve({
+        shouldShowBanner: true,
+        shouldShowList: true,
+        shouldPlaySound: false,
+        shouldSetBadge: false,
+      }),
   });
 } catch (error) {
   if (__DEV__) console.warn('[push] could not set the notification handler:', error);

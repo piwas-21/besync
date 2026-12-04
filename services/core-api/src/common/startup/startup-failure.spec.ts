@@ -4,16 +4,19 @@ import {
   handleStartupFailure,
 } from './startup-failure';
 
+import { asPromise } from '../async/as-promise';
 function makeDeps(overrides: Partial<StartupFailureDeps> = {}) {
   const calls: string[] = [];
   const deps: StartupFailureDeps = {
     logger: { error: jest.fn(() => calls.push('log')) },
     monitoringEnabled: false,
     capture: jest.fn(() => calls.push('capture')),
-    flush: jest.fn(async () => {
-      calls.push('flush');
-      return true;
-    }),
+    flush: jest.fn(() =>
+      asPromise(() => {
+        calls.push('flush');
+        return true;
+      })
+    ),
     exit: jest.fn(() => calls.push('exit')),
     ...overrides,
   };
@@ -58,9 +61,11 @@ describe('handleStartupFailure', () => {
   it('still exits when the Sentry flush fails', async () => {
     const { deps } = makeDeps({
       monitoringEnabled: true,
-      flush: jest.fn(async () => {
-        throw new Error('network down');
-      }),
+      flush: jest.fn(() =>
+        asPromise(() => {
+          throw new Error('network down');
+        })
+      ),
     });
 
     await handleStartupFailure(new Error('boom'), deps);

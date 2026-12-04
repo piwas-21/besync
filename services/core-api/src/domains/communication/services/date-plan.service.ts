@@ -130,11 +130,11 @@ export class DatePlanService implements OnModuleInit {
     return toDatePlanChange(plan, message, userId, otherUserId);
   }
 
-  async accept(userId: string, conversationId: string, planId: string): Promise<DatePlanChange> {
+  accept(userId: string, conversationId: string, planId: string): Promise<DatePlanChange> {
     return this.answer(userId, conversationId, planId, 'CONFIRMED');
   }
 
-  async decline(userId: string, conversationId: string, planId: string): Promise<DatePlanChange> {
+  decline(userId: string, conversationId: string, planId: string): Promise<DatePlanChange> {
     return this.answer(userId, conversationId, planId, 'DECLINED');
   }
 

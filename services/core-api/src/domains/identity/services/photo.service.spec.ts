@@ -17,6 +17,7 @@ import { PhotoService } from './photo.service';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 import { StorageService } from '../../../common/storage';
 
+import { asPromise } from '../../../common/async/as-promise';
 const PHOTO_ID = '11111111-1111-4111-8111-111111111111';
 const STAGING_KEY = 'staging/user-123/' + PHOTO_ID + '.jpg';
 const FINAL_KEY = 'photos/user-123/' + PHOTO_ID + '-abcdef0123456789.jpg';
@@ -182,8 +183,10 @@ describe('PhotoService', () => {
     /** Profile with these photos; the transactional counts follow the same rows. */
     const withPhotos = (photos: any[]) => {
       prisma.profile.findUnique.mockResolvedValue({ ...mockProfile, photos });
-      prisma.photo.count.mockImplementation(async ({ where }: any) =>
-        where.isPrimary ? photos.filter((p) => p.isPrimary).length : photos.length
+      prisma.photo.count.mockImplementation(({ where }: any) =>
+        asPromise(() =>
+          where.isPrimary ? photos.filter((p) => p.isPrimary).length : photos.length
+        )
       );
     };
 
@@ -218,7 +221,9 @@ describe('PhotoService', () => {
     });
 
     it('asks the storage for a final key that keeps the extension of the staged file', async () => {
-      storage.objectExists.mockImplementation(async (key: string) => key.endsWith('.png'));
+      storage.objectExists.mockImplementation((key: string) =>
+        asPromise(() => key.endsWith('.png'))
+      );
       storage.generateStagingKey.mockImplementation(
         (_u: string, _p: string, ext: string) => `staging/user-123/${PHOTO_ID}.${ext}`
       );
@@ -312,7 +317,9 @@ describe('PhotoService', () => {
 
     it('1d: primary is decided inside the transaction: a primary created concurrently is not duplicated', async () => {
       // stale snapshot says "no photos", but under the lock a primary already exists
-      prisma.photo.count.mockImplementation(async ({ where }: any) => (where.isPrimary ? 1 : 1));
+      prisma.photo.count.mockImplementation(({ where }: any) =>
+        Promise.resolve(where.isPrimary ? 1 : 1)
+      );
 
       const result = await service.confirmUpload(mockUserId, PHOTO_ID, { isPrimary: false });
 

@@ -25,6 +25,7 @@ import {
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { SkipThrottle } from '@nestjs/throttler';
 import { JwtAuthGuard } from '../../identity/guards/jwt-auth.guard';
+import { asPromise } from '../../../common/async/as-promise';
 import { UserRateLimit } from '../../safety/guards/user-throttler.guard';
 import { YourTurnService } from '../../communication/services/your-turn.service';
 import { ReceivedLikesService } from '../services/received-likes.service';
@@ -69,7 +70,7 @@ export class LikesController {
   @SkipThrottle({ default: true, short: true, medium: true, long: true })
   @UserRateLimit(LIKES_SUMMARY_RATE_LIMIT)
   @ApiLikesSummary()
-  async summary(@Request() req: AuthenticatedRequest) {
+  summary(@Request() req: AuthenticatedRequest) {
     return this.receivedLikes.getSummary(req.user.sub, req.user.isPremium === true);
   }
 
@@ -77,7 +78,7 @@ export class LikesController {
   @SkipThrottle({ default: true, short: true, medium: true, long: true })
   @UserRateLimit(LIKES_NEXT_RATE_LIMIT)
   @ApiLikesNext()
-  async next(@Request() req: AuthenticatedRequest) {
+  next(@Request() req: AuthenticatedRequest) {
     return this.receivedLikes.getNext(req.user.sub);
   }
 
@@ -99,9 +100,12 @@ export class LikesController {
   @SkipThrottle({ default: true, short: true, medium: true, long: true })
   @UserRateLimit(LIKES_LIST_RATE_LIMIT)
   @ApiLikesList()
-  async list(@Request() req: AuthenticatedRequest) {
-    this.assertPremium(req);
-    return this.receivedLikes.getList(req.user.sub);
+  list(@Request() req: AuthenticatedRequest) {
+    // A non-Premium caller is refused through the promise, like every other failure here.
+    return asPromise(() => {
+      this.assertPremium(req);
+      return this.receivedLikes.getList(req.user.sub);
+    });
   }
 
   @Post('likes/received/:likeId/dismiss')

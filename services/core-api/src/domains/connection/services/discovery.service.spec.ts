@@ -13,6 +13,7 @@ import { PassUndoService } from './pass-undo.service';
 import { VaultMigrationService } from './vault-migration.service';
 import { NotificationsService } from '../../notifications/services/notifications.service';
 
+import { asPromise } from '../../../common/async/as-promise';
 const mockPrisma: any = {
   profile: {
     findMany: jest.fn(),
@@ -527,15 +528,17 @@ describe('DiscoveryService', () => {
       };
 
       it('refuses a like to a paused user with the same 404 as a missing user', async () => {
-        mockPrisma.user.findUnique.mockImplementation(async ({ where }: any) =>
-          where.id === 'user-target'
-            ? { ...activeTarget, profilePausedAt: new Date() }
-            : activeTarget
+        mockPrisma.user.findUnique.mockImplementation(({ where }: any) =>
+          asPromise(() =>
+            where.id === 'user-target'
+              ? { ...activeTarget, profilePausedAt: new Date() }
+              : activeTarget
+          )
         );
         const paused = await codeOf(service.likeProfile('user-me', 'user-target'));
 
-        mockPrisma.user.findUnique.mockImplementation(async ({ where }: any) =>
-          where.id === 'user-target' ? null : activeTarget
+        mockPrisma.user.findUnique.mockImplementation(({ where }: any) =>
+          Promise.resolve(where.id === 'user-target' ? null : activeTarget)
         );
         const missing = await codeOf(service.likeProfile('user-me', 'user-target'));
 
@@ -545,8 +548,8 @@ describe('DiscoveryService', () => {
       });
 
       it('refuses a new like from a paused user with 409 PROFILE_PAUSED', async () => {
-        mockPrisma.user.findUnique.mockImplementation(async ({ where }: any) =>
-          where.id === 'user-me' ? { profilePausedAt: new Date() } : activeTarget
+        mockPrisma.user.findUnique.mockImplementation(({ where }: any) =>
+          asPromise(() => (where.id === 'user-me' ? { profilePausedAt: new Date() } : activeTarget))
         );
         const error = await codeOf(service.likeProfile('user-me', 'user-target'));
 
@@ -931,9 +934,11 @@ describe('DiscoveryService', () => {
           order.push('commit');
           return result;
         });
-        mockNotifications.notifyNewMatch.mockImplementation(async () => {
-          order.push('push');
-        });
+        mockNotifications.notifyNewMatch.mockImplementation(() =>
+          asPromise(() => {
+            order.push('push');
+          })
+        );
 
         await service.likeProfile('user-me', 'user-target');
 

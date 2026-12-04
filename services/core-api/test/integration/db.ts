@@ -79,7 +79,7 @@ export function describeDb(name: string, define: (db: IntegrationDb) => void): v
 }
 
 /** Inserts a user with a fixed id (the lock order tests choose their ids). */
-export async function insertUser(
+export function insertUser(
   db: IntegrationDb,
   id: string,
   data: { subscriptionTier?: 'FREE' | 'MONTHLY'; subscriptionExpires?: Date | null } = {}

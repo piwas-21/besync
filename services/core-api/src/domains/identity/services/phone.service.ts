@@ -69,7 +69,7 @@ export class PhoneService {
    * @param channel - 'sms' or 'whatsapp' (default: 'sms')
    * @returns Promise<SendOtpResult>
    */
-  async sendVerificationCode(
+  sendVerificationCode(
     phoneNumber: string,
     channel: VerificationChannel = 'sms'
   ): Promise<SendOtpResult> {
@@ -108,7 +108,7 @@ export class PhoneService {
    * @param code - 6-digit code entered by user
    * @returns Promise<VerifyCodeResult>
    */
-  async verifyCode(verificationId: string, code: string): Promise<VerifyCodeResult> {
+  verifyCode(verificationId: string, code: string): Promise<VerifyCodeResult> {
     return new Promise((resolve) => {
       this.client!.verify.verify(verificationId, code, (sdkError, response) => {
         if (sdkError) {
@@ -135,7 +135,7 @@ export class PhoneService {
    * @param verificationId - ID from sendVerificationCode response
    * @returns Promise<VerificationStatus>
    */
-  async getVerificationStatus(verificationId: string): Promise<VerificationStatus> {
+  getVerificationStatus(verificationId: string): Promise<VerificationStatus> {
     return new Promise((resolve, reject) => {
       this.client!.verify.read(verificationId, (sdkError, response) => {
         if (sdkError) {

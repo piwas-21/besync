@@ -193,7 +193,7 @@ export class SyncSignalService {
    * Senders that are inactive/deleted, or in a block with the receiver (either
    * direction), are filtered out.
    */
-  async getReceivedSignals(
+  getReceivedSignals(
     userId: string,
     limit: number = DEFAULT_RECEIVED_SIGNALS_LIMIT
   ): Promise<ReceivedSignal[]> {

@@ -5,7 +5,9 @@ import { PurchaseOwnerChangedError } from './entitlement.types';
 
 /** A tx that records each raw statement with its first bound value. */
 function recordingTx() {
-  const $queryRaw = jest.fn<Promise<unknown[]>, [TemplateStringsArray, unknown]>(async () => []);
+  const $queryRaw = jest.fn<Promise<unknown[]>, [TemplateStringsArray, unknown]>(() =>
+    Promise.resolve([])
+  );
   return { tx: { $queryRaw } as unknown as EntitlementTx, $queryRaw };
 }
 

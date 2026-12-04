@@ -59,25 +59,25 @@ export class ChatController {
 
   @Get('conversations')
   @DocGetConversations()
-  async getConversations(@Request() req: AuthenticatedRequest, @Query() query: ListLimitQueryDto) {
+  getConversations(@Request() req: AuthenticatedRequest, @Query() query: ListLimitQueryDto) {
     return this.chatService.getUserConversations(req.user.sub, query.limit);
   }
 
   @Get('your-turn')
   @DocGetYourTurn()
-  async getYourTurn(@Request() req: AuthenticatedRequest) {
+  getYourTurn(@Request() req: AuthenticatedRequest) {
     return this.yourTurn.getStatus(req.user.sub);
   }
 
   @Get('settings')
   @DocGetSettings()
-  async getSettings(@Request() req: AuthenticatedRequest): Promise<ChatSettingsDto> {
+  getSettings(@Request() req: AuthenticatedRequest): Promise<ChatSettingsDto> {
     return this.receipts.getSettings(req.user.sub);
   }
 
   @Patch('settings')
   @DocUpdateSettings()
-  async updateSettings(
+  updateSettings(
     @Request() req: AuthenticatedRequest,
     @Body() dto: UpdateChatSettingsDto
   ): Promise<ChatSettingsDto> {
@@ -89,7 +89,7 @@ export class ChatController {
   @SkipThrottle({ default: true, short: true, medium: true, long: true })
   @UserRateLimit(VOICE_UPLOAD_RATE_LIMIT)
   @DocCreateVoiceUpload()
-  async createVoiceUpload(
+  createVoiceUpload(
     @Request() req: AuthenticatedRequest,
     @Param('conversationId', ParseUUIDPipe) conversationId: string,
     // The length is validated here and checked again, with the object, when the message is sent
@@ -100,7 +100,7 @@ export class ChatController {
 
   @Get('conversations/:conversationId/messages')
   @DocGetMessages()
-  async getMessages(
+  getMessages(
     @Request() req: AuthenticatedRequest,
     @Param('conversationId', ParseUUIDPipe) conversationId: string,
     @Query() query: GetMessagesQueryDto

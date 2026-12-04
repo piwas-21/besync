@@ -28,6 +28,7 @@ import {
 import { PrismaService } from '../../../common/prisma/prisma.service';
 import { NotificationsService } from '../../notifications/services/notifications.service';
 
+import { asPromise } from '../../../common/async/as-promise';
 const SENDER_ID = 'user-123';
 const RECEIVER_ID = 'user-456';
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -75,20 +76,20 @@ function mockUsers(
   receiver: Record<string, unknown> | null = activeUser,
   ids: { sender: string; receiver: string } = { sender: SENDER_ID, receiver: RECEIVER_ID }
 ) {
-  mockPrismaService.user.findUnique.mockImplementation(
-    async ({ where }: { where: { id: string } }) => {
+  mockPrismaService.user.findUnique.mockImplementation(({ where }: { where: { id: string } }) =>
+    asPromise(() => {
       if (where.id === ids.sender) return sender && { id: ids.sender, ...sender };
       if (where.id === ids.receiver) return receiver && { id: ids.receiver, ...receiver };
       return null;
-    }
+    })
   );
 }
 
 /** count() serves both "sent today" (fromUserId) and "received in 24h" (toUserId). */
 function mockCounts(sentToday: number, receivedLast24h = 0) {
   mockPrismaService.syncSignal.count.mockImplementation(
-    async ({ where }: { where: Record<string, unknown> }) =>
-      'fromUserId' in where ? sentToday : receivedLast24h
+    ({ where }: { where: Record<string, unknown> }) =>
+      Promise.resolve('fromUserId' in where ? sentToday : receivedLast24h)
   );
 }
 
@@ -123,7 +124,7 @@ describe('SyncSignalService', () => {
   beforeEach(async () => {
     jest.resetAllMocks();
     mockPrismaService.$transaction.mockImplementation(
-      async (fn: (tx: typeof mockPrismaService) => unknown) => fn(mockPrismaService)
+      (fn: (tx: typeof mockPrismaService) => unknown) => asPromise(() => fn(mockPrismaService))
     );
     mockPrismaService.$queryRaw.mockResolvedValue([]);
 
@@ -357,11 +358,12 @@ describe('SyncSignalService', () => {
     it('rejects when the looked-up target row is the sender, whatever the input said', async () => {
       mockSendHappyPath();
       // Lookup by the requested id returns the sender's own row (e.g. an alias of the same uuid)
-      mockPrismaService.user.findUnique.mockImplementation(
-        async ({ where }: { where: { id: string } }) =>
+      mockPrismaService.user.findUnique.mockImplementation(({ where }: { where: { id: string } }) =>
+        asPromise(() =>
           where.id === SENDER_ID
             ? { id: SENDER_ID, ...activeUser }
             : { id: SENDER_ID.toUpperCase(), ...activeUser }
+        )
       );
 
       await expect(service.sendSignal(SENDER_ID, 'alias-of-sender', message)).rejects.toThrow(
@@ -566,14 +568,18 @@ describe('SyncSignalService', () => {
     it('takes the locks before reading any count', async () => {
       mockSendHappyPath();
       const order: string[] = [];
-      mockPrismaService.$queryRaw.mockImplementation(async () => {
-        order.push('lock');
-        return [];
-      });
-      mockPrismaService.syncSignal.count.mockImplementation(async () => {
-        order.push('count');
-        return 0;
-      });
+      mockPrismaService.$queryRaw.mockImplementation(() =>
+        asPromise(() => {
+          order.push('lock');
+          return [];
+        })
+      );
+      mockPrismaService.syncSignal.count.mockImplementation(() =>
+        asPromise(() => {
+          order.push('count');
+          return 0;
+        })
+      );
 
       await service.sendSignal(SENDER_ID, RECEIVER_ID, message);
 
@@ -645,13 +651,14 @@ describe('SyncSignalService', () => {
 
       const db: any = {
         user: {
-          findUnique: async ({ where }: { where: { id: string } }) => ({
-            id: where.id,
-            ...activeUser,
-          }),
+          findUnique: ({ where }: { where: { id: string } }) =>
+            Promise.resolve({
+              id: where.id,
+              ...activeUser,
+            }),
         },
-        block: { findFirst: async () => null },
-        profile: { updateMany: async () => ({ count: 1 }) },
+        block: { findFirst: () => Promise.resolve(null) },
+        profile: { updateMany: () => Promise.resolve({ count: 1 }) },
         $transaction: async (fn: (tx: unknown) => Promise<unknown>) => {
           const releasers: (() => void)[] = [];
           try {
@@ -710,10 +717,11 @@ describe('SyncSignalService', () => {
       // RECEIVER_DAILY_KARMA_SIGNAL_CAP may be counted as under the cap.
       const { db } = createFakeDb({ honourLocks: true });
       const boosted: string[] = [];
-      db.profile.updateMany = async ({ where }: { where: { userId: string } }) => {
-        boosted.push(where.userId);
-        return { count: 1 };
-      };
+      db.profile.updateMany = ({ where }: { where: { userId: string } }) =>
+        asPromise(() => {
+          boosted.push(where.userId);
+          return { count: 1 };
+        });
       const module = await Test.createTestingModule({
         providers: [
           SyncSignalService,
@@ -1147,7 +1155,7 @@ describe('SyncSignalService.acceptSignal (T-225)', () => {
   beforeEach(async () => {
     jest.resetAllMocks();
     mockPrismaService.$transaction.mockImplementation(
-      async (fn: (tx: typeof mockPrismaService) => unknown) => fn(mockPrismaService)
+      (fn: (tx: typeof mockPrismaService) => unknown) => asPromise(() => fn(mockPrismaService))
     );
     mockNotifications.notifyNewMatch.mockResolvedValue(undefined);
     const module: TestingModule = await Test.createTestingModule({
@@ -1363,11 +1371,12 @@ describe('SyncSignalService.acceptSignal (T-225)', () => {
   it('AC5: a P2002 race on match/conversation resolves to the existing rows, not a 500', async () => {
     let calls = 0;
     mockPrismaService.$transaction.mockImplementation(
-      async (fn: (tx: typeof mockPrismaService) => unknown) => {
-        calls += 1;
-        if (calls === 1) throw Object.assign(new Error('unique'), { code: 'P2002' });
-        return fn(mockPrismaService);
-      }
+      (fn: (tx: typeof mockPrismaService) => unknown) =>
+        asPromise(() => {
+          calls += 1;
+          if (calls === 1) throw Object.assign(new Error('unique'), { code: 'P2002' });
+          return fn(mockPrismaService);
+        })
     );
     mockPrismaService.match.findUnique.mockResolvedValue({ id: 'm-1', status: 'ACTIVE' });
     await expect(service.acceptSignal(RECEIVER, SIGNAL_ID)).resolves.toMatchObject({

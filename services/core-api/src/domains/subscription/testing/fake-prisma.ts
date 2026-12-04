@@ -5,8 +5,9 @@
  * (P2002) and transaction rollback.
  */
 
+import { asPromise } from '../../../common/async/as-promise';
 import { byCodeUnit } from '../../../common/ordering/code-unit-order';
-import { applyData, matches, settled, uniqueViolation } from './fake-prisma-helpers';
+import { applyData, matches, uniqueViolation } from './fake-prisma-helpers';
 import type { Row } from './fake-prisma-helpers';
 import { updateRowsRaw, updateUsersRaw } from './fake-prisma-raw';
 
@@ -82,45 +83,52 @@ export class FakePrisma {
   }
 
   user = {
-    findUnique: async ({ where }: { where: Row }) => {
-      const row = this.users.get(where.id);
-      return row ? { ...row } : null;
-    },
-    update: async ({ where, data }: { where: Row; data: Row }) => {
-      const row = this.users.get(where.id);
-      if (!row) throw new Error('user not found');
-      const next = applyData(row, data);
-      this.users.set(where.id, next);
-      return { ...next };
-    },
+    findUnique: ({ where }: { where: Row }) =>
+      asPromise(() => {
+        const row = this.users.get(where.id);
+        return row ? { ...row } : null;
+      }),
+    update: ({ where, data }: { where: Row; data: Row }) =>
+      asPromise(() => {
+        const row = this.users.get(where.id);
+        if (!row) throw new Error('user not found');
+        const next = applyData(row, data);
+        this.users.set(where.id, next);
+        return { ...next };
+      }),
   };
 
   subscription = {
-    findUnique: async ({ where }: { where: Row }) => {
-      const row = this.rows().find((r) => matches(r, where));
-      return row ? { ...row } : null;
-    },
-    findFirst: async ({ where, orderBy }: { where?: Row; orderBy?: Row | Row[] } = {}) => {
-      const found = this.sorted(
-        this.rows().filter((r) => matches(r, where)),
-        orderBy
-      );
-      return found[0] ? { ...found[0] } : null;
-    },
-    findMany: async ({ where, orderBy }: { where?: Row; orderBy?: Row | Row[] } = {}) =>
-      this.sorted(
-        this.rows().filter((r) => matches(r, where)),
-        orderBy
-      ).map((r) => ({ ...r })),
-    create: async ({ data }: { data: Row }) => {
-      if (this.rows().some((r) => r.storeTransactionId === data.storeTransactionId)) {
-        throw uniqueViolation();
-      }
-      return { ...this.addSubscription(data) };
-    },
+    findUnique: ({ where }: { where: Row }) =>
+      asPromise(() => {
+        const row = this.rows().find((r) => matches(r, where));
+        return row ? { ...row } : null;
+      }),
+    findFirst: ({ where, orderBy }: { where?: Row; orderBy?: Row | Row[] } = {}) =>
+      asPromise(() => {
+        const found = this.sorted(
+          this.rows().filter((r) => matches(r, where)),
+          orderBy
+        );
+        return found[0] ? { ...found[0] } : null;
+      }),
+    findMany: ({ where, orderBy }: { where?: Row; orderBy?: Row | Row[] } = {}) =>
+      asPromise(() =>
+        this.sorted(
+          this.rows().filter((r) => matches(r, where)),
+          orderBy
+        ).map((r) => ({ ...r }))
+      ),
+    create: ({ data }: { data: Row }) =>
+      asPromise(() => {
+        if (this.rows().some((r) => r.storeTransactionId === data.storeTransactionId)) {
+          throw uniqueViolation();
+        }
+        return { ...this.addSubscription(data) };
+      }),
     /** One statement, like Prisma's createMany: a duplicate transaction id or id fails it all. */
     createMany: ({ data }: { data: Row[] }) =>
-      settled(() => {
+      asPromise(() => {
         const transactions = data.map((d) => d.storeTransactionId);
         const ids = data.flatMap((d) => (d.id ? [d.id] : []));
         if (
@@ -133,15 +141,16 @@ export class FakePrisma {
         for (const d of data) this.addSubscription(d);
         return { count: data.length };
       }),
-    update: async ({ where, data }: { where: Row; data: Row }) => {
-      const row = this.subscriptions.get(where.id);
-      if (!row) throw new Error('subscription not found');
-      const next = applyData(row, data);
-      this.subscriptions.set(where.id, next);
-      return { ...next };
-    },
+    update: ({ where, data }: { where: Row; data: Row }) =>
+      asPromise(() => {
+        const row = this.subscriptions.get(where.id);
+        if (!row) throw new Error('subscription not found');
+        const next = applyData(row, data);
+        this.subscriptions.set(where.id, next);
+        return { ...next };
+      }),
     updateMany: ({ where, data }: { where?: Row; data: Row }) =>
-      settled(() => {
+      asPromise(() => {
         const hit = this.rows().filter((r) => matches(r, where));
         for (const row of hit) this.subscriptions.set(row.id, applyData(row, data));
         return { count: hit.length };
@@ -149,22 +158,24 @@ export class FakePrisma {
   };
 
   paymentWebhookEvent = {
-    findUnique: async ({ where }: { where: Row }) => {
-      const row = this.events.get(where.id);
-      return row ? { ...row } : null;
-    },
+    findUnique: ({ where }: { where: Row }) =>
+      asPromise(() => {
+        const row = this.events.get(where.id);
+        return row ? { ...row } : null;
+      }),
     findMany: ({ where }: { where?: Row } = {}) =>
-      Promise.resolve(
+      asPromise(() =>
         [...this.events.values()].filter((e) => matches(e, where)).map((e) => ({ ...e }))
       ),
-    create: async ({ data }: { data: Row }) => {
-      if (this.events.has(data.id)) throw uniqueViolation();
-      this.events.set(data.id, { ...data, createdAt: new Date() });
-      return data;
-    },
+    create: ({ data }: { data: Row }) =>
+      asPromise(() => {
+        if (this.events.has(data.id)) throw uniqueViolation();
+        this.events.set(data.id, { ...data, createdAt: new Date() });
+        return data;
+      }),
     /** One statement, like Prisma's createMany without skipDuplicates: any duplicate id fails it all. */
     createMany: ({ data }: { data: Row[] }) =>
-      settled(() => {
+      asPromise(() => {
         const ids = data.map((d) => d.id);
         if (new Set(ids).size !== ids.length || ids.some((id) => this.events.has(id))) {
           throw uniqueViolation();
@@ -181,30 +192,31 @@ export class FakePrisma {
    * (the real one orders by hashtext first; that order is proven in test/integration), the row-lock
    * statement locks the rows that exist in ascending id order, and an unknown statement fails.
    */
-  $queryRaw = async (...args: unknown[]) => {
-    const sql = ((args[0] as readonly string[]) ?? []).join('?');
-    // The single advisory lock binds one key; the batch statements bind an array.
-    const values: unknown[] = Array.isArray(args[1]) ? args[1] : [args[1]];
-    if (sql.includes('pg_advisory_xact_lock')) {
-      this.advisoryLog.push(...[...new Set(values.map(String))].sort(byCodeUnit));
-      return [];
-    }
-    if (sql.includes('FOR UPDATE')) {
-      this.lockCalls += 1;
-      this.lockLog.push(
-        ...[...new Set(values.map(String))].filter((id) => this.users.has(id)).sort(byCodeUnit)
-      );
-      return [];
-    }
-    throw new Error(`FakePrisma: unexpected $queryRaw: ${sql}`);
-  };
+  $queryRaw = (...args: unknown[]) =>
+    asPromise(() => {
+      const sql = ((args[0] as readonly string[]) ?? []).join('?');
+      // The single advisory lock binds one key; the batch statements bind an array.
+      const values: unknown[] = Array.isArray(args[1]) ? args[1] : [args[1]];
+      if (sql.includes('pg_advisory_xact_lock')) {
+        this.advisoryLog.push(...[...new Set(values.map(String))].sort(byCodeUnit));
+        return [];
+      }
+      if (sql.includes('FOR UPDATE')) {
+        this.lockCalls += 1;
+        this.lockLog.push(
+          ...[...new Set(values.map(String))].filter((id) => this.users.has(id)).sort(byCodeUnit)
+        );
+        return [];
+      }
+      throw new Error(`FakePrisma: unexpected $queryRaw: ${sql}`);
+    });
 
   /**
    * The relay statement (`UPDATE subscriptions`). Bound values in template order: is_frozen,
    * frozen_at, status, updated_at, then the unnest arrays ids, starts, ends, remaining days.
    * Returns the number of rows updated, like PostgreSQL; ids that do not exist are not matched.
    */
-  $executeRaw = (...args: unknown[]): Promise<number> => settled(() => this.executeRawNow(args));
+  $executeRaw = (...args: unknown[]): Promise<number> => asPromise(() => this.executeRawNow(args));
 
   private executeRawNow(args: unknown[]): number {
     const sql = ((args[0] as readonly string[]) ?? []).join('?');

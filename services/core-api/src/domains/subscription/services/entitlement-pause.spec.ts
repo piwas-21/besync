@@ -1,15 +1,18 @@
 import { countPauses, countPausesUsed } from './entitlement-pause';
 import { pauseLogKey } from './entitlement-markers';
 
+import { asPromise } from '../../../common/async/as-promise';
 /** A pause log holding the given ids; counts the lookups made. */
 function logDb(ids: string[]) {
   const lookups: string[] = [];
   const db = {
     paymentWebhookEvent: {
-      findUnique: jest.fn(async ({ where }: { where: { id: string } }) => {
-        lookups.push(where.id);
-        return ids.includes(where.id) ? { id: where.id } : null;
-      }),
+      findUnique: jest.fn(({ where }: { where: { id: string } }) =>
+        asPromise(() => {
+          lookups.push(where.id);
+          return ids.includes(where.id) ? { id: where.id } : null;
+        })
+      ),
     },
   };
   return { db: db as never, lookups };

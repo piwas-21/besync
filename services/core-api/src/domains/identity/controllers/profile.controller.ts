@@ -55,19 +55,19 @@ export class ProfileController {
   @ApiResponse({ status: 400, description: 'Validation error (e.g., under 18)' })
   @ApiResponse({ status: 401, description: 'Unauthorized' })
   @ApiResponse({ status: 409, description: 'Profile already exists' })
-  async create(@Request() req: AuthenticatedRequest, @Body() createProfileDto: CreateProfileDto) {
+  create(@Request() req: AuthenticatedRequest, @Body() createProfileDto: CreateProfileDto) {
     return this.profileService.create(req.user.sub, createProfileDto);
   }
 
   @Get('me')
   @ApiGetMyProfileDocs()
-  async getMyProfile(@Request() req: AuthenticatedRequest) {
+  getMyProfile(@Request() req: AuthenticatedRequest) {
     return this.profileService.findByUserId(req.user.sub);
   }
 
   @Patch('me')
   @ApiUpdateMyProfileDocs()
-  async updateMyProfile(
+  updateMyProfile(
     @Request() req: AuthenticatedRequest,
     @Body() updateProfileDto: UpdateProfileDto
   ) {
@@ -99,7 +99,7 @@ export class ProfileController {
     status: 404,
     description: 'Profile not found (also returned for inactive, deleted or blocked users)',
   })
-  async getProfile(@Request() req: AuthenticatedRequest, @Param('id', ParseUUIDPipe) id: string) {
+  getProfile(@Request() req: AuthenticatedRequest, @Param('id', ParseUUIDPipe) id: string) {
     return this.profileService.findPublicById(req.user.sub, id);
   }
 
@@ -112,10 +112,7 @@ export class ProfileController {
   @ApiOperation({ summary: 'Get presigned upload URL for voice prompt' })
   @ApiResponse({ status: 200, description: 'Upload URL generated' })
   @ApiResponse({ status: 404, description: 'Profile prompt not found' })
-  async getVoiceUploadUrl(
-    @Request() req: AuthenticatedRequest,
-    @Body() dto: VoiceUploadRequestDto
-  ) {
+  getVoiceUploadUrl(@Request() req: AuthenticatedRequest, @Body() dto: VoiceUploadRequestDto) {
     return this.profileService.getVoiceUploadUrl(req.user.sub, dto.promptId, dto.duration);
   }
 

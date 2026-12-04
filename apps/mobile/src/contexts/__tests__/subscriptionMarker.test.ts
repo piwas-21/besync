@@ -3,17 +3,17 @@ const mockFail = { get: false, set: false, delete: false };
 jest.mock('../../utils/storage', () => ({
   __esModule: true,
   storage: {
-    getItem: async (k: string) => {
-      if (mockFail.get) throw new Error('read');
-      return mockStore.get(k) ?? null;
-    },
-    setItem: async (k: string, v: string) => {
-      if (mockFail.set) throw new Error('write');
+    getItem: (k: string) =>
+      mockFail.get ? Promise.reject(new Error('read')) : Promise.resolve(mockStore.get(k) ?? null),
+    setItem: (k: string, v: string) => {
+      if (mockFail.set) return Promise.reject(new Error('write'));
       mockStore.set(k, v);
+      return Promise.resolve();
     },
-    deleteItem: async (k: string) => {
-      if (mockFail.delete) throw new Error('delete');
+    deleteItem: (k: string) => {
+      if (mockFail.delete) return Promise.reject(new Error('delete'));
       mockStore.delete(k);
+      return Promise.resolve();
     },
   },
 }));
@@ -29,7 +29,14 @@ import type { SubscriptionStatus } from '../../api/subscription';
 
 const HOUR = 60 * 60 * 1000;
 const status = (over: Partial<SubscriptionStatus>): SubscriptionStatus =>
-  ({ isPremium: false, isFrozen: true, expiresAt: null, remainingDays: null, freezesLeft: 1, ...over }) as SubscriptionStatus;
+  ({
+    isPremium: false,
+    isFrozen: true,
+    expiresAt: null,
+    remainingDays: null,
+    freezesLeft: 1,
+    ...over,
+  }) as SubscriptionStatus;
 
 beforeEach(() => {
   mockStore.clear();
@@ -47,12 +54,17 @@ describe('passGrew', () => {
   });
   it('is true when the expiry moved later', () => {
     expect(
-      passGrew(status({ expiresAt: '2026-01-01T00:00:00Z' }), status({ expiresAt: '2026-02-01T00:00:00Z' }))
+      passGrew(
+        status({ expiresAt: '2026-01-01T00:00:00Z' }),
+        status({ expiresAt: '2026-02-01T00:00:00Z' })
+      )
     ).toBe(true);
   });
   it('is false when nothing grew or a date is missing', () => {
     expect(passGrew(status({ remainingDays: 9 }), status({ remainingDays: 9 }))).toBe(false);
-    expect(passGrew(status({ expiresAt: null }), status({ expiresAt: '2026-02-01T00:00:00Z' }))).toBe(false);
+    expect(
+      passGrew(status({ expiresAt: null }), status({ expiresAt: '2026-02-01T00:00:00Z' }))
+    ).toBe(false);
   });
 });
 

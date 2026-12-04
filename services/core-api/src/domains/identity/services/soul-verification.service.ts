@@ -22,6 +22,7 @@ import {
   CompareFacesCommandInput,
 } from '@aws-sdk/client-rekognition';
 import * as crypto from 'crypto';
+import { asPromise } from '../../../common/async/as-promise';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 import { RecordStoreService } from '../../../common/redis/record-store.service';
 import { findLeadPhoto } from './photo-verification';
@@ -237,8 +238,8 @@ export class SoulVerificationService {
    * Generate encrypted face vector from comparison result
    * This is stored instead of the actual image for GDPR compliance
    */
-  async generateFaceVector(comparisonResult: FaceComparisonResult): Promise<string> {
-    return hashFaceVector(comparisonResult);
+  generateFaceVector(comparisonResult: FaceComparisonResult): Promise<string> {
+    return asPromise(() => hashFaceVector(comparisonResult));
   }
 
   /**
@@ -287,12 +288,12 @@ export class SoulVerificationService {
    * Persist a positive selfie verification for ONE photo, but only if it is still the user's
    * lead photo (checked in the same transaction). Returns false when the lead changed meanwhile.
    */
-  async markUserVerified(userId: string, comparedPhotoId: string): Promise<boolean> {
+  markUserVerified(userId: string, comparedPhotoId: string): Promise<boolean> {
     return persistVerifiedPhoto(this.prisma, userId, comparedPhotoId);
   }
 
   /** The user's real verification state: photoVerified is derived (bound to the lead photo). */
-  async getUserVerificationState(userId: string): Promise<UserVerificationState> {
+  getUserVerificationState(userId: string): Promise<UserVerificationState> {
     return loadUserVerificationState(this.prisma, userId);
   }
 }

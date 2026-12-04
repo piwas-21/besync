@@ -11,11 +11,14 @@ import { FakePrisma } from '../testing/fake-prisma';
 import { pendingRefundKey } from './entitlement-markers';
 import type { RevenueCatPurchase } from './revenuecat.client';
 
+import { asPromise } from '../../../common/async/as-promise';
 function fakeTx(ledger: readonly string[]) {
-  const findMany = jest.fn(async (args: { where: { storeTransactionId: { in: string[] } } }) =>
-    ledger
-      .filter((id) => args.where.storeTransactionId.in.includes(id))
-      .map((storeTransactionId) => ({ storeTransactionId }))
+  const findMany = jest.fn((args: { where: { storeTransactionId: { in: string[] } } }) =>
+    asPromise(() =>
+      ledger
+        .filter((id) => args.where.storeTransactionId.in.includes(id))
+        .map((storeTransactionId) => ({ storeTransactionId }))
+    )
   );
   const findUnique = jest.fn();
   const tx = { subscription: { findMany, findUnique } } as unknown as EntitlementTx;
@@ -25,12 +28,16 @@ function fakeTx(ledger: readonly string[]) {
 function fakeLocks() {
   const calls: string[] = [];
   const locks = {
-    lockTransactions: jest.fn(async (_tx: EntitlementTx, ids: readonly string[]) => {
-      calls.push(`lock:${ids.join(',')}`);
-    }),
-    assertOwnersLocked: jest.fn(async (_tx: EntitlementTx, ids: readonly string[]) => {
-      calls.push(`assert:${ids.join(',')}`);
-    }),
+    lockTransactions: jest.fn((_tx: EntitlementTx, ids: readonly string[]) =>
+      asPromise(() => {
+        calls.push(`lock:${ids.join(',')}`);
+      })
+    ),
+    assertOwnersLocked: jest.fn((_tx: EntitlementTx, ids: readonly string[]) =>
+      asPromise(() => {
+        calls.push(`assert:${ids.join(',')}`);
+      })
+    ),
   } as unknown as EntitlementLocks;
   return { locks, calls };
 }
@@ -171,30 +178,31 @@ describe('reconcileRows (through EntitlementService.reconcilePurchases)', () => 
     const { db, run } = setup();
     const log: string[] = [];
     const queryRaw = db.$queryRaw;
-    db.$queryRaw = async (...args: unknown[]) => {
-      log.push('lock');
-      return queryRaw(...args);
-    };
+    db.$queryRaw = (...args: unknown[]) =>
+      asPromise(() => {
+        log.push('lock');
+        return queryRaw(...args);
+      });
     const rowsMany = db.subscription.findMany;
-    db.subscription.findMany = async (
-      args: { where?: Record<string, unknown>; select?: unknown } = {}
-    ) => {
-      // The lock steps read the ledger with a `select`; the prefetch of the purchased rows has none.
-      const prefetchRows = args.where && 'storeTransactionId' in args.where && !args.select;
-      log.push(
-        args.where && 'userId' in args.where
-          ? 'prefetch:live'
-          : prefetchRows
-            ? 'prefetch:rows'
-            : 'read:ledger'
-      );
-      return rowsMany(args);
-    };
+    db.subscription.findMany = (args: { where?: Record<string, unknown>; select?: unknown } = {}) =>
+      asPromise(() => {
+        // The lock steps read the ledger with a `select`; the prefetch of the purchased rows has none.
+        const prefetchRows = args.where && 'storeTransactionId' in args.where && !args.select;
+        log.push(
+          args.where && 'userId' in args.where
+            ? 'prefetch:live'
+            : prefetchRows
+              ? 'prefetch:rows'
+              : 'read:ledger'
+        );
+        return rowsMany(args);
+      });
     const eventsMany = db.paymentWebhookEvent.findMany;
-    db.paymentWebhookEvent.findMany = async (args: { where?: Record<string, unknown> } = {}) => {
-      log.push('prefetch:markers');
-      return eventsMany(args);
-    };
+    db.paymentWebhookEvent.findMany = (args: { where?: Record<string, unknown> } = {}) =>
+      asPromise(() => {
+        log.push('prefetch:markers');
+        return eventsMany(args);
+      });
 
     await run('u1', [bought('a', 1)]);
 
@@ -208,13 +216,14 @@ describe('reconcileRows (through EntitlementService.reconcilePurchases)', () => 
   it('does not grant a purchase whose refund marker is committed while we wait for the advisory lock', async () => {
     const { db, run } = setup();
     const original = db.$queryRaw;
-    db.$queryRaw = async (...args: unknown[]) => {
-      if (((args[0] as readonly string[]) ?? []).join('?').includes('pg_advisory_xact_lock')) {
-        const id = pendingRefundKey('a');
-        db.events.set(id, { id, type: 'PENDING_REFUND', appUserId: null });
-      }
-      return original(...args);
-    };
+    db.$queryRaw = (...args: unknown[]) =>
+      asPromise(() => {
+        if (((args[0] as readonly string[]) ?? []).join('?').includes('pg_advisory_xact_lock')) {
+          const id = pendingRefundKey('a');
+          db.events.set(id, { id, type: 'PENDING_REFUND', appUserId: null });
+        }
+        return original(...args);
+      });
 
     const result = await run('u1', [bought('a', 1), bought('b', 2)]);
 

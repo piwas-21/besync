@@ -11,6 +11,7 @@ import { createAuthHarness, mockUser, AuthHarness } from './auth.service.test-ha
 jest.mock('bcrypt', () => jest.requireActual('../testing/fast-bcrypt').fastBcrypt());
 import { JwtStrategy } from '../strategies/jwt.strategy';
 
+import { asPromise } from '../../../common/async/as-promise';
 const sha256 = (value: string) => crypto.createHash('sha256').update(value).digest('hex');
 const FAMILY = '11111111-1111-4111-8111-111111111111';
 const RAW = 'raw-refresh-token-value-0123456789';
@@ -220,21 +221,22 @@ describe('AuthService sessions', () => {
             ([key, value]) => (r as Record<string, unknown>)[key] === value
           );
         h.prisma.refreshToken.findUnique.mockImplementation(
-          async ({ where }: { where: Record<string, unknown> }) =>
-            rows.find((r) => matches(r, where)) ?? null
+          ({ where }: { where: Record<string, unknown> }) =>
+            asPromise(() => rows.find((r) => matches(r, where)) ?? null)
         );
         h.prisma.refreshToken.updateMany.mockImplementation(
-          async ({ where, data }: { where: Record<string, unknown>; data: Partial<Row> }) => {
-            const hit = rows.filter((r) => matches(r, where));
-            hit.forEach((r) => Object.assign(r, data));
-            return { count: hit.length };
-          }
+          ({ where, data }: { where: Record<string, unknown>; data: Partial<Row> }) =>
+            asPromise(() => {
+              const hit = rows.filter((r) => matches(r, where));
+              hit.forEach((r) => Object.assign(r, data));
+              return { count: hit.length };
+            })
         );
-        h.prisma.refreshToken.create.mockImplementation(
-          async ({ data }: { data: Partial<Row> }) => {
+        h.prisma.refreshToken.create.mockImplementation(({ data }: { data: Partial<Row> }) =>
+          asPromise(() => {
             rows.push({ revokedAt: null, replacedById: null, ...data } as Row);
             return data;
-          }
+          })
         );
       };
 
@@ -382,13 +384,15 @@ describe('AuthService sessions', () => {
         const installLockedDatabase = (tokenVersion: number) => {
           const state = { tokenVersion };
           let tail: Promise<unknown> = Promise.resolve();
-          h.prisma.$queryRaw.mockImplementation(async () => [
-            { token_version: state.tokenVersion, account_status: 'ACTIVE' },
-          ]);
-          h.prisma.user.update.mockImplementation(async ({ data }: any) => {
-            if (data.tokenVersion?.increment) state.tokenVersion += data.tokenVersion.increment;
-            return mockUser;
-          });
+          h.prisma.$queryRaw.mockImplementation(() =>
+            Promise.resolve([{ token_version: state.tokenVersion, account_status: 'ACTIVE' }])
+          );
+          h.prisma.user.update.mockImplementation(({ data }: any) =>
+            asPromise(() => {
+              if (data.tokenVersion?.increment) state.tokenVersion += data.tokenVersion.increment;
+              return mockUser;
+            })
+          );
           h.prisma.$transaction.mockImplementation((arg: unknown) => {
             if (Array.isArray(arg)) return Promise.all(arg);
             // serialise whole transactions: the row lock is taken first thing in each of them
@@ -478,9 +482,11 @@ describe('AuthService sessions', () => {
             txFinished = true;
             return result;
           });
-          h.blacklist.revokeFamily.mockImplementation(async () => {
-            expect(txFinished).toBe(true);
-          });
+          h.blacklist.revokeFamily.mockImplementation(() =>
+            asPromise(() => {
+              expect(txFinished).toBe(true);
+            })
+          );
 
           await expect(h.service.refreshSession(raw('K'))).rejects.toThrow(UnauthorizedException);
 
@@ -552,11 +558,13 @@ describe('AuthService sessions', () => {
         it('after a reuse the thief access token (fid = the family) is rejected, other families keep working', async () => {
           installTable([row('K', { revokedAt: ago(5_000), replacedById: null }), row('F-live')]);
           const revoked = new Set<string>();
-          h.blacklist.revokeFamily.mockImplementation(async (familyId: string) => {
-            revoked.add(familyId);
-          });
-          h.blacklist.isFamilyRevoked.mockImplementation(async (familyId: string) =>
-            revoked.has(familyId)
+          h.blacklist.revokeFamily.mockImplementation((familyId: string) =>
+            asPromise(() => {
+              revoked.add(familyId);
+            })
+          );
+          h.blacklist.isFamilyRevoked.mockImplementation((familyId: string) =>
+            asPromise(() => revoked.has(familyId))
           );
           const strategyPrisma = {
             user: { findUnique: jest.fn().mockResolvedValue({ ...mockUser, tokenVersion: 3 }) },
@@ -706,12 +714,14 @@ describe('AuthService sessions', () => {
         installTable([row('T0')]);
         h.prisma.refreshToken.updateMany
           .mockResolvedValueOnce({ count: 0 }) // claim lost
-          .mockImplementation(async ({ where }: any) => {
-            rows
-              .filter((r) => r.familyId === where.familyId && !r.revokedAt)
-              .forEach((r) => (r.revokedAt = new Date()));
-            return { count: 1 };
-          });
+          .mockImplementation(({ where }: any) =>
+            asPromise(() => {
+              rows
+                .filter((r) => r.familyId === where.familyId && !r.revokedAt)
+                .forEach((r) => (r.revokedAt = new Date()));
+              return { count: 1 };
+            })
+          );
 
         await expect(h.service.refreshSession(raw('T0'))).rejects.toThrow(UnauthorizedException);
 

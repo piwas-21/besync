@@ -21,6 +21,7 @@ import {
   createMockRedisService,
 } from '../../../common/redis/testing/mock-redis';
 
+import { asPromise } from '../../../common/async/as-promise';
 const TOKEN_A = 'ExponentPushToken[aaaaaaaaaaaaaaaaaaaaaa]';
 const TOKEN_B = 'ExponentPushToken[bbbbbbbbbbbbbbbbbbbbbb]';
 const TOKEN_C = 'ExponentPushToken[cccccccccccccccccccccc]';
@@ -69,8 +70,8 @@ describe('NotificationsService', () => {
     prisma.profile.findUnique.mockResolvedValue({ displayName: 'Anna Maria Jansen' });
     settings.getPreferences.mockResolvedValue({ newMatch: true, newMessage: true });
     expo.chunkPushNotifications.mockImplementation((messages: unknown[]) => [messages]);
-    expo.sendPushNotificationsAsync.mockImplementation(async (messages: unknown[]) =>
-      messages.map((_, i) => okTicket(`receipt-${i}`))
+    expo.sendPushNotificationsAsync.mockImplementation((messages: unknown[]) =>
+      asPromise(() => messages.map((_, i) => okTicket(`receipt-${i}`)))
     );
     expo.chunkPushNotificationReceiptIds.mockImplementation((ids: string[]) => [ids]);
     expo.getPushNotificationReceiptsAsync.mockResolvedValue({});

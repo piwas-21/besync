@@ -104,7 +104,7 @@ export class SyncSignalController {
    */
   @Get('received')
   @ApiReceivedSignals()
-  async getReceivedSignals(
+  getReceivedSignals(
     @Request() req: AuthenticatedRequest,
     @Query() query: ListLimitQueryDto = {}
   ): Promise<ReceivedSignalDto[]> {
@@ -119,7 +119,7 @@ export class SyncSignalController {
   @SkipThrottle({ default: true, short: true, medium: true, long: true })
   @UserRateLimit(SIGNAL_ACCEPT_RATE_LIMIT)
   @ApiAcceptSignal()
-  async acceptSignal(
+  acceptSignal(
     @Request() req: AuthenticatedRequest,
     @Param('signalId', new ParseUUIDPipe()) signalId: string
   ): Promise<AcceptSignalResponseDto> {

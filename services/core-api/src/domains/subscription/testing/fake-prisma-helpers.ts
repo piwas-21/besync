@@ -29,15 +29,3 @@ export function applyData(row: Row, data: Row): Row {
 export function uniqueViolation(): Error {
   return Object.assign(new Error('Unique constraint failed'), { code: 'P2002' });
 }
-
-/**
- * Runs a synchronous body and hands its outcome back as a promise: a throw becomes a rejection,
- * never a synchronous throw, so the fake keeps Prisma's contract (every method returns a promise).
- */
-export function settled<T>(run: () => T): Promise<T> {
-  try {
-    return Promise.resolve(run());
-  } catch (error) {
-    return Promise.reject(error);
-  }
-}

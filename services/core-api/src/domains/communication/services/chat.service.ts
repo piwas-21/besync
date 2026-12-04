@@ -189,7 +189,7 @@ export class ChatService {
    * Returns the receipt to broadcast, or null when nothing changed (the
    * sender cannot mark their own message, or read receipts are off for either person).
    */
-  async markAsRead(userId: string, messageId: string): Promise<MessageReadResultDto | null> {
+  markAsRead(userId: string, messageId: string): Promise<MessageReadResultDto | null> {
     return markMessageRead(this.prisma, this.receipts, userId, messageId);
   }
 
@@ -201,7 +201,7 @@ export class ChatService {
    * `{ id, name, photoUrl }` (name = display name, photoUrl = primary photo);
    * email addresses are never exposed.
    */
-  async getUserConversations(
+  getUserConversations(
     userId: string,
     limit: number = DEFAULT_CONVERSATION_LIMIT
   ): Promise<ConversationResponseDto[]> {
@@ -248,7 +248,7 @@ export class ChatService {
    * Users who may be shown this user's presence: the other side of every
    * ACTIVE match whose account is ACTIVE, with no block in either direction.
    */
-  async getPresencePeerIds(userId: string): Promise<string[]> {
+  getPresencePeerIds(userId: string): Promise<string[]> {
     return findPresencePeerIds(this.prisma, userId);
   }
 
@@ -258,7 +258,7 @@ export class ChatService {
    * The caller must be one of the two users, the match must be ACTIVE and the
    * pair must not be blocked / suspended (403 otherwise).
    */
-  async createConversation(userId: string, matchId: string): Promise<string> {
+  createConversation(userId: string, matchId: string): Promise<string> {
     return createConversationForMatch(this.prisma, this.logger, userId, matchId);
   }
 
@@ -275,12 +275,12 @@ export class ChatService {
   }
 
   /** Conversation id for a pair of users, if any. */
-  async getConversationIdBetween(userA: string, userB: string): Promise<string | null> {
+  getConversationIdBetween(userA: string, userB: string): Promise<string | null> {
     return findConversationIdBetween(this.prisma, userA, userB);
   }
 
   /** True when the user exists and their account is ACTIVE. */
-  async isAccountActive(userId: string): Promise<boolean> {
+  isAccountActive(userId: string): Promise<boolean> {
     return isUserAccountActive(this.prisma, userId);
   }
 

@@ -10,7 +10,12 @@ import { io, Socket } from 'socket.io-client';
 import { API_BASE_URL } from '../constants';
 import { getFreshAccessToken, isRefreshRejected, refreshAccessToken } from '../api/tokenRefresh';
 import { endSession, isLoggingOut } from '../api/sessionEvents';
-import { appInfoAuth, isUpdateRequired, isUpdateRequiredCode, markUpdateRequired } from '../api/appVersion';
+import {
+  appInfoAuth,
+  isUpdateRequired,
+  isUpdateRequiredCode,
+  markUpdateRequired,
+} from '../api/appVersion';
 
 export { emitWithAck, SocketAckError, WS_EVENTS, type SocketAck } from './chatSocketProtocol';
 
@@ -175,8 +180,8 @@ const createSocket = async (): Promise<Socket> => {
   return created;
 };
 
-/** Returns the shared socket, creating it once even under concurrent callers. */
-export const getChatSocket = async (): Promise<Socket> => {
+/** The live socket, or the connection still being made; a failure here becomes a rejection below. */
+const sharedSocket = (): Socket | Promise<Socket> => {
   if (socket && !deadSockets.has(socket)) return socket;
   if (socket) disconnectChatSocket(); // dead: never hand it out again
   if (!pending) {
@@ -186,3 +191,7 @@ export const getChatSocket = async (): Promise<Socket> => {
   }
   return pending;
 };
+
+/** Returns the shared socket, creating it once even under concurrent callers. */
+export const getChatSocket = (): Promise<Socket> =>
+  new Promise<Socket>((resolve) => resolve(sharedSocket()));

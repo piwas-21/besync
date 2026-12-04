@@ -62,20 +62,27 @@ beforeEach(() => {
   unhandled = [];
   process.on('unhandledRejection', onUnhandled);
   appStateHandler = undefined;
-  Object.defineProperty(AppState, 'currentState', { value: 'active', configurable: true, writable: true });
-  jest.spyOn(AppState, 'addEventListener').mockImplementation(((_: string, h: (s: string) => void) => {
+  Object.defineProperty(AppState, 'currentState', {
+    value: 'active',
+    configurable: true,
+    writable: true,
+  });
+  jest.spyOn(AppState, 'addEventListener').mockImplementation(((
+    _: string,
+    h: (s: string) => void
+  ) => {
     appStateHandler = h;
     return { remove: jest.fn() };
   }) as unknown as typeof AppState.addEventListener);
   mockGetChatSocket.mockResolvedValue(mockSocket);
-  mockEmitWithAck.mockImplementation(async (_sock: unknown, event: string) => {
+  mockEmitWithAck.mockImplementation((_sock: unknown, event: string) => {
     order.push(`emit:${event}`);
-    return {};
+    return Promise.resolve({});
   });
   const { chatApi } = jest.requireMock('../../api');
-  chatApi.getMessages.mockImplementation(async () => {
+  chatApi.getMessages.mockImplementation(() => {
     order.push('history');
-    throw new Error('history down');
+    return Promise.reject(new Error('history down'));
   });
 });
 
@@ -116,20 +123,20 @@ describe('useChatThread floating promises', () => {
 
   it('handles a failing history load after a background and foreground return', async () => {
     const { chatApi } = jest.requireMock('../../api');
-    chatApi.getMessages.mockImplementation(async () => {
+    chatApi.getMessages.mockImplementation(() => {
       order.push('history');
-      return [];
+      return Promise.resolve([]);
     });
     renderHook(() => useChatThread('conv-1', 'me'));
     await settle();
     expect(appStateHandler).toBeDefined();
 
-    chatApi.getMessages.mockImplementation(async () => {
+    chatApi.getMessages.mockImplementation(() => {
       order.push('history-resume');
-      throw new Error('history down');
+      return Promise.reject(new Error('history down'));
     });
-    await act(async () => appStateHandler?.('background'));
-    await act(async () => appStateHandler?.('active'));
+    await act(() => Promise.resolve(appStateHandler?.('background')));
+    await act(() => Promise.resolve(appStateHandler?.('active')));
     await settle();
 
     expect(order).toContain('history-resume');

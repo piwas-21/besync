@@ -104,7 +104,7 @@ export class PhoneController {
   // 10 checks per 10 minutes per user; on top of the 5-attempt cap per code.
   @UserRateLimit(OTP_VERIFY_RATE_LIMIT)
   @ApiVerifyOtpDocs()
-  async verifyOtp(
+  verifyOtp(
     @CurrentUser('id') userId: string,
     @Body() dto: VerifyOtpDto
   ): Promise<OtpVerifyResponseDto> {
@@ -116,7 +116,7 @@ export class PhoneController {
    */
   @Get('status/:id')
   @ApiPhoneStatusDocs()
-  async getStatus(
+  getStatus(
     @CurrentUser('id') userId: string,
     @Param('id') id: string
   ): Promise<VerificationStatusResponseDto> {

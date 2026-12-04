@@ -17,6 +17,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import * as nodemailer from 'nodemailer';
+import { asPromise } from '../../../common/async/as-promise';
 import { isProductionLike } from '../config/runtime-env';
 
 export interface EmailOptions {
@@ -86,12 +87,13 @@ export class EmailService {
    */
   private getTransporter(): Promise<nodemailer.Transporter | null> {
     if (!this.transporterPromise) {
-      this.transporterPromise = this.createTransporter();
+      this.transporterPromise = asPromise(() => this.createTransporter());
     }
     return this.transporterPromise;
   }
 
-  private async createTransporter(): Promise<nodemailer.Transporter | null> {
+  private createTransporter():
+    nodemailer.Transporter | null | Promise<nodemailer.Transporter | null> {
     if (this.hasSmtpConfig()) {
       const port = Number(this.configService.get<string>('SMTP_PORT', '587'));
       return nodemailer.createTransport({
@@ -186,7 +188,7 @@ export class EmailService {
   /**
    * Send email verification link
    */
-  async sendVerificationEmail(email: string, token: string): Promise<boolean> {
+  sendVerificationEmail(email: string, token: string): Promise<boolean> {
     const verificationUrl = this.configService.get<string>(
       'EMAIL_VERIFICATION_URL',
       'http://localhost:3000/verify-email'
@@ -225,7 +227,7 @@ export class EmailService {
   /**
    * Send password reset link
    */
-  async sendPasswordResetEmail(email: string, token: string): Promise<boolean> {
+  sendPasswordResetEmail(email: string, token: string): Promise<boolean> {
     const resetUrl = this.configService.get<string>(
       'PASSWORD_RESET_URL',
       'http://localhost:3000/reset-password'

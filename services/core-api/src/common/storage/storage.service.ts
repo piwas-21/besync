@@ -124,7 +124,7 @@ export class StorageService implements OnModuleInit {
    * @param key - Object key
    * @param expiresIn - URL validity in seconds (default: 3600 = 1 hour)
    */
-  async getPresignedDownloadUrl(key: string, expiresIn = 3600): Promise<string> {
+  getPresignedDownloadUrl(key: string, expiresIn = 3600): Promise<string> {
     const command = new GetObjectCommand({
       Bucket: this.bucket,
       Key: key,

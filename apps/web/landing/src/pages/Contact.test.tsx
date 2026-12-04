@@ -26,6 +26,14 @@ function fillForm() {
   fireEvent.change(screen.getByLabelText('Message'), { target: { value: 'Hello' } })
 }
 
+/** Clicks inside an async act, so the submit's promise settles and the toast renders before the assertions. */
+function clickAndFlush(element: HTMLElement) {
+  return act(() => {
+    fireEvent.click(element)
+    return Promise.resolve()
+  })
+}
+
 describe('Contact page', () => {
   beforeEach(() => {
     submitContactForm.mockReset()
@@ -53,9 +61,7 @@ describe('Contact page', () => {
     render(<Contact />)
     fillForm()
 
-    await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Send Message' }))
-    })
+    await clickAndFlush(screen.getByRole('button', { name: 'Send Message' }))
 
     expect(submitContactForm).toHaveBeenCalledWith({
       name: 'Ada',
@@ -73,9 +79,7 @@ describe('Contact page', () => {
     render(<Contact />)
     fillForm()
 
-    await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Send Message' }))
-    })
+    await clickAndFlush(screen.getByRole('button', { name: 'Send Message' }))
 
     expect(screen.getByText('Network down')).toBeInTheDocument()
     expect(screen.getByLabelText('Your Name')).toHaveValue('Ada')
@@ -87,15 +91,11 @@ describe('Contact page', () => {
     render(<Contact />)
     fillForm()
 
-    await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Send Message' }))
-    })
+    await clickAndFlush(screen.getByRole('button', { name: 'Send Message' }))
     expect(screen.getByText('Something went wrong')).toBeInTheDocument()
 
     const closeButtons = screen.getAllByRole('button').filter((b) => b.getAttribute('type') !== 'submit')
-    await act(async () => {
-      fireEvent.click(closeButtons[0])
-    })
+    await clickAndFlush(closeButtons[0])
     expect(screen.queryByText('Something went wrong')).not.toBeInTheDocument()
   })
 })

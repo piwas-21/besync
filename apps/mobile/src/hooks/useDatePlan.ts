@@ -31,10 +31,7 @@ export function useDatePlan(conversationId: string, myUserId: string | undefined
   const inFlightRef = useRef<object | null>(null);
   planRef.current = plan;
 
-  const isCurrent = useCallback(
-    (id: string) => conversationRef.current === id,
-    []
-  );
+  const isCurrent = useCallback((id: string) => conversationRef.current === id, []);
 
   const refresh = useCallback(async (): Promise<void> => {
     const id = conversationId;
@@ -117,39 +114,39 @@ export function useDatePlan(conversationId: string, myUserId: string | undefined
   // Only the other person can answer; a call from the proposer would be refused anyway.
   const canAnswer = plan?.state === 'PROPOSED' && !!myUserId && plan.proposedBy !== myUserId;
 
-  const accept = useCallback(async (): Promise<boolean> => {
+  const accept = useCallback((): Promise<boolean> => {
     const current = planRef.current;
-    if (!current || !canAnswer) return false;
+    if (!current || !canAnswer) return Promise.resolve(false);
     return run(() => datePlanApi.accept(conversationId, current.id), applyResult);
   }, [conversationId, canAnswer, run, applyResult]);
 
-  const decline = useCallback(async (): Promise<boolean> => {
+  const decline = useCallback((): Promise<boolean> => {
     const current = planRef.current;
-    if (!current || !canAnswer) return false;
+    if (!current || !canAnswer) return Promise.resolve(false);
     return run(() => datePlanApi.decline(conversationId, current.id), applyResult);
   }, [conversationId, canAnswer, run, applyResult]);
 
   const cancel = useCallback(
-    async (reasonKey?: CancelReasonKey): Promise<boolean> => {
+    (reasonKey?: CancelReasonKey): Promise<boolean> => {
       const current = planRef.current;
-      if (!current) return false;
+      if (!current) return Promise.resolve(false);
       return run(() => datePlanApi.cancel(conversationId, current.id, reasonKey), applyResult);
     },
     [conversationId, run, applyResult]
   );
 
   const setCheckIn = useCallback(
-    async (at: string): Promise<boolean> => {
+    (at: string): Promise<boolean> => {
       const current = planRef.current;
-      if (!current) return false;
+      if (!current) return Promise.resolve(false);
       return run(() => datePlanApi.setCheckIn(conversationId, current.id, at), setPlan);
     },
     [conversationId, run]
   );
 
-  const removeCheckIn = useCallback(async (): Promise<boolean> => {
+  const removeCheckIn = useCallback((): Promise<boolean> => {
     const current = planRef.current;
-    if (!current) return false;
+    if (!current) return Promise.resolve(false);
     return run(() => datePlanApi.removeCheckIn(conversationId, current.id), setPlan);
   }, [conversationId, run]);
 

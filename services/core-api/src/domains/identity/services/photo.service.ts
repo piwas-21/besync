@@ -98,7 +98,7 @@ export class PhotoService {
    * Called by the client after successfully uploading to R2.
    * Creates the Photo record in the database with the CDN URL.
    */
-  async confirmUpload(
+  confirmUpload(
     userId: string,
     photoId: string,
     options?: PhotoConfirmOptions

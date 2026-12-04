@@ -91,7 +91,7 @@ export function assertAccountActive(accountStatus: string): void {
  * Remove sensitive fields; photoVerified is the derived value (bound to the
  * lead photo) and the internal photoVerifiedPhotoId is not sent to clients.
  */
-export async function sanitizeUser(prisma: PrismaService, user: any) {
+export function sanitizeUser(prisma: PrismaService, user: any) {
   // the omitted secrets are dropped on purpose
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const { passwordHash, tokenVersion, googleSub, appleSub, ...sanitized } = user;
