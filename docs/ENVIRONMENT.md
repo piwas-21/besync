@@ -158,7 +158,7 @@ Set in the GitHub repository settings, never in a `.env` file.
 
 | Variable | Required | Purpose | Expiry and rotation |
 | --- | --- | --- | --- |
-| `SONAR_TOKEN` | yes for CI | SonarQube Cloud analysis and quality-gate check (`.github/workflows/ci.yml`). Repository secret under Settings > Secrets and variables > Actions. | Rotated by Emre (Mahmut as backup). The bootstrap credential expires 2026-12-08. Runbook: [operations/SONAR.md](operations/SONAR.md). |
+| `SONAR_TOKEN` | yes for CI | SonarQube Cloud analysis and quality-gate check (`.github/workflows/ci.yml`). GitHub Actions secret, expected under repository Settings > Secrets and variables > Actions (repository or organization level not yet verified, issue #10). | Rotated by Emre (Mahmut as backup). The bootstrap credential expires 2026-12-08. Runbook: [operations/SONAR.md](operations/SONAR.md). |
 
 ## Mobile (`apps/mobile`)
 

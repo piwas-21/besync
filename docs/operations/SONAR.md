@@ -9,7 +9,7 @@ Vendor facts below were read on 2026-12-05. Check the linked page again before a
 | | |
 | --- | --- |
 | Name | `SONAR_TOKEN` |
-| Set in | GitHub `piwas-21/besync` > Settings > Secrets and variables > Actions |
+| Set in | GitHub Actions secrets, expected under `piwas-21/besync` > Settings > Secrets and variables > Actions. Not yet verified whether it is a repository or organization secret |
 | Used by | the scan step and `scripts/ci/sonar-pr.sh` |
 | Needs | run analysis on the project, and read its quality gate and issues |
 | Rotated by | Emre (owner); Mahmut as backup |
@@ -27,7 +27,7 @@ An expired or revoked token fails the scan, so `CI required` fails and merges st
 
 Recommendation:
 
-- **Now:** a personal token with a 90-day expiry.
+- **Now:** a personal token with a 90-day expiry. Prefer an account that has only Browse and Execute analysis on this project. An admin's own token carries all of that person's rights and workflow runs from branches of this repository can use it, so treat it as a stop-gap and replace it at the next rotation.
 - **Durable, on a Team plan:** a Scoped Organization Token for this project only, with Browse and Execute analysis, 90-day expiry.
 - **Later:** secretless analysis, after confirming that `scripts/ci/sonar-pr.sh` can still read the gate and issues with its Execute-analysis-only token.
 
@@ -46,7 +46,7 @@ Recommendation:
 4. Revoke the old token.
 5. Record the new expiry date on issue #10 (the date only).
 
-If step 3 fails with an authorization error, keep the old token if it is still valid, restore it by creating a fresh one of the previous type, and check the new token's permissions.
+If step 3 fails with an authorization error, do not revoke anything yet: a GitHub secret cannot be read back. Create a fresh token of the previous type, put it in `SONAR_TOKEN`, then check the failed token's permissions and revoke it.
 
 ## What the check proves
 
@@ -56,6 +56,6 @@ If step 3 fails with an authorization error, keep the old token if it is still v
 
 Not covered yet:
 
-- **Release pull requests (`develop` into `main`) have never run.** SonarQube Cloud's main branch for this project is `develop`, `main` has no analysis, and `main` has no CI workflows. On the Free plan a pull request into `main` is not analyzed. On a paid plan the first release diff is nearly the whole codebase, so open findings are likely to count against the zero-findings rule.
-- `main` branch-window analysis is also unproven for the same reasons.
+- **Release pull requests (`develop` into `main`) have never run.** SonarQube Cloud's main branch for this project is `develop` and `main` has no analysis. On the Free plan a pull request into `main` is not analyzed. On a plan that analyzes it (Team, Enterprise, OSS) the first release diff is nearly the whole codebase, so open findings are likely to count against the zero-findings rule.
+- `main` branch-window analysis cannot run yet: `main` has no workflows to dispatch.
 - `scripts/ci/sonar-pr.sh` does not compare the analyzed commit or target branch with the pull request; it relies on the scan earlier in the same job.
