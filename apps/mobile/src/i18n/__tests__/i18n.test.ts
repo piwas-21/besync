@@ -129,3 +129,18 @@ describe('t, tp and the locale', () => {
     expect(formatDate(day, { year: 'numeric', month: 'long', day: 'numeric' })).toBe('1 november 2026');
   });
 });
+
+describe('shared credential field label', () => {
+  it('serves the login, register and delete-account fields in both languages', () => {
+    setLocaleForTests('en');
+    expect(t('auth.field.credential')).toBe('Password');
+    setLocaleForTests('nl');
+    expect(t('auth.field.credential')).toBe('Wachtwoord');
+  });
+
+  it('has no separate delete-account label or placeholder for it', () => {
+    const deleteKeys = Object.keys(enEntries).filter((key) => key.startsWith('account.delete.'));
+    expect(deleteKeys).not.toContain('account.delete.passwordLabel');
+    expect(deleteKeys).not.toContain('account.delete.passwordPlaceholder');
+  });
+});

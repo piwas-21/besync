@@ -7,8 +7,6 @@ export const account: Translations<typeof en> = {
     'Je account wordt meteen gedeactiveerd en je gegevens worden na een korte wachttijd definitief verwijderd (de exacte datum zie je zodra het gelukt is). Vul je wachtwoord in en typ DELETE om te bevestigen.',
   'account.delete.bodySocial':
     'Je account wordt meteen gedeactiveerd en je gegevens worden na een korte wachttijd definitief verwijderd (de exacte datum zie je zodra het gelukt is). Je account logt in met Google of Apple: typ DELETE en bevestig daarna met dezelfde aanbieder.',
-  'account.delete.passwordLabel': 'Wachtwoord',
-  'account.delete.passwordPlaceholder': 'Wachtwoord',
   'account.delete.confirmLabel': 'Typ DELETE om te bevestigen',
   'account.delete.confirmPlaceholder': 'DELETE',
   'account.delete.hintPassword':
