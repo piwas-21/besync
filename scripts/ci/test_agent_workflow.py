@@ -1,10 +1,9 @@
 """Unit tests for agent-workflow.py: receipt verification, check refresh, the bash it runs shell scripts with, and `pr` with its public CI window."""
 
 import importlib.util
+import io
 import json
 from pathlib import Path, PureWindowsPath
-import subprocess
-import sys
 import tempfile
 import unittest
 from unittest import mock
@@ -15,6 +14,8 @@ SPEC.loader.exec_module(agent_workflow)
 
 HEAD = "a" * 40
 BASE = "b" * 40
+# U+1F6E1 U+FE0F: the UTF-8 bytes of U+FE0F end in 0x8F, which Windows' cp1252 cannot decode.
+SHIELD = chr(0x1F6E1) + chr(0xFE0F)
 REPORTS = [{"role": "qa", "reviewer": "qa-agent"}, {"role": "review", "reviewer": "review-agent"}]
 
 
@@ -76,7 +77,7 @@ class PrCommandTest(unittest.TestCase):
                     ("git", "status", "--porcelain"): ""}[args]
         with tempfile.TemporaryDirectory() as folder:
             body = Path(folder, "pr.md")
-            body.write_text("Summary\n")
+            body.write_bytes(f"Summary {SHIELD}\n".encode("utf-8"))
             patches = [
                 mock.patch.object(agent_workflow, "run", side_effect=run),
                 mock.patch.object(agent_workflow, "bash", return_value="/resolved/bash"),
@@ -94,7 +95,8 @@ class PrCommandTest(unittest.TestCase):
             try:
                 return agent_workflow.main()
             finally:
-                commands = [call.args[0] for call in agent_workflow.subprocess.run.call_args_list]
+                self.calls = agent_workflow.subprocess.run.call_args_list
+                commands = [call.args[0] for call in self.calls]
                 self.gh = [command for command in commands if command[0] == "gh"]
                 self.scripts = [command for command in commands if command[0] != "gh"]
 
@@ -109,6 +111,12 @@ class PrCommandTest(unittest.TestCase):
         self.assertEqual(self.gh[0][:4], ["gh", "pr", "edit", "38"])
         self.window.assert_called_once_with(38, 123)
         self.assertEqual(self.order[-2:], ["floor", "edit"])
+
+    def test_the_body_file_is_read_and_sent_as_utf8(self):
+        self.pr([[38]])
+        sent = next(call.kwargs for call in self.calls if call.args[0][:3] == ["gh", "pr", "edit"])
+        self.assertEqual(sent["encoding"], "utf-8")
+        self.assertTrue(sent["input"].startswith(f"Summary {SHIELD}\n\n<!-- besync-agent-review:v1 "))
 
     def test_the_branch_check_runs_through_the_resolved_bash(self):
         self.pr([[38]])
@@ -270,17 +278,16 @@ class MainWiringTest(unittest.TestCase):
 
 
 class VerifyBodyStdinTest(unittest.TestCase):
-    def check(self, text, head, base):
-        script = Path(__file__).with_name("agent-workflow.py")
-        return subprocess.run([sys.executable, str(script), "verify-body", head, base], input=text.encode("utf-8"),
-                              capture_output=True, check=False)
-
     def test_reads_the_piped_body_as_utf8_whatever_the_system_code_page(self):
-        # 0x8F, in the shield emoji's UTF-8 bytes, has no character in Windows' cp1252.
-        text = "🛡️ “quoted” " + body()
-        done = self.check(text, HEAD, BASE)
-        self.assertEqual(done.returncode, 0, done.stderr.decode("utf-8", errors="replace"))
-        self.assertNotEqual(self.check(text, BASE, HEAD).returncode, 0)
+        # Windows wraps a piped stdin in its ANSI code page; 0x8F, in the shield emoji's UTF-8 bytes, is not in cp1252.
+        text = "\U0001f6e1\ufe0f \u201cquoted\u201d " + body()
+        piped = io.TextIOWrapper(io.BytesIO(text.encode("utf-8")), encoding="cp1252", errors="surrogateescape")
+        argv = ["agent-workflow.py", "verify-body", HEAD, BASE]
+        with mock.patch.object(agent_workflow.sys, "argv", argv), \
+                mock.patch.object(agent_workflow.sys, "stdin", piped), \
+                mock.patch.object(agent_workflow, "verify_marker") as verify:
+            agent_workflow.main()
+        verify.assert_called_once_with(text, HEAD, BASE)
 
 
 if __name__ == "__main__":

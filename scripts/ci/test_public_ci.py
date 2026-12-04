@@ -858,5 +858,54 @@ class WindowRecoveryTest(WindowTest):
         self.assertEqual(self.switches(), ["public", "private"])
 
 
+
+class RestorePrivateTest(unittest.TestCase):
+    """The restore at the end of every window, with the real visibility(), settled() and fetch()."""
+
+    def setUp(self):
+        mock.patch.object(public_ci.time, "sleep").start()
+        mock.patch("sys.stderr").start()
+        self.shown = mock.patch("builtins.print").start()
+        self.addCleanup(mock.patch.stopall)
+
+    def restore(self, readbacks):
+        """Each repo edit succeeds; each visibility readback takes the next answer from `readbacks`."""
+        self.edits = 0
+
+        def gh(*args, payload=None):
+            if args[:2] == ("repo", "edit"):
+                self.edits += 1
+                return ""
+            answer = next(readbacks)
+            if isinstance(answer, Exception):
+                raise answer
+            return answer
+
+        with mock.patch.object(public_ci, "gh", side_effect=gh):
+            public_ci.restore_private()
+
+    def verified(self):
+        return any("Verified PRIVATE" in str(call.args[0]) for call in self.shown.call_args_list)
+
+    def test_a_readback_that_runs_out_of_retries_gets_a_second_full_attempt(self):
+        # Seven locked readbacks use up the first attempt's retries (5 + 10 + 20 + 40 + 60 + 60 s of backoff).
+        readbacks = iter([refused(LOCKED)] * 7 + ['{"isPrivate": true}'])
+        self.restore(readbacks)
+        self.assertEqual(self.edits, 2)
+        self.assertTrue(self.verified())
+        self.assertEqual(next(readbacks, "used up"), "used up")
+
+    def test_both_attempts_failing_ask_for_the_recovery_command(self):
+        with self.assertRaisesRegex(RuntimeError, "recovery command"):
+            self.restore(iter([refused(LOCKED)] * 100))
+        self.assertEqual(self.edits, 2)
+        self.assertFalse(self.verified())
+
+    def test_a_confirmed_first_attempt_restores_once(self):
+        self.restore(iter([refused(LOCKED), '{"isPrivate": true}']))
+        self.assertEqual(self.edits, 1)
+        self.assertTrue(self.verified())
+
+
 if __name__ == "__main__":
     unittest.main()

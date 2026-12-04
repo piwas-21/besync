@@ -473,14 +473,19 @@ def window(args):
     finally:
         for stop in (*HANGUPS, signal.SIGINT):
             signal.signal(stop, signal.SIG_IGN)
+        restore_private()
+
+
+def restore_private():
+    """Make the repository private and confirm it, with one full second attempt; raises only if both fail."""
+    try:
+        visibility("private")
+    except (ValueError, KeyError, OSError, subprocess.SubprocessError):
         try:
             visibility("private")
-        except (ValueError, KeyError, OSError, subprocess.SubprocessError):
-            try:
-                visibility("private")
-            except (ValueError, KeyError, OSError, subprocess.SubprocessError) as error:
-                raise RuntimeError("Run the private-visibility recovery command in docs/AI-WORKFLOW.md now.") from error
-        print(f"Verified PRIVATE visibility for {REPO}.", flush=True)
+        except (ValueError, KeyError, OSError, subprocess.SubprocessError) as error:
+            raise RuntimeError("Run the private-visibility recovery command in docs/AI-WORKFLOW.md now.") from error
+    print(f"Verified PRIVATE visibility for {REPO}.", flush=True)
 
 
 if __name__ == "__main__":
