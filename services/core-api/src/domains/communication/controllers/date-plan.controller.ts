@@ -1,9 +1,6 @@
 /**
- * Date Plan Controller (T-071)
- *
- * Shared evenings, date plans and the user's own check-in, under a conversation. The service
- * answers 404 for anyone who is not a participant (and for blocked pairs) and 409
- * CONVERSATION_CLOSED for a conversation that was closed kindly.
+ * Date Plan Controller (T-071): shared evenings, date plans and the user's own check-in. The service
+ * answers 404 for non-participants (and blocked pairs), 409 CONVERSATION_CLOSED for a closed chat.
  *
  * @module Communication/DatePlanner
  */
@@ -13,8 +10,6 @@ import {
   Controller,
   Delete,
   Get,
-  HttpCode,
-  HttpStatus,
   Logger,
   Param,
   ParseUUIDPipe,
@@ -23,12 +18,13 @@ import {
   Request,
   UseGuards,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiParam, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiParam, ApiTags } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../../identity/guards/jwt-auth.guard';
 import type { AuthenticatedRequest } from '../../identity/types/authenticated-request';
 import { ChatGateway } from '../gateways/chat.gateway';
-import { DatePlanChange, DatePlanService } from '../services/date-plan.service';
-import type { DatePlanPushKind } from '../../notifications/notification-content';
+import { DatePlanService } from '../services/date-plan.service';
+import { DatePlanPublisher } from './date-plan.controller.publisher';
+import * as docs from './date-plan.controller.docs';
 import { CancelDatePlanDto, ProposeDatePlanDto, SetAvailabilityDto, SetCheckInDto } from '../dto';
 
 @ApiTags('Chat')
@@ -38,15 +34,17 @@ import { CancelDatePlanDto, ProposeDatePlanDto, SetAvailabilityDto, SetCheckInDt
 @ApiParam({ name: 'conversationId', description: 'Conversation UUID' })
 export class DatePlanController {
   private readonly logger = new Logger(DatePlanController.name);
+  private readonly publisher: DatePlanPublisher;
 
   constructor(
     private readonly datePlans: DatePlanService,
-    private readonly gateway: ChatGateway
-  ) {}
+    gateway: ChatGateway
+  ) {
+    this.publisher = new DatePlanPublisher(gateway, this.logger);
+  }
 
   @Put('availability')
-  @ApiOperation({ summary: 'Replace my free evenings (1-7 days, today .. today + 14)' })
-  @ApiResponse({ status: 200, description: '{ myDates, overlap }; never the other set' })
+  @docs.docSetAvailability()
   setAvailability(
     @Request() req: AuthenticatedRequest,
     @Param('conversationId', ParseUUIDPipe) conversationId: string,
@@ -56,8 +54,7 @@ export class DatePlanController {
   }
 
   @Get('availability')
-  @ApiOperation({ summary: 'My free evenings and the days we are both free' })
-  @ApiResponse({ status: 200, description: '{ myDates, overlap }' })
+  @docs.docGetAvailability()
   getAvailability(
     @Request() req: AuthenticatedRequest,
     @Param('conversationId', ParseUUIDPipe) conversationId: string
@@ -66,8 +63,7 @@ export class DatePlanController {
   }
 
   @Get('date-plan')
-  @ApiOperation({ summary: 'The current date plan (last 14 days), with my own check-in only' })
-  @ApiResponse({ status: 200, description: '{ plan } (plan is null when there is none)' })
+  @docs.docGetPlan()
   async getPlan(
     @Request() req: AuthenticatedRequest,
     @Param('conversationId', ParseUUIDPipe) conversationId: string
@@ -76,64 +72,60 @@ export class DatePlanController {
   }
 
   @Post('date-plan')
-  @ApiOperation({ summary: 'Propose a date on a day we are both free; replaces an open plan' })
-  @ApiResponse({ status: 201, description: '{ plan, message }' })
+  @docs.docPropose()
   async propose(
     @Request() req: AuthenticatedRequest,
     @Param('conversationId', ParseUUIDPipe) conversationId: string,
     @Body() dto: ProposeDatePlanDto
   ) {
-    return this.publish(
+    return this.publisher.publish(
       await this.datePlans.propose(req.user.sub, conversationId, dto),
       'proposed'
     );
   }
 
   @Post('date-plan/:planId/accept')
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Accept a proposal (only the other person)' })
+  @docs.docAccept()
   async accept(
     @Request() req: AuthenticatedRequest,
     @Param('conversationId', ParseUUIDPipe) conversationId: string,
     @Param('planId', ParseUUIDPipe) planId: string
   ) {
-    return this.publish(
+    return this.publisher.publish(
       await this.datePlans.accept(req.user.sub, conversationId, planId),
       'accepted'
     );
   }
 
   @Post('date-plan/:planId/decline')
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Decline a proposal (only the other person)' })
+  @docs.docDecline()
   async decline(
     @Request() req: AuthenticatedRequest,
     @Param('conversationId', ParseUUIDPipe) conversationId: string,
     @Param('planId', ParseUUIDPipe) planId: string
   ) {
-    return this.publish(
+    return this.publisher.publish(
       await this.datePlans.decline(req.user.sub, conversationId, planId),
       'declined'
     );
   }
 
   @Post('date-plan/:planId/cancel')
-  @HttpCode(HttpStatus.OK)
-  @ApiOperation({ summary: 'Cancel a proposed or confirmed plan (either person)' })
+  @docs.docCancel()
   async cancel(
     @Request() req: AuthenticatedRequest,
     @Param('conversationId', ParseUUIDPipe) conversationId: string,
     @Param('planId', ParseUUIDPipe) planId: string,
     @Body() dto: CancelDatePlanDto
   ) {
-    return this.publish(
+    return this.publisher.publish(
       await this.datePlans.cancel(req.user.sub, conversationId, planId, dto.reasonKey),
       'cancelled'
     );
   }
 
   @Put('date-plan/:planId/check-in')
-  @ApiOperation({ summary: 'Ask for one "how is your date going?" push at this time (mine only)' })
+  @docs.docSetCheckIn()
   async setCheckIn(
     @Request() req: AuthenticatedRequest,
     @Param('conversationId', ParseUUIDPipe) conversationId: string,
@@ -146,46 +138,12 @@ export class DatePlanController {
   }
 
   @Delete('date-plan/:planId/check-in')
-  @ApiOperation({ summary: 'Remove my check-in' })
+  @docs.docRemoveCheckIn()
   async removeCheckIn(
     @Request() req: AuthenticatedRequest,
     @Param('conversationId', ParseUUIDPipe) conversationId: string,
     @Param('planId', ParseUUIDPipe) planId: string
   ) {
     return { plan: await this.datePlans.removeCheckIn(req.user.sub, conversationId, planId) };
-  }
-
-  /**
-   * Tell both participants over the socket, push the other one if they are away, then return the
-   * result to the caller. The push is fire-and-forget.
-   */
-  private publish(change: DatePlanChange, kind: DatePlanPushKind) {
-    const { participantIds, actorId, ...result } = change;
-    this.gateway.emitDatePlanUpdated(
-      { conversationId: result.plan.conversationId, plan: result.plan, message: result.message },
-      participantIds
-    );
-    void this.pushInBackground({
-      conversationId: result.plan.conversationId,
-      planId: result.plan.id,
-      kind,
-      actorId,
-    });
-    return result;
-  }
-
-  /** The gateway never throws; this also covers a rejection or throw it did not expect. */
-  private async pushInBackground(
-    event: Parameters<ChatGateway['pushDatePlanChange']>[0]
-  ): Promise<void> {
-    try {
-      await this.gateway.pushDatePlanChange(event);
-    } catch (error) {
-      this.logPushFailure(error);
-    }
-  }
-
-  private logPushFailure(error: unknown): void {
-    this.logger.warn(`Date-plan push failed: ${error instanceof Error ? error.name : 'error'}`);
   }
 }
