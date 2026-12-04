@@ -9,6 +9,11 @@ export function asString(value: unknown): string | null {
 }
 
 /**
+ * RevenueCat customer ids: the mobile app logs in to RevenueCat with the server's lowercase user
+ * id (`loginPurchases` in apps/mobile/src/services/purchases.ts) and /sync looks up that same
+ * lowercase id (subscription.service.ts). So a RevenueCat customer for one of our users always has
+ * the lowercase id, and fetching purchases by the canonical id below reads the right customer.
+ *
  * One of our user ids, in its canonical form: lowercase, like the text PostgreSQL returns for a
  * uuid. The match is case-insensitive (a uuid column compares case-insensitively, so an uppercase
  * id names the same user), but the lock ordering and the held-lock set compare plain strings, so

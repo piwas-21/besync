@@ -5,7 +5,6 @@
 
 import { randomUUID } from 'node:crypto';
 import type { Client } from 'pg';
-import { byCodeUnit } from '../../src/common/ordering/code-unit-order';
 import {
   compareIds,
   EntitlementLocks,
@@ -250,7 +249,7 @@ describeDb('EntitlementLocks.lockTransactions (real PostgreSQL)', (db: Integrati
     await expect(y.done).resolves.toBe('locked');
   });
 
-  it('breaks a tie between keys with the same hash by byte order, and never deadlocks on it', async () => {
+  it('treats two keys with the same hashtext as one lock id, taken in a single call', async () => {
     const observer = await db.client();
     // hashtext is 32 bits, so 300k candidates collide with near certainty.
     const { rows } = await observer.query<{ ks: string[] }>(
@@ -261,22 +260,20 @@ describeDb('EntitlementLocks.lockTransactions (real PostgreSQL)', (db: Integrati
     const [first, second] = rows[0]!.ks.slice(0, 2).map((k) => k.slice('refund:'.length));
     expect(first).toBeDefined();
     const [low, high] = [pendingRefundKey(first!), pendingRefundKey(second!)];
-    const { rows: ordered } = await observer.query<{ k: string }>(
-      'SELECT k FROM unnest($1::text[]) AS t(k) ORDER BY hashtext(k), k COLLATE "C"',
-      [[high, low]]
+    const { rows: ids } = await observer.query<{ n: string }>(
+      'SELECT count(DISTINCT hashtext(k))::text AS n FROM unnest($1::text[]) AS t(k)',
+      [[low, high]]
     );
-    expect(ordered.map((r) => r.k)).toEqual([low, high].sort(byCodeUnit));
+    expect(ids[0]!.n).toBe('1');
 
-    const run = (input: string[]) =>
-      db.prisma.$transaction(async (tx) => {
-        await locks.lockTransactions(asTx(tx), input);
-        await sleep(15);
-        return 'ok';
-      }, TX_OPTIONS);
-    await expect(Promise.all([run([first!, second!]), run([second!, first!])])).resolves.toEqual([
-      'ok',
-      'ok',
-    ]);
+    const held = await db.prisma.$transaction(async (tx) => {
+      await locks.lockTransactions(asTx(tx), [second!, first!]);
+      const rowsHeld = await tx.$queryRaw<{ n: number }[]>`
+        SELECT count(*)::int AS n FROM pg_locks
+         WHERE locktype = 'advisory' AND pid = pg_backend_pid() AND granted`;
+      return rowsHeld[0]!.n;
+    }, TX_OPTIONS);
+    expect(held).toBe(1);
   });
 
   it('skips keys the transaction already holds, repeats and the single-key call', async () => {

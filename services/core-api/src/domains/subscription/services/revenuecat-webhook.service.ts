@@ -177,22 +177,12 @@ export class RevenueCatWebhookService {
     for (const userId of new Set([...fromIds, ...toIds])) {
       snapshots.set(userId, await this.revenueCat.getPurchases(userId));
     }
-    const transactionIds = [...snapshots.values()].flatMap((purchases) =>
-      purchases.map((p) => p.transactionId)
-    );
     const ownedByReceivers = new Set(
       toIds.flatMap((id) => (snapshots.get(id) ?? []).map((p) => p.transactionId))
     );
 
     return this.runOnce(event, toIds[0] ?? fromIds[0] ?? null, async (tx) => {
-      // Lock EVERY user involved first, in one globally sorted call: the senders, the receivers
-      // and the current owners of every purchase being reconciled. Everything below only touches
-      // users in that set, so concurrent transfers/syncs cannot deadlock.
-      await this.entitlement.lockPurchaseOwners(tx, [...fromIds, ...toIds], transactionIds);
-      // Then the advisory locks of ALL the purchases at once, in one statement and lock-id order:
-      // the per-receiver reconciles below would each sort only their own keys. They find these
-      // already held and lock nothing.
-      await this.entitlement.lockUngrantedPurchases(tx, [...snapshots.values()].flat());
+      await this.lockTransferParties(tx, fromIds, toIds, snapshots);
       for (const userId of toIds) {
         const exists = await tx.user.findUnique({ where: { id: userId }, select: { id: true } });
         if (exists) {
@@ -212,6 +202,28 @@ export class RevenueCatWebhookService {
       }
       return { status: 'processed' };
     });
+  }
+
+  /**
+   * Takes every transfer lock, user locks first: senders, receivers and current owners of the
+   * purchases in one sorted call, then the receivers' purchases (not the senders') in one
+   * lock-id statement. A receiver we do not know is skipped later; its purchases may still be
+   * locked here, which is harmless and rare.
+   */
+  private async lockTransferParties(
+    tx: EntitlementTx,
+    fromIds: string[],
+    toIds: string[],
+    snapshots: Map<string, RevenueCatPurchase[]>
+  ): Promise<void> {
+    const transactionIds = [...snapshots.values()].flatMap((purchases) =>
+      purchases.map((p) => p.transactionId)
+    );
+    await this.entitlement.lockPurchaseOwners(tx, [...fromIds, ...toIds], transactionIds);
+    await this.entitlement.lockUngrantedPurchases(
+      tx,
+      toIds.flatMap((id) => snapshots.get(id) ?? [])
+    );
   }
 
   // ---------------------------------------------------------------------------

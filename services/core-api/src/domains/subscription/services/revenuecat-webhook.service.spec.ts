@@ -569,13 +569,17 @@ describe('RevenueCatWebhookService', () => {
       expect(db.rows(U3)).toHaveLength(1);
     });
 
-    it('takes the advisory locks of every receiver in one statement, after the user locks, before any reconcile', async () => {
+    it('takes the advisory locks of the receiver purchases, not the sender ones, in one statement, after the user locks, before any reconcile', async () => {
       const { db, service, entitlement, revenueCat } = setup();
       db.addUser(U1);
       db.addUser(U2);
       db.addUser(U3);
       revenueCat.getPurchases.mockImplementation(async (id: string) =>
-        id === U1 ? [rc('tx-z'), rc('tx-a')] : id === U2 ? [rc('tx-m'), rc('tx-a')] : []
+        id === U1
+          ? [rc('tx-z'), rc('tx-a')]
+          : id === U2
+            ? [rc('tx-m'), rc('tx-a')]
+            : [rc('tx-sender-only')]
       );
       const advisory = jest.spyOn(db, '$queryRaw');
       const lockOwners = jest.spyOn(entitlement, 'lockPurchaseOwners');
@@ -595,6 +599,7 @@ describe('RevenueCatWebhookService', () => {
       expect(advisoryStatements).toHaveLength(1);
       const all = ['tx-a', 'tx-m', 'tx-z'].map(pendingRefundKey);
       expect(db.advisoryLog).toEqual(all);
+      expect(db.advisoryLog).not.toContain(pendingRefundKey('tx-sender-only'));
       expect(keysAtReconcile).toEqual([all, all]);
       expect(lockAll).toHaveBeenCalledTimes(1);
       expect(lockOwners.mock.invocationCallOrder[0]).toBeLessThan(

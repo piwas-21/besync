@@ -38,9 +38,9 @@ export async function ledgerTransactionIds(
 }
 
 /**
- * Transactions without a ledger row may be granted: take their advisory locks up front in sorted
- * transaction-id order (two syncs can then never wait on each other in a cycle), then check that
- * no grant to another user committed while we waited.
+ * Transactions without a ledger row may be granted: take their advisory locks up front in lock-id
+ * order (hashtext, then the key), so two syncs can never wait on each other in a cycle, then check
+ * that no grant to another user committed while we waited.
  */
 export async function lockUngrantedTransactions(
   tx: EntitlementTx,
@@ -50,7 +50,7 @@ export async function lockUngrantedTransactions(
   const transactionIds = purchases.map((p) => p.transactionId);
   const granted = await ledgerTransactionIds(tx, transactionIds);
   const unknown = transactionIds.filter((id) => !granted.has(id));
-  // One statement, in sorted key order: that order is what prevents lock cycles.
+  // One statement, in lock-id order (hashtext, then the key): that order prevents lock cycles.
   await locks.lockTransactions(tx, unknown);
   // We may have waited: a grant to another user can have committed meanwhile.
   await locks.assertOwnersLocked(
