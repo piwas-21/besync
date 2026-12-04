@@ -72,14 +72,14 @@ describe('NotificationsController', () => {
 
   it.each([
     ['POST', '/notifications/devices'],
-    ['DELETE', `/notifications/devices/${encodeURIComponent(TOKEN)}`],
+    ['POST', '/notifications/devices/unregister'],
     ['GET', '/notifications/preferences'],
     ['PATCH', '/notifications/preferences'],
   ])('%s %s without a JWT returns 401', async (method, url) => {
     const res = await app.inject({
       method: method as any,
       url,
-      payload: method === 'DELETE' ? undefined : {},
+      payload: {},
     });
     expect(res.statusCode).toBe(401);
   });
@@ -124,28 +124,58 @@ describe('NotificationsController', () => {
     });
   });
 
-  describe('DELETE /notifications/devices/:token', () => {
-    it("removes the caller's token (204), decoding the URL", async () => {
+  describe('POST /notifications/devices/unregister', () => {
+    it("removes the caller's token from the body (204)", async () => {
       settings.removeDevice.mockResolvedValue(undefined);
 
       const res = await app.inject({
-        method: 'DELETE',
-        url: `/notifications/devices/${encodeURIComponent(TOKEN)}`,
+        method: 'POST',
+        url: '/notifications/devices/unregister',
         headers,
+        payload: { token: TOKEN },
       });
 
       expect(res.statusCode).toBe(204);
       expect(settings.removeDevice).toHaveBeenCalledWith(ME, TOKEN);
     });
 
-    it('rejects a malformed token with 400', async () => {
+    it("always scopes the removal to the caller, whatever the body says about other users", async () => {
       const res = await app.inject({
-        method: 'DELETE',
-        url: '/notifications/devices/not-a-token',
+        method: 'POST',
+        url: '/notifications/devices/unregister',
         headers,
+        payload: { token: TOKEN, userId: '22222222-2222-4222-8222-222222222222' },
       });
 
       expect(res.statusCode).toBe(400);
+      expect(settings.removeDevice).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['a malformed token', { token: 'not-a-token' }],
+      ['a missing token', {}],
+      ['a non-string token', { token: 42 }],
+      ['an over-long token', { token: `ExponentPushToken[${'a'.repeat(300)}]` }],
+    ])('rejects %s with 400', async (_label, payload) => {
+      const res = await app.inject({
+        method: 'POST',
+        url: '/notifications/devices/unregister',
+        headers,
+        payload,
+      });
+
+      expect(res.statusCode).toBe(400);
+      expect(settings.removeDevice).not.toHaveBeenCalled();
+    });
+
+    it('no longer serves the token in the URL path (old DELETE route is gone)', async () => {
+      const res = await app.inject({
+        method: 'DELETE',
+        url: `/notifications/devices/${encodeURIComponent(TOKEN)}`,
+        headers,
+      });
+
+      expect(res.statusCode).toBe(404);
       expect(settings.removeDevice).not.toHaveBeenCalled();
     });
   });

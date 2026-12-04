@@ -13,12 +13,15 @@ export const EXPO_PUSH_TOKEN_REGEX = /^(Exponent|Expo)PushToken\[[^\]\s]+\]$/;
 export const DEVICE_PLATFORMS = ['ios', 'android'] as const;
 export type DevicePlatform = (typeof DEVICE_PLATFORMS)[number];
 
-export class RegisterDeviceDto {
+export class UnregisterDeviceDto {
   @ApiProperty({ example: 'ExponentPushToken[xxxxxxxxxxxxxxxxxxxxxx]' })
   @IsString()
   @MaxLength(255)
   @Matches(EXPO_PUSH_TOKEN_REGEX, { message: 'token must be an Expo push token' })
   token!: string;
+}
+
+export class RegisterDeviceDto extends UnregisterDeviceDto {
 
   @ApiProperty({ enum: DEVICE_PLATFORMS })
   @IsIn(DEVICE_PLATFORMS)
