@@ -59,6 +59,9 @@ class FakeGitHub:
         if "actions/runs?event=workflow_dispatch" in route:
             listed, self.listed = self.listed, self.later or self.listed
             return json.dumps({"workflow_runs": listed})
+        if "/jobs?" in route:  # a genuine failure: it ran steps on a runner
+            return json.dumps({"jobs": [{"id": 1, "name": "job", "conclusion": "failure", "runner_id": 7,
+                                         "steps": [{"name": "test"}]}]})
         if "/actions/runs/" in route:
             run_id = int(route.rsplit("/", 1)[1])
             return json.dumps(next(item for item in self.runs.values() if item["id"] == run_id))
