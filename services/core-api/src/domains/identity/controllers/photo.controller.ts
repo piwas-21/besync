@@ -34,21 +34,8 @@ import {
 } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../guards/jwt-auth.guard';
 import { CurrentUser } from '../decorators/current-user.decorator';
+import { ConfirmUploadDto, ReorderPhotosDto, RequestUploadDto } from '../dto/photo.dto';
 import { PhotoService, PhotoRecord } from '../services/photo.service';
-
-class RequestUploadDto {
-  contentType!: string;
-  isLive?: boolean;
-}
-
-class ConfirmUploadDto {
-  isPrimary?: boolean;
-  isLive?: boolean;
-}
-
-class ReorderPhotosDto {
-  photoIds!: string[];
-}
 
 @ApiTags('Photos')
 @ApiBearerAuth()
