@@ -1,7 +1,8 @@
 /**
  * LanguageSelect Tests
  *
- * The picker switches language and stores the choice only for supported codes.
+ * The picker switches language only for supported codes. Persistence is the language
+ * detector's job (see LanguageSelect.persistence.test.tsx).
  */
 
 import { describe, it, expect, vi, beforeEach } from 'vitest'
@@ -33,14 +34,12 @@ const addOption = (select: HTMLSelectElement, value: string) => {
 describe('LanguageSelect', () => {
   beforeEach(() => {
     changeLanguage.mockReset()
-    localStorage.clear()
   })
 
-  it('switches language and stores a supported code', () => {
+  it('switches language for a supported code', () => {
     const select = renderSelect()
     fireEvent.change(select, { target: { value: 'nl' } })
     expect(changeLanguage).toHaveBeenCalledWith('nl')
-    expect(localStorage.getItem('besync-language')).toBe('nl')
   })
 
   it('ignores a value that is not a supported code', () => {
@@ -48,7 +47,6 @@ describe('LanguageSelect', () => {
     addOption(select, 'xx')
     fireEvent.change(select, { target: { value: 'xx' } })
     expect(changeLanguage).not.toHaveBeenCalled()
-    expect(localStorage.getItem('besync-language')).toBeNull()
   })
 
   it('ignores inherited object keys and empty values', () => {
@@ -58,6 +56,5 @@ describe('LanguageSelect', () => {
       fireEvent.change(select, { target: { value } })
     }
     expect(changeLanguage).not.toHaveBeenCalled()
-    expect(localStorage.getItem('besync-language')).toBeNull()
   })
 })
