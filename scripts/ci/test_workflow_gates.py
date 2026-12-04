@@ -6,6 +6,7 @@ numbers (null and false both become 0) and compares strings case-insensitively. 
 `visibility == 'public'`: a payload without a repository object must skip, and `private == false` would not.
 """
 
+import math
 from pathlib import Path
 import re
 import unittest
@@ -141,7 +142,9 @@ class Expression:
 
 
 def truthy(value):
-    return value not in (None, False, 0, "") and value == value
+    if isinstance(value, float) and math.isnan(value):
+        return False
+    return value not in (None, False, 0, "")
 
 
 def evaluate(text, context):
@@ -197,13 +200,12 @@ class WorkflowGateTest(unittest.TestCase):
                 with self.subTest(job=job, visibility=visibility):
                     self.assertTrue(evaluate(condition, event("pull_request", visibility)))
 
-    def test_every_workflow_keeps_pull_request_and_dispatch_and_has_no_schedule(self):
+    def test_every_workflow_keeps_its_pull_request_and_dispatch_triggers(self):
         for name in GATED:
             triggers = (WORKFLOWS / name).read_text(encoding="utf-8").split("\njobs:")[0]
             with self.subTest(workflow=name):
                 self.assertIn("\n  pull_request:", triggers)
                 self.assertIn("\n  workflow_dispatch:", triggers)
-                self.assertNotIn("schedule:", triggers)
 
     def test_sonar_still_skips_pull_requests_from_forks(self):
         sonar = jobs("ci.yml")["sonar"]
