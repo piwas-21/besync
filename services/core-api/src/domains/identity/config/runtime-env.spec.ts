@@ -20,14 +20,31 @@ describe('isProductionLike', () => {
 });
 
 describe('resolveCorsOrigins', () => {
-  it('uses the local list in development', () => {
-    expect(resolveCorsOrigins({ NODE_ENV: 'development' })).toContain('http://localhost:8081');
+  it('uses the loopback list only in development', () => {
+    expect(resolveCorsOrigins({ NODE_ENV: 'development' })).toEqual([
+      'http://localhost:3001',
+      'http://localhost:8081',
+      'http://localhost:8082',
+      'http://localhost:19006',
+    ]);
   });
 
-  it('ignores CORS_ORIGINS in development', () => {
-    expect(
-      resolveCorsOrigins({ NODE_ENV: 'development', CORS_ORIGINS: 'https://x.test' })
-    ).not.toContain('https://x.test');
+  it('adds CORS_ORIGINS (trimmed, without duplicates) to the loopback list in development', () => {
+    const origins = resolveCorsOrigins({
+      NODE_ENV: 'development',
+      CORS_ORIGINS: ' http://192.168.1.20:8081 , http://localhost:8081,, ',
+    });
+    expect(origins).toEqual([
+      'http://localhost:3001',
+      'http://localhost:8081',
+      'http://localhost:8082',
+      'http://localhost:19006',
+      'http://192.168.1.20:8081',
+    ]);
+  });
+
+  it('does not allow the Android emulator host unless it is configured', () => {
+    expect(resolveCorsOrigins({ NODE_ENV: 'test' })).not.toContain('http://10.0.2.2:8081');
   });
 
   it('uses CORS_ORIGINS (trimmed) in production', () => {

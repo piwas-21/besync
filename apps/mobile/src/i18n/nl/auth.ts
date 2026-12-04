@@ -7,7 +7,7 @@ export const auth: Translations<typeof en> = {
 
   'auth.field.email': 'E-mail',
   'auth.field.emailPlaceholder': 'jij@voorbeeld.nl',
-  'auth.field.password': 'Wachtwoord',
+  'auth.field.credential': 'Wachtwoord',
   'auth.field.confirmPassword': 'Bevestig wachtwoord',
 
   'auth.login.title': 'Fijn dat je er weer bent',

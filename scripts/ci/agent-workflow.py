@@ -57,21 +57,56 @@ def bash():
     return git_bash() if WINDOWS else "bash"
 
 
+def hooks_settings():
+    """Every core.hooksPath setting Git sees, as (scope, value) pairs in precedence order."""
+    result = subprocess.run(["git", "config", "--show-scope", "-z", "--get-all", "core.hooksPath"],
+                            encoding="utf-8", capture_output=True, check=False)
+    require(result.returncode in (0, 1), "Could not read the Git hooks configuration.")
+    fields = result.stdout.split("\0")[:-1]
+    return list(zip(fields[::2], fields[1::2]))
+
+
+def resolved(path):
+    return os.path.normcase(os.path.realpath(path))
+
+
+def tracked_hooks_folders():
+    """`.githooks` of this checkout and of the repository's main checkout, which `git worktree list` shows first."""
+    main_checkout = run("git", "worktree", "list", "--porcelain").splitlines()[0].removeprefix("worktree ")
+    return {resolved(os.path.join(root, ".githooks"))
+            for root in (run("git", "rev-parse", "--show-toplevel"), main_checkout)}
+
+
+def repair_hooks_path():
+    """Turn an absolute spelling of this repository's `.githooks` back into the relative one.
+
+    Claude Code and its desktop app write that spelling into each worktree they set up (docs/AI-WORKFLOW.md).
+    Any other value, or one from outside this repository's own configuration, is left for a person to integrate.
+    """
+    foreign = [(scope, value) for scope, value in hooks_settings() if value != ".githooks"]
+    if not foreign:
+        return
+    ours = tracked_hooks_folders()
+    require(all(scope in ("local", "worktree") and os.path.isabs(value) and resolved(value) in ours
+                for scope, value in foreign),
+            "Existing hooks path needs manual integration. See docs/AI-WORKFLOW.md.")
+    for scope in sorted({scope for scope, _ in foreign}):
+        subprocess.run(["git", "config", f"--{scope}", "--replace-all", "core.hooksPath", ".githooks"], check=True)
+        print(f"Restored the relative hooks path in the {scope} Git configuration.")
+
+
 def bootstrap():
     for tool in ("git", "gh", "gitleaks"):
         require(shutil.which(tool), f"Install {tool} before starting work.")
     subprocess.run(["gh", "auth", "status", "--hostname", "github.com"], check=True,
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    configured = subprocess.run(["git", "config", "--get-all", "core.hooksPath"],
-                                text=True, capture_output=True, check=False)
-    require(configured.returncode in (0, 1), "Could not read the Git hooks configuration.")
-    if configured.stdout.splitlines() != [".githooks"]:
-        require(not configured.stdout.strip(), "Existing hooks path needs manual integration. See docs/AI-WORKFLOW.md.")
+    repair_hooks_path()
+    if not hooks_settings():
         legacy = Path(run("git", "rev-parse", "--path-format=absolute", "--git-path", "hooks"))
         require(not any((legacy / name).exists() for name in ("pre-commit", "pre-push")),
                 "Existing Git hooks need manual integration. See docs/AI-WORKFLOW.md.")
         subprocess.run(["git", "config", "--local", "core.hooksPath", ".githooks"], check=True)
-    require(run("git", "config", "core.hooksPath") == ".githooks", "BeSync hooks are inactive.")
+    require({value for _, value in hooks_settings()} == {".githooks"}, "BeSync hooks are inactive.")
     for name in ("pre-commit", "pre-push"):
         require(Path(".githooks", name).is_file() and hook_executable(name), f"Missing executable hook {name}.")
     print("BeSync hooks and GitHub authentication verified.")
