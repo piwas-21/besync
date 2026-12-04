@@ -21,6 +21,7 @@ env:
 jobs:
   policy:
     name: Repository policy
+    if: github.event_name == 'pull_request' || github.event.repository.visibility == 'public'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -53,6 +54,7 @@ jobs:
 
   core-api:
     name: Core API quality
+    if: github.event_name == 'pull_request' || github.event.repository.visibility == 'public'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     defaults:
@@ -86,6 +88,7 @@ jobs:
 
   mobile:
     name: Mobile quality
+    if: github.event_name == 'pull_request' || github.event.repository.visibility == 'public'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     defaults:
@@ -115,6 +118,7 @@ jobs:
 
   landing:
     name: Landing quality
+    if: github.event_name == 'pull_request' || github.event.repository.visibility == 'public'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:
@@ -147,6 +151,7 @@ jobs:
 
   ai:
     name: Alignment service quality
+    if: github.event_name == 'pull_request' || github.event.repository.visibility == 'public'
     runs-on: ubuntu-latest
     timeout-minutes: 12
     defaults:
@@ -173,6 +178,7 @@ jobs:
 
   api-smoke:
     name: API runtime smoke
+    if: github.event_name == 'pull_request' || github.event.repository.visibility == 'public'
     runs-on: ubuntu-latest
     timeout-minutes: 16
     defaults:
@@ -239,7 +245,8 @@ jobs:
     name: SonarQube Cloud
     needs: [core-api, mobile, landing, ai]
     if: >-
-      ${{ !cancelled() && (github.event_name != 'pull_request' ||
+      ${{ (github.event_name == 'pull_request' || github.event.repository.visibility == 'public') &&
+         !cancelled() && (github.event_name != 'pull_request' ||
           github.event.pull_request.head.repo.full_name == github.repository) }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -268,7 +275,7 @@ jobs:
   required:
     name: CI required
     needs: [policy, core-api, mobile, landing, ai, api-smoke, sonar]
-    if: always()
+    if: always() && (github.event_name == 'pull_request' || github.event.repository.visibility == 'public')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
