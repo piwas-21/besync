@@ -15,7 +15,7 @@ export default function Unsubscribe() {
   const [status, setStatus] = useState<'loading' | 'success' | 'error' | 'invalid' | 'no-token'>('loading')
   const [email, setEmail] = useState<string>('')
 
-  // Token generation (must match email-templates.ts)
+  // Token generation (must match lib/email-templates/helpers.ts)
   const generateToken = useCallback((emailAddress: string): string => {
     const hash = emailAddress.split('').reduce((a, b) => {
       a = ((a << 5) - a) + b.charCodeAt(0)

@@ -411,6 +411,27 @@ describe('ProfileService', () => {
         );
       });
 
+      it('looks the match up with lowercased ids in code-unit order, not locale order', async () => {
+        jest
+          .spyOn(prisma.profile, 'findFirst')
+          .mockResolvedValue({ ...pausedRow(), userId: 'user-f' } as never);
+        const matchSpy = jest.spyOn(prisma.match, 'findFirst').mockResolvedValue(null);
+
+        // localeCompare would put 'user-é' first; the stored pair follows the default sort.
+        await expect(service.findPublicById('USER-É', 'profile-123')).rejects.toThrow(
+          NotFoundException
+        );
+        expect(matchSpy).toHaveBeenCalledWith(
+          expect.objectContaining({
+            where: {
+              user1Id: 'user-f',
+              user2Id: 'user-é',
+              status: { in: ['ACTIVE', 'UNMATCHED'] },
+            },
+          })
+        );
+      });
+
       it('stays visible to a matched viewer', async () => {
         jest.spyOn(prisma.profile, 'findFirst').mockResolvedValue(pausedRow());
         jest.spyOn(prisma.match, 'findFirst').mockResolvedValue({ id: 'm-1' } as never);

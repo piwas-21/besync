@@ -12,7 +12,8 @@
  * Failures bubble up as non-2xx so RevenueCat retries. SANDBOX events are ignored in production.
  */
 
-import { BadRequestException, Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
+import { asPromise } from '../../../common/async/as-promise';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 import {
   SubscriptionEnvironment,
@@ -21,24 +22,17 @@ import {
 import { getPremiumProduct } from '../subscription.products';
 import { EntitlementService, EntitlementTx, PendingRefund } from './entitlement.service';
 import { RevenueCatClient, RevenueCatPurchase, mapStore } from './revenuecat.client';
+import {
+  RevenueCatEvent,
+  asString,
+  asUserId,
+  asUserIds,
+  parseRevenueCatEvent,
+} from './revenuecat-event';
 
 export interface WebhookResult {
   status: 'processed' | 'duplicate' | 'ignored';
   reason?: string;
-}
-
-type RevenueCatEvent = Record<string, unknown> & { id: string; type: string };
-
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-function asString(value: unknown): string | null {
-  return typeof value === 'string' && value.length > 0 ? value : null;
-}
-
-function asUserIds(value: unknown): string[] {
-  return Array.isArray(value)
-    ? value.filter((v): v is string => typeof v === 'string' && UUID_RE.test(v))
-    : [];
 }
 
 /** Thrown inside the event transaction to roll it back and answer 200 without recording the event. */
@@ -58,9 +52,12 @@ export class RevenueCatWebhookService {
     private readonly revenueCat: RevenueCatClient
   ) {}
 
-  async handle(payload: unknown): Promise<WebhookResult> {
-    const event = this.parseEvent(payload);
+  /** A malformed payload rejects (a 400 to RevenueCat); it never throws synchronously. */
+  handle(payload: unknown): Promise<WebhookResult> {
+    return asPromise(() => this.route(parseRevenueCatEvent(payload)));
+  }
 
+  private route(event: RevenueCatEvent): Promise<WebhookResult> | WebhookResult {
     if (event.environment === 'SANDBOX' && !this.entitlement.isSandboxAllowed()) {
       this.logger.warn(
         `Ignoring SANDBOX RevenueCat event ${event.id} (${event.type}) in production`
@@ -134,7 +131,7 @@ export class RevenueCatWebhookService {
     // otherwise (anonymous / non-UUID / unknown app_user_id) as a marker keyed by transaction id.
     const store = mapStore(event.store);
     const userId = store ? await this.resolveUserId(event) : null;
-    const appUserId = asString(event.app_user_id);
+    const appUserId = asUserId(event.app_user_id) ?? asString(event.app_user_id);
     const pending: PendingRefund =
       store && userId
         ? {
@@ -190,18 +187,12 @@ export class RevenueCatWebhookService {
     for (const userId of new Set([...fromIds, ...toIds])) {
       snapshots.set(userId, await this.revenueCat.getPurchases(userId));
     }
-    const transactionIds = [...snapshots.values()].flatMap((purchases) =>
-      purchases.map((p) => p.transactionId)
-    );
     const ownedByReceivers = new Set(
       toIds.flatMap((id) => (snapshots.get(id) ?? []).map((p) => p.transactionId))
     );
 
     return this.runOnce(event, toIds[0] ?? fromIds[0] ?? null, async (tx) => {
-      // Lock EVERY user involved first, in one globally sorted call: the senders, the receivers
-      // and the current owners of every purchase being reconciled. Everything below only touches
-      // users in that set, so concurrent transfers/syncs cannot deadlock.
-      await this.entitlement.lockPurchaseOwners(tx, [...fromIds, ...toIds], transactionIds);
+      await this.lockTransferParties(tx, fromIds, toIds, snapshots);
       for (const userId of toIds) {
         const exists = await tx.user.findUnique({ where: { id: userId }, select: { id: true } });
         if (exists) {
@@ -221,6 +212,28 @@ export class RevenueCatWebhookService {
       }
       return { status: 'processed' };
     });
+  }
+
+  /**
+   * Takes every transfer lock, user locks first: senders, receivers and current owners of the
+   * purchases in one sorted call, then the receivers' purchases (not the senders') in one
+   * lock-id statement. A receiver we do not know is skipped later; its purchases may still be
+   * locked here, which is harmless and rare.
+   */
+  private async lockTransferParties(
+    tx: EntitlementTx,
+    fromIds: string[],
+    toIds: string[],
+    snapshots: Map<string, RevenueCatPurchase[]>
+  ): Promise<void> {
+    const transactionIds = [...snapshots.values()].flatMap((purchases) =>
+      purchases.map((p) => p.transactionId)
+    );
+    await this.entitlement.lockPurchaseOwners(tx, [...fromIds, ...toIds], transactionIds);
+    await this.entitlement.lockUngrantedPurchases(
+      tx,
+      toIds.flatMap((id) => snapshots.get(id) ?? [])
+    );
   }
 
   // ---------------------------------------------------------------------------
@@ -267,8 +280,8 @@ export class RevenueCatWebhookService {
   }
 
   private async resolveUserId(event: RevenueCatEvent): Promise<string | null> {
-    const appUserId = asString(event.app_user_id);
-    if (!appUserId || !UUID_RE.test(appUserId)) {
+    const appUserId = asUserId(event.app_user_id);
+    if (!appUserId) {
       this.logger.warn(`RevenueCat event ${event.id}: app_user_id is not one of our user ids`);
       return null;
     }
@@ -281,17 +294,5 @@ export class RevenueCatWebhookService {
       return null;
     }
     return user.id;
-  }
-
-  private parseEvent(payload: unknown): RevenueCatEvent {
-    const event = (payload as { event?: unknown } | null)?.event;
-    if (!event || typeof event !== 'object') {
-      throw new BadRequestException('Invalid RevenueCat payload');
-    }
-    const { id, type } = event as { id?: unknown; type?: unknown };
-    if (typeof id !== 'string' || !id || typeof type !== 'string' || !type) {
-      throw new BadRequestException('Invalid RevenueCat event');
-    }
-    return event as RevenueCatEvent;
   }
 }

@@ -20,7 +20,7 @@ import {
   HttpStatus,
   BadRequestException,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiConsumes, ApiBearerAuth } from '@nestjs/swagger';
+import { ApiTags, ApiBearerAuth } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../guards/jwt-auth.guard';
 import { SelfieUploadInterceptor } from '../interceptors/selfie-upload.interceptor';
 import {
@@ -36,6 +36,11 @@ import {
   VerificationResultDto,
   VerificationStatusDto,
 } from '../dto/soul-verification.dto';
+import {
+  ApiInitiateVerificationDocs,
+  ApiUploadSelfieDocs,
+  ApiVerificationStatusDocs,
+} from './soul-verification.controller.docs';
 
 @ApiTags('Soul Verification')
 @Controller('verification')
@@ -53,15 +58,7 @@ export class SoulVerificationController {
   @Post('initiate')
   @HttpCode(HttpStatus.OK)
   @UserRateLimit(VERIFICATION_INITIATE_RATE_LIMIT)
-  @ApiOperation({
-    summary: 'Start Soul Verification',
-    description: 'Initiate verification process. Returns request ID for selfie upload.',
-  })
-  @ApiResponse({
-    status: 200,
-    description: 'Verification request created',
-    type: VerificationRequestResponseDto,
-  })
+  @ApiInitiateVerificationDocs()
   async initiateVerification(
     @Request() req: { user: { sub: string } },
     // validated by the DTO pipe (level), the handler itself does not read it
@@ -92,19 +89,7 @@ export class SoulVerificationController {
   // Keep below @UseInterceptors: the refund interceptor must wrap the upload
   // parsing so rejected files (400) do not use up the hourly quota.
   @UserRateLimit(VERIFICATION_UPLOAD_RATE_LIMIT)
-  @ApiConsumes('multipart/form-data')
-  @ApiOperation({
-    summary: 'Upload verification selfie',
-    description:
-      'Upload live selfie (JPEG or PNG, max 5 MB) for face comparison. ' +
-      'Image deleted after verification (GDPR compliant).',
-  })
-  @ApiResponse({
-    status: 200,
-    description: 'Verification result',
-    type: VerificationResultDto,
-  })
-  @ApiResponse({ status: 400, description: 'Missing, too large or non-image file; bad request id' })
+  @ApiUploadSelfieDocs()
   async uploadSelfie(
     @Request() req: { user: { sub: string } },
     @Body() dto: UploadSelfieDto,
@@ -133,15 +118,7 @@ export class SoulVerificationController {
    * Get verification status
    */
   @Get('status')
-  @ApiOperation({
-    summary: 'Get verification status',
-    description: 'Check if current user is Soul Verified (read from the account).',
-  })
-  @ApiResponse({
-    status: 200,
-    description: 'Verification status',
-    type: VerificationStatusDto,
-  })
+  @ApiVerificationStatusDocs()
   async getStatus(@Request() req: { user: { sub: string } }): Promise<VerificationStatusDto> {
     const state = await this.verificationService.getUserVerificationState(req.user.sub);
     const isVerified = state.photoVerified;

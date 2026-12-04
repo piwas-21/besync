@@ -1,0 +1,133 @@
+/* Footer - Bottom bar: made-in badge, copyright, language selector */
+
+/* Bottom Bar - Social Icons | Copyright | Language */
+.bottomBar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: var(--space-8);
+  border-top: 1px solid var(--ocean-border);
+  flex-direction: column;
+  gap: var(--space-4);
+  text-align: center;
+}
+
+/* ============================================
+   BOTTOM BAR: Made in Netherlands Badge
+   ============================================ */
+.madeInBadge {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  background: var(--glass-surface);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-lg);
+  transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.madeInBadge:hover {
+  border-color: var(--bio-cyan);
+  background: var(--glass-highlight);
+}
+
+.nlFlag {
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+.madeInText {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  letter-spacing: 0.01em;
+}
+
+/* Copyright - Center */
+.copyright {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  letter-spacing: 0.01em;
+  text-align: center;
+  order: 1;
+}
+
+/* Language Selector - Right aligned, 20% larger */
+.languageWrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+  order: 3;
+}
+
+.languageSelect {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  font-size: 16px;
+  z-index: 10;
+}
+
+/* Language Button */
+.languageButton {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  background: transparent;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-md);
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  min-height: 44px;
+  transition: color 0.2s ease, background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+  pointer-events: none;
+}
+
+.languageWrapper:hover .languageButton {
+  border-color: var(--bio-cyan);
+  color: var(--bio-cyan);
+}
+
+/* Language Icon */
+.languageIcon {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ============================================
+   Responsive Design - Mobile-First Strategy
+   ============================================ */
+
+/* BASE: Mobile (320px-480px) - Compact centered layout */
+
+/* ============================================
+   LARGE TABLET / DESKTOP: 1024px+ - 4-column grid
+   ============================================ */
+@media (min-width: 64rem) { /* 1024px */
+  .bottomBar {
+    flex-direction: row;
+    justify-content: space-between;
+    gap: var(--space-6);
+    text-align: left;
+  }
+
+  .copyright {
+    order: 0;
+    text-align: center;
+  }
+
+  .languageWrapper {
+    order: 0;
+  }
+}

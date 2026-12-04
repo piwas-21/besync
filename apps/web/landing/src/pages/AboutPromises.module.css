@@ -1,0 +1,58 @@
+/* About Page - Promises section */
+
+/* Promises Section */
+.promisesSection {
+  margin-bottom: var(--space-20);
+  background: var(--glass-surface);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-8);
+}
+
+.promisesList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+.promiseItem {
+  display: flex;
+  gap: var(--space-6);
+  align-items: flex-start;
+  flex-direction: column;
+  text-align: center;
+}
+
+.promiseIcon {
+  font-size: 2rem;
+  flex-shrink: 0;
+}
+
+.promiseContent h3 {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: var(--space-2);
+}
+
+.promiseContent p {
+  color: var(--text-secondary);
+  line-height: 1.6;
+}
+
+/* Responsive - Mobile-First */
+
+/* BASE: Mobile (320px-480px) */
+
+/* TABLET: 768px+ */
+@media (min-width: 48rem) { /* 768px */
+  .promisesSection {
+    padding: var(--space-12);
+  }
+
+  .promiseItem {
+    flex-direction: row;
+    text-align: left;
+  }
+}

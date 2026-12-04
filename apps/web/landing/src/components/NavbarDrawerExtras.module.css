@@ -1,0 +1,181 @@
+/* Drawer Language Selector - Premium Glassmorphism Design */
+.drawerLanguage {
+  padding: var(--space-5) var(--space-6);
+  border-top: 1px solid var(--glass-border);
+  background: linear-gradient(135deg, rgba(6, 182, 212, 0.03) 0%, rgba(139, 92, 246, 0.03) 100%);
+}
+
+.drawerLanguageWrapper {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  position: relative;
+  background: var(--glass-surface);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--glass-border);
+  border-radius: 12px;
+  padding: var(--space-3) var(--space-4);
+  transition-property: background, border-color, box-shadow, transform;
+  transition-duration: 0.3s;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: var(--glass-shadow);
+  overflow: hidden;
+}
+
+.drawerLanguageWrapper::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(90deg,
+    transparent 0%,
+    rgba(6, 182, 212, 0.3) 50%,
+    transparent 100%);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.drawerLanguageWrapper:hover {
+  border-color: rgba(6, 182, 212, 0.4);
+  background: var(--glass-highlight);
+  box-shadow:
+    0 8px 32px rgba(0, 0, 0, 0.2),
+    0 0 0 1px rgba(6, 182, 212, 0.1) inset;
+  transform: translateY(-1px);
+}
+
+.drawerLanguageWrapper:hover::before {
+  opacity: 1;
+}
+
+.drawerLanguageWrapper .icon {
+  width: 20px;
+  height: 20px;
+  color: var(--bio-cyan);
+  transition: transform 0.3s ease;
+  flex-shrink: 0;
+}
+
+.drawerLanguageWrapper:hover .icon {
+  transform: rotate(15deg) scale(1.1);
+}
+
+.drawerLanguageSelect {
+  flex: 1;
+  background: transparent;
+  border: none;
+  padding: var(--space-2) 0;
+  color: var(--text-primary);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  cursor: pointer;
+  outline: none;
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  /* Custom dropdown arrow */
+  background-image: url("data:image/svg+xml,%3Csvg width='12' height='8' viewBox='0 0 12 8' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1.5L6 6.5L11 1.5' stroke='%2306B6D4' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right center;
+  padding-right: 20px;
+  transition-property: background, color;
+  transition-duration: 0.2s;
+}
+
+.drawerLanguageSelect:hover {
+  color: var(--bio-cyan);
+}
+
+.drawerLanguageSelect:focus {
+  color: var(--bio-cyan);
+}
+
+.drawerLanguageSelect option {
+  background: var(--deep-ocean);
+  color: var(--text-primary);
+}
+
+/* Drawer Footer */
+.drawerFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-6);
+  border-top: 1px solid var(--glass-border);
+  background: var(--glass-surface);
+}
+
+.drawerContactLink {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.drawerContactLink:hover {
+  color: var(--bio-cyan);
+}
+
+.drawerSocial {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  /* Center-align to prevent overlap with scroll-to-top */
+  justify-content: center;
+}
+
+.drawerSocialLink {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  color: var(--text-secondary);
+  transition-property: background, color, border-color, box-shadow, transform;
+  transition-duration: 0.2s;
+  border-radius: 8px;
+}
+
+.drawerSocialLink:hover {
+  color: var(--bio-cyan);
+  background: var(--nav-hover-bg);
+}
+
+.socialIcon {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* X (Twitter) icon uses fill instead of stroke */
+.drawerSocialLink:nth-child(2) .socialIcon {
+  fill: currentColor;
+  stroke: none;
+}
+
+/* Icons */
+.icon {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Reduced motion: the language icon turns without animating (index.css also shortens transitions) */
+@media (prefers-reduced-motion: reduce) {
+  .drawerLanguageWrapper,
+  .drawerLanguageWrapper .icon {
+    transition: none;
+  }
+}

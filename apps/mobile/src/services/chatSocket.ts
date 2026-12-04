@@ -1,6 +1,5 @@
 /**
- * BeSync Chat Socket
- * Singleton Socket.IO client for the /chat namespace.
+ * BeSync Chat Socket: singleton Socket.IO client for the /chat namespace.
  * Native: JWT via handshake `auth` + Authorization header.
  * Web: browsers cannot set WebSocket headers, so the JWT goes in `?token=`.
  */
@@ -10,51 +9,17 @@ import { io, Socket } from 'socket.io-client';
 import { API_BASE_URL } from '../constants';
 import { getFreshAccessToken, isRefreshRejected, refreshAccessToken } from '../api/tokenRefresh';
 import { endSession, isLoggingOut } from '../api/sessionEvents';
-import { appInfoAuth, isUpdateRequired, isUpdateRequiredCode, markUpdateRequired } from '../api/appVersion';
+import {
+  appInfoAuth,
+  isUpdateRequired,
+  isUpdateRequiredCode,
+  markUpdateRequired,
+} from '../api/appVersion';
 
-// Mirrors services/core-api WS_EVENTS
-export const WS_EVENTS = {
-  JOIN_CONVERSATION: 'join_conversation',
-  LEAVE_CONVERSATION: 'leave_conversation',
-  SEND_MESSAGE: 'send_message',
-  MARK_READ: 'mark_read',
-  TYPING: 'typing',
-  /** `{ foreground: boolean }`. Server default is false for every new connection. */
-  APP_STATE: 'app_state',
-  NEW_MESSAGE: 'new_message',
-  MESSAGE_READ: 'message_read',
-  USER_TYPING: 'user_typing',
-  /** `{ conversationId, closedBy, message }`: a conversation was closed kindly. */
-  CONVERSATION_CLOSED: 'conversation_closed',
-  /** `{ conversationId, plan, message? }`: the date plan changed (never carries a check-in). */
-  DATE_PLAN_UPDATED: 'date_plan_updated',
-  ERROR: 'error',
-} as const;
-
-export interface SocketAck {
-  success?: boolean;
-  error?: string;
-  /** Stable refusal code, e.g. CONVERSATION_UNAVAILABLE. */
-  code?: string;
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  message?: any;
-}
-
-/** The server answered the event with `{ error }` (as opposed to a timeout/transport failure). */
-export class SocketAckError extends Error {
-  /** Stable machine-readable reason from the server, e.g. 'CONVERSATION_UNAVAILABLE'. */
-  readonly code?: string;
-
-  constructor(message: string, code?: string) {
-    super(message);
-    this.name = 'SocketAckError';
-    this.code = code;
-  }
-}
+export { emitWithAck, SocketAckError, WS_EVENTS, type SocketAck } from './chatSocketProtocol';
 
 // API_BASE_URL is `http(s)://host[:port]/api/v1`; the namespace lives at the origin root.
 const SOCKET_ORIGIN = API_BASE_URL.replace(/\/api\/v\d+\/?$/, '');
-const ACK_TIMEOUT_MS = 10000;
 const IS_WEB = Platform.OS === 'web';
 
 let socket: Socket | null = null;
@@ -66,8 +31,7 @@ const deadSockets = new WeakSet<Socket>();
 
 /** Forced refresh + reconnect attempts after a server-side disconnect, before giving up. */
 const MAX_AUTH_RECOVERIES = 3;
-/** The counter resets only after the connection has stayed up this long (the server accepts the
- * TCP/namespace connection and THEN rejects a bad token, so "connected" alone proves nothing). */
+/** The counter resets only after this long up (a bad token is rejected AFTER connecting). */
 const STABLE_CONNECTION_MS = 10_000;
 const RECOVERY_RETRY_MS = 2_000;
 
@@ -214,8 +178,8 @@ const createSocket = async (): Promise<Socket> => {
   return created;
 };
 
-/** Returns the shared socket, creating it once even under concurrent callers. */
-export const getChatSocket = async (): Promise<Socket> => {
+/** The live socket, or the connection still being made; a failure here becomes a rejection below. */
+const sharedSocket = (): Socket | Promise<Socket> => {
   if (socket && !deadSockets.has(socket)) return socket;
   if (socket) disconnectChatSocket(); // dead: never hand it out again
   if (!pending) {
@@ -226,16 +190,11 @@ export const getChatSocket = async (): Promise<Socket> => {
   return pending;
 };
 
-/** Emit with an ack and a timeout; rejects with SocketAckError for server errors. */
-export const emitWithAck = (
-  sock: Socket,
-  event: string,
-  payload: unknown
-): Promise<SocketAck> =>
-  new Promise((resolve, reject) => {
-    sock.timeout(ACK_TIMEOUT_MS).emit(event, payload, (err: Error | null, ack: SocketAck) => {
-      if (err) return reject(new Error('Request timed out'));
-      if (ack?.error) return reject(new SocketAckError(ack.error, ack.code));
-      resolve(ack ?? {});
-    });
-  });
+/** Returns the shared socket, creating it once even under concurrent callers. */
+export const getChatSocket = (): Promise<Socket> => {
+  try {
+    return Promise.resolve(sharedSocket());
+  } catch (error) {
+    return Promise.reject(error);
+  }
+};

@@ -3,10 +3,12 @@ import { useTranslation } from 'react-i18next'
 import SectionWrapper from '../components/SectionWrapper'
 import SectionBadge from '../components/SectionBadge'
 import styles from './Pricing.module.css'
+import cardStyles from './PricingCards.module.css'
+import contentStyles from './PricingCardContent.module.css'
 
 export default function Pricing() {
   const { t } = useTranslation('landing')
-  const gridRef = useRef<HTMLDivElement>(null)
+  const gridRef = useRef<HTMLElement>(null)
 
   const packages = [
     { key: 'weekly', popular: false },
@@ -76,40 +78,40 @@ export default function Pricing() {
           </button>
 
           {/* Pricing Cards Grid */}
-          <div className={styles.grid} ref={gridRef} tabIndex={0} role="region" aria-labelledby="pricing-title">
+          <section className={cardStyles.grid} ref={gridRef} aria-labelledby="pricing-title">
             {packages.map((pkg) => (
               <article 
                 key={pkg.key} 
-                className={`${styles.card} ${pkg.popular ? styles.cardPopular : ''}`}
+                className={`${cardStyles.card} ${pkg.popular ? cardStyles.cardPopular : ''}`}
               >
-                <span className={styles.badge}>
+                <span className={cardStyles.badge}>
                   {t(`pricing.packages.${pkg.key}.badge`)}
                 </span>
-                <h3 className={styles.cardName}>
+                <h3 className={contentStyles.cardName}>
                   {t(`pricing.packages.${pkg.key}.name`)}
                 </h3>
-                <div className={styles.priceWrapper}>
-                  <span className={styles.currency}>€</span>
-                  <span className={styles.price}>
+                <div className={contentStyles.priceWrapper}>
+                  <span className={contentStyles.currency}>€</span>
+                  <span className={contentStyles.price}>
                     {t(`pricing.packages.${pkg.key}.price`)}
                   </span>
-                  <span className={styles.unit}>
+                  <span className={contentStyles.unit}>
                     {t(`pricing.packages.${pkg.key}.unit`)}
                   </span>
                 </div>
-                <ul className={styles.featuresList}>
-                  {(t(`pricing.packages.${pkg.key}.features`, { returnObjects: true }) as string[]).map((feature, index) => (
-                    <li key={index} className={styles.featureItem}>
+                <ul className={contentStyles.featuresList}>
+                  {(t(`pricing.packages.${pkg.key}.features`, { returnObjects: true }) as string[]).map((feature) => (
+                    <li key={feature} className={contentStyles.featureItem}>
                       {feature}
                     </li>
                   ))}
                 </ul>
-                <a href="#cta" className={styles.ctaButton}>
+                <a href="#cta" className={contentStyles.ctaButton}>
                   {t('buttons.getEarlyAccess', { ns: 'common' })}
                 </a>
               </article>
             ))}
-          </div>
+          </section>
 
           {/* Right Arrow */}
           <button 

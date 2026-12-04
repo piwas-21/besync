@@ -38,14 +38,14 @@ function useA11yFlag(read: () => Promise<boolean>, event: A11yEvent): boolean {
 
 /**
  * Not every platform implements every setting (react-native-web has no Reduce Transparency):
- * a missing reader means "off", never a crash of the whole tree.
+ * a missing, throwing or rejecting reader means "off", never a crash of the whole tree.
  */
-function safeRead(reader: (() => Promise<boolean>) | undefined): Promise<boolean> {
-  if (typeof reader !== 'function') return Promise.resolve(false);
+async function safeRead(reader: (() => Promise<boolean>) | undefined): Promise<boolean> {
+  if (typeof reader !== 'function') return false;
   try {
-    return reader.call(AccessibilityInfo);
+    return await reader.call(AccessibilityInfo);
   } catch {
-    return Promise.resolve(false);
+    return false;
   }
 }
 

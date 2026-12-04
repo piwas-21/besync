@@ -1,0 +1,167 @@
+/* Screen Header - EXACT LEGACY */
+.screenHeader {
+  display: flex;
+  align-items: center;
+  background: rgba(0, 0, 0, 0.3);
+  padding: 28px 14px 10px;
+  justify-content: center;
+  gap: 12px;
+}
+
+.screenLogo {
+  display: flex;
+  align-items: center;
+  font-family: var(--font-display);
+  font-weight: 600;
+  color: white;
+  font-size: 0.9rem;
+  gap: 5px;
+}
+
+.screenLogoIcon {
+  object-fit: contain;
+  width: 18px;
+  height: 18px;
+}
+
+.premiumBadge {
+  display: flex;
+  align-items: center;
+  /* Opaque: the old 30% violet/cyan tints composited on the header (#121220), so the text
+     contrast is fixed (>= 5.3:1 on both stops). */
+  background: linear-gradient(135deg, #3f2660, #0d4c63);
+  border: 1px solid rgba(168, 85, 247, 0.5);
+  border-radius: 100px;
+  font-weight: 600;
+  color: #d8b4fe;
+  padding: 3px 8px;
+  font-size: 0.55rem;
+  gap: 4px;
+}
+
+.badgeDot {
+  background: #22c55e;
+  border-radius: 50%;
+  animation: pulse 2s ease-in-out infinite;
+  width: 5px;
+  height: 5px;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+
+/* Action Buttons - EXACT LEGACY */
+.actionButtons {
+  display: flex;
+  justify-content: center;
+  padding: 12px 16px 20px;
+  gap: 16px;
+}
+
+.actionBtn {
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition-property: background, box-shadow, transform;
+  transition-duration: 0.3s;
+  border: none;
+  width: 48px;
+  height: 48px;
+  font-size: 1.1rem;
+}
+
+/* Reduced motion: the buttons change state without animating */
+@media (prefers-reduced-motion: reduce) {
+  .actionBtn {
+    transition: none;
+  }
+}
+
+.btnSkip {
+  /* Opaque fills: the old 15% tints as rendered where the buttons sit (the #16162a end of the
+     screen gradient); every text is >= 4.5:1 on its fill. */
+  background: #371d2e;
+  color: #f87171;
+  border: 2px solid rgba(239, 68, 68, 0.3);
+}
+
+.btnStar {
+  background: #362e25;
+  color: #eab308;
+  border: 2px solid rgba(234, 179, 8, 0.3);
+}
+
+.btnLike {
+  background: #183032;
+  color: #22c55e;
+  border: 2px solid rgba(34, 197, 94, 0.3);
+}
+
+.actionBtn:hover {
+  transform: scale(1.1);
+}
+
+/* LARGE MOBILE: 600px+ */
+@media (min-width: 37.5rem) {
+.actionBtn {
+    width: 52px;
+    height: 52px;
+    font-size: 1.2rem;
+  }
+
+.screenHeader {
+    padding: 32px 16px 12px;
+  }
+}
+
+/* TABLET: 768px+ */
+@media (min-width: 48rem) {
+  /* Move action buttons up on tablet */
+
+.actionButtons {
+    padding: 8px 16px 16px;
+  }
+}
+
+/* DESKTOP: 1024px+ - Full two-column layout with floating cards */
+@media (min-width: 64rem) {
+.actionButtons {
+    padding: 8px 16px 16px; /* Reduced top padding to move buttons up */
+    gap: 20px;
+  }
+
+.actionBtn {
+    width: 56px;
+    height: 56px;
+    font-size: 1.3rem;
+  }
+
+.screenHeader {
+    padding: 40px 20px 16px;
+    justify-content: space-between;
+  }
+
+.screenLogo {
+    font-size: 1rem;
+    gap: 6px;
+  }
+
+.screenLogoIcon {
+    width: 20px;
+    height: 20px;
+  }
+
+.premiumBadge {
+    padding: 6px 12px;
+    font-size: 0.65rem;
+    gap: 6px;
+  }
+
+.badgeDot {
+    width: 6px;
+    height: 6px;
+  }
+}

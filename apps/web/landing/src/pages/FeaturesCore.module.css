@@ -1,0 +1,117 @@
+/* Features Page - Core features (The Three Promises) */
+
+/* ============================================
+   Core Features - The Three Promises
+   ============================================ */
+.coreSection {
+  padding: var(--space-16) 0;
+}
+
+.coreGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: var(--space-6);
+}
+
+.coreCard {
+  position: relative;
+  background: var(--glass-surface);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-lg);
+  padding: var(--space-8);
+  transition: all var(--duration-normal) var(--ease-breathe);
+  overflow: hidden;
+}
+
+.coreCard::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: linear-gradient(90deg, var(--bio-cyan), var(--electric-violet));
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform var(--duration-normal) var(--ease-breathe);
+}
+
+.coreCard:hover {
+  border-color: rgba(34, 211, 238, 0.4);
+  transform: translateY(-4px);
+  box-shadow: 0 12px 40px rgba(34, 211, 238, 0.15);
+}
+
+.coreCard:hover::before {
+  transform: scaleX(1);
+}
+
+.coreHighlight {
+  position: absolute;
+  top: var(--space-4);
+  right: var(--space-4);
+  padding: 4px 12px;
+  background: linear-gradient(135deg, var(--bio-cyan), var(--electric-violet));
+  color: var(--deep-ocean);
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  border-radius: 100px;
+}
+
+.coreIcon {
+  font-size: 3rem;
+  display: block;
+  margin-bottom: var(--space-4);
+}
+
+.coreTitle {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  color: var(--text-primary);
+  margin-bottom: var(--space-2);
+}
+
+.coreTagline {
+  font-size: 1rem;
+  color: var(--bio-cyan);
+  font-weight: 500;
+  margin-bottom: var(--space-4);
+}
+
+.coreDescription {
+  font-size: 0.95rem;
+  color: var(--text-secondary);
+  line-height: 1.7;
+}
+
+/* ============================================
+   Responsive Design
+   ============================================ */
+
+/* Mobile */
+@media (max-width: 600px) {
+  .coreGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .coreCard {
+    padding: var(--space-6);
+  }
+}
+
+/* Tablet */
+@media (min-width: 601px) and (max-width: 1024px) {
+  .coreGrid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .coreCard:last-child {
+    grid-column: 1 / -1;
+    max-width: 400px;
+    margin: 0 auto;
+  }
+}

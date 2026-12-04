@@ -10,41 +10,27 @@
  * @module Identity/Services
  */
 
-import {
-  Injectable,
-  Logger,
-  NotFoundException,
-  BadRequestException,
-  ForbiddenException,
-  ConflictException,
-} from '@nestjs/common';
-import type { Prisma } from '../../../../prisma/generated/prisma/client';
+import { Injectable, Logger, NotFoundException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 import { StorageService, PresignedUrlResult } from '../../../common/storage';
 import * as crypto from 'crypto';
 import { pickLeadPhoto } from './photo-verification';
+import {
+  ALLOWED_CONTENT_TYPES,
+  MAX_PHOTOS,
+  PhotoConfirmOptions,
+  PhotoRecord,
+  PhotoUploadRequest,
+  assertPhotoIdsOwned,
+  extractKeyFromUrl,
+  getExtensionFromMimeType,
+  mapRecordNotFound,
+  toPhotoRecord,
+} from './photo-helpers';
+import { confirmPhotoUpload } from './photo-confirm';
+import { applyPhotoOrder, removePhotoRow, swapPrimaryPhoto } from './photo-transactions';
 
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-/** Maximum number of photos per profile */
-const MAX_PHOTOS = 6;
-
-/** Allowed MIME types for photo uploads */
-const ALLOWED_CONTENT_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/heic', 'image/heif'];
-
-export interface PhotoUploadRequest {
-  contentType: string;
-  isLive?: boolean;
-}
-
-export interface PhotoRecord {
-  id: string;
-  url: string;
-  isPrimary: boolean;
-  isLive: boolean;
-  order: number;
-  createdAt: Date;
-}
+export type { PhotoUploadRequest, PhotoRecord } from './photo-helpers';
 
 @Injectable()
 export class PhotoService {
@@ -90,7 +76,7 @@ export class PhotoService {
 
     // 3. Generate photo ID and storage key
     const photoId = crypto.randomUUID();
-    const extension = this.getExtensionFromMimeType(request.contentType);
+    const extension = getExtensionFromMimeType(request.contentType);
     // The client only ever gets a URL for a STAGING key; confirmUpload copies the
     // object to a final key that is never writable (see confirmUpload).
     const key = this.storage.generateStagingKey(userId, photoId, extension);
@@ -107,207 +93,27 @@ export class PhotoService {
   }
 
   /**
-   * Confirm a photo upload was completed.
+   * Confirm a photo upload was completed (see photo-confirm.ts).
    *
    * Called by the client after successfully uploading to R2.
    * Creates the Photo record in the database with the CDN URL.
    */
-  async confirmUpload(
+  confirmUpload(
     userId: string,
     photoId: string,
-    options?: { isLive?: boolean; isPrimary?: boolean }
+    options?: PhotoConfirmOptions
   ): Promise<PhotoRecord> {
-    if (!UUID_PATTERN.test(photoId)) {
-      throw new BadRequestException('Invalid photo id.');
-    }
-
-    const profile = await this.prisma.profile.findUnique({
-      where: { userId },
-      include: { photos: true },
-    });
-
-    if (!profile) {
-      throw new NotFoundException('Profile not found.');
-    }
-
-    // Retry of a confirm whose response got lost: same user, same photo -> the
-    // existing photo. (Re-PUT bytes can never become a second photo: only one
-    // Photo row per id exists.)
-    const already = profile.photos.find((p) => p.id === photoId);
-    if (already) {
-      return this.toRecord(already);
-    }
-
-    // A photo id that belongs to someone else looks like any unknown id
-    const foreign = await this.prisma.photo.findUnique({
-      where: { id: photoId },
-      select: { profileId: true },
-    });
-    if (foreign) {
-      throw new NotFoundException('Photo not found.');
-    }
-
-    if (profile.photos.length >= MAX_PHOTOS) {
-      throw this.tooManyPhotos();
-    }
-
-    // Find the staged upload (try common extensions)
-    const stagingKey = await this.resolveStagingKey(userId, photoId);
-    if (!stagingKey) {
-      // A concurrent confirm of the same photo may have moved the object already
-      const winner = await this.findOwnPhoto(profile.id, photoId);
-      if (winner) return this.toRecord(winner);
-      throw new NotFoundException(
-        'Photo not found in storage. The upload may have failed or expired.'
-      );
-    }
-
-    // Immutable copy: the presigned PUT URL stays valid for a few minutes and
-    // must not be able to overwrite the bytes of a photo that a selfie was
-    // verified against. The final key is random, never presigned for writing,
-    // and the staging object is removed right after the copy.
-    const extension = stagingKey.slice(stagingKey.lastIndexOf('.') + 1);
-    const finalKey = this.storage.generateFinalPhotoKey(userId, photoId, extension);
-    try {
-      await this.storage.copyObject(stagingKey, finalKey);
-    } catch (error) {
-      // Staging object already consumed by a concurrent confirm of this photo
-      if (this.isNoSuchKey(error)) {
-        const winner = await this.findOwnPhoto(profile.id, photoId);
-        if (winner) return this.toRecord(winner);
-        throw new NotFoundException(
-          'Photo not found in storage. The upload may have failed or expired.'
-        );
-      }
-      throw error;
-    }
-    await this.removeStagingObject(stagingKey);
-
-    let photo;
-    let leadChanged = false;
-    try {
-      const created = await this.createPhotoRow(profile.id, photoId, finalKey, options);
-      photo = created.photo;
-      leadChanged = created.leadChanged;
-    } catch (error) {
-      if (this.isUniqueViolation(error)) {
-        // A concurrent confirm of the same photo won; its row owns the object
-        // at its own final key, ours is a surplus copy.
-        await this.storage.deleteObject(finalKey).catch(() => undefined);
-        const winner = await this.findOwnPhoto(profile.id, photoId);
-        if (winner) return this.toRecord(winner);
-        throw new ConflictException('This upload was already confirmed.');
-      }
-      await this.storage.deleteObject(finalKey).catch(() => undefined);
-      throw error;
-    }
-
-    // A new lead photo voids a verification made against the old one
-    if (leadChanged) {
-      await this.invalidatePhotoVerification(userId);
-    }
-
-    this.logger.log(`Photo confirmed: ${photoId} for user ${userId} (primary: ${photo.isPrimary})`);
-
-    return this.toRecord(photo);
-  }
-
-  /**
-   * Per-profile advisory lock (released at commit/rollback). Every writer of a profile's photo
-   * rows (confirm, delete, setPrimary, reorder) takes it first, so "exactly one primary", the
-   * photo cap and the ordering are decided on rows as an earlier writer left them.
-   */
-  private async lockProfilePhotos(tx: Prisma.TransactionClient, profileId: string): Promise<void> {
-    const lockKey = `photos:${profileId}`;
-    await tx.$queryRaw`SELECT 1 AS locked FROM (SELECT pg_advisory_xact_lock(hashtext(${lockKey}))) AS advisory`;
-  }
-
-  /**
-   * Insert the photo under a per-profile lock so concurrent confirms are
-   * serialised: the MAX_PHOTOS cap and "exactly one primary" are decided on
-   * the rows as they are after any earlier confirm committed.
-   */
-  private async createPhotoRow(
-    profileId: string,
-    photoId: string,
-    finalKey: string,
-    options?: { isLive?: boolean; isPrimary?: boolean }
-  ) {
-    return this.prisma.$transaction(async (tx) => {
-      await this.lockProfilePhotos(tx, profileId);
-
-      const count = await tx.photo.count({ where: { profileId } });
-      if (count >= MAX_PHOTOS) {
-        throw this.tooManyPhotos();
-      }
-
-      // The profile always has a lead photo: the first photo is primary, and so
-      // is any photo uploaded to a profile that has none flagged (legacy data).
-      const primaryCount = await tx.photo.count({ where: { profileId, isPrimary: true } });
-      const isPrimary = (options?.isPrimary ?? false) || primaryCount === 0;
-      const replacesLead = isPrimary && count > 0;
-
-      if (replacesLead && primaryCount > 0) {
-        await tx.photo.updateMany({
-          where: { profileId, isPrimary: true },
-          data: { isPrimary: false },
-        });
-      }
-      const photo = await tx.photo.create({
-        data: {
-          id: photoId,
-          profileId,
-          // Always the final, immutable object: this is what verification compares
-          url: this.storage.getPublicUrl(finalKey),
-          isPrimary,
-          isLive: options?.isLive ?? false,
-          order: count,
-        },
-      });
-      return { photo, leadChanged: replacesLead };
-    });
-  }
-
-  private tooManyPhotos(): BadRequestException {
-    return new BadRequestException(
-      `Maximum ${MAX_PHOTOS} photos allowed. Delete a photo before uploading a new one.`
+    return confirmPhotoUpload(
+      {
+        prisma: this.prisma,
+        storage: this.storage,
+        logger: this.logger,
+        invalidatePhotoVerification: (id) => this.invalidatePhotoVerification(id),
+      },
+      userId,
+      photoId,
+      options
     );
-  }
-
-  private async findOwnPhoto(profileId: string, photoId: string) {
-    return this.prisma.photo.findFirst({ where: { id: photoId, profileId } });
-  }
-
-  private toRecord(p: PhotoRecord): PhotoRecord {
-    return {
-      id: p.id,
-      url: p.url,
-      isPrimary: p.isPrimary,
-      isLive: p.isLive,
-      order: p.order,
-      createdAt: p.createdAt,
-    };
-  }
-
-  private isUniqueViolation(error: unknown): boolean {
-    return (error as { code?: string } | null)?.code === 'P2002';
-  }
-
-  /**
-   * Prisma P2025: an update/delete inside a transaction targeted a row that no
-   * longer exists because a concurrent delete won. The photo is gone, so the
-   * caller gets 404 rather than a 500. Any other error is rethrown unchanged.
-   */
-  private mapRecordNotFound(error: unknown): never {
-    if ((error as { code?: string } | null)?.code === 'P2025') {
-      throw new NotFoundException('Photo not found.');
-    }
-    throw error;
-  }
-
-  private isNoSuchKey(error: unknown): boolean {
-    const e = error as { name?: string; Code?: string; code?: string } | null;
-    return e?.name === 'NoSuchKey' || e?.Code === 'NoSuchKey' || e?.code === 'NoSuchKey';
   }
 
   /**
@@ -327,23 +133,7 @@ export class PhotoService {
       throw new NotFoundException('Profile not found.');
     }
 
-    return profile.photos.map(
-      (p: {
-        id: string;
-        url: string;
-        isPrimary: boolean;
-        isLive: boolean;
-        order: number;
-        createdAt: Date;
-      }) => ({
-        id: p.id,
-        url: p.url,
-        isPrimary: p.isPrimary,
-        isLive: p.isLive,
-        order: p.order,
-        createdAt: p.createdAt,
-      })
-    );
+    return profile.photos.map(toPhotoRecord);
   }
 
   /**
@@ -379,7 +169,7 @@ export class PhotoService {
 
     // Delete from R2 storage
     try {
-      const key = this.extractKeyFromUrl(photo.url);
+      const key = extractKeyFromUrl(photo.url);
       if (key) {
         await this.storage.deleteObject(key);
       }
@@ -390,30 +180,8 @@ export class PhotoService {
       );
     }
 
-    const removal = this.prisma.$transaction(async (tx) => {
-      await this.lockProfilePhotos(tx, profile.id);
-      await tx.photo.delete({ where: { id: photoId } });
-
-      const remaining = await tx.photo.findMany({
-        where: { profileId: profile.id },
-        orderBy: [{ order: 'asc' }, { createdAt: 'asc' }, { id: 'asc' }],
-      });
-
-      // A profile with photos always has a primary: promote the next photo
-      // when the primary went away (or none was ever flagged).
-      const next = remaining[0];
-      if (next && !remaining.some((p) => p.isPrimary)) {
-        await tx.photo.update({ where: { id: next.id }, data: { isPrimary: true } });
-      }
-
-      // Close the gap in the ordering
-      await Promise.all(
-        remaining.map((p, index) =>
-          tx.photo.update({ where: { id: p.id }, data: { order: index } })
-        )
-      );
-    });
-    await removal.catch((error: unknown) => this.mapRecordNotFound(error));
+    const removal = removePhotoRow(this.prisma, profile.id, photoId);
+    await removal.catch((error: unknown) => mapRecordNotFound(error));
 
     this.logger.log(`Photo deleted: ${photoId} for user ${userId}`);
   }
@@ -444,31 +212,9 @@ export class PhotoService {
     }
 
     // Swap atomically so the profile never ends up without a primary
-    const updated = await this.prisma.$transaction(async (tx) => {
-      await this.lockProfilePhotos(tx, profile.id);
-      // Re-check under the lock: a concurrent delete may have removed it since the read above
-      const current = await tx.photo.findFirst({ where: { id: photoId, profileId: profile.id } });
-      if (!current) {
-        throw new NotFoundException('Photo not found.');
-      }
-      await tx.photo.updateMany({
-        where: { profileId: profile.id, isPrimary: true },
-        data: { isPrimary: false },
-      });
-      return tx.photo.update({
-        where: { id: photoId },
-        data: { isPrimary: true },
-      });
-    });
+    const updated = await swapPrimaryPhoto(this.prisma, profile.id, photoId);
 
-    return {
-      id: updated.id,
-      url: updated.url,
-      isPrimary: updated.isPrimary,
-      isLive: updated.isLive,
-      order: updated.order,
-      createdAt: updated.createdAt,
-    };
+    return toPhotoRecord(updated);
   }
 
   /**
@@ -484,22 +230,11 @@ export class PhotoService {
       throw new NotFoundException('Profile not found.');
     }
 
-    // Validate all IDs belong to this profile
-    const profilePhotoIds = new Set(profile.photos.map((p) => p.id));
-    for (const id of photoIds) {
-      if (!profilePhotoIds.has(id)) {
-        throw new ForbiddenException(`Photo ${id} does not belong to your profile.`);
-      }
-    }
+    assertPhotoIdsOwned(profile.photos, photoIds);
 
     // Update order
-    const reorder = this.prisma.$transaction(async (tx) => {
-      await this.lockProfilePhotos(tx, profile.id);
-      for (const [index, id] of photoIds.entries()) {
-        await tx.photo.update({ where: { id }, data: { order: index } });
-      }
-    });
-    await reorder.catch((error: unknown) => this.mapRecordNotFound(error));
+    const reorder = applyPhotoOrder(this.prisma, profile.id, photoIds);
+    await reorder.catch((error: unknown) => mapRecordNotFound(error));
 
     const reordered = await this.getUserPhotos(userId);
 
@@ -558,62 +293,5 @@ export class PhotoService {
 
     this.logger.log(`GDPR erasure: deleted ${deletedCount} photos for user ${userId}`);
     return deletedCount;
-  }
-
-  // ============================================================
-  // PRIVATE HELPERS
-  // ============================================================
-
-  private getExtensionFromMimeType(mimeType: string): string {
-    const map: Record<string, string> = {
-      'image/jpeg': 'jpg',
-      'image/png': 'png',
-      'image/webp': 'webp',
-      'image/heic': 'heic',
-      'image/heif': 'heif',
-    };
-    return map[mimeType] || 'jpg';
-  }
-
-  /**
-   * Remove the client-writable staging object after it was copied. Failing here
-   * is harmless (nothing references the staging key; it also expires with the
-   * bucket lifecycle rule on staging/), so it is only logged.
-   */
-  private async removeStagingObject(stagingKey: string): Promise<void> {
-    try {
-      await this.storage.deleteObject(stagingKey);
-    } catch (error) {
-      this.logger.warn(`Could not delete staging object ${stagingKey}`, error);
-    }
-  }
-
-  /**
-   * Try to find the staged upload in R2 by trying common extensions.
-   */
-  private async resolveStagingKey(userId: string, photoId: string): Promise<string | null> {
-    const extensions = ['jpg', 'png', 'webp', 'heic', 'heif'];
-
-    for (const ext of extensions) {
-      const key = this.storage.generateStagingKey(userId, photoId, ext);
-      if (await this.storage.objectExists(key)) {
-        return key;
-      }
-    }
-
-    return null;
-  }
-
-  /**
-   * Extract the object key from a full CDN URL.
-   */
-  private extractKeyFromUrl(url: string): string | null {
-    try {
-      const urlObj = new URL(url);
-      // Remove leading slash
-      return urlObj.pathname.slice(1);
-    } catch {
-      return null;
-    }
   }
 }

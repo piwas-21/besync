@@ -41,14 +41,14 @@ const planner = (extra: Partial<DatePlanner> = {}): DatePlanner => ({
   error: null,
   canAnswer: false,
   clearError: jest.fn(),
-  refresh: jest.fn(async () => undefined),
-  setDates: jest.fn(async () => true),
-  propose: jest.fn(async () => true),
-  accept: jest.fn(async () => true),
-  decline: jest.fn(async () => true),
-  cancel: jest.fn(async () => true),
-  setCheckIn: jest.fn(async () => true),
-  removeCheckIn: jest.fn(async () => true),
+  refresh: jest.fn(() => Promise.resolve(undefined)),
+  setDates: jest.fn(() => Promise.resolve(true)),
+  propose: jest.fn(() => Promise.resolve(true)),
+  accept: jest.fn(() => Promise.resolve(true)),
+  decline: jest.fn(() => Promise.resolve(true)),
+  cancel: jest.fn(() => Promise.resolve(true)),
+  setCheckIn: jest.fn(() => Promise.resolve(true)),
+  removeCheckIn: jest.fn(() => Promise.resolve(true)),
   ...extra,
 });
 
@@ -87,6 +87,14 @@ describe('PlanDateSheet: evenings and proposing', () => {
     expect(screen.queryByTestId('evening-2026-11-29')).toBeNull();
     expect(screen.getByTestId('evening-2026-11-30')).toBeTruthy();
     expect(screen.getByTestId('evening-2026-12-14')).toBeTruthy();
+  });
+
+  it('lists a saved evening past the window after the window, in calendar order', () => {
+    show(planner({ availability: { myDates: ['2026-12-20', '2026-12-14', '2026-11-28'], overlap: [] } }));
+    const days = screen.getAllByTestId(/^evening-/).map((el) => String(el.props.testID).slice('evening-'.length));
+    expect(days).toHaveLength(17);
+    expect(days.slice(0, 2)).toEqual(['2026-11-29', '2026-11-30']);
+    expect(days.slice(-3)).toEqual(['2026-12-13', '2026-12-14', '2026-12-20']);
   });
 
   it('stops at 7 evenings', () => {

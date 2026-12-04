@@ -13,20 +13,22 @@ import * as Haptics from 'expo-haptics';
  * when the effect is missing on a device the selection tick stands in. Never call these on scroll.
  */
 
-/** Haptics are a nicety: a missing native module (sync throw) or a rejected promise never breaks a press. */
-function play(run: () => Promise<void>, fallback?: () => Promise<void>): void {
+/** True when the call played; a missing native module (sync throw) or a rejection gives false. */
+async function attempt(run: () => Promise<void>): Promise<boolean> {
   try {
-    run().catch(() => {
-      if (!fallback) return;
-      try {
-        fallback().catch(() => undefined);
-      } catch {
-        // no haptics available
-      }
-    });
+    await run();
+    return true;
   } catch {
-    // no haptics available
+    return false; // no haptics available
   }
+}
+
+/**
+ * Haptics are a nicety: a failed call never breaks a press. When the first call fails (a sync
+ * throw or a rejection) the fallback, if any, is tried once; it can fail quietly too.
+ */
+function play(run: () => Promise<void>, fallback?: () => Promise<void>): void {
+  void attempt(run).then((played) => (played || !fallback ? undefined : attempt(fallback)));
 }
 
 type AndroidEffect = 'Toggle_On' | 'Toggle_Off' | 'Confirm' | 'Reject' | 'Segment_Tick';

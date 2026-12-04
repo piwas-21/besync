@@ -1,0 +1,97 @@
+/* Blog Post Page - Content (Markdown rendering) */
+
+/* ============================================
+   Post Content (Markdown Rendering)
+   ============================================ */
+.postContent {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: var(--space-12) var(--space-4);
+}
+
+.postContent h1 {
+  font-family: var(--font-display);
+  font-size: 2rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin: var(--space-10) 0 var(--space-4);
+  line-height: 1.3;
+}
+
+.postContent h2 {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin: var(--space-8) 0 var(--space-4);
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--glass-border);
+}
+
+.postContent h3 {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin: var(--space-6) 0 var(--space-3);
+}
+
+.postContent p {
+  font-size: 1.1rem;
+  line-height: 1.8;
+  color: var(--text-secondary);
+  margin-bottom: var(--space-5);
+}
+
+.postContent ul,
+.postContent ol {
+  margin: var(--space-4) 0;
+  padding-left: var(--space-6);
+}
+
+.postContent li {
+  font-size: 1.05rem;
+  line-height: 1.7;
+  color: var(--text-secondary);
+  margin-bottom: var(--space-2);
+}
+
+.postContent strong {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.postContent em {
+  font-style: italic;
+  color: var(--text-secondary);
+}
+
+.postContent blockquote {
+  margin: var(--space-6) 0;
+  padding: var(--space-4) var(--space-6);
+  border-left: 4px solid var(--bio-cyan);
+  background: var(--glass-surface);
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+}
+
+.postContent blockquote p {
+  margin: 0;
+  font-style: italic;
+}
+
+.postContent hr {
+  border: none;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--glass-border), transparent);
+  margin: var(--space-10) 0;
+}
+
+.postContent a {
+  color: var(--bio-cyan);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.postContent a:hover {
+  text-decoration-color: var(--electric-violet);
+}

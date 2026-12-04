@@ -17,99 +17,17 @@
  */
 
 import { isPhotoVerified, pickLeadPhoto } from '../services/photo-verification';
-import {
-  PUBLIC_DETAILS_SELECT,
-  toPublicProfileDetails,
-  type ProfileDetailsSource,
-  type PublicProfileDetails,
-} from './public-profile-details';
+import { toPublicProfileDetails } from './public-profile-details';
+import type {
+  PublicProfile,
+  PublicProfileSource,
+  PublicPromptAnswer,
+  PublicPromptRow,
+} from './public-profile.types';
 
-export interface PublicProfilePhoto {
-  /** Photo id: the target of a photo like (POST /discovery/like targetType photo). */
-  id: string;
-  url: string;
-  isPrimary: boolean;
-  order: number;
-}
-
-export interface PublicPromptAnswer {
-  id: string;
-  answer: string;
-  order: number;
-  voiceUrl: string | null;
-  voiceDuration: number | null;
-  prompt: { id: string; text: string; category: string };
-}
-
-export interface PublicProfile {
-  /** The user id (same as discovery). */
-  id: string;
-  displayName: string;
-  age: number;
-  gender: string | null;
-  bio: string | null;
-  datingMode: string;
-  photos: PublicProfilePhoto[];
-  prompts: PublicPromptAnswer[];
-  karmaScore: number;
-  badges: string[];
-  /** Profile details v1 (T-114): only the keys that are set; `{}` when none. */
-  details: PublicProfileDetails;
-  /** Whole km, 0 = under 1 km, 100 = 100+ km. Absent when either position is unknown. */
-  distanceKm?: number;
-}
-
-/** Profile columns a public view needs (and nothing else). */
-export const PUBLIC_PROFILE_SELECT = {
-  id: true,
-  userId: true,
-  displayName: true,
-  dateOfBirth: true,
-  gender: true,
-  bio: true,
-  datingMode: true,
-  karmaScore: true,
-  gentlemanBadge: true,
-  ladyBadge: true,
-  badges: true,
-  ...PUBLIC_DETAILS_SELECT,
-  photos: {
-    orderBy: { order: 'asc' as const },
-    // id + createdAt: needed to pick the lead photo the verified badge is bound to
-    select: { id: true, url: true, isPrimary: true, order: true, createdAt: true },
-  },
-  prompts: {
-    orderBy: { order: 'asc' as const },
-    select: {
-      id: true,
-      answer: true,
-      order: true,
-      voiceUrl: true,
-      voiceDuration: true,
-      prompt: { select: { id: true, text: true, category: true } },
-    },
-  },
-  user: {
-    select: {
-      accountStatus: true,
-      deletedAt: true,
-      profilePausedAt: true,
-      photoVerified: true,
-      photoVerifiedPhotoId: true,
-      soulIdVerified: true,
-    },
-  },
-} as const;
-
-/** Prompt answer columns a public view needs (and nothing else). */
-export const PUBLIC_PROMPT_SELECT = {
-  id: true,
-  answer: true,
-  order: true,
-  voiceUrl: true,
-  voiceDuration: true,
-  prompt: { select: { id: true, text: true, category: true } },
-} as const;
+export { PUBLIC_PROFILE_SELECT, PUBLIC_PROMPT_SELECT } from './public-profile.select';
+export type { PublicProfilePhoto } from './public-profile.types';
+export type { PublicProfile, PublicPromptAnswer };
 
 export function calculateAge(dateOfBirth: Date, now: Date = new Date()): number {
   const birth = new Date(dateOfBirth);
@@ -122,14 +40,7 @@ export function calculateAge(dateOfBirth: Date, now: Date = new Date()): number 
 }
 
 /** Allow-list copy of a prompt answer row (drops profileId, promptId, timestamps...). */
-export function toPublicPromptAnswer(row: {
-  id: string;
-  answer: string;
-  order: number;
-  voiceUrl?: string | null;
-  voiceDuration?: number | null;
-  prompt: { id: string; text: string; category: string };
-}): PublicPromptAnswer {
+export function toPublicPromptAnswer(row: PublicPromptRow): PublicPromptAnswer {
   return {
     id: row.id,
     answer: row.answer,
@@ -142,32 +53,6 @@ export function toPublicPromptAnswer(row: {
       category: row.prompt.category,
     },
   };
-}
-
-interface PublicProfileSource extends ProfileDetailsSource {
-  userId: string;
-  displayName: string;
-  dateOfBirth: Date;
-  gender: string | null;
-  bio: string | null;
-  datingMode: string;
-  karmaScore: unknown;
-  gentlemanBadge: boolean;
-  ladyBadge: boolean;
-  badges: unknown;
-  photos: {
-    id: string;
-    url: string;
-    isPrimary: boolean;
-    order: number;
-    createdAt?: Date;
-  }[];
-  prompts: Parameters<typeof toPublicPromptAnswer>[0][];
-  user: {
-    photoVerified?: boolean | null;
-    photoVerifiedPhotoId?: string | null;
-    soulIdVerified?: boolean | null;
-  } | null;
 }
 
 /** Same badge rules as discovery: gentleman/lady, verified (selfie on lead photo or Soul ID), earned badges. */

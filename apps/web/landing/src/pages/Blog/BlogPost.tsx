@@ -1,7 +1,8 @@
 import { useParams, Link, Navigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { getPostBySlug } from '../../content/blogPosts'
-import styles from './Blog.module.css'
+import postStyles from './BlogPost.module.css'
+import contentStyles from './BlogPostContent.module.css'
 
 // Simple markdown-to-React converter for blog content
 function renderContent(content: string): React.ReactNode[] {
@@ -107,16 +108,16 @@ export default function BlogPost() {
   }
 
   return (
-    <div className={styles.postPage}>
+    <div className={postStyles.postPage}>
       {/* Post Header */}
-      <header className={styles.postHeader}>
-        <div className={styles.postHeaderContent}>
-          <Link to="/blog" className={styles.backLink}>
+      <header className={postStyles.postHeader}>
+        <div className={postStyles.postHeaderContent}>
+          <Link to="/blog" className={postStyles.backLink}>
             ← Back to Blog
           </Link>
-          <span className={styles.postCategory}>{post.category}</span>
-          <h1 className={styles.postTitle}>{post.title}</h1>
-          <div className={styles.postMeta}>
+          <span className={postStyles.postCategory}>{post.category}</span>
+          <h1 className={postStyles.postTitle}>{post.title}</h1>
+          <div className={postStyles.postMeta}>
             <span>📅 {new Date(post.date).toLocaleDateString('en-US', { 
               year: 'numeric', 
               month: 'long', 
@@ -129,12 +130,12 @@ export default function BlogPost() {
       </header>
 
       {/* Post Content */}
-      <article className={styles.postContent}>
+      <article className={contentStyles.postContent}>
         {renderContent(post.content)}
       </article>
 
       {/* CTA */}
-      <div className={styles.postCta}>
+      <div className={postStyles.postCta}>
         <h3>{t('blog.cta.title', 'Ready to try something different?')}</h3>
         <p>{t('blog.cta.description', 'Join thousands who are waiting for dating done right.')}</p>
         <a href="/#waitlist" className="btn btn-primary">

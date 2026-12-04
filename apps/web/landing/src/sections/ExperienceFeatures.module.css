@@ -1,0 +1,91 @@
+.featuresGrid {
+  grid-area: features;
+  grid-template-columns: repeat(2, 1fr);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 100%;
+  margin: 0 auto;
+  justify-self: center;
+}
+
+/* ============================================
+   Feature Grid - 2x2 Glass Cards
+   ============================================ */
+.featureItem {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  /* Bi-Modal: Light in light, glass in dark */
+  background: var(--experience-card-bg);
+  border: 1px solid var(--experience-card-border);
+  border-radius: 16px;
+  transition-property: background, border-color, transform;
+  transition-duration: 0.3s;
+  padding: 12px 16px;
+  text-align: left;
+}
+
+/* Reduced motion: the card changes state without animating */
+@media (prefers-reduced-motion: reduce) {
+  .featureItem {
+    transition: none;
+  }
+}
+
+.featureItem:hover {
+  border-color: var(--experience-card-hover-border);
+  background: var(--glass-highlight);
+  transform: translateY(-4px);
+}
+
+.featureIcon {
+  font-size: 1.5rem;
+  flex-shrink: 0;
+}
+
+.featureText {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.featureText strong {
+  font-size: 0.95rem;
+  color: var(--text-primary);
+}
+
+.featureText span {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+/* TABLET: 768px+ */
+@media (min-width: 48rem) {
+ /* 768px */
+
+.featuresGrid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    max-width: 100%;
+    gap: 12px;
+  }
+}
+
+/* DESKTOP: 1024px+ - Full two-column layout with floating cards */
+@media (min-width: 64rem) {
+.featuresGrid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+    margin-bottom: 48px;
+    max-width: none;
+  }
+
+.featureItem {
+    padding: 16px 20px;
+  }
+
+.featureItem:hover {
+    transform: translateX(8px);
+  }
+}

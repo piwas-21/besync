@@ -17,6 +17,7 @@ import { PhotoService } from './photo.service';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 import { StorageService } from '../../../common/storage';
 
+import { asPromise } from '../../../common/async/as-promise';
 const PHOTO_ID = '11111111-1111-4111-8111-111111111111';
 const STAGING_KEY = 'staging/user-123/' + PHOTO_ID + '.jpg';
 const FINAL_KEY = 'photos/user-123/' + PHOTO_ID + '-abcdef0123456789.jpg';
@@ -71,7 +72,10 @@ describe('PhotoService', () => {
       },
     };
     mockPrisma.$queryRaw = jest.fn().mockResolvedValue([]);
-    mockPrisma.$transaction = jest.fn((cb: (tx: unknown) => unknown) => cb(mockPrisma));
+    // Interactive form gets the client; the batch form gets its operations (run in array order).
+    mockPrisma.$transaction = jest.fn((arg: unknown) =>
+      Array.isArray(arg) ? Promise.all(arg) : (arg as (tx: unknown) => unknown)(mockPrisma)
+    );
 
     const mockStorage = {
       generateStagingKey: jest.fn().mockReturnValue(STAGING_KEY),
@@ -179,8 +183,10 @@ describe('PhotoService', () => {
     /** Profile with these photos; the transactional counts follow the same rows. */
     const withPhotos = (photos: any[]) => {
       prisma.profile.findUnique.mockResolvedValue({ ...mockProfile, photos });
-      prisma.photo.count.mockImplementation(async ({ where }: any) =>
-        where.isPrimary ? photos.filter((p) => p.isPrimary).length : photos.length
+      prisma.photo.count.mockImplementation(({ where }: any) =>
+        asPromise(() =>
+          where.isPrimary ? photos.filter((p) => p.isPrimary).length : photos.length
+        )
       );
     };
 
@@ -215,7 +221,9 @@ describe('PhotoService', () => {
     });
 
     it('asks the storage for a final key that keeps the extension of the staged file', async () => {
-      storage.objectExists.mockImplementation(async (key: string) => key.endsWith('.png'));
+      storage.objectExists.mockImplementation((key: string) =>
+        asPromise(() => key.endsWith('.png'))
+      );
       storage.generateStagingKey.mockImplementation(
         (_u: string, _p: string, ext: string) => `staging/user-123/${PHOTO_ID}.${ext}`
       );
@@ -309,7 +317,9 @@ describe('PhotoService', () => {
 
     it('1d: primary is decided inside the transaction: a primary created concurrently is not duplicated', async () => {
       // stale snapshot says "no photos", but under the lock a primary already exists
-      prisma.photo.count.mockImplementation(async ({ where }: any) => (where.isPrimary ? 1 : 1));
+      prisma.photo.count.mockImplementation(({ where }: any) =>
+        Promise.resolve(where.isPrimary ? 1 : 1)
+      );
 
       const result = await service.confirmUpload(mockUserId, PHOTO_ID, { isPrimary: false });
 
@@ -667,6 +677,39 @@ describe('PhotoService', () => {
       await service.reorderPhotos(mockUserId, ['p2', 'p1']);
 
       expect(prisma.photo.update).toHaveBeenCalledTimes(2);
+    });
+
+    it('hands Prisma one batch: the profile lock first, then each position in list order', async () => {
+      prisma.profile.findUnique.mockResolvedValue({
+        ...mockProfile,
+        photos: [photo('p1', { isPrimary: true, order: 0 }), photo('p2', { order: 1 })],
+      });
+      prisma.$queryRaw.mockReturnValueOnce('lock');
+      prisma.photo.update.mockImplementation(
+        ({ where }: { where: { id: string } }) => `update:${where.id}`
+      );
+
+      await service.reorderPhotos(mockUserId, ['p2', 'p1']);
+
+      const batches = prisma.$transaction.mock.calls.filter(([arg]: [unknown]) =>
+        Array.isArray(arg)
+      );
+      expect(batches).toEqual([[['lock', 'update:p2', 'update:p1']]]);
+      expect(prisma.$queryRaw.mock.calls[0][1]).toBe(`photos:${mockProfileId}`);
+      expect(prisma.photo.update.mock.calls.map(([args]: [unknown]) => args)).toEqual([
+        { where: { id: 'p2' }, data: { order: 0 } },
+        { where: { id: 'p1' }, data: { order: 1 } },
+      ]);
+    });
+
+    it('fails the reorder when one position write fails', async () => {
+      prisma.profile.findUnique.mockResolvedValue({
+        ...mockProfile,
+        photos: [photo('p1', { isPrimary: true, order: 0 }), photo('p2', { order: 1 })],
+      });
+      prisma.photo.update.mockResolvedValueOnce({}).mockRejectedValueOnce(new Error('db down'));
+
+      await expect(service.reorderPhotos(mockUserId, ['p2', 'p1'])).rejects.toThrow('db down');
     });
 
     it('writes the order inside one transaction under the per-profile advisory lock', async () => {

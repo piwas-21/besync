@@ -22,77 +22,46 @@ import {
   CompareFacesCommandInput,
 } from '@aws-sdk/client-rekognition';
 import * as crypto from 'crypto';
+import { asPromise } from '../../../common/async/as-promise';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 import { RecordStoreService } from '../../../common/redis/record-store.service';
-import { findLeadPhoto, withDerivedPhotoVerified } from './photo-verification';
+import { findLeadPhoto } from './photo-verification';
+import {
+  createRekognitionClient,
+  isDevAutoApproveEnabled,
+  loadUserVerificationState,
+  persistVerifiedPhoto,
+} from './soul-verification.store';
+import {
+  EXPIRED_REQUEST_RETENTION_MS,
+  FaceComparisonResult,
+  MAX_SELFIE_ATTEMPTS,
+  REQUEST_EXPIRATION_MS,
+  SIMILARITY_THRESHOLD,
+  SUBMITTABLE_STATUSES,
+  SelfieVerificationOutcome,
+  UserVerificationState,
+  VerificationRequest,
+  VerificationStatus,
+  isRekognitionImageUrl,
+  parseVerificationStatus,
+  requestKey,
+} from './soul-verification.types';
+import {
+  evaluateFaceMatches,
+  fetchImageAsBuffer,
+  handleComparisonError,
+  hashFaceVector,
+  reservationErrorMessage,
+} from './soul-face-comparison';
 
-/** Rekognition CompareFaces reads JPEG and PNG only. */
-function isRekognitionImageUrl(url: string): boolean {
-  try {
-    return /\.(jpe?g|png)$/i.test(new URL(url).pathname);
-  } catch {
-    return false;
-  }
-}
-
-export enum VerificationStatus {
-  PENDING = 'pending',
-  VERIFIED = 'verified',
-  FAILED = 'failed',
-  RETRY = 'retry',
-  ERROR = 'error',
-  EXPIRED = 'expired',
-}
-
-export interface VerificationRequest {
-  id: string;
-  userId: string;
-  status: VerificationStatus;
-  createdAt: Date;
-  expiresAt: Date;
-  /** Selfies submitted against this request (capped at MAX_SELFIE_ATTEMPTS). */
-  attempts: number;
-}
-
-export interface FaceComparisonResult {
-  status: VerificationStatus;
-  similarity?: number;
-  confidence?: number;
-  reason?: string;
-  faceDetails?: Record<string, unknown>;
-}
-
-/** Outcome of submitting a selfie for a verification request. */
-export interface SelfieVerificationOutcome {
-  id: string;
-  status: VerificationStatus;
-  verified: boolean;
-  reason?: string;
-}
-
-/** The user's persisted verification state. */
-export interface UserVerificationState {
-  photoVerified: boolean;
-  soulIdVerified: boolean;
-  phoneVerified: boolean;
-}
-
-// Minimum similarity threshold (80% as per industry standard)
-const SIMILARITY_THRESHOLD = 80;
-// Request expiration time (15 minutes)
-const REQUEST_EXPIRATION_MS = 15 * 60 * 1000;
-// An expired request stays readable this long, so the user still gets "expired" instead of "invalid"
-const EXPIRED_REQUEST_RETENTION_MS = 15 * 60 * 1000;
-// Store key of a request: a hash { userId, status, createdAt, expiresAt, attempts } with a TTL
-const requestKey = (requestId: string) => `selfie:request:${requestId}`;
-// Selfies per verification request (ERROR / RETRY outcomes allow resubmission)
-const MAX_SELFIE_ATTEMPTS = 3;
-// A selfie can be submitted again after these outcomes; FAILED needs a new request.
-const SUBMITTABLE_STATUSES: readonly VerificationStatus[] = [
-  VerificationStatus.PENDING,
-  VerificationStatus.RETRY,
-  VerificationStatus.ERROR,
-];
+export { VerificationStatus } from './soul-verification.types';
+export type {
+  VerificationRequest,
+  FaceComparisonResult,
+  SelfieVerificationOutcome,
+  UserVerificationState,
+} from './soul-verification.types';
 
 @Injectable()
 export class SoulVerificationService {
@@ -105,14 +74,7 @@ export class SoulVerificationService {
     /** Requests live in Redis (in-process fallback without it), so any instance can serve them. */
     private readonly records: RecordStoreService
   ) {
-    const accessKeyId = this.configService.get<string>('AWS_ACCESS_KEY_ID', '');
-    const secretAccessKey = this.configService.get<string>('AWS_SECRET_ACCESS_KEY', '');
-
-    this.rekognition = new RekognitionClient({
-      region: this.configService.get<string>('AWS_REGION', 'eu-central-1'),
-      // Without explicit keys the SDK falls back to its default chain (IAM role, ...)
-      ...(accessKeyId && secretAccessKey ? { credentials: { accessKeyId, secretAccessKey } } : {}),
-    });
+    this.rekognition = createRekognitionClient(this.configService);
   }
 
   /**
@@ -179,17 +141,9 @@ export class SoulVerificationService {
       expiryField: 'expiresAt',
       allowed: { field: 'status', values: SUBMITTABLE_STATUSES },
     });
-    if (reservation.outcome === 'expired') {
-      throw new BadRequestException('Verification request expired. Please start again.');
-    }
-    if (reservation.outcome === 'full') {
-      throw new BadRequestException('Too many attempts for this request. Please start again.');
-    }
-    if (reservation.outcome === 'disallowed') {
-      throw new BadRequestException('Verification request already used. Please start again.');
-    }
-    if (reservation.outcome !== 'ok') {
-      throw new BadRequestException('Invalid verification request');
+    const rejection = reservationErrorMessage(reservation.outcome);
+    if (rejection) {
+      throw new BadRequestException(rejection);
     }
 
     // The photo being compared is pinned here, by id, BEFORE the comparison.
@@ -245,13 +199,13 @@ export class SoulVerificationService {
    * @returns FaceComparisonResult
    */
   async compareFaces(selfieBuffer: Buffer, profilePhotoUrl: string): Promise<FaceComparisonResult> {
-    if (this.isDevAutoApproveEnabled()) {
+    if (isDevAutoApproveEnabled(this.configService, this.logger)) {
       return this.devAutoApproveComparison();
     }
 
     try {
       // Fetch profile photo for comparison
-      const profilePhotoBuffer = await this.fetchImageAsBuffer(profilePhotoUrl);
+      const profilePhotoBuffer = await fetchImageAsBuffer(profilePhotoUrl);
 
       const params: CompareFacesCommandInput = {
         SourceImage: { Bytes: selfieBuffer },
@@ -262,45 +216,9 @@ export class SoulVerificationService {
       const command = new CompareFacesCommand(params);
       const response = await this.rekognition.send(command);
 
-      // No face matches found
-      if (!response.FaceMatches || response.FaceMatches.length === 0) {
-        this.logger.warn('Face comparison: No match found');
-        return {
-          status: VerificationStatus.FAILED,
-          reason: 'Faces do not match',
-        };
-      }
-
-      const bestMatch = response.FaceMatches[0];
-      if (!bestMatch) {
-        return {
-          status: VerificationStatus.FAILED,
-          reason: 'Faces do not match',
-        };
-      }
-      const similarity = bestMatch.Similarity ?? 0;
-      const confidence = bestMatch.Face?.Confidence ?? 0;
-
-      // Check if similarity meets threshold
-      if (similarity < SIMILARITY_THRESHOLD) {
-        this.logger.warn(`Face comparison: Similarity ${similarity}% below threshold`);
-        return {
-          status: VerificationStatus.FAILED,
-          similarity,
-          confidence,
-          reason: `Face similarity too low (${similarity.toFixed(1)}%)`,
-        };
-      }
-
-      this.logger.log(`Face comparison: VERIFIED (similarity: ${similarity.toFixed(1)}%)`);
-      return {
-        status: VerificationStatus.VERIFIED,
-        similarity,
-        confidence,
-        faceDetails: bestMatch.Face as Record<string, unknown>,
-      };
+      return evaluateFaceMatches(response, this.logger);
     } catch (error: unknown) {
-      return this.handleComparisonError(error);
+      return handleComparisonError(error, this.logger);
     }
   }
 
@@ -316,35 +234,12 @@ export class SoulVerificationService {
     return { status: VerificationStatus.VERIFIED, similarity: 100, confidence: 100 };
   }
 
-  /** The bypass needs VERIFICATION_DEV_AUTO_APPROVE=true and is never honoured in production. */
-  private isDevAutoApproveEnabled(): boolean {
-    const flag = this.configService.get<string>('VERIFICATION_DEV_AUTO_APPROVE');
-    if (String(flag).toLowerCase() !== 'true') return false;
-    if (process.env.NODE_ENV === 'production') {
-      this.logger.error('VERIFICATION_DEV_AUTO_APPROVE ignored: NODE_ENV is production');
-      return false;
-    }
-    return true;
-  }
-
   /**
    * Generate encrypted face vector from comparison result
    * This is stored instead of the actual image for GDPR compliance
    */
-  async generateFaceVector(comparisonResult: FaceComparisonResult): Promise<string> {
-    const vectorData = {
-      similarity: comparisonResult.similarity,
-      confidence: comparisonResult.confidence,
-      faceDetails: comparisonResult.faceDetails,
-      timestamp: Date.now(),
-    };
-
-    // Create hash of face vector (not reversible, GDPR compliant)
-    const hash = crypto.createHash('sha256');
-    hash.update(JSON.stringify(vectorData));
-    hash.update(crypto.randomBytes(16)); // Add salt for uniqueness
-
-    return hash.digest('hex');
+  generateFaceVector(comparisonResult: FaceComparisonResult): Promise<string> {
+    return asPromise(() => hashFaceVector(comparisonResult));
   }
 
   /**
@@ -360,7 +255,7 @@ export class SoulVerificationService {
     const request: VerificationRequest = {
       id: requestId,
       userId: record.userId ?? '',
-      status: this.parseStatus(record.status),
+      status: parseVerificationStatus(record.status),
       createdAt: new Date(Number(record.createdAt)),
       expiresAt,
       attempts: Number(record.attempts) || 0,
@@ -389,99 +284,16 @@ export class SoulVerificationService {
     await this.records.adjust(requestKey(requestId), 'attempts', -1);
   }
 
-  private parseStatus(value: string | undefined): VerificationStatus {
-    return Object.values(VerificationStatus).includes(value as VerificationStatus)
-      ? (value as VerificationStatus)
-      : VerificationStatus.ERROR;
-  }
-
   /**
-   * Persist a positive selfie verification for ONE photo: photoVerified=true and
-   * photoVerifiedPhotoId=<that photo>, but only if it is still the user's lead
-   * photo, checked in the same transaction as the write. Returns false (and
-   * writes nothing) when the lead changed in the meantime. Even if a swap lands
-   * between check and write, reads derive the state from the stored photo id
-   * (see photo-verification.ts), so the badge cannot attach to the new photo.
+   * Persist a positive selfie verification for ONE photo, but only if it is still the user's
+   * lead photo (checked in the same transaction). Returns false when the lead changed meanwhile.
    */
-  async markUserVerified(userId: string, comparedPhotoId: string): Promise<boolean> {
-    return this.prisma.$transaction(async (tx) => {
-      const lead = await findLeadPhoto(tx, userId);
-      if (lead?.id !== comparedPhotoId) {
-        return false;
-      }
-      await tx.user.update({
-        where: { id: userId },
-        data: { photoVerified: true, photoVerifiedPhotoId: comparedPhotoId },
-      });
-      return true;
-    });
+  markUserVerified(userId: string, comparedPhotoId: string): Promise<boolean> {
+    return persistVerifiedPhoto(this.prisma, userId, comparedPhotoId);
   }
 
   /** The user's real verification state: photoVerified is derived (bound to the lead photo). */
-  async getUserVerificationState(userId: string): Promise<UserVerificationState> {
-    const user = await this.prisma.user.findUnique({
-      where: { id: userId },
-      select: {
-        id: true,
-        photoVerified: true,
-        photoVerifiedPhotoId: true,
-        soulIdVerified: true,
-        phoneVerified: true,
-      },
-    });
-    if (!user) {
-      return { photoVerified: false, soulIdVerified: false, phoneVerified: false };
-    }
-    const { photoVerified } = await withDerivedPhotoVerified(this.prisma, user);
-    return {
-      photoVerified: photoVerified ?? false,
-      soulIdVerified: user.soulIdVerified ?? false,
-      phoneVerified: user.phoneVerified ?? false,
-    };
-  }
-
-  /**
-   * Fetch image from URL as buffer
-   */
-  private async fetchImageAsBuffer(url: string): Promise<Buffer> {
-    const response = await fetch(url);
-    if (!response.ok) {
-      throw new Error(`Could not fetch profile photo (HTTP ${response.status})`);
-    }
-    const arrayBuffer = await response.arrayBuffer();
-    return Buffer.from(arrayBuffer);
-  }
-
-  /**
-   * Handle AWS Rekognition errors
-   */
-  private handleComparisonError(error: unknown): FaceComparisonResult {
-    const errorObj = error as { name?: string; message?: string };
-    const errorName = errorObj.name || 'UnknownError';
-    const errorMessage = errorObj.message || 'Unknown error occurred';
-
-    this.logger.error(`Face comparison error: ${errorName} - ${errorMessage}`);
-
-    // No face detected in image
-    if (errorName === 'InvalidParameterException' && errorMessage.includes('No face detected')) {
-      return {
-        status: VerificationStatus.RETRY,
-        reason: 'No face detected in selfie. Please try again with a clear photo.',
-      };
-    }
-
-    // Rekognition only reads JPEG and PNG (the API also accepts HEIC / WebP uploads)
-    if (errorName === 'InvalidImageFormatException') {
-      return {
-        status: VerificationStatus.RETRY,
-        reason: 'Unsupported image format. Please use a JPEG or PNG photo.',
-      };
-    }
-
-    // Generic service error
-    return {
-      status: VerificationStatus.ERROR,
-      reason: 'Verification service error. Please try again later.',
-    };
+  getUserVerificationState(userId: string): Promise<UserVerificationState> {
+    return loadUserVerificationState(this.prisma, userId);
   }
 }

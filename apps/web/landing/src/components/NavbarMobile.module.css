@@ -1,0 +1,200 @@
+/* ================================================
+   HAMBURGER BUTTON (Mobile Only)
+   ================================================ */
+
+.hamburgerButton {
+  display: none;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 10px;
+  background: var(--glass-surface);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--glass-border);
+  border-radius: 12px;
+  cursor: pointer;
+  transition-property: background, border-color, box-shadow, transform;
+  transition-duration: 0.3s;
+  gap: 5px;
+}
+
+.hamburgerButton:hover {
+  border-color: var(--bio-cyan);
+  background: var(--glass-highlight);
+}
+
+.hamburgerLine {
+  width: 20px;
+  height: 2px;
+  background: var(--text-primary);
+  border-radius: 2px;
+  transition-property: background, opacity, transform;
+  transition-duration: 0.3s;
+  transition-timing-function: cubic-bezier(0.68, -0.55, 0.265, 1.55);
+  transform-origin: center;
+}
+
+/* Hamburger → X Animation */
+.hamburgerOpen .hamburgerLine:nth-child(1) {
+  transform: translateY(7px) rotate(45deg);
+}
+
+.hamburgerOpen .hamburgerLine:nth-child(2) {
+  opacity: 0;
+  transform: scaleX(0);
+}
+
+.hamburgerOpen .hamburgerLine:nth-child(3) {
+  transform: translateY(-7px) rotate(-45deg);
+}
+
+/* Mobile controls cluster */
+
+.mobileControls {
+  align-items: center;
+  background: var(--glass-surface);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--glass-border);
+  border-radius: 9999px;
+  padding: 4px;
+  gap: 2px;
+  transition-property: background, border-color, box-shadow;
+  transition-duration: 0.3s;
+  box-shadow: var(--glass-shadow);
+  display: flex;
+}
+
+.mobileControls:hover {
+  border-color: var(--bio-cyan);
+  background: var(--glass-highlight);
+}
+
+.mobileLanguageWrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mobileLanguageButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  color: var(--text-secondary);
+  border-radius: 50%;
+  transition-property: background, color, border-color, box-shadow, transform;
+  transition-duration: 0.2s;
+  cursor: pointer;
+  pointer-events: none;
+}
+
+.mobileLanguageWrapper:hover .mobileLanguageButton {
+  color: var(--text-primary);
+  background: var(--nav-hover-bg);
+}
+
+.mobileLanguageWrapper:focus-within .mobileLanguageButton {
+  color: var(--bio-cyan);
+}
+
+.mobileDivider {
+  width: 1px;
+  height: 20px;
+  background: var(--glass-border);
+  margin: 0 2px;
+}
+
+.mobileThemeToggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  color: var(--text-secondary);
+  background: transparent;
+  border: none;
+  border-radius: 50%;
+  cursor: pointer;
+  transition-property: background, color, border-color, box-shadow, transform;
+  transition-duration: 0.2s;
+}
+
+.mobileThemeToggle:hover {
+  color: var(--text-primary);
+  background: var(--nav-hover-bg);
+}
+
+/* Hamburger inside mobile controls */
+.mobileControls .hamburgerButton {
+  display: flex;
+  width: 44px;
+  height: 44px;
+  padding: 10px;
+  background: linear-gradient(135deg, var(--bio-cyan), var(--electric-violet));
+  border: none;
+  border-radius: 50%;
+  gap: 4px;
+}
+
+.mobileControls .hamburgerButton:hover,
+.mobileCloseButton:hover {
+  transform: scale(1.05);
+  box-shadow: 0 4px 12px rgba(34, 211, 238, 0.3);
+}
+
+.mobileControls .hamburgerLine {
+  width: 16px;
+  height: 2px;
+  background: white;
+}
+
+/* Mobile Close Button (Legal Pages) - Standardized with Hamburger */
+.mobileCloseButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;  /* Matched with hamburger button */
+  height: 44px; /* Matched with hamburger button */
+  padding: 10px; /* Consistent padding for icon centering */
+  background: linear-gradient(135deg, var(--bio-cyan), var(--electric-violet));
+  border: none;
+  border-radius: 50%;
+  cursor: pointer;
+  transition-property: background, color, border-color, box-shadow, transform;
+  transition-duration: 0.2s;
+}
+
+.mobileThemeToggle:active,
+.mobileCloseButton:active {
+  transform: scale(0.95);
+}
+
+.mobileCloseIcon {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: white;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+
+/* Reduced motion: the toggle and close button change state without animating */
+@media (prefers-reduced-motion: reduce) {
+  .mobileThemeToggle,
+  .mobileCloseButton {
+    transition: none;
+  }
+}
+
+/* DESKTOP: 1024px+ */
+@media (min-width: 64rem) {
+  .mobileControls {
+    display: none;
+  }
+}

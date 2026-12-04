@@ -106,6 +106,15 @@ CI runs `pnpm check:env-example` (core-api), which fails if an env var read in `
 | --- | --- | --- | --- |
 | `ADMIN_USER_IDS` | no | Comma-separated user UUIDs allowed to use `/safety/admin/*`. Empty means nobody is an admin. | Empty |
 
+### Integration tests (`pnpm test:int`, test-only)
+
+Read only by `services/core-api/test/integration/` (never by the app). The integration suites run set-based SQL and lock order against a REAL PostgreSQL 16 with PostGIS and all migrations applied. They TRUNCATE `users`, `subscriptions` and `payment_webhook_events` (CASCADE), so point them at a throwaway database, never at a development or production one. `DATABASE_URL` is deliberately not read by them.
+
+| Variable | Required in production | Purpose | Safe default |
+| --- | --- | --- | --- |
+| `INTEGRATION_DATABASE_URL` | no (test-only) | PostgreSQL connection of the integration suites. Unset: the suites are skipped (`describe.skip`), unless `INTEGRATION_REQUIRED=1`. CI sets it to the job's migrated Postgres service. | Unset (suites skipped) |
+| `INTEGRATION_REQUIRED` | no (test-only) | `1` makes a missing `INTEGRATION_DATABASE_URL` an error instead of a skip, so CI cannot pass without running them. | Unset |
+
 ### Account deletion (GDPR)
 
 | Variable | Required in production | Purpose | Safe default |

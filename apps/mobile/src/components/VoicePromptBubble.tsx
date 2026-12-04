@@ -15,6 +15,7 @@ import { Icon, PressableScale, Text, useTheme } from '../design';
 import { t } from '../i18n';
 import { claimActivePlayer, releaseActivePlayer } from './chat/activeVoicePlayer';
 import { LOAD_TIMEOUT_MS } from './chat/VoiceMessage';
+import { useVoiceWaveform, WAVEFORM_BARS } from './useVoiceWaveform';
 
 interface VoicePromptBubbleProps {
   /** URL to the voice audio file */
@@ -27,7 +28,6 @@ interface VoicePromptBubbleProps {
   size?: 'sm' | 'md';
 }
 
-const WAVEFORM_BARS = 20;
 const PLAY_SIZE = { sm: 32, md: 44 } as const;
 const BAR_WIDTH = { sm: 2, md: 3 } as const;
 const MAX_BAR_HEIGHT = { sm: 16, md: 24 } as const;
@@ -122,76 +122,7 @@ interface BodyProps extends VoicePromptBubbleProps {
 
 function BubbleBody({ voiceUrl, duration, promptText, size = 'md', playing: isPlaying, progress, failed, onToggle }: BodyProps) {
   const { colors, radius, space, reduceMotion } = useTheme();
-  const mountedRef = useRef(true);
-  const wasPlaying = useRef(false);
-  const animatedBars = useRef(
-    Array.from({ length: WAVEFORM_BARS }, () => new Animated.Value(0.3)),
-  ).current;
-
-  // Generate deterministic "waveform" pattern from URL hash
-  const barHeights = useRef(
-    Array.from({ length: WAVEFORM_BARS }, (_, i) => {
-      const seed = voiceUrl.charCodeAt(i % voiceUrl.length) || 50;
-      return 0.3 + (seed % 70) / 100;
-    }),
-  ).current;
-
-  // The card can go away while the waveform loops: stop it.
-  useEffect(() => {
-    mountedRef.current = true;
-    return () => {
-      mountedRef.current = false;
-      animatedBars.forEach((bar) => bar.stopAnimation());
-    };
-  }, [animatedBars]);
-
-  const animateWaveform = useCallback(
-    (playing: boolean) => {
-      if (playing && reduceMotion) {
-        // No looping motion: show the waveform at rest while playing (progress still fills it).
-        animatedBars.forEach((bar, i) => bar.setValue(barHeights[i]!));
-      } else if (playing) {
-        const animations = animatedBars.map((bar, i) =>
-          Animated.loop(
-            Animated.sequence([
-              Animated.timing(bar, {
-                toValue: barHeights[i]!,
-                duration: 300 + (i % 5) * 100,
-                useNativeDriver: false,
-              }),
-              Animated.timing(bar, {
-                toValue: 0.2,
-                duration: 300 + (i % 3) * 100,
-                useNativeDriver: false,
-              }),
-            ]),
-          ),
-        );
-        Animated.parallel(animations).start();
-      } else {
-        animatedBars.forEach((bar, i) => {
-          bar.stopAnimation();
-          if (reduceMotion || !mountedRef.current) {
-            bar.setValue(barHeights[i]! * 0.5);
-            return;
-          }
-          Animated.timing(bar, {
-            toValue: barHeights[i]! * 0.5,
-            duration: 200,
-            useNativeDriver: false,
-          }).start();
-        });
-      }
-    },
-    [animatedBars, barHeights, reduceMotion],
-  );
-
-  // Only a change of the playing state moves the waveform (a card at rest keeps its first look).
-  useEffect(() => {
-    if (wasPlaying.current === isPlaying) return;
-    wasPlaying.current = isPlaying;
-    animateWaveform(isPlaying);
-  }, [isPlaying, animateWaveform]);
+  const animatedBars = useVoiceWaveform(voiceUrl, isPlaying, reduceMotion);
 
   const isSm = size === 'sm';
   const playSize = PLAY_SIZE[size];

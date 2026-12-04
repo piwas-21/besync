@@ -34,21 +34,8 @@ import {
 } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../guards/jwt-auth.guard';
 import { CurrentUser } from '../decorators/current-user.decorator';
+import { ConfirmUploadDto, ReorderPhotosDto, RequestUploadDto } from '../dto/photo.dto';
 import { PhotoService, PhotoRecord } from '../services/photo.service';
-
-class RequestUploadDto {
-  contentType!: string;
-  isLive?: boolean;
-}
-
-class ConfirmUploadDto {
-  isPrimary?: boolean;
-  isLive?: boolean;
-}
-
-class ReorderPhotosDto {
-  photoIds!: string[];
-}
 
 @ApiTags('Photos')
 @ApiBearerAuth()
@@ -71,7 +58,7 @@ export class PhotoController {
     description: 'Presigned URL generated successfully',
   })
   @ApiResponse({ status: 400, description: 'Invalid content type or max photos reached' })
-  async requestUpload(@CurrentUser('sub') userId: string, @Body() dto: RequestUploadDto) {
+  requestUpload(@CurrentUser('sub') userId: string, @Body() dto: RequestUploadDto) {
     return this.photoService.requestUpload(userId, {
       contentType: dto.contentType,
       isLive: dto.isLive,
@@ -87,7 +74,7 @@ export class PhotoController {
   @ApiBody({ type: ConfirmUploadDto, required: false })
   @ApiResponse({ status: 201, description: 'Photo confirmed and added to profile' })
   @ApiResponse({ status: 404, description: 'Photo not found in storage' })
-  async confirmUpload(
+  confirmUpload(
     @CurrentUser('sub') userId: string,
     @Param('photoId') photoId: string,
     @Body() dto: ConfirmUploadDto
@@ -101,7 +88,7 @@ export class PhotoController {
   @Get()
   @ApiOperation({ summary: 'Get all photos for the authenticated user' })
   @ApiResponse({ status: 200, description: 'List of user photos' })
-  async getPhotos(@CurrentUser('sub') userId: string): Promise<PhotoRecord[]> {
+  getPhotos(@CurrentUser('sub') userId: string): Promise<PhotoRecord[]> {
     return this.photoService.getUserPhotos(userId);
   }
 
@@ -111,7 +98,7 @@ export class PhotoController {
   @ApiParam({ name: 'photoId', description: 'ID of the photo to delete' })
   @ApiResponse({ status: 204, description: 'Photo deleted successfully' })
   @ApiResponse({ status: 404, description: 'Photo not found' })
-  async deletePhoto(
+  deletePhoto(
     @CurrentUser('sub') userId: string,
     @Param('photoId') photoId: string
   ): Promise<void> {
@@ -123,7 +110,7 @@ export class PhotoController {
   @ApiParam({ name: 'photoId', description: 'ID of the photo to set as primary' })
   @ApiResponse({ status: 200, description: 'Photo set as primary' })
   @ApiResponse({ status: 404, description: 'Photo not found' })
-  async setPrimary(
+  setPrimary(
     @CurrentUser('sub') userId: string,
     @Param('photoId') photoId: string
   ): Promise<PhotoRecord> {
@@ -137,7 +124,7 @@ export class PhotoController {
   })
   @ApiBody({ type: ReorderPhotosDto })
   @ApiResponse({ status: 200, description: 'Photos reordered' })
-  async reorderPhotos(
+  reorderPhotos(
     @CurrentUser('sub') userId: string,
     @Body() dto: ReorderPhotosDto
   ): Promise<PhotoRecord[]> {

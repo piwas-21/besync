@@ -151,7 +151,10 @@ describe('DatePlanController', () => {
     });
 
     it('cleans the place like a like note: control and bidi characters go, it is trimmed', async () => {
-      await call('POST', `${BASE}/date-plan`, { ...body, place: '  Cafe\u0000 ‮Zuid​  ' });
+      await call('POST', `${BASE}/date-plan`, {
+        ...body,
+        place: '  Cafe\u0000 \u202eZuid\u200b  ',
+      });
       expect(service.propose.mock.calls[0]![2].place).toBe('Cafe Zuid');
     });
 
@@ -176,7 +179,7 @@ describe('DatePlanController', () => {
 
     it.each([
       ['no place', { ...body, place: undefined }],
-      ['a place of only invisible characters', { ...body, place: '​ \u0000' }],
+      ['a place of only invisible characters', { ...body, place: '\u200b \u0000' }],
       ['a 24:00 time', { ...body, time: '24:00' }],
       ['a time without leading zero', { ...body, time: '7:30' }],
       ['a datetime as date', { ...body, date: '2026-12-06T19:30:00Z' }],

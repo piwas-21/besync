@@ -51,6 +51,16 @@
 
    Add `--base main` to both workflow commands for a release promotion from `develop`. Skip the push for a release promotion if the reviewed `develop` commit is already on GitHub. After re-reviewing an existing PR, run the same PR command to refresh its receipt metadata. The PR command then runs the temporary public CI window (see below), so each run makes the repository public for about 10–40 minutes. Add `--no-public-ci` to only create or update the PR. GitHub checks the receipt metadata against the actual PR commits. The evidence is local and attested. GitHub's raw PR form and API can still create an unapproved PR, and ordinary client hooks can be bypassed deliberately. Treat any such PR as blocked.
 
+### Receipt refresh and missing fresh checks
+
+`Repository policy` reads the current PR body from the GitHub API (`verify-body --pr N`), not from the event payload, and still rejects a receipt whose head or base differs from the run's commit (and a PR whose live head moved after the run started). A run that started before `pr` refreshed the receipt can still have seen the old body and fail. Rerun only that job once the PR body shows the current head, without toggling draft/ready:
+
+    gh run list --repo piwas-21/besync --workflow ci.yml --commit <head-sha> --event pull_request
+    gh run view <run-id> --repo piwas-21/besync --json jobs --jq '.jobs[] | select(.name=="Repository policy") | .databaseId'
+    gh run rerun <run-id> --repo piwas-21/besync --job <policy-job-id>
+
+Rerun the newest run only; an older one is superseded by the per-PR concurrency group. If the check still fails, the receipt is stale: re-review the current head and rerun `pr`. Unit tests for this logic run in `Repository policy` (`python3 -m unittest discover -s scripts/ci -p 'test_*.py'`).
+
 ## Temporary public CI
 
 Keep the repository private between tasks. Private Actions runs cannot start, so real CI only runs inside a temporary public window. The owner and the CI owner approved running this window automatically: `agent-workflow.py pr` runs `public-ci.py PR_NUMBER --publish-approved` with the same Python after it creates or updates the PR. This approved automation replaces the earlier manual publication approval for each window. It does not cover `--trigger-missing-runs` or `--merge-if-ready`, which still need their own explicit approval.

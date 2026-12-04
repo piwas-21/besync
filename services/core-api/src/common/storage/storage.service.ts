@@ -23,34 +23,27 @@ import {
   HeadObjectCommand,
   ListObjectsV2Command,
 } from '@aws-sdk/client-s3';
-import { randomBytes, randomUUID } from 'crypto';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
+import {
+  chatVoiceKey,
+  chatVoiceUploadKey,
+  finalPhotoKey,
+  isNotFoundError,
+  isSafeFolderPrefix,
+  photoKey,
+  stagingKey,
+  verificationKey,
+  voiceKey,
+} from './storage-keys';
+import {
+  DELETE_CONCURRENCY,
+  DELETE_PAGE_SIZE,
+  MAX_DELETE_ROUNDS,
+  type PresignedUrlResult,
+  type StorageObject,
+} from './storage.types';
 
-export interface PresignedUrlResult {
-  /** The presigned URL for the client to use */
-  url: string;
-  /** The object key in R2 */
-  key: string;
-  /** URL expiration time in seconds */
-  expiresIn: number;
-}
-
-export interface StorageObject {
-  key: string;
-  size: number;
-  lastModified: Date;
-}
-
-/** ListObjectsV2 returns at most this many keys per call. */
-const DELETE_PAGE_SIZE = 1000;
-const DELETE_CONCURRENCY = 25;
-/** Upper bound on list/delete rounds for one prefix (1000 objects each). */
-const MAX_DELETE_ROUNDS = 100;
-
-/** `photos/<id>/`: ends with a slash and names at least two path segments. */
-function isSafeFolderPrefix(prefix: string): boolean {
-  return prefix.endsWith('/') && prefix.split('/').filter(Boolean).length >= 2;
-}
+export type { PresignedUrlResult, StorageObject } from './storage.types';
 
 @Injectable()
 export class StorageService implements OnModuleInit {
@@ -94,9 +87,7 @@ export class StorageService implements OnModuleInit {
     this.logger.log(`R2 Storage initialized — bucket: ${this.bucket}, CDN: ${this.publicUrl}`);
   }
 
-  // ============================================================
-  // PRESIGNED URLs (Client-side upload/download)
-  // ============================================================
+  // --- PRESIGNED URLs (Client-side upload/download) ---
 
   /**
    * Generate a presigned PUT URL for client-side upload.
@@ -133,7 +124,7 @@ export class StorageService implements OnModuleInit {
    * @param key - Object key
    * @param expiresIn - URL validity in seconds (default: 3600 = 1 hour)
    */
-  async getPresignedDownloadUrl(key: string, expiresIn = 3600): Promise<string> {
+  getPresignedDownloadUrl(key: string, expiresIn = 3600): Promise<string> {
     const command = new GetObjectCommand({
       Bucket: this.bucket,
       Key: key,
@@ -142,9 +133,7 @@ export class StorageService implements OnModuleInit {
     return getSignedUrl(this.client, command, { expiresIn });
   }
 
-  // ============================================================
-  // PUBLIC URL (CDN delivery)
-  // ============================================================
+  // --- PUBLIC URL (CDN delivery) ---
 
   /**
    * Get the public CDN URL for an object.
@@ -156,9 +145,7 @@ export class StorageService implements OnModuleInit {
     return `${this.publicUrl}/${key}`;
   }
 
-  // ============================================================
-  // OBJECT OPERATIONS
-  // ============================================================
+  // --- OBJECT OPERATIONS ---
 
   /**
    * Delete an object from R2.
@@ -254,14 +241,7 @@ export class StorageService implements OnModuleInit {
       );
       return response.ContentLength ?? 0;
     } catch (error) {
-      const e = error as { name?: string; $metadata?: { httpStatusCode?: number } };
-      if (
-        e?.name === 'NotFound' ||
-        e?.name === 'NoSuchKey' ||
-        e?.$metadata?.httpStatusCode === 404
-      ) {
-        return null;
-      }
+      if (isNotFoundError(error)) return null;
       throw error;
     }
   }
@@ -287,81 +267,33 @@ export class StorageService implements OnModuleInit {
     }));
   }
 
-  // ============================================================
-  // UTILITY
-  // ============================================================
+  // --- UTILITY (key layouts live in storage-keys.ts) ---
 
-  /**
-   * Generate a standardized object key for user photos.
-   *
-   * Pattern: photos/{userId}/{photoId}.{ext}
-   * (legacy layout; new uploads use staging + final keys below)
-   */
   generatePhotoKey(userId: string, photoId: string, extension = 'jpg'): string {
-    return `photos/${userId}/${photoId}.${extension}`;
+    return photoKey(userId, photoId, extension);
   }
 
-  /**
-   * Key a client uploads to through a presigned PUT.
-   *
-   * Pattern: staging/{userId}/{photoId}.{ext}
-   * Writable by the client for the lifetime of the URL, so nothing may ever
-   * reference it: the server copies it to a final key first.
-   */
   generateStagingKey(userId: string, photoId: string, extension = 'jpg'): string {
-    return `staging/${userId}/${photoId}.${extension}`;
+    return stagingKey(userId, photoId, extension);
   }
 
-  /**
-   * Immutable key a photo is served and verified from.
-   *
-   * Pattern: photos/{userId}/{photoId}-{random}.{ext}
-   * Never handed out in a presigned PUT, and the random part cannot be guessed,
-   * so nobody can write to it after the server copied the staged upload there.
-   */
   generateFinalPhotoKey(userId: string, photoId: string, extension = 'jpg'): string {
-    return `photos/${userId}/${photoId}-${randomBytes(16).toString('hex')}.${extension}`;
+    return finalPhotoKey(userId, photoId, extension);
   }
 
-  /**
-   * Generate a standardized object key for selfie verification.
-   *
-   * Pattern: verification/{userId}/{timestamp}.jpg
-   * These are temporary — auto-deleted after verification.
-   */
   generateVerificationKey(userId: string): string {
-    return `verification/${userId}/${Date.now()}.jpg`;
+    return verificationKey(userId);
   }
 
-  /**
-   * Generate a standardized object key for voice prompts.
-   *
-   * Pattern: voice/{userId}/{promptId}.m4a
-   */
   generateVoiceKey(userId: string, promptId: string): string {
-    return `voice/${userId}/${promptId}.m4a`;
+    return voiceKey(userId, promptId);
   }
 
-  /**
-   * Key a client uploads a chat voice message to (T-121).
-   *
-   * Pattern: voice/{userId}/chat-upload/{uuid}.m4a
-   * Client-writable while the presigned PUT lives, so it is never played or stored on a message:
-   * the server copies it to a fresh `chat/` key on send. Ops can put a 1-day lifecycle rule on
-   * the `chat-upload/` prefix to remove uploads that were never sent.
-   */
   generateChatVoiceUploadKey(userId: string): string {
-    return `voice/${userId}/chat-upload/${randomUUID()}.m4a`;
+    return chatVoiceUploadKey(userId);
   }
 
-  /**
-   * Key of a private chat voice message (T-121).
-   *
-   * Pattern: voice/{userId}/chat/{uuid}.m4a
-   * Under the `voice/{userId}/` prefix, so the account purge removes it. Never public: it is
-   * played through a presigned GET URL.
-   */
   generateChatVoiceKey(userId: string): string {
-    return `voice/${userId}/chat/${randomUUID()}.m4a`;
+    return chatVoiceKey(userId);
   }
 }

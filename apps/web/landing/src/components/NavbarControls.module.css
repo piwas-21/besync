@@ -1,0 +1,181 @@
+/* Controls - Unified Cluster */
+.controlCluster {
+  align-items: center;
+  /* Glass System - Bi-Modal */
+  background: var(--glass-surface);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--glass-border);
+  border-radius: 9999px;
+  padding: 4px;
+  transition-property: background, border-color, box-shadow;
+  transition-duration: 0.3s;
+  box-shadow: var(--glass-shadow);
+  display: none;
+}
+
+.controlCluster:hover {
+  border-color: var(--bio-cyan);
+  background: var(--glass-highlight);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+}
+
+/* Language Selector */
+.languageWrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.languageButton {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  font-weight: 500;
+  border-radius: 9999px;
+  transition-property: background, color, border-color, box-shadow, transform;
+  transition-duration: 0.2s;
+  cursor: pointer;
+  pointer-events: none; /* Let clicks pass to select */
+}
+
+.languageSelect {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+  width: 100%;
+  height: 100%;
+}
+
+.languageWrapper:hover .languageButton {
+  color: var(--text-primary);
+  background: var(--nav-hover-bg);
+}
+
+.languageWrapper:focus-within .languageButton {
+  color: var(--bio-cyan);
+}
+
+/* Divider */
+.divider {
+  width: 1px;
+  height: 20px;
+  background: var(--glass-border);
+  margin: 0 4px;
+}
+
+/* Theme Toggle */
+.themeToggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  color: var(--text-secondary);
+  background: transparent;
+  border: none;
+  border-radius: 50%;
+  cursor: pointer;
+  transition-property: background, color, border-color, box-shadow, transform;
+  transition-duration: 0.2s;
+}
+
+/* Reduced motion: the toggle changes state without animating */
+@media (prefers-reduced-motion: reduce) {
+  .themeToggle {
+    transition: none;
+  }
+}
+
+.themeToggle:hover {
+  color: var(--text-primary);
+  background: var(--nav-hover-bg);
+}
+
+.themeToggle:active {
+  transform: scale(0.95);
+}
+
+/* CTA Button - Nested in Cluster */
+.ctaButton {
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 20px;
+  margin-left: 4px;
+  background: linear-gradient(135deg, var(--bio-cyan), var(--electric-violet));
+  color: white;
+  border-radius: 9999px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition-property: background, color, border-color, box-shadow, transform;
+  transition-duration: var(--duration-normal);
+  transition-timing-function: var(--ease-breathe);
+  white-space: nowrap;
+}
+
+.ctaButton:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(34, 211, 238, 0.3);
+  color: white;
+}
+
+/* Close Page Button (Legal Pages - Desktop) */
+.closePageButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  margin-left: 4px;
+  background: linear-gradient(135deg, var(--bio-cyan), var(--electric-violet));
+  color: white;
+  border: none;
+  border-radius: 50%;
+  cursor: pointer;
+  transition-property: background, color, border-color, box-shadow, transform;
+  transition-duration: var(--duration-normal);
+  transition-timing-function: var(--ease-breathe);
+}
+
+.closePageButton:hover {
+  transform: scale(1.1);
+  box-shadow: 0 4px 12px rgba(34, 211, 238, 0.4);
+}
+
+.closePageButton:active {
+  transform: scale(0.95);
+}
+
+.closePageIcon {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: white;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+
+/* Icons */
+.icon {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+@media (min-width: 64rem) {
+  /* 1024px */
+
+  .controlCluster {
+    display: flex;
+  }
+}

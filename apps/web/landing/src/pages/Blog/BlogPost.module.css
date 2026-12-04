@@ -1,0 +1,109 @@
+/* Blog Post Page - Header and footer CTA */
+
+/* ============================================
+   Single Post Page
+   ============================================ */
+.postPage {
+  min-height: 100vh;
+  background: var(--section-bg);
+}
+
+.postHeader {
+  padding: 140px var(--space-4) 60px;
+  text-align: center;
+  background:
+    radial-gradient(ellipse at 50% 30%, rgba(34, 211, 238, 0.06) 0%, transparent 50%),
+    var(--dark-bg);
+}
+
+.postHeaderContent {
+  max-width: 800px;
+  margin: 0 auto;
+}
+
+.backLink {
+  display: block;
+  color: var(--text-secondary);
+  text-decoration: none;
+  font-size: 0.9rem;
+  margin-bottom: var(--space-6);
+  transition: color var(--duration-fast) var(--ease-breathe);
+}
+
+.backLink:hover {
+  color: var(--bio-cyan);
+}
+
+.postCategory {
+  display: inline-block;
+  padding: 6px 14px;
+  background: rgba(34, 211, 238, 0.1);
+  border: 1px solid rgba(34, 211, 238, 0.3);
+  border-radius: 100px;
+  color: var(--bio-cyan);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-transform: capitalize;
+  margin-bottom: var(--space-4);
+}
+
+.postTitle {
+  font-family: var(--font-display);
+  font-size: clamp(2rem, 5vw, 3rem);
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.2;
+  margin-bottom: var(--space-6);
+}
+
+.postMeta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
+  color: var(--text-secondary);
+  font-size: 0.95rem;
+}
+
+.postMeta span {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* ============================================
+   Post Footer CTA
+   ============================================ */
+.postCta {
+  max-width: 720px;
+  margin: 0 auto var(--space-16);
+  padding: var(--space-8);
+  background: var(--glass-surface);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-lg);
+  text-align: center;
+}
+
+.postCta h3 {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  color: var(--text-primary);
+  margin-bottom: var(--space-3);
+}
+
+.postCta p {
+  color: var(--text-secondary);
+  margin-bottom: var(--space-6);
+}
+
+/* ============================================
+   Responsive
+   ============================================ */
+@media (max-width: 600px) {
+  .postMeta {
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+}

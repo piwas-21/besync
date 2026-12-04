@@ -16,127 +16,25 @@
  * Storage failures are best effort.
  */
 
-import React, {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  ReactNode,
-} from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import { AppState } from 'react-native';
 import { useAuth } from './AuthContext';
 import { retryPurchasesIdentity } from '../services/purchases';
-import { storage } from '../utils/storage';
 import { subscriptionApi, getSubscriptionErrorMessage, SubscriptionStatus } from '../api/subscription';
-
-const SYNC_ATTEMPTS = 3;
-const BACKOFF_BASE_MS = 1000;
-/** A stored marker older than this is dropped instead of retried. */
-const PENDING_MAX_AGE_MS = 48 * 60 * 60 * 1000;
-/** A marker dated further ahead than this (clock moved back) is treated as expired. */
-const CLOCK_SKEW_MS = 5 * 60 * 1000;
-/** Counted (definite not-entitled, one per launch) rounds needed before giving up the marker... */
-const GIVE_UP_ROUNDS = 2;
-/** ...and the marker must be at least this old. */
-const GIVE_UP_MIN_AGE_MS = 24 * 60 * 60 * 1000;
-// SecureStore keys allow only [A-Za-z0-9._-].
-const pendingKey = (userId: string) => `besync.premium-pending.${userId.replace(/[^A-Za-z0-9._-]/g, '_')}`;
-
-interface PendingMarker {
-  savedAt: number;
-  /** Complete retry rounds that ended not entitled. */
-  rounds: number;
-}
-
-/**
- * True when a frozen pass is longer than the one known before the purchase (remainingDays or
- * expiresAt grew), i.e. the purchase landed on it. No baseline means no proof: false.
- */
-const passGrew = (before: SubscriptionStatus | null, next: SubscriptionStatus): boolean => {
-  if (!before) return false;
-  if (next.remainingDays != null && before.remainingDays != null && next.remainingDays > before.remainingDays) return true;
-  const a = before.expiresAt ? Date.parse(before.expiresAt) : NaN;
-  const b = next.expiresAt ? Date.parse(next.expiresAt) : NaN;
-  return Number.isFinite(a) && Number.isFinite(b) && b > a;
-};
-
-const warnStorage = (action: string) => {
-  if (__DEV__) console.warn(`[subscription] could not ${action} the pending activation marker`);
-};
-
-async function writeMarker(userId: string, marker: PendingMarker): Promise<void> {
-  try {
-    await storage.setItem(pendingKey(userId), JSON.stringify(marker));
-  } catch {
-    warnStorage('save');
-  }
-}
-
-/** Remove the marker for a user (server confirmed an active pass, or give-up). Never throws. */
-async function clearPendingActivationMarker(userId: string): Promise<void> {
-  try {
-    await storage.deleteItem(pendingKey(userId));
-  } catch {
-    warnStorage('clear');
-  }
-}
-
-function parseMarker(raw: string): PendingMarker | null {
-  try {
-    const parsed = JSON.parse(raw) as Partial<PendingMarker>;
-    if (typeof parsed?.savedAt !== 'number' || !Number.isFinite(parsed.savedAt)) return null;
-    const rounds = typeof parsed.rounds === 'number' && parsed.rounds >= 0 ? parsed.rounds : 0;
-    return { savedAt: parsed.savedAt, rounds };
-  } catch {
-    return null;
-  }
-}
-
-/** The fresh marker for this user, or null. Expired, future-dated or unreadable ones are dropped. */
-async function readPendingMarker(userId: string): Promise<PendingMarker | null> {
-  try {
-    const raw = await storage.getItem(pendingKey(userId));
-    if (raw === null) return null;
-    const marker = parseMarker(raw);
-    const age = marker ? Date.now() - marker.savedAt : Infinity;
-    if (marker && age <= PENDING_MAX_AGE_MS && age >= -CLOCK_SKEW_MS) {
-      return marker;
-    }
-    await clearPendingActivationMarker(userId);
-    return null;
-  } catch {
-    warnStorage('read');
-    return null;
-  }
-}
-
-const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
-
-interface SubscriptionContextType {
-  status: SubscriptionStatus | null;
-  isLoading: boolean;
-  /** True when the status could not be loaded (backend missing / offline). */
-  loadFailed: boolean;
-  isPremium: boolean;
-  /** Store charged but the server has not confirmed the pass yet. */
-  activationPending: boolean;
-  refresh: () => Promise<void>;
-  /** Ask the server to re-check with RevenueCat once; returns the new status. */
-  syncAfterPurchase: () => Promise<SubscriptionStatus | undefined>;
-  /** After a charge: remember it as pending, then sync with backoff. True when the pass is active. */
-  activateAfterPurchase: () => Promise<boolean>;
-  /** Retry a pending activation (sync with backoff, then refresh). True when the pass is active. */
-  retryActivation: () => Promise<boolean>;
-  pause: () => Promise<void>;
-  resume: () => Promise<void>;
-}
+import {
+  clearPendingActivationMarker,
+  nextRound,
+  passGrew,
+  readPendingMarker,
+  writeMarker,
+} from './subscriptionMarker';
+import { runActivationRound } from './subscriptionActivation';
+import type { SubscriptionContextType } from './subscriptionContextType';
 
 const SubscriptionContext = createContext<SubscriptionContextType | undefined>(undefined);
 
-export const SubscriptionProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
+export const SubscriptionProvider: React.FC<Readonly<{ children: ReactNode }>> = ({ children }) => {
   const { user } = useAuth();
   const userId = user?.id;
   const [status, setStatus] = useState<SubscriptionStatus | null>(null);
@@ -234,10 +132,8 @@ export const SubscriptionProvider: React.FC<{ children: ReactNode }> = ({ childr
       countedThisLaunch.current.add(forUser);
       const marker = await readPendingMarker(forUser);
       if (currentUser.current !== forUser) return;
-      // A missing or unreadable marker starts again from zero (never jumps to the threshold).
-      const savedAt = marker?.savedAt ?? Date.now();
-      const rounds = (marker?.rounds ?? 0) + 1;
-      if (rounds >= GIVE_UP_ROUNDS && Date.now() - savedAt >= GIVE_UP_MIN_AGE_MS) {
+      const { savedAt, rounds, giveUp } = nextRound(marker, Date.now());
+      if (giveUp) {
         await markPending(false, forUser);
       } else {
         await writeMarker(forUser, { savedAt, rounds });
@@ -252,29 +148,16 @@ export const SubscriptionProvider: React.FC<{ children: ReactNode }> = ({ childr
 
     const forUser = currentUser.current;
     const attemptAll = async (): Promise<boolean> => {
-      let definiteNo = false;
-      for (let attempt = 0; attempt < SYNC_ATTEMPTS; attempt += 1) {
-        try {
-          const next = await run(subscriptionApi.sync, true);
-          // A paused pass only settles the marker when it grew since before the purchase.
-          if (confirmsPass(next)) {
-            await markPending(false, forUser);
-            return true;
-          }
-          // Only a server answer without any pass is definite (a paused pass is not "no").
-          if (next && !next.isFrozen) definiteNo = true;
-        } catch {
-          // fall through to backoff
-        }
-        if (attempt < SYNC_ATTEMPTS - 1) await wait(BACKOFF_BASE_MS * 2 ** attempt);
-      }
-      // Last resort: a plain read in case the sync endpoint itself is failing.
-      const latest = await run(subscriptionApi.getMe, false);
-      if (confirmsPass(latest)) {
+      const outcome = await runActivationRound({
+        sync: () => run(subscriptionApi.sync, true),
+        read: () => run(subscriptionApi.getMe, false),
+        confirms: confirmsPass,
+      });
+      if (outcome === 'confirmed') {
         await markPending(false, forUser);
         return true;
       }
-      if (definiteNo) await recordDefiniteRound(forUser);
+      if (outcome === 'definiteNo') await recordDefiniteRound(forUser);
       return false;
     };
 
@@ -298,12 +181,12 @@ export const SubscriptionProvider: React.FC<{ children: ReactNode }> = ({ childr
       retryingRef.current = null;
       baselineRef.current = null;
       setPending(false);
-      refresh();
+      void refresh();
       // A marker left by a killed app: flag it pending and re-check with the server once.
-      readPendingMarker(userId).then((found) => {
+      void readPendingMarker(userId).then((found) => {
         if (!found || currentUser.current !== userId) return;
         setPending(true);
-        retryActivation();
+        void retryActivation();
       });
     } else {
       retryingRef.current = null;
@@ -320,9 +203,9 @@ export const SubscriptionProvider: React.FC<{ children: ReactNode }> = ({ childr
     if (!userId) return;
     const sub = AppState.addEventListener('change', (state) => {
       if (state !== 'active') return;
-      retryPurchasesIdentity();
-      if (pendingRef.current) retryActivation();
-      else run(subscriptionApi.getMe, false);
+      void retryPurchasesIdentity();
+      if (pendingRef.current) void retryActivation();
+      else void run(subscriptionApi.getMe, false);
     });
     return () => sub.remove();
   }, [userId, run, retryActivation]);
@@ -342,16 +225,8 @@ export const SubscriptionProvider: React.FC<{ children: ReactNode }> = ({ childr
       resume,
     }),
     [
-      status,
-      isLoading,
-      loadFailed,
-      activationPending,
-      refresh,
-      syncAfterPurchase,
-      activateAfterPurchase,
-      retryActivation,
-      pause,
-      resume,
+      status, isLoading, loadFailed, activationPending, refresh, syncAfterPurchase,
+      activateAfterPurchase, retryActivation, pause, resume,
     ]
   );
 

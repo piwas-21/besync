@@ -1,4 +1,4 @@
-"""Unit tests for agent-workflow.py: the bash it runs shell scripts with, and `pr` with its public CI window."""
+"""Unit tests for agent-workflow.py: receipt verification, check refresh, the bash it runs shell scripts with, and `pr` with its public CI window."""
 
 import importlib.util
 import json
@@ -202,6 +202,69 @@ class NewestRunIdTest(unittest.TestCase):
     def test_an_empty_answer_means_no_runs_yet(self):
         with mock.patch.object(agent_workflow, "run", return_value=""):
             self.assertEqual(agent_workflow.newest_run_id(), 0)
+
+
+def body(head=HEAD, base=BASE, reports=None):
+    reports = reports or {"qa": "1" * 64, "review": "2" * 64}
+    marker = json.dumps({"head": head, "base": base, "reports": reports}, separators=(",", ":"))
+    return f"Summary\n\n<!-- besync-agent-review:v1 {marker} -->\n"
+
+
+def pull(head, text):
+    return json.dumps({"head": {"sha": head}, "body": text})
+
+
+class VerifyMarkerTest(unittest.TestCase):
+    def test_accepts_current_receipt(self):
+        agent_workflow.verify_marker(body(), HEAD, BASE)
+
+    def test_rejects_stale_head(self):
+        with self.assertRaisesRegex(ValueError, "stale"):
+            agent_workflow.verify_marker(body(head="c" * 40), HEAD, BASE)
+
+    def test_rejects_stale_base(self):
+        with self.assertRaisesRegex(ValueError, "stale"):
+            agent_workflow.verify_marker(body(base="c" * 40), HEAD, BASE)
+
+    def test_rejects_missing_or_duplicate_marker(self):
+        with self.assertRaisesRegex(ValueError, "Missing or ambiguous"):
+            agent_workflow.verify_marker("no receipt", HEAD, BASE)
+        with self.assertRaisesRegex(ValueError, "Missing or ambiguous"):
+            agent_workflow.verify_marker(body() + body(), HEAD, BASE)
+
+    def test_rejects_identical_report_hashes(self):
+        with self.assertRaisesRegex(ValueError, "separate"):
+            agent_workflow.verify_marker(body(reports={"qa": "1" * 64, "review": "1" * 64}), HEAD, BASE)
+
+
+class LiveBodyTest(unittest.TestCase):
+    def test_reads_current_body_not_event_payload(self):
+        with mock.patch.object(agent_workflow, "run", return_value=pull(HEAD, body())) as run:
+            self.assertEqual(agent_workflow.live_body(7, HEAD), body())
+        self.assertIn("repos/piwas-21/besync/pulls/7", run.call_args.args)
+
+    def test_empty_body_has_no_receipt(self):
+        with mock.patch.object(agent_workflow, "run", return_value=pull(HEAD, None)):
+            text = agent_workflow.live_body(7, HEAD)
+        with self.assertRaises(ValueError):
+            agent_workflow.verify_marker(text, HEAD, BASE)
+
+    def test_rejects_when_head_moved(self):
+        with mock.patch.object(agent_workflow, "run", return_value=pull("d" * 40, body())):
+            with self.assertRaisesRegex(ValueError, "head moved"):
+                agent_workflow.live_body(7, HEAD)
+
+
+class MainWiringTest(unittest.TestCase):
+    def test_verify_body_with_pr_uses_the_live_body(self):
+        argv = ["agent-workflow.py", "verify-body", "--pr", "7", HEAD, BASE]
+        with mock.patch.object(agent_workflow.sys, "argv", argv), \
+                mock.patch.object(agent_workflow, "run", return_value=pull(HEAD, body())):
+            agent_workflow.main()
+        with mock.patch.object(agent_workflow.sys, "argv", argv), \
+                mock.patch.object(agent_workflow, "run", return_value=pull(HEAD, "no receipt")):
+            with self.assertRaises(ValueError):
+                agent_workflow.main()
 
 
 if __name__ == "__main__":

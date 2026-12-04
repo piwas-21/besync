@@ -11,9 +11,11 @@ import {
   grantedTransactionKey,
   pendingRefundKey,
 } from './entitlement.service';
+import { pauseLogKey } from './entitlement-markers';
 import { FakePrisma } from '../testing/fake-prisma';
 import { DAY_MS, passRemainingMs } from '../subscription.utils';
 
+import { asPromise } from '../../../common/async/as-promise';
 const NOW = new Date('2026-11-25T12:00:00.000Z');
 const at = (days: number) => new Date(NOW.getTime() + days * DAY_MS);
 const U1 = 'u1';
@@ -456,13 +458,45 @@ describe('EntitlementService', () => {
         legacy: 4,
       });
 
+      const createMany = jest.spyOn(s.db.paymentWebhookEvent, 'createMany');
       await s.service.pause(U1, NOW); // 5th pause allowed
+      // The 4 legacy pauses are written as ONE statement, ids 1..4; the new pause is id 5.
+      expect(createMany).toHaveBeenCalledTimes(1);
+      expect(createMany.mock.calls[0]?.[0].data.map((d) => d.id)).toEqual(
+        [1, 2, 3, 4].map((n) => pauseLogKey(U1, n))
+      );
+      expect([...s.db.events.keys()].sort()).toEqual(
+        [1, 2, 3, 4, 5].map((n) => pauseLogKey(U1, n)).sort()
+      );
       await expect(s.service.pauseCount(s.db as any, U1, rows)).resolves.toEqual({
         used: 5,
         legacy: 0,
       });
       await s.service.resume(U1, at(1));
       await expect(s.service.pause(U1, at(2))).rejects.toThrow(/all your pauses/);
+    });
+
+    it('a pause whose legacy log ids already exist fails as a whole and writes nothing', async () => {
+      const s = setup();
+      s.db.addUser(U1);
+      s.db.addSubscription({
+        userId: U1,
+        tier: 'MONTHLY',
+        startDate: at(-10),
+        endDate: at(20),
+        totalDays: 30,
+        remainingDays: 20,
+        storeTransactionId: 'legacy2',
+        store: 'APP_STORE',
+        productId: 'premium_1m',
+        freezeCount: 2,
+      });
+      // Raced: another pause already wrote id 2 after this one counted an empty log.
+      s.db.events.set(pauseLogKey(U1, 2), { id: pauseLogKey(U1, 2) });
+
+      await expect(s.service.pause(U1, NOW)).rejects.toMatchObject({ code: 'P2002' });
+      expect([...s.db.events.keys()]).toEqual([pauseLogKey(U1, 2)]); // id 1 was not left behind
+      expect(s.db.rows(U1)[0]).toMatchObject({ isFrozen: false });
     });
 
     it('a pause that raced (same n) fails instead of being counted twice', async () => {
@@ -618,13 +652,14 @@ describe('EntitlementService', () => {
         order: string[] = []
       ) => {
         const original = s.db.$queryRaw;
-        s.db.$queryRaw = async (...args: unknown[]) => {
-          const sql = ((args[0] as readonly string[]) ?? []).join('?');
-          const advisory = sql.includes('pg_advisory_xact_lock');
-          order.push(advisory ? `advisory:${String(args[1])}` : `user:${String(args[1])}`);
-          if (advisory) onAdvisory();
-          return original(...args);
-        };
+        s.db.$queryRaw = (...args: unknown[]) =>
+          asPromise(() => {
+            const sql = ((args[0] as readonly string[]) ?? []).join('?');
+            const advisory = sql.includes('pg_advisory_xact_lock');
+            order.push(advisory ? `advisory:${String(args[1])}` : `user:${String(args[1])}`);
+            if (advisory) onAdvisory();
+            return original(...args);
+          });
       };
 
       it('the grant takes its user lock first, then the advisory lock; the refund takes the same key', async () => {
@@ -790,12 +825,13 @@ describe('EntitlementService', () => {
       const s = setup();
       s.db.addUser(U1);
       const original = s.db.$queryRaw;
-      s.db.$queryRaw = async (...args: unknown[]) => {
-        if (((args[0] as readonly string[]) ?? []).join('?').includes('pg_advisory_xact_lock')) {
-          s.db.events.set(KEY, { id: KEY, type: 'STORE_TRANSACTION', appUserId: U2 });
-        }
-        return original(...args);
-      };
+      s.db.$queryRaw = (...args: unknown[]) =>
+        asPromise(() => {
+          if (((args[0] as readonly string[]) ?? []).join('?').includes('pg_advisory_xact_lock')) {
+            s.db.events.set(KEY, { id: KEY, type: 'STORE_TRANSACTION', appUserId: U2 });
+          }
+          return original(...args);
+        });
       await expect(grant(s, U1, 'tx1', NOW)).resolves.toBe('duplicate');
       expect(s.db.rows()).toHaveLength(0);
     });
@@ -881,7 +917,7 @@ describe('EntitlementService', () => {
       expect(row(s.db, 'new')).toMatchObject({ startDate: at(90), endDate: at(120) });
     });
 
-    it('a sync takes the advisory locks of the transactions it may grant in sorted transaction-id order', async () => {
+    it('a sync takes the advisory locks of the transactions it may grant in one statement', async () => {
       const s = setup();
       s.db.addUser(U1);
       await inTx(s.db, (t) =>
@@ -1094,23 +1130,24 @@ describe('EntitlementService', () => {
       s.db.lockLog = [];
       const expiryBefore = expiry(s.db, 'u-1');
       const original = s.db.$queryRaw;
-      s.db.$queryRaw = async (...args: unknown[]) => {
-        if (((args[0] as readonly string[]) ?? []).join('?').includes('pg_advisory_xact_lock')) {
-          // a webhook grants X to u-1 and commits while we are waiting
-          s.db.addSubscription({
-            userId: 'u-1',
-            tier: 'MONTHLY',
-            startDate: NOW,
-            endDate: at(30),
-            totalDays: 30,
-            remainingDays: 30,
-            storeTransactionId: 'X',
-            store: 'APP_STORE',
-            productId: 'premium_1m',
-          });
-        }
-        return original(...args);
-      };
+      s.db.$queryRaw = (...args: unknown[]) =>
+        asPromise(() => {
+          if (((args[0] as readonly string[]) ?? []).join('?').includes('pg_advisory_xact_lock')) {
+            // a webhook grants X to u-1 and commits while we are waiting
+            s.db.addSubscription({
+              userId: 'u-1',
+              tier: 'MONTHLY',
+              startDate: NOW,
+              endDate: at(30),
+              totalDays: 30,
+              remainingDays: 30,
+              storeTransactionId: 'X',
+              store: 'APP_STORE',
+              productId: 'premium_1m',
+            });
+          }
+          return original(...args);
+        });
       const userUpdate = jest.spyOn(s.db.user, 'update');
 
       const attempt = inTx(s.db, (t) => s.service.reconcilePurchases(t, 'u-3', [rc('X')], at(1)));
@@ -1178,10 +1215,11 @@ describe('EntitlementService', () => {
       s.db.addUser('u-2');
       await grant(s, 'u-2', 'X', NOW);
       const original = s.db.$queryRaw;
-      s.db.$queryRaw = async (...args: unknown[]) => {
-        row(s.db, 'X').userId = 'u-1';
-        return original(...args);
-      };
+      s.db.$queryRaw = (...args: unknown[]) =>
+        asPromise(() => {
+          row(s.db, 'X').userId = 'u-1';
+          return original(...args);
+        });
       await expect(refund(s, 'X', at(1))).rejects.toThrow(PurchaseOwnerChangedError);
     });
   });

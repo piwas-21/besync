@@ -1,0 +1,19 @@
+/* Comparison Section - Column header and list layout */
+
+/* --- HEADER IN COLUMNS --- */
+.columnHeader {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: var(--space-10);
+  text-align: center;
+}
+
+/* --- LIST ITEMS --- */
+.list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  width: 100%;
+}

@@ -8,6 +8,7 @@ import { EntitlementService, pendingRefundKey } from './entitlement.service';
 import { FakePrisma } from '../testing/fake-prisma';
 import { DAY_MS } from '../subscription.utils';
 
+import { asPromise } from '../../../common/async/as-promise';
 const U1 = '11111111-1111-4111-8111-111111111111';
 const U2 = '22222222-2222-4222-8222-222222222222';
 const U3 = '33333333-3333-4333-8333-333333333333';
@@ -486,8 +487,8 @@ describe('RevenueCatWebhookService', () => {
       db.addUser(U1);
       db.addUser(U2);
       await service.handle(evt('NON_RENEWING_PURCHASE', { transaction_id: 'tx-move' }));
-      revenueCat.getPurchases.mockImplementation(async (id: string) =>
-        id === U2 ? [rc('tx-move')] : []
+      revenueCat.getPurchases.mockImplementation((id: string) =>
+        asPromise(() => (id === U2 ? [rc('tx-move')] : []))
       );
 
       await service.handle(evt('TRANSFER', { transferred_from: [U1], transferred_to: [U2] }));
@@ -558,8 +559,8 @@ describe('RevenueCatWebhookService', () => {
         evt('NON_RENEWING_PURCHASE', { transaction_id: 'tx-owned-by-u1', app_user_id: U1 })
       );
       db.lockLog = [];
-      revenueCat.getPurchases.mockImplementation(async (id: string) =>
-        id === U3 ? [rc('tx-owned-by-u1')] : []
+      revenueCat.getPurchases.mockImplementation((id: string) =>
+        asPromise(() => (id === U3 ? [rc('tx-owned-by-u1')] : []))
       );
 
       await service.handle(evt('TRANSFER', { transferred_from: [U2], transferred_to: [U3] }));
@@ -567,6 +568,47 @@ describe('RevenueCatWebhookService', () => {
       expect(db.lockLog.slice(0, 3)).toEqual([U1, U2, U3]);
       expect([...new Set(db.lockLog)]).toEqual([U1, U2, U3]); // nobody is locked out of order later
       expect(db.rows(U3)).toHaveLength(1);
+    });
+
+    it('takes the advisory locks of the receiver purchases, not the sender ones, in one statement, after the user locks, before any reconcile', async () => {
+      const { db, service, entitlement, revenueCat } = setup();
+      db.addUser(U1);
+      db.addUser(U2);
+      db.addUser(U3);
+      revenueCat.getPurchases.mockImplementation((id: string) =>
+        asPromise(() =>
+          id === U1
+            ? [rc('tx-z'), rc('tx-a')]
+            : id === U2
+              ? [rc('tx-m'), rc('tx-a')]
+              : [rc('tx-sender-only')]
+        )
+      );
+      const advisory = jest.spyOn(db, '$queryRaw');
+      const lockOwners = jest.spyOn(entitlement, 'lockPurchaseOwners');
+      const lockAll = jest.spyOn(entitlement, 'lockUngrantedPurchases');
+      const keysAtReconcile: string[][] = [];
+      const reconcile = entitlement.reconcilePurchases.bind(entitlement);
+      jest.spyOn(entitlement, 'reconcilePurchases').mockImplementation((...args) => {
+        keysAtReconcile.push([...db.advisoryLog]);
+        return reconcile(...args);
+      });
+
+      await service.handle(evt('TRANSFER', { transferred_from: [U3], transferred_to: [U1, U2] }));
+
+      const advisoryStatements = advisory.mock.calls.filter(([strings]) =>
+        (strings as unknown as readonly string[]).join('?').includes('pg_advisory_xact_lock')
+      );
+      expect(advisoryStatements).toHaveLength(1);
+      const all = ['tx-a', 'tx-m', 'tx-z'].map(pendingRefundKey);
+      expect(db.advisoryLog).toEqual(all);
+      expect(db.advisoryLog).not.toContain(pendingRefundKey('tx-sender-only'));
+      expect(keysAtReconcile).toEqual([all, all]);
+      expect(lockAll).toHaveBeenCalledTimes(1);
+      expect(lockOwners.mock.invocationCallOrder[0]).toBeLessThan(
+        lockAll.mock.invocationCallOrder[0]!
+      );
+      expect(db.rows(U1).length + db.rows(U2).length).toBe(3);
     });
 
     it('is idempotent by event id', async () => {
@@ -609,6 +651,67 @@ describe('RevenueCatWebhookService', () => {
         service.handle(evt('TRANSFER', { transferred_from: [], transferred_to: [U1] }))
       ).rejects.toThrow(BadGatewayException);
       expect(db.events.size).toBe(0);
+    });
+  });
+
+  describe('canonical user ids', () => {
+    const A = 'abcdefab-cdef-4abc-8def-abcdefabcdef';
+    const B = 'fedcbafe-dcba-4fed-8cba-fedcbafedcba';
+    const mixed = (id: string) => id.slice(0, 4).toUpperCase() + id.slice(4);
+    const rc = (transactionId: string) => ({
+      productId: 'premium_1m',
+      transactionId,
+      store: 'APP_STORE' as const,
+      environment: 'PRODUCTION' as const,
+      purchasedAt: new Date(),
+    });
+
+    it('locks and reconciles the users of a TRANSFER in lowercase, once each', async () => {
+      const { db, service, entitlement, revenueCat } = setup();
+      db.addUser(A);
+      db.addUser(B);
+      revenueCat.getPurchases.mockResolvedValue([rc('tx-case')]);
+      const lock = jest.spyOn(entitlement, 'lockPurchaseOwners');
+      const reconcile = jest.spyOn(entitlement, 'reconcilePurchases');
+
+      const result = await service.handle(
+        evt('TRANSFER', {
+          transferred_from: [A.toUpperCase(), mixed(A)],
+          transferred_to: [mixed(B), B.toUpperCase()],
+        })
+      );
+
+      expect(result).toEqual({ status: 'processed' });
+      expect(lock.mock.calls[0]?.[1]).toEqual([A, B]);
+      expect(revenueCat.getPurchases.mock.calls.map(([id]) => id)).toEqual([A, B]);
+      expect(reconcile).toHaveBeenCalledTimes(1);
+      expect(reconcile.mock.calls[0]?.[1]).toBe(B);
+      expect(db.rows(B)).toHaveLength(1);
+    });
+
+    it('uses a mixed-case app_user_id in lowercase for a purchase', async () => {
+      const { db, service } = setup();
+      db.addUser(A);
+
+      const result = await service.handle(
+        evt('NON_RENEWING_PURCHASE', { transaction_id: 'tx-upper', app_user_id: A.toUpperCase() })
+      );
+
+      expect(result).toEqual({ status: 'processed' });
+      expect(db.rows(A)).toHaveLength(1);
+      expect([...db.events.values()][0]).toMatchObject({ appUserId: A });
+    });
+
+    it('attributes a refund that arrives first to the lowercase user', async () => {
+      const { db, service } = setup();
+      db.addUser(A);
+
+      await service.handle(
+        evt('CANCELLATION', { transaction_id: 'tx-early', app_user_id: mixed(A) })
+      );
+
+      expect(db.rows(A)).toHaveLength(1);
+      expect(db.rows(A)[0]).toMatchObject({ status: 'REFUNDED', userId: A });
     });
   });
 
