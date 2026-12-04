@@ -37,7 +37,7 @@ export function PromptSlot({
   onChangeQuestion,
   onAnswer,
   onRetry,
-}: Props) {
+}: Readonly<Props>) {
   const { colors, space, radius } = useTheme();
   const n = index + 1;
   const answered = isPromptAnswered(prompt);
