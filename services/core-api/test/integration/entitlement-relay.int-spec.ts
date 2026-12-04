@@ -76,7 +76,7 @@ describeDb('relay (real PostgreSQL)', (db: IntegrationDb) => {
     const before = await db.prisma.subscription.findMany({ orderBy: { id: 'asc' } });
     const beforeP4 = before.find((r) => r.id === P4)!;
 
-    const kept = await db.prisma.$transaction(async (tx) => {
+    await db.prisma.$transaction(async (tx) => {
       const layout = await loadLayout(asTx(tx), USER, NOW);
       return relay(asTx(tx), USER, layout.passes, layout.frozenAt, NOW);
     }, TX_OPTIONS);
@@ -86,11 +86,7 @@ describeDb('relay (real PostgreSQL)', (db: IntegrationDb) => {
     const p1End = NOW.getTime() + p1Rem;
     const p3End = p1End + p3Rem;
 
-    // kept comes back in plan (purchase) order as full rows with the new values.
-    expect(kept.map((r) => r.id)).toEqual([P1, P3]);
     const rows = new Map((await db.prisma.subscription.findMany()).map((row) => [row.id, row]));
-    expect(kept[0]).toEqual(rows.get(P1));
-    expect(kept[1]).toEqual(rows.get(P3));
 
     const p1 = rows.get(P1)!;
     expect(p1.startDate.toISOString()).toBe(NOW.toISOString());
@@ -226,12 +222,13 @@ describeDb('relay (real PostgreSQL)', (db: IntegrationDb) => {
       endDate: new Date('2026-03-01T00:00:00Z'),
     });
 
-    const kept = await db.prisma.$transaction(async (tx) => {
+    await db.prisma.$transaction(async (tx) => {
       const layout = await loadLayout(asTx(tx), USER, NOW);
       return relay(asTx(tx), USER, layout.passes, layout.frozenAt, NOW);
     }, TX_OPTIONS);
 
-    expect(kept).toEqual([]);
+    const expired = await db.prisma.subscription.findUniqueOrThrow({ where: { id: P1 } });
+    expect(expired.status).toBe(SubscriptionStatus.EXPIRED);
     const user = await db.prisma.user.findUniqueOrThrow({ where: { id: USER } });
     expect(user.subscriptionTier).toBe(SubscriptionTier.FREE);
     expect(user.subscriptionExpires).toBeNull();

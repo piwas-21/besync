@@ -186,9 +186,7 @@ export function planDetach(
 }
 
 export interface AttachPlan {
-  /** What the row is updated to before the layout is re-laid. */
-  rowData: Partial<Subscription>;
-  /** The row with `rowData` applied. */
+  /** The row with its new owner and status (and, with no time left, its zero-length window). */
   moved: Subscription;
   /** Re-lay of the receiver's layout; null when the pass has no time left (owner change only). */
   relay: RelayPlan | null;
@@ -214,7 +212,7 @@ export function planAttach(
       startDate: now,
       endDate: now,
     };
-    return { rowData, moved: { ...row, ...rowData }, relay: null };
+    return { moved: { ...row, ...rowData }, relay: null };
   }
   const rowData = {
     userId,
@@ -222,7 +220,6 @@ export function planAttach(
   };
   const moved = { ...row, ...rowData };
   return {
-    rowData,
     moved,
     relay: planRelay(userId, [...layout.passes, { row: moved, remMs }], layout.frozenAt, now),
   };

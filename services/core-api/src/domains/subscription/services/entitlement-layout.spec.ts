@@ -30,6 +30,13 @@ function setup(specs: ReadonlyArray<{ id: string; createdAt: string; remMs: numb
 
 const row = (db: FakePrisma, id: string) => db.subscriptions.get(id)!;
 
+/**
+ * The pass ids the live-window statement was given, in order: the first unnest array. The bound
+ * values follow the template: frozen flag, frozen-at, status, updated-at, then the ids.
+ */
+const unnestIds = (executeRaw: jest.SpyInstance): unknown =>
+  (executeRaw.mock.calls[0] as unknown[])[5];
+
 describe('relay', () => {
   it('lays live passes back to back from now and expires spent ones', async () => {
     const { db, tx, passes } = setup([
@@ -41,7 +48,7 @@ describe('relay', () => {
     const updateMany = jest.spyOn(db.subscription, 'updateMany');
     const executeRaw = jest.spyOn(db, '$executeRaw');
 
-    const kept = await relay(tx, 'u1', passes, null, T0);
+    await relay(tx, 'u1', passes, null, T0);
 
     expect(row(db, 'early')).toMatchObject({
       startDate: T0,
@@ -71,9 +78,9 @@ describe('relay', () => {
         remainingDays: 0,
       },
     });
-    // ONE statement for both live passes, and rows come back in purchase order.
+    // ONE statement for both live passes, given in purchase order.
     expect(executeRaw).toHaveBeenCalledTimes(1);
-    expect(kept.map((r) => r.id)).toEqual(['early', 'late']);
+    expect(unnestIds(executeRaw)).toEqual(['early', 'late']);
     expect(db.users.get('u1')).toMatchObject({
       subscriptionTier: SubscriptionTier.MONTHLY,
       subscriptionExpires: new Date(T0.getTime() + 4.5 * DAY_MS),
@@ -117,9 +124,8 @@ describe('relay', () => {
     const { db, tx, passes } = setup([{ id: 'gone', createdAt: '2025-12-01T00:00:00Z', remMs: 0 }]);
     const executeRaw = jest.spyOn(db, '$executeRaw');
 
-    const kept = await relay(tx, 'u1', passes, null, T0);
+    await relay(tx, 'u1', passes, null, T0);
 
-    expect(kept).toEqual([]);
     expect(executeRaw).not.toHaveBeenCalled();
     expect(row(db, 'gone').status).toBe(SubscriptionStatus.EXPIRED);
     expect(db.users.get('u1')).toMatchObject({

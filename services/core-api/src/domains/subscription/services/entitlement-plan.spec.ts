@@ -193,7 +193,6 @@ describe('planAttach', () => {
 
     const plan = planAttach(receiver, revoked, 'u2', 12 * DAY_MS, T0);
 
-    expect(plan.rowData).toEqual({ userId: 'u2', status: SubscriptionStatus.ACTIVE });
     expect(plan.moved).toMatchObject({ id: 'r1', userId: 'u2', status: SubscriptionStatus.ACTIVE });
     expect(plan.relay?.live.map((r) => [r.id, r.endDate])).toEqual([
       ['a1', day(5)],
@@ -216,7 +215,7 @@ describe('planAttach', () => {
 
     const plan = planAttach(receiver, revoked, 'u2', 12 * DAY_MS, day(9));
 
-    expect(plan.rowData.status).toBe(SubscriptionStatus.FROZEN);
+    expect(plan.moved.status).toBe(SubscriptionStatus.FROZEN);
     expect(plan.relay?.user.subscriptionExpires).toBeNull();
     expect(plan.relay?.live[1]).toMatchObject({ isFrozen: true, frozenAt: day(3) });
   });
@@ -225,7 +224,8 @@ describe('planAttach', () => {
     const plan = planAttach({ frozenAt: null, passes: [] }, revoked, 'u2', 0, day(1));
 
     expect(plan.relay).toBeNull();
-    expect(plan.rowData).toEqual({
+    expect(plan.moved).toEqual({
+      ...revoked,
       userId: 'u2',
       status: SubscriptionStatus.EXPIRED,
       isFrozen: false,
@@ -233,7 +233,6 @@ describe('planAttach', () => {
       startDate: day(1),
       endDate: day(1),
     });
-    expect(plan.moved.userId).toBe('u2');
   });
 
   it('does not mutate the row it is given', () => {

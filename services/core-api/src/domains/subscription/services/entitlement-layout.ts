@@ -24,7 +24,7 @@ export async function loadLayout(tx: EntitlementTx, userId: string, now: Date): 
  * Re-lays `passes` back-to-back in purchase order and updates the user's aggregate.
  * `frozenAt` set: paused layout (windows start there, expiry cleared); null: active layout
  * (windows start at `now`, expiry = end of the last pass). Passes with nothing left become
- * EXPIRED. Returns the rows that stay live.
+ * EXPIRED.
  */
 export function relay(
   tx: EntitlementTx,
@@ -32,12 +32,12 @@ export function relay(
   passes: Pass[],
   frozenAt: Date | null,
   now: Date
-): Promise<Subscription[]> {
+): Promise<void> {
   return writeRelay(tx, planRelay(userId, passes, frozenAt, now));
 }
 
 /** Writes a re-layout: the expired passes, the live windows, then the user's aggregate. */
-export async function writeRelay(tx: EntitlementTx, plan: RelayPlan): Promise<Subscription[]> {
+export async function writeRelay(tx: EntitlementTx, plan: RelayPlan): Promise<void> {
   // Passes with no time left all get the same EXPIRED data, so they go in one statement.
   if (plan.expired.length > 0) {
     await tx.subscription.updateMany({
@@ -45,9 +45,8 @@ export async function writeRelay(tx: EntitlementTx, plan: RelayPlan): Promise<Su
       data: plan.expiredData,
     });
   }
-  const kept = await writeLiveWindows(tx, plan.live, plan.frozenAt);
+  await writeLiveWindows(tx, plan.live, plan.frozenAt);
   await tx.user.update({ where: { id: plan.userId }, data: plan.user });
-  return kept;
 }
 
 /**
@@ -58,14 +57,13 @@ export async function writeRelay(tx: EntitlementTx, plan: RelayPlan): Promise<Su
  * ISO text cast to `timestamp`: the columns are `timestamp(3)` without zone and Prisma stores UTC,
  * and the `Z` of the text is ignored by that cast, so the stored value is the UTC time.
  * `updated_at` is set here because the client-side @updatedAt does not apply to raw SQL.
- * Returns the updated rows in plan order.
  */
 async function writeLiveWindows(
   tx: EntitlementTx,
   live: readonly Subscription[],
   frozenAt: Date | null
-): Promise<Subscription[]> {
-  if (live.length === 0) return [];
+): Promise<void> {
+  if (live.length === 0) return;
   const ids = live.map((row) => row.id);
   const starts = live.map((row) => row.startDate.toISOString());
   const ends = live.map((row) => row.endDate.toISOString());
@@ -80,10 +78,6 @@ async function writeLiveWindows(
   if (updated !== ids.length) {
     throw new Error(`relay updated ${updated} of ${ids.length} live passes`);
   }
-  const rows = new Map(
-    (await tx.subscription.findMany({ where: { id: { in: ids } } })).map((row) => [row.id, row])
-  );
-  return ids.flatMap((id) => rows.get(id) ?? []);
 }
 
 /**
