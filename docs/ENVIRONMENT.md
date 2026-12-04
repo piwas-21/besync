@@ -152,6 +152,14 @@ Read only by `services/core-api/test/integration/` (never by the app). The integ
 | `EXPO_ACCESS_TOKEN` | no | Expo access token. Only needed if "enhanced push security" is on in the Expo account. | Empty |
 | `DEVICE_TOKEN_TTL_DAYS` | no | Push device tokens whose last registration (`lastSeenAt`, refreshed on every register call) is older than this many days are deleted by a daily cleanup job (04:00, in batches, logs counts only). Whole number 1 to 3650; anything else stops the server at boot. | `30` |
 
+## CI secrets (GitHub Actions)
+
+Set in the GitHub repository settings, never in a `.env` file.
+
+| Variable | Required | Purpose | Expiry and rotation |
+| --- | --- | --- | --- |
+| `SONAR_TOKEN` | yes for CI | SonarQube Cloud analysis and quality-gate check (`.github/workflows/ci.yml`). Repository secret under Settings > Secrets and variables > Actions. | Rotated by Emre (Mahmut as backup). The bootstrap credential expires 2026-12-08. Runbook: [operations/SONAR.md](operations/SONAR.md). |
+
 ## Mobile (`apps/mobile`)
 
 `EXPO_PUBLIC_*` values are inlined into the app at build time, so they are not secret. Mobile has no required variables: the app runs without them and the feature is disabled.
