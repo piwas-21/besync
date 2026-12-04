@@ -177,7 +177,7 @@ Sources: [PostHog pricing](https://posthog.com/pricing), [PostHog local evaluati
 
 ## D8. SLO targets
 
-**Context.** T-266 adds SLOs for login, message delivery and payments. We have no traffic data yet. Downtime allowed per 30 days: 99.0 % ≈ 7.2 h; 99.5 % ≈ 3.6 h; 99.9 % ≈ 43 min.
+**Context.** T-266 adds SLOs for login, message delivery and payments. We have no traffic data yet. Downtime allowed per 30 days (about the 4-week window): 99.0 % ≈ 7.2 h; 99.5 % ≈ 3.6 h; 99.9 % ≈ 43 min.
 
 **Options:**
 - A. 99.5 % availability, and 99 % of requests under 1 s (login, send message), over a 4-week rolling window, for the first 3 months. Then review.
@@ -206,7 +206,7 @@ Sources: [Implementing SLOs](https://sre.google/workbook/implementing-slos/), [E
 
 **Recommendation: A**, plus a template notification and a breach register (Art. 33(5)) in the T-265 runbook. Ask a privacy lawyer about the DPO question before public launch.
 
-Sources: [EDPB SME guide: data breaches](https://www.edpb.europa.eu/sme-data-protection-guide/data-breaches_en), [EDPB Guidelines 9/2022](https://www.edpb.europa.eu/system/files/2023-04/edpb_guidelines_202209_personal_data_breach_notification_v2.0_en.pdf), [EDPB: notify a data breach (NL)](https://www.edpb.europa.eu/contact/notify-a-data-breach_nl), [GDPR text (Art. 37)](https://eur-lex.europa.eu/eli/reg/2016/679/oj), [EDPB news: Norwegian DPA fines Grindr](https://www.edpb.europa.eu/node/2607_en).
+Sources: [EDPB SME guide: data breaches](https://www.edpb.europa.eu/sme-data-protection-guide/data-breaches_en), [EDPB Guidelines 9/2022](https://www.edpb.europa.eu/system/files/2023-04/edpb_guidelines_202209_personal_data_breach_notification_v2.0_en.pdf), [EDPB: notify a data breach (NL)](https://www.edpb.europa.eu/contact/notify-a-data-breach_nl), [GDPR text (Art. 37)](https://eur-lex.europa.eu/eli/reg/2016/679/oj), [EDPB news: Norwegian DPA fines Grindr](https://www.edpb.europa.eu/news/national-news/2021/norwegian-dpa-imposes-fine-against-grindr-llc_en).
 
 - [ ] Mahmut: owner model (A / B / C), who is decider and who is deputy, and whether we ask a lawyer about the DPO before launch.
 - Decision: _open_
