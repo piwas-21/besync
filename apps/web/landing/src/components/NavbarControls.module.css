@@ -85,6 +85,13 @@
   transition-duration: 0.2s;
 }
 
+/* Reduced motion: the toggle changes state without animating */
+@media (prefers-reduced-motion: reduce) {
+  .themeToggle {
+    transition: none;
+  }
+}
+
 .themeToggle:hover {
   color: var(--text-primary);
   background: var(--nav-hover-bg);

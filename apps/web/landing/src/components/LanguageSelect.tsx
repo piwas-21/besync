@@ -6,19 +6,24 @@ interface LanguageSelectProps {
   ariaLabel: string
 }
 
+const isSupportedLanguage = (value: string): value is SupportedLanguage =>
+  (supportedLanguages as readonly string[]).includes(value)
+
 /** Native language picker: switches i18next and remembers the choice. */
 export default function LanguageSelect({ className, ariaLabel }: Readonly<LanguageSelectProps>) {
   const { i18n } = useTranslation('common')
 
-  const changeLanguage = (lang: SupportedLanguage) => {
-    i18n.changeLanguage(lang)
-    localStorage.setItem('besync-language', lang)
+  // Accept only supported language codes; anything else is ignored.
+  const changeLanguage = (value: string) => {
+    if (!isSupportedLanguage(value)) return
+    i18n.changeLanguage(value)
+    localStorage.setItem('besync-language', value)
   }
 
   return (
     <select
       value={i18n.language}
-      onChange={(e) => changeLanguage(e.target.value as SupportedLanguage)}
+      onChange={(e) => changeLanguage(e.target.value)}
       className={className}
       aria-label={ariaLabel}
     >

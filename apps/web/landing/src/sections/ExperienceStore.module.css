@@ -36,6 +36,13 @@
   justify-content: center;
 }
 
+/* Reduced motion: the button changes state without animating */
+@media (prefers-reduced-motion: reduce) {
+  .storeButton {
+    transition: none;
+  }
+}
+
 /* Hover: Lift + Specific Glows */
 .storeButton:hover {
   transform: translateY(-4px);
