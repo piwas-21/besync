@@ -12,7 +12,6 @@ import { byCodeUnit } from '../../../common/ordering/code-unit-order';
 import { passRemainingMs } from '../subscription.utils';
 import { attachRow, detachRow } from './entitlement-layout';
 import type { EntitlementLocks } from './entitlement-locks';
-import { hasLedgerRow } from './entitlement-grant';
 import { PurchaseOwnerChangedError } from './entitlement.types';
 import type { EntitlementTx, GrantOutcome, PurchaseInput } from './entitlement.types';
 import type { RevenueCatPurchase } from './revenuecat.client';
@@ -30,6 +29,19 @@ export interface ReconcileDeps {
 
 type RowResult = 'granted' | 'moved' | 'none';
 
+/** Store transaction ids among `transactionIds` that already have a ledger row (one query). */
+export async function ledgerTransactionIds(
+  tx: EntitlementTx,
+  transactionIds: readonly string[]
+): Promise<Set<string>> {
+  if (transactionIds.length === 0) return new Set();
+  const rows = await tx.subscription.findMany({
+    where: { storeTransactionId: { in: [...new Set(transactionIds)] } },
+    select: { storeTransactionId: true },
+  });
+  return new Set(rows.map((row) => row.storeTransactionId));
+}
+
 /**
  * Transactions without a ledger row may be granted: take their advisory locks up front in sorted
  * transaction-id order (two syncs can then never wait on each other in a cycle), then check that
@@ -40,10 +52,9 @@ export async function lockUngrantedTransactions(
   locks: EntitlementLocks,
   purchases: readonly RevenueCatPurchase[]
 ): Promise<void> {
-  const unknown: string[] = [];
-  for (const purchase of purchases) {
-    if (!(await hasLedgerRow(tx, purchase.transactionId))) unknown.push(purchase.transactionId);
-  }
+  const transactionIds = purchases.map((p) => p.transactionId);
+  const granted = await ledgerTransactionIds(tx, transactionIds);
+  const unknown = transactionIds.filter((id) => !granted.has(id));
   for (const transactionId of [...new Set(unknown)].sort(byCodeUnit)) {
     await locks.lockTransaction(tx, transactionId);
   }
