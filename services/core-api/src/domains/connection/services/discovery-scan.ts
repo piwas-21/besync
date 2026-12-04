@@ -116,6 +116,20 @@ function fetchBatch(
   });
 }
 
+/** Passes the viewer's strict filters, and the viewer meets the row owner's dealbreakers. */
+function isStrictMatch(
+  ctx: ScanContext,
+  row: Awaited<ReturnType<typeof fetchBatch>>[number],
+  filters: FeedFilters
+): boolean {
+  if (!matchesPublicFilters(row, filters, ctx.viewerPosition)) return false;
+  // A viewer without a profile row answers nothing: they fail every dealbreaker of others
+  const ownerPremium = isPremiumNow(row.user?.subscriptionTier, row.user?.subscriptionExpires);
+  return meetsTheirDealbreakers(ctx.viewer ?? NO_PROFILE, row.user?.discoveryFilters, row, {
+    ownerPremium,
+  });
+}
+
 /**
  * Scan batches by karma until enough full matches are found. A candidate is kept when it passes
  * the strict filters and meets its own dealbreakers on the viewer; `misses` counts the soft
@@ -142,15 +156,7 @@ export async function scanCandidates(
       // A karma change between batches can still move a row into a later batch
       if (seen.has(row.userId)) continue;
       seen.add(row.userId);
-      if (!matchesPublicFilters(row, filters, ctx.viewerPosition)) continue;
-      // A viewer without a profile row answers nothing: they fail every dealbreaker of others
-      const ownerPremium = isPremiumNow(row.user?.subscriptionTier, row.user?.subscriptionExpires);
-      if (
-        !meetsTheirDealbreakers(ctx.viewer ?? NO_PROFILE, row.user?.discoveryFilters, row, {
-          ownerPremium,
-        })
-      )
-        continue;
+      if (!isStrictMatch(ctx, row, filters)) continue;
       const misses = flexibleMisses(row, filters, ctx.viewerPosition);
       if (misses === 0) fullMatches++;
       matched.push({ row, misses });

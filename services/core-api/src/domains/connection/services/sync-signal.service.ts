@@ -85,6 +85,7 @@ import {
   getTodaySentCount,
   validateSignalMessage,
 } from './sync-signal-send';
+import { inSequence } from '../../../common/async/in-sequence';
 
 // The public names of this module stay importable from here.
 export * from './sync-signal.constants';
@@ -273,9 +274,10 @@ export class SyncSignalService {
    * Per-user advisory xact locks in code-unit id order, so mutual signals never deadlock.
    */
   private async lockUsers(tx: Pick<PrismaService, '$queryRaw'>, userIds: string[]): Promise<void> {
-    for (const id of [...new Set(userIds)].sort(byCodeUnit)) {
+    // One lock statement at a time: the order of the ids is the deadlock protection
+    await inSequence([...new Set(userIds)].sort(byCodeUnit), (id) => {
       const key = `syncsignal:${id}`;
-      await tx.$queryRaw`SELECT 1 AS locked FROM (SELECT pg_advisory_xact_lock(hashtext(${key}))) AS advisory`;
-    }
+      return tx.$queryRaw`SELECT 1 AS locked FROM (SELECT pg_advisory_xact_lock(hashtext(${key}))) AS advisory`;
+    });
   }
 }

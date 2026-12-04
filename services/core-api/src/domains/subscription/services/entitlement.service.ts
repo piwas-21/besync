@@ -103,7 +103,7 @@ export class EntitlementService {
   /**
    * Pauses a user has used (log only). The pause log is append-only with contiguous ids per user
    * (`pause:<userId>:1`, `:2`, ...), so the count is the number of consecutive ids found; at most
-   * `cap` primary-key lookups, and independent of which passes the user owns now.
+   * `cap` ids read in one query, and independent of which passes the user owns now.
    */
   pausesUsed(
     db: Pick<PrismaService, 'paymentWebhookEvent'>,

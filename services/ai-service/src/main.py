@@ -41,10 +41,12 @@ async def lifespan(app: FastAPI):
     logger.info("🚀 BeSync Alignment Engine starting...")
     logger.info("📊 Matching module loaded")
     # Initialize connections (Redis, Neo4j, etc.) - future
-    yield
-    # Shutdown
-    logger.info("👋 BeSync Alignment Engine shutting down...")
-    # Cleanup connections
+    try:
+        yield
+    finally:
+        # Shutdown: runs even when the application stops with an error
+        logger.info("👋 BeSync Alignment Engine shutting down...")
+        # Cleanup connections
 
 
 app = FastAPI(

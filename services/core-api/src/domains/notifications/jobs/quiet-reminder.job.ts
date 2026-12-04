@@ -23,6 +23,7 @@ import { PrismaService } from '../../../common/prisma/prisma.service';
 import { QUIET_REMINDER_AFTER_DAYS } from '../../communication/services/your-turn.service';
 import { NotificationType } from '../notification-content';
 import { NotificationsService } from '../services/notifications.service';
+import { inSequence } from '../../../common/async/in-sequence';
 
 /** Conversations handled per run; the rest waits for the next day. */
 export const QUIET_REMINDER_BATCH_LIMIT = 500;
@@ -81,19 +82,20 @@ export class QuietReminderJob {
           `Quiet reminder hit its limit (${QUIET_REMINDER_BATCH_LIMIT}); the rest follows tomorrow`
         );
       }
-      for (const row of rows) {
+      // One at a time: each row is claimed and pushed before the next
+      await inSequence(rows, async (row) => {
         const { count } = await this.prisma.conversation.updateMany({
           where: { id: row.conversationId, quietReminderSentAt: null },
           data: { quietReminderSentAt: now },
         });
-        if (count === 0) continue; // another instance got it
+        if (count === 0) return; // another instance got it
         summary.claimed += 1;
         // Never throws; opt-out, blocks and inactive accounts are handled inside send()
         await this.notifications.send(row.userId, NotificationType.QUIET_REMINDER, {
           otherUserId: row.otherUserId,
           conversationId: row.conversationId,
         });
-      }
+      });
     } finally {
       this.running = false;
     }

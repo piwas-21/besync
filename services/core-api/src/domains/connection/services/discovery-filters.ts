@@ -64,6 +64,23 @@ const unique = (values: string[]) => Array.from(new Set(values));
 /** At most this many batches of {@link FILTERED_FETCH_SIZE} are scanned to fill a page. */
 export const MAX_FILTER_BATCHES = 3;
 
+/** An inverted height range is ignored as a whole. */
+function applyHeightRange(
+  { minHeightCm, maxHeightCm }: DiscoveryFeedQuery,
+  filters: FeedFilters,
+  sources: FeedFilters['sources']
+): void {
+  if (minHeightCm !== undefined && maxHeightCm !== undefined && minHeightCm > maxHeightCm) return;
+  if (minHeightCm !== undefined) {
+    filters.minHeightCm = minHeightCm;
+    sources.minHeightCm = 'query';
+  }
+  if (maxHeightCm !== undefined) {
+    filters.maxHeightCm = maxHeightCm;
+    sources.maxHeightCm = 'query';
+  }
+}
+
 /** Resolve the query into the effective filters (the Vault fallback is gone, T-222). */
 export function resolveFeedFilters(
   query: DiscoveryFeedQuery,
@@ -91,20 +108,7 @@ export function resolveFeedFilters(
     }
   }
 
-  let minHeightCm = query.minHeightCm;
-  let maxHeightCm = query.maxHeightCm;
-  if (minHeightCm !== undefined && maxHeightCm !== undefined && minHeightCm > maxHeightCm) {
-    minHeightCm = undefined;
-    maxHeightCm = undefined;
-  }
-  if (minHeightCm !== undefined) {
-    filters.minHeightCm = minHeightCm;
-    sources.minHeightCm = 'query';
-  }
-  if (maxHeightCm !== undefined) {
-    filters.maxHeightCm = maxHeightCm;
-    sources.maxHeightCm = 'query';
-  }
+  applyHeightRange(query, filters, sources);
   if (query.verifiedOnly === true) {
     filters.verifiedOnly = true;
     sources.verifiedOnly = 'query';

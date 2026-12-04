@@ -41,6 +41,7 @@ import { MATCH_SELECT, otherParticipant } from './conversation-recipient';
 import { NotificationSettingsService } from './notification-settings.service';
 import { PushReceiptProcessor } from './push-receipt-processor';
 import { buildPushMessages, describeError, readTickets } from './push-receipts';
+import { inSequence } from '../../../common/async/in-sequence';
 
 // Everything that used to be defined here keeps its export name.
 export {
@@ -111,7 +112,7 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
         where: { id: event.conversationId },
         select: MATCH_SELECT,
       });
-      if (!conversation || conversation.match.status !== 'ACTIVE') return;
+      if (conversation?.match.status !== 'ACTIVE') return;
 
       const recipientId = otherParticipant(conversation.match, event.senderId);
       if (!recipientId || event.presentUserIds.includes(recipientId)) return;
@@ -135,7 +136,7 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
         where: { id: event.conversationId },
         select: MATCH_SELECT,
       });
-      if (!conversation || conversation.match.status !== 'ACTIVE') return;
+      if (conversation?.match.status !== 'ACTIVE') return;
 
       const recipientId = otherParticipant(conversation.match, event.actorId);
       if (!recipientId || event.presentUserIds.includes(recipientId)) return;
@@ -163,7 +164,7 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
         where: { id: event.conversationId },
         select: MATCH_SELECT,
       });
-      if (!conversation || conversation.match.status !== 'UNMATCHED') return;
+      if (conversation?.match.status !== 'UNMATCHED') return;
 
       const recipientId = otherParticipant(conversation.match, event.closedBy);
       if (!recipientId || event.presentUserIds.includes(recipientId)) return;
@@ -208,7 +209,7 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
       where: { id: userId },
       select: { accountStatus: true, deletedAt: true },
     });
-    if (!recipient || recipient.accountStatus !== 'ACTIVE' || recipient.deletedAt) return;
+    if (recipient?.accountStatus !== 'ACTIVE' || recipient.deletedAt) return;
 
     if (await this.isBlockedPair(userId, data.otherUserId)) return;
 
@@ -248,7 +249,8 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
     const receiptTokens = new Map<string, string>(); // receipt id -> token
     const deadTokens: string[] = [];
 
-    for (const chunk of this.expo.chunkPushNotifications(messages)) {
+    // One chunk at a time keeps within Expo's rate limit
+    await inSequence(this.expo.chunkPushNotifications(messages), async (chunk) => {
       try {
         const tickets = await this.expo.sendPushNotificationsAsync(chunk);
         for (const message of readTickets(chunk, tickets, receiptTokens, deadTokens)) {
@@ -257,7 +259,7 @@ export class NotificationsService implements OnModuleInit, OnModuleDestroy {
       } catch (error) {
         this.logger.warn(`Expo push chunk failed: ${this.describe(error)}`);
       }
-    }
+    });
 
     if (deadTokens.length > 0) await this.removeTokens(deadTokens);
     if (receiptTokens.size > 0) await this.receipts.scheduleReceiptCheck(receiptTokens, userId);

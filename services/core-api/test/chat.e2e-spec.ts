@@ -73,7 +73,7 @@ describe('Chat Flow (E2E)', () => {
         .expect(200);
 
       expect(Array.isArray(res.body)).toBe(true);
-      expect(res.body.length).toBe(0);
+      expect(res.body).toHaveLength(0);
     });
   });
 
