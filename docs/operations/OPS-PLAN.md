@@ -2,6 +2,8 @@
 
 Planned work only; nothing here is implemented yet. Status is tracked in the [task ledger](../tasks/LEDGER.md).
 
+**Open decisions:** the tool and design choices below wait for Mahmut's review in the [operations decisions RFC](OPS-DECISIONS.md) (T-276). Do not start T-259..T-268 before it is decided.
+
 Source: [BeSync Production Operations Planı](https://claude.ai/artifact/6kfCiFMkgVsErqcS6fXjzR) (written without repo access), evaluated against the repository on 2026-12-04.
 
 ## Already in the repo (do not redo)
