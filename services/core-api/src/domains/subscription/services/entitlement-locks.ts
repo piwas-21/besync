@@ -89,14 +89,10 @@ export class EntitlementLocks {
     tx: EntitlementTx,
     transactionIds: readonly string[]
   ): Promise<Set<string>> {
-    const found = new Set<string>();
-    for (const transactionId of new Set(transactionIds)) {
-      const row = await tx.subscription.findUnique({
-        where: { storeTransactionId: transactionId },
-        select: { userId: true },
-      });
-      if (row) found.add(row.userId);
-    }
-    return found;
+    const rows = await tx.subscription.findMany({
+      where: { storeTransactionId: { in: [...new Set(transactionIds)] } },
+      select: { userId: true },
+    });
+    return new Set(rows.map((row) => row.userId));
   }
 }

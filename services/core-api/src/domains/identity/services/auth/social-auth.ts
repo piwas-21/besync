@@ -12,7 +12,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import * as bcrypt from 'bcrypt';
-import * as crypto from 'crypto';
+import * as crypto from 'node:crypto';
 import { PrismaService } from '../../../../common/prisma/prisma.service';
 import { SocialTokenVerifier, SocialProfile } from '../social-token-verifier.service';
 import { SocialReplayGuard } from '../social-replay-guard.service';

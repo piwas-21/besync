@@ -1,33 +1,36 @@
 .featuresGrid {
   grid-area: features;
+  grid-template-columns: repeat(2, 1fr);
+  margin-bottom: 48px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 100%;
+  margin: 0 auto;
+  justify-self: center;
 }
 
 /* ============================================
    Feature Grid - 2x2 Glass Cards
    ============================================ */
-.featuresGrid {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 16px;
-  margin-bottom: 48px;
-}
-
 .featureItem {
   display: flex;
   align-items: flex-start;
   gap: 16px;
-  padding: 16px 20px;
   /* Bi-Modal: Light in light, glass in dark */
   background: var(--experience-card-bg);
   border: 1px solid var(--experience-card-border);
   border-radius: 16px;
-  transition: all 0.3s ease;
+  transition-property: background, border-color, transform;
+  transition-duration: 0.3s;
+  padding: 12px 16px;
+  text-align: left;
 }
 
 .featureItem:hover {
   border-color: var(--experience-card-hover-border);
   background: var(--glass-highlight);
-  transform: translateX(8px);
+  transform: translateY(-4px);
 }
 
 .featureIcon {
@@ -49,24 +52,6 @@
 .featureText span {
   font-size: 0.85rem;
   color: var(--text-secondary);
-}
-
-.featuresGrid {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  max-width: 100%;
-  margin: 0 auto;
-  justify-self: center;
-}
-
-.featureItem {
-  padding: 12px 16px;
-  text-align: left;
-}
-
-.featureItem:hover {
-  transform: translateY(-4px);
 }
 
 /* TABLET: 768px+ */

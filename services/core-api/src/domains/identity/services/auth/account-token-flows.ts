@@ -7,7 +7,7 @@
 
 import { BadRequestException, Logger } from '@nestjs/common';
 import * as bcrypt from 'bcrypt';
-import * as crypto from 'crypto';
+import * as crypto from 'node:crypto';
 import { PrismaService } from '../../../../common/prisma/prisma.service';
 import { LoginBackoffService } from '../../../../common/redis/login-backoff.service';
 import { EmailService, describeMailError } from '../email.service';
@@ -110,18 +110,21 @@ export class AccountTokenFlows {
    * the same generic answer so the endpoint cannot be used to enumerate accounts.
    */
   async resendVerificationEmail(rawEmail: string) {
-    const email = normalizeEmail(rawEmail);
-    const generic = { success: true, message: GENERIC_VERIFICATION_MESSAGE };
+    await this.resendVerificationIfAllowed(normalizeEmail(rawEmail));
+    return { success: true, message: GENERIC_VERIFICATION_MESSAGE };
+  }
 
+  /** Sends a new verification mail when the address is eligible; does nothing otherwise. */
+  private async resendVerificationIfAllowed(email: string): Promise<void> {
     if (
       !(await this.backoff.consume('resend', email, MAIL_REQUESTS_PER_HOUR, MAIL_WINDOW_SECONDS))
     ) {
-      return generic;
+      return;
     }
 
     const user = await this.prisma.user.findUnique({ where: { email } });
     if (!user || user.emailVerified) {
-      return generic;
+      return;
     }
 
     // Cooldown on the last token creation time
@@ -135,7 +138,7 @@ export class AccountTokenFlows {
       cooldownTime.setMinutes(cooldownTime.getMinutes() - RESEND_COOLDOWN_MINUTES);
 
       if (existingToken.createdAt > cooldownTime) {
-        return generic;
+        return;
       }
     }
 
@@ -144,26 +147,27 @@ export class AccountTokenFlows {
       () => this.emailService.sendVerificationEmail(user.email, verificationToken),
       'verification email'
     );
-
-    return generic;
   }
 
   /**
    * Request password reset - send reset email (generic answer for every address).
    */
   async requestPasswordReset(rawEmail: string) {
-    const email = normalizeEmail(rawEmail);
-    const generic = { success: true, message: GENERIC_RESET_MESSAGE };
+    await this.sendResetIfAllowed(normalizeEmail(rawEmail));
+    return { success: true, message: GENERIC_RESET_MESSAGE };
+  }
 
+  /** Stores a reset token and mails it when the address is known and under its cap. */
+  private async sendResetIfAllowed(email: string): Promise<void> {
     if (
       !(await this.backoff.consume('forgot', email, MAIL_REQUESTS_PER_HOUR, MAIL_WINDOW_SECONDS))
     ) {
-      return generic;
+      return;
     }
 
     const user = await this.prisma.user.findUnique({ where: { email } });
     if (!user) {
-      return generic;
+      return;
     }
 
     // Generate reset token
@@ -193,8 +197,6 @@ export class AccountTokenFlows {
       () => this.emailService.sendPasswordResetEmail(user.email, rawToken),
       'password reset email'
     );
-
-    return generic;
   }
 
   /**
@@ -249,12 +251,14 @@ export class AccountTokenFlows {
   }
 
   /**
-   * Run a mail send without awaiting it; failures are logged, never thrown. The executor starts
-   * `send` synchronously and turns a synchronous throw into a rejection, so both are logged.
+   * Run a mail send without awaiting it; failures are logged, never thrown. `send` starts on the
+   * next microtask, so a synchronous throw becomes a rejection and is logged like one.
    */
   private sendInBackground(send: () => Promise<unknown>, label: string): void {
-    void new Promise<unknown>((resolve) => resolve(send())).catch((error: unknown) =>
-      this.logger.error(`Failed to send ${label}: ${describeMailError(error)}`)
-    );
+    void Promise.resolve()
+      .then(send)
+      .catch((error: unknown) =>
+        this.logger.error(`Failed to send ${label}: ${describeMailError(error)}`)
+      );
   }
 }

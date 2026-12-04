@@ -1,17 +1,16 @@
 .phoneContainer {
   grid-area: phone;
-  grid-row: 1 / -1; /* Span all rows */
+  /* Span all rows */
+  position: relative;
+  display: flex;
+  justify-content: center;
+  grid-row: auto;
+  justify-self: center;
 }
 
 /* ============================================
    Phone Container & Glow - EXACT LEGACY
    ============================================ */
-.phoneContainer {
-  position: relative;
-  display: flex;
-  justify-content: center;
-}
-
 .phoneGlow {
   position: absolute;
   width: 300px;
@@ -37,8 +36,6 @@
 }
 
 .phoneFrame {
-  width: 280px;
-  height: 580px;
   background: linear-gradient(145deg, #2a2a3e 0%, #1a1a2e 100%);
   border-radius: 40px;
   padding: 12px;
@@ -47,6 +44,8 @@
     0 0 0 1px rgba(255, 255, 255, 0.1),
     inset 0 1px 0 rgba(255, 255, 255, 0.1);
   position: relative;
+  width: 240px;
+  height: 500px;
 }
 
 .phoneNotch {
@@ -65,10 +64,10 @@
   width: 100%;
   height: 100%;
   background: linear-gradient(180deg, #1a1a2e 0%, #16162a 100%);
-  border-radius: 30px;
   overflow: hidden;
   display: flex;
   flex-direction: column;
+  border-radius: 24px;
 }
 
 /* ============================================
@@ -129,20 +128,6 @@
   50% { transform: translateY(-15px); }
 }
 
-.phoneContainer {
-  grid-row: auto;
-  justify-self: center;
-}
-
-.phoneFrame {
-  width: 240px;
-  height: 500px;
-}
-
-.phoneScreen {
-  border-radius: 24px;
-}
-
 /* LARGE MOBILE: 600px+ */
 @media (min-width: 37.5rem) {
 .phoneFrame {
@@ -174,5 +159,13 @@
 
 .floatCard {
     display: flex;
+  }
+}
+
+/* Reduced motion: no glow pulse or floating cards (index.css also shortens every animation) */
+@media (prefers-reduced-motion: reduce) {
+  .phoneGlow,
+  .floatCard {
+    animation: none;
   }
 }

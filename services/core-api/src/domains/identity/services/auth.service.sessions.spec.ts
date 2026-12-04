@@ -810,7 +810,7 @@ describe('AuthService sessions', () => {
 
       expect(result).toEqual({ success: true, message: 'Logged out successfully' });
       expect(h.prisma.refreshToken.updateMany).toHaveBeenCalledWith({
-        where: { familyId: FAMILY, userId: mockUser.id, revokedAt: null },
+        where: { familyId: { in: [FAMILY] }, userId: mockUser.id, revokedAt: null },
         data: { revokedAt: expect.any(Date) },
       });
       expect(h.blacklist.blacklistToken).toHaveBeenCalledWith('jti-1', 900);
@@ -826,7 +826,23 @@ describe('AuthService sessions', () => {
       await h.service.logout(mockUser.id, { refreshToken: RAW });
 
       expect(h.prisma.refreshToken.updateMany).toHaveBeenCalledWith({
-        where: { familyId: 'other-family', userId: mockUser.id, revokedAt: null },
+        where: { familyId: { in: ['other-family'] }, userId: mockUser.id, revokedAt: null },
+        data: { revokedAt: expect.any(Date) },
+      });
+    });
+
+    it('revokes the session family and the refresh token family in one statement', async () => {
+      h.prisma.refreshToken.findUnique.mockResolvedValue(storedToken({ familyId: 'other-family' }));
+
+      await h.service.logout(mockUser.id, { sessionId: FAMILY, refreshToken: RAW });
+
+      expect(h.prisma.refreshToken.updateMany).toHaveBeenCalledTimes(1);
+      expect(h.prisma.refreshToken.updateMany).toHaveBeenCalledWith({
+        where: {
+          familyId: { in: [FAMILY, 'other-family'] },
+          userId: mockUser.id,
+          revokedAt: null,
+        },
         data: { revokedAt: expect.any(Date) },
       });
     });
