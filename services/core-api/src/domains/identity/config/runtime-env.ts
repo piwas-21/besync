@@ -9,7 +9,7 @@
  * @module Identity/Config
  */
 
-const NON_PRODUCTION_ENVS = ['development', 'test'];
+const NON_PRODUCTION_ENVS = new Set(['development', 'test']);
 
 const DEV_CORS_ORIGINS = [
   'http://localhost:3001',
@@ -22,7 +22,7 @@ const DEFAULT_PROD_CORS_ORIGINS = ['https://besync.app'];
 
 /** True unless NODE_ENV is exactly `development` or `test` (case-insensitive). */
 export function isProductionLike(nodeEnv: string | undefined): boolean {
-  return !NON_PRODUCTION_ENVS.includes((nodeEnv ?? '').trim().toLowerCase());
+  return !NON_PRODUCTION_ENVS.has((nodeEnv ?? '').trim().toLowerCase());
 }
 
 function parseOriginList(value: string | undefined): string[] {

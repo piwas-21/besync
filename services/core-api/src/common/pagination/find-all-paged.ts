@@ -26,7 +26,7 @@ export async function findAllPaged<T extends { id: string }>(
     const page = await fetchPage(cursor ? { take: pageSize, cursor, skip: 1 } : { take: pageSize });
     all.push(...page);
     if (page.length < pageSize) return all;
-    const last = page[page.length - 1];
+    const last = page.at(-1);
     if (!last) return all;
     cursor = { id: last.id };
   }

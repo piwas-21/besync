@@ -13,7 +13,7 @@
 import { Injectable, Logger, NotFoundException, BadRequestException } from '@nestjs/common';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 import { StorageService, PresignedUrlResult } from '../../../common/storage';
-import * as crypto from 'crypto';
+import * as crypto from 'node:crypto';
 import { pickLeadPhoto } from './photo-verification';
 import {
   ALLOWED_CONTENT_TYPES,

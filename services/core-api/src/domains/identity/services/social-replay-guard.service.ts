@@ -25,7 +25,7 @@
 
 import { Injectable, ServiceUnavailableException, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import * as crypto from 'crypto';
+import * as crypto from 'node:crypto';
 import { RecordStoreService } from '../../../common/redis/record-store.service';
 import { RedisService } from '../../../common/redis/redis.service';
 import { isProductionLike } from '../config/runtime-env';
@@ -127,7 +127,7 @@ export class SocialReplayGuard {
     this.assertNonceStoreAvailable();
     // Consumed before anything else is compared: a wrong guess cannot be retried either.
     const record = await this.records.consume(this.nonceKey(nonce));
-    if (!record || record.purpose !== ctx.purpose || record.userId !== (ctx.userId ?? '')) {
+    if (record?.purpose !== ctx.purpose || record.userId !== (ctx.userId ?? '')) {
       throw replayError(SOCIAL_NONCE_INVALID_CODE, SOCIAL_NONCE_INVALID_MESSAGE);
     }
     // Apple on a device that cannot embed a nonce says so in the (signed) token: nothing to

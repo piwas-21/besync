@@ -156,10 +156,10 @@ describe('UpdateProfileDto - profile details (T-114)', () => {
     });
 
     it('rejects duplicates (also after lowercasing)', async () => {
-      expect((await messagesFor(UpdateProfileDto, { languages: ['nl', 'NL'] })).length).toBe(1);
-      expect(
-        (await messagesFor(UpdateProfileDto, { interests: ['hiking', 'hiking'] })).length
-      ).toBe(1);
+      expect(await messagesFor(UpdateProfileDto, { languages: ['nl', 'NL'] })).toHaveLength(1);
+      expect(await messagesFor(UpdateProfileDto, { interests: ['hiking', 'hiking'] })).toHaveLength(
+        1
+      );
     });
 
     it('enforces the maximum sizes (5 languages, 5 interests, 3 looking for)', async () => {
@@ -195,11 +195,11 @@ describe('UpdateProfileDto - profile details (T-114)', () => {
     });
 
     it('rejects keys that are not in the taxonomy', async () => {
-      expect((await messagesFor(UpdateProfileDto, { interests: ['skydiving'] })).length).toBe(1);
-      expect((await messagesFor(UpdateProfileDto, { lookingFor: ['rich'] })).length).toBe(1);
-      expect((await messagesFor(UpdateProfileDto, { languages: ['xx'] })).length).toBe(1);
+      expect(await messagesFor(UpdateProfileDto, { interests: ['skydiving'] })).toHaveLength(1);
+      expect(await messagesFor(UpdateProfileDto, { lookingFor: ['rich'] })).toHaveLength(1);
+      expect(await messagesFor(UpdateProfileDto, { languages: ['xx'] })).toHaveLength(1);
       // keys are lower_snake_case: no case folding for interests / lookingFor
-      expect((await messagesFor(UpdateProfileDto, { interests: ['Hiking'] })).length).toBe(1);
+      expect(await messagesFor(UpdateProfileDto, { interests: ['Hiking'] })).toHaveLength(1);
     });
 
     it('rejects a non-array and non-string items', async () => {

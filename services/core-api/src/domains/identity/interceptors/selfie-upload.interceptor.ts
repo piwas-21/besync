@@ -36,7 +36,7 @@ export const SELFIE_MIME_TYPES: readonly string[] = ['image/jpeg', 'image/png'];
 
 type NodeRequest = Record<string, any>;
 
-const HEIF_BRANDS = [
+const HEIF_BRANDS = new Set([
   'heic',
   'heix',
   'hevc',
@@ -47,7 +47,7 @@ const HEIF_BRANDS = [
   'hevs',
   'mif1',
   'msf1',
-];
+]);
 
 /**
  * Image type from the first bytes of the file (not from what the client
@@ -73,7 +73,7 @@ export function detectImageType(bytes: Buffer): string | null {
   if (
     bytes.length >= 12 &&
     bytes.toString('latin1', 4, 8) === 'ftyp' &&
-    HEIF_BRANDS.includes(bytes.toString('latin1', 8, 12))
+    HEIF_BRANDS.has(bytes.toString('latin1', 8, 12))
   ) {
     return 'image/heic';
   }
