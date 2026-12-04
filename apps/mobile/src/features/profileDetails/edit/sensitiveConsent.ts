@@ -45,6 +45,39 @@ export interface SensitiveTransition {
 
 const stay = (state: SensitiveState): SensitiveTransition => ({ state, request: null });
 
+/** Moves from one step to the next, or stays put when the flow is on another step. */
+const moveStep = (state: SensitiveState, from: SensitiveStep, to: SensitiveStep): SensitiveTransition =>
+  stay(state.step === from ? { ...state, step: to } : state);
+
+function pick(state: SensitiveState, value: string): SensitiveTransition {
+  if (state.step !== 'edit') return stay(state);
+  return stay({ ...state, value, visible: canBeVisible(value) && state.visible });
+}
+
+function setVisible(state: SensitiveState, visible: boolean): SensitiveTransition {
+  if (state.step !== 'edit' || !canBeVisible(state.value)) return stay(state);
+  return stay({ ...state, visible });
+}
+
+function goToConsent(state: SensitiveState): SensitiveTransition {
+  return state.value === null ? stay(state) : moveStep(state, 'edit', 'consent');
+}
+
+function confirmRemove(state: SensitiveState): SensitiveTransition {
+  const { field } = state;
+  if (state.step !== 'removeConfirm') return stay(state);
+  return { state: closedState(field), request: { kind: 'delete', field } };
+}
+
+function agree(state: SensitiveState): SensitiveTransition {
+  const { field, value } = state;
+  if (state.step !== 'consent' || value === null) return stay(state);
+  return {
+    state: closedState(field),
+    request: { kind: 'put', field, value, visible: canBeVisible(value) && state.visible },
+  };
+}
+
 export function reduceSensitive(state: SensitiveState, action: SensitiveAction): SensitiveTransition {
   const { field } = state;
   switch (action.type) {
@@ -53,28 +86,20 @@ export function reduceSensitive(state: SensitiveState, action: SensitiveAction):
       return stay({ step: 'edit', field, value, visible: canBeVisible(value) && action.current.visible });
     }
     case 'pick':
-      if (state.step !== 'edit') return stay(state);
-      return stay({ ...state, value: action.value, visible: canBeVisible(action.value) && state.visible });
+      return pick(state, action.value);
     case 'setVisible':
-      if (state.step !== 'edit' || !canBeVisible(state.value)) return stay(state);
-      return stay({ ...state, visible: action.visible });
+      return setVisible(state, action.visible);
     case 'continue':
-      return state.step === 'edit' && state.value !== null ? stay({ ...state, step: 'consent' }) : stay(state);
+      return goToConsent(state);
     case 'back':
-      return state.step === 'consent' ? stay({ ...state, step: 'edit' }) : stay(state);
+      return moveStep(state, 'consent', 'edit');
     case 'cancel':
       return stay(closedState(field));
     case 'askRemove':
-      return state.step === 'closed' ? stay({ ...state, step: 'removeConfirm' }) : stay(state);
+      return moveStep(state, 'closed', 'removeConfirm');
     case 'confirmRemove':
-      return state.step === 'removeConfirm'
-        ? { state: closedState(field), request: { kind: 'delete', field } }
-        : stay(state);
+      return confirmRemove(state);
     case 'agree':
-      if (state.step !== 'consent' || state.value === null) return stay(state);
-      return {
-        state: closedState(field),
-        request: { kind: 'put', field, value: state.value, visible: canBeVisible(state.value) && state.visible },
-      };
+      return agree(state);
   }
 }

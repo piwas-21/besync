@@ -16,8 +16,8 @@ import { useAuth } from '../../contexts/AuthContext';
 import { t } from '../../i18n';
 import { useYourTurn } from '../../hooks/useYourTurn';
 import { RootStackParamList } from '../../navigation/types';
-import { Button, EmptyState, Text, useTheme } from '../../design';
-import { GenericIllustration, NoChatsIllustration, OfflineIllustration } from '../../design/illustrations';
+import { Button, Text, useTheme } from '../../design';
+import { ChatListEmpty, ChatListError } from '../../features/chat/ChatListStates';
 import { CloseKindlySheet } from '../../features/chat/CloseKindlySheet';
 import { ChatSearchField } from '../../features/chat/ChatSearchField';
 import { ConversationRow } from '../../features/chat/ConversationRow';
@@ -128,12 +128,7 @@ export const ChatScreen: React.FC = () => {
         </View>
       ) : error ? (
         <View style={styles.center}>
-          <EmptyState
-            illustration={offline ? <OfflineIllustration /> : <GenericIllustration />}
-            title={offline ? t('common.offline.title') : t('common.somethingWrong')}
-            body={offline ? t('common.offline.body') : error}
-            primaryAction={{ label: t('common.retry'), onPress: () => void loadConversations() }}
-          />
+          <ChatListError offline={offline} error={error} onRetry={() => void loadConversations()} />
         </View>
       ) : (
         <FlashList
@@ -144,21 +139,7 @@ export const ChatScreen: React.FC = () => {
           extraData={`${yourTurn.count}/${yourTurn.cap}`}
           refreshing={isRefreshing}
           onRefresh={handleRefresh}
-          ListEmptyComponent={
-            searching ? (
-              <EmptyState
-                title={t('chat.list.searchEmptyTitle')}
-                body={t('chat.list.searchEmptyBody', { query: query.trim() })}
-              />
-            ) : (
-              <EmptyState
-                illustration={<NoChatsIllustration />}
-                title={t('chat.list.emptyTitle')}
-                body={t('chat.list.emptyBody')}
-                primaryAction={{ label: t('common.goToDiscover'), onPress: goToDiscover }}
-              />
-            )
-          }
+          ListEmptyComponent={<ChatListEmpty query={query} searching={searching} onGoToDiscover={goToDiscover} />}
           keyboardShouldPersistTaps="handled"
           contentContainerStyle={{ paddingBottom: space.xl }}
         />

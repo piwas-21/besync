@@ -110,32 +110,39 @@ export const mapSocialLoginError = (error: unknown, provider: SocialProviderName
   if (!hasResponse) {
     return isNetwork ? connection() : t('errors.social.incomplete', { provider: label });
   }
+  return answeredLoginMessage(status, lower, label);
+};
 
-  if (status === 401 && lower.includes('not verified')) {
-    return t('errors.social.emailNotVerified', { provider: label });
+/** 401 on POST /auth/social: an unverified email, an email the provider did not share, or a bad token. */
+const unauthorizedLoginMessage = (lower: string, label: string): string => {
+  if (lower.includes('not verified')) return t('errors.social.emailNotVerified', { provider: label });
+  if (lower.includes('email')) return t('errors.social.emailNotShared', { provider: label });
+  return t('errors.social.notVerified', { provider: label });
+};
+
+/** 400 on POST /auth/social: the provider is not set up, or the email is missing. */
+const badRequestLoginMessage = (lower: string, label: string): string | null => {
+  if (lower.includes('not configured')) return t('errors.social.unavailable', { provider: label });
+  if (lower.includes('email')) return t('errors.social.emailNeeded', { provider: label });
+  return null;
+};
+
+/** Message for a refusal the server answered, by status (`lower` is its message in lower case). */
+const answeredLoginMessage = (status: number | undefined, lower: string, label: string): string => {
+  switch (status) {
+    case 401:
+      return unauthorizedLoginMessage(lower, label);
+    case 409:
+      return t('errors.social.accountExists');
+    case 400:
+      return badRequestLoginMessage(lower, label) ?? generic();
+    case 403:
+      return t('errors.social.inactive');
+    case 429:
+      return t('errors.social.tooMany');
+    default:
+      return generic();
   }
-  if (status === 401 && lower.includes('email')) {
-    return t('errors.social.emailNotShared', { provider: label });
-  }
-  if (status === 401) {
-    return t('errors.social.notVerified', { provider: label });
-  }
-  if (status === 409) {
-    return t('errors.social.accountExists');
-  }
-  if (status === 400 && lower.includes('not configured')) {
-    return t('errors.social.unavailable', { provider: label });
-  }
-  if (status === 400 && lower.includes('email')) {
-    return t('errors.social.emailNeeded', { provider: label });
-  }
-  if (status === 403) {
-    return t('errors.social.inactive');
-  }
-  if (status === 429) {
-    return t('errors.social.tooMany');
-  }
-  return generic();
 };
 
 /** Message for a failed POST /gdpr/delete. The server's text says what to do, so it wins. */

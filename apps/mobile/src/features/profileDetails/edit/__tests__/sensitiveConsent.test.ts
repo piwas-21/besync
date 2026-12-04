@@ -118,6 +118,32 @@ describe('sensitive consent flow', () => {
     expect(run([{ type: 'askRemove' }, { type: 'cancel' }, { type: 'confirmRemove' }]).requests).toEqual([]);
   });
 
+  it('ignores pick, setVisible, back and askRemove outside their own step, returning the same state', () => {
+    const closed = closedState('religion');
+    const outOfStep: SensitiveAction[] = [
+      { type: 'pick', value: 'OTHER' },
+      { type: 'setVisible', visible: true },
+      { type: 'back' },
+      { type: 'continue' },
+    ];
+    for (const action of outOfStep) {
+      const next = reduceSensitive(closed, action);
+      expect(next).toEqual({ state: closed, request: null });
+      expect(next.state).toBe(closed);
+    }
+    const consent = run([open('HINDU'), { type: 'continue' }]).state;
+    expect(consent.step).toBe('consent');
+    expect(reduceSensitive(consent, { type: 'pick', value: 'OTHER' }).state).toBe(consent);
+    expect(reduceSensitive(consent, { type: 'askRemove' }).state).toBe(consent);
+    expect(reduceSensitive(consent, { type: 'confirmRemove' }).state).toBe(consent);
+  });
+
+  it('opens on the stored value, keeping its visibility only when it can be shown', () => {
+    expect(run([open('CHRISTIAN', true)]).state).toEqual({ step: 'edit', field: 'religion', value: 'CHRISTIAN', visible: true });
+    expect(run([open('PREFER_NOT_TO_SAY', true)]).state.visible).toBe(false);
+    expect(run([open(null, true)]).state.visible).toBe(false);
+  });
+
   it('never mutates the previous state', () => {
     const start = Object.freeze(closedState('religion'));
     expect(() => run([open(), { type: 'pick', value: 'JEWISH' }], start)).not.toThrow();

@@ -47,34 +47,51 @@ const inRange = (value: unknown, min: number, max: number): value is number =>
 export function sanitizeOverrides(raw: unknown): FilterOverrides {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
   const source = raw as Record<string, unknown>;
-  const out: Record<string, unknown> = {};
-  if (inRange(source.minAge, AGE_MIN, AGE_WIRE_MAX)) out.minAge = source.minAge;
-  if (inRange(source.maxAge, AGE_MIN, AGE_WIRE_MAX)) out.maxAge = source.maxAge;
-  if (inRange(source.maxDistanceKm, DISTANCE_MIN, DISTANCE_MAX)) out.maxDistanceKm = source.maxDistanceKm;
-  for (const key of LIST_KEYS) {
-    const list = source[key];
-    if (!Array.isArray(list)) continue;
-    const clean = list.filter(
-      (v): v is string => typeof v === 'string' && v.length > 0 && v.length <= MAX_VALUE_LENGTH,
-    );
-    if (clean.length > 0) out[key] = [...new Set(clean)].slice(0, LIST_LIMITS[key]);
-  }
-  if (inRange(source.minHeightCm, HEIGHT_SERVER_MIN, HEIGHT_SERVER_MAX)) out.minHeightCm = source.minHeightCm;
-  if (inRange(source.maxHeightCm, HEIGHT_SERVER_MIN, HEIGHT_SERVER_MAX)) out.maxHeightCm = source.maxHeightCm;
-  if (typeof out.minHeightCm === 'number' && typeof out.maxHeightCm === 'number' && out.minHeightCm > out.maxHeightCm) {
-    delete out.minHeightCm;
-    delete out.maxHeightCm;
-  }
-  if (source.verifiedOnly === true) out.verifiedOnly = true;
-  if (source.runOut === true) out.runOut = true;
-  if (typeof out.minAge === 'number' && typeof out.maxAge === 'number' && out.minAge > out.maxAge) {
-    delete out.minAge;
-    delete out.maxAge;
-  }
+  const out: Record<string, unknown> = {
+    ...orderedRange(source, ['minAge', 'maxAge'], AGE_MIN, AGE_WIRE_MAX),
+    ...valueInRange(source, 'maxDistanceKm', DISTANCE_MIN, DISTANCE_MAX),
+    ...cleanLists(source),
+    ...orderedRange(source, ['minHeightCm', 'maxHeightCm'], HEIGHT_SERVER_MIN, HEIGHT_SERVER_MAX),
+    ...(source.verifiedOnly === true ? { verifiedOnly: true } : {}),
+    ...(source.runOut === true ? { runOut: true } : {}),
+  };
   // Once anything is set the list is explicit (even empty): that is what makes preferences soft
   const dealbreakers = pickDealbreakers(source, out);
-  if (dealbreakers.length > 0 || PREF_KEYS.some((key) => isSet(out, key))) out.dealbreakers = dealbreakers;
-  return out as FilterOverrides;
+  const explicit = dealbreakers.length > 0 || PREF_KEYS.some((key) => isSet(out, key));
+  return (explicit ? { ...out, dealbreakers } : out) as FilterOverrides;
+}
+
+/** `{ [key]: value }` when the stored value is a whole number inside the range, else nothing. */
+const valueInRange = (source: Record<string, unknown>, key: string, min: number, max: number) => {
+  const value = source[key];
+  return inRange(value, min, max) ? { [key]: value } : {};
+};
+
+/** Both bounds of a range, each only when valid; a crossed pair (min above max) is dropped whole. */
+function orderedRange(
+  source: Record<string, unknown>,
+  [minKey, maxKey]: readonly [string, string],
+  min: number,
+  max: number,
+): Record<string, number> {
+  const low = source[minKey];
+  const high = source[maxKey];
+  if (inRange(low, min, max) && inRange(high, min, max) && low > high) return {};
+  return { ...valueInRange(source, minKey, min, max), ...valueInRange(source, maxKey, min, max) };
+}
+
+/** Each list with its usable values only (non-empty, short strings), deduplicated and cut to the server limit. */
+function cleanLists(source: Record<string, unknown>): Record<string, string[]> {
+  return Object.fromEntries(
+    LIST_KEYS.flatMap((key) => {
+      const list = source[key];
+      if (!Array.isArray(list)) return [];
+      const clean = list.filter(
+        (v): v is string => typeof v === 'string' && v.length > 0 && v.length <= MAX_VALUE_LENGTH,
+      );
+      return clean.length > 0 ? [[key, [...new Set(clean)].slice(0, LIST_LIMITS[key])]] : [];
+    }),
+  );
 }
 
 const isSet = (out: Record<string, unknown>, key: PrefKey): boolean => {
