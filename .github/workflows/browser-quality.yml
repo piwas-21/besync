@@ -18,6 +18,7 @@ concurrency:
 jobs:
   browser:
     name: Browser quality
+    if: github.event_name == 'pull_request' || github.event.repository.visibility == 'public'
     runs-on: ubuntu-24.04
     timeout-minutes: 18
     env:
