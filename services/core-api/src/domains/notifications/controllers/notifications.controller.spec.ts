@@ -73,6 +73,7 @@ describe('NotificationsController', () => {
   it.each([
     ['POST', '/notifications/devices'],
     ['POST', '/notifications/devices/unregister'],
+    ['DELETE', `/notifications/devices/${encodeURIComponent(TOKEN)}`],
     ['GET', '/notifications/preferences'],
     ['PATCH', '/notifications/preferences'],
   ])('%s %s without a JWT returns 401', async (method, url) => {
@@ -226,6 +227,17 @@ describe('NotificationsController', () => {
       });
 
       expect(res.statusCode).toBe(400);
+      expect(settings.removeDevice).not.toHaveBeenCalled();
+    });
+
+    it('never reaches the service with a token past Fastify maxParamLength (414, so the 255 cap is unreachable here)', async () => {
+      const res = await app.inject({
+        method: 'DELETE',
+        url: `/notifications/devices/${encodeURIComponent(`ExponentPushToken[${'a'.repeat(200)}]`)}`,
+        headers,
+      });
+
+      expect(res.statusCode).toBe(414);
       expect(settings.removeDevice).not.toHaveBeenCalled();
     });
 

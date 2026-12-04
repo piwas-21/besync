@@ -7,7 +7,6 @@
  */
 
 import {
-  BadRequestException,
   Body,
   Controller,
   Delete,
@@ -24,7 +23,7 @@ import { JwtAuthGuard } from '../../identity/guards/jwt-auth.guard';
 import { CurrentUser } from '../../identity/decorators/current-user.decorator';
 import { NotificationSettingsService } from '../services/notification-settings.service';
 import {
-  EXPO_PUSH_TOKEN_REGEX,
+  DeviceTokenParamDto,
   RegisterDeviceDto,
   UnregisterDeviceDto,
   UpdateNotificationPreferencesDto,
@@ -67,12 +66,9 @@ export class NotificationsController {
   })
   async removeDeviceByPath(
     @CurrentUser('id') userId: string,
-    @Param('token') token: string
+    @Param() params: DeviceTokenParamDto
   ): Promise<void> {
-    if (token.length > 255 || !EXPO_PUSH_TOKEN_REGEX.test(token)) {
-      throw new BadRequestException('token must be an Expo push token');
-    }
-    await this.settings.removeDevice(userId, token);
+    await this.settings.removeDevice(userId, params.token);
   }
 
   @Get('preferences')

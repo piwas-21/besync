@@ -21,6 +21,12 @@ export class UnregisterDeviceDto {
   token!: string;
 }
 
+/**
+ * `:token` path param of the deprecated DELETE alias: same field, same decorators as the body DTO.
+ * (Fastify rejects a path param longer than its maxParamLength with 414 before this runs.)
+ */
+export class DeviceTokenParamDto extends UnregisterDeviceDto {}
+
 export class RegisterDeviceDto extends UnregisterDeviceDto {
   @ApiProperty({ enum: DEVICE_PLATFORMS })
   @IsIn(DEVICE_PLATFORMS)
