@@ -216,6 +216,11 @@ jobs:
       - run: corepack pnpm@10.30.1 install --frozen-lockfile
       - run: corepack pnpm@10.30.1 prisma:generate
       - run: corepack pnpm@10.30.1 exec prisma migrate deploy
+      - name: Integration tests against the migrated Postgres
+        env:
+          INTEGRATION_DATABASE_URL: ${{ env.DATABASE_URL }}
+          INTEGRATION_REQUIRED: '1'
+        run: corepack pnpm@10.30.1 test:int
       - run: corepack pnpm@10.30.1 build
       - name: Run existing smoke checks against local Postgres and Redis
         run: |
