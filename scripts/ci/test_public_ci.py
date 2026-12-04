@@ -702,5 +702,156 @@ class TriggerTest(unittest.TestCase):
             self.assertEqual(public_ci.newest_run_id(), 0)
 
 
+# The UTF-8 bytes of the shield emoji that ended the PR #40 window: 0x8F has no character in Windows' cp1252.
+SHIELD = "\U0001f6e1\ufe0f"
+REAL_CHECK_OUTPUT = subprocess.check_output
+REAL_ATTEMPT = public_ci.attempt
+
+
+def unreadable():
+    return public_ci.Unreadable("gh api returned no readable output.")
+
+
+class GhOutputTest(unittest.TestCase):
+    def setUp(self):
+        stderr = mock.patch("sys.stderr")
+        stderr.start()
+        self.addCleanup(stderr.stop)
+
+    def test_gh_decodes_its_answer_as_utf8_whatever_the_system_code_page(self):
+        emit = f"import sys; sys.stdout.buffer.write({json.dumps({'icon': SHIELD}, ensure_ascii=False).encode()!r})"
+
+        def child(command, **kwargs):
+            self.assertEqual((kwargs["encoding"], command[0]), ("utf-8", "gh"))
+            return REAL_CHECK_OUTPUT([sys.executable, "-c", emit], **kwargs)
+
+        with mock.patch.object(public_ci.subprocess, "check_output", side_effect=child):
+            self.assertEqual(public_ci.fetch("api", "repos/x/commits/y"), {"icon": SHIELD})
+
+    def test_an_answer_subprocess_could_not_read_is_an_error_not_none(self):
+        with mock.patch.object(public_ci.subprocess, "check_output", return_value=None):
+            with self.assertRaisesRegex(public_ci.Unreadable, "gh api route returned no readable output"):
+                public_ci.gh("api", "route")
+
+    def test_the_receipt_check_gets_the_body_as_utf8(self):
+        body = f"Summary {SHIELD} \u201cquoted\u201d\n<!-- besync-agent-review:v1 {{}} -->"
+        with mock.patch.object(public_ci.subprocess, "run") as child, \
+                mock.patch.object(public_ci, "fetch", return_value={**PR, "body": body}), \
+                mock.patch.object(public_ci, "initial_runs", return_value=({}, 0)), \
+                mock.patch.object(public_ci, "runs", side_effect=ValueError("stop after the history scan")):
+            with self.assertRaisesRegex(ValueError, "stop after the history scan"):
+                public_ci.window(mock.Mock(pr=20, runs_newer_than=0))
+        receipt = next(call for call in child.call_args_list if "verify-body" in call.args[0])
+        self.assertEqual((receipt.kwargs["input"], receipt.kwargs["encoding"]), (body, "utf-8"))
+
+
+class FetchTest(unittest.TestCase):
+    def setUp(self):
+        self.sleep = mock.patch.object(public_ci.time, "sleep").start()
+        mock.patch("sys.stderr").start()
+        self.addCleanup(mock.patch.stopall)
+
+    def fetch(self, *answers):
+        with mock.patch.object(public_ci, "gh", side_effect=answers) as gh:
+            try:
+                return public_ci.fetch("api", "route")
+            finally:
+                self.calls = gh.call_count
+
+    def waited(self):
+        return sum(call.args[0] for call in self.sleep.call_args_list)
+
+    def test_a_locked_repository_is_retried_until_it_answers(self):
+        self.assertEqual(self.fetch(refused(LOCKED), refused(LOCKED), '{"ok": true}'), {"ok": True})
+        self.assertEqual([call.args[0] for call in self.sleep.call_args_list], [5, 10])
+
+    def test_an_unreadable_answer_is_retried(self):
+        self.assertEqual(self.fetch(unreadable(), "", "[1]"), [1])
+        self.assertEqual(self.calls, 3)
+
+    def test_timeouts_rate_limits_server_and_network_errors_are_retried(self):
+        for failure in (subprocess.TimeoutExpired(["gh"], 30), refused("gh: API rate limit exceeded (HTTP 403)"),
+                        refused("gh: Too many requests (HTTP 429)"), refused("gh: Bad Gateway (HTTP 502)"),
+                        refused("error connecting to api.github.com")):
+            with self.subTest(failure=failure):
+                self.assertEqual(self.fetch(failure, "{}"), {})
+
+    def test_a_lasting_client_error_is_raised_at_once(self):
+        for message in ("gh: Not Found (HTTP 404)", "HTTP 403: Code scanning is not enabled"):
+            with self.subTest(message=message), self.assertRaises(subprocess.CalledProcessError):
+                self.fetch(refused(message))
+            self.assertEqual(self.calls, 1)
+        self.sleep.assert_not_called()
+
+    def test_a_lock_that_outlasts_the_settle_time_ends_in_a_clear_error(self):
+        with self.assertRaisesRegex(ValueError, r"GitHub kept failing gh api route .*Repository has been locked"):
+            self.fetch(*[refused(LOCKED)] * 20)
+        self.assertGreaterEqual(self.waited(), public_ci.SETTLE_SECONDS)
+        self.assertLess(self.waited(), public_ci.SETTLE_SECONDS + public_ci.LAST_RETRY_SECONDS)
+        self.assertEqual(self.calls, len(self.sleep.call_args_list) + 1)
+
+    def test_other_transient_failures_get_a_shorter_bounded_budget(self):
+        with self.assertRaisesRegex(ValueError, "GitHub kept failing gh api route .*no readable output"):
+            self.fetch(*[unreadable()] * 20)
+        self.assertGreaterEqual(self.waited(), public_ci.TRANSIENT_SECONDS)
+        self.assertLess(self.waited(), public_ci.SETTLE_SECONDS)
+
+
+class PollRecoveryTest(unittest.TestCase):
+    """A failed gh call in the middle of a poll is retried, never read as an empty answer."""
+
+    def setUp(self):
+        mock.patch.object(public_ci.time, "sleep").start()
+        mock.patch("sys.stderr").start()
+        self.addCleanup(mock.patch.stopall)
+
+    def test_fresh_analyses_survives_a_lock_and_an_unreadable_commit(self):
+        fake = scanning([analysis(1, "javascript-typescript"), analysis(2, "python")])
+        failures = [refused(LOCKED), unreadable()]
+
+        def flaky(*args, payload=None):
+            if "/commits/" in args[1] and failures:
+                raise failures.pop(0)
+            return fake(*args, payload=payload)
+
+        with mock.patch.object(public_ci, "gh", side_effect=flaky):
+            self.assertTrue(public_ci.fresh_analyses(20, PR, STARTED))
+        self.assertEqual(failures, [])
+
+    def test_the_visibility_readback_survives_a_lock(self):
+        with mock.patch.object(public_ci, "gh", side_effect=["", refused(LOCKED), '{"isPrivate": true}']):
+            public_ci.visibility("private")
+
+    def test_fresh_analyses_fails_clearly_when_retries_run_out(self):
+        with mock.patch.object(public_ci, "gh", side_effect=refused(LOCKED)):
+            with self.assertRaisesRegex(ValueError, "GitHub kept failing gh api"):
+                public_ci.fresh_analyses(20, PR, STARTED)
+
+
+class WindowRecoveryTest(WindowTest):
+    """The window's own poll meets a locked repository and an unreadable answer, as the PR #40 window did."""
+
+    def flaky_runs(self, failures):
+        def gh(*args, payload=None):
+            if args[0] == "api" and "/actions/runs/" in args[1]:
+                if failures:
+                    raise failures.pop(0)
+                return json.dumps(workflow_run(2, run_id=int(args[1].rsplit("/", 1)[1])))
+            return fake_gh(*args, payload=payload)
+        return gh
+
+    def test_a_lock_and_an_unreadable_answer_mid_poll_are_retried_and_the_window_passes(self):
+        failures = [refused(LOCKED), unreadable(), refused(LOCKED)]
+        result, _, seen = self.run_window([check(6)], before=check(5), gh=self.flaky_runs(failures),
+                                          attempt=REAL_ATTEMPT)
+        self.assertEqual((result, failures, seen), (0, [], ["public", "private"]))
+
+    def test_retries_running_out_mid_poll_end_the_window_clearly_and_restore_private(self):
+        with self.assertRaisesRegex(ValueError, "GitHub kept failing gh api .*Repository has been locked"):
+            self.run_window([check(6)], before=check(5), gh=self.flaky_runs([refused(LOCKED)] * 50),
+                            attempt=REAL_ATTEMPT)
+        self.assertEqual(self.switches(), ["public", "private"])
+
+
 if __name__ == "__main__":
     unittest.main()

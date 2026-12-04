@@ -3,6 +3,8 @@
 import importlib.util
 import json
 from pathlib import Path, PureWindowsPath
+import subprocess
+import sys
 import tempfile
 import unittest
 from unittest import mock
@@ -265,6 +267,20 @@ class MainWiringTest(unittest.TestCase):
                 mock.patch.object(agent_workflow, "run", return_value=pull(HEAD, "no receipt")):
             with self.assertRaises(ValueError):
                 agent_workflow.main()
+
+
+class VerifyBodyStdinTest(unittest.TestCase):
+    def check(self, text, head, base):
+        script = Path(__file__).with_name("agent-workflow.py")
+        return subprocess.run([sys.executable, str(script), "verify-body", head, base], input=text.encode("utf-8"),
+                              capture_output=True, check=False)
+
+    def test_reads_the_piped_body_as_utf8_whatever_the_system_code_page(self):
+        # 0x8F, in the shield emoji's UTF-8 bytes, has no character in Windows' cp1252.
+        text = "🛡️ “quoted” " + body()
+        done = self.check(text, HEAD, BASE)
+        self.assertEqual(done.returncode, 0, done.stderr.decode("utf-8", errors="replace"))
+        self.assertNotEqual(self.check(text, BASE, HEAD).returncode, 0)
 
 
 if __name__ == "__main__":

@@ -36,19 +36,66 @@ RECOVERY = "If a crashed window left it public, run the recovery command in docs
 # GitHub applies a visibility change in the background and locks the repository meanwhile.
 SETTLE_SECONDS = 180
 BUSY = ("Repository has been locked", "visibility change is still in progress")
+# A read that fails for a passing reason is retried after these waits; a lock gets SETTLE_SECONDS, anything else
+# transient gets TRANSIENT_SECONDS. Counted in attempts, not on the clock, so a failing call cannot loop forever.
+FIRST_RETRY_SECONDS, LAST_RETRY_SECONDS = 5, 60
+TRANSIENT_SECONDS = 60
+HTTP_STATUS = re.compile(r"\bHTTP (\d{3})\b")
+
+
+class Unreadable(subprocess.SubprocessError):
+    """gh exited 0 but its answer could not be read."""
 
 
 def gh(*args, payload=None):
+    """One gh call. gh speaks UTF-8; without an explicit encoding Windows decodes it with its ANSI code page and,
+    on a byte that page lacks (the emoji in a diff, say), subprocess drops the whole answer and returns None."""
     try:
-        return subprocess.check_output(["gh", *args], input=payload, text=True, timeout=30,
-                                       stderr=subprocess.PIPE).strip()
+        output = subprocess.check_output(["gh", *args], input=payload, encoding="utf-8", errors="replace",
+                                         timeout=30, stderr=subprocess.PIPE)
     except subprocess.CalledProcessError as error:
         sys.stderr.write(error.stderr or "")
         raise
+    if output is None:
+        raise Unreadable(f"gh {' '.join(args[:2])} returned no readable output.")
+    return output.strip()
 
 
 def busy(error):
     return isinstance(error, subprocess.CalledProcessError) and any(sign in (error.stderr or "") for sign in BUSY)
+
+
+def transient(error):
+    """A failure worth retrying: a lock, a timeout, an unreadable answer, a rate limit, a server or network error.
+    Other client errors (a 4xx such as 404 Not Found) are answers and are never retried."""
+    if isinstance(error, (subprocess.TimeoutExpired, Unreadable, json.JSONDecodeError)):
+        return True
+    if not isinstance(error, subprocess.CalledProcessError):
+        return False
+    text = error.stderr or ""
+    status = HTTP_STATUS.search(text)
+    return (busy(error) or "rate limit" in text.lower() or status is None
+            or status.group(1) in ("408", "429") or status.group(1).startswith("5"))
+
+
+def fetch(*args):
+    """A gh read parsed as JSON, retried with a bounded backoff while it fails transiently.
+
+    Raises the original error for a lasting failure, and ValueError once the retries are used up, so a failed read
+    is never mistaken for an empty answer.
+    """
+    waited, pause = 0, FIRST_RETRY_SECONDS
+    while True:
+        try:
+            return json.loads(gh(*args))
+        except (subprocess.SubprocessError, json.JSONDecodeError) as error:
+            if not transient(error):
+                raise
+            if waited >= (SETTLE_SECONDS if busy(error) else TRANSIENT_SECONDS):
+                reason = (getattr(error, "stderr", None) or str(error)).strip().splitlines()[-1:] or ["no detail"]
+                raise ValueError(f"GitHub kept failing gh {' '.join(args[:2])} for {waited} s: {reason[0]}") from error
+        time.sleep(pause)
+        waited, pause = waited + pause, min(pause * 2, LAST_RETRY_SECONDS)
 
 
 def settled(*args, payload=None):
@@ -64,7 +111,7 @@ def settled(*args, payload=None):
 
 
 def private():
-    return json.loads(gh("repo", "view", REPO, "--json", "isPrivate"))["isPrivate"]
+    return fetch("repo", "view", REPO, "--json", "isPrivate")["isPrivate"]
 
 
 def visibility(value):
@@ -78,7 +125,7 @@ def visibility(value):
 
 def activate_rules():
     route = f"repos/{REPO}/rulesets"
-    current = {item["name"]: item["id"] for item in json.loads(gh("api", route))}
+    current = {item["name"]: item["id"] for item in fetch("api", route)}
     for rule in json.loads(Path("scripts/ci/public-rulesets.json").read_text()):
         existing = current.get(rule["name"])
         settled("api", "-X", "PUT" if existing else "POST", f"{route}/{existing}" if existing else route,
@@ -94,7 +141,7 @@ def belongs_to(run, number, pr):
 
 
 def attempt(run_id):
-    return json.loads(gh("api", f"repos/{REPO}/actions/runs/{run_id}"))
+    return fetch("api", f"repos/{REPO}/actions/runs/{run_id}")
 
 
 def matches(run, number, pr):
@@ -105,17 +152,17 @@ def matches(run, number, pr):
 
 def checked_runs(number):
     """Run ids the PR's check records point to; GitHub's filtered run list has omitted runs these still show."""
-    data = json.loads(gh("pr", "view", str(number), "--repo", REPO, "--json", "statusCheckRollup"))
+    data = fetch("pr", "view", str(number), "--repo", REPO, "--json", "statusCheckRollup")
     links = [item.get("detailsUrl") for item in data.get("statusCheckRollup") or [] if isinstance(item, dict)]
     return {int(found.group(1)) for found in (RUN_URL.fullmatch(link or "") for link in links) if found}
 
 
 def runs(number, pr, newer_than=0):
     """The newest verified run of each workflow, from the filtered run list and the PR's check records."""
-    listing = gh("run", "list", "--repo", REPO, "--branch", pr["headRefName"],
-                 "--commit", pr["headRefOid"], "--event", "pull_request", "--limit", "75",
-                 "--json", "databaseId,workflowName")
-    listed = {entry["databaseId"] for entry in json.loads(listing) if entry["workflowName"] in WORKFLOWS}
+    listing = fetch("run", "list", "--repo", REPO, "--branch", pr["headRefName"],
+                    "--commit", pr["headRefOid"], "--event", "pull_request", "--limit", "75",
+                    "--json", "databaseId,workflowName")
+    listed = {entry["databaseId"] for entry in listing if entry["workflowName"] in WORKFLOWS}
     selected = {}
     # Both sources, newest first: the filtered list can omit the newest run while still showing an older one.
     for run_id in sorted(listed | checked_runs(number), reverse=True):
@@ -128,7 +175,7 @@ def runs(number, pr, newer_than=0):
 
 
 def newest_run_id():
-    data = json.loads(gh("api", f"repos/{REPO}/actions/runs?per_page=1"))
+    data = fetch("api", f"repos/{REPO}/actions/runs?per_page=1")
     return max((run["id"] for run in data.get("workflow_runs") or []), default=0)
 
 
@@ -268,7 +315,7 @@ def start_runs(number, pr, initial, missing):
 
 def code_scanning(sha):
     """The newest CodeQL code-scanning check on `sha`, or None until one appears."""
-    data = json.loads(gh("api", f"repos/{REPO}/commits/{sha}/check-runs?check_name=CodeQL&filter=all&per_page=100"))
+    data = fetch("api", f"repos/{REPO}/commits/{sha}/check-runs?check_name=CodeQL&filter=all&per_page=100")
     listed = data.get("check_runs") if isinstance(data, dict) else None
     found = [run for run in listed or [] if isinstance(run, dict)
              and (run.get("app") or {}).get("slug") == SCANNER and isinstance(run.get("id"), int)]
@@ -281,7 +328,7 @@ def moment(text):
 
 def analyses(number):
     try:
-        data = json.loads(gh("api", f"repos/{REPO}/code-scanning/analyses?ref=refs/pull/{number}/merge&per_page=100"))
+        data = fetch("api", f"repos/{REPO}/code-scanning/analyses?ref=refs/pull/{number}/merge&per_page=100")
     except subprocess.CalledProcessError as error:
         if "no analysis found" in (error.stderr or "").lower():
             return []
@@ -303,7 +350,7 @@ def fresh_analyses(number, pr, started):
             continue
         sha = item.get("commit_sha")
         if sha not in parents:
-            commit = json.loads(gh("api", f"repos/{REPO}/commits/{sha}"))
+            commit = fetch("api", f"repos/{REPO}/commits/{sha}")
             parents[sha] = [parent.get("sha") for parent in commit.get("parents") or []]
         if parents[sha] == [pr["baseRefOid"], pr["headRefOid"]]:
             found.add(language)
@@ -354,7 +401,7 @@ def main():
 def window(args):
     """The approved window itself; the caller holds the machine lock and has seen private visibility."""
     fields = "state,isCrossRepository,headRefName,headRefOid,baseRefName,baseRefOid,body"
-    pr = json.loads(gh("pr", "view", str(args.pr), "--repo", REPO, "--json", fields))
+    pr = fetch("pr", "view", str(args.pr), "--repo", REPO, "--json", fields)
     if pr["state"] != "OPEN" or pr["isCrossRepository"]:
         raise ValueError("The public window requires an open same-repository PR.")
     # Wait for the initial runs before the receipt checks and the history scan, so both are fresh at publication.
@@ -364,14 +411,14 @@ def window(args):
     subprocess.run([*workflow, "check", pr["headRefOid"], pr["headRefName"], "--base", pr["baseRefName"]],
                    check=True)
     subprocess.run([*workflow, "verify-body", pr["headRefOid"], pr["baseRefOid"]],
-                   input=pr["body"], text=True, check=True)
+                   input=pr["body"], encoding="utf-8", check=True)
     subprocess.run(["git", "fetch", f"https://github.com/{REPO}.git", "--tags",
                     "+refs/heads/*:refs/remotes/besync-public-audit/*"], check=True)
     subprocess.run(["gitleaks", "git", "--log-opts=--all", "--redact=100", "--no-banner"], check=True)
     # Look up again with the same floor, without waiting, so the newest runs are the ones rerun.
     initial = runs(args.pr, pr, newer_than=floor)
     missing = publishable(initial, args.trigger_missing_runs)
-    current = json.loads(gh("pr", "view", str(args.pr), "--repo", REPO, "--json", fields))
+    current = fetch("pr", "view", str(args.pr), "--repo", REPO, "--json", fields)
     if current != pr or not private():
         raise ValueError("PR or repository visibility changed before publication.")
     for hangup in HANGUPS:
@@ -385,8 +432,8 @@ def window(args):
         deadline = time.monotonic() + 40 * 60
         while time.monotonic() < deadline:
             current = {name: attempt(run_id) for name, (run_id, _) in targets.items()}
-            live = json.loads(gh("pr", "view", str(args.pr), "--repo", REPO,
-                                 "--json", "headRefOid,baseRefOid,state,reviewDecision"))
+            live = fetch("pr", "view", str(args.pr), "--repo", REPO,
+                         "--json", "headRefOid,baseRefOid,state,reviewDecision")
             if live["state"] != "OPEN":
                 raise ValueError(f"PR is {live['state'].lower()}; ending the public window.")
             if (live["headRefOid"] != pr["headRefOid"] or live["baseRefOid"] != pr["baseRefOid"]
@@ -415,7 +462,7 @@ def window(args):
                         raise ValueError("An open PR and independent GitHub review are required to merge.")
                     method = "--merge" if pr["baseRefName"] == "main" or pr["headRefName"] == "main" else "--squash"
                     gh("pr", "merge", str(args.pr), "--repo", REPO, method, "--match-head-commit", pr["headRefOid"])
-                    merged = json.loads(gh("pr", "view", str(args.pr), "--repo", REPO, "--json", "state"))
+                    merged = fetch("pr", "view", str(args.pr), "--repo", REPO, "--json", "state")
                     if merged["state"] != "MERGED":
                         raise ValueError("GitHub did not confirm the PR was merged.")
                 return 0

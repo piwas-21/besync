@@ -196,7 +196,8 @@ def main():
     verify.add_argument("--pr", type=int, help="Read the live body of this PR instead of stdin.")
     args = parser.parse_args()
     if args.command == "verify-body":
-        body = live_body(args.pr, args.head) if args.pr else sys.stdin.read()
+        # Piped bodies come as UTF-8 (GitHub, public-ci.py); Windows would decode stdin with its ANSI code page.
+        body = live_body(args.pr, args.head) if args.pr else sys.stdin.buffer.read().decode("utf-8", errors="replace")
         verify_marker(body, args.head, args.base)
         return
     if args.command == "bootstrap":
