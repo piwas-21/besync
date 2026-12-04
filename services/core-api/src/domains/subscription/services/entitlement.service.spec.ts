@@ -11,6 +11,7 @@ import {
   grantedTransactionKey,
   pendingRefundKey,
 } from './entitlement.service';
+import { pauseLogKey } from './entitlement-markers';
 import { FakePrisma } from '../testing/fake-prisma';
 import { DAY_MS, passRemainingMs } from '../subscription.utils';
 
@@ -456,13 +457,45 @@ describe('EntitlementService', () => {
         legacy: 4,
       });
 
+      const createMany = jest.spyOn(s.db.paymentWebhookEvent, 'createMany');
       await s.service.pause(U1, NOW); // 5th pause allowed
+      // The 4 legacy pauses are written as ONE statement, ids 1..4; the new pause is id 5.
+      expect(createMany).toHaveBeenCalledTimes(1);
+      expect(createMany.mock.calls[0]?.[0].data.map((d) => d.id)).toEqual(
+        [1, 2, 3, 4].map((n) => pauseLogKey(U1, n))
+      );
+      expect([...s.db.events.keys()].sort()).toEqual(
+        [1, 2, 3, 4, 5].map((n) => pauseLogKey(U1, n)).sort()
+      );
       await expect(s.service.pauseCount(s.db as any, U1, rows)).resolves.toEqual({
         used: 5,
         legacy: 0,
       });
       await s.service.resume(U1, at(1));
       await expect(s.service.pause(U1, at(2))).rejects.toThrow(/all your pauses/);
+    });
+
+    it('a pause whose legacy log ids already exist fails as a whole and writes nothing', async () => {
+      const s = setup();
+      s.db.addUser(U1);
+      s.db.addSubscription({
+        userId: U1,
+        tier: 'MONTHLY',
+        startDate: at(-10),
+        endDate: at(20),
+        totalDays: 30,
+        remainingDays: 20,
+        storeTransactionId: 'legacy2',
+        store: 'APP_STORE',
+        productId: 'premium_1m',
+        freezeCount: 2,
+      });
+      // Raced: another pause already wrote id 2 after this one counted an empty log.
+      s.db.events.set(pauseLogKey(U1, 2), { id: pauseLogKey(U1, 2) });
+
+      await expect(s.service.pause(U1, NOW)).rejects.toMatchObject({ code: 'P2002' });
+      expect([...s.db.events.keys()]).toEqual([pauseLogKey(U1, 2)]); // id 1 was not left behind
+      expect(s.db.rows(U1)[0]).toMatchObject({ isFrozen: false });
     });
 
     it('a pause that raced (same n) fails instead of being counted twice', async () => {

@@ -353,6 +353,59 @@ describe('NotificationsService', () => {
       ).resolves.toEqual(['r1']);
     });
 
+    it('checks the chunks together, keeps their order and removes dead tokens once', async () => {
+      expo.chunkPushNotificationReceiptIds.mockImplementation(() => [['r1'], ['r2']]);
+      let releaseFirst!: () => void;
+      const first = new Promise<Record<string, unknown>>((resolve) => {
+        releaseFirst = () =>
+          resolve({
+            r1: { status: 'error', message: 'gone', details: { error: 'DeviceNotRegistered' } },
+          });
+      });
+      expo.getPushNotificationReceiptsAsync.mockReturnValueOnce(first).mockResolvedValueOnce({
+        r2: { status: 'error', message: 'gone', details: { error: 'DeviceNotRegistered' } },
+      });
+
+      const run = service.checkReceipts(
+        new Map([
+          ['r1', TOKEN_A],
+          ['r2', TOKEN_B],
+        ])
+      );
+      await new Promise((done) => setImmediate(done));
+      // The second chunk did not wait for the (still pending) first one.
+      expect(expo.getPushNotificationReceiptsAsync).toHaveBeenCalledTimes(2);
+      releaseFirst();
+
+      // Results follow chunk order, not completion order.
+      await expect(run).resolves.toEqual(['r1', 'r2']);
+      expect(prisma.deviceToken.deleteMany).toHaveBeenCalledTimes(1);
+      expect(prisma.deviceToken.deleteMany).toHaveBeenCalledWith({
+        where: { token: { in: [TOKEN_A, TOKEN_B] } },
+      });
+    });
+
+    it('still cleans up dead tokens of a chunk when another chunk fails', async () => {
+      expo.chunkPushNotificationReceiptIds.mockImplementation(() => [['r1'], ['r2']]);
+      expo.getPushNotificationReceiptsAsync
+        .mockRejectedValueOnce(new Error('expo down'))
+        .mockResolvedValueOnce({
+          r2: { status: 'error', message: 'gone', details: { error: 'DeviceNotRegistered' } },
+        });
+
+      await expect(
+        service.checkReceipts(
+          new Map([
+            ['r1', TOKEN_A],
+            ['r2', TOKEN_B],
+          ])
+        )
+      ).resolves.toEqual(['r2']);
+      expect(prisma.deviceToken.deleteMany).toHaveBeenCalledWith({
+        where: { token: { in: [TOKEN_B] } },
+      });
+    });
+
     describe('persisted receipt queue (survives restarts, one instance per entry)', () => {
       const sendOne = (svc: NotificationsService = service) =>
         svc.send('u1', NotificationType.NEW_MATCH, { otherUserId: 'u2' });

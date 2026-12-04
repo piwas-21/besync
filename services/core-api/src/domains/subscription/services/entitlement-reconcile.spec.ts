@@ -1,5 +1,10 @@
 import type { EntitlementLocks } from './entitlement-locks';
-import { ledgerTransactionIds, lockUngrantedTransactions } from './entitlement-reconcile';
+import type { ReconcileDeps } from './entitlement-reconcile';
+import {
+  ledgerTransactionIds,
+  lockUngrantedTransactions,
+  reconcileRows,
+} from './entitlement-reconcile';
 import type { EntitlementTx } from './entitlement.types';
 import type { RevenueCatPurchase } from './revenuecat.client';
 
@@ -85,5 +90,66 @@ describe('lockUngrantedTransactions', () => {
 
     expect(findMany).not.toHaveBeenCalled();
     expect(calls).toEqual(['assert:']);
+  });
+});
+
+describe('reconcileRows', () => {
+  const NOW = new Date('2026-01-10T00:00:00Z');
+  const bought = (transactionId: string, day: number) =>
+    ({
+      transactionId,
+      productId: 'premium_1m',
+      store: 'APP_STORE',
+      environment: 'PRODUCTION',
+      purchasedAt: new Date(Date.UTC(2026, 0, day)),
+    }) as unknown as RevenueCatPurchase;
+
+  it('grants unknown purchases one at a time in purchase order and counts the grants', async () => {
+    const events: string[] = [];
+    const findUnique = jest.fn(async () => null);
+    const tx = { subscription: { findUnique } } as unknown as EntitlementTx;
+    const grant = jest.fn(
+      async (_tx: EntitlementTx, _user: string, input: { transactionId: string }) => {
+        events.push(`start:${input.transactionId}`);
+        await new Promise((done) => setImmediate(done));
+        events.push(`end:${input.transactionId}`);
+        return input.transactionId === 'dup' ? 'duplicate' : 'granted';
+      }
+    );
+    const deps = { grant, locks: {}, logger: {} } as unknown as ReconcileDeps;
+
+    const result = await reconcileRows(
+      tx,
+      deps,
+      'u1',
+      [bought('third', 3), bought('first', 1), bought('dup', 2)],
+      NOW
+    );
+
+    expect(events).toEqual([
+      'start:first',
+      'end:first',
+      'start:dup',
+      'end:dup',
+      'start:third',
+      'end:third',
+    ]);
+    expect(result).toEqual({ granted: 2, moved: 0 });
+  });
+
+  it('stops at the first failure and grants nothing after it', async () => {
+    const tx = {
+      subscription: { findUnique: jest.fn(async () => null) },
+    } as unknown as EntitlementTx;
+    const grant = jest
+      .fn()
+      .mockRejectedValueOnce(new Error('ledger busy'))
+      .mockResolvedValue('granted');
+    const deps = { grant, locks: {}, logger: {} } as unknown as ReconcileDeps;
+
+    await expect(
+      reconcileRows(tx, deps, 'u1', [bought('a', 1), bought('b', 2)], NOW)
+    ).rejects.toThrow('ledger busy');
+    expect(grant).toHaveBeenCalledTimes(1);
   });
 });

@@ -55,6 +55,7 @@ export async function lockUngrantedTransactions(
   const transactionIds = purchases.map((p) => p.transactionId);
   const granted = await ledgerTransactionIds(tx, transactionIds);
   const unknown = transactionIds.filter((id) => !granted.has(id));
+  // One at a time by design: the sorted acquisition order is what prevents lock cycles.
   for (const transactionId of [...new Set(unknown)].sort(byCodeUnit)) {
     await locks.lockTransaction(tx, transactionId);
   }
@@ -79,6 +80,7 @@ export async function reconcileRows(
   const inPurchaseOrder = [...purchases].sort(
     (a, b) => a.purchasedAt.getTime() - b.purchasedAt.getTime()
   );
+  // One at a time by design: each grant or move reads the layout the previous one wrote.
   for (const purchase of inPurchaseOrder) {
     const result = await reconcileOne(tx, deps, userId, purchase, now);
     if (result === 'granted') granted += 1;

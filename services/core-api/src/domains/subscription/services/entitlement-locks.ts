@@ -33,6 +33,7 @@ export class EntitlementLocks {
    */
   async lockUsers(tx: EntitlementTx, userIds: readonly string[]): Promise<void> {
     const held = this.held(tx);
+    // One at a time by design: ascending id order is the global lock order that prevents deadlocks.
     for (const id of [...new Set(userIds)].sort(compareIds)) {
       if (held.has(id)) continue;
       for (const other of held) {

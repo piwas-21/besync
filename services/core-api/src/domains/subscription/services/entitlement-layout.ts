@@ -38,40 +38,28 @@ export async function relay(
   now: Date
 ): Promise<Subscription[]> {
   const base = frozenAt ?? now;
-  let cursor = base.getTime();
+  const plan = planWindows([...passes].sort(byPurchaseOrder), base.getTime());
+  // Passes with no time left all get the same EXPIRED data, so they go in one statement.
+  const expiredIds = plan.filter((step) => !step.window).map((step) => step.pass.row.id);
+  if (expiredIds.length > 0) {
+    await tx.subscription.updateMany({
+      where: { id: { in: expiredIds } },
+      data: expiredData(base),
+    });
+  }
+  // Each live pass gets its own window, one statement at a time: a transaction runs on one
+  // connection, and node-postgres deprecates queuing a query while another is running (pg@9).
   const kept: Subscription[] = [];
-
-  for (const pass of [...passes].sort(byPurchaseOrder)) {
-    if (pass.remMs <= 0) {
-      await tx.subscription.update({
-        where: { id: pass.row.id },
-        data: {
-          status: SubscriptionStatus.EXPIRED,
-          isFrozen: false,
-          frozenAt: null,
-          startDate: base,
-          endDate: base,
-          remainingDays: 0,
-        },
-      });
-      continue;
-    }
-    const startDate = new Date(cursor);
-    cursor += pass.remMs;
+  for (const step of plan) {
+    if (!step.window) continue;
     kept.push(
       await tx.subscription.update({
-        where: { id: pass.row.id },
-        data: {
-          startDate,
-          endDate: new Date(cursor),
-          remainingDays: Math.ceil(pass.remMs / DAY_MS),
-          isFrozen: frozenAt !== null,
-          frozenAt,
-          status: frozenAt ? SubscriptionStatus.FROZEN : SubscriptionStatus.ACTIVE,
-        },
+        where: { id: step.pass.row.id },
+        data: liveData({ pass: step.pass, window: step.window }, frozenAt),
       })
     );
   }
+  const cursor = plan.reduce((end, step) => step.window?.end ?? end, base.getTime());
 
   const last = kept.at(-1);
   await tx.user.update({
@@ -81,6 +69,51 @@ export async function relay(
       : { subscriptionTier: SubscriptionTier.FREE, subscriptionExpires: null },
   });
   return kept;
+}
+
+interface WindowStep {
+  pass: Pass;
+  /** Back-to-back window in ms; null for a pass with nothing left (it becomes EXPIRED). */
+  window: { start: number; end: number } | null;
+}
+
+type LiveStep = WindowStep & { window: { start: number; end: number } };
+
+/** Lays the passes end to end from `start`, in the given order. Pure: no writes. */
+function planWindows(passes: readonly Pass[], start: number): WindowStep[] {
+  return passes.reduce<{ cursor: number; steps: WindowStep[] }>(
+    ({ cursor, steps }, pass) =>
+      pass.remMs <= 0
+        ? { cursor, steps: [...steps, { pass, window: null }] }
+        : {
+            cursor: cursor + pass.remMs,
+            steps: [...steps, { pass, window: { start: cursor, end: cursor + pass.remMs } }],
+          },
+    { cursor: start, steps: [] }
+  ).steps;
+}
+
+/** What a pass with nothing left is set to; identical for every such pass. */
+function expiredData(base: Date) {
+  return {
+    status: SubscriptionStatus.EXPIRED,
+    isFrozen: false,
+    frozenAt: null,
+    startDate: base,
+    endDate: base,
+    remainingDays: 0,
+  };
+}
+
+function liveData(step: LiveStep, frozenAt: Date | null) {
+  return {
+    startDate: new Date(step.window.start),
+    endDate: new Date(step.window.end),
+    remainingDays: Math.ceil(step.pass.remMs / DAY_MS),
+    isFrozen: frozenAt !== null,
+    frozenAt,
+    status: frozenAt ? SubscriptionStatus.FROZEN : SubscriptionStatus.ACTIVE,
+  };
 }
 
 /**

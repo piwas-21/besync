@@ -106,28 +106,44 @@ export class PushReceiptProcessor {
 
   /** See NotificationsService.checkReceipts. */
   async checkReceipts(receiptTokens: ReadonlyMap<string, string>): Promise<string[]> {
-    const { expo, logger } = this.deps;
-    const deadTokens: string[] = [];
-    const checked: string[] = [];
-    for (const ids of expo.chunkPushNotificationReceiptIds([...receiptTokens.keys()])) {
-      try {
-        const receipts = await expo.getPushNotificationReceiptsAsync(ids);
-        checked.push(...ids);
-        for (const [id, receipt] of Object.entries(receipts)) {
-          if (receipt.status !== 'error') continue;
-          const token = receiptTokens.get(id);
-          if (receipt.details?.error === 'DeviceNotRegistered' && token) {
-            deadTokens.push(token);
-          } else {
-            logger.warn(`Expo push receipt error: ${receipt.details?.error ?? receipt.message}`);
-          }
-        }
-      } catch (error) {
-        logger.warn(`Expo receipt check failed: ${describeError(error)}`);
-      }
-    }
+    const { expo } = this.deps;
+    // Chunks are independent and checkChunk never rejects (failures are logged per chunk). A
+    // batch holds at most RECEIPT_BATCH_SIZE (500) ids and the SDK chunks receipts by 300, so
+    // that is two requests; the SDK also caps concurrent requests itself (6 by default).
+    const results = await Promise.all(
+      expo
+        .chunkPushNotificationReceiptIds([...receiptTokens.keys()])
+        .map((ids) => this.checkChunk(ids, receiptTokens))
+    );
+    const checked = results.flatMap((result) => result.checked);
+    const deadTokens = results.flatMap((result) => result.deadTokens);
     if (deadTokens.length > 0) await this.deps.removeTokens(deadTokens);
     return checked;
+  }
+
+  /** One Expo receipt call. A failed call counts as unchecked and is only logged. */
+  private async checkChunk(
+    ids: string[],
+    receiptTokens: ReadonlyMap<string, string>
+  ): Promise<{ checked: string[]; deadTokens: string[] }> {
+    const { expo, logger } = this.deps;
+    try {
+      const receipts = await expo.getPushNotificationReceiptsAsync(ids);
+      const deadTokens: string[] = [];
+      for (const [id, receipt] of Object.entries(receipts)) {
+        if (receipt.status !== 'error') continue;
+        const token = receiptTokens.get(id);
+        if (receipt.details?.error === 'DeviceNotRegistered' && token) {
+          deadTokens.push(token);
+        } else {
+          logger.warn(`Expo push receipt error: ${receipt.details?.error ?? receipt.message}`);
+        }
+      }
+      return { checked: ids, deadTokens };
+    } catch (error) {
+      logger.warn(`Expo receipt check failed: ${describeError(error)}`);
+      return { checked: [], deadTokens: [] };
+    }
   }
 
   /** hash of a device token -> the token, for the devices of these users. Lookup errors propagate. */

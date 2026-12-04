@@ -669,6 +669,44 @@ describe('PhotoService', () => {
       expect(prisma.photo.update).toHaveBeenCalledTimes(2);
     });
 
+    it('writes every photo its new position (list index), one statement at a time', async () => {
+      prisma.profile.findUnique.mockResolvedValue({
+        ...mockProfile,
+        photos: [photo('p1', { isPrimary: true, order: 0 }), photo('p2', { order: 1 })],
+      });
+      let settled = 0;
+      let inFlight = 0;
+      let maxInFlight = 0;
+      prisma.photo.update.mockImplementation(async () => {
+        inFlight += 1;
+        maxInFlight = Math.max(maxInFlight, inFlight);
+        await new Promise((done) => setTimeout(done, 1));
+        inFlight -= 1;
+        settled += 1;
+        return {};
+      });
+
+      await service.reorderPhotos(mockUserId, ['p2', 'p1']);
+
+      expect(settled).toBe(2);
+      // One statement at a time on the transaction's single connection.
+      expect(maxInFlight).toBe(1);
+      expect(prisma.photo.update.mock.calls.map(([args]: [unknown]) => args)).toEqual([
+        { where: { id: 'p2' }, data: { order: 0 } },
+        { where: { id: 'p1' }, data: { order: 1 } },
+      ]);
+    });
+
+    it('fails the reorder when one position write fails', async () => {
+      prisma.profile.findUnique.mockResolvedValue({
+        ...mockProfile,
+        photos: [photo('p1', { isPrimary: true, order: 0 }), photo('p2', { order: 1 })],
+      });
+      prisma.photo.update.mockResolvedValueOnce({}).mockRejectedValueOnce(new Error('db down'));
+
+      await expect(service.reorderPhotos(mockUserId, ['p2', 'p1'])).rejects.toThrow('db down');
+    });
+
     it('writes the order inside one transaction under the per-profile advisory lock', async () => {
       prisma.profile.findUnique.mockResolvedValue({
         ...mockProfile,

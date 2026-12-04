@@ -141,6 +141,11 @@ export class FakePrisma {
       this.subscriptions.set(where.id, next);
       return { ...next };
     },
+    updateMany: async ({ where, data }: { where?: Row; data: Row }) => {
+      const hit = this.rows().filter((r) => matches(r, where));
+      for (const row of hit) this.subscriptions.set(row.id, applyData(row, data));
+      return { count: hit.length };
+    },
   };
 
   paymentWebhookEvent = {
@@ -152,6 +157,15 @@ export class FakePrisma {
       if (this.events.has(data.id)) throw uniqueViolation();
       this.events.set(data.id, { ...data, createdAt: new Date() });
       return data;
+    },
+    /** One statement, like Prisma's createMany without skipDuplicates: any duplicate id fails it all. */
+    createMany: async ({ data }: { data: Row[] }) => {
+      const ids = data.map((d) => d.id);
+      if (new Set(ids).size !== ids.length || ids.some((id) => this.events.has(id))) {
+        throw uniqueViolation();
+      }
+      for (const d of data) this.events.set(d.id, { ...d, createdAt: new Date() });
+      return { count: data.length };
     },
   };
 

@@ -121,6 +121,8 @@ export function swapPrimaryPhoto(prisma: PrismaService, profileId: string, photo
 export function applyPhotoOrder(prisma: PrismaService, profileId: string, photoIds: string[]) {
   return prisma.$transaction(async (tx) => {
     await lockProfilePhotos(tx, profileId);
+    // One statement at a time: a transaction runs on one connection, and node-postgres deprecates
+    // queuing a query while another is running (removed in pg@9), so Promise.all is not an option.
     for (const [index, id] of photoIds.entries()) {
       await tx.photo.update({ where: { id }, data: { order: index } });
     }

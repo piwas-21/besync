@@ -67,9 +67,14 @@ export async function pauseLocked(tx: EntitlementTx, userId: string, now: Date):
   // Logged for the user (not on a pass): it stays with them whatever happens to their passes.
   // The id is unique per (user, n), so a double count is impossible even without the lock.
   // The legacy per-pass count (if any) is written into the log first, so the count never drops.
-  for (let n = 1; n <= legacy; n += 1) {
-    await tx.paymentWebhookEvent.create({
-      data: { id: pauseLogKey(userId, n), type: PAUSE_EVENT_TYPE, appUserId: userId },
+  // One statement: the ids are distinct and the whole batch lives or dies with the transaction.
+  if (legacy > 0) {
+    await tx.paymentWebhookEvent.createMany({
+      data: Array.from({ length: legacy }, (_, i) => ({
+        id: pauseLogKey(userId, i + 1),
+        type: PAUSE_EVENT_TYPE,
+        appUserId: userId,
+      })),
     });
   }
   await tx.paymentWebhookEvent.create({
