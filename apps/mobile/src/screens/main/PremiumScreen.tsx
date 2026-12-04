@@ -35,7 +35,7 @@ interface Nav {
   navigate: (route: 'Terms' | 'Privacy') => void;
 }
 
-export const PremiumScreen: React.FC<{ navigation?: Nav }> = ({ navigation }) => {
+export const PremiumScreen: React.FC<Readonly<{ navigation?: Nav }>> = ({ navigation }) => {
   const { colors, space } = useTheme();
   const {
     status,

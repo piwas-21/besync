@@ -1,5 +1,5 @@
 import React, { useCallback, useMemo, useState } from 'react';
-import { useNavigation } from '@react-navigation/native';
+import type { DeckNavigation } from './deckNavigation';
 import type { EditorAnchor } from '../editProfile/editor/anchors';
 import { DiscoverFilterSheet } from './filters/DiscoverFilterSheet';
 import { activeFilterCount, draftToOverrides, mergeFilters } from './filters/model';
@@ -11,8 +11,7 @@ type Filters = ReturnType<typeof useDiscoverFilters>;
 type FeedFilters = Parameters<typeof mergeFilters>[1];
 
 /** The filter sheet's state and callbacks, and the sheet element the deck renders. */
-export function useDeckFilterSheet(filters: Filters, feedFilters: FeedFilters) {
-  const navigation = useNavigation<any>();
+export function useDeckFilterSheet(filters: Filters, feedFilters: FeedFilters, navigation: DeckNavigation) {
   const [filtersOpen, setFiltersOpen] = useState(false);
   // The filters in effect: the server's answer over the person's own overrides.
   // Without Premium the Premium values stay saved but are not in effect: the view reads what is sent.

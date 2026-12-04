@@ -19,7 +19,7 @@ import { MIN_ANSWER_LENGTH } from '../../features/prompts/answerLimits';
 import { PromptAnswerEditor } from '../../features/prompts/PromptAnswerEditor';
 import { PromptPicker } from '../../features/prompts/PromptPicker';
 import { PromptSlots } from '../../features/prompts/PromptSlots';
-import { makeEditPromptsStyles } from './editPrompts.styles';
+import { makeEditPromptsStyles } from '../../features/prompts/editPromptsStyles';
 
 const serverMessage = (error: unknown): string | null => {
   const message = (error as { response?: { data?: { message?: unknown } } } | null)?.response?.data?.message;
@@ -32,12 +32,10 @@ export const EditPromptsScreen: React.FC = () => {
   const { colors } = theme;
   const styles = useMemo(() => makeEditPromptsStyles(theme), [theme]);
 
-  // State
   const [myPrompts, setMyPrompts] = useState<ProfilePrompt[]>([]);
   const [categories, setCategories] = useState<PromptCategoryGroup[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
-
   // Editing state
   const [editingSlot, setEditingSlot] = useState<number | null>(null);
   const [selectedPrompt, setSelectedPrompt] = useState<Prompt | null>(null);
@@ -160,6 +158,7 @@ export const EditPromptsScreen: React.FC = () => {
     return (
       <ScrollView style={styles.container}>
         <PromptPicker
+          styles={styles}
           categories={categories}
           usedPromptIds={myPrompts.map((p) => p.prompt.id)}
           onSelect={handlePromptSelect}
@@ -178,6 +177,7 @@ export const EditPromptsScreen: React.FC = () => {
       >
         <ScrollView style={styles.editorContainer} keyboardShouldPersistTaps="handled">
           <PromptAnswerEditor
+            styles={styles}
             promptText={selectedPrompt.text}
             answerText={answerText}
             isSaving={isSaving}
@@ -193,7 +193,7 @@ export const EditPromptsScreen: React.FC = () => {
   // Main view — show 3 prompt slots
   return (
     <ScrollView style={styles.container}>
-      <PromptSlots myPrompts={myPrompts} onSlotPress={handleSlotPress} onRemove={handleRemove} />
+      <PromptSlots styles={styles} myPrompts={myPrompts} onSlotPress={handleSlotPress} onRemove={handleRemove} />
     </ScrollView>
   );
 };

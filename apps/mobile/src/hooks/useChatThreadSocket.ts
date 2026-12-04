@@ -33,8 +33,8 @@ interface SocketArgs {
 }
 
 export function useChatThreadSocket(args: SocketArgs): void {
-  const { conversationId, currentUserId, refs, set, loadHistory, markUnreadAsRead, block, canWatch, getForeground } =
-    args;
+  const { conversationId, currentUserId, refs, set } = args;
+  const { loadHistory, markUnreadAsRead, block, canWatch, getForeground } = args;
   useEffect(() => {
     const { boundSocketRef, joinRetryRef, joinedRef } = refs;
     let cancelled = false;
@@ -47,24 +47,7 @@ export function useChatThreadSocket(args: SocketArgs): void {
       }
     };
 
-    const onJoinFailed = (sock: Socket, err: unknown) => {
-      if (isRefusal(err)) {
-        block(errorMessage(err, UNAVAILABLE_REASON));
-        return;
-      }
-      // Timeout / transport / transient server error: not a refusal, so stay retryable.
-      set.setStatus('offline');
-      joinAttempts += 1;
-      if (joinAttempts <= MAX_JOIN_RETRIES) {
-        set.setError(errorMessage(err, t('errors.chat.joinRetrying')));
-        joinRetryRef.current = setTimeout(() => join(sock), JOIN_RETRY_MS * joinAttempts);
-      } else {
-        // Give up until the next reconnect or app foreground, which call join() again.
-        set.setError(t('errors.chat.joinFailed'));
-      }
-    };
-
-    const join = async (sock: Socket) => {
+    async function join(sock: Socket): Promise<void> {
       joinedRef.current = false;
       clearJoinRetry();
       // Never join while the app is not active or this screen is covered (reconnects and
@@ -99,7 +82,25 @@ export function useChatThreadSocket(args: SocketArgs): void {
       set.setStatus('online');
       // Catch up on anything missed while disconnected.
       loadHistory();
-    };
+    }
+
+    // A failed join: a refusal blocks the thread, anything else retries with backoff.
+    function onJoinFailed(sock: Socket, err: unknown): void {
+      if (isRefusal(err)) {
+        block(errorMessage(err, UNAVAILABLE_REASON));
+        return;
+      }
+      // Timeout / transport / transient server error: not a refusal, so stay retryable.
+      set.setStatus('offline');
+      joinAttempts += 1;
+      if (joinAttempts <= MAX_JOIN_RETRIES) {
+        set.setError(errorMessage(err, t('errors.chat.joinRetrying')));
+        joinRetryRef.current = setTimeout(() => join(sock), JOIN_RETRY_MS * joinAttempts);
+      } else {
+        // Give up until the next reconnect or app foreground, which call join() again.
+        set.setError(t('errors.chat.joinFailed'));
+      }
+    }
 
     const onConnect = () => {
       const sock = boundSocketRef.current;

@@ -3,25 +3,24 @@
  * Content of the main prompts view: the title and the 3 prompt slots (filled or empty). The
  * screen owns the root ScrollView.
  */
-import React, { useMemo } from 'react';
+import React from 'react';
 import { TouchableOpacity, View } from 'react-native';
 import type { ProfilePrompt } from '../../api/prompts';
-import { Icon, Text, useTheme } from '../../design';
+import { Icon, Text } from '../../design';
 import { t } from '../../i18n';
-import { makeEditPromptsStyles } from '../../screens/main/editPrompts.styles';
+import type { EditPromptsStyles } from './editPromptsStyles';
 import { MAX_WRITTEN_PROMPTS } from './limits';
 
 const SLOTS = [0, 1, 2];
 
 type PromptSlotsProps = Readonly<{
+  styles: EditPromptsStyles;
   myPrompts: readonly ProfilePrompt[];
   onSlotPress: (slot: number) => void;
   onRemove: (slot: number) => void;
 }>;
 
-export function PromptSlots({ myPrompts, onSlotPress, onRemove }: PromptSlotsProps) {
-  const theme = useTheme();
-  const styles = useMemo(() => makeEditPromptsStyles(theme), [theme]);
+export function PromptSlots({ styles, myPrompts, onSlotPress, onRemove }: PromptSlotsProps) {
 
   return (
     <>

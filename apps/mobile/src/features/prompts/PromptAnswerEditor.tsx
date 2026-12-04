@@ -3,15 +3,16 @@
  * Content of the answer editor view: header with cancel/save, the prompt, the answer field and
  * the writing tips. The screen owns the KeyboardAvoidingView and ScrollView around it.
  */
-import React, { useMemo } from 'react';
+import React from 'react';
 import { TextInput, TouchableOpacity, View } from 'react-native';
 import { Text, useTheme } from '../../design';
 import { t } from '../../i18n';
 import { WritingTips } from '../coach/TipsPanel';
-import { makeEditPromptsStyles } from '../../screens/main/editPrompts.styles';
+import type { EditPromptsStyles } from './editPromptsStyles';
 import { isSaveBlocked, MAX_ANSWER_LENGTH } from './answerLimits';
 
 type PromptAnswerEditorProps = Readonly<{
+  styles: EditPromptsStyles;
   promptText: string;
   answerText: string;
   isSaving: boolean;
@@ -21,6 +22,7 @@ type PromptAnswerEditorProps = Readonly<{
 }>;
 
 export function PromptAnswerEditor({
+  styles,
   promptText,
   answerText,
   isSaving,
@@ -28,9 +30,7 @@ export function PromptAnswerEditor({
   onSave,
   onCancel,
 }: PromptAnswerEditorProps) {
-  const theme = useTheme();
-  const { colors } = theme;
-  const styles = useMemo(() => makeEditPromptsStyles(theme), [theme]);
+  const { colors } = useTheme();
   const saveBlocked = isSaveBlocked(isSaving, answerText.length);
 
   return (

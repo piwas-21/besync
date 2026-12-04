@@ -48,7 +48,7 @@ export function DiscoverDeck() {
   /** The first card arrives without a transition; every later one springs in (a cross-fade under Reduce Motion). */
   const cardShown = useRef(false);
   const { match, dismissMatch } = deck;
-  const { sayHi, openingChat } = useSayHi(match, dismissMatch);
+  const { sayHi, openingChat } = useSayHi(match, dismissMatch, navigation);
   const userId = user?.id ? String(user.id) : undefined;
 
   const [signalOpen, setSignalOpen] = useState(false);
@@ -61,7 +61,7 @@ export function DiscoverDeck() {
     (event: LayoutChangeEvent) => setHeaderHeight(Math.round(event.nativeEvent.layout.height)),
     [],
   );
-  const { filtersOpen, filterCount, openFilters, filterSheet } = useDeckFilterSheet(filters, deck.feedFilters);
+  const { filtersOpen, filterCount, openFilters, filterSheet } = useDeckFilterSheet(filters, deck.feedFilters, navigation);
 
   const { current, detail, like } = deck;
   const { passCurrent, undoToast, safety } = useDeckPass(deck, current);
@@ -235,6 +235,7 @@ export function DiscoverDeck() {
       <SafetySheet {...safety.sheetProps} onOpenSafetyTips={() => navigation.navigate('HelpSafety')} />
 
       <DeckSignalModal
+        navigation={navigation}
         visible={signalOpen}
         profile={current}
         onClose={() => setSignalOpen(false)}

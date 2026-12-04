@@ -1,8 +1,8 @@
 import React from 'react';
-import { useNavigation } from '@react-navigation/native';
 import { useToast } from '../../design';
 import { t } from '../../i18n';
 import { SyncSignalModal } from '../../components/SyncSignalModal';
+import type { DeckNavigation } from './deckNavigation';
 import type { Limit } from './useDeckLikeActions';
 
 interface DeckSignalModalProps {
@@ -13,6 +13,7 @@ interface DeckSignalModalProps {
   setNotice: (notice: string | null) => void;
   setPausedNotice: (paused: boolean) => void;
   setLimit: (limit: Limit) => void;
+  navigation: DeckNavigation;
 }
 
 /** The Sync Signal composer opened from the deck, wired to the deck's notices, limit sheet and removal. */
@@ -24,8 +25,8 @@ export function DeckSignalModal({
   setNotice,
   setPausedNotice,
   setLimit,
+  navigation,
 }: Readonly<DeckSignalModalProps>) {
-  const navigation = useNavigation<any>();
   const toast = useToast();
   return (
     <SyncSignalModal

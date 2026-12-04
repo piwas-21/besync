@@ -96,7 +96,12 @@ export function useChatThread(
 
   useChatThreadWatching({ conversationId, refs, loadHistory, markUnreadAsRead, getForeground });
 
-  const { sendMessage, sendVoiceMessage, notifyTyping } = useChatThreadSend({ conversationId, refs, set, block });
+  const { sendMessage, sendVoiceMessage, notifyTyping } = useChatThreadSend({
+    conversationId,
+    refs,
+    set,
+    block,
+  });
 
   return {
     messages,

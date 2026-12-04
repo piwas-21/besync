@@ -3,23 +3,22 @@
  * Content of the prompt picker view: categories with the prompts not used yet. The screen owns
  * the root ScrollView so switching between views keeps the same element at the root.
  */
-import React, { useMemo } from 'react';
+import React from 'react';
 import { TouchableOpacity, View } from 'react-native';
 import type { PromptCategoryGroup, Prompt } from '../../api/prompts';
-import { Icon, Text, useTheme } from '../../design';
+import { Icon, Text } from '../../design';
 import { t } from '../../i18n';
-import { makeEditPromptsStyles } from '../../screens/main/editPrompts.styles';
+import type { EditPromptsStyles } from './editPromptsStyles';
 
 type PromptPickerProps = Readonly<{
+  styles: EditPromptsStyles;
   categories: readonly PromptCategoryGroup[];
   usedPromptIds: readonly string[];
   onSelect: (prompt: Prompt) => void;
   onCancel: () => void;
 }>;
 
-export function PromptPicker({ categories, usedPromptIds, onSelect, onCancel }: PromptPickerProps) {
-  const theme = useTheme();
-  const styles = useMemo(() => makeEditPromptsStyles(theme), [theme]);
+export function PromptPicker({ styles, categories, usedPromptIds, onSelect, onCancel }: PromptPickerProps) {
 
   return (
     <>

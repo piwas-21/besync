@@ -110,7 +110,17 @@ export function useChatThreadState(conversationId: string) {
   };
 
   return {
-    state: { messages, closedLive, isLoading, isLoadingMore, hasMore, status, isOtherTyping, error, blockedReason },
+    state: {
+      messages,
+      closedLive,
+      isLoading,
+      isLoadingMore,
+      hasMore,
+      status,
+      isOtherTyping,
+      error,
+      blockedReason,
+    },
     set: setters,
     refs: refs.current,
   };

@@ -1,13 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useNavigation } from '@react-navigation/native';
 import { chatApi } from '../../api/chat';
+import type { DeckNavigation } from './deckNavigation';
 import type { useDiscoverDeck } from './useDiscoverDeck';
 
 type DeckMatch = ReturnType<typeof useDiscoverDeck>['match'];
 
 /** "Say hi": open the chat the match made (it is created once, so this is safe to repeat). */
-export function useSayHi(match: DeckMatch, dismissMatch: () => void) {
-  const navigation = useNavigation<any>();
+export function useSayHi(match: DeckMatch, dismissMatch: () => void, navigation: DeckNavigation) {
   const [openingChat, setOpeningChat] = useState(false);
   const mounted = useRef(true);
   useEffect(() => {
