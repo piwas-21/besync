@@ -154,7 +154,7 @@ Read only by `services/core-api/test/integration/` (never by the app). The integ
 
 ## CI secrets (GitHub Actions)
 
-Set in the GitHub repository settings, never in a `.env` file.
+Set as a GitHub Actions secret (repository or organization settings), never in a `.env` file.
 
 | Variable | Required | Purpose | Expiry and rotation |
 | --- | --- | --- | --- |
