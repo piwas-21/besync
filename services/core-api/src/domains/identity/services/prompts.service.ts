@@ -137,7 +137,7 @@ export class PromptsService {
       where: { id: dto.promptId },
     });
 
-    if (!prompt || !prompt.isActive) {
+    if (!prompt?.isActive) {
       throw new NotFoundException('Prompt not found or inactive');
     }
 

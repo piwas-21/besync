@@ -121,7 +121,7 @@ export class SocialTokenVerifier {
     });
 
     const payload = ticket.getPayload();
-    if (!payload || !payload.sub || !payload.email) {
+    if (!payload?.sub || !payload.email) {
       throw new UnauthorizedException('Google token does not contain an email address');
     }
     // Defense in depth: aud is checked by the library; azp (when present) must also be ours.

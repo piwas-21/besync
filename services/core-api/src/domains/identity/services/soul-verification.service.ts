@@ -21,7 +21,7 @@ import {
   CompareFacesCommand,
   CompareFacesCommandInput,
 } from '@aws-sdk/client-rekognition';
-import * as crypto from 'crypto';
+import * as crypto from 'node:crypto';
 import { asPromise } from '../../../common/async/as-promise';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 import { RecordStoreService } from '../../../common/redis/record-store.service';
@@ -121,7 +121,7 @@ export class SoulVerificationService {
   ): Promise<SelfieVerificationOutcome> {
     const request = await this.getVerificationStatus(requestId);
     // Same answer for unknown and foreign requests
-    if (!request || request.userId !== userId) {
+    if (request?.userId !== userId) {
       throw new BadRequestException('Invalid verification request');
     }
     if (request.status === VerificationStatus.EXPIRED) {
