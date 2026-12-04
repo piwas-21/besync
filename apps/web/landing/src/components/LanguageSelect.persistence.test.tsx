@@ -84,4 +84,12 @@ describe('LanguageSelect persistence through i18next', () => {
     expect(instance.language).not.toBe('xx')
     expect(localStorage.getItem('besync-language')).not.toBe('xx')
   })
+
+  it('the detector itself ignores an unsupported language', async () => {
+    const instance = await createInstance()
+
+    await instance.changeLanguage('xx')
+
+    expect(localStorage.getItem('besync-language')).not.toBe('xx')
+  })
 })

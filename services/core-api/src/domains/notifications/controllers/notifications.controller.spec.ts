@@ -139,7 +139,25 @@ describe('NotificationsController', () => {
       expect(settings.removeDevice).toHaveBeenCalledWith(ME, TOKEN);
     });
 
-    it('always scopes the removal to the caller, whatever the body says about other users', async () => {
+    it("answers 204 for a token that is not the caller's and only ever passes the caller's id", async () => {
+      // Ownership is enforced in the service (deleteMany where token AND userId): another
+      // user's token is a silent no-op, the same 204 as before the route moved.
+      settings.removeDevice.mockResolvedValue(undefined);
+      const otherUsersToken = 'ExponentPushToken[bbbbbbbbbbbbbbbbbbbbbb]';
+
+      const res = await app.inject({
+        method: 'POST',
+        url: '/notifications/devices/unregister',
+        headers,
+        payload: { token: otherUsersToken },
+      });
+
+      expect(res.statusCode).toBe(204);
+      expect(settings.removeDevice).toHaveBeenCalledTimes(1);
+      expect(settings.removeDevice).toHaveBeenCalledWith(ME, otherUsersToken);
+    });
+
+    it('rejects a body that names another user (400)', async () => {
       const res = await app.inject({
         method: 'POST',
         url: '/notifications/devices/unregister',
