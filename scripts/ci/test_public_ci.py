@@ -1,8 +1,12 @@
 """Unit tests for public-ci.py: run discovery, the missing-run trigger, settled visibility and a CodeQL result of the window's own."""
 
+import contextlib
 import importlib.util
 import json
 from pathlib import Path
+import subprocess
+import sys
+import tempfile
 import unittest
 from unittest import mock
 
@@ -229,12 +233,15 @@ fake_gh = answers()
 
 class WindowTest(unittest.TestCase):
     def run_window(self, scans, conclusion="success", clock=None, before=None, flags=(), discover=None, gh=fake_gh,
-                   attempt=None, fresh=None):
+                   attempt=None, fresh=None, waits=0):
         """`discover` lists what each runs() call finds; None finds every initial run, and "live" runs the real one."""
         initial = {name: workflow_run(1, name=name) for name in public_ci.WORKFLOWS}
         self.writes = mock.patch.object(public_ci, "settled", side_effect=gh)
         patches = [
             mock.patch.object(public_ci, "private", return_value=True),
+            mock.patch.object(public_ci, "queue", return_value=contextlib.nullcontext()),
+            mock.patch.object(public_ci, "APPEAR_SECONDS", waits),
+            mock.patch.object(public_ci, "INITIAL_SECONDS", waits),
             mock.patch.object(public_ci, "gh", side_effect=gh),
             mock.patch.object(public_ci, "runs", wraps=public_ci.runs) if discover == "live" else
             mock.patch.object(public_ci, "runs", side_effect=discover, return_value=initial),
@@ -333,7 +340,7 @@ class WindowTest(unittest.TestCase):
     def test_an_absent_workflow_without_approval_stops_before_publication(self):
         partial = {"CI": workflow_run(1, run_id=11, name="CI")}
         with self.assertRaisesRegex(ValueError, "No PR-triggered run of Browser quality, Security exists"):
-            self.run_window([], discover=[partial])
+            self.run_window([], discover=[partial, partial])
         self.assertEqual(self.switches(), [])
         self.writes.assert_not_called()
 
@@ -342,7 +349,7 @@ class WindowTest(unittest.TestCase):
         fresh = {name: workflow_run(1, run_id=101 + index, name=name)
                  for index, name in enumerate(sorted(public_ci.WORKFLOWS))}
         result, _, seen = self.run_window([check(5)], flags=["--trigger-missing-runs"],
-                                          discover=[partial, {}, fresh])
+                                          discover=[partial, partial, {}, fresh])
         self.assertEqual(result, 0)
         self.assertEqual(seen, ["public", "private"])
         writes = [call.args[:2] for call in self.writes.call_args_list]
@@ -354,15 +361,270 @@ class WindowTest(unittest.TestCase):
         ticks = iter([0.0, 0.0, public_ci.NEW_RUN_SECONDS + 1.0])
         partial = {"CI": workflow_run(1, run_id=11, name="CI")}
         with self.assertRaisesRegex(ValueError, "created no new PR runs"):
-            self.run_window([], flags=["--trigger-missing-runs"], discover=[partial, {}],
+            self.run_window([], flags=["--trigger-missing-runs"], discover=[partial, partial, {}],
                             clock=lambda: next(ticks))
         self.assertEqual(self.switches(), ["public", "private"])
 
-    def test_an_active_run_waits_even_with_approval_to_trigger(self):
+    def test_a_run_still_active_after_the_initial_wait_stops_before_publication(self):
         active = {"CI": workflow_run(1, run_id=11, name="CI", status="in_progress")}
         with self.assertRaisesRegex(ValueError, "Wait for the initial"):
-            self.run_window([], flags=["--trigger-missing-runs"], discover=[active])
+            self.run_window([], flags=["--trigger-missing-runs"], discover=[active, active])
         self.assertEqual(self.switches(), [])
+
+    def initial(self, **change):
+        return {name: workflow_run(1, run_id=11 + index, name=name, **change)
+                for index, name in enumerate(sorted(public_ci.WORKFLOWS))}
+
+    def test_waits_for_just_opened_runs_to_appear_and_settle_then_publishes(self):
+        discover = [{}, self.initial(status="in_progress"), self.initial(), self.initial()]
+        result, _, seen = self.run_window([check(5)], discover=discover, waits=1800)
+        self.assertEqual(result, 0)
+        self.assertEqual(public_ci.runs.call_count, 4)
+        self.assertEqual(seen, ["public", "private"])
+
+    def test_waits_before_the_receipt_checks_and_scan_and_looks_up_again_without_waiting(self):
+        answers = iter([{}, self.initial(), self.initial()])
+        seen_commands = []
+
+        def discover(*_args, **_kwargs):
+            seen_commands.append(public_ci.subprocess.run.call_count)
+            return next(answers)
+        result, _, _ = self.run_window([check(5)], discover=discover, waits=1800)
+        self.assertEqual(result, 0)
+        commands = [call.args[0] for call in public_ci.subprocess.run.call_args_list]
+        self.assertIn("bootstrap", commands[0])
+        self.assertEqual(commands[-1][0], "gitleaks")
+        # Both waiting lookups come before any receipt check; the last lookup follows the scan directly.
+        self.assertEqual(seen_commands, [0, 0, len(commands)])
+        public_ci.time.sleep.assert_called_once_with(15)
+
+    def test_the_window_waits_for_the_runs_of_the_pr_edit_and_reruns_those(self):
+        edited = {name: workflow_run(1, run_id=run_id, name=name) for run_id, name in EDITED.items()}
+        queued = {name: {**run, "status": "queued"} for name, run in edited.items()}
+        answers = iter([{}, queued, edited, edited])
+        floors = []
+
+        def discover(*_args, newer_than=0):
+            floors.append(newer_than)
+            return next(answers)
+        rerun = []
+
+        def write(*args, payload=None):
+            rerun.extend(int(arg) for arg in args[2:3] if args[:2] == ("run", "rerun"))
+            return fake_gh(*args, payload=payload)
+        result, _, seen = self.run_window([check(5)], discover=discover, gh=write, waits=1800,
+                                          flags=["--runs-newer-than", "100"], attempt=lambda run_id: workflow_run(
+                                              2, run_id=run_id, name=EDITED[run_id]))
+        self.assertEqual(result, 0)
+        self.assertEqual(floors, [100, 100, 100, 100])
+        self.assertEqual(sorted(rerun), sorted(EDITED))
+        self.assertEqual(seen, ["public", "private"])
+
+    def test_reruns_the_newest_runs_found_again_after_the_history_scan(self):
+        newer = {name: workflow_run(1, run_id=run_id + 20, name=name) for name, run_id in
+                 ((name, entry["id"]) for name, entry in self.initial().items())}
+        rerun = []
+
+        def write(*args, payload=None):
+            rerun.extend(int(arg) for arg in args[2:3] if args[:2] == ("run", "rerun"))
+            return fake_gh(*args, payload=payload)
+        result, _, seen = self.run_window([check(5)], discover=[self.initial(), newer], gh=write)
+        self.assertEqual(result, 0)
+        self.assertEqual(sorted(rerun), [31, 32, 33])
+        self.assertEqual(seen, ["public", "private"])
+
+
+class InitialRunsTest(unittest.TestCase):
+    def wait(self, discovered, ticks):
+        clock = iter(ticks)
+        with mock.patch.object(public_ci, "runs", side_effect=discovered) as found, \
+                mock.patch.object(public_ci.time, "monotonic", side_effect=lambda: next(clock)), \
+                mock.patch.object(public_ci.time, "sleep"), mock.patch("builtins.print"):
+            result, floor = public_ci.initial_runs(20, PR)
+        self.assertEqual(floor, 0)
+        return result, found.call_count
+
+    def test_returns_at_once_when_every_workflow_has_a_completed_run(self):
+        done = {name: workflow_run(1, name=name) for name in public_ci.WORKFLOWS}
+        self.assertEqual(self.wait([done], []), (done, 1))
+
+    def test_a_missing_workflow_gets_the_appear_grace_then_falls_through(self):
+        partial = {"CI": workflow_run(1, name="CI")}
+        result, polls = self.wait([partial] * 3, [0.0, 60.0, public_ci.APPEAR_SECONDS])
+        self.assertEqual((result, polls), (partial, 3))
+        with self.assertRaisesRegex(ValueError, "No PR-triggered run"):
+            public_ci.publishable(result, False)
+
+    def test_an_active_run_gets_the_longer_initial_wait(self):
+        active = {name: workflow_run(1, name=name, status="in_progress") for name in public_ci.WORKFLOWS}
+        result, polls = self.wait([active] * 3, [0.0, public_ci.APPEAR_SECONDS + 1.0, public_ci.INITIAL_SECONDS])
+        self.assertEqual(polls, 3)
+        with self.assertRaisesRegex(ValueError, "Wait for the initial"):
+            public_ci.publishable(result, True)
+
+
+def run_of(run_id, name, status="completed"):
+    return workflow_run(1, run_id=run_id, name=name, status=status)
+
+
+EARLIER = {11: "CI", 12: "Security", 13: "Browser quality"}  # completed runs of an earlier event on this head
+EDITED = {101: "CI", 102: "Security", 103: "Browser quality"}  # the runs the PR edit starts
+
+
+class EditedRunsTest(unittest.TestCase):
+    """Regression: after `pr` edits a PR, the window waits for the runs of that edit, not earlier ones."""
+
+    def wait(self, steps, ticks, newer_than=100):
+        """Each step is one poll: {run id: status} for the runs GitHub lists then. Uses the real runs()."""
+        polls = iter(steps)
+        state = {}
+
+        def gh(*args, payload=None):
+            if args[:2] == ("run", "list"):
+                state.clear()
+                state.update(next(polls))
+                names = {**EARLIER, **EDITED}
+                return json.dumps([{"databaseId": run_id, "workflowName": names[run_id]} for run_id in state])
+            if args[:2] == ("pr", "view"):
+                return json.dumps({"statusCheckRollup": []})
+            raise AssertionError(args)
+        clock = iter(ticks)
+        with mock.patch.object(public_ci, "gh", side_effect=gh), \
+                mock.patch.object(public_ci, "attempt", side_effect=lambda run_id: run_of(
+                    run_id, {**EARLIER, **EDITED}[run_id], state[run_id])), \
+                mock.patch.object(public_ci.time, "monotonic", side_effect=lambda: next(clock)), \
+                mock.patch.object(public_ci.time, "sleep"), mock.patch("builtins.print"):
+            initial, floor = public_ci.initial_runs(20, PR, newer_than)
+        return {name: run["id"] for name, run in initial.items()}, floor
+
+    def test_waits_for_an_edited_run_that_appears_only_after_the_first_lookup(self):
+        earlier = {run_id: "completed" for run_id in EARLIER}
+        steps = [earlier, {**earlier, **{run_id: "queued" for run_id in EDITED}},
+                 {**earlier, **{run_id: "completed" for run_id in EDITED}}]
+        found, floor = self.wait(steps, [0.0, 15.0])
+        self.assertEqual(found, {"CI": 101, "Security": 102, "Browser quality": 103})
+        self.assertEqual(floor, 100)
+        self.assertEqual(public_ci.publishable({name: run_of(run_id, name) for name, run_id in found.items()},
+                                               False), [])
+
+    def test_completed_earlier_runs_are_not_taken_while_edited_runs_are_queued(self):
+        earlier = {run_id: "completed" for run_id in EARLIER}
+        steps = [{**earlier, 101: "queued"}, {**earlier, 101: "in_progress", 102: "queued", 103: "queued"},
+                 {**earlier, **{run_id: "completed" for run_id in EDITED}}]
+        found, _ = self.wait(steps, [0.0, public_ci.APPEAR_SECONDS + 1.0])
+        self.assertEqual(found, {"CI": 101, "Security": 102, "Browser quality": 103})
+
+    def test_without_a_floor_the_earlier_runs_would_be_taken(self):
+        found, floor = self.wait([{run_id: "completed" for run_id in EARLIER}], [], newer_than=0)
+        self.assertEqual(found, {"CI": 11, "Security": 12, "Browser quality": 13})
+        self.assertEqual(floor, 0)
+
+    def test_an_update_that_started_no_runs_falls_back_to_the_newest_runs_after_the_grace(self):
+        earlier = {run_id: "completed" for run_id in EARLIER}
+        found, floor = self.wait([earlier] * 4, [0.0, 60.0, public_ci.APPEAR_SECONDS])  # 4th: the fallback lookup
+        self.assertEqual(found, {"CI": 11, "Security": 12, "Browser quality": 13})
+        self.assertEqual(floor, 0)
+
+    def test_still_queued_edited_runs_stop_before_publication_after_the_initial_wait(self):
+        queued = {**{run_id: "completed" for run_id in EARLIER}, **{run_id: "queued" for run_id in EDITED}}
+        found, floor = self.wait([queued] * 3, [0.0, 60.0, public_ci.INITIAL_SECONDS])
+        self.assertEqual((set(found.values()), floor), (set(EDITED), 100))
+
+
+HOLDER = """
+import importlib.util, sys
+spec = importlib.util.spec_from_file_location("public_ci", sys.argv[1])
+module = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(module)
+with module.window_lock(0, sys.argv[2]):
+    print("held", flush=True)
+    sys.stdin.read()
+"""
+
+
+class QueueTest(unittest.TestCase):
+    def setUp(self):
+        for item in (mock.patch.object(public_ci.time, "sleep"), mock.patch("builtins.print")):
+            item.start()
+        self.addCleanup(mock.patch.stopall)
+
+    def test_the_lock_lives_in_the_git_common_dir_shared_by_worktrees(self):
+        with mock.patch.object(public_ci.subprocess, "check_output", return_value="/repo/.git\n") as git:
+            self.assertEqual(public_ci.lock_path(), Path("/repo/.git") / public_ci.LOCK_NAME)
+        self.assertIn("--git-common-dir", git.call_args.args[0])
+
+    def test_a_second_process_waits_for_the_lock_and_times_out(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder, public_ci.LOCK_NAME)
+            holder = subprocess.Popen([sys.executable, "-c", HOLDER, str(Path(public_ci.__file__)), str(path)],
+                                      stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+            try:
+                self.assertEqual(holder.stdout.readline().strip(), "held")
+                ticks = iter([0.0, 10.0, 20.0])
+                with mock.patch.object(public_ci.time, "monotonic", side_effect=lambda: next(ticks)):
+                    with self.assertRaisesRegex(ValueError, "Another local public CI window"):
+                        with public_ci.window_lock(15.0, path):
+                            self.fail("took a lock another process holds")
+                public_ci.time.sleep.assert_called_with(15)
+            finally:
+                holder.communicate("")
+            with public_ci.window_lock(0, path) as held:
+                self.assertEqual(held, path)
+            with public_ci.window_lock(0, path):
+                pass  # released on exit
+
+    def test_waits_while_the_repository_is_public_without_touching_visibility(self):
+        with mock.patch.object(public_ci, "private", side_effect=[False, False, True]) as readback, \
+                mock.patch.object(public_ci.time, "monotonic", return_value=0.0), \
+                mock.patch.object(public_ci, "visibility") as change:
+            public_ci.wait_private(60.0)
+        self.assertEqual(readback.call_count, 3)
+        change.assert_not_called()
+
+    def test_gives_up_when_the_repository_stays_public(self):
+        ticks = iter([0.0, 10.0, 61.0])
+        with mock.patch.object(public_ci, "private", return_value=False), \
+                mock.patch.object(public_ci.time, "monotonic", side_effect=lambda: next(ticks)), \
+                mock.patch.object(public_ci, "visibility") as change:
+            with self.assertRaisesRegex(ValueError, "stayed public.*recovery command"):
+                public_ci.wait_private(60.0)
+        change.assert_not_called()
+
+    def test_main_queues_for_the_given_minutes_before_the_window(self):
+        order = []
+
+        @contextlib.contextmanager
+        def queued(seconds):
+            order.append(("queue", seconds))
+            yield None
+            order.append("released")
+        with mock.patch.object(public_ci, "queue", side_effect=queued), \
+                mock.patch.object(public_ci, "window", side_effect=lambda args: order.append("window") or 0), \
+                mock.patch("sys.argv", ["public-ci.py", "20", "--publish-approved", "--queue-minutes", "5"]):
+            self.assertEqual(public_ci.main(), 0)
+        self.assertEqual(order, [("queue", 300), "window", "released"])
+
+    def test_the_lock_is_released_when_the_window_fails(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder, public_ci.LOCK_NAME)
+            with self.assertRaisesRegex(ValueError, "boom"):
+                with public_ci.window_lock(0, path):
+                    raise ValueError("boom")
+            with public_ci.window_lock(0, path):
+                pass
+
+    def test_a_queue_timeout_never_opens_or_closes_a_window(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        with mock.patch.object(public_ci, "lock_path", return_value=Path(folder.name, public_ci.LOCK_NAME)), \
+                mock.patch.object(public_ci, "private", return_value=False), \
+                mock.patch.object(public_ci, "window") as window, \
+                mock.patch.object(public_ci, "visibility") as change, \
+                mock.patch("sys.argv", ["public-ci.py", "20", "--publish-approved", "--queue-minutes", "0"]):
+            with self.assertRaisesRegex(ValueError, "stayed public"):
+                public_ci.main()
+        window.assert_not_called()
+        change.assert_not_called()
 
 
 class DiscoveryTest(unittest.TestCase):

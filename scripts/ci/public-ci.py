@@ -2,8 +2,10 @@
 """Run an explicitly approved public CI window and restore private visibility."""
 
 import argparse
+from contextlib import contextmanager
 from datetime import datetime
 import json
+import os
 from pathlib import Path
 import re
 import signal
@@ -24,6 +26,12 @@ NEW_RUN_SECONDS = 600
 CODEQL_LANGUAGES = ("javascript-typescript", "python")  # the Security workflow's CodeQL matrix
 GRACE_POLLS = 3  # polls (20 s apart) that an unchanged earlier pass must outlast once fresh analyses are in
 
+
+QUEUE_MINUTES = 120  # default bound on waiting for another window: its 30-minute initial-run wait, 40-minute run, settling
+INITIAL_SECONDS = 30 * 60  # how long active initial PR runs may take to finish before publication
+APPEAR_SECONDS = 180  # grace for the initial runs of a just-opened or just-updated PR to appear
+LOCK_NAME = "besync-public-ci.lock"  # in the git common dir, so every worktree on this machine shares it
+RECOVERY = "If a crashed window left it public, run the recovery command in docs/AI-WORKFLOW.md."
 
 # GitHub applies a visibility change in the background and locks the repository meanwhile.
 SETTLE_SECONDS = 180
@@ -139,6 +147,104 @@ def trigger(number, pr):
     raise ValueError("GitHub created no new PR runs of every workflow on this head and base.")
 
 
+def lock_path():
+    common = subprocess.check_output(["git", "rev-parse", "--path-format=absolute", "--git-common-dir"], text=True)
+    return Path(common.strip()) / LOCK_NAME
+
+
+def try_lock(stream):
+    """Take an OS lock on the open file without blocking; the OS frees it if this process dies."""
+    if os.name == "nt":
+        import msvcrt
+        stream.seek(0)
+        msvcrt.locking(stream.fileno(), msvcrt.LK_NBLCK, 1)
+    else:
+        import fcntl
+        fcntl.flock(stream.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+
+
+def unlock(stream):
+    if os.name == "nt":
+        import msvcrt
+        stream.seek(0)
+        msvcrt.locking(stream.fileno(), msvcrt.LK_UNLCK, 1)
+    else:
+        import fcntl
+        fcntl.flock(stream.fileno(), fcntl.LOCK_UN)
+
+
+@contextmanager
+def window_lock(deadline, path=None):
+    """Hold the machine-wide window lock, waiting until `deadline` while another local window holds it."""
+    path = path or lock_path()
+    with open(path, "a+") as stream:
+        told = False
+        while True:
+            try:
+                try_lock(stream)
+                break
+            except OSError:
+                if time.monotonic() >= deadline:
+                    raise ValueError(f"Another local public CI window still holds {path}; timed out waiting.")
+                if not told:
+                    print(f"Another local public CI window holds {path}; waiting for it to finish.", flush=True)
+                    told = True
+                time.sleep(15)
+        try:
+            yield path
+        finally:
+            unlock(stream)
+
+
+def wait_private(deadline):
+    """Wait until the repository is private again; never changes visibility itself."""
+    told = False
+    while not private():
+        if time.monotonic() >= deadline:
+            raise ValueError(f"Repository stayed public; timed out waiting for its window owner. {RECOVERY}")
+        if not told:
+            print("Repository is public: another window is open. Waiting for it to return to private.", flush=True)
+            told = True
+        time.sleep(30)
+
+
+@contextmanager
+def queue(seconds):
+    """One window at a time: hold the local lock, then wait for private visibility, both within `seconds`."""
+    deadline = time.monotonic() + seconds
+    with window_lock(deadline) as path:
+        wait_private(deadline)
+        yield path
+
+
+def initial_runs(number, pr, newer_than=0):
+    """The PR's initial runs and the run-id floor they were selected with, once each workflow has a completed
+    run or after the bounded waits.
+
+    `newer_than` is the newest run id seen before the PR was created or edited: only the runs that event
+    started count, so completed runs of an earlier event on the same head and base are not taken while the
+    new ones are still queued. If no newer run appears at all, the edit changed nothing and started no runs;
+    the newest runs on this head and base are then used.
+    """
+    started = None
+    while True:
+        initial = runs(number, pr, newer_than=newer_than)
+        active = any(entry["status"] != "completed" for entry in initial.values())
+        if not active and set(initial) == WORKFLOWS:
+            return initial, newer_than
+        now = time.monotonic()
+        started = now if started is None else started
+        if newer_than and not initial and now - started >= APPEAR_SECONDS:
+            print("The PR update started no new runs; using the newest runs on this head and base.", flush=True)
+            newer_than = 0
+            continue
+        if now - started >= (INITIAL_SECONDS if active else APPEAR_SECONDS):
+            return initial, newer_than  # publishable() then names what is still active or missing
+        if started == now:
+            print("Waiting for the PR's initial workflow runs to appear and settle.", flush=True)
+        time.sleep(15)
+
+
 def publishable(initial, may_trigger):
     """The workflows with no PR run on this head; raises while one is active, or when one is absent unapproved."""
     if any(entry["status"] != "completed" for entry in initial.values()):
@@ -233,13 +339,26 @@ def main():
     parser.add_argument("--trigger-missing-runs", action="store_true",
                         help="Attest approval to edit the PR body once in the window when a workflow has no PR run.")
     parser.add_argument("--merge-if-ready", action="store_true", help="Merge only after all hosted checks and GitHub review pass.")
+    parser.add_argument("--runs-newer-than", type=int, default=0, metavar="RUN_ID",
+                        help="Only take PR runs newer than this run id (agent-workflow pr passes the newest run id "
+                             "seen before it created or edited the PR).")
+    parser.add_argument("--queue-minutes", type=int, default=QUEUE_MINUTES,
+                        help="How long to wait for another window (local lock or public repository) to end.")
     args = parser.parse_args()
-    if not private():
-        raise ValueError("Repository is already public. The existing window owner must restore it.")
+    if args.queue_minutes < 0 or args.runs_newer_than < 0:
+        raise ValueError("--queue-minutes and --runs-newer-than must not be negative.")
+    with queue(args.queue_minutes * 60):
+        return window(args)
+
+
+def window(args):
+    """The approved window itself; the caller holds the machine lock and has seen private visibility."""
     fields = "state,isCrossRepository,headRefName,headRefOid,baseRefName,baseRefOid,body"
     pr = json.loads(gh("pr", "view", str(args.pr), "--repo", REPO, "--json", fields))
     if pr["state"] != "OPEN" or pr["isCrossRepository"]:
         raise ValueError("The public window requires an open same-repository PR.")
+    # Wait for the initial runs before the receipt checks and the history scan, so both are fresh at publication.
+    _, floor = initial_runs(args.pr, pr, args.runs_newer_than)
     workflow = [sys.executable, "scripts/ci/agent-workflow.py"]
     subprocess.run([*workflow, "bootstrap"], check=True)
     subprocess.run([*workflow, "check", pr["headRefOid"], pr["headRefName"], "--base", pr["baseRefName"]],
@@ -249,7 +368,8 @@ def main():
     subprocess.run(["git", "fetch", f"https://github.com/{REPO}.git", "--tags",
                     "+refs/heads/*:refs/remotes/besync-public-audit/*"], check=True)
     subprocess.run(["gitleaks", "git", "--log-opts=--all", "--redact=100", "--no-banner"], check=True)
-    initial = runs(args.pr, pr)
+    # Look up again with the same floor, without waiting, so the newest runs are the ones rerun.
+    initial = runs(args.pr, pr, newer_than=floor)
     missing = publishable(initial, args.trigger_missing_runs)
     current = json.loads(gh("pr", "view", str(args.pr), "--repo", REPO, "--json", fields))
     if current != pr or not private():
