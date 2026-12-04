@@ -1,9 +1,10 @@
-import { asPromise } from '../../../common/async/as-promise';
 /**
  * Test harness for the date planner: a small in-memory stand-in for the Prisma models it touches,
  * so the specs exercise real service logic (overlap, replace, compare-and-set) without a database.
  * Test-only; never import from production code.
  */
+
+import { asPromise } from '../../../common/async/as-promise';
 
 export const ME = '11111111-1111-4111-8111-111111111111';
 export const OTHER = '22222222-2222-4222-8222-222222222222';
@@ -14,6 +15,7 @@ export const NOW = new Date('2026-12-05T10:00:00Z');
 
 type Row = Record<string, unknown>;
 type Where = Record<string, unknown>;
+type CheckInInclude = { checkIns?: { where?: Where; take?: number } };
 
 function same(a: unknown, b: unknown): boolean {
   if (a instanceof Date && b instanceof Date) return a.getTime() === b.getTime();
@@ -81,7 +83,7 @@ export function createPlannerHarness(
     blocked: options.blocked ?? false,
   };
 
-  const withCheckIns = (plan: Row, include?: { checkIns?: { where?: Where; take?: number } }) =>
+  const withCheckIns = (plan: Row, include?: CheckInInclude) =>
     include?.checkIns
       ? {
           ...plan,
@@ -153,23 +155,14 @@ export function createPlannerHarness(
     },
     datePlan: {
       findMany: jest.fn(({ where }: { where: Where }) => asPromise(() => plans.find(where))),
-      findFirst: jest.fn(
-        ({ where, include }: { where: Where; include?: Parameters<typeof withCheckIns>[1] }) =>
-          asPromise(() => {
-            const found = plans
-              .find(where)
-              .sort((a, b) => time(b.createdAt) - time(a.createdAt))[0];
-            return found ? withCheckIns(found, include) : null;
-          })
+      findFirst: jest.fn(({ where, include }: { where: Where; include?: CheckInInclude }) =>
+        asPromise(() => {
+          const found = plans.find(where).sort((a, b) => time(b.createdAt) - time(a.createdAt))[0];
+          return found ? withCheckIns(found, include) : null;
+        })
       ),
       findUniqueOrThrow: jest.fn(
-        ({
-          where,
-          include,
-        }: {
-          where: { id: string };
-          include?: Parameters<typeof withCheckIns>[1];
-        }) =>
+        ({ where, include }: { where: { id: string }; include?: CheckInInclude }) =>
           asPromise(() => {
             const found = plans.find({ id: where.id })[0];
             if (!found) throw new Error('not found');
