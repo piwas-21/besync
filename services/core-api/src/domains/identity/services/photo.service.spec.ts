@@ -71,7 +71,10 @@ describe('PhotoService', () => {
       },
     };
     mockPrisma.$queryRaw = jest.fn().mockResolvedValue([]);
-    mockPrisma.$transaction = jest.fn((cb: (tx: unknown) => unknown) => cb(mockPrisma));
+    // Interactive form gets the client; the batch form gets its operations (run in array order).
+    mockPrisma.$transaction = jest.fn((arg: unknown) =>
+      Array.isArray(arg) ? Promise.all(arg) : (arg as (tx: unknown) => unknown)(mockPrisma)
+    );
 
     const mockStorage = {
       generateStagingKey: jest.fn().mockReturnValue(STAGING_KEY),
@@ -669,28 +672,23 @@ describe('PhotoService', () => {
       expect(prisma.photo.update).toHaveBeenCalledTimes(2);
     });
 
-    it('writes every photo its new position (list index), one statement at a time', async () => {
+    it('hands Prisma one batch: the profile lock first, then each position in list order', async () => {
       prisma.profile.findUnique.mockResolvedValue({
         ...mockProfile,
         photos: [photo('p1', { isPrimary: true, order: 0 }), photo('p2', { order: 1 })],
       });
-      let settled = 0;
-      let inFlight = 0;
-      let maxInFlight = 0;
-      prisma.photo.update.mockImplementation(async () => {
-        inFlight += 1;
-        maxInFlight = Math.max(maxInFlight, inFlight);
-        await new Promise((done) => setTimeout(done, 1));
-        inFlight -= 1;
-        settled += 1;
-        return {};
-      });
+      prisma.$queryRaw.mockReturnValueOnce('lock');
+      prisma.photo.update.mockImplementation(
+        ({ where }: { where: { id: string } }) => `update:${where.id}`
+      );
 
       await service.reorderPhotos(mockUserId, ['p2', 'p1']);
 
-      expect(settled).toBe(2);
-      // One statement at a time on the transaction's single connection.
-      expect(maxInFlight).toBe(1);
+      const batches = prisma.$transaction.mock.calls.filter(([arg]: [unknown]) =>
+        Array.isArray(arg)
+      );
+      expect(batches).toEqual([[['lock', 'update:p2', 'update:p1']]]);
+      expect(prisma.$queryRaw.mock.calls[0][1]).toBe(`photos:${mockProfileId}`);
       expect(prisma.photo.update.mock.calls.map(([args]: [unknown]) => args)).toEqual([
         { where: { id: 'p2' }, data: { order: 0 } },
         { where: { id: 'p1' }, data: { order: 1 } },

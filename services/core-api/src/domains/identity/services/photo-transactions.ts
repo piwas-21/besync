@@ -20,8 +20,13 @@ export async function lockProfilePhotos(
   tx: Prisma.TransactionClient,
   profileId: string
 ): Promise<void> {
+  await profilePhotosLock(tx, profileId);
+}
+
+/** The per-profile advisory lock query, as a Prisma operation (usable in a batch transaction). */
+function profilePhotosLock(client: Prisma.TransactionClient | PrismaService, profileId: string) {
   const lockKey = `photos:${profileId}`;
-  await tx.$queryRaw`SELECT 1 AS locked FROM (SELECT pg_advisory_xact_lock(hashtext(${lockKey}))) AS advisory`;
+  return client.$queryRaw`SELECT 1 AS locked FROM (SELECT pg_advisory_xact_lock(hashtext(${lockKey}))) AS advisory`;
 }
 
 /**
@@ -117,14 +122,14 @@ export function swapPrimaryPhoto(prisma: PrismaService, profileId: string, photo
   });
 }
 
-/** Rewrite the order of the given photo ids. */
+/**
+ * Rewrite the order of the given photo ids. Nothing read inside decides the writes (ownership is
+ * checked before), so this is a batch transaction: Prisma runs the lock and then each update in
+ * array order, in one database transaction that rolls back as a whole if one fails.
+ */
 export function applyPhotoOrder(prisma: PrismaService, profileId: string, photoIds: string[]) {
-  return prisma.$transaction(async (tx) => {
-    await lockProfilePhotos(tx, profileId);
-    // One statement at a time: a transaction runs on one connection, and node-postgres deprecates
-    // queuing a query while another is running (removed in pg@9), so Promise.all is not an option.
-    for (const [index, id] of photoIds.entries()) {
-      await tx.photo.update({ where: { id }, data: { order: index } });
-    }
-  });
+  return prisma.$transaction([
+    profilePhotosLock(prisma, profileId),
+    ...photoIds.map((id, index) => prisma.photo.update({ where: { id }, data: { order: index } })),
+  ]);
 }
