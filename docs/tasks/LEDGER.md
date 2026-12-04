@@ -38,7 +38,7 @@
 | T-031 | Preflight 4: JSON logger in production-like mode with redaction + reqId, LOG_LEVEL, Dockerfile migrate stage, RUNBOOK/ROLLBACK/ALERTS, CHANGELOG | M | D=4 risk=1 route=R1 workers=implementer:sonnet/medium, reviewer:opus/medium spawns=2/2 (2 rounds) | merged | implementer | — | — | T-031.md |
 | T-032 | Preflight 5: hosting target + secrets manager — DECIDED Scaleway nl-ams (Kapsule, Managed PG+PostGIS, Managed Redis, Secret Manager); GCP europe-west4 compared, not chosen | S | not scored | done | user | — | — | T-032.md |
 | T-033 | Prod entrypoint fixed (dist/src/main.js in start:prod + Docker CMD); Dockerfile pnpm 9 + lockfile + prisma generate in all stages; CI builds and checks entrypoint. Evidence: clean-copy simulation of build stage then boot, health 200; real `docker build` not run (daemon off). Open MINORs: .dockerignore excludes test/, hardcoded pnpm version | S | D=2 risk=1 route=R0 workers=reviewer:sonnet/medium spawns=1 (2 rounds) | merged | session | — | — | — |
-| T-034 | Preflight follow-ups — done except: configure ALERTS.md rules in Sentry (with staging, user account). Paging decided 2026-11-28 (T-062), expo-system-ui added (T-061) | S | — | planned | user | — | — | — |
+| T-034 | Preflight follow-ups — done except: configure ALERTS.md rules in Sentry (launch item: with staging, user account; drilled in T-263). Paging decided 2026-11-28 (T-062), expo-system-ui added (T-061) | S | — | planned | user | — | — | — |
 | T-035 | Mobile a11y: roles on 120/143 controls, labels incl. dynamic, SettingRow real switch, hitSlop, static a11y guard test | M | D=4 risk=0 route=R1 workers=implementer:sonnet/medium, reviewer:opus/medium spawns=2/2 (2 rounds) | merged | implementer | — | — | T-035.md |
 | T-036 | Dead code: knip clean in core-api + mobile; removed 9 files, 5 deps (neo4j-driver, ts-loader, source-map-support, @nestjs/schematics, react-native-reanimated), 11 exports; lint cap 1789 | M | D=4 risk=1 route=R1 workers=implementer:sonnet/medium, reviewer:opus/medium spawns=2/2 | merged | implementer | — | — | T-036.md |
 | T-037 | core-api lint 1789→352 (prettier 0, unused 0, src any 62→19), cap 352; fixed MessageBird verify.create argument order (phone OTP SMS could not be sent), typed against SDK | M | D=4 risk=1 route=R1 workers=implementer:sonnet/medium, reviewer:opus/medium spawns=2/2 (2 rounds) | merged | implementer | — | — | T-037.md |
@@ -212,10 +212,10 @@
 | T-260 | Pre-launch P0: Dependency check endpoint | M | not scored | planned | agent | — | — | docs/operations/OPS-PLAN.md |
 | T-261 | Pre-launch P0: Server-side kill switches | M-L | not scored | planned | agent | — | — | docs/operations/OPS-PLAN.md |
 | T-262 | Pre-launch: Billing/quota alarms + status subscriptions | S | not scored | planned | Emre (accounts) | — | — | docs/operations/OPS-PLAN.md |
-| T-263 | Launch (needs T-040 staging): Better Stack monitoring, on-call, status page | S | not scored | planned | Emre + agent (docs) | — | — | docs/operations/OPS-PLAN.md |
+| T-263 | Launch (needs T-040 staging): Better Stack monitoring, on-call, status page; alarm drill includes T-034's Sentry rules | S | not scored | planned | Emre + agent (docs) | — | — | docs/operations/OPS-PLAN.md |
 | T-264 | Launch: Synthetic user-flow checks | M | not scored | planned | agent | — | — | docs/operations/OPS-PLAN.md |
 | T-265 | Launch: Incident + breach runbooks | S | not scored | planned | agent | — | — | docs/operations/OPS-PLAN.md |
-| T-266 | Growth: SLOs + symptom alerts (absorbs T-034's Sentry rule setup) | M | not scored | planned | agent + Emre | — | — | docs/operations/OPS-PLAN.md |
+| T-266 | Growth: SLOs + error-budget alerts (initial Sentry rule setup stays in T-034) | M | not scored | planned | agent + Emre | — | — | docs/operations/OPS-PLAN.md |
 | T-267 | Growth (deferred, needs decision): Ops panel | L | not scored | planned | — | — | — | docs/operations/OPS-PLAN.md |
 | T-268 | Growth: External pentest | — | not scored | planned | Emre (vendor) | — | — | docs/operations/OPS-PLAN.md |
 ## Resume here after the move to the GitHub organisation (written 2026-12-02)
