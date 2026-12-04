@@ -5,6 +5,8 @@
  * (P2002) and transaction rollback.
  */
 
+import { byCodeUnit } from '../../../common/ordering/code-unit-order';
+
 type Row = Record<string, any>;
 
 function matches(row: Row, where: Row = {}): boolean {
@@ -169,16 +171,68 @@ export class FakePrisma {
     },
   };
 
+  /**
+   * Recognises the raw statements by the SQL token each is built around (`pg_advisory_xact_lock`,
+   * `FOR UPDATE`); their first bound value is the uuid / text array (or, for one advisory lock, the key).
+   * Like PostgreSQL: the advisory statement takes its keys distinct and in byte order, the row-lock
+   * statement locks the rows that exist in ascending id order, and an unknown statement fails.
+   */
   $queryRaw = async (...args: unknown[]) => {
-    // Tagged template: args = [strings, ...values]; the first value is the locked id / key.
     const sql = ((args[0] as readonly string[]) ?? []).join('?');
+    // The single advisory lock binds one key; the batch statements bind an array.
+    const values: unknown[] = Array.isArray(args[1]) ? args[1] : [args[1]];
     if (sql.includes('pg_advisory_xact_lock')) {
-      this.advisoryLog.push(String(args[1]));
+      this.advisoryLog.push(...[...new Set(values.map(String))].sort(byCodeUnit));
       return [];
     }
-    this.lockCalls += 1;
-    this.lockLog.push(String(args[1]));
-    return [];
+    if (sql.includes('FOR UPDATE')) {
+      this.lockCalls += 1;
+      this.lockLog.push(
+        ...[...new Set(values.map(String))].filter((id) => this.users.has(id)).sort(byCodeUnit)
+      );
+      return [];
+    }
+    throw new Error(`FakePrisma: unexpected $queryRaw: ${sql}`);
+  };
+
+  /**
+   * The relay statement (`UPDATE subscriptions`). Bound values in template order: is_frozen,
+   * frozen_at, status, updated_at, then the unnest arrays ids, starts, ends, remaining days.
+   * Returns the number of rows updated, like PostgreSQL; ids that do not exist are not matched.
+   */
+  $executeRaw = async (...args: unknown[]): Promise<number> => {
+    const sql = ((args[0] as readonly string[]) ?? []).join('?');
+    if (!sql.includes('UPDATE subscriptions')) {
+      throw new Error(`FakePrisma: unexpected $executeRaw: ${sql}`);
+    }
+    const [, isFrozen, frozenAt, status, updatedAt, ids, starts, ends, remaining] = args as [
+      unknown,
+      boolean,
+      string | null,
+      string,
+      string,
+      string[],
+      string[],
+      string[],
+      number[],
+    ];
+    let count = 0;
+    ids.forEach((id, i) => {
+      const row = this.subscriptions.get(id);
+      if (!row) return;
+      count += 1;
+      this.subscriptions.set(id, {
+        ...row,
+        startDate: new Date(starts[i]!),
+        endDate: new Date(ends[i]!),
+        remainingDays: remaining[i],
+        isFrozen,
+        frozenAt: frozenAt === null ? null : new Date(frozenAt),
+        status,
+        updatedAt: new Date(updatedAt),
+      });
+    });
+    return count;
   };
 
   $transaction = async <T>(fn: (tx: FakePrisma) => Promise<T>): Promise<T> => {

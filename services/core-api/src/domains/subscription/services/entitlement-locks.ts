@@ -29,19 +29,23 @@ export class EntitlementLocks {
   /**
    * Locks user rows (FOR UPDATE) in sorted id order. Users this transaction already holds are
    * skipped; a user LOWER than one already held cannot be locked without breaking the global
-   * order (deadlock risk), so that fails with a retryable 409 instead.
+   * order (deadlock risk), so that fails with a retryable 409 instead (before anything is locked).
+   *
+   * The rest is locked in ONE statement. PostgreSQL puts the LockRows node above the Sort node,
+   * so rows are locked in the order `ORDER BY id` returns them: ascending uuid order, which for
+   * canonical lowercase uuids equals compareIds (uuid compares bytewise, the hex text compares
+   * by code unit). Proven on a real database in test/integration/entitlement-locks.int-spec.ts.
    */
   async lockUsers(tx: EntitlementTx, userIds: readonly string[]): Promise<void> {
     const held = this.held(tx);
-    // One at a time by design: ascending id order is the global lock order that prevents deadlocks.
-    for (const id of [...new Set(userIds)].sort(compareIds)) {
-      if (held.has(id)) continue;
-      for (const other of held) {
-        if (other > id) throw new PurchaseOwnerChangedError();
-      }
-      await tx.$queryRaw`SELECT id FROM users WHERE id = ${id}::uuid FOR UPDATE`;
-      held.add(id);
+    const fresh = [...new Set(userIds)].sort(compareIds).filter((id) => !held.has(id));
+    const lowest = fresh[0];
+    if (lowest === undefined) return;
+    for (const other of held) {
+      if (other > lowest) throw new PurchaseOwnerChangedError();
     }
+    await tx.$queryRaw`SELECT id FROM users WHERE id = ANY(${fresh}::uuid[]) ORDER BY id FOR UPDATE`;
+    for (const id of fresh) held.add(id);
   }
 
   /**
@@ -56,6 +60,28 @@ export class EntitlementLocks {
     if (held.has(key)) return;
     await tx.$queryRaw`SELECT 1 AS locked FROM (SELECT pg_advisory_xact_lock(hashtext(${key}))) AS advisory`;
     held.add(key);
+  }
+
+  /**
+   * Like lockTransaction for many store transactions, in ONE statement and in sorted key order
+   * (byte order of the advisory key, COLLATE "C", independent of the database collation), so two
+   * callers can never wait on each other in a cycle.
+   *
+   * The sort lives in a subquery that DISTINCT and ORDER BY keep from being flattened into the
+   * outer query, and the outer select has no join, sort or filter of its own: it projects the lock
+   * call row by row as the subquery returns them, so the locks are taken in the subquery's order.
+   * (A volatile call in the target list of an ordered select is only evaluated in that order when
+   * nothing above reorders the rows; that is why the ordering is not left to the outer query.)
+   * pg_advisory_xact_lock returns void, which Prisma cannot read back, hence the ::text cast.
+   * Proven on a real database in test/integration/entitlement-locks.int-spec.ts.
+   */
+  async lockTransactions(tx: EntitlementTx, transactionIds: readonly string[]): Promise<void> {
+    const held = this.heldAdvisory.get(tx) ?? new Set<string>();
+    this.heldAdvisory.set(tx, held);
+    const keys = [...new Set(transactionIds.map(pendingRefundKey))].filter((key) => !held.has(key));
+    if (keys.length === 0) return;
+    await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(s.k))::text AS locked FROM (SELECT k FROM (SELECT DISTINCT k FROM unnest(${keys}::text[]) AS t(k)) AS d ORDER BY k COLLATE "C") AS s`;
+    for (const key of keys) held.add(key);
   }
 
   /**

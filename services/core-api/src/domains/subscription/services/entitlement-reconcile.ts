@@ -8,7 +8,6 @@
 import type { Logger } from '@nestjs/common';
 import type { Subscription } from '../../../../prisma/generated/prisma/client';
 import { SubscriptionStatus } from '../../../../prisma/generated/prisma/enums';
-import { byCodeUnit } from '../../../common/ordering/code-unit-order';
 import { passRemainingMs } from '../subscription.utils';
 import { attachRow, detachRow } from './entitlement-layout';
 import type { EntitlementLocks } from './entitlement-locks';
@@ -55,10 +54,8 @@ export async function lockUngrantedTransactions(
   const transactionIds = purchases.map((p) => p.transactionId);
   const granted = await ledgerTransactionIds(tx, transactionIds);
   const unknown = transactionIds.filter((id) => !granted.has(id));
-  // One at a time by design: the sorted acquisition order is what prevents lock cycles.
-  for (const transactionId of [...new Set(unknown)].sort(byCodeUnit)) {
-    await locks.lockTransaction(tx, transactionId);
-  }
+  // One statement, in sorted key order: that order is what prevents lock cycles.
+  await locks.lockTransactions(tx, unknown);
   // We may have waited: a grant to another user can have committed meanwhile.
   await locks.assertOwnersLocked(
     tx,

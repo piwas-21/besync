@@ -13,7 +13,7 @@ import {
 
 export type EntitlementTx = Pick<
   PrismaService,
-  'user' | 'subscription' | 'paymentWebhookEvent' | '$queryRaw'
+  'user' | 'subscription' | 'paymentWebhookEvent' | '$queryRaw' | '$executeRaw'
 >;
 
 export interface PurchaseInput {

@@ -47,18 +47,8 @@ export async function relay(
       data: expiredData(base),
     });
   }
-  // Each live pass gets its own window, one statement at a time: a transaction runs on one
-  // connection, and node-postgres deprecates queuing a query while another is running (pg@9).
-  const kept: Subscription[] = [];
-  for (const step of plan) {
-    if (!step.window) continue;
-    kept.push(
-      await tx.subscription.update({
-        where: { id: step.pass.row.id },
-        data: liveData({ pass: step.pass, window: step.window }, frozenAt),
-      })
-    );
-  }
+  const live = plan.filter((step): step is LiveStep => step.window !== null);
+  const kept = await writeLiveWindows(tx, live, frozenAt);
   const cursor = plan.reduce((end, step) => step.window?.end ?? end, base.getTime());
 
   const last = kept.at(-1);
@@ -105,15 +95,40 @@ function expiredData(base: Date) {
   };
 }
 
-function liveData(step: LiveStep, frozenAt: Date | null) {
-  return {
-    startDate: new Date(step.window.start),
-    endDate: new Date(step.window.end),
-    remainingDays: Math.ceil(step.pass.remMs / DAY_MS),
-    isFrozen: frozenAt !== null,
-    frozenAt,
-    status: frozenAt ? SubscriptionStatus.FROZEN : SubscriptionStatus.ACTIVE,
-  };
+/**
+ * Gives every live pass its own window in ONE statement (a transaction runs on one connection, so
+ * the passes cannot be updated in parallel, and a statement per pass would be one round trip each).
+ * The per-pass values (window and days left) come in as parallel arrays through unnest; what is
+ * the same for all of them (frozen flag, frozen-at, status) are plain parameters. Dates go in as
+ * ISO text cast to `timestamp`: the columns are `timestamp(3)` without zone and Prisma stores UTC,
+ * and the `Z` of the text is ignored by that cast, so the stored value is the UTC time.
+ * `updated_at` is set here because the client-side @updatedAt does not apply to raw SQL.
+ * Returns the updated rows in plan order.
+ */
+async function writeLiveWindows(
+  tx: EntitlementTx,
+  live: readonly LiveStep[],
+  frozenAt: Date | null
+): Promise<Subscription[]> {
+  if (live.length === 0) return [];
+  const ids = live.map((step) => step.pass.row.id);
+  const starts = live.map((step) => new Date(step.window.start).toISOString());
+  const ends = live.map((step) => new Date(step.window.end).toISOString());
+  const remainingDays = live.map((step) => Math.ceil(step.pass.remMs / DAY_MS));
+  const isFrozen = frozenAt !== null;
+  const frozenAtText = frozenAt ? frozenAt.toISOString() : null;
+  const status = isFrozen ? SubscriptionStatus.FROZEN : SubscriptionStatus.ACTIVE;
+  const updatedAt = new Date().toISOString();
+  const updated =
+    await tx.$executeRaw`UPDATE subscriptions AS s SET start_date = v.start_date, end_date = v.end_date, remaining_days = v.remaining_days, is_frozen = ${isFrozen}, frozen_at = ${frozenAtText}::timestamp, status = ${status}::"SubscriptionStatus", updated_at = ${updatedAt}::timestamp FROM unnest(${ids}::uuid[], ${starts}::timestamp[], ${ends}::timestamp[], ${remainingDays}::int[]) AS v(id, start_date, end_date, remaining_days) WHERE s.id = v.id`;
+  // Like a per-row update, a missing pass row is an error, not a silent no-op.
+  if (updated !== ids.length) {
+    throw new Error(`relay updated ${updated} of ${ids.length} live passes`);
+  }
+  const rows = new Map(
+    (await tx.subscription.findMany({ where: { id: { in: ids } } })).map((row) => [row.id, row])
+  );
+  return ids.flatMap((id) => rows.get(id) ?? []);
 }
 
 /**

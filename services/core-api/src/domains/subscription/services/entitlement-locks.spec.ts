@@ -1,17 +1,12 @@
 import { compareIds, EntitlementLocks } from './entitlement-locks';
+import { pendingRefundKey } from './entitlement-markers';
 import type { EntitlementTx } from './entitlement.types';
 import { PurchaseOwnerChangedError } from './entitlement.types';
 
-/** A tx whose row locks finish out of call order unless the caller waits for each one. */
-function lockingTx() {
-  const events: string[] = [];
-  const $queryRaw = jest.fn(async (_sql: TemplateStringsArray, id: string) => {
-    events.push(`start:${id}`);
-    await new Promise((done) => setImmediate(done));
-    events.push(`end:${id}`);
-    return [{ id }];
-  });
-  return { tx: { $queryRaw } as unknown as EntitlementTx, events, $queryRaw };
+/** A tx that records each raw statement with its first bound value. */
+function recordingTx() {
+  const $queryRaw = jest.fn<Promise<unknown[]>, [TemplateStringsArray, unknown]>(async () => []);
+  return { tx: { $queryRaw } as unknown as EntitlementTx, $queryRaw };
 }
 
 describe('compareIds', () => {
@@ -42,44 +37,85 @@ describe('compareIds', () => {
 });
 
 describe('EntitlementLocks.lockUsers', () => {
-  it('locks each user once, one at a time, in code-unit order', async () => {
+  it('locks all users in one statement, sorted and distinct (code-unit order)', async () => {
     const locks = new EntitlementLocks();
-    const { tx, events } = lockingTx();
+    const { tx, $queryRaw } = recordingTx();
 
     await locks.lockUsers(tx, ['c', 'a', 'B', 'a']);
 
-    expect(events).toEqual(['start:B', 'end:B', 'start:a', 'end:a', 'start:c', 'end:c']);
+    expect($queryRaw).toHaveBeenCalledTimes(1);
+    expect($queryRaw.mock.calls[0]![0].join('?')).toContain('FOR UPDATE');
+    expect($queryRaw.mock.calls[0]![1]).toEqual(['B', 'a', 'c']);
     expect([...locks.held(tx)]).toEqual(['B', 'a', 'c']);
   });
 
   it('skips users the transaction already holds', async () => {
     const locks = new EntitlementLocks();
-    const { tx, $queryRaw } = lockingTx();
+    const { tx, $queryRaw } = recordingTx();
     await locks.lockUsers(tx, ['a']);
 
     await locks.lockUsers(tx, ['a', 'b']);
 
-    expect($queryRaw.mock.calls.map((call) => call[1])).toEqual(['a', 'b']);
+    expect($queryRaw.mock.calls.map((call) => call[1])).toEqual([['a'], ['b']]);
   });
 
-  it('locks the users below the held ones, then refuses one that would break the order', async () => {
+  it('runs no statement when everything is held already or the list is empty', async () => {
     const locks = new EntitlementLocks();
-    const { tx, $queryRaw } = lockingTx();
+    const { tx, $queryRaw } = recordingTx();
+    await locks.lockUsers(tx, ['a']);
+
+    await locks.lockUsers(tx, ['a']);
+    await locks.lockUsers(tx, []);
+
+    expect($queryRaw).toHaveBeenCalledTimes(1);
+  });
+
+  it('refuses a user that would break the order before locking anything', async () => {
+    const locks = new EntitlementLocks();
+    const { tx, $queryRaw } = recordingTx();
     await locks.lockUsers(tx, ['m']);
 
     await expect(locks.lockUsers(tx, ['z', 'b'])).rejects.toBeInstanceOf(PurchaseOwnerChangedError);
-    // 'b' < 'm' breaks the global order, so nothing is locked; 'z' was never reached.
-    expect($queryRaw.mock.calls.map((call) => call[1])).toEqual(['m']);
+    // 'b' < 'm' breaks the global order, so not even 'z' is locked.
+    expect($queryRaw.mock.calls.map((call) => call[1])).toEqual([['m']]);
+    expect([...locks.held(tx)]).toEqual(['m']);
   });
 
   it('keeps holds per transaction', async () => {
     const locks = new EntitlementLocks();
-    const first = lockingTx();
-    const second = lockingTx();
+    const first = recordingTx();
+    const second = recordingTx();
     await locks.lockUsers(first.tx, ['z']);
 
     await locks.lockUsers(second.tx, ['a']);
 
     expect([...locks.held(second.tx)]).toEqual(['a']);
+  });
+});
+
+describe('EntitlementLocks.lockTransactions', () => {
+  it('takes the advisory locks of all not yet held keys in one statement', async () => {
+    const locks = new EntitlementLocks();
+    const { tx, $queryRaw } = recordingTx();
+    await locks.lockTransaction(tx, 'held');
+    $queryRaw.mockClear();
+
+    await locks.lockTransactions(tx, ['b', 'a', 'held', 'a']);
+
+    expect($queryRaw).toHaveBeenCalledTimes(1);
+    expect($queryRaw.mock.calls[0]![0].join('?')).toContain('pg_advisory_xact_lock');
+    expect($queryRaw.mock.calls[0]![1]).toEqual([pendingRefundKey('b'), pendingRefundKey('a')]);
+  });
+
+  it('records the keys as held, so lockTransaction and a repeat make no further statement', async () => {
+    const locks = new EntitlementLocks();
+    const { tx, $queryRaw } = recordingTx();
+
+    await locks.lockTransactions(tx, ['a', 'b']);
+    await locks.lockTransaction(tx, 'a');
+    await locks.lockTransactions(tx, ['b', 'a']);
+    await locks.lockTransactions(tx, []);
+
+    expect($queryRaw).toHaveBeenCalledTimes(1);
   });
 });

@@ -22,8 +22,8 @@ function fakeTx(ledger: readonly string[]) {
 function fakeLocks() {
   const calls: string[] = [];
   const locks = {
-    lockTransaction: jest.fn(async (_tx: EntitlementTx, id: string) => {
-      calls.push(`lock:${id}`);
+    lockTransactions: jest.fn(async (_tx: EntitlementTx, ids: readonly string[]) => {
+      calls.push(`lock:${ids.join(',')}`);
     }),
     assertOwnersLocked: jest.fn(async (_tx: EntitlementTx, ids: readonly string[]) => {
       calls.push(`assert:${ids.join(',')}`);
@@ -58,7 +58,7 @@ describe('ledgerTransactionIds', () => {
 });
 
 describe('lockUngrantedTransactions', () => {
-  it('locks only transactions without a ledger row, once each, in code-unit order, then re-checks owners', async () => {
+  it('locks only transactions without a ledger row, in one call, then re-checks owners', async () => {
     const { tx, findMany } = fakeTx(['tx-known']);
     const { locks, calls } = fakeLocks();
 
@@ -70,16 +70,16 @@ describe('lockUngrantedTransactions', () => {
     ]);
 
     expect(findMany).toHaveBeenCalledTimes(1);
-    expect(calls).toEqual(['lock:Tx-c', 'lock:tx-b', 'assert:tx-b,tx-known,Tx-c,tx-b']);
+    expect(calls).toEqual(['lock:tx-b,Tx-c,tx-b', 'assert:tx-b,tx-known,Tx-c,tx-b']);
   });
 
-  it('takes no transaction lock when every purchase is already in the ledger', async () => {
+  it('asks to lock nothing when every purchase is already in the ledger', async () => {
     const { tx } = fakeTx(['tx-a', 'tx-b']);
     const { locks, calls } = fakeLocks();
 
     await lockUngrantedTransactions(tx, locks, [purchase('tx-a'), purchase('tx-b')]);
 
-    expect(calls).toEqual(['assert:tx-a,tx-b']);
+    expect(calls).toEqual(['lock:', 'assert:tx-a,tx-b']); // nothing to lock (a no-op there)
   });
 
   it('still re-checks owners for an empty purchase list without querying the ledger', async () => {
@@ -89,7 +89,7 @@ describe('lockUngrantedTransactions', () => {
     await lockUngrantedTransactions(tx, locks, []);
 
     expect(findMany).not.toHaveBeenCalled();
-    expect(calls).toEqual(['assert:']);
+    expect(calls).toEqual(['lock:', 'assert:']);
   });
 });
 
