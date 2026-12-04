@@ -222,9 +222,7 @@ export class EntitlementService {
     purchases: readonly RevenueCatPurchase[],
     now: Date = new Date()
   ): Promise<{ granted: number; moved: number }> {
-    const usable = purchases.filter(
-      (p) => p.environment !== SubscriptionEnvironment.SANDBOX || this.isSandboxAllowed()
-    );
+    const usable = this.usablePurchases(purchases);
 
     // Lock every user involved up front, in one sorted call (re-entrant when a caller such as
     // the TRANSFER handler already locked the whole set).
@@ -236,6 +234,25 @@ export class EntitlementService {
 
     await lockUngrantedTransactions(tx, this.locks, usable);
     return reconcileRows(tx, { locks: this.locks, logger: this.logger }, userId, usable, now);
+  }
+
+  /**
+   * Takes the advisory locks of every ungranted purchase in ONE statement, in lock-id order. A
+   * caller that reconciles several users in a row (TRANSFER) calls this once for ALL their
+   * purchases, after the user locks, so the order is global; each reconcilePurchases call then
+   * finds its keys already held and locks nothing.
+   */
+  lockUngrantedPurchases(
+    tx: EntitlementTx,
+    purchases: readonly RevenueCatPurchase[]
+  ): Promise<void> {
+    return lockUngrantedTransactions(tx, this.locks, this.usablePurchases(purchases));
+  }
+
+  private usablePurchases(purchases: readonly RevenueCatPurchase[]): RevenueCatPurchase[] {
+    return purchases.filter(
+      (p) => p.environment !== SubscriptionEnvironment.SANDBOX || this.isSandboxAllowed()
+    );
   }
 
   // ---------------------------------------------------------------------------

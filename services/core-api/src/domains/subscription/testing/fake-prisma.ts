@@ -200,7 +200,8 @@ export class FakePrisma {
   /**
    * Recognises the raw statements by the SQL token each is built around (`pg_advisory_xact_lock`,
    * `FOR UPDATE`); their first bound value is the uuid / text array (or, for one advisory lock, the key).
-   * Like PostgreSQL: the advisory statement takes its keys distinct and in byte order, the row-lock
+   * Like PostgreSQL, except that the advisory statement takes its keys distinct and in byte order
+   * (the real one orders by hashtext first; that order is proven in test/integration), the row-lock
    * statement locks the rows that exist in ascending id order, and an unknown statement fails.
    */
   $queryRaw = async (...args: unknown[]) => {

@@ -182,55 +182,101 @@ describeDb('EntitlementLocks.lockTransactions (real PostgreSQL)', (db: Integrati
     return { pidKnown, release, done };
   };
 
-  it('takes the locks in key order, not hash order: the smaller key is held while waiting for the larger', async () => {
+  it('takes the locks in hashtext order: the key with the smaller hash is held while waiting for the larger', async () => {
     const { small, large } = await pairWithOppositeOrders();
-    const [smallKey, largeKey] = [pendingRefundKey(small), pendingRefundKey(large)];
-    const hash = await hashes([smallKey, largeKey]);
-    expect(smallKey < largeKey).toBe(true);
-    expect(hash.get(smallKey)!).toBeGreaterThan(hash.get(largeKey)!); // hash order is the opposite
+    const [textFirst, textSecond] = [pendingRefundKey(small), pendingRefundKey(large)];
+    const hash = await hashes([textFirst, textSecond]);
+    expect(textFirst < textSecond).toBe(true);
+    // The text order and the hash order are opposite: the lock order is the hash order.
+    expect(hash.get(textFirst)!).toBeGreaterThan(hash.get(textSecond)!);
+    const [lowHash, highHash] = [textSecond, textFirst];
 
     const holder = await db.client();
     const observer = await db.client();
     await holder.query('BEGIN');
-    await holder.query('SELECT pg_advisory_xact_lock(hashtext($1))', [largeKey]);
+    await holder.query('SELECT pg_advisory_xact_lock(hashtext($1))', [highHash]);
 
-    const y = startLocking([large, small]);
+    const y = startLocking([small, large]);
     const ypid = await y.pidKnown;
-    await waitFor('lockTransactions to wait for the larger key', () =>
-      advisoryHeldBy(observer, ypid, largeKey, false)
+    await waitFor('lockTransactions to wait for the key with the larger hash', () =>
+      advisoryHeldBy(observer, ypid, highHash, false)
     );
 
-    // pg_locks: Y holds the smaller key (granted) and waits for the larger one (not granted).
-    expect(await advisoryHeldBy(observer, ypid, smallKey, true)).toBe(true);
-    expect(await advisoryHeldBy(observer, ypid, largeKey, true)).toBe(false);
-    // And a third connection cannot get the smaller key.
-    expect(await tryLock(observer, smallKey)).toBe(false);
+    // pg_locks: Y holds the smaller hash (granted) and waits for the larger one (not granted).
+    expect(await advisoryHeldBy(observer, ypid, lowHash, true)).toBe(true);
+    expect(await advisoryHeldBy(observer, ypid, highHash, true)).toBe(false);
+    // And a third connection cannot get the smaller hash.
+    expect(await tryLock(observer, lowHash)).toBe(false);
 
     await holder.query('COMMIT');
     y.release();
     await expect(y.done).resolves.toBe('locked');
-    expect(await tryLock(observer, smallKey)).toBe(true); // released with the transaction
+    expect(await tryLock(observer, lowHash)).toBe(true); // released with the transaction
   });
 
-  it('sorts by byte order, not by the database collation: "Tx-b" goes before "tx-a"', async () => {
-    const [upper, lower] = ['Tx-b', 'tx-a'];
-    expect(byCodeUnit(pendingRefundKey(upper), pendingRefundKey(lower))).toBe(-1);
-    const holder = await db.client();
+  it('takes many keys in the order the database computes: ORDER BY hashtext(k), k COLLATE "C"', async () => {
+    // Includes "Tx-b" / "tx-a": the order is the hash order, not any text collation.
+    const ids = ['Tx-b', 'tx-a', ...Array.from({ length: 6 }, (_, i) => `many-${i}`)];
+    const keys = ids.map(pendingRefundKey);
     const observer = await db.client();
-    await holder.query('BEGIN');
-    await holder.query('SELECT pg_advisory_xact_lock(hashtext($1))', [pendingRefundKey(lower)]);
+    const { rows } = await observer.query<{ k: string }>(
+      'SELECT k FROM unnest($1::text[]) AS t(k) ORDER BY hashtext(k), k COLLATE "C"',
+      [keys]
+    );
+    const expected = rows.map((r) => r.k);
+    const hash = await hashes(keys);
+    expect(new Set(hash.values()).size).toBe(keys.length); // distinct locks, so the wait is exact
+    const [held, ...later] = expected.slice(4);
 
-    const y = startLocking([lower, upper]);
+    const holder = await db.client();
+    await holder.query('BEGIN');
+    await holder.query('SELECT pg_advisory_xact_lock(hashtext($1))', [held]);
+
+    const y = startLocking([...ids].reverse());
     const ypid = await y.pidKnown;
-    await waitFor('lockTransactions to wait for the lowercase key', () =>
-      advisoryHeldBy(observer, ypid, pendingRefundKey(lower), false)
+    await waitFor('lockTransactions to wait for the fifth key in lock order', () =>
+      advisoryHeldBy(observer, ypid, held!, false)
     );
 
-    expect(await advisoryHeldBy(observer, ypid, pendingRefundKey(upper), true)).toBe(true);
+    for (const key of expected.slice(0, 4)) {
+      expect(await advisoryHeldBy(observer, ypid, key, true)).toBe(true);
+    }
+    for (const key of later) {
+      expect(await advisoryHeldBy(observer, ypid, key, true)).toBe(false);
+    }
 
     await holder.query('COMMIT');
     y.release();
     await expect(y.done).resolves.toBe('locked');
+  });
+
+  it('breaks a tie between keys with the same hash by byte order, and never deadlocks on it', async () => {
+    const observer = await db.client();
+    // hashtext is 32 bits, so 300k candidates collide with near certainty.
+    const { rows } = await observer.query<{ ks: string[] }>(
+      `SELECT array_agg(k ORDER BY k COLLATE "C") AS ks
+         FROM (SELECT 'refund:tie-' || g AS k FROM generate_series(1, 300000) AS g) AS c
+        GROUP BY hashtext(k) HAVING count(*) > 1 LIMIT 1`
+    );
+    const [first, second] = rows[0]!.ks.slice(0, 2).map((k) => k.slice('refund:'.length));
+    expect(first).toBeDefined();
+    const [low, high] = [pendingRefundKey(first!), pendingRefundKey(second!)];
+    const { rows: ordered } = await observer.query<{ k: string }>(
+      'SELECT k FROM unnest($1::text[]) AS t(k) ORDER BY hashtext(k), k COLLATE "C"',
+      [[high, low]]
+    );
+    expect(ordered.map((r) => r.k)).toEqual([low, high].sort(byCodeUnit));
+
+    const run = (input: string[]) =>
+      db.prisma.$transaction(async (tx) => {
+        await locks.lockTransactions(asTx(tx), input);
+        await sleep(15);
+        return 'ok';
+      }, TX_OPTIONS);
+    await expect(Promise.all([run([first!, second!]), run([second!, first!])])).resolves.toEqual([
+      'ok',
+      'ok',
+    ]);
   });
 
   it('skips keys the transaction already holds, repeats and the single-key call', async () => {

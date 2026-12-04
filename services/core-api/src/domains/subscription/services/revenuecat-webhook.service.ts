@@ -189,6 +189,10 @@ export class RevenueCatWebhookService {
       // and the current owners of every purchase being reconciled. Everything below only touches
       // users in that set, so concurrent transfers/syncs cannot deadlock.
       await this.entitlement.lockPurchaseOwners(tx, [...fromIds, ...toIds], transactionIds);
+      // Then the advisory locks of ALL the purchases at once, in one statement and lock-id order:
+      // the per-receiver reconciles below would each sort only their own keys. They find these
+      // already held and lock nothing.
+      await this.entitlement.lockUngrantedPurchases(tx, [...snapshots.values()].flat());
       for (const userId of toIds) {
         const exists = await tx.user.findUnique({ where: { id: userId }, select: { id: true } });
         if (exists) {

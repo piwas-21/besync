@@ -66,9 +66,12 @@ export class EntitlementLocks {
   }
 
   /**
-   * Like lockTransaction for many store transactions, in ONE statement and in sorted key order
-   * (byte order of the advisory key, COLLATE "C", independent of the database collation), so two
-   * callers can never wait on each other in a cycle.
+   * Like lockTransaction for many store transactions, in ONE statement and in lock-id order: the
+   * lock actually taken is hashtext(key), so that is the order that must be global; the byte order
+   * of the key (COLLATE "C", independent of the database collation) only breaks ties between keys
+   * with the same hash (the same lock, so a tie costs nothing but must still be deterministic).
+   * Ordered by the key text alone, two callers could take the same locks in opposite orders (the
+   * text order and the hash order differ) and wait on each other in a cycle.
    *
    * The sort lives in a subquery that DISTINCT and ORDER BY keep from being flattened into the
    * outer query, and the outer select has no join, sort or filter of its own: it projects the lock
@@ -83,7 +86,7 @@ export class EntitlementLocks {
     this.heldAdvisory.set(tx, held);
     const keys = [...new Set(transactionIds.map(pendingRefundKey))].filter((key) => !held.has(key));
     if (keys.length === 0) return;
-    await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(s.k))::text AS locked FROM (SELECT k FROM (SELECT DISTINCT k FROM unnest(${keys}::text[]) AS t(k)) AS d ORDER BY k COLLATE "C") AS s`;
+    await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(s.k))::text AS locked FROM (SELECT k FROM (SELECT DISTINCT k FROM unnest(${keys}::text[]) AS t(k)) AS d ORDER BY hashtext(k), k COLLATE "C") AS s`;
     for (const key of keys) held.add(key);
   }
 

@@ -569,6 +569,40 @@ describe('RevenueCatWebhookService', () => {
       expect(db.rows(U3)).toHaveLength(1);
     });
 
+    it('takes the advisory locks of every receiver in one statement, after the user locks, before any reconcile', async () => {
+      const { db, service, entitlement, revenueCat } = setup();
+      db.addUser(U1);
+      db.addUser(U2);
+      db.addUser(U3);
+      revenueCat.getPurchases.mockImplementation(async (id: string) =>
+        id === U1 ? [rc('tx-z'), rc('tx-a')] : id === U2 ? [rc('tx-m'), rc('tx-a')] : []
+      );
+      const advisory = jest.spyOn(db, '$queryRaw');
+      const lockOwners = jest.spyOn(entitlement, 'lockPurchaseOwners');
+      const lockAll = jest.spyOn(entitlement, 'lockUngrantedPurchases');
+      const keysAtReconcile: string[][] = [];
+      const reconcile = entitlement.reconcilePurchases.bind(entitlement);
+      jest.spyOn(entitlement, 'reconcilePurchases').mockImplementation((...args) => {
+        keysAtReconcile.push([...db.advisoryLog]);
+        return reconcile(...args);
+      });
+
+      await service.handle(evt('TRANSFER', { transferred_from: [U3], transferred_to: [U1, U2] }));
+
+      const advisoryStatements = advisory.mock.calls.filter(([strings]) =>
+        (strings as unknown as readonly string[]).join('?').includes('pg_advisory_xact_lock')
+      );
+      expect(advisoryStatements).toHaveLength(1);
+      const all = ['tx-a', 'tx-m', 'tx-z'].map(pendingRefundKey);
+      expect(db.advisoryLog).toEqual(all);
+      expect(keysAtReconcile).toEqual([all, all]);
+      expect(lockAll).toHaveBeenCalledTimes(1);
+      expect(lockOwners.mock.invocationCallOrder[0]).toBeLessThan(
+        lockAll.mock.invocationCallOrder[0]!
+      );
+      expect(db.rows(U1).length + db.rows(U2).length).toBe(3);
+    });
+
     it('is idempotent by event id', async () => {
       const { db, service, revenueCat } = setup();
       db.addUser(U1);
