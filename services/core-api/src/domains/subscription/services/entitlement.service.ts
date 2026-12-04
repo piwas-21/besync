@@ -45,7 +45,7 @@
  * Every method that takes `tx` must be called inside prisma.$transaction.
  */
 
-import { ConflictException, Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 import type { Subscription } from '../../../../prisma/generated/prisma/client';
@@ -53,26 +53,14 @@ import {
   SubscriptionEnvironment,
   SubscriptionStatus,
 } from '../../../../prisma/generated/prisma/enums';
-import { getPremiumProduct } from '../subscription.products';
 import { RevenueCatPurchase } from './revenuecat.client';
-import {
-  DAY_MS,
-  DEFAULT_MAX_FREEZES,
-  freezeAllowance,
-  passRemainingMs,
-} from '../subscription.utils';
-import { attachRow, detachRow, loadLayout, relay } from './entitlement-layout';
+import { DEFAULT_MAX_FREEZES } from '../subscription.utils';
+import { detachRow } from './entitlement-layout';
+import { grantPass } from './entitlement-grant';
 import { EntitlementLocks } from './entitlement-locks';
-import {
-  PAUSE_EVENT_TYPE,
-  createGrantedMarker,
-  grantedTransactionKey,
-  hasEvent,
-  hasPendingRefundMarker,
-  pauseLogKey,
-  recordPendingRefund,
-  recordRefundMarker,
-} from './entitlement-markers';
+import { recordPendingRefund, recordRefundMarker } from './entitlement-markers';
+import { countPauses, countPausesUsed, pauseLocked, resumeLocked } from './entitlement-pause';
+import { lockUngrantedTransactions, reconcileRows } from './entitlement-reconcile';
 import { LIVE_STATUSES, PurchaseOwnerChangedError } from './entitlement.types';
 import type {
   EntitlementTx,
@@ -117,21 +105,12 @@ export class EntitlementService {
    * (`pause:<userId>:1`, `:2`, ...), so the count is the number of consecutive ids found; at most
    * `cap` primary-key lookups, and independent of which passes the user owns now.
    */
-  async pausesUsed(
+  pausesUsed(
     db: Pick<PrismaService, 'paymentWebhookEvent'>,
     userId: string,
     cap: number = DEFAULT_MAX_FREEZES
   ): Promise<number> {
-    let used = 0;
-    while (used < cap) {
-      const entry = await db.paymentWebhookEvent.findUnique({
-        where: { id: pauseLogKey(userId, used + 1) },
-        select: { id: true },
-      });
-      if (!entry) break;
-      used += 1;
-    }
-    return used;
+    return countPausesUsed(db, userId, cap);
   }
 
   /**
@@ -139,15 +118,12 @@ export class EntitlementService {
    * The log wins; with an empty log the legacy Subscription.freezeCount (max over the user's
    * passes) is the starting point, read-time only. pause() writes the seed into the log.
    */
-  async pauseCount(
+  pauseCount(
     db: Pick<PrismaService, 'paymentWebhookEvent'>,
     userId: string,
     rows: ReadonlyArray<{ freezeCount?: number | null; maxFreezes: number }>
   ): Promise<{ used: number; legacy: number }> {
-    const logged = await this.pausesUsed(db, userId, freezeAllowance(0, rows).max);
-    if (logged > 0) return { used: logged, legacy: 0 };
-    const legacy = rows.reduce((m, r) => Math.max(m, r.freezeCount ?? 0), 0);
-    return { used: legacy, legacy };
+    return countPauses(db, userId, rows);
   }
 
   /** Locks user rows in globally sorted id order (see EntitlementLocks.lockUsers). */
@@ -169,71 +145,13 @@ export class EntitlementService {
   // ---------------------------------------------------------------------------
 
   /** Grants a purchased pass, idempotent on the store transaction id. */
-  async grantPurchase(
+  grantPurchase(
     tx: EntitlementTx,
     userId: string,
     input: PurchaseInput,
     now: Date = new Date()
   ): Promise<GrantOutcome> {
-    const product = getPremiumProduct(input.productId);
-    if (!product) return 'unknown_product';
-
-    const existing = await tx.subscription.findUnique({
-      where: { storeTransactionId: input.transactionId },
-      select: { id: true },
-    });
-    // Also true for a refund that arrived first (zero-day REFUNDED row): never granted.
-    if (existing) return 'duplicate';
-
-    await this.lockUsers(tx, [userId]);
-    const user = await tx.user.findUnique({ where: { id: userId }, select: { id: true } });
-    if (!user) return 'unknown_user';
-
-    // Serialise with a refund of the same transaction, then look again: the row or the marker
-    // may have been committed while we waited.
-    await this.locks.lockTransaction(tx, input.transactionId);
-    const raced = await tx.subscription.findUnique({
-      where: { storeTransactionId: input.transactionId },
-      select: { id: true },
-    });
-    if (raced) return 'duplicate';
-    // A refund arrived before we could attribute it to a user: never grant.
-    if (await hasPendingRefundMarker(tx, input.transactionId)) return 'refunded';
-    // Granted before (even if that account and its rows are gone by now): never grant twice.
-    if (await hasEvent(tx, grantedTransactionKey(input.transactionId))) return 'duplicate';
-
-    // The marker is written in this transaction, under the advisory lock: at most one grant ever.
-    await createGrantedMarker(tx, input.transactionId, userId);
-
-    // A paused user stays paused: the new pass joins the saved time and resumes with it.
-    const layout = await loadLayout(tx, userId, now);
-    const row = await tx.subscription.create({
-      data: {
-        userId,
-        tier: product.tier,
-        startDate: now,
-        endDate: now,
-        totalDays: product.days,
-        remainingDays: product.days,
-        store: input.store,
-        productId: product.productId,
-        storeTransactionId: input.transactionId,
-        environment: input.environment,
-        status: SubscriptionStatus.ACTIVE,
-        amount: input.amount ?? null,
-        ...(input.currency && input.currency.length === 3
-          ? { currency: input.currency.toUpperCase() }
-          : {}),
-      },
-    });
-    await relay(
-      tx,
-      userId,
-      [...layout.passes, { row, remMs: product.days * DAY_MS }],
-      layout.frozenAt,
-      now
-    );
-    return 'granted';
+    return grantPass(tx, this.locks, userId, input, now);
   }
 
   /**
@@ -316,63 +234,18 @@ export class EntitlementService {
       usable.map((p) => p.transactionId)
     );
 
-    // Transactions without a ledger row may be granted below: take their advisory locks up front
-    // in sorted transaction-id order (two syncs can then never wait on each other in a cycle).
-    const unknown: string[] = [];
-    for (const purchase of usable) {
-      const known = await tx.subscription.findUnique({
-        where: { storeTransactionId: purchase.transactionId },
-        select: { id: true },
-      });
-      if (!known) unknown.push(purchase.transactionId);
-    }
-    for (const transactionId of [...new Set(unknown)].sort()) {
-      await this.locks.lockTransaction(tx, transactionId);
-    }
-    // We may have waited: a grant to another user can have committed meanwhile.
-    await this.locks.assertOwnersLocked(
+    await lockUngrantedTransactions(tx, this.locks, usable);
+    return reconcileRows(
       tx,
-      usable.map((p) => p.transactionId)
+      {
+        locks: this.locks,
+        logger: this.logger,
+        grant: (t, owner, input, at) => this.grantPurchase(t, owner, input, at),
+      },
+      userId,
+      usable,
+      now
     );
-
-    let granted = 0;
-    let moved = 0;
-    // Stack restored passes in the order they were bought (stable for equal times).
-    const inPurchaseOrder = [...usable].sort(
-      (a, b) => a.purchasedAt.getTime() - b.purchasedAt.getTime()
-    );
-    for (const purchase of inPurchaseOrder) {
-      const row = await tx.subscription.findUnique({
-        where: { storeTransactionId: purchase.transactionId },
-      });
-
-      if (!row) {
-        const outcome = await this.grantPurchase(
-          tx,
-          userId,
-          {
-            transactionId: purchase.transactionId,
-            productId: purchase.productId,
-            store: purchase.store,
-            environment: purchase.environment,
-          },
-          now
-        );
-        if (outcome === 'granted') granted += 1;
-      } else if (row.status === SubscriptionStatus.REFUNDED) {
-        continue;
-      } else if (row.userId !== userId) {
-        if (!this.locks.held(tx).has(row.userId)) throw new PurchaseOwnerChangedError();
-        await this.moveRow(tx, row, userId, now);
-        moved += 1;
-      } else if (row.status === SubscriptionStatus.EXPIRED && passRemainingMs(row, now) > 0) {
-        // Revoked by a transfer, now reclaimed by the same user: give the banked time back.
-        if (!this.locks.held(tx).has(row.userId)) throw new PurchaseOwnerChangedError();
-        await attachRow(tx, row, userId, passRemainingMs(row, now), now);
-        moved += 1;
-      }
-    }
-    return { granted, moved };
   }
 
   // ---------------------------------------------------------------------------
@@ -382,77 +255,14 @@ export class EntitlementService {
   async pause(userId: string, now: Date = new Date()): Promise<void> {
     await this.prisma.$transaction(async (tx) => {
       await this.lockUsers(tx, [userId]);
-      const layout = await loadLayout(tx, userId, now);
-      if (layout.frozenAt) {
-        throw new ConflictException('Your Premium is already paused');
-      }
-      const live = layout.passes.filter((p) => p.remMs > 0);
-      if (live.length === 0) {
-        throw new ConflictException('You have no active Premium to pause');
-      }
-
-      const passRows = await tx.subscription.findMany({ where: { userId } });
-      const { used, legacy } = await this.pauseCount(tx, userId, passRows);
-      const allowance = freezeAllowance(used, passRows);
-      if (allowance.left <= 0) {
-        throw new ConflictException('You have used all your pauses');
-      }
-
-      // Re-lay from now with everything frozen: the windows now hold the saved time exactly.
-      await relay(tx, userId, layout.passes, now, now);
-      // Logged for the user (not on a pass): it stays with them whatever happens to their passes.
-      // The id is unique per (user, n), so a double count is impossible even without the lock.
-      // The legacy per-pass count (if any) is written into the log first, so the count never drops.
-      for (let n = 1; n <= legacy; n += 1) {
-        await tx.paymentWebhookEvent.create({
-          data: { id: pauseLogKey(userId, n), type: PAUSE_EVENT_TYPE, appUserId: userId },
-        });
-      }
-      await tx.paymentWebhookEvent.create({
-        data: { id: pauseLogKey(userId, used + 1), type: PAUSE_EVENT_TYPE, appUserId: userId },
-      });
+      await pauseLocked(tx, userId, now);
     });
   }
 
   async resume(userId: string, now: Date = new Date()): Promise<void> {
     await this.prisma.$transaction(async (tx) => {
       await this.lockUsers(tx, [userId]);
-      const layout = await loadLayout(tx, userId, now);
-      if (!layout.frozenAt) {
-        throw new ConflictException('Your Premium is not paused');
-      }
-      await relay(tx, userId, layout.passes, null, now);
+      await resumeLocked(tx, userId, now);
     });
-  }
-
-  // ---------------------------------------------------------------------------
-  // Internals
-  // ---------------------------------------------------------------------------
-
-  /**
-   * Moves a pass to another user together with the time it has left.
-   * Precondition: the caller already holds the locks of both users (lockPurchaseOwners).
-   */
-  private async moveRow(
-    tx: EntitlementTx,
-    row: Subscription,
-    toUserId: string,
-    now: Date
-  ): Promise<void> {
-    const fresh = await tx.subscription.findUnique({ where: { id: row.id } });
-    if (!fresh || fresh.userId === toUserId || fresh.status === SubscriptionStatus.REFUNDED) return;
-    if (fresh.userId !== row.userId || !this.locks.held(tx).has(fresh.userId))
-      throw new PurchaseOwnerChangedError();
-
-    // Measured on the sender's own layout (from frozenAt when the sender is paused).
-    const remMs = await detachRow(tx, fresh, SubscriptionStatus.EXPIRED, now);
-
-    const target = await tx.user.findUnique({ where: { id: toUserId }, select: { id: true } });
-    if (!target) {
-      this.logger.warn(`Transfer target ${toUserId} not found; pass ${fresh.id} stays revoked`);
-      return;
-    }
-    const detached = await tx.subscription.findUnique({ where: { id: fresh.id } });
-    await attachRow(tx, detached!, toUserId, remMs, now);
   }
 }

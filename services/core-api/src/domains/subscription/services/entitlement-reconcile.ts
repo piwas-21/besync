@@ -1,0 +1,145 @@
+/**
+ * Restore / transfer of RevenueCat purchases (EntitlementService.reconcilePurchases).
+ * The caller has already locked every user involved (lockPurchaseOwners); this file then takes
+ * the advisory locks of not-yet-granted transactions in sorted order and walks the purchases.
+ * Must run inside prisma.$transaction.
+ */
+
+import type { Logger } from '@nestjs/common';
+import type { Subscription } from '../../../../prisma/generated/prisma/client';
+import { SubscriptionStatus } from '../../../../prisma/generated/prisma/enums';
+import { byCodeUnit } from '../../../common/ordering/code-unit-order';
+import { passRemainingMs } from '../subscription.utils';
+import { attachRow, detachRow } from './entitlement-layout';
+import type { EntitlementLocks } from './entitlement-locks';
+import { hasLedgerRow } from './entitlement-grant';
+import { PurchaseOwnerChangedError } from './entitlement.types';
+import type { EntitlementTx, GrantOutcome, PurchaseInput } from './entitlement.types';
+import type { RevenueCatPurchase } from './revenuecat.client';
+
+export interface ReconcileDeps {
+  locks: EntitlementLocks;
+  logger: Logger;
+  grant: (
+    tx: EntitlementTx,
+    userId: string,
+    input: PurchaseInput,
+    now: Date
+  ) => Promise<GrantOutcome>;
+}
+
+type RowResult = 'granted' | 'moved' | 'none';
+
+/**
+ * Transactions without a ledger row may be granted: take their advisory locks up front in sorted
+ * transaction-id order (two syncs can then never wait on each other in a cycle), then check that
+ * no grant to another user committed while we waited.
+ */
+export async function lockUngrantedTransactions(
+  tx: EntitlementTx,
+  locks: EntitlementLocks,
+  purchases: readonly RevenueCatPurchase[]
+): Promise<void> {
+  const unknown: string[] = [];
+  for (const purchase of purchases) {
+    if (!(await hasLedgerRow(tx, purchase.transactionId))) unknown.push(purchase.transactionId);
+  }
+  for (const transactionId of [...new Set(unknown)].sort(byCodeUnit)) {
+    await locks.lockTransaction(tx, transactionId);
+  }
+  // We may have waited: a grant to another user can have committed meanwhile.
+  await locks.assertOwnersLocked(
+    tx,
+    purchases.map((p) => p.transactionId)
+  );
+}
+
+/** Grants, moves or gives back every purchase to `userId`, in purchase order. */
+export async function reconcileRows(
+  tx: EntitlementTx,
+  deps: ReconcileDeps,
+  userId: string,
+  purchases: readonly RevenueCatPurchase[],
+  now: Date
+): Promise<{ granted: number; moved: number }> {
+  let granted = 0;
+  let moved = 0;
+  // Stack restored passes in the order they were bought (stable for equal times).
+  const inPurchaseOrder = [...purchases].sort(
+    (a, b) => a.purchasedAt.getTime() - b.purchasedAt.getTime()
+  );
+  for (const purchase of inPurchaseOrder) {
+    const result = await reconcileOne(tx, deps, userId, purchase, now);
+    if (result === 'granted') granted += 1;
+    if (result === 'moved') moved += 1;
+  }
+  return { granted, moved };
+}
+
+async function reconcileOne(
+  tx: EntitlementTx,
+  deps: ReconcileDeps,
+  userId: string,
+  purchase: RevenueCatPurchase,
+  now: Date
+): Promise<RowResult> {
+  const row = await tx.subscription.findUnique({
+    where: { storeTransactionId: purchase.transactionId },
+  });
+
+  if (!row) {
+    const outcome = await deps.grant(
+      tx,
+      userId,
+      {
+        transactionId: purchase.transactionId,
+        productId: purchase.productId,
+        store: purchase.store,
+        environment: purchase.environment,
+      },
+      now
+    );
+    return outcome === 'granted' ? 'granted' : 'none';
+  }
+  if (row.status === SubscriptionStatus.REFUNDED) return 'none';
+  if (row.userId !== userId) {
+    if (!deps.locks.held(tx).has(row.userId)) throw new PurchaseOwnerChangedError();
+    await moveRow(tx, deps, row, userId, now);
+    return 'moved';
+  }
+  if (row.status === SubscriptionStatus.EXPIRED && passRemainingMs(row, now) > 0) {
+    // Revoked by a transfer, now reclaimed by the same user: give the banked time back.
+    if (!deps.locks.held(tx).has(row.userId)) throw new PurchaseOwnerChangedError();
+    await attachRow(tx, row, userId, passRemainingMs(row, now), now);
+    return 'moved';
+  }
+  return 'none';
+}
+
+/**
+ * Moves a pass to another user together with the time it has left.
+ * Precondition: the caller already holds the locks of both users (lockPurchaseOwners).
+ */
+async function moveRow(
+  tx: EntitlementTx,
+  deps: ReconcileDeps,
+  row: Subscription,
+  toUserId: string,
+  now: Date
+): Promise<void> {
+  const fresh = await tx.subscription.findUnique({ where: { id: row.id } });
+  if (!fresh || fresh.userId === toUserId || fresh.status === SubscriptionStatus.REFUNDED) return;
+  if (fresh.userId !== row.userId || !deps.locks.held(tx).has(fresh.userId))
+    throw new PurchaseOwnerChangedError();
+
+  // Measured on the sender's own layout (from frozenAt when the sender is paused).
+  const remMs = await detachRow(tx, fresh, SubscriptionStatus.EXPIRED, now);
+
+  const target = await tx.user.findUnique({ where: { id: toUserId }, select: { id: true } });
+  if (!target) {
+    deps.logger.warn(`Transfer target ${toUserId} not found; pass ${fresh.id} stays revoked`);
+    return;
+  }
+  const detached = await tx.subscription.findUnique({ where: { id: fresh.id } });
+  await attachRow(tx, detached!, toUserId, remMs, now);
+}
