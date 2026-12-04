@@ -59,7 +59,7 @@ const PHONE_SRC =
   // and not the month-year tail of one (a standalone `0d-`, `0d/` or `0d.` right before)
   String.raw`(?<!(?<![\w.])0\d[-./])` +
   String.raw`(?!0\d[-./]\d{2}[-./]\d{4}(?:[ T]\d{2}:\d{2}(?::\d{2}(?:\.\d{1,3})?)?)?(?!\w|[ .-](?!0\d(?:[ .-]?\d){7}|[0-3]\d[-./]\d{2}[-./]\d{4}(?!\d))\d))` +
-  String.raw`(?!0[0-9a-fA-F]{7}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-)` +
+  '(?!0[0-9a-fA-F]{7}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-)' +
   String.raw`0\d(?:[ \u00a0./()-]{0,3}\d){7,13}`;
 const PHONE_RE = new RegExp(String.raw`(${UUID_SRC})|(?:${PHONE_SRC})(?!\w)`, 'g');
 
