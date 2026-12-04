@@ -1,13 +1,13 @@
 /**
  * Granting one purchased pass (EntitlementService.grantPurchase). Lock order: the user row first,
  * then the per-transaction advisory lock; the ledger row and the markers are only trusted after
- * both are held. Must run inside prisma.$transaction.
+ * both are held. Must run inside prisma.$transaction. The rules (decideGrant, newPassData,
+ * planAppend) are pure and live in entitlement-plan.ts.
  */
 
-import { SubscriptionStatus } from '../../../../prisma/generated/prisma/enums';
-import { getPremiumProduct, type PremiumProduct } from '../subscription.products';
-import { DAY_MS } from '../subscription.utils';
-import { loadLayout, relay } from './entitlement-layout';
+import { getPremiumProduct } from '../subscription.products';
+import type { PremiumProduct } from '../subscription.products';
+import { loadLayout, writeRelay } from './entitlement-layout';
 import type { EntitlementLocks } from './entitlement-locks';
 import {
   createGrantedMarker,
@@ -15,6 +15,8 @@ import {
   hasEvent,
   hasPendingRefundMarker,
 } from './entitlement-markers';
+import { decideGrant, newPassData, planAppend } from './entitlement-plan';
+import type { GrantFacts } from './entitlement-plan';
 import type { EntitlementTx, GrantOutcome, PurchaseInput } from './entitlement.types';
 
 /** True when a ledger row already exists for the store transaction. */
@@ -26,10 +28,13 @@ export async function hasLedgerRow(tx: EntitlementTx, transactionId: string): Pr
   return row !== null;
 }
 
-/** Currency is stored only when it is a 3-letter code (upper-cased). */
-function currencyData(currency: string | null | undefined): { currency?: string } {
-  return currency?.length === 3 ? { currency: currency.toUpperCase() } : {};
-}
+/** Facts not looked up yet are neutral, so only the rules about the facts known so far apply. */
+const NOT_LOOKED_UP: Omit<GrantFacts, 'product'> = {
+  hasRow: false,
+  userExists: true,
+  pendingRefund: false,
+  grantedMarker: false,
+};
 
 /** Grants a purchased pass, idempotent on the store transaction id. */
 export async function grantPass(
@@ -40,23 +45,27 @@ export async function grantPass(
   now: Date
 ): Promise<GrantOutcome> {
   const product = getPremiumProduct(input.productId);
-  if (!product) return 'unknown_product';
+  const known = { ...NOT_LOOKED_UP, product };
+  if (!product) return decideGrant(known);
 
-  // Also true for a refund that arrived first (zero-day REFUNDED row): never granted.
-  if (await hasLedgerRow(tx, input.transactionId)) return 'duplicate';
+  const early = decideGrant({ ...known, hasRow: await hasLedgerRow(tx, input.transactionId) });
+  if (early !== 'granted') return early;
 
   await locks.lockUsers(tx, [userId]);
   const user = await tx.user.findUnique({ where: { id: userId }, select: { id: true } });
-  if (!user) return 'unknown_user';
+  if (!user) return decideGrant({ ...known, userExists: false });
 
   // Serialise with a refund of the same transaction, then look again: the row or the marker
   // may have been committed while we waited.
   await locks.lockTransaction(tx, input.transactionId);
-  if (await hasLedgerRow(tx, input.transactionId)) return 'duplicate';
-  // A refund arrived before we could attribute it to a user: never grant.
-  if (await hasPendingRefundMarker(tx, input.transactionId)) return 'refunded';
-  // Granted before (even if that account and its rows are gone by now): never grant twice.
-  if (await hasEvent(tx, grantedTransactionKey(input.transactionId))) return 'duplicate';
+  const outcome = decideGrant({
+    ...known,
+    hasRow: await hasLedgerRow(tx, input.transactionId),
+    // A refund arrived before we could attribute it to a user: never grant.
+    pendingRefund: await hasPendingRefundMarker(tx, input.transactionId),
+    grantedMarker: await hasEvent(tx, grantedTransactionKey(input.transactionId)),
+  });
+  if (outcome !== 'granted') return outcome;
 
   // The marker is written in this transaction, under the advisory lock: at most one grant ever.
   await createGrantedMarker(tx, input.transactionId, userId);
@@ -72,30 +81,7 @@ async function appendPass(
   input: PurchaseInput,
   now: Date
 ): Promise<void> {
-  // A paused user stays paused: the new pass joins the saved time and resumes with it.
   const layout = await loadLayout(tx, userId, now);
-  const row = await tx.subscription.create({
-    data: {
-      userId,
-      tier: product.tier,
-      startDate: now,
-      endDate: now,
-      totalDays: product.days,
-      remainingDays: product.days,
-      store: input.store,
-      productId: product.productId,
-      storeTransactionId: input.transactionId,
-      environment: input.environment,
-      status: SubscriptionStatus.ACTIVE,
-      amount: input.amount ?? null,
-      ...currencyData(input.currency),
-    },
-  });
-  await relay(
-    tx,
-    userId,
-    [...layout.passes, { row, remMs: product.days * DAY_MS }],
-    layout.frozenAt,
-    now
-  );
+  const row = await tx.subscription.create({ data: newPassData(userId, product, input, now) });
+  await writeRelay(tx, planAppend(layout, row, product, now));
 }

@@ -1,16 +1,15 @@
 /**
  * Lays a user's live passes back-to-back (see the model in entitlement.service.ts).
  * Every function takes `tx` and must be called inside prisma.$transaction, with the user's row
- * lock already held.
+ * lock already held. The decisions are pure and live in entitlement-plan.ts; this file loads the
+ * rows, asks for a plan and writes it.
  */
 
 import type { Subscription } from '../../../../prisma/generated/prisma/client';
-import { SubscriptionStatus, SubscriptionTier } from '../../../../prisma/generated/prisma/enums';
-import { DAY_MS, passRemainingMs } from '../subscription.utils';
+import { SubscriptionStatus } from '../../../../prisma/generated/prisma/enums';
+import { layoutOf, planAttach, planDetach, planRelay } from './entitlement-plan';
+import type { RelayPlan } from './entitlement-plan';
 import { EntitlementTx, LIVE_STATUSES, Layout, Pass } from './entitlement.types';
-
-const byPurchaseOrder = (a: Pass, b: Pass): number =>
-  a.row.createdAt.getTime() - b.row.createdAt.getTime() || (a.row.id < b.row.id ? -1 : 1);
 
 /** Loads the user's live passes with the time each has left. */
 export async function loadLayout(tx: EntitlementTx, userId: string, now: Date): Promise<Layout> {
@@ -18,10 +17,7 @@ export async function loadLayout(tx: EntitlementTx, userId: string, now: Date): 
     where: { userId, status: { in: LIVE_STATUSES } },
     orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
   });
-  const frozen = live.find((r) => r.isFrozen);
-  const frozenAt = frozen ? (frozen.frozenAt ?? now) : null;
-  const passes = live.map((row) => ({ row, remMs: passRemainingMs(row, now) }));
-  return { frozenAt, passes };
+  return layoutOf(live, now);
 }
 
 /**
@@ -30,69 +26,28 @@ export async function loadLayout(tx: EntitlementTx, userId: string, now: Date): 
  * (windows start at `now`, expiry = end of the last pass). Passes with nothing left become
  * EXPIRED. Returns the rows that stay live.
  */
-export async function relay(
+export function relay(
   tx: EntitlementTx,
   userId: string,
   passes: Pass[],
   frozenAt: Date | null,
   now: Date
 ): Promise<Subscription[]> {
-  const base = frozenAt ?? now;
-  const plan = planWindows([...passes].sort(byPurchaseOrder), base.getTime());
+  return writeRelay(tx, planRelay(userId, passes, frozenAt, now));
+}
+
+/** Writes a re-layout: the expired passes, the live windows, then the user's aggregate. */
+export async function writeRelay(tx: EntitlementTx, plan: RelayPlan): Promise<Subscription[]> {
   // Passes with no time left all get the same EXPIRED data, so they go in one statement.
-  const expiredIds = plan.filter((step) => !step.window).map((step) => step.pass.row.id);
-  if (expiredIds.length > 0) {
+  if (plan.expired.length > 0) {
     await tx.subscription.updateMany({
-      where: { id: { in: expiredIds } },
-      data: expiredData(base),
+      where: { id: { in: plan.expired.map((row) => row.id) } },
+      data: plan.expiredData,
     });
   }
-  const live = plan.filter((step): step is LiveStep => step.window !== null);
-  const kept = await writeLiveWindows(tx, live, frozenAt);
-  const cursor = plan.reduce((end, step) => step.window?.end ?? end, base.getTime());
-
-  const last = kept.at(-1);
-  await tx.user.update({
-    where: { id: userId },
-    data: last
-      ? { subscriptionTier: last.tier, subscriptionExpires: frozenAt ? null : new Date(cursor) }
-      : { subscriptionTier: SubscriptionTier.FREE, subscriptionExpires: null },
-  });
+  const kept = await writeLiveWindows(tx, plan.live, plan.frozenAt);
+  await tx.user.update({ where: { id: plan.userId }, data: plan.user });
   return kept;
-}
-
-interface WindowStep {
-  pass: Pass;
-  /** Back-to-back window in ms; null for a pass with nothing left (it becomes EXPIRED). */
-  window: { start: number; end: number } | null;
-}
-
-type LiveStep = WindowStep & { window: { start: number; end: number } };
-
-/** Lays the passes end to end from `start`, in the given order. Pure: no writes. */
-function planWindows(passes: readonly Pass[], start: number): WindowStep[] {
-  return passes.reduce<{ cursor: number; steps: WindowStep[] }>(
-    ({ cursor, steps }, pass) =>
-      pass.remMs <= 0
-        ? { cursor, steps: [...steps, { pass, window: null }] }
-        : {
-            cursor: cursor + pass.remMs,
-            steps: [...steps, { pass, window: { start: cursor, end: cursor + pass.remMs } }],
-          },
-    { cursor: start, steps: [] }
-  ).steps;
-}
-
-/** What a pass with nothing left is set to; identical for every such pass. */
-function expiredData(base: Date) {
-  return {
-    status: SubscriptionStatus.EXPIRED,
-    isFrozen: false,
-    frozenAt: null,
-    startDate: base,
-    endDate: base,
-    remainingDays: 0,
-  };
 }
 
 /**
@@ -107,14 +62,14 @@ function expiredData(base: Date) {
  */
 async function writeLiveWindows(
   tx: EntitlementTx,
-  live: readonly LiveStep[],
+  live: readonly Subscription[],
   frozenAt: Date | null
 ): Promise<Subscription[]> {
   if (live.length === 0) return [];
-  const ids = live.map((step) => step.pass.row.id);
-  const starts = live.map((step) => new Date(step.window.start).toISOString());
-  const ends = live.map((step) => new Date(step.window.end).toISOString());
-  const remainingDays = live.map((step) => Math.ceil(step.pass.remMs / DAY_MS));
+  const ids = live.map((row) => row.id);
+  const starts = live.map((row) => row.startDate.toISOString());
+  const ends = live.map((row) => row.endDate.toISOString());
+  const remainingDays = live.map((row) => row.remainingDays);
   const isFrozen = frozenAt !== null;
   const frozenAtText = frozenAt ? frozenAt.toISOString() : null;
   const status = isFrozen ? SubscriptionStatus.FROZEN : SubscriptionStatus.ACTIVE;
@@ -142,33 +97,10 @@ export async function detachRow(
   status: SubscriptionStatus,
   now: Date
 ): Promise<number> {
-  const layout = await loadLayout(tx, row.userId, now);
-  const mine = layout.passes.find((p) => p.row.id === row.id);
-  const remMs = mine ? mine.remMs : passRemainingMs(row, now);
-
-  if (mine) {
-    await relay(
-      tx,
-      row.userId,
-      layout.passes.filter((p) => p.row.id !== row.id),
-      layout.frozenAt,
-      now
-    );
-  }
-
-  const banked = status === SubscriptionStatus.EXPIRED ? remMs : 0;
-  await tx.subscription.update({
-    where: { id: row.id },
-    data: {
-      status,
-      isFrozen: false,
-      frozenAt: null,
-      startDate: now,
-      endDate: new Date(now.getTime() + banked),
-      remainingDays: Math.ceil(banked / DAY_MS),
-    },
-  });
-  return remMs;
+  const plan = planDetach(await loadLayout(tx, row.userId, now), row, status, now);
+  if (plan.relay) await writeRelay(tx, plan.relay);
+  await tx.subscription.update({ where: { id: row.id }, data: plan.rowData });
+  return plan.remMs;
 }
 
 /**
@@ -182,28 +114,9 @@ export async function attachRow(
   remMs: number,
   now: Date
 ): Promise<void> {
-  if (remMs <= 0) {
-    await tx.subscription.update({
-      where: { id: row.id },
-      data: {
-        userId,
-        status: SubscriptionStatus.EXPIRED,
-        isFrozen: false,
-        frozenAt: null,
-        startDate: now,
-        endDate: now,
-      },
-    });
-    return;
-  }
-
-  const layout = await loadLayout(tx, userId, now);
-  const moved = await tx.subscription.update({
-    where: { id: row.id },
-    data: {
-      userId,
-      status: layout.frozenAt ? SubscriptionStatus.FROZEN : SubscriptionStatus.ACTIVE,
-    },
-  });
-  await relay(tx, userId, [...layout.passes, { row: moved, remMs }], layout.frozenAt, now);
+  // The layout is read before the row joins it (a revoked pass is not live yet).
+  const layout = remMs > 0 ? await loadLayout(tx, userId, now) : { frozenAt: null, passes: [] };
+  const plan = planAttach(layout, row, userId, remMs, now);
+  await tx.subscription.update({ where: { id: row.id }, data: plan.rowData });
+  if (plan.relay) await writeRelay(tx, plan.relay);
 }
