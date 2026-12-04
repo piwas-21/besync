@@ -45,4 +45,57 @@ describe('runActivationRound', () => {
     const read = jest.fn(async () => undefined);
     await expect(runActivationRound({ sync, read, confirms, sleep })).resolves.toBe('unknown');
   });
+
+  it('waits for each sync and its backoff before the next step, in order', async () => {
+    const events: string[] = [];
+    const slow = (label: string, value?: SubscriptionStatus) => async () => {
+      events.push(`start:${label}`);
+      await new Promise((done) => setTimeout(done, 0));
+      events.push(`end:${label}`);
+      return value;
+    };
+    const sync = jest.fn(slow('sync', none));
+    const read = jest.fn(slow('read', none));
+    const pause = jest.fn(async (ms: number) => {
+      events.push(`sleep:${ms}`);
+    });
+
+    await expect(runActivationRound({ sync, read, confirms, sleep: pause })).resolves.toBe(
+      'definiteNo'
+    );
+    expect(events).toEqual([
+      'start:sync',
+      'end:sync',
+      'sleep:1000',
+      'start:sync',
+      'end:sync',
+      'sleep:2000',
+      'start:sync',
+      'end:sync',
+      'start:read',
+      'end:read',
+    ]);
+  });
+
+  it('keeps a definite no from an early sync even when later syncs fail', async () => {
+    const sync = jest
+      .fn<Promise<SubscriptionStatus | undefined>, []>()
+      .mockResolvedValueOnce(none)
+      .mockRejectedValueOnce(new Error('timeout'))
+      .mockResolvedValueOnce(paused);
+    const read = jest.fn(async () => undefined);
+    await expect(runActivationRound({ sync, read, confirms, sleep })).resolves.toBe('definiteNo');
+  });
+
+  it('confirms on a later sync and stops there without reading', async () => {
+    const sync = jest
+      .fn<Promise<SubscriptionStatus | undefined>, []>()
+      .mockResolvedValueOnce(none)
+      .mockResolvedValueOnce(active);
+    const read = jest.fn(async () => undefined);
+    await expect(runActivationRound({ sync, read, confirms, sleep })).resolves.toBe('confirmed');
+    expect(sync).toHaveBeenCalledTimes(2);
+    expect(sleep.mock.calls).toEqual([[1000]]);
+    expect(read).not.toHaveBeenCalled();
+  });
 });

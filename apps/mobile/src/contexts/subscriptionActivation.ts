@@ -27,6 +27,24 @@ export interface ActivationRound {
   sleep?: (ms: number) => Promise<void>;
 }
 
+type SyncAttempt = 'confirmed' | 'definiteNo' | 'open';
+
+/** One sync call: confirmed, a definite "no pass", or still open (error, or a paused pass). */
+async function syncOnce(
+  sync: ActivationRound['sync'],
+  confirms: ActivationRound['confirms']
+): Promise<SyncAttempt> {
+  try {
+    const next = await sync();
+    // A paused pass only settles the marker when it grew since before the purchase.
+    if (confirms(next)) return 'confirmed';
+    // Only a server answer without any pass is definite (a paused pass is not "no").
+    return next && !next.isFrozen ? 'definiteNo' : 'open';
+  } catch {
+    return 'open';
+  }
+}
+
 export async function runActivationRound({
   sync,
   read,
@@ -34,17 +52,13 @@ export async function runActivationRound({
   sleep = wait,
 }: ActivationRound): Promise<ActivationOutcome> {
   let definiteNo = false;
+  // Retry until the server confirms: each attempt waits for the previous answer and backs off
+  // (1s, 2s) before the next one, and the loop ends as soon as one confirms.
   for (let attempt = 0; attempt < SYNC_ATTEMPTS; attempt += 1) {
-    try {
-      const next = await sync();
-      // A paused pass only settles the marker when it grew since before the purchase.
-      if (confirms(next)) return 'confirmed';
-      // Only a server answer without any pass is definite (a paused pass is not "no").
-      if (next && !next.isFrozen) definiteNo = true;
-    } catch {
-      // fall through to backoff
-    }
-    if (attempt < SYNC_ATTEMPTS - 1) await sleep(BACKOFF_BASE_MS * 2 ** attempt);
+    if (attempt > 0) await sleep(BACKOFF_BASE_MS * 2 ** (attempt - 1));
+    const result = await syncOnce(sync, confirms);
+    if (result === 'confirmed') return 'confirmed';
+    if (result === 'definiteNo') definiteNo = true;
   }
   // Last resort: a plain read in case the sync endpoint itself is failing.
   const latest = await read();
