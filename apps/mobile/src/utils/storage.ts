@@ -19,7 +19,7 @@ export const storage = {
     if (Platform.OS === 'web') {
       return localStorage.getItem(key);
     }
-    return SecureStore.getItemAsync(key);
+    return await SecureStore.getItemAsync(key);
   },
 
   /**

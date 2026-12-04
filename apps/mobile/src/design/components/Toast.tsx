@@ -36,7 +36,7 @@ interface ActiveToast {
   id: number;
   message: string;
   tone: ToastTone;
-  action?: ToastOptions['action'];
+  action?: NonNullable<ToastOptions['action']>;
 }
 
 const TONES: Record<ToastTone, { bg: ColorRole; fg: ColorRole; icon: IconName }> = {

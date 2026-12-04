@@ -5,7 +5,7 @@ export const DEFAULT_SUPPORT_EMAIL = 'support@besync.app';
 /** The trimmed configured address, or the default when it is unset or blank. */
 export function resolveSupportEmail(raw: string | null | undefined): string {
   const trimmed = raw?.trim();
-  return trimmed ? trimmed : DEFAULT_SUPPORT_EMAIL;
+  return trimmed || DEFAULT_SUPPORT_EMAIL;
 }
 
 /** mailto: URL with the subject percent-encoded (spaces as %20, not +). */

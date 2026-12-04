@@ -41,9 +41,22 @@ function foreground(variant: ButtonVariant, pressed: boolean): ColorRole {
 export function Button({ label, onPress, variant = 'primary', size = 'md', icon, loading = false, disabled = false, accessibilityLabel, accessibilityHint, testID, style, haptic, maxFontSizeMultiplier }: Readonly<Props>) {
   const { colors, radius, space } = useTheme();
   const blocked = disabled || loading;
-  const restBg = variant === 'primary' ? colors.primary : variant === 'danger' ? colors.danger : 'transparent';
-  const pressedBg =
-    variant === 'primary' ? colors.primaryPressed : variant === 'danger' ? colors.danger : variant === 'quiet' ? colors.primarySoft : colors.surfaceMuted;
+  const restBg: Record<ButtonVariant, string> = {
+    primary: colors.primary,
+    danger: colors.danger,
+    secondary: 'transparent',
+    quiet: 'transparent',
+  };
+  const pressedBg: Record<ButtonVariant, string> = {
+    primary: colors.primaryPressed,
+    danger: colors.danger,
+    secondary: colors.surfaceMuted,
+    quiet: colors.primarySoft,
+  };
+  const opacity = (pressed: boolean): number => {
+    if (disabled) return 0.5;
+    return variant === 'danger' && pressed ? 0.85 : 1;
+  };
   const borderColor = variant === 'secondary' ? colors.text : 'transparent';
 
   return (
@@ -65,9 +78,9 @@ export function Button({ label, onPress, variant = 'primary', size = 'md', icon,
           borderRadius: radius.full,
           paddingHorizontal: space.xl,
           paddingVertical: space.xs,
-          backgroundColor: pressed ? pressedBg : restBg,
+          backgroundColor: pressed ? pressedBg[variant] : restBg[variant],
           borderColor,
-          opacity: disabled ? 0.5 : variant === 'danger' && pressed ? 0.85 : 1,
+          opacity: opacity(pressed),
         },
         style,
       ]}

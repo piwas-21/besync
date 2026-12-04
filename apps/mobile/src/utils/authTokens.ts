@@ -64,7 +64,7 @@ export const getRefreshToken = async (): Promise<string | null> =>
   (await readSession())?.refreshToken ?? null;
 
 export const saveTokens = async ({ token, refreshToken }: TokenPair): Promise<void> => {
-  const kept = refreshToken ? refreshToken : ((await readSession())?.refreshToken ?? null);
+  const kept = refreshToken || ((await readSession())?.refreshToken ?? null);
   const session: StoredSession = { token, refreshToken: kept };
   await storage.setItem(AUTH_SESSION_KEY, JSON.stringify(session));
   await deleteLegacyItems();

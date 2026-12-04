@@ -29,12 +29,9 @@ export class PurchaseError extends Error {
 }
 
 const apiKey = (): string | undefined => {
-  const key =
-    Platform.OS === 'ios'
-      ? process.env.EXPO_PUBLIC_REVENUECAT_IOS_KEY
-      : Platform.OS === 'android'
-        ? process.env.EXPO_PUBLIC_REVENUECAT_ANDROID_KEY
-        : undefined;
+  let key: string | undefined;
+  if (Platform.OS === 'ios') key = process.env.EXPO_PUBLIC_REVENUECAT_IOS_KEY;
+  else if (Platform.OS === 'android') key = process.env.EXPO_PUBLIC_REVENUECAT_ANDROID_KEY;
   return key && key.trim().length > 0 ? key.trim() : undefined;
 };
 

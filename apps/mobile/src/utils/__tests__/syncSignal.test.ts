@@ -19,7 +19,7 @@ describe('validateSignalMessage', () => {
 
   it('judges on the trimmed length', () => {
     const r = validateSignalMessage('   123456789   ');
-    expect(r.length).toBe(9);
+    expect(r).toHaveLength(9);
     expect(r.valid).toBe(false);
     expect(r.error).toContain(String(MIN_SIGNAL_MESSAGE_LENGTH));
   });

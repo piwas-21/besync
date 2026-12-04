@@ -62,7 +62,8 @@ export const PromptsStep: React.FC<StepProps> = ({ draft, patch, onNext }) => {
     }
   };
 
-  const catalogueState = failed ? 'failed' : starters === null ? 'loading' : 'ready';
+  const loadState = starters === null ? 'loading' : 'ready';
+  const catalogueState = failed ? 'failed' : loadState;
 
   return (
     <StepLayout

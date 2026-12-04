@@ -14,6 +14,7 @@ interface Props {
 
 export function OptionCard({ label, description, selected, onPress }: Readonly<Props>) {
   const { colors, space, radius } = useTheme();
+  const restOrPressed = (pressed: boolean) => (pressed ? colors.surfaceMuted : colors.surface);
   return (
     <PressableScale
       accessibilityRole="radio"
@@ -28,7 +29,7 @@ export function OptionCard({ label, description, selected, onPress }: Readonly<P
           paddingHorizontal: space.lg,
           paddingVertical: space.md,
           borderColor: selected ? colors.primary : colors.border,
-          backgroundColor: selected ? colors.primarySoft : pressed ? colors.surfaceMuted : colors.surface,
+          backgroundColor: selected ? colors.primarySoft : restOrPressed(pressed),
         },
       ]}
     >

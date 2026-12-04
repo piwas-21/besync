@@ -38,7 +38,7 @@ export const PromptCard: React.FC<PromptCardProps> = ({
       </Text>
       {showCategory ? (
         <Text variant="caption" color="textMuted" style={{ marginTop: space.sm, textTransform: 'capitalize' }}>
-          {category.replace(/_/g, ' ').toLowerCase()}
+          {category.replaceAll('_', ' ').toLowerCase()}
         </Text>
       ) : null}
       {footer ? <View style={{ marginTop: space.xs, alignItems: 'flex-end' }}>{footer}</View> : null}

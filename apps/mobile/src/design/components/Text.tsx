@@ -40,7 +40,7 @@ export function Text({ variant = 'body', color = 'text', style, allowFontScaling
 }
 
 function omitFontWeight(flat: TextStyle | null | undefined): TextStyle | null | undefined {
-  if (!flat || flat.fontWeight === undefined) return flat;
+  if (flat?.fontWeight === undefined) return flat;
   const { fontWeight: _dropped, ...restStyle } = flat;
   return restStyle;
 }

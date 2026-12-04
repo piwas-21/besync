@@ -184,8 +184,8 @@ describe('HelpSafetyScreen: Support updates', () => {
     for (const status of ['Received', 'In review', 'Reviewed', 'Action taken']) {
       expect(screen.getByText(status)).toBeTruthy();
     }
-    expect(screen.getAllByText(/^Reported /).length).toBe(4);
-    expect(screen.getAllByText(/^Reviewed /).length).toBe(1);
+    expect(screen.getAllByText(/^Reported /)).toHaveLength(4);
+    expect(screen.getAllByText(/^Reviewed /)).toHaveLength(1);
     expect(screen.queryByText(/banned|suspended/i)).toBeNull();
   });
 

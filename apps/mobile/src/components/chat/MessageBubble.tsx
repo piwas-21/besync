@@ -30,7 +30,8 @@ export const MessageBubble: React.FC<MessageBubbleProps> = ({ message, isMine })
   const created = new Date(message.createdAt);
   const time = Number.isNaN(created.getTime()) ? '' : `${pad(created.getHours())}:${pad(created.getMinutes())}`;
   const left = formatTimeLeft(message.expiresAt);
-  const state = isMine ? t(message.isRead ? 'chat.message.read' : 'chat.message.sent') : null;
+  const receipt = message.isRead ? 'chat.message.read' : 'chat.message.sent';
+  const state = isMine ? t(receipt) : null;
   const meta = [time, left, state].filter(Boolean).join(' · ');
 
   return (

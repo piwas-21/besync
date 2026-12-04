@@ -27,7 +27,9 @@ export const LOAD_TIMEOUT_MS = 10_000;
 
 /** Share of the clip played, 0..1, safe for a missing or zero duration. */
 export function playbackFraction(currentSec: number, totalSec: number): number {
-  if (!(totalSec > 0)) return 0;
+  // Written as a positive test so a NaN duration also counts as unusable.
+  const known = totalSec > 0;
+  if (!known) return 0;
   return Math.min(1, Math.max(0, currentSec / totalSec));
 }
 

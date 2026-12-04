@@ -7,7 +7,7 @@ function channel(v: number): number {
 export function relativeLuminance(hex: string): number {
   const m = /^#([0-9a-f]{6})$/i.exec(hex);
   if (!m) throw new Error(`Expected #RRGGBB colour, got ${hex}`);
-  const n = parseInt(m[1], 16);
+  const n = Number.parseInt(m[1], 16);
   const r = channel((n >> 16) & 255);
   const g = channel((n >> 8) & 255);
   const b = channel(n & 255);

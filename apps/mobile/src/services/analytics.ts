@@ -27,7 +27,7 @@ const DEFAULT_HOST = 'https://eu.i.posthog.com';
 
 const key = (): string | undefined => {
   const value = process.env.EXPO_PUBLIC_POSTHOG_KEY?.trim();
-  return value ? value : undefined;
+  return value || undefined;
 };
 
 const host = (): string => process.env.EXPO_PUBLIC_POSTHOG_HOST?.trim() || DEFAULT_HOST;
@@ -151,7 +151,7 @@ export function track<E extends AnalyticsEventName>(
 ): void {
   const current = client;
   if (!current) return;
-  if (!Object.prototype.hasOwnProperty.call(ALLOWED_PROPERTIES, event)) {
+  if (!Object.hasOwn(ALLOWED_PROPERTIES, event)) {
     // Not a whitelisted event (a cast got past the types): drop it. No event name, no properties.
     if (__DEV__) console.warn('[analytics] dropped an unknown event');
     return;
