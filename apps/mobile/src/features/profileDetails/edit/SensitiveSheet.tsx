@@ -20,12 +20,11 @@ interface Props {
 export function SensitiveSheet({ state, values, busy, error, dispatch }: Readonly<Props>) {
   const { space } = useTheme();
   const title = fieldLabel(state.field);
-  const heading =
-    state.step === 'consent'
-      ? t('detailsEdit.consent.title')
-      : state.step === 'removeConfirm'
-        ? t('detailsEdit.removeConfirm.title', { field: title })
-        : t('detailsEdit.sensitive.pick.title', { field: title });
+  const stepTitle = (): string =>
+    state.step === 'removeConfirm'
+      ? t('detailsEdit.removeConfirm.title', { field: title })
+      : t('detailsEdit.sensitive.pick.title', { field: title });
+  const heading = state.step === 'consent' ? t('detailsEdit.consent.title') : stepTitle();
   return (
     <Sheet
       visible={state.step !== 'closed'}
@@ -92,6 +91,8 @@ function PickStep({ state, values, dispatch }: StepProps & { values: readonly st
   );
 }
 
+const consentPointKey = (point: 'optional' | 'hidden' | 'remove') => `detailsEdit.consent.point.${point}` as const;
+
 function ConsentStep({ state, busy, dispatch }: StepProps & { busy: boolean }) {
   const { space } = useTheme();
   const field = fieldLabel(state.field);
@@ -103,7 +104,7 @@ function ConsentStep({ state, busy, dispatch }: StepProps & { busy: boolean }) {
       <Text variant="body">{t('detailsEdit.consent.lead')}</Text>
       {points.map((point) => (
         <Text key={point} variant="body" color="textSecondary">
-          {`• ${t(`detailsEdit.consent.point.${point}` as const)}`}
+          {`• ${t(consentPointKey(point))}`}
         </Text>
       ))}
       <Text variant="headline">{t('detailsEdit.consent.summary', { field, value })}</Text>

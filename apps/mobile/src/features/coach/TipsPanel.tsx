@@ -51,6 +51,18 @@ export function WritingTips({ text, kind }: Readonly<Props>) {
   }
 
   const empty = sanitizeText(text).length === 0;
+  const tipsBody = () => {
+    if (empty) return <Text variant="callout">{t('editorV3.tips.empty')}</Text>;
+    if (asked.tips.length === 0) return <Text variant="callout">{t('editorV3.tips.good')}</Text>;
+    return asked.tips.map((tip) => (
+      <View key={tip} testID={`tip-${tip}`} style={{ flexDirection: 'row', gap: space.xs }}>
+        <Icon name="info" size={20} color="textSecondary" />
+        <Text variant="callout" style={{ flex: 1 }}>
+          {t(MESSAGE[tip])}
+        </Text>
+      </View>
+    ));
+  };
   return (
     <View
       testID="writing-tips"
@@ -60,20 +72,7 @@ export function WritingTips({ text, kind }: Readonly<Props>) {
       <Text variant="label" color="textSecondary" accessibilityRole="header">
         {t('editorV3.tips.title')}
       </Text>
-      {empty ? (
-        <Text variant="callout">{t('editorV3.tips.empty')}</Text>
-      ) : asked.tips.length === 0 ? (
-        <Text variant="callout">{t('editorV3.tips.good')}</Text>
-      ) : (
-        asked.tips.map((tip) => (
-          <View key={tip} testID={`tip-${tip}`} style={{ flexDirection: 'row', gap: space.xs }}>
-            <Icon name="info" size={20} color="textSecondary" />
-            <Text variant="callout" style={{ flex: 1 }}>
-              {t(MESSAGE[tip])}
-            </Text>
-          </View>
-        ))
-      )}
+      {tipsBody()}
       <Text variant="caption" color="textSecondary">
         {t('editorV3.tips.private')}
       </Text>

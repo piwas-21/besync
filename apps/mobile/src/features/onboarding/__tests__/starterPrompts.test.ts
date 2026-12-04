@@ -36,7 +36,7 @@ describe('buildStarterPrompts', () => {
       group(c, Array.from({ length: 10 }, (_, i) => prompt(`${c}${i}`, c, i))),
     );
     const starters = buildStarterPrompts(many);
-    expect(starters.length).toBe(STARTER_MAX);
+    expect(starters).toHaveLength(STARTER_MAX);
     expect(STARTER_PER_CATEGORY).toBe(2);
   });
 

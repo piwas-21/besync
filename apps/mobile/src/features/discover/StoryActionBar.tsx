@@ -151,7 +151,10 @@ export function StoryActionBar({ name, onPass, onLike, onSignal, undo }: Readonl
   const { colors } = useTheme();
   const [tooltip, setTooltip] = useState<Tooltip | null>(null);
   const toggle = (which: Tooltip) => (shown: boolean) =>
-    setTooltip((current) => (shown ? which : current === which ? null : current));
+    setTooltip((current) => {
+      if (shown) return which;
+      return current === which ? null : current;
+    });
 
   return (
     <View testID="story-action-bar" pointerEvents="box-none" style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }}>

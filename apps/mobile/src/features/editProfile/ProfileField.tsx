@@ -17,7 +17,8 @@ interface Props extends Omit<TextInputProps, 'style' | 'placeholderTextColor'> {
 export function ProfileField({ label, accessibilityLabel, error, footer, multiline, onFocus, onBlur, ...input }: Readonly<Props>) {
   const { colors, type, space, radius, fontsReady } = useTheme();
   const [focused, setFocused] = useState(false);
-  const borderColor = error ? colors.danger : focused ? colors.primary : colors.borderStrong;
+  let borderColor = focused ? colors.primary : colors.borderStrong;
+  if (error) borderColor = colors.danger;
 
   return (
     <View style={{ gap: space.xxs, marginBottom: space.lg }}>

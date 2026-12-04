@@ -24,6 +24,11 @@ interface Props {
  * Home city: type to search a bundled list of Dutch and Belgian places (no geocoding provider is
  * configured), tap a suggestion to fill the field, or keep what you typed. Only the name is stored.
  */
+/** Module level: the render prop closes over nothing from the sheet. */
+const renderCitySuggestions = ({ value, setValue }: { value: string; setValue: (text: string) => void }) => (
+  <CitySuggestions query={value} onPick={setValue} />
+);
+
 export function CitySheet({ visible, profile, save, saveOptimistic, onClose }: Readonly<Props>) {
   const { limits } = useProfileOptions();
   const feedback = useSaveFeedback();
@@ -55,7 +60,7 @@ export function CitySheet({ visible, profile, save, saveOptimistic, onClose }: R
         feedback.saved();
       }}
       onClose={onClose}
-      afterField={({ value, setValue }) => <CitySuggestions query={value} onPick={setValue} />}
+      afterField={renderCitySuggestions}
       footer={
         <VisibilityToggle
           field="homeCity"

@@ -33,7 +33,7 @@ const MAX_LANGUAGES_SHOWN = 2;
 
 const clean = (value: string | undefined): string | null => {
   const trimmed = value?.trim();
-  return trimmed ? trimmed : null;
+  return trimmed || null;
 };
 
 /** "1 metre 78" for 178 cm; a height under a metre is read in centimetres. */

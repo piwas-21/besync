@@ -20,6 +20,10 @@ export function PauseToggle() {
     if (!saved) toast.show({ message: t('pause.failed'), tone: 'error' });
   };
 
+  const spinner = loading ? (
+    <ActivityIndicator testID="pause-loading" color={colors.textSecondary} accessibilityLabel={t('pause.checkingLabel')} />
+  ) : null;
+
   return (
     <View testID="pause-toggle">
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
@@ -39,13 +43,9 @@ export function PauseToggle() {
             value={paused === true}
             onValueChange={(next) => void change(next)}
           />
-        ) : loading ? (
-          <ActivityIndicator
-            testID="pause-loading"
-            color={colors.textSecondary}
-            accessibilityLabel={t('pause.checkingLabel')}
-          />
-        ) : null}
+        ) : (
+          spinner
+        )}
       </View>
       <Text variant="callout" color="textSecondary" style={{ marginTop: space.xs }}>
         {t('pause.body')}

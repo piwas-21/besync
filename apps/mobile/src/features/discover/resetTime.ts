@@ -24,9 +24,8 @@ function dateKey(ms: number, timeZone: string): number {
   return part('year') * 10000 + part('month') * 100 + part('day');
 }
 
-/** The first instant after `now` that falls on a later calendar day in `timeZone` (UTC when null). */
-export function nextDayStart(now: Date, timeZone: string | null): Date {
-  const zone = timeZone ?? 'UTC';
+/** The first instant after `now` that falls on a later calendar day in `timeZone` (UTC when omitted). */
+export function nextDayStart(now: Date, zone = 'UTC'): Date {
   const today = dateKey(now.getTime(), zone);
   let low = now.getTime();
   let high = low + SEARCH_WINDOW_MS;
@@ -48,7 +47,7 @@ function isLocalMidnight(at: Date, zone: string | null): boolean {
     hourCycle: 'h23',
     ...(zone ? { timeZone: zone } : {}),
   }).formatToParts(at);
-  const value = (type: string): number => Number(parts.find((p) => p.type === type)?.value ?? NaN);
+  const value = (type: string): number => Number(parts.find((p) => p.type === type)?.value ?? Number.NaN);
   return value('hour') % 24 === 0 && value('minute') === 0;
 }
 
@@ -63,7 +62,7 @@ export function resetCopy(
   displayZone: string | null = deviceTimezone(),
 ): string | null {
   try {
-    if (isLocalMidnight(nextDayStart(now, resetZone), displayZone)) return t('discover.today.resetMidnight');
+    if (isLocalMidnight(nextDayStart(now, resetZone ?? undefined), displayZone)) return t('discover.today.resetMidnight');
   } catch {
     return null;
   }
@@ -81,7 +80,7 @@ export function formatResetTime(
   displayZone: string | null = deviceTimezone(),
 ): string | null {
   try {
-    const at = nextDayStart(now, resetZone);
+    const at = nextDayStart(now, resetZone ?? undefined);
     return new Intl.DateTimeFormat(LOCALE_TAG[getLocale()], {
       hour: 'numeric',
       minute: '2-digit',

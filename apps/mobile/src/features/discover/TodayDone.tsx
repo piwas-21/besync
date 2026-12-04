@@ -24,12 +24,9 @@ export function TodayDone({ dailyLimit, remainingPicks, onOpenChats, onOpenPremi
   // When the next set arrives: the local time of the next daily reset (T-197), not a countdown.
   const resetLine = useMemo(() => resetCopy(new Date()), []);
 
-  const body =
-    remainingPicks > 0
-      ? tp('discover.today.picksLeft', remainingPicks)
-      : dailyLimit > 0
-        ? t('discover.today.seen', { limit: dailyLimit })
-        : t('discover.today.evening');
+  const doneBody = (): string =>
+    dailyLimit > 0 ? t('discover.today.seen', { limit: dailyLimit }) : t('discover.today.evening');
+  const body = remainingPicks > 0 ? tp('discover.today.picksLeft', remainingPicks) : doneBody();
 
   return (
     <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: screenGutter }}>

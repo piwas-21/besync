@@ -38,6 +38,36 @@ export function CoachingSection({ profile, photoCount, userId, onJump }: Readonl
   const [answered, setAnswered] = useState<CoachVote | null>(null);
   const step = feedback && answered === null ? pickCoachStep(model.steps, feedback) : null;
 
+  const followUp = () => {
+    if (answered !== null) {
+      return (
+        <Text variant="callout" color="textSecondary" testID="coach-thanks" accessibilityLiveRegion="polite">
+          {t('editorV3.coach.feedback.thanks')}
+        </Text>
+      );
+    }
+    if (step) {
+      return (
+        <CoachCard
+          step={step}
+          onGo={() => onJump(step.anchor)}
+          onVote={(value) => {
+            vote(step.id, value);
+            setAnswered(value);
+          }}
+        />
+      );
+    }
+    if (feedback && model.steps.length === 0) {
+      return (
+        <Text variant="callout" color="textSecondary" testID="coach-all-done">
+          {t('editorV3.coach.allDone')}
+        </Text>
+      );
+    }
+    return null;
+  };
+
   return (
     <View testID="coaching" style={{ marginTop: space.xl }}>
       <SectionHeader title={t('editorV3.coach.title')} />
@@ -47,24 +77,7 @@ export function CoachingSection({ profile, photoCount, userId, onJump }: Readonl
             <CategoryCard key={category.id} category={category} onPress={() => onJump(categoryAnchor(model, category.id))} />
           ))}
         </View>
-        {answered !== null ? (
-          <Text variant="callout" color="textSecondary" testID="coach-thanks" accessibilityLiveRegion="polite">
-            {t('editorV3.coach.feedback.thanks')}
-          </Text>
-        ) : step ? (
-          <CoachCard
-            step={step}
-            onGo={() => onJump(step.anchor)}
-            onVote={(value) => {
-              vote(step.id, value);
-              setAnswered(value);
-            }}
-          />
-        ) : feedback && model.steps.length === 0 ? (
-          <Text variant="callout" color="textSecondary" testID="coach-all-done">
-            {t('editorV3.coach.allDone')}
-          </Text>
-        ) : null}
+        {followUp()}
       </View>
     </View>
   );

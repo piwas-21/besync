@@ -584,7 +584,7 @@ describe('all caught up', () => {
     // The clocks go back in Amsterdam on 2026-10-25: the day after is 25 hours long.
     expect(nextDayStart(new Date('2026-10-24T23:30:00Z'), 'Europe/Amsterdam').toISOString()).toBe('2026-10-25T23:00:00.000Z');
     // No zone stored: UTC, like the server.
-    expect(nextDayStart(new Date('2026-11-30T20:00:00Z'), null).toISOString()).toBe('2026-12-01T00:00:00.000Z');
+    expect(nextDayStart(new Date('2026-11-30T20:00:00Z')).toISOString()).toBe('2026-12-01T00:00:00.000Z');
   });
 
   it('says "midnight" when the day resets at the clock\'s midnight, in both languages', () => {

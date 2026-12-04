@@ -59,7 +59,7 @@ export function toStoryProfile(feed: DiscoveryProfile, detail: PublicProfile | n
     badges: source.badges,
     photos: orderPhotos(source.photos),
     prompts: detail ? [...detail.prompts].sort((a, b) => a.order - b.order) : [],
-    details: { ...(source.details ?? feed.details ?? {}) },
+    details: { ...(source.details ?? feed.details) },
     distanceKm: source.distanceKm ?? feed.distanceKm ?? null,
   };
 }
@@ -75,7 +75,7 @@ export function toPublicStoryProfile(profile: PublicProfile): StoryProfile {
     badges: profile.badges,
     photos: orderPhotos(profile.photos),
     prompts: [...profile.prompts].sort((a, b) => a.order - b.order),
-    details: { ...(profile.details ?? {}) },
+    details: { ...profile.details },
     distanceKm: profile.distanceKm ?? null,
   };
 }
@@ -112,7 +112,7 @@ export function buildStorySections(profile: StoryProfile): StorySections {
 }
 
 const humanize = (value: string): string => {
-  const words = value.replace(/_/g, ' ').toLowerCase();
+  const words = value.replaceAll('_', ' ').toLowerCase();
   return words.charAt(0).toUpperCase() + words.slice(1);
 };
 

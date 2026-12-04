@@ -26,32 +26,38 @@ export function PreviewTab({ story, status, onRetry }: Readonly<Props>) {
     if (status === 'error' && hasStory) toast.show({ message: t('editProfile.preview.failed'), tone: 'error' });
   }, [status, hasStory, toast]);
 
-  return (
-    <View style={{ flex: 1 }}>
-      <Text variant="callout" color="textSecondary" style={{ textAlign: 'center', paddingVertical: space.sm }}>
-        {t('editProfile.preview.caption')}
-      </Text>
-      {status === 'error' && !story ? (
+  const body = () => {
+    if (story) return <ProfileStory profile={story} reasons={NO_REASONS} />;
+    if (status === 'error') {
+      return (
         <View style={{ padding: screenGutter, gap: space.sm, alignItems: 'flex-start' }}>
           <Text variant="body" color="textSecondary" accessibilityRole="alert">
             {t('editProfile.preview.failed')}
           </Text>
           <Button label={t('editProfile.tryAgain')} variant="secondary" size="sm" onPress={onRetry} />
         </View>
-      ) : story ? (
-        <ProfileStory profile={story} reasons={NO_REASONS} />
-      ) : (
-        <View
-          accessible
-          accessibilityLabel={t('editProfile.preview.loading')}
-          accessibilityLiveRegion="polite"
-          style={{ padding: screenGutter, gap: space.md }}
-        >
-          <Skeleton height={320} />
-          <Skeleton height={20} width="60%" />
-          <Skeleton height={96} />
-        </View>
-      )}
+      );
+    }
+    return (
+      <View
+        accessible
+        accessibilityLabel={t('editProfile.preview.loading')}
+        accessibilityLiveRegion="polite"
+        style={{ padding: screenGutter, gap: space.md }}
+      >
+        <Skeleton height={320} />
+        <Skeleton height={20} width="60%" />
+        <Skeleton height={96} />
+      </View>
+    );
+  };
+
+  return (
+    <View style={{ flex: 1 }}>
+      <Text variant="callout" color="textSecondary" style={{ textAlign: 'center', paddingVertical: space.sm }}>
+        {t('editProfile.preview.caption')}
+      </Text>
+      {body()}
     </View>
   );
 }

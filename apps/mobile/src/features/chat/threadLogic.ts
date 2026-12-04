@@ -59,22 +59,19 @@ export interface OpeningCopy {
 export function openingCopy(ctx: OpeningContext, me: string | undefined, otherName: string): OpeningCopy {
   const fromMe = !!me && ctx.fromUserId === me;
   if (ctx.source === 'signal') {
+    const signalNote = fromMe ? 'chat.opening.signalNoteMine' : 'chat.opening.signalNoteTheirs';
     return {
       title: t(fromMe ? 'chat.opening.signalMine' : 'chat.opening.signalTheirs', { name: otherName }),
-      noteLabel: ctx.note
-        ? t(fromMe ? 'chat.opening.signalNoteMine' : 'chat.opening.signalNoteTheirs', { name: otherName })
-        : undefined,
+      noteLabel: ctx.note ? t(signalNote, { name: otherName }) : undefined,
     };
   }
   const kind = ctx.target?.type ?? 'profile';
   const title = fromMe ? OPENING_MINE[kind] : OPENING_THEIRS[kind];
+  const noteText = (): string =>
+    fromMe ? t('chat.opening.noteMine') : t('chat.opening.noteTheirs', { name: otherName });
   return {
     title: t(title, { name: otherName }),
-    noteLabel: ctx.note
-      ? fromMe
-        ? t('chat.opening.noteMine')
-        : t('chat.opening.noteTheirs', { name: otherName })
-      : undefined,
+    noteLabel: ctx.note ? noteText() : undefined,
   };
 }
 
@@ -98,10 +95,9 @@ export function buildStarters(ctx: OpeningContext | undefined, me: string | unde
   const fromMe = !!me && ctx.fromUserId === me;
   const kind = ctx.target?.type ?? 'profile';
   // A Sync Signal someone sent me is thanked as a signal, not as a like (T-225).
-  const first =
-    ctx.source === 'signal' && !fromMe
-      ? t('chat.starter.signalTheirs')
-      : t((fromMe ? STARTERS_FROM_ME : STARTERS_TO_ME)[kind]);
-  const aboutNote = ctx.note ? t(fromMe ? 'chat.starter.noteMine' : 'chat.starter.noteTheirs') : null;
+  const starterKeys = fromMe ? STARTERS_FROM_ME : STARTERS_TO_ME;
+  const first = ctx.source === 'signal' && !fromMe ? t('chat.starter.signalTheirs') : t(starterKeys[kind]);
+  const noteKey = fromMe ? 'chat.starter.noteMine' : 'chat.starter.noteTheirs';
+  const aboutNote = ctx.note ? t(noteKey) : null;
   return aboutNote ? [first, aboutNote] : [first];
 }
