@@ -43,6 +43,6 @@ export const mapDatePlanError = (err: unknown): DatePlanErrorKey => {
  * check-in we already know for the same plan is kept.
  */
 export const withOwnCheckIn = (incoming: DatePlan, current: DatePlan | null): DatePlan =>
-  current && current.id === incoming.id && current.checkIn
+  current?.id === incoming.id && current.checkIn
     ? { ...incoming, checkIn: current.checkIn }
     : incoming;

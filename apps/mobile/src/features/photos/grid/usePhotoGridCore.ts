@@ -44,7 +44,7 @@ export function usePhotoGridCore(options: PhotoGridOptions): PhotoGridCore {
   const cache = options.cache ?? { cachePhoto, discardCachedPhoto };
   const toast = useToast();
 
-  const [photos, setPhotosState] = useState<PhotoRecord[]>([]);
+  const [photos, setPhotos] = useState<PhotoRecord[]>([]);
   const photosRef = useRef<PhotoRecord[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
@@ -64,9 +64,9 @@ export function usePhotoGridCore(options: PhotoGridOptions): PhotoGridCore {
   const latest = useRef<Latest>({ api, verified, confirmMainChange, onMainChanged, onRemovalCommitted, pick, prepare, cache, toast });
   latest.current = { api, verified, confirmMainChange, onMainChanged, onRemovalCommitted, pick, prepare, cache, toast };
 
-  const setPhotos = useCallback((next: PhotoRecord[]) => {
+  const commitPhotos = useCallback((next: PhotoRecord[]) => {
     photosRef.current = next;
-    setPhotosState(next);
+    setPhotos(next);
   }, []);
 
   const showError = useCallback((key: Parameters<typeof t>[0]) => {
@@ -86,7 +86,7 @@ export function usePhotoGridCore(options: PhotoGridOptions): PhotoGridCore {
         loadedRef.current = true;
         if (opts?.skipIfNewerJob && jobSeqRef.current !== startedAt) return;
         const hiddenId = pendingRef.current?.removal.photo.id;
-        setPhotos(toDisplayOrder(list).filter((p) => p.id !== hiddenId));
+        commitPhotos(toDisplayOrder(list).filter((p) => p.id !== hiddenId));
         setLoadFailed(false);
       } catch (err) {
         if (!mountedRef.current) return;
@@ -94,7 +94,7 @@ export function usePhotoGridCore(options: PhotoGridOptions): PhotoGridCore {
         const status = (err as { response?: { status?: number } })?.response?.status;
         if (status === 404) {
           loadedRef.current = true;
-          setPhotos([]);
+          commitPhotos([]);
         } else if (loadedRef.current) {
           // The grid on screen is still right: keep it and say the refresh failed.
           showError('editProfile.photos.loadFailed');
@@ -105,7 +105,7 @@ export function usePhotoGridCore(options: PhotoGridOptions): PhotoGridCore {
         if (mountedRef.current) setIsLoading(false);
       }
     },
-    [setPhotos, showError],
+    [commitPhotos, showError],
   );
 
   const reload = useCallback(async () => {
@@ -168,7 +168,7 @@ export function usePhotoGridCore(options: PhotoGridOptions): PhotoGridCore {
     epochRef,
     jobSeqRef,
     latest,
-    setPhotos,
+    setPhotos: commitPhotos,
     showError,
     refresh,
     reload,

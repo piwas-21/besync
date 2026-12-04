@@ -47,7 +47,7 @@ export function useChatThreadWatching({
   // then catch up or rejoin.
   const resumeWatching = useCallback(() => {
     markUnreadAsRead(refs.messagesRef.current);
-    if (refs.joinedRef.current && refs.socketRef.current?.connected) loadHistory();
+    if (refs.joinedRef.current && refs.socketRef.current?.connected) loadHistory().catch(() => undefined);
     else refs.attachRef.current();
   }, [loadHistory, markUnreadAsRead, refs]);
 

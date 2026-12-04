@@ -27,6 +27,31 @@ interface HistoryArgs {
   block: (reason: string) => void;
 }
 
+type CatchUpResult = Awaited<ReturnType<typeof fetchCatchUp>>;
+
+/** Puts a catch-up result into the list: a reset replaces it, otherwise the page is merged in. */
+function applyCatchUpPage(
+  { page, reset, known }: CatchUpResult,
+  wasEmpty: boolean,
+  refs: ThreadRefs,
+  set: ThreadSetters
+): void {
+  if (reset) {
+    // Keep live arrivals (not held when the catch-up began) and anything newer.
+    set.setMessages((prev) =>
+      mergeMessages(
+        page,
+        prev.filter((m) => !known.has(m.id) || compareNewestFirst(m, page[0]) < 0)
+      )
+    );
+    refs.generationRef.current += 1; // a loadMore in flight belongs to the old list
+    set.setHasMore(true);
+  } else {
+    set.setMessages((prev) => mergeMessages(prev, page));
+    set.setHasMore((prevHasMore) => (wasEmpty ? page.length >= PAGE_SIZE : prevHasMore));
+  }
+}
+
 export function useChatThreadHistory({ conversationId, currentUserId, hasMore, refs, set, block }: HistoryArgs) {
   const markUnreadAsRead = useCallback(
     (list: Message[]) => {
@@ -63,25 +88,12 @@ export function useChatThreadHistory({ conversationId, currentUserId, hasMore, r
     try {
       const wasEmpty = messagesRef.current.length === 0;
       const result = await fetchCatchUp(conversationId, messagesRef.current, isCurrent);
-      const { page, reset, known, failure, stale: abandoned } = result;
+      const { page, failure, stale: abandoned } = result;
       if (abandoned || !isCurrent()) {
         stale = true;
         return;
       }
-      if (reset) {
-        // Keep live arrivals (not held when the catch-up began) and anything newer.
-        set.setMessages((prev) =>
-          mergeMessages(
-            page,
-            prev.filter((m) => !known.has(m.id) || compareNewestFirst(m, page[0]) < 0)
-          )
-        );
-        refs.generationRef.current += 1; // a loadMore in flight belongs to the old list
-        set.setHasMore(true);
-      } else {
-        set.setMessages((prev) => mergeMessages(prev, page));
-        set.setHasMore((prevHasMore) => (wasEmpty ? page.length >= PAGE_SIZE : prevHasMore));
-      }
+      applyCatchUpPage(result, wasEmpty, refs, set);
       markUnreadAsRead(page);
       if (failure) throw failure;
     } catch (err) {

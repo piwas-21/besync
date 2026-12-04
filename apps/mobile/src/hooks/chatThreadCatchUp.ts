@@ -34,9 +34,9 @@ export async function fetchCatchUp(
     }
     try {
       last = await chatApi.getMessages(conversationId, PAGE_SIZE, last.at(-1)?.id);
-    } catch (failure) {
+    } catch (error_) {
       // Keep what was collected: resetting to it leaves no hole, and paging goes on.
-      return { page: collected, reset: true, known, failure };
+      return { page: collected, reset: true, known, failure: error_ };
     }
     collected = [...collected, ...last];
   }

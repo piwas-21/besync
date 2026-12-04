@@ -32,6 +32,8 @@ interface SocketArgs {
   getForeground: () => boolean;
 }
 
+const IGNORE = () => undefined;
+
 export function useChatThreadSocket(args: SocketArgs): void {
   const { conversationId, currentUserId, refs, set } = args;
   const { loadHistory, markUnreadAsRead, block, canWatch, getForeground } = args;
@@ -81,7 +83,8 @@ export function useChatThreadSocket(args: SocketArgs): void {
       set.setError(null);
       set.setStatus('online');
       // Catch up on anything missed while disconnected.
-      loadHistory();
+      // loadHistory handles its own failures; the catch only keeps a rejection from going unhandled.
+      loadHistory().catch(IGNORE);
     }
 
     // A failed join: a refusal blocks the thread, anything else retries with backoff.
@@ -109,7 +112,7 @@ export function useChatThreadSocket(args: SocketArgs): void {
         // A new server-side socket starts with foreground=false. Report the state (acked,
         // retried) and join; the join carries the state too, so neither can be lost.
         void reportAppState(sock, getForeground);
-        join(sock);
+        join(sock).catch(IGNORE);
       }
     };
     const onDisconnect = () => {
@@ -148,7 +151,7 @@ export function useChatThreadSocket(args: SocketArgs): void {
         if (sock.connected) {
           // Already connected (shared socket): no 'connect' event will report the state.
           void reportAppState(sock, getForeground);
-          join(sock);
+          join(sock).catch(IGNORE);
         } else {
           set.setStatus('connecting');
           sock.connect();
@@ -158,7 +161,7 @@ export function useChatThreadSocket(args: SocketArgs): void {
       }
     };
     refs.attachRef.current = attach;
-    attach();
+    attach().catch(IGNORE);
 
     return () => {
       cancelled = true;
