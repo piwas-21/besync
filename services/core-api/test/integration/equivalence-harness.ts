@@ -4,10 +4,14 @@
  * normalised snapshot of everything that must come out the same.
  */
 
+import type { Logger } from '@nestjs/common';
 import { SubscriptionStatus } from '../../prisma/generated/prisma/enums';
 import { EntitlementLocks } from '../../src/domains/subscription/services/entitlement-locks';
 import { EntitlementService } from '../../src/domains/subscription/services/entitlement.service';
-import type { EntitlementTx } from '../../src/domains/subscription/services/entitlement.types';
+import type {
+  EntitlementTx,
+  PurchaseInput,
+} from '../../src/domains/subscription/services/entitlement.types';
 import type { RevenueCatPurchase } from '../../src/domains/subscription/services/revenuecat.client';
 import { DAY_MS } from '../../src/domains/subscription/subscription.utils';
 import type { IntegrationDb } from './db';
@@ -150,8 +154,8 @@ export async function runOld(
     await lockUngrantedTransactions(tx, locks, purchases);
     const deps = {
       locks,
-      logger: { warn: () => undefined } as never,
-      grant: (t: EntitlementTx, owner: string, input: never, at2: Date) =>
+      logger: { warn: () => undefined } as unknown as Logger,
+      grant: (t: EntitlementTx, owner: string, input: PurchaseInput, at2: Date) =>
         legacyGrantPass(t, locks, owner, input, at2),
     };
     return legacyReconcileRows(tx, deps, uid(spec.target), purchases, NOW);
