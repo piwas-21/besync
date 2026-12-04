@@ -19,7 +19,8 @@ WINDOWS = os.name == "nt"
 
 
 def run(*args):
-    return subprocess.check_output(args, text=True).strip()
+    # git and gh speak UTF-8; Windows would otherwise decode with its ANSI code page.
+    return subprocess.check_output(args, encoding="utf-8", errors="replace").strip()
 
 
 def require(condition, message):
@@ -130,7 +131,7 @@ def live_body(number, head):
 def recorded(head, branch, expected_base=None):
     target = Path(run("git", "rev-parse", "--git-path", f"besync-agent-review-{head}.json"))
     require(target.is_file(), "No recorded QA/review for this commit. See docs/AI-WORKFLOW.md.")
-    data = json.loads(target.read_text())
+    data = json.loads(target.read_text(encoding="utf-8"))
     require(data["branch"] == branch, "QA/review was recorded for a different source branch.")
     require(expected_base is None or expected_base == data["baseBranch"], "PR targets a different base branch.")
     base = ref(data["baseBranch"])
@@ -196,7 +197,8 @@ def main():
     verify.add_argument("--pr", type=int, help="Read the live body of this PR instead of stdin.")
     args = parser.parse_args()
     if args.command == "verify-body":
-        body = live_body(args.pr, args.head) if args.pr else sys.stdin.read()
+        # Piped bodies come as UTF-8 (GitHub, public-ci.py); Windows would decode stdin with its ANSI code page.
+        body = live_body(args.pr, args.head) if args.pr else sys.stdin.buffer.read().decode("utf-8", errors="replace")
         verify_marker(body, args.head, args.base)
         return
     if args.command == "bootstrap":
@@ -211,7 +213,7 @@ def main():
     require(not run("git", "status", "--porcelain"), "Commit the reviewed snapshot in a clean worktree.")
     subprocess.run([bash(), "scripts/ci/check-branch.sh", branch, args.base, REPO, REPO], check=True)
     if args.command == "record":
-        reports = [json.loads(Path(file).read_text()) for file in args.reports]
+        reports = [json.loads(Path(file).read_text(encoding="utf-8")) for file in args.reports]
         base = ref(args.base)
         validate(reports, head, base)
         path = Path(run("git", "rev-parse", "--git-path", f"besync-agent-review-{head}.json"))
@@ -222,7 +224,7 @@ def main():
     bootstrap()
     data, base = recorded(head, branch, args.base)
     require(ref(branch) == head, "Push the reviewed commit through the installed hooks first.")
-    body = Path(args.body_file).read_text()
+    body = Path(args.body_file).read_text(encoding="utf-8")
     require(not MARKER.search(body), "Provide a PR body without review metadata.")
     hashes = {item["role"]: hashlib.sha256(json.dumps(item, sort_keys=True).encode()).hexdigest()
               for item in data["reports"]}
@@ -235,7 +237,7 @@ def main():
     else:
         action = ["create", "--head", branch, "--base", args.base]
     subprocess.run(["gh", "pr", *action, "--repo", REPO, "--title", args.title, "--body-file", "-"],
-                   input=f"{body.rstrip()}\n\n<!-- besync-agent-review:v1 {marker} -->\n", text=True, check=True)
+                   input=f"{body.rstrip()}\n\n<!-- besync-agent-review:v1 {marker} -->\n", encoding="utf-8", check=True)
     print("Receipt updated. If a check still shows the old receipt, rerun it (docs/AI-WORKFLOW.md, "
           "'Receipt refresh and missing fresh checks').")
     if args.no_public_ci:
