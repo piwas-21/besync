@@ -2,47 +2,18 @@
  * useChatThread
  * History (paginated), realtime send/receive, read marking, typing indicator,
  * reconnect on app foreground. Handles server refusals (blocked/unmatched).
+ *
+ * The parts live next to it: useChatThreadState (state and shared refs),
+ * useChatThreadHistory, useChatThreadSocket, useChatThreadWatching and useChatThreadSend.
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { AppState } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
-import type { Socket } from 'socket.io-client';
-import { chatApi, Message } from '../api';
-import type { ConversationClosedPayload } from '../api/chat';
-import { t } from '../i18n';
-import {
-  getChatSocket,
-  disconnectChatSocket,
-  emitWithAck,
-  SocketAckError,
-  WS_EVENTS,
-} from '../services/chatSocket';
-import {
-  PAGE_SIZE,
-  MAX_GAP_PAGES,
-  JOIN_RETRY_MS,
-  MAX_JOIN_RETRIES,
-  TYPING_IDLE_MS,
-  TYPING_EXPIRE_MS,
-  CLOSED_CODE,
-  UNAVAILABLE_REASON,
-  CLOSE_SYSTEM_KEYS,
-  REFUSAL_PATTERN,
-  isForeground,
-  reportAppState,
-  errorMessage,
-  isRefusal,
-  isPermanentClientError,
-  compareNewestFirst,
-  mergeMessages,
-} from './chatThreadHelpers';
-import type {
-  SendFields,
-  ThreadStatus,
-  CatchUp,
-  DatePlanUpdatedPayload,
-} from './chatThreadHelpers';
+import { useCallback, useEffect, useMemo } from 'react';
+import { CLOSE_SYSTEM_KEYS } from './chatThreadHelpers';
+import { useChatThreadState } from './useChatThreadState';
+import { useChatThreadHistory } from './useChatThreadHistory';
+import { useChatThreadSocket } from './useChatThreadSocket';
+import { useChatThreadWatching } from './useChatThreadWatching';
+import { useChatThreadSend } from './useChatThreadSend';
 
 export { MAX_GAP_PAGES, MAX_JOIN_RETRIES } from './chatThreadHelpers';
 export type { ThreadStatus } from './chatThreadHelpers';
@@ -56,49 +27,13 @@ export function useChatThread(
   currentUserId?: string,
   initiallyClosed = false
 ) {
-  const [messages, setMessages] = useState<Message[]>([]);
-  const [closedLive, setClosedLive] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
-  const [isLoadingMore, setIsLoadingMore] = useState(false);
-  const [hasMore, setHasMore] = useState(true);
-  const [status, setStatus] = useState<ThreadStatus>('connecting');
-  const [isOtherTyping, setIsOtherTyping] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [blockedReason, setBlockedReason] = useState<string | null>(null);
-
-  const socketRef = useRef<Socket | null>(null);
-  const messagesRef = useRef<Message[]>([]);
-  const loadingMoreRef = useRef(false);
-  // List generation: bumped when a catch-up resets the list. A loadMore whose generation
-  // changed while awaiting discards its result (it belongs to the old list); a loadMore
-  // across a non-reset catch-up still merges, since its older page is still valid.
-  const generationRef = useRef(0);
-  // At most one loadHistory per conversation at a time (join retry + reconnect overlap).
-  const historyInFlightRef = useRef<{ conversationId: string; catchUp: boolean } | null>(null);
-  // A loadHistory asked for while one runs (e.g. a reconnect mid catch-up) runs once more afterwards,
-  // so messages sent during the disconnect are not lost at the top of the list.
-  const historyRerunRef = useRef(false);
-  const loadHistoryRef = useRef<(() => Promise<void>) | null>(null);
-  const mountedRef = useRef(true);
-  const conversationRef = useRef(conversationId);
-  conversationRef.current = conversationId;
-  const typingExpireRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const typingIdleRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const isTypingSentRef = useRef(false);
-  const blockedRef = useRef(false);
-  const joinedRef = useRef(false);
-  const boundSocketRef = useRef<Socket | null>(null);
-  const attachRef = useRef<() => Promise<void>>(async () => undefined);
-  const joinRetryRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  // Seeded from the real state; kept current by the AppState listener below.
-  const appActiveRef = useRef(isForeground(AppState.currentState));
-  // False while another screen is on top of this thread (stacked threads).
-  const focusedRef = useRef(true);
-  const navigation = useNavigation();
-  const getForeground = useCallback(() => appActiveRef.current, []);
+  const { state, set, refs } = useChatThreadState(conversationId);
+  const { messages, closedLive, hasMore } = state;
+  refs.conversationRef.current = conversationId;
+  const getForeground = useCallback(() => refs.appActiveRef.current, [refs]);
   // Joined (and counted as watching) only while the app is active AND this screen is focused.
-  const canWatch = useCallback(() => appActiveRef.current && focusedRef.current, []);
-  messagesRef.current = messages;
+  const canWatch = useCallback(() => refs.appActiveRef.current && refs.focusedRef.current, [refs]);
+  refs.messagesRef.current = messages;
 
   // Read-only: told by the caller, by a live event / refused send, or proven by the goodbye in
   // the history (covers a close that happened while this device was offline).
@@ -110,346 +45,48 @@ export function useChatThread(
     [initiallyClosed, closedLive, messages]
   );
   // A ref, so sendMessage / notifyTyping keep their identity and still see the latest state.
-  const closedRef = useRef(closed);
-  closedRef.current = closed;
+  refs.closedRef.current = closed;
 
-  const block = useCallback((reason: string) => {
-    blockedRef.current = true;
-    setBlockedReason(reason);
-  }, []);
-
-  const markUnreadAsRead = useCallback(
-    (list: Message[]) => {
-      const sock = socketRef.current;
-      // Not while backgrounded: the messages stay unread until the next foreground.
-      if (!appActiveRef.current) return;
-      if (!sock?.connected || !currentUserId || blockedRef.current) return;
-      const unread = list.filter((m) => !m.isRead && m.senderId !== currentUserId);
-      if (unread.length === 0) return;
-      const ids = new Set(unread.map((m) => m.id));
-      setMessages((prev) => prev.map((m) => (ids.has(m.id) ? { ...m, isRead: true } : m)));
-      unread.forEach((m) => {
-        emitWithAck(sock, WS_EVENTS.MARK_READ, { messageId: m.id }).catch(() => undefined);
-      });
+  const block = useCallback(
+    (reason: string) => {
+      refs.blockedRef.current = true;
+      set.setBlockedReason(reason);
     },
-    [currentUserId]
+    [refs, set]
   );
 
-  /**
-   * Newest page, plus (on a reconnect) the pages between it and what we already had.
-   * Paging runs from the oldest message backwards, so a hole between the old newest
-   * message and a fresh newest page would never be filled by loadMore. We therefore keep
-   * fetching older pages (server keyset `before`) until one contains a known message or
-   * a short page proves the start of the thread. Past MAX_GAP_PAGES the list is reset to
-   * the newest page instead and normal paging fills backwards (hasMore stays true).
-   */
-  const fetchCatchUp = useCallback(
-    async (isCurrent: () => boolean): Promise<CatchUp> => {
-      const known = new Set(messagesRef.current.map((m) => m.id));
-      let collected = await chatApi.getMessages(conversationId, PAGE_SIZE);
-      if (known.size === 0) return { page: collected, reset: false, known };
-      let last = collected;
-      for (let n = 1; ; n += 1) {
-        if (!isCurrent()) return { page: [], reset: false, known, stale: true };
-        if (last.length < PAGE_SIZE || last.some((m) => known.has(m.id))) {
-          return { page: collected, reset: false, known };
-        }
-        if (n >= MAX_GAP_PAGES) {
-          return { page: collected.slice(0, PAGE_SIZE), reset: true, known };
-        }
-        try {
-          last = await chatApi.getMessages(conversationId, PAGE_SIZE, last[last.length - 1].id);
-        } catch (failure) {
-          // Keep what was collected: resetting to it leaves no hole, and paging goes on.
-          return { page: collected, reset: true, known, failure };
-        }
-        collected = [...collected, ...last];
-      }
-    },
-    [conversationId]
-  );
-
-  const loadHistory = useCallback(async () => {
-    // One loadHistory per conversation at a time (join retry and reconnect can overlap).
-    const running = historyInFlightRef.current;
-    if (running?.conversationId === conversationId) {
-      // Only a catch-up of a list we already show can miss messages sent meanwhile; the
-      // first load of an empty thread overlapping its own join needs no second run.
-      if (running.catchUp || messagesRef.current.length > 0) historyRerunRef.current = true;
-      return;
-    }
-    const token = { conversationId, catchUp: messagesRef.current.length > 0 };
-    historyInFlightRef.current = token;
-    historyRerunRef.current = false;
-    const isCurrent = () => mountedRef.current && conversationRef.current === conversationId;
-    let stale = false;
-    try {
-      const wasEmpty = messagesRef.current.length === 0;
-      const { page, reset, known, failure, stale: abandoned } = await fetchCatchUp(isCurrent);
-      if (abandoned || !isCurrent()) {
-        stale = true;
-        return;
-      }
-      if (reset) {
-        // Keep live arrivals (not held when the catch-up began) and anything newer.
-        setMessages((prev) =>
-          mergeMessages(
-            page,
-            prev.filter((m) => !known.has(m.id) || compareNewestFirst(m, page[0]) < 0)
-          )
-        );
-        generationRef.current += 1; // a loadMore in flight belongs to the old list
-        setHasMore(true);
-      } else {
-        setMessages((prev) => mergeMessages(prev, page));
-        setHasMore((prevHasMore) => (wasEmpty ? page.length >= PAGE_SIZE : prevHasMore));
-      }
-      markUnreadAsRead(page);
-      if (failure) throw failure;
-    } catch (err) {
-      if (!isCurrent()) {
-        stale = true;
-        return;
-      }
-      if (isRefusal(err)) block(errorMessage(err, UNAVAILABLE_REASON));
-      else setError(errorMessage(err, t('errors.chat.loadMessages')));
-    } finally {
-      if (historyInFlightRef.current === token) historyInFlightRef.current = null;
-      if (!stale) setIsLoading(false);
-      if (historyRerunRef.current && isCurrent()) {
-        historyRerunRef.current = false;
-        void loadHistoryRef.current?.();
-      }
-    }
-  }, [conversationId, fetchCatchUp, block, markUnreadAsRead]);
-  loadHistoryRef.current = loadHistory;
-
-  const loadMore = useCallback(async () => {
-    const list = messagesRef.current;
-    // A ref, not state: two onEndReached calls before a re-render must send one request.
-    if (loadingMoreRef.current || !hasMore || list.length === 0) return;
-    if (historyInFlightRef.current?.conversationId === conversationId) return; // catch-up runs
-    loadingMoreRef.current = true;
-    setIsLoadingMore(true);
-    const generation = generationRef.current;
-    const isCurrent = () =>
-      mountedRef.current &&
-      conversationRef.current === conversationId &&
-      generationRef.current === generation;
-    try {
-      const oldest = list[list.length - 1];
-      const page = await chatApi.getMessages(conversationId, PAGE_SIZE, oldest.id);
-      // The list was replaced or reloaded meanwhile: this page no longer fits it.
-      if (!isCurrent()) return;
-      setMessages((prev) => mergeMessages(prev, page));
-      setHasMore(page.length >= PAGE_SIZE);
-    } catch (err) {
-      // Network / 5xx: keep hasMore so scrolling again retries. Permanent 4xx: stop.
-      if (isCurrent() && isPermanentClientError(err)) setHasMore(false);
-    } finally {
-      loadingMoreRef.current = false;
-      if (mountedRef.current) setIsLoadingMore(false);
-    }
-  }, [conversationId, hasMore]);
-
-  useEffect(() => {
-    mountedRef.current = true;
-    return () => {
-      mountedRef.current = false;
-    };
-  }, []);
-
-  // Socket lifecycle
-  useEffect(() => {
-    let cancelled = false;
-    let joinAttempts = 0;
-
-    const clearJoinRetry = () => {
-      if (joinRetryRef.current) {
-        clearTimeout(joinRetryRef.current);
-        joinRetryRef.current = null;
-      }
-    };
-
-    const join = async (sock: Socket) => {
-      joinedRef.current = false;
-      clearJoinRetry();
-      // Never join while the app is not active or this screen is covered (reconnects and
-      // retries can fire in the background); foreground / focus join again.
-      if (!canWatch()) return;
-      try {
-        // The join carries the app state; the server applies it only if the join succeeds.
-        await emitWithAck(sock, WS_EVENTS.JOIN_CONVERSATION, {
-          conversationId,
-          foreground: appActiveRef.current,
-        });
-      } catch (err) {
-        if (cancelled || boundSocketRef.current !== sock) return;
-        if (!canWatch()) return; // backgrounded / covered meanwhile: no retry loop
-        if (isRefusal(err)) {
-          block(errorMessage(err, UNAVAILABLE_REASON));
-        } else {
-          // Timeout / transport / transient server error: not a refusal, so stay retryable.
-          setStatus('offline');
-          joinAttempts += 1;
-          if (joinAttempts <= MAX_JOIN_RETRIES) {
-            setError(errorMessage(err, t('errors.chat.joinRetrying')));
-            joinRetryRef.current = setTimeout(() => join(sock), JOIN_RETRY_MS * joinAttempts);
-          } else {
-            // Give up until the next reconnect or app foreground, which call join() again.
-            setError(t('errors.chat.joinFailed'));
-          }
-        }
-        return;
-      }
-      if (cancelled || boundSocketRef.current !== sock) return;
-      if (!canWatch()) {
-        // The ack landed after the app went to the background (or the screen was
-        // covered): undo the join right away.
-        sock.emit(WS_EVENTS.LEAVE_CONVERSATION, { conversationId });
-        joinedRef.current = false;
-        return;
-      }
-      // A successful join proves the conversation is usable again.
-      joinAttempts = 0;
-      blockedRef.current = false;
-      joinedRef.current = true;
-      setBlockedReason(null);
-      setError(null);
-      setStatus('online');
-      // Catch up on anything missed while disconnected.
-      loadHistory();
-    };
-
-    const onConnect = () => {
-      const sock = boundSocketRef.current;
-      joinAttempts = 0; // a fresh connection gets a fresh retry budget
-      if (sock) {
-        // A new server-side socket starts with foreground=false. Report the state (acked,
-        // retried) and join; the join carries the state too, so neither can be lost.
-        void reportAppState(sock, getForeground);
-        join(sock);
-      }
-    };
-    const onDisconnect = () => {
-      joinedRef.current = false;
-      setStatus('offline');
-    };
-    const onNewMessage = (msg: Message) => {
-      if (msg.conversationId !== conversationId) return;
-      setMessages((prev) => mergeMessages(prev, [msg]));
-      if (msg.senderId !== currentUserId) markUnreadAsRead([msg]);
-    };
-    const onConversationClosed = (payload: ConversationClosedPayload) => {
-      if (payload?.conversationId !== conversationId) return;
-      setClosedLive(true);
-      if (payload.message) {
-        setMessages((prev) => mergeMessages(prev, [payload.message]));
-        if (payload.message.senderId !== currentUserId) markUnreadAsRead([payload.message]);
-      }
-    };
-    // date_plan_updated reaches every socket of both users, so it is filtered by conversation.
-    const onDatePlanUpdated = (payload: DatePlanUpdatedPayload) => {
-      if (payload?.conversationId !== conversationId || !payload.message) return;
-      const { message } = payload;
-      setMessages((prev) => mergeMessages(prev, [message]));
-      if (message.senderId !== currentUserId) markUnreadAsRead([message]);
-    };
-    const onTyping = (p: { userId: string; isTyping: boolean; conversationId: string }) => {
-      if (p.conversationId !== conversationId || p.userId === currentUserId) return;
-      setIsOtherTyping(p.isTyping);
-      if (typingExpireRef.current) clearTimeout(typingExpireRef.current);
-      if (p.isTyping) {
-        typingExpireRef.current = setTimeout(() => setIsOtherTyping(false), TYPING_EXPIRE_MS);
-      }
-    };
-    const onServerError = (p: { message?: string; code?: string } | string) => {
-      if (typeof p !== 'string' && p?.code === CLOSED_CODE) {
-        setClosedLive(true);
-        return;
-      }
-      const text = typeof p === 'string' ? p : (p?.message ?? 'Chat error');
-      if (REFUSAL_PATTERN.test(text)) block(text);
-      else setError(text);
-    };
-
-    const unbind = () => {
-      const old = boundSocketRef.current;
-      if (!old) return;
-      old.off('connect', onConnect);
-      old.off('disconnect', onDisconnect);
-      old.off('connect_error', onDisconnect);
-      old.off(WS_EVENTS.NEW_MESSAGE, onNewMessage);
-      old.off(WS_EVENTS.CONVERSATION_CLOSED, onConversationClosed);
-      old.off(WS_EVENTS.DATE_PLAN_UPDATED, onDatePlanUpdated);
-      old.off(WS_EVENTS.USER_TYPING, onTyping);
-      old.off(WS_EVENTS.ERROR, onServerError);
-      boundSocketRef.current = null;
-      socketRef.current = null;
-    };
-
-    // (Re)attach to the shared socket. If the singleton was torn down (e.g. token lost)
-    // this builds a fresh socket and rebinds all listeners.
-    const attach = async () => {
-      try {
-        const sock = await getChatSocket();
-        if (cancelled) return;
-        // Foreground / explicit re-attach gets a fresh join retry budget.
-        joinAttempts = 0;
-        if (boundSocketRef.current !== sock) {
-          unbind();
-          boundSocketRef.current = sock;
-          socketRef.current = sock;
-          sock.on('connect', onConnect);
-          sock.on('disconnect', onDisconnect);
-          sock.on('connect_error', onDisconnect);
-          sock.on(WS_EVENTS.NEW_MESSAGE, onNewMessage);
-          sock.on(WS_EVENTS.CONVERSATION_CLOSED, onConversationClosed);
-          sock.on(WS_EVENTS.DATE_PLAN_UPDATED, onDatePlanUpdated);
-          sock.on(WS_EVENTS.USER_TYPING, onTyping);
-          sock.on(WS_EVENTS.ERROR, onServerError);
-        }
-        if (sock.connected) {
-          // Already connected (shared socket): no 'connect' event will report the state.
-          void reportAppState(sock, getForeground);
-          join(sock);
-        } else {
-          setStatus('connecting');
-          sock.connect();
-        }
-      } catch {
-        setStatus('offline');
-      }
-    };
-    attachRef.current = attach;
-    attach();
-
-    return () => {
-      cancelled = true;
-      clearJoinRetry();
-      if (typingExpireRef.current) clearTimeout(typingExpireRef.current);
-      if (typingIdleRef.current) clearTimeout(typingIdleRef.current);
-      const sock = boundSocketRef.current;
-      if (sock?.connected) sock.emit(WS_EVENTS.LEAVE_CONVERSATION, { conversationId });
-      unbind();
-      joinedRef.current = false;
-      // Leaving the thread closes the socket; the next thread reconnects lazily.
-      disconnectChatSocket();
-    };
-  }, [
+  const { markUnreadAsRead, loadHistory, loadMore } = useChatThreadHistory({
     conversationId,
     currentUserId,
+    hasMore,
+    refs,
+    set,
+    block,
+  });
+
+  useEffect(() => {
+    refs.mountedRef.current = true;
+    return () => {
+      refs.mountedRef.current = false;
+    };
+  }, [refs]);
+
+  useChatThreadSocket({
+    conversationId,
+    currentUserId,
+    refs,
+    set,
     loadHistory,
     markUnreadAsRead,
     block,
     canWatch,
     getForeground,
-  ]);
+  });
 
   // A live "closed" belongs to one conversation.
   useEffect(() => {
-    setClosedLive(false);
-  }, [conversationId]);
+    set.setClosedLive(false);
+  }, [conversationId, set]);
 
   // Initial history (works even while the socket is down)
   useEffect(() => {
@@ -457,145 +94,24 @@ export function useChatThread(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [conversationId]);
 
-  // Foreground tracking. The server pushes a new message unless this socket is in the
-  // room AND reported foreground, so on every change we report the state; leaving the
-  // room when not active is a secondary measure. Rejoin/reconnect on foreground.
-  // Stop watching: cancel a pending join retry and leave the room (an in-flight join
-  // ack that lands later is undone in join()). Used on background and on blur.
-  const stopWatching = useCallback(() => {
-    if (joinRetryRef.current) {
-      clearTimeout(joinRetryRef.current);
-      joinRetryRef.current = null;
-    }
-    const sock = socketRef.current;
-    if (sock?.connected) sock.emit(WS_EVENTS.LEAVE_CONVERSATION, { conversationId });
-    joinedRef.current = false;
-  }, [conversationId]);
+  useChatThreadWatching({ conversationId, refs, loadHistory, markUnreadAsRead, getForeground });
 
-  // Start watching again (foreground / focus): mark what arrived and was kept unread,
-  // then catch up or rejoin.
-  const resumeWatching = useCallback(() => {
-    markUnreadAsRead(messagesRef.current);
-    if (joinedRef.current && socketRef.current?.connected) loadHistory();
-    else attachRef.current();
-  }, [loadHistory, markUnreadAsRead]);
-
-  useEffect(() => {
-    const sub = AppState.addEventListener('change', (state) => {
-      const active = isForeground(state);
-      appActiveRef.current = active;
-      const sock = socketRef.current;
-      if (sock?.connected) void reportAppState(sock, getForeground);
-
-      if (!active) stopWatching();
-      else if (focusedRef.current) resumeWatching();
-    });
-    return () => sub.remove();
-  }, [getForeground, stopWatching, resumeWatching]);
-
-  // Stacked threads: a thread under another screen must not stay in its room as
-  // "watching". Leave on blur, rejoin on focus (same paths as background / foreground).
-  useEffect(() => {
-    const offBlur = navigation.addListener('blur', () => {
-      focusedRef.current = false;
-      stopWatching();
-    });
-    const offFocus = navigation.addListener('focus', () => {
-      if (focusedRef.current) return; // the initial focus: the mount flow already joins
-      focusedRef.current = true;
-      if (appActiveRef.current) resumeWatching();
-    });
-    return () => {
-      offBlur();
-      offFocus();
-    };
-  }, [navigation, stopWatching, resumeWatching]);
-
-  /** Emits one message; `failure` is the neutral line when the server's refusal is not a known state. */
-  const deliver = useCallback(
-    async (fields: SendFields, failure?: string): Promise<boolean> => {
-      const sock = socketRef.current;
-      // A closed chat is read-only: nothing is sent (the server would refuse it anyway).
-      if (blockedRef.current || closedRef.current) return false;
-      if (!sock?.connected || !joinedRef.current) {
-        // No REST send endpoint exists, so sending requires the socket.
-        setError(t('errors.chat.offline'));
-        return false;
-      }
-      try {
-        const ack = await emitWithAck(sock, WS_EVENTS.SEND_MESSAGE, {
-          conversationId,
-          ...fields,
-        });
-        if (ack.message) setMessages((prev) => mergeMessages(prev, [ack.message as Message]));
-        setError(null);
-        return true;
-      } catch (err) {
-        if (err instanceof SocketAckError && err.code === CLOSED_CODE) {
-          // Closed kindly (maybe from another device): the thread turns read-only, no error.
-          setClosedLive(true);
-          return false;
-        }
-        const msg = failure ?? errorMessage(err, 'Failed to send message');
-        if (isRefusal(err)) block(errorMessage(err, msg));
-        else setError(msg);
-        return false;
-      }
-    },
-    [conversationId, block]
-  );
-
-  const sendMessage = useCallback(
-    async (content: string): Promise<boolean> => {
-      const text = content.trim();
-      return text ? deliver({ content: text }) : false;
-    },
-    [deliver]
-  );
-
-  /** Sends an uploaded voice message (the file is already in storage under `voiceKey`). */
-  const sendVoiceMessage = useCallback(
-    ({ voiceKey, durationSec }: { voiceKey: string; durationSec: number }): Promise<boolean> =>
-      deliver(
-        { content: '', isVoiceNote: true, voiceKey, voiceDurationSec: durationSec },
-        t('chat.voice.sendFailed')
-      ),
-    [deliver]
-  );
-
-  const notifyTyping = useCallback(
-    (isTyping: boolean) => {
-      const sock = socketRef.current;
-      if (!sock?.connected || blockedRef.current || closedRef.current) return;
-      if (typingIdleRef.current) clearTimeout(typingIdleRef.current);
-      if (isTyping) {
-        if (!isTypingSentRef.current) {
-          isTypingSentRef.current = true;
-          sock.emit(WS_EVENTS.TYPING, { conversationId, isTyping: true });
-        }
-        typingIdleRef.current = setTimeout(() => notifyTyping(false), TYPING_IDLE_MS);
-      } else if (isTypingSentRef.current) {
-        isTypingSentRef.current = false;
-        sock.emit(WS_EVENTS.TYPING, { conversationId, isTyping: false });
-      }
-    },
-    [conversationId]
-  );
+  const { sendMessage, sendVoiceMessage, notifyTyping } = useChatThreadSend({ conversationId, refs, set, block });
 
   return {
     messages,
     closed,
-    isLoading,
-    isLoadingMore,
+    isLoading: state.isLoading,
+    isLoadingMore: state.isLoadingMore,
     hasMore,
-    status,
-    isOtherTyping,
-    error,
-    blockedReason,
+    status: state.status,
+    isOtherTyping: state.isOtherTyping,
+    error: state.error,
+    blockedReason: state.blockedReason,
     loadMore,
     sendMessage,
     sendVoiceMessage,
     notifyTyping,
-    clearError: () => setError(null),
+    clearError: () => set.setError(null),
   };
 }
