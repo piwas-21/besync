@@ -796,7 +796,7 @@ describe('SyncSignalService', () => {
 
       const result = await service.getReceivedSignals(userId);
 
-      expect(result.length).toBe(1);
+      expect(result).toHaveLength(1);
       expect(result[0]?.message).toBe('Great profile!');
     });
 

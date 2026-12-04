@@ -31,7 +31,7 @@ describe('DTO Validation', () => {
         password: 'SecureP@ss123',
       });
       const errors = await validate(dto);
-      expect(errors.length).toBe(0);
+      expect(errors).toHaveLength(0);
     });
 
     it('should fail with invalid email', async () => {
@@ -73,7 +73,7 @@ describe('DTO Validation', () => {
         password: 'SecureP@ss123',
       });
       const errors = await validate(dto);
-      expect(errors.length).toBe(0);
+      expect(errors).toHaveLength(0);
     });
 
     it('should fail with missing email', async () => {
@@ -95,7 +95,7 @@ describe('DTO Validation', () => {
         idToken: 'eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.test',
       });
       const errors = await validate(dto);
-      expect(errors.length).toBe(0);
+      expect(errors).toHaveLength(0);
     });
 
     it('should pass with valid Apple login', async () => {
@@ -104,7 +104,7 @@ describe('DTO Validation', () => {
         idToken: 'eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.test',
       });
       const errors = await validate(dto);
-      expect(errors.length).toBe(0);
+      expect(errors).toHaveLength(0);
     });
 
     it('should fail with invalid provider', async () => {
@@ -136,7 +136,7 @@ describe('DTO Validation', () => {
         dataProcessing: true,
       });
       const errors = await validate(dto);
-      expect(errors.length).toBe(0);
+      expect(errors).toHaveLength(0);
     });
 
     it('should pass with optional marketing consent', async () => {
@@ -147,7 +147,7 @@ describe('DTO Validation', () => {
         marketingEmails: true,
       });
       const errors = await validate(dto);
-      expect(errors.length).toBe(0);
+      expect(errors).toHaveLength(0);
     });
 
     it('should fail with missing privacyPolicy', async () => {
@@ -179,7 +179,7 @@ describe('DTO Validation', () => {
         toUserId: '123e4567-e89b-12d3-a456-426614174000',
       });
       const errors = await validate(dto);
-      expect(errors.length).toBe(0);
+      expect(errors).toHaveLength(0);
     });
 
     it('should fail with missing toUserId', async () => {
@@ -198,7 +198,7 @@ describe('DTO Validation', () => {
         toUserId: '123e4567-e89b-12d3-a456-426614174000',
       });
       const errors = await validate(dto);
-      expect(errors.length).toBe(0);
+      expect(errors).toHaveLength(0);
     });
 
     it('should fail with missing toUserId', async () => {

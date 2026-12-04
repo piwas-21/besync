@@ -15,13 +15,10 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { asPromise } from '../../../common/async/as-promise';
 import { PrismaService } from '../../../common/prisma/prisma.service';
-import {
-  SubscriptionEnvironment,
-  SubscriptionStatus,
-} from '../../../../prisma/generated/prisma/enums';
+import { SubscriptionEnvironment } from '../../../../prisma/generated/prisma/enums';
 import { getPremiumProduct } from '../subscription.products';
 import { EntitlementService, EntitlementTx, PendingRefund } from './entitlement.service';
-import { RevenueCatClient, RevenueCatPurchase, mapStore } from './revenuecat.client';
+import { RevenueCatClient, mapStore } from './revenuecat.client';
 import {
   RevenueCatEvent,
   asString,
@@ -29,6 +26,7 @@ import {
   asUserIds,
   parseRevenueCatEvent,
 } from './revenuecat-event';
+import { applyTransfer, fetchSnapshots } from './revenuecat-transfer';
 
 export interface WebhookResult {
   status: 'processed' | 'duplicate' | 'ignored';
@@ -183,57 +181,13 @@ export class RevenueCatWebhookService {
       return { status: 'ignored', reason: 'revenuecat_not_configured' };
     }
 
-    const snapshots = new Map<string, RevenueCatPurchase[]>();
-    for (const userId of new Set([...fromIds, ...toIds])) {
-      snapshots.set(userId, await this.revenueCat.getPurchases(userId));
-    }
-    const ownedByReceivers = new Set(
-      toIds.flatMap((id) => (snapshots.get(id) ?? []).map((p) => p.transactionId))
-    );
+    // RevenueCat reads run outside the transaction
+    const snapshots = await fetchSnapshots(this.revenueCat, [...fromIds, ...toIds]);
 
     return this.runOnce(event, toIds[0] ?? fromIds[0] ?? null, async (tx) => {
-      await this.lockTransferParties(tx, fromIds, toIds, snapshots);
-      for (const userId of toIds) {
-        const exists = await tx.user.findUnique({ where: { id: userId }, select: { id: true } });
-        if (exists) {
-          await this.entitlement.reconcilePurchases(tx, userId, snapshots.get(userId) ?? []);
-        }
-      }
-      for (const userId of fromIds) {
-        const keep = new Set((snapshots.get(userId) ?? []).map((p) => p.transactionId));
-        const rows = await tx.subscription.findMany({
-          where: { userId, status: { in: [SubscriptionStatus.ACTIVE, SubscriptionStatus.FROZEN] } },
-        });
-        for (const row of rows) {
-          if (!keep.has(row.storeTransactionId) && !ownedByReceivers.has(row.storeTransactionId)) {
-            await this.entitlement.revokeTransferred(tx, row);
-          }
-        }
-      }
+      await applyTransfer(tx, this.entitlement, { fromIds, toIds, snapshots });
       return { status: 'processed' };
     });
-  }
-
-  /**
-   * Takes every transfer lock, user locks first: senders, receivers and current owners of the
-   * purchases in one sorted call, then the receivers' purchases (not the senders') in one
-   * lock-id statement. A receiver we do not know is skipped later; its purchases may still be
-   * locked here, which is harmless and rare.
-   */
-  private async lockTransferParties(
-    tx: EntitlementTx,
-    fromIds: string[],
-    toIds: string[],
-    snapshots: Map<string, RevenueCatPurchase[]>
-  ): Promise<void> {
-    const transactionIds = [...snapshots.values()].flatMap((purchases) =>
-      purchases.map((p) => p.transactionId)
-    );
-    await this.entitlement.lockPurchaseOwners(tx, [...fromIds, ...toIds], transactionIds);
-    await this.entitlement.lockUngrantedPurchases(
-      tx,
-      toIds.flatMap((id) => snapshots.get(id) ?? [])
-    );
   }
 
   // ---------------------------------------------------------------------------

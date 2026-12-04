@@ -4,6 +4,8 @@
  * Test-only; never import from production code.
  */
 
+import { asPromise } from '../../../common/async/as-promise';
+
 export const ME = '11111111-1111-4111-8111-111111111111';
 export const OTHER = '22222222-2222-4222-8222-222222222222';
 export const STRANGER = '33333333-3333-4333-8333-333333333333';
@@ -13,6 +15,7 @@ export const NOW = new Date('2026-12-05T10:00:00Z');
 
 type Row = Record<string, unknown>;
 type Where = Record<string, unknown>;
+type CheckInInclude = { checkIns?: { where?: Where; take?: number } };
 
 function same(a: unknown, b: unknown): boolean {
   if (a instanceof Date && b instanceof Date) return a.getTime() === b.getTime();
@@ -80,7 +83,7 @@ export function createPlannerHarness(
     blocked: options.blocked ?? false,
   };
 
-  const withCheckIns = (plan: Row, include?: { checkIns?: { where?: Where; take?: number } }) =>
+  const withCheckIns = (plan: Row, include?: CheckInInclude) =>
     include?.checkIns
       ? {
           ...plan,
@@ -94,100 +97,109 @@ export function createPlannerHarness(
   const prisma = {
     $queryRaw: jest.fn().mockResolvedValue([]),
     $executeRaw: jest.fn().mockResolvedValue(0),
-    $transaction: jest.fn(async (fn: (tx: unknown) => unknown) => fn(self.prisma)),
+    $transaction: jest.fn((fn: (tx: unknown) => unknown) => asPromise(() => fn(self.prisma))),
     conversation: {
-      findUnique: jest.fn(async ({ where }: { where: { id: string } }) =>
-        where.id === CONV ? { match: { user1Id: ME, user2Id: OTHER, status: state.status } } : null
+      findUnique: jest.fn(({ where }: { where: { id: string } }) =>
+        asPromise(() =>
+          where.id === CONV
+            ? { match: { user1Id: ME, user2Id: OTHER, status: state.status } }
+            : null
+        )
       ),
       findMany: jest.fn().mockResolvedValue([{ id: CONV }]),
       update: jest.fn().mockResolvedValue({}),
     },
     block: {
-      findFirst: jest.fn(async () => (state.blocked ? { id: 'block-1' } : null)),
+      findFirst: jest.fn(() => asPromise(() => (state.blocked ? { id: 'block-1' } : null))),
     },
     user: {
-      findMany: jest.fn(async () => [
-        { id: ME, accountStatus: 'ACTIVE' },
-        { id: OTHER, accountStatus: state.accountStatus },
-      ]),
+      findMany: jest.fn(() =>
+        asPromise(() => [
+          { id: ME, accountStatus: 'ACTIVE' },
+          { id: OTHER, accountStatus: state.accountStatus },
+        ])
+      ),
     },
     message: {
-      create: jest.fn(async ({ data }: { data: Row }) => ({
-        isVoiceNote: false,
-        isRead: false,
-        systemKey: null,
-        systemRef: null,
-        systemReason: null,
-        ...messages.add(data),
-      })),
+      create: jest.fn(({ data }: { data: Row }) =>
+        asPromise(() => ({
+          isVoiceNote: false,
+          isRead: false,
+          systemKey: null,
+          systemRef: null,
+          systemReason: null,
+          ...messages.add(data),
+        }))
+      ),
     },
     dateAvailability: {
-      findMany: jest.fn(async ({ where }: { where: Where }) =>
-        // The service asks for date order
-        availability.find(where).sort((x, y) => time(x.date) - time(y.date))
+      findMany: jest.fn(({ where }: { where: Where }) =>
+        asPromise(() =>
+          // The service asks for date order
+          availability.find(where).sort((x, y) => time(x.date) - time(y.date))
+        )
       ),
-      deleteMany: jest.fn(async ({ where }: { where: Where }) => {
-        const gone = availability.find(where);
-        availability.rows = availability.rows.filter((r) => !gone.includes(r));
-        return { count: gone.length };
-      }),
-      createMany: jest.fn(async ({ data }: { data: Row[] }) => {
-        data.forEach((d) => availability.add(d));
-        return { count: data.length };
-      }),
-    },
-    datePlan: {
-      findMany: jest.fn(async ({ where }: { where: Where }) => plans.find(where)),
-      findFirst: jest.fn(
-        async ({
-          where,
-          include,
-        }: {
-          where: Where;
-          include?: Parameters<typeof withCheckIns>[1];
-        }) => {
-          const found = plans.find(where).sort((a, b) => time(b.createdAt) - time(a.createdAt))[0];
-          return found ? withCheckIns(found, include) : null;
-        }
-      ),
-      findUniqueOrThrow: jest.fn(
-        async ({
-          where,
-          include,
-        }: {
-          where: { id: string };
-          include?: Parameters<typeof withCheckIns>[1];
-        }) => {
-          const found = plans.find({ id: where.id })[0];
-          if (!found) throw new Error('not found');
-          return withCheckIns(found, include);
-        }
-      ),
-      create: jest.fn(async ({ data }: { data: Row }) =>
-        plans.add({
-          state: 'PROPOSED',
-          note: null,
-          cancelReasonKey: null,
-          cancelledBy: null,
-          ...data,
+      deleteMany: jest.fn(({ where }: { where: Where }) =>
+        asPromise(() => {
+          const gone = availability.find(where);
+          availability.rows = availability.rows.filter((r) => !gone.includes(r));
+          return { count: gone.length };
         })
       ),
-      updateMany: jest.fn(async ({ where, data }: { where: Where; data: Row }) => {
-        const hit = plans.find(where);
-        hit.forEach((r) => Object.assign(r, data));
-        return { count: hit.length };
-      }),
+      createMany: jest.fn(({ data }: { data: Row[] }) =>
+        asPromise(() => {
+          data.forEach((d) => availability.add(d));
+          return { count: data.length };
+        })
+      ),
+    },
+    datePlan: {
+      findMany: jest.fn(({ where }: { where: Where }) => asPromise(() => plans.find(where))),
+      findFirst: jest.fn(({ where, include }: { where: Where; include?: CheckInInclude }) =>
+        asPromise(() => {
+          const found = plans.find(where).sort((a, b) => time(b.createdAt) - time(a.createdAt))[0];
+          return found ? withCheckIns(found, include) : null;
+        })
+      ),
+      findUniqueOrThrow: jest.fn(
+        ({ where, include }: { where: { id: string }; include?: CheckInInclude }) =>
+          asPromise(() => {
+            const found = plans.find({ id: where.id })[0];
+            if (!found) throw new Error('not found');
+            return withCheckIns(found, include);
+          })
+      ),
+      create: jest.fn(({ data }: { data: Row }) =>
+        asPromise(() =>
+          plans.add({
+            state: 'PROPOSED',
+            note: null,
+            cancelReasonKey: null,
+            cancelledBy: null,
+            ...data,
+          })
+        )
+      ),
+      updateMany: jest.fn(({ where, data }: { where: Where; data: Row }) =>
+        asPromise(() => {
+          const hit = plans.find(where);
+          hit.forEach((r) => Object.assign(r, data));
+          return { count: hit.length };
+        })
+      ),
       deleteMany: jest.fn().mockResolvedValue({ count: 0 }),
     },
     dateCheckIn: {
-      findMany: jest.fn(async ({ where }: { where: Where }) => checkIns.find(where)),
-      deleteMany: jest.fn(async ({ where }: { where: Where }) => {
-        const gone = checkIns.find(where);
-        checkIns.rows = checkIns.rows.filter((r) => !gone.includes(r));
-        return { count: gone.length };
-      }),
+      findMany: jest.fn(({ where }: { where: Where }) => asPromise(() => checkIns.find(where))),
+      deleteMany: jest.fn(({ where }: { where: Where }) =>
+        asPromise(() => {
+          const gone = checkIns.find(where);
+          checkIns.rows = checkIns.rows.filter((r) => !gone.includes(r));
+          return { count: gone.length };
+        })
+      ),
       upsert: jest.fn(
-        async ({
+        ({
           where,
           create,
           update,
@@ -195,11 +207,12 @@ export function createPlannerHarness(
           where: { planId_userId: { planId: string; userId: string } };
           create: Row;
           update: Row;
-        }) => {
-          const existing = checkIns.find({ ...where.planId_userId })[0];
-          if (existing) return Object.assign(existing, update);
-          return checkIns.add({ sentAt: null, ...create });
-        }
+        }) =>
+          asPromise(() => {
+            const existing = checkIns.find({ ...where.planId_userId })[0];
+            if (existing) return Object.assign(existing, update);
+            return checkIns.add({ sentAt: null, ...create });
+          })
       ),
       updateMany: jest.fn(),
     },

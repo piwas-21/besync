@@ -4,10 +4,10 @@ BeSync Alignment Engine - Matching Router
 FastAPI endpoints for alignment scoring and recommendations.
 """
 
-from datetime import datetime
 from fastapi import APIRouter, Depends, HTTPException, status
 import structlog
 
+from .clock import utc_now
 from .models import (
     ProfileData,
     AlignmentScore,
@@ -25,7 +25,6 @@ router = APIRouter()
 
 @router.post(
     "/alignment",
-    response_model=AlignmentScore,
     summary="Calculate alignment score",
     description="Calculate compatibility score between two profiles with factor breakdown."
 )
@@ -52,7 +51,6 @@ async def calculate_alignment(
 
 @router.post(
     "/recommendations",
-    response_model=RecommendationResponse,
     summary="Get profile recommendations",
     description="Get recommended profiles based on alignment scores."
 )
@@ -79,7 +77,7 @@ async def get_recommendations(
         RecommendationResponse with sorted list of recommendations
     """
     try:
-        recommendations = await service.get_recommendations(
+        recommendations = service.get_recommendations(
             user_profile=user_profile,
             candidate_profiles=candidates,
             limit=limit,
@@ -89,7 +87,7 @@ async def get_recommendations(
         return RecommendationResponse(
             user_id=user_profile.user_id,
             recommendations=recommendations,
-            generated_at=datetime.utcnow()
+            generated_at=utc_now()
         )
     except Exception as e:
         logger.error("Recommendation generation failed", error=str(e))

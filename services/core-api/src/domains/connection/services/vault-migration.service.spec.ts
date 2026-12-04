@@ -414,7 +414,7 @@ describe('feed parity for a migrated person', () => {
 
   it('after the move the feed ignores the Vault: the same query gives the same filters with or without one', () => {
     // resolveFeedFilters has no Vault argument any more: a query is all it reads
-    expect(resolveFeedFilters.length).toBe(2);
+    expect(resolveFeedFilters).toHaveLength(2);
     expect(resolveFeedFilters({ minAge: 30 }, POSITION)).toEqual(
       resolveFeedFilters({ minAge: 30 }, POSITION)
     );
