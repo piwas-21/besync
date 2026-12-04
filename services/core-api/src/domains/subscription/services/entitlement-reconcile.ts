@@ -1,32 +1,28 @@
 /**
  * Restore / transfer of RevenueCat purchases (EntitlementService.reconcilePurchases).
  * The caller has already locked every user involved (lockPurchaseOwners); this file then takes
- * the advisory locks of not-yet-granted transactions in sorted order and walks the purchases.
+ * the advisory locks of not-yet-granted transactions in sorted order; reconcileRows then reads
+ * every fact it needs in a few batched queries, decides everything in memory (the pure fold in
+ * entitlement-reconcile-plan.ts) and writes the result set-based (entitlement-reconcile-write.ts).
  * Must run inside prisma.$transaction.
  */
 
+import { randomUUID } from 'node:crypto';
 import type { Logger } from '@nestjs/common';
 import type { Subscription } from '../../../../prisma/generated/prisma/client';
-import { SubscriptionStatus } from '../../../../prisma/generated/prisma/enums';
-import { passRemainingMs } from '../subscription.utils';
-import { attachRow, detachRow } from './entitlement-layout';
 import type { EntitlementLocks } from './entitlement-locks';
-import { PurchaseOwnerChangedError } from './entitlement.types';
-import type { EntitlementTx, GrantOutcome, PurchaseInput } from './entitlement.types';
+import { grantedTransactionKey, pendingRefundKey } from './entitlement-markers';
+import { foldReconcile } from './entitlement-reconcile-plan';
+import type { ReconcileInput } from './entitlement-reconcile-plan';
+import { writeReconcilePlan } from './entitlement-reconcile-write';
+import { LIVE_STATUSES } from './entitlement.types';
+import type { EntitlementTx } from './entitlement.types';
 import type { RevenueCatPurchase } from './revenuecat.client';
 
 export interface ReconcileDeps {
   locks: EntitlementLocks;
   logger: Logger;
-  grant: (
-    tx: EntitlementTx,
-    userId: string,
-    input: PurchaseInput,
-    now: Date
-  ) => Promise<GrantOutcome>;
 }
-
-type RowResult = 'granted' | 'moved' | 'none';
 
 /** Store transaction ids among `transactionIds` that already have a ledger row (one query). */
 export async function ledgerTransactionIds(
@@ -63,6 +59,70 @@ export async function lockUngrantedTransactions(
   );
 }
 
+type ReconcileFacts = Pick<
+  ReconcileInput,
+  | 'rows'
+  | 'targetExists'
+  | 'refundedTransactions'
+  | 'grantedTransactions'
+  | 'newIds'
+  | 'createdAtStart'
+>;
+
+const uniqueRows = (rows: readonly Subscription[]): Subscription[] => [
+  ...new Map(rows.map((row) => [row.id, row])).values(),
+];
+
+/**
+ * Reads what the fold needs, in a fixed number of queries. Must run AFTER the user locks and the
+ * advisory locks: a refund marker or a grant committed before them is only seen if it is read now.
+ * The ledger rows of transactions that were not in the ledger when the advisory locks were taken
+ * cannot appear without those locks, and the owners' rows are locked, so nothing changes under us.
+ */
+async function loadFacts(
+  tx: EntitlementTx,
+  userId: string,
+  purchases: readonly RevenueCatPurchase[]
+): Promise<ReconcileFacts> {
+  const transactionIds = [...new Set(purchases.map((p) => p.transactionId))];
+  const purchased = await tx.subscription.findMany({
+    where: { storeTransactionId: { in: transactionIds } },
+  });
+  const owners = [...new Set([userId, ...purchased.map((row) => row.userId)])];
+  const live = await tx.subscription.findMany({
+    where: { userId: { in: owners }, status: { in: LIVE_STATUSES } },
+  });
+  const known = new Set(purchased.map((row) => row.storeTransactionId));
+  const ungranted = transactionIds.filter((id) => !known.has(id));
+  const markerIds = await markerIdsOf(tx, ungranted);
+  const target = await tx.user.findUnique({ where: { id: userId }, select: { id: true } });
+
+  const rows = uniqueRows([...purchased, ...live]);
+  const newest = rows.reduce((max, row) => Math.max(max, row.createdAt.getTime()), 0);
+  return {
+    rows,
+    targetExists: target !== null,
+    refundedTransactions: new Set(ungranted.filter((id) => markerIds.has(pendingRefundKey(id)))),
+    grantedTransactions: new Set(
+      ungranted.filter((id) => markerIds.has(grantedTransactionKey(id)))
+    ),
+    newIds: ungranted.map(() => randomUUID()),
+    // New rows are created strictly after every row we read and end at the current time, one
+    // millisecond apart, so purchase order is the layout order (no ties left to the random id).
+    createdAtStart: Math.max(Date.now() - (ungranted.length - 1), newest + 1),
+  };
+}
+
+async function markerIdsOf(tx: EntitlementTx, transactionIds: readonly string[]) {
+  if (transactionIds.length === 0) return new Set<string>();
+  const keys = transactionIds.flatMap((id) => [pendingRefundKey(id), grantedTransactionKey(id)]);
+  const found = await tx.paymentWebhookEvent.findMany({
+    where: { id: { in: keys } },
+    select: { id: true },
+  });
+  return new Set(found.map((event) => event.id));
+}
+
 /** Grants, moves or gives back every purchase to `userId`, in purchase order. */
 export async function reconcileRows(
   tx: EntitlementTx,
@@ -71,85 +131,16 @@ export async function reconcileRows(
   purchases: readonly RevenueCatPurchase[],
   now: Date
 ): Promise<{ granted: number; moved: number }> {
-  let granted = 0;
-  let moved = 0;
-  // Stack restored passes in the order they were bought (stable for equal times).
-  const inPurchaseOrder = [...purchases].sort(
-    (a, b) => a.purchasedAt.getTime() - b.purchasedAt.getTime()
-  );
-  // One at a time by design: each grant or move reads the layout the previous one wrote.
-  for (const purchase of inPurchaseOrder) {
-    const result = await reconcileOne(tx, deps, userId, purchase, now);
-    if (result === 'granted') granted += 1;
-    if (result === 'moved') moved += 1;
-  }
-  return { granted, moved };
-}
-
-async function reconcileOne(
-  tx: EntitlementTx,
-  deps: ReconcileDeps,
-  userId: string,
-  purchase: RevenueCatPurchase,
-  now: Date
-): Promise<RowResult> {
-  const row = await tx.subscription.findUnique({
-    where: { storeTransactionId: purchase.transactionId },
+  if (purchases.length === 0) return { granted: 0, moved: 0 };
+  const facts = await loadFacts(tx, userId, purchases);
+  const plan = foldReconcile({
+    ...facts,
+    userId,
+    purchases,
+    now,
+    held: new Set(deps.locks.held(tx)),
   });
-
-  if (!row) {
-    const outcome = await deps.grant(
-      tx,
-      userId,
-      {
-        transactionId: purchase.transactionId,
-        productId: purchase.productId,
-        store: purchase.store,
-        environment: purchase.environment,
-      },
-      now
-    );
-    return outcome === 'granted' ? 'granted' : 'none';
-  }
-  if (row.status === SubscriptionStatus.REFUNDED) return 'none';
-  if (row.userId !== userId) {
-    if (!deps.locks.held(tx).has(row.userId)) throw new PurchaseOwnerChangedError();
-    await moveRow(tx, deps, row, userId, now);
-    return 'moved';
-  }
-  if (row.status === SubscriptionStatus.EXPIRED && passRemainingMs(row, now) > 0) {
-    // Revoked by a transfer, now reclaimed by the same user: give the banked time back.
-    if (!deps.locks.held(tx).has(row.userId)) throw new PurchaseOwnerChangedError();
-    await attachRow(tx, row, userId, passRemainingMs(row, now), now);
-    return 'moved';
-  }
-  return 'none';
-}
-
-/**
- * Moves a pass to another user together with the time it has left.
- * Precondition: the caller already holds the locks of both users (lockPurchaseOwners).
- */
-async function moveRow(
-  tx: EntitlementTx,
-  deps: ReconcileDeps,
-  row: Subscription,
-  toUserId: string,
-  now: Date
-): Promise<void> {
-  const fresh = await tx.subscription.findUnique({ where: { id: row.id } });
-  if (!fresh || fresh.userId === toUserId || fresh.status === SubscriptionStatus.REFUNDED) return;
-  if (fresh.userId !== row.userId || !deps.locks.held(tx).has(fresh.userId))
-    throw new PurchaseOwnerChangedError();
-
-  // Measured on the sender's own layout (from frozenAt when the sender is paused).
-  const remMs = await detachRow(tx, fresh, SubscriptionStatus.EXPIRED, now);
-
-  const target = await tx.user.findUnique({ where: { id: toUserId }, select: { id: true } });
-  if (!target) {
-    deps.logger.warn(`Transfer target ${toUserId} not found; pass ${fresh.id} stays revoked`);
-    return;
-  }
-  const detached = await tx.subscription.findUnique({ where: { id: fresh.id } });
-  await attachRow(tx, detached!, toUserId, remMs, now);
+  plan.warnings.forEach((warning) => deps.logger.warn(warning));
+  await writeReconcilePlan(tx, plan);
+  return { granted: plan.granted, moved: plan.moved };
 }

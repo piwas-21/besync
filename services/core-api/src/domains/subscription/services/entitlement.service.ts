@@ -235,17 +235,7 @@ export class EntitlementService {
     );
 
     await lockUngrantedTransactions(tx, this.locks, usable);
-    return reconcileRows(
-      tx,
-      {
-        locks: this.locks,
-        logger: this.logger,
-        grant: (t, owner, input, at) => this.grantPurchase(t, owner, input, at),
-      },
-      userId,
-      usable,
-      now
-    );
+    return reconcileRows(tx, { locks: this.locks, logger: this.logger }, userId, usable, now);
   }
 
   // ---------------------------------------------------------------------------

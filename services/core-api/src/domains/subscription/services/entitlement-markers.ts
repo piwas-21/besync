@@ -48,19 +48,22 @@ export function hasPendingRefundMarker(tx: EntitlementTx, transactionId: string)
   return hasEvent(tx, pendingRefundKey(transactionId));
 }
 
+/** The permanent "granted" marker of a store transaction, as a payment_webhook_events row. */
+export function grantedMarkerData(transactionId: string, userId: string) {
+  return {
+    id: grantedTransactionKey(transactionId),
+    type: GRANTED_TXN_EVENT_TYPE,
+    appUserId: userId,
+  };
+}
+
 /** Writes the permanent "granted" marker of a store transaction (at most one grant, ever). */
 export async function createGrantedMarker(
   tx: EntitlementTx,
   transactionId: string,
   userId: string
 ): Promise<void> {
-  await tx.paymentWebhookEvent.create({
-    data: {
-      id: grantedTransactionKey(transactionId),
-      type: GRANTED_TXN_EVENT_TYPE,
-      appUserId: userId,
-    },
-  });
+  await tx.paymentWebhookEvent.create({ data: grantedMarkerData(transactionId, userId) });
 }
 
 /** Stores a refund that arrived before its purchase, so the purchase is never granted. */

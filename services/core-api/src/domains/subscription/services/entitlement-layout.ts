@@ -7,7 +7,7 @@
 
 import type { Subscription } from '../../../../prisma/generated/prisma/client';
 import { SubscriptionStatus } from '../../../../prisma/generated/prisma/enums';
-import { layoutOf, planAttach, planDetach, planRelay } from './entitlement-plan';
+import { layoutOf, planDetach, planRelay } from './entitlement-plan';
 import type { RelayPlan } from './entitlement-plan';
 import { EntitlementTx, LIVE_STATUSES, Layout, Pass } from './entitlement.types';
 
@@ -101,22 +101,4 @@ export async function detachRow(
   if (plan.relay) await writeRelay(tx, plan.relay);
   await tx.subscription.update({ where: { id: row.id }, data: plan.rowData });
   return plan.remMs;
-}
-
-/**
- * Puts a pass (with `remMs` left) into `userId`'s layout; with nothing left it only changes owner.
- * Precondition: the caller already holds the lock of `userId`.
- */
-export async function attachRow(
-  tx: EntitlementTx,
-  row: Subscription,
-  userId: string,
-  remMs: number,
-  now: Date
-): Promise<void> {
-  // The layout is read before the row joins it (a revoked pass is not live yet).
-  const layout = remMs > 0 ? await loadLayout(tx, userId, now) : { frozenAt: null, passes: [] };
-  const plan = planAttach(layout, row, userId, remMs, now);
-  await tx.subscription.update({ where: { id: row.id }, data: plan.rowData });
-  if (plan.relay) await writeRelay(tx, plan.relay);
 }

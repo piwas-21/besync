@@ -6,6 +6,7 @@
  */
 
 import { byCodeUnit } from '../../../common/ordering/code-unit-order';
+import { updateRowsRaw, updateUsersRaw } from './fake-prisma-raw';
 
 type Row = Record<string, any>;
 
@@ -42,6 +43,7 @@ export class FakePrisma {
   subscriptions = new Map<string, Row>();
   events = new Map<string, Row>();
   private seq = 0;
+  private clock = 0;
 
   /** Spy counters for assertions. */
   lockCalls = 0;
@@ -77,12 +79,20 @@ export class FakePrisma {
       status: 'ACTIVE',
       amount: null,
       currency: 'EUR',
-      // Monotonic creation order (= purchase order), independent of the wall clock.
-      createdAt: new Date(1_700_000_000_000 + this.seq),
+      // The database default (now()): strictly increasing, so creation order is purchase order.
+      createdAt: this.nextCreatedAt(),
       ...data,
     };
+    // An explicit createdAt (createMany) moves the clock on, so later defaults never sort before it.
+    this.clock = Math.max(this.clock, row.createdAt.getTime());
     this.subscriptions.set(id, row);
     return row;
+  }
+
+  /** Wall-clock time that never repeats, like consecutive now() defaults without a tie. */
+  private nextCreatedAt(): Date {
+    this.clock = Math.max(Date.now(), this.clock + 1);
+    return new Date(this.clock);
   }
 
   rows(userId?: string): Row[] {
@@ -136,6 +146,20 @@ export class FakePrisma {
       }
       return { ...this.addSubscription(data) };
     },
+    /** One statement, like Prisma's createMany: a duplicate transaction id or id fails it all. */
+    createMany: async ({ data }: { data: Row[] }) => {
+      const transactions = data.map((d) => d.storeTransactionId);
+      const ids = data.flatMap((d) => (d.id ? [d.id] : []));
+      if (
+        new Set(transactions).size !== transactions.length ||
+        new Set(ids).size !== ids.length ||
+        this.rows().some((r) => transactions.includes(r.storeTransactionId) || ids.includes(r.id))
+      ) {
+        throw uniqueViolation();
+      }
+      for (const d of data) this.addSubscription(d);
+      return { count: data.length };
+    },
     update: async ({ where, data }: { where: Row; data: Row }) => {
       const row = this.subscriptions.get(where.id);
       if (!row) throw new Error('subscription not found');
@@ -155,6 +179,8 @@ export class FakePrisma {
       const row = this.events.get(where.id);
       return row ? { ...row } : null;
     },
+    findMany: async ({ where }: { where?: Row } = {}) =>
+      [...this.events.values()].filter((e) => matches(e, where)).map((e) => ({ ...e })),
     create: async ({ data }: { data: Row }) => {
       if (this.events.has(data.id)) throw uniqueViolation();
       this.events.set(data.id, { ...data, createdAt: new Date() });
@@ -202,6 +228,8 @@ export class FakePrisma {
    */
   $executeRaw = async (...args: unknown[]): Promise<number> => {
     const sql = ((args[0] as readonly string[]) ?? []).join('?');
+    if (sql.includes('UPDATE users')) return updateUsersRaw(this.users, args);
+    if (sql.includes('v.user_id')) return updateRowsRaw(this.subscriptions, args);
     if (!sql.includes('UPDATE subscriptions')) {
       throw new Error(`FakePrisma: unexpected $executeRaw: ${sql}`);
     }
