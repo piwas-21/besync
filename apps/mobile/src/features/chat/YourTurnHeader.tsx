@@ -9,7 +9,7 @@ interface Props {
 }
 
 /** "Your turn · n of 6": how many people wait for you, against the server cap. */
-export function YourTurnHeader({ count, cap }: Props) {
+export function YourTurnHeader({ count, cap }: Readonly<Props>) {
   const { space, colors, radius } = useTheme();
   const atCap = count >= cap;
   return (

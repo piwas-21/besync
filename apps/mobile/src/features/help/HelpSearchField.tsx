@@ -9,7 +9,7 @@ interface Props {
 }
 
 /** Filters the help articles on the phone; the typed text is never sent anywhere. */
-export function HelpSearchField({ value, onChange }: Props) {
+export function HelpSearchField({ value, onChange }: Readonly<Props>) {
   const { colors, space, radius, type } = useTheme();
   return (
     <View

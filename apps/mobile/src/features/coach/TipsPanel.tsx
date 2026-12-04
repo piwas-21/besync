@@ -29,7 +29,7 @@ interface Asked {
  * They are worked out on the device and are not stored or sent. Editing the text closes them, so
  * a tip never describes words that are gone.
  */
-export function WritingTips({ text, kind }: Props) {
+export function WritingTips({ text, kind }: Readonly<Props>) {
   const { colors, space, radius } = useTheme();
   const [asked, setAsked] = useState<Asked | null>(null);
   const showing = asked !== null && asked.text === text;

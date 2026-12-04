@@ -24,7 +24,7 @@ interface Props {
  * Home city: type to search a bundled list of Dutch and Belgian places (no geocoding provider is
  * configured), tap a suggestion to fill the field, or keep what you typed. Only the name is stored.
  */
-export function CitySheet({ visible, profile, save, saveOptimistic, onClose }: Props) {
+export function CitySheet({ visible, profile, save, saveOptimistic, onClose }: Readonly<Props>) {
   const { limits } = useProfileOptions();
   const feedback = useSaveFeedback();
   const max = limits.homeCity;
@@ -73,7 +73,7 @@ interface SuggestionsProps {
   onPick: (city: string) => void;
 }
 
-export function CitySuggestions({ query, onPick }: SuggestionsProps) {
+export function CitySuggestions({ query, onPick }: Readonly<SuggestionsProps>) {
   const { colors, space, radius } = useTheme();
   const cities = useMemo(() => suggestCities(query), [query]);
   // Nothing to suggest once the field holds exactly one of the suggestions.

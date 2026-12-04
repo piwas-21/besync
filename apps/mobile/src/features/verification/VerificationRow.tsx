@@ -14,7 +14,7 @@ interface Props {
 }
 
 /** One check in the verification hub: what it is and where it stands (verified / submitted / to do). */
-export function VerificationRow({ icon, label, hint, accessibilityLabel, done, pending, onPress }: Props) {
+export function VerificationRow({ icon, label, hint, accessibilityLabel, done, pending, onPress }: Readonly<Props>) {
   const { space } = useTheme();
   const status = done ? t('verification.status.done') : pending ? t('verification.status.pending') : t('verification.status.todo');
 

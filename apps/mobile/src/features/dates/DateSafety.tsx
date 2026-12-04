@@ -16,7 +16,7 @@ interface Props {
  * Safety for a confirmed date: share the day, time and place with a friend through the OS
  * share sheet (text built on the phone, nothing about the match), and a check-in time.
  */
-export function DateSafety({ plan, busy, onSetCheckIn, onRemoveCheckIn }: Props) {
+export function DateSafety({ plan, busy, onSetCheckIn, onRemoveCheckIn }: Readonly<Props>) {
   const { space } = useTheme();
   const options = checkInOptions(plan);
   const current = plan.checkIn ? options.find((o) => sameInstant(o.at, plan.checkIn!.at)) : undefined;

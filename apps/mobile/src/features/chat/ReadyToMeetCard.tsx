@@ -13,7 +13,7 @@ interface Props {
 }
 
 /** Pinned above the composer: "Ready to meet? Plan a date", or the plan you have going. */
-export function ReadyToMeetCard({ plan, otherName, onOpen }: Props) {
+export function ReadyToMeetCard({ plan, otherName, onOpen }: Readonly<Props>) {
   const { space } = useTheme();
   const title = !plan
     ? t('chat.ready.title')

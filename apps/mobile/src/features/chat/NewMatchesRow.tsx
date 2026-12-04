@@ -14,7 +14,7 @@ interface Props {
 const AVATAR = 64;
 
 /** New matches without a message yet: a horizontal row of faces, no last message. */
-export function NewMatchesRow({ conversations, me, onOpen }: Props) {
+export function NewMatchesRow({ conversations, me, onOpen }: Readonly<Props>) {
   const { space } = useTheme();
   return (
     <View style={{ paddingTop: space.md, paddingBottom: space.sm }}>

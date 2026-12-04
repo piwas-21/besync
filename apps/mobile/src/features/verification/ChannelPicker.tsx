@@ -12,7 +12,7 @@ interface Props {
 const CHANNELS: readonly OtpChannel[] = ['sms', 'whatsapp'];
 
 /** Radio group to pick how the one-time code is sent. */
-export function ChannelPicker({ value, onChange }: Props) {
+export function ChannelPicker({ value, onChange }: Readonly<Props>) {
   const { colors, space, radius } = useTheme();
   return (
     <View accessibilityRole="radiogroup" accessibilityLabel={t('verification.phone.channel')} style={{ flexDirection: 'row', gap: space.xs }}>

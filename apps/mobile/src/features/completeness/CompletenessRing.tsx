@@ -17,7 +17,7 @@ interface Props {
 }
 
 /** A progress ring around the avatar with the percentage. Without data it is just the children. */
-export function CompletenessRing({ size, completeness, children }: Props) {
+export function CompletenessRing({ size, completeness, children }: Readonly<Props>) {
   const { colors, radius, space } = useTheme();
   if (!completeness) return <>{children}</>;
 

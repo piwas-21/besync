@@ -17,7 +17,7 @@ interface Props {
 }
 
 /** One sheet for the three steps: pick a value and visibility, the consent step, the removal confirm. */
-export function SensitiveSheet({ state, values, busy, error, dispatch }: Props) {
+export function SensitiveSheet({ state, values, busy, error, dispatch }: Readonly<Props>) {
   const { space } = useTheme();
   const title = fieldLabel(state.field);
   const heading =
@@ -116,7 +116,7 @@ function ConsentStep({ state, busy, dispatch }: StepProps & { busy: boolean }) {
   );
 }
 
-function RemoveStep({ busy, dispatch }: { busy: boolean; dispatch: (action: SensitiveAction) => void }) {
+function RemoveStep({ busy, dispatch }: Readonly<{ busy: boolean; dispatch: (action: SensitiveAction) => void }>) {
   const { space } = useTheme();
   return (
     <View style={{ gap: space.md }}>

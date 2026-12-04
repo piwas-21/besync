@@ -14,7 +14,7 @@ interface Props {
 }
 
 /** A topic as a row (title and a one-line subtitle) that expands into its article in place. */
-export function HelpTopicRow({ topic, expanded, onToggle, onAction }: Props) {
+export function HelpTopicRow({ topic, expanded, onToggle, onAction }: Readonly<Props>) {
   const { colors, space } = useTheme();
   return (
     <View style={{ borderBottomWidth: 1, borderBottomColor: colors.border }}>

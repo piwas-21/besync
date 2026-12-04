@@ -82,7 +82,7 @@ function ActionButton({
   haptic,
   onPress,
   onTooltip,
-}: ButtonProps) {
+}: Readonly<ButtonProps>) {
   const { colors, radius, space, elevation } = useTheme();
   return (
     <View style={{ width: size, height: size }}>
@@ -147,7 +147,7 @@ function ActionButton({
  * and Like (Like only opens the sheet; its Send gives the light impact), a light impact on the Sync
  * Signal. Absolute at the bottom of the story; the scroll content leaves ACTION_CLEARANCE free.
  */
-export function StoryActionBar({ name, onPass, onLike, onSignal, undo }: Props) {
+export function StoryActionBar({ name, onPass, onLike, onSignal, undo }: Readonly<Props>) {
   const { colors } = useTheme();
   const [tooltip, setTooltip] = useState<Tooltip | null>(null);
   const toggle = (which: Tooltip) => (shown: boolean) =>

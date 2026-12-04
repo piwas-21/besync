@@ -27,7 +27,7 @@ function previewOf(conversation: Conversation, me: string | undefined, otherName
   return last.senderId === me ? t('chat.row.you', { text }) : text;
 }
 
-export function ConversationRow({ conversation, me, section, quiet, onOpen, onCloseKindly }: Props) {
+export function ConversationRow({ conversation, me, section, quiet, onOpen, onCloseKindly }: Readonly<Props>) {
   const { colors, space } = useTheme();
   const other = getOtherParticipant(conversation, me);
   const closed = section === 'closed';

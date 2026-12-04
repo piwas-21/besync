@@ -10,7 +10,7 @@ interface Props {
 }
 
 /** Edit · Preview under the header: the shared sliding SegmentedControl, full width of the 20 pt gutters. */
-export function EditPreviewTabs({ value, onChange }: Props) {
+export function EditPreviewTabs({ value, onChange }: Readonly<Props>) {
   return (
     <SegmentedControl
       testID="editor-tabs"

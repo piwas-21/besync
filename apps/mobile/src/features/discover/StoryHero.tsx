@@ -21,7 +21,7 @@ interface Props {
 }
 
 /** Darkens the lower part of the photo so the name stays readable on any picture, at any font scale. */
-function Scrim({ heroHeight, blockHeight }: { heroHeight: number; blockHeight: number }) {
+function Scrim({ heroHeight, blockHeight }: Readonly<{ heroHeight: number; blockHeight: number }>) {
   const { colors } = useTheme();
   return (
     <View
@@ -48,7 +48,7 @@ function Scrim({ heroHeight, blockHeight }: { heroHeight: number; blockHeight: n
  * the intention sit on it (on the scrim), plus the "⋯" on the name row. No heart: Like lives in the
  * action bar.
  */
-export function StoryHero({ profile, height, onMore, metaLine }: Props) {
+export function StoryHero({ profile, height, onMore, metaLine }: Readonly<Props>) {
   const { colors, radius, space } = useTheme();
   const first = profile.photos[0];
   const verified = profile.badges.includes('verified');

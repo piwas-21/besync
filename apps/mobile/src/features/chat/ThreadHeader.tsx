@@ -24,7 +24,7 @@ interface Props {
   onCloseKindly: () => void;
 }
 
-function HeaderAction({ icon, label, onPress, expanded }: { icon: 'chevronLeft' | 'calendar' | 'more'; label: string; onPress: () => void; expanded?: boolean }) {
+function HeaderAction({ icon, label, onPress, expanded }: Readonly<{ icon: 'chevronLeft' | 'calendar' | 'more'; label: string; onPress: () => void; expanded?: boolean }>) {
   return (
     <PressableScale
       accessibilityRole="button"
@@ -38,7 +38,7 @@ function HeaderAction({ icon, label, onPress, expanded }: { icon: 'chevronLeft' 
   );
 }
 
-export function ThreadHeader(props: Props) {
+export function ThreadHeader(props: Readonly<Props>) {
   const { colors, space, radius, elevation } = useTheme();
   const { name, menuOpen } = props;
   return (
@@ -104,7 +104,7 @@ export function ThreadHeader(props: Props) {
   );
 }
 
-function MenuItem({ label, onPress, danger = false }: { label: string; onPress: () => void; danger?: boolean }) {
+function MenuItem({ label, onPress, danger = false }: Readonly<{ label: string; onPress: () => void; danger?: boolean }>) {
   const { space } = useTheme();
   return (
     <PressableScale

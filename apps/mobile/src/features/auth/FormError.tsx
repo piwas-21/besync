@@ -7,7 +7,7 @@ interface Props {
 }
 
 /** An inline error banner for a form (or a social sign-in step). Stays until the next attempt. */
-export function FormError({ message }: Props) {
+export function FormError({ message }: Readonly<Props>) {
   const { colors, space, radius } = useTheme();
   return (
     <View

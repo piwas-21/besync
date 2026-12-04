@@ -15,7 +15,7 @@ interface Props {
 }
 
 /** Up to 7 free evenings in the next two weeks; the ones you share are marked. */
-export function EveningPicker({ days, selected, overlap, dirty, busy, onToggle, onSave }: Props) {
+export function EveningPicker({ days, selected, overlap, dirty, busy, onToggle, onSave }: Readonly<Props>) {
   const { space } = useTheme();
   const full = selected.length >= MAX_EVENINGS;
   return (

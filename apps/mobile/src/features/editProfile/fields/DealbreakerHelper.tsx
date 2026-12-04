@@ -6,7 +6,7 @@ import { t } from '../../../i18n';
  * One quiet line under a field that someone else can make a dealbreaker (T-214): an empty or hidden
  * answer counts as unanswered in their filter, so they will not see this profile.
  */
-export function DealbreakerHelper({ field }: { field: string }) {
+export function DealbreakerHelper({ field }: Readonly<{ field: string }>) {
   const { space } = useTheme();
   return (
     <Text

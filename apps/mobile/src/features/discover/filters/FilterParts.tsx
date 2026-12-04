@@ -11,7 +11,7 @@ interface SectionProps {
 }
 
 /** A section of the screen ("Basics", "Preferences"): a small header over its content. */
-export function Section({ title, children }: SectionProps) {
+export function Section({ title, children }: Readonly<SectionProps>) {
   const { space } = useTheme();
   return (
     <View style={{ marginTop: space.lg }}>
@@ -31,7 +31,7 @@ interface ChipGroupProps {
   onToggle: (value: string) => void;
 }
 
-export function ChipGroup({ group, values, selected, label, onToggle }: ChipGroupProps) {
+export function ChipGroup({ group, values, selected, label, onToggle }: Readonly<ChipGroupProps>) {
   const { space } = useTheme();
   const full = selected.length >= LIST_LIMITS[group];
   return (
@@ -67,7 +67,7 @@ interface SwitchRowProps {
 }
 
 /** A labelled on/off row (dealbreaker, verified only, show others if I run out). */
-export function SwitchRow({ label, hint, value, onChange, testID, disabled = false }: SwitchRowProps) {
+export function SwitchRow({ label, hint, value, onChange, testID, disabled = false }: Readonly<SwitchRowProps>) {
   const { space } = useTheme();
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 56, gap: space.md }}>

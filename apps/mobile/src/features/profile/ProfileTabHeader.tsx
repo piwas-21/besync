@@ -14,13 +14,13 @@ function HeaderIconButton({
   accessibilityHint,
   onPress,
   testID,
-}: {
+}: Readonly<{
   icon: IconName;
   accessibilityLabel: string;
   accessibilityHint: string;
   onPress: () => void;
   testID: string;
-}) {
+}>) {
   return (
     <PressableScale
       testID={testID}
@@ -39,7 +39,7 @@ function HeaderIconButton({
  * The Profile tab's header, the same style as the other tab titles: "Profile" on the left, help
  * and settings as 44pt icon buttons on the right (the last glyph lines up with the 20pt gutter).
  */
-export function ProfileTabHeader({ insetTop }: { insetTop: number }) {
+export function ProfileTabHeader({ insetTop }: Readonly<{ insetTop: number }>) {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { colors, space } = useTheme();
   const edge = -(minTouchTarget - ICON_SIZE) / 2;

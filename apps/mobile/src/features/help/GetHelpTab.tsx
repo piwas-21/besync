@@ -14,7 +14,7 @@ interface Props {
 }
 
 /** Emergency info first, then search, popular articles, the other topics and the contact card. */
-export function GetHelpTab({ onAction }: Props) {
+export function GetHelpTab({ onAction }: Readonly<Props>) {
   const { space } = useTheme();
   const [query, setQuery] = React.useState('');
   const [openId, setOpenId] = React.useState<string | null>(null);

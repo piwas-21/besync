@@ -11,7 +11,7 @@ interface Props {
 }
 
 /** Under a quiet chat: pick it up again, or end it kindly instead of going silent. */
-export function QuietActions({ name, onReply, onCloseKindly }: Props) {
+export function QuietActions({ name, onReply, onCloseKindly }: Readonly<Props>) {
   const { space } = useTheme();
   return (
     <View style={{ marginTop: space.xs }}>

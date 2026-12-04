@@ -27,7 +27,7 @@ const rowLabel = (row: Benefit): string => {
 
 const numberOr = (value: BenefitValue): number => (typeof value === 'number' ? value : 0);
 
-function Cell({ value }: { value: BenefitValue }) {
+function Cell({ value }: Readonly<{ value: BenefitValue }>) {
   if (typeof value === 'number') {
     return (
       <Text variant="headline" style={styles.cell}>

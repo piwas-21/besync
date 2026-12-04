@@ -15,7 +15,7 @@ interface Props {
 }
 
 /** Ends a chat with one of three fixed, kind goodbyes. The chat stays readable for both. */
-export function CloseKindlySheet({ visible, name, busy = false, error, onClose, onConfirm }: Props) {
+export function CloseKindlySheet({ visible, name, busy = false, error, onClose, onConfirm }: Readonly<Props>) {
   const { space } = useTheme();
   const [selected, setSelected] = useState<CloseMessageKey>(CLOSE_MESSAGE_KEYS[0].key);
 

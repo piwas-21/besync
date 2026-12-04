@@ -12,7 +12,7 @@ interface Props {
 }
 
 /** "Add a photo": Take photo / Choose from library. */
-export function AddPhotoSheet({ visible, onClose, onPick }: Props) {
+export function AddPhotoSheet({ visible, onClose, onPick }: Readonly<Props>) {
   const chosen = useRef<PhotoSource | null>(null);
 
   const choose = (source: PhotoSource) => {

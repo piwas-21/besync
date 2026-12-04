@@ -9,7 +9,7 @@ interface Props {
 }
 
 /** Openers from what started the match; a tap puts the text in the composer (never sends). */
-export function Starters({ starters, onPick }: Props) {
+export function Starters({ starters, onPick }: Readonly<Props>) {
   const { space } = useTheme();
   if (starters.length === 0) return null;
   return (

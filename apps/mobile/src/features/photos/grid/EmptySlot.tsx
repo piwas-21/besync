@@ -10,7 +10,7 @@ interface Props {
 }
 
 /** A soft "+" tile: surface fill, hairline border, the plus centred. Not draggable; tapping adds a photo. */
-export function EmptySlot({ uploading, onPress }: Props) {
+export function EmptySlot({ uploading, onPress }: Readonly<Props>) {
   const { colors, radius } = useTheme();
   return (
     <PressableScale

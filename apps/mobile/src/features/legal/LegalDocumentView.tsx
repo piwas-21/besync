@@ -12,7 +12,7 @@ interface Props {
 }
 
 /** A legal document: header with a back control and the title, then the sections as scrolling text. */
-export function LegalDocumentView({ document, onBack }: Props) {
+export function LegalDocumentView({ document, onBack }: Readonly<Props>) {
   const { colors, space } = useTheme();
   const insets = useSafeAreaInsets();
 
@@ -71,7 +71,7 @@ export function LegalDocumentView({ document, onBack }: Props) {
   );
 }
 
-function Block({ block }: { block: LegalBlock }) {
+function Block({ block }: Readonly<{ block: LegalBlock }>) {
   const { space } = useTheme();
   if (block.kind === 'subtitle') {
     return (

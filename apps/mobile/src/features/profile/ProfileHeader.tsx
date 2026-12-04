@@ -23,7 +23,7 @@ export const isProfileComplete = (profile: Profile): boolean =>
  * button: "Complete profile", or "Edit profile" once the profile is whole. The bio and the voice
  * prompts live in the editor, not here: this tab is a hub, not a second profile page.
  */
-export function ProfileHeader({ profile }: { profile: Profile }) {
+export function ProfileHeader({ profile }: Readonly<{ profile: Profile }>) {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { colors, radius, space } = useTheme();
   const photo = profile.photos?.find((p) => p.isPrimary) ?? profile.photos?.[0];

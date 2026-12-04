@@ -15,7 +15,7 @@ interface Props {
 }
 
 /** The display name in a sheet, with inline validation and a Save button. */
-export function NameSheet({ visible, initial, onSave, onSaved, onClose }: Props) {
+export function NameSheet({ visible, initial, onSave, onSaved, onClose }: Readonly<Props>) {
   return (
     <TextFieldSheet
       visible={visible}

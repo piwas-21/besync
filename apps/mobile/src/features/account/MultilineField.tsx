@@ -10,7 +10,7 @@ interface Props extends Omit<TextInputProps, 'style' | 'placeholderTextColor' | 
 }
 
 /** A multi-line text box (about three lines tall) on the design tokens, with a focus border. */
-export function MultilineField({ label, accessibilityLabel, onFocus, onBlur, ...input }: Props) {
+export function MultilineField({ label, accessibilityLabel, onFocus, onBlur, ...input }: Readonly<Props>) {
   const { colors, type, space, radius, fontsReady } = useTheme();
   const [focused, setFocused] = useState(false);
 

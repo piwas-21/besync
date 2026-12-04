@@ -16,7 +16,7 @@ interface Props {
 }
 
 /** The calm end of the day. No clock, no streak: new people come tomorrow. */
-export function TodayDone({ dailyLimit, remainingPicks, onOpenChats, onOpenPremium }: Props) {
+export function TodayDone({ dailyLimit, remainingPicks, onOpenChats, onOpenPremium }: Readonly<Props>) {
   const { space } = useTheme();
   const { isPremium, status } = useSubscription();
   // A paused pass is not "premium" to the server, but it is still theirs to manage (resume).

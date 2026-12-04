@@ -36,7 +36,7 @@ interface Props {
  * One field of a settings group: icon, label, value (primary colour when set, muted when empty,
  * never bold) and a chevron on one centre line; at least 56 pt tall with 16 pt side padding.
  */
-export function FieldRow({ label, icon, value, onPress, testID, anchor, placeholder, hidden = false }: Props) {
+export function FieldRow({ label, icon, value, onPress, testID, anchor, placeholder, hidden = false }: Readonly<Props>) {
   const { colors, space, radius } = useTheme();
   const { fontScale } = useWindowDimensions();
   const { highlight } = useAnchors();

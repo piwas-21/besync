@@ -26,7 +26,7 @@ const isGroupLabel = (row: React.ReactNode): boolean => React.isValidElement(row
  * A section title on the card edge above a card whose rows are divided by hairlines that start at the labels. It tells the editor
  * where it and its anchored rows sit, so a deep link can scroll to them (T-160).
  */
-export function SettingsGroup({ title, children, anchor }: Props) {
+export function SettingsGroup({ title, children, anchor }: Readonly<Props>) {
   const { colors, space, radius } = useTheme();
   const { highlight, report } = useAnchors();
   const rows = React.Children.toArray(children);

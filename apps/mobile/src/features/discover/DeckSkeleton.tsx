@@ -7,7 +7,7 @@ const VITAL_WIDTHS = [132, 104, 120, 96] as const;
 const CARD_HEIGHT = 140;
 
 /** A grey block with the same radius the real piece has, so the skeleton and the card line up. */
-function Block({ height, width = '100%', round }: { height: number; width?: number | `${number}%`; round: number }) {
+function Block({ height, width = '100%', round }: Readonly<{ height: number; width?: number | `${number}%`; round: number }>) {
   return (
     <View style={{ width, height, borderRadius: round, overflow: 'hidden' }}>
       <Skeleton height={height} />

@@ -28,7 +28,7 @@ interface Props {
 }
 
 /** The Photos block of the profile editor: header with the count, tip, grid and its two sheets. */
-export function PhotosSection({ onChanged, onCountChange, commitRef, prepare, hideHeader = false }: Props) {
+export function PhotosSection({ onChanged, onCountChange, commitRef, prepare, hideHeader = false }: Readonly<Props>) {
   const { colors, space } = useTheme();
   const { user, refreshUser } = useAuth();
   const verified = Boolean(user?.photoVerified);

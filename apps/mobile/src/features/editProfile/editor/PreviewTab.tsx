@@ -17,7 +17,7 @@ interface Props {
 }
 
 /** The person's own profile as others see it: the story, without like targets, actions or report/block. */
-export function PreviewTab({ story, status, onRetry }: Props) {
+export function PreviewTab({ story, status, onRetry }: Readonly<Props>) {
   const { space } = useTheme();
   const toast = useToast();
   const hasStory = story !== null;

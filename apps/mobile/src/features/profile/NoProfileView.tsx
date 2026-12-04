@@ -15,7 +15,7 @@ interface Props {
 }
 
 /** What Profile shows without a profile to display. The account (email, sign out) stays reachable. */
-export function NoProfileView({ reason, onRetry }: Props) {
+export function NoProfileView({ reason, onRetry }: Readonly<Props>) {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { user } = useAuth();
   const { space } = useTheme();

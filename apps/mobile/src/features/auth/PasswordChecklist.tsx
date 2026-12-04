@@ -12,7 +12,7 @@ interface Props {
  * The password rules as a live checklist under the field: each rule gets a check when it is met, and
  * the state is spoken ("done" / "not yet"), so colour is never the only signal.
  */
-export function PasswordChecklist({ password }: Props) {
+export function PasswordChecklist({ password }: Readonly<Props>) {
   const { space } = useTheme();
   const rules = evaluatePassword(password);
   return (

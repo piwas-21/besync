@@ -12,7 +12,7 @@ interface Props {
 }
 
 /** Decorative avatar (the row or button around it carries the name for screen readers). */
-export function ChatAvatar({ name, photoUrl, size = 52, dimmed = false }: Props) {
+export function ChatAvatar({ name, photoUrl, size = 52, dimmed = false }: Readonly<Props>) {
   const { colors } = useTheme();
   const shape = { width: size, height: size, borderRadius: size / 2, opacity: dimmed ? 0.6 : 1 };
   if (photoUrl) {

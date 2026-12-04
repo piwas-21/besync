@@ -10,7 +10,7 @@ interface Props extends Omit<TextInputProps, 'style' | 'placeholderTextColor'> {
 }
 
 /** A labelled text field for the auth forms: tokens only, focus and error borders, inline error text. */
-export function TextField({ label, error, onFocus, onBlur, ...input }: Props) {
+export function TextField({ label, error, onFocus, onBlur, ...input }: Readonly<Props>) {
   const { colors, type, space, radius, fontsReady } = useTheme();
   const [focused, setFocused] = useState(false);
   const borderColor = error ? colors.danger : focused ? colors.primary : colors.borderStrong;

@@ -9,7 +9,7 @@ interface Props {
 }
 
 /** A small sub-header inside a settings card that groups the rows under it (for example "Kids"). */
-export function GroupLabel({ title, testID }: Props) {
+export function GroupLabel({ title, testID }: Readonly<Props>) {
   const { space } = useTheme();
   return (
     <View

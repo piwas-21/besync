@@ -16,7 +16,7 @@ interface Props {
 }
 
 /** Pick a shared evening, a time and a place, then suggest it. */
-export function ProposeForm({ overlap, otherName, busy, onPropose }: Props) {
+export function ProposeForm({ overlap, otherName, busy, onPropose }: Readonly<Props>) {
   const { colors, space, radius, type } = useTheme();
   const [date, setDate] = useState<string | null>(null);
   const [time, setTime] = useState<string | null>(null);

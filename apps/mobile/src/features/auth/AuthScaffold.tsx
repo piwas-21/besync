@@ -15,7 +15,7 @@ interface Props {
 }
 
 /** Shared frame of the auth screens: safe area, keyboard avoidance, scrolling form, optional back button. */
-export function AuthScaffold({ children, onBack, centered = false, footer }: Props) {
+export function AuthScaffold({ children, onBack, centered = false, footer }: Readonly<Props>) {
   const { colors, space, scheme } = useTheme();
   const insets = useSafeAreaInsets();
 

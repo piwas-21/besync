@@ -15,7 +15,7 @@ interface Props {
 }
 
 /** What is stored for religion or politics, and the buttons to add, change or remove it. */
-export function SensitiveFieldCard({ field, values, initial }: Props) {
+export function SensitiveFieldCard({ field, values, initial }: Readonly<Props>) {
   const { space } = useTheme();
   const { stored, unknown, state, busy, error, dispatch } = useSensitiveField(field, initial);
   const title = fieldLabel(field);

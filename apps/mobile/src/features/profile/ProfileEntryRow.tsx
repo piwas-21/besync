@@ -17,7 +17,7 @@ interface Props {
 }
 
 /** One entry on the profile menu: an icon in a soft tile, one label and a chevron. */
-export function ProfileEntryRow({ icon, label, hint, onPress, divider = false }: Props) {
+export function ProfileEntryRow({ icon, label, hint, onPress, divider = false }: Readonly<Props>) {
   const { colors, radius, space } = useTheme();
   return (
     <PressableScale
