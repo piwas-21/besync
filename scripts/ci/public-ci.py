@@ -284,8 +284,9 @@ def initial_runs(number, pr, newer_than=0):
 
     `newer_than` is the newest run id seen before the PR was created or edited: only the runs that event
     started count, so completed runs of an earlier event on the same head and base are not taken while the
-    new ones are still queued. If no newer run appears at all, the edit changed nothing and started no runs;
-    the newest runs on this head and base are then used.
+    new ones are still queued. If a workflow still has no newer run after the grace, the edit started none for it
+    (or `pr` read the floor while GitHub was still creating a push's runs); the newest runs on this head and base
+    are then used, which still keeps a newer run where there is one.
     """
     started = None
     while True:
@@ -295,8 +296,9 @@ def initial_runs(number, pr, newer_than=0):
             return initial, newer_than
         now = time.monotonic()
         started = now if started is None else started
-        if newer_than and not initial and now - started >= APPEAR_SECONDS:
-            print("The PR update started no new runs; using the newest runs on this head and base.", flush=True)
+        if newer_than and set(initial) != WORKFLOWS and now - started >= APPEAR_SECONDS:
+            print("The PR update started no new run of every workflow; using the newest runs on this head and base.",
+                  flush=True)
             newer_than = 0
             continue
         if now - started >= (INITIAL_SECONDS if active else APPEAR_SECONDS):
