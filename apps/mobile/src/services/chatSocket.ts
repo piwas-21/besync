@@ -1,6 +1,5 @@
 /**
- * BeSync Chat Socket
- * Singleton Socket.IO client for the /chat namespace.
+ * BeSync Chat Socket: singleton Socket.IO client for the /chat namespace.
  * Native: JWT via handshake `auth` + Authorization header.
  * Web: browsers cannot set WebSocket headers, so the JWT goes in `?token=`.
  */
@@ -32,8 +31,7 @@ const deadSockets = new WeakSet<Socket>();
 
 /** Forced refresh + reconnect attempts after a server-side disconnect, before giving up. */
 const MAX_AUTH_RECOVERIES = 3;
-/** The counter resets only after the connection has stayed up this long (the server accepts the
- * TCP/namespace connection and THEN rejects a bad token, so "connected" alone proves nothing). */
+/** The counter resets only after this long up (a bad token is rejected AFTER connecting). */
 const STABLE_CONNECTION_MS = 10_000;
 const RECOVERY_RETRY_MS = 2_000;
 
@@ -193,5 +191,10 @@ const sharedSocket = (): Socket | Promise<Socket> => {
 };
 
 /** Returns the shared socket, creating it once even under concurrent callers. */
-export const getChatSocket = (): Promise<Socket> =>
-  new Promise<Socket>((resolve) => resolve(sharedSocket()));
+export const getChatSocket = (): Promise<Socket> => {
+  try {
+    return Promise.resolve(sharedSocket());
+  } catch (error) {
+    return Promise.reject(error);
+  }
+};

@@ -79,6 +79,21 @@ describe('chatSocket creation', () => {
     expect(mockIo).not.toHaveBeenCalled();
   });
 
+  it('returns a rejected promise, never a synchronous throw, when setting up the socket throws', async () => {
+    const finallySpy = jest.spyOn(Promise.prototype, 'finally').mockImplementationOnce(() => {
+      throw new Error('setup failed');
+    });
+    let returned: Promise<unknown> | undefined;
+    try {
+      expect(() => {
+        returned = m.getChatSocket();
+      }).not.toThrow();
+    } finally {
+      finallySpy.mockRestore();
+    }
+    await expect(returned).rejects.toThrow('setup failed');
+  });
+
   it('concurrent callers share one socket', async () => {
     const [a, b] = await Promise.all([m.getChatSocket(), m.getChatSocket()]);
     expect(a).toBe(b);
