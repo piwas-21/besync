@@ -33,7 +33,7 @@ class PublicWindowTest(unittest.TestCase):
     def launch(self, child):
         with mock.patch.object(agent_workflow.subprocess, "Popen", return_value=child) as popen, \
                 mock.patch("builtins.print") as shown:
-            code = agent_workflow.public_window(38)
+            code = agent_workflow.public_window(38, 500)
         self.command = popen.call_args.args[0]
         self.shown = " ".join(str(call.args[0]) for call in shown.call_args_list)
         return code
@@ -41,7 +41,7 @@ class PublicWindowTest(unittest.TestCase):
     def test_runs_the_approved_window_with_the_same_interpreter_and_returns_its_code(self):
         self.assertEqual(self.launch(Child(0)), 0)
         self.assertEqual(self.command, [agent_workflow.sys.executable, "scripts/ci/public-ci.py", "38",
-                                        "--publish-approved"])
+                                        "--publish-approved", "--runs-newer-than", "500"])
         self.assertIn("PR #38 passed", self.shown)
 
     def test_a_failed_window_gives_its_exit_code(self):
@@ -62,8 +62,12 @@ class PrCommandTest(unittest.TestCase):
     def pr(self, listed, flags=()):
         """Run `pr` with every outside effect stubbed; `listed` gives each `gh pr list` answer in turn."""
         answers = iter(listed)
+        self.order = []
 
         def run(*args):
+            if args[:2] == ("gh", "api") and "actions/runs?per_page=1" in args[2]:
+                self.order.append("floor")
+                return "123"
             if args[:3] == ("gh", "pr", "list"):
                 return json.dumps([{"number": number, "isCrossRepository": False} for number in next(answers)])
             return {("git", "rev-parse", "HEAD"): HEAD, ("git", "branch", "--show-current"): "fix/x",
@@ -76,7 +80,8 @@ class PrCommandTest(unittest.TestCase):
                 mock.patch.object(agent_workflow, "bootstrap"),
                 mock.patch.object(agent_workflow, "recorded", return_value=({"reports": REPORTS}, BASE)),
                 mock.patch.object(agent_workflow, "ref", return_value=HEAD),
-                mock.patch.object(agent_workflow.subprocess, "run"),
+                mock.patch.object(agent_workflow.subprocess, "run",
+                                  side_effect=lambda command, **_: self.order.append(command[2])),
                 mock.patch("sys.argv", ["agent-workflow.py", "pr", "--title", "T", "--body-file", str(body), *flags]),
             ]
             for item in patches:
@@ -92,16 +97,19 @@ class PrCommandTest(unittest.TestCase):
     def test_a_new_pr_opens_the_public_window_and_returns_its_result(self):
         self.assertEqual(self.pr([[], [41]]), 7)
         self.assertEqual(self.gh[0][:3], ["gh", "pr", "create"])
-        self.window.assert_called_once_with(41)
+        self.window.assert_called_once_with(41, 123)
+        self.assertEqual(self.order[-2:], ["floor", "create"])
 
     def test_an_updated_pr_opens_the_public_window_for_that_pr(self):
         self.assertEqual(self.pr([[38]]), 7)
         self.assertEqual(self.gh[0][:4], ["gh", "pr", "edit", "38"])
-        self.window.assert_called_once_with(38)
+        self.window.assert_called_once_with(38, 123)
+        self.assertEqual(self.order[-2:], ["floor", "edit"])
 
     def test_the_opt_out_only_creates_or_updates_the_pr(self):
         self.assertEqual(self.pr([[]], flags=["--no-public-ci"]), 0)
         self.assertEqual(self.gh[0][:3], ["gh", "pr", "create"])
+        self.assertNotIn("floor", self.order)
         self.window.assert_not_called()
 
     def test_no_window_when_the_created_pr_cannot_be_found(self):
@@ -114,6 +122,17 @@ class PrCommandTest(unittest.TestCase):
             self.pr([[38, 39]])
         self.assertEqual(self.gh, [])
         self.window.assert_not_called()
+
+
+class NewestRunIdTest(unittest.TestCase):
+    def test_reads_the_repository_wide_newest_run_id(self):
+        with mock.patch.object(agent_workflow, "run", return_value="4321") as run:
+            self.assertEqual(agent_workflow.newest_run_id(), 4321)
+        self.assertIn(f"repos/{agent_workflow.REPO}/actions/runs?per_page=1", run.call_args.args)
+
+    def test_an_empty_answer_means_no_runs_yet(self):
+        with mock.patch.object(agent_workflow, "run", return_value=""):
+            self.assertEqual(agent_workflow.newest_run_id(), 0)
 
 
 if __name__ == "__main__":

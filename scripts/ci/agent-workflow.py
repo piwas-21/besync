@@ -117,13 +117,20 @@ def open_pr(branch, base):
     return numbers[0] if numbers else None
 
 
-def public_window(number):
+def newest_run_id():
+    """The newest Actions run id in the repository; runs started by a later PR event have larger ids."""
+    return int(run("gh", "api", f"repos/{REPO}/actions/runs?per_page=1",
+                   "--jq", "[.workflow_runs[].id] | max // 0") or 0)
+
+
+def public_window(number, newer_than):
     """Run the approved public CI window for the PR and return its exit code.
 
     The window restores private visibility in its own `finally`, so it must never be killed: Ctrl+C reaches it
     too, and subprocess.run would kill it after a fraction of a second. Keep waiting until it exits instead.
     """
-    child = subprocess.Popen([sys.executable, "scripts/ci/public-ci.py", str(number), "--publish-approved"])
+    child = subprocess.Popen([sys.executable, "scripts/ci/public-ci.py", str(number), "--publish-approved",
+                              "--runs-newer-than", str(newer_than)])
     while True:
         try:
             code = child.wait()
@@ -189,6 +196,8 @@ def main():
               for item in data["reports"]}
     marker = json.dumps({"head": head, "base": base, "reports": hashes}, separators=(",", ":"))
     number = open_pr(branch, args.base)
+    # Taken before the PR event, so the window waits for the runs that event starts, not older ones.
+    floor = None if args.no_public_ci else newest_run_id()
     if number:
         action = ["edit", str(number)]
     else:
@@ -199,7 +208,7 @@ def main():
         return 0
     number = number or open_pr(branch, args.base)
     require(number, "Could not find the PR that was just created.")
-    return public_window(number)
+    return public_window(number, floor)
 
 
 if __name__ == "__main__":

@@ -398,6 +398,28 @@ class WindowTest(unittest.TestCase):
         self.assertEqual(seen_commands, [0, 0, len(commands)])
         public_ci.time.sleep.assert_called_once_with(15)
 
+    def test_the_window_waits_for_the_runs_of_the_pr_edit_and_reruns_those(self):
+        edited = {name: workflow_run(1, run_id=run_id, name=name) for run_id, name in EDITED.items()}
+        queued = {name: {**run, "status": "queued"} for name, run in edited.items()}
+        answers = iter([{}, queued, edited, edited])
+        floors = []
+
+        def discover(*_args, newer_than=0):
+            floors.append(newer_than)
+            return next(answers)
+        rerun = []
+
+        def write(*args, payload=None):
+            rerun.extend(int(arg) for arg in args[2:3] if args[:2] == ("run", "rerun"))
+            return fake_gh(*args, payload=payload)
+        result, _, seen = self.run_window([check(5)], discover=discover, gh=write, waits=1800,
+                                          flags=["--runs-newer-than", "100"], attempt=lambda run_id: workflow_run(
+                                              2, run_id=run_id, name=EDITED[run_id]))
+        self.assertEqual(result, 0)
+        self.assertEqual(floors, [100, 100, 100, 100])
+        self.assertEqual(sorted(rerun), sorted(EDITED))
+        self.assertEqual(seen, ["public", "private"])
+
     def test_reruns_the_newest_runs_found_again_after_the_history_scan(self):
         newer = {name: workflow_run(1, run_id=run_id + 20, name=name) for name, run_id in
                  ((name, entry["id"]) for name, entry in self.initial().items())}
@@ -418,7 +440,8 @@ class InitialRunsTest(unittest.TestCase):
         with mock.patch.object(public_ci, "runs", side_effect=discovered) as found, \
                 mock.patch.object(public_ci.time, "monotonic", side_effect=lambda: next(clock)), \
                 mock.patch.object(public_ci.time, "sleep"), mock.patch("builtins.print"):
-            result = public_ci.initial_runs(20, PR)
+            result, floor = public_ci.initial_runs(20, PR)
+        self.assertEqual(floor, 0)
         return result, found.call_count
 
     def test_returns_at_once_when_every_workflow_has_a_completed_run(self):
@@ -438,6 +461,74 @@ class InitialRunsTest(unittest.TestCase):
         self.assertEqual(polls, 3)
         with self.assertRaisesRegex(ValueError, "Wait for the initial"):
             public_ci.publishable(result, True)
+
+
+def run_of(run_id, name, status="completed"):
+    return workflow_run(1, run_id=run_id, name=name, status=status)
+
+
+EARLIER = {11: "CI", 12: "Security", 13: "Browser quality"}  # completed runs of an earlier event on this head
+EDITED = {101: "CI", 102: "Security", 103: "Browser quality"}  # the runs the PR edit starts
+
+
+class EditedRunsTest(unittest.TestCase):
+    """Regression: after `pr` edits a PR, the window waits for the runs of that edit, not earlier ones."""
+
+    def wait(self, steps, ticks, newer_than=100):
+        """Each step is one poll: {run id: status} for the runs GitHub lists then. Uses the real runs()."""
+        polls = iter(steps)
+        state = {}
+
+        def gh(*args, payload=None):
+            if args[:2] == ("run", "list"):
+                state.clear()
+                state.update(next(polls))
+                names = {**EARLIER, **EDITED}
+                return json.dumps([{"databaseId": run_id, "workflowName": names[run_id]} for run_id in state])
+            if args[:2] == ("pr", "view"):
+                return json.dumps({"statusCheckRollup": []})
+            raise AssertionError(args)
+        clock = iter(ticks)
+        with mock.patch.object(public_ci, "gh", side_effect=gh), \
+                mock.patch.object(public_ci, "attempt", side_effect=lambda run_id: run_of(
+                    run_id, {**EARLIER, **EDITED}[run_id], state[run_id])), \
+                mock.patch.object(public_ci.time, "monotonic", side_effect=lambda: next(clock)), \
+                mock.patch.object(public_ci.time, "sleep"), mock.patch("builtins.print"):
+            initial, floor = public_ci.initial_runs(20, PR, newer_than)
+        return {name: run["id"] for name, run in initial.items()}, floor
+
+    def test_waits_for_an_edited_run_that_appears_only_after_the_first_lookup(self):
+        earlier = {run_id: "completed" for run_id in EARLIER}
+        steps = [earlier, {**earlier, **{run_id: "queued" for run_id in EDITED}},
+                 {**earlier, **{run_id: "completed" for run_id in EDITED}}]
+        found, floor = self.wait(steps, [0.0, 15.0])
+        self.assertEqual(found, {"CI": 101, "Security": 102, "Browser quality": 103})
+        self.assertEqual(floor, 100)
+        self.assertEqual(public_ci.publishable({name: run_of(run_id, name) for name, run_id in found.items()},
+                                               False), [])
+
+    def test_completed_earlier_runs_are_not_taken_while_edited_runs_are_queued(self):
+        earlier = {run_id: "completed" for run_id in EARLIER}
+        steps = [{**earlier, 101: "queued"}, {**earlier, 101: "in_progress", 102: "queued", 103: "queued"},
+                 {**earlier, **{run_id: "completed" for run_id in EDITED}}]
+        found, _ = self.wait(steps, [0.0, public_ci.APPEAR_SECONDS + 1.0])
+        self.assertEqual(found, {"CI": 101, "Security": 102, "Browser quality": 103})
+
+    def test_without_a_floor_the_earlier_runs_would_be_taken(self):
+        found, floor = self.wait([{run_id: "completed" for run_id in EARLIER}], [], newer_than=0)
+        self.assertEqual(found, {"CI": 11, "Security": 12, "Browser quality": 13})
+        self.assertEqual(floor, 0)
+
+    def test_an_update_that_started_no_runs_falls_back_to_the_newest_runs_after_the_grace(self):
+        earlier = {run_id: "completed" for run_id in EARLIER}
+        found, floor = self.wait([earlier] * 4, [0.0, 60.0, public_ci.APPEAR_SECONDS])  # 4th: the fallback lookup
+        self.assertEqual(found, {"CI": 11, "Security": 12, "Browser quality": 13})
+        self.assertEqual(floor, 0)
+
+    def test_still_queued_edited_runs_stop_before_publication_after_the_initial_wait(self):
+        queued = {**{run_id: "completed" for run_id in EARLIER}, **{run_id: "queued" for run_id in EDITED}}
+        found, floor = self.wait([queued] * 3, [0.0, 60.0, public_ci.INITIAL_SECONDS])
+        self.assertEqual((set(found.values()), floor), (set(EDITED), 100))
 
 
 HOLDER = """

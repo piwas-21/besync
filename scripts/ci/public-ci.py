@@ -217,18 +217,29 @@ def queue(seconds):
         yield path
 
 
-def initial_runs(number, pr):
-    """The PR's initial runs once each workflow has one and all are completed, or after the bounded waits."""
+def initial_runs(number, pr, newer_than=0):
+    """The PR's initial runs and the run-id floor they were selected with, once each workflow has a completed
+    run or after the bounded waits.
+
+    `newer_than` is the newest run id seen before the PR was created or edited: only the runs that event
+    started count, so completed runs of an earlier event on the same head and base are not taken while the
+    new ones are still queued. If no newer run appears at all, the edit changed nothing and started no runs;
+    the newest runs on this head and base are then used.
+    """
     started = None
     while True:
-        initial = runs(number, pr)
+        initial = runs(number, pr, newer_than=newer_than)
         active = any(entry["status"] != "completed" for entry in initial.values())
         if not active and set(initial) == WORKFLOWS:
-            return initial
+            return initial, newer_than
         now = time.monotonic()
         started = now if started is None else started
+        if newer_than and not initial and now - started >= APPEAR_SECONDS:
+            print("The PR update started no new runs; using the newest runs on this head and base.", flush=True)
+            newer_than = 0
+            continue
         if now - started >= (INITIAL_SECONDS if active else APPEAR_SECONDS):
-            return initial  # publishable() then names what is still active or missing
+            return initial, newer_than  # publishable() then names what is still active or missing
         if started == now:
             print("Waiting for the PR's initial workflow runs to appear and settle.", flush=True)
         time.sleep(15)
@@ -328,11 +339,14 @@ def main():
     parser.add_argument("--trigger-missing-runs", action="store_true",
                         help="Attest approval to edit the PR body once in the window when a workflow has no PR run.")
     parser.add_argument("--merge-if-ready", action="store_true", help="Merge only after all hosted checks and GitHub review pass.")
+    parser.add_argument("--runs-newer-than", type=int, default=0, metavar="RUN_ID",
+                        help="Only take PR runs newer than this run id (agent-workflow pr passes the newest run id "
+                             "seen before it created or edited the PR).")
     parser.add_argument("--queue-minutes", type=int, default=QUEUE_MINUTES,
                         help="How long to wait for another window (local lock or public repository) to end.")
     args = parser.parse_args()
-    if args.queue_minutes < 0:
-        raise ValueError("--queue-minutes must not be negative.")
+    if args.queue_minutes < 0 or args.runs_newer_than < 0:
+        raise ValueError("--queue-minutes and --runs-newer-than must not be negative.")
     with queue(args.queue_minutes * 60):
         return window(args)
 
@@ -344,7 +358,7 @@ def window(args):
     if pr["state"] != "OPEN" or pr["isCrossRepository"]:
         raise ValueError("The public window requires an open same-repository PR.")
     # Wait for the initial runs before the receipt checks and the history scan, so both are fresh at publication.
-    initial_runs(args.pr, pr)
+    _, floor = initial_runs(args.pr, pr, args.runs_newer_than)
     workflow = [sys.executable, "scripts/ci/agent-workflow.py"]
     subprocess.run([*workflow, "bootstrap"], check=True)
     subprocess.run([*workflow, "check", pr["headRefOid"], pr["headRefName"], "--base", pr["baseRefName"]],
@@ -354,8 +368,8 @@ def window(args):
     subprocess.run(["git", "fetch", f"https://github.com/{REPO}.git", "--tags",
                     "+refs/heads/*:refs/remotes/besync-public-audit/*"], check=True)
     subprocess.run(["gitleaks", "git", "--log-opts=--all", "--redact=100", "--no-banner"], check=True)
-    # Discover again without waiting: a PR edit fires new runs that can appear meanwhile; rerun the newest ones.
-    initial = runs(args.pr, pr)
+    # Look up again with the same floor, without waiting, so the newest runs are the ones rerun.
+    initial = runs(args.pr, pr, newer_than=floor)
     missing = publishable(initial, args.trigger_missing_runs)
     current = json.loads(gh("pr", "view", str(args.pr), "--repo", REPO, "--json", fields))
     if current != pr or not private():
