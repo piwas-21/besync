@@ -9,35 +9,42 @@
  * @module Identity/Config
  */
 
-const NON_PRODUCTION_ENVS = ['development', 'test'];
+const NON_PRODUCTION_ENVS = new Set(['development', 'test']);
 
 const DEV_CORS_ORIGINS = [
   'http://localhost:3001',
   'http://localhost:8081',
   'http://localhost:8082',
   'http://localhost:19006',
-  'http://10.0.2.2:8081',
 ];
 
 const DEFAULT_PROD_CORS_ORIGINS = ['https://besync.app'];
 
 /** True unless NODE_ENV is exactly `development` or `test` (case-insensitive). */
 export function isProductionLike(nodeEnv: string | undefined): boolean {
-  return !NON_PRODUCTION_ENVS.includes((nodeEnv ?? '').trim().toLowerCase());
+  return !NON_PRODUCTION_ENVS.has((nodeEnv ?? '').trim().toLowerCase());
+}
+
+function parseOriginList(value: string | undefined): string[] {
+  return (value ?? '')
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter((origin) => origin.length > 0);
 }
 
 /**
  * Origins allowed by CORS, for REST and WebSocket alike.
- * Production-like: CORS_ORIGINS (comma separated), default https://besync.app.
+ *
+ * - Production-like: CORS_ORIGINS (comma separated), default https://besync.app.
+ * - Development/test: the loopback origins of the local web builds, plus anything listed in
+ *   CORS_ORIGINS (for example a LAN address of the dev machine). Native apps send no Origin
+ *   header, so an Android emulator needs no entry.
  */
 export function resolveCorsOrigins(env: NodeJS.ProcessEnv): string[] {
+  const configured = parseOriginList(env.CORS_ORIGINS);
   if (!isProductionLike(env.NODE_ENV)) {
-    return DEV_CORS_ORIGINS;
+    return [...new Set([...DEV_CORS_ORIGINS, ...configured])];
   }
-  const configured = (env.CORS_ORIGINS ?? '')
-    .split(',')
-    .map((origin) => origin.trim())
-    .filter((origin) => origin.length > 0);
   return configured.length > 0 ? configured : DEFAULT_PROD_CORS_ORIGINS;
 }
 

@@ -108,11 +108,14 @@ JWT_SECRET=...
 ## 🐳 Docker Development
 
 ```bash
+# One-time: the compose stack has no built-in passwords
+cp infrastructure/docker/.env.example infrastructure/docker/.env   # then replace the change-me-* values
+
 # Start database and Redis
-docker-compose up -d
+docker compose -f infrastructure/docker/docker-compose.yml up -d
 
 # Stop services
-docker-compose down
+docker compose -f infrastructure/docker/docker-compose.yml down
 ```
 
 ## 📝 Code Style

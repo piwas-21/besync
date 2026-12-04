@@ -72,6 +72,7 @@ describe('NotificationsController', () => {
 
   it.each([
     ['POST', '/notifications/devices'],
+    ['POST', '/notifications/devices/unregister'],
     ['DELETE', `/notifications/devices/${encodeURIComponent(TOKEN)}`],
     ['GET', '/notifications/preferences'],
     ['PATCH', '/notifications/preferences'],
@@ -79,7 +80,7 @@ describe('NotificationsController', () => {
     const res = await app.inject({
       method: method as any,
       url,
-      payload: method === 'DELETE' ? undefined : {},
+      payload: {},
     });
     expect(res.statusCode).toBe(401);
   });
@@ -124,8 +125,71 @@ describe('NotificationsController', () => {
     });
   });
 
-  describe('DELETE /notifications/devices/:token', () => {
-    it("removes the caller's token (204), decoding the URL", async () => {
+  describe('POST /notifications/devices/unregister', () => {
+    it("removes the caller's token from the body (204)", async () => {
+      settings.removeDevice.mockResolvedValue(undefined);
+
+      const res = await app.inject({
+        method: 'POST',
+        url: '/notifications/devices/unregister',
+        headers,
+        payload: { token: TOKEN },
+      });
+
+      expect(res.statusCode).toBe(204);
+      expect(settings.removeDevice).toHaveBeenCalledWith(ME, TOKEN);
+    });
+
+    it("answers 204 for a token that is not the caller's and only ever passes the caller's id", async () => {
+      // Ownership is enforced in the service (deleteMany where token AND userId): another
+      // user's token is a silent no-op, the same 204 as before the route moved.
+      settings.removeDevice.mockResolvedValue(undefined);
+      const otherUsersToken = 'ExponentPushToken[bbbbbbbbbbbbbbbbbbbbbb]';
+
+      const res = await app.inject({
+        method: 'POST',
+        url: '/notifications/devices/unregister',
+        headers,
+        payload: { token: otherUsersToken },
+      });
+
+      expect(res.statusCode).toBe(204);
+      expect(settings.removeDevice).toHaveBeenCalledTimes(1);
+      expect(settings.removeDevice).toHaveBeenCalledWith(ME, otherUsersToken);
+    });
+
+    it('rejects a body that names another user (400)', async () => {
+      const res = await app.inject({
+        method: 'POST',
+        url: '/notifications/devices/unregister',
+        headers,
+        payload: { token: TOKEN, userId: '22222222-2222-4222-8222-222222222222' },
+      });
+
+      expect(res.statusCode).toBe(400);
+      expect(settings.removeDevice).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      ['a malformed token', { token: 'not-a-token' }],
+      ['a missing token', {}],
+      ['a non-string token', { token: 42 }],
+      ['an over-long token', { token: `ExponentPushToken[${'a'.repeat(300)}]` }],
+    ])('rejects %s with 400', async (_label, payload) => {
+      const res = await app.inject({
+        method: 'POST',
+        url: '/notifications/devices/unregister',
+        headers,
+        payload,
+      });
+
+      expect(res.statusCode).toBe(400);
+      expect(settings.removeDevice).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('DELETE /notifications/devices/:token (deprecated alias for old app builds)', () => {
+    it("removes the caller's token (204), decoding the URL, via the same service call", async () => {
       settings.removeDevice.mockResolvedValue(undefined);
 
       const res = await app.inject({
@@ -138,15 +202,56 @@ describe('NotificationsController', () => {
       expect(settings.removeDevice).toHaveBeenCalledWith(ME, TOKEN);
     });
 
-    it('rejects a malformed token with 400', async () => {
+    it("is a 204 no-op for a token that is not the caller's (service scopes by user id)", async () => {
+      settings.removeDevice.mockResolvedValue(undefined);
+      const otherUsersToken = 'ExponentPushToken[bbbbbbbbbbbbbbbbbbbbbb]';
+
       const res = await app.inject({
         method: 'DELETE',
-        url: '/notifications/devices/not-a-token',
+        url: `/notifications/devices/${encodeURIComponent(otherUsersToken)}`,
+        headers,
+      });
+
+      expect(res.statusCode).toBe(204);
+      expect(settings.removeDevice).toHaveBeenCalledWith(ME, otherUsersToken);
+    });
+
+    it.each([
+      ['a malformed token', 'not-a-token'],
+      ['a token with the wrong prefix', encodeURIComponent('OtherPushToken[abc]')],
+    ])('rejects %s with 400', async (_label, pathToken) => {
+      const res = await app.inject({
+        method: 'DELETE',
+        url: `/notifications/devices/${pathToken}`,
         headers,
       });
 
       expect(res.statusCode).toBe(400);
       expect(settings.removeDevice).not.toHaveBeenCalled();
+    });
+
+    it('never reaches the service with a token past Fastify maxParamLength (414, so the 255 cap is unreachable here)', async () => {
+      const res = await app.inject({
+        method: 'DELETE',
+        url: `/notifications/devices/${encodeURIComponent(`ExponentPushToken[${'a'.repeat(200)}]`)}`,
+        headers,
+      });
+
+      expect(res.statusCode).toBe(414);
+      expect(settings.removeDevice).not.toHaveBeenCalled();
+    });
+
+    it('does not shadow POST devices/unregister (different method)', async () => {
+      settings.removeDevice.mockResolvedValue(undefined);
+
+      const res = await app.inject({
+        method: 'POST',
+        url: '/notifications/devices/unregister',
+        headers,
+        payload: { token: TOKEN },
+      });
+
+      expect(res.statusCode).toBe(204);
     });
   });
 

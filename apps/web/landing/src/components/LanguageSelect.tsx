@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next'
-import { supportedLanguages, languageNames, type SupportedLanguage } from '../i18n/config'
+import { supportedLanguages, languageNames, type SupportedLanguage } from '../i18n/languages'
 
 interface LanguageSelectProps {
   className: string
@@ -9,15 +9,17 @@ interface LanguageSelectProps {
 const isSupportedLanguage = (value: string): value is SupportedLanguage =>
   (supportedLanguages as readonly string[]).includes(value)
 
-/** Native language picker: switches i18next and remembers the choice. */
+/**
+ * Native language picker. i18next's language detector remembers the choice in localStorage
+ * (see i18n/config.ts), so nothing is written here.
+ */
 export default function LanguageSelect({ className, ariaLabel }: Readonly<LanguageSelectProps>) {
   const { i18n } = useTranslation('common')
 
   // Accept only supported language codes; anything else is ignored.
   const changeLanguage = (value: string) => {
     if (!isSupportedLanguage(value)) return
-    i18n.changeLanguage(value)
-    localStorage.setItem('besync-language', value)
+    void i18n.changeLanguage(value)
   }
 
   return (

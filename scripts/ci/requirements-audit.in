@@ -1,0 +1,2 @@
+# Input for the Python audit tool. Lock: see requirements-audit.lock.
+pip-audit==2.9.0

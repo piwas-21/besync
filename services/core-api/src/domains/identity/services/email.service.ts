@@ -33,7 +33,16 @@ export const MAIL_DISABLED_MESSAGE =
 export const SMTP_NOT_CONFIGURED_MESSAGE =
   'SMTP is not configured (set SMTP_HOST, SMTP_USER and SMTP_PASS): refusing to send email in production';
 
-const EMAIL_ADDRESS_PATTERN = /[^\s<>"',;:()[\]]+@[^\s<>"',;:()[\]]+/g;
+/** A run of characters that can belong to an address; one linear pass, no backtracking. */
+const MAIL_TOKEN_PATTERN = /[^\s<>"',;:()[\]]+/g;
+
+/** Replaces every token that has an `@` with text on both sides. */
+function maskAddresses(text: string): string {
+  return text.replace(MAIL_TOKEN_PATTERN, (token) => {
+    const at = token.indexOf('@', 1);
+    return at > 0 && at < token.length - 1 ? '[address]' : token;
+  });
+}
 
 /**
  * Loggable description of a mail transport error. SMTP errors often quote the recipient
@@ -48,7 +57,7 @@ export function describeMailError(error: unknown): string {
   if (typeof err?.responseCode === 'number') parts.push(String(err.responseCode));
   const message = typeof err?.message === 'string' ? err.message : '';
   if (message) {
-    parts.push(message.replace(EMAIL_ADDRESS_PATTERN, '[address]').slice(0, 200));
+    parts.push(maskAddresses(message).slice(0, 200));
   }
   return parts.length > 0 ? parts.join(' ') : 'unknown error';
 }
@@ -86,9 +95,7 @@ export class EmailService {
    * (no SMTP and Ethereal not opted in, or Ethereal could not be created).
    */
   private getTransporter(): Promise<nodemailer.Transporter | null> {
-    if (!this.transporterPromise) {
-      this.transporterPromise = asPromise(() => this.createTransporter());
-    }
+    this.transporterPromise ??= asPromise(() => this.createTransporter());
     return this.transporterPromise;
   }
 

@@ -98,7 +98,7 @@ export const LoginScreen: React.FC<Props> = ({ navigation }) => {
           name="password"
           render={({ field: { onChange, onBlur, value } }) => (
             <TextField
-              label={t('auth.field.password')}
+              label={t('auth.field.credential')}
               error={errors.password?.message}
               placeholder={t('auth.login.passwordPlaceholder')}
               secureTextEntry

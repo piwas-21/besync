@@ -66,6 +66,7 @@ import {
   emptySummary,
   finishPurge,
 } from './account-purge.steps';
+import { inSequence } from '../../../common/async/in-sequence';
 
 export { PURGE_BATCH_SIZE, PURGE_MAX_PER_RUN, USER_STORAGE_PREFIXES } from './account-purge.steps';
 export type { PurgeSummary } from './account-purge.steps';
@@ -134,10 +135,11 @@ export class AccountPurgeJob {
         });
         if (batch.length === 0) break;
 
-        for (const { id } of batch) {
+        // One account at a time: a purge run must stay a light background load
+        await inSequence(batch, ({ id }) => {
           summary.candidates += 1;
-          await this.purgeOne(id, now, cutoff, summary, exclude);
-        }
+          return this.purgeOne(id, now, cutoff, summary, exclude);
+        });
       }
     } finally {
       this.running = false;
@@ -179,9 +181,10 @@ export class AccountPurgeJob {
 
       // B. files, outside any transaction
       let r2Objects = 0;
-      for (const folder of USER_STORAGE_PREFIXES) {
-        r2Objects += await this.storage.deleteByPrefix(`${folder}/${userId}/`);
-      }
+      await inSequence(USER_STORAGE_PREFIXES, async (folder) => {
+        const deleted = await this.storage.deleteByPrefix(`${folder}/${userId}/`);
+        r2Objects += deleted;
+      });
 
       // C. rows (short transaction)
       const finished = await this.prisma.$transaction((tx) => finishPurge(tx, userId), TX_OPTIONS);
