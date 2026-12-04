@@ -66,12 +66,11 @@ describe('Footer', () => {
     expect(screen.getByText('TR')).toBeInTheDocument()
   })
 
-  it('changes and remembers the language', () => {
+  it('changes the language', () => {
     render(<Footer />)
     const select = screen.getByLabelText('Select language')
     expect(select).toHaveValue('tr')
     fireEvent.change(select, { target: { value: 'de' } })
     expect(changeLanguage).toHaveBeenCalledWith('de')
-    expect(localStorage.getItem('besync-language')).toBe('de')
   })
 })

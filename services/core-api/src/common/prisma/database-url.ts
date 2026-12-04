@@ -14,8 +14,7 @@ const DEV_DEFAULT_USER = 'besync';
 const DEV_DEFAULT_DB = 'besync';
 
 function clean(value: string | undefined): string | undefined {
-  const trimmed = value?.trim();
-  return trimmed ? trimmed : undefined;
+  return value?.trim() || undefined;
 }
 
 export function resolveDatabaseUrl(env: NodeJS.ProcessEnv): string {

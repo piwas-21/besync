@@ -263,7 +263,7 @@ export class PhoneService {
     this.assertConfigured();
     // Same answer for "not yours" and "does not exist"
     const entry = await this.records.get(pendingKey(verificationId));
-    if (!entry || entry.userId !== userId) {
+    if (entry?.userId !== userId) {
       throw new NotFoundException('Verification not found');
     }
     try {

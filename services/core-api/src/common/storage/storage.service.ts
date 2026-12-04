@@ -42,6 +42,7 @@ import {
   type PresignedUrlResult,
   type StorageObject,
 } from './storage.types';
+import { mapWithConcurrency } from '../async/map-with-concurrency';
 
 export type { PresignedUrlResult, StorageObject } from './storage.types';
 
@@ -197,10 +198,7 @@ export class StorageService implements OnModuleInit {
     let deleted = 0;
     for (let round = 0; round < MAX_DELETE_ROUNDS; round++) {
       const objects = await this.listObjects(prefix, DELETE_PAGE_SIZE);
-      for (let i = 0; i < objects.length; i += DELETE_CONCURRENCY) {
-        const chunk = objects.slice(i, i + DELETE_CONCURRENCY);
-        await Promise.all(chunk.map((obj) => this.deleteObject(obj.key)));
-      }
+      await mapWithConcurrency(objects, DELETE_CONCURRENCY, (obj) => this.deleteObject(obj.key));
       deleted += objects.length;
       // A listing shorter than a full page was the last one
       if (objects.length < DELETE_PAGE_SIZE) {

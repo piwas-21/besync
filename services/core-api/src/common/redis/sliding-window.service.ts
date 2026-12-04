@@ -12,7 +12,7 @@
  */
 
 import { Injectable, Logger } from '@nestjs/common';
-import * as crypto from 'crypto';
+import * as crypto from 'node:crypto';
 import { createFallbackWarner } from './fallback-warning';
 import { RedisService } from './redis.service';
 import { SlidingWindowLimiter } from './sliding-window-limiter';

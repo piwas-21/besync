@@ -97,7 +97,7 @@ async function deleteTokenOnServer(token: string): Promise<boolean> {
  * Retry a delete that failed at logout (or that a forced 401 logout could not send).
  * Needs a valid session, so it runs from registerPushToken (after login / restore).
  * Best effort and it does NOT clear the pending marker: if the next user on this
- * device is someone else the DELETE is a no-op (own tokens only), so the old token is
+ * device is someone else the unregister call is a no-op (own tokens only), so the old token is
  * only really gone once the new user's registration (the POST moves the token)
  * succeeds. registerPushToken clears the marker after that POST.
  * Returns the pending token (or null when none).
@@ -143,7 +143,7 @@ export async function registerPushToken(): Promise<string | null> {
 
 /**
  * Remove this device's token from core-api. Call, and AWAIT, BEFORE authApi.logout()
- * (the DELETE needs the JWT). The token is dropped locally only after the server
+ * (the unregister call needs the JWT). The token is dropped locally only after the server
  * confirms (2xx or 404); otherwise it stays "pending unregister" and is retried by the
  * next registerPushToken(). Never throws.
  */

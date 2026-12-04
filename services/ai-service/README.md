@@ -39,6 +39,19 @@ uvicorn src.main:app --reload --host 0.0.0.0 --port 8001
 pytest
 ```
 
+CI installs from the hash lock `requirements-ci.lock` (wheels only). After changing a pin in `requirements.txt` or
+`requirements-ci.in`, recompile it in this directory with [uv](https://docs.astral.sh/uv/) and commit the result:
+
+```bash
+uv pip compile requirements-ci.in --universal --python-version 3.12 --generate-hashes --only-binary :all: -o requirements-ci.lock
+```
+
+The audit tool has its own lock; recompile it from the repository root:
+
+```bash
+uv pip compile scripts/ci/requirements-audit.in --universal --python-version 3.12 --generate-hashes --only-binary :all: -o scripts/ci/requirements-audit.lock
+```
+
 ## Features
 
 | Feature | Description |

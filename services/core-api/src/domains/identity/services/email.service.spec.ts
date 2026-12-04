@@ -140,6 +140,20 @@ describe('EmailService', () => {
       expect(describeMailError('boom to a@b.co')).toBe('unknown error');
       expect(describeMailError({ message: 'x@y.zz refused' })).toBe('[address] refused');
     });
+
+    it.each([
+      ['550 <person@example.com>: unknown', '550 <[address]>: unknown'],
+      ['rcpt a@b@c, then d@e;', 'rcpt [address], then [address];'],
+      ['@start end@ @ kept', '@start end@ @ kept'],
+    ])('describeMailError masks addresses in %j', (message, expected) => {
+      expect(describeMailError({ message })).toBe(expected);
+    });
+
+    it('describeMailError stays fast on a long run without an address', () => {
+      const started = Date.now();
+      describeMailError({ message: 'a'.repeat(200_000) });
+      expect(Date.now() - started).toBeLessThan(1000);
+    });
   });
 
   it('never logs the preview URL (it contains the reset link) in production', async () => {
