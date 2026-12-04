@@ -92,7 +92,9 @@ def fetch(*args):
             if not transient(error):
                 raise
             if waited >= (SETTLE_SECONDS if busy(error) else TRANSIENT_SECONDS):
-                reason = (getattr(error, "stderr", None) or str(error)).strip().splitlines()[-1:] or ["no detail"]
+                # Only gh's own refusal is text: a timeout keeps its partial output as bytes.
+                told = error.stderr if isinstance(error, subprocess.CalledProcessError) and error.stderr else str(error)
+                reason = told.strip().splitlines()[-1:] or ["no detail"]
                 raise ValueError(f"GitHub kept failing gh {' '.join(args[:2])} for {waited} s: {reason[0]}") from error
         time.sleep(pause)
         waited, pause = waited + pause, min(pause * 2, LAST_RETRY_SECONDS)

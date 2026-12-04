@@ -796,6 +796,11 @@ class FetchTest(unittest.TestCase):
         self.assertGreaterEqual(self.waited(), public_ci.TRANSIENT_SECONDS)
         self.assertLess(self.waited(), public_ci.SETTLE_SECONDS)
 
+    def test_repeated_timeouts_end_in_a_readable_error(self):
+        timeout = subprocess.TimeoutExpired(["gh"], 30, stderr=b"partial \xff")
+        with self.assertRaisesRegex(ValueError, r"GitHub kept failing gh api route .*timed out after 30 seconds"):
+            self.fetch(*[timeout] * 20)
+
 
 class PollRecoveryTest(unittest.TestCase):
     """A failed gh call in the middle of a poll is retried, never read as an empty answer."""
