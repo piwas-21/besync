@@ -23,10 +23,7 @@ import {
 import { ApiTags, ApiOperation, ApiBearerAuth, ApiResponse, ApiParam } from '@nestjs/swagger';
 import { JwtAuthGuard } from '../guards/jwt-auth.guard';
 import { UserRateLimit } from '../../safety/guards/user-throttler.guard';
-import {
-  PROFILE_LOCATION_RATE_LIMIT,
-  PROFILE_VIEW_RATE_LIMIT,
-} from '../constants/profile-rate-limits';
+import { PROFILE_VIEW_RATE_LIMIT } from '../constants/profile-rate-limits';
 import type { AuthenticatedRequest } from '../types/authenticated-request';
 import { ProfileService } from '../services/profile.service';
 import { CreateProfileDto } from '../dto/create-profile.dto';
@@ -39,7 +36,10 @@ import {
 import { ApiGetMyProfileDocs, ApiUpdateMyProfileDocs } from './profile.controller.docs';
 
 // The limits live in constants/profile-rate-limits.ts (the service needs them too).
-export { PROFILE_VIEW_RATE_LIMIT, PROFILE_LOCATION_RATE_LIMIT };
+export {
+  PROFILE_VIEW_RATE_LIMIT,
+  PROFILE_LOCATION_RATE_LIMIT,
+} from '../constants/profile-rate-limits';
 
 @ApiTags('Profiles')
 @Controller('profiles')

@@ -55,10 +55,10 @@ export class JsonLogger implements LoggerService {
     // A stack-looking string (multi-line or "at ...") is never taken as the context.
     const stackText = isError ? strings.find(looksLikeStack) : undefined;
     const plain = strings.filter((s) => s !== stackText);
-    const context = plain.length > 0 ? plain[plain.length - 1] : undefined;
-    const stack = isError
-      ? (stackText ?? (strings.length > 1 ? strings[0] : undefined))
-      : undefined;
+    const context = plain.at(-1);
+    // Without a stack-looking string, the first of several strings is taken as the stack.
+    const fallbackStack = strings.length > 1 ? strings[0] : undefined;
+    const stack = isError ? (stackText ?? fallbackStack) : undefined;
     const extra = params.filter((p) => typeof p !== 'string');
     const errorInfo = message instanceof Error ? describeError(message) : undefined;
     const entry = {

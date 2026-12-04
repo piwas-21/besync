@@ -28,6 +28,9 @@ GRACE_POLLS = 3  # polls (20 s apart) that an unchanged earlier pass must outlas
 BRANCHES = ("develop", "main")  # the branches a branch window may run CI on after a merge
 WORKFLOW_FILES = {"CI": "ci.yml", "Security": "security.yml", "Browser quality": "browser-quality.yml"}
 WINDOW_SECONDS = 40 * 60  # how long the workflows and the CodeQL result may take once the repository is public
+# The annotation of a job that Actions refused to start because it still billed the repository as private.
+REFUSAL = re.compile(r"job was not started because .*(payments have failed|spending limit)", re.IGNORECASE)
+RETRY_WAITS = (15, 30, 60, 120)  # backoff before each rerun of a run's refused jobs; its length bounds the reruns
 
 
 QUEUE_MINUTES = 120  # default bound on waiting for another window: its 30-minute initial-run wait, 40-minute run, settling
@@ -103,16 +106,22 @@ def fetch(*args):
         waited, pause = waited + pause, min(pause * 2, LAST_RETRY_SECONDS)
 
 
-def settled(*args, payload=None):
-    """Run a gh write, retrying while GitHub still applies a visibility change; locked requests change nothing."""
-    deadline = time.monotonic() + SETTLE_SECONDS
+def settled(*args, payload=None, deadline=None):
+    """Run a gh write, retrying while GitHub still applies a visibility change; locked requests change nothing.
+
+    With a `deadline` (the window's own), no attempt starts at or after it, so a locked repository cannot carry
+    the write, and with it the private restore, past the window.
+    """
+    give_up = time.monotonic() + SETTLE_SECONDS
     while True:
+        if deadline is not None and time.monotonic() >= deadline:
+            raise ValueError(f"The window's deadline passed before gh {' '.join(args[:2])} could be sent.")
         try:
             return gh(*args, payload=payload)
         except subprocess.CalledProcessError as error:
-            if not busy(error) or time.monotonic() >= deadline:
+            if not busy(error) or time.monotonic() >= give_up:
                 raise
-        time.sleep(5)
+        time.sleep(5 if deadline is None else max(0, min(5, deadline - time.monotonic())))
 
 
 def private():
@@ -297,13 +306,34 @@ def initial_runs(number, pr, newer_than=0):
         time.sleep(15)
 
 
+def moved_to(branch, sha):
+    """When `branch` was last updated to `sha`, from the repository's activity log. A commit's own date can be much
+    older than the push or merge that made it the branch tip."""
+    for entry in fetch("api", f"repos/{REPO}/activity?ref=refs/heads/{branch}&per_page=100"):
+        if entry.get("after") == sha:
+            return moment(entry["timestamp"])
+    raise ValueError(f"GitHub's activity log does not show when {branch} moved to {sha}.")
+
+
+def predating(initial, branch, sha):
+    """The workflows whose run is older than the base branch's move to the reviewed base commit.
+
+    A rerun replays the original event payload, so such a run still checks the receipt against the previous base
+    and can only fail it. It happens when the base moved and the receipt update started no new run.
+    """
+    if not initial:
+        return set()
+    moved = moved_to(branch, sha)
+    return {name for name, run in initial.items() if moment(run["created_at"]) < moved}
+
+
 def publishable(initial, may_trigger):
     """The workflows with no PR run on this head; raises while one is active, or when one is absent unapproved."""
     if any(entry["status"] != "completed" for entry in initial.values()):
         raise ValueError("Wait for the initial PR-triggered workflow runs to settle on this exact head.")
     missing = sorted(WORKFLOWS - set(initial))
     if missing and not may_trigger:
-        raise ValueError(f"No PR-triggered run of {', '.join(missing)} exists on this exact head and base. "
+        raise ValueError(f"No usable PR-triggered run of {', '.join(missing)} exists on this exact head and base. "
                          "After approval, add --trigger-missing-runs (see docs/AI-WORKFLOW.md).")
     return missing
 
@@ -316,6 +346,64 @@ def start_runs(number, pr, initial, missing):
     for entry in initial.values():
         settled("run", "rerun", str(entry["id"]), "--repo", REPO)
     return {name: (entry["id"], entry["run_attempt"] + 1) for name, entry in initial.items()}
+
+
+def refused(job):
+    """True for a job Actions never started for billing: no runner, no steps, and the annotation that says so."""
+    if job.get("conclusion") != "failure" or job.get("runner_id") or job.get("steps"):
+        return False
+    notes = fetch("api", f"repos/{REPO}/check-runs/{job['id']}/annotations")
+    return any(REFUSAL.search(str(note.get("message") or "")) for note in notes)
+
+
+class Attempts:
+    """The attempt of each target run that the window waits for, and the bounded reruns of refused jobs.
+
+    Right after publication Actions can still treat the repository as private and refuse jobs. Only the failed
+    jobs (and their dependents) are rerun, so a genuine failure among them fails again and fails the window.
+    """
+
+    def __init__(self, targets, deadline):
+        self.deadline = deadline  # the window's own: no backoff may reach past it
+        self.targets = dict(targets)  # name -> (run id, attempt to wait for)
+        self.retries = dict.fromkeys(self.targets, 0)
+        self.first_started = {}
+
+    def current(self):
+        return {name: attempt(run_id) for name, (run_id, _) in self.targets.items()}
+
+    def finished(self, name, run):
+        return run["status"] == "completed" and run["run_attempt"] >= self.targets[name][1]
+
+    def started(self, name, run):
+        """When this window's first attempt started: a rerun resets `run_started_at`, while the jobs that already
+        passed, and the CodeQL analyses they uploaded, are not run again."""
+        return self.first_started.get(name, run["run_started_at"])
+
+    def retry_refused(self, current):
+        """Rerun the failed jobs of each finished run that holds a refused job; True if any was rerun."""
+        retried = False
+        for name, run in current.items():
+            if not self.finished(name, run) or run["conclusion"] == "success" or self.retries[name] >= len(RETRY_WAITS):
+                continue
+            run_id = self.targets[name][0]
+            jobs = fetch("api", f"repos/{REPO}/actions/runs/{run_id}/attempts/{run['run_attempt']}/jobs?per_page=100")
+            names = [job["name"] for job in jobs["jobs"] if refused(job)]
+            if not names:
+                continue
+            wait = RETRY_WAITS[self.retries[name]]
+            if time.monotonic() + wait >= self.deadline:
+                print(f"No time left in the window to rerun the refused jobs of {name}.", flush=True)
+                continue
+            print(f"Actions refused to start {', '.join(names)} in {name} (billing); rerunning the failed jobs "
+                  f"in {wait} s (retry {self.retries[name] + 1} of {len(RETRY_WAITS)}).", flush=True)
+            time.sleep(wait)
+            settled("run", "rerun", str(run_id), "--failed", "--repo", REPO, deadline=self.deadline)
+            self.first_started.setdefault(name, run["run_started_at"])
+            self.targets[name] = (run_id, run["run_attempt"] + 1)
+            self.retries[name] += 1
+            retried = True
+        return retried
 
 
 def code_scanning(sha):
@@ -436,7 +524,12 @@ def window(args):
     audit_history()
     # Look up again with the same floor, without waiting, so the newest runs are the ones rerun.
     initial = runs(args.pr, pr, newer_than=floor)
-    missing = publishable(initial, args.trigger_missing_runs)
+    outdated = predating(initial, pr["baseRefName"], pr["baseRefOid"])
+    if outdated:
+        print(f"The runs of {', '.join(sorted(outdated))} predate the move of the base branch to the reviewed commit: a rerun would reject "
+              "the receipt as stale, so they count as missing.", flush=True)
+    missing = publishable({name: run for name, run in initial.items() if name not in outdated},
+                          args.trigger_missing_runs)
     current = fetch("pr", "view", str(args.pr), "--repo", REPO, "--json", fields)
     if current != pr or not private():
         raise ValueError("PR or repository visibility changed before publication.")
@@ -448,9 +541,10 @@ def window(args):
         activate_rules()
         targets = start_runs(args.pr, pr, initial, missing)
         fresh_polls = 0
-        deadline = time.monotonic() + 40 * 60
+        deadline = time.monotonic() + WINDOW_SECONDS
+        tracked = Attempts(targets, deadline)
         while time.monotonic() < deadline:
-            current = {name: attempt(run_id) for name, (run_id, _) in targets.items()}
+            current = tracked.current()
             live = fetch("pr", "view", str(args.pr), "--repo", REPO,
                          "--json", "headRefOid,baseRefOid,state,reviewDecision")
             if live["state"] != "OPEN":
@@ -458,8 +552,9 @@ def window(args):
             if (live["headRefOid"] != pr["headRefOid"] or live["baseRefOid"] != pr["baseRefOid"]
                     or not all(matches(item, args.pr, pr) for item in current.values())):
                 raise ValueError("PR head or base changed during the window.")
-            if all(item["status"] == "completed" and item["run_attempt"] >= targets[name][1]
-                   for name, item in current.items()):
+            if tracked.retry_refused(current):
+                continue
+            if all(tracked.finished(name, item) for name, item in current.items()):
                 results = {name: entry["conclusion"] for name, entry in current.items()}
                 if any(item["conclusion"] != "success" for item in current.values()):
                     print(json.dumps(results), flush=True)
@@ -467,7 +562,7 @@ def window(args):
                 # GitHub processes the uploaded CodeQL results after the workflows end, and only while the
                 # repository is public: keep the window open until this window's code-scanning result is in.
                 scan = code_scanning(pr["headRefOid"])
-                started = current["Security"]["run_started_at"]
+                started = tracked.started("Security", current["Security"])
                 fresh_polls = fresh_polls + 1 if fresh_analyses(args.pr, pr, started) else 0
                 if not reportable(scan, before, fresh_polls, started):
                     time.sleep(20)
@@ -561,16 +656,19 @@ def watch_branch(branch, head, targets, before):
     """Wait for the dispatched runs and this window's CodeQL result; 0 only if everything passed."""
     fresh_polls = 0
     deadline = time.monotonic() + WINDOW_SECONDS
+    tracked = Attempts({name: (run_id, 1) for name, run_id in targets.items()}, deadline)
     while time.monotonic() < deadline:
-        current = {name: attempt(run_id) for name, run_id in targets.items()}
+        current = tracked.current()
         if branch_head(branch) != head or any(run.get("head_sha") != head for run in current.values()):
             raise ValueError(f"{branch} moved during the window; run the window again.")
-        if all(run["status"] == "completed" for run in current.values()):
+        if tracked.retry_refused(current):
+            continue
+        if all(tracked.finished(name, run) for name, run in current.items()):
             results = {name: run["conclusion"] for name, run in current.items()}
             if any(conclusion != "success" for conclusion in results.values()):
                 print(json.dumps(results), flush=True)
                 return 1
-            started = current["Security"]["run_started_at"]
+            started = tracked.started("Security", current["Security"])
             fresh = processed(f"refs/heads/{branch}", started, lambda sha: sha == head)
             fresh_polls = fresh_polls + 1 if fresh else 0
             outcome = branch_result(code_scanning(head), before, fresh_polls, started)

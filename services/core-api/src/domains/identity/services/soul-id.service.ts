@@ -9,7 +9,7 @@
  */
 
 import { Injectable, BadRequestException, NotFoundException } from '@nestjs/common';
-import { randomBytes, createHash } from 'crypto';
+import { randomBytes, createHash } from 'node:crypto';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 
 interface InitiateResponse {

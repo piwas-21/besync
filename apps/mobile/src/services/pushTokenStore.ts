@@ -15,6 +15,19 @@ import { storage } from '../utils/storage';
 const TOKEN_KEY = 'besync_push_token';
 const PENDING_KEY = 'besync_push_pending_unregister';
 
+/** Same shape core-api accepts (EXPO_PUSH_TOKEN_REGEX, max 255). */
+const EXPO_PUSH_TOKEN_REGEX = /^(Exponent|Expo)PushToken\[[^\]\s]+\]$/;
+const MAX_TOKEN_LENGTH = 255;
+
+export const isExpoPushToken = (value: unknown): value is string =>
+  typeof value === 'string' && value.length <= MAX_TOKEN_LENGTH && EXPO_PUSH_TOKEN_REGEX.test(value);
+
+/** A stored value that is not Expo-token shaped is discarded, never sent to the API. */
+const readToken = async (key: string): Promise<string | null> => {
+  const stored = await safely(() => storage.getItem(key), null);
+  return isExpoPushToken(stored) ? stored : null;
+};
+
 const safely = async <T>(work: () => Promise<T>, fallback: T): Promise<T> => {
   try {
     return await work();
@@ -24,13 +37,13 @@ const safely = async <T>(work: () => Promise<T>, fallback: T): Promise<T> => {
 };
 
 export const getRegisteredToken = (): Promise<string | null> =>
-  safely(() => storage.getItem(TOKEN_KEY), null);
+  readToken(TOKEN_KEY);
 
 export const saveRegisteredToken = (token: string): Promise<void> =>
   safely(() => storage.setItem(TOKEN_KEY, token), undefined);
 
 export const getPendingUnregisterToken = (): Promise<string | null> =>
-  safely(() => storage.getItem(PENDING_KEY), null);
+  readToken(PENDING_KEY);
 
 export const clearPendingUnregisterToken = (): Promise<void> =>
   safely(() => storage.deleteItem(PENDING_KEY), undefined);

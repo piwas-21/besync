@@ -80,6 +80,14 @@ describe('resolveLostResponseWindowSeconds', () => {
 });
 
 describe('parseDurationSeconds', () => {
+  it('ignores surrounding and inner whitespace, and rejects hostile input quickly', () => {
+    expect(parseDurationSeconds('  15 m  ')).toBe(900);
+    expect(parseDurationSeconds(' 30 ')).toBe(30);
+    const started = Date.now();
+    expect(() => parseDurationSeconds(`1${' '.repeat(100_000)}x`)).toThrow('Invalid duration');
+    expect(Date.now() - started).toBeLessThan(1000);
+  });
+
   it.each([
     ['90s', 90],
     ['15m', 900],

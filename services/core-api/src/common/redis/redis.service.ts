@@ -10,6 +10,7 @@ import { Injectable, OnModuleInit, OnModuleDestroy, Logger } from '@nestjs/commo
 import { ConfigService } from '@nestjs/config';
 import Redis from 'ioredis';
 import { redisRetryDelayMs, resolveRedisCommandTimeoutMs, resolveRedisUrl } from './redis-config';
+import { asPromise } from '../async/as-promise';
 
 /** INCR the key and set its expiry when it was just created, atomically. */
 export const INCR_WITH_TTL_SCRIPT = `
@@ -100,9 +101,9 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
   /**
    * Get a value by key
    */
-  async get(key: string): Promise<string | null> {
-    if (!this.isConnected()) return null;
-    return this.client.get(key);
+  get(key: string): Promise<string | null> {
+    if (!this.isConnected()) return Promise.resolve(null);
+    return asPromise(() => this.client.get(key));
   }
 
   /**
@@ -128,9 +129,9 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
   /**
    * Remaining time to live in seconds; -2 when the key does not exist or Redis is not connected.
    */
-  async ttl(key: string): Promise<number> {
-    if (!this.isConnected()) return -2;
-    return this.client.ttl(key);
+  ttl(key: string): Promise<number> {
+    if (!this.isConnected()) return Promise.resolve(-2);
+    return asPromise(() => this.client.ttl(key));
   }
 
   /**

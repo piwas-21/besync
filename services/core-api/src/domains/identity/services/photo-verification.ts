@@ -16,6 +16,8 @@
  */
 
 import { PrismaService } from '../../../common/prisma/prisma.service';
+import { asPromise } from '../../../common/async/as-promise';
+import { byCodeUnit } from '../../../common/ordering/code-unit-order';
 
 type PhotoDb = Pick<PrismaService, 'photo'>;
 
@@ -43,7 +45,7 @@ export function pickLeadPhoto<T extends LeadPhotoCandidate>(photos: readonly T[]
     if (a.order !== b.order) return a.order - b.order;
     const byCreated = (a.createdAt?.getTime() ?? 0) - (b.createdAt?.getTime() ?? 0);
     if (byCreated !== 0) return byCreated;
-    return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+    return byCodeUnit(a.id, b.id);
   });
   return sorted[0] ?? null;
 }
@@ -61,15 +63,17 @@ export function isPhotoVerified(
 }
 
 /** The user's current lead photo straight from the database, or null if they have no photos. */
-export async function findLeadPhoto(
+export function findLeadPhoto(
   db: PhotoDb,
   userId: string
 ): Promise<{ id: string; url: string } | null> {
-  return db.photo.findFirst({
-    where: { profile: { userId } },
-    orderBy: leadPhotoOrderBy(),
-    select: { id: true, url: true },
-  });
+  return asPromise(() =>
+    db.photo.findFirst({
+      where: { profile: { userId } },
+      orderBy: leadPhotoOrderBy(),
+      select: { id: true, url: true },
+    })
+  );
 }
 
 /**

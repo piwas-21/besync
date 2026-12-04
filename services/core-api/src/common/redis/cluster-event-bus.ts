@@ -18,7 +18,7 @@
  */
 
 import { Injectable, Logger, Optional } from '@nestjs/common';
-import * as crypto from 'crypto';
+import * as crypto from 'node:crypto';
 import { ClusterRedisClients, ClusterRedisService } from './cluster-redis.service';
 
 const CHANNEL_PREFIX = 'besync:bus:';

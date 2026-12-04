@@ -54,7 +54,7 @@ export function parseDurationSeconds(value: string | number): number {
     }
     return Math.floor(value);
   }
-  const match = /^\s*(\d+)\s*([smhd])?\s*$/i.exec(value);
+  const match = /^(\d+)\s*([smhd])?$/i.exec(value.trim());
   if (!match) {
     throw new Error(`Invalid duration "${value}" (use e.g. 15m, 12h, 30d or seconds)`);
   }

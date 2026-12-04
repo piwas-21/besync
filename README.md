@@ -95,7 +95,8 @@ pnpm typecheck
 pnpm lint:check
 pnpm test                                 # one file: pnpm test -- src/domains/<path>.spec.ts
 
-docker compose -f ../../infrastructure/docker/docker-compose.yml up -d postgres redis
+# needs infrastructure/docker/.env (copy .env.example and set the passwords; compose has no defaults)
+docker compose -f ../../infrastructure/docker/docker-compose.yml --env-file ../../infrastructure/docker/.env up -d postgres redis
 pnpm prisma:migrate                       # applies migrations to DATABASE_URL
 pnpm start:dev                            # http://localhost:3000/api/v1, Swagger at /docs
 ```

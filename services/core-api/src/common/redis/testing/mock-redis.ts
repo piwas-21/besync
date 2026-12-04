@@ -32,7 +32,7 @@ export function createMockRedisService(client: MockRedisClient = createMockClien
   const realEval = client.eval.bind(client) as (...args: unknown[]) => Promise<unknown>;
   const evalWithExactTime = (script: string, ...rest: unknown[]) =>
     realEval(
-      script.replace(/redis\.call\('TIME'\)/g, () => {
+      script.replaceAll("redis.call('TIME')", () => {
         const ms = Date.now();
         return `{'${Math.floor(ms / 1000)}','${(ms % 1000) * 1000}'}`;
       }),
@@ -46,8 +46,8 @@ export function createMockRedisService(client: MockRedisClient = createMockClien
   // mock dataset). RedisService's own lifecycle is tested against `new RedisService` directly.
   Object.assign(service, {
     client,
-    onModuleInit: async () => undefined,
-    onModuleDestroy: async () => undefined,
+    onModuleInit: () => Promise.resolve(),
+    onModuleDestroy: () => Promise.resolve(),
   });
   return service;
 }
@@ -92,8 +92,8 @@ export function createDisconnectedRedisService(): RedisService {
   // Hooks neutralised as in createMockRedisService: `app.init()` must not dial a real Redis.
   Object.assign(service, {
     client: { status: 'end' },
-    onModuleInit: async () => undefined,
-    onModuleDestroy: async () => undefined,
+    onModuleInit: () => Promise.resolve(),
+    onModuleDestroy: () => Promise.resolve(),
   });
   return service;
 }
