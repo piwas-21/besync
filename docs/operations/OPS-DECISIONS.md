@@ -40,7 +40,7 @@ The [operations plan](OPS-PLAN.md) (T-259..T-268) was written from an external p
 | **A. Scaleway Secret Manager + ESO** (current) | Yes: fr-par, nl-ams, pl-waw; same provider as the cluster | ~€0.04 per secret version per month + €0.03 per 10k API calls; ~€2/month for ~20 secrets. No free tier | Proprietary API, but ESO abstracts it: switching backend means changing the `SecretStore`, not the app |
 | **B. Infisical Cloud (EU region) or self-hosted** | EU region available; self-host possible | Free: 5 identities, 3 environments. Pro: $20–23 per identity per month | Core open source (MIT); has its own k8s operator |
 | **C. Doppler** | Unverified (pricing page says nothing; a third-party blog says EU only on enterprise) | Free: 3 users. Team: $21 per user per month | Closed SaaS |
-| ~~HCP Vault Secrets~~ | — | End of life in 2025 | Not an option |
+| ~~HCP Vault Secrets~~ | — | End of sale 2025-06-30; shut down by 2026-07-01 at the latest | Not an option |
 
 **Recommendation: A.** It is already designed, costs about €2 per month, adds no new vendor or sub-processor, and keeps secrets in the same EU provider as the data. Infisical's main extra is a nicer UI and secret syncs. ESO lets us switch later without app changes.
 
@@ -64,11 +64,11 @@ Sources: [Scaleway Secret Manager FAQ](https://www.scaleway.com/en/docs/secret-m
 | **A. Better Stack** (uptime + on-call + status page in one) | FAQ says EU by default; DPA and sub-processor regions **unverified** | Free: 10 monitors, 1 status page, no calls. Responder licence $29–34 per person per month → ~$58–68 | Unlimited calls/SMS with a responder licence | Low: monitors are simple to recreate |
 | **B. PagerDuty (EU service region) + UptimeRobot + Instatus** | PagerDuty: EU region (Frankfurt/Ireland) chosen at sign-up, documented. UptimeRobot/Instatus: unverified | PagerDuty Free: 5 users, 100 call/SMS notifications per month. UptimeRobot Free: 50 monitors at 5 min (Solo €9 for 60 s). Instatus Free: 1 page | Within the 100 per month | Three tools to keep in sync |
 | **C. Grafana Cloud IRM** | Unverified for IRM | Free for up to 3 active users; above that ~$19 platform fee + ~$20 per user | Included (limits unverified) | Low. Note: Grafana OnCall OSS was archived on 2026-03-24, so only the cloud version is an option |
-| **D. incident.io On-call** | Data in Belgium (GCP europe-west1) per their docs | Free Basic: 1 team, 1 schedule; On-call $20 per user per month | Unverified | Medium; strongest for incident workflow, more than we need now |
+| **D. incident.io On-call** | EU accounts: primary in Belgium, standby in the Netherlands, per incident.io's own blog; region is chosen at onboarding; confirm in writing | Free Basic: 1 team, 1 schedule; On-call $20 per user per month | Unverified | Medium; strongest for incident workflow, more than we need now |
 
 **Recommendation: A, if Better Stack confirms its EU data region in writing before we sign up; otherwise B.** A gives one tool, one bill and one alarm drill. B is free and its EU region is the best documented, but it means three tools. C is a good free alternative if we later move metrics to Grafana.
 
-Sources: [Better Stack pricing](https://betterstack.com/pricing), [Better Stack DPA](https://betterstack.com/dpa), [PagerDuty pricing](https://www.pagerduty.com/pricing/incident-management/), [PagerDuty service regions](https://support.pagerduty.com/docs/service-regions), [UptimeRobot pricing](https://uptimerobot.com/pricing/), [Instatus pricing](https://instatus.com/pricing), [Grafana OnCall maintenance mode](https://grafana.com/blog/grafana-oncall-maintenance-mode/), [Grafana Cloud IRM](https://grafana.com/products/cloud/irm), [incident.io pricing](https://incident.io/pricing), [incident.io data storage](https://docs.incident.io/admin/data-storage).
+Sources: [Better Stack pricing](https://betterstack.com/pricing), [Better Stack DPA](https://betterstack.com/dpa), [PagerDuty pricing](https://www.pagerduty.com/pricing/incident-management/), [PagerDuty service regions](https://support.pagerduty.com/docs/service-regions), [UptimeRobot pricing](https://uptimerobot.com/pricing/), [Instatus pricing](https://instatus.com/pricing), [Grafana OnCall maintenance mode](https://grafana.com/blog/grafana-oncall-maintenance-mode/), [Grafana Cloud IRM](https://grafana.com/products/cloud/irm), [incident.io pricing](https://incident.io/pricing), [incident.io GDPR guide](https://incident.io/blog/incident-io-gdpr-compliance-guide).
 
 - [ ] Mahmut: tool (A / B / C / D / other); paid phone paging from launch, or free plans until we have users?
 - Decision: _open_
@@ -80,11 +80,16 @@ Sources: [Better Stack pricing](https://betterstack.com/pricing), [Better Stack 
 | Option | EU data | Rough price | Lock-in / risk |
 |---|---|---|---|
 | **A. Own table + Redis cache + admin endpoint** (current plan) | Our own database | Development time only (M-L task) | None. We build the audit log and an admin guard (`ADMIN_USER_IDS` already exists). Can run behind an OpenFeature interface |
-| **B. PostHog server-side flags (local evaluation)** | PostHog EU cloud (already a sub-processor) | 1M flag requests per month free; local evaluation polls cost 1 (unchanged) or 10 (changed) requests | Turning a switch off depends on PostHog being reachable; the last definitions stay cached in memory, but a restarted pod has none. Audit and access live in PostHog |
+| **B. PostHog server-side flags (local evaluation)** | PostHog EU cloud (already a sub-processor) | 1M flag requests per month free; local evaluation polls cost 1 (unchanged) or 10 (changed) requests | Turning a switch off depends on PostHog being reachable; the last definitions stay cached in memory, but by default a restarted pod has none (an external cache can be configured). Audit and access live in PostHog |
 | **C. Unleash or Flagsmith, self-hosted in our cluster** | Our cluster | Unleash OSS free but limited to 1 project, 2 environments, no RBAC (paid $75 per seat); Flagsmith: self-host listed under Enterprise on its pricing page | Open source, OpenFeature providers; one more service to run and secure |
 | D. GrowthBook (self-host or cloud) | Self-host yes; cloud EU unverified | Free self-host; Pro $40 per seat | Open source; built for experiments more than kill switches |
 
 **Recommendation: A**, wrapped in a small interface so we can move to B or C later. A switch is a safety control: it must work when a third party is down, its changes must be audited in our own logs, and only our admins should be able to use it. Six boolean switches do not justify running another service.
+
+**Failure behaviour (sub-decision).** Settle these in the architect pass of T-261:
+- Read path: the API reads a switch from Redis with a short TTL (proposal: 10 s), falls back to the database, and then to the last value held in memory. A change takes effect within that TTL.
+- If both Redis and the database are down, every switch keeps its last known value. With no known value, it stays "on" (fail open), because the API cannot serve these features without the database anyway.
+- Break glass: a switch must be flippable at night without a working user login. Two candidates: (1) the ops token from D4 on a separate admin route, or (2) a documented SQL `UPDATE` through the database console, which the audit log records afterwards.
 
 **Switch list (sub-decision).** The proposed switches are: new sign-ups, photo upload, voice/chat media, Premium purchase, AI alignment, and Sync Signals. When a switch is off, the API returns a stable error code and the app shows a short message and hides the entry point. Candidates to add or remove:
 - phone verification (SMS cost);
@@ -94,7 +99,7 @@ Sources: [Better Stack pricing](https://betterstack.com/pricing), [Better Stack 
 
 Sources: [PostHog pricing](https://posthog.com/pricing), [PostHog local evaluation](https://posthog.com/docs/feature-flags/local-evaluation), [Unleash pricing](https://www.getunleash.io/pricing), [Flagsmith pricing](https://www.flagsmith.com/pricing), [GrowthBook pricing](https://www.growthbook.io/pricing), [OpenFeature ecosystem](https://openfeature.dev/ecosystem).
 
-- [ ] Mahmut: design (A / B / C / D), and the final switch list.
+- [ ] Mahmut: design (A / B / C / D), the failure behaviour and break-glass path, and the final switch list.
 - Decision: _open_
 
 ## D4. Dependency check endpoint: scope and auth
@@ -117,7 +122,7 @@ Sources: [PostHog pricing](https://posthog.com/pricing), [PostHog local evaluati
 
 | Option | EU | Rough price | Notes |
 |---|---|---|---|
-| A. Checkly (Playwright/API checks) | Frankfurt and London check locations; data residency unverified (a us-east-1 fallback is mentioned) | Hobby free: 1,000 browser + 10,000 API runs per month, hard stop at the limit; Starter $24 | An API check every 10 min ≈ 4,300 runs per month fits in Hobby; a browser check does not |
+| A. Checkly (Playwright/API checks) | Frankfurt and London check locations; data residency unverified (a us-east-1 fallback is mentioned) | Hobby free: 1,000 browser + 10,000 API runs per month, hard stop at the limit; Starter $24 | An API check every 10 min from one location ≈ 4,300 runs per month fits in Hobby; a browser check does not |
 | B. Better Stack Playwright monitors | Region unverified | $1 per 100 Playwright minutes, no free allowance | Same tool as D2-A |
 | C. Own Playwright/API script as a Kubernetes CronJob | Our cluster (EU) | Cluster resources only | Cannot see an outage of the whole cluster or ingress; needs its own alert path (heartbeat to the uptime tool) |
 
@@ -137,7 +142,7 @@ Sources: [PostHog pricing](https://posthog.com/pricing), [PostHog local evaluati
 **Context.** T-262 covers budget alerts at Scaleway, OpenAI/Gemini, MessageBird (balance and auto top-up), Sentry and PostHog. No thresholds or recipients are set yet.
 
 **Options for thresholds:**
-- A. Each provider at 50 %, 80 % and 100 % of a monthly budget we set per provider. Hard spend caps where the provider supports them (Sentry, PostHog, OpenAI). MessageBird auto top-up with a low-balance alert.
+- A. Each provider at 50 %, 80 % and 100 % of a monthly budget we set per provider. Hard spend caps where the provider supports them (Sentry and PostHog have spend limits; whether OpenAI and Gemini offer a hard cap or only alerts is unverified). MessageBird auto top-up with a low-balance alert.
 - B. Only 80 % and 100 %, and no hard caps (risk of a surprise bill).
 - C. Hard caps only (risk that a feature stops at a bad moment; the kill switches from D3 are then the controlled way to stop it).
 
@@ -197,11 +202,11 @@ Sources: [Implementing SLOs](https://sre.google/workbook/implementing-slos/), [E
 - B. Both must agree before notifying, with the 72-hour clock in mind (risk of delay).
 - C. An external privacy lawyer or DPO-as-a-service advises and files.
 
-**Linked open question: do we need a DPO?** Art. 37 requires a DPO when the core activity is large-scale processing of special-category data. A data protection authority has held that using a dating app can reveal sexual orientation (Grindr decision). Whether BeSync is "large scale" at launch is a legal judgement we have not made. We should get legal advice and document the assessment.
+**Linked open question: do we need a DPO?** Art. 37 requires a DPO when the core activity is large-scale processing of special-category data. The Norwegian authority (Datatilsynet) has held that being a user of a dating app can reveal sexual orientation (Grindr decision). Whether BeSync is "large scale" at launch is a legal judgement we have not made. We should get legal advice and document the assessment.
 
 **Recommendation: A**, plus a template notification and a breach register (Art. 33(5)) in the T-265 runbook. Ask a privacy lawyer about the DPO question before public launch.
 
-Sources: [EDPB SME guide: data breaches](https://www.edpb.europa.eu/sme-data-protection-guide/data-breaches_en), [EDPB Guidelines 9/2022](https://www.edpb.europa.eu/system/files/2023-04/edpb_guidelines_202209_personal_data_breach_notification_v2.0_en.pdf), [EDPB: notify a data breach (NL)](https://www.edpb.europa.eu/contact/notify-a-data-breach_nl), [EDPB SME FAQ: DPO (NL)](https://www.edpb.europa.eu/sme-data-protection-guide/faq-frequently-asked-questions/answer/should-i-appoint-data-protection_nl), [EDPB news on the Grindr decision](https://www.edpb.europa.eu/node/1372_en).
+Sources: [EDPB SME guide: data breaches](https://www.edpb.europa.eu/sme-data-protection-guide/data-breaches_en), [EDPB Guidelines 9/2022](https://www.edpb.europa.eu/system/files/2023-04/edpb_guidelines_202209_personal_data_breach_notification_v2.0_en.pdf), [EDPB: notify a data breach (NL)](https://www.edpb.europa.eu/contact/notify-a-data-breach_nl), [GDPR text (Art. 37)](https://eur-lex.europa.eu/eli/reg/2016/679/oj), [EDPB news: Norwegian DPA fines Grindr](https://www.edpb.europa.eu/node/2607_en).
 
 - [ ] Mahmut: owner model (A / B / C), who is decider and who is deputy, and whether we ask a lawyer about the DPO before launch.
 - Decision: _open_
@@ -276,12 +281,12 @@ Sources: [OWASP Mobile Application Security](https://owasp.org/www-project-mobil
 - **Infisical** (or Doppler). It duplicates Scaleway Secret Manager + ESO, which is EU-hosted, defined in code and already designed. Its extra UI does not pay for one more vendor.
 - **PostHog flags as kill switches.**
   - Client flags are consent-gated on mobile, so users who decline analytics would never get them.
-  - Server-side local evaluation does work, but it puts a safety control in a third-party tool. A restarted pod has no definitions while PostHog is unreachable, and the audit trail would live in PostHog. See D3-B.
+  - Server-side local evaluation does work, but it puts a safety control in a third-party tool. By default, a restarted pod has no definitions while PostHog is unreachable, and the audit trail would live in PostHog. See D3-B.
 - **Deep dependency checks in the Kubernetes readiness probe.** A third-party outage would take healthy pods out of service. We use a separate endpoint instead (D4).
 - **Our own ops panel before launch.** The uptime tool, Sentry and the admin endpoints cover two people. A panel with actions is the most valuable attack target (D10).
 - **A bug bounty programme now.** It is too expensive and too noisy before a first pentest (D11).
 - **Grafana OnCall OSS (self-hosted).** It was archived on 2026-03-24, and phone and SMS delivery for self-hosted installs ended with it.
-- **HCP Vault Secrets.** It reached end of life in 2025.
+- **HCP Vault Secrets.** End of sale 2025-06-30; the service shut down by 2026-07-01 at the latest.
 - **GitHub Actions cron for synthetic checks.** The repository is private with a $0 Actions budget.
 
 ## Open questions for Mahmut
