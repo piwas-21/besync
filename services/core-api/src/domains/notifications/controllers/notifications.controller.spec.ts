@@ -185,16 +185,61 @@ describe('NotificationsController', () => {
       expect(res.statusCode).toBe(400);
       expect(settings.removeDevice).not.toHaveBeenCalled();
     });
+  });
 
-    it('no longer serves the token in the URL path (old DELETE route is gone)', async () => {
+  describe('DELETE /notifications/devices/:token (deprecated alias for old app builds)', () => {
+    it("removes the caller's token (204), decoding the URL, via the same service call", async () => {
+      settings.removeDevice.mockResolvedValue(undefined);
+
       const res = await app.inject({
         method: 'DELETE',
         url: `/notifications/devices/${encodeURIComponent(TOKEN)}`,
         headers,
       });
 
-      expect(res.statusCode).toBe(404);
+      expect(res.statusCode).toBe(204);
+      expect(settings.removeDevice).toHaveBeenCalledWith(ME, TOKEN);
+    });
+
+    it("is a 204 no-op for a token that is not the caller's (service scopes by user id)", async () => {
+      settings.removeDevice.mockResolvedValue(undefined);
+      const otherUsersToken = 'ExponentPushToken[bbbbbbbbbbbbbbbbbbbbbb]';
+
+      const res = await app.inject({
+        method: 'DELETE',
+        url: `/notifications/devices/${encodeURIComponent(otherUsersToken)}`,
+        headers,
+      });
+
+      expect(res.statusCode).toBe(204);
+      expect(settings.removeDevice).toHaveBeenCalledWith(ME, otherUsersToken);
+    });
+
+    it.each([
+      ['a malformed token', 'not-a-token'],
+      ['a token with the wrong prefix', encodeURIComponent('OtherPushToken[abc]')],
+    ])('rejects %s with 400', async (_label, pathToken) => {
+      const res = await app.inject({
+        method: 'DELETE',
+        url: `/notifications/devices/${pathToken}`,
+        headers,
+      });
+
+      expect(res.statusCode).toBe(400);
       expect(settings.removeDevice).not.toHaveBeenCalled();
+    });
+
+    it('does not shadow POST devices/unregister (different method)', async () => {
+      settings.removeDevice.mockResolvedValue(undefined);
+
+      const res = await app.inject({
+        method: 'POST',
+        url: '/notifications/devices/unregister',
+        headers,
+        payload: { token: TOKEN },
+      });
+
+      expect(res.statusCode).toBe(204);
     });
   });
 

@@ -7,11 +7,14 @@
  */
 
 import {
+  BadRequestException,
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   HttpStatus,
+  Param,
   Patch,
   Post,
   UseGuards,
@@ -21,6 +24,7 @@ import { JwtAuthGuard } from '../../identity/guards/jwt-auth.guard';
 import { CurrentUser } from '../../identity/decorators/current-user.decorator';
 import { NotificationSettingsService } from '../services/notification-settings.service';
 import {
+  EXPO_PUSH_TOKEN_REGEX,
   RegisterDeviceDto,
   UnregisterDeviceDto,
   UpdateNotificationPreferencesDto,
@@ -48,6 +52,27 @@ export class NotificationsController {
     @Body() dto: UnregisterDeviceDto
   ): Promise<void> {
     await this.settings.removeDevice(userId, dto.token);
+  }
+
+  /**
+   * @deprecated Old app builds still call this. The token is in the URL (access logs), so new
+   * builds use POST devices/unregister. Remove one release after the new mobile build ships.
+   * No route conflict with POST devices/unregister: the HTTP methods differ.
+   */
+  @Delete('devices/:token')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({
+    summary: 'Unregister one of my devices (deprecated: use POST devices/unregister)',
+    deprecated: true,
+  })
+  async removeDeviceByPath(
+    @CurrentUser('id') userId: string,
+    @Param('token') token: string
+  ): Promise<void> {
+    if (token.length > 255 || !EXPO_PUSH_TOKEN_REGEX.test(token)) {
+      throw new BadRequestException('token must be an Expo push token');
+    }
+    await this.settings.removeDevice(userId, token);
   }
 
   @Get('preferences')
