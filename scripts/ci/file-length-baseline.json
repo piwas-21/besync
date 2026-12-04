@@ -10,10 +10,6 @@
   "apps/web/landing/src/components/Footer.tsx": 261,
   "apps/web/landing/src/components/Navbar.tsx": 471,
   "apps/web/landing/src/sections/Features.module.css": 424,
-  "services/core-api/src/domains/connection/controllers/discovery.controller.ts": 256,
-  "services/core-api/src/domains/connection/dto/discovery-filters.dto.ts": 257,
-  "services/core-api/src/domains/connection/services/discovery-filters.ts": 423,
-  "services/core-api/src/domains/connection/services/discovery.service.ts": 595,
   "services/core-api/src/domains/connection/services/sync-signal.service.ts": 715,
   "services/core-api/src/domains/identity/services/profile.service.ts": 480
 }
