@@ -32,6 +32,7 @@ import {
   type DealbreakerKey,
   type DiscoveryFeedQuery,
 } from '../dto/discovery-filters.dto';
+import { inSequence } from '../../../common/async/in-sequence';
 
 /** Counts are shown up to here ("50+"). */
 export const COUNT_CAP = 50;
@@ -88,6 +89,10 @@ export function roundAdds(n: number): number {
   return Math.round(n / 10) * 10;
 }
 
+type ScanSize = { batchSize: number; maxBatches: number };
+
+const COUNT_SCAN: ScanSize = { batchSize: COUNT_BATCH_SIZE, maxBatches: COUNT_MAX_BATCHES };
+
 @Injectable()
 export class DiscoveryCountService {
   constructor(
@@ -119,10 +124,7 @@ export class DiscoveryCountService {
     filters: FeedFilters,
     query: DiscoveryFeedQuery,
     limit: number,
-    scanSize: { batchSize: number; maxBatches: number } = {
-      batchSize: COUNT_BATCH_SIZE,
-      maxBatches: COUNT_MAX_BATCHES,
-    }
+    scanSize: ScanSize = COUNT_SCAN
   ): Promise<number> {
     const options = {
       ...scanSize,
@@ -152,7 +154,8 @@ export class DiscoveryCountService {
 
     let best: FilterAdvice | undefined;
     let bestGain = 0;
-    for (const key of active) {
+    // One count at a time: each is a series of database scans
+    await inSequence(active, async (key) => {
       const rest = strictKeys.filter((k) => k !== key);
       const without: DiscoveryFeedQuery = {
         ...query,
@@ -168,7 +171,7 @@ export class DiscoveryCountService {
         bestGain = gain;
         best = { key, adds: roundAdds(gain), atLeast: n >= ADVICE_LIMIT };
       }
-    }
+    });
     return best;
   }
 }

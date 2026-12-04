@@ -4,10 +4,10 @@ BeSync Alignment Engine - Matching Service
 Business logic for profile matching and recommendations.
 """
 
-from datetime import datetime
 from typing import Optional
 import structlog
 
+from .clock import utc_now
 from .models import (
     ProfileData,
     AlignmentScore,
@@ -69,7 +69,7 @@ class MatchingService:
             overall_score=round(overall_score, 4),
             factors=factors,
             compatibility_level=compatibility_level,
-            calculated_at=datetime.utcnow(),
+            calculated_at=utc_now(),
         )
         
         logger.info(
@@ -80,7 +80,7 @@ class MatchingService:
         
         return result
     
-    async def get_recommendations(
+    def get_recommendations(
         self,
         user_profile: ProfileData,
         candidate_profiles: list[ProfileData],

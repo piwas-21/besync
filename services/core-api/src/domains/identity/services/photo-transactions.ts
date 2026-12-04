@@ -10,6 +10,7 @@ import type { Prisma } from '../../../../prisma/generated/prisma/client';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 import { StorageService } from '../../../common/storage';
 import { MAX_PHOTOS, PhotoConfirmOptions, tooManyPhotos } from './photo-helpers';
+import { inSequence } from '../../../common/async/in-sequence';
 
 /**
  * Per-profile advisory lock (released at commit/rollback). Every writer of a profile's photo
@@ -95,9 +96,10 @@ export function removePhotoRow(prisma: PrismaService, profileId: string, photoId
       await tx.photo.update({ where: { id: next.id }, data: { isPrimary: true } });
     }
 
-    // Close the gap in the ordering
-    await Promise.all(
-      remaining.map((p, index) => tx.photo.update({ where: { id: p.id }, data: { order: index } }))
+    // Close the gap in the ordering. One query at a time: the transaction has a single
+    // connection, and pg (deprecated, removed in pg@9) cannot queue a second query on it.
+    await inSequence(remaining, (p, index) =>
+      tx.photo.update({ where: { id: p.id }, data: { order: index } })
     );
   });
 }

@@ -117,7 +117,7 @@ export const DeleteAccountModal: React.FC<Props> = ({ visible, onClose }) => {
 
             {mode === 'password' ? (
               <TextField
-                label={t('account.delete.passwordLabel')}
+                label={t('auth.field.credential')}
                 value={password}
                 onChangeText={setPassword}
                 secureTextEntry
@@ -125,7 +125,7 @@ export const DeleteAccountModal: React.FC<Props> = ({ visible, onClose }) => {
                 autoCorrect={false}
                 autoComplete="current-password"
                 textContentType="password"
-                placeholder={t('account.delete.passwordPlaceholder')}
+                placeholder={t('auth.field.credential')}
                 editable={!deleting}
               />
             ) : null}

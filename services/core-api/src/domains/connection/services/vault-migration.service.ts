@@ -32,6 +32,29 @@ type Filters = Record<string, unknown>;
 
 const isObject = (v: unknown): v is Filters => !!v && typeof v === 'object' && !Array.isArray(v);
 
+const RANGE_KEYS = new Set(['minAge', 'maxAge', 'minHeightCm', 'maxHeightCm']);
+
+/** Fill each unsaved bound of one range, unless it would cross the other bound. */
+function fillRange(
+  saved: Filters,
+  mapped: Filters,
+  filters: Readonly<Filters>,
+  add: (key: string, value: number) => void,
+  lo: string,
+  hi: string
+): void {
+  for (const [key, other] of [
+    [lo, hi],
+    [hi, lo],
+  ] as const) {
+    const value = mapped[key];
+    if (saved[key] !== undefined || typeof value !== 'number') continue;
+    const bound = filters[other];
+    const fits = typeof bound !== 'number' || (key === lo ? value <= bound : value >= bound);
+    if (fits) add(key, value);
+  }
+}
+
 /**
  * Pure: fill the saved filters with the mapped Vault values. The person's own saved value (an
  * explicit ANY too) always wins per key; age fills one bound at a time and never contradicts the
@@ -48,30 +71,12 @@ export function fillFromVault(
     added.push(key);
   };
   for (const [key, value] of Object.entries(mapped)) {
-    if (key === 'minAge' || key === 'maxAge' || key === 'minHeightCm' || key === 'maxHeightCm') {
-      continue;
-    }
-    if (saved[key] === undefined) add(key, value);
+    if (!RANGE_KEYS.has(key) && saved[key] === undefined) add(key, value);
   }
   // Age fills one bound at a time and never contradicts the other; height is all or nothing.
   const heightSaved = saved.minHeightCm !== undefined || saved.maxHeightCm !== undefined;
-  const ranges = [
-    ['minAge', 'maxAge', false],
-    ['minHeightCm', 'maxHeightCm', heightSaved],
-  ] as const;
-  for (const [lo, hi, locked] of ranges) {
-    if (locked) continue;
-    for (const [key, other] of [
-      [lo, hi],
-      [hi, lo],
-    ] as const) {
-      const value = mapped[key];
-      if (saved[key] !== undefined || typeof value !== 'number') continue;
-      const bound = filters[other];
-      const fits = typeof bound !== 'number' || (key === lo ? value <= bound : value >= bound);
-      if (fits) add(key, value);
-    }
-  }
+  fillRange(saved, mapped, filters, add, 'minAge', 'maxAge');
+  if (!heightSaved) fillRange(saved, mapped, filters, add, 'minHeightCm', 'maxHeightCm');
   return { filters, added };
 }
 

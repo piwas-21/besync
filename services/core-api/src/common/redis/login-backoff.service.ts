@@ -25,7 +25,7 @@
  */
 
 import { HttpException, HttpStatus, Injectable, Logger } from '@nestjs/common';
-import * as crypto from 'crypto';
+import * as crypto from 'node:crypto';
 import { RedisService } from './redis.service';
 
 import {

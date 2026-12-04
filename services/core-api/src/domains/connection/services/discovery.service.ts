@@ -175,8 +175,7 @@ export class DiscoveryService {
     // Inactive accounts and blocked pairs (either direction) look the same as a
     // missing user, so a like can never reveal a block or recreate a match.
     if (
-      !targetUser ||
-      targetUser.accountStatus !== 'ACTIVE' ||
+      targetUser?.accountStatus !== 'ACTIVE' ||
       targetUser.deletedAt ||
       targetUser.profilePausedAt
     ) {

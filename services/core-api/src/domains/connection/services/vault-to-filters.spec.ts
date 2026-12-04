@@ -95,7 +95,7 @@ describe('mapGoals (old intention keys)', () => {
   });
 
   it('fits the intentions filter cap (6) whatever is selected', () => {
-    expect(mapGoals(['CASUAL', 'DATING', 'SERIOUS', 'MARRIAGE', 'FIGURING_OUT']).length).toBe(6);
+    expect(mapGoals(['CASUAL', 'DATING', 'SERIOUS', 'MARRIAGE', 'FIGURING_OUT'])).toHaveLength(6);
   });
 });
 

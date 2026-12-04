@@ -2,38 +2,40 @@ import { countPauses, countPausesUsed } from './entitlement-pause';
 import { pauseLogKey } from './entitlement-markers';
 
 import { asPromise } from '../../../common/async/as-promise';
-/** A pause log holding the given ids; counts the lookups made. */
+/** A pause log holding the given ids; records the ids of every query. */
 function logDb(ids: string[]) {
-  const lookups: string[] = [];
+  const queries: string[][] = [];
   const db = {
     paymentWebhookEvent: {
-      findUnique: jest.fn(({ where }: { where: { id: string } }) =>
+      findMany: jest.fn(({ where }: { where: { id: { in: string[] } } }) =>
         asPromise(() => {
-          lookups.push(where.id);
-          return ids.includes(where.id) ? { id: where.id } : null;
+          queries.push(where.id.in);
+          return ids.filter((id) => where.id.in.includes(id)).map((id) => ({ id }));
         })
       ),
     },
   };
-  return { db: db as never, lookups };
+  return { db: db as never, queries };
 }
 
 describe('countPausesUsed', () => {
-  it('counts consecutive log ids and stops at the first gap', async () => {
-    const { db, lookups } = logDb([pauseLogKey('u', 1), pauseLogKey('u', 2), pauseLogKey('u', 4)]);
+  it('counts consecutive log ids and stops at the first gap, in one query', async () => {
+    const { db, queries } = logDb([pauseLogKey('u', 1), pauseLogKey('u', 2), pauseLogKey('u', 4)]);
     await expect(countPausesUsed(db, 'u', 5)).resolves.toBe(2);
-    expect(lookups).toEqual([1, 2, 3].map((n) => pauseLogKey('u', n)));
+    expect(queries).toEqual([[1, 2, 3, 4, 5].map((n) => pauseLogKey('u', n))]);
   });
 
-  it('never looks up more than `cap` ids', async () => {
-    const { db, lookups } = logDb([1, 2, 3].map((n) => pauseLogKey('u', n)));
+  it('never counts past `cap`', async () => {
+    const { db, queries } = logDb([1, 2, 3].map((n) => pauseLogKey('u', n)));
     await expect(countPausesUsed(db, 'u', 2)).resolves.toBe(2);
-    expect(lookups).toHaveLength(2);
+    expect(queries[0]).toHaveLength(2);
   });
 
-  it('is 0 for an empty log or a zero cap', async () => {
+  it('is 0 for an empty log or a zero cap (no query)', async () => {
     await expect(countPausesUsed(logDb([]).db, 'u', 3)).resolves.toBe(0);
-    await expect(countPausesUsed(logDb([pauseLogKey('u', 1)]).db, 'u', 0)).resolves.toBe(0);
+    const zero = logDb([pauseLogKey('u', 1)]);
+    await expect(countPausesUsed(zero.db, 'u', 0)).resolves.toBe(0);
+    expect(zero.queries).toHaveLength(0);
   });
 });
 

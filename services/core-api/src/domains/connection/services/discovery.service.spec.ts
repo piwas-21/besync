@@ -150,7 +150,7 @@ describe('DiscoveryService', () => {
       expect(result).toHaveProperty('profiles');
       expect(result).toHaveProperty('remainingPicks');
       expect(result).toHaveProperty('dailyLimit');
-      expect(result.profiles.length).toBe(2);
+      expect(result.profiles).toHaveLength(2);
     });
 
     it('should expose the photo id so a photo like can target it', async () => {

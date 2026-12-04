@@ -7,7 +7,7 @@
  */
 
 import { config } from 'dotenv';
-import * as path from 'path';
+import * as path from 'node:path';
 
 const ENV_FILES = ['.env.local', '.env'];
 

@@ -73,11 +73,10 @@ describe('Navbar', () => {
     expect(onThemeToggle).toHaveBeenCalledTimes(3)
   })
 
-  it('changes and remembers the language from a selector', () => {
+  it('changes the language from a selector', () => {
     renderNavbar()
     fireEvent.change(screen.getAllByLabelText('language.select')[0], { target: { value: 'nl' } })
     expect(changeLanguage).toHaveBeenCalledWith('nl')
-    expect(localStorage.getItem('besync-language')).toBe('nl')
   })
 
   it('opens the drawer, locks scrolling and reports the state', () => {

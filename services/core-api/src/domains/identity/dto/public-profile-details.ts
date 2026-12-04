@@ -33,17 +33,25 @@ function sharedSensitive(value: string | null | undefined, visible: boolean | nu
   return visible === true && value && value !== PREFER_NOT_TO_SAY ? value : undefined;
 }
 
-/** Build the public `details` object from a row loaded with {@link PUBLIC_DETAILS_SELECT}. */
-export function toPublicProfileDetails(source: ProfileDetailsSource): PublicProfileDetails {
-  const details: PublicProfileDetails = {};
-  const hidden = new Set(source.hiddenFields ?? []);
-  const shown = (key: string) => !hidden.has(key);
+type Shown = (key: string) => boolean;
 
+function copyMeasurementsAndText(
+  source: ProfileDetailsSource,
+  details: PublicProfileDetails,
+  shown: Shown
+): void {
   if (typeof source.heightCm === 'number' && shown('heightCm')) details.heightCm = source.heightCm;
   for (const key of TEXT_KEYS) {
     const value = source[key];
     if (typeof value === 'string' && value.length > 0 && shown(key)) details[key] = value;
   }
+}
+
+function copyChoices(
+  source: ProfileDetailsSource,
+  details: PublicProfileDetails,
+  shown: Shown
+): void {
   for (const key of SCALAR_KEYS) {
     const value = source[key];
     // "Prefer not to say" is stored for the owner and never shown to anyone else.
@@ -63,8 +71,14 @@ export function toPublicProfileDetails(source: ProfileDetailsSource): PublicProf
   ) {
     details.favoriteInterest = source.favoriteInterest;
   }
+}
 
-  // Religion and politics need the consent flow's visible flag AND to be absent from hiddenFields.
+// Religion and politics need the consent flow's visible flag AND to be absent from hiddenFields.
+function copySensitive(
+  source: ProfileDetailsSource,
+  details: PublicProfileDetails,
+  shown: Shown
+): void {
   const religion = shown('religion')
     ? sharedSensitive(source.religion, source.religionVisible)
     : undefined;
@@ -73,6 +87,17 @@ export function toPublicProfileDetails(source: ProfileDetailsSource): PublicProf
     ? sharedSensitive(source.politics, source.politicsVisible)
     : undefined;
   if (politics) details.politics = politics;
+}
+
+/** Build the public `details` object from a row loaded with {@link PUBLIC_DETAILS_SELECT}. */
+export function toPublicProfileDetails(source: ProfileDetailsSource): PublicProfileDetails {
+  const details: PublicProfileDetails = {};
+  const hidden = new Set(source.hiddenFields ?? []);
+  const shown: Shown = (key) => !hidden.has(key);
+
+  copyMeasurementsAndText(source, details, shown);
+  copyChoices(source, details, shown);
+  copySensitive(source, details, shown);
 
   return details;
 }

@@ -19,7 +19,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 export function resolveDeviceTokenTtlDays(raw: string | undefined | null): number {
   const text = (raw ?? '').trim();
   if (text === '') return DEFAULT_DEVICE_TOKEN_TTL_DAYS;
-  const days = /^\d+$/.test(text) ? Number(text) : NaN;
+  const days = /^\d+$/.test(text) ? Number(text) : Number.NaN;
   if (!Number.isInteger(days) || days < 1 || days > MAX_DEVICE_TOKEN_TTL_DAYS) {
     throw new Error(
       `Invalid DEVICE_TOKEN_TTL_DAYS "${text}" (use a whole number of days from 1 to ${MAX_DEVICE_TOKEN_TTL_DAYS})`

@@ -351,6 +351,39 @@ describe('SubscriptionService.sync', () => {
     expect(log).not.toHaveBeenCalledWith(expect.stringContaining('duplicate'));
   });
 
+  it.each([
+    ['owner change then duplicate', 'owner', 'dup', true],
+    ['duplicate then owner change', 'dup', 'owner', false],
+  ])('on two different races (%s) the second error decides', async (_name, one, two, ok) => {
+    const errors: Record<string, Error> = {
+      dup: Object.assign(new Error('unique'), { code: 'P2002' }),
+      owner: new PurchaseOwnerChangedError(),
+    };
+    const { db, service, revenueCat } = setup({ configured: true });
+    db.addUser(U1);
+    revenueCat.getPurchases.mockResolvedValue([
+      {
+        productId: 'premium_1m',
+        transactionId: 'tx-two',
+        store: 'APP_STORE',
+        environment: 'PRODUCTION',
+        purchasedAt: new Date(),
+      },
+    ]);
+    const spy = jest
+      .spyOn(service['entitlement'], 'reconcilePurchases')
+      .mockRejectedValueOnce(errors[one])
+      .mockRejectedValueOnce(errors[two]);
+
+    const outcome = await service.sync(U1).then(
+      () => true,
+      (error: unknown) => !(error instanceof PurchaseOwnerChangedError)
+    );
+
+    expect(outcome).toBe(ok);
+    expect(spy).toHaveBeenCalledTimes(2);
+  });
+
   it('a late restore of a stacked pass gives its full days after the existing passes', async () => {
     const { db, service, revenueCat } = setup({ configured: true });
     db.addUser(U1, { subscriptionTier: 'MONTHLY', subscriptionExpires: inDays(10) });

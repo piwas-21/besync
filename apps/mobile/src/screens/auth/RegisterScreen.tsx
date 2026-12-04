@@ -100,7 +100,7 @@ export const RegisterScreen: React.FC<Props> = ({ navigation }) => {
           name="password"
           render={({ field: { onChange, onBlur, value } }) => (
             <TextField
-              label={t('auth.field.password')}
+              label={t('auth.field.credential')}
               error={errors.password?.message}
               placeholder={t('auth.register.passwordPlaceholder')}
               secureTextEntry

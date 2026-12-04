@@ -105,6 +105,28 @@ function isNonceRequiredError(error: unknown): boolean {
   );
 }
 
+interface ReauthUser {
+  passwordHash: string;
+  hasPassword: boolean;
+  googleSub: string | null;
+  appleSub: string | null;
+}
+
+/** The account decides the kind of proof. Nothing was guessed, so nothing is counted. */
+function assertProofKind(accountHasPassword: boolean, proof: DeleteAccountDto): void {
+  const hasPassword = typeof proof.password === 'string' && proof.password.length > 0;
+  const hasSocial = Boolean(proof.socialProvider && proof.idToken);
+  if (!hasPassword && !hasSocial) {
+    throw new UnauthorizedException(REAUTH_REQUIRED_MESSAGE);
+  }
+  if (accountHasPassword && !hasPassword) {
+    throw new UnauthorizedException(USE_PASSWORD_MESSAGE);
+  }
+  if (!accountHasPassword && !hasSocial) {
+    throw new UnauthorizedException(USE_SOCIAL_MESSAGE);
+  }
+}
+
 @Injectable()
 export class DeletionReauthService {
   constructor(
@@ -132,50 +154,42 @@ export class DeletionReauthService {
     if (!user) {
       throw new NotFoundException('User not found');
     }
-
-    const hasPassword = typeof proof.password === 'string' && proof.password.length > 0;
-    const hasSocial = Boolean(proof.socialProvider && proof.idToken);
-    if (!hasPassword && !hasSocial) {
-      throw new UnauthorizedException(REAUTH_REQUIRED_MESSAGE);
-    }
-    // The account decides the kind of proof. Nothing was guessed, so nothing is counted.
-    if (user.hasPassword && !hasPassword) {
-      throw new UnauthorizedException(USE_PASSWORD_MESSAGE);
-    }
-    if (!user.hasPassword && !hasSocial) {
-      throw new UnauthorizedException(USE_SOCIAL_MESSAGE);
-    }
+    assertProofKind(user.hasPassword, proof);
 
     try {
-      if (user.hasPassword) {
-        await this.checkPassword(
-          proof.password as string,
-          user.passwordHash,
-          Boolean(user.googleSub || user.appleSub)
-        );
-      } else {
-        await this.checkSocial(
-          userId,
-          proof.socialProvider as SocialProvider,
-          proof.idToken as string,
-          proof.nonce,
-          user
-        );
-      }
+      await this.checkProof(userId, user, proof);
     } catch (error) {
-      // An old app that sends no nonce while one is required made no guess: not counted, so
-      // retrying cannot lock the account out (like any other missing proof).
-      const nonceMissing = isNonceRequiredError(error);
-      if (
-        !nonceMissing &&
-        (error instanceof UnauthorizedException || error instanceof ForbiddenException)
-      ) {
-        await this.backoff.recordFailure(DELETE_REAUTH_SCOPE, userId, DELETE_REAUTH_POLICY);
-      }
+      await this.recordWrongProof(userId, error);
       throw error;
     }
 
     await this.backoff.reset(DELETE_REAUTH_SCOPE, userId);
+  }
+
+  private checkProof(userId: string, user: ReauthUser, proof: DeleteAccountDto): Promise<void> {
+    if (user.hasPassword) {
+      return this.checkPassword(
+        proof.password as string,
+        user.passwordHash,
+        Boolean(user.googleSub || user.appleSub)
+      );
+    }
+    return this.checkSocial(
+      userId,
+      proof.socialProvider as SocialProvider,
+      proof.idToken as string,
+      proof.nonce,
+      user
+    );
+  }
+
+  private async recordWrongProof(userId: string, error: unknown): Promise<void> {
+    // An old app that sends no nonce while one is required made no guess: not counted, so
+    // retrying cannot lock the account out (like any other missing proof).
+    if (isNonceRequiredError(error)) return;
+    if (error instanceof UnauthorizedException || error instanceof ForbiddenException) {
+      await this.backoff.recordFailure(DELETE_REAUTH_SCOPE, userId, DELETE_REAUTH_POLICY);
+    }
   }
 
   private async checkPassword(

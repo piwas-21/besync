@@ -208,7 +208,7 @@ LIVE = {"headRefOid": HEAD, "baseRefOid": BASE, "state": "OPEN", "reviewDecision
 def workflow_run(attempt, conclusion="success", run_id=1, name="CI", status="completed"):
     return {"id": run_id, "name": name, "event": "pull_request", "head_sha": HEAD, "run_attempt": attempt,
             "status": status, "conclusion": conclusion, "run_started_at": STARTED,
-            "pull_requests": [{"number": 20, "head": {"sha": HEAD}, "base": {"sha": BASE}}]}
+            "created_at": STARTED, "pull_requests": [{"number": 20, "head": {"sha": HEAD}, "base": {"sha": BASE}}]}
 
 
 def link(run_id, repo=public_ci.REPO):
@@ -218,6 +218,11 @@ def link(run_id, repo=public_ci.REPO):
 def answers(listing=(), rollup=()):
     """A gh stand-in: the filtered run list, the PR's check records, and the PR itself."""
     def answer(*args, payload=None):
+        if args[0] == "api" and "/activity?ref=refs/heads/develop" in args[1]:
+            return json.dumps([{"after": BASE, "timestamp": "2026-12-01T00:00:00Z"}])
+        if args[0] == "api" and "/jobs?" in args[1]:  # a genuine failure: it ran steps on a runner
+            return json.dumps({"jobs": [{"id": 1, "name": "job", "conclusion": "failure", "runner_id": 7,
+                                         "steps": [{"name": "test"}]}]})
         if args[:2] == ("run", "list"):
             return json.dumps([{"databaseId": run_id, "workflowName": name} for run_id, name in listing])
         if args[:2] == ("pr", "view") and args[-1] == "statusCheckRollup":
@@ -339,7 +344,7 @@ class WindowTest(unittest.TestCase):
 
     def test_an_absent_workflow_without_approval_stops_before_publication(self):
         partial = {"CI": workflow_run(1, run_id=11, name="CI")}
-        with self.assertRaisesRegex(ValueError, "No PR-triggered run of Browser quality, Security exists"):
+        with self.assertRaisesRegex(ValueError, "No usable PR-triggered run of Browser quality, Security exists"):
             self.run_window([], discover=[partial, partial])
         self.assertEqual(self.switches(), [])
         self.writes.assert_not_called()
@@ -452,7 +457,7 @@ class InitialRunsTest(unittest.TestCase):
         partial = {"CI": workflow_run(1, name="CI")}
         result, polls = self.wait([partial] * 3, [0.0, 60.0, public_ci.APPEAR_SECONDS])
         self.assertEqual((result, polls), (partial, 3))
-        with self.assertRaisesRegex(ValueError, "No PR-triggered run"):
+        with self.assertRaisesRegex(ValueError, "No usable PR-triggered run"):
             public_ci.publishable(result, False)
 
     def test_an_active_run_gets_the_longer_initial_wait(self):
