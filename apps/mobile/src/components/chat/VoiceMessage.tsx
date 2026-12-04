@@ -31,7 +31,7 @@ export function playbackFraction(currentSec: number, totalSec: number): number {
   return Math.min(1, Math.max(0, currentSec / totalSec));
 }
 
-export function VoiceMessage({ message, isMine }: Props) {
+export function VoiceMessage({ message, isMine }: Readonly<Props>) {
   const [started, setStarted] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const ink: ColorRole = isMine ? 'onPrimary' : 'text';
@@ -72,7 +72,7 @@ interface RowProps {
   onToggle: () => void;
 }
 
-function VoiceRow({ ink, playing, fraction, total, shown, onToggle }: RowProps) {
+function VoiceRow({ ink, playing, fraction, total, shown, onToggle }: Readonly<RowProps>) {
   const { colors, space, radius } = useTheme();
   return (
     <View
@@ -104,12 +104,12 @@ function VoicePlayer({
   durationSec,
   ink,
   onRetry,
-}: {
+}: Readonly<{
   url: string;
   durationSec: number;
   ink: ColorRole;
   onRetry: () => void;
-}) {
+}>) {
   const player = useAudioPlayer(url);
   const status = useAudioPlayerStatus(player);
   const [failed, setFailed] = useState(false);

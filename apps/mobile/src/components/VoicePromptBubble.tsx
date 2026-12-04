@@ -45,7 +45,7 @@ const formatDuration = (secs: number) => {
  * player is replaced (not reused) on the next tap, because expo-audio does not recover a player
  * that failed to load.
  */
-export function VoicePromptBubble(props: VoicePromptBubbleProps) {
+export function VoicePromptBubble(props: Readonly<VoicePromptBubbleProps>) {
   const [startedUrl, setStartedUrl] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
   if (startedUrl !== props.voiceUrl) {
@@ -120,7 +120,7 @@ interface BodyProps extends VoicePromptBubbleProps {
   onToggle: () => void;
 }
 
-function BubbleBody({ voiceUrl, duration, promptText, size = 'md', playing: isPlaying, progress, failed, onToggle }: BodyProps) {
+function BubbleBody({ voiceUrl, duration, promptText, size = 'md', playing: isPlaying, progress, failed, onToggle }: Readonly<BodyProps>) {
   const { colors, radius, space, reduceMotion } = useTheme();
   const animatedBars = useVoiceWaveform(voiceUrl, isPlaying, reduceMotion);
 

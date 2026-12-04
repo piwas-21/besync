@@ -36,7 +36,7 @@ export function PressableScale({
   style,
   children,
   ...rest
-}: PressableScaleProps) {
+}: Readonly<PressableScaleProps>) {
   const { reduceMotion, motion } = useTheme();
   const scale = useSharedValue(1);
   const [pressed, setPressed] = useState(false);

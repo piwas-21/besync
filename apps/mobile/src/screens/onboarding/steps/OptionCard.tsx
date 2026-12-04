@@ -12,7 +12,7 @@ interface Props {
   onPress: () => void;
 }
 
-export function OptionCard({ label, description, selected, onPress }: Props) {
+export function OptionCard({ label, description, selected, onPress }: Readonly<Props>) {
   const { colors, space, radius } = useTheme();
   return (
     <PressableScale

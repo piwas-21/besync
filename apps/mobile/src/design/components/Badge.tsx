@@ -12,7 +12,7 @@ interface Props {
   variant?: BadgeVariant;
 }
 
-export function Badge({ label, variant = 'neutral' }: Props) {
+export function Badge({ label, variant = 'neutral' }: Readonly<Props>) {
   const { colors, radius, space } = useTheme();
   const bg = variant === 'verified' ? colors.trustSoft : variant === 'intention' ? colors.text : colors.surface;
   const fg: ColorRole = variant === 'verified' ? 'onTrustSoft' : variant === 'intention' ? 'bg' : 'text';

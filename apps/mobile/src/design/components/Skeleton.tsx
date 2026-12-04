@@ -7,7 +7,7 @@ interface Props {
   height?: number;
 }
 
-export function Skeleton({ width = '100%', height = 16 }: Props) {
+export function Skeleton({ width = '100%', height = 16 }: Readonly<Props>) {
   const { colors, radius, reduceMotion, motion } = useTheme();
   const opacity = useRef(new Animated.Value(0.6)).current;
 

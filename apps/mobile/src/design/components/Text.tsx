@@ -10,7 +10,7 @@ export interface DesignTextProps extends TextProps {
   color?: ColorRole;
 }
 
-export function Text({ variant = 'body', color = 'text', style, allowFontScaling = true, maxFontSizeMultiplier, ...rest }: DesignTextProps) {
+export function Text({ variant = 'body', color = 'text', style, allowFontScaling = true, maxFontSizeMultiplier, ...rest }: Readonly<DesignTextProps>) {
   const { type, colors, fontsReady } = useTheme();
   const role = type[variant];
   const isDisplay = displayRoles.includes(variant);

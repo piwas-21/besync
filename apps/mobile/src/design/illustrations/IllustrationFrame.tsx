@@ -35,7 +35,7 @@ interface FrameProps extends IllustrationProps {
 }
 
 /** Decorative 160x160 canvas: hidden from screen readers (the title next to it says it all). */
-export function IllustrationFrame({ size = 140, children }: FrameProps) {
+export function IllustrationFrame({ size = 140, children }: Readonly<FrameProps>) {
   const { colors } = useTheme();
   return (
     <Svg

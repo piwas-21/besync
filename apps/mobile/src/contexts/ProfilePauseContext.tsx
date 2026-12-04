@@ -29,7 +29,7 @@ interface Props {
   children: React.ReactNode;
 }
 
-export function ProfilePauseProvider({ enabled, children }: Props) {
+export function ProfilePauseProvider({ enabled, children }: Readonly<Props>) {
   const [paused, setPausedState] = useState<boolean | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<unknown>(null);

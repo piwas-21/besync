@@ -38,7 +38,7 @@ function foreground(variant: ButtonVariant, pressed: boolean): ColorRole {
   return 'text';
 }
 
-export function Button({ label, onPress, variant = 'primary', size = 'md', icon, loading = false, disabled = false, accessibilityLabel, accessibilityHint, testID, style, haptic, maxFontSizeMultiplier }: Props) {
+export function Button({ label, onPress, variant = 'primary', size = 'md', icon, loading = false, disabled = false, accessibilityLabel, accessibilityHint, testID, style, haptic, maxFontSizeMultiplier }: Readonly<Props>) {
   const { colors, radius, space } = useTheme();
   const blocked = disabled || loading;
   const restBg = variant === 'primary' ? colors.primary : variant === 'danger' ? colors.danger : 'transparent';

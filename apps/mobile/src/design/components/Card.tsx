@@ -11,7 +11,7 @@ interface Props extends ViewProps {
   style?: StyleProp<ViewStyle>;
 }
 
-export function Card({ tone = 'default', padding = 'md', style, ...rest }: Props) {
+export function Card({ tone = 'default', padding = 'md', style, ...rest }: Readonly<Props>) {
   const { colors, radius, space, elevation } = useTheme();
   const background = tone === 'trust' ? colors.trustSoft : colors.surface;
   const border = tone === 'trust' ? colors.trust : colors.border;

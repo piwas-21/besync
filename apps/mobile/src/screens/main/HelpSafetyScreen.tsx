@@ -17,7 +17,7 @@ import type { RootStackParamList } from '../../navigation/types';
 
 type TabId = 'help' | 'updates';
 
-function Tab({ id, label, active, onPress }: { id: TabId; label: string; active: boolean; onPress: () => void }) {
+function Tab({ id, label, active, onPress }: Readonly<{ id: TabId; label: string; active: boolean; onPress: () => void }>) {
   const { colors, space } = useTheme();
   return (
     <PressableScale

@@ -27,7 +27,7 @@ interface Props {
  * A choice chip. Unselected: surface with a 3:1 outline. Selected: terracotta fill, white text and a
  * leading check, so colour is never the only signal (WCAG 1.4.1). Selection haptic on press.
  */
-export function Chip({ label, selected = false, disabled = false, onPress, icon, emoji, accessibilityHint, testID, style }: Props) {
+export function Chip({ label, selected = false, disabled = false, onPress, icon, emoji, accessibilityHint, testID, style }: Readonly<Props>) {
   const { colors, radius, space } = useTheme();
   const foreground = selected ? 'onPrimary' : 'text';
   return (
