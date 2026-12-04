@@ -17,6 +17,5 @@
   "services/core-api/src/domains/connection/services/discovery-filters.ts": 423,
   "services/core-api/src/domains/connection/services/discovery.service.ts": 595,
   "services/core-api/src/domains/connection/services/sync-signal.service.ts": 715,
-  "services/core-api/src/domains/identity/services/profile.service.ts": 480,
-  "services/core-api/src/domains/subscription/services/entitlement.service.ts": 458
+  "services/core-api/src/domains/identity/services/profile.service.ts": 480
 }
