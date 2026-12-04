@@ -1,0 +1,157 @@
+/* Features - card base, sizes, typography and visuals */
+
+/* Card Base Styles */
+.card {
+  background: var(--glass-surface);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-xl); /* Slightly tighter radius */
+  padding: var(--space-6); /* Reduced padding from 10 to 6 */
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  transition:
+    color 0.4s cubic-bezier(0.4, 0, 0.2, 1),
+    background-color 0.4s cubic-bezier(0.4, 0, 0.2, 1),
+    border-color 0.4s cubic-bezier(0.4, 0, 0.2, 1),
+    box-shadow 0.4s cubic-bezier(0.4, 0, 0.2, 1),
+    transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  position: relative;
+  overflow: hidden;
+  box-shadow: var(--glass-shadow);
+}
+
+/* Hover Effect: Glow Border (Token-based); the lift is added from 600px up,
+   touch-sized screens keep the card in place */
+.card:hover {
+  transform: none;
+  border-color: var(--border-interactive); /* Token */
+  box-shadow: var(--elevation-3), var(--glow-cyan); /* Elevation + brand glow */
+}
+
+/* Inner highlight for glossiness */
+.card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    800px circle at var(--mouse-x, 50%) var(--mouse-y, 50%),
+    rgba(255, 255, 255, 0.04),
+    transparent 40%
+  );
+  opacity: 0;
+  transition: opacity 0.5s ease;
+  pointer-events: none;
+}
+
+.card:hover::after {
+  opacity: 1;
+}
+
+/* --- LARGE HERO CARD (Anti-Dopamine) --- */
+.cardLarge {
+  grid-column: span 2;
+  grid-row: span 1; /* Changed from span 2 to span 1 for compactness */
+  background: linear-gradient(145deg, var(--ocean-mid), var(--glass-surface));
+  border: 1px solid rgba(167, 139, 250, 0.2);
+}
+
+.cardLarge .cardIcon {
+  font-size: 5rem;
+  margin-bottom: auto;
+  margin-top: var(--space-4);
+  color: var(--electric-violet);
+  filter: drop-shadow(0 0 30px rgba(167, 139, 250, 0.3));
+}
+
+.cardLarge .cardTitle {
+  font-size: 1.75rem; /* Slightly smaller title */
+  background: var(--text-gradient-primary);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  line-height: 1.2; /* Adequate line-height for descenders */
+  padding-bottom: 0.1em; /* Extra space for descenders (g, y, p, etc.) */
+}
+
+/* --- MEDIUM CARD (No Auto-Renewal & Flex) --- */
+.cardMedium {
+  grid-column: span 1;
+  grid-row: span 1;
+}
+
+/* --- SMALL CARD (Privacy) --- */
+/* (Currently using medium size for all non-hero to keep grid clean,
+   but naming class for future flexibility) */
+.cardSmall {
+  grid-column: span 1;
+}
+
+/* Typography (Token-based) */
+.cardTitle {
+  font-family: var(--font-display);
+  font-size: var(--text-title-lg);        /* 20px systematic (was 1.25rem) */
+  font-weight: var(--font-bold);          /* 700 */
+  line-height: var(--leading-snug);       /* 1.375 */
+  letter-spacing: var(--tracking-normal);
+  color: var(--text-primary);
+  margin-bottom: var(--space-2);
+}
+
+.cardDescription {
+  font-size: var(--text-body-sm);         /* 14px systematic (was 0.9375rem) */
+  font-weight: var(--font-normal);
+  line-height: var(--leading-relaxed);    /* 1.625 */
+  color: var(--text-secondary);
+}
+
+/* Visual Container for Kinetic Components */
+.visualContainer {
+  margin-bottom: auto;
+  width: 100%;
+  padding-bottom: var(--space-3);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  transition: color 0.3s ease, background-color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease, transform 0.3s ease;
+}
+
+.card:hover .visualContainer {
+  transform: translateY(-2px);
+}
+
+/* Specific styling adjustments for large card visual */
+.cardLarge .visualContainer {
+  height: auto; /* Allow it to fit content tightly */
+  min-height: 120px; /* Minimum for the graph */
+  align-items: flex-end;
+}
+
+/* Mobile carousel slides (320px - 599px); 600px+ resets them */
+.cardLarge, .cardMedium {
+  flex: 0 0 300px;
+  min-width: 300px;
+  scroll-snap-align: center;
+  grid-column: span 1;
+  height: auto;
+  min-height: 320px;
+}
+
+/* Reset last child override for mobile */
+.cardMedium:last-child {
+  grid-column: span 1;
+}
+
+/* Featured card (Focus Pulse) - highlighted state */
+.cardFeatured {
+  border-color: var(--bio-cyan);
+  box-shadow:
+    0 0 20px rgba(34, 211, 238, 0.25),
+    0 8px 32px rgba(0, 0, 0, 0.3);
+}
+
+.cardFeatured .cardTitle {
+  color: var(--bio-cyan);
+}
