@@ -34,7 +34,10 @@ export class EntitlementLocks {
    * The rest is locked in ONE statement. PostgreSQL puts the LockRows node above the Sort node,
    * so rows are locked in the order `ORDER BY id` returns them: ascending uuid order, which for
    * canonical lowercase uuids equals compareIds (uuid compares bytewise, the hex text compares
-   * by code unit). Proven on a real database in test/integration/entitlement-locks.int-spec.ts.
+   * by code unit). The ids are canonical lowercase by contract: callers pass the text PostgreSQL
+   * returns, or lowercase it where an external id enters (see revenuecat-webhook.service.ts); an
+   * uppercase id would sort differently here than the rows lock in the database.
+   * Proven on a real database in test/integration/entitlement-locks.int-spec.ts.
    */
   async lockUsers(tx: EntitlementTx, userIds: readonly string[]): Promise<void> {
     const held = this.held(tx);

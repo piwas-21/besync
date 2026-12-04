@@ -21,24 +21,11 @@ import {
 import { getPremiumProduct } from '../subscription.products';
 import { EntitlementService, EntitlementTx, PendingRefund } from './entitlement.service';
 import { RevenueCatClient, RevenueCatPurchase, mapStore } from './revenuecat.client';
+import { RevenueCatEvent, asString, asUserId, asUserIds } from './revenuecat-event';
 
 export interface WebhookResult {
   status: 'processed' | 'duplicate' | 'ignored';
   reason?: string;
-}
-
-type RevenueCatEvent = Record<string, unknown> & { id: string; type: string };
-
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-function asString(value: unknown): string | null {
-  return typeof value === 'string' && value.length > 0 ? value : null;
-}
-
-function asUserIds(value: unknown): string[] {
-  return Array.isArray(value)
-    ? value.filter((v): v is string => typeof v === 'string' && UUID_RE.test(v))
-    : [];
 }
 
 /** Thrown inside the event transaction to roll it back and answer 200 without recording the event. */
@@ -134,7 +121,7 @@ export class RevenueCatWebhookService {
     // otherwise (anonymous / non-UUID / unknown app_user_id) as a marker keyed by transaction id.
     const store = mapStore(event.store);
     const userId = store ? await this.resolveUserId(event) : null;
-    const appUserId = asString(event.app_user_id);
+    const appUserId = asUserId(event.app_user_id) ?? asString(event.app_user_id);
     const pending: PendingRefund =
       store && userId
         ? {
@@ -267,8 +254,8 @@ export class RevenueCatWebhookService {
   }
 
   private async resolveUserId(event: RevenueCatEvent): Promise<string | null> {
-    const appUserId = asString(event.app_user_id);
-    if (!appUserId || !UUID_RE.test(appUserId)) {
+    const appUserId = asUserId(event.app_user_id);
+    if (!appUserId) {
       this.logger.warn(`RevenueCat event ${event.id}: app_user_id is not one of our user ids`);
       return null;
     }

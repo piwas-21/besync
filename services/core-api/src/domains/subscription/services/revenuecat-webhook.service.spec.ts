@@ -612,6 +612,67 @@ describe('RevenueCatWebhookService', () => {
     });
   });
 
+  describe('canonical user ids', () => {
+    const A = 'abcdefab-cdef-4abc-8def-abcdefabcdef';
+    const B = 'fedcbafe-dcba-4fed-8cba-fedcbafedcba';
+    const mixed = (id: string) => id.slice(0, 4).toUpperCase() + id.slice(4);
+    const rc = (transactionId: string) => ({
+      productId: 'premium_1m',
+      transactionId,
+      store: 'APP_STORE' as const,
+      environment: 'PRODUCTION' as const,
+      purchasedAt: new Date(),
+    });
+
+    it('locks and reconciles the users of a TRANSFER in lowercase, once each', async () => {
+      const { db, service, entitlement, revenueCat } = setup();
+      db.addUser(A);
+      db.addUser(B);
+      revenueCat.getPurchases.mockResolvedValue([rc('tx-case')]);
+      const lock = jest.spyOn(entitlement, 'lockPurchaseOwners');
+      const reconcile = jest.spyOn(entitlement, 'reconcilePurchases');
+
+      const result = await service.handle(
+        evt('TRANSFER', {
+          transferred_from: [A.toUpperCase(), mixed(A)],
+          transferred_to: [mixed(B), B.toUpperCase()],
+        })
+      );
+
+      expect(result).toEqual({ status: 'processed' });
+      expect(lock.mock.calls[0]?.[1]).toEqual([A, B]);
+      expect(revenueCat.getPurchases.mock.calls.map(([id]) => id)).toEqual([A, B]);
+      expect(reconcile).toHaveBeenCalledTimes(1);
+      expect(reconcile.mock.calls[0]?.[1]).toBe(B);
+      expect(db.rows(B)).toHaveLength(1);
+    });
+
+    it('uses a mixed-case app_user_id in lowercase for a purchase', async () => {
+      const { db, service } = setup();
+      db.addUser(A);
+
+      const result = await service.handle(
+        evt('NON_RENEWING_PURCHASE', { transaction_id: 'tx-upper', app_user_id: A.toUpperCase() })
+      );
+
+      expect(result).toEqual({ status: 'processed' });
+      expect(db.rows(A)).toHaveLength(1);
+      expect([...db.events.values()][0]).toMatchObject({ appUserId: A });
+    });
+
+    it('attributes a refund that arrives first to the lowercase user', async () => {
+      const { db, service } = setup();
+      db.addUser(A);
+
+      await service.handle(
+        evt('CANCELLATION', { transaction_id: 'tx-early', app_user_id: mixed(A) })
+      );
+
+      expect(db.rows(A)).toHaveLength(1);
+      expect(db.rows(A)[0]).toMatchObject({ status: 'REFUNDED', userId: A });
+    });
+  });
+
   describe('other event types', () => {
     it.each([
       'TEST',
