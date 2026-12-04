@@ -5,7 +5,7 @@
 ## First session in a checkout
 
 1. Read the repo instructions, check the current branch and worktree, and preserve other contributors' changes. Use an owned work branch based on the latest `develop`.
-2. Check the GitHub identity, repository access and hooks in the terminal the session will use, from the BeSync checkout. On Windows, use the available Python 3 executable for `python3`.
+2. Check the GitHub identity, repository access and hooks in the terminal the session will use, from the BeSync checkout. On Windows, see the setup below first.
 
        gh auth status --hostname github.com
        gh api user --jq .login
@@ -14,6 +14,11 @@
        git config --get core.hooksPath
 
    Expect the login of the account you work for (`emredursun` on Emre's machine), `isPrivate` true, `viewerPermission` `ADMIN` for the public CI window operator, and the hooks path `.githooks`. A GitHub MCP sign-in does not create a local `gh` session; a stored `gh auth login --hostname github.com` credential does. If `GH_TOKEN` or `GITHUB_TOKEN` is set in the terminal, `gh` uses it instead of the stored credential, so trust only the effective login shown above. Never print, paste or log a token. If bootstrap or `record` fails on Windows, report the exact error.
+
+   **Windows.** Run every command in this workflow exactly as written, from Git Bash or PowerShell, with no wrapper script, prefix or replacement interpreter. `agent-workflow.py` runs the repository's shell scripts through Git for Windows' `bash.exe`, which it finds from `git --exec-path` or the `git` executable's location, never `C:\Windows\System32\bash.exe` (WSL). Do this setup once per Windows machine:
+
+   - Install Python 3 so that `python3` starts the real interpreter. In Settings > Apps > Advanced app settings > App execution aliases, turn off the aliases for `python.exe` and `python3.exe`, which otherwise open the Microsoft Store.
+   - Add these allow rules to your user Claude Code settings (`~/.claude/settings.json`, `permissions.allow`), so the approved public CI window can run from the canonical commands: `Bash(python3 scripts/ci/public-ci.py:*)` and `Bash(python3 scripts/ci/agent-workflow.py pr:*)`. A rule only matches the command as written here; a wrapper, `cd … &&` prefix or other interpreter does not match.
 3. If bootstrap reports a missing tool, install Git, GitHub CLI, Python 3.10+ and Gitleaks from their normal distribution channels before retrying. On macOS, Homebrew provides `gh`, `python` and `gitleaks`.
 4. If an existing custom hook is detected, inspect and integrate it with the tracked hooks before replacing anything. Verify both existing behavior and the BeSync checks. Continue only after bootstrap succeeds.
 

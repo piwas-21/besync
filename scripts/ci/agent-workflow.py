@@ -6,7 +6,7 @@ from datetime import datetime, timedelta, timezone
 import hashlib
 import json
 import os
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 import re
 import shutil
 import subprocess
@@ -15,6 +15,7 @@ import sys
 REPO = "piwas-21/besync"
 MARKER = re.compile(r"<!-- besync-agent-review:v1 (\{[^\n]*\}) -->")
 SHA = re.compile(r"[0-9a-f]{40}")
+WINDOWS = os.name == "nt"
 
 
 def run(*args):
@@ -31,6 +32,28 @@ def hook_executable(name):
         return bool(Path(".githooks", name).stat().st_mode & 0o111)
     # Windows file systems report no executable bits: use the mode Git checks out instead.
     return run("git", "ls-files", "--stage", "--", f".githooks/{name}").split(" ")[0] == "100755"
+
+
+def git_root(path, depth):
+    """The folder `depth` levels above `path`, or None when the path is too short."""
+    parents = PureWindowsPath(path).parents if path else ()
+    return parents[depth] if len(parents) > depth else None
+
+
+def git_bash():
+    """Git for Windows' bash.exe, found from Git itself: System32's bash.exe is WSL, so PATH lookup is unsafe."""
+    # git --exec-path is <Git>/mingw64/libexec/git-core (or clangarm64, mingw32); git.exe is <Git>/cmd or <Git>/bin.
+    roots = [git_root(run("git", "--exec-path"), 2), git_root(shutil.which("git"), 1)]
+    for root in filter(None, roots):
+        for candidate in (root / "bin" / "bash.exe", root / "usr" / "bin" / "bash.exe"):
+            if os.path.isfile(candidate):
+                return str(candidate)
+    raise ValueError("Git for Windows' bash.exe was not found. Install Git for Windows; see docs/AI-WORKFLOW.md.")
+
+
+def bash():
+    """The bash that runs the repository's shell scripts, so no platform has to execute a .sh file itself."""
+    return git_bash() if WINDOWS else "bash"
 
 
 def bootstrap():
@@ -186,7 +209,7 @@ def main():
     head = run("git", "rev-parse", "HEAD")
     branch = run("git", "branch", "--show-current")
     require(not run("git", "status", "--porcelain"), "Commit the reviewed snapshot in a clean worktree.")
-    subprocess.run(["scripts/ci/check-branch.sh", branch, args.base, REPO, REPO], check=True)
+    subprocess.run([bash(), "scripts/ci/check-branch.sh", branch, args.base, REPO, REPO], check=True)
     if args.command == "record":
         reports = [json.loads(Path(file).read_text()) for file in args.reports]
         base = ref(args.base)

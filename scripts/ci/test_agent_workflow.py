@@ -1,8 +1,8 @@
-"""Unit tests for agent-workflow.py: receipt verification, check refresh, and the public CI window `pr` opens."""
+"""Unit tests for agent-workflow.py: receipt verification, check refresh, the bash it runs shell scripts with, and `pr` with its public CI window."""
 
 import importlib.util
 import json
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 import tempfile
 import unittest
 from unittest import mock
@@ -77,6 +77,7 @@ class PrCommandTest(unittest.TestCase):
             body.write_text("Summary\n")
             patches = [
                 mock.patch.object(agent_workflow, "run", side_effect=run),
+                mock.patch.object(agent_workflow, "bash", return_value="/resolved/bash"),
                 mock.patch.object(agent_workflow, "bootstrap"),
                 mock.patch.object(agent_workflow, "recorded", return_value=({"reports": REPORTS}, BASE)),
                 mock.patch.object(agent_workflow, "ref", return_value=HEAD),
@@ -91,8 +92,9 @@ class PrCommandTest(unittest.TestCase):
             try:
                 return agent_workflow.main()
             finally:
-                self.gh = [call.args[0] for call in agent_workflow.subprocess.run.call_args_list
-                           if call.args[0][0] == "gh"]
+                commands = [call.args[0] for call in agent_workflow.subprocess.run.call_args_list]
+                self.gh = [command for command in commands if command[0] == "gh"]
+                self.scripts = [command for command in commands if command[0] != "gh"]
 
     def test_a_new_pr_opens_the_public_window_and_returns_its_result(self):
         self.assertEqual(self.pr([[], [41]]), 7)
@@ -105,6 +107,11 @@ class PrCommandTest(unittest.TestCase):
         self.assertEqual(self.gh[0][:4], ["gh", "pr", "edit", "38"])
         self.window.assert_called_once_with(38, 123)
         self.assertEqual(self.order[-2:], ["floor", "edit"])
+
+    def test_the_branch_check_runs_through_the_resolved_bash(self):
+        self.pr([[38]])
+        self.assertEqual(self.scripts, [["/resolved/bash", "scripts/ci/check-branch.sh", "fix/x", "develop",
+                                         agent_workflow.REPO, agent_workflow.REPO]])
 
     def test_the_opt_out_only_creates_or_updates_the_pr(self):
         self.assertEqual(self.pr([[]], flags=["--no-public-ci"]), 0)
@@ -122,6 +129,68 @@ class PrCommandTest(unittest.TestCase):
             self.pr([[38, 39]])
         self.assertEqual(self.gh, [])
         self.window.assert_not_called()
+
+
+GIT = r"C:\Program Files\Git"
+EXEC_PATH = "C:/Program Files/Git/mingw64/libexec/git-core"
+WSL = r"C:\Windows\System32\bash.exe"
+
+
+def under(root, *parts):
+    """A Windows path below `root`, written the way PureWindowsPath prints it."""
+    return str(PureWindowsPath(root, *parts))
+
+
+class BashTest(unittest.TestCase):
+    """Resolve bash with mocks only, so these cases behave the same on Windows and POSIX hosts."""
+
+    def resolve(self, existing, windows=True, exec_path=EXEC_PATH, git=under(GIT, "cmd", "git.exe")):
+        """bash() where only the files in `existing` exist; `which` offers WSL's bash for anything but git."""
+        self.checked = []
+
+        def isfile(path):
+            self.checked.append(str(path))
+            return str(path) in existing
+        with mock.patch.object(agent_workflow, "WINDOWS", windows), \
+                mock.patch.object(agent_workflow, "run", return_value=exec_path) as run, \
+                mock.patch.object(agent_workflow.shutil, "which", side_effect=lambda name: git if name == "git" else WSL), \
+                mock.patch.object(agent_workflow.os.path, "isfile", side_effect=isfile):
+            try:
+                return agent_workflow.bash()
+            finally:
+                self.run = run
+
+    def test_windows_uses_git_for_windows_bash_found_from_the_exec_path(self):
+        bash = under(GIT, "bin", "bash.exe")
+        self.assertEqual(self.resolve({bash, WSL}), bash)
+        self.run.assert_called_once_with("git", "--exec-path")
+
+    def test_windows_accepts_the_usr_bin_layout(self):
+        bash = under(GIT, "usr", "bin", "bash.exe")
+        self.assertEqual(self.resolve({bash}), bash)
+
+    def test_windows_arm_layout_resolves_the_same_git_root(self):
+        bash = under(GIT, "bin", "bash.exe")
+        self.assertEqual(self.resolve({bash}, exec_path="C:/Program Files/Git/clangarm64/libexec/git-core"), bash)
+
+    def test_windows_falls_back_to_the_git_executable_location(self):
+        portable = r"D:\Tools\PortableGit"
+        bash = under(portable, "bin", "bash.exe")
+        self.assertEqual(self.resolve({bash}, exec_path="", git=under(portable, "cmd", "git.exe")), bash)
+
+    def test_windows_never_returns_wsl_bash(self):
+        with self.assertRaisesRegex(ValueError, "Git for Windows' bash.exe was not found"):
+            self.resolve({WSL})
+        self.assertNotIn(WSL, self.checked)
+
+    def test_windows_without_git_bash_blocks_with_guidance(self):
+        with self.assertRaisesRegex(ValueError, "Install Git for Windows"):
+            self.resolve(set(), git=None)
+
+    def test_posix_keeps_bash_from_path(self):
+        self.assertEqual(self.resolve(set(), windows=False), "bash")
+        self.run.assert_not_called()
+        self.assertEqual(self.checked, [])
 
 
 class NewestRunIdTest(unittest.TestCase):
