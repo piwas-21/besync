@@ -9,6 +9,8 @@ from enum import Enum
 from typing import Optional
 from pydantic import BaseModel, Field
 
+from .clock import utc_now
+
 
 class DatingMode(str, Enum):
     """Dating mode enum matching backend schema."""
@@ -51,7 +53,7 @@ class AlignmentScore(BaseModel):
     overall_score: float = Field(..., ge=0, le=1, description="Weighted overall alignment (0-1)")
     factors: AlignmentFactors = Field(..., description="Score breakdown by factor")
     compatibility_level: str = Field(..., description="Human-readable level")
-    calculated_at: datetime = Field(default_factory=datetime.utcnow)
+    calculated_at: datetime = Field(default_factory=utc_now)
 
     @staticmethod
     def get_compatibility_level(score: float) -> str:
@@ -92,4 +94,4 @@ class RecommendationResponse(BaseModel):
     """Response with recommended profiles."""
     user_id: str
     recommendations: list[RecommendedProfile]
-    generated_at: datetime = Field(default_factory=datetime.utcnow)
+    generated_at: datetime = Field(default_factory=utc_now)

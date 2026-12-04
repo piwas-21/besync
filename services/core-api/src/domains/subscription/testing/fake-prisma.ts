@@ -83,6 +83,10 @@ export class FakePrisma {
   }
 
   user = {
+    findMany: ({ where }: { where?: Row } = {}) =>
+      asPromise(() =>
+        [...this.users.values()].filter((row) => matches(row, where)).map((row) => ({ ...row }))
+      ),
     findUnique: ({ where }: { where: Row }) =>
       asPromise(() => {
         const row = this.users.get(where.id);

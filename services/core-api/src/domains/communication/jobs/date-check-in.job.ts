@@ -21,6 +21,7 @@ import { CronLockService } from '../../../common/redis/cron-lock.service';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 import { NotificationType } from '../../notifications/notification-content';
 import { NotificationsService } from '../../notifications/services/notifications.service';
+import { inSequence } from '../../../common/async/in-sequence';
 
 /** Check-ins handled per run. */
 export const DATE_CHECK_IN_BATCH_LIMIT = 200;
@@ -103,15 +104,16 @@ export class DateCheckInJob {
         );
       }
 
-      for (const row of rows) {
+      // One at a time: each row is claimed and pushed before the next
+      await inSequence(rows, async (row) => {
         const { count } = await this.prisma.dateCheckIn.updateMany({
           where: { id: row.id, sentAt: null },
           data: { sentAt: now },
         });
-        if (count === 0) continue; // another instance got it
+        if (count === 0) return; // another instance got it
         if (row.at < oldest) {
           summary.skipped += 1; // too late to be useful: marked, not pushed
-          continue;
+          return;
         }
         const match = row.plan.conversation.match;
         const otherUserId = match.user1Id === row.userId ? match.user2Id : match.user1Id;
@@ -123,7 +125,7 @@ export class DateCheckInJob {
           conversationId: row.plan.conversationId,
           planId: row.planId,
         });
-      }
+      });
     } finally {
       this.running = false;
     }

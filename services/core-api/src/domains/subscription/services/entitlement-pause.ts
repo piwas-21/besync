@@ -14,22 +14,21 @@ import type { EntitlementTx } from './entitlement.types';
 type PauseLogDb = Pick<PrismaService, 'paymentWebhookEvent'>;
 type PassFreezes = ReadonlyArray<{ freezeCount?: number | null; maxFreezes: number }>;
 
-/** Number of consecutive pause-log ids found for the user, at most `cap` lookups. */
+/** Number of consecutive pause-log ids found for the user (1..cap), read in one query. */
 export async function countPausesUsed(
   db: PauseLogDb,
   userId: string,
   cap: number
 ): Promise<number> {
-  let used = 0;
-  while (used < cap) {
-    const entry = await db.paymentWebhookEvent.findUnique({
-      where: { id: pauseLogKey(userId, used + 1) },
-      select: { id: true },
-    });
-    if (!entry) break;
-    used += 1;
-  }
-  return used;
+  if (cap < 1) return 0;
+  const ids = Array.from({ length: cap }, (_, i) => pauseLogKey(userId, i + 1));
+  const entries = await db.paymentWebhookEvent.findMany({
+    where: { id: { in: ids } },
+    select: { id: true },
+  });
+  const found = new Set(entries.map((entry) => entry.id));
+  const firstGap = ids.findIndex((id) => !found.has(id));
+  return firstGap === -1 ? ids.length : firstGap;
 }
 
 /** The log wins; with an empty log the legacy max Subscription.freezeCount is the count. */

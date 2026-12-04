@@ -185,11 +185,8 @@ export class SafetyService {
 
       // Record what really happened. When this call changed nothing, keep an earlier sanction
       // (for example SUSPEND set while REVIEWING) instead of overwriting it with NONE.
-      const action = restricted
-        ? restricted === 'BANNED'
-          ? 'BAN'
-          : 'SUSPEND'
-        : (report.action ?? 'NONE');
+      const applied = restricted === 'BANNED' ? 'BAN' : 'SUSPEND';
+      const action = restricted ? applied : (report.action ?? 'NONE');
       const result = await tx.report.update({
         where: { id: reportId },
         data: {

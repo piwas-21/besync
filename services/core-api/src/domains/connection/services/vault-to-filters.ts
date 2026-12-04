@@ -72,7 +72,7 @@ export function mapGoals(goals: unknown): string[] {
     if (typeof goal !== 'string') continue;
     const mapped = LEGACY_GOAL_MAP[goal];
     if (mapped) out.push(...mapped);
-    else if (DATING_MODES.some((m) => m === goal)) out.push(goal);
+    else if ((DATING_MODES as readonly string[]).includes(goal)) out.push(goal);
   }
   return unique(out);
 }
@@ -110,7 +110,9 @@ export function mapVaultToFilters(vault: DealbreakersDto | null | undefined): Ma
   if (intentions.length > 0) filters.intentions = intentions;
 
   const education = isStringList(values?.educationLevels)
-    ? unique(values.educationLevels.filter((e) => EDUCATION_LEVELS.some((known) => known === e)))
+    ? unique(
+        values.educationLevels.filter((e) => (EDUCATION_LEVELS as readonly string[]).includes(e))
+      )
     : [];
   if (education.length > 0) filters.education = education;
 

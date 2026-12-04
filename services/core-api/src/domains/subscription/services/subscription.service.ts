@@ -26,7 +26,9 @@ import {
   passRemainingMs,
 } from '../subscription.utils';
 import { EntitlementService, PurchaseOwnerChangedError } from './entitlement.service';
-import { RevenueCatClient } from './revenuecat.client';
+import { RevenueCatClient, type RevenueCatPurchase } from './revenuecat.client';
+
+const RESTORE_ATTEMPTS = 2;
 
 @Injectable()
 export class SubscriptionService {
@@ -106,39 +108,51 @@ export class SubscriptionService {
     }
 
     const purchases = await this.revenueCat.getPurchases(userId);
-    if (purchases.length > 0) {
-      // Two transient races, each retried once (the retry sees the other writer's rows):
-      // - a webhook grants the same purchase at the same moment (unique violation P2002): if it
-      //   still collides it is a duplicate, so just return the current status;
-      // - a transfer/refund changed a purchase while we waited for locks (PurchaseOwnerChangedError):
-      //   if that repeats, the restore was NOT applied, so fail with the retryable 409.
-      for (let attempt = 1; attempt <= 2; attempt += 1) {
-        try {
-          const result = await this.prisma.$transaction((tx) =>
-            this.entitlement.reconcilePurchases(tx, userId, purchases)
-          );
-          if (result.granted > 0 || result.moved > 0) {
-            this.logger.log(
-              `Sync for user ${userId}: granted=${result.granted} moved=${result.moved}`
-            );
-          }
-          break;
-        } catch (error) {
-          if (error instanceof PurchaseOwnerChangedError) {
-            this.logger.warn(
-              `Sync for user ${userId}: a purchase changed owner during the restore, attempt ${attempt}`
-            );
-            if (attempt === 2) throw error; // restore not applied: the client must retry
-            continue;
-          }
-          if ((error as { code?: string }).code !== 'P2002') throw error;
-          this.logger.log(
-            `Sync for user ${userId} raced with a webhook (duplicate purchase), attempt ${attempt}`
-          );
-        }
-      }
-    }
+    if (purchases.length > 0) await this.restore(userId, purchases);
     return this.getStatus(userId);
+  }
+
+  /**
+   * Applies the purchases. Two transient races are each retried once (the retry sees the other
+   * writer's rows):
+   * - a webhook grants the same purchase at the same moment (unique violation P2002): if it
+   *   still collides it is a duplicate, so the current status is the answer;
+   * - a transfer/refund changed a purchase while we waited for locks (PurchaseOwnerChangedError):
+   *   if that repeats, the restore was NOT applied, so fail with the retryable 409.
+   */
+  private async restore(
+    userId: string,
+    purchases: RevenueCatPurchase[],
+    attempt = 1
+  ): Promise<void> {
+    try {
+      const result = await this.prisma.$transaction((tx) =>
+        this.entitlement.reconcilePurchases(tx, userId, purchases)
+      );
+      if (result.granted > 0 || result.moved > 0) {
+        this.logger.log(`Sync for user ${userId}: granted=${result.granted} moved=${result.moved}`);
+      }
+      return;
+    } catch (error) {
+      this.assertRetryable(userId, error, attempt);
+    }
+    if (attempt < RESTORE_ATTEMPTS) await this.restore(userId, purchases, attempt + 1);
+  }
+
+  /** Logs a transient race; rethrows anything the caller has to see. */
+  private assertRetryable(userId: string, error: unknown, attempt: number): void {
+    if (error instanceof PurchaseOwnerChangedError) {
+      this.logger.warn(
+        `Sync for user ${userId}: a purchase changed owner during the restore, attempt ${attempt}`
+      );
+      // restore not applied: the client must retry
+      if (attempt >= RESTORE_ATTEMPTS) throw error;
+      return;
+    }
+    if ((error as { code?: string }).code !== 'P2002') throw error;
+    this.logger.log(
+      `Sync for user ${userId} raced with a webhook (duplicate purchase), attempt ${attempt}`
+    );
   }
 
   async pause(userId: string): Promise<SubscriptionStatusDto> {

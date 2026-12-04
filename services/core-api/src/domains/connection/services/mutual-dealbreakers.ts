@@ -81,6 +81,18 @@ function meetsList(
   return value !== PREFER_NOT_TO_SAY && wanted.includes(value as string);
 }
 
+/** One dealbreaker against the viewer's answers; a filter that is off passes. */
+function meetsDealbreaker(
+  viewer: FilterCandidate,
+  key: ReturnType<typeof storedDealbreakers>[number],
+  filters: Record<string, unknown>
+): boolean {
+  if (key === 'height') return meetsHeight(viewer, filters);
+  if (key === 'verified') return filters.verifiedOnly !== true || isVerified(viewer);
+  const wanted = storedList(filters, key);
+  return !wanted || meetsList(viewer, wanted, key);
+}
+
 /**
  * Does `viewer` meet the dealbreakers stored by the other person? No row, no dealbreakers or a
  * dealbreaker whose filter is off all pass. A dealbreaker its owner no longer stands behind (they
@@ -100,17 +112,9 @@ export function meetsTheirDealbreakers(
     theirs?.filters && typeof theirs.filters === 'object'
       ? (theirs.filters as Record<string, unknown>)
       : {};
-  for (const key of keys) {
-    if (!ownerPremium && isPremiumKey(key)) continue;
-    if (owner && !isFieldAnswered(owner, key)) continue;
-    if (key === 'height') {
-      if (!meetsHeight(viewer, filters)) return false;
-    } else if (key === 'verified') {
-      if (filters.verifiedOnly === true && !isVerified(viewer)) return false;
-    } else {
-      const wanted = storedList(filters, key);
-      if (wanted && !meetsList(viewer, wanted, key)) return false;
-    }
-  }
-  return true;
+  return keys.every((key) => {
+    if (!ownerPremium && isPremiumKey(key)) return true;
+    if (owner && !isFieldAnswered(owner, key)) return true;
+    return meetsDealbreaker(viewer, key, filters);
+  });
 }
