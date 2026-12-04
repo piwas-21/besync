@@ -29,7 +29,7 @@ interface Props {
  * Message composer. Before sending, the on-device kindness check may ask "Are you sure?";
  * it never blocks: "Send anyway" sends the same text. Nothing about the check leaves the phone.
  */
-export function ThreadComposer({ conversationId, online, error, starters, onTyping, onSend, onSendVoice }: Props) {
+export function ThreadComposer({ conversationId, online, error, starters, onTyping, onSend, onSendVoice }: Readonly<Props>) {
   const { colors, space } = useTheme();
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);

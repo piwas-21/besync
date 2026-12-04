@@ -25,7 +25,7 @@ interface Props {
 const PHOTO_WIDTH = 132;
 const PHOTO_HEIGHT = 168;
 
-function Portrait({ url, label }: { url: string | null; label: string }) {
+function Portrait({ url, label }: Readonly<{ url: string | null; label: string }>) {
   const { colors, radius } = useTheme();
   return (
     <View
@@ -64,7 +64,7 @@ export function MatchMoment({
   onKeepLooking,
   busy = false,
   secondaryLabel,
-}: Props) {
+}: Readonly<Props>) {
   const { colors, radius, space, reduceMotion } = useTheme();
   const insets = useSafeAreaInsets();
   const context = match?.openingContext;

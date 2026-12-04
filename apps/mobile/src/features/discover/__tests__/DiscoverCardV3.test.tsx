@@ -32,7 +32,7 @@ import { MatchMoment } from '../MatchMoment';
 import { ProfileStory } from '../ProfileStory';
 import { StoryHero } from '../StoryHero';
 import { VitalsRow } from '../VitalsRow';
-import { cardEntering } from '../cardTransition';
+import { calmCardEntering, slidingCardEntering } from '../cardTransition';
 import { HERO_HEIGHT_RATIO } from '../layout';
 import { IDENTITY_ESTIMATE, SCRIM_TOP_PAD, scrimHeight, scrimOpacityAt, scrimStops } from '../heroScrim';
 import type { LikeTarget } from '../likeTarget';
@@ -539,14 +539,14 @@ describe('opening card of the chat', () => {
 
 describe('motion', () => {
   it('springs the next profile in with damping inside 18 to 22, and cross-fades under Reduce Motion', () => {
-    const spring = cardEntering(false);
+    const spring = slidingCardEntering();
     expect(spring).toBeInstanceOf(SlideInRight);
     const damping = (spring as unknown as { dampingV: number }).dampingV;
     expect(damping).toBeGreaterThanOrEqual(18);
     expect(damping).toBeLessThanOrEqual(22);
     expect(damping).toBe(springs.gentle.damping);
 
-    const fade = cardEntering(true);
+    const fade = calmCardEntering();
     expect(fade).toBeInstanceOf(FadeIn);
     expect(fade).not.toBeInstanceOf(SlideInRight);
   });
