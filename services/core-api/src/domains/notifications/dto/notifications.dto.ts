@@ -22,7 +22,6 @@ export class UnregisterDeviceDto {
 }
 
 export class RegisterDeviceDto extends UnregisterDeviceDto {
-
   @ApiProperty({ enum: DEVICE_PLATFORMS })
   @IsIn(DEVICE_PLATFORMS)
   platform!: DevicePlatform;

@@ -139,7 +139,7 @@ describe('NotificationsController', () => {
       expect(settings.removeDevice).toHaveBeenCalledWith(ME, TOKEN);
     });
 
-    it("always scopes the removal to the caller, whatever the body says about other users", async () => {
+    it('always scopes the removal to the caller, whatever the body says about other users', async () => {
       const res = await app.inject({
         method: 'POST',
         url: '/notifications/devices/unregister',
