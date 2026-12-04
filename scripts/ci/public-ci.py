@@ -25,6 +25,9 @@ TRIGGER = "<!-- besync-public-ci: missing-run trigger -->"
 NEW_RUN_SECONDS = 600
 CODEQL_LANGUAGES = ("javascript-typescript", "python")  # the Security workflow's CodeQL matrix
 GRACE_POLLS = 3  # polls (20 s apart) that an unchanged earlier pass must outlast once fresh analyses are in
+BRANCHES = ("develop", "main")  # the branches a branch window may run CI on after a merge
+WORKFLOW_FILES = {"CI": "ci.yml", "Security": "security.yml", "Browser quality": "browser-quality.yml"}
+WINDOW_SECONDS = 40 * 60  # how long the workflows and the CodeQL result may take once the repository is public
 
 
 QUEUE_MINUTES = 120  # default bound on waiting for another window: its 30-minute initial-run wait, 40-minute run, settling
@@ -328,14 +331,28 @@ def moment(text):
     return datetime.fromisoformat(str(text).replace("Z", "+00:00"))
 
 
-def analyses(number):
+def analyses(ref):
     try:
-        data = fetch("api", f"repos/{REPO}/code-scanning/analyses?ref=refs/pull/{number}/merge&per_page=100")
+        data = fetch("api", f"repos/{REPO}/code-scanning/analyses?ref={ref}&per_page=100")
     except subprocess.CalledProcessError as error:
         if "no analysis found" in (error.stderr or "").lower():
             return []
         raise
     return [item for item in data if isinstance(item, dict)] if isinstance(data, list) else []
+
+
+def processed(ref, started, accept):
+    """True once every CodeQL language has a processed analysis on `ref`, newer than `started`, whose commit
+    `accept` takes, so a result left from an earlier window or commit never counts."""
+    found = set()
+    for item in analyses(ref):
+        language = str(item.get("category") or "").removeprefix("/language:")
+        if (language not in CODEQL_LANGUAGES or item.get("error") or (item.get("tool") or {}).get("name") != "CodeQL"
+                or not item.get("created_at") or moment(item["created_at"]) < moment(started)):
+            continue
+        if accept(item.get("commit_sha")):
+            found.add(language)
+    return found == set(CODEQL_LANGUAGES)
 
 
 def fresh_analyses(number, pr, started):
@@ -344,19 +361,15 @@ def fresh_analyses(number, pr, started):
     The analysis must be newer than the run's start and made on a merge commit of the current base and head,
     so a result left from an earlier window, head or base never counts.
     """
-    parents, found = {}, set()
-    for item in analyses(number):
-        language = str(item.get("category") or "").removeprefix("/language:")
-        if (language not in CODEQL_LANGUAGES or item.get("error") or (item.get("tool") or {}).get("name") != "CodeQL"
-                or not item.get("created_at") or moment(item["created_at"]) < moment(started)):
-            continue
-        sha = item.get("commit_sha")
+    parents = {}
+
+    def merge_of_this_pr(sha):
         if sha not in parents:
             commit = fetch("api", f"repos/{REPO}/commits/{sha}")
             parents[sha] = [parent.get("sha") for parent in commit.get("parents") or []]
-        if parents[sha] == [pr["baseRefOid"], pr["headRefOid"]]:
-            found.add(language)
-    return found == set(CODEQL_LANGUAGES)
+        return parents[sha] == [pr["baseRefOid"], pr["headRefOid"]]
+
+    return processed(f"refs/pull/{number}/merge", started, merge_of_this_pr)
 
 
 def reportable(scan, before, fresh_polls, started):
@@ -382,7 +395,9 @@ def terminate(_signum, _frame):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("pr", type=int)
+    parser.add_argument("pr", type=int, nargs="?", help="The PR whose workflows the window reruns.")
+    parser.add_argument("--branch", choices=BRANCHES,
+                        help="Instead of a PR: dispatch every workflow on this branch's head after a merge.")
     parser.add_argument("--publish-approved", action="store_true", required=True,
                         help="Attest approval to expose the entire repository and Actions history.")
     parser.add_argument("--trigger-missing-runs", action="store_true",
@@ -396,8 +411,12 @@ def main():
     args = parser.parse_args()
     if args.queue_minutes < 0 or args.runs_newer_than < 0:
         raise ValueError("--queue-minutes and --runs-newer-than must not be negative.")
+    if (args.pr is None) == (args.branch is None):
+        raise ValueError("Give either a PR number or --branch, not both.")
+    if args.branch and (args.trigger_missing_runs or args.merge_if_ready or args.runs_newer_than):
+        raise ValueError("--trigger-missing-runs, --merge-if-ready and --runs-newer-than only apply to a PR window.")
     with queue(args.queue_minutes * 60):
-        return window(args)
+        return window(args) if args.branch is None else branch_window(args.branch)
 
 
 def window(args):
@@ -414,9 +433,7 @@ def window(args):
                    check=True)
     subprocess.run([*workflow, "verify-body", pr["headRefOid"], pr["baseRefOid"]],
                    input=pr["body"], encoding="utf-8", check=True)
-    subprocess.run(["git", "fetch", f"https://github.com/{REPO}.git", "--tags",
-                    "+refs/heads/*:refs/remotes/besync-public-audit/*"], check=True)
-    subprocess.run(["gitleaks", "git", "--log-opts=--all", "--redact=100", "--no-banner"], check=True)
+    audit_history()
     # Look up again with the same floor, without waiting, so the newest runs are the ones rerun.
     initial = runs(args.pr, pr, newer_than=floor)
     missing = publishable(initial, args.trigger_missing_runs)
@@ -470,6 +487,116 @@ def window(args):
                 return 0
             time.sleep(20)
         raise ValueError("Timed out waiting for exact-head public CI.")
+    finally:
+        for stop in (*HANGUPS, signal.SIGINT):
+            signal.signal(stop, signal.SIG_IGN)
+        restore_private()
+
+
+def audit_history():
+    """Fetch everything publication exposes, every branch, tag and PR ref, and scan the whole history for secrets."""
+    subprocess.run(["git", "fetch", f"https://github.com/{REPO}.git", "--tags",
+                    "+refs/heads/*:refs/remotes/besync-public-audit/*",
+                    "+refs/pull/*/head:refs/remotes/besync-public-audit-pr/*"], check=True)
+    subprocess.run(["gitleaks", "git", "--log-opts=--all", "--redact=100", "--no-banner"], check=True)
+
+
+def branch_head(branch):
+    return fetch("api", f"repos/{REPO}/git/ref/heads/{branch}")["object"]["sha"]
+
+
+def dispatchable(branch, head):
+    """The scanned history holds `head` as the branch tip, and each workflow there accepts workflow_dispatch."""
+    fetched = subprocess.check_output(["git", "rev-parse", f"refs/remotes/besync-public-audit/{branch}"], text=True)
+    if fetched.strip() != head:
+        raise ValueError(f"{branch} moved during the history scan; run the window again.")
+    for name, file in WORKFLOW_FILES.items():
+        text = subprocess.check_output(["git", "show", f"{head}:.github/workflows/{file}"], encoding="utf-8")
+        if "\n  workflow_dispatch:" not in text:
+            raise ValueError(f"{name} on {branch} has no workflow_dispatch trigger.")
+
+
+def dispatched(branch, head, newer_than):
+    """The newest workflow_dispatch run of each workflow on the branch, newer than the run-id floor."""
+    data = fetch("api", f"repos/{REPO}/actions/runs?event=workflow_dispatch&branch={branch}&per_page=30")
+    selected = {}
+    for run in sorted(data.get("workflow_runs") or [], key=lambda item: item.get("id", 0), reverse=True):
+        if (run.get("id", 0) > newer_than and run.get("name") in WORKFLOWS and run["name"] not in selected
+                and run.get("event") == "workflow_dispatch" and run.get("head_branch") == branch):
+            selected[run["name"]] = run
+    moved = sorted(name for name, run in selected.items() if run.get("head_sha") != head)
+    if moved:
+        raise ValueError(f"{branch} moved before {', '.join(moved)} started; run the window again.")
+    return selected
+
+
+def dispatch(branch, head):
+    """Start every workflow on the branch and return the new runs once all of them exist."""
+    floor = newest_run_id()
+    for file in WORKFLOW_FILES.values():
+        settled("workflow", "run", file, "--repo", REPO, "--ref", branch)
+    deadline = time.monotonic() + NEW_RUN_SECONDS
+    while time.monotonic() < deadline:
+        found = dispatched(branch, head, floor)
+        if set(found) == WORKFLOWS:
+            return {name: run["id"] for name, run in found.items()}
+        time.sleep(15)
+    raise ValueError(f"GitHub started no workflow_dispatch run of every workflow on {branch}.")
+
+
+def branch_result(scan, before, fresh_polls, started):
+    """The CodeQL result once this window's analyses of the branch head are processed, or None while still waiting.
+
+    The code-scanning check counts as in a PR window. If GitHub posts no such check on a branch commit, the
+    processed analyses are the result once GRACE_POLLS further polls have passed.
+    """
+    if fresh_polls < 1:
+        return None
+    if scan is not None and scan.get("status") == "completed":
+        return scan["conclusion"] if reportable(scan, before, fresh_polls, started) else None
+    return "analyses processed" if scan is None and fresh_polls > GRACE_POLLS else None
+
+
+def watch_branch(branch, head, targets, before):
+    """Wait for the dispatched runs and this window's CodeQL result; 0 only if everything passed."""
+    fresh_polls = 0
+    deadline = time.monotonic() + WINDOW_SECONDS
+    while time.monotonic() < deadline:
+        current = {name: attempt(run_id) for name, run_id in targets.items()}
+        if branch_head(branch) != head or any(run.get("head_sha") != head for run in current.values()):
+            raise ValueError(f"{branch} moved during the window; run the window again.")
+        if all(run["status"] == "completed" for run in current.values()):
+            results = {name: run["conclusion"] for name, run in current.items()}
+            if any(conclusion != "success" for conclusion in results.values()):
+                print(json.dumps(results), flush=True)
+                return 1
+            started = current["Security"]["run_started_at"]
+            fresh = processed(f"refs/heads/{branch}", started, lambda sha: sha == head)
+            fresh_polls = fresh_polls + 1 if fresh else 0
+            outcome = branch_result(code_scanning(head), before, fresh_polls, started)
+            if outcome is not None:
+                results["CodeQL code scanning"] = outcome
+                print(json.dumps(results), flush=True)
+                return 0 if outcome in ("success", "analyses processed") else 1
+        time.sleep(20)
+    raise ValueError(f"Timed out waiting for {branch} CI.")
+
+
+def branch_window(branch):
+    """CI on a branch's exact head after a merge: dispatch every workflow inside one public window."""
+    head = branch_head(branch)
+    subprocess.run([sys.executable, "scripts/ci/agent-workflow.py", "bootstrap"], check=True)
+    audit_history()
+    dispatchable(branch, head)
+    if branch_head(branch) != head or not private():
+        raise ValueError(f"{branch} or repository visibility changed before publication.")
+    for hangup in HANGUPS:
+        signal.signal(hangup, terminate)
+    before = code_scanning(head)
+    try:
+        visibility("public")
+        activate_rules()
+        return watch_branch(branch, head, dispatch(branch, head), before)
     finally:
         for stop in (*HANGUPS, signal.SIGINT):
             signal.signal(stop, signal.SIG_IGN)

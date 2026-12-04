@@ -20,6 +20,7 @@ concurrency:
 jobs:
   secrets:
     name: Gitleaks and workflow lint
+    if: github.event_name == 'pull_request' || github.event.repository.visibility == 'public'
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
@@ -43,6 +44,7 @@ jobs:
 
   js-audit:
     name: JS audit (${{ matrix.package }})
+    if: github.event_name == 'pull_request' || github.event.repository.visibility == 'public'
     runs-on: ubuntu-latest
     timeout-minutes: 12
     strategy:
@@ -75,6 +77,7 @@ jobs:
 
   python-audit:
     name: Python audit
+    if: github.event_name == 'pull_request' || github.event.repository.visibility == 'public'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -93,6 +96,7 @@ jobs:
 
   codeql:
     name: CodeQL (${{ matrix.language }})
+    if: github.event_name == 'pull_request' || github.event.repository.visibility == 'public'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:
@@ -118,7 +122,7 @@ jobs:
   required:
     name: Security required
     needs: [secrets, js-audit, python-audit, codeql]
-    if: always()
+    if: always() && (github.event_name == 'pull_request' || github.event.repository.visibility == 'public')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
