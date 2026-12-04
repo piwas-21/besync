@@ -16,23 +16,27 @@ const unwrap = (node: ts.Expression): ts.Expression => {
   return current;
 };
 
+/**
+ * The object literals assigned by the file's top-level variable declarations (through `as`,
+ * `satisfies` and parentheses), in source order; with `name`, only those of the variable so named.
+ */
+const declaredObjectLiterals = (file: ts.SourceFile, name?: string): ts.ObjectLiteralExpression[] =>
+  file.statements
+    .filter(ts.isVariableStatement)
+    .flatMap((statement) => statement.declarationList.declarations)
+    .filter((declaration) => name === undefined || (ts.isIdentifier(declaration.name) && declaration.name.text === name))
+    .flatMap((declaration) => (declaration.initializer ? [unwrap(declaration.initializer)] : []))
+    .filter(ts.isObjectLiteralExpression);
+
+/** The key of a property written as a string literal or an identifier; none for computed or spread entries. */
+const propertyKeys = (property: ts.ObjectLiteralElementLike): string[] => {
+  const { name } = property;
+  return name && (ts.isStringLiteralLike(name) || ts.isIdentifier(name)) ? [name.text] : [];
+};
+
 /** The keys of the object literal a namespace file exports (string-literal or identifier names). */
 export function namespaceKeys(fileName: string, source: string): string[] {
-  const keys: string[] = [];
-  const file = parse(fileName, source);
-  for (const statement of file.statements) {
-    if (!ts.isVariableStatement(statement)) continue;
-    for (const declaration of statement.declarationList.declarations) {
-      if (!declaration.initializer) continue;
-      const literal = unwrap(declaration.initializer);
-      if (!ts.isObjectLiteralExpression(literal)) continue;
-      for (const property of literal.properties) {
-        if (!property.name) continue;
-        if (ts.isStringLiteralLike(property.name) || ts.isIdentifier(property.name)) keys.push(property.name.text);
-      }
-    }
-  }
-  return keys;
+  return declaredObjectLiterals(parse(fileName, source)).flatMap((literal) => literal.properties.flatMap(propertyKeys));
 }
 
 /** Rule 1: a key defined in two namespaces of one language (the dictionary spread keeps the last). */
@@ -59,30 +63,23 @@ export function findMissingTwins(enNames: string[], nlNames: string[]): string[]
 /** The namespace names (`./en/<name>`) whose imported binding is spread into `const <exportName> = {...}`. */
 export function spreadNamespaces(source: string, language: 'en' | 'nl'): string[] {
   const file = parse('dictionary.ts', source);
-  const bindingToName = new Map<string, string>();
-  for (const statement of file.statements) {
-    if (!ts.isImportDeclaration(statement) || !ts.isStringLiteral(statement.moduleSpecifier)) continue;
-    const match = statement.moduleSpecifier.text.split('/');
-    if (match.length !== 3 || match[1] !== language) continue;
-    const bindings = statement.importClause?.namedBindings;
-    if (!bindings || !ts.isNamedImports(bindings)) continue;
-    for (const element of bindings.elements) bindingToName.set(element.name.text, match[2]);
-  }
-  const spread: string[] = [];
-  for (const statement of file.statements) {
-    if (!ts.isVariableStatement(statement)) continue;
-    for (const declaration of statement.declarationList.declarations) {
-      if (!ts.isIdentifier(declaration.name) || declaration.name.text !== language || !declaration.initializer) continue;
-      const literal = unwrap(declaration.initializer);
-      if (!ts.isObjectLiteralExpression(literal)) continue;
-      for (const property of literal.properties) {
-        if (!ts.isSpreadAssignment(property) || !ts.isIdentifier(property.expression)) continue;
-        const name = bindingToName.get(property.expression.text);
-        if (name) spread.push(name);
-      }
-    }
-  }
-  return spread;
+  const bindingToName = new Map(file.statements.flatMap((statement) => namespaceBindings(statement, language)));
+  return declaredObjectLiterals(file, language)
+    .flatMap((literal) => literal.properties.filter(ts.isSpreadAssignment))
+    .flatMap((property) => {
+      const name = ts.isIdentifier(property.expression) ? bindingToName.get(property.expression.text) : undefined;
+      return name ? [name] : [];
+    });
+}
+
+/** `import { a, b } from './<language>/<name>'` gives `[a, name]` and `[b, name]`; any other statement nothing. */
+function namespaceBindings(statement: ts.Statement, language: 'en' | 'nl'): [string, string][] {
+  if (!ts.isImportDeclaration(statement) || !ts.isStringLiteral(statement.moduleSpecifier)) return [];
+  const segments = statement.moduleSpecifier.text.split('/');
+  if (segments.length !== 3 || segments[1] !== language) return [];
+  const bindings = statement.importClause?.namedBindings;
+  if (!bindings || !ts.isNamedImports(bindings)) return [];
+  return bindings.elements.map((element) => [element.name.text, segments[2]]);
 }
 
 /** Rule 2b: every namespace file is spread into the dictionary of its language. */

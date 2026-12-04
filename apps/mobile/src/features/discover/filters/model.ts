@@ -1,8 +1,16 @@
 import type { FeedFiltersView } from '../../../api/discover';
 import {
+  applyChange,
+  listChange,
+  scalarChange,
+  verifiedChange,
+  without,
+  type OverrideChange,
+  type Overrides,
+} from './overrideChanges';
+import {
   AGE_MAX,
   AGE_MIN,
-  AGE_WIRE_MAX,
   ANY,
   DISTANCE_MAX,
   HEIGHT_MAX,
@@ -83,8 +91,14 @@ export function activeFilterCount(view: FilterView): number {
   return count;
 }
 
-const sameSet = (a: readonly string[], b: readonly string[]): boolean =>
-  a.length === b.length && a.every((value) => b.includes(value));
+/** The range bounds and the distance, each with the value that means "no filter". */
+const SCALARS = [
+  ['minAge', AGE_MIN],
+  ['maxAge', AGE_MAX],
+  ['maxDistanceKm', DISTANCE_MAX],
+  ['minHeightCm', HEIGHT_MIN],
+  ['maxHeightCm', HEIGHT_MAX],
+] as const;
 
 /**
  * Turns the sheet's draft into the new overrides. Only what the person changed becomes an override:
@@ -99,48 +113,27 @@ export function draftToOverrides(
   draft: FilterDraft,
   keep: readonly PrefKey[] = [],
 ): FilterOverrides {
-  const next: Record<string, unknown> = { ...previous };
-  const scalars = [
-    ['minAge', AGE_MIN],
-    ['maxAge', AGE_MAX],
-    ['maxDistanceKm', DISTANCE_MAX],
-    ['minHeightCm', HEIGHT_MIN],
-    ['maxHeightCm', HEIGHT_MAX],
-  ] as const;
-  for (const [key, neutral] of scalars) {
-    const hiddenCap = key === 'maxAge' && (view.maxAgeRaw ?? 0) > AGE_MAX && view.maxAgeRaw !== AGE_WIRE_MAX;
-    if (draft[key] === view.draft[key] && !hiddenCap) continue;
-    if (key === 'maxAge' && draft.maxAge >= AGE_MAX) {
-      delete next.maxAge;
-      continue;
-    }
-    if (draft[key] === neutral) delete next[key];
-    else next[key] = draft[key];
-  }
-  for (const key of LIST_KEYS) {
-    if (sameSet(draft[key], view.draft[key])) continue;
-    if (draft[key].length > 0) next[key] = [...draft[key]];
-    else delete next[key];
-  }
-  if (draft.verifiedOnly !== view.draft.verifiedOnly) {
-    if (draft.verifiedOnly) next.verifiedOnly = true;
-    else delete next.verifiedOnly;
-  }
+  const changes: [string, OverrideChange][] = [
+    ...SCALARS.map(([key, neutral]): [string, OverrideChange] => [key, scalarChange(key, neutral, view, draft)]),
+    ...LIST_KEYS.map((key): [string, OverrideChange] => [key, listChange(key, view, draft)]),
+    ['verifiedOnly', verifiedChange(view, draft)],
+  ];
+  const changed = changes.reduce<Overrides>((next, [key, change]) => applyChange(next, key, change), {
+    ...previous,
+  });
   const own = PREF_KEYS.filter((key) => draft.dealbreakers.includes(key) && isPrefSet(draft, key));
   // Paused Premium dealbreakers stay saved (they are not in the draft: the server ignored them).
   const paused = PREF_KEYS.filter((key) => keep.includes(key) && (previous.dealbreakers ?? []).includes(key));
   const dealbreakers = [...own, ...paused.filter((key) => !own.includes(key))].slice(0, MAX_DEALBREAKERS);
   // An explicit list is what makes the other preferences soft: sent when it names something or when
   // the person sets a preference of their own. Otherwise dropped.
-  delete next.dealbreakers;
-  if (dealbreakers.length > 0 || hasOwnPref(next)) next.dealbreakers = dealbreakers;
-  if (draft.runOut) next.runOut = true;
-  else delete next.runOut;
-  return next as FilterOverrides;
+  const filtersOnly = without(changed, 'dealbreakers');
+  const withList = dealbreakers.length > 0 || hasOwnPref(filtersOnly) ? { ...filtersOnly, dealbreakers } : filtersOnly;
+  return applyChange(withList, 'runOut', { value: draft.runOut || undefined }) as FilterOverrides;
 }
 
 /** True when the overrides set a preference of the person's own (not `ANY`, which only switches one off). */
-function hasOwnPref(next: Record<string, unknown>): boolean {
+function hasOwnPref(next: Readonly<Record<string, unknown>>): boolean {
   if (next.minHeightCm !== undefined || next.maxHeightCm !== undefined || next.verifiedOnly === true) return true;
   return LIST_KEYS.some((key) => {
     const list = next[key];

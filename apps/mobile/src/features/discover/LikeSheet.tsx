@@ -39,6 +39,23 @@ interface Props {
   prefill?: LikeNotes | null;
 }
 
+/** The send button: "Send anyway" after the kindness check asked, else like or Sync Signal. */
+function sendLabelOf(confirmed: boolean, signalOn: boolean): string {
+  if (confirmed) return t('discover.like.sendAnyway');
+  return signalOn ? t('discover.like.sendSignal') : t('discover.like.send');
+}
+
+/** The line under the Sync Signal switch: used up, what is left today, or only the minimum length. */
+function signalHintOf(signals: RemainingSyncSignals | null, usedUp: boolean): string {
+  if (usedUp) return t('discover.signalError.limitRefresh');
+  if (!signals) return t('discover.like.signalHintPlain', { min: MIN_SIGNAL_MESSAGE_LENGTH });
+  return t('discover.like.signalHint', {
+    min: MIN_SIGNAL_MESSAGE_LENGTH,
+    remaining: signals.remaining,
+    limit: signals.dailyLimit,
+  });
+}
+
 /**
  * The like of one item: the item enlarged, an optional comment, one suggested opener built on this
  * device from the item, and "Send like". Inside the sheet a switch sends the comment as a Sync
@@ -133,20 +150,8 @@ export function LikeSheet({ visible, target, name, onClose, onSubmit, onSubmitSi
     }
   };
 
-  const sendLabel = confirmed
-    ? t('discover.like.sendAnyway')
-    : signalOn
-      ? t('discover.like.sendSignal')
-      : t('discover.like.send');
-  const signalHint = signalsUsedUp
-    ? t('discover.signalError.limitRefresh')
-    : signals
-      ? t('discover.like.signalHint', {
-          min: MIN_SIGNAL_MESSAGE_LENGTH,
-          remaining: signals.remaining,
-          limit: signals.dailyLimit,
-        })
-      : t('discover.like.signalHintPlain', { min: MIN_SIGNAL_MESSAGE_LENGTH });
+  const sendLabel = sendLabelOf(confirmed, signalOn);
+  const signalHint = signalHintOf(signals, signalsUsedUp);
 
   return (
     <Sheet visible={visible} onClose={() => onClose({ note, privateNote })} title={likeSheetTitle(target, name)} testID="like-sheet">

@@ -98,6 +98,38 @@ describe('buildDetailsPatch', () => {
     const keys = result.ok ? Object.keys(result.patch) : [];
     expect(keys).toHaveLength(17);
     expect(keys.filter((k) => /religion|politics|visible/i.test(k))).toEqual([]);
+    expect(keys).toEqual([
+      'heightCm',
+      'jobTitle',
+      'homeCity',
+      'educationLevel',
+      'exercise',
+      'drinking',
+      'smoking',
+      'cannabis',
+      'kidsHas',
+      'kidsWants',
+      'starSign',
+      'favoriteInterest',
+      'languages',
+      'interests',
+      'lookingFor',
+      'values',
+      'causes',
+    ]);
+  });
+
+  it('reads an invalid stored height as none: clearing it sends nothing, a valid one is sent', () => {
+    const stale = { ...base, heightCm: '999' };
+    expect(buildDetailsPatch(stale, { ...stale, heightCm: '' }, range)).toEqual({ ok: true, patch: {} });
+    expect(buildDetailsPatch(stale, { ...stale, heightCm: '175' }, range)).toEqual({ ok: true, patch: { heightCm: 175 } });
+  });
+
+  it('sends a changed favorite interest, and a copy of a changed list', () => {
+    const current = { ...base, favoriteInterest: 'hiking', languages: ['nl'] };
+    const result = buildDetailsPatch(base, current, range);
+    expect(result).toEqual({ ok: true, patch: { favoriteInterest: 'hiking', languages: ['nl'] } });
+    expect(result.ok && result.patch.languages).not.toBe(current.languages);
   });
 });
 

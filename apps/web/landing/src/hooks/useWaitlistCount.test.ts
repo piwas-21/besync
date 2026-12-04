@@ -4,9 +4,28 @@
  * Tests for the data fetching hook used to display waitlist count.
  */
 
+import type { Dispatch, SetStateAction } from 'react'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { renderHook, waitFor, act } from '@testing-library/react'
 import { useWaitlistCount } from './useWaitlistCount'
+
+// Counts the state updates the hook asks for. React 18+ ignores an update after unmount without a
+// warning, so this count is how the cleanup test sees whether the hook still tried one.
+const stateUpdates = vi.hoisted(() => ({ count: 0 }))
+vi.mock('react', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('react')>()
+  return {
+    ...actual,
+    useState: <S,>(initial: S | (() => S)): [S, Dispatch<SetStateAction<S>>] => {
+      const [value, setValue] = actual.useState(initial)
+      const countedSetValue: Dispatch<SetStateAction<S>> = (next) => {
+        stateUpdates.count += 1
+        setValue(next)
+      }
+      return [value, countedSetValue]
+    },
+  }
+})
 
 // Mock the waitlist-count module
 vi.mock('../lib/waitlist-count', () => ({
@@ -212,17 +231,27 @@ describe('useWaitlistCount', () => {
         new Promise(resolve => { resolvePromise = resolve })
       )
       
-      const { unmount } = renderHook(() => useWaitlistCount())
-      
+      const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+      const { result, unmount } = renderHook(() => useWaitlistCount())
+
       // Unmount before promise resolves
       unmount()
-      
+      const updatesBeforeResolve = stateUpdates.count
+
       // Resolve the promise after unmount
       await act(async () => {
         resolvePromise!(999)
       })
-      
-      // No error should be thrown (component handles cleanup correctly)
+
+      // The late result is ignored: no state update is even attempted, and the last rendered state
+      // is still the loading fallback
+      expect(stateUpdates.count).toBe(updatesBeforeResolve)
+      expect(mockGetWaitlistCount).toHaveBeenCalledTimes(1)
+      expect(result.current.count).toBe(1451)
+      expect(result.current.isLoading).toBe(true)
+      expect(result.current.error).toBeNull()
+      expect(consoleErrorSpy).not.toHaveBeenCalled()
+      consoleErrorSpy.mockRestore()
     })
   })
 })
