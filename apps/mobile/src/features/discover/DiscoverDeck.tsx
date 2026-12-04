@@ -3,12 +3,12 @@ import { View, type LayoutChangeEvent } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { EmptyState, useTheme } from '../../design';
+import { useTheme } from '../../design';
 import { t } from '../../i18n';
 import { DeckBanners } from './DeckBanners';
-import { DeckCoachTip, DeckUndoToast, FilteredEmpty } from './DeckParts';
+import { DeckCoachTip, DeckUndoToast } from './DeckParts';
 import { DeckSignalModal } from './DeckSignalModal';
-import { DeckSkeleton } from './DeckSkeleton';
+import { DeckEmptyBody, DeckLoadError, DeckLoading } from './DeckStates';
 import { DiscoverHeader } from './DiscoverHeader';
 import { LikeSheet } from './LikeSheet';
 import { MatchMoment } from './MatchMoment';
@@ -16,7 +16,6 @@ import { cardEntering } from './cardTransition';
 import { useAfterDelay } from './useAfterDelay';
 import { ProfileStory } from './ProfileStory';
 import { SafetySheet } from '../safety/SafetySheet';
-import { TodayDone } from './TodayDone';
 import { YourTurnLimitSheet } from './YourTurnLimitSheet';
 import { toStoryProfile } from './storyModel';
 import { useDiscoverDeck } from './useDiscoverDeck';
@@ -39,7 +38,7 @@ const NOTICE_MS = 4000;
 export function DiscoverDeck() {
   const navigation = useNavigation<any>();
   const insets = useSafeAreaInsets();
-  const { colors, space, reduceMotion } = useTheme();
+  const { colors, reduceMotion } = useTheme();
   const { user } = useAuth();
   const filters = useDiscoverFilters(user?.id ? String(user.id) : undefined);
   const deck = useDiscoverDeck({ filters: filters.feedParams, ready: filters.ready });
@@ -127,51 +126,32 @@ export function DiscoverDeck() {
       />
     ) : null;
 
-  if (deck.status === 'loading') {
-    return (
-      <View
-        accessible
-        accessibilityLabel={t('discover.deck.finding')}
-        style={{ flex: 1, backgroundColor: colors.bg, paddingTop: insets.top + space.xs }}
-      >
-        {/* Only after 300 ms: a fast load never flashes a skeleton. */}
-        {showSkeleton ? <DeckSkeleton /> : null}
-      </View>
-    );
-  }
+  if (deck.status === 'loading') return <DeckLoading insetTop={insets.top} showSkeleton={showSkeleton} />;
 
   if (deck.status === 'error') {
     return (
-      <View style={{ flex: 1, backgroundColor: colors.bg, justifyContent: 'center' }}>
-        <EmptyState
-          title={t('discover.deck.errorTitle')}
-          body={t('discover.loadFailed.body')}
-          primaryAction={{ label: t('discover.tryAgain'), onPress: () => void deck.reload() }}
-          secondaryAction={
-            filterCount > 0 ? { label: t('discover.filters.empty.adjust'), onPress: openFilters } : undefined
-          }
-        />
-        {filterSheet}
-      </View>
+      <DeckLoadError
+        filterCount={filterCount}
+        onRetry={() => void deck.reload()}
+        onAdjustFilters={openFilters}
+        filterSheet={filterSheet}
+      />
     );
   }
 
   if (deck.done || !current || !story) {
-    // Nobody came back, none seen yet and filters narrow the deck: say so, never "that's today's set".
-    const filteredEmpty = filterCount > 0 && deck.seen === 0 && deck.remainingPicks > 0;
     return (
       <View style={{ flex: 1, backgroundColor: colors.bg }}>
         {header}
-        {filteredEmpty ? (
-          <FilteredEmpty onAdjust={openFilters} />
-        ) : (
-          <TodayDone
-            dailyLimit={deck.dailyLimit}
-            remainingPicks={deck.remainingPicks}
-            onOpenChats={() => navigation.navigate('Main', { screen: 'Chat' })}
-            onOpenPremium={() => navigation.navigate('Premium')}
-          />
-        )}
+        <DeckEmptyBody
+          filterCount={filterCount}
+          seen={deck.seen}
+          remainingPicks={deck.remainingPicks}
+          dailyLimit={deck.dailyLimit}
+          onAdjustFilters={openFilters}
+          onOpenChats={() => navigation.navigate('Main', { screen: 'Chat' })}
+          onOpenPremium={() => navigation.navigate('Premium')}
+        />
         {undoToast ? <DeckUndoToast undo={undoToast} bottomInset={insets.bottom} /> : null}
         {banners}
         {filterSheet}

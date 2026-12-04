@@ -30,7 +30,7 @@ interface Props {
  * it never blocks: "Send anyway" sends the same text. Nothing about the check leaves the phone.
  */
 export function ThreadComposer({ conversationId, online, error, starters, onTyping, onSend, onSendVoice }: Props) {
-  const { colors, space, radius, type } = useTheme();
+  const { colors, space } = useTheme();
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
   const [nudge, setNudge] = useState<KindnessReason | null>(null);
@@ -114,72 +114,78 @@ export function ThreadComposer({ conversationId, online, error, starters, onTypi
           onCancel={() => void voice.cancel()}
         />
       ) : (
-      <View style={[styles.row, { padding: space.xs }]}>
-        <TextInput
-          accessibilityLabel={t('chat.composer.message')}
-          style={[
-            styles.input,
-            {
-              backgroundColor: colors.surfaceMuted,
-              color: colors.text,
-              borderRadius: radius.lg,
-              paddingHorizontal: space.md,
-              paddingVertical: space.xs,
-              fontSize: type.body.fontSize,
-              minHeight: minTouchTarget,
-            },
-          ]}
-          value={draft}
+        <ComposerInputRow
+          draft={draft}
           onChangeText={(text) => {
             voice.dismiss();
             change(text);
           }}
-          placeholder={t('chat.composer.message')}
-          placeholderTextColor={colors.textMuted}
-          maxLength={MAX_LENGTH}
-          multiline
+          action={
+            showMic
+              ? { kind: 'microphone', label: t('chat.voice.record'), disabled: micOff, onPress: () => void voice.start() }
+              : { kind: 'send', label: t('chat.composer.send'), disabled: !canSend, onPress: () => void send(false) }
+          }
         />
-        {showMic ? (
-          <PressableScale
-            accessibilityRole="button"
-            accessibilityLabel={t('chat.voice.record')}
-            accessibilityState={{ disabled: micOff }}
-            disabled={micOff}
-            onPress={() => void voice.start()}
-            style={[
-              styles.send,
-              {
-                marginLeft: space.xs,
-                borderRadius: radius.full,
-                backgroundColor: colors.primary,
-                opacity: micOff ? 0.4 : 1,
-              },
-            ]}
-          >
-            <Icon name="microphone" size={20} color="onPrimary" />
-          </PressableScale>
-        ) : (
-          <PressableScale
-            accessibilityRole="button"
-            accessibilityLabel={t('chat.composer.send')}
-            accessibilityState={{ disabled: !canSend }}
-            disabled={!canSend}
-            onPress={() => void send(false)}
-            style={[
-              styles.send,
-              {
-                marginLeft: space.xs,
-                borderRadius: radius.full,
-                backgroundColor: colors.primary,
-                opacity: canSend ? 1 : 0.4,
-              },
-            ]}
-          >
-            <Icon name="send" size={20} color="onPrimary" />
-          </PressableScale>
-        )}
-      </View>
       )}
+    </View>
+  );
+}
+
+interface RoundAction {
+  kind: 'microphone' | 'send';
+  label: string;
+  disabled: boolean;
+  onPress: () => void;
+}
+
+/** The message field with its round button: the microphone while the draft is empty, else send. */
+function ComposerInputRow({
+  draft,
+  onChangeText,
+  action,
+}: Readonly<{ draft: string; onChangeText: (text: string) => void; action: RoundAction }>) {
+  const { colors, space, radius, type } = useTheme();
+  return (
+    <View style={[styles.row, { padding: space.xs }]}>
+      <TextInput
+        accessibilityLabel={t('chat.composer.message')}
+        style={[
+          styles.input,
+          {
+            backgroundColor: colors.surfaceMuted,
+            color: colors.text,
+            borderRadius: radius.lg,
+            paddingHorizontal: space.md,
+            paddingVertical: space.xs,
+            fontSize: type.body.fontSize,
+            minHeight: minTouchTarget,
+          },
+        ]}
+        value={draft}
+        onChangeText={onChangeText}
+        placeholder={t('chat.composer.message')}
+        placeholderTextColor={colors.textMuted}
+        maxLength={MAX_LENGTH}
+        multiline
+      />
+      <PressableScale
+        accessibilityRole="button"
+        accessibilityLabel={action.label}
+        accessibilityState={{ disabled: action.disabled }}
+        disabled={action.disabled}
+        onPress={action.onPress}
+        style={[
+          styles.send,
+          {
+            marginLeft: space.xs,
+            borderRadius: radius.full,
+            backgroundColor: colors.primary,
+            opacity: action.disabled ? 0.4 : 1,
+          },
+        ]}
+      >
+        <Icon name={action.kind} size={20} color="onPrimary" />
+      </PressableScale>
     </View>
   );
 }

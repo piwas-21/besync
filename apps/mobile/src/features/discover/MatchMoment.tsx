@@ -4,7 +4,7 @@ import { Image } from 'expo-image';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Icon, Text, screenGutter, useTheme } from '../../design';
 import { t } from '../../i18n';
-import { OpeningItemView } from '../chat/OpeningContextCard';
+import { MatchStory } from './MatchStory';
 import type { MatchInfo } from './useDiscoverDeck';
 
 interface Props {
@@ -24,8 +24,6 @@ interface Props {
 
 const PHOTO_WIDTH = 132;
 const PHOTO_HEIGHT = 168;
-const THUMB_WIDTH = 64;
-const THUMB_HEIGHT = 80;
 
 function Portrait({ url, label }: { url: string | null; label: string }) {
   const { colors, radius } = useTheme();
@@ -73,17 +71,6 @@ export function MatchMoment({
   const fromMe = !!context && !!meId && context.fromUserId === meId;
   const hasStory = !!context && (!!context.item || context.note.length > 0);
   const name = match?.name ?? '';
-  const fromSignal = context?.source === 'signal';
-  const itemLabel = fromSignal
-    ? t(fromMe ? 'discover.match.signalItemMine' : 'discover.match.signalItemTheirs', { name })
-    : fromMe
-      ? t('discover.match.itemMine')
-      : t('discover.match.itemTheirs', { name });
-  const noteLabel = fromSignal
-    ? t(fromMe ? 'chat.opening.signalNoteMine' : 'chat.opening.signalNoteTheirs', { name })
-    : fromMe
-      ? t('chat.opening.noteMine')
-      : t('chat.opening.noteTheirs', { name });
 
   return (
     <Modal
@@ -136,57 +123,7 @@ export function MatchMoment({
               {t('discover.match.title', { name: match.name })}
             </Text>
 
-            {hasStory && context ? (
-              <View
-                testID="match-story"
-                style={{
-                  marginTop: space.xl,
-                  backgroundColor: colors.surface,
-                  borderColor: colors.border,
-                  borderWidth: 1,
-                  borderRadius: radius.lg,
-                  padding: space.md,
-                }}
-              >
-                {context.item?.type === 'photo' ? (
-                  // A photo is one of the portraits above: a small thumbnail beside the label
-                  // keeps the card balanced instead of a second large copy with an empty half.
-                  <View testID="match-story-photo" style={{ flexDirection: 'row', alignItems: 'center' }}>
-                    <Image
-                      source={{ uri: context.item.url }}
-                      accessibilityLabel={t('discover.like.itemPhotoA11y')}
-                      contentFit="cover"
-                      style={{
-                        width: THUMB_WIDTH,
-                        height: THUMB_HEIGHT,
-                        borderRadius: radius.md,
-                        backgroundColor: colors.surfaceMuted,
-                      }}
-                    />
-                    <Text variant="label" color="textSecondary" style={{ flex: 1, marginLeft: space.md }}>
-                      {itemLabel}
-                    </Text>
-                  </View>
-                ) : context.item ? (
-                  <>
-                    <Text variant="label" color="textSecondary">
-                      {itemLabel}
-                    </Text>
-                    <OpeningItemView item={context.item} />
-                  </>
-                ) : null}
-                {context.note ? (
-                  <View style={{ marginTop: context.item ? space.md : 0 }}>
-                    <Text variant="caption" color="textMuted">
-                      {noteLabel}
-                    </Text>
-                    <Text variant="prompt" style={{ marginTop: space.xxs }}>
-                      {`“${context.note}”`}
-                    </Text>
-                  </View>
-                ) : null}
-              </View>
-            ) : null}
+            {hasStory && context ? <MatchStory context={context} fromMe={fromMe} name={name} /> : null}
           </ScrollView>
 
           <View style={{ marginTop: space.lg }}>
