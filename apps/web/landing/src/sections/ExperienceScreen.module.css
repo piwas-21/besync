@@ -27,11 +27,13 @@
 .premiumBadge {
   display: flex;
   align-items: center;
-  background: linear-gradient(135deg, rgba(168, 85, 247, 0.3), rgba(0, 212, 255, 0.3));
+  /* Opaque: the old 30% violet/cyan tints composited on the header (#121220), so the text
+     contrast is fixed (>= 5.3:1 on both stops). */
+  background: linear-gradient(135deg, #3f2660, #0d4c63);
   border: 1px solid rgba(168, 85, 247, 0.5);
   border-radius: 100px;
   font-weight: 600;
-  color: #c084fc;
+  color: #d8b4fe;
   padding: 3px 8px;
   font-size: 0.55rem;
   gap: 4px;
@@ -66,7 +68,6 @@
   transition-property: background, box-shadow, transform;
   transition-duration: 0.3s;
   border: none;
-  cursor: pointer;
   width: 48px;
   height: 48px;
   font-size: 1.1rem;
@@ -80,19 +81,21 @@
 }
 
 .btnSkip {
-  background: rgba(239, 68, 68, 0.15);
-  color: #ef4444;
+  /* Opaque fills: the old 15% tints as rendered where the buttons sit (the #16162a end of the
+     screen gradient); every text is >= 4.5:1 on its fill. */
+  background: #371d2e;
+  color: #f87171;
   border: 2px solid rgba(239, 68, 68, 0.3);
 }
 
 .btnStar {
-  background: rgba(234, 179, 8, 0.15);
+  background: #362e25;
   color: #eab308;
   border: 2px solid rgba(234, 179, 8, 0.3);
 }
 
 .btnLike {
-  background: rgba(34, 197, 94, 0.15);
+  background: #183032;
   color: #22c55e;
   border: 2px solid rgba(34, 197, 94, 0.3);
 }

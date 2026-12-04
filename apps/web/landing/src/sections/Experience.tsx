@@ -98,11 +98,11 @@ export default function Experience() {
                     </div>
                   </div>
 
-                  {/* Action Buttons */}
-                  <div className={screenStyles.actionButtons}>
-                    <button className={`${screenStyles.actionBtn} ${screenStyles.btnSkip}`}>✕</button>
-                    <button className={`${screenStyles.actionBtn} ${screenStyles.btnStar}`}>★</button>
-                    <button className={`${screenStyles.actionBtn} ${screenStyles.btnLike}`}>♥</button>
+                  {/* Action buttons of the mockup: a picture of the app, not controls of this page */}
+                  <div className={screenStyles.actionButtons} aria-hidden="true">
+                    <span className={`${screenStyles.actionBtn} ${screenStyles.btnSkip}`}>✕</span>
+                    <span className={`${screenStyles.actionBtn} ${screenStyles.btnStar}`}>★</span>
+                    <span className={`${screenStyles.actionBtn} ${screenStyles.btnLike}`}>♥</span>
                   </div>
                 </div>
               </div>
