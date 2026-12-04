@@ -300,16 +300,25 @@ def initial_runs(number, pr, newer_than=0):
         time.sleep(15)
 
 
-def predating(initial, base_sha):
-    """The workflows whose run is older than the reviewed base commit.
+def moved_to(branch, sha):
+    """When `branch` was last updated to `sha`, from the repository's activity log. A commit's own date can be much
+    older than the push or merge that made it the branch tip."""
+    for entry in fetch("api", f"repos/{REPO}/activity?ref=refs/heads/{branch}&per_page=100"):
+        if entry.get("after") == sha:
+            return moment(entry["timestamp"])
+    raise ValueError(f"GitHub's activity log does not show when {branch} moved to {sha}.")
+
+
+def predating(initial, branch, sha):
+    """The workflows whose run is older than the base branch's move to the reviewed base commit.
 
     A rerun replays the original event payload, so such a run still checks the receipt against the previous base
     and can only fail it. It happens when the base moved and the receipt update started no new run.
     """
     if not initial:
         return set()
-    committed = moment(fetch("api", f"repos/{REPO}/commits/{base_sha}")["commit"]["committer"]["date"])
-    return {name for name, run in initial.items() if moment(run["created_at"]) < committed}
+    moved = moved_to(branch, sha)
+    return {name for name, run in initial.items() if moment(run["created_at"]) < moved}
 
 
 def publishable(initial, may_trigger):
@@ -348,7 +357,8 @@ class Attempts:
     jobs (and their dependents) are rerun, so a genuine failure among them fails again and fails the window.
     """
 
-    def __init__(self, targets):
+    def __init__(self, targets, deadline):
+        self.deadline = deadline  # the window's own: no backoff may reach past it
         self.targets = dict(targets)  # name -> (run id, attempt to wait for)
         self.retries = dict.fromkeys(self.targets, 0)
         self.first_started = {}
@@ -376,6 +386,9 @@ class Attempts:
             if not names:
                 continue
             wait = BILLING_WAITS[self.retries[name]]
+            if time.monotonic() + wait >= self.deadline:
+                print(f"No time left in the window to rerun the refused jobs of {name}.", flush=True)
+                continue
             print(f"Actions refused to start {', '.join(names)} in {name} (billing); rerunning the failed jobs "
                   f"in {wait} s (retry {self.retries[name] + 1} of {len(BILLING_WAITS)}).", flush=True)
             time.sleep(wait)
@@ -505,9 +518,9 @@ def window(args):
     audit_history()
     # Look up again with the same floor, without waiting, so the newest runs are the ones rerun.
     initial = runs(args.pr, pr, newer_than=floor)
-    outdated = predating(initial, pr["baseRefOid"])
+    outdated = predating(initial, pr["baseRefName"], pr["baseRefOid"])
     if outdated:
-        print(f"The runs of {', '.join(sorted(outdated))} predate the reviewed base commit: a rerun would reject "
+        print(f"The runs of {', '.join(sorted(outdated))} predate the move of the base branch to the reviewed commit: a rerun would reject "
               "the receipt as stale, so they count as missing.", flush=True)
     missing = publishable({name: run for name, run in initial.items() if name not in outdated},
                           args.trigger_missing_runs)
@@ -520,9 +533,10 @@ def window(args):
     try:
         visibility("public")
         activate_rules()
-        tracked = Attempts(start_runs(args.pr, pr, initial, missing))
+        targets = start_runs(args.pr, pr, initial, missing)
         fresh_polls = 0
-        deadline = time.monotonic() + 40 * 60
+        deadline = time.monotonic() + WINDOW_SECONDS
+        tracked = Attempts(targets, deadline)
         while time.monotonic() < deadline:
             current = tracked.current()
             live = fetch("pr", "view", str(args.pr), "--repo", REPO,
@@ -636,7 +650,7 @@ def watch_branch(branch, head, targets, before):
     """Wait for the dispatched runs and this window's CodeQL result; 0 only if everything passed."""
     fresh_polls = 0
     deadline = time.monotonic() + WINDOW_SECONDS
-    tracked = Attempts({name: (run_id, 1) for name, run_id in targets.items()})
+    tracked = Attempts({name: (run_id, 1) for name, run_id in targets.items()}, deadline)
     while time.monotonic() < deadline:
         current = tracked.current()
         if branch_head(branch) != head or any(run.get("head_sha") != head for run in current.values()):

@@ -218,8 +218,8 @@ def link(run_id, repo=public_ci.REPO):
 def answers(listing=(), rollup=()):
     """A gh stand-in: the filtered run list, the PR's check records, and the PR itself."""
     def answer(*args, payload=None):
-        if args[0] == "api" and args[1].endswith(f"/commits/{BASE}"):
-            return json.dumps({"commit": {"committer": {"date": "2026-12-01T00:00:00Z"}}})
+        if args[0] == "api" and "/activity?ref=refs/heads/develop" in args[1]:
+            return json.dumps([{"after": BASE, "timestamp": "2026-12-01T00:00:00Z"}])
         if args[0] == "api" and "/jobs?" in args[1]:  # a genuine failure: it ran steps on a runner
             return json.dumps({"jobs": [{"id": 1, "name": "job", "conclusion": "failure", "runner_id": 7,
                                          "steps": [{"name": "test"}]}]})

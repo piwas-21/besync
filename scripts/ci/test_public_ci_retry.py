@@ -42,9 +42,9 @@ class FakeGitHub:
     the attempt after the last listed one passes."""
 
     def __init__(self, branch=None, script=None, notes=BILLING, created="2026-12-04T15:10:08Z",
-                 base_committed="2026-12-04T14:43:00Z"):
+                 base_moved="2026-12-04T14:43:00Z"):
         self.branch, self.script, self.notes = branch, script or {}, notes
-        self.created, self.base_committed = created, base_committed
+        self.created, self.base_moved = created, base_moved
         self.attempts = dict.fromkeys(RUN_IDS, 1 if branch else 2)
         self.first = dict(self.attempts)
         self.writes = []
@@ -101,8 +101,9 @@ class FakeGitHub:
                  "completed_at": "2026-12-04T15:30:00Z"}]})
         if route.endswith(f"/commits/{MERGE}"):
             return json.dumps({"parents": [{"sha": BASE}, {"sha": HEAD}]})
-        if route.endswith(f"/commits/{BASE}"):
-            return json.dumps({"commit": {"committer": {"date": self.base_committed}}})
+        if "/activity?ref=refs/heads/develop" in route:  # newest first; the older entry must not be taken
+            return json.dumps([{"after": BASE, "timestamp": self.base_moved},
+                               {"after": MERGE, "timestamp": "2026-12-01T00:00:00Z"}])
         raise AssertionError(args)
 
 
@@ -198,6 +199,14 @@ class RefusedJobsTest(WindowHarness):
                 self.assertFalse(public_ci.refused(ran))
         fetch.assert_not_called()
 
+    def test_no_backoff_reaches_past_the_window_deadline(self):
+        for _ in self.each(script={"CI": [REFUSED_JOBS]}):
+            with mock.patch.object(public_ci, "BILLING_WAITS", (public_ci.WINDOW_SECONDS,)):
+                self.assertEqual(public_ci.main(), 1)
+            self.assertEqual(self.reruns(), [])
+            self.assertNotIn(mock.call(public_ci.WINDOW_SECONDS), self.sleep.call_args_list)
+            self.assertIn("No time left in the window", self.printed())
+
     def test_a_failed_rerun_request_still_restores_private(self):
         self.open(script={"CI": [REFUSED_JOBS]})
         public_ci.settled.side_effect = lambda *args, **_: (_ for _ in ()).throw(ValueError("rerun refused")) \
@@ -210,7 +219,7 @@ class RefusedJobsTest(WindowHarness):
 class PredatingRunsTest(WindowHarness):
     """Issue #17: the base moved, the receipt was refreshed, and the edit started no run (seen on PR #44)."""
 
-    STALE = {"created": "2026-12-04T14:00:00Z", "base_committed": "2026-12-04T14:43:00Z"}
+    STALE = {"created": "2026-12-04T14:00:00Z", "base_moved": "2026-12-04T14:43:00Z"}
 
     def test_runs_older_than_the_reviewed_base_stop_the_window_before_publication(self):
         self.open(**self.STALE)
@@ -218,7 +227,7 @@ class PredatingRunsTest(WindowHarness):
             public_ci.main()
         self.assertEqual(self.switches(), [])
         self.assertEqual(self.github.writes, [])
-        self.assertIn("predate the reviewed base commit", self.printed())
+        self.assertIn("predate the move of the base branch", self.printed())
 
     def test_with_approval_they_get_fresh_events_instead_of_a_rerun(self):
         self.open(flags=["--trigger-missing-runs"], **self.STALE)
@@ -229,6 +238,11 @@ class PredatingRunsTest(WindowHarness):
         trigger.assert_called_once()
         self.assertEqual(self.github.writes, [])
         self.assertEqual(self.switches(), ["public", "private"])
+
+    def test_a_base_the_activity_log_does_not_show_stops_before_publication(self):
+        self.open()
+        with mock.patch.object(public_ci, "fetch", return_value=[]),                 self.assertRaisesRegex(ValueError, "does not show when develop moved"):
+            public_ci.predating({"CI": self.github.run("CI")}, "develop", BASE)
 
     def test_runs_newer_than_the_base_are_rerun_as_before(self):
         self.open()
