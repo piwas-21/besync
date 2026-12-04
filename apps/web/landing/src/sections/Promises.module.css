@@ -50,8 +50,10 @@
 /* Promise Cards Grid */
 .grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: 1fr;
   gap: var(--space-6);
+  max-width: 500px;
+  margin: 0 auto;
 }
 
 /* Promise Card - Glass Monolith Style */
@@ -129,14 +131,6 @@
 /* ============================================
    Responsive - Mobile-First
    ============================================ */
-
-/* BASE: Mobile (320px-900px) - Single column */
-
-.grid {
-  grid-template-columns: 1fr;
-  max-width: 500px;
-  margin: 0 auto;
-}
 
 /* DESKTOP: 900px+ - 3-column grid */
 @media (min-width: 56.25rem) { /* 900px */

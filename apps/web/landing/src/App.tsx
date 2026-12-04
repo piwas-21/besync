@@ -33,7 +33,7 @@ function App() {
   
   // Apply theme to document and persist to localStorage
   useEffect(() => {
-    document.documentElement.setAttribute('data-theme', theme)
+    document.documentElement.dataset.theme = theme
     localStorage.setItem('besync-theme', theme)
   }, [theme])
 
@@ -50,7 +50,7 @@ function App() {
         // Use multiple requestAnimationFrame calls for reliable scroll after full render
         const scrollToPosition = () => {
           window.scrollTo({
-            top: parseInt(savedPosition, 10),
+            top: Number.parseInt(savedPosition, 10),
             behavior: 'instant'
           })
         }

@@ -8,7 +8,7 @@ import contentStyles from './BlogPostContent.module.css'
 function renderContent(content: string): React.ReactNode[] {
   const lines = content.trim().split('\n')
   const elements: React.ReactNode[] = []
-  let listItems: string[] = []
+  let listItems: { id: number; text: string }[] = []
   let key = 0
 
   // Process bold markdown syntax
@@ -20,8 +20,8 @@ function renderContent(content: string): React.ReactNode[] {
     if (listItems.length > 0) {
       elements.push(
         <ul key={key++}>
-          {listItems.map((item, i) => (
-            <li key={i} dangerouslySetInnerHTML={{ __html: processBold(item) }} />
+          {listItems.map(({ id, text }) => (
+            <li key={id} dangerouslySetInnerHTML={{ __html: processBold(text) }} />
           ))}
         </ul>
       )
@@ -29,7 +29,7 @@ function renderContent(content: string): React.ReactNode[] {
     }
   }
 
-  lines.forEach((line) => {
+  lines.forEach((line, lineNumber) => {
     const trimmed = line.trim()
 
     // Skip the H1 title (already in header)
@@ -61,13 +61,13 @@ function renderContent(content: string): React.ReactNode[] {
 
     // List item
     if (trimmed.startsWith('- ') || trimmed.startsWith('* ')) {
-      listItems.push(trimmed.slice(2))
+      listItems = [...listItems, { id: lineNumber, text: trimmed.slice(2) }]
       return
     }
 
     // Numbered list
     if (/^\d+\.\s/.test(trimmed)) {
-      listItems.push(trimmed.replace(/^\d+\.\s/, ''))
+      listItems = [...listItems, { id: lineNumber, text: trimmed.replace(/^\d+\.\s/, '') }]
       return
     }
 

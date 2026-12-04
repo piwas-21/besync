@@ -2,7 +2,7 @@
 
 .section {
   position: relative;
-  padding: var(--space-16) 0;
+  padding: var(--space-12) 0;
   background: var(--deep-ocean);
   overflow: hidden;
 }
@@ -14,8 +14,8 @@
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  width: 800px;
-  height: 400px;
+  width: 400px;
+  height: 200px;
   background: radial-gradient(
     ellipse,
     rgba(34, 211, 238, 0.1) 0%,
@@ -69,17 +69,6 @@
 /* ============================================
    Responsive Design - Mobile-First
    ============================================ */
-
-/* BASE: Mobile (320px-640px) - Stacked form */
-
-.section {
-  padding: var(--space-12) 0;
-}
-
-.section::before {
-  width: 400px;
-  height: 200px;
-}
 
 /* TABLET: 640px+ - Horizontal form */
 @media (min-width: 40rem) { /* 640px */

@@ -40,7 +40,7 @@
 /* Promise Cards Grid */
 .grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: 1fr;
   gap: 24px; /* Increased gap */
   max-width: 1100px;
   margin: 0 auto;
@@ -58,10 +58,14 @@
   border: 1px solid var(--glass-border);
   border-radius: 24px;
 
-  padding: 32px 28px;
+  padding: var(--space-6) var(--space-5);
   text-align: left;
   overflow: hidden;
-  transition: all 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  transition:
+    background-color 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94),
+    border-color 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94),
+    box-shadow 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94),
+    transform 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
   box-shadow: var(--glass-shadow);
 }
 
@@ -77,7 +81,7 @@
   position: absolute;
   top: -10px;
   right: 16px;
-  font-size: 6rem;
+  font-size: 2.5rem;
   font-weight: 800;
   line-height: 1;
   pointer-events: none;
@@ -117,20 +121,6 @@
    Responsive - Mobile-First
    ============================================ */
 
-/* BASE: Mobile (320px-600px) - Single column */
-
-.grid {
-  grid-template-columns: 1fr;
-}
-
-.card {
-  padding: var(--space-6) var(--space-5);
-}
-
-.cardNumber {
-  font-size: 2.5rem;
-}
-
 /* TABLET: 600px+ - 2-column grid */
 @media (min-width: 37.5rem) { /* 600px */
   .grid {
@@ -150,5 +140,12 @@
 @media (min-width: 56.25rem) { /* 900px */
   .grid {
     grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+/* Reduced motion: cards change without animating */
+@media (prefers-reduced-motion: reduce) {
+  .card {
+    transition: none;
   }
 }

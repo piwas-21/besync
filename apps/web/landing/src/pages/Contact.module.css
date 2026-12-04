@@ -5,14 +5,14 @@
 .page {
   min-height: 100vh;
   background: var(--deep-ocean);
-  padding-top: 80px;
+  padding-top: 70px;
 }
 
 /* Hero Header */
 .hero {
   position: relative;
   text-align: center;
-  padding: var(--space-16) var(--space-4) var(--space-12);
+  padding: var(--space-8) var(--space-3) var(--space-6);
   overflow: hidden;
 }
 
@@ -41,7 +41,7 @@
 
 .heroTitle {
   font-family: var(--font-display);
-  font-size: clamp(2.5rem, 6vw, 4rem);
+  font-size: 2rem;
   font-weight: 900;
   background: var(--text-gradient-primary);
   -webkit-background-clip: text;
@@ -53,7 +53,7 @@
 }
 
 .heroSubtitle {
-  font-size: 1.25rem;
+  font-size: 1rem;
   color: var(--text-secondary);
   max-width: 600px;
   margin: 0 auto;
@@ -65,13 +65,13 @@
 .main {
   max-width: 1200px;
   margin: 0 auto;
-  padding: 0 var(--space-4) var(--space-16);
+  padding: 0 var(--space-3) var(--space-12);
 }
 
 /* Split Layout - Form + Info */
 .splitLayout {
   display: grid;
-  grid-template-columns: 1fr 400px;
+  grid-template-columns: 1fr;
   gap: var(--space-8);
   margin-bottom: var(--space-16);
 }
@@ -79,32 +79,6 @@
 /* ============================================
    Responsive Design - Mobile-First
    ============================================ */
-
-/* BASE: Mobile (320px-480px) */
-.page {
-  padding-top: 70px;
-}
-
-.hero {
-  padding: var(--space-8) var(--space-3) var(--space-6);
-}
-
-.heroTitle {
-  font-size: 2rem;
-}
-
-.heroSubtitle {
-  font-size: 1rem;
-}
-
-.main {
-  padding: 0 var(--space-3) var(--space-12);
-}
-
-.splitLayout {
-  grid-template-columns: 1fr;
-}
-
 /* LARGE MOBILE: 480px+ */
 @media (min-width: 30rem) { /* 480px */
   .hero {
@@ -139,5 +113,12 @@
 @media (min-width: 64rem) { /* 1024px */
   .splitLayout {
     grid-template-columns: 1fr 400px;
+  }
+}
+
+/* Reduced motion: the hero glow stays still */
+@media (prefers-reduced-motion: reduce) {
+  .hero::before {
+    animation: none;
   }
 }

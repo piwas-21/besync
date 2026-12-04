@@ -4,7 +4,7 @@ interface SectionBadgeProps {
   number: string
 }
 
-export default function SectionBadge({ number }: SectionBadgeProps) {
+export default function SectionBadge({ number }: Readonly<SectionBadgeProps>) {
   return (
     <span className={styles.badge}>
       {number}

@@ -15,7 +15,7 @@ interface ScrollToTopProps {
  * - Glassmorphism bi-modal theming
  * - Hides when mobile drawer is open (prevents overlap)
  */
-export default function ScrollToTop({ hideWhenDrawerOpen = false }: ScrollToTopProps) {
+export default function ScrollToTop({ hideWhenDrawerOpen = false }: Readonly<ScrollToTopProps>) {
   const [isVisible, setIsVisible] = useState(false)
 
   useEffect(() => {
