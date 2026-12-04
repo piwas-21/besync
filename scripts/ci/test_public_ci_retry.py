@@ -19,7 +19,7 @@ SPEC.loader.exec_module(public_ci)
 HEAD = "a" * 40
 BASE = "b" * 40
 MERGE = "c" * 40
-BILLING = ("The job was not started because recent account payments have failed or your spending limit needs to be "
+REFUSAL = ("The job was not started because recent account payments have failed or your spending limit needs to be "
            "increased. Please check the 'Billing & plans' section in your settings")
 REFUSED = ("Repository policy", "Mobile quality", "API runtime smoke", "Core API quality",
            "Alignment service quality", "Landing quality")
@@ -41,7 +41,7 @@ class FakeGitHub:
     """A PR or develop window at the gh level. `script[name]` lists the jobs of each failing attempt of a workflow;
     the attempt after the last listed one passes."""
 
-    def __init__(self, branch=None, script=None, notes=BILLING, created="2026-12-04T15:10:08Z",
+    def __init__(self, branch=None, script=None, notes=REFUSAL, created="2026-12-04T15:10:08Z",
                  base_moved="2026-12-04T14:43:00Z"):
         self.branch, self.script, self.notes = branch, script or {}, notes
         self.created, self.base_moved = created, base_moved
@@ -101,9 +101,9 @@ class FakeGitHub:
                  "completed_at": "2026-12-04T15:30:00Z"}]})
         if route.endswith(f"/commits/{MERGE}"):
             return json.dumps({"parents": [{"sha": BASE}, {"sha": HEAD}]})
-        if "/activity?ref=refs/heads/develop" in route:  # newest first; the older entry must not be taken
-            return json.dumps([{"after": BASE, "timestamp": self.base_moved},
-                               {"after": MERGE, "timestamp": "2026-12-01T00:00:00Z"}])
+        if "/activity?ref=refs/heads/develop" in route:  # only the entry of the reviewed commit counts
+            return json.dumps([{"after": MERGE, "timestamp": "2026-12-01T00:00:00Z"},
+                               {"after": BASE, "timestamp": self.base_moved}])
         raise AssertionError(args)
 
 
@@ -161,7 +161,7 @@ class RefusedJobsTest(WindowHarness):
         for _ in self.each(script={"CI": [REFUSED_JOBS]}):
             self.assertEqual(public_ci.main(), 0)
             self.assertEqual(self.reruns(), [("run", "rerun", "202", "--failed", "--repo", public_ci.REPO)])
-            self.assertIn(mock.call(public_ci.BILLING_WAITS[0]), self.sleep.call_args_list)
+            self.assertIn(mock.call(public_ci.RETRY_WAITS[0]), self.sleep.call_args_list)
             self.assertIn("Actions refused to start Repository policy", self.printed())
 
     def test_a_failure_where_steps_ran_fails_without_a_rerun(self):
@@ -177,9 +177,9 @@ class RefusedJobsTest(WindowHarness):
     def test_jobs_refused_on_every_attempt_fail_after_the_bounded_backoff(self):
         for _ in self.each(script={"CI": [REFUSED_JOBS] * 10}):
             self.assertEqual(public_ci.main(), 1)
-            self.assertEqual(len(self.reruns()), len(public_ci.BILLING_WAITS))
-            waited = [call.args[0] for call in self.sleep.call_args_list if call.args[0] in public_ci.BILLING_WAITS]
-            self.assertEqual(waited[:len(public_ci.BILLING_WAITS)], list(public_ci.BILLING_WAITS))
+            self.assertEqual(len(self.reruns()), len(public_ci.RETRY_WAITS))
+            waited = [call.args[0] for call in self.sleep.call_args_list if call.args[0] in public_ci.RETRY_WAITS]
+            self.assertEqual(waited[:len(public_ci.RETRY_WAITS)], list(public_ci.RETRY_WAITS))
 
     def test_a_job_without_a_runner_but_with_another_annotation_is_not_rerun(self):
         for _ in self.each(script={"CI": [REFUSED_JOBS]}, notes="The runner has received a shutdown signal."):
@@ -201,7 +201,7 @@ class RefusedJobsTest(WindowHarness):
 
     def test_no_backoff_reaches_past_the_window_deadline(self):
         for _ in self.each(script={"CI": [REFUSED_JOBS]}):
-            with mock.patch.object(public_ci, "BILLING_WAITS", (public_ci.WINDOW_SECONDS,)):
+            with mock.patch.object(public_ci, "RETRY_WAITS", (public_ci.WINDOW_SECONDS,)):
                 self.assertEqual(public_ci.main(), 1)
             self.assertEqual(self.reruns(), [])
             self.assertNotIn(mock.call(public_ci.WINDOW_SECONDS), self.sleep.call_args_list)

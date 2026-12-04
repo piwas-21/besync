@@ -29,8 +29,8 @@ BRANCHES = ("develop", "main")  # the branches a branch window may run CI on aft
 WORKFLOW_FILES = {"CI": "ci.yml", "Security": "security.yml", "Browser quality": "browser-quality.yml"}
 WINDOW_SECONDS = 40 * 60  # how long the workflows and the CodeQL result may take once the repository is public
 # The annotation of a job that Actions refused to start because it still billed the repository as private.
-BILLING = re.compile(r"job was not started because .*(payments have failed|spending limit)", re.IGNORECASE)
-BILLING_WAITS = (15, 30, 60, 120)  # backoff before each rerun of a run's refused jobs; its length bounds the reruns
+REFUSAL = re.compile(r"job was not started because .*(payments have failed|spending limit)", re.IGNORECASE)
+RETRY_WAITS = (15, 30, 60, 120)  # backoff before each rerun of a run's refused jobs; its length bounds the reruns
 
 
 QUEUE_MINUTES = 120  # default bound on waiting for another window: its 30-minute initial-run wait, 40-minute run, settling
@@ -347,7 +347,7 @@ def refused(job):
     if job.get("conclusion") != "failure" or job.get("runner_id") or job.get("steps"):
         return False
     notes = fetch("api", f"repos/{REPO}/check-runs/{job['id']}/annotations")
-    return any(BILLING.search(str(note.get("message") or "")) for note in notes)
+    return any(REFUSAL.search(str(note.get("message") or "")) for note in notes)
 
 
 class Attempts:
@@ -378,19 +378,19 @@ class Attempts:
         """Rerun the failed jobs of each finished run that holds a refused job; True if any was rerun."""
         retried = False
         for name, run in current.items():
-            if not self.finished(name, run) or run["conclusion"] == "success" or self.retries[name] >= len(BILLING_WAITS):
+            if not self.finished(name, run) or run["conclusion"] == "success" or self.retries[name] >= len(RETRY_WAITS):
                 continue
             run_id = self.targets[name][0]
             jobs = fetch("api", f"repos/{REPO}/actions/runs/{run_id}/attempts/{run['run_attempt']}/jobs?per_page=100")
             names = [job["name"] for job in jobs["jobs"] if refused(job)]
             if not names:
                 continue
-            wait = BILLING_WAITS[self.retries[name]]
+            wait = RETRY_WAITS[self.retries[name]]
             if time.monotonic() + wait >= self.deadline:
                 print(f"No time left in the window to rerun the refused jobs of {name}.", flush=True)
                 continue
             print(f"Actions refused to start {', '.join(names)} in {name} (billing); rerunning the failed jobs "
-                  f"in {wait} s (retry {self.retries[name] + 1} of {len(BILLING_WAITS)}).", flush=True)
+                  f"in {wait} s (retry {self.retries[name] + 1} of {len(RETRY_WAITS)}).", flush=True)
             time.sleep(wait)
             settled("run", "rerun", str(run_id), "--failed", "--repo", REPO)
             self.first_started.setdefault(name, run["run_started_at"])
