@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
+import type { DatePlan, DatePlanState } from '../../api/datePlan';
 import { Sheet, Text, useTheme } from '../../design';
 import { t } from '../../i18n';
 import { isActivePlan } from '../chat/threadLogic';
@@ -68,35 +69,10 @@ export function PlanDateSheet({ visible, onClose, planner, myUserId, otherName, 
       {loading ? (
         <ActivityIndicator color={colors.primary} accessibilityLabel={t('dates.sheet.loading')} />
       ) : active ? (
-        <View>
-          <DatePlanCard
-            plan={active}
-            canAnswer={planner.canAnswer}
-            mine={!!myUserId && active.proposedBy === myUserId}
-            otherName={otherName}
-            busy={busy}
-            onAccept={() => void planner.accept()}
-            onDecline={() => void planner.decline()}
-            onCancel={(reason) => void planner.cancel(reason)}
-          />
-          {active.state === 'CONFIRMED' ? (
-            <DateSafety
-              plan={active}
-              busy={busy}
-              onSetCheckIn={(at) => void planner.setCheckIn(at)}
-              onRemoveCheckIn={() => void planner.removeCheckIn()}
-            />
-          ) : null}
-        </View>
+        <ActivePlan plan={active} planner={planner} myUserId={myUserId} otherName={otherName} />
       ) : (
         <View>
-          {ended ? (
-            <Text variant="callout" color="textSecondary" style={{ marginBottom: space.md }}>
-              {ended === 'DECLINED'
-                ? t('dates.sheet.endedDeclined')
-                : t('dates.sheet.endedCancelled')}
-            </Text>
-          ) : null}
+          {ended ? <EndedNotice state={ended} /> : null}
           <EveningPicker
             days={days}
             selected={selected}
@@ -117,5 +93,47 @@ export function PlanDateSheet({ visible, onClose, planner, myUserId, otherName, 
         </View>
       )}
     </Sheet>
+  );
+}
+
+/** The open or confirmed plan: its card, and the safety tools once it is confirmed. */
+function ActivePlan({
+  plan,
+  planner,
+  myUserId,
+  otherName,
+}: Readonly<{ plan: DatePlan; planner: DatePlanner; myUserId: string | undefined; otherName: string }>) {
+  const { busy } = planner;
+  return (
+    <View>
+      <DatePlanCard
+        plan={plan}
+        canAnswer={planner.canAnswer}
+        mine={!!myUserId && plan.proposedBy === myUserId}
+        otherName={otherName}
+        busy={busy}
+        onAccept={() => void planner.accept()}
+        onDecline={() => void planner.decline()}
+        onCancel={(reason) => void planner.cancel(reason)}
+      />
+      {plan.state === 'CONFIRMED' ? (
+        <DateSafety
+          plan={plan}
+          busy={busy}
+          onSetCheckIn={(at) => void planner.setCheckIn(at)}
+          onRemoveCheckIn={() => void planner.removeCheckIn()}
+        />
+      ) : null}
+    </View>
+  );
+}
+
+/** How the last plan ended (declined or cancelled), above the planner. */
+function EndedNotice({ state }: Readonly<{ state: DatePlanState }>) {
+  const { space } = useTheme();
+  return (
+    <Text variant="callout" color="textSecondary" style={{ marginBottom: space.md }}>
+      {state === 'DECLINED' ? t('dates.sheet.endedDeclined') : t('dates.sheet.endedCancelled')}
+    </Text>
   );
 }

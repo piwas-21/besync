@@ -5,17 +5,12 @@
  */
 
 import React from 'react';
-import { TextInput, View } from 'react-native';
+import { View } from 'react-native';
 import type { Prompt } from '../../../api/prompts';
-import { Button, Icon, PressableScale, Text, useTheme } from '../../../design';
+import { Icon, PressableScale, Text, useTheme } from '../../../design';
 import { t } from '../../../i18n';
-import {
-  MAX_ANSWER_LENGTH,
-  MIN_ANSWER_LENGTH,
-  PROMPT_SLOTS,
-  isPromptAnswered,
-  type PromptDraft,
-} from '../../../features/onboarding/model';
+import { PROMPT_SLOTS, isPromptAnswered, type PromptDraft } from '../../../features/onboarding/model';
+import { ActivePromptBody } from './PromptSlotParts';
 
 interface Props {
   index: number;
@@ -43,7 +38,7 @@ export function PromptSlot({
   onAnswer,
   onRetry,
 }: Props) {
-  const { colors, space, radius, type } = useTheme();
+  const { colors, space, radius } = useTheme();
   const n = index + 1;
   const answered = isPromptAnswered(prompt);
   const slotLabel = t('onboarding.prompts.slot', { n, total: PROMPT_SLOTS });
@@ -93,89 +88,15 @@ export function PromptSlot({
       <Text variant="caption" color="textSecondary">
         {slotLabel}
       </Text>
-      {prompt ? (
-        <>
-          <Text variant="prompt">{prompt.text}</Text>
-          <TextInput
-            accessibilityLabel={t('onboarding.prompts.answerLabel')}
-            placeholder={t('onboarding.prompts.answerPlaceholder')}
-            placeholderTextColor={colors.textMuted}
-            value={prompt.answer}
-            onChangeText={onAnswer}
-            maxLength={MAX_ANSWER_LENGTH}
-            multiline
-            style={{
-              minHeight: 96,
-              textAlignVertical: 'top',
-              borderRadius: radius.md,
-              borderWidth: 1.5,
-              borderColor: colors.border,
-              backgroundColor: colors.bg,
-              color: colors.text,
-              padding: space.sm,
-              fontSize: type.body.fontSize,
-            }}
-          />
-          <View
-            style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}
-          >
-            <Button
-              label={t('onboarding.prompts.change')}
-              variant="quiet"
-              size="sm"
-              style={{ paddingHorizontal: 0 }}
-              onPress={onChangeQuestion}
-            />
-            <Text
-              variant="caption"
-              color={prompt.answer.trim().length >= MIN_ANSWER_LENGTH ? 'textSecondary' : 'danger'}
-            >
-              {prompt.answer.length > 0 && prompt.answer.trim().length < MIN_ANSWER_LENGTH
-                ? t('onboarding.prompts.tooShort', { min: MIN_ANSWER_LENGTH })
-                : `${prompt.answer.length}/${MAX_ANSWER_LENGTH}`}
-            </Text>
-          </View>
-        </>
-      ) : catalogueState === 'failed' ? (
-        <View style={{ gap: space.sm, alignItems: 'flex-start' }}>
-          <Text variant="body" color="textSecondary" accessibilityRole="alert">
-            {t('onboarding.prompts.loadFailed')}
-          </Text>
-          <Button
-            label={t('onboarding.prompts.retry')}
-            variant="secondary"
-            size="sm"
-            onPress={onRetry}
-          />
-        </View>
-      ) : catalogueState === 'loading' ? (
-        <Text variant="body" color="textSecondary">
-          {t('onboarding.loading')}
-        </Text>
-      ) : (
-        <View accessibilityRole="radiogroup" style={{ gap: space.xs }}>
-          <Text variant="headline">{t('onboarding.prompts.pick')}</Text>
-          {choices.map((choice) => (
-            <PressableScale
-              key={choice.id}
-              accessibilityRole="radio"
-              accessibilityLabel={choice.text}
-              accessibilityState={{ selected: false }}
-              haptic="selection"
-              onPress={() => onPick(choice)}
-              style={{
-                minHeight: 48,
-                justifyContent: 'center',
-                paddingHorizontal: space.sm,
-                borderRadius: radius.md,
-                backgroundColor: colors.surfaceMuted,
-              }}
-            >
-              <Text variant="body">{choice.text}</Text>
-            </PressableScale>
-          ))}
-        </View>
-      )}
+      <ActivePromptBody
+        prompt={prompt}
+        choices={choices}
+        catalogueState={catalogueState}
+        onPick={onPick}
+        onChangeQuestion={onChangeQuestion}
+        onAnswer={onAnswer}
+        onRetry={onRetry}
+      />
     </View>
   );
 }

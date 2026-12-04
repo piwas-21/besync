@@ -73,4 +73,52 @@ describe('MatchMoment story', () => {
     renderMoment({ ...base, openingContext: { fromUserId: 'me', note: 'Hi', target: null, source: 'signal' } });
     expect(screen.getByText('Your Sync Signal')).toBeTruthy();
   });
+
+  it('says "You liked this" and "Your note" for my own like', () => {
+    renderMoment({
+      ...base,
+      openingContext: {
+        fromUserId: 'me',
+        note: 'Nice',
+        target: { type: 'prompt', id: 'p' },
+        item: { type: 'prompt', question: 'Q', answer: 'A' },
+      },
+    });
+    expect(screen.getByText('You liked this')).toBeTruthy();
+    expect(screen.getByText('Your note')).toBeTruthy();
+  });
+
+  it('shows a note without an item flush at the top of the card', () => {
+    renderMoment({ ...base, openingContext: { fromUserId: 'u1', note: 'Just this', target: null } });
+    expect(screen.getByText('“Just this”')).toBeTruthy();
+    expect(screen.queryByText('Robin liked this')).toBeNull();
+    let noteBlock = screen.getByText("Robin's note").parent;
+    while (noteBlock && String(noteBlock.type) !== 'View') noteBlock = noteBlock.parent;
+    expect(noteBlock?.props.style).toEqual({ marginTop: 0 });
+  });
+
+  it('shows the liked item without a note block when no comment came with it', () => {
+    renderMoment({
+      ...base,
+      openingContext: { fromUserId: 'u1', note: '', target: { type: 'photo', id: 'p' }, item: { type: 'photo', url: 'https://i/p.jpg' } },
+    });
+    expect(screen.getByTestId('match-story-photo')).toBeTruthy();
+    expect(screen.getByText('Robin liked this')).toBeTruthy();
+    expect(screen.queryByText("Robin's note")).toBeNull();
+  });
+
+  it('has no story card without an item or a note, and nothing at all without a match', () => {
+    renderMoment({ ...base, openingContext: { fromUserId: 'u1', note: '', target: null } });
+    expect(screen.getByTestId('match-moment')).toBeTruthy();
+    expect(screen.queryByTestId('match-story')).toBeNull();
+    screen.unmount();
+    render(
+      <SafeAreaProvider initialMetrics={METRICS}>
+        <ThemeProvider scheme="light">
+          <MatchMoment match={null} meId="me" myPhotoUrl={null} onSayHi={jest.fn()} onKeepLooking={jest.fn()} />
+        </ThemeProvider>
+      </SafeAreaProvider>,
+    );
+    expect(screen.queryByTestId('match-moment')).toBeNull();
+  });
 });

@@ -9,8 +9,8 @@ import { discoveryApi, type DiscoveryProfile, type FeedFilterParams, type LikeCo
 import { prefetchPhotos } from './prefetchPhotos';
 import { orderPhotos } from './storyModel';
 import { profileApi } from '../../api/profile';
-import { isDailyLikesReached, isProfilePaused, isYourTurnLimit } from '../../api/apiError';
 import { haptics } from '../../design/haptics';
+import { matchInfoOf, refusedLike } from './likeOutcome';
 import { track } from '../../services/analytics';
 import { subscribeUserBlocked } from '../../services/safetyEvents';
 import {
@@ -137,34 +137,16 @@ export function useDiscoverDeck({ filters, ready = true }: DeckOptions = {}) {
       if (result.isMatch) {
         track('match_created');
         haptics.success();
-        if (mounted.current) {
-          setMatch({
-            userId: profile.id,
-            name: profile.displayName,
-            photoUrl: orderPhotos(profile.photos)[0]?.url ?? null,
-            ...(result.matchId ? { matchId: result.matchId } : {}),
-            ...(result.openingContext ? { openingContext: result.openingContext } : {}),
-          });
-        }
+        if (mounted.current) setMatch(matchInfoOf(profile, result));
       }
       // A like ends the undoable pass (the server clears it too).
       endUndo();
       if (mounted.current) dispatch({ type: 'advance', id: profile.id, spentPick: true });
       return { kind: 'sent', isMatch: result.isMatch };
     } catch (err) {
-      const limit = isYourTurnLimit(err);
-      if (limit) return { kind: 'yourTurnLimit', ...limit };
-      if (isProfilePaused(err)) return { kind: 'paused' };
-      if (isDailyLikesReached(err)) {
-        // The server's count wins over ours (another device, an older feed): show "today's set".
-        if (mounted.current) dispatch({ type: 'limitReached' });
-        return { kind: 'dailyLimit' };
-      }
-      if (statusOf(err) === 404) {
-        if (mounted.current) dispatch({ type: 'remove', id: profile.id });
-        return { kind: 'unavailable' };
-      }
-      return { kind: 'failed' };
+      const { outcome, action } = refusedLike(err, profile.id);
+      if (action && mounted.current) dispatch(action);
+      return outcome;
     }
   }, [endUndo]);
 

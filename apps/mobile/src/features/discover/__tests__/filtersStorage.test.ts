@@ -98,6 +98,40 @@ describe('filter override storage', () => {
     expect(sanitizeOverrides(null)).toEqual({});
     expect(sanitizeOverrides([1])).toEqual({});
   });
+
+  it('drops a list with no usable value, and a crossed height range', () => {
+    expect(sanitizeOverrides({ smoking: [7, '', 'x'.repeat(41)], minHeightCm: 190, maxHeightCm: 160 })).toEqual({});
+    expect(sanitizeOverrides({ minHeightCm: 160, maxHeightCm: 190 })).toEqual({
+      minHeightCm: 160,
+      maxHeightCm: 190,
+      dealbreakers: ['height'],
+    });
+  });
+
+  it('keeps verifiedOnly and runOut only when true, in the stored key order', () => {
+    const clean = sanitizeOverrides({
+      runOut: true,
+      verifiedOnly: true,
+      maxHeightCm: 190,
+      languages: ['nl'],
+      maxDistanceKm: 30,
+      maxAge: 40,
+      minAge: 20,
+      flexible: ['languages'],
+    });
+    expect(Object.keys(clean)).toEqual([
+      'minAge',
+      'maxAge',
+      'maxDistanceKm',
+      'languages',
+      'maxHeightCm',
+      'verifiedOnly',
+      'runOut',
+      'dealbreakers',
+    ]);
+    expect(clean.dealbreakers).toEqual(['height', 'verified']);
+    expect(sanitizeOverrides({ verifiedOnly: false, runOut: 'yes' })).toEqual({});
+  });
 });
 
 describe('useDiscoverFilters', () => {

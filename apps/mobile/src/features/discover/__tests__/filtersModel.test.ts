@@ -163,6 +163,52 @@ describe('draftToOverrides', () => {
     expect(mergeFilters({ smoking: ['ANY'] }).draft.smoking).toEqual([]);
   });
 
+  it('keeps a paused dealbreaker only when it was saved before', () => {
+    const previous = { languages: ['nl'] };
+    const view = mergeFilters(previous);
+    expect(draftToOverrides(previous, view, view.draft, ['languages'])).toEqual({ languages: ['nl'], dealbreakers: [] });
+    const saved = { languages: ['nl'], dealbreakers: ['languages'] };
+    expect(draftToOverrides(saved, mergeFilters({ languages: ['nl'] }), view.draft, ['languages'])).toEqual(saved);
+  });
+
+  it('updates a changed key in place, appends a new one and puts the dealbreaker list after the filters', () => {
+    const previous = { runOut: true, maxAge: 40, dealbreakers: ['languages'], languages: ['nl'], minAge: 20 };
+    const view = mergeFilters(previous);
+    const next = draftToOverrides(previous, view, {
+      ...view.draft,
+      maxAge: 50,
+      minAge: 18,
+      smoking: ['NEVER'],
+      verifiedOnly: true,
+      minHeightCm: 150,
+      runOut: true,
+    });
+    expect(Object.keys(next)).toEqual([
+      'runOut',
+      'maxAge',
+      'languages',
+      'minHeightCm',
+      'smoking',
+      'verifiedOnly',
+      'dealbreakers',
+    ]);
+    expect(next).toEqual({
+      runOut: true,
+      maxAge: 50,
+      languages: ['nl'],
+      minHeightCm: 150,
+      smoking: ['NEVER'],
+      verifiedOnly: true,
+      dealbreakers: ['languages'],
+    });
+  });
+
+  it('drops verifiedOnly and runOut when switched off', () => {
+    const previous = { verifiedOnly: true, runOut: true };
+    const view = mergeFilters(previous);
+    expect(draftToOverrides(previous, view, { ...view.draft, verifiedOnly: false, runOut: false })).toEqual({});
+  });
+
   it('does not mutate the previous overrides', () => {
     const previous = { languages: ['nl'] };
     draftToOverrides(previous, mergeFilters(previous), { ...full, languages: ['en'] });

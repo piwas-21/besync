@@ -292,6 +292,20 @@ describe('end of the day and states', () => {
     expect(mockGetFeed).toHaveBeenCalledTimes(2);
   });
 
+  it('says the deck could not load, without "Adjust filters" when no filter is on', async () => {
+    mockGetFeed.mockRejectedValueOnce(new Error('offline'));
+    render(<DiscoverDeck />);
+    expect(await screen.findByText("Couldn't load people")).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Adjust filters' })).toBeNull();
+  });
+
+  it('opens the chats from "That\'s today\'s set"', async () => {
+    mockGetFeed.mockResolvedValue({ profiles: [], remainingPicks: 0, dailyLimit: 10 });
+    render(<DiscoverDeck />);
+    fireEvent.press(await screen.findByRole('button', { name: 'Open your chats' }));
+    expect(mockNavigate).toHaveBeenCalledWith('Main', { screen: 'Chat' });
+  });
+
   it('has the sheet content inside the like sheet only when it is open', async () => {
     await renderDeck();
     expect(screen.queryByTestId('like-sheet')).toBeNull();
