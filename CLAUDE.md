@@ -33,7 +33,7 @@ Dating app for people seeking a serious relationship ("Don't just match. Be Sync
 - A new env var read in `services/core-api/src` must be added to `.env.example` (CI `pnpm check:env-example` fails otherwise) and to `docs/ENVIRONMENT.md`.
 - `.env` files are gitignored. `.worktreeinclude` copies the root and `services/core-api/.env` into new worktrees; `apps/mobile/.env` is not included. Never open or copy real `.env` values into docs.
 - Mobile tests cover logic and screens with jest-expo, but not a real device: report device checks as partial.
-- CI (`.github/workflows/ci.yml`) runs on every push to `develop`. After a push, check it with `gh run list --branch develop --limit 1`. A red run blocks the next merge.
+- CI, Security and Browser quality skip every job on a push to `develop`/`main` while the repository is private, so a push run proves nothing. PR checks run in the public CI window of `agent-workflow.py pr`; CI on a merged head runs with `python3 scripts/ci/public-ci.py --branch develop --publish-approved` (or `--branch main`), which needs explicit approval per run (`docs/AI-WORKFLOW.md`, "CI after a merge"). A red run blocks the next merge.
 - `EXPO_PUBLIC_*` values are inlined at build time and are not secret.
 
 ## Workflow
