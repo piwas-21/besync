@@ -112,7 +112,7 @@ Read only by `services/core-api/test/integration/` (never by the app). The integ
 
 | Variable | Required in production | Purpose | Safe default |
 | --- | --- | --- | --- |
-| `INTEGRATION_DATABASE_URL` | no (test-only) | PostgreSQL connection of the integration suites. Unset: the suites are skipped (`describe.skip`), unless `INTEGRATION_REQUIRED=1`. CI sets it to the job's migrated Postgres service. | Unset (suites skipped) |
+| `INTEGRATION_DATABASE_URL` | no (test-only) | PostgreSQL connection of the integration suites. Unset: the suites are skipped (`describe.skip`), unless `INTEGRATION_REQUIRED=1`. CI sets it to the job's migrated Postgres container. | Unset (suites skipped) |
 | `INTEGRATION_REQUIRED` | no (test-only) | `1` makes a missing `INTEGRATION_DATABASE_URL` an error instead of a skip, so CI cannot pass without running them. | Unset |
 
 ### Account deletion (GDPR)
