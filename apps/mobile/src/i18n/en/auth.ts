@@ -5,7 +5,7 @@ export const auth = {
 
   'auth.field.email': 'Email',
   'auth.field.emailPlaceholder': 'you@example.com',
-  'auth.field.password': 'Password',
+  'auth.field.credential': 'Password',
   'auth.field.confirmPassword': 'Confirm password',
 
   'auth.login.title': 'Welcome back',
