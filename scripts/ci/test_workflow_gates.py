@@ -14,6 +14,7 @@ import unittest
 WORKFLOWS = Path(__file__).resolve().parents[2] / ".github" / "workflows"
 GATED = ("ci.yml", "security.yml", "browser-quality.yml")
 REPO = "piwas-21/besync"
+STATUS = {"always()", "success()", "failure()", "cancelled()"}
 TOKEN = re.compile(r"\s*(?:(?P<str>'(?:[^']|'')*')|(?P<op>==|!=|&&|\|\||[!()])|(?P<word>[A-Za-z_][\w.-]*(?:\(\))?))")
 
 
@@ -36,6 +37,18 @@ def jobs(name):
                     block.append(more.strip())
                 value = " ".join(block)
             found[current] = value
+    return found
+
+
+def needs(name):
+    """Job id -> the job ids it needs, from a one-line `needs: [a, b]`."""
+    found, current = {}, None
+    for line in (WORKFLOWS / name).read_text(encoding="utf-8").split("\njobs:\n", 1)[1].splitlines():
+        header = re.fullmatch(r"  ([A-Za-z_][\w-]*):\s*", line)
+        if header:
+            current = header.group(1)
+        elif current and line.startswith("    needs:"):
+            found[current] = [item.strip() for item in line.split(":", 1)[1].strip(" []").split(",")]
     return found
 
 
@@ -67,9 +80,12 @@ def equal(left, right):
 
 
 class Expression:
-    """A small evaluator for the operators the workflow conditions use: == != && || ! ( ) and status calls."""
+    """A small evaluator for the operators the workflow conditions use: == != && || ! ( ) and status calls.
 
-    def __init__(self, text, context):
+    `status` holds `failed` (a needed job failed) and `cancelled` (the run was cancelled) for the status functions.
+    """
+
+    def __init__(self, text, context, status=None):
         text = text.strip()
         if text.startswith("${{") and text.endswith("}}"):
             text = text[3:-2]
@@ -81,6 +97,7 @@ class Expression:
             self.tokens.append(match.group(match.lastgroup).strip())
             position = match.end()
         self.context, self.position = context, 0
+        self.status = status or {}
 
     def value(self):
         result = self.disjunction()
@@ -135,7 +152,9 @@ class Expression:
         if token == "null":
             return None
         if token.endswith("()"):
-            return {"always()": True, "cancelled()": False, "success()": True, "failure()": False}[token]
+            failed, cancelled = self.status.get("failed", False), self.status.get("cancelled", False)
+            return {"always()": True, "cancelled()": cancelled, "success()": not failed and not cancelled,
+                    "failure()": failed}[token]
         if not token.startswith("github."):
             raise ValueError(f"Unsupported context {token!r}")
         return lookup(self.context, token.removeprefix("github."))
@@ -147,8 +166,13 @@ def truthy(value):
     return value not in (None, False, 0, "")
 
 
-def evaluate(text, context):
-    return truthy(Expression(text, context).value())
+def evaluate(text, context, **status):
+    """A job condition's result; like GitHub, a condition without a status function also requires success()."""
+    expression = Expression(text, context, status)
+    result = truthy(expression.value())
+    if not STATUS.intersection(expression.tokens):
+        result = result and not status.get("failed") and not status.get("cancelled")
+    return result
 
 
 def event(name, visibility="private", head_repo=REPO):
@@ -206,6 +230,25 @@ class WorkflowGateTest(unittest.TestCase):
             with self.subTest(workflow=name):
                 self.assertIn("\n  pull_request:", triggers)
                 self.assertIn("\n  workflow_dispatch:", triggers)
+
+    def test_aggregators_and_sonar_still_run_after_a_failed_need(self):
+        for name, job in (("ci.yml", "required"), ("security.yml", "required"), ("ci.yml", "sonar")):
+            condition = jobs(name)[job]
+            with self.subTest(job=f"{name}:{job}"):
+                self.assertTrue(evaluate(condition, event("pull_request"), failed=True))
+                self.assertTrue(evaluate(condition, event("push", "public"), failed=True))
+                self.assertFalse(evaluate(condition, event("push"), failed=True))
+
+    def test_sonar_skips_a_cancelled_run_and_the_aggregators_still_report_it(self):
+        self.assertFalse(evaluate(jobs("ci.yml")["sonar"], event("pull_request"), cancelled=True))
+        for name in ("ci.yml", "security.yml"):
+            self.assertTrue(evaluate(jobs(name)["required"], event("pull_request"), cancelled=True))
+
+    def test_each_aggregator_needs_every_other_job(self):
+        for name in ("ci.yml", "security.yml"):
+            with self.subTest(workflow=name):
+                others = sorted(job for job in jobs(name) if job != "required")
+                self.assertEqual(sorted(needs(name)["required"]), others)
 
     def test_sonar_still_skips_pull_requests_from_forks(self):
         sonar = jobs("ci.yml")["sonar"]

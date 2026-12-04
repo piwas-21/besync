@@ -43,19 +43,22 @@ class FakeGitHub:
         self.listed = list(self.runs.values()) + [run(50, "CI", branch, conclusion="failure")]
         self.analyses = [analysis(language) for language in public_ci.CODEQL_LANGUAGES]
         self.checks = [[], [check()]]  # the CodeQL check before publication, then during the window
+        self.private = None  # an iterator of visibility readbacks; None keeps the repository private
+        self.later = None  # runs that only appear in the listing after the first lookup
         self.calls = []
 
     def __call__(self, *args, payload=None):
         self.calls.append(args)
         route = args[1] if len(args) > 1 else ""
         if args[:2] == ("repo", "view"):
-            return json.dumps({"isPrivate": True})
+            return json.dumps({"isPrivate": next(self.private) if self.private else True})
         if route.endswith(f"git/ref/heads/{self.branch}"):
             return json.dumps({"object": {"sha": next(self.heads) if self.heads else HEAD}})
         if route.endswith("actions/runs?per_page=1"):
             return json.dumps({"workflow_runs": [{"id": 100}]})
         if "actions/runs?event=workflow_dispatch" in route:
-            return json.dumps({"workflow_runs": self.listed})
+            listed, self.listed = self.listed, self.later or self.listed
+            return json.dumps({"workflow_runs": listed})
         if "/actions/runs/" in route:
             run_id = int(route.rsplit("/", 1)[1])
             return json.dumps(next(item for item in self.runs.values() if item["id"] == run_id))
@@ -136,6 +139,46 @@ class BranchWindowTest(unittest.TestCase):
                     self.assertRaisesRegex(ValueError, "only apply to a PR window"):
                 public_ci.main()
 
+    def test_only_develop_and_main_have_branch_windows(self):
+        self.assertEqual(public_ci.BRANCHES, ("develop", "main"))
+
+    def test_bootstraps_before_the_history_scan_and_reapplies_the_rulesets_once_public(self):
+        self.open()
+        order = []
+        public_ci.subprocess.run.side_effect = lambda command, **_: order.append(command[1] if command[0] != "gitleaks"
+                                                                                 else "gitleaks")
+        rules = mock.patch.object(public_ci, "activate_rules", side_effect=lambda: order.append("rules")).start()
+        self.seen.side_effect = lambda value: order.append(value)
+        self.assertEqual(self.window(), 0)
+        self.assertEqual(order, ["scripts/ci/agent-workflow.py", "fetch", "gitleaks", "public", "rules", "private"])
+        self.assertEqual(public_ci.subprocess.run.call_args_list[0].args[0][-1], "bootstrap")
+        rules.assert_called_once_with()
+
+    def test_a_repository_made_public_before_publication_never_opens_the_window(self):
+        self.open()
+        self.github.private = iter([False])
+        with self.assertRaisesRegex(ValueError, "changed before publication"):
+            self.window()
+        self.assertEqual(self.switches(), [])
+
+    def test_runs_of_an_earlier_window_on_the_same_head_are_never_taken(self):
+        self.open()
+        earlier = [run(60 + index, name, "develop", conclusion="failure")
+                   for index, name in enumerate(sorted(public_ci.WORKFLOWS))]
+        self.github.later = list(self.github.listed)
+        self.github.listed = earlier
+        self.assertEqual(self.window(), 0)
+        watched = {int(args[1].rsplit("/", 1)[1]) for args in self.github.calls if "/actions/runs/" in args[1]}
+        self.assertEqual(watched, {item["id"] for item in self.github.runs.values()})
+
+    def test_waits_until_every_workflow_has_a_new_run(self):
+        ticks = iter([0.0] * 4 + [11 * 60.0] * 3)
+        self.open(clock=lambda: next(ticks))
+        self.github.listed = [item for item in self.github.listed if item["name"] != "Browser quality"]
+        with self.assertRaisesRegex(ValueError, "no workflow_dispatch run of every workflow"):
+            self.window()
+        self.assertEqual(self.switches(), ["public", "private"])
+
     def test_a_failed_workflow_returns_1_and_restores_private(self):
         self.open()
         self.github.runs["Security"]["conclusion"] = "failure"
@@ -166,9 +209,13 @@ class BranchWindowTest(unittest.TestCase):
         self.assertEqual(self.switches(), ["public", "private"])
 
     def test_analyses_of_another_commit_never_count(self):
-        self.open()
+        ticks = iter([0.0] * 12 + [41 * 60.0] * 5)
+        self.open(clock=lambda: next(ticks))
+        self.github.checks = [[]]
         self.github.analyses = [analysis(language, sha=OTHER) for language in public_ci.CODEQL_LANGUAGES]
-        self.assertFalse(public_ci.processed("refs/heads/develop", STARTED, lambda sha: sha == HEAD))
+        with self.assertRaisesRegex(ValueError, "Timed out"):
+            self.window()
+        self.assertEqual(self.switches(), ["public", "private"])
 
     def test_a_head_that_moves_during_the_window_ends_it_and_restores_private(self):
         self.open()
@@ -248,6 +295,11 @@ class BranchResultTest(unittest.TestCase):
     def test_a_completed_check_counts_with_its_conclusion(self):
         self.assertEqual(public_ci.branch_result(check(), None, 1, STARTED), "success")
         self.assertEqual(public_ci.branch_result(check("failure"), None, 1, STARTED), "failure")
+
+    def test_an_unchanged_earlier_check_waits_like_a_pr_window(self):
+        old = dict(check(), completed_at="2026-12-04T09:00:00Z")
+        self.assertIsNone(public_ci.branch_result(dict(old), old, 1, STARTED))
+        self.assertEqual(public_ci.branch_result(dict(old), old, public_ci.GRACE_POLLS + 1, STARTED), "success")
 
     def test_an_unfinished_check_keeps_waiting(self):
         self.assertIsNone(public_ci.branch_result(check(None, "in_progress"), None, 9, STARTED))
