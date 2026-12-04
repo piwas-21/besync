@@ -113,3 +113,5 @@ export const makeEditPromptsStyles = ({ colors, space, radius, type, fontsReady 
     },
     charCount: { textAlign: 'right', marginTop: space.xs },
   });
+
+export type EditPromptsStyles = ReturnType<typeof makeEditPromptsStyles>;
