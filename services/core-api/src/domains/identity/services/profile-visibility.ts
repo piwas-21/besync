@@ -35,12 +35,7 @@ export async function assertViewable(
   viewerId: string,
   profile: ViewableProfile | null
 ): Promise<void> {
-  if (
-    !profile ||
-    !profile.user ||
-    profile.user.accountStatus !== 'ACTIVE' ||
-    profile.user.deletedAt
-  ) {
+  if (profile?.user?.accountStatus !== 'ACTIVE' || profile.user.deletedAt) {
     throw new NotFoundException('Profile not found');
   }
 

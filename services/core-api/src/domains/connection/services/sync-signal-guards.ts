@@ -42,7 +42,7 @@ export async function assertReceiverCanAccept(
     where: { id: receiverId },
     select: { accountStatus: true, deletedAt: true, profilePausedAt: true },
   });
-  if (!receiver || receiver.accountStatus !== 'ACTIVE' || receiver.deletedAt) {
+  if (receiver?.accountStatus !== 'ACTIVE' || receiver.deletedAt) {
     throw new ForbiddenException('Your account cannot accept Sync Signals');
   }
   if (receiver.profilePausedAt) {
@@ -83,7 +83,7 @@ export async function assertCanSignal(
     },
   });
 
-  if (!sender || sender.accountStatus !== 'ACTIVE' || sender.deletedAt) {
+  if (sender?.accountStatus !== 'ACTIVE' || sender.deletedAt) {
     throw new ForbiddenException('Your account cannot send Sync Signals');
   }
   if (!sender.emailVerified && !sender.phoneVerified) {
@@ -106,7 +106,7 @@ export async function assertCanSignal(
 
   // Inactive accounts and blocked pairs (either direction) look the same as a
   // missing user, so a signal can never reveal a block.
-  if (!target || target.accountStatus !== 'ACTIVE' || target.deletedAt || target.profilePausedAt) {
+  if (target?.accountStatus !== 'ACTIVE' || target.deletedAt || target.profilePausedAt) {
     throw new NotFoundException('User not found');
   }
 

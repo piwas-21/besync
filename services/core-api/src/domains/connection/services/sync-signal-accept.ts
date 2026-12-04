@@ -111,11 +111,9 @@ export async function findAcceptableSignal(
   });
   const sender = signal?.fromUser;
   if (
-    !signal ||
-    signal.toUserId.toLowerCase() !== receiverId ||
+    signal?.toUserId.toLowerCase() !== receiverId ||
     signal.expiresAt.getTime() <= Date.now() ||
-    !sender ||
-    sender.accountStatus !== 'ACTIVE' ||
+    sender?.accountStatus !== 'ACTIVE' ||
     sender.deletedAt ||
     sender.profilePausedAt
   ) {

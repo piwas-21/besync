@@ -21,8 +21,6 @@ import { BadRequestException, Injectable, Logger, NotFoundException } from '@nes
 import { PrismaService } from '../../../common/prisma/prisma.service';
 import { LIKES_LIST_LIMIT } from '../connection.constants';
 import {
-  DEFAULT_DAILY_PICKS,
-  PREMIUM_DAILY_PICKS,
   dailyLikeLimit,
   loadUserDayStart,
   remainingPicks as picksLeft,
@@ -44,7 +42,6 @@ import { assertSenderNotPaused, hasBlockBetween, resolveLikeTarget } from './dis
 import { writeLike } from './discovery-like-write';
 import { findSentLikes } from './discovery-sent-likes';
 import {
-  LIKE_TARGET_INVALID,
   type DiscoveryResult,
   type LikeContent,
   type LikeOptions,
@@ -53,7 +50,8 @@ import {
 } from './discovery-service-types';
 
 export type { DiscoveryProfile } from './discovery-profile';
-export { LIKE_TARGET_INVALID, DEFAULT_DAILY_PICKS, PREMIUM_DAILY_PICKS };
+export { DEFAULT_DAILY_PICKS, PREMIUM_DAILY_PICKS } from './daily-likes';
+export { LIKE_TARGET_INVALID } from './discovery-service-types';
 export type { DiscoveryResult, LikeContent, LikeOptions, LikeResult, PreparedScan };
 
 @Injectable()

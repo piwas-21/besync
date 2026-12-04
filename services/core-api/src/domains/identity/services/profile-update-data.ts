@@ -54,29 +54,42 @@ export function resolveFavoriteInterest(
 /** Builds the update payload from the fields the request carries (undefined = untouched). */
 export function buildProfileUpdateData(dto: UpdateProfileDto): Record<string, unknown> {
   const updateData: Record<string, unknown> = {};
+  copyCoreFields(dto, updateData);
+  copyDetailFields(dto, updateData);
+  syncHiddenConsentFlags(updateData);
+  return updateData;
+}
 
-  if (dto.displayName !== undefined) updateData.displayName = dto.displayName;
+const CORE_FIELDS = [
+  'displayName',
+  'gender',
+  'bio',
+  'latitude',
+  'longitude',
+  'datingMode',
+] as const;
+
+function copyCoreFields(dto: UpdateProfileDto, updateData: Record<string, unknown>): void {
   if (dto.dateOfBirth !== undefined) updateData.dateOfBirth = new Date(dto.dateOfBirth);
-  if (dto.gender !== undefined) updateData.gender = dto.gender;
-  if (dto.bio !== undefined) updateData.bio = dto.bio;
-  if (dto.latitude !== undefined) updateData.latitude = dto.latitude;
-  if (dto.longitude !== undefined) updateData.longitude = dto.longitude;
-  if (dto.datingMode !== undefined) updateData.datingMode = dto.datingMode;
+  for (const field of CORE_FIELDS) {
+    if (dto[field] !== undefined) updateData[field] = dto[field];
+  }
+}
 
+function copyDetailFields(dto: UpdateProfileDto, updateData: Record<string, unknown>): void {
   for (const field of DETAIL_SCALAR_FIELDS) {
     if (dto[field] !== undefined) updateData[field] = dto[field];
   }
   for (const field of DETAIL_LIST_FIELDS) {
     if (dto[field] !== undefined) updateData[field] = dto[field] ?? [];
   }
+}
 
-  // T-219: hiding religion or politics here also drops their consent-flow visible flag, so the
-  // two stay in step. Showing them again needs the consent flow (the flag is not set from here).
-  if (Array.isArray(updateData.hiddenFields)) {
-    const hidden = updateData.hiddenFields as readonly string[];
-    if (hidden.includes('religion')) updateData.religionVisible = false;
-    if (hidden.includes('politics')) updateData.politicsVisible = false;
-  }
-
-  return updateData;
+// T-219: hiding religion or politics here also drops their consent-flow visible flag, so the
+// two stay in step. Showing them again needs the consent flow (the flag is not set from here).
+function syncHiddenConsentFlags(updateData: Record<string, unknown>): void {
+  if (!Array.isArray(updateData.hiddenFields)) return;
+  const hidden = updateData.hiddenFields as readonly string[];
+  if (hidden.includes('religion')) updateData.religionVisible = false;
+  if (hidden.includes('politics')) updateData.politicsVisible = false;
 }

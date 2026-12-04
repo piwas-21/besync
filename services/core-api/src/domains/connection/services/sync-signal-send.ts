@@ -33,11 +33,7 @@ export function validateSignalMessage(message: string): string {
 /**
  * Get count of signals sent since `dayStart` (the start of the sender's day, T-197)
  */
-export async function getTodaySentCount(
-  userId: string,
-  db: SignalDb,
-  dayStart: Date
-): Promise<number> {
+export function getTodaySentCount(userId: string, db: SignalDb, dayStart: Date): Promise<number> {
   return db.syncSignal.count({
     where: {
       fromUserId: userId,

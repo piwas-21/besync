@@ -60,7 +60,7 @@ export function invalidTarget(): BadRequestException {
 
 type TargetDb = Pick<PrismaService, 'profile' | 'photo' | 'profilePrompt'>;
 
-async function findLikedItem(
+function findLikedItem(
   prisma: TargetDb,
   toUserId: string,
   targetType: LikeTargetType,

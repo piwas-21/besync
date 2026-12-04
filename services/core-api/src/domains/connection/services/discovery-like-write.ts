@@ -36,7 +36,7 @@ export interface LikeWrite {
  * resurfaces. A refusal throws before the upsert: nothing is written or refreshed. `isPremium` is
  * the server's own subscription check (JWT strategy), never a request field.
  */
-export async function writeLike(prisma: PrismaService, write: LikeWrite) {
+export function writeLike(prisma: PrismaService, write: LikeWrite) {
   const { fromUserId, toUserId, content, target, timezone, isPremium, options } = write;
   // Create the like with 72h expiry (Feature 9)
   const expiresAt = new Date(Date.now() + LIKE_TTL_MS);

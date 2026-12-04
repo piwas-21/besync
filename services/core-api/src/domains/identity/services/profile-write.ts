@@ -14,7 +14,7 @@ import { resolveFavoriteInterest } from './profile-update-data';
  * requests (one removing an interest, one choosing it as favorite) then serialize and the
  * favorite can never end up outside the interests. Other requests write directly.
  */
-export async function writeProfile(
+export function writeProfile(
   prisma: PrismaService,
   userId: string,
   dto: UpdateProfileDto,

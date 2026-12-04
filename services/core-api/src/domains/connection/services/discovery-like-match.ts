@@ -38,7 +38,7 @@ type MatchOutcome = { isMatch: false } | { isMatch: true; matchId: string; creat
  * received-likes count, which tells a free user who liked them). An existing ACTIVE match is
  * turned BLOCKED. A previously BLOCKED or UNMATCHED match is not revived by new likes.
  */
-async function upsertMatch(
+function upsertMatch(
   prisma: PrismaService,
   fromUserId: string,
   toUserId: string,

@@ -56,7 +56,8 @@ export function distanceBoundingBox(
     lte: Math.min(90, viewer.latitude + dLat),
   };
   const ratio = Math.sin(delta) / Math.cos((viewer.latitude * Math.PI) / 180);
-  if (!(Math.abs(ratio) < 1)) return { latitude };
+  const absRatio = Math.abs(ratio);
+  if (absRatio >= 1 || Number.isNaN(absRatio)) return { latitude };
   const dLng = (Math.asin(ratio) * 180) / Math.PI;
   if (viewer.longitude - dLng < -180 || viewer.longitude + dLng > 180) return { latitude };
   return {
