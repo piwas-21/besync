@@ -21,7 +21,7 @@ export function byCreation(a: Subscription, b: Subscription): number {
 }
 
 export const isLive = (row: Pick<Subscription, 'status'>): boolean =>
-  LIVE_STATUSES.some((status) => status === row.status);
+  LIVE_STATUSES.includes(row.status);
 
 /** The user's live passes (any other row is ignored) with the time each has left. */
 export function layoutOf(rows: readonly Subscription[], now: Date): Layout {

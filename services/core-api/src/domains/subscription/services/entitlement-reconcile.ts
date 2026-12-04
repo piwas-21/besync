@@ -1,9 +1,10 @@
 /**
  * Restore / transfer of RevenueCat purchases (EntitlementService.reconcilePurchases).
  * The caller has already locked every user involved (lockPurchaseOwners); this file then takes
- * the advisory locks of not-yet-granted transactions in sorted order; reconcileRows then reads
- * every fact it needs in a few batched queries, decides everything in memory (the pure fold in
- * entitlement-reconcile-plan.ts) and writes the result set-based (entitlement-reconcile-write.ts).
+ * the advisory locks of not-yet-granted transactions in lock-id order (hashtext, then the key);
+ * reconcileRows then reads every fact it needs in a few batched queries, decides everything in
+ * memory (the pure fold in entitlement-reconcile-plan.ts) and writes the result set-based
+ * (entitlement-reconcile-write.ts).
  * Must run inside prisma.$transaction.
  */
 

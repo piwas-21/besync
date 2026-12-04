@@ -6,37 +6,9 @@
  */
 
 import { byCodeUnit } from '../../../common/ordering/code-unit-order';
+import { applyData, matches, settled, uniqueViolation } from './fake-prisma-helpers';
+import type { Row } from './fake-prisma-helpers';
 import { updateRowsRaw, updateUsersRaw } from './fake-prisma-raw';
-
-type Row = Record<string, any>;
-
-function matches(row: Row, where: Row = {}): boolean {
-  return Object.entries(where).every(([key, cond]) => {
-    const value = row[key];
-    if (cond && typeof cond === 'object' && !(cond instanceof Date)) {
-      if ('in' in cond) return (cond.in as unknown[]).includes(value);
-      if ('not' in cond) return value !== cond.not;
-      if ('notIn' in cond) return !(cond.notIn as unknown[]).includes(value);
-    }
-    return value === cond;
-  });
-}
-
-function applyData(row: Row, data: Row): Row {
-  const next = { ...row };
-  for (const [key, value] of Object.entries(data)) {
-    if (value && typeof value === 'object' && !(value instanceof Date) && 'increment' in value) {
-      next[key] = (next[key] ?? 0) + (value as { increment: number }).increment;
-    } else {
-      next[key] = value;
-    }
-  }
-  return next;
-}
-
-function uniqueViolation(): Error {
-  return Object.assign(new Error('Unique constraint failed'), { code: 'P2002' });
-}
 
 export class FakePrisma {
   users = new Map<string, Row>();
@@ -147,19 +119,20 @@ export class FakePrisma {
       return { ...this.addSubscription(data) };
     },
     /** One statement, like Prisma's createMany: a duplicate transaction id or id fails it all. */
-    createMany: async ({ data }: { data: Row[] }) => {
-      const transactions = data.map((d) => d.storeTransactionId);
-      const ids = data.flatMap((d) => (d.id ? [d.id] : []));
-      if (
-        new Set(transactions).size !== transactions.length ||
-        new Set(ids).size !== ids.length ||
-        this.rows().some((r) => transactions.includes(r.storeTransactionId) || ids.includes(r.id))
-      ) {
-        throw uniqueViolation();
-      }
-      for (const d of data) this.addSubscription(d);
-      return { count: data.length };
-    },
+    createMany: ({ data }: { data: Row[] }) =>
+      settled(() => {
+        const transactions = data.map((d) => d.storeTransactionId);
+        const ids = data.flatMap((d) => (d.id ? [d.id] : []));
+        if (
+          new Set(transactions).size !== transactions.length ||
+          new Set(ids).size !== ids.length ||
+          this.rows().some((r) => transactions.includes(r.storeTransactionId) || ids.includes(r.id))
+        ) {
+          throw uniqueViolation();
+        }
+        for (const d of data) this.addSubscription(d);
+        return { count: data.length };
+      }),
     update: async ({ where, data }: { where: Row; data: Row }) => {
       const row = this.subscriptions.get(where.id);
       if (!row) throw new Error('subscription not found');
@@ -167,11 +140,12 @@ export class FakePrisma {
       this.subscriptions.set(where.id, next);
       return { ...next };
     },
-    updateMany: async ({ where, data }: { where?: Row; data: Row }) => {
-      const hit = this.rows().filter((r) => matches(r, where));
-      for (const row of hit) this.subscriptions.set(row.id, applyData(row, data));
-      return { count: hit.length };
-    },
+    updateMany: ({ where, data }: { where?: Row; data: Row }) =>
+      settled(() => {
+        const hit = this.rows().filter((r) => matches(r, where));
+        for (const row of hit) this.subscriptions.set(row.id, applyData(row, data));
+        return { count: hit.length };
+      }),
   };
 
   paymentWebhookEvent = {
@@ -179,22 +153,25 @@ export class FakePrisma {
       const row = this.events.get(where.id);
       return row ? { ...row } : null;
     },
-    findMany: async ({ where }: { where?: Row } = {}) =>
-      [...this.events.values()].filter((e) => matches(e, where)).map((e) => ({ ...e })),
+    findMany: ({ where }: { where?: Row } = {}) =>
+      Promise.resolve(
+        [...this.events.values()].filter((e) => matches(e, where)).map((e) => ({ ...e }))
+      ),
     create: async ({ data }: { data: Row }) => {
       if (this.events.has(data.id)) throw uniqueViolation();
       this.events.set(data.id, { ...data, createdAt: new Date() });
       return data;
     },
     /** One statement, like Prisma's createMany without skipDuplicates: any duplicate id fails it all. */
-    createMany: async ({ data }: { data: Row[] }) => {
-      const ids = data.map((d) => d.id);
-      if (new Set(ids).size !== ids.length || ids.some((id) => this.events.has(id))) {
-        throw uniqueViolation();
-      }
-      for (const d of data) this.events.set(d.id, { ...d, createdAt: new Date() });
-      return { count: data.length };
-    },
+    createMany: ({ data }: { data: Row[] }) =>
+      settled(() => {
+        const ids = data.map((d) => d.id);
+        if (new Set(ids).size !== ids.length || ids.some((id) => this.events.has(id))) {
+          throw uniqueViolation();
+        }
+        for (const d of data) this.events.set(d.id, { ...d, createdAt: new Date() });
+        return { count: data.length };
+      }),
   };
 
   /**
@@ -227,7 +204,9 @@ export class FakePrisma {
    * frozen_at, status, updated_at, then the unnest arrays ids, starts, ends, remaining days.
    * Returns the number of rows updated, like PostgreSQL; ids that do not exist are not matched.
    */
-  $executeRaw = async (...args: unknown[]): Promise<number> => {
+  $executeRaw = (...args: unknown[]): Promise<number> => settled(() => this.executeRawNow(args));
+
+  private executeRawNow(args: unknown[]): number {
     const sql = ((args[0] as readonly string[]) ?? []).join('?');
     if (sql.includes('UPDATE users')) return updateUsersRaw(this.users, args);
     if (sql.includes('v.user_id')) return updateRowsRaw(this.subscriptions, args);
@@ -262,7 +241,7 @@ export class FakePrisma {
       });
     });
     return count;
-  };
+  }
 
   $transaction = async <T>(fn: (tx: FakePrisma) => Promise<T>): Promise<T> => {
     const before = this.snapshot();

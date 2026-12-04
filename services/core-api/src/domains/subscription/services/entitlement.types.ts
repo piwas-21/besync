@@ -54,4 +54,7 @@ export interface Layout {
   passes: Pass[];
 }
 
-export const LIVE_STATUSES = [SubscriptionStatus.ACTIVE, SubscriptionStatus.FROZEN];
+export const LIVE_STATUSES: SubscriptionStatus[] = [
+  SubscriptionStatus.ACTIVE,
+  SubscriptionStatus.FROZEN,
+];

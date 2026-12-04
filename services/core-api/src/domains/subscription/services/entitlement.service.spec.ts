@@ -914,7 +914,7 @@ describe('EntitlementService', () => {
       expect(row(s.db, 'new')).toMatchObject({ startDate: at(90), endDate: at(120) });
     });
 
-    it('a sync takes the advisory locks of the transactions it may grant in sorted transaction-id order', async () => {
+    it('a sync takes the advisory locks of the transactions it may grant in one statement', async () => {
       const s = setup();
       s.db.addUser(U1);
       await inTx(s.db, (t) =>
