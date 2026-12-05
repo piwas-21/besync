@@ -125,6 +125,13 @@ describe('createLatestWriter', () => {
     expect(written).toEqual([1, 3]);
   });
 
+  it('writes a value that arrives right as the previous drain finishes', async () => {
+    const write = jest.fn().mockResolvedValue(undefined);
+    const put = createLatestWriter<number>(write);
+    await put(1).then(() => put(2));
+    expect(write.mock.calls).toEqual([[1], [2]]);
+  });
+
   it('keeps going after a failed write', async () => {
     const write = jest.fn().mockRejectedValueOnce(new Error('x')).mockResolvedValue(undefined);
     const put = createLatestWriter<number>(write);

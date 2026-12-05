@@ -7,6 +7,7 @@
 
 import { profileApi, type CreateProfileData } from '../../api/profile';
 import { promptsApi } from '../../api/prompts';
+import { inSequence } from '../../utils/inSequence';
 import { isDatingMode, isPromptAnswered, type OnboardingDraft } from './model';
 import { parseBirthdate } from './birthdate';
 
@@ -53,13 +54,12 @@ async function positionsToFree(draft: OnboardingDraft): Promise<number[]> {
 
 /** The three answers, one after another (the server keeps one answer per position). */
 export async function savePrompts(draft: OnboardingDraft): Promise<void> {
-  for (const order of await positionsToFree(draft)) {
-    await promptsApi.removePromptAnswer(order);
-  }
-  for (const [order, prompt] of draft.prompts.entries()) {
-    if (!isPromptAnswered(prompt)) continue;
+  const occupied = await positionsToFree(draft);
+  await inSequence(occupied, (order) => promptsApi.removePromptAnswer(order));
+  await inSequence([...draft.prompts.entries()], async ([order, prompt]) => {
+    if (!isPromptAnswered(prompt)) return;
     await promptsApi.savePromptAnswer({ promptId: prompt.promptId, answer: prompt.answer.trim(), order });
-  }
+  });
 }
 
 /** Height, home city and family plans. */

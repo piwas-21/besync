@@ -116,31 +116,7 @@ export class AccountPurgeJob {
     this.running = true;
     try {
       const cutoff = purgeCutoff(now, this.purgeAfterDays);
-      // Accounts that failed or were skipped stay in the table: do not pick them up again this run.
-      const exclude: string[] = [];
-
-      while (summary.candidates < PURGE_MAX_PER_RUN) {
-        const batch = await this.prisma.user.findMany({
-          where: {
-            accountStatus: 'DELETED',
-            deletedAt: { not: null },
-            // Past the grace period, OR already claimed: a purge that started must be resumed even
-            // when ACCOUNT_PURGE_AFTER_DAYS was raised since (beginPurge resumes whatever the clock says).
-            OR: [{ deletedAt: { lte: cutoff } }, { purgeStartedAt: { not: null } }],
-            ...(exclude.length > 0 ? { id: { notIn: exclude } } : {}),
-          },
-          orderBy: { deletedAt: 'asc' },
-          take: PURGE_BATCH_SIZE,
-          select: { id: true },
-        });
-        if (batch.length === 0) break;
-
-        // One account at a time: a purge run must stay a light background load
-        await inSequence(batch, ({ id }) => {
-          summary.candidates += 1;
-          return this.purgeOne(id, now, cutoff, summary, exclude);
-        });
-      }
+      await this.purgeBatches(now, cutoff, summary, []);
     } finally {
       this.running = false;
     }
@@ -151,6 +127,43 @@ export class AccountPurgeJob {
         `${summary.anonymizedPaymentRows} payment markers anonymised`
     );
     return summary;
+  }
+
+  /**
+   * Purges the next batch, then calls itself for the one after it. Strictly serial: each query
+   * depends on what the previous batch deleted and on `exclude`.
+   * `exclude` collects accounts that failed or were skipped: they stay in the table and must not be
+   * picked up again this run.
+   */
+  private async purgeBatches(
+    now: Date,
+    cutoff: Date,
+    summary: PurgeSummary,
+    exclude: string[]
+  ): Promise<void> {
+    if (summary.candidates >= PURGE_MAX_PER_RUN) return;
+
+    const batch = await this.prisma.user.findMany({
+      where: {
+        accountStatus: 'DELETED',
+        deletedAt: { not: null },
+        // Past the grace period, OR already claimed: a purge that started must be resumed even
+        // when ACCOUNT_PURGE_AFTER_DAYS was raised since (beginPurge resumes whatever the clock says).
+        OR: [{ deletedAt: { lte: cutoff } }, { purgeStartedAt: { not: null } }],
+        ...(exclude.length > 0 ? { id: { notIn: exclude } } : {}),
+      },
+      orderBy: { deletedAt: 'asc' },
+      take: PURGE_BATCH_SIZE,
+      select: { id: true },
+    });
+    if (batch.length === 0) return;
+
+    // One account at a time: a purge run must stay a light background load
+    await inSequence(batch, ({ id }) => {
+      summary.candidates += 1;
+      return this.purgeOne(id, now, cutoff, summary, exclude);
+    });
+    return this.purgeBatches(now, cutoff, summary, exclude);
   }
 
   private async purgeOne(
