@@ -6,6 +6,7 @@ import { BadGatewayException, BadRequestException } from '@nestjs/common';
 import { RevenueCatWebhookService } from './revenuecat-webhook.service';
 import { EntitlementService, pendingRefundKey } from './entitlement.service';
 import { FakePrisma } from '../testing/fake-prisma';
+import { TransferOwnershipUncertainError } from './revenuecat-transfer';
 import { DAY_MS } from '../subscription.utils';
 
 import { asPromise } from '../../../common/async/as-promise';
@@ -518,6 +519,77 @@ describe('RevenueCatWebhookService', () => {
         subscriptionTier: 'FREE',
         subscriptionExpires: null,
       });
+    });
+
+    it('keeps the paid pass when the reads straddle the transfer (receiver before, sender after)', async () => {
+      const { db, service, revenueCat } = setup();
+      db.addUser(U1);
+      db.addUser(U2);
+      await service.handle(evt('NON_RENEWING_PURCHASE', { transaction_id: 'tx-straddle' }));
+      // Neither snapshot has the purchase: the receiver was read before the move, the sender after.
+      revenueCat.getPurchases.mockResolvedValue([]);
+      const transfer = evt('TRANSFER', { transferred_from: [U1], transferred_to: [U2] });
+
+      await expect(service.handle(transfer)).rejects.toBeInstanceOf(
+        TransferOwnershipUncertainError
+      );
+
+      expect(db.rows(U1)[0]?.status).toBe('ACTIVE');
+      expect(db.users.get(U1)?.subscriptionTier).toBe('MONTHLY');
+      expect(db.rows(U2)).toHaveLength(0);
+      expect(db.events.has(transfer.event.id)).toBe(false); // not consumed: RevenueCat redelivers
+
+      // The redelivery reads a settled RevenueCat: the receiver owns the pass.
+      revenueCat.getPurchases.mockImplementation((id: string) =>
+        asPromise(() => (id === U2 ? [rc('tx-straddle')] : []))
+      );
+      await expect(service.handle(transfer)).resolves.toEqual({ status: 'processed' });
+
+      expect(db.rows(U1)).toHaveLength(0);
+      expect(db.rows(U2)[0]?.status).toBe('ACTIVE');
+      expect(db.users.get(U2)?.subscriptionTier).toBe('MONTHLY');
+      expect(db.users.get(U1)?.subscriptionTier).toBe('FREE');
+    });
+
+    it('reads the senders before the receivers, so a move between the reads is seen by the receiver', async () => {
+      const { db, service, revenueCat } = setup();
+      db.addUser(U1);
+      db.addUser(U2);
+      await service.handle(evt('NON_RENEWING_PURCHASE', { transaction_id: 'tx-race' }));
+      // RevenueCat answers the sender slowly and moves the purchase right after the first read
+      // it answers. Concurrent reads would see the receiver before the move, the sender after.
+      let moved = false;
+      const answered: string[] = [];
+      revenueCat.getPurchases.mockImplementation(async (id: string) => {
+        if (id === U1) await new Promise((resolve) => setImmediate(resolve));
+        answered.push(id);
+        const owner = moved ? U2 : U1;
+        moved = true;
+        return id === owner ? [rc('tx-race')] : [];
+      });
+
+      await service.handle(evt('TRANSFER', { transferred_from: [U1], transferred_to: [U2] }));
+
+      expect(answered).toEqual([U1, U2]);
+      expect(db.rows(U1)).toHaveLength(0);
+      expect(db.rows(U2)[0]?.status).toBe('ACTIVE');
+    });
+
+    it('keeps the pass when a tracked receiver lists a different purchase', async () => {
+      const { db, service, revenueCat } = setup();
+      db.addUser(U1);
+      db.addUser(U2);
+      await service.handle(evt('NON_RENEWING_PURCHASE', { transaction_id: 'tx-mine' }));
+      revenueCat.getPurchases.mockImplementation((id: string) =>
+        asPromise(() => (id === U2 ? [rc('tx-other')] : []))
+      );
+
+      await expect(
+        service.handle(evt('TRANSFER', { transferred_from: [U1], transferred_to: [U2] }))
+      ).rejects.toBeInstanceOf(TransferOwnershipUncertainError);
+
+      expect(db.rows(U1)[0]?.status).toBe('ACTIVE');
+      expect(db.rows(U2)).toHaveLength(0);
     });
 
     it('a pass transferred away and transferred back regains its unconsumed time (TRANSFER both ways)', async () => {

@@ -181,8 +181,8 @@ export class RevenueCatWebhookService {
       return { status: 'ignored', reason: 'revenuecat_not_configured' };
     }
 
-    // RevenueCat reads run outside the transaction
-    const snapshots = await fetchSnapshots(this.revenueCat, [...fromIds, ...toIds]);
+    // RevenueCat reads run outside the transaction, senders before receivers
+    const snapshots = await fetchSnapshots(this.revenueCat, fromIds, toIds);
 
     return this.runOnce(event, toIds[0] ?? fromIds[0] ?? null, async (tx) => {
       await applyTransfer(tx, this.entitlement, { fromIds, toIds, snapshots });

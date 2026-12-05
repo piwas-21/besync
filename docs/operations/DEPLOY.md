@@ -186,6 +186,8 @@ kubectl --namespace besync-<env> rollout status deployment/core-api
 
 Or run the Deploy workflow again from the old commit; it rebuilds and re-runs `prisma migrate deploy`, which is harmless for an older release when nothing is pending.
 
+**Not on a first deploy or across a release that drops schema.** A first deploy has no previous revision, and an older image does not work with a database whose columns or enum values a release removed. Then keep traffic off (`kubectl --namespace besync-<env> scale deployment/core-api --replicas=0`) and fix forward or restore the pre-deploy backup, as described in [ROLLBACK.md](ROLLBACK.md#first-deploy-and-a-release-that-removes-schema).
+
 **Migrations are forward-only.** Rolling back an image does not roll back the database. It is safe only while the old image works with the current schema; read [ROLLBACK.md](ROLLBACK.md) (migration policy and bad migrations) before rolling back across a release that added a migration. Keep at least the last five images in the registry.
 
 Terraform changes are rolled back by reverting the commit and applying again; never destroy the database or Redis by hand.

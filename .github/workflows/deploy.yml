@@ -225,7 +225,7 @@ jobs:
           # A migration that already ran stays (migrations are forward-only, ROLLBACK.md).
           kubectl --namespace "$NAMESPACE" get pods || true
           kubectl --namespace "$NAMESPACE" get events --sort-by=.lastTimestamp | tail -n 30 || true
-          echo "::warning::Deploy failed. To go back: kubectl -n $NAMESPACE rollout undo deployment/core-api (docs/operations/DEPLOY.md, Rollback)"
+          echo "::warning::Deploy failed. With a previous schema-compatible revision: kubectl -n $NAMESPACE rollout undo deployment/core-api. On a first deploy or after a release that drops schema, keep traffic off and fix forward or restore instead (docs/operations/ROLLBACK.md, First deploy)."
 
       - name: Remove local credentials
         if: always()

@@ -3,6 +3,7 @@
  * RevenueCat (outside any transaction), then our rows are made to match inside one.
  */
 
+import { ServiceUnavailableException } from '@nestjs/common';
 import { inSequence } from '../../../common/async/in-sequence';
 import { mapWithConcurrency } from '../../../common/async/map-with-concurrency';
 import { SubscriptionStatus } from '../../../../prisma/generated/prisma/enums';
@@ -12,6 +13,17 @@ import type { RevenueCatClient, RevenueCatPurchase } from './revenuecat.client';
 /** RevenueCat reads in flight for one TRANSFER event. */
 export const TRANSFER_FETCH_CONCURRENCY = 4;
 
+/**
+ * A sender's live pass is in no snapshot although the event names a receiver we read: the reads
+ * may straddle the move, so who owns it is unknown. Nothing is written (the transaction and the
+ * event-id claim roll back) and the 503 makes RevenueCat redeliver the event later.
+ */
+export class TransferOwnershipUncertainError extends ServiceUnavailableException {
+  constructor(transactionIds: readonly string[]) {
+    super(`TRANSFER ownership unclear for ${transactionIds.length} purchase(s); retry later`);
+  }
+}
+
 type Snapshots = ReadonlyMap<string, RevenueCatPurchase[]>;
 
 export interface Transfer {
@@ -20,20 +32,30 @@ export interface Transfer {
   snapshots: Snapshots;
 }
 
-/** What RevenueCat says each user owns now. */
+/**
+ * What RevenueCat says each user owns now. Every sender is read before any receiver, so a move
+ * that lands between the reads shows up at the receiver instead of vanishing from both sides.
+ * A user named on both sides is read once, with the receivers.
+ */
 export async function fetchSnapshots(
   revenueCat: Pick<RevenueCatClient, 'getPurchases'>,
-  userIds: string[]
+  fromIds: readonly string[],
+  toIds: readonly string[]
 ): Promise<Snapshots> {
-  const entries = await mapWithConcurrency(
-    [...new Set(userIds)],
-    TRANSFER_FETCH_CONCURRENCY,
-    async (userId): Promise<[string, RevenueCatPurchase[]]> => [
-      userId,
-      await revenueCat.getPurchases(userId),
-    ]
-  );
-  return new Map(entries);
+  const receivers = [...new Set(toIds)];
+  const senders = [...new Set(fromIds)].filter((id) => !receivers.includes(id));
+  const read = (ids: string[]) =>
+    mapWithConcurrency(
+      ids,
+      TRANSFER_FETCH_CONCURRENCY,
+      async (userId): Promise<[string, RevenueCatPurchase[]]> => [
+        userId,
+        await revenueCat.getPurchases(userId),
+      ]
+    );
+  const senderEntries = await read(senders);
+  const receiverEntries = await read(receivers);
+  return new Map([...senderEntries, ...receiverEntries]);
 }
 
 /**
@@ -86,7 +108,10 @@ async function grantToReceivers(
   );
 }
 
-/** Senders lose the live passes that neither they kept nor a receiver owns. */
+/**
+ * Senders lose the live passes that neither they kept nor a receiver owns, but only when no
+ * receiver was read; otherwise such a pass makes the event fail and retry (see the error above).
+ */
 async function revokeFromSenders(
   tx: EntitlementTx,
   entitlement: EntitlementService,
@@ -112,5 +137,10 @@ async function revokeFromSenders(
         !ownedByReceivers.has(row.storeTransactionId)
     );
   });
+  // With a receiver we read, a pass in no snapshot means the reads may straddle the move:
+  // keep it and let RevenueCat redeliver. Without one, it left to someone we do not track.
+  if (lost.length > 0 && toIds.length > 0) {
+    throw new TransferOwnershipUncertainError(lost.map((row) => row.storeTransactionId));
+  }
   await inSequence(lost, (row) => entitlement.revokeTransferred(tx, row));
 }

@@ -15,7 +15,7 @@ describe('fetchSnapshots', () => {
     });
     const ids = ['a', 'b', 'c', 'd', 'e', 'f', 'a'];
 
-    const snapshots = await fetchSnapshots({ getPurchases }, ids);
+    const snapshots = await fetchSnapshots({ getPurchases }, ids, []);
 
     expect([...snapshots.keys()]).toEqual(['a', 'b', 'c', 'd', 'e', 'f']);
     expect(getPurchases).toHaveBeenCalledTimes(6);
@@ -25,6 +25,24 @@ describe('fetchSnapshots', () => {
   it('fails as a whole when one read fails, so the event is retried', async () => {
     const getPurchases = jest.fn().mockRejectedValue(new Error('down'));
 
-    await expect(fetchSnapshots({ getPurchases }, ['a'])).rejects.toThrow('down');
+    await expect(fetchSnapshots({ getPurchases }, ['a'], ['b'])).rejects.toThrow('down');
+  });
+
+  it('reads every sender before any receiver, and a user on both sides once with the receivers', async () => {
+    const events: string[] = [];
+    const getPurchases = jest.fn(async (id: string) => {
+      events.push(`start ${id}`);
+      await tick();
+      events.push(`end ${id}`);
+      return [];
+    });
+
+    const snapshots = await fetchSnapshots({ getPurchases }, ['s1', 'both', 's2'], ['r1', 'both']);
+
+    const lastSenderEnd = Math.max(events.indexOf('end s1'), events.indexOf('end s2'));
+    const firstReceiverStart = Math.min(events.indexOf('start r1'), events.indexOf('start both'));
+    expect(lastSenderEnd).toBeLessThan(firstReceiverStart);
+    expect(getPurchases).toHaveBeenCalledTimes(4);
+    expect([...snapshots.keys()].sort()).toEqual(['both', 'r1', 's1', 's2']);
   });
 });

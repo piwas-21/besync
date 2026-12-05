@@ -13,7 +13,7 @@ Roll back the image when, within the watch window after a release, health fails,
 3. Wait for `GET /api/v1/health` to return 200, then check logs and Sentry.
 4. Record the failed tag and the reason in the incident notes and in `CHANGELOG.md` under the next release.
 
-An image rollback does not change the database. It is only safe if the database schema is compatible with the old image, which is what the migration policy below guarantees.
+An image rollback does not change the database. It is only safe if the database schema is compatible with the old image, which is what the migration policy below guarantees. It does not apply to the first deploy (no previous image) or to a release that removes columns or enum values: see "First deploy, and a release that removes schema" below.
 
 ## Migration policy
 
@@ -30,6 +30,29 @@ An image rollback does not change the database. It is only safe if the database 
 3. If the schema is still compatible with the old image: roll back the image, then fix the migration in a new commit. If the half-applied change must be undone, write the reverse SQL by hand, apply it manually, and mark the failed migration with `npx prisma migrate resolve --rolled-back <migration_name>`.
 4. If the migration applied but caused data damage or breaks the old image: restore the pre-release snapshot (accepting loss of writes since then) or ship a forward fix migration. Prefer the forward fix when data written since the release must be kept.
 5. Never hand-edit rows or the `_prisma_migrations` table without recording exactly what was run.
+
+## First deploy, and a release that removes schema
+
+An image rollback needs two things: a previous image to go back to, and a schema that image still works with. The first deploy of an environment has neither. A release whose migrations drop columns or enum values (the December 2026 promotion does: [release notes](../releases/2026-12-develop-to-main.md#breaking-changes)) breaks the second for every older image. In both cases the way back is "keep traffic off, then fix forward or restore", never `rollout undo`.
+
+**Before the deploy**
+
+1. Take an on-demand backup of the database and write down its ID and time; the daily automatic backup is not enough because it can be up to 24 hours old. On Scaleway Managed Database: console > the instance > Backups, or `scw rdb backup create`. Check the current Scaleway documentation for the exact command.
+2. Confirm the backup finished and is listed as ready. A restore of these backups has not been rehearsed yet ([DEPLOY](DEPLOY.md#follow-ups)), so do this on staging first and time it.
+
+**If the deploy fails on a first deploy (no previous revision)**
+
+- The migration Job failed: the workflow stops before the rollout, so no API pod serves traffic. Read the Job log, then follow "Handling a bad migration" above with the forward fix. There is nothing to roll back to.
+- The migration applied but the API is broken: keep traffic off with `kubectl --namespace besync-<env> scale deployment/core-api --replicas=0`. The load balancer then has no backend and answers with an error instead of serving a broken API. `rollout undo` has no earlier revision to return to, so it cannot help here. Fix forward: a new commit, a new Deploy run (which scales the Deployment back to the manifest's replica count), and the RUNBOOK checks. Restore the backup only if the migration damaged data, and only into an environment that will next run the image that matches the restored schema.
+
+**If the database was built from the old `main` (`35eb2ed3`)**
+
+An image from the old `main` expects the columns and enum values this release drops, so it must never run against the migrated database. After a failed or bad release on such a database, there are two ways back:
+
+1. **Fix forward (preferred):** keep traffic off as above, ship a fix on top of this release, deploy it, and run the RUNBOOK checks. Writes made after the migration stay.
+2. **Restore:** only if the data is damaged or the fix will take too long. Keep traffic off, restore the backup taken before the deploy (it has the old schema and loses every write made since), then bring back the setup that served that database before. The old `main` has no Deploy workflow and no Kubernetes manifests, so that is whatever ran it then, with an image built from `35eb2ed3`. Run the RUNBOOK checks afterwards. Never point the old image at the migrated database, and never deploy this release's image onto the restored database without running its migrations again.
+
+An image-only rollback (`rollout undo`, `set image`) is safe only to an image built after this release's migrations, because only such an image works with the migrated schema.
 
 ## Disabling a feature without a deploy
 
