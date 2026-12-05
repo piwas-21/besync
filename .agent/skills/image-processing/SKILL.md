@@ -6,9 +6,9 @@ version: 1.0.0
 
 # Image Processing Skill
 
-> **Platform**: Antigravity AI Kit  
-> **Origin**: BeSync Trust-Grade AI Governance  
-> **Purpose**: Multi-modal image processing and visual analysis  
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
+> **Purpose**: Multi-modal image processing and visual analysis\
 > **Updated**: February 5, 2026
 
 ---

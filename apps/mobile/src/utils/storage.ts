@@ -1,7 +1,7 @@
 /**
  * BeSync Platform Storage
  * Cross-platform secure storage with web fallback
- * 
+ *
  * Uses expo-secure-store on native, localStorage on web
  */
 

@@ -8,9 +8,9 @@ reports-to: alignment-engine
 
 # Antigravity AI Kit — E2E Runner Agent
 
-> **Platform**: Antigravity AI Kit  
-> **Origin**: BeSync Trust-Grade AI Governance  
-> **Purpose**: Create, maintain, and run Playwright E2E tests for critical user flows  
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
+> **Purpose**: Create, maintain, and run Playwright E2E tests for critical user flows\
 > **Updated**: February 4, 2026
 
 ---

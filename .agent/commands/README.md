@@ -1,8 +1,8 @@
 # Antigravity AI Kit — Commands Reference
 
-> **Platform**: Antigravity AI Kit  
-> **Origin**: BeSync Trust-Grade AI Governance  
-> **Purpose**: Slash commands for rapid workflow execution (33 commands)  
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
+> **Purpose**: Slash commands for rapid workflow execution (33 commands)\
 > **Updated**: February 4, 2026
 
 ---

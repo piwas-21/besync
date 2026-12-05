@@ -4,8 +4,8 @@ description: Comprehensive testing workflow covering unit, integration, and E2E 
 
 # /test Workflow
 
-> **Purpose**: Structured testing workflow for quality assurance  
-> **Trigger**: `/test [scope]`  
+> **Purpose**: Structured testing workflow for quality assurance\
+> **Trigger**: `/test [scope]`\
 > **Agents**: tdd-guide, code-reviewer
 
 ---

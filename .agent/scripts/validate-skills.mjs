@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Antigravity AI Kit — Skill Validation Script
- * 
+ *
  * Validates all skills have required structure and content.
  * Run: node .agent/scripts/validate-skills.mjs
  */
@@ -111,7 +111,7 @@ async function main() {
   for (const result of results) {
     const status = result.isValid ? '✅' : '❌';
     console.log(`${status} ${result.skillName}`);
-    
+
     for (const error of result.errors) {
       console.log(`   ❌ ${error}`);
     }

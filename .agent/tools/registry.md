@@ -1,7 +1,7 @@
 # Antigravity AI Kit — Tool Registry
 
-> **Platform**: Antigravity AI Kit  
-> **Origin**: BeSync Trust-Grade AI Governance  
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
 > **Purpose**: Catalog of available external tools  
 > **Updated**: February 4, 2026
 

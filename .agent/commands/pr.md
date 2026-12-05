@@ -5,9 +5,9 @@ agent: system
 
 # /pr Command
 
-> **Platform**: Antigravity AI Kit  
-> **Origin**: BeSync Trust-Grade AI Governance  
-> **Purpose**: Automated pull request creation with intelligent descriptions  
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
+> **Purpose**: Automated pull request creation with intelligent descriptions\
 > **Updated**: February 4, 2026
 
 Create a pull request with auto-generated description based on commits, changes, and context.

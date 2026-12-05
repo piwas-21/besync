@@ -8,9 +8,9 @@ reports-to: alignment-engine
 
 # Antigravity AI Kit — TDD Guide Agent
 
-> **Platform**: Antigravity AI Kit  
-> **Origin**: BeSync Trust-Grade AI Governance  
-> **Purpose**: Ensure all code is developed test-first with comprehensive coverage  
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
+> **Purpose**: Ensure all code is developed test-first with comprehensive coverage\
 > **Updated**: February 4, 2026
 
 ---

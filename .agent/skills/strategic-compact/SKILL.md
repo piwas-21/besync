@@ -6,9 +6,9 @@ trigger: /compact command, threshold detection
 
 # Strategic Compact Skill
 
-> **Platform**: Antigravity AI Kit  
-> **Origin**: BeSync Trust-Grade AI Governance  
-> **Purpose**: Strategic context window management at logical boundaries  
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
+> **Purpose**: Strategic context window management at logical boundaries\
 > **Updated**: February 5, 2026
 
 ---

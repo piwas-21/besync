@@ -1,8 +1,8 @@
 # Architecture Skill
 
-> **Platform**: Antigravity AI Kit  
-> **Origin**: BeSync Trust-Grade AI Governance  
-> **Purpose**: System design patterns and architectural principles  
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
+> **Purpose**: System design patterns and architectural principles\
 > **Updated**: February 5, 2026
 
 ---

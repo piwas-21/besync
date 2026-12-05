@@ -6,9 +6,9 @@ trigger: periodic assessment, /eval command
 
 # Eval Harness Skill
 
-> **Platform**: Antigravity AI Kit  
-> **Origin**: BeSync Trust-Grade AI Governance  
-> **Purpose**: Objective metrics for agent and system performance evaluation  
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
+> **Purpose**: Objective metrics for agent and system performance evaluation\
 > **Updated**: February 5, 2026
 
 ---

@@ -5,9 +5,9 @@ agent: code-reviewer
 
 # /review-pr Command
 
-> **Platform**: Antigravity AI Kit  
-> **Origin**: BeSync Trust-Grade AI Governance  
-> **Purpose**: Comprehensive pull request review and analysis  
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
+> **Purpose**: Comprehensive pull request review and analysis\
 > **Updated**: February 4, 2026
 
 Review an existing pull request with comprehensive code analysis, security checks, and actionable improvement suggestions.

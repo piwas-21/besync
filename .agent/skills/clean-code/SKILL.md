@@ -1,8 +1,8 @@
 # Clean Code Skill
 
-> **Platform**: Antigravity AI Kit  
-> **Origin**: BeSync Trust-Grade AI Governance  
-> **Purpose**: Coding standards and clean code principles  
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
+> **Purpose**: Coding standards and clean code principles\
 > **Updated**: February 5, 2026
 
 ---

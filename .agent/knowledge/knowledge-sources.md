@@ -1,8 +1,8 @@
 # Antigravity AI Kit — Knowledge Sources
 
-> **Platform**: Antigravity AI Kit  
-> **Origin**: BeSync Trust-Grade AI Governance  
-> **Purpose**: Define what content is indexed and their relative importance  
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
+> **Purpose**: Define what content is indexed and their relative importance\
 > **Updated**: February 4, 2026
 
 ---

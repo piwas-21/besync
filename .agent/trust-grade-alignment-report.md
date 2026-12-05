@@ -1,8 +1,8 @@
 # Antigravity AI Kit — Trust-Grade Alignment Report
 
-> **Platform**: Antigravity AI Kit  
-> **Origin**: BeSync Trust-Grade AI Governance  
-> **Purpose**: Official Trust-Grade AI Platform certification and alignment verification  
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
+> **Purpose**: Official Trust-Grade AI Platform certification and alignment verification\
 > **Updated**: February 4, 2026
 
 ---

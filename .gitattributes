@@ -14,3 +14,7 @@
 *.otf binary
 *.woff binary
 *.woff2 binary
+
+# Applied Prisma migrations are immutable: editing one changes its checksum on every database
+# that already ran it. Their existing whitespace is exempt from `git diff --check`.
+services/core-api/prisma/migrations/** whitespace=-trailing-space,-blank-at-eof,-space-before-tab

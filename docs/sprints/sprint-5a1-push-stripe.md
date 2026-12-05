@@ -1,10 +1,10 @@
 # Sprint 5A.1 — Push Notifications + Stripe Premium
 
-> **Sprint**: 5A.1  
-> **Phase**: 5A (Backend Completeness)  
-> **Date Created**: February 10, 2026  
-> **Status**: 📌 Ready for Implementation  
-> **Strategy**: Backend-first (no UI changes in this sprint)  
+> **Sprint**: 5A.1\
+> **Phase**: 5A (Backend Completeness)\
+> **Date Created**: February 10, 2026\
+> **Status**: 📌 Ready for Implementation\
+> **Strategy**: Backend-first (no UI changes in this sprint)\
 > **Quality Gate**: ✅ Research covered by [competitive_intelligence_report.md](../competitive_intelligence_report.md)
 
 ---

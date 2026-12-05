@@ -1,7 +1,7 @@
 # Antigravity AI Kit — Emotional Model Framework
 
-> **Platform**: Antigravity AI Kit  
-> **Origin**: BeSync Trust-Grade AI Governance  
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
 > **Purpose**: Multi-dimensional emotional state representation and user journey mapping  
 > **Updated**: February 4, 2026
 

@@ -1,7 +1,7 @@
 # Antigravity AI Kit — Bias Review Protocol
 
-> **Platform**: Antigravity AI Kit  
-> **Origin**: BeSync Trust-Grade AI Governance  
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
 > **Purpose**: Systematic detection and mitigation of algorithmic and process biases  
 > **Updated**: February 4, 2026
 

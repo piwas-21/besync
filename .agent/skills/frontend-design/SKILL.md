@@ -1,8 +1,8 @@
 # Frontend Design Skill
 
-> **Platform**: Antigravity AI Kit  
-> **Origin**: BeSync Trust-Grade AI Governance  
-> **Purpose**: UI/UX patterns and React/React Native design systems  
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
+> **Purpose**: UI/UX patterns and React/React Native design systems\
 > **Updated**: February 5, 2026
 
 ---

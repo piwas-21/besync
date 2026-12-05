@@ -1,8 +1,8 @@
 # Testing Patterns Skill
 
-> **Platform**: Antigravity AI Kit  
-> **Origin**: BeSync Trust-Grade AI Governance  
-> **Purpose**: Comprehensive testing strategies and patterns  
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
+> **Purpose**: Comprehensive testing strategies and patterns\
 > **Updated**: February 5, 2026
 
 ---

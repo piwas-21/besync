@@ -1,8 +1,8 @@
 # Antigravity AI Kit — Vector Store Configuration
 
-> **Platform**: Antigravity AI Kit  
-> **Origin**: BeSync Trust-Grade AI Governance  
-> **Purpose**: Vector database configuration for knowledge retrieval  
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
+> **Purpose**: Vector database configuration for knowledge retrieval\
 > **Updated**: February 4, 2026
 
 ---

@@ -1,7 +1,7 @@
 # Antigravity AI Kit — System Failure Modes
 
-> **Platform**: Antigravity AI Kit  
-> **Origin**: BeSync Trust-Grade AI Governance  
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
 > **Purpose**: Document known failure modes and their detection/mitigation strategies  
 > **Updated**: February 4, 2026
 

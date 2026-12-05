@@ -1,7 +1,7 @@
 # Antigravity AI Kit — Reinforcement Strategy
 
-> **Platform**: Antigravity AI Kit  
-> **Origin**: BeSync Trust-Grade AI Governance  
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
 > **Purpose**: Define positive/negative reinforcement signals for agent behavior optimization  
 > **Updated**: February 4, 2026
 

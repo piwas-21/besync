@@ -4,7 +4,7 @@ description: Preview changes before committing or deploying
 
 # /preview Workflow
 
-> **Purpose**: Review and preview changes before finalizing  
+> **Purpose**: Review and preview changes before finalizing\
 > **Triggers**: Before PR creation, before deployment, after major changes
 
 ---

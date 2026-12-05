@@ -4,7 +4,7 @@ description: Systematic debugging workflow for investigating and resolving issue
 
 # /debug Workflow
 
-> **Purpose**: Structured approach to debugging issues using the systematic-debugging skill  
+> **Purpose**: Structured approach to debugging issues using the systematic-debugging skill\
 > **Triggers**: Bug reports, error investigation, issue resolution
 
 ---

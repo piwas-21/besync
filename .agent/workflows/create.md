@@ -4,8 +4,8 @@ description: Wizard-style workflow for creating new features, components, or mod
 
 # /create Workflow
 
-> **Purpose**: Guided creation of new features, components, or modules  
-> **Trigger**: `/create [type]`  
+> **Purpose**: Guided creation of new features, components, or modules\
+> **Trigger**: `/create [type]`\
 > **Agents**: planner, architect, backend, ux-agent
 
 ---

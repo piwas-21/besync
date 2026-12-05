@@ -8,9 +8,9 @@ reports-to: alignment-engine
 
 # Antigravity AI Kit — Knowledge Agent
 
-> **Platform**: Antigravity AI Kit  
-> **Origin**: BeSync Trust-Grade AI Governance  
-> **Purpose**: Semantic search and knowledge retrieval across BeSync codebase and documentation  
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
+> **Purpose**: Semantic search and knowledge retrieval across BeSync codebase and documentation\
 > **Updated**: February 4, 2026
 
 ---

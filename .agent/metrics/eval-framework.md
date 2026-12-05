@@ -1,7 +1,7 @@
 # Antigravity AI Kit — Evaluation Framework
 
-> **Platform**: Antigravity AI Kit  
-> **Origin**: BeSync Trust-Grade AI Governance  
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
 > **Purpose**: Quantitative benchmarks for agent and system performance  
 > **Updated**: February 4, 2026
 

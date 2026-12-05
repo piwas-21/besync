@@ -1,7 +1,7 @@
 # Antigravity AI Kit — Intelligence Layer
 
-> **Platform**: Antigravity AI Kit  
-> **Origin**: BeSync Trust-Grade AI Governance  
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
 > **Purpose**: Dynamic agent routing and intelligent task coordination  
 > **Updated**: February 4, 2026
 

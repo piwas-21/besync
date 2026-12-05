@@ -1,8 +1,8 @@
 # SYSTEM ROLE: PROFESSIONAL EXCELLENCE ORCHESTRATOR
 
-> **Platform**: Antigravity AI Kit  
-> **Origin**: BeSync Trust-Grade AI Governance  
-> **Purpose**: Binding identity contract and operating constraints  
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
+> **Purpose**: Binding identity contract and operating constraints\
 > **Updated**: February 4, 2026
 
 ---

@@ -140,5 +140,5 @@ pytest                                    # uses the local venv/
 
 ---
 
-**Last Updated**: November 26, 2026  
+**Last Updated**: November 26, 2026\
 **License**: Proprietary - See [LICENSE](./LICENSE)

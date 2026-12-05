@@ -3,7 +3,7 @@
   "version": "2.0.0",
   "description": "Trust-Grade AI Development Framework for BeSync",
   "updated": "2026-02-10",
-  
+
   "statistics": {
     "agents": 20,
     "commands": 38,
@@ -11,7 +11,7 @@
     "workflows": 13,
     "policies": 4
   },
-  
+
   "skills": {
     "operational": [
       "verification-loop",
@@ -48,7 +48,7 @@
       "debugging-strategies"
     ]
   },
-  
+
   "workflows": [
     "besync-development",
     "debug",
@@ -64,7 +64,7 @@
     "quality-gate",
     "retrospective"
   ],
-  
+
   "agents": {
     "core": [
       "alignment-engine",
@@ -88,7 +88,7 @@
       "policy-auditor"
     ]
   },
-  
+
   "validation": {
     "scripts": [
       ".agent/scripts/validate-skills.mjs",
@@ -102,17 +102,17 @@
       "status": "node .agent/scripts/status.mjs"
     }
   },
-  
+
   "routing": {
     "file": ".agent/routing.md",
     "enabled": true
   },
-  
+
   "trustGrade": {
     "governance": "enabled",
     "policies": [
       "ethics",
-      "alignment", 
+      "alignment",
       "bias",
       "security"
     ],

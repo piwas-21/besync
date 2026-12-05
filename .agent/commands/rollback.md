@@ -5,9 +5,9 @@ agent: system
 
 # /rollback Command
 
-> **Platform**: Antigravity AI Kit  
-> **Origin**: BeSync Trust-Grade AI Governance  
-> **Purpose**: Safe deployment rollback with verification and recovery  
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
+> **Purpose**: Safe deployment rollback with verification and recovery\
 > **Updated**: February 4, 2026
 
 Execute safe rollback to a previous known-good state with verification, database migration reversal, and team notifications.

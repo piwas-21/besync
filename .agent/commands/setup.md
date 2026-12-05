@@ -1,8 +1,8 @@
 # Antigravity AI Kit — /setup Command
 
-> **Platform**: Antigravity AI Kit  
-> **Origin**: BeSync Trust-Grade AI Governance  
-> **Purpose**: Initialize and configure project context  
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
+> **Purpose**: Initialize and configure project context\
 > **Updated**: February 4, 2026
 
 ---

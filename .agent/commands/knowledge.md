@@ -1,7 +1,7 @@
 # Antigravity AI Kit — /knowledge Command
 
-> **Platform**: Antigravity AI Kit  
-> **Origin**: BeSync Trust-Grade AI Governance  
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
 > **Purpose**: Query the BeSync knowledge base for relevant context  
 > **Updated**: February 4, 2026
 

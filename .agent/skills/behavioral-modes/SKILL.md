@@ -7,9 +7,9 @@ allowed-tools: Read, Glob, Grep
 
 # Behavioral Modes — Adaptive AI Operating Modes
 
-> **Platform**: Antigravity AI Kit  
-> **Origin**: BeSync Trust-Grade AI Governance  
-> **Purpose**: Define distinct behavioral modes that optimize AI performance for specific tasks while maintaining Trust-Grade governance.  
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
+> **Purpose**: Define distinct behavioral modes that optimize AI performance for specific tasks while maintaining Trust-Grade governance.\
 > **Updated**: February 6, 2026
 
 ---

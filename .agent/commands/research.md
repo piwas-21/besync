@@ -5,9 +5,9 @@ agent: knowledge-agent
 
 # /research Command
 
-> **Platform**: Antigravity AI Kit  
-> **Origin**: BeSync Trust-Grade AI Governance  
-> **Purpose**: Structured research with validated sources and synthesis  
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
+> **Purpose**: Structured research with validated sources and synthesis\
 > **Updated**: February 4, 2026
 
 Conduct structured research on technical topics with source validation, multi-perspective analysis, and actionable recommendations.

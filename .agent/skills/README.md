@@ -1,8 +1,8 @@
 # Antigravity AI Kit — Skills Reference
 
-> **Platform**: Antigravity AI Kit  
-> **Origin**: BeSync Trust-Grade AI Governance  
-> **Purpose**: Workflow definitions and domain knowledge (26 skills)  
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
+> **Purpose**: Workflow definitions and domain knowledge (26 skills)\
 > **Updated**: February 6, 2026
 
 ---

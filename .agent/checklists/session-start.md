@@ -1,8 +1,8 @@
 # Antigravity AI Kit — Session Start Checklist
 
-> **Platform**: Antigravity AI Kit  
-> **Origin**: BeSync Trust-Grade AI Governance  
-> **Purpose**: Complete this checklist at the beginning of every work session  
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
+> **Purpose**: Complete this checklist at the beginning of every work session\
 > **Updated**: February 4, 2026
 
 ---

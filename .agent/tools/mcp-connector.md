@@ -1,7 +1,7 @@
 # Antigravity AI Kit — MCP Connector
 
-> **Platform**: Antigravity AI Kit  
-> **Origin**: BeSync Trust-Grade AI Governance  
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
 > **Purpose**: Anthropic Model Context Protocol compatibility layer  
 > **Updated**: February 4, 2026
 

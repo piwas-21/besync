@@ -1,7 +1,7 @@
 # Antigravity AI Kit — Cross-Platform Scripts
 
-> **Platform**: Antigravity AI Kit  
-> **Origin**: BeSync Trust-Grade AI Governance  
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
 > **Purpose**: Cross-platform Node.js utilities for hooks and automation  
 > **Updated**: February 4, 2026
 

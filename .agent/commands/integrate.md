@@ -5,9 +5,9 @@ agent: architect
 
 # /integrate Command
 
-> **Platform**: Antigravity AI Kit  
-> **Origin**: BeSync Trust-Grade AI Governance  
-> **Purpose**: Third-party service integration planning and implementation  
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
+> **Purpose**: Third-party service integration planning and implementation\
 > **Updated**: February 4, 2026
 
 Plan and implement third-party service integrations with proper error handling, fallback strategies, and security considerations.

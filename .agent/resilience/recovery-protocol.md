@@ -1,7 +1,7 @@
 # Antigravity AI Kit — System Recovery Protocol
 
-> **Platform**: Antigravity AI Kit  
-> **Origin**: BeSync Trust-Grade AI Governance  
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
 > **Purpose**: Standardized recovery procedures for system failures  
 > **Updated**: February 4, 2026
 

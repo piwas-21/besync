@@ -1,8 +1,8 @@
 # Antigravity AI Kit — Alignment Engine
 
-> **Platform**: Antigravity AI Kit  
-> **Origin**: BeSync Trust-Grade AI Governance  
-> **Purpose**: Central orchestrator for BeSync's Trust-Grade AI Platform  
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
+> **Purpose**: Central orchestrator for BeSync's Trust-Grade AI Platform\
 > **Updated**: February 4, 2026
 
 ---

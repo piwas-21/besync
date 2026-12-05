@@ -1,8 +1,8 @@
 # Antigravity AI Kit — Bias Detection & Mitigation Policy
 
-> **Platform**: Antigravity AI Kit  
-> **Origin**: BeSync Trust-Grade AI Governance  
-> **Purpose**: Algorithmic fairness across all agents  
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
+> **Purpose**: Algorithmic fairness across all agents\
 > **Updated**: February 4, 2026
 
 ---

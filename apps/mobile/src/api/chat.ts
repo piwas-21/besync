@@ -101,7 +101,7 @@ export const chatApi = {
   ): Promise<Message[]> => {
     const params = new URLSearchParams({ limit: limit.toString() });
     if (before) params.append('before', before);
-    
+
     const response = await apiClient.get<Message[]>(
       `/chat/conversations/${conversationId}/messages?${params}`
     );

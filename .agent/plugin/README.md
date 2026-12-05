@@ -1,7 +1,7 @@
 # Antigravity AI Kit — Plugin System
 
-> **Platform**: Antigravity AI Kit  
-> **Origin**: BeSync Trust-Grade AI Governance  
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
 > **Purpose**: Portable, modular framework for AI agent configuration  
 > **Updated**: February 4, 2026
 

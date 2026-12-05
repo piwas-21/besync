@@ -152,4 +152,3 @@ export function buildDetailsView(
     languages: unique(uniqueClean(source.languages).map(languageLabel)),
   };
 }
-

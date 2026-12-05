@@ -1,7 +1,7 @@
 # Antigravity AI Kit — /analyze-image Command
 
-> **Platform**: Antigravity AI Kit  
-> **Origin**: BeSync Trust-Grade AI Governance  
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
 > **Purpose**: Analyze images for visual insights  
 > **Updated**: February 4, 2026
 

@@ -5,9 +5,9 @@ agent: intelligence-layer
 
 # /learn Command
 
-> **Platform**: Antigravity AI Kit  
-> **Origin**: BeSync Trust-Grade AI Governance  
-> **Purpose**: Pattern extraction and persistent learning across sessions  
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
+> **Purpose**: Pattern extraction and persistent learning across sessions\
 > **Updated**: February 4, 2026
 
 Extract patterns from current session and persist learnings for cross-session improvement and knowledge building.

@@ -1,8 +1,8 @@
 # Performance Profiling Skill
 
-> **Platform**: Antigravity AI Kit  
-> **Origin**: BeSync Trust-Grade AI Governance  
-> **Purpose**: Performance optimization, bottleneck detection, and monitoring  
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
+> **Purpose**: Performance optimization, bottleneck detection, and monitoring\
 > **Updated**: February 5, 2026
 
 ---

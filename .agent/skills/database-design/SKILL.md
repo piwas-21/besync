@@ -1,8 +1,8 @@
 # Database Design Skill
 
-> **Platform**: Antigravity AI Kit  
-> **Origin**: BeSync Trust-Grade AI Governance  
-> **Purpose**: Database schema design and optimization patterns  
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
+> **Purpose**: Database schema design and optimization patterns\
 > **Updated**: February 5, 2026
 
 ---
@@ -203,7 +203,7 @@ ORDER BY distance_km;
 
 ```typescript
 const nearbyUsers = await prisma.$queryRaw<NearbyUser[]>`
-  SELECT 
+  SELECT
     u.id,
     p.display_name as "displayName",
     ST_Distance(

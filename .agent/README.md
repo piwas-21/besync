@@ -1,8 +1,8 @@
 # Antigravity AI Kit
 
-> **Platform**: Antigravity AI Kit  
-> **Origin**: BeSync Trust-Grade AI Governance  
-> **Purpose**: Dynamic AI collaboration ecosystem for professional development  
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
+> **Purpose**: Dynamic AI collaboration ecosystem for professional development\
 > **Updated**: February 4, 2026
 
 ---

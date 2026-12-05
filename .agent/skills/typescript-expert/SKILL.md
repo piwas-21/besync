@@ -1,8 +1,8 @@
 # TypeScript Expert Skill
 
-> **Platform**: Antigravity AI Kit  
-> **Origin**: BeSync Trust-Grade AI Governance  
-> **Purpose**: Advanced TypeScript patterns and type-level programming  
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
+> **Purpose**: Advanced TypeScript patterns and type-level programming\
 > **Updated**: February 5, 2026
 
 ---

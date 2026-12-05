@@ -49,8 +49,8 @@
 
 ### Current Sprint
 
-**Sprint**: Phase 5A.1 — Push Notifications + Stripe Premium  
-**Status**: 📌 Ready for implementation (plan saved, research complete)  
+**Sprint**: Phase 5A.1 — Push Notifications + Stripe Premium\
+**Status**: 📌 Ready for implementation (plan saved, research complete)\
 **Tests**: 209/209 unit tests passing (17 suites)
 
 ### Open Items (Priority Order)
@@ -65,8 +65,8 @@
 
 ## Current Working Context
 
-**Branch**: `develop`  
-**Repository**: `besync` (monorepo)  
+**Branch**: `develop`\
+**Repository**: `besync` (monorepo)\
 **System Identity**: Antigravity AI Kit v2.0.0
 
 ### Backend Readiness

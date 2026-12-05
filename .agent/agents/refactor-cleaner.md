@@ -8,9 +8,9 @@ reports-to: alignment-engine
 
 # Antigravity AI Kit — Refactor Cleaner Agent
 
-> **Platform**: Antigravity AI Kit  
-> **Origin**: BeSync Trust-Grade AI Governance  
-> **Purpose**: Identify and safely remove dead code, duplicates, and technical debt  
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
+> **Purpose**: Identify and safely remove dead code, duplicates, and technical debt\
 > **Updated**: February 4, 2026
 
 ---

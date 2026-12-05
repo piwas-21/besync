@@ -1,10 +1,10 @@
 # BeSync Development Progress
 
-> **Current Phase**: Faz 0–1 (Nov 2026) — pre-closed-beta, Amsterdam single city  
-> **Last Updated**: November 26, 2026  
-> **Project Status**: Faz 0–1 merged to local `develop`; closed beta waits on the human prerequisites in the Faz 0–1 section  
-> **Development Approach**: Backend-First → UI Redesign → Integration  
-> **GitHub**: https://github.com/emredursun/besync  
+> **Current Phase**: Faz 0–1 (Nov 2026) — pre-closed-beta, Amsterdam single city\
+> **Last Updated**: November 26, 2026\
+> **Project Status**: Faz 0–1 merged to local `develop`; closed beta waits on the human prerequisites in the Faz 0–1 section\
+> **Development Approach**: Backend-First → UI Redesign → Integration\
+> **GitHub**: https://github.com/emredursun/besync\
 > **Task Ledger**: `docs/tasks/LEDGER.md` · **Old sprint plan (superseded, Stripe replaced by RevenueCat)**: `docs/sprints/sprint-5a1-push-stripe.md`
 
 ---

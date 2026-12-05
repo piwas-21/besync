@@ -1,8 +1,8 @@
 # BeSync Product Context
 
-> **Platform**: Antigravity AI Kit  
-> **Origin**: BeSync Trust-Grade AI Governance  
-> **Purpose**: Centralized product knowledge for AI and human collaboration  
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
+> **Purpose**: Centralized product knowledge for AI and human collaboration\
 > **Updated**: February 10, 2026
 
 ---
@@ -25,14 +25,14 @@ BeSync is a **social discovery platform** designed to foster meaningful human co
 
 ### Product Manifesto
 
-> We believe that human connection is too important to be gamified.  
-> BeSync exists because people deserve a dating experience that respects their time, protects their dignity, and rewards genuine effort.  
+> We believe that human connection is too important to be gamified.\
+> BeSync exists because people deserve a dating experience that respects their time, protects their dignity, and rewards genuine effort.\
 > We don't optimize for time-on-app. We optimize for **lives off-app**.
 
 ### Taglines
 
-> _"Don't just match. Be Sync."_ (Primary)  
-> _"Depth, not speed."_ (Internal brand anchor)  
+> _"Don't just match. Be Sync."_ (Primary)\
+> _"Depth, not speed."_ (Internal brand anchor)\
 > _"Connection that counts."_ (Alternative)
 
 ---

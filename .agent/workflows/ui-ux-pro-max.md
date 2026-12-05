@@ -4,7 +4,7 @@ description: Comprehensive UI/UX design workflow with style selection
 
 # /ui-ux-pro-max Workflow
 
-> **Purpose**: Create premium, polished UI designs with guided style selection  
+> **Purpose**: Create premium, polished UI designs with guided style selection\
 > **Triggers**: New feature UI, redesigns, visual polish
 
 ---

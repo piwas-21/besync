@@ -1,8 +1,8 @@
 # Antigravity AI Kit — Documentation Ecosystem
 
-> **Platform**: Antigravity AI Kit  
-> **Origin**: BeSync Trust-Grade AI Governance  
-> **Purpose**: Dynamic information ecosystem for BeSync knowledge management  
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
+> **Purpose**: Dynamic information ecosystem for BeSync knowledge management\
 > **Updated**: February 4, 2026
 
 ---

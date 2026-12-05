@@ -1,8 +1,8 @@
 # Antigravity AI Kit — Code Standards
 
-> **Platform**: Antigravity AI Kit  
-> **Origin**: BeSync Trust-Grade AI Governance  
-> **Purpose**: TypeScript code quality standards and BeSync-specific conventions  
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
+> **Purpose**: TypeScript code quality standards and BeSync-specific conventions\
 > **Updated**: February 4, 2026
 
 ---

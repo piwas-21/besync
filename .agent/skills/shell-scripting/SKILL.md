@@ -1,8 +1,8 @@
 # Shell Scripting Skill
 
-> **Platform**: Antigravity AI Kit  
-> **Origin**: BeSync Trust-Grade AI Governance  
-> **Purpose**: Bash and PowerShell scripting patterns  
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
+> **Purpose**: Bash and PowerShell scripting patterns\
 > **Updated**: February 5, 2026
 
 ---

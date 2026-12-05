@@ -1,7 +1,7 @@
 # Intelligent Agent Routing
 
-> **Platform**: Antigravity AI Kit  
-> **Purpose**: Automatic agent selection based on request context  
+> **Platform**: Antigravity AI Kit\
+> **Purpose**: Automatic agent selection based on request context\
 > **Updated**: February 5, 2026
 
 ---

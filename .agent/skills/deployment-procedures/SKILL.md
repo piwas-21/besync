@@ -1,8 +1,8 @@
 # Deployment Procedures Skill
 
-> **Platform**: Antigravity AI Kit  
-> **Origin**: BeSync Trust-Grade AI Governance  
-> **Purpose**: CI/CD, deployment strategies, and DevOps patterns  
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
+> **Purpose**: CI/CD, deployment strategies, and DevOps patterns\
 > **Updated**: February 5, 2026
 
 ---

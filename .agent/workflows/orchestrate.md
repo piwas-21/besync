@@ -4,7 +4,7 @@ description: Multi-agent coordination workflow for complex tasks
 
 # /orchestrate Workflow
 
-> **Purpose**: Coordinate multiple agents for complex, multi-domain tasks  
+> **Purpose**: Coordinate multiple agents for complex, multi-domain tasks\
 > **Triggers**: Large features, cross-cutting concerns, architecture changes
 
 ---
