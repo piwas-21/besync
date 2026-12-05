@@ -47,6 +47,19 @@ function renderRoute(path = '/') {
 }
 
 describe('landing site', () => {
+  it.each(['/terms', '/privacy', '/cookies', '/contact'])('discloses the Piwas operator at %s', (path) => {
+    renderRoute(path)
+    expect(screen.getByText('Piwas', { exact: true })).toBeVisible()
+    expect(screen.getByText(/KvK 95898115/)).toBeVisible()
+    expect(screen.getByText(/2132 HV Hoofddorp/)).toBeVisible()
+  })
+
+  it('describes the supported Premium passes without static prices', () => {
+    renderRoute('/terms')
+    expect(screen.getByText(/one-time pass for 30 or 90 days/)).toBeVisible()
+    expect(screen.queryByText(/€49\.99/)).not.toBeInTheDocument()
+  })
+
   it('renders the home page and lets visitors switch between FAQ answers', async () => {
     const user = userEvent.setup()
     renderRoute()

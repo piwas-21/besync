@@ -95,11 +95,28 @@ def repair_hooks_path():
         print(f"Restored the relative hooks path in the {scope} Git configuration.")
 
 
+def verify_remote(url):
+    normalized = url.lower().rstrip("/").removesuffix(".git")
+    prefixes = ("https://github.com/", "git@github.com:", "ssh://git@github.com/",
+                "ssh://git@ssh.github.com:443/")
+    require(any(normalized == f"{prefix}{REPO}" for prefix in prefixes),
+            f"Use the canonical GitHub repository {REPO}. See docs/AI-WORKFLOW.md.")
+
+
+def verify_origin():
+    for options in (("--all",), ("--push", "--all")):
+        urls = run("git", "remote", "get-url", *options, "origin").splitlines()
+        require(urls, f"Configure origin to point to {REPO}. See docs/AI-WORKFLOW.md.")
+        for url in urls:
+            verify_remote(url)
+
+
 def bootstrap():
     for tool in ("git", "gh", "gitleaks"):
         require(shutil.which(tool), f"Install {tool} before starting work.")
     subprocess.run(["gh", "auth", "status", "--hostname", "github.com"], check=True,
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    verify_origin()
     repair_hooks_path()
     if not hooks_settings():
         legacy = Path(run("git", "rev-parse", "--path-format=absolute", "--git-path", "hooks"))
@@ -109,7 +126,7 @@ def bootstrap():
     require({value for _, value in hooks_settings()} == {".githooks"}, "BeSync hooks are inactive.")
     for name in ("pre-commit", "pre-push"):
         require(Path(".githooks", name).is_file() and hook_executable(name), f"Missing executable hook {name}.")
-    print("BeSync hooks and GitHub authentication verified.")
+    print("BeSync canonical remote, hooks, and GitHub authentication verified.")
 
 
 def ref(branch):
@@ -213,6 +230,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("bootstrap")
+    remote = commands.add_parser("remote")
+    remote.add_argument("url")
     record = commands.add_parser("record")
     record.add_argument("--base", choices=["main", "develop"], default="develop")
     record.add_argument("reports", nargs=2)
@@ -231,6 +250,9 @@ def main():
     verify.add_argument("base")
     verify.add_argument("--pr", type=int, help="Read the live body of this PR instead of stdin.")
     args = parser.parse_args()
+    if args.command == "remote":
+        verify_remote(args.url)
+        return
     if args.command == "verify-body":
         # Piped bodies come as UTF-8 (GitHub, public-ci.py); Windows would decode stdin with its ANSI code page.
         body = live_body(args.pr, args.head) if args.pr else sys.stdin.buffer.read().decode("utf-8", errors="replace")

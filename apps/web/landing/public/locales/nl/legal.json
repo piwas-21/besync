@@ -7,7 +7,7 @@
     "sections": {
       "intro": {
         "title": "Introductie",
-        "p1": "Welkom bij BeSync! Uw privacy is onze topprioriteit. Dit Privacybeleid legt uit hoe BeSync B.V. (\"BeSync\", \"wij\", \"ons\" of \"onze\") uw persoonlijke informatie verzamelt, gebruikt en beschermt wanneer u onze dating-applicatie en gerelateerde diensten gebruikt.",
+        "p1": "Welkom bij BeSync! Uw privacy is onze topprioriteit. Dit Privacybeleid legt uit hoe Piwas (\"BeSync\", \"wij\", \"ons\" of \"onze\") uw persoonlijke informatie verzamelt, gebruikt en beschermt wanneer u onze dating-applicatie en gerelateerde diensten gebruikt.",
         "p2": "Door BeSync te gebruiken, gaat u akkoord met het verzamelen en gebruiken van informatie in overeenstemming met dit beleid. Wij zijn toegewijd aan transparantie en de bescherming van uw gegevens onder de Algemene Verordening Gegevensbescherming (AVG) en andere toepasselijke wetgeving."
       },
       "collect": {
@@ -176,7 +176,8 @@
           "text": "In tegenstelling tot andere dating-apps, verlengen BeSync-abonnementen standaard NIET automatisch. Wanneer uw abonnementsperiode eindigt, eindigt deze gewoon. Geen automatische kosten, geen annulering nodig. Als u wilt doorgaan, kiest u ervoor opnieuw aan te kopen. Dit is onze kernbelofte."
         },
         "packages": {
-          "title": "Abonnementspakketten",
+          "title": "Premium-passen",
+          "details": "BeSync Premium is verkrijgbaar als een eenmalige pas voor 30 of 90 dagen. De prijs en valuta worden vóór betaling getoond.",
           "note": "Alle prijzen zijn inclusief toepasselijke belastingen. Prijzen kunnen per regio verschillen."
         },
         "flex": {
@@ -185,7 +186,7 @@
         },
         "refunds": {
           "title": "Terugbetalingen",
-          "text": "Vanwege de aard van digitale diensten zijn terugbetalingen over het algemeen niet beschikbaar zodra een abonnement is aangeschaft. Als u echter technische problemen ondervindt die u verhinderen de dienst te gebruiken, neem dan binnen 14 dagen na aankoop contact met ons op."
+          "text": "Gebruik voor een aankoop via Apple of Google de terugbetalingsprocedure van die winkel. Neem voor een aankoop via de website contact op met admin@besync.app. Je wettelijke consumentenrechten blijven van toepassing."
         }
       },
       "content": {
@@ -217,7 +218,7 @@
       },
       "ip": {
         "title": "Intellectueel eigendom",
-        "text": "De BeSync-naam, logo en alle gerelateerde inhoud, functies en functionaliteit zijn eigendom van BeSync B.V. en worden beschermd door internationale auteursrecht-, handelsmerk- en andere intellectuele eigendomswetten. U mag niet kopiëren, wijzigen, distribueren of afgeleide werken maken zonder onze schriftelijke toestemming."
+        "text": "De naam en het logo van BeSync en het bijbehorende materiaal zijn beschermd door het intellectuele-eigendomsrecht. De rechten blijven bij de rechthebbenden."
       },
       "disclaimers": {
         "title": "Disclaimers",
@@ -270,7 +271,7 @@
       }
     },
     "office": {
-      "title": "Ons kantoor",
+      "title": "Geregistreerd bedrijf",
       "note": "We zijn een remote-first team, maar onze juridische entiteit is gevestigd in Nederland."
     },
     "social": {

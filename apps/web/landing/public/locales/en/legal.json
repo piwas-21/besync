@@ -7,7 +7,7 @@
     "sections": {
       "intro": {
         "title": "Introduction",
-        "p1": "Welcome to BeSync! Your privacy is our top priority. This Privacy Policy explains how BeSync B.V. (\"BeSync\", \"we\", \"us\", or \"our\") collects, uses, and protects your personal information when you use our dating application and related services.",
+        "p1": "Welcome to BeSync! Your privacy is our top priority. This Privacy Policy explains how Piwas (\"BeSync\", \"we\", \"us\", or \"our\") collects, uses, and protects your personal information when you use our dating application and related services.",
         "p2": "By using BeSync, you agree to the collection and use of information in accordance with this policy. We are committed to transparency and protecting your data under the General Data Protection Regulation (GDPR) and other applicable laws."
       },
       "collect": {
@@ -176,7 +176,8 @@
           "text": "Unlike other dating apps, BeSync subscriptions do NOT auto-renew by default. When your subscription period ends, it simply ends. No automatic charges, no cancellation required. If you wish to continue, you choose to purchase again. This is our core promise."
         },
         "packages": {
-          "title": "Subscription Packages",
+          "title": "Premium passes",
+          "details": "BeSync Premium is available as a one-time pass for 30 or 90 days. The price and currency are shown before you pay.",
           "note": "All prices include applicable taxes. Prices may vary by region."
         },
         "flex": {
@@ -185,7 +186,7 @@
         },
         "refunds": {
           "title": "Refunds",
-          "text": "Due to the nature of digital services, refunds are generally not available once a subscription is purchased. However, if you experience technical issues that prevent you from using the service, please contact us within 14 days of purchase."
+          "text": "For a purchase through Apple or Google, use the store’s refund process. For a web purchase, contact admin@besync.app. Your statutory consumer rights apply."
         }
       },
       "content": {
@@ -217,7 +218,7 @@
       },
       "ip": {
         "title": "Intellectual Property",
-        "text": "The BeSync name, logo, and all related content, features, and functionality are owned by BeSync B.V. and are protected by international copyright, trademark, and other intellectual property laws. You may not copy, modify, distribute, or create derivative works without our written permission."
+        "text": "The BeSync name, logo, and related materials are protected by intellectual property law. The respective rights holders retain ownership."
       },
       "disclaimers": {
         "title": "Disclaimers",
@@ -270,7 +271,7 @@
       }
     },
     "office": {
-      "title": "Our Office",
+      "title": "Registered business",
       "note": "We're a remote-first team, but our legal entity is based in the Netherlands."
     },
     "social": {

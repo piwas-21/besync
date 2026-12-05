@@ -7,7 +7,7 @@
     "sections": {
       "intro": {
         "title": "Introducción",
-        "p1": "¡Bienvenido a BeSync! Tu privacidad es nuestra máxima prioridad. Esta Política de privacidad explica cómo BeSync B.V. (\"BeSync\", \"nosotros\", \"nos\" o \"nuestro\") recopila, utiliza y protege tu información personal cuando utilizas nuestra aplicación de citas y servicios relacionados.",
+        "p1": "¡Bienvenido a BeSync! Tu privacidad es nuestra máxima prioridad. Esta Política de privacidad explica cómo Piwas (\"BeSync\", \"nosotros\", \"nos\" o \"nuestro\") recopila, utiliza y protege tu información personal cuando utilizas nuestra aplicación de citas y servicios relacionados.",
         "p2": "Al usar BeSync, aceptas la recopilación y el uso de información de acuerdo con esta política. Estamos comprometidos con la transparencia y la protección de tus datos bajo el Reglamento General de Protección de Datos (RGPD) y otras leyes aplicables."
       },
       "collect": {
@@ -176,7 +176,8 @@
           "text": "A diferencia de otras aplicaciones de citas, las suscripciones de BeSync NO se renuevan automáticamente por defecto. Cuando termina tu período de suscripción, simplemente termina. Sin cargos automáticos, sin necesidad de cancelación. Si deseas continuar, eliges comprar de nuevo. Esta es nuestra promesa fundamental."
         },
         "packages": {
-          "title": "Paquetes de suscripción",
+          "title": "Pases Premium",
+          "details": "BeSync Premium está disponible como pase de 30 o 90 días con un pago único. El precio y la moneda se muestran antes del pago.",
           "note": "Todos los precios incluyen los impuestos aplicables. Los precios pueden variar según la región."
         },
         "flex": {
@@ -185,7 +186,7 @@
         },
         "refunds": {
           "title": "Reembolsos",
-          "text": "Debido a la naturaleza de los servicios digitales, los reembolsos generalmente no están disponibles una vez que se ha comprado una suscripción. Sin embargo, si experimentas problemas técnicos que te impiden usar el servicio, contáctanos dentro de los 14 días posteriores a la compra."
+          "text": "Para las compras a través de Apple o Google, usa el proceso de reembolso de la tienda correspondiente. Para las compras en el sitio web, escribe a admin@besync.app. Se mantienen tus derechos legales como consumidor."
         }
       },
       "content": {
@@ -217,7 +218,7 @@
       },
       "ip": {
         "title": "Propiedad intelectual",
-        "text": "El nombre BeSync, el logotipo y todo el contenido, características y funcionalidad relacionados son propiedad de BeSync B.V. y están protegidos por leyes internacionales de derechos de autor, marcas comerciales y otras propiedades intelectuales. No puedes copiar, modificar, distribuir o crear obras derivadas sin nuestro permiso escrito."
+        "text": "El nombre y el logotipo de BeSync y los materiales relacionados están protegidos por las leyes de propiedad intelectual. Los derechos permanecen con sus respectivos titulares."
       },
       "disclaimers": {
         "title": "Descargos de responsabilidad",
@@ -270,7 +271,7 @@
       }
     },
     "office": {
-      "title": "Nuestra oficina",
+      "title": "Empresa registrada",
       "note": "Somos un equipo remoto primero, pero nuestra entidad legal está basada en los Países Bajos."
     },
     "social": {

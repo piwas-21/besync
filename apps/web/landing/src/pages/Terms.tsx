@@ -1,3 +1,4 @@
+import MerchantDetails from '../components/MerchantDetails'
 import { useTranslation } from 'react-i18next'
 import styles from './LegalPage.module.css'
 
@@ -71,13 +72,7 @@ export default function Terms() {
               <p>{t('terms.sections.premium.noAutoRenewal.text')}</p>
 
               <h3>5.2 {t('terms.sections.premium.packages.title')}</h3>
-              <ul>
-                <li><strong>Weekly:</strong> €9.99 for 7 days</li>
-                <li><strong>Monthly:</strong> €19.99 for 30 days</li>
-                <li><strong>Quarterly:</strong> €49.99 for 90 days</li>
-                <li><strong>6-Month:</strong> €69.99 for 180 days</li>
-                <li><strong>Yearly:</strong> €99.99 for 365 days</li>
-              </ul>
+              <p>{t('terms.sections.premium.packages.details')}</p>
               <p>{t('terms.sections.premium.packages.note')}</p>
 
               <h3>5.3 {t('terms.sections.premium.flex.title')}</h3>
@@ -160,9 +155,8 @@ export default function Terms() {
               <h2>13. {t('terms.sections.contact.title')}</h2>
               <p>{t('terms.sections.contact.intro')}</p>
               <div className={styles.contactInfo}>
-                <p><strong>BeSync B.V.</strong></p>
+                <MerchantDetails />
                 <p>Email: <a href="mailto:admin@besync.app">admin@besync.app</a></p>
-                <p>Address: Amsterdam, Netherlands</p>
               </div>
             </section>
           </div>

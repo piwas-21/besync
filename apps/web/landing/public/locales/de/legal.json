@@ -7,7 +7,7 @@
     "sections": {
       "intro": {
         "title": "Einleitung",
-        "p1": "Willkommen bei BeSync! Ihre Privatsphäre hat für uns höchste Priorität. Diese Datenschutzerklärung erläutert, wie BeSync B.V. (\"BeSync\", \"wir\", \"uns\" oder \"unser\") Ihre persönlichen Daten sammelt, verwendet und schützt, wenn Sie unsere Dating-Anwendung und damit verbundene Dienste nutzen.",
+        "p1": "Willkommen bei BeSync! Ihre Privatsphäre hat für uns höchste Priorität. Diese Datenschutzerklärung erläutert, wie Piwas (\"BeSync\", \"wir\", \"uns\" oder \"unser\") Ihre persönlichen Daten sammelt, verwendet und schützt, wenn Sie unsere Dating-Anwendung und damit verbundene Dienste nutzen.",
         "p2": "Durch die Nutzung von BeSync stimmen Sie der Erhebung und Verwendung von Informationen gemäß dieser Richtlinie zu. Wir verpflichten uns zu Transparenz und zum Schutz Ihrer Daten gemäß der Datenschutz-Grundverordnung (DSGVO) und anderen anwendbaren Gesetzen."
       },
       "collect": {
@@ -176,7 +176,8 @@
           "text": "Im Gegensatz zu anderen Dating-Apps verlängern sich BeSync-Abonnements standardmäßig NICHT automatisch. Wenn Ihr Abonnementzeitraum endet, endet er einfach. Keine automatischen Gebühren, keine Kündigung erforderlich. Wenn Sie fortfahren möchten, entscheiden Sie sich für einen erneuten Kauf. Dies ist unser Kernversprechen."
         },
         "packages": {
-          "title": "Abonnementpakete",
+          "title": "Premium-Pässe",
+          "details": "BeSync Premium ist als einmaliger Pass für 30 oder 90 Tage erhältlich. Preis und Währung werden vor der Zahlung angezeigt.",
           "note": "Alle Preise verstehen sich inklusive anfallender Steuern. Preise können je nach Region variieren."
         },
         "flex": {
@@ -185,7 +186,7 @@
         },
         "refunds": {
           "title": "Rückerstattungen",
-          "text": "Aufgrund der Natur digitaler Dienste sind Rückerstattungen nach dem Kauf eines Abonnements in der Regel nicht möglich. Wenn Sie jedoch technische Probleme haben, die Sie an der Nutzung des Dienstes hindern, kontaktieren Sie uns bitte innerhalb von 14 Tagen nach dem Kauf."
+          "text": "Nutzen Sie für Käufe über Apple oder Google das Erstattungsverfahren des jeweiligen Stores. Wenden Sie sich bei einem Webkauf an admin@besync.app. Ihre gesetzlichen Verbraucherrechte gelten weiterhin."
         }
       },
       "content": {
@@ -217,7 +218,7 @@
       },
       "ip": {
         "title": "Geistiges Eigentum",
-        "text": "Der BeSync-Name, das Logo und alle damit verbundenen Inhalte, Funktionen und Funktionalitäten sind Eigentum von BeSync B.V. und durch internationale Urheberrechts-, Marken- und andere geistige Eigentumsgesetze geschützt. Sie dürfen ohne unsere schriftliche Genehmigung nicht kopieren, modifizieren, verbreiten oder abgeleitete Werke erstellen."
+        "text": "Der BeSync-Name, das Logo und zugehörige Materialien sind durch Rechte des geistigen Eigentums geschützt. Die Rechte verbleiben bei den jeweiligen Rechteinhabern."
       },
       "disclaimers": {
         "title": "Haftungsausschlüsse",
@@ -270,7 +271,7 @@
       }
     },
     "office": {
-      "title": "Unser Büro",
+      "title": "Registriertes Unternehmen",
       "note": "Wir sind ein Remote-First-Team, aber unsere juristische Person hat ihren Sitz in den Niederlanden."
     },
     "social": {

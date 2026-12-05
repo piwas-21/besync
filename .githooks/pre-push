@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+python3 scripts/ci/agent-workflow.py remote "$2"
+
 while read -r local_ref local_sha remote_ref remote_sha; do
   if [[ "$remote_ref" == 'refs/heads/main' || "$remote_ref" == 'refs/heads/develop' ]]; then
     echo "Push blocked for ${remote_ref#refs/heads/}. Open a reviewed pull request." >&2

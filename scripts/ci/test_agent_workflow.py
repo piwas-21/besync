@@ -21,6 +21,28 @@ SHIELD = chr(0x1F6E1) + chr(0xFE0F)
 REPORTS = [{"role": "qa", "reviewer": "qa-agent"}, {"role": "review", "reviewer": "review-agent"}]
 
 
+class CanonicalRemoteTest(unittest.TestCase):
+    def test_accepts_the_canonical_repository_url_in_common_git_formats(self):
+        for remote in (
+            "https://github.com/piwas-21/besync.git",
+            "https://github.com/Piwas-21/BeSync",
+            "git@github.com:piwas-21/besync.git",
+            "ssh://git@github.com/piwas-21/besync",
+            "ssh://git@ssh.github.com:443/piwas-21/besync.git",
+        ):
+            with self.subTest(remote=remote):
+                agent_workflow.verify_remote(remote)
+
+    def test_blocks_other_repositories_and_lookalike_hosts(self):
+        for remote in (
+            "https://github.com/deprecated-owner/besync.git",
+            "https://github.com/piwas-21/besync-mirror.git",
+            "https://github.com.example/piwas-21/besync.git",
+        ):
+            with self.subTest(remote=remote), self.assertRaisesRegex(ValueError, "canonical"):
+                agent_workflow.verify_remote(remote)
+
+
 class Child:
     """A Popen stand-in whose wait() raises the given interrupts before returning the exit code."""
 
@@ -308,6 +330,7 @@ class HooksPathTest(unittest.TestCase):
         self.addCleanup(patched.stop)
         self.main, self.linked = self.root / "main", self.root / "linked"
         self.git(self.root, "init", "-q", str(self.main))
+        self.git(self.main, "remote", "add", "origin", "https://github.com/piwas-21/besync.git")
         (self.main / ".githooks").mkdir()
         for name in ("pre-commit", "pre-push"):
             (self.main / ".githooks" / name).write_bytes(b"#!/bin/sh\n")
@@ -335,6 +358,17 @@ class HooksPathTest(unittest.TestCase):
 
     def settings(self):
         return self.git(self.linked, "config", "--show-scope", "--get-all", "core.hooksPath").splitlines()
+
+    def test_bootstrap_blocks_a_stale_fetch_url(self):
+        self.git(self.main, "remote", "set-url", "origin", "https://github.com/deprecated-owner/besync.git")
+        with self.assertRaisesRegex(ValueError, "canonical"):
+            self.bootstrap()
+
+    def test_bootstrap_checks_every_push_url(self):
+        self.git(self.main, "remote", "set-url", "--push", "origin", "https://github.com/piwas-21/besync.git")
+        self.git(self.main, "remote", "set-url", "--add", "--push", "origin", "git@github.com:deprecated-owner/besync.git")
+        with self.assertRaisesRegex(ValueError, "canonical"):
+            self.bootstrap()
 
     def assert_blocked_and_untouched(self):
         before = self.settings()

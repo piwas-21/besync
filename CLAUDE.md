@@ -24,7 +24,7 @@ Dating app for people seeking a serious relationship ("Don't just match. Be Sync
 ## Conventions
 - Immutable updates; small focused files; validate input with DTOs (class-validator) on the API.
 - New API behaviour comes with a `.spec.ts` next to it.
-- Commits: `<type>: <description>` (feat, fix, refactor, docs, test, chore, perf, ci); work on `develop`, PRs to `main`.
+- Commits: `<type>: <description>` (feat, fix, refactor, docs, test, chore, perf, ci); branch from `develop` and target `develop` for ordinary PRs. Release PRs promote `develop` to `main`.
 
 ## Gotchas
 - No database or Docker on the dev machine. Migrations are generated with `prisma migrate diff` (for example `--from-schema <previous schema> --to-schema prisma/schema.prisma --script`) and have not been run against a live database. Do not rely on `prisma migrate dev` here.

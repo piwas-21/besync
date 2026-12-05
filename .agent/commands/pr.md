@@ -10,7 +10,7 @@ agent: system
 > **Purpose**: Automated pull request creation with intelligent descriptions\
 > **Updated**: February 4, 2026
 
-Create a pull request with auto-generated description based on commits, changes, and context.
+Create a pull request description based on commits, changes, and context. Submit through the [reviewed BeSync workflow](../../docs/AI-WORKFLOW.md#before-any-push-or-pr) against `piwas-21/besync`. Ordinary changes target `develop`. Only release PRs promote `develop` into `main`.
 
 ## Usage
 
@@ -18,7 +18,7 @@ Create a pull request with auto-generated description based on commits, changes,
 /pr [optional title or description]
 /pr Create PR for authentication feature
 /pr --draft Create draft PR
-/pr --target main Target specific branch
+/pr --target develop Target the integration branch
 ```
 
 ## Examples
@@ -27,7 +27,7 @@ Create a pull request with auto-generated description based on commits, changes,
 /pr                                    # Auto-generate from commits
 /pr Add phone verification             # With custom title
 /pr --draft WIP: Database refactor     # Create draft PR
-/pr --target release/v2.0              # Target specific branch
+/pr --target develop                   # Target the integration branch
 ```
 
 ## What This Command Does
@@ -37,7 +37,7 @@ Create a pull request with auto-generated description based on commits, changes,
 3. **Build Description** — Summarize changes, breaking changes, and test coverage
 4. **Link Issues** — Auto-link related issues from commit messages
 5. **Add Labels** — Suggest appropriate labels based on change type
-6. **Create PR** — Submit to configured remote
+6. **Create PR** — Submit through the reviewed PR command for `piwas-21/besync`
 
 ## Output Format
 
@@ -70,7 +70,7 @@ Create a pull request with auto-generated description based on commits, changes,
 
 None
 
-**URL**: https://github.com/emredursun/besync/pull/42
+**URL**: https://github.com/piwas-21/besync/pulls
 ```
 
 ## Architectural Principles

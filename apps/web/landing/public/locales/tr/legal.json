@@ -7,7 +7,7 @@
     "sections": {
       "intro": {
         "title": "Giriş",
-        "p1": "BeSync'e hoş geldiniz! Gizliliğiniz bizim için en önemli önceliktir. Bu Gizlilik Politikası, BeSync B.V. (\"BeSync\", \"biz\", \"bize\" veya \"bizim\") olarak tanışma uygulamamızı ve ilgili hizmetleri kullanırken kişisel bilgilerinizi nasıl topladığımızı, kullandığımızı ve koruduğumuzu açıklamaktadır.",
+        "p1": "BeSync'e hoş geldiniz! Gizliliğiniz bizim için en önemli önceliktir. Bu Gizlilik Politikası, Piwas (\"BeSync\", \"biz\", \"bize\" veya \"bizim\") olarak tanışma uygulamamızı ve ilgili hizmetleri kullanırken kişisel bilgilerinizi nasıl topladığımızı, kullandığımızı ve koruduğumuzu açıklamaktadır.",
         "p2": "BeSync'i kullanarak, bu politikaya uygun olarak bilgilerin toplanmasını ve kullanılmasını kabul etmiş olursunuz. Genel Veri Koruma Yönetmeliği (GDPR) ve diğer geçerli yasalar kapsamında şeffaflığa ve verilerinizin korunmasına bağlıyız."
       },
       "collect": {
@@ -176,7 +176,8 @@
           "text": "Diğer tanışma uygulamalarının aksine, BeSync abonelikleri varsayılan olarak otomatik yenilenmez. Abonelik süreniz sona erdiğinde, sadece sona erer. Otomatik ücret yok, iptal gerekmez. Devam etmek isterseniz, tekrar satın almayı siz seçersiniz. Bu bizim temel sözümüzdür."
         },
         "packages": {
-          "title": "Abonelik Paketleri",
+          "title": "Premium paketleri",
+          "details": "BeSync Premium, tek ödemeyle 30 veya 90 günlük paket olarak sunulur. Fiyat ve para birimi ödeme öncesinde gösterilir.",
           "note": "Tüm fiyatlar geçerli vergileri içerir. Fiyatlar bölgeye göre farklılık gösterebilir."
         },
         "flex": {
@@ -185,7 +186,7 @@
         },
         "refunds": {
           "title": "İadeler",
-          "text": "Dijital hizmetlerin doğası gereği, bir abonelik satın alındıktan sonra genellikle iade yapılmaz. Ancak hizmeti kullanmanızı engelleyen teknik sorunlar yaşarsanız, lütfen satın alma tarihinden itibaren 14 gün içinde bizimle iletişime geçin."
+          "text": "Apple veya Google üzerinden yapılan satın alımlarda ilgili mağazanın iade sürecini kullanın. Web sitesi üzerinden yapılan satın alımlar için admin@besync.app ile iletişime geçin. Yasal tüketici haklarınız geçerlidir."
         }
       },
       "content": {
@@ -217,7 +218,7 @@
       },
       "ip": {
         "title": "Fikri Mülkiyet",
-        "text": "BeSync adı, logosu ve tüm ilgili içerik, özellikler ve işlevsellik BeSync B.V.'ye aittir ve uluslararası telif hakkı, ticari marka ve diğer fikri mülkiyet yasalarıyla korunmaktadır. Yazılı iznimiz olmadan kopyalayamaz, değiştiremez, dağıtamaz veya türev eserler oluşturamazsınız."
+        "text": "BeSync adı, logosu ve ilgili materyaller fikri mülkiyet hukukuyla korunur. Haklar ilgili hak sahiplerine aittir."
       },
       "disclaimers": {
         "title": "Sorumluluk Reddi",
@@ -270,7 +271,7 @@
       }
     },
     "office": {
-      "title": "Ofisimiz",
+      "title": "Kayıtlı işletme",
       "note": "Uzaktan öncelikli bir ekibiz, ancak tüzel kişiliğimiz Hollanda'da bulunmaktadır."
     },
     "social": {
