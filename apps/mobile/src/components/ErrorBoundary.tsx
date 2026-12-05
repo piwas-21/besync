@@ -27,7 +27,7 @@ export class ErrorBoundary extends Component<Props, State> {
     captureMonitoringError(error, info.componentStack);
   }
 
-  private handleRetry = (): void => {
+  private readonly handleRetry = (): void => {
     this.setState({ hasError: false });
   };
 

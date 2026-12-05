@@ -101,13 +101,17 @@ export async function hasUnfinishedOnboarding(userId: string): Promise<boolean> 
 export function createLatestWriter<T>(write: (value: T) => Promise<void>): (value: T) => Promise<void> {
   let running: Promise<void> | null = null;
   let next: { value: T } | null = null;
+  // Calls itself for the next value, so writes stay one at a time. `running` is cleared in the same
+  // synchronous step that finds nothing left: a value can never arrive in between and be lost.
   const drain = async (): Promise<void> => {
-    while (next) {
-      const { value } = next;
-      next = null;
-      await write(value).catch(() => undefined);
+    if (!next) {
+      running = null;
+      return;
     }
-    running = null;
+    const { value } = next;
+    next = null;
+    await write(value).catch(() => undefined);
+    return drain();
   };
   return (value: T) => {
     next = { value };
