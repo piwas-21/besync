@@ -1,3 +1,4 @@
+import MerchantDetails from '../components/MerchantDetails'
 import styles from './LegalPage.module.css'
 
 export default function Cookies() {
@@ -78,7 +79,6 @@ export default function Cookies() {
               </p>
               <ul>
                 <li><strong>Firebase Analytics:</strong> To understand app usage and improve our services</li>
-                <li><strong>Payment processors (Stripe):</strong> To securely process payments</li>
               </ul>
               <p>
                 We do not allow advertising cookies or sell your data to third parties.<strong> BeSync is an ad-free platform</strong>.
@@ -181,10 +181,7 @@ export default function Cookies() {
                 <li><strong>Email:</strong> admin@besync.app</li>
                 <li><strong>Subject:</strong> Cookie Policy Inquiry</li>
               </ul>
-              <p>
-                BeSync B.V.<br />
-                Amsterdam, Netherlands 🇳🇱
-              </p>
+              <MerchantDetails />
             </section>
           </div>
         </div>

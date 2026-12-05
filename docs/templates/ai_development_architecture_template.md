@@ -1343,5 +1343,5 @@ This architecture was developed for the **BeSync** project and refined based on:
 - **Everything Claude Code** best practices (v9.0)
 - Professional software engineering workflows
 
-**Source Project**: [BeSync](https://github.com/emredursun/besync)  
+**Source Project**: [BeSync](https://github.com/piwas-21/besync)
 **Author**: Emre Dursun

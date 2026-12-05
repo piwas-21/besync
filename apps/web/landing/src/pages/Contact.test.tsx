@@ -49,7 +49,7 @@ describe('Contact page', () => {
     expect(screen.getAllByText('Coming Soon')).toHaveLength(2)
     expect(screen.getByText('Are you hiring?')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Instagram/ })).toHaveAttribute('target', '_blank')
-    expect(screen.getByRole('heading', { level: 3, name: 'Our Office' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 3, name: 'Registered business' })).toBeInTheDocument()
 
     const main = container.querySelector('main')
     expect(main?.children).toHaveLength(4)

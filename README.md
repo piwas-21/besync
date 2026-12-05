@@ -76,7 +76,7 @@ besync/
 Each package has its own lockfile, so install in all three places:
 
 ```bash
-git clone https://github.com/emredursun/besync.git
+git clone https://github.com/piwas-21/besync.git
 cd besync
 
 pnpm install                              # root workspace

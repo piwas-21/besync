@@ -8,7 +8,7 @@
   "homepage": "https://besync.app",
   "repository": {
     "type": "git",
-    "url": "https://github.com/emredursun/besync.git"
+    "url": "https://github.com/piwas-21/besync.git"
   },
   "workspaces": [
     "apps/*",

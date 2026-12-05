@@ -5,13 +5,17 @@
 ## First session in a checkout
 
 1. Read the repo instructions, check the current branch and worktree, and preserve other contributors' changes. Use an owned work branch based on the latest `develop`.
-2. Check the GitHub identity, repository access and hooks in the terminal the session will use, from the BeSync checkout. On Windows, see the setup below first.
+2. Verify that both fetch and push URLs for `origin` identify `piwas-21/besync`. Then check the GitHub identity, repository access and hooks in the terminal the session will use, from the BeSync checkout. On Windows, see the setup below first.
 
+       git remote get-url --all origin
+       git remote get-url --push --all origin
        gh auth status --hostname github.com
        gh api user --jq .login
        gh repo view piwas-21/besync --json nameWithOwner,viewerPermission,isPrivate
        python3 scripts/ci/agent-workflow.py bootstrap
        git config --get core.hooksPath
+
+   For a checkout from before the organization move, update its fetch URL with `git remote set-url origin https://github.com/piwas-21/besync.git`. Check for a separate push URL and correct it before using the checkout. The bootstrap check validates both URLs, and the pre-push hook checks the resolved destination. Use the reviewed PR command for all submissions.
 
    Expect the login of the account you work for (`emredursun` on Emre's machine), `isPrivate` true, `viewerPermission` `ADMIN` for the public CI window operator, and the hooks path `.githooks`. A GitHub MCP sign-in does not create a local `gh` session; a stored `gh auth login --hostname github.com` credential does. If `GH_TOKEN` or `GITHUB_TOKEN` is set in the terminal, `gh` uses it instead of the stored credential, so trust only the effective login shown above. Never print, paste or log a token. If bootstrap or `record` fails on Windows, report the exact error.
 

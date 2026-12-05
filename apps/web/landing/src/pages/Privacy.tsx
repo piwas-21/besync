@@ -1,3 +1,4 @@
+import MerchantDetails from '../components/MerchantDetails'
 import { useTranslation } from 'react-i18next'
 import styles from './LegalPage.module.css'
 
@@ -125,9 +126,8 @@ export default function Privacy() {
               <h2>11. {t('privacy.sections.contact.title')}</h2>
               <p>{t('privacy.sections.contact.intro')}</p>
               <div className={styles.contactInfo}>
-                <p><strong>BeSync B.V.</strong></p>
+                <MerchantDetails />
                 <p>Email: <a href="mailto:admin@besync.app">admin@besync.app</a></p>
-                <p>Address: Amsterdam, Netherlands</p>
               </div>
             </section>
           </div>

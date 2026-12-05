@@ -4,7 +4,7 @@
 > **Last Updated**: November 26, 2026\
 > **Project Status**: Faz 0–1 merged to local `develop`; closed beta waits on the human prerequisites in the Faz 0–1 section\
 > **Development Approach**: Backend-First → UI Redesign → Integration\
-> **GitHub**: https://github.com/emredursun/besync\
+> **GitHub**: https://github.com/piwas-21/besync\
 > **Task Ledger**: `docs/tasks/LEDGER.md` · **Old sprint plan (superseded, Stripe replaced by RevenueCat)**: `docs/sprints/sprint-5a1-push-stripe.md`
 
 ---
@@ -831,7 +831,7 @@ _Part 2: AI Collaboration Optimization_
 
 - ✅ Merged develop → main (`6f924c8`)
 - ✅ Created Sprint 0 tag (`v0.1.0-sprint0`)
-- ✅ Created new GitHub repository: `emredursun/besync`
+- ✅ Created the original BeSync GitHub repository
 - ✅ **Phase 1: Core Config Migration** (9 files)
   - `package.json`, `docker-compose.yml`, `.env.example`, `LICENSE`
   - `.agent/rules.md` v3.0 → Complete BeSync manifesto
@@ -933,7 +933,7 @@ _Part 2: AI Collaboration Optimization_
 
 | Resource              | Link                                 |
 | --------------------- | ------------------------------------ |
-| **GitHub Repository** | https://github.com/emredursun/besync |
+| **GitHub Repository** | https://github.com/piwas-21/besync |
 | **Product Domain**    | https://besync.app                   |
 | **Community Domain**  | https://besync.club                  |
 | **Support Email**     | admin@besync.app                     |

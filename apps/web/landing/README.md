@@ -1,5 +1,9 @@
 # React + TypeScript + Vite
 
+## BeSync releases
+
+The Vercel project serving `besync.app` should connect to [piwas-21/besync](https://github.com/piwas-21/besync), with `apps/web/landing` as its root and `main` as its production branch. Verify the connected repository in Vercel before releasing. If it points to the deprecated personal repository, the Vercel owner must update the connection before promoting a release. Follow the [BeSync review and release workflow](../../../docs/AI-WORKFLOW.md).
+
 This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
 
 Currently, two official plugins are available:
