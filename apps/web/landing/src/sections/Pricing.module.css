@@ -4,18 +4,19 @@
 .container {
   max-width: 1300px;
   margin: 0 auto;
-  padding: 0 var(--space-4);
+  padding: 0;
 }
 
 /* Header */
 .header {
   text-align: center;
-  margin-bottom: var(--space-12);
+  margin-bottom: var(--space-8);
+  padding: 0 var(--space-4);
 }
 
 .title {
   font-family: var(--font-display);
-  font-size: var(--text-heading-xl);      /* 36px systematic (was clamp 2-3rem) */
+  font-size: 1.75rem;
   font-weight: var(--font-extrabold);     /* 800 */
   line-height: var(--leading-tight);      /* 1.15 */
   color: var(--text-primary);
@@ -23,7 +24,7 @@
 }
 
 .subtitle {
-  font-size: var(--text-body-lg);         /* 18px systematic */
+  font-size: 1rem;
   font-weight: var(--font-normal);
   line-height: var(--leading-relaxed);    /* 1.625 */
   color: var(--text-secondary);
@@ -48,8 +49,8 @@
 }
 
 .carouselArrow {
-  /* Hidden on desktop, shown on mobile */
-  display: none;
+  /* Shown on mobile, hidden from 768px up */
+  display: flex;
   position: absolute;
   top: 50%;
   transform: translateY(-50%);
@@ -67,11 +68,18 @@
   /* Icon styling */
   color: var(--text-secondary);
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition:
+    color 0.2s ease,
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease,
+    transform 0.2s ease;
 
   /* Touch-friendly */
   padding: 10px;
   box-shadow: var(--glass-shadow);
+  align-items: center;
+  justify-content: center;
 }
 
 .carouselArrow svg {
@@ -97,44 +105,6 @@
 }
 
 .arrowLeft {
-  left: 0;
-}
-
-.arrowRight {
-  right: 0;
-}
-
-/* ============================================
-   Responsive Design - Mobile-First Strategy
-   ============================================ */
-
-/* BASE: Mobile carousel (320px-768px) */
-
-.container {
-  padding: 0;
-}
-
-.header {
-  padding: 0 var(--space-4);
-  margin-bottom: var(--space-8);
-}
-
-.title {
-  font-size: 1.75rem;
-}
-
-.subtitle {
-  font-size: 1rem;
-}
-
-/* Show carousel arrows on mobile */
-.carouselArrow {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.arrowLeft {
   left: 8px;
 }
 
@@ -142,6 +112,9 @@
   right: 8px;
 }
 
+/* ============================================
+   Responsive Design - Mobile-First Strategy
+   ============================================ */
 /* ============================================
    TABLET: 768px+ (carousel → 2-column grid)
    ============================================ */
@@ -166,5 +139,12 @@
   /* Hide carousel arrows on desktop */
   .carouselArrow {
     display: none;
+  }
+}
+
+/* Reduced motion: the arrow changes state without animating */
+@media (prefers-reduced-motion: reduce) {
+  .carouselArrow {
+    transition: none;
   }
 }

@@ -31,10 +31,12 @@ test.describe('Touch Target Accessibility (@mobile)', () => {
   });
 
   test('Footer social links meet 44px minimum', async ({ page }) => {
+    // The page renders after its translations load; scrolling earlier is a no-op.
+    await expect(page.getByRole('contentinfo')).toBeVisible();
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-    await page.waitForTimeout(500);
-    
+
     const socialLinks = page.locator('footer a[href*="instagram"], footer a[href*="twitter"], footer a[href*="facebook"]');
+    await expect(socialLinks.first()).toBeVisible();
     const count = await socialLinks.count();
     
     expect(count).toBeGreaterThan(0);
@@ -51,16 +53,19 @@ test.describe('Touch Target Accessibility (@mobile)', () => {
 
   test('Back to top button meets 44px minimum', async ({ page }) => {
     // Scroll to trigger back to top button
+    // The page renders after its translations load; scrolling earlier is a no-op.
+    await expect(page.getByRole('contentinfo')).toBeVisible();
     await page.evaluate(() => window.scrollTo(0, 1000));
-    await page.waitForTimeout(500);
-    
+
     const scrollToTop = page.locator('button[aria-label*="top" i], button[aria-label*="scroll" i]').first();
+    await expect(scrollToTop).toBeVisible();
+    // Measure after the button has finished sliding in; mid-transition it is subpixel short.
+    await expect(scrollToTop).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)');
     const box = await scrollToTop.boundingBox();
     
-    if (box) { // Button may not be visible at all scroll positions
-      expect(box.width).toBeGreaterThanOrEqual(44);
-      expect(box.height).toBeGreaterThanOrEqual(44);
-    }
+    expect(box).toBeTruthy();
+    expect(box!.width).toBeGreaterThanOrEqual(44);
+    expect(box!.height).toBeGreaterThanOrEqual(44);
   });
 
   test('Email input meets 44px minimum height', async ({ page }) => {

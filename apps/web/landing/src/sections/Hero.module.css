@@ -145,3 +145,10 @@
     padding: calc(100px + var(--space-12)) var(--container-padding) var(--space-20);
   }
 }
+
+/* Reduced motion: the scroll cue stays still */
+@media (prefers-reduced-motion: reduce) {
+  .scrollLine {
+    animation: none;
+  }
+}

@@ -58,11 +58,11 @@ test.describe('Responsive Breakpoints', () => {
   test('Tablet (768px): smooth transition', async ({ page }) => {
     await page.setViewportSize({ width: 767, height: 1024 });
     await page.goto('/');
-    await page.waitForTimeout(300);
-    
+    await expect(page.getByRole('navigation').first()).toBeVisible();
+
     // Resize to above breakpoint
     await page.setViewportSize({ width: 768, height: 1024 });
-    await page.waitForTimeout(300);
+    await page.waitForFunction(() => window.matchMedia('(min-width: 768px)').matches);
     
     // Should not have layout shifts
     const hasOverflow = await page.evaluate(() => {

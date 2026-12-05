@@ -9,7 +9,7 @@
 .container {
   max-width: 1200px;
   margin: 0 auto;
-  padding: 0 24px;
+  padding: 0 var(--space-4);
   position: relative;
   z-index: 1;
 }
@@ -17,35 +17,42 @@
 /* Header */
 .header {
   text-align: center;
-  margin-bottom: var(--space-12);
+  margin-bottom: var(--space-6);
   max-width: 800px;
   margin-left: auto;
   margin-right: auto;
+  padding-top: 0;
 }
 
 .content {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1fr;
   grid-template-areas:
-    "subtitle phone"
-    "features phone"
-    "store phone";
-  gap: 24px 80px;
+    "subtitle"
+    "features"
+    "phone"
+    "store";
+  gap: 24px;
   align-items: start;
+  text-align: center;
 }
 
 .subtitle {
   grid-area: subtitle;
+  color: var(--text-secondary);
+  font-size: 0.95rem;
+  line-height: 1.7;
+  margin-bottom: 16px;
 }
 
 .title {
   font-family: var(--font-display);
-  font-size: clamp(2.5rem, 5vw, 3.5rem);
+  font-size: clamp(1.5rem, 5vw, 2rem);
   font-weight: 700;
   letter-spacing: -0.03em;
   color: var(--text-primary);
-  margin-bottom: 20px;
-  line-height: 1.1;
+  margin-bottom: 8px;
+  line-height: 1.2;
 }
 
 .gradient {
@@ -55,51 +62,11 @@
   background-clip: text;
 }
 
-.subtitle {
-  color: var(--text-secondary);
-  font-size: 1.15rem;
-  line-height: 1.7;
-  margin-bottom: 40px;
-}
-
 /* ============================================
    Responsive Design - Mobile-First
    ============================================ */
-
-/* BASE: Mobile (320px-600px) */
 .section {
   padding: 80px 0 40px;
-}
-
-.container {
-  padding: 0 var(--space-4);
-}
-
-.header {
-  margin-bottom: var(--space-6);
-  padding-top: 0;
-}
-
-.title {
-  font-size: clamp(1.5rem, 5vw, 2rem);
-  margin-bottom: 8px;
-  line-height: 1.2;
-}
-
-.subtitle {
-  font-size: 0.95rem;
-  margin-bottom: 16px;
-}
-
-.content {
-  grid-template-columns: 1fr;
-  grid-template-areas:
-    "subtitle"
-    "features"
-    "phone"
-    "store";
-  gap: 24px;
-  text-align: center;
 }
 
 /* LARGE MOBILE: 600px+ */

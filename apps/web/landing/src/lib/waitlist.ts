@@ -10,6 +10,7 @@ import { db } from './firebase-config'
 import { triggerWaitlistEmail } from './waitlist-email-trigger'
 import { triggerAlreadyRegisteredEmail } from './already-registered-trigger'
 import type { SupportedLocale } from './email-templates'
+import { isValidEmail } from './email'
 
 export interface WaitlistEntry {
   email: string
@@ -69,8 +70,7 @@ export async function addToWaitlist(
 ): Promise<WaitlistResult> {
   try {
     // Basic email validation
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-    if (!emailRegex.test(email)) {
+    if (!isValidEmail(email)) {
       return { success: false, error: 'Invalid email address' }
     }
 

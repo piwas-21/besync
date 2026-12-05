@@ -78,3 +78,10 @@
   50%, 90% { opacity: 1; transform: translate(-50%, -50%) scale(1) rotate(-15deg); }
   100% { opacity: 0; }
 }
+
+/* Reduced motion: no stamp loop */
+@media (prefers-reduced-motion: reduce) {
+  .stamp {
+    animation: none;
+  }
+}

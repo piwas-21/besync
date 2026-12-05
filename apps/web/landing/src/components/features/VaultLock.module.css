@@ -68,3 +68,11 @@
   0%, 100% { stroke-opacity: 0.5; stroke-width: 1.5; }
   50% { stroke-opacity: 1; stroke-width: 2.5; }
 }
+
+/* Reduced motion: the lock rings stay still */
+@media (prefers-reduced-motion: reduce) {
+  .lockRingOuter,
+  .lockRingInner {
+    animation: none;
+  }
+}

@@ -6,7 +6,7 @@
 /* Comparison Table - Split Screen */
 .table {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1fr;
   background: var(--panel-bg); /* Semantic Panel BG */
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
@@ -14,14 +14,27 @@
   border-radius: var(--radius-2xl); /* Larger radius */
   overflow: hidden;
   position: relative;
-  transition: all 0.5s ease;
+  transition:
+    background-color 0.5s ease,
+    border-color 0.5s ease,
+    box-shadow 0.5s ease;
   box-shadow: var(--glass-shadow);
+  gap: 0;
 }
 
 /* Column Base Styling */
 .column {
   padding: var(--space-12) var(--space-10);
-  transition: all 0.4s ease;
+  transition:
+    color 0.4s ease,
+    opacity 0.4s ease,
+    filter 0.4s ease,
+    background-color 0.4s ease,
+    border-color 0.4s ease,
+    border-radius 0.4s ease,
+    box-shadow 0.4s ease,
+    transform 0.4s ease,
+    z-index 0.4s ease;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -31,7 +44,9 @@
 /* --- LEFT SIDE: THE INDUSTRY (The Old Way) --- */
 .others {
   background: var(--comp-industry-bg); /* Semantic Red Tint/Solid */
-  border-right: 1px solid var(--panel-border);
+  border-right: none;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  padding: var(--space-8) var(--space-6);
 }
 
 .others .columnLabel {
@@ -54,12 +69,13 @@
   font-size: 3rem;
   filter: var(--comp-industry-icon); /* Semantic Filter */
   margin-bottom: var(--space-6);
-  transition: all 0.4s ease;
+  transition: filter 0.4s ease;
 }
 
 /* --- RIGHT SIDE: THE SYNC WAY (BeSync) --- */
 .besync {
   background: var(--comp-sync-bg); /* Semantic Cyan Tint/Solid */
+  padding: var(--space-8) var(--space-6);
 }
 
 .besync .columnLabel {
@@ -128,7 +144,7 @@
 .table:hover .besync {
   background: rgba(34, 211, 238, 0.08); /* Boost cyan tint */
   box-shadow: 0 0 60px rgba(34, 211, 238, 0.1) inset; /* Inner glow */
-  transform: scale(1.02); /* Slight pop */
+  transform: none; /* No pop while the columns are stacked */
   z-index: 2;
   border-radius: var(--radius-2xl); /* Maintain radius on pop */
 }
@@ -147,27 +163,6 @@
 /* ============================================
    Responsive Design - Mobile-First
    ============================================ */
-
-/* BASE: Mobile (320px-768px) - Stacked layout */
-.table {
-  grid-template-columns: 1fr;
-  gap: 0;
-}
-
-.others {
-  border-right: none;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-  padding: var(--space-8) var(--space-6);
-}
-
-.besync {
-  padding: var(--space-8) var(--space-6);
-}
-
-.table:hover .besync {
-  transform: none; /* Disable scale on mobile */
-}
-
 /* TABLET: 768px+ - Side-by-side layout */
 @media (min-width: 48rem) { /* 768px */
   .table {
@@ -186,5 +181,19 @@
 
   .table:hover .besync {
     transform: scale(1.02); /* Re-enable scale */
+  }
+}
+
+/* Reduced motion: no floating icon or animated hover */
+@media (prefers-reduced-motion: reduce) {
+  .besync .columnIcon {
+    animation: none;
+  }
+
+  .table,
+  .column,
+  .others .columnIcon,
+  .listItem {
+    transition: none;
   }
 }

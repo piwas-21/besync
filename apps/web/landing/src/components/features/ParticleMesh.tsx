@@ -38,7 +38,7 @@ export default function ParticleMesh() {
       // Mouse interaction
       const dx = mouseParams.x - p.x
       const dy = mouseParams.y - p.y
-      const distance = Math.sqrt(dx * dx + dy * dy)
+      const distance = Math.hypot(dx, dy)
 
       if (distance < mouseParams.radius) {
         const angle = Math.atan2(dy, dx)
@@ -63,7 +63,7 @@ export default function ParticleMesh() {
         for (let j = i + 1; j < particles.length; j++) {
           const dx = particles[i].x - particles[j].x
           const dy = particles[i].y - particles[j].y
-          const distance = Math.sqrt(dx * dx + dy * dy)
+          const distance = Math.hypot(dx, dy)
 
           if (distance < connectionDistance) {
             const opacity = 1 - distance / connectionDistance

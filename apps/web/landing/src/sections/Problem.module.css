@@ -2,7 +2,7 @@
 
 .section {
   position: relative;
-  padding: var(--space-16) 0;
+  padding: var(--space-12) 0;
   background: linear-gradient(180deg, var(--deep-ocean) 0%, var(--ocean-mid) 100%);
   overflow: hidden;
 }
@@ -52,7 +52,7 @@
 /* Issues grid */
 .issuesGrid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  grid-template-columns: 1fr 1fr;
   gap: var(--space-4);
   max-width: 800px;
   margin: 0 auto;
@@ -113,16 +113,6 @@
 /* ============================================
    Responsive - Mobile-First
    ============================================ */
-
-/* BASE: Mobile (320px-640px) */
-
-.section {
-  padding: var(--space-12) 0;
-}
-
-.issuesGrid {
-  grid-template-columns: 1fr 1fr;
-}
 
 /* TABLET: 640px+ */
 @media (min-width: 40rem) { /* 640px */

@@ -35,10 +35,10 @@ export default function Comparison() {
             <span className={styles.columnLabel}>{t('comparison.others.label')}</span>
           </div>
           <ul className={layoutStyles.list}>
-            {othersItems.map((item, index) => (
-              <li key={index} className={styles.listItem}>
+            {othersItems.map((item) => (
+              <li key={item} className={styles.listItem}>
                 <div className={styles.iconWrapper}>
-                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                  <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                     <line x1="18" y1="6" x2="6" y2="18"></line>
                     <line x1="6" y1="6" x2="18" y2="18"></line>
                   </svg>
@@ -56,10 +56,10 @@ export default function Comparison() {
             <span className={styles.columnLabel}>{t('comparison.besync.label')}</span>
           </div>
           <ul className={layoutStyles.list}>
-            {besyncItems.map((item, index) => (
-              <li key={index} className={styles.listItem}>
+            {besyncItems.map((item) => (
+              <li key={item} className={styles.listItem}>
                 <div className={styles.iconWrapper}>
-                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                  <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
                     <polyline points="20 6 9 17 4 12"></polyline>
                   </svg>
                 </div>
