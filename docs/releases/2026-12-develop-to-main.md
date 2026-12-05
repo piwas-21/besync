@@ -1,6 +1,6 @@
 # Release notes: `develop` into `main`, December 2026
 
-First promotion since `main` was set at `35eb2ed3` ("Sprint 3 Day 1 Mobile App Shell"). Sources: merged pull requests and [LEDGER](../tasks/LEDGER.md) since then; [PROGRESS](../../PROGRESS.md) has the phase status. The release pull request merges with a **merge commit** ([CONTRIBUTING](../CONTRIBUTING.md)). The owner decides on the tag and the deploy.
+First promotion since `main` was set at `35eb2ed3` ("Sprint 3 Day 1 Mobile App Shell"). Sources: merged pull requests and [LEDGER](../tasks/LEDGER.md) since then; [PROGRESS](../../PROGRESS.md) has the phase status. The release pull request merges with a **merge commit** ([CONTRIBUTING](../CONTRIBUTING.md)). Its SonarQube Cloud check needs a `develop` branch analysis of the exact release head, so the `develop` branch window runs on that head before the pull request opens ([SONAR](../operations/SONAR.md#release-pull-requests)). The owner decides on the tag and the deploy.
 
 ## Main change areas
 

@@ -10,7 +10,7 @@ Vendor facts below were read on 2026-12-05. Check the linked page again before a
 | --- | --- |
 | Name | `SONAR_TOKEN` |
 | Set in | GitHub Actions secrets, expected under `piwas-21/besync` > Settings > Secrets and variables > Actions. Not yet verified whether it is a repository or organization secret |
-| Used by | the scan step and `scripts/ci/sonar-pr.sh` |
+| Used by | the scan step, `scripts/ci/sonar-pr.sh` and `scripts/ci/sonar-release.py` |
 | Needs | run analysis on the project, and read its quality gate and issues |
 | Rotated by | Emre (owner); Mahmut as backup |
 | Expiry | bootstrap credential: **2026-12-08**. Record each new date on issue #10 and in both owners' calendars, with a reminder 14 days before |
@@ -51,11 +51,22 @@ If step 3 fails with an authorization error, do not revoke anything yet: a GitHu
 ## What the check proves
 
 - `CI required` needs every job, including `SonarQube Cloud`, to succeed. A skipped job (fork pull request) or a failed scan fails it.
-- On pull requests the job waits for the quality gate, then `scripts/ci/sonar-pr.sh` requires an OK gate with at least one condition and zero unresolved issues for that pull request number.
+- On pull requests into `develop` the job waits for the quality gate, then `scripts/ci/sonar-pr.sh` requires an OK gate with at least one condition and zero unresolved issues for that pull request number.
+- On pull requests into `main` the job does not scan; `scripts/ci/sonar-release.py` checks the `develop` branch analysis instead (next section).
 - Push and branch-window runs check the quality gate only.
+
+## Release pull requests
+
+SonarQube Cloud's main branch for this project is `develop`, and the Free plan analyzes only that branch and pull requests into it, so a pull request into `main` gets no analysis of its own. For pull requests with base `main` the `SonarQube Cloud` job skips the scan and runs `scripts/ci/sonar-release.py` (T-281). It prints each value and fails unless all of these hold:
+
+- the head branch is `develop` (any other pull request into `main`, such as a hotfix branch, fails with a message that release pull requests must come from `develop`);
+- the newest `develop` analysis has exactly the pull request head SHA as its revision;
+- the quality gate of that analysis is OK with more than zero conditions;
+- unresolved issues on `branch=develop` total exactly 0, and no newer `develop` analysis arrived during the check.
+
+The release flow is: merge every change to `develop`, run the owner-approved `develop` branch window on that exact head (`python3 scripts/ci/public-ci.py --branch develop --publish-approved`, see [AI-WORKFLOW](../AI-WORKFLOW.md#ci-after-a-merge-to-develop-or-main)), then open the release pull request. A later merge to `develop` moves the head, so it needs a new window before the release pull request can pass. Pull requests into `develop` keep the scan and `scripts/ci/sonar-pr.sh` unchanged.
 
 Not covered yet:
 
-- **Release pull requests (`develop` into `main`) have never run.** SonarQube Cloud's main branch for this project is `develop` and `main` has no analysis. On the Free plan a pull request into `main` is not analyzed. On a plan that analyzes it (Team, Enterprise, OSS) the first release diff is nearly the whole codebase, so open findings are likely to count against the zero-findings rule.
-- `main` branch-window analysis cannot run yet: `main` has no workflows to dispatch.
+- `main` branch-window analysis cannot run before the first release: `main` has no workflows to dispatch. After it, `public-ci.py --branch main` runs the scan on `main`, which is not the project's main branch; whether the plan accepts that analysis is unverified, so check the first `main` window's `SonarQube Cloud` job.
 - `scripts/ci/sonar-pr.sh` does not compare the analyzed commit or target branch with the pull request; it relies on the scan earlier in the same job.
