@@ -1,72 +1,56 @@
 # SonarQube Cloud CI authentication
 
-Runbook for the `SonarQube Cloud` job in `.github/workflows/ci.yml` (project `piwas-21_besync`, organization `piwas-21`, issue #10). Only an organization admin (Emre or Mahmut) performs these steps. Agents never create, read, print or store a token.
-
-Vendor facts below were read on 2026-12-05. Check the linked page again before acting.
+Runbook for the `SonarQube Cloud` job in `.github/workflows/ci.yml` for project `piwas-21_besync`. Emre or Mahmut performs the credential changes in the vendor and GitHub settings.
 
 ## The credential
 
 | | |
 | --- | --- |
 | Name | `SONAR_TOKEN` |
-| Set in | GitHub Actions secrets, expected under `piwas-21/besync` > Settings > Secrets and variables > Actions. Not yet verified whether it is a repository or organization secret |
+| Set in | [BeSync's GitHub Actions repository secrets](https://github.com/piwas-21/besync/settings/secrets/actions) |
 | Used by | the scan step, `scripts/ci/sonar-pr.sh` and `scripts/ci/sonar-release.py` |
 | Needs | run analysis on the project, and read its quality gate and issues |
-| Rotated by | Emre (owner); Mahmut as backup |
-| Expiry | bootstrap credential: **2026-12-08**. Record each new date on issue #10 and in both owners' calendars, with a reminder 14 days before |
+| Rotated by | Emre or Mahmut |
+| Expiry | Use the longest dated personal token available. Record the date shown by SonarQube Cloud on [issue #10](https://github.com/piwas-21/besync/issues/10) and set a reminder 14 days before it. The original bootstrap expiry was 2026-12-08. |
 
-An expired or revoked token fails the scan, so `CI required` fails and merges stop. It does not let unchecked code through.
-
-## Options
-
-| Option | Plan | Expiry | Notes |
-| --- | --- | --- | --- |
-| [Personal access token](https://docs.sonarsource.com/sonarqube-cloud/managing-your-account/managing-tokens.md) | any | 7, 30, 60, 90 days or custom up to 1 year; without a date it is removed after 60 days without use | Tied to a person; deleted with the user. The tab is shown only to users signed in with GitHub |
-| [Scoped Organization Token](https://docs.sonarsource.com/sonarqube-cloud/administering-sonarcloud/managing-organization/scoped-organization-tokens.md) | Team, Enterprise | chosen at creation, cannot be changed | Limited to selected projects. Which web API endpoints accept it varies |
-| [Secretless (OIDC)](https://docs.sonarsource.com/sonarqube-cloud/analyzing-source-code/ci-based-analysis/secretless-analysis.md) | not stated | ephemeral, 30 to 120 minutes | Needs a bound project and an organization-wide switch that applies to every bound project. Any workflow on any branch of the repository can get a token. The token has Execute analysis only |
-
-Recommendation:
-
-- **Now:** a personal token with a 90-day expiry. Prefer an account that has only Browse and Execute analysis on this project. An admin's own token carries all of that person's rights and workflow runs from branches of this repository can use it, so treat it as a stop-gap and replace it at the next rotation.
-- **Durable, on a Team plan:** a Scoped Organization Token for this project only, with Browse and Execute analysis, 90-day expiry.
-- **Later:** secretless analysis, after confirming that `scripts/ci/sonar-pr.sh` can still read the gate and issues with its Execute-analysis-only token.
+An expired or revoked token fails the SonarQube Cloud job and `CI required`.
 
 ## Plan, visibility and binding
 
-- The [Free plan](https://docs.sonarsource.com/sonarqube-cloud/administering-sonarcloud/managing-subscription/subscription-plans.md) allows private projects up to 50k lines of code, analyzes only the main branch and pull requests that target it, and has no Scoped Organization Tokens. BeSync was about 75k lines on 2026-12-05.
-- A public project [cannot be bound to a private repository](https://docs.sonarsource.com/sonarqube-cloud/managing-your-projects/administering-your-projects/changing-binding.md).
-- The project's visibility, the plan and the binding are therefore one owner decision (see issue #10).
-- Binding: project > Administration > General Settings > Repository binding. It needs Administer on the project and Create projects in the organization.
+The owner approved keeping BeSync on [SonarQube Cloud Free](https://docs.sonarsource.com/sonarqube-cloud/administering-sonarcloud/managing-subscription/subscription-plans) with the Sonar project public and the existing analysis scope. Analysis results and analyzed source can be viewed anonymously in SonarQube Cloud. The public Sonar project stays unbound because SonarSource [requires matching visibility for this binding](https://docs.sonarsource.com/sonarqube-cloud/managing-your-projects/administering-your-projects/changing-binding) when the GitHub repository is private. The workflow uses the GitHub Actions personal token. Revisit the plan, Sonar visibility, analysis scope, binding or organization-wide OIDC only if the owner changes the policy.
+
+GitHub stays private between [guarded public CI windows](../AI-WORKFLOW.md#temporary-public-ci). Run the full required suite in the window, then restore and verify private GitHub visibility. The Sonar project's visibility is independent of each window.
 
 ## Rotation
 
-1. Create the new token (SonarQube Cloud: My account > Access Tokens, or the organization's Scoped Organization Tokens page). Do not paste it anywhere except step 2.
-2. Update the `SONAR_TOKEN` repository secret in GitHub.
-3. Verify in the next public CI window (see [AI-WORKFLOW](../AI-WORKFLOW.md#temporary-public-ci)): the `SonarQube Cloud` job passes, and on a pull request the log shows `Unresolved Sonar findings: 0`. A re-run of a passed job in a private repository cannot start.
-4. Revoke the old token.
-5. Record the new expiry date on issue #10 (the date only).
+1. Sign in to SonarQube Cloud with GitHub and open [My Account → Access Tokens](https://sonarcloud.io/account/access-tokens). Create a [personal access token](https://docs.sonarsource.com/sonarqube-cloud/managing-your-account/managing-tokens) with the latest allowed expiration date under **Custom**. Use an account with Browse and Execute analysis access to BeSync. Record the actual expiry displayed in SonarQube Cloud.
+2. Paste the value directly into the existing [`SONAR_TOKEN` repository secret](https://github.com/piwas-21/besync/settings/secrets/actions). Keep credential values out of chat, issue comments, repositories and logs.
+3. Use a fresh run in the next [guarded public CI window](../AI-WORKFLOW.md#temporary-public-ci). Verify that the scanner and quality gate succeed and that a PR into `develop` logs `Unresolved Sonar findings: 0`. A release PR checks the existing analysis and cannot by itself prove scanner access for a new token. Verify that GitHub is private after the window.
+4. Revoke the old credential in its owner's SonarQube Cloud account after the fresh scan passes.
+5. Record the date on [issue #10](https://github.com/piwas-21/besync/issues/10) and set a reminder 14 days before expiry.
 
 If step 3 fails with an authorization error, do not revoke anything yet: a GitHub secret cannot be read back. Create a fresh token of the previous type, put it in `SONAR_TOKEN`, then check the failed token's permissions and revoke it.
 
-## What the check proves
+## Required Sonar check for pull requests
 
-- `CI required` needs every job, including `SonarQube Cloud`, to succeed. A skipped job (fork pull request) or a failed scan fails it.
-- On pull requests into `develop` the job waits for the quality gate, then `scripts/ci/sonar-pr.sh` requires an OK gate with at least one condition and zero unresolved issues for that pull request number.
-- On pull requests into `main` the job does not scan; `scripts/ci/sonar-release.py` checks the `develop` branch analysis instead (next section).
-- Push and branch-window runs check the quality gate only.
+The base branch is where the PR will merge. BeSync's two PR bases are `develop` and `main`. In SonarQube Cloud, **main branch** is a label for the project's primary analyzed branch, which is named `develop` for BeSync. On Free, a native PR scan is available when the PR targets that branch. GitHub's `SonarQube Cloud` check is required through `CI required` for both PR bases.
+
+| GitHub PR base | Required Sonar evidence |
+| --- | --- |
+| `develop` | CI waits for the native SonarCloud scan in the same job. `scripts/ci/sonar-pr.sh` then queries the PR number and requires an OK quality gate with at least one condition and zero unresolved findings. |
+| `main` | `scripts/ci/sonar-release.py` requires the existing `develop` scan of the exact promotion head to have an OK gate with conditions and zero unresolved findings. |
+
+The secret-backed job runs for same-repository PRs. A fork PR's skipped job fails `CI required`. Run the usual independent review and use a branch in BeSync for contributions that need the full required suite. On a supported branch-window scan the scanner waits for its quality gate.
 
 ## Release pull requests
 
-SonarQube Cloud's main branch for this project is `develop`, and the Free plan analyzes only that branch and pull requests into it, so a pull request into `main` gets no analysis of its own. For pull requests with base `main` the `SonarQube Cloud` job skips the scan and runs `scripts/ci/sonar-release.py` (T-281). It prints each value and fails unless all of these hold:
+For the `develop` → `main` release PR, `scripts/ci/sonar-release.py` prints each value and fails unless all of these hold:
 
 - the head branch is `develop` (any other pull request into `main`, such as a hotfix branch, fails with a message that release pull requests must come from `develop`);
 - the newest `develop` analysis has exactly the pull request head SHA as its revision;
 - the quality gate of that analysis is OK with more than zero conditions;
 - unresolved issues on `branch=develop` total exactly 0, and no newer `develop` analysis arrived during the check.
 
-The release flow is: merge every change to `develop`, run the owner-approved `develop` branch window on that exact head (`python3 scripts/ci/public-ci.py --branch develop --publish-approved`, see [AI-WORKFLOW](../AI-WORKFLOW.md#ci-after-a-merge-to-develop-or-main)), then open the release pull request. A later merge to `develop` moves the head, so it needs a new window before the release pull request can pass. Pull requests into `develop` keep the scan and `scripts/ci/sonar-pr.sh` unchanged.
+Merge the intended changes to `develop`, run the owner-approved [develop branch window](../AI-WORKFLOW.md#ci-after-a-merge-to-develop-or-main) on that exact head, then open the release PR. A later merge to `develop` moves the head and requires a fresh scan. The hosted check has passed on [release PR #63](https://github.com/piwas-21/besync/pull/63).
 
-Not covered yet:
-
-- `main` branch-window analysis cannot run before the first release: `main` has no workflows to dispatch. After it, `public-ci.py --branch main` runs the scan on `main`, which is not the project's main branch; whether the plan accepts that analysis is unverified, so check the first `main` window's `SonarQube Cloud` job.
-- `scripts/ci/sonar-pr.sh` does not compare the analyzed commit or target branch with the pull request; it relies on the scan earlier in the same job.
+The first post-merge `main` branch window still needs verification. Its branch scan asks SonarQube Cloud to analyze `main`, which is outside the configured Free branch scope. Keep this check separate from the already verified release PR path.

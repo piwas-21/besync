@@ -79,6 +79,8 @@ Toggling draft/ready is not needed (it was the manual workaround in #17): a reru
 
 ## Temporary public CI
 
+Across the owner's projects, GitHub repositories stay private between CI windows. When the full hosted suite needs public visibility, use the repository's guarded CI procedure, restore private visibility as soon as the checks finish or the window ends, and verify it. BeSync's SonarQube Cloud project stays public on Free across GitHub visibility changes. Both PR targets require Sonar evidence. See [the Sonar runbook](operations/SONAR.md).
+
 Keep the repository private between tasks. Private Actions runs cannot start, so real CI only runs inside a temporary public window. The owner and the CI owner approved running this window automatically: `agent-workflow.py pr` runs `public-ci.py PR_NUMBER --publish-approved` with the same Python after it creates or updates the PR. This approved automation replaces the earlier manual publication approval for each window. It does not cover `--trigger-missing-runs` or `--merge-if-ready`, which still need their own explicit approval.
 
 Each `pr` run makes the repository public for about 10–40 minutes, and the command blocks until the window ends. Run it in the background or with no time limit, and do not interrupt it. If you press Ctrl+C, the PR command keeps waiting while the window restores private visibility. The command prints the window result and exits with the window's exit code. Before handing back, confirm that it printed `Verified PRIVATE visibility`. Use `--no-public-ci` to skip the window, for example when the window owner wants to start it later by hand.
