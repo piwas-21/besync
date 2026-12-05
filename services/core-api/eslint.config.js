@@ -15,6 +15,8 @@ module.exports = [
     rules: {
       // Existing code predates linting; keep these as warnings so CI passes
       // with 0 errors, and tighten to "error" as the code is cleaned up.
+      // Was in typescript-eslint 6 recommended; version 8 no longer includes it.
+      'no-loss-of-precision': 'error',
       '@typescript-eslint/no-explicit-any': 'warn',
       '@typescript-eslint/no-unused-vars': ['warn', { caughtErrors: 'none' }],
       '@typescript-eslint/no-require-imports': ['warn', { allowAsImport: true }],
