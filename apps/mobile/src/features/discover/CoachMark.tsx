@@ -24,7 +24,7 @@ const HEADER_ARROW_LEFT = 24;
  * A compact first-use tip anchored to its control. It floats over the screen (absolute), so it never
  * pushes the layout, and a tap anywhere (or "Got it") dismisses it. One at a time: the caller decides which.
  */
-export function CoachMark({ anchor, text, dismissLabel, onDismiss, offset }: Props) {
+export function CoachMark({ anchor, text, dismissLabel, onDismiss, offset }: Readonly<Props>) {
   const { colors, radius, space, elevation, reduceMotion } = useTheme();
   const up = anchor === 'header';
   const arrow = (

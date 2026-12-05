@@ -8,7 +8,7 @@ interface Props {
 }
 
 /** A titled group of rows on a surface, the unit Settings is built from. */
-export function SettingsSection({ title, children }: Props) {
+export function SettingsSection({ title, children }: Readonly<Props>) {
   const { colors, radius, space } = useTheme();
   return (
     <View style={{ marginBottom: space.lg, marginHorizontal: screenGutter }}>

@@ -44,5 +44,5 @@ export function scrimOpacityAt(stops: ReadonlyArray<readonly [number, number]>, 
     const [x1, a1] = stops[i];
     if (p <= x1) return x1 === x0 ? a1 : a0 + ((p - x0) / (x1 - x0)) * (a1 - a0);
   }
-  return stops[stops.length - 1][1];
+  return stops.at(-1)![1];
 }

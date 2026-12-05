@@ -20,7 +20,7 @@ interface Props {
 }
 
 /** "Looking for": the intention (datingMode) from a list with a line of explanation each, then what I look for. */
-export function LookingForSection({ profile, save, saveOptimistic }: Props) {
+export function LookingForSection({ profile, save, saveOptimistic }: Readonly<Props>) {
   const feedback = useSaveFeedback();
   const details = useDetailRows({ profile, save, saveOptimistic, fields: LOOKING_FIELDS });
   const [open, setOpen] = useState(false);

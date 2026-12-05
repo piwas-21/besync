@@ -12,7 +12,7 @@ import { DeckEmptyBody, DeckLoadError, DeckLoading } from './DeckStates';
 import { DiscoverHeader } from './DiscoverHeader';
 import { LikeSheet } from './LikeSheet';
 import { MatchMoment } from './MatchMoment';
-import { cardEntering } from './cardTransition';
+import { calmCardEntering, slidingCardEntering } from './cardTransition';
 import { useAfterDelay } from './useAfterDelay';
 import { ProfileStory } from './ProfileStory';
 import { SafetySheet } from '../safety/SafetySheet';
@@ -39,6 +39,7 @@ export function DiscoverDeck() {
   const navigation = useNavigation<any>();
   const insets = useSafeAreaInsets();
   const { colors, reduceMotion } = useTheme();
+  const cardEntering = reduceMotion ? calmCardEntering : slidingCardEntering;
   const { user } = useAuth();
   const filters = useDiscoverFilters(user?.id ? String(user.id) : undefined);
   const deck = useDiscoverDeck({ filters: filters.feedParams, ready: filters.ready });
@@ -166,7 +167,7 @@ export function DiscoverDeck() {
       <Animated.View
         key={current.id}
         style={{ flex: 1 }}
-        entering={cardShown.current ? cardEntering(reduceMotion) : undefined}
+        entering={cardShown.current ? cardEntering() : undefined}
       >
         <ProfileStory
           profile={story}

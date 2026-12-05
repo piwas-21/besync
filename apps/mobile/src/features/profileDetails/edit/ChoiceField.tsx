@@ -14,7 +14,7 @@ interface Props {
 }
 
 /** One title and a row of chips for a single-choice field, with a way to clear the answer. */
-export function ChoiceField({ field, values, selected, onChange }: Props) {
+export function ChoiceField({ field, values, selected, onChange }: Readonly<Props>) {
   const { space } = useTheme();
   const title = fieldLabel(field);
   return (
@@ -55,7 +55,7 @@ interface GroupProps {
 }
 
 /** The chips of a single choice. A value this build has no label for still shows (fallback label). */
-export function ChipGroup({ field, values, selected, onSelect }: GroupProps) {
+export function ChipGroup({ field, values, selected, onSelect }: Readonly<GroupProps>) {
   const { space } = useTheme();
   return (
     <View

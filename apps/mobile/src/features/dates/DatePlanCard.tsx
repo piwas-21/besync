@@ -24,7 +24,7 @@ function headline(plan: DatePlan, mine: boolean, otherName: string): string {
 }
 
 /** The waiting or confirmed plan: answer it (other person), or cancel it with a reason. */
-export function DatePlanCard({ plan, canAnswer, mine, otherName, busy, onAccept, onDecline, onCancel }: Props) {
+export function DatePlanCard({ plan, canAnswer, mine, otherName, busy, onAccept, onDecline, onCancel }: Readonly<Props>) {
   const { space } = useTheme();
   const [cancelling, setCancelling] = useState(false);
   const [reason, setReason] = useState<CancelReasonKey | undefined>(undefined);

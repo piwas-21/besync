@@ -21,7 +21,7 @@ interface Props {
 }
 
 /** Age: 18 to 80+, the live value above the track. */
-export function AgeRange({ draft, setDraft }: Props) {
+export function AgeRange({ draft, setDraft }: Readonly<Props>) {
   return (
     <RangeSlider
       testID="filter-age"
@@ -71,7 +71,7 @@ export function DistanceRange({
 }
 
 /** Height with its cm / ft switch (the device's measurement system decides the first unit). */
-export function HeightRange({ draft, setDraft }: Props) {
+export function HeightRange({ draft, setDraft }: Readonly<Props>) {
   const [unit, setUnit] = useState<HeightUnit>(defaultHeightUnit);
   return (
     <RangeSlider

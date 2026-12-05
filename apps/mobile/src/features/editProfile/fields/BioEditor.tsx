@@ -21,7 +21,7 @@ interface Props {
 }
 
 /** The bio in a full-screen editor: a roomy field, a counter that warns near the limit, Save in the header. */
-export function BioEditor({ visible, initial, onSave, onSaved, onClose }: Props) {
+export function BioEditor({ visible, initial, onSave, onSaved, onClose }: Readonly<Props>) {
   const { colors, type, space, radius, fontsReady } = useTheme();
   const insets = useSafeAreaInsets();
   const draft = useFieldDraft({

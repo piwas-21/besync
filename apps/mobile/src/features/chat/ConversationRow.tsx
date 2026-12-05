@@ -27,18 +27,15 @@ function previewOf(conversation: Conversation, me: string | undefined, otherName
   return last.senderId === me ? t('chat.row.you', { text }) : text;
 }
 
-export function ConversationRow({ conversation, me, section, quiet, onOpen, onCloseKindly }: Props) {
+export function ConversationRow({ conversation, me, section, quiet, onOpen, onCloseKindly }: Readonly<Props>) {
   const { colors, space } = useTheme();
   const other = getOtherParticipant(conversation, me);
   const closed = section === 'closed';
   const preview = previewOf(conversation, me, other.name);
   const time = conversation.lastMessageAt ?? conversation.lastMessage?.createdAt;
   const unread = !closed && conversation.unreadCount > 0;
-  const status = closed
-    ? t('chat.row.statusClosed')
-    : section === 'yourTurn'
-      ? t('chat.row.statusYourTurn')
-      : t('chat.row.statusTheirTurn');
+  const turnStatus = section === 'yourTurn' ? t('chat.row.statusYourTurn') : t('chat.row.statusTheirTurn');
+  const status = closed ? t('chat.row.statusClosed') : turnStatus;
   const label = [
     other.name,
     status,

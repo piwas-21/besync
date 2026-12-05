@@ -113,7 +113,7 @@ describe('shared profile pause state', () => {
   it('refresh() after a failed first read reads again and draws the switch', async () => {
     mockPauseGet.mockRejectedValueOnce(new Error('offline'));
     render(<Scene />);
-    expect((await screen.findAllByText("We couldn't check this right now.")).length).toBe(2);
+    expect(await screen.findAllByText("We couldn't check this right now.")).toHaveLength(2);
     expect(screen.queryByRole('switch')).toBeNull();
     expect(mockPauseGet).toHaveBeenCalledTimes(1);
 

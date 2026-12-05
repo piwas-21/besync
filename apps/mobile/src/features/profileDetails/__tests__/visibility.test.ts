@@ -11,7 +11,7 @@ describe('visibility helpers', () => {
     const profile = { hiddenFields: ['cannabis'] };
     expect(withFieldVisibility(profile, 'heightCm', false)).toEqual(['cannabis', 'heightCm']);
     expect(withFieldVisibility({ hiddenFields: ['cannabis', 'heightCm'] }, 'heightCm', true)).toEqual(['cannabis']);
-    expect(withFieldVisibility(profile, 'heightCm', false).length).toBe(2);
+    expect(withFieldVisibility(profile, 'heightCm', false)).toHaveLength(2);
     expect(profile.hiddenFields).toEqual(['cannabis']);
   });
 

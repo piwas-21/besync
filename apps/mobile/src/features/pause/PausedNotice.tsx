@@ -14,7 +14,7 @@ interface Props {
  * same card, and it sits in the deck's banner stack (the stack positions it). Resume turns the
  * profile pause off (the free pause, not the Premium freeze).
  */
-export function PausedNotice({ onDone }: Props) {
+export function PausedNotice({ onDone }: Readonly<Props>) {
   const { space } = useTheme();
   const toast = useToast();
   const { setPaused } = useProfilePause();

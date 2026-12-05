@@ -13,7 +13,7 @@ interface Props {
 }
 
 /** Replaces the text row while recording (timer, cancel, stop and send) and while the upload runs. */
-export function VoiceRecorderBar({ phase, elapsedMs, onStop, onCancel }: Props) {
+export function VoiceRecorderBar({ phase, elapsedMs, onStop, onCancel }: Readonly<Props>) {
   const { colors, space, radius } = useTheme();
 
   if (phase === 'sending') {
@@ -63,7 +63,7 @@ interface PanelProps {
 }
 
 /** Before the first recording: say why the microphone is needed; after a refusal: how to turn it on. */
-export function VoicePermissionPanel({ phase, onAllow, onNotNow, onOpenSettings }: PanelProps) {
+export function VoicePermissionPanel({ phase, onAllow, onNotNow, onOpenSettings }: Readonly<PanelProps>) {
   const { space } = useTheme();
   const asking = phase === 'prePermission';
   return (

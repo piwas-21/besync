@@ -45,7 +45,7 @@ export interface DetailsView {
 
 const clean = (value: string | undefined): string | null => {
   const trimmed = value?.trim();
-  return trimmed ? trimmed : null;
+  return trimmed || null;
 };
 
 const unique = (values: readonly string[]): string[] => values.filter((v, i) => values.indexOf(v) === i);

@@ -32,7 +32,7 @@ import { MatchMoment } from '../MatchMoment';
 import { ProfileStory } from '../ProfileStory';
 import { StoryHero } from '../StoryHero';
 import { VitalsRow } from '../VitalsRow';
-import { cardEntering } from '../cardTransition';
+import { calmCardEntering, slidingCardEntering } from '../cardTransition';
 import { HERO_HEIGHT_RATIO } from '../layout';
 import { IDENTITY_ESTIMATE, SCRIM_TOP_PAD, scrimHeight, scrimOpacityAt, scrimStops } from '../heroScrim';
 import type { LikeTarget } from '../likeTarget';
@@ -539,14 +539,14 @@ describe('opening card of the chat', () => {
 
 describe('motion', () => {
   it('springs the next profile in with damping inside 18 to 22, and cross-fades under Reduce Motion', () => {
-    const spring = cardEntering(false);
+    const spring = slidingCardEntering();
     expect(spring).toBeInstanceOf(SlideInRight);
     const damping = (spring as unknown as { dampingV: number }).dampingV;
     expect(damping).toBeGreaterThanOrEqual(18);
     expect(damping).toBeLessThanOrEqual(22);
     expect(damping).toBe(springs.gentle.damping);
 
-    const fade = cardEntering(true);
+    const fade = calmCardEntering();
     expect(fade).toBeInstanceOf(FadeIn);
     expect(fade).not.toBeInstanceOf(SlideInRight);
   });
@@ -584,7 +584,7 @@ describe('all caught up', () => {
     // The clocks go back in Amsterdam on 2026-10-25: the day after is 25 hours long.
     expect(nextDayStart(new Date('2026-10-24T23:30:00Z'), 'Europe/Amsterdam').toISOString()).toBe('2026-10-25T23:00:00.000Z');
     // No zone stored: UTC, like the server.
-    expect(nextDayStart(new Date('2026-11-30T20:00:00Z'), null).toISOString()).toBe('2026-12-01T00:00:00.000Z');
+    expect(nextDayStart(new Date('2026-11-30T20:00:00Z')).toISOString()).toBe('2026-12-01T00:00:00.000Z');
   });
 
   it('says "midnight" when the day resets at the clock\'s midnight, in both languages', () => {

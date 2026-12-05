@@ -94,16 +94,16 @@ export const EMPTY_DRAFT: OnboardingDraft = {
   kidsWants: null,
 };
 
-const DATING_MODES: readonly string[] = [
+const DATING_MODES: ReadonlySet<string> = new Set([
   'LONG_TERM_PARTNER',
   'LONG_TERM',
   'OPEN_TO_EITHER',
   'SHORT_TERM',
   'CASUAL',
   'FIGURING_OUT',
-];
+]);
 
-export const isDatingMode = (value: string): value is DatingMode => DATING_MODES.includes(value);
+export const isDatingMode = (value: string): value is DatingMode => DATING_MODES.has(value);
 
 export const isPromptAnswered = (prompt: PromptDraft | null | undefined): prompt is PromptDraft =>
   !!prompt && prompt.answer.trim().length >= MIN_ANSWER_LENGTH;

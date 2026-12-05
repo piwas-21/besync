@@ -16,7 +16,7 @@ interface Props extends NudgeDismissals {
  * chevron; tapping adds it) with a quiet × for "Not now". Renders nothing without completeness data, without a missing key field, or while the
  * item is dismissed. The dismissals come from the owner (see `useNudgeDismissals`).
  */
-export function CompletenessNudge({ completeness, dismissals, dismiss }: Props) {
+export function CompletenessNudge({ completeness, dismissals, dismiss }: Readonly<Props>) {
   const navigation = useNavigation<any>();
   const { colors, radius, space } = useTheme();
 

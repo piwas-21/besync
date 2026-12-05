@@ -95,7 +95,8 @@ export function sharedStrip(reasons: readonly WhyReason[], max: number = MAX_STR
       picked.push({ order: index * 10 + depth, chip });
     });
   }
-  return picked.sort((a, b) => a.order - b.order).map((p) => p.chip);
+  picked.sort((a, b) => a.order - b.order);
+  return picked.map((p) => p.chip);
 }
 
 /** The reasons whose items read on their own as a chip ("Hiking", "Kindness"); the rest need a sentence. */

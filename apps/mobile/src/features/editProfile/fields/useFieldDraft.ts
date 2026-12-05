@@ -22,29 +22,29 @@ interface Options {
  * so the person can press "Try again". Nothing is saved until they ask.
  */
 export function useFieldDraft({ initial, normalize, validate, save, onSaved, readError = serverMessage }: Options) {
-  const [value, setValueState] = useState(initial);
+  const [draft, setDraft] = useState(initial);
   const [error, setError] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
   const [saving, setSaving] = useState(false);
   const inFlight = useRef(false);
 
   const setValue = useCallback((next: string) => {
-    setValueState(next);
+    setDraft(next);
     setError(null);
   }, []);
 
-  const dirty = normalize ? normalize(value) !== normalize(initial) : value !== initial;
+  const dirty = normalize ? normalize(draft) !== normalize(initial) : draft !== initial;
 
   /** Back to a clean draft (the editor was opened again). */
   const reset = useCallback((next: string) => {
-    setValueState(next);
+    setDraft(next);
     setError(null);
     setFailed(false);
   }, []);
 
   const submit = useCallback(async () => {
     if (inFlight.current) return;
-    const message = validate?.(value) ?? null;
+    const message = validate?.(draft) ?? null;
     if (message) {
       setError(message);
       return;
@@ -53,7 +53,7 @@ export function useFieldDraft({ initial, normalize, validate, save, onSaved, rea
     setSaving(true);
     setError(null);
     try {
-      await save(value);
+      await save(draft);
       setFailed(false);
       onSaved();
     } catch (err) {
@@ -63,7 +63,7 @@ export function useFieldDraft({ initial, normalize, validate, save, onSaved, rea
       inFlight.current = false;
       setSaving(false);
     }
-  }, [onSaved, readError, save, validate, value]);
+  }, [onSaved, readError, save, validate, draft]);
 
-  return { value, setValue, error, failed, saving, dirty, submit, reset };
+  return { value: draft, setValue, error, failed, saving, dirty, submit, reset };
 }

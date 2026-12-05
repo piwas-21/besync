@@ -80,11 +80,11 @@ const CAUSE_EMOJI: Readonly<Record<string, string>> = {
 
 /** "TRYING_TO_QUIT" / "road_trips" -> "Trying to quit" / "Road trips": for keys this build does not know. */
 export function humanizeKey(key: string): string {
-  const words = key.replace(/_/g, ' ').trim().toLowerCase();
+  const words = key.replaceAll('_', ' ').trim().toLowerCase();
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
-const hasKey = (key: string): key is TranslationKey => Object.prototype.hasOwnProperty.call(en, key);
+const hasKey = (key: string): key is TranslationKey => Object.hasOwn(en, key);
 
 /** Translated text for a dynamic key, or the fallback when this build has no such key. */
 function lookup(key: string, fallback: string): string {
@@ -138,7 +138,7 @@ export function valueLabel(key: string): string {
 
 /** Emoji for a quality I value, or null for a key this build does not know. */
 export function valueEmoji(key: string): string | null {
-  return Object.prototype.hasOwnProperty.call(VALUE_EMOJI, key) ? VALUE_EMOJI[key] : null;
+  return Object.hasOwn(VALUE_EMOJI, key) ? VALUE_EMOJI[key] : null;
 }
 
 /** Cause I care about ("Animal welfare"). */
@@ -148,7 +148,7 @@ export function causeLabel(key: string): string {
 
 /** Emoji for a cause, or null for a key this build does not know. */
 export function causeEmoji(key: string): string | null {
-  return Object.prototype.hasOwnProperty.call(CAUSE_EMOJI, key) ? CAUSE_EMOJI[key] : null;
+  return Object.hasOwn(CAUSE_EMOJI, key) ? CAUSE_EMOJI[key] : null;
 }
 
 /** Language name in the app language; an unknown ISO code shows as the code in capitals. */

@@ -24,11 +24,11 @@ function FilterIconButton({
   count,
   accessibilityLabel,
   onPress,
-}: {
+}: Readonly<{
   count: number;
   accessibilityLabel: string;
   onPress: () => void;
-}) {
+}>) {
   const { colors, radius } = useTheme();
   return (
     <PressableScale
@@ -85,7 +85,7 @@ export function DiscoverHeader({
   filterLabel,
   onFilters,
   scrolled = false,
-}: Props) {
+}: Readonly<Props>) {
   const { colors, space } = useTheme();
   return (
     <View

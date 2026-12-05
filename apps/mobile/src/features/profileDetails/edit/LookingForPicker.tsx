@@ -14,7 +14,7 @@ interface Props {
 }
 
 /** The qualities a person looks for (max 3): chips, extra picks disabled at the limit. */
-export function LookingForPicker({ keys, selected, max, onToggle }: Props) {
+export function LookingForPicker({ keys, selected, max, onToggle }: Readonly<Props>) {
   const { space } = useTheme();
   const full = selected.length >= max;
   // A stored key the current list does not know still counts toward the limit: keep it removable.

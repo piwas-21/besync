@@ -9,6 +9,7 @@ import { KeyPicker } from '../../profileDetails/edit/KeyPicker';
 import { causeLabel, valueLabel } from '../../profileDetails/labels';
 import { BUNDLED_PROFILE_OPTIONS } from '../../profileDetails/bundledOptions';
 import { useProfileOptions } from '../../profileDetails/useProfileOptions';
+import type { ProfileOptions } from '../../profileDetails/types';
 import { HeightSheet } from '../height/HeightSheet';
 import { buildFieldPatch, DETAIL_SPECS, type ListDetail } from './detailFields';
 import { EnumDetailSheet, FavoriteInterestSheet, visibilityFooter, type DetailSheetProps as Props } from './ChoiceDetailSheets';
@@ -24,6 +25,28 @@ const LIST_HINTS: Record<ListDetail, TranslationKey> = {
   values: 'detailsEdit.values.hint',
   causes: 'detailsEdit.causes.hint',
 };
+
+/** The server's fixed list behind a field, or null when its keys are not a closed list. */
+function fixedKeys(key: ListDetail, options: ProfileOptions): readonly string[] | null {
+  if (key === 'values') return options.values;
+  if (key === 'causes') return options.causes;
+  return null;
+}
+
+interface PickerState {
+  selected: readonly string[];
+  max: number;
+  onToggle: (key: string) => void;
+}
+
+/** The picker of one list field. A plain function, not a component, so the picker keeps its identity. */
+function listPicker(key: ListDetail, options: ProfileOptions, state: PickerState) {
+  if (key === 'interests') return <InterestPicker options={options.interests} {...state} />;
+  if (key === 'languages') return <LanguageList codes={options.languages} {...state} />;
+  if (key === 'values') return <KeyPicker keys={options.values} label={valueLabel} {...state} />;
+  if (key === 'causes') return <KeyPicker keys={options.causes} label={causeLabel} {...state} />;
+  return <LookingForPicker keys={options.lookingFor} {...state} />;
+}
 
 /** The focused editor of one details row: a choice list, a text sheet, the height sheet or a multi-select. */
 export function DetailSheet(props: Props) {
@@ -84,13 +107,7 @@ function ListDetailSheet(props: Props) {
   // from the draft and from what is sent (the server answers 400 for it).
   // Only the server's list may drop a key: the bundled copy can be older than the server.
   const fromServer = options !== BUNDLED_PROFILE_OPTIONS;
-  const known: readonly string[] | null = !fromServer
-    ? null
-    : key === 'values'
-      ? options.values
-      : key === 'causes'
-        ? options.causes
-        : null;
+  const known = fromServer ? fixedKeys(key, options) : null;
   const initial = useMemo(
     () => (known ? dropUnknownKeys(profile[key] ?? [], known) : (profile[key] ?? [])),
     [known, profile, key],
@@ -125,19 +142,7 @@ function ListDetailSheet(props: Props) {
       onClose={onClose}
       footer={visibilityFooter(props)}
     >
-      {({ selected, toggle }) =>
-        key === 'interests' ? (
-          <InterestPicker options={options.interests} selected={selected} max={max} onToggle={toggle} />
-        ) : key === 'languages' ? (
-          <LanguageList codes={options.languages} selected={selected} max={max} onToggle={toggle} />
-        ) : key === 'values' ? (
-          <KeyPicker keys={options.values} label={valueLabel} selected={selected} max={max} onToggle={toggle} />
-        ) : key === 'causes' ? (
-          <KeyPicker keys={options.causes} label={causeLabel} selected={selected} max={max} onToggle={toggle} />
-        ) : (
-          <LookingForPicker keys={options.lookingFor} selected={selected} max={max} onToggle={toggle} />
-        )
-      }
+      {({ selected, toggle }) => listPicker(key, options, { selected, max, onToggle: toggle })}
     </MultiSelectSheet>
   );
 }

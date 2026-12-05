@@ -13,7 +13,7 @@ const HEADER_HEIGHT = 44;
  * Close (a 44 pt circle) on the left; the title is centred on the same horizontal axis in a box of
  * the same height, so both sit on one centre line whatever the font's own metrics are.
  */
-export function EditorHeader({ onClose }: Props) {
+export function EditorHeader({ onClose }: Readonly<Props>) {
   const { colors, space } = useTheme();
   return (
     <View style={{ height: HEADER_HEIGHT, justifyContent: 'center', marginBottom: space.md }}>

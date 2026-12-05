@@ -62,7 +62,7 @@ function signalHintOf(signals: RemainingSyncSignals | null, usedUp: boolean): st
  * Signal instead (it respects the daily limit). A hurtful-sounding comment gets one "Are you sure?"
  * and can still be sent. The like button gives a light impact.
  */
-export function LikeSheet({ visible, target, name, onClose, onSubmit, onSubmitSignal, prefill }: Props) {
+export function LikeSheet({ visible, target, name, onClose, onSubmit, onSubmitSignal, prefill }: Readonly<Props>) {
   const { colors, radius, space } = useTheme();
   const [note, setNote] = useState('');
   const [privateNote, setPrivateNote] = useState('');
@@ -136,8 +136,9 @@ export function LikeSheet({ visible, target, name, onClose, onSubmit, onSubmitSi
     setSubmitting(true);
     setError(null);
     try {
+      const item = signalOn && target ? signalItem(target) : undefined;
       const failure = signalOn
-        ? await onSubmitSignal(note.trim(), target ? signalItem(target) : undefined)
+        ? await onSubmitSignal(note.trim(), item)
         : await onSubmit({
             ...targetContent(target),
             ...(note.trim() ? { note: note.trim() } : {}),

@@ -20,11 +20,16 @@ interface Props {
   onClose: () => void;
 }
 
+/** Module level: the render prop closes over nothing from the sheet. */
+const renderCitySuggestions = ({ value, setValue }: { value: string; setValue: (text: string) => void }) => (
+  <CitySuggestions query={value} onPick={setValue} />
+);
+
 /**
  * Home city: type to search a bundled list of Dutch and Belgian places (no geocoding provider is
  * configured), tap a suggestion to fill the field, or keep what you typed. Only the name is stored.
  */
-export function CitySheet({ visible, profile, save, saveOptimistic, onClose }: Props) {
+export function CitySheet({ visible, profile, save, saveOptimistic, onClose }: Readonly<Props>) {
   const { limits } = useProfileOptions();
   const feedback = useSaveFeedback();
   const max = limits.homeCity;
@@ -55,7 +60,7 @@ export function CitySheet({ visible, profile, save, saveOptimistic, onClose }: P
         feedback.saved();
       }}
       onClose={onClose}
-      afterField={({ value, setValue }) => <CitySuggestions query={value} onPick={setValue} />}
+      afterField={renderCitySuggestions}
       footer={
         <VisibilityToggle
           field="homeCity"
@@ -73,7 +78,7 @@ interface SuggestionsProps {
   onPick: (city: string) => void;
 }
 
-export function CitySuggestions({ query, onPick }: SuggestionsProps) {
+export function CitySuggestions({ query, onPick }: Readonly<SuggestionsProps>) {
   const { colors, space, radius } = useTheme();
   const cities = useMemo(() => suggestCities(query), [query]);
   // Nothing to suggest once the field holds exactly one of the suggestions.

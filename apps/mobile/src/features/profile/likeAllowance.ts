@@ -14,7 +14,7 @@ const listeners = new Set<() => void>();
 export function publishLikeAllowance(next: LikeAllowance | null): void {
   if (
     current === next ||
-    (current && next && current.userId === next.userId && current.remaining === next.remaining && current.limit === next.limit)
+    (current && next?.userId === current.userId && current.remaining === next.remaining && current.limit === next.limit)
   ) {
     return;
   }

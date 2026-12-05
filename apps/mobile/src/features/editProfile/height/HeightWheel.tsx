@@ -32,7 +32,7 @@ const indexAt = (y: number, count: number) => Math.min(count - 1, Math.max(0, Ma
  * Go), one tick haptic for each row it passes, and the chosen row in the middle band. Screen readers
  * get one adjustable control: swipe up or down to change by one stop.
  */
-export function HeightWheel({ stops, unit, valueCm, onChange }: Props) {
+export function HeightWheel({ stops, unit, valueCm, onChange }: Readonly<Props>) {
   const { colors, space, radius, reduceMotion } = useTheme();
   const ref = useRef<ScrollViewInstance>(null);
   const selected = nearestStop(stops, valueCm);

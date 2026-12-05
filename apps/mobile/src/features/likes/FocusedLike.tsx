@@ -21,7 +21,7 @@ interface Props {
   onOpenProfile: (userId: string) => void;
 }
 
-export function FocusedLike({ like, myProfile, onOpenProfile }: Props) {
+export function FocusedLike({ like, myProfile, onOpenProfile }: Readonly<Props>) {
   const { colors, space, radius } = useTheme();
   const { liker } = like;
   const name = liker.displayName;
@@ -93,7 +93,7 @@ export function FocusedLike({ like, myProfile, onOpenProfile }: Props) {
   );
 }
 
-function LikedItemView({ item }: { item: LikedItem }) {
+function LikedItemView({ item }: Readonly<{ item: LikedItem }>) {
   const { colors, space, radius } = useTheme();
   if (item.kind === 'photo' && item.photoUrl) {
     return (

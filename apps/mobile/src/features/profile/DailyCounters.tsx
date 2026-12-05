@@ -16,12 +16,12 @@ function CounterCard({
   icon,
   label,
   counter,
-}: {
+}: Readonly<{
   testID: string;
   icon: IconName;
   label: string;
   counter: Counter | null;
-}) {
+}>) {
   const { colors, radius, space, elevation } = useTheme();
   const value = counter ? `${counter.remaining}/${counter.limit}` : t('profile.counters.valueUnknown');
   const spoken = counter
@@ -60,7 +60,7 @@ function CounterCard({
  * The likes come from what Discover last learned; the Sync Signals are read whenever the tab gains
  * focus. A number we could not read shows as a dash, never a guess.
  */
-export function DailyCounters({ userId }: { userId: string | undefined }) {
+export function DailyCounters({ userId }: Readonly<{ userId: string | undefined }>) {
   const { space } = useTheme();
   const likes = useLikeAllowance(userId);
   const [signals, setSignals] = useState<Counter | null>(null);
