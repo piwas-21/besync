@@ -88,7 +88,6 @@ test.describe('Browser-Specific Rendering', () => {
     // The page renders after its translations load; scrolling earlier is a no-op.
     await expect(page.getByRole('contentinfo')).toBeVisible();
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-    await page.waitForLoadState('networkidle');
     await page.waitForFunction(() => Array.from(document.images).every((image) => image.complete));
     
     expect(imageLoadErrors).toHaveLength(0);

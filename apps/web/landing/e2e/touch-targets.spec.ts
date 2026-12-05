@@ -59,6 +59,8 @@ test.describe('Touch Target Accessibility (@mobile)', () => {
 
     const scrollToTop = page.locator('button[aria-label*="top" i], button[aria-label*="scroll" i]').first();
     await expect(scrollToTop).toBeVisible();
+    // Measure after the button has finished sliding in; mid-transition it is subpixel short.
+    await expect(scrollToTop).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)');
     const box = await scrollToTop.boundingBox();
     
     expect(box).toBeTruthy();
