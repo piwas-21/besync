@@ -42,7 +42,7 @@ const HANDLE_HEIGHT = 5;
  * Slides in unless Reduce Motion is on. Tapping the dimmed area closes it too (that tap is
  * not a second control for screen readers: the Close button is the one they get).
  */
-export function Sheet({ visible, onClose, title, children, closeLabel = 'Close', testID, onDismiss, headerAction, footer }: Props) {
+export function Sheet({ visible, onClose, title, children, closeLabel = 'Close', testID, onDismiss, headerAction, footer }: Readonly<Props>) {
   const { colors, radius, space, reduceMotion } = useTheme();
   // Android draws edge to edge: keep the last control (Save) above the navigation bar.
   // Read the context directly: no provider (tests, previews) means no inset, not a crash.

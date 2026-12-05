@@ -17,7 +17,7 @@ interface Props {
   secondaryAction?: Action;
 }
 
-export function EmptyState({ title, body, illustration, primaryAction, secondaryAction }: Props) {
+export function EmptyState({ title, body, illustration, primaryAction, secondaryAction }: Readonly<Props>) {
   const { space } = useTheme();
   return (
     <View style={{ alignItems: 'center', padding: space.xl }}>

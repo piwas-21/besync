@@ -33,7 +33,7 @@ const HEIGHT: Record<NonNullable<Props['size']>, number> = { md: minTouchTarget,
  * text colour, the others the secondary text colour; terracotta stays for primary actions. One
  * selection haptic per change.
  */
-export function SegmentedControl({ segments, value, onChange, accessibilityLabel, size = 'md', testID }: Props) {
+export function SegmentedControl({ segments, value, onChange, accessibilityLabel, size = 'md', testID }: Readonly<Props>) {
   const { colors, radius, reduceMotion, motion } = useTheme();
   const [width, setWidth] = useState(0);
   const count = Math.max(1, segments.length);

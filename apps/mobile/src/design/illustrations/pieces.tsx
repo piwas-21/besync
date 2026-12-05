@@ -6,7 +6,7 @@ import { wavePath } from './wave';
 const line = { strokeWidth: STROKE, strokeLinecap: 'round', strokeLinejoin: 'round' } as const;
 
 /** Chats, nothing yet: two speech bubbles, each with its own wave, not yet in step. */
-export function NoChatsIllustration(props: IllustrationProps) {
+export function NoChatsIllustration(props: Readonly<IllustrationProps>) {
   return (
     <IllustrationFrame {...props}>
       {(c) => (
@@ -24,7 +24,7 @@ export function NoChatsIllustration(props: IllustrationProps) {
 }
 
 /** Likes, none yet: two waves in step with a small heart between them. */
-export function NoLikesIllustration(props: IllustrationProps) {
+export function NoLikesIllustration(props: Readonly<IllustrationProps>) {
   return (
     <IllustrationFrame {...props}>
       {(c) => (
@@ -39,7 +39,7 @@ export function NoLikesIllustration(props: IllustrationProps) {
 }
 
 /** Today's set is done: a moon over one calm, settled line. */
-export function TodayDoneIllustration(props: IllustrationProps) {
+export function TodayDoneIllustration(props: Readonly<IllustrationProps>) {
   return (
     <IllustrationFrame {...props}>
       {(c) => (
@@ -57,7 +57,7 @@ export function TodayDoneIllustration(props: IllustrationProps) {
 }
 
 /** Support updates, none yet: a letter with a settled wave inside. */
-export function SupportEmptyIllustration(props: IllustrationProps) {
+export function SupportEmptyIllustration(props: Readonly<IllustrationProps>) {
   return (
     <IllustrationFrame {...props}>
       {(c) => (
@@ -73,7 +73,7 @@ export function SupportEmptyIllustration(props: IllustrationProps) {
 }
 
 /** Offline: one wave broken in two with a dotted gap, waiting to reconnect. */
-export function OfflineIllustration(props: IllustrationProps) {
+export function OfflineIllustration(props: Readonly<IllustrationProps>) {
   return (
     <IllustrationFrame {...props}>
       {(c) => (
@@ -93,7 +93,7 @@ export function OfflineIllustration(props: IllustrationProps) {
 }
 
 /** Generic: two lines meeting in one point. Used when nothing more specific fits. */
-export function GenericIllustration(props: IllustrationProps) {
+export function GenericIllustration(props: Readonly<IllustrationProps>) {
   return (
     <IllustrationFrame {...props}>
       {(c) => (

@@ -18,7 +18,7 @@ interface LayoutProps {
   actions: React.ReactNode;
 }
 
-export function StepLayout({ icon, title, hint, children, actions }: LayoutProps) {
+export function StepLayout({ icon, title, hint, children, actions }: Readonly<LayoutProps>) {
   const { colors, space, radius } = useTheme();
   return (
     <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
@@ -78,7 +78,7 @@ export function StepActions({
   loading = false,
   onSkip,
   skipLabel,
-}: ActionsProps) {
+}: Readonly<ActionsProps>) {
   return (
     <>
       {onContinue ? (
@@ -112,7 +112,7 @@ export function useFieldStyle(hasError: boolean, align: TextStyle['textAlign'] =
 }
 
 /** The error line under a field, announced when it appears. */
-export function FieldError({ message }: { message: string }) {
+export function FieldError({ message }: Readonly<{ message: string }>) {
   const { space } = useTheme();
   if (!message) return null;
   return (

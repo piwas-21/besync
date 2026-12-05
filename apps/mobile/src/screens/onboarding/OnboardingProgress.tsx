@@ -16,7 +16,7 @@ interface Props {
   onBack?: () => void;
 }
 
-export function OnboardingProgress({ stepIndex, onBack }: Props) {
+export function OnboardingProgress({ stepIndex, onBack }: Readonly<Props>) {
   const { colors, space, radius } = useTheme();
   const segments = sectionProgress(stepIndex);
   const section = STEPS[stepIndex]?.section ?? 'about';

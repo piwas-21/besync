@@ -52,7 +52,7 @@ async function safeRead(reader: (() => Promise<boolean>) | undefined): Promise<b
 const readReduceMotion = () => safeRead(AccessibilityInfo.isReduceMotionEnabled);
 const readReduceTransparency = () => safeRead(AccessibilityInfo.isReduceTransparencyEnabled);
 
-export function ThemeProvider({ scheme = 'system', fontsReady = false, children }: Props) {
+export function ThemeProvider({ scheme = 'system', fontsReady = false, children }: Readonly<Props>) {
   const system = useColorScheme();
   const reduceMotion = useA11yFlag(readReduceMotion, 'reduceMotionChanged');
   const reduceTransparency = useA11yFlag(readReduceTransparency, 'reduceTransparencyChanged');

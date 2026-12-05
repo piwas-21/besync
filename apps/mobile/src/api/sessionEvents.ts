@@ -43,16 +43,14 @@ export const onSessionEnded = (listener: Listener): (() => void) => {
  */
 export const endSession = (): Promise<void> => {
   if (loggingOut) return Promise.resolve(); // an intentional logout is already ending it
-  if (!ending) {
-    ending = (async () => {
-      try {
-        if (ender) await ender();
-      } finally {
-        listeners.forEach((listener) => listener());
-      }
-    })().finally(() => {
-      ending = null;
-    });
-  }
+  ending ??= (async () => {
+    try {
+      if (ender) await ender();
+    } finally {
+      listeners.forEach((listener) => listener());
+    }
+  })().finally(() => {
+    ending = null;
+  });
   return ending;
 };

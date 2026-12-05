@@ -10,7 +10,7 @@ export interface DesignTextProps extends TextProps {
   color?: ColorRole;
 }
 
-export function Text({ variant = 'body', color = 'text', style, allowFontScaling = true, maxFontSizeMultiplier, ...rest }: DesignTextProps) {
+export function Text({ variant = 'body', color = 'text', style, allowFontScaling = true, maxFontSizeMultiplier, ...rest }: Readonly<DesignTextProps>) {
   const { type, colors, fontsReady } = useTheme();
   const role = type[variant];
   const isDisplay = displayRoles.includes(variant);
@@ -40,7 +40,7 @@ export function Text({ variant = 'body', color = 'text', style, allowFontScaling
 }
 
 function omitFontWeight(flat: TextStyle | null | undefined): TextStyle | null | undefined {
-  if (!flat || flat.fontWeight === undefined) return flat;
+  if (flat?.fontWeight === undefined) return flat;
   const { fontWeight: _dropped, ...restStyle } = flat;
   return restStyle;
 }

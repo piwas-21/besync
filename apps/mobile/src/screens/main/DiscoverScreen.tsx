@@ -21,6 +21,12 @@ import { t } from '../../i18n';
 
 type PhotoGate = 'checking' | 'open' | 'needs-photo' | 'needs-profile' | 'needs-setup' | 'error';
 
+function gateActionLabel(gate: PhotoGate): string {
+  if (gate === 'needs-setup') return t('discover.gate.continueSetup');
+  if (gate === 'needs-profile') return t('discover.gate.createProfile');
+  return t('discover.gate.addPhoto');
+}
+
 /** Discover is only available once the user has at least one photo. */
 export const DiscoverScreen: React.FC = () => {
   const navigation = useNavigation<any>();
@@ -64,7 +70,8 @@ export const DiscoverScreen: React.FC = () => {
           const unfinished = userId ? await hasUnfinishedOnboarding(String(userId)) : false;
           if (!active) return;
           resolvedRef.current = true;
-          setGate(unfinished ? 'needs-setup' : photos.length > 0 ? 'open' : 'needs-photo');
+          const photoGate = photos.length > 0 ? 'open' : 'needs-photo';
+          setGate(unfinished ? 'needs-setup' : photoGate);
         })
         .catch((err) => {
           if (!active) return;
@@ -111,12 +118,7 @@ export const DiscoverScreen: React.FC = () => {
           title={t('discover.gate.title')}
           body={t('discover.gate.body')}
           primaryAction={{
-            label:
-              gate === 'needs-setup'
-                ? t('discover.gate.continueSetup')
-                : gate === 'needs-profile'
-                  ? t('discover.gate.createProfile')
-                  : t('discover.gate.addPhoto'),
+            label: gateActionLabel(gate),
             onPress: () =>
               gate === 'needs-profile' || gate === 'needs-setup'
                 ? navigation.navigate('Onboarding')

@@ -35,6 +35,7 @@ export const SettingRow: React.FC<SettingRowProps> = ({
 }) => {
   const { colors, space } = useTheme();
   const isToggle = onValueChange !== undefined && value !== undefined;
+  const chevron = onPress ? <Icon name="chevronRight" size={ICON_SIZE} color="textMuted" /> : null;
   const handlePress = isToggle
     ? () => {
         haptics.toggle(!value);
@@ -85,9 +86,9 @@ export const SettingRow: React.FC<SettingRowProps> = ({
           onValueChange={onValueChange}
           disabled={switchDisabled}
         />
-      ) : onPress ? (
-        <Icon name="chevronRight" size={ICON_SIZE} color="textMuted" />
-      ) : null}
+      ) : (
+        chevron
+      )}
     </PressableScale>
   );
 };

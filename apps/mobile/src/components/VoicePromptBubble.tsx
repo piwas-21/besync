@@ -32,6 +32,8 @@ const PLAY_SIZE = { sm: 32, md: 44 } as const;
 const BAR_WIDTH = { sm: 2, md: 3 } as const;
 const MAX_BAR_HEIGHT = { sm: 16, md: 24 } as const;
 const MIN_BAR_HEIGHT = 4;
+/** Stable keys for the fixed set of waveform bars. */
+const BAR_IDS = Array.from({ length: WAVEFORM_BARS }, (_, n) => `bar-${n}`);
 
 const formatDuration = (secs: number) => {
   const m = Math.floor(secs / 60);
@@ -45,7 +47,7 @@ const formatDuration = (secs: number) => {
  * player is replaced (not reused) on the next tap, because expo-audio does not recover a player
  * that failed to load.
  */
-export function VoicePromptBubble(props: VoicePromptBubbleProps) {
+export function VoicePromptBubble(props: Readonly<VoicePromptBubbleProps>) {
   const [startedUrl, setStartedUrl] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
   if (startedUrl !== props.voiceUrl) {
@@ -107,7 +109,10 @@ function ActiveBubble({ onRetry, ...props }: VoicePromptBubbleProps & { onRetry:
   const progress =
     status.duration > 0 && !status.didJustFinish ? Math.min(1, Math.max(0, status.currentTime / status.duration)) : 0;
   // A failed player is thrown away: the next tap mounts a fresh one that plays.
-  const onToggle = () => (failed ? onRetry() : playing ? player.pause() : play());
+  const onToggle = () => {
+    if (failed) return onRetry();
+    return playing ? player.pause() : play();
+  };
   return <BubbleBody {...props} playing={playing} progress={progress} failed={failed} onToggle={onToggle} />;
 }
 
@@ -120,7 +125,7 @@ interface BodyProps extends VoicePromptBubbleProps {
   onToggle: () => void;
 }
 
-function BubbleBody({ voiceUrl, duration, promptText, size = 'md', playing: isPlaying, progress, failed, onToggle }: BodyProps) {
+function BubbleBody({ voiceUrl, duration, promptText, size = 'md', playing: isPlaying, progress, failed, onToggle }: Readonly<BodyProps>) {
   const { colors, radius, space, reduceMotion } = useTheme();
   const animatedBars = useVoiceWaveform(voiceUrl, isPlaying, reduceMotion);
 
@@ -169,11 +174,12 @@ function BubbleBody({ voiceUrl, duration, promptText, size = 'md', playing: isPl
             marginHorizontal: space.xs,
           }}
         >
-          {animatedBars.map((bar, i) => {
+          {BAR_IDS.map((id, i) => {
+            const bar = animatedBars[i];
             const filled = i / WAVEFORM_BARS <= progress;
             return (
               <Animated.View
-                key={i}
+                key={id}
                 style={{
                   width: BAR_WIDTH[size],
                   marginRight: space.xxs / 2,

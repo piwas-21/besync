@@ -3,7 +3,7 @@
  * Global authentication state management
  */
 
-import React, { createContext, useContext, useEffect, useState, useCallback, ReactNode } from 'react';
+import React, { createContext, useContext, useEffect, useState, useCallback, useMemo, ReactNode } from 'react';
 import { disconnectChatSocket } from '../services/chatSocket';
 import { setMonitoringUser, clearMonitoringUser } from '../services/monitoring';
 import { loginPurchases, logoutPurchases } from '../services/purchases';
@@ -114,7 +114,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
           const currentUser = await authApi.getCurrentUser();
           setUser(currentUser);
         }
-      } catch (error) {
+      } catch {
         // Token expired or invalid
         setUser(null);
       } finally {
@@ -167,16 +167,19 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     }
   }, []);
 
-  const value: AuthContextType = {
-    user,
-    isRestoring,
-    isAuthenticated: !!user,
-    login,
-    register,
-    socialLogin,
-    logout,
-    refreshUser,
-  };
+  const value = useMemo<AuthContextType>(
+    () => ({
+      user,
+      isRestoring,
+      isAuthenticated: !!user,
+      login,
+      register,
+      socialLogin,
+      logout,
+      refreshUser,
+    }),
+    [user, isRestoring, login, register, socialLogin, logout, refreshUser],
+  );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };

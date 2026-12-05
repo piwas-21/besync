@@ -96,6 +96,20 @@ export const DeleteAccountModal: React.FC<Props> = ({ visible, onClose }) => {
     Alert.alert(t('account.delete.failedTitle'), mapDeletionError(err, provider));
   };
 
+  const socialConfirm = socialAvailable ? (
+    <SocialAuthButtons
+      variant="confirm"
+      purpose="delete"
+      disabled={!typedDelete || deleting}
+      onCredential={confirmWithProvider}
+      onError={reportProviderError}
+    />
+  ) : (
+    <Text variant="caption" color="textMuted">
+      {t('account.delete.hintNoSocial')}
+    </Text>
+  );
+
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={close}>
       <KeyboardAvoidingView
@@ -144,18 +158,8 @@ export const DeleteAccountModal: React.FC<Props> = ({ visible, onClose }) => {
               <Text variant="caption" color="textMuted">
                 {t('account.delete.hintPassword')}
               </Text>
-            ) : socialAvailable ? (
-              <SocialAuthButtons
-                variant="confirm"
-                purpose="delete"
-                disabled={!typedDelete || deleting}
-                onCredential={confirmWithProvider}
-                onError={reportProviderError}
-              />
             ) : (
-              <Text variant="caption" color="textMuted">
-                {t('account.delete.hintNoSocial')}
-              </Text>
+              socialConfirm
             )}
 
             <View style={{ flexDirection: 'row', justifyContent: 'flex-end', gap: space.sm }}>

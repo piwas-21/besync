@@ -60,6 +60,7 @@ export function Switch({
   onValueChange,
   accessibilityLabel,
   accessibilityHint,
+  accessibilityRole = 'switch',
   disabled = false,
   decorative = false,
   testID,
@@ -108,7 +109,7 @@ export function Switch({
   return (
     <PressableScale
       testID={testID}
-      accessibilityRole="switch"
+      accessibilityRole={accessibilityRole}
       accessibilityLabel={accessibilityLabel ?? ''}
       accessibilityHint={accessibilityHint}
       accessibilityState={{ checked: value, disabled }}

@@ -34,7 +34,7 @@ export const apiClient = axios.create({
  * Endpoints whose 401 does NOT mean "access token expired": bad credentials, a bad
  * refresh token, a bad social ID token (link), or public endpoints. Never refresh-retried.
  */
-const NO_REFRESH_PATHS = [
+const NO_REFRESH_PATHS: ReadonlySet<string> = new Set([
   '/auth/login',
   '/auth/register',
   '/auth/social',
@@ -44,7 +44,7 @@ const NO_REFRESH_PATHS = [
   '/auth/reset-password',
   '/auth/verify-email',
   '/auth/resend-verification',
-];
+]);
 
 type RetriableConfig = InternalAxiosRequestConfig & { _retry?: boolean };
 
@@ -90,16 +90,16 @@ apiClient.interceptors.response.use(
     // The server refuses this app version: block the UI (no session teardown).
     if (error.response && isUpdateRequiredResponse(error.response.status, error.response.data)) {
       markUpdateRequired();
-      return Promise.reject(error);
+      throw error;
     }
 
     if (
       error.response?.status !== 401 ||
       !original ||
       original._retry ||
-      NO_REFRESH_PATHS.includes(requestPath(original.url))
+      NO_REFRESH_PATHS.has(requestPath(original.url))
     ) {
-      return Promise.reject(error);
+      throw error;
     }
     original._retry = true;
 
@@ -114,10 +114,10 @@ apiClient.interceptors.response.use(
     } catch (refreshError) {
       if (isRefreshRejected(refreshError)) {
         await endSession();
-        return Promise.reject(error);
+        throw error;
       }
       // Offline / server error during the refresh: keep the session, surface the failure.
-      return Promise.reject(refreshError);
+      throw refreshError;
     }
 
     // The request interceptor attaches the new access token from storage.

@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { useTheme } from '../ThemeContext';
 import { Icon } from './Icon';
 import { Text } from './Text';
-import type { ColorRole } from '../tokens/colors';
+import type { ColorRole, ColorRoles } from '../tokens/colors';
 
 export type BadgeVariant = 'verified' | 'intention' | 'neutral';
 
@@ -12,10 +12,15 @@ interface Props {
   variant?: BadgeVariant;
 }
 
-export function Badge({ label, variant = 'neutral' }: Props) {
+function badgeColors(variant: BadgeVariant, colors: ColorRoles): { bg: string; fg: ColorRole } {
+  if (variant === 'verified') return { bg: colors.trustSoft, fg: 'onTrustSoft' };
+  if (variant === 'intention') return { bg: colors.text, fg: 'bg' };
+  return { bg: colors.surface, fg: 'text' };
+}
+
+export function Badge({ label, variant = 'neutral' }: Readonly<Props>) {
   const { colors, radius, space } = useTheme();
-  const bg = variant === 'verified' ? colors.trustSoft : variant === 'intention' ? colors.text : colors.surface;
-  const fg: ColorRole = variant === 'verified' ? 'onTrustSoft' : variant === 'intention' ? 'bg' : 'text';
+  const { bg, fg } = badgeColors(variant, colors);
   return (
     <View
       accessible
