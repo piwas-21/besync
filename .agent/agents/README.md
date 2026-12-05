@@ -1,8 +1,8 @@
 # Antigravity AI Kit — Agent Ecosystem
 
-> **Platform**: Antigravity AI Kit  
-> **Origin**: BeSync Trust-Grade AI Governance  
-> **Purpose**: Trust-Grade multi-agent architecture (17+1 agents)  
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
+> **Purpose**: Trust-Grade multi-agent architecture (17+1 agents)\
 > **Updated**: February 4, 2026
 
 ---

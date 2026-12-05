@@ -6,9 +6,9 @@ trigger: /learn command, session end
 
 # Continuous Learning Skill
 
-> **Platform**: Antigravity AI Kit  
-> **Origin**: BeSync Trust-Grade AI Governance  
-> **Purpose**: Extract patterns from sessions for continuous improvement  
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
+> **Purpose**: Extract patterns from sessions for continuous improvement\
 > **Updated**: February 5, 2026
 
 ---

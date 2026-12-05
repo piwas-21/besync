@@ -1,7 +1,7 @@
 # Antigravity AI Kit — Emotional Resonance Metrics
 
-> **Platform**: Antigravity AI Kit  
-> **Origin**: BeSync Trust-Grade AI Governance  
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
 > **Purpose**: Quantitative measurement framework for emotional intelligence outcomes  
 > **Updated**: February 4, 2026
 

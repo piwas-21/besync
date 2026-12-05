@@ -1,7 +1,7 @@
 # Antigravity AI Kit — Streaming Configuration
 
-> **Platform**: Antigravity AI Kit  
-> **Origin**: BeSync Trust-Grade AI Governance  
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
 > **Purpose**: Configure streaming response behavior  
 > **Updated**: February 4, 2026
 

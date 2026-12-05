@@ -266,4 +266,3 @@ describe('photo likes', () => {
     expect(mockLike).toHaveBeenCalledWith('1', { targetType: 'voice', targetId: 'v' });
   });
 });
-

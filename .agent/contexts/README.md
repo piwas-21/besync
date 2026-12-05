@@ -1,7 +1,7 @@
 # Antigravity AI Kit — Dynamic Contexts
 
-> **Platform**: Antigravity AI Kit  
-> **Origin**: BeSync Trust-Grade AI Governance  
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
 > **Purpose**: Context-aware system prompt injection for different work modes  
 > **Updated**: February 4, 2026
 

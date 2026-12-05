@@ -5,9 +5,9 @@ agent: planner
 
 # /brainstorm Command
 
-> **Platform**: Antigravity AI Kit  
-> **Origin**: BeSync Trust-Grade AI Governance  
-> **Purpose**: Multi-perspective design ideation with structured evaluation  
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
+> **Purpose**: Multi-perspective design ideation with structured evaluation\
 > **Updated**: February 4, 2026
 
 Generate and evaluate multiple approaches to a design problem with structured trade-off analysis.

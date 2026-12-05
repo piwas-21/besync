@@ -9,9 +9,9 @@ integration: 3-role-architecture
 
 # Antigravity AI Kit — Architect Agent
 
-> **Platform**: Antigravity AI Kit  
-> **Origin**: BeSync Trust-Grade AI Governance  
-> **Purpose**: High-level system design and architectural decisions  
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
+> **Purpose**: High-level system design and architectural decisions\
 > **Updated**: February 4, 2026
 
 ---

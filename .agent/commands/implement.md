@@ -1,8 +1,8 @@
 # Antigravity AI Kit — /implement Command
 
-> **Platform**: Antigravity AI Kit  
-> **Origin**: BeSync Trust-Grade AI Governance  
-> **Purpose**: Automated implementation with task tracking  
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
+> **Purpose**: Automated implementation with task tracking\
 > **Updated**: February 4, 2026
 
 ---

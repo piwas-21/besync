@@ -8,9 +8,9 @@ reports-to: alignment-engine
 
 # Antigravity AI Kit — Code Reviewer Agent
 
-> **Platform**: Antigravity AI Kit  
-> **Origin**: BeSync Trust-Grade AI Governance  
-> **Purpose**: Ensure high standards of code quality and security  
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
+> **Purpose**: Ensure high standards of code quality and security\
 > **Updated**: February 4, 2026
 
 ---

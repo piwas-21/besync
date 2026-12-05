@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Antigravity AI Kit — Status Script
- * 
+ *
  * Displays current kit statistics and health.
  * Run: node .agent/scripts/status.mjs
  */
@@ -25,7 +25,7 @@ async function countDirectories(dir) {
 }
 
 async function countFiles(dir, extension) {
-  return countItems(dir, entry => 
+  return countItems(dir, entry =>
     entry.isFile() && (!extension || entry.name.endsWith(extension))
   );
 }
@@ -41,7 +41,7 @@ async function readManifest() {
 
 function formatTable(rows) {
   const maxKey = Math.max(...rows.map(r => r[0].length));
-  return rows.map(([key, value]) => 
+  return rows.map(([key, value]) =>
     `  ${key.padEnd(maxKey)} │ ${value}`
   ).join('\n');
 }
@@ -54,14 +54,14 @@ async function main() {
   console.log('');
 
   const manifest = await readManifest();
-  
+
   // Component counts
   const skillCount = await countDirectories(join(AGENT_DIR, 'skills'));
   const workflowCount = await countFiles(join(AGENT_DIR, 'workflows'), '.md');
   const agentCount = await countDirectories(join(AGENT_DIR, 'agents'));
   const commandCount = await countFiles(join(AGENT_DIR, 'commands'), '.md');
   const policyCount = await countDirectories(join(AGENT_DIR, 'policies'));
-  
+
   console.log('┌─────────────────────────────────────────────────────┐');
   console.log('│ Component Inventory                                 │');
   console.log('├─────────────────────────────────────────────────────┤');

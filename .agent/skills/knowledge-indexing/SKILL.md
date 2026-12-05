@@ -5,8 +5,8 @@ description: Skill for indexing BeSync codebase and documentation into the knowl
 
 # Knowledge Indexing Skill
 
-> **Platform**: Antigravity AI Kit  
-> **Origin**: BeSync Trust-Grade AI Governance  
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
 > **Purpose**: Index codebase and documentation for RAG retrieval  
 > **Updated**: February 5, 2026
 

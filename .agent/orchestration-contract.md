@@ -1,8 +1,8 @@
 # Global Orchestration Contract
 
-> **Platform**: Antigravity AI Kit  
-> **Origin**: BeSync Trust-Grade AI Governance  
-> **Purpose**: Authority, conflict resolution, and decision ownership  
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
+> **Purpose**: Authority, conflict resolution, and decision ownership\
 > **Updated**: February 4, 2026
 
 > **Enforced By**: Alignment Engine  

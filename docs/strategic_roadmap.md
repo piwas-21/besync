@@ -1,8 +1,8 @@
 # BeSync — Strategic Roadmap
 
-> **Version**: 1.1  
-> **Date**: February 10, 2026  
-> **Authority**: PO-Approved (ADR-009)  
+> **Version**: 1.1\
+> **Date**: February 10, 2026\
+> **Authority**: PO-Approved (ADR-009)\
 > **Foundation**: Tier-1 Competitive Intelligence Report
 
 ---
@@ -31,7 +31,7 @@ BeSync's roadmap is restructured into 3 phases based on **competitive necessity*
 | F20 | **Push Notifications**          | Intentional notifications — no engagement bait. "Someone wants to sync with you" not "You have 5 new likes!"                              | Medium | S5A.1         |
 | F21 | **Premium Tiers + Stripe**      | 2-tier subscription (Free + BeSync Premium) + Stripe integration + simplified Flex Premium (pause/resume).                                | High   | S5A.1         |
 
-> **Sprint 5A.1 Plan**: [sprint-5a1-push-stripe.md](./sprints/sprint-5a1-push-stripe.md)  
+> **Sprint 5A.1 Plan**: [sprint-5a1-push-stripe.md](./sprints/sprint-5a1-push-stripe.md)\
 > **Strategy**: Backend-first — complete all backend services before UI redesign.
 
 **Phase 5 Outcome**: BeSync meets market baseline expectations. Users can create rich profiles, communicate with depth (text + voice), feel safe, and pay ethically.

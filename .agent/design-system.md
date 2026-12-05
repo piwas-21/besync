@@ -1,8 +1,8 @@
 # Antigravity AI Kit — Design System
 
-> **Platform**: Antigravity AI Kit  
-> **Origin**: BeSync Trust-Grade AI Governance  
-> **Purpose**: Neuro-aesthetic design principles with anti-dopamine engineering  
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
+> **Purpose**: Neuro-aesthetic design principles with anti-dopamine engineering\
 > **Updated**: February 4, 2026
 
 ---

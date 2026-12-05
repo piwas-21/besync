@@ -5,9 +5,9 @@ agent: system
 
 # /git Command
 
-> **Platform**: Antigravity AI Kit  
-> **Origin**: BeSync Trust-Grade AI Governance  
-> **Purpose**: Intelligent git operations with semantic commits  
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
+> **Purpose**: Intelligent git operations with semantic commits\
 > **Updated**: February 4, 2026
 
 Execute smart git operations with semantic commit message generation, branch management, and conflict resolution.

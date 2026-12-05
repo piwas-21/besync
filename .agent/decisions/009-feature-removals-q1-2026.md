@@ -1,8 +1,8 @@
 # ADR-009: Feature Removals & Roadmap Restructuring (Q1 2026)
 
-> **Status**: ✅ Accepted  
-> **Date**: 2026-02-10  
-> **Decision Makers**: Product Owner (Emre Dursun), AI Orchestrator  
+> **Status**: ✅ Accepted\
+> **Date**: 2026-02-10\
+> **Decision Makers**: Product Owner (Emre Dursun), AI Orchestrator\
 > **Context**: Tier-1 Competitive Intelligence Report review
 
 ---

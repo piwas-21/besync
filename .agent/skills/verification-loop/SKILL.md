@@ -6,9 +6,9 @@ trigger: /verify command
 
 # Verification Loop Skill
 
-> **Platform**: Antigravity AI Kit  
-> **Origin**: BeSync Trust-Grade AI Governance  
-> **Purpose**: Comprehensive quality gate verification system  
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
+> **Purpose**: Comprehensive quality gate verification system\
 > **Updated**: February 5, 2026
 
 ---

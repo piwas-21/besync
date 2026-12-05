@@ -5,9 +5,9 @@ agent: intelligence-layer
 
 # /insights Command
 
-> **Platform**: Antigravity AI Kit  
-> **Origin**: BeSync Trust-Grade AI Governance  
-> **Purpose**: Pattern recognition and trend-based improvement recommendations  
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
+> **Purpose**: Pattern recognition and trend-based improvement recommendations\
 > **Updated**: February 4, 2026
 
 Generate aggregated insights from session history, learnings, and metrics to identify trends and improvement opportunities.

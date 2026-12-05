@@ -1,9 +1,9 @@
 # BeSync — Tier-1 Competitive Intelligence Report
 
-> **Classification**: Strategic Product Intelligence  
-> **Date**: February 9, 2026  
-> **Protocol**: /quality-gate — Pre-Task Research & Validation  
-> **Authority**: 🏛️ Architect + 🔮 Visionary + 🛡️ QA Engineer  
+> **Classification**: Strategic Product Intelligence\
+> **Date**: February 9, 2026\
+> **Protocol**: /quality-gate — Pre-Task Research & Validation\
+> **Authority**: 🏛️ Architect + 🔮 Visionary + 🛡️ QA Engineer\
 > **Platforms Analyzed**: Tinder, Bumble, Hinge, Happn, Muzz + Industry Trends
 
 ---
@@ -423,8 +423,8 @@ gantt
 
 > **This report serves as the foundational competitive intelligence document for all future BeSync product decisions. No feature may enter the sprint backlog without validation against these findings.**
 >
-> **Authority**: 🏛️ Architect + 🔮 Visionary + 🛡️ QA Engineer  
-> **Protocol**: Quality Gate Compliant  
-> **Status**: ✅ **PO-APPROVED** — February 10, 2026  
-> **Decision Record**: [ADR-009](../.agent/decisions/009-feature-removals-q1-2026.md)  
+> **Authority**: 🏛️ Architect + 🔮 Visionary + 🛡️ QA Engineer\
+> **Protocol**: Quality Gate Compliant\
+> **Status**: ✅ **PO-APPROVED** — February 10, 2026\
+> **Decision Record**: [ADR-009](../.agent/decisions/009-feature-removals-q1-2026.md)\
 > **Strategic Roadmap**: [strategic_roadmap.md](./strategic_roadmap.md)

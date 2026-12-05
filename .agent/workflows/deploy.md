@@ -4,8 +4,8 @@ description: Structured deployment checklist for staging and production releases
 
 # /deploy Workflow
 
-> **Purpose**: Structured deployment workflow for staging and production releases  
-> **Trigger**: `/deploy [environment]`  
+> **Purpose**: Structured deployment workflow for staging and production releases\
+> **Trigger**: `/deploy [environment]`\
 > **Agents**: devops, security-reviewer, code-reviewer
 
 ---

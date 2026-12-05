@@ -8,9 +8,9 @@ reports-to: alignment-engine
 
 # Antigravity AI Kit — Doc Updater Agent
 
-> **Platform**: Antigravity AI Kit  
-> **Origin**: BeSync Trust-Grade AI Governance  
-> **Purpose**: Keep documentation in sync with codebase, generate codemaps  
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
+> **Purpose**: Keep documentation in sync with codebase, generate codemaps\
 > **Updated**: February 4, 2026
 
 ---

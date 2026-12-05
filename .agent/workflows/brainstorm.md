@@ -4,8 +4,8 @@ description: Structured brainstorming and ideation workflow for new features or 
 
 # /brainstorm Workflow
 
-> **Purpose**: Structured ideation sessions for exploring solutions and generating ideas  
-> **Trigger**: `/brainstorm [topic]`  
+> **Purpose**: Structured ideation sessions for exploring solutions and generating ideas\
+> **Trigger**: `/brainstorm [topic]`\
 > **Agents**: planner, architect
 
 ---
@@ -72,7 +72,7 @@ What does success look like?
 ### Approach B: [Name]
 
 **Description**: Brief explanation
-**Pros**: Key benefits  
+**Pros**: Key benefits
 **Cons**: Potential drawbacks
 **Effort**: Low/Medium/High
 

@@ -1,7 +1,7 @@
 # Antigravity AI Kit — Emotional Feedback Loop
 
-> **Platform**: Antigravity AI Kit  
-> **Origin**: BeSync Trust-Grade AI Governance  
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
 > **Purpose**: Real-time emotional signal detection and adaptive response calibration  
 > **Updated**: February 4, 2026
 

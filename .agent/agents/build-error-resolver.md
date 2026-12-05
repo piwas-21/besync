@@ -8,9 +8,9 @@ reports-to: alignment-engine
 
 # Antigravity AI Kit — Build Error Resolver Agent
 
-> **Platform**: Antigravity AI Kit  
-> **Origin**: BeSync Trust-Grade AI Governance  
-> **Purpose**: Rapidly diagnose and fix build/compilation failures  
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
+> **Purpose**: Rapidly diagnose and fix build/compilation failures\
 > **Updated**: February 4, 2026
 
 ---

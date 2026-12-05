@@ -4,11 +4,11 @@ description: BeSync Tier-1 Retrospective Quality Audit - Full product, architect
 
 # /retrospective — Tier-1 Retrospective Quality Audit
 
-> **Platform**: Antigravity AI Kit  
-> **Origin**: BeSync Trust-Grade AI Governance  
-> **Purpose**: Repeatable, on-demand retrospective audit of BeSync's entire product surface  
-> **Trigger**: `/retrospective` or `/tier1-audit`  
-> **Agents**: architect, code-reviewer, security-reviewer, ux-agent, safety-agent  
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
+> **Purpose**: Repeatable, on-demand retrospective audit of BeSync's entire product surface\
+> **Trigger**: `/retrospective` or `/tier1-audit`\
+> **Agents**: architect, code-reviewer, security-reviewer, ux-agent, safety-agent\
 > **Updated**: February 7, 2026
 
 ---

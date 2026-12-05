@@ -1,8 +1,8 @@
 # Antigravity AI Kit — Session End Checklist
 
-> **Platform**: Antigravity AI Kit  
-> **Origin**: BeSync Trust-Grade AI Governance  
-> **Purpose**: Complete this checklist before ending any work session  
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
+> **Purpose**: Complete this checklist before ending any work session\
 > **Updated**: February 4, 2026
 
 ---

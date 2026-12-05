@@ -84,7 +84,7 @@ The deploy is manual and is the owner's decision. Production deploys only from `
 
 - [ ] `GET https://<api-host>/api/v1/health` returns 200.
 - [ ] `GET https://<api-host>/api/v1/health/ready` returns 200; 503 means PostgreSQL or Redis is down.
-- [ ] The migration Job log shows all 24 migrations applied.
+- [ ] The migration Job log shows the migrations applied with none failed: the 24 above on a database built from `main`, or 25 on an empty one (`20260121225730_initial_sprint1_schema`, which is already on `main`, plus the 24).
 - [ ] The RUNBOOK checks: a login and a chat WebSocket. `pnpm smoke:e2e` creates real accounts and a real report, so read [RUNBOOK](../operations/RUNBOOK.md) before you point it at production.
 - [ ] Expo Go on a real iPhone and Android device with `EXPO_PUBLIC_API_URL` set to the API: sign up, verify email, onboard, edit the profile, and upload a photo.
 - [ ] Two test accounts: Discover, a like with a note, a match, chat both ways with the app in the background, push for a new match and a new message.

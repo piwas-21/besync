@@ -1,7 +1,7 @@
 # Deferred Items — Resolution Log
 
-> **Created**: February 7, 2026  
-> **Updated**: February 10, 2026  
+> **Created**: February 7, 2026\
+> **Updated**: February 10, 2026\
 > **Context**: Tier-1 Remediation Sprints R1–R4
 
 ---

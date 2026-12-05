@@ -1,8 +1,8 @@
 # SEO Fundamentals Skill
 
-> **Platform**: Antigravity AI Kit  
-> **Origin**: BeSync Trust-Grade AI Governance  
-> **Purpose**: Search engine optimization and web visibility  
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
+> **Purpose**: Search engine optimization and web visibility\
 > **Updated**: February 5, 2026
 
 ---

@@ -1,7 +1,7 @@
 # Antigravity AI Kit — API Gateway
 
-> **Platform**: Antigravity AI Kit  
-> **Origin**: BeSync Trust-Grade AI Governance  
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
 > **Purpose**: Manage external API integrations  
 > **Updated**: February 4, 2026
 

@@ -1,8 +1,8 @@
 # 🏗️ Antigravity AI Kit — Capabilities Cheatsheet
 
-> **Platform**: Antigravity AI Kit  
-> **Origin**: BeSync Trust-Grade AI Governance  
-> **Purpose**: Practical guide to using the Trust-Grade AI Platform  
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
+> **Purpose**: Practical guide to using the Trust-Grade AI Platform\
 > **Updated**: February 5, 2026
 
 ---

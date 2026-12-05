@@ -1,8 +1,8 @@
 # Node.js Best Practices Skill
 
-> **Platform**: Antigravity AI Kit  
-> **Origin**: BeSync Trust-Grade AI Governance  
-> **Purpose**: Node.js development standards and patterns  
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
+> **Purpose**: Node.js development standards and patterns\
 > **Updated**: February 5, 2026
 
 ---

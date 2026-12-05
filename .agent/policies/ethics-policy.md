@@ -1,8 +1,8 @@
 # Antigravity AI Kit — Ethics Policy
 
-> **Platform**: Antigravity AI Kit  
-> **Origin**: BeSync Trust-Grade AI Governance  
-> **Purpose**: Regulatory compliance and ethical AI standards  
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
+> **Purpose**: Regulatory compliance and ethical AI standards\
 > **Updated**: February 4, 2026
 
 ---

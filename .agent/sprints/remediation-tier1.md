@@ -1,8 +1,8 @@
 # Tier-1 Readiness Remediation — Sprint Plan
 
-> **Created**: February 7, 2026  
-> **Basis**: Tier-1 Retrospective Quality Audit (Session #065)  
-> **Overall Goal**: Elevate BeSync from C+ → A- (Tier-1 Market Ready)  
+> **Created**: February 7, 2026\
+> **Basis**: Tier-1 Retrospective Quality Audit (Session #065)\
+> **Overall Goal**: Elevate BeSync from C+ → A- (Tier-1 Market Ready)\
 > **Estimated Duration**: 4 Remediation Sprints (R1–R4), ~6-8 weeks
 
 ---
@@ -24,8 +24,8 @@
 
 ## R1: Auth Overhaul + Progressive Onboarding
 
-**Priority**: P0 — Structural  
-**Status**: 🔴 Not Started  
+**Priority**: P0 — Structural\
+**Status**: 🔴 Not Started\
 **Justification**: 5/5 competitors use Phone+OTP. 5/5 offer Google/Apple. Email-only is 3+ years outdated.
 
 ### Tasks
@@ -58,8 +58,8 @@
 
 ## R2: Core Mobile Features
 
-**Priority**: P0 — Structural  
-**Status**: 🔴 Not Started  
+**Priority**: P0 — Structural\
+**Status**: 🔴 Not Started\
 **Justification**: No dating app works without Discover, Photos, Push, Settings.
 
 ### Tasks
@@ -87,8 +87,8 @@
 
 ## R3: GDPR Compliance + Legal
 
-**Priority**: P0 — Legal Blocker  
-**Status**: 🔴 Not Started  
+**Priority**: P0 — Legal Blocker\
+**Status**: 🔴 Not Started\
 **Justification**: 0/35 GDPR items. Dutch DPA actively enforces. Mandatory for EU launch.
 
 ### Tasks
@@ -113,8 +113,8 @@
 
 ## R4: Test Coverage + Production Hardening
 
-**Priority**: P1 — Quality Gate  
-**Status**: 🔴 Not Started  
+**Priority**: P1 — Quality Gate\
+**Status**: 🔴 Not Started\
 **Justification**: 42% line coverage vs 80% target. Zero E2E. Zero integration tests.
 
 ### Tasks

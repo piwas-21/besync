@@ -1,8 +1,8 @@
 # Antigravity AI Kit — Alignment Policy
 
-> **Platform**: Antigravity AI Kit  
-> **Origin**: BeSync Trust-Grade AI Governance  
-> **Purpose**: Highest governance document — core alignment principles  
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
+> **Purpose**: Highest governance document — core alignment principles\
 > **Updated**: February 4, 2026
 
 ---

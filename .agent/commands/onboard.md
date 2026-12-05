@@ -1,8 +1,8 @@
 # Antigravity AI Kit — /onboard Command
 
-> **Platform**: Antigravity AI Kit  
-> **Origin**: BeSync Trust-Grade AI Governance  
-> **Purpose**: New team member onboarding workflow  
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
+> **Purpose**: New team member onboarding workflow\
 > **Updated**: February 4, 2026
 
 ---

@@ -4,7 +4,7 @@ description: Improve existing code through refactoring and optimization
 
 # /enhance Workflow
 
-> **Purpose**: Systematically improve existing code quality, performance, or maintainability  
+> **Purpose**: Systematically improve existing code quality, performance, or maintainability\
 > **Triggers**: Code review feedback, performance issues, technical debt reduction
 
 ---

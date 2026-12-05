@@ -1,8 +1,8 @@
 # Antigravity AI Kit — /track Command
 
-> **Platform**: Antigravity AI Kit  
-> **Origin**: BeSync Trust-Grade AI Governance  
-> **Purpose**: Formal feature track management for complex development work  
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
+> **Purpose**: Formal feature track management for complex development work\
 > **Updated**: February 4, 2026
 
 ---

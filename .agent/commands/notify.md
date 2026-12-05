@@ -5,9 +5,9 @@ agent: system
 
 # /notify Command
 
-> **Platform**: Antigravity AI Kit  
-> **Origin**: BeSync Trust-Grade AI Governance  
-> **Purpose**: Multi-platform notifications with templated messaging  
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
+> **Purpose**: Multi-platform notifications with templated messaging\
 > **Updated**: February 4, 2026
 
 Send notifications across multiple platforms (Discord, Slack, Telegram) with templated messages and delivery confirmation.

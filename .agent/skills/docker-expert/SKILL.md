@@ -1,8 +1,8 @@
 # Docker Expert Skill
 
-> **Platform**: Antigravity AI Kit  
-> **Origin**: BeSync Trust-Grade AI Governance  
-> **Purpose**: Container orchestration and Docker best practices  
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
+> **Purpose**: Container orchestration and Docker best practices\
 > **Updated**: February 5, 2026
 
 ---

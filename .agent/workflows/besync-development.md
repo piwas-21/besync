@@ -4,9 +4,9 @@ description: BeSync development workflow and AI collaboration guidelines
 
 # BeSync AI Development Workflow
 
-> **Platform**: Antigravity AI Kit  
-> **Origin**: BeSync Trust-Grade AI Governance  
-> **Purpose**: Development workflow and AI collaboration guidelines  
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
+> **Purpose**: Development workflow and AI collaboration guidelines\
 > **Updated**: February 4, 2026
 
 ---

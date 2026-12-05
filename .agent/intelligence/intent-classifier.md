@@ -1,7 +1,7 @@
 # Antigravity AI Kit — Intent Classifier
 
-> **Platform**: Antigravity AI Kit  
-> **Origin**: BeSync Trust-Grade AI Governance  
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
 > **Purpose**: Classify user intent for intelligent agent routing  
 > **Updated**: February 4, 2026
 

@@ -5,9 +5,9 @@ agent: system
 
 # /metrics Command
 
-> **Platform**: Antigravity AI Kit  
-> **Origin**: BeSync Trust-Grade AI Governance  
-> **Purpose**: Performance metrics dashboard and trend analysis  
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
+> **Purpose**: Performance metrics dashboard and trend analysis\
 > **Updated**: February 4, 2026
 
 Display comprehensive performance metrics including code quality, test coverage, build times, and system health.

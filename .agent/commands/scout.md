@@ -5,9 +5,9 @@ agent: architect
 
 # /scout Command
 
-> **Platform**: Antigravity AI Kit  
-> **Origin**: BeSync Trust-Grade AI Governance  
-> **Purpose**: Intelligent codebase exploration and architecture discovery  
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
+> **Purpose**: Intelligent codebase exploration and architecture discovery\
 > **Updated**: February 4, 2026
 
 Explore and understand codebase structure, dependencies, patterns, and architecture.

@@ -1,8 +1,8 @@
 # API Patterns Skill
 
-> **Platform**: Antigravity AI Kit  
-> **Origin**: BeSync Trust-Grade AI Governance  
-> **Purpose**: API design and implementation best practices  
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
+> **Purpose**: API design and implementation best practices\
 > **Updated**: February 5, 2026
 
 ---

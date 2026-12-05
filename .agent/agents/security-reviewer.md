@@ -9,9 +9,9 @@ escalation: alignment-engine
 
 # Antigravity AI Kit — Security Reviewer Agent
 
-> **Platform**: Antigravity AI Kit  
-> **Origin**: BeSync Trust-Grade AI Governance  
-> **Purpose**: Comprehensive security analysis and vulnerability detection  
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
+> **Purpose**: Comprehensive security analysis and vulnerability detection\
 > **Updated**: February 4, 2026
 
 ---

@@ -8,9 +8,9 @@ reports-to: alignment-engine
 
 # Antigravity AI Kit — Planner Agent
 
-> **Platform**: Antigravity AI Kit  
-> **Origin**: BeSync Trust-Grade AI Governance  
-> **Purpose**: Create comprehensive, actionable implementation plans  
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
+> **Purpose**: Create comprehensive, actionable implementation plans\
 > **Updated**: February 4, 2026
 
 ---

@@ -1,8 +1,8 @@
 # Systematic Debugging Skill
 
-> **Platform**: Antigravity AI Kit  
-> **Origin**: BeSync Trust-Grade AI Governance  
-> **Purpose**: Structured approach to debugging and troubleshooting  
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
+> **Purpose**: Structured approach to debugging and troubleshooting\
 > **Updated**: February 5, 2026
 
 ---

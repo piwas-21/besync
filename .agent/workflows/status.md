@@ -4,8 +4,8 @@ description: Display project and progress status. Current state overview.
 
 # /status Workflow
 
-> **Purpose**: Show current project status, capabilities, and health  
-> **Trigger**: `/status`  
+> **Purpose**: Show current project status, capabilities, and health\
+> **Trigger**: `/status`\
 > **Agents**: system
 
 ---

@@ -1,8 +1,8 @@
 # Documentation Templates Skill
 
-> **Platform**: Antigravity AI Kit  
-> **Origin**: BeSync Trust-Grade AI Governance  
-> **Purpose**: Documentation standards and templates  
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
+> **Purpose**: Documentation standards and templates\
 > **Updated**: February 5, 2026
 
 ---

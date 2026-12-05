@@ -1,6 +1,6 @@
 # BeSync — Feature Backlog
 
-> **Last Updated**: February 10, 2026  
+> **Last Updated**: February 10, 2026\
 > **Purpose**: Central repository for ALL feature ideas — evaluated before implementation  
 > **Rule**: ALL new ideas go here FIRST, never directly into code!
 
@@ -97,8 +97,8 @@ Before launch, a dedicated **"Quality Sprint"** must be scheduled:
 
 ## 🔵 Auth & Onboarding Transformation (Competitive Analysis Sprint)
 
-> **Added**: February 7, 2026  
-> **Source**: [Competitive Analysis](file:///d:/ProfesionalDevelopment/AntigravityProjects/besync/docs/auth_flow_competitive_analysis.md) — Tinder, Bumble, Hinge, Happn, Muzz  
+> **Added**: February 7, 2026\
+> **Source**: [Competitive Analysis](file:///d:/ProfesionalDevelopment/AntigravityProjects/besync/docs/auth_flow_competitive_analysis.md) — Tinder, Bumble, Hinge, Happn, Muzz\
 > **Status**: Approved for implementation — phased rollout
 
 ### Priority 1: Quick Wins (Current/Next Sprint)

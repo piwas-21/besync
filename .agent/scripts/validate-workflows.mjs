@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Antigravity AI Kit — Workflow Validation Script
- * 
+ *
  * Validates all workflows have required structure and YAML frontmatter.
  * Run: node .agent/scripts/validate-workflows.mjs
  */
@@ -103,7 +103,7 @@ async function main() {
   for (const result of results) {
     const status = result.isValid ? '✅' : '❌';
     console.log(`${status} ${result.workflowName}`);
-    
+
     for (const error of result.errors) {
       console.log(`   ❌ ${error}`);
     }

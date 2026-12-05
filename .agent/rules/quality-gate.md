@@ -1,8 +1,8 @@
 # BeSync Tier-1 Product Quality Enforcement Protocol
 
-> **Version**: 1.0.0  
-> **Effective**: February 7, 2026  
-> **Authority**: Emre Dursun — Product Owner  
+> **Version**: 1.0.0\
+> **Effective**: February 7, 2026\
+> **Authority**: Emre Dursun — Product Owner\
 > **Enforcement**: MANDATORY — No exceptions
 
 ---

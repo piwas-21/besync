@@ -1,7 +1,7 @@
 # BeSync — Sign In / Sign Up Competitive Analysis
 
-> **Date**: February 7, 2026  
-> **Scope**: Tinder, Bumble, Hinge, Happn, Muzz  
+> **Date**: February 7, 2026\
+> **Scope**: Tinder, Bumble, Hinge, Happn, Muzz\
 > **Objective**: Extract actionable insights for BeSync's auth & onboarding flow
 
 ---

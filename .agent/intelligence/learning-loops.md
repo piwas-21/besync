@@ -1,7 +1,7 @@
 # Antigravity AI Kit — Intelligence & Learning Layer
 
-> **Platform**: Antigravity AI Kit  
-> **Origin**: BeSync Trust-Grade AI Governance  
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
 > **Purpose**: Continuous learning mechanisms for BeSync's cognitive system  
 > **Updated**: February 4, 2026
 

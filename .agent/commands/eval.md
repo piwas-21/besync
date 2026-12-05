@@ -1,7 +1,7 @@
 # Antigravity AI Kit — /eval Command
 
-> **Platform**: Antigravity AI Kit  
-> **Origin**: BeSync Trust-Grade AI Governance  
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
 > **Purpose**: Run evaluation benchmarks  
 > **Updated**: February 4, 2026
 

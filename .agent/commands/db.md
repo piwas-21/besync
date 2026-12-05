@@ -5,9 +5,9 @@ agent: architect
 
 # /db Command
 
-> **Platform**: Antigravity AI Kit  
-> **Origin**: BeSync Trust-Grade AI Governance  
-> **Purpose**: Database schema design and migration assistance  
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
+> **Purpose**: Database schema design and migration assistance\
 > **Updated**: February 4, 2026
 
 Design database schemas, plan migrations, and optimize data models with relationship modeling.

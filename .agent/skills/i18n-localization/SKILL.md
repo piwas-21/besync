@@ -1,8 +1,8 @@
 # Internationalization & Localization Skill
 
-> **Platform**: Antigravity AI Kit  
-> **Origin**: BeSync Trust-Grade AI Governance  
-> **Purpose**: Multi-language support and localization patterns  
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
+> **Purpose**: Multi-language support and localization patterns\
 > **Updated**: February 5, 2026
 
 ---

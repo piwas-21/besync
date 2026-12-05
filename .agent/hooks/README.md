@@ -1,8 +1,8 @@
 # Antigravity AI Kit — Hooks System
 
-> **Platform**: Antigravity AI Kit  
-> **Origin**: BeSync Trust-Grade AI Governance  
-> **Purpose**: Event-driven automation for agent ecosystem  
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
+> **Purpose**: Event-driven automation for agent ecosystem\
 > **Updated**: February 4, 2026
 
 ---

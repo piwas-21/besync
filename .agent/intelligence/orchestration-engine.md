@@ -1,7 +1,7 @@
 # Antigravity AI Kit — Orchestration Engine
 
-> **Platform**: Antigravity AI Kit  
-> **Origin**: BeSync Trust-Grade AI Governance  
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
 > **Purpose**: Core logic for dynamic agent coordination  
 > **Updated**: February 4, 2026
 

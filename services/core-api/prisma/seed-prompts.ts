@@ -89,10 +89,10 @@ async function seedPrompts() {
   console.log(`⏭️  Skipped: ${skipped} (already exist)`);
   console.log(`📊 Total in DB: ${await prisma.prompt.count()}`);
   console.log('\n🏷️  Categories:');
-  
+
   const categories = ['LIGHT_FUN', 'INTENTIONS', 'LIFESTYLE', 'VALUES_BELIEFS', 'SOUL_WINDOW'];
   const emojis = ['🌊', '🎯', '🌍', '💭', '🌟'];
-  
+
   for (let i = 0; i < categories.length; i++) {
     const count = await prisma.prompt.count({
       where: { category: categories[i] as any },

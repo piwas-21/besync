@@ -5,9 +5,9 @@ agent: system
 
 # /deploy Command
 
-> **Platform**: Antigravity AI Kit  
-> **Origin**: BeSync Trust-Grade AI Governance  
-> **Purpose**: Safe deployment orchestration with verification gates  
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
+> **Purpose**: Safe deployment orchestration with verification gates\
 > **Updated**: February 4, 2026
 
 Orchestrate deployments with pre-flight checks, verification gates, rollback preparation, and multi-environment support.
