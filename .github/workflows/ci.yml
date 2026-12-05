@@ -264,18 +264,29 @@ jobs:
         with:
           pattern: coverage-*
           path: coverage
+      # The Free plan analyses only develop (Sonar's main branch) and PRs into it. A release PR into main
+      # skips the scan and instead requires a clean develop analysis of its exact head.
       - name: Run analysis and wait for its quality gate
+        if: github.event_name != 'pull_request' || github.event.pull_request.base.ref == 'develop'
         uses: SonarSource/sonarqube-scan-action@fd88b7d7ccbaefd23d8f36f73b59db7a3d246602
         with:
           args: -Dsonar.qualitygate.wait=true
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
       - name: Require zero unresolved Sonar findings on the PR
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' && github.event.pull_request.base.ref == 'develop'
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: scripts/ci/sonar-pr.sh "$PR_NUMBER"
+      - name: Require a clean develop analysis of the release head
+        if: github.event_name == 'pull_request' && github.event.pull_request.base.ref != 'develop'
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: python3 scripts/ci/sonar-release.py "$BASE_REF" "$HEAD_REF" "$HEAD_SHA"
 
   required:
     name: CI required
