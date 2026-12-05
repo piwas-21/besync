@@ -15,7 +15,7 @@ interface Props {
 const PHOTO_SIZE = 132;
 
 /** The liked photo or answer, as the first thing in the thread (T-218). A voice answer shows its question only. */
-export function OpeningItemView({ item, wide = false }: { item: OpeningItem; wide?: boolean }) {
+export function OpeningItemView({ item, wide = false }: Readonly<{ item: OpeningItem; wide?: boolean }>) {
   const { colors, radius, space } = useTheme();
   if (item.type === 'photo') {
     // `wide`: the photo spans the card (4:3), so a list card has no empty half beside it.
@@ -59,7 +59,7 @@ export function OpeningItemView({ item, wide = false }: { item: OpeningItem; wid
 }
 
 /** At the start of the thread: what started this match (the liked photo or answer, and the note). */
-export function OpeningContextCard({ context, me, otherName }: Props) {
+export function OpeningContextCard({ context, me, otherName }: Readonly<Props>) {
   const { space } = useTheme();
   const copy = openingCopy(context, me, otherName);
   const fromSignal = context.source === 'signal';

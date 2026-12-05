@@ -10,6 +10,7 @@ import { Platform } from 'react-native';
 import { API_BASE_URL } from '../constants';
 import { appInfoHeaders, isUpdateRequiredResponse, markUpdateRequired } from './appVersion';
 import { getAccessToken, getRefreshToken, saveTokens } from '../utils/authTokens';
+import { trimTrailing } from '../utils/trimTrailing';
 
 /** Refresh when the access token has less than this left. */
 export const EXPIRY_SKEW_MS = 60_000;
@@ -41,14 +42,14 @@ const decodeBase64Url = (input: string): string => {
   let bits = 0;
   let value = 0;
   let out = '';
-  for (const char of input.replace(/=+$/, '')) {
+  for (const char of trimTrailing(input, '=')) {
     const index = BASE64URL.indexOf(char);
     if (index < 0) throw new Error('Invalid base64url');
     value = (value << 6) | index;
     bits += 6;
     if (bits >= 8) {
       bits -= 8;
-      out += String.fromCharCode((value >> bits) & 0xff);
+      out += String.fromCodePoint((value >> bits) & 0xff);
     }
   }
   return out;
@@ -131,11 +132,9 @@ const requestNewTokens = async (): Promise<string> => {
  * access token; rejects with NoRefreshTokenError / an axios error (see isRefreshRejected).
  */
 export const refreshAccessToken = (): Promise<string> => {
-  if (!refreshInFlight) {
-    refreshInFlight = requestNewTokens().finally(() => {
-      refreshInFlight = null;
-    });
-  }
+  refreshInFlight ??= requestNewTokens().finally(() => {
+    refreshInFlight = null;
+  });
   return refreshInFlight;
 };
 

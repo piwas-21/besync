@@ -57,7 +57,7 @@ export function TextFieldSheet({
   accessibilityLabel,
   footer,
   afterField,
-}: Props) {
+}: Readonly<Props>) {
   const { space } = useTheme();
   const draft = useFieldDraft({
     initial,

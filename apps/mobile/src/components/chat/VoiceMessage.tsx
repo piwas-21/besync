@@ -27,11 +27,13 @@ export const LOAD_TIMEOUT_MS = 10_000;
 
 /** Share of the clip played, 0..1, safe for a missing or zero duration. */
 export function playbackFraction(currentSec: number, totalSec: number): number {
-  if (!(totalSec > 0)) return 0;
+  // Written as a positive test so a NaN duration also counts as unusable.
+  const known = totalSec > 0;
+  if (!known) return 0;
   return Math.min(1, Math.max(0, currentSec / totalSec));
 }
 
-export function VoiceMessage({ message, isMine }: Props) {
+export function VoiceMessage({ message, isMine }: Readonly<Props>) {
   const [started, setStarted] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const ink: ColorRole = isMine ? 'onPrimary' : 'text';
@@ -72,7 +74,7 @@ interface RowProps {
   onToggle: () => void;
 }
 
-function VoiceRow({ ink, playing, fraction, total, shown, onToggle }: RowProps) {
+function VoiceRow({ ink, playing, fraction, total, shown, onToggle }: Readonly<RowProps>) {
   const { colors, space, radius } = useTheme();
   return (
     <View
@@ -104,12 +106,12 @@ function VoicePlayer({
   durationSec,
   ink,
   onRetry,
-}: {
+}: Readonly<{
   url: string;
   durationSec: number;
   ink: ColorRole;
   onRetry: () => void;
-}) {
+}>) {
   const player = useAudioPlayer(url);
   const status = useAudioPlayerStatus(player);
   const [failed, setFailed] = useState(false);

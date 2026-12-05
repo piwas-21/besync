@@ -8,7 +8,7 @@ import type { RootStackParamList } from '../../navigation/types';
 import { ProfileEntryRow } from './ProfileEntryRow';
 
 /** A group of rows in one card, hairlines between them. */
-function MenuGroup({ children }: { children: React.ReactNode }) {
+function MenuGroup({ children }: Readonly<{ children: React.ReactNode }>) {
   const { colors, radius, elevation } = useTheme();
   return (
     <View
@@ -37,7 +37,7 @@ interface Props {
  * The menu under the profile, in two cards: what you show (edit, prompts, Sync Signals) and what
  * you have (Premium). Preferences and dealbreakers live only in the Discover filter sheet (T-222). Verification has its own row above and Settings lives in the header.
  */
-export function ProfileMenu({ hideEdit = false }: Props) {
+export function ProfileMenu({ hideEdit = false }: Readonly<Props>) {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { space } = useTheme();
 

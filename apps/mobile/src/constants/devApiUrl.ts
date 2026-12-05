@@ -9,6 +9,8 @@
  *    so a physical device on the same network reaches it;
  * 4. fallbacks: Android emulator 10.0.2.2, iOS simulator localhost.
  */
+import { trimTrailing } from '../utils/trimTrailing';
+
 export interface DevApiUrlInput {
   os: string;
   hostUri?: string | null;
@@ -21,12 +23,12 @@ const API_PATH = '/api/v1';
 function hostFrom(hostUri: string): string | null {
   // hostUri is "host:port" or "host:port/path"; IPv6 hosts are not used by Expo here.
   const host = hostUri.split('/')[0]?.split(':')[0]?.trim();
-  return host ? host : null;
+  return host || null;
 }
 
 export function resolveDevApiUrl({ os, hostUri, override, apiPort = 3000 }: DevApiUrlInput): string {
   const explicit = override?.trim();
-  if (explicit) return explicit.replace(/\/+$/, '');
+  if (explicit) return trimTrailing(explicit, '/');
   if (os === 'web') return `http://localhost:${apiPort}${API_PATH}`;
   const host = hostUri ? hostFrom(hostUri) : null;
   if (host) return `http://${host}:${apiPort}${API_PATH}`;

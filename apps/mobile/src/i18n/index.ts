@@ -30,7 +30,7 @@ function detectLocale(): CoachLocale {
 
 /** The app language: Dutch on a Dutch device, English for everything else. Resolved once. */
 export function getLocale(): CoachLocale {
-  if (resolved === null) resolved = detectLocale();
+  resolved ??= detectLocale();
   return resolved;
 }
 

@@ -16,10 +16,11 @@ interface Props {
  * Safety for a confirmed date: share the day, time and place with a friend through the OS
  * share sheet (text built on the phone, nothing about the match), and a check-in time.
  */
-export function DateSafety({ plan, busy, onSetCheckIn, onRemoveCheckIn }: Props) {
+export function DateSafety({ plan, busy, onSetCheckIn, onRemoveCheckIn }: Readonly<Props>) {
   const { space } = useTheme();
   const options = checkInOptions(plan);
   const current = plan.checkIn ? options.find((o) => sameInstant(o.at, plan.checkIn!.at)) : undefined;
+  const pendingCheck = current ? t('dates.safety.willCheckAt', { time: current.label }) : t('dates.safety.willCheck');
 
   const share = () => {
     Share.share({ message: shareText(plan) }).catch(() => undefined);
@@ -59,11 +60,7 @@ export function DateSafety({ plan, busy, onSetCheckIn, onRemoveCheckIn }: Props)
       {plan.checkIn ? (
         <View style={{ marginTop: space.sm }}>
           <Text variant="callout">
-            {plan.checkIn.sent
-              ? t('dates.safety.checkedIn')
-              : current
-                ? t('dates.safety.willCheckAt', { time: current.label })
-                : t('dates.safety.willCheck')}
+            {plan.checkIn.sent ? t('dates.safety.checkedIn') : pendingCheck}
           </Text>
           <Button
             label={t('dates.safety.remove')}

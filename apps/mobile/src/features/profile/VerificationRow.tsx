@@ -19,7 +19,7 @@ export const isSelfieVerified = (user: Props['user']): boolean => Boolean(user?.
  * One row for verification instead of three status chips: the seal and "Verified" once the selfie is
  * confirmed, otherwise a "Get verified" row with its one-line benefit. Both open Verification.
  */
-export function VerificationRow({ user }: Props) {
+export function VerificationRow({ user }: Readonly<Props>) {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const { colors, radius, space, elevation } = useTheme();
   const verified = isSelfieVerified(user);

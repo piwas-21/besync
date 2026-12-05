@@ -406,7 +406,7 @@ describe('Preview and photo removal', () => {
       await act(async () => {
         fireEvent.press(screen.getByRole('tab', { name: 'Preview' }));
       });
-      expect(mockGetProfile.mock.calls.length).toBe(before + 1);
+      expect(mockGetProfile.mock.calls).toHaveLength(before + 1);
     } finally {
       jest.useRealTimers();
     }

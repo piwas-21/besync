@@ -18,7 +18,7 @@ interface Props {
 }
 
 /** The "Looking for" radio list used by the create form (the editor shows the same options in a sheet). */
-export function IntentionOptionList({ value, onChange }: Props) {
+export function IntentionOptionList({ value, onChange }: Readonly<Props>) {
   return (
     <OptionList options={intentionChoices()} selected={value} onSelect={(next) => onChange(next as DatingMode)} />
   );

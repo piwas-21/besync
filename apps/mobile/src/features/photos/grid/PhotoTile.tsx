@@ -17,7 +17,7 @@ interface Props {
  * The look of one photo: no buttons on it. Touch handling (tap, long-press lift) and the screen
  * reader actions are added around it by PhotoGrid.
  */
-export function PhotoTile({ photo, isMain, busy }: Props) {
+export function PhotoTile({ photo, isMain, busy }: Readonly<Props>) {
   const { colors, radius, space, reduceMotion } = useTheme();
   return (
     <View

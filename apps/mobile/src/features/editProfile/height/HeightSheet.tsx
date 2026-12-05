@@ -31,7 +31,7 @@ interface Props {
  * decides which one it opens in), a Save button and the "Show on profile" switch. The height is
  * always saved in whole centimetres.
  */
-export function HeightSheet({ visible, profile, save, saveOptimistic, onClose }: Props) {
+export function HeightSheet({ visible, profile, save, saveOptimistic, onClose }: Readonly<Props>) {
   const { space } = useTheme();
   const { limits } = useProfileOptions();
   const feedback = useSaveFeedback();

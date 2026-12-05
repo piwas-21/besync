@@ -27,7 +27,7 @@ function dateOfBirthError(value: string, today: Date): string | null {
     age--;
   }
   // An unreadable date wins over the age message (as before: its check ran last).
-  if (isNaN(birth.getTime())) return t('editProfile.error.dobInvalid');
+  if (Number.isNaN(birth.getTime())) return t('editProfile.error.dobInvalid');
   if (age < 18) return t('editProfile.error.dobUnderage');
   return null;
 }

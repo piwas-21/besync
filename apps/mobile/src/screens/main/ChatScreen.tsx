@@ -16,7 +16,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { t } from '../../i18n';
 import { useYourTurn } from '../../hooks/useYourTurn';
 import { RootStackParamList } from '../../navigation/types';
-import { Button, Text, useTheme } from '../../design';
+import { Text, useTheme } from '../../design';
 import { ChatListEmpty, ChatListError } from '../../features/chat/ChatListStates';
 import { CloseKindlySheet } from '../../features/chat/CloseKindlySheet';
 import { ChatSearchField } from '../../features/chat/ChatSearchField';
@@ -114,6 +114,37 @@ export const ChatScreen: React.FC = () => {
 
   const closingName = closing ? getOtherParticipant(closing, me).name : '';
 
+  const body = () => {
+    if (isLoading) {
+      return (
+        <View style={styles.center}>
+          <ActivityIndicator size="large" color={colors.primary} accessibilityLabel={t('chat.list.loading')} />
+        </View>
+      );
+    }
+    if (error) {
+      return (
+        <View style={styles.center}>
+          <ChatListError offline={offline} error={error} onRetry={() => void loadConversations()} />
+        </View>
+      );
+    }
+    return (
+      <FlashList
+        data={items}
+        keyExtractor={(item) => item.key}
+        getItemType={(item) => item.type}
+        renderItem={renderItem}
+        extraData={`${yourTurn.count}/${yourTurn.cap}`}
+        refreshing={isRefreshing}
+        onRefresh={handleRefresh}
+        ListEmptyComponent={<ChatListEmpty query={query} searching={searching} onGoToDiscover={goToDiscover} />}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ paddingBottom: space.xl }}
+      />
+    );
+  };
+
   return (
     <View style={[styles.container, { backgroundColor: colors.bg, paddingTop: insets.top }]}>
       <View style={{ paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: space.xs }}>
@@ -122,28 +153,7 @@ export const ChatScreen: React.FC = () => {
         </Text>
       </View>
       {conversations.length > 0 ? <ChatSearchField value={query} onChange={setQuery} /> : null}
-      {isLoading ? (
-        <View style={styles.center}>
-          <ActivityIndicator size="large" color={colors.primary} accessibilityLabel={t('chat.list.loading')} />
-        </View>
-      ) : error ? (
-        <View style={styles.center}>
-          <ChatListError offline={offline} error={error} onRetry={() => void loadConversations()} />
-        </View>
-      ) : (
-        <FlashList
-          data={items}
-          keyExtractor={(item) => item.key}
-          getItemType={(item) => item.type}
-          renderItem={renderItem}
-          extraData={`${yourTurn.count}/${yourTurn.cap}`}
-          refreshing={isRefreshing}
-          onRefresh={handleRefresh}
-          ListEmptyComponent={<ChatListEmpty query={query} searching={searching} onGoToDiscover={goToDiscover} />}
-          keyboardShouldPersistTaps="handled"
-          contentContainerStyle={{ paddingBottom: space.xl }}
-        />
-      )}
+      {body()}
       <CloseKindlySheet
         visible={!!closing}
         name={closingName}

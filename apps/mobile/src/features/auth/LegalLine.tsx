@@ -8,10 +8,10 @@ interface Props {
 }
 
 /** "By continuing, you agree to our Terms of Service and Privacy Policy." with both names as links. */
-export function LegalLine({ onTerms, onPrivacy }: Props) {
+export function LegalLine({ onTerms, onPrivacy }: Readonly<Props>) {
   const link = { textDecorationLine: 'underline' as const };
   // A link name never breaks over two lines (no orphaned "Policy" with a dangling underline).
-  const keepTogether = (text: string) => text.replace(/ /g, ' ');
+  const keepTogether = (text: string) => text.replaceAll(' ', ' ');
   return (
     <Text variant="caption" color="textSecondary" style={{ textAlign: 'center' }}>
       {t('onboarding.welcome.legalBefore')}

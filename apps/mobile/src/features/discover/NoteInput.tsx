@@ -28,7 +28,7 @@ export function NoteInput({
   lines = 3,
   testID,
   style,
-}: Props) {
+}: Readonly<Props>) {
   const { colors, radius, space, type, fontsReady } = useTheme();
   return (
     <TextInput

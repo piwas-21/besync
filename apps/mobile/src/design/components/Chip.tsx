@@ -27,9 +27,12 @@ interface Props {
  * A choice chip. Unselected: surface with a 3:1 outline. Selected: terracotta fill, white text and a
  * leading check, so colour is never the only signal (WCAG 1.4.1). Selection haptic on press.
  */
-export function Chip({ label, selected = false, disabled = false, onPress, icon, emoji, accessibilityHint, testID, style }: Props) {
+export function Chip({ label, selected = false, disabled = false, onPress, icon, emoji, accessibilityHint, testID, style }: Readonly<Props>) {
   const { colors, radius, space } = useTheme();
   const foreground = selected ? 'onPrimary' : 'text';
+  const selectedFill = (pressed: boolean) => (pressed ? colors.primaryPressed : colors.primary);
+  const restFill = (pressed: boolean) => (pressed ? colors.surfaceMuted : colors.surface);
+  const outline = disabled ? colors.border : colors.controlOff;
   return (
     <PressableScale
       accessibilityRole="button"
@@ -48,14 +51,8 @@ export function Chip({ label, selected = false, disabled = false, onPress, icon,
           borderRadius: radius.full,
           paddingHorizontal: space.sm,
           gap: space.xxs,
-          backgroundColor: selected
-            ? pressed
-              ? colors.primaryPressed
-              : colors.primary
-            : pressed
-              ? colors.surfaceMuted
-              : colors.surface,
-          borderColor: selected ? (pressed ? colors.primaryPressed : colors.primary) : disabled ? colors.border : colors.controlOff,
+          backgroundColor: selected ? selectedFill(pressed) : restFill(pressed),
+          borderColor: selected ? selectedFill(pressed) : outline,
           opacity: disabled ? 0.5 : 1,
         },
         style,

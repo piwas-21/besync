@@ -19,7 +19,7 @@ interface Props {
 }
 
 /** A full-width photo with an optional heart. The heart only exists when liking this photo is possible. */
-export function StoryPhoto({ url, label, onLike, likeLabel, style, testID, children }: Props) {
+export function StoryPhoto({ url, label, onLike, likeLabel, style, testID, children }: Readonly<Props>) {
   const { colors, space, reduceMotion, motion } = useTheme();
   return (
     <View testID={testID} style={[{ overflow: 'hidden', backgroundColor: colors.surfaceMuted }, style]}>

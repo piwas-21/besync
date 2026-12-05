@@ -111,7 +111,7 @@ export function createLatestWriter<T>(write: (value: T) => Promise<void>): (valu
   };
   return (value: T) => {
     next = { value };
-    if (!running) running = drain();
+    running ??= drain();
     return running;
   };
 }

@@ -30,13 +30,43 @@ const CATEGORY_LABEL: Record<CoachCategory['id'], TranslationKey> = {
  * that jump to their section, and one coaching card with the next concrete step. The card is asked
  * about once per visit ("Helpful" / "Not helpful") and never blocks the editor.
  */
-export function CoachingSection({ profile, photoCount, userId, onJump }: Props) {
+export function CoachingSection({ profile, photoCount, userId, onJump }: Readonly<Props>) {
   const { space } = useTheme();
   const model = buildCoaching({ profile, photoCount });
   const { feedback, vote } = useCoachFeedback(userId);
   // At most one card per visit: once it is answered, no other step takes its place.
   const [answered, setAnswered] = useState<CoachVote | null>(null);
   const step = feedback && answered === null ? pickCoachStep(model.steps, feedback) : null;
+
+  const followUp = () => {
+    if (answered !== null) {
+      return (
+        <Text variant="callout" color="textSecondary" testID="coach-thanks" accessibilityLiveRegion="polite">
+          {t('editorV3.coach.feedback.thanks')}
+        </Text>
+      );
+    }
+    if (step) {
+      return (
+        <CoachCard
+          step={step}
+          onGo={() => onJump(step.anchor)}
+          onVote={(value) => {
+            vote(step.id, value);
+            setAnswered(value);
+          }}
+        />
+      );
+    }
+    if (feedback && model.steps.length === 0) {
+      return (
+        <Text variant="callout" color="textSecondary" testID="coach-all-done">
+          {t('editorV3.coach.allDone')}
+        </Text>
+      );
+    }
+    return null;
+  };
 
   return (
     <View testID="coaching" style={{ marginTop: space.xl }}>
@@ -47,30 +77,13 @@ export function CoachingSection({ profile, photoCount, userId, onJump }: Props) 
             <CategoryCard key={category.id} category={category} onPress={() => onJump(categoryAnchor(model, category.id))} />
           ))}
         </View>
-        {answered !== null ? (
-          <Text variant="callout" color="textSecondary" testID="coach-thanks" accessibilityLiveRegion="polite">
-            {t('editorV3.coach.feedback.thanks')}
-          </Text>
-        ) : step ? (
-          <CoachCard
-            step={step}
-            onGo={() => onJump(step.anchor)}
-            onVote={(value) => {
-              vote(step.id, value);
-              setAnswered(value);
-            }}
-          />
-        ) : feedback && model.steps.length === 0 ? (
-          <Text variant="callout" color="textSecondary" testID="coach-all-done">
-            {t('editorV3.coach.allDone')}
-          </Text>
-        ) : null}
+        {followUp()}
       </View>
     </View>
   );
 }
 
-function CategoryCard({ category, onPress }: { category: CoachCategory; onPress: () => void }) {
+function CategoryCard({ category, onPress }: Readonly<{ category: CoachCategory; onPress: () => void }>) {
   const { colors, space, radius } = useTheme();
   const label = t(CATEGORY_LABEL[category.id]);
   const complete = category.done >= category.total;
@@ -124,7 +137,7 @@ const FEEDBACK_SIZE = 44;
  * One compact card: a duotone icon, the step with its one-line why, and a chevron (the whole row
  * is the button). Two quiet 44 pt thumb buttons sit at the bottom trailing edge.
  */
-function CoachCard({ step, onGo, onVote }: { step: CoachStep; onGo: () => void; onVote: (vote: CoachVote) => void }) {
+function CoachCard({ step, onGo, onVote }: Readonly<{ step: CoachStep; onGo: () => void; onVote: (vote: CoachVote) => void }>) {
   const { colors, space, radius, elevation } = useTheme();
   const text = t(step.label, { ordinal: step.ordinal ?? '' });
   const why = t(step.why);
@@ -193,7 +206,7 @@ function CoachCard({ step, onGo, onVote }: { step: CoachStep; onGo: () => void; 
   );
 }
 
-function ThumbVote({ icon, label, onPress, testID }: { icon: IconName; label: string; onPress: () => void; testID: string }) {
+function ThumbVote({ icon, label, onPress, testID }: Readonly<{ icon: IconName; label: string; onPress: () => void; testID: string }>) {
   return (
     <PressableScale
       testID={testID}

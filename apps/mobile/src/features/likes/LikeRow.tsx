@@ -23,7 +23,7 @@ interface Props {
   onOpenProfile: (userId: string) => void;
 }
 
-export function LikeRow({ like, likedWhat, busy, onLikeBack, onPass, onOpenProfile }: Props) {
+export function LikeRow({ like, likedWhat, busy, onLikeBack, onPass, onOpenProfile }: Readonly<Props>) {
   const { colors, space, radius } = useTheme();
   const { liker } = like;
   const name = liker.displayName;

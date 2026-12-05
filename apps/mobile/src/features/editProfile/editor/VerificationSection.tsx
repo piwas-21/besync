@@ -16,15 +16,11 @@ function verificationProgress(user: { phoneVerified?: boolean; photoVerified?: b
 }
 
 /** One row with the verification status and a link to the hub, so the person sees it where they edit. */
-export function VerificationSection({ onOpen }: Props) {
+export function VerificationSection({ onOpen }: Readonly<Props>) {
   const { user } = useAuth();
   const { done, total } = verificationProgress(user);
-  const value =
-    done >= total
-      ? t('editorV3.verification.done')
-      : done > 0
-        ? t('editorV3.verification.partial', { done, total })
-        : null;
+  const partial = done > 0 ? t('editorV3.verification.partial', { done, total }) : null;
+  const value = done >= total ? t('editorV3.verification.done') : partial;
   return (
     <SettingsGroup title={t('editorV3.section.verification')}>
       <FieldRow

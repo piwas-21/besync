@@ -12,7 +12,7 @@ interface Props {
 }
 
 /** "Are you sure?" before a message that may hurt. Never blocks: "Send anyway" sends it. */
-export function KindnessNudge({ reason, onSendAnyway, onEdit }: Props) {
+export function KindnessNudge({ reason, onSendAnyway, onEdit }: Readonly<Props>) {
   const { colors, space, radius } = useTheme();
   return (
     <View

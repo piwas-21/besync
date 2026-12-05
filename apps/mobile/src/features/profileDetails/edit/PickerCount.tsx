@@ -9,7 +9,7 @@ interface Props {
 }
 
 /** "2/5" plus, at the limit, why the other choices are disabled. Announced politely when it changes. */
-export function PickerCount({ count, max }: Props) {
+export function PickerCount({ count, max }: Readonly<Props>) {
   const { space } = useTheme();
   const full = count >= max;
   return (

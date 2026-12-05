@@ -28,6 +28,32 @@ export const PreviewStep: React.FC<Props> = ({ onFinish }) => {
   const { user } = useAuth();
   const { story, status, retry } = usePreviewProfile(user?.id === undefined ? undefined : String(user.id), 0, true);
 
+  const body = () => {
+    if (story) return <ProfileStory profile={story} reasons={NO_REASONS} />;
+    if (status === 'error') {
+      return (
+        <View style={{ padding: screenGutter, gap: space.sm, alignItems: 'flex-start' }}>
+          <Text variant="body" color="textSecondary" accessibilityRole="alert">
+            {t('onboarding.preview.loadFailed')}
+          </Text>
+          <Button label={t('onboarding.prompts.retry')} variant="secondary" size="sm" onPress={() => void retry()} />
+        </View>
+      );
+    }
+    return (
+      <View
+        accessible
+        accessibilityLabel={t('onboarding.loading')}
+        accessibilityLiveRegion="polite"
+        style={{ padding: screenGutter, gap: space.md }}
+      >
+        <Skeleton height={320} />
+        <Skeleton height={20} width="60%" />
+        <Skeleton height={96} />
+      </View>
+    );
+  };
+
   return (
     <View style={{ flex: 1 }}>
       <View style={{ paddingHorizontal: screenGutter, paddingTop: space.sm, paddingBottom: space.sm, gap: space.xxs }}>
@@ -40,27 +66,7 @@ export const PreviewStep: React.FC<Props> = ({ onFinish }) => {
       </View>
 
       <View style={{ flex: 1 }}>
-        {story ? (
-          <ProfileStory profile={story} reasons={NO_REASONS} />
-        ) : status === 'error' ? (
-          <View style={{ padding: screenGutter, gap: space.sm, alignItems: 'flex-start' }}>
-            <Text variant="body" color="textSecondary" accessibilityRole="alert">
-              {t('onboarding.preview.loadFailed')}
-            </Text>
-            <Button label={t('onboarding.prompts.retry')} variant="secondary" size="sm" onPress={() => void retry()} />
-          </View>
-        ) : (
-          <View
-            accessible
-            accessibilityLabel={t('onboarding.loading')}
-            accessibilityLiveRegion="polite"
-            style={{ padding: screenGutter, gap: space.md }}
-          >
-            <Skeleton height={320} />
-            <Skeleton height={20} width="60%" />
-            <Skeleton height={96} />
-          </View>
-        )}
+        {body()}
       </View>
 
       <View

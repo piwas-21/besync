@@ -31,11 +31,8 @@ export function NotificationSettings() {
     ]);
   };
 
-  const pushSubtitle = !push.isSupported
-    ? t('settings.push.unsupported')
-    : push.permission === 'denied'
-      ? t('settings.push.blocked')
-      : undefined;
+  const blockedSubtitle = push.permission === 'denied' ? t('settings.push.blocked') : undefined;
+  const pushSubtitle = push.isSupported ? blockedSubtitle : t('settings.push.unsupported');
 
   return (
     <SettingsSection title={t('settings.section.notifications')}>

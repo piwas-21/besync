@@ -40,7 +40,7 @@ interface Props {
 }
 
 /** The profile editor: header, Edit / Preview tabs, then photos and the grouped field cards. */
-export function ProfileEditor({ params }: Props) {
+export function ProfileEditor({ params }: Readonly<Props>) {
   const { colors, space, radius } = useTheme();
   const navigation = useNavigation<Navigation>();
   const { user } = useAuth();

@@ -182,11 +182,9 @@ const createSocket = async (): Promise<Socket> => {
 const sharedSocket = (): Socket | Promise<Socket> => {
   if (socket && !deadSockets.has(socket)) return socket;
   if (socket) disconnectChatSocket(); // dead: never hand it out again
-  if (!pending) {
-    pending = createSocket().finally(() => {
-      pending = null;
-    });
-  }
+  pending ??= createSocket().finally(() => {
+    pending = null;
+  });
   return pending;
 };
 

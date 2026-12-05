@@ -5,7 +5,7 @@ import { t } from '../../../i18n';
 import type { DetailChip, InterestChip } from './detailsModel';
 
 /** A quiet, non-interactive pill: it is read, not pressed. The emoji is decorative. */
-function Pill({ label, icon, emoji }: { label: string; icon?: DetailChip['icon']; emoji?: string | null }) {
+function Pill({ label, icon, emoji }: Readonly<{ label: string; icon?: DetailChip['icon']; emoji?: string | null }>) {
   const { colors, radius, space } = useTheme();
   return (
     <View
@@ -58,7 +58,7 @@ interface SectionProps {
  * A header plus one readable group of pills. The header is read first, so the group label is just
  * the items ("178 cm, Wants kids"), not the title again. Renders nothing without content.
  */
-function Section({ title, icon, lead, labels, children }: SectionProps) {
+function Section({ title, icon, lead, labels, children }: Readonly<SectionProps>) {
   const { colors, radius, space } = useTheme();
   if (labels.length === 0) return null;
   return (
@@ -92,7 +92,7 @@ function Section({ title, icon, lead, labels, children }: SectionProps) {
 }
 
 /** Basics and Lifestyle: two small groups of icon chips. Each group renders nothing when empty. */
-export function AboutGroups({ basics, lifestyle }: { basics: readonly DetailChip[]; lifestyle: readonly DetailChip[] }) {
+export function AboutGroups({ basics, lifestyle }: Readonly<{ basics: readonly DetailChip[]; lifestyle: readonly DetailChip[] }>) {
   return (
     <>
       <Section title={t('detailsView.basics')} labels={basics.map((c) => c.label)}>
@@ -110,7 +110,7 @@ export function AboutGroups({ basics, lifestyle }: { basics: readonly DetailChip
 }
 
 /** "Loves Hiking": the favorite interest, highlighted above the rest of the interests. */
-function FavoriteHighlight({ interest }: { interest: InterestChip }) {
+function FavoriteHighlight({ interest }: Readonly<{ interest: InterestChip }>) {
   const { colors, radius, space } = useTheme();
   const label = t('detailsView.favorite', { interest: interest.label });
   return (
@@ -146,7 +146,7 @@ interface InterestsProps {
 }
 
 /** Interests as emoji chips; the favorite, when there is one, leads as a highlight and is not repeated. */
-export function InterestsSection({ interests, favorite }: InterestsProps) {
+export function InterestsSection({ interests, favorite }: Readonly<InterestsProps>) {
   const rest = favorite ? interests.filter((i) => i.key !== favorite.key) : interests;
   return (
     <Section
@@ -162,7 +162,7 @@ export function InterestsSection({ interests, favorite }: InterestsProps) {
 }
 
 /** Qualities I value / causes I care about: emoji chips under a heading. */
-export function ChipSection({ title, icon, items }: { title: string; icon?: IconName; items: readonly InterestChip[] }) {
+export function ChipSection({ title, icon, items }: Readonly<{ title: string; icon?: IconName; items: readonly InterestChip[] }>) {
   return (
     <Section title={title} icon={icon} labels={items.map((i) => i.label)}>
       {items.map((item) => (

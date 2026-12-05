@@ -52,7 +52,7 @@ export function PhotoGrid({
   onMove,
   onMakeMain,
   onRemove,
-}: Props) {
+}: Readonly<Props>) {
   const { space, reduceMotion } = useTheme();
   const slots = useMemo(() => buildSlots(photos, SLOT_COUNT), [photos]);
   const total = photos.length;

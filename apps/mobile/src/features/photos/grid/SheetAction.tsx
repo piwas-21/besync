@@ -10,7 +10,7 @@ interface Props {
 }
 
 /** One full-width row of a sheet: icon, label, at least 44pt tall. */
-export function SheetAction({ label, icon, onPress, destructive = false }: Props) {
+export function SheetAction({ label, icon, onPress, destructive = false }: Readonly<Props>) {
   const { space } = useTheme();
   return (
     <PressableScale

@@ -18,7 +18,7 @@ const POINTS: readonly TranslationKey[] = [
 ];
 
 /** "How we use this": what happens to religion and politics, in plain language. */
-export function HowWeUseSheet({ visible, onClose }: Props) {
+export function HowWeUseSheet({ visible, onClose }: Readonly<Props>) {
   const { space } = useTheme();
   return (
     <Sheet visible={visible} onClose={onClose} title={t('editProfile.howWeUse.title')} closeLabel={t('common.close')}>

@@ -12,7 +12,7 @@ interface Props {
 }
 
 /** "Written prompts n of 3" and "Voice prompt": both open the existing prompts screen. */
-export function PromptsSection({ profile, onOpen }: Props) {
+export function PromptsSection({ profile, onOpen }: Readonly<Props>) {
   const prompts = profile.prompts ?? [];
   const written = prompts.length;
   const hasVoice = prompts.some((p) => Boolean(p.voiceUrl));

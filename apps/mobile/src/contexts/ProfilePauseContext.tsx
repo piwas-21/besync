@@ -29,8 +29,8 @@ interface Props {
   children: React.ReactNode;
 }
 
-export function ProfilePauseProvider({ enabled, children }: Props) {
-  const [paused, setPausedState] = useState<boolean | null>(null);
+export function ProfilePauseProvider({ enabled, children }: Readonly<Props>) {
+  const [pausedValue, setPausedValue] = useState<boolean | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<unknown>(null);
   /** Always the latest value, so concurrent writes roll back to the right one. */
@@ -47,7 +47,7 @@ export function ProfilePauseProvider({ enabled, children }: Props) {
 
   const apply = useCallback((value: boolean | null) => {
     valueRef.current = value;
-    setPausedState(value);
+    setPausedValue(value);
   }, []);
 
   useEffect(() => {
@@ -56,7 +56,7 @@ export function ProfilePauseProvider({ enabled, children }: Props) {
     inflightRef.current = false;
     failedRef.current = false;
     valueRef.current = null;
-    setPausedState(null);
+    setPausedValue(null);
     setLoading(true);
     setError(null);
   }, [enabled]);
@@ -125,8 +125,8 @@ export function ProfilePauseProvider({ enabled, children }: Props) {
   );
 
   const value = useMemo<ProfilePauseValue>(
-    () => ({ paused, loading, error, ensureLoaded, refresh: startRead, setPaused }),
-    [paused, loading, error, ensureLoaded, startRead, setPaused],
+    () => ({ paused: pausedValue, loading, error, ensureLoaded, refresh: startRead, setPaused }),
+    [pausedValue, loading, error, ensureLoaded, startRead, setPaused],
   );
 
   return <ProfilePauseContext.Provider value={value}>{children}</ProfilePauseContext.Provider>;

@@ -28,7 +28,7 @@ interface Props {
 }
 
 /** The Photos block of the profile editor: header with the count, tip, grid and its two sheets. */
-export function PhotosSection({ onChanged, onCountChange, commitRef, prepare, hideHeader = false }: Props) {
+export function PhotosSection({ onChanged, onCountChange, commitRef, prepare, hideHeader = false }: Readonly<Props>) {
   const { colors, space } = useTheme();
   const { user, refreshUser } = useAuth();
   const verified = Boolean(user?.photoVerified);
@@ -96,6 +96,40 @@ export function PhotosSection({ onChanged, onCountChange, commitRef, prepare, hi
     [add, replace],
   );
 
+  const gridBody = () => {
+    if (grid.isLoading) {
+      return (
+        <View style={{ height: 160, alignItems: 'center', justifyContent: 'center' }}>
+          <ActivityIndicator color={colors.primary} />
+        </View>
+      );
+    }
+    if (grid.loadFailed) {
+      return (
+        <View style={{ gap: space.sm, alignItems: 'flex-start' }}>
+          <Text variant="body" color="textSecondary" accessibilityRole="alert">
+            {t('editProfile.photos.loadFailed')}
+          </Text>
+          <Button label={t('editProfile.tryAgain')} variant="secondary" size="sm" onPress={() => void grid.reload()} />
+        </View>
+      );
+    }
+    return (
+      <PhotoGrid
+        photos={grid.photos}
+        busyId={grid.busyId}
+        uploading={grid.uploading}
+        layoutVersion={grid.layoutVersion}
+        onDrop={(keys) => void grid.drop(keys)}
+        onOpenPhoto={(photo, index) => setPhotoSheet({ photo, index })}
+        onAddPhoto={() => openAdd({ kind: 'add' })}
+        onMove={(id, delta) => void grid.move(id, delta)}
+        onMakeMain={(id) => void makeMain(id)}
+        onRemove={(id) => void remove(id)}
+      />
+    );
+  };
+
   return (
     <View>
       {hideHeader ? null : (
@@ -109,31 +143,7 @@ export function PhotosSection({ onChanged, onCountChange, commitRef, prepare, hi
         </>
       )}
 
-      {grid.isLoading ? (
-        <View style={{ height: 160, alignItems: 'center', justifyContent: 'center' }}>
-          <ActivityIndicator color={colors.primary} />
-        </View>
-      ) : grid.loadFailed ? (
-        <View style={{ gap: space.sm, alignItems: 'flex-start' }}>
-          <Text variant="body" color="textSecondary" accessibilityRole="alert">
-            {t('editProfile.photos.loadFailed')}
-          </Text>
-          <Button label={t('editProfile.tryAgain')} variant="secondary" size="sm" onPress={() => void grid.reload()} />
-        </View>
-      ) : (
-        <PhotoGrid
-          photos={grid.photos}
-          busyId={grid.busyId}
-          uploading={grid.uploading}
-          layoutVersion={grid.layoutVersion}
-          onDrop={(keys) => void grid.drop(keys)}
-          onOpenPhoto={(photo, index) => setPhotoSheet({ photo, index })}
-          onAddPhoto={() => openAdd({ kind: 'add' })}
-          onMove={(id, delta) => void grid.move(id, delta)}
-          onMakeMain={(id) => void makeMain(id)}
-          onRemove={(id) => void remove(id)}
-        />
-      )}
+      {gridBody()}
 
       <PhotoActionSheet target={photoSheet} onClose={() => setPhotoSheet(null)} onAction={onPhotoAction} />
       <AddPhotoSheet visible={addOpen} onClose={() => setAddOpen(false)} onPick={onSourcePicked} />

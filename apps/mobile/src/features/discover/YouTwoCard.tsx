@@ -9,7 +9,7 @@ import type { YouTwo } from './whyYouTwo';
  * sentences that need words (family plans, smoking, both verified) below, with no sentence repeating
  * a chip and the hero's intention left out. Renders nothing when there is nothing to say.
  */
-export function YouTwoCard({ chips, lines }: YouTwo) {
+export function YouTwoCard({ chips, lines }: Readonly<YouTwo>) {
   const { colors, radius, space } = useTheme();
   if (chips.length === 0 && lines.length === 0) return null;
   return (

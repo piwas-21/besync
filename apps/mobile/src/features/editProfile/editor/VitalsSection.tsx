@@ -25,7 +25,7 @@ interface Props {
 }
 
 /** Height, job, education, home city and the lifestyle and family choices. */
-export function VitalsSection({ profile, save, saveOptimistic }: Props) {
+export function VitalsSection({ profile, save, saveOptimistic }: Readonly<Props>) {
   const details = useDetailRows({ profile, save, saveOptimistic, fields: VITALS_FIELDS });
   // "Has kids" and "Wants kids" stay two rows (each opens its own sheet and saves its own key),
   // grouped under one "Kids" sub-header so the pair reads as one topic.

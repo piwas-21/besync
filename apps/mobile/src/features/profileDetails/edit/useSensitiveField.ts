@@ -43,17 +43,17 @@ const requestApplied = (request: SensitiveRequest, server: StoredSensitive): boo
 
 export function useSensitiveField(field: SensitiveField, initial: StoredSensitive) {
   const [stored, setStored] = useState<StoredSensitive>(initial);
-  const [state, setStateValue] = useState<SensitiveState>(closedState(field));
+  const [sheetState, setSheetState] = useState<SensitiveState>(closedState(field));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   /** The last request failed and the re-read failed too: what is stored is not known here. */
   const [unknown, setUnknown] = useState(false);
-  const stateRef = useRef(state);
+  const stateRef = useRef(sheetState);
   const busyRef = useRef(false);
 
   const apply = useCallback((next: SensitiveState) => {
     stateRef.current = next;
-    setStateValue(next);
+    setSheetState(next);
   }, []);
 
   const run = useCallback(
@@ -106,5 +106,5 @@ export function useSensitiveField(field: SensitiveField, initial: StoredSensitiv
     [apply, run],
   );
 
-  return { stored, unknown, state, busy, error, dispatch };
+  return { stored, unknown, state: sheetState, busy, error, dispatch };
 }

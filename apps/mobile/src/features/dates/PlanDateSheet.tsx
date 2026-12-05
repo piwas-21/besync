@@ -27,7 +27,7 @@ interface Props {
  */
 const systemNow = (): Date => new Date();
 
-export function PlanDateSheet({ visible, onClose, planner, myUserId, otherName, getNow = systemNow }: Props) {
+export function PlanDateSheet({ visible, onClose, planner, myUserId, otherName, getNow = systemNow }: Readonly<Props>) {
   const { space, colors, radius } = useTheme();
   const { availability, plan, loading, busy, error } = planner;
   const myDates = useMemo(() => availability?.myDates ?? [], [availability]);
@@ -53,6 +53,33 @@ export function PlanDateSheet({ visible, onClose, planner, myUserId, otherName, 
   const active = isActivePlan(plan) ? plan : null;
   const ended = plan && !active ? plan.state : null;
 
+  const body = () => {
+    if (loading) return <ActivityIndicator color={colors.primary} accessibilityLabel={t('dates.sheet.loading')} />;
+    if (active) return <ActivePlan plan={active} planner={planner} myUserId={myUserId} otherName={otherName} />;
+    return (
+      <View>
+        {ended ? <EndedNotice state={ended} /> : null}
+        <EveningPicker
+          days={days}
+          selected={selected}
+          overlap={overlap}
+          dirty={!sameDays(selected, myDates)}
+          busy={busy}
+          onToggle={(day) => setSelected((current) => toggleDay(current, day))}
+          onSave={() => void planner.setDates(selected)}
+        />
+        <View style={{ marginTop: space.xl }}>
+          <ProposeForm
+            overlap={overlap}
+            otherName={otherName}
+            busy={busy}
+            onPropose={(input) => void planner.propose(input)}
+          />
+        </View>
+      </View>
+    );
+  };
+
   return (
     <Sheet visible={visible} onClose={onClose} title={t('dates.sheet.title')} testID="plan-date-sheet">
       {error ? (
@@ -66,32 +93,7 @@ export function PlanDateSheet({ visible, onClose, planner, myUserId, otherName, 
         </View>
       ) : null}
 
-      {loading ? (
-        <ActivityIndicator color={colors.primary} accessibilityLabel={t('dates.sheet.loading')} />
-      ) : active ? (
-        <ActivePlan plan={active} planner={planner} myUserId={myUserId} otherName={otherName} />
-      ) : (
-        <View>
-          {ended ? <EndedNotice state={ended} /> : null}
-          <EveningPicker
-            days={days}
-            selected={selected}
-            overlap={overlap}
-            dirty={!sameDays(selected, myDates)}
-            busy={busy}
-            onToggle={(day) => setSelected((current) => toggleDay(current, day))}
-            onSave={() => void planner.setDates(selected)}
-          />
-          <View style={{ marginTop: space.xl }}>
-            <ProposeForm
-              overlap={overlap}
-              otherName={otherName}
-              busy={busy}
-              onPropose={(input) => void planner.propose(input)}
-            />
-          </View>
-        </View>
-      )}
+      {body()}
     </Sheet>
   );
 }

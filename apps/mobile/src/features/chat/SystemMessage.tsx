@@ -11,7 +11,7 @@ interface Props {
 }
 
 /** A centred note for a keyed system message (goodbye, date proposed/confirmed/...). */
-export function SystemMessage({ message, mine, otherName }: Props) {
+export function SystemMessage({ message, mine, otherName }: Readonly<Props>) {
   const { colors, space, radius } = useTheme();
   const copy = systemMessageCopy(message, mine, otherName) ?? { title: message.content };
   return (

@@ -16,7 +16,7 @@ interface Props {
   onPress: () => void;
 }
 
-export function PassOption({ title, description, priceString, disabled, onPress }: Props) {
+export function PassOption({ title, description, priceString, disabled, onPress }: Readonly<Props>) {
   const { colors, space, radius } = useTheme();
   return (
     <PressableScale

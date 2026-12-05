@@ -45,7 +45,7 @@ function loadLiquidGlass(): GlassViewComponent | null {
   return view;
 }
 
-export function GlassSurface({ children, style, testID }: Props) {
+export function GlassSurface({ children, style, testID }: Readonly<Props>) {
   const { colors, scheme, reduceTransparency } = useTheme();
   const LiquidGlass = loadLiquidGlass();
   const mode = glassMode(Platform.OS, LiquidGlass !== null, reduceTransparency);

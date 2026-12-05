@@ -95,6 +95,12 @@ const googleRedirectUri = (clientId: string): string => {
   return AuthSession.makeRedirectUri();
 };
 
+/** The server nonce, else a local random one on web (the protocol requires it there). */
+const nonceParams = (nonce: string | undefined, isWeb: boolean): Record<string, string> => {
+  if (nonce) return { nonce };
+  return isWeb ? { nonce: Crypto.randomUUID() } : {};
+};
+
 /**
  * Google ID token through the system browser. Native uses the installed-app authorization-code flow
  * with PKCE (no client secret) and reads the ID token from the code exchange; web asks for the ID
@@ -120,7 +126,7 @@ export const signInWithGoogle = async (
     usePKCE: !isWeb,
     extraParams: {
       prompt: 'select_account',
-      ...(nonce ? { nonce } : isWeb ? { nonce: Crypto.randomUUID() } : {}),
+      ...nonceParams(nonce, isWeb),
     },
   });
 

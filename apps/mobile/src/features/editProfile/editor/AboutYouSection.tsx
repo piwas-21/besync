@@ -32,7 +32,7 @@ function selectedGender(value: string | undefined): string | null {
 }
 
 /** The Bio card, then a card with Name, Gender, Interests, Favorite interest, Languages and Star sign: each row opens its own editor that saves only that field. */
-export function AboutYouSection({ profile, save, saveOptimistic }: Props) {
+export function AboutYouSection({ profile, save, saveOptimistic }: Readonly<Props>) {
   const feedback = useSaveFeedback();
   const details = useDetailRows({ profile, save, saveOptimistic, fields: ABOUT_FIELDS });
   const [editing, setEditing] = useState<Editing>(null);

@@ -13,7 +13,7 @@ interface Props {
 }
 
 /** A kind stop: answer the people already waiting before starting new conversations. */
-export function YourTurnLimitSheet({ visible, count, cap, onClose, onOpenChats }: Props) {
+export function YourTurnLimitSheet({ visible, count, cap, onClose, onOpenChats }: Readonly<Props>) {
   const { space } = useTheme();
   return (
     <Sheet visible={visible} onClose={onClose} title={t('discover.yourTurn.title')} testID="your-turn-limit-sheet">

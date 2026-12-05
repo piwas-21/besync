@@ -49,7 +49,7 @@ export const syncSignalApi = {
     const response = await apiClient.post<SendSyncSignalResponse>('/sync-signal/send', {
       toUserId,
       message,
-      ...(item ?? {}),
+      ...item,
     });
     return response.data;
   },

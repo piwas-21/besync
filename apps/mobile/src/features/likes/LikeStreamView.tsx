@@ -26,7 +26,7 @@ interface Props {
   onSeePremium: () => void;
 }
 
-export function LikeStreamView({ myProfile, onOutcome, onOpenProfile, onGoDiscover, onSeePremium }: Props) {
+export function LikeStreamView({ myProfile, onOutcome, onOpenProfile, onGoDiscover, onSeePremium }: Readonly<Props>) {
   const { colors, space } = useTheme();
   const toast = useToast();
   const { status, like, count, busy, seenAny, load, likeBack, pass } = useLikeStream();

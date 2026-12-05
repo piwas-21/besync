@@ -44,7 +44,7 @@ interface ThumbProps {
   onMove: (value: number) => void;
 }
 
-function Thumb({ testID, label, value, min, max, step, usable, disabled, valueText, onMove }: ThumbProps) {
+function Thumb({ testID, label, value, min, max, step, usable, disabled, valueText, onMove }: Readonly<ThumbProps>) {
   const { colors } = useTheme();
   const latest = useRef({ value, min, max, step, usable, disabled, onMove });
   latest.current = { value, min, max, step, usable, disabled, onMove };
@@ -144,7 +144,7 @@ export function RangeSlider({
   singleThumb = false,
   disabled = false,
   testID,
-}: Props) {
+}: Readonly<Props>) {
   const { colors, space } = useTheme();
   const [width, setWidth] = useState(0);
   const usable = Math.max(0, width - THUMB);

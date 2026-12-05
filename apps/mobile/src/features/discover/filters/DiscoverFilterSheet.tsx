@@ -85,7 +85,7 @@ export function DiscoverFilterSheet({
   access = NO_ACCESS,
   pausedKeys = [],
   onOpenPremium,
-}: Props) {
+}: Readonly<Props>) {
   const { space } = useTheme();
   const options = useProfileOptions();
   const answered = useAnsweredPrefs(visible);

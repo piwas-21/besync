@@ -13,13 +13,10 @@ interface Props {
 }
 
 /** Pinned above the composer: "Ready to meet? Plan a date", or the plan you have going. */
-export function ReadyToMeetCard({ plan, otherName, onOpen }: Props) {
+export function ReadyToMeetCard({ plan, otherName, onOpen }: Readonly<Props>) {
   const { space } = useTheme();
-  const title = !plan
-    ? t('chat.ready.title')
-    : plan.state === 'CONFIRMED'
-      ? t('chat.ready.titleConfirmed')
-      : t('chat.ready.titleProposed');
+  let title = t('chat.ready.title');
+  if (plan) title = plan.state === 'CONFIRMED' ? t('chat.ready.titleConfirmed') : t('chat.ready.titleProposed');
   const body = plan
     ? `${formatDay(plan.date)} · ${plan.time} · ${plan.place}`
     : t('chat.ready.body', { name: otherName });

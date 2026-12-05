@@ -18,7 +18,7 @@ interface Props {
   label?: string;
 }
 
-export function Icon({ name, size = 20, color = 'text', weight = 'regular', label }: Props) {
+export function Icon({ name, size = 20, color = 'text', weight = 'regular', label }: Readonly<Props>) {
   const { colors } = useTheme();
   const Glyph = ICONS[name];
   return (

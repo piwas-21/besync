@@ -10,7 +10,7 @@ interface LinkProps {
 }
 
 /** A quiet text link with a 44pt touch target. */
-export function AuthLink({ label, onPress, align = 'center' }: LinkProps) {
+export function AuthLink({ label, onPress, align = 'center' }: Readonly<LinkProps>) {
   const { space } = useTheme();
   return (
     <PressableScale
@@ -39,7 +39,7 @@ interface PromptProps {
 }
 
 /** "Already have an account? Sign in": a short question followed by the link that answers it. */
-export function AuthSwitchPrompt({ prompt, action, onPress }: PromptProps) {
+export function AuthSwitchPrompt({ prompt, action, onPress }: Readonly<PromptProps>) {
   const { space } = useTheme();
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', columnGap: space.xs }}>

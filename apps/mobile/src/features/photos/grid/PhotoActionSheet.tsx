@@ -17,7 +17,7 @@ interface Props {
 }
 
 /** Tap on a photo: its thumbnail with Replace, Make main (not for the main photo) and Remove. */
-export function PhotoActionSheet({ target, onClose, onAction }: Props) {
+export function PhotoActionSheet({ target, onClose, onAction }: Readonly<Props>) {
   const { colors, radius, space } = useTheme();
   const chosen = useRef<{ action: PhotoSheetAction; photo: PhotoRecord } | null>(null);
   // The last target stays rendered while the sheet slides away.
