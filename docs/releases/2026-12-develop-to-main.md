@@ -76,9 +76,9 @@ No version of BeSync has been deployed, so these only break a database or config
 The deploy is manual and is the owner's decision. Production deploys only from `main` or a `v*` tag.
 
 1. The one-time setup in [DEPLOY](../operations/DEPLOY.md) has **never been applied** (Terraform, External Secrets Operator, secrets, GitHub Environments, the tag ruleset, DNS and TLS). Read its "Verify before launch" section first.
-2. Snapshot the database before the first migration ([ROLLBACK](../operations/ROLLBACK.md), migration policy).
+2. Take an on-demand backup of the database before the first migration and check it is ready ([ROLLBACK](../operations/ROLLBACK.md#first-deploy-and-a-release-that-removes-schema)). The restore has not been rehearsed yet; do it on staging first.
 3. GitHub Actions > **Deploy** > the tag or `main` > `staging` first, then `production`. The workflow runs the migration Job before the rollout and stops if it fails.
-4. Rollback: an image rollback (`kubectl rollout undo` or an older commit tag, see [DEPLOY](../operations/DEPLOY.md#rollback)). Migrations are forward-only. For a bad migration, follow [ROLLBACK](../operations/ROLLBACK.md#handling-a-bad-migration).
+4. Recovery: this is the first deploy, so there is no previous revision to undo, and an image from the old `main` expects the columns and enum values these migrations drop. Do not use `rollout undo` or an image from before this release. Keep traffic off (`kubectl --namespace besync-<env> scale deployment/core-api --replicas=0`), then fix forward, or, if data is damaged, restore the pre-deploy backup and bring back what served it before. The steps, including a database built from the old `main`, are in [ROLLBACK](../operations/ROLLBACK.md#first-deploy-and-a-release-that-removes-schema). For a migration that fails part-way, follow [ROLLBACK](../operations/ROLLBACK.md#handling-a-bad-migration).
 
 ## Smoke test after a deploy
 
