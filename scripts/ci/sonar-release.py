@@ -11,6 +11,7 @@ Usage: sonar-release.py BASE_REF HEAD_REF HEAD_SHA, with SONAR_TOKEN in the envi
 """
 
 from datetime import datetime
+import http.client
 import json
 import os
 import re
@@ -31,7 +32,7 @@ class CheckError(Exception):
     """The check cannot reach a verdict (bad input, API error or an unexpected answer)."""
 
 
-def sonar_get(token, endpoint, params, attempts=3):
+def sonar_get(token, endpoint, params, attempts=3, sleep=time.sleep):
     """GET a SonarQube Cloud web API endpoint with the token as a Bearer header; return the parsed JSON."""
     if not token:
         raise CheckError("SONAR_TOKEN is required")
@@ -42,14 +43,15 @@ def sonar_get(token, endpoint, params, attempts=3):
             with urllib.request.urlopen(request, timeout=25) as response:  # nosec B310: fixed https host
                 return json.loads(response.read().decode("utf-8"))
         except urllib.error.HTTPError as error:
-            if error.code < 500 or attempt == attempts:
+            if (error.code < 500 and error.code != 429) or attempt == attempts:
                 raise CheckError(f"{endpoint} answered HTTP {error.code}") from None
-        except (urllib.error.URLError, TimeoutError) as error:
+        except (OSError, http.client.HTTPException) as error:
+            # URLError, timeouts, resets and truncated bodies (IncompleteRead) are retried, then fail closed.
             if attempt == attempts:
-                raise CheckError(f"{endpoint} unreachable: {error}") from None
+                raise CheckError(f"{endpoint} unreachable: {type(error).__name__}") from None
         except ValueError:
             raise CheckError(f"{endpoint} did not answer JSON") from None
-        time.sleep(2 * attempt)
+        sleep(2 * attempt)
     raise CheckError(f"{endpoint} gave no answer")
 
 

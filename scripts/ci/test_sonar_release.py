@@ -2,6 +2,7 @@
 only a clean develop analysis of the exact pull request head; every other pull request keeps the PR-scoped scan.
 """
 
+import http.client
 import importlib.util
 from pathlib import Path
 import re
@@ -191,6 +192,31 @@ class ReleaseCheckTest(unittest.TestCase):
             with self.assertRaisesRegex(release.CheckError, "HTTP 403"):
                 release.sonar_get("t0ken", "issues/search", {})
         self.assertEqual(urlopen.call_count, 1)
+
+    def test_server_errors_and_dropped_connections_are_retried_then_fail_closed(self):
+        failures = (urllib.error.HTTPError("u", 503, "Unavailable", {}, None),
+                    urllib.error.HTTPError("u", 429, "Too Many Requests", {}, None),
+                    urllib.error.URLError("down"), ConnectionResetError(), TimeoutError(),
+                    http.client.IncompleteRead(b"{"))
+        for failure in failures:
+            with self.subTest(failure=type(failure).__name__):
+                with mock.patch.object(release.urllib.request, "urlopen", side_effect=failure) as urlopen:
+                    with self.assertRaises(release.CheckError):
+                        release.sonar_get("t0ken", "issues/search", {}, sleep=lambda _: None)
+                self.assertEqual(urlopen.call_count, 3)
+
+    def test_a_retry_that_succeeds_returns_the_answer(self):
+        response = mock.MagicMock()
+        response.__enter__.return_value.read.return_value = b'{"total": 0}'
+        with mock.patch.object(release.urllib.request, "urlopen", side_effect=[ConnectionResetError(), response]):
+            self.assertEqual(release.sonar_get("t0ken", "issues/search", {}, sleep=lambda _: None), {"total": 0})
+
+    def test_a_non_json_answer_fails_without_a_verdict(self):
+        response = mock.MagicMock()
+        response.__enter__.return_value.read.return_value = b"<html>maintenance</html>"
+        with mock.patch.object(release.urllib.request, "urlopen", return_value=response):
+            with self.assertRaisesRegex(release.CheckError, "did not answer JSON"):
+                release.sonar_get("t0ken", "issues/search", {})
 
 
 if __name__ == "__main__":
