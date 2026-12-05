@@ -26,7 +26,11 @@ import {
   asUserIds,
   parseRevenueCatEvent,
 } from './revenuecat-event';
-import { applyTransfer, fetchSnapshots } from './revenuecat-transfer';
+import {
+  applyTransfer,
+  fetchSnapshots,
+  TransferOwnershipUncertainError,
+} from './revenuecat-transfer';
 
 export interface WebhookResult {
   status: 'processed' | 'duplicate' | 'ignored';
@@ -187,6 +191,14 @@ export class RevenueCatWebhookService {
     return this.runOnce(event, toIds[0] ?? fromIds[0] ?? null, async (tx) => {
       await applyTransfer(tx, this.entitlement, { fromIds, toIds, snapshots });
       return { status: 'processed' };
+    }).catch((error: unknown) => {
+      if (error instanceof TransferOwnershipUncertainError) {
+        this.logger.warn(
+          `TRANSFER event ${event.id}: ownership unclear for ${error.transactionIds.join(', ')}; ` +
+            'nothing written, RevenueCat will redeliver'
+        );
+      }
+      throw error;
     });
   }
 

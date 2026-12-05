@@ -2,7 +2,7 @@
  * RevenueCatWebhookService - event handling, idempotency, sandbox rejection, transfers.
  */
 
-import { BadGatewayException, BadRequestException } from '@nestjs/common';
+import { BadGatewayException, BadRequestException, Logger } from '@nestjs/common';
 import { RevenueCatWebhookService } from './revenuecat-webhook.service';
 import { EntitlementService, pendingRefundKey } from './entitlement.service';
 import { FakePrisma } from '../testing/fake-prisma';
@@ -529,6 +529,7 @@ describe('RevenueCatWebhookService', () => {
       // Neither snapshot has the purchase: the receiver was read before the move, the sender after.
       revenueCat.getPurchases.mockResolvedValue([]);
       const transfer = evt('TRANSFER', { transferred_from: [U1], transferred_to: [U2] });
+      const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
 
       await expect(service.handle(transfer)).rejects.toBeInstanceOf(
         TransferOwnershipUncertainError
@@ -538,6 +539,12 @@ describe('RevenueCatWebhookService', () => {
       expect(db.users.get(U1)?.subscriptionTier).toBe('MONTHLY');
       expect(db.rows(U2)).toHaveLength(0);
       expect(db.events.has(transfer.event.id)).toBe(false); // not consumed: RevenueCat redelivers
+      expect(warn).toHaveBeenCalledWith(
+        expect.stringContaining(
+          `TRANSFER event ${transfer.event.id}: ownership unclear for tx-straddle`
+        )
+      );
+      warn.mockRestore();
 
       // The redelivery reads a settled RevenueCat: the receiver owns the pass.
       revenueCat.getPurchases.mockImplementation((id: string) =>

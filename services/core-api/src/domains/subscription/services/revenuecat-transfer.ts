@@ -19,7 +19,7 @@ export const TRANSFER_FETCH_CONCURRENCY = 4;
  * event-id claim roll back) and the 503 makes RevenueCat redeliver the event later.
  */
 export class TransferOwnershipUncertainError extends ServiceUnavailableException {
-  constructor(transactionIds: readonly string[]) {
+  constructor(readonly transactionIds: readonly string[]) {
     super(`TRANSFER ownership unclear for ${transactionIds.length} purchase(s); retry later`);
   }
 }
