@@ -1,6 +1,6 @@
 # BeSync
 
-[AGENTS.md](AGENTS.md) is authoritative for local bootstrap, independent QA and review, PRs, and temporary CI visibility. Read [docs/AI-WORKFLOW.md](docs/AI-WORKFLOW.md) before work.
+[AGENTS.md](AGENTS.md) is authoritative for local bootstrap, independent QA and review, PRs, temporary GitHub visibility, and the decision to keep the SonarQube Cloud project public on Free. Read [docs/AI-WORKFLOW.md](docs/AI-WORKFLOW.md) before work.
 Dating app for people seeking a serious relationship ("Don't just match. Be Sync."). pnpm + Turborepo monorepo: Expo React Native mobile app (`apps/mobile`), NestJS 11 + Fastify 5 + Prisma 7 core API (`services/core-api`), Python alignment service (`services/ai-service`). Status: Faz 0–1, see `PROGRESS.md`; task ledger `docs/tasks/LEDGER.md`; env vars `docs/ENVIRONMENT.md`.
 
 ## Commands

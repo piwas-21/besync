@@ -158,7 +158,7 @@ Set as a GitHub Actions secret (repository or organization settings), never in a
 
 | Variable | Required | Purpose | Expiry and rotation |
 | --- | --- | --- | --- |
-| `SONAR_TOKEN` | yes for CI | SonarQube Cloud analysis and quality-gate check (`.github/workflows/ci.yml`). GitHub Actions secret, expected under repository Settings > Secrets and variables > Actions (repository or organization level not yet verified, issue #10). | Rotated by Emre (Mahmut as backup). The bootstrap credential expires 2026-12-08. Runbook: [operations/SONAR.md](operations/SONAR.md). |
+| `SONAR_TOKEN` | yes for CI | SonarQube Cloud analysis and quality-gate check (`.github/workflows/ci.yml`). Stored in BeSync's GitHub Actions repository secrets. | Emre or Mahmut rotates it using the longest dated personal token the SonarQube Cloud UI permits. See [issue #10](https://github.com/piwas-21/besync/issues/10) for the rotation record and [operations/SONAR.md](operations/SONAR.md) for the procedure. |
 
 ## Mobile (`apps/mobile`)
 
