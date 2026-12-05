@@ -27,19 +27,17 @@ const isUsable = (value: unknown): value is ProfileOptions => {
  */
 export function loadProfileOptions(): Promise<ProfileOptions> {
   if (cached) return Promise.resolve(cached);
-  if (!inFlight) {
-    inFlight = profileApi
-      .getOptions()
-      .then((options) => {
-        if (!isUsable(options)) return BUNDLED_PROFILE_OPTIONS;
-        cached = options;
-        return options;
-      })
-      .catch(() => BUNDLED_PROFILE_OPTIONS)
-      .finally(() => {
-        inFlight = null;
-      });
-  }
+  inFlight ??= profileApi
+    .getOptions()
+    .then((options) => {
+      if (!isUsable(options)) return BUNDLED_PROFILE_OPTIONS;
+      cached = options;
+      return options;
+    })
+    .catch(() => BUNDLED_PROFILE_OPTIONS)
+    .finally(() => {
+      inFlight = null;
+    });
   return inFlight;
 }
 

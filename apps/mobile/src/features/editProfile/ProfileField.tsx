@@ -14,10 +14,11 @@ interface Props extends Omit<TextInputProps, 'style' | 'placeholderTextColor'> {
 }
 
 /** A labelled text field of the profile form: tokens only, focus and error borders, inline error. */
-export function ProfileField({ label, accessibilityLabel, error, footer, multiline, onFocus, onBlur, ...input }: Props) {
+export function ProfileField({ label, accessibilityLabel, error, footer, multiline, onFocus, onBlur, ...input }: Readonly<Props>) {
   const { colors, type, space, radius, fontsReady } = useTheme();
   const [focused, setFocused] = useState(false);
-  const borderColor = error ? colors.danger : focused ? colors.primary : colors.borderStrong;
+  let borderColor = focused ? colors.primary : colors.borderStrong;
+  if (error) borderColor = colors.danger;
 
   return (
     <View style={{ gap: space.xxs, marginBottom: space.lg }}>

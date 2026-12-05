@@ -22,9 +22,9 @@ function isUnderAge(dob: Date, today: Date): boolean {
 /** `incomplete` while a field is empty or the year has fewer than four digits; `invalid` for a date that does not exist. */
 export function parseBirthdate(day: string, month: string, year: string, today: Date = new Date()): BirthdateResult {
   if (day === '' || month === '' || year.length < 4) return { status: 'incomplete' };
-  const d = parseInt(day, 10);
-  const m = parseInt(month, 10);
-  const y = parseInt(year, 10);
+  const d = Number.parseInt(day, 10);
+  const m = Number.parseInt(month, 10);
+  const y = Number.parseInt(year, 10);
   if (!d || !m || !y || d < 1 || d > 31 || m < 1 || m > 12 || y < MIN_BIRTH_YEAR || y > MAX_BIRTH_YEAR) {
     return { status: 'invalid' };
   }

@@ -21,7 +21,7 @@ interface Props {
 }
 
 /** A single choice in a bottom sheet (gender, intention, details): tap an option to choose and save. */
-export function ChoiceSheet({ visible, title, options, selected, onSelect, onClear, emptyHint, footer, onClose }: Props) {
+export function ChoiceSheet({ visible, title, options, selected, onSelect, onClear, emptyHint, footer, onClose }: Readonly<Props>) {
   const { space } = useTheme();
   return (
     <Sheet visible={visible} onClose={onClose} title={title} closeLabel={t('common.close')}>

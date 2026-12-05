@@ -13,7 +13,7 @@ interface Props {
  * A soft primary wash behind a row or section that fades out over about 1.2 s. With Reduce Motion
  * it appears and disappears without animating. It never takes touches and is hidden from screen readers.
  */
-export function HighlightFlash({ active, borderRadius = 0 }: Props) {
+export function HighlightFlash({ active, borderRadius = 0 }: Readonly<Props>) {
   const { colors, reduceMotion } = useTheme();
   const opacity = useRef(new Animated.Value(0)).current;
 

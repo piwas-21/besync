@@ -23,7 +23,7 @@ const toPromptCardData = (p: PublicProfilePrompt): ProfilePrompt => ({
   updatedAt: '',
 });
 
-export function StoryPrompt({ prompt, onLike }: Props) {
+export function StoryPrompt({ prompt, onLike }: Readonly<Props>) {
   return (
     <PromptCard
       promptAnswer={toPromptCardData(prompt)}

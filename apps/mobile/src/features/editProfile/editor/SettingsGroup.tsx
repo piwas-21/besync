@@ -20,13 +20,16 @@ const rowAnchor = (row: React.ReactNode): EditorAnchor | undefined =>
 const rowSlotId = (row: React.ReactNode): string | undefined =>
   React.isValidElement<{ testID?: string }>(row) && row.props.testID ? `${row.props.testID}-slot` : undefined;
 
+/** `Children.toArray` gives every element a key that follows the child, not its position. */
+const rowKey = (row: React.ReactNode): string => (React.isValidElement(row) ? String(row.key) : String(row));
+
 const isGroupLabel = (row: React.ReactNode): boolean => React.isValidElement(row) && row.type === GroupLabel;
 
 /**
  * A section title on the card edge above a card whose rows are divided by hairlines that start at the labels. It tells the editor
  * where it and its anchored rows sit, so a deep link can scroll to them (T-160).
  */
-export function SettingsGroup({ title, children, anchor }: Props) {
+export function SettingsGroup({ title, children, anchor }: Readonly<Props>) {
   const { colors, space, radius } = useTheme();
   const { highlight, report } = useAnchors();
   const rows = React.Children.toArray(children);
@@ -58,7 +61,7 @@ export function SettingsGroup({ title, children, anchor }: Props) {
       >
         <HighlightFlash active={anchor !== undefined && highlight === anchor} borderRadius={radius.lg} />
         {rows.map((row, index) => (
-          <View key={index} testID={rowSlotId(row)} onLayout={(event) => onRowLayout(row, event)}>
+          <View key={rowKey(row)} testID={rowSlotId(row)} onLayout={(event) => onRowLayout(row, event)}>
             {index > 0 && !isGroupLabel(rows[index - 1]) ? (
               <View style={{ height: 1, backgroundColor: colors.border, marginLeft: ROW_LABEL_INSET }} />
             ) : null}

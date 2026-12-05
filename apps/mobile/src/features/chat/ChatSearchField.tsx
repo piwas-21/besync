@@ -10,7 +10,7 @@ interface Props {
 }
 
 /** Filters the chat list by the other person's name. Typed text never leaves the phone. */
-export function ChatSearchField({ value, onChange }: Props) {
+export function ChatSearchField({ value, onChange }: Readonly<Props>) {
   const { colors, space, radius, type } = useTheme();
   return (
     <View

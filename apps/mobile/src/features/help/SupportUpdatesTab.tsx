@@ -8,7 +8,7 @@ import { safetyApi, type MyReport } from '../../api/safety';
 const PAGE_SIZE = 20;
 
 /** Status chip: text and a tone, never colour alone. */
-function StatusChip({ status }: { status: MyReport['status'] }) {
+function StatusChip({ status }: Readonly<{ status: MyReport['status'] }>) {
   const { colors, radius, space } = useTheme();
   const done = status === 'reviewed' || status === 'action_taken';
   const label = t(`help.updates.status.${status}` as TranslationKey);
@@ -31,7 +31,7 @@ function StatusChip({ status }: { status: MyReport['status'] }) {
   );
 }
 
-function ReportRow({ report }: { report: MyReport }) {
+function ReportRow({ report }: Readonly<{ report: MyReport }>) {
   const { space } = useTheme();
   const reason = t(`report.reason.${report.reason}` as TranslationKey);
   const name = report.reportedName?.trim() || t('help.updates.fallbackName');

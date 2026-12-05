@@ -10,8 +10,10 @@ import { Card, Icon, PressableScale, Sheet, Text, useTheme, minTouchTarget } fro
 import { t } from '../../i18n';
 import { BENEFITS, type Benefit, type BenefitValue } from './benefits';
 
-const valueWords = (value: BenefitValue): string =>
-  typeof value === 'number' ? String(value) : t(value ? 'premium.benefits.included' : 'premium.benefits.notIncluded');
+const valueWords = (value: BenefitValue): string => {
+  if (typeof value === 'number') return String(value);
+  return t(value ? 'premium.benefits.included' : 'premium.benefits.notIncluded');
+};
 
 const rowLabel = (row: Benefit): string => {
   const label = t(row.labelKey);
@@ -27,7 +29,7 @@ const rowLabel = (row: Benefit): string => {
 
 const numberOr = (value: BenefitValue): number => (typeof value === 'number' ? value : 0);
 
-function Cell({ value }: { value: BenefitValue }) {
+function Cell({ value }: Readonly<{ value: BenefitValue }>) {
   if (typeof value === 'number') {
     return (
       <Text variant="headline" style={styles.cell}>

@@ -20,7 +20,7 @@ interface Props {
  * hidden keys is one field of its own), shows the change straight away and rolls back with a retry
  * toast when the server refuses.
  */
-export function VisibilityToggle({ field, label, profile, saveOptimistic }: Props) {
+export function VisibilityToggle({ field, label, profile, saveOptimistic }: Readonly<Props>) {
   const { colors, space, radius } = useTheme();
   const feedback = useSaveFeedback();
   const visible = !isFieldHidden(profile, field);

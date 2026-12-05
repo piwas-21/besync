@@ -13,7 +13,7 @@ interface Props {
 }
 
 /** Qualities I value and causes I care about (up to 3 each). */
-export function MattersSection({ profile, save, saveOptimistic }: Props) {
+export function MattersSection({ profile, save, saveOptimistic }: Readonly<Props>) {
   const details = useDetailRows({ profile, save, saveOptimistic, fields: MATTERS_FIELDS });
   return (
     <>

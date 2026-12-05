@@ -9,7 +9,7 @@ interface Props {
 }
 
 /** A card with a heading; the building block of the Help & safety screen. */
-export function HelpSection({ title, testID, children }: Props) {
+export function HelpSection({ title, testID, children }: Readonly<Props>) {
   const { space } = useTheme();
   return (
     <Card padding="md" testID={testID} style={{ marginBottom: space.md }}>
@@ -22,6 +22,6 @@ export function HelpSection({ title, testID, children }: Props) {
 }
 
 /** One paragraph of body text inside a section. */
-export function HelpLine({ children }: { children: string }) {
+export function HelpLine({ children }: Readonly<{ children: string }>) {
   return <Text variant="body">{children}</Text>;
 }

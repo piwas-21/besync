@@ -40,7 +40,7 @@ const sameSet = (a: readonly string[], b: readonly string[]) =>
  * A multi-select in a sheet: the existing picker, a Save button that stays off until the choice
  * differs from what is saved, and the limit enforced on every toggle. A failed save keeps the choice.
  */
-export function MultiSelectSheet({ visible, title, hint, initial, max, onSave, readError = serverMessage, onSaved, onClose, footer, children }: Props) {
+export function MultiSelectSheet({ visible, title, hint, initial, max, onSave, readError = serverMessage, onSaved, onClose, footer, children }: Readonly<Props>) {
   const { space } = useTheme();
   const [selected, setSelected] = useState<readonly string[]>(initial);
   const [saving, setSaving] = useState(false);

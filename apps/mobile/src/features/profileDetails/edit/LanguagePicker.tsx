@@ -15,7 +15,7 @@ interface Props {
 }
 
 /** The searchable list of every language (also used inside the editor sheet, where a nested sheet would stack modals). */
-export function LanguageList({ codes, selected, max, onToggle }: Props) {
+export function LanguageList({ codes, selected, max, onToggle }: Readonly<Props>) {
   const { colors, space, radius, type, fontsReady } = useTheme();
   const [query, setQuery] = useState('');
   const sorted = useMemo(

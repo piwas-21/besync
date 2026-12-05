@@ -21,7 +21,7 @@ interface Props {
  * Free, one step: a small floating pill, "Passed on Mila · Undo", for five seconds after a pass.
  * Never an upsell. The caller centres it above the action buttons.
  */
-export function UndoPassToast({ name, seq, onUndo, onExpire, busy = false }: Props) {
+export function UndoPassToast({ name, seq, onUndo, onExpire, busy = false }: Readonly<Props>) {
   const { colors, radius, space, elevation } = useTheme();
   const expire = useRef(onExpire);
   expire.current = onExpire;

@@ -7,7 +7,7 @@ interface Props {
 }
 
 /** Short facts as quiet chips. Renders nothing when there are none. */
-export function FactsChips({ facts }: Props) {
+export function FactsChips({ facts }: Readonly<Props>) {
   const { space } = useTheme();
   if (facts.length === 0) return null;
   return (

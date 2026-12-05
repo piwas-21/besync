@@ -12,7 +12,9 @@ const listeners = new Set<Listener>();
 
 /** A like or a match went through on the server. */
 export function reportEngagement(kind: Engagement): void {
-  for (const listener of [...listeners]) listener(kind);
+  // A snapshot: a listener may subscribe or unsubscribe while it runs.
+  const snapshot = Array.from(listeners);
+  for (const listener of snapshot) listener(kind);
 }
 
 /** Listens until the returned function is called. */

@@ -13,7 +13,7 @@ interface Props {
  * out in a column inside it, so they never sit on top of each other. The container lets touches
  * through (`box-none`); a banner that is not interactive opts out itself with `pointerEvents="none"`.
  */
-export function BannerStack({ top, children }: Props) {
+export function BannerStack({ top, children }: Readonly<Props>) {
   const { space } = useTheme();
   return (
     <View

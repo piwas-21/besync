@@ -11,7 +11,7 @@ interface Props {
 }
 
 /** One checklist row: tick or empty circle, what it is, a short hint, and a chevron. */
-export function ChecklistRow({ item, onPress }: Props) {
+export function ChecklistRow({ item, onPress }: Readonly<Props>) {
   const { colors, radius, space } = useTheme();
   const label = t(itemLabelKey(item.key));
   const state = t(item.done ? 'completeness.row.done' : 'completeness.row.todo');

@@ -12,7 +12,7 @@ interface Props {
 }
 
 /** A voice answer: the question, the player, and (when liking is on) a Like. */
-export function StoryVoice({ prompt, onLike }: Props) {
+export function StoryVoice({ prompt, onLike }: Readonly<Props>) {
   const { space } = useTheme();
   if (!prompt.voiceUrl) return null;
   return (

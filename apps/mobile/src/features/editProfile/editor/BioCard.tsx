@@ -31,7 +31,7 @@ interface Props {
  * The bio in its own card (not a crammed row): a "Bio" header, the full text in body style up to
  * four lines then "more", and a tap to edit. An empty bio shows a warm line with an icon instead.
  */
-export function BioCard({ bio, onPress }: Props) {
+export function BioCard({ bio, onPress }: Readonly<Props>) {
   const { colors, space, radius, elevation } = useTheme();
   const { highlight, report } = useAnchors();
   const text = bio?.trim() ?? '';

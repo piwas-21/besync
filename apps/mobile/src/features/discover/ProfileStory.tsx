@@ -50,7 +50,7 @@ const PHOTO_ASPECT_RATIO = 0.8;
 const SKELETON_HEIGHT = 96;
 
 /** A photo as a rounded card on the warm surface; its radius sits one padding inside the card's (24 - 8). */
-function PhotoCard({ children }: { children: React.ReactNode }) {
+function PhotoCard({ children }: Readonly<{ children: React.ReactNode }>) {
   const { colors, radius, space } = useTheme();
   return (
     <View
@@ -84,7 +84,7 @@ export function ProfileStory({
   onScrolledChange,
   onLikeTarget,
   actions,
-}: Props) {
+}: Readonly<Props>) {
   const { radius, colors, space } = useTheme();
   const { height } = useWindowDimensions();
   const sections = useMemo(() => buildStorySections(profile), [profile]);

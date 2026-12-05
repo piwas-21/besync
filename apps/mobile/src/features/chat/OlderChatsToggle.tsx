@@ -11,7 +11,7 @@ interface Props {
 }
 
 /** "Older chats (n)": quiet open chats sit behind this row; tap to show or hide them. */
-export function OlderChatsToggle({ count, expanded, onToggle }: Props) {
+export function OlderChatsToggle({ count, expanded, onToggle }: Readonly<Props>) {
   const { space } = useTheme();
   return (
     <PressableScale

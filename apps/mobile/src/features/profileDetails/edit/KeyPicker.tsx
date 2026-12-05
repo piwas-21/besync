@@ -20,7 +20,7 @@ interface Props {
  * A stored key the server no longer knows is not shown, not counted and not selected: the server
  * answers 400 for it, so the sheet drops it from the draft (see `dropUnknownKeys`).
  */
-export function KeyPicker({ keys, label, selected: stored, max, onToggle }: Props) {
+export function KeyPicker({ keys, label, selected: stored, max, onToggle }: Readonly<Props>) {
   const { space } = useTheme();
   const selected = dropUnknownKeys(stored, keys);
   const full = selected.length >= max;

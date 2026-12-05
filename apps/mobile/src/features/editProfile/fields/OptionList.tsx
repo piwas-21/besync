@@ -16,7 +16,7 @@ interface Props {
 }
 
 /** A radio list: every row at least 52pt, the chosen one marked with a check as well as its state. */
-export function OptionList({ options, selected, onSelect }: Props) {
+export function OptionList({ options, selected, onSelect }: Readonly<Props>) {
   const { colors, radius, space } = useTheme();
   return (
     <View accessibilityRole="radiogroup" style={{ gap: space.xxs }}>

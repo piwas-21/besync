@@ -4,7 +4,7 @@ import { t, type TranslationKey } from '../../../i18n';
 import { en } from '../../../i18n/dictionary';
 import { humanizeKey } from '../../profileDetails/labels';
 
-const hasKey = (key: string): key is TranslationKey => Object.prototype.hasOwnProperty.call(en, key);
+const hasKey = (key: string): key is TranslationKey => Object.hasOwn(en, key);
 
 /**
  * The words shown in a Gender row: the onboarding label for a known value, a humanized version of
@@ -14,7 +14,7 @@ export function formatGender(value: string | null | undefined): string | null {
   const stored = value?.trim();
   if (!stored) return null;
   const known = GENDER_OPTIONS.find((option) => option.value === stored.toLowerCase());
-  return known ? t(known.label) : humanizeKey(stored.replace(/-/g, ' '));
+  return known ? t(known.label) : humanizeKey(stored.replaceAll('-', ' '));
 }
 
 /** The label of a dating mode, or a humanized fallback for a mode this build does not know. */
@@ -32,5 +32,5 @@ export function intentionDescription(mode: DatingMode): string {
 /** A single-line preview of free text for a row (line breaks become spaces), null when empty. */
 export function formatTextPreview(value: string | null | undefined): string | null {
   const flat = value?.replace(/\s+/g, ' ').trim();
-  return flat ? flat : null;
+  return flat || null;
 }

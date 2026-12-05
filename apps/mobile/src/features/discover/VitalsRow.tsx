@@ -14,7 +14,7 @@ interface Props {
  * icon plus a short value. The row is a list for screen readers and each item reads as one thing
  * ("Height, 1 metre 78"). Nothing to show means no row.
  */
-export function VitalsRow({ name, vitals }: Props) {
+export function VitalsRow({ name, vitals }: Readonly<Props>) {
   const { colors, radius, space } = useTheme();
   if (vitals.length === 0) return null;
   return (

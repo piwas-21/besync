@@ -35,7 +35,7 @@ function withUnknownSelected(options: readonly InterestOption[], selected: reado
 }
 
 /** Interests grouped by category, with emoji. Past the limit the unselected ones are disabled and the count says why. */
-export function InterestPicker({ options, selected, max, onToggle }: Props) {
+export function InterestPicker({ options, selected, max, onToggle }: Readonly<Props>) {
   const { space } = useTheme();
   const full = selected.length >= max;
   return (

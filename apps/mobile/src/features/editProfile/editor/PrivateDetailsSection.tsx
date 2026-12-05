@@ -12,7 +12,7 @@ interface Props {
 }
 
 /** One row to the sensitive details, and a "How we use this" link; nothing about them is shown or saved here. */
-export function PrivateDetailsSection({ onOpen }: Props) {
+export function PrivateDetailsSection({ onOpen }: Readonly<Props>) {
   const { space } = useTheme();
   const [infoOpen, setInfoOpen] = useState(false);
   return (
