@@ -6,7 +6,16 @@ trigger: /learn command, session end
 
 # Continuous Learning Skill
 
-Automatically evaluates sessions to extract reusable patterns for future use.
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
+> **Purpose**: Extract patterns from sessions for continuous improvement\
+> **Updated**: February 5, 2026
+
+---
+
+## Overview
+
+Build a project-specific knowledge base by extracting reusable patterns from development sessions. This skill implements the PAAL (Perceive-Adapt-Apply-Learn) continuous learning cycle for Trust-Grade intelligence improvement.
 
 ---
 
@@ -215,3 +224,20 @@ This skill connects with:
 3. **Verify before saving** — Ensure pattern actually works
 4. **Categorize properly** — Put in right skills folder
 5. **Review periodically** — Prune outdated patterns
+
+---
+
+## Quick Reference
+
+| Phase | Action |
+|:------|:-------|
+| Perceive | Analyze session logs |
+| Adapt | Identify reusable patterns |
+| Apply | Save to skills folder |
+| Learn | Update knowledge base |
+
+### Pattern Worth Saving
+- Error  Resolution pairs
+- User corrections (preferred style)
+- Workarounds for framework quirks
+- Project-specific conventions

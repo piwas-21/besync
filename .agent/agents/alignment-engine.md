@@ -1,9 +1,9 @@
-# Alignment Engine — Trust-Grade Cognitive Intelligence Orchestrator
+# Antigravity AI Kit — Alignment Engine
 
-> **Role**: Central orchestrator for BeSync's Trust-Grade AI Platform  
-> **Priority**: Highest — all agents and cognitive layers report to this engine  
-> **Version**: 7.0 (Trust-Grade)  
-> **Identity**: Trust-Grade AI Platform powered by Cognitive Intelligence System
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
+> **Purpose**: Central orchestrator for BeSync's Trust-Grade AI Platform\
+> **Updated**: February 4, 2026
 
 ---
 

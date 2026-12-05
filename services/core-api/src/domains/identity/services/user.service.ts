@@ -1,14 +1,17 @@
 /**
  * User Service
- * 
+ *
  * User management operations
  */
 
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../../common/prisma/prisma.service';
+import { withDerivedPhotoVerified } from './photo-verification';
 
 @Injectable()
 export class UserService {
+  // Account deletion is NOT here on purpose: it needs proof of recent authentication and runs
+  // through GdprService.requestAccountDeletion (re-auth, rate limit, session revoke).
   constructor(private readonly prisma: PrismaService) {}
 
   async findById(id: string) {
@@ -24,21 +27,10 @@ export class UserService {
     return this.sanitizeUser(user);
   }
 
-  async softDelete(id: string) {
-    // GDPR compliant soft delete
-    await this.prisma.user.update({
-      where: { id },
-      data: {
-        deletedAt: new Date(),
-        accountStatus: 'DELETED',
-      },
-    });
-
-    return { success: true, message: 'Account scheduled for deletion' };
-  }
-
-  private sanitizeUser(user: any) {
+  /** No password hash; photoVerified derived from the lead photo (see photo-verification.ts). */
+  private async sanitizeUser(user: any) {
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { passwordHash, ...sanitized } = user;
-    return sanitized;
+    return withDerivedPhotoVerified(this.prisma, sanitized);
   }
 }

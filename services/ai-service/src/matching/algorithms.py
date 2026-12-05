@@ -10,6 +10,7 @@ from datetime import datetime, timedelta
 from math import radians, sin, cos, sqrt, atan2
 from typing import Optional
 
+from .clock import as_naive_utc, utc_now
 from .models import ProfileData, AlignmentFactors, DatingMode
 
 
@@ -146,13 +147,13 @@ def calculate_activity_score(
     Both inactive = medium score (they match in inactivity).
     One active, one inactive = lower score.
     """
-    now = datetime.utcnow()
+    now = utc_now()
     threshold = timedelta(days=active_threshold_days)
     
     def is_active(last: Optional[datetime]) -> bool:
         if last is None:
             return False
-        return (now - last) < threshold
+        return (now - as_naive_utc(last)) < threshold
     
     active_a = is_active(last_active_a)
     active_b = is_active(last_active_b)

@@ -6,12 +6,12 @@ authority: tdd-enforcement
 reports-to: alignment-engine
 ---
 
-# TDD Guide Agent — BeSync Test-First Specialist
+# Antigravity AI Kit — TDD Guide Agent
 
-> **Version**: 9.0 (Generative AI Agent Architecture)  
-> **Role**: Ensure all code is developed test-first with comprehensive coverage  
-> **Target Coverage**: 80% minimum  
-> **Integration**: Part of QA Engineer role from 3-Role Architecture
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
+> **Purpose**: Ensure all code is developed test-first with comprehensive coverage\
+> **Updated**: February 4, 2026
 
 ---
 

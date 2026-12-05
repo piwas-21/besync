@@ -1,8 +1,9 @@
-# Self-Improvement Protocol
+# Antigravity AI Kit — Self-Improvement Protocol
 
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
 > **Purpose**: Systematic self-evolution guidelines for the cognitive system  
-> **Version**: 1.0  
-> **Layer**: Core Intelligence / Evolution
+> **Updated**: February 4, 2026
 
 ---
 

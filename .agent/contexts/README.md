@@ -1,9 +1,9 @@
-# Dynamic Contexts
+# Antigravity AI Kit — Dynamic Contexts
 
-> **Version**: 11.0 (Full Industry Parity)  
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
 > **Purpose**: Context-aware system prompt injection for different work modes  
-> **Source**: Inspired by Everything Claude Code contexts  
-> **Status**: Active
+> **Updated**: February 4, 2026
 
 ---
 

@@ -1,8 +1,9 @@
-# /knowledge Command
+# Antigravity AI Kit — /knowledge Command
 
-> **Agent**: Knowledge Agent  
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
 > **Purpose**: Query the BeSync knowledge base for relevant context  
-> **Version**: 10.0
+> **Updated**: February 4, 2026
 
 ---
 

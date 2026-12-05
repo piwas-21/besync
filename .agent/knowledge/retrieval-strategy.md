@@ -1,7 +1,9 @@
-# Retrieval Strategy
+# Antigravity AI Kit — Retrieval Strategy
 
-> **Version**: 10.0  
-> **Purpose**: Define how knowledge is retrieved and injected into agent context
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
+> **Purpose**: Define how knowledge is retrieved and injected into agent context\
+> **Updated**: February 4, 2026
 
 ---
 

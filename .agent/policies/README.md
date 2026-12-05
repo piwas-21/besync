@@ -1,7 +1,9 @@
-# BeSync Governance Policies
+# Antigravity AI Kit — Governance Policies
 
-> **Version**: 2.0  
-> **Purpose**: Ethical AI governance and compliance framework
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
+> **Purpose**: Ethical AI governance and compliance framework\
+> **Updated**: February 4, 2026
 
 ---
 
@@ -15,7 +17,7 @@ BeSync operates under a comprehensive policy framework ensuring ethical AI and u
 | [Ethics Policy](./ethics-policy.md)       | Regulatory compliance          | High      |
 | [Bias Policy](./bias-policy.md)           | Fairness & anti-discrimination | High      |
 
-> **NEW in v6.0**: Policies are enforced through the [Audit Layer](../audits/), including weekly self-audits and bias reviews.
+Policies are enforced through the [Audit Layer](../audits/), including weekly self-audits and bias reviews.
 
 ---
 

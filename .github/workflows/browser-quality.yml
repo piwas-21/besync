@@ -1,0 +1,71 @@
+name: Browser quality
+
+on:
+  push:
+    branches: [develop, main]
+  pull_request:
+    branches: [develop, main]
+    types: [opened, synchronize, reopened, ready_for_review, edited]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: browser-quality-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  browser:
+    name: Browser quality
+    if: github.event_name == 'pull_request' || github.event.repository.visibility == 'public'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    env:
+      COREPACK_ENABLE_PROJECT_SPEC: '0'
+      VITE_FIREBASE_PROJECT_ID: demo-besync-ci
+      VITE_FIREBASE_AUTH_DOMAIN: localhost
+      VITE_FIREBASE_API_KEY: local-only
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+      - name: Build the locked landing page
+        working-directory: apps/web/landing
+        run: |
+          corepack pnpm@8.15.9 install --frozen-lockfile
+          corepack pnpm@8.15.9 run build
+      - name: Install Chromium and axe
+        run: |
+          npm install --prefix "$RUNNER_TEMP/axe" --no-audit --no-fund --ignore-scripts axe-core@4.10.3
+          (cd apps/web/landing && corepack pnpm@8.15.9 exec playwright install --with-deps chromium)
+      - name: Run existing responsive and touch-target tests
+        working-directory: apps/web/landing
+        run: |
+          corepack enable pnpm
+          COREPACK_DEFAULT_TO_LATEST=0 corepack install -g pnpm@8.15.9
+          corepack pnpm@8.15.9 exec playwright test --project=chromium --project='Mobile Chrome'
+      - name: Check WCAG and initial JavaScript transfer size
+        if: '!cancelled()'
+        env:
+          AXE_PATH: ${{ runner.temp }}/axe/node_modules/axe-core/axe.min.js
+          WEB_PORT: '4173'
+        run: |
+          set -o pipefail
+          (cd apps/web/landing && exec node node_modules/vite/bin/vite.js preview --host 127.0.0.1 --port "$WEB_PORT" --strictPort) &
+          web_pid=$!
+          trap 'kill "$web_pid" 2>/dev/null || true' EXIT
+          curl --retry 10 --retry-connrefused --retry-delay 1 -fsS "http://127.0.0.1:$WEB_PORT/" > /dev/null
+          node scripts/ci/check-web.cjs | tee web-quality.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: '!cancelled()'
+        with:
+          name: browser-quality
+          path: |
+            web-quality.json
+            apps/web/landing/playwright-report/
+          if-no-files-found: warn
+          retention-days: 7

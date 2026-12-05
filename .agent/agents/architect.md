@@ -7,12 +7,12 @@ reports-to: alignment-engine
 integration: 3-role-architecture
 ---
 
-# Architect Agent — BeSync System Design Specialist
+# Antigravity AI Kit — Architect Agent
 
-> **Version**: 9.0 (Generative AI Agent Architecture)  
-> **Role**: High-level system design and architectural decisions  
-> **Integration**: Works with Mimar (Architect) role from 3-Role Architecture  
-> **Authority**: Design recommendations, ADR creation
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
+> **Purpose**: High-level system design and architectural decisions\
+> **Updated**: February 4, 2026
 
 ---
 

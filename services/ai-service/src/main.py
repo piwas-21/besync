@@ -6,12 +6,14 @@ compatibility analysis, and content moderation.
 """
 
 from contextlib import asynccontextmanager
+import logging
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 import structlog
 
 # Configure structured logging
+logging.basicConfig(level=logging.INFO, format="%(message)s")
 structlog.configure(
     processors=[
         structlog.stdlib.filter_by_level,
@@ -22,7 +24,7 @@ structlog.configure(
     ],
     wrapper_class=structlog.stdlib.BoundLogger,
     context_class=dict,
-    logger_factory=structlog.PrintLoggerFactory(),
+    logger_factory=structlog.stdlib.LoggerFactory(),
     cache_logger_on_first_use=True,
 )
 
@@ -39,10 +41,12 @@ async def lifespan(app: FastAPI):
     logger.info("🚀 BeSync Alignment Engine starting...")
     logger.info("📊 Matching module loaded")
     # Initialize connections (Redis, Neo4j, etc.) - future
-    yield
-    # Shutdown
-    logger.info("👋 BeSync Alignment Engine shutting down...")
-    # Cleanup connections
+    try:
+        yield
+    finally:
+        # Shutdown: runs even when the application stops with an error
+        logger.info("👋 BeSync Alignment Engine shutting down...")
+        # Cleanup connections
 
 
 app = FastAPI(

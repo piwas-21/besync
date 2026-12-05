@@ -1,9 +1,6 @@
 /**
- * Chat WebSocket Gateway
- * 
- * Real-time messaging using Socket.IO
- * Handles: message sending, typing indicators, read receipts
- * 
+ * Chat WebSocket Gateway (Socket.IO): message sending, typing indicators, read receipts.
+ *
  * @module Communication/Chat
  */
 
@@ -18,98 +15,166 @@ import {
   MessageBody,
 } from '@nestjs/websockets';
 import { Server, Socket } from 'socket.io';
-import { Logger, UseGuards } from '@nestjs/common';
+import { Logger, UseFilters } from '@nestjs/common';
+import { SentryWsExceptionFilter } from '../../../common/monitoring/ws-exception-filter';
 import { JwtService } from '@nestjs/jwt';
-import { ChatService } from './chat.service';
+import { ChatService } from '../services/chat.service';
+import { TokenBlacklistService } from '../../../common/redis/token-blacklist.service';
+import { SafetyEventsService } from '../../safety/services/safety-events.service';
+import { AuthService } from '../../identity/services/auth.service';
+import { SessionEventsService } from '../../identity/services/session-events.service';
+import { resolveCorsOrigins } from '../../identity/config/runtime-env';
 import {
-  SendMessageDto,
+  APP_UPDATE_MESSAGE,
+  APP_UPDATE_REQUIRED,
+  AppVersionPolicy,
+} from '../../../common/app-version/app-version.policy';
+import { NotificationsService } from '../../notifications/services/notifications.service';
+import type { DatePlanPushKind } from '../../notifications/notification-content';
+import {
   MarkReadDto,
   TypingIndicatorDto,
   JoinConversationDto,
+  ConversationClosedDto,
+  DatePlanUpdatedPayload,
 } from '../dto';
+import { AuthenticatedSocket, WS_EVENTS, extractToken } from './chat.gateway.support';
+import { ChatConnectionAuth } from './chat-connection-auth';
+import { ChatHandlers } from './chat-handlers';
+import { ChatPresence } from './chat-presence';
+import { ChatSocketControl } from './chat-socket-control';
 
-// WebSocket events
-export const WS_EVENTS = {
-  // Client -> Server
-  JOIN_CONVERSATION: 'join_conversation',
-  LEAVE_CONVERSATION: 'leave_conversation',
-  SEND_MESSAGE: 'send_message',
-  MARK_READ: 'mark_read',
-  TYPING: 'typing',
-
-  // Server -> Client
-  NEW_MESSAGE: 'new_message',
-  MESSAGE_READ: 'message_read',
-  USER_TYPING: 'user_typing',
-  USER_ONLINE: 'user_online',
-  USER_OFFLINE: 'user_offline',
-  ERROR: 'error',
-} as const;
-
-interface AuthenticatedSocket extends Socket {
-  userId?: string;
-}
+// Re-exported so existing importers of the gateway module keep compiling.
+export {
+  ACCOUNT_RESTRICTED,
+  FETCH_SOCKETS_TIMEOUT_MS,
+  SESSION_REVOKED,
+  VALIDATION_FAILED,
+  WS_EVENTS,
+  parseSendMessage,
+} from './chat.gateway.support';
 
 @WebSocketGateway({
   namespace: '/chat',
   cors: {
-    origin: [
-      'http://localhost:3000',
-      'http://localhost:5173',
-      'https://besync.app',
-    ],
+    // Same list as REST (CORS_ORIGINS). A function, so it reads the env when a request
+    // arrives (after ConfigModule loaded .env), not when this decorator runs at import.
+    origin: (
+      origin: string | undefined,
+      callback: (error: Error | null, allow?: boolean) => void
+    ) => callback(null, !origin || resolveCorsOrigins(process.env).includes(origin)),
     credentials: true,
   },
 })
-export class ChatGateway
-  implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect
-{
+@UseFilters(SentryWsExceptionFilter)
+export class ChatGateway implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect {
   @WebSocketServer()
   server!: Server;
 
   private readonly logger = new Logger(ChatGateway.name);
-  private readonly connectedUsers = new Map<string, Set<string>>(); // userId -> socketIds
+  private readonly connectionAuth: ChatConnectionAuth;
+  private readonly presence: ChatPresence;
+  private readonly socketControl: ChatSocketControl;
+  private readonly handlers: ChatHandlers;
+
+  // No per-process socket registry: "is the user online" is answered from the room `user:<id>`
+  // through the adapter (fetchSockets covers every instance).
 
   constructor(
     private readonly chatService: ChatService,
-    private readonly jwtService: JwtService,
-  ) {}
+    jwtService: JwtService,
+    tokenBlacklist: TokenBlacklistService,
+    private readonly safetyEvents: SafetyEventsService,
+    notifications: NotificationsService,
+    authService: AuthService,
+    private readonly sessionEvents: SessionEventsService,
+    private readonly appVersion: AppVersionPolicy
+  ) {
+    const getServer = () => this.server;
+    this.connectionAuth = new ChatConnectionAuth(
+      jwtService,
+      tokenBlacklist,
+      chatService,
+      authService
+    );
+    this.presence = new ChatPresence(getServer, this.logger, chatService, notifications);
+    this.socketControl = new ChatSocketControl(getServer, this.logger, chatService);
+    this.handlers = new ChatHandlers(getServer, this.logger, chatService, this.presence);
+  }
 
-  afterInit() {
+  afterInit(server?: Pick<Server, 'use'>) {
+    // Forced update: an app build below the minimum is refused during the handshake, so the
+    // client gets `connect_error` with `err.data.code` APP_UPDATE_REQUIRED (no session is created)
+    server?.use((socket, next) => this.checkAppVersion(socket, next));
+    // The three listeners below run on EVERY instance (the events travel through Redis in a
+    // cluster), so each acts on its own sockets only (`server.local`); using the cluster-wide
+    // operators here would make every instance repeat the action on every socket.
+    // When a block happens, evict both users from that conversation's room
+    this.safetyEvents.onUserBlocked(({ blockerUserId, blockedUserId }) => {
+      void this.socketControl.evictFromConversation(blockerUserId, blockedUserId);
+    });
+    // When an admin suspends/bans a user, close every socket they have open
+    this.safetyEvents.onUserRestricted(({ userId }) => {
+      this.socketControl.disconnectUser(userId);
+    });
+    // Logout / logout-everywhere / password reset: close the sockets of the ended session(s)
+    this.sessionEvents.onSessionRevoked(({ userId, sessionId }) => {
+      void this.socketControl.disconnectSession(userId, sessionId);
+    });
     this.logger.log('Chat WebSocket Gateway initialized');
   }
 
   /**
-   * Handle client connection
+   * Socket.IO handshake middleware: `auth.appVersion` / `auth.appPlatform` below the minimum
+   * supported version refuse the connection with `{ code: APP_UPDATE_REQUIRED, minVersion }` as
+   * the error data. A missing or unparseable version is allowed.
    */
+  checkAppVersion(client: Pick<Socket, 'handshake'>, next: (error?: Error) => void) {
+    const auth = (client.handshake?.auth ?? {}) as Record<string, unknown>;
+    const verdict = this.appVersion.check(auth.appVersion, auth.appPlatform);
+    if (!verdict.blocked) {
+      next();
+      return;
+    }
+    this.logger.warn(`Connection refused: app below minimum version ${verdict.minVersion}`);
+    const error = new Error(APP_UPDATE_MESSAGE) as Error & { data?: unknown };
+    error.data = { code: APP_UPDATE_REQUIRED, minVersion: verdict.minVersion };
+    next(error);
+  }
+
+  /** Handle client connection. */
   async handleConnection(client: AuthenticatedSocket) {
     try {
-      // Extract token from handshake
-      const token = this.extractToken(client);
+      const token = extractToken(client);
       if (!token) {
         this.logger.warn(`Client ${client.id} connection rejected: No token`);
         client.disconnect();
         return;
       }
 
-      // Verify JWT
-      const payload = this.jwtService.verify(token);
-      const userId = payload.sub;
-      client.userId = userId;
-
-      // Track connected user
-      if (!this.connectedUsers.has(userId)) {
-        this.connectedUsers.set(userId, new Set());
+      const verdict = await this.connectionAuth.verify(token);
+      if ('rejected' in verdict) {
+        this.rejectConnection(client, verdict.rejected);
+        return;
       }
-      this.connectedUsers.get(userId)!.add(client.id);
+      const { userId } = verdict;
+      client.userId = userId;
+      // Session (refresh-token family) id, so a logout closes exactly this session's sockets
+      client.data.sid = verdict.sid;
+      // Visible through server.in(room).fetchSockets() (also on a multi-node adapter)
+      client.data.userId = userId;
+      // Default-off: counts as watching only after the client says it is in the foreground.
+      // `??=` so a value already set by a handler that ran during the awaits above
+      // (a join with foreground, an app_state) is never overwritten.
+      client.data.foreground ??= false;
 
-      // Join user's personal room for direct notifications
+      // Join user's personal room for direct notifications (also what presence is read from)
       client.join(`user:${userId}`);
 
       this.logger.log(`User ${userId} connected (socket: ${client.id})`);
 
-      // Notify others that user is online
-      client.broadcast.emit(WS_EVENTS.USER_ONLINE, { userId });
+      // Tell the user's active, unblocked matches (and nobody else) they are online
+      void this.presence.broadcastPresence(userId, WS_EVENTS.USER_ONLINE);
     } catch (error) {
       this.logger.error(`Connection error: ${error}`);
       client.emit(WS_EVENTS.ERROR, { message: 'Authentication failed' });
@@ -117,172 +182,116 @@ export class ChatGateway
     }
   }
 
-  /**
-   * Handle client disconnection
-   */
-  handleDisconnect(client: AuthenticatedSocket) {
+  /** Handle client disconnection. */
+  async handleDisconnect(client: AuthenticatedSocket) {
     const userId = client.userId;
     if (userId) {
-      const userSockets = this.connectedUsers.get(userId);
-      if (userSockets) {
-        userSockets.delete(client.id);
-        if (userSockets.size === 0) {
-          this.connectedUsers.delete(userId);
-          // User fully offline
-          client.broadcast.emit(WS_EVENTS.USER_OFFLINE, { userId });
-        }
-      }
       this.logger.log(`User ${userId} disconnected (socket: ${client.id})`);
+      // The closing socket has already left its rooms, so what is left in the user's room, on
+      // any instance, are their other devices. None left: the user is fully offline.
+      if (!(await this.isUserOnline(userId))) {
+        void this.presence.broadcastPresence(userId, WS_EVENTS.USER_OFFLINE);
+      }
     }
   }
 
-  /**
-   * Join a conversation room
-   */
-  @SubscribeMessage(WS_EVENTS.JOIN_CONVERSATION)
-  async handleJoinConversation(
+  /** The client reports whether the app is in the foreground (used to decide on a push). */
+  @SubscribeMessage(WS_EVENTS.APP_STATE)
+  handleAppState(
     @ConnectedSocket() client: AuthenticatedSocket,
-    @MessageBody() data: JoinConversationDto,
+    @MessageBody() data: { foreground?: unknown }
   ) {
-    const userId = client.userId;
-    if (!userId) {
+    if (!client.userId) {
       return { error: 'Not authenticated' };
     }
-
-    try {
-      // Verify user is part of conversation (via service)
-      await this.chatService.getMessages(userId, data.conversationId, 1);
-      
-      // Join the conversation room
-      client.join(`conversation:${data.conversationId}`);
-      
-      this.logger.log(`User ${userId} joined conversation ${data.conversationId}`);
-      return { success: true };
-    } catch (error) {
-      return { error: 'Cannot join conversation' };
+    if (typeof data?.foreground !== 'boolean') {
+      return { error: 'foreground must be a boolean' };
     }
+    client.data.foreground = data.foreground;
+    return { success: true };
   }
 
-  /**
-   * Leave a conversation room
-   */
+  /** Join a conversation room. */
+  @SubscribeMessage(WS_EVENTS.JOIN_CONVERSATION)
+  handleJoinConversation(
+    @ConnectedSocket() client: AuthenticatedSocket,
+    @MessageBody() data: JoinConversationDto
+  ) {
+    return this.handlers.join(client, data);
+  }
+
+  /** Leave a conversation room. */
   @SubscribeMessage(WS_EVENTS.LEAVE_CONVERSATION)
   handleLeaveConversation(
     @ConnectedSocket() client: AuthenticatedSocket,
-    @MessageBody() data: JoinConversationDto,
+    @MessageBody() data: JoinConversationDto
   ) {
     client.leave(`conversation:${data.conversationId}`);
     return { success: true };
   }
 
-  /**
-   * Send a message
-   */
+  /** Send a message. */
   @SubscribeMessage(WS_EVENTS.SEND_MESSAGE)
-  async handleSendMessage(
+  handleSendMessage(
     @ConnectedSocket() client: AuthenticatedSocket,
-    @MessageBody() data: SendMessageDto,
+    @MessageBody() payload: unknown
   ) {
-    const userId = client.userId;
-    if (!userId) {
-      return { error: 'Not authenticated' };
-    }
-
-    try {
-      // Persist message via service
-      const message = await this.chatService.sendMessage(userId, data);
-
-      // Broadcast to conversation room
-      this.server
-        .to(`conversation:${data.conversationId}`)
-        .emit(WS_EVENTS.NEW_MESSAGE, message);
-
-      this.logger.log(`Message sent in conversation ${data.conversationId}`);
-      return { success: true, message };
-    } catch (error: any) {
-      this.logger.error(`Send message error: ${error.message}`);
-      return { error: error.message || 'Failed to send message' };
-    }
+    return this.handlers.send(client, payload);
   }
 
-  /**
-   * Mark message as read
-   */
+  /** Mark message as read. */
   @SubscribeMessage(WS_EVENTS.MARK_READ)
-  async handleMarkRead(
-    @ConnectedSocket() client: AuthenticatedSocket,
-    @MessageBody() data: MarkReadDto,
-  ) {
-    const userId = client.userId;
-    if (!userId) {
-      return { error: 'Not authenticated' };
-    }
-
-    try {
-      await this.chatService.markAsRead(userId, data.messageId);
-
-      // Could broadcast read receipt to sender
-      return { success: true };
-    } catch (error: any) {
-      return { error: error.message || 'Failed to mark as read' };
-    }
+  handleMarkRead(@ConnectedSocket() client: AuthenticatedSocket, @MessageBody() data: MarkReadDto) {
+    return this.handlers.markRead(client, data);
   }
 
-  /**
-   * Handle typing indicator
-   */
+  /** Handle typing indicator. */
   @SubscribeMessage(WS_EVENTS.TYPING)
   handleTyping(
     @ConnectedSocket() client: AuthenticatedSocket,
-    @MessageBody() data: TypingIndicatorDto,
+    @MessageBody() data: TypingIndicatorDto
   ) {
-    const userId = client.userId;
-    if (!userId) {
-      return { error: 'Not authenticated' };
-    }
-
-    // Broadcast typing status to conversation room (except sender)
-    client
-      .to(`conversation:${data.conversationId}`)
-      .emit(WS_EVENTS.USER_TYPING, {
-        userId,
-        isTyping: data.isTyping,
-        conversationId: data.conversationId,
-      });
-
-    return { success: true };
+    return this.handlers.typing(client, data);
   }
 
-  /**
-   * Check if a user is online
-   */
-  isUserOnline(userId: string): boolean {
-    return this.connectedUsers.has(userId);
+  /** Check if a user has at least one open socket, on any instance (see ChatPresence). */
+  isUserOnline(userId: string): Promise<boolean> {
+    return this.presence.isUserOnline(userId);
   }
 
-  /**
-   * Send notification to specific user
-   */
-  sendToUser(userId: string, event: string, data: any) {
+  /** Push the other participant after a date-plan change (T-074). Never throws. */
+  pushDatePlanChange(event: {
+    conversationId: string;
+    planId: string;
+    kind: DatePlanPushKind;
+    actorId: string;
+  }): Promise<void> {
+    return this.presence.pushDatePlanChange(event);
+  }
+
+  /** Push the other participant after a kind close (T-200). Never throws. */
+  pushConversationClosed(event: { conversationId: string; closedBy: string }): Promise<void> {
+    return this.presence.pushConversationClosed(event);
+  }
+
+  /** A conversation was closed kindly: tells both users and the room. Never throws. */
+  emitConversationClosed(payload: ConversationClosedDto, recipientId: string) {
+    this.socketControl.emitConversationClosed(payload, recipientId);
+  }
+
+  /** The date plan of a conversation changed: tells both users and the room. Never throws. */
+  emitDatePlanUpdated(payload: DatePlanUpdatedPayload, userIds: readonly string[]) {
+    this.socketControl.emitDatePlanUpdated(payload, userIds);
+  }
+
+  /** Send notification to specific user. */
+  sendToUser(userId: string, event: string, data: unknown) {
     this.server.to(`user:${userId}`).emit(event, data);
   }
 
-  /**
-   * Extract JWT token from socket handshake
-   */
-  private extractToken(client: Socket): string | null {
-    // Check Authorization header
-    const authHeader = client.handshake.headers.authorization;
-    if (authHeader?.startsWith('Bearer ')) {
-      return authHeader.substring(7);
-    }
-
-    // Check query parameter
-    const token = client.handshake.query.token;
-    if (typeof token === 'string') {
-      return token;
-    }
-
-    return null;
+  private rejectConnection(client: Socket, message: string) {
+    this.logger.warn(`Client ${client.id} connection rejected: ${message}`);
+    client.emit(WS_EVENTS.ERROR, { message });
+    client.disconnect();
   }
 }

@@ -22,12 +22,29 @@ model User {
   email        String  @unique @db.VarChar(255)
   phoneNumber  String? @unique @map("phone_number") @db.VarChar(20)
   passwordHash String  @map("password_hash") @db.VarChar(255)
+  // False for social-only accounts (they store an unguessable hash nobody knows); a password
+  // reset sets it true. Decides which proof account deletion accepts: password OR social token.
+  hasPassword  Boolean @default(true) @map("has_password")
 
   // Verification Status
-  emailVerified Boolean @default(false) @map("email_verified")
-  phoneVerified Boolean @default(false) @map("phone_verified")
-  idVerified    Boolean @default(false) @map("id_verified")
-  photoVerified Boolean @default(false) @map("photo_verified")
+  emailVerified        Boolean @default(false) @map("email_verified")
+  phoneVerified        Boolean @default(false) @map("phone_verified")
+  idVerified           Boolean @default(false) @map("id_verified")
+  photoVerified        Boolean @default(false) @map("photo_verified")
+  // The photo the selfie was matched against. The badge only counts while this
+  // is still the lead photo; no FK on purpose (a deleted photo just stops matching).
+  photoVerifiedPhotoId String? @map("photo_verified_photo_id") @db.Uuid
+
+  // T-121: read receipts. Off = you neither send nor see them (the API masks isRead both ways).
+  readReceipts Boolean @default(true) @map("read_receipts")
+
+  // Session revocation: carried in the access JWT as `tv`; bumping it invalidates every
+  // access token and refresh token issued before (password change/reset, logout everywhere).
+  tokenVersion Int @default(0) @map("token_version")
+
+  // Social sign-in identities: the provider's stable `sub` (NOT the email) is the link key.
+  googleSub String? @unique @map("google_sub") @db.VarChar(255)
+  appleSub  String? @unique @map("apple_sub") @db.VarChar(255)
 
   // Soul ID (ZKP) - Digital Renaissance
   soulIdVerified Boolean @default(false) @map("soul_id_verified")
@@ -54,6 +71,21 @@ model User {
   lastLoginAt DateTime? @map("last_login_at")
   deletedAt   DateTime? @map("deleted_at")
 
+  // GDPR purge: set under the row lock when the purge job starts erasing the (soft-deleted)
+  // account. Once set, reactivation is refused and the purge is only ever resumed, never undone.
+  purgeStartedAt DateTime? @map("purge_started_at")
+
+  // T-075: free profile pause ("hide me from new people"); null = visible. Separate from the
+  // Premium Flex pause. Existing matches and chats are untouched.
+  profilePausedAt DateTime? @map("profile_paused_at")
+
+  // T-197: the user's IANA timezone (e.g. Europe/Amsterdam), sent by the app. "Today" for the
+  // daily like allowance, the like exclusion window and the Sync Signal count starts at midnight
+  // in this zone (UTC while null). A change is accepted at most once per 24 h
+  // (timezoneUpdatedAt), so changing zones cannot be used to restart the day.
+  timezone          String?   @db.VarChar(64)
+  timezoneUpdatedAt DateTime? @map("timezone_updated_at")
+
   // Relations
   profile            Profile?
   sentLikes          Like[]             @relation("SentLikes")
@@ -68,11 +100,27 @@ model User {
   reportedBy         Report[]           @relation("Reported")
   blocks             Block[]            @relation("Blocker")
   blockedBy          Block[]            @relation("Blocked")
+  // T-071: date planner (all cascade with the account)
+  dateAvailability   DateAvailability[]
+  datePlansProposed  DatePlan[]         @relation("DatePlanProposer")
+  dateCheckIns       DateCheckIn[]
   subscriptions      Subscription[]
   vault              Vault?
   sentSignals        SyncSignal[]       @relation("SentSignals")
   receivedSignals    SyncSignal[]       @relation("ReceivedSignals")
+  refreshTokens      RefreshToken[]
+  // T-217: saved Discover filter settings (mutual dealbreakers read the other person's row)
+  discoveryFilters   DiscoveryFilterSettings?
 
+  // Push notifications
+  deviceTokens           DeviceToken[]
+  notificationPreference NotificationPreference?
+
+  // GDPR Art. 7: append-only consent history
+  consentRecords ConsentRecord[]
+
+  // Account purge job: account_status = DELETED ordered by deleted_at
+  @@index([accountStatus, deletedAt])
   @@map("users")
 }
 
@@ -89,17 +137,12 @@ model Profile {
   longitude Float?
 
   // Dating Mode (Feature 8)
-  datingMode DatingMode @default(DATING) @map("dating_mode")
+  datingMode DatingMode @default(OPEN_TO_EITHER) @map("dating_mode")
 
   // Sensory Profile - Digital Renaissance
   voiceNoteUrl   String? @map("voice_note_url") @db.Text
   livePhotoUrl   String? @map("live_photo_url") @db.Text
   sensoryPrimary Boolean @default(false) @map("sensory_primary") // Prioritize voice/live
-
-  // Attraction Scores (Feature 1)
-  attractionScoreBeauty  Decimal @default(0) @map("attraction_score_beauty") @db.Decimal(3, 1)
-  attractionScoreCareer  Decimal @default(0) @map("attraction_score_career") @db.Decimal(3, 1)
-  attractionScoreOverall Decimal @default(0) @map("attraction_score_overall") @db.Decimal(3, 1)
 
   // Karma Score - Digital Renaissance (Reputation Protocol)
   karmaScore     Decimal @default(5.0) @map("karma_score") @db.Decimal(3, 1)
@@ -123,15 +166,64 @@ model Profile {
   // Voice Signature - Sensory Profile
   voiceSignature String? @map("voice_signature") @db.Text // Audio fingerprint
 
+  // Profile details v1 (T-114). Everything optional: a profile without them stays valid.
+  heightCm        Int?            @map("height_cm")
+  jobTitle        String?         @map("job_title") @db.VarChar(100)
+  homeCity        String?         @map("home_city") @db.VarChar(85)
+  educationLevel  EducationLevel? @map("education_level")
+  exercise        ExerciseHabit?
+  drinking        DrinkingHabit?
+  smoking         SmokingHabit?
+  kidsHas         KidsStatus?     @map("kids_has")
+  kidsWants       KidsPlan?       @map("kids_wants")
+  // Server-side taxonomies (see identity/constants/profile-options.ts): text[] validated in code
+  languages       String[]        @default([])
+  interests       String[]        @default([])
+  lookingFor      String[]        @default([]) @map("looking_for")
+  // GDPR Art. 9 special-category data: written ONLY through the sensitive endpoint with an explicit
+  // consent record (SENSITIVE_RELIGION / SENSITIVE_POLITICS); null while no consent is granted.
+  religion        Religion?
+  religionVisible Boolean         @default(false) @map("religion_visible")
+  politics        Politics?
+  politicsVisible Boolean         @default(false) @map("politics_visible")
+  starSign        StarSign?       @map("star_sign")
+  // Profile data v2 (T-206): favorite_interest must be one of `interests` (checked in code)
+  cannabis         CannabisHabit?
+  favoriteInterest String?        @map("favorite_interest") @db.VarChar(40)
+  values           String[]       @default([])
+  causes           String[]       @default([])
+  // Profile editor v3 (T-219): fields the person hides from other users. Religion, politics and
+  // cannabis start hidden. Religion/politics also need their own visible flag (consent flow).
+  hiddenFields     String[]       @default(["religion", "politics", "cannabis"]) @map("hidden_fields")
+
   // Timestamps
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
   // Relations
-  user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
-  photos Photo[]
+  user    User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  photos  Photo[]
+  prompts ProfilePrompt[]
 
+  // Discovery feed: ORDER BY karma_score DESC, created_at DESC LIMIT n
+  @@index([karmaScore(sort: Desc), createdAt(sort: Desc)])
   @@map("profiles")
+}
+
+/// T-217: the person's saved Discover filters, one row per account. `filters` holds the same
+/// values the feed query takes (validated on write); `dealbreakers` (at most 3 keys) are mutual:
+/// the feed reads the row of every candidate to check that the viewer meets it.
+model DiscoveryFilterSettings {
+  userId       String   @id @map("user_id") @db.Uuid
+  filters      Json     @default("{}")
+  dealbreakers String[] @default([])
+  runOut       Boolean  @default(false) @map("run_out")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("discovery_filter_settings")
 }
 
 model Photo {
@@ -146,7 +238,44 @@ model Photo {
 
   profile Profile @relation(fields: [profileId], references: [id], onDelete: Cascade)
 
+  // Photos of a profile in display order (discovery include, profile reads, photo removal)
+  @@index([profileId, order])
   @@map("photos")
+}
+
+// Rich Profile Prompts - Phase 5 (F1)
+model Prompt {
+  id        String         @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  text      String         @db.VarChar(200)
+  category  PromptCategory
+  isActive  Boolean        @default(true) @map("is_active")
+  sortOrder Int            @default(0) @map("sort_order")
+
+  createdAt DateTime @default(now()) @map("created_at")
+
+  profilePrompts ProfilePrompt[]
+
+  @@map("prompts")
+}
+
+model ProfilePrompt {
+  id            String  @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  profileId     String  @map("profile_id") @db.Uuid
+  promptId      String  @map("prompt_id") @db.Uuid
+  answer        String  @db.VarChar(300)
+  order         Int     @default(0) // Display order (0-2)
+  voiceUrl      String? @map("voice_url") @db.Text
+  voiceDuration Int?    @map("voice_duration") // seconds
+
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  profile Profile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  prompt  Prompt  @relation(fields: [promptId], references: [id])
+
+  @@unique([profileId, order]) // Max 3 per profile enforced
+  @@unique([profileId, promptId]) // Same prompt can't be used twice
+  @@map("profile_prompts")
 }
 
 // The Vault - Digital Renaissance (Shadow Self Filtering)
@@ -156,6 +285,12 @@ model Vault {
 
   // Encrypted dealbreakers (JSON encrypted at application level)
   dealbreakersEncrypted String @map("dealbreakers_encrypted") @db.Text
+
+  // T-222: set once the Vault values were copied into discovery_filter_settings. The encrypted
+  // row stays for a grace period (GDPR export and erasure still cover it), then a follow-up drops it.
+  migratedToFiltersAt DateTime? @map("migrated_to_filters_at")
+  // The one-time "we moved your Vault preferences" line in the filter sheet, until it was shown.
+  migrationNoticePending Boolean @default(false) @map("migration_notice_pending")
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
@@ -191,6 +326,29 @@ model EmailVerificationToken {
   @@map("email_verification_tokens")
 }
 
+// Refresh Token - rotating opaque session credential (only the SHA-256 hash is stored).
+// Every rotation keeps the same familyId; presenting an already-revoked token revokes the family.
+model RefreshToken {
+  id              String    @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  userId          String    @map("user_id") @db.Uuid
+  tokenHash       String    @unique @map("token_hash") @db.VarChar(64) // SHA256 hex of the raw token
+  familyId        String    @map("family_id") @db.Uuid
+  // Absolute end of the whole family (set at login, copied on every rotation): a session
+  // cannot be extended past it by rotating, whatever `expiresAt` of the single token says.
+  familyExpiresAt DateTime  @map("family_expires_at")
+  expiresAt       DateTime  @map("expires_at")
+  revokedAt       DateTime? @map("revoked_at")
+  replacedById    String?   @map("replaced_by_id") @db.Uuid
+  createdAt       DateTime  @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([familyId])
+  @@index([expiresAt])
+  @@map("refresh_tokens")
+}
+
 // Password Reset Token - For forgot password flow
 model PasswordResetToken {
   id        String   @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
@@ -217,6 +375,20 @@ model Like {
   // Auto-cleanup (Feature 9) - 72 hours
   expiresAt DateTime @map("expires_at")
 
+  // T-070: content-level like. targetId has no FK on purpose (the photo/prompt may be deleted later).
+  targetType  String? @map("target_type") @db.VarChar(16) // 'photo' | 'prompt' | 'voice'
+  targetId    String? @map("target_id") @db.Uuid
+  note        String? @db.VarChar(300) // visible to the receiver
+  privateNote String? @map("private_note") @db.VarChar(300) // visible to the liker only
+
+  // T-119: the receiver dismissed this like ("Not for me"). Never shown to the liker.
+  dismissedAt DateTime? @map("dismissed_at")
+
+  // T-221: set when the like was sent from the Likes tab as a reply to a received like. A reply
+  // spends no daily pick (see daily-likes.ts); it never reveals who liked whom, because only
+  // the like-back endpoint, which needs a like the caller can already see, sets it.
+  isResponse Boolean @default(false) @map("is_response")
+
   fromUser User @relation("SentLikes", fields: [fromUserId], references: [id], onDelete: Cascade)
   toUser   User @relation("ReceivedLikes", fields: [toUserId], references: [id], onDelete: Cascade)
 
@@ -232,6 +404,12 @@ model SyncSignal {
   toUserId   String   @map("to_user_id") @db.Uuid
   message    String   @db.Text // Mandatory "Why" message (min 10 chars)
   createdAt  DateTime @default(now()) @map("created_at")
+
+  // T-214: the liked photo or prompt the signal was sent from (opening context). No FK on
+  // purpose, like Like.targetId: the item may be deleted later. Checked to belong to the
+  // receiver when the signal is sent.
+  targetType String? @map("target_type") @db.VarChar(16) // 'photo' | 'prompt'
+  targetId   String? @map("target_id") @db.Uuid
 
   // 7-day expiration (urgency without pressure)
   expiresAt DateTime @map("expires_at")
@@ -274,6 +452,8 @@ model Match {
   conversation Conversation?
 
   @@unique([user1Id, user2Id])
+  // WHERE user1_id = ? OR user2_id = ? (conversation list, presence peers); user1 is covered by the unique above
+  @@index([user2Id])
   @@map("matches")
 }
 
@@ -288,7 +468,70 @@ model Block {
   blocked User @relation("Blocked", fields: [blockedUserId], references: [id], onDelete: Cascade)
 
   @@unique([blockerUserId, blockedUserId])
+  // WHERE blocker = ? OR blocked = ? (discovery, chat, presence); blocker is covered by the unique above
+  @@index([blockedUserId])
   @@map("blocks")
+}
+
+// GDPR Art. 7: every consent change is a new row (append-only history). The CURRENT state of a
+// type is its newest row. Rows are deleted with the user (cascade) when the account is purged.
+model ConsentRecord {
+  id        String      @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  userId    String      @map("user_id") @db.Uuid
+  type      ConsentType
+  granted   Boolean
+  // Version label of the policy/terms text the user saw (e.g. "2026-11")
+  version   String      @db.VarChar(32)
+  createdAt DateTime    @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, type, createdAt])
+  @@map("consent_records")
+}
+
+enum ConsentType {
+  PRIVACY_POLICY
+  TERMS_OF_SERVICE
+  DATA_PROCESSING
+  MARKETING_EMAILS
+  ANALYTICS
+  // T-114: explicit consent for special-category profile data (GDPR Art. 9)
+  SENSITIVE_RELIGION
+  SENSITIVE_POLITICS
+}
+
+// ============================================
+// NOTIFICATIONS DOMAIN (Expo push)
+// ============================================
+
+model DeviceToken {
+  id         String   @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  userId     String   @map("user_id") @db.Uuid
+  // Expo push token, e.g. ExponentPushToken[xxxx]. Unique: a device belongs to one user.
+  token      String   @unique @db.VarChar(255)
+  platform   String   @db.VarChar(16) // 'ios' | 'android'
+  createdAt  DateTime @default(now()) @map("created_at")
+  lastSeenAt DateTime @default(now()) @map("last_seen_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([lastSeenAt])
+  @@map("device_tokens")
+}
+
+// One row per user, created lazily on first read/update. A missing row means
+// "all types on" (the defaults below).
+model NotificationPreference {
+  userId     String   @id @map("user_id") @db.Uuid
+  newMatch   Boolean  @default(true) @map("new_match")
+  newMessage Boolean  @default(true) @map("new_message")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("notification_preferences")
 }
 
 // ============================================
@@ -303,11 +546,16 @@ model Conversation {
   lastWingmanIntervention DateTime? @map("last_wingman_intervention")
   chatStallDetected       Boolean   @default(false) @map("chat_stall_detected")
 
+  // T-073: set when the one quiet "your turn" reminder push was handled (never reminded twice)
+  quietReminderSentAt DateTime? @map("quiet_reminder_sent_at")
+
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
-  match    Match     @relation(fields: [matchId], references: [id], onDelete: Cascade)
-  messages Message[]
+  match            Match              @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  messages         Message[]
+  dateAvailability DateAvailability[]
+  datePlans        DatePlan[]
 
   @@map("conversations")
 }
@@ -318,6 +566,16 @@ model Message {
   senderId       String  @map("sender_id") @db.Uuid
   content        String  @db.Text
   isVoiceNote    Boolean @default(false) @map("is_voice_note")
+  // T-121: private chat voice message: object key (voice/{senderId}/chat/{uuid}.m4a), unique so a
+  // key cannot back a second message, and its length in seconds (1..60)
+  voiceKey         String? @unique @map("voice_key") @db.VarChar(200)
+  voiceDurationSec Int?    @map("voice_duration_sec")
+
+  // T-073: key of a fixed system message (close kindly); the client renders it, `content` is the English fallback
+  systemKey    String? @map("system_key") @db.VarChar(40)
+  // T-071: what a system message is about (the date plan id) and, for date_cancelled, the reason key
+  systemRef    String? @map("system_ref") @db.Uuid
+  systemReason String? @map("system_reason") @db.VarChar(30)
 
   // Digital Entropy - Digital Renaissance (24h auto-fade)
   expiresAt DateTime  @map("expires_at")
@@ -329,7 +587,78 @@ model Message {
   conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
   sender       User         @relation("SentMessages", fields: [senderId], references: [id], onDelete: Cascade)
 
+  // Chat history: WHERE conversation_id = ? ORDER BY created_at DESC, id DESC
+  @@index([conversationId, createdAt, id])
   @@map("messages")
+}
+
+// T-071: date planner. Evenings a user is free, per conversation. Never shown to the other side
+// except as the overlap. Deleted when a plan is confirmed and once the dates have passed.
+model DateAvailability {
+  id             String   @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  conversationId String   @map("conversation_id") @db.Uuid
+  userId         String   @map("user_id") @db.Uuid
+  date           DateTime @db.Date
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([conversationId, userId, date])
+  // Daily cleanup: WHERE date < today
+  @@index([date])
+  @@map("date_availability")
+}
+
+enum DatePlanState {
+  PROPOSED
+  CONFIRMED
+  DECLINED
+  CANCELLED
+}
+
+// T-071: one date proposal. `date` + `time` are Europe/Amsterdam wall time, `startsAt` the instant.
+model DatePlan {
+  id              String        @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  conversationId  String        @map("conversation_id") @db.Uuid
+  proposerId      String        @map("proposer_id") @db.Uuid
+  date            DateTime      @db.Date
+  time            String        @db.VarChar(5)
+  startsAt        DateTime      @map("starts_at")
+  place           String        @db.VarChar(120)
+  note            String?       @db.VarChar(300)
+  state           DatePlanState @default(PROPOSED)
+  cancelReasonKey String?       @map("cancel_reason_key") @db.VarChar(30)
+  cancelledBy     String?       @map("cancelled_by") @db.Uuid
+  createdAt       DateTime      @default(now()) @map("created_at")
+  updatedAt       DateTime      @updatedAt @map("updated_at")
+
+  conversation Conversation  @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  proposer     User          @relation("DatePlanProposer", fields: [proposerId], references: [id], onDelete: Cascade)
+  checkIns     DateCheckIn[]
+
+  @@index([conversationId, createdAt])
+  // Daily cleanup: WHERE date < today - 30 days
+  @@index([date])
+  @@map("date_plans")
+}
+
+// T-071: a user's own "check on me" time for a confirmed plan. Invisible to the other person.
+model DateCheckIn {
+  id        String    @id @default(dbgenerated("uuid_generate_v4()")) @db.Uuid
+  planId    String    @map("plan_id") @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  at        DateTime
+  sentAt    DateTime? @map("sent_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  plan DatePlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+  user User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([planId, userId])
+  // Check-in job: WHERE sent_at IS NULL AND at <= now
+  @@index([sentAt, at])
+  @@map("date_check_ins")
 }
 
 // Slot System - Digital Renaissance (5 active chats limit)
@@ -396,17 +725,46 @@ model Subscription {
   freezeCount Int       @default(0) @map("freeze_count")
   maxFreezes  Int       @default(5) @map("max_freezes")
 
-  // Payment
-  stripeSubscriptionId String? @map("stripe_subscription_id")
-  amount               Decimal @db.Decimal(10, 2)
-  currency             String  @default("EUR") @db.VarChar(3)
+  // Store purchase (RevenueCat). One row per purchased non-renewing pass.
+  store              SubscriptionStore
+  productId          String                  @map("product_id") @db.VarChar(100)
+  storeTransactionId String                  @unique @map("store_transaction_id") @db.VarChar(255)
+  environment        SubscriptionEnvironment @default(PRODUCTION)
+  status             SubscriptionStatus      @default(ACTIVE)
+
+  // Payment (not always reported by the store)
+  amount   Decimal? @db.Decimal(10, 2)
+  currency String   @default("EUR") @db.VarChar(3)
 
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
+  @@index([userId])
   @@map("subscriptions")
+}
+
+/// Processed RevenueCat webhook events (id = RevenueCat event id), for idempotency.
+///
+/// This table also holds PERMANENT premium ledger rows that are not webhook events. NEVER clean up,
+/// expire or prune it by age or type:
+/// - `pause:<userId>:<n>`  (type PREMIUM_PAUSE): the n-th Flex Premium pause a user used; deleting rows
+///   gives the user pauses back.
+/// - `refund:<transactionId>` (type PENDING_REFUND): a refund seen before its purchase could be attributed
+///   to a user; deleting the row would let that refunded purchase be granted later.
+/// - `txn:<storeTransactionId>` (type STORE_TRANSACTION): this store transaction has been granted once. No FK on
+///   purpose: it must survive account deletion, otherwise the same purchase could be granted again to another
+///   account (a transaction is granted at most once, ever). Deleting a user must NOT delete these rows.
+/// A dedicated table would be cleaner, but it needs a PrismaService accessor (outside the subscription
+/// domain); see T-014. Account erasure: delete only `pause:<userId>:*` rows of the user (GDPR); keep `refund:` and `txn:` rows.
+model PaymentWebhookEvent {
+  id        String   @id @db.VarChar(128)
+  type      String   @db.VarChar(64)
+  appUserId String?  @map("app_user_id") @db.VarChar(255)
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("payment_webhook_events")
 }
 
 // ============================================
@@ -422,12 +780,18 @@ model Report {
   status      ReportStatus @default(PENDING)
   reviewedAt  DateTime?    @map("reviewed_at")
   reviewedBy  String?      @map("reviewed_by") @db.Uuid
+  // What the review actually did to the reported account (null until reviewed)
+  action      ModerationAction?
 
   createdAt DateTime @default(now()) @map("created_at")
 
   reporter User @relation("Reporter", fields: [reporterId], references: [id], onDelete: Cascade)
   reported User @relation("Reported", fields: [reportedId], references: [id], onDelete: Cascade)
 
+  // Discovery excludes users the viewer reported: WHERE reporter_id = ?
+  @@index([reporterId])
+  // Moderation queue: WHERE status = ? ORDER BY created_at ASC
+  @@index([status, createdAt])
   @@map("reports")
 }
 
@@ -451,10 +815,133 @@ enum SubscriptionTier {
   YEARLY
 }
 
+enum SubscriptionStore {
+  APP_STORE
+  PLAY_STORE
+}
+
+enum SubscriptionEnvironment {
+  SANDBOX
+  PRODUCTION
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  FROZEN
+  EXPIRED
+  REFUNDED
+}
+
+// Profile details v1 (T-114). Option lists are served by GET /profiles/options.
+enum EducationLevel {
+  SECONDARY
+  VOCATIONAL
+  BACHELORS
+  MASTERS
+  PHD
+}
+
+enum ExerciseHabit {
+  ACTIVE
+  SOMETIMES
+  RARELY
+  NEVER
+}
+
+enum DrinkingHabit {
+  NEVER
+  RARELY
+  SOCIALLY
+  REGULARLY
+  SOBER
+  PREFER_NOT_TO_SAY
+}
+
+enum SmokingHabit {
+  NEVER
+  SOCIALLY
+  REGULARLY
+  TRYING_TO_QUIT
+  PREFER_NOT_TO_SAY
+}
+
+enum CannabisHabit {
+  NEVER
+  SOCIALLY
+  REGULARLY
+  TRYING_TO_QUIT
+  PREFER_NOT_TO_SAY
+}
+
+enum KidsStatus {
+  NONE
+  HAS_KIDS
+}
+
+enum KidsPlan {
+  WANTS
+  DOES_NOT_WANT
+  OPEN
+  NOT_SURE
+}
+
+// Special-category data (GDPR Art. 9): only written with consent
+enum Religion {
+  AGNOSTIC
+  ATHEIST
+  BUDDHIST
+  CHRISTIAN
+  HINDU
+  JEWISH
+  MUSLIM
+  SIKH
+  SPIRITUAL
+  OTHER
+  PREFER_NOT_TO_SAY
+}
+
+// Special-category data (GDPR Art. 9): only written with consent
+enum Politics {
+  LEFT
+  CENTRE_LEFT
+  CENTRE
+  CENTRE_RIGHT
+  RIGHT
+  APOLITICAL
+  OTHER
+  PREFER_NOT_TO_SAY
+}
+
+enum StarSign {
+  ARIES
+  TAURUS
+  GEMINI
+  CANCER
+  LEO
+  VIRGO
+  LIBRA
+  SCORPIO
+  SAGITTARIUS
+  CAPRICORN
+  AQUARIUS
+  PISCES
+}
+
 enum DatingMode {
-  SOCIAL // Casual connections
-  DATING // Romantic relationships
-  MARRIAGE // Long-term commitment
+  LONG_TERM_PARTNER // 💍 Life partner
+  LONG_TERM // 💜 Long-term relationship
+  OPEN_TO_EITHER // 💙 Long-term, open to short
+  SHORT_TERM // ⚡ Short-term, open to long
+  CASUAL // 🌊 Fun, casual dates
+  FIGURING_OUT // 🔮 Figuring it out
+}
+
+enum PromptCategory {
+  LIGHT_FUN // 🌊 Light & Fun
+  INTENTIONS // 🎯 Intentions
+  LIFESTYLE // 🌍 Lifestyle
+  VALUES_BELIEFS // 💭 Values & Beliefs
+  SOUL_WINDOW // 🌟 Soul Window
 }
 
 enum MatchStatus {
@@ -487,6 +974,12 @@ enum ReportReason {
   UNDERAGE
   SCAM
   OTHER
+}
+
+enum ModerationAction {
+  NONE
+  SUSPEND
+  BAN
 }
 
 enum ReportStatus {

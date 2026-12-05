@@ -1,8 +1,9 @@
-# BeSync Evaluation Metrics
+# Antigravity AI Kit — Evaluation Metrics
 
-> **Version**: 3.0 (Trust-Grade)  
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
 > **Purpose**: Measurable KPIs for Trust-Grade AI Platform performance  
-> **Identity**: Trust-Grade AI Platform powered by Cognitive Intelligence System
+> **Updated**: February 4, 2026
 
 ---
 
@@ -10,7 +11,7 @@
 
 BeSync measures success through **6 Core KPIs** aligned with Trust-Grade AI Platform requirements.
 
-### Trust-Grade KPIs (NEW in v3.0)
+### Trust-Grade KPIs
 
 | Metric                      | Owner            | Target | Purpose                                |
 | --------------------------- | ---------------- | ------ | -------------------------------------- |
@@ -26,7 +27,7 @@ BeSync measures success through **6 Core KPIs** aligned with Trust-Grade AI Plat
 | [Trust & Safety Ratio](#trust--safety-ratio)            | Safety Agent + [Audit Layer](../audits/) | ≤ 0.01    |
 | [Retention Per User](#retention-per-user)               | Growth Agent                             | ≥ 30% D30 |
 
-> **NEW in v6.0**: See [Emotional Resonance Metrics](../emotion/emotional-resonance-metrics.md) for expanded emotional KPIs.
+See [Emotional Resonance Metrics](../emotion/emotional-resonance-metrics.md) for expanded emotional KPIs.
 
 ---
 

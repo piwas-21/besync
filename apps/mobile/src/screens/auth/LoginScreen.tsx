@@ -1,37 +1,38 @@
+// design: tokens-only
 /**
  * BeSync Login Screen
  */
 
 import React from 'react';
-import {
-  View,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  StyleSheet,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  ActivityIndicator,
-} from 'react-native';
+import { View } from 'react-native';
 import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { useAuth } from '../../contexts/AuthContext';
 import { loginSchema, LoginFormData } from '../../utils/validation';
-import { COLORS, SPACING, FONT_SIZES } from '../../constants';
 import { AuthStackParamList } from '../../navigation/types';
+import { SocialSignInSection } from '../../components/SocialSignInSection';
+import { Button, Text, useTheme } from '../../design';
+import { t } from '../../i18n';
+import { AuthScaffold } from '../../features/auth/AuthScaffold';
+import { AuthLink, AuthSwitchPrompt } from '../../features/auth/AuthLink';
+import { FormError } from '../../features/auth/FormError';
+import { mapAuthError } from '../../features/auth/authErrors';
+import { TextField } from '../../features/auth/TextField';
 
 type Props = NativeStackScreenProps<AuthStackParamList, 'Login'>;
 
 export const LoginScreen: React.FC<Props> = ({ navigation }) => {
-  const { login, isLoading } = useAuth();
+  const { login } = useAuth();
+  const { space } = useTheme();
   const [error, setError] = React.useState<string | null>(null);
+  const [socialBusy, setSocialBusy] = React.useState(false);
 
   const {
     control,
     handleSubmit,
-    formState: { errors },
+    // isSubmitting: this screen's own busy state (auth no longer swaps the whole navigator)
+    formState: { errors, isSubmitting: isLoading },
   } = useForm<LoginFormData>({
     resolver: zodResolver(loginSchema),
     defaultValues: {
@@ -45,227 +46,86 @@ export const LoginScreen: React.FC<Props> = ({ navigation }) => {
     try {
       await login(data);
     } catch (err: unknown) {
-      const errorMessage = err instanceof Error ? err.message : 'Login failed. Please try again.';
-      setError(errorMessage);
+      setError(mapAuthError(err, 'login'));
     }
   };
 
   return (
-    <KeyboardAvoidingView
-      style={styles.container}
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+    <AuthScaffold
+      onBack={() => navigation.goBack()}
+      footer={
+        <Button
+          testID="login-submit"
+          label={t('auth.login.submit')}
+          loading={isLoading}
+          disabled={socialBusy}
+          onPress={handleSubmit(onSubmit)}
+        />
+      }
     >
-      <ScrollView
-        contentContainerStyle={styles.scrollContent}
-        keyboardShouldPersistTaps="handled"
-      >
-        {/* Logo/Header */}
-        <View style={styles.header}>
-          <Text style={styles.logo}>BeSync</Text>
-          <Text style={styles.tagline}>Dating, Reimagined</Text>
-        </View>
+      <View style={{ gap: space.xs, marginBottom: space.xl }}>
+        <Text variant="title1" accessibilityRole="header">
+          {t('auth.login.title')}
+        </Text>
+        <Text variant="body" color="textSecondary">
+          {t('auth.login.subtitle')}
+        </Text>
+      </View>
 
-        {/* Login Form */}
-        <View style={styles.form}>
-          <Text style={styles.title}>Welcome back</Text>
-          
-          {error && (
-            <View style={styles.errorContainer}>
-              <Text style={styles.errorText}>{error}</Text>
-            </View>
+      <View style={{ gap: space.md }}>
+        {error ? <FormError message={error} /> : null}
+
+        <Controller
+          control={control}
+          name="email"
+          render={({ field: { onChange, onBlur, value } }) => (
+            <TextField
+              label={t('auth.field.email')}
+              error={errors.email?.message}
+              placeholder={t('auth.field.emailPlaceholder')}
+              keyboardType="email-address"
+              autoCapitalize="none"
+              autoComplete="email"
+              onBlur={onBlur}
+              onChangeText={onChange}
+              value={value}
+            />
           )}
+        />
 
-          {/* Email Input */}
-          <View style={styles.inputGroup}>
-            <Text style={styles.label}>Email</Text>
-            <Controller
-              control={control}
-              name="email"
-              render={({ field: { onChange, onBlur, value } }) => (
-                <TextInput
-                  style={[styles.input, errors.email && styles.inputError]}
-                  placeholder="your@email.com"
-                  placeholderTextColor={COLORS.textMuted}
-                  keyboardType="email-address"
-                  autoCapitalize="none"
-                  autoComplete="email"
-                  onBlur={onBlur}
-                  onChangeText={onChange}
-                  value={value}
-                />
-              )}
+        <Controller
+          control={control}
+          name="password"
+          render={({ field: { onChange, onBlur, value } }) => (
+            <TextField
+              label={t('auth.field.credential')}
+              error={errors.password?.message}
+              placeholder={t('auth.login.passwordPlaceholder')}
+              secureTextEntry
+              autoComplete="password"
+              onBlur={onBlur}
+              onChangeText={onChange}
+              value={value}
             />
-            {errors.email && (
-              <Text style={styles.fieldError}>{errors.email.message}</Text>
-            )}
-          </View>
+          )}
+        />
 
-          {/* Password Input */}
-          <View style={styles.inputGroup}>
-            <Text style={styles.label}>Password</Text>
-            <Controller
-              control={control}
-              name="password"
-              render={({ field: { onChange, onBlur, value } }) => (
-                <TextInput
-                  style={[styles.input, errors.password && styles.inputError]}
-                  placeholder="••••••••"
-                  placeholderTextColor={COLORS.textMuted}
-                  secureTextEntry
-                  autoComplete="password"
-                  onBlur={onBlur}
-                  onChangeText={onChange}
-                  value={value}
-                />
-              )}
-            />
-            {errors.password && (
-              <Text style={styles.fieldError}>{errors.password.message}</Text>
-            )}
-          </View>
+        <AuthLink label={t('auth.login.forgot')} align="end" onPress={() => navigation.navigate('ForgotPassword')} />
 
-          {/* Forgot Password */}
-          <TouchableOpacity
-            style={styles.forgotPassword}
-            onPress={() => navigation.navigate('ForgotPassword')}
-          >
-            <Text style={styles.forgotPasswordText}>Forgot password?</Text>
-          </TouchableOpacity>
+      </View>
 
-          {/* Login Button */}
-          <TouchableOpacity
-            style={[styles.button, isLoading && styles.buttonDisabled]}
-            onPress={handleSubmit(onSubmit)}
-            disabled={isLoading}
-          >
-            {isLoading ? (
-              <ActivityIndicator color={COLORS.textPrimary} />
-            ) : (
-              <Text style={styles.buttonText}>Sign In</Text>
-            )}
-          </TouchableOpacity>
+      {/* Social login (Apple on iOS, Google when configured); renders nothing otherwise */}
+      <View style={{ marginTop: space.md }}>
+        <SocialSignInSection withDivider disabled={isLoading} onBusyChange={setSocialBusy} />
+      </View>
 
-          {/* Register Link */}
-          <View style={styles.registerContainer}>
-            <Text style={styles.registerText}>Don't have an account? </Text>
-            <TouchableOpacity onPress={() => navigation.navigate('Register')}>
-              <Text style={styles.registerLink}>Sign Up</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+      <View style={{ marginTop: space.lg }}>
+        <AuthSwitchPrompt
+          prompt={t('auth.login.registerPrompt')}
+          action={t('auth.login.registerLink')}
+          onPress={() => navigation.navigate('Register')}
+        />
+      </View>
+    </AuthScaffold>
   );
 };
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: COLORS.background,
-  },
-  scrollContent: {
-    flexGrow: 1,
-    justifyContent: 'center',
-    padding: SPACING.lg,
-  },
-  header: {
-    alignItems: 'center',
-    marginBottom: SPACING.xxl,
-  },
-  logo: {
-    fontSize: 42,
-    fontWeight: 'bold',
-    color: COLORS.primary,
-  },
-  tagline: {
-    fontSize: FONT_SIZES.md,
-    color: COLORS.textSecondary,
-    marginTop: SPACING.xs,
-  },
-  form: {
-    backgroundColor: COLORS.surface,
-    borderRadius: 16,
-    padding: SPACING.lg,
-  },
-  title: {
-    fontSize: FONT_SIZES.xxl,
-    fontWeight: '600',
-    color: COLORS.textPrimary,
-    marginBottom: SPACING.lg,
-  },
-  errorContainer: {
-    backgroundColor: 'rgba(239, 68, 68, 0.1)',
-    borderRadius: 8,
-    padding: SPACING.md,
-    marginBottom: SPACING.md,
-    borderWidth: 1,
-    borderColor: COLORS.error,
-  },
-  errorText: {
-    color: COLORS.error,
-    fontSize: FONT_SIZES.sm,
-  },
-  inputGroup: {
-    marginBottom: SPACING.md,
-  },
-  label: {
-    fontSize: FONT_SIZES.sm,
-    color: COLORS.textSecondary,
-    marginBottom: SPACING.xs,
-  },
-  input: {
-    backgroundColor: COLORS.surfaceLight,
-    borderRadius: 8,
-    padding: SPACING.md,
-    fontSize: FONT_SIZES.md,
-    color: COLORS.textPrimary,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-  },
-  inputError: {
-    borderColor: COLORS.error,
-  },
-  fieldError: {
-    color: COLORS.error,
-    fontSize: FONT_SIZES.xs,
-    marginTop: SPACING.xs,
-  },
-  forgotPassword: {
-    alignSelf: 'flex-end',
-    marginBottom: SPACING.lg,
-  },
-  forgotPasswordText: {
-    color: COLORS.primary,
-    fontSize: FONT_SIZES.sm,
-  },
-  button: {
-    backgroundColor: COLORS.primary,
-    borderRadius: 8,
-    padding: SPACING.md,
-    alignItems: 'center',
-  },
-  buttonDisabled: {
-    opacity: 0.7,
-  },
-  buttonText: {
-    color: COLORS.textPrimary,
-    fontSize: FONT_SIZES.md,
-    fontWeight: '600',
-  },
-  registerContainer: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    marginTop: SPACING.lg,
-  },
-  registerText: {
-    color: COLORS.textSecondary,
-    fontSize: FONT_SIZES.sm,
-  },
-  registerLink: {
-    color: COLORS.primary,
-    fontSize: FONT_SIZES.sm,
-    fontWeight: '600',
-  },
-});
-
-export default LoginScreen;

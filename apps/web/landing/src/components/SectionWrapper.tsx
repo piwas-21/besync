@@ -41,7 +41,7 @@ export default function SectionWrapper({
   className = '',
   headerClassName = '',
   showHeader = true
-}: SectionWrapperProps) {
+}: Readonly<SectionWrapperProps>) {
   const sectionClasses = [
     styles.section,
     variant === 'primary' ? styles.primary : styles.secondary,

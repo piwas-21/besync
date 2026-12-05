@@ -60,7 +60,14 @@ firebase-debug.log
 *.tfstate
 *.tfstate.*
 .terraform/
-.terraform.lock.hcl
+# infra/scaleway: backend config files hold the state bucket name; only the .example is committed.
+# .terraform.lock.hcl IS committed (run `terraform init` once and commit it).
+backend*.hcl
+!backend.hcl.example
+*.auto.tfvars
+crash.log
+# deploy workflow scratch directory
+deploy/k8s/.ci-render/
 
 # Docker
 docker-compose.override.yml
@@ -73,3 +80,11 @@ secrets/
 
 # Trash (deprecated components kept for reference)
 trash/
+
+# AIDD orchestrator
+.claude/worktrees/
+.aidd/
+
+# Python bytecode
+__pycache__/
+*.pyc

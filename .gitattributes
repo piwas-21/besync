@@ -1,0 +1,20 @@
+# Normalise text files to LF in the index; check out with LF on every platform.
+# Added without renormalising existing files (no mass rewrite in this change).
+* text=auto eol=lf
+
+# Binary assets: never line-ending converted or diffed as text.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ico binary
+*.pdf binary
+*.ttf binary
+*.otf binary
+*.woff binary
+*.woff2 binary
+
+# Applied Prisma migrations are immutable: editing one changes its checksum on every database
+# that already ran it. Their existing whitespace is exempt from `git diff --check`.
+services/core-api/prisma/migrations/** whitespace=-trailing-space,-blank-at-eof,-space-before-tab

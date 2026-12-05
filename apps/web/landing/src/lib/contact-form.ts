@@ -7,6 +7,7 @@
 import { collection, addDoc, serverTimestamp } from 'firebase/firestore'
 import { db } from './firebase-config'
 import { triggerContactNotification } from './contact-email-trigger'
+import { isValidEmail } from './email'
 
 export interface ContactFormData {
   name: string
@@ -33,8 +34,7 @@ export async function submitContactForm(data: ContactFormData): Promise<ContactF
       return { success: false, error: 'Please enter your name' }
     }
     
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-    if (!emailRegex.test(data.email)) {
+    if (!isValidEmail(data.email)) {
       return { success: false, error: 'Please enter a valid email address' }
     }
     
@@ -54,7 +54,7 @@ export async function submitContactForm(data: ContactFormData): Promise<ContactF
     })
 
     // Trigger admin notification email (non-blocking)
-    triggerContactNotification(data)
+    void triggerContactNotification(data)
     
     console.log('[BeSync] Contact form submitted:', data.email)
     return { success: true }

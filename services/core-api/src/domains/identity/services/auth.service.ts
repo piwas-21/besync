@@ -1,87 +1,146 @@
 /**
  * Authentication Service
  *
- * Handles user registration, login, token management, and email verification
+ * Handles user registration, login, sessions (short-lived access JWT + rotating
+ * refresh token), revocation, social sign-in and email verification.
+ *
+ * Session model
+ *  - Access token: JWT {sub, jti, tv, sid}, 15 min (JWT_ACCESS_TTL). `tv` must equal
+ *    User.tokenVersion; bumping it revokes every outstanding access token.
+ *  - Refresh token: 32 random bytes (base64url), only its SHA-256 is stored. Rotated on
+ *    every use; presenting an already-used one revokes its whole family (theft signal).
+ *    `sid` in the access token is the family id, so logout can end exactly one session.
+ *
+ * The service is a thin facade: the work lives in the collaborators under `./auth/`
+ * (SessionStore, RefreshRotation, AccountTokenFlows, SocialAuth, SessionRevocation), built from the same
+ * dependencies so the constructor and public API are unchanged.
  *
  * @module Identity/Auth
  */
 
-import {
-  Injectable,
-  ConflictException,
-  UnauthorizedException,
-  BadRequestException,
-  Logger,
-} from '@nestjs/common';
+import { Injectable, UnauthorizedException, BadRequestException, Logger } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
-import * as crypto from 'crypto';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 import { TokenBlacklistService } from '../../../common/redis/token-blacklist.service';
-import { EmailService } from './email.service';
+import { LoginBackoffService } from '../../../common/redis/login-backoff.service';
+import { EmailService, describeMailError } from './email.service';
+import { SessionEventsService } from './session-events.service';
+import { SocialTokenVerifier } from './social-token-verifier.service';
+import { SocialReplayGuard } from './social-replay-guard.service';
 import { RegisterDto } from '../dto/register.dto';
 import { LoginDto } from '../dto/login.dto';
+import { SocialLoginDto } from '../dto/social-login.dto';
+import { normalizeEmail } from '../dto/normalize-email';
+import { ConfigService } from '@nestjs/config';
+import type { Prisma } from '../../../../prisma/generated/prisma/client';
+import { SessionStore } from './auth/session-store';
+import { RefreshRotation } from './auth/refresh-rotation';
+import { AccountTokenFlows } from './auth/account-token-flows';
+import { SocialAuth } from './auth/social-auth';
+import { SessionRevocation } from './auth/session-revocation';
+import {
+  DUMMY_PASSWORD_HASH,
+  GENERIC_REGISTER_ERROR,
+  SessionTokens,
+  UNKNOWN_IP,
+  assertAccountActive,
+  isUniqueViolation,
+  sanitizeUser,
+} from './auth/auth.shared';
 
-// Token expiration times
-const EMAIL_VERIFICATION_EXPIRY_HOURS = 24;
-const PASSWORD_RESET_EXPIRY_HOURS = 1;
-const RESEND_COOLDOWN_MINUTES = 5;
-const JWT_EXPIRES_IN_SECONDS = 7 * 24 * 60 * 60; // 7 days
+export type { SessionTokens };
 
 @Injectable()
 export class AuthService {
   private readonly logger = new Logger(AuthService.name);
+  private readonly store: SessionStore;
+  private readonly rotation: RefreshRotation;
+  private readonly accountTokens: AccountTokenFlows;
+  private readonly social: SocialAuth;
+  private readonly revocation: SessionRevocation;
 
   constructor(
     private readonly prisma: PrismaService,
-    private readonly jwtService: JwtService,
+    jwtService: JwtService,
     private readonly emailService: EmailService,
-    private readonly tokenBlacklist: TokenBlacklistService,
-  ) {}
+    tokenBlacklist: TokenBlacklistService,
+    config: ConfigService,
+    private readonly backoff: LoginBackoffService,
+    sessionEvents: SessionEventsService,
+    socialVerifier: SocialTokenVerifier,
+    socialReplay: SocialReplayGuard
+  ) {
+    this.store = new SessionStore(prisma, jwtService, config, this.logger);
+    this.rotation = new RefreshRotation(
+      prisma,
+      this.store,
+      tokenBlacklist,
+      sessionEvents,
+      this.logger
+    );
+    this.accountTokens = new AccountTokenFlows(
+      prisma,
+      emailService,
+      backoff,
+      sessionEvents,
+      this.logger
+    );
+    this.social = new SocialAuth(prisma, this.store, socialVerifier, socialReplay, this.logger);
+    this.revocation = new SessionRevocation(
+      prisma,
+      this.store,
+      tokenBlacklist,
+      sessionEvents,
+      this.logger
+    );
+  }
 
   /**
-   * Register a new user
+   * Register a new user.
+   *
+   * A duplicate email gets the same generic error as any other failed registration.
+   * The password is always hashed first so the response time does not reveal it either.
    */
   async register(dto: RegisterDto) {
-    // Check if email already exists
-    const existingUser = await this.prisma.user.findUnique({
-      where: { email: dto.email },
-    });
-
-    if (existingUser) {
-      throw new ConflictException('Email already registered');
-    }
-
-    // Hash password
+    const email = normalizeEmail(dto.email);
     const passwordHash = await bcrypt.hash(dto.password, 12);
 
-    // Create user
-    const user = await this.prisma.user.create({
-      data: {
-        email: dto.email,
-        passwordHash,
-        phoneNumber: dto.phoneNumber,
-      },
-    });
+    const existingUser = await this.prisma.user.findUnique({ where: { email } });
+    if (existingUser) {
+      throw new BadRequestException(GENERIC_REGISTER_ERROR);
+    }
+
+    let user;
+    try {
+      user = await this.prisma.user.create({
+        data: {
+          email,
+          passwordHash,
+          phoneNumber: dto.phoneNumber,
+        },
+      });
+    } catch (error) {
+      if (isUniqueViolation(error)) {
+        throw new BadRequestException(GENERIC_REGISTER_ERROR);
+      }
+      throw error;
+    }
 
     // Generate and send verification email
     let emailSent = false;
     try {
       const verificationToken = await this.generateVerificationToken(user.id);
-      emailSent = await this.emailService.sendVerificationEmail(
-        user.email,
-        verificationToken,
-      );
+      emailSent = await this.emailService.sendVerificationEmail(user.email, verificationToken);
     } catch (error) {
-      this.logger.error('Failed to send verification email', error);
+      this.logger.error(`Failed to send verification email: ${describeMailError(error)}`);
     }
 
-    // Generate JWT tokens
-    const token = this.generateToken(user.id);
+    const session = await this.store.issueSession(user);
 
     return {
-      user: this.sanitizeUser(user),
-      token,
+      user: await sanitizeUser(this.prisma, user),
+      ...session,
       emailVerificationSent: emailSent,
     };
   }
@@ -89,23 +148,30 @@ export class AuthService {
   /**
    * Login with email and password
    */
-  async login(dto: LoginDto) {
-    const user = await this.prisma.user.findUnique({
-      where: { email: dto.email },
-    });
+  async login(dto: LoginDto, clientIp: string = UNKNOWN_IP) {
+    const email = normalizeEmail(dto.email);
+    const ip = clientIp || UNKNOWN_IP;
 
-    if (!user) {
-      throw new UnauthorizedException('Invalid credentials');
-    }
+    // Lockout first: keyed on (email, IP) so an attacker only locks their own address out of
+    // the victim's account, plus a high email-wide ceiling. Counts unknown emails too, so it
+    // leaks nothing.
+    await this.backoff.assertLoginAllowed(email, ip);
 
+    const user = await this.prisma.user.findUnique({ where: { email } });
+
+    // Always run one bcrypt compare, with a dummy hash for unknown emails.
     const isPasswordValid = await bcrypt.compare(
       dto.password,
-      user.passwordHash,
+      user?.passwordHash ?? DUMMY_PASSWORD_HASH
     );
 
-    if (!isPasswordValid) {
+    if (!user || !isPasswordValid) {
+      await this.backoff.recordLoginFailure(email, ip);
       throw new UnauthorizedException('Invalid credentials');
     }
+
+    await this.backoff.recordLoginSuccess(email, ip);
+    assertAccountActive(user.accountStatus);
 
     // Update last login
     await this.prisma.user.update({
@@ -113,224 +179,45 @@ export class AuthService {
       data: { lastLoginAt: new Date() },
     });
 
-    const token = this.generateToken(user.id);
+    const session = await this.store.issueSession(user);
 
     return {
-      user: this.sanitizeUser(user),
-      token,
+      user: await sanitizeUser(this.prisma, user),
+      ...session,
     };
   }
 
-  /**
-   * Generate email verification token
-   */
-  async generateVerificationToken(userId: string): Promise<string> {
-    // Generate a random token
-    const rawToken = crypto.randomBytes(32).toString('hex');
+  /** Generate email verification token */
+  generateVerificationToken(userId: string): Promise<string> {
+    return this.accountTokens.generateVerificationToken(userId);
+  }
 
-    // Hash the token for storage (we store the hash, send the raw token)
-    const tokenHash = crypto.createHash('sha256').update(rawToken).digest('hex');
+  /** Verify email with token */
+  verifyEmail(token: string) {
+    return this.accountTokens.verifyEmail(token);
+  }
 
-    // Set expiration time
-    const expiresAt = new Date();
-    expiresAt.setHours(expiresAt.getHours() + EMAIL_VERIFICATION_EXPIRY_HOURS);
+  /** Resend verification email (generic answer for every outcome). */
+  resendVerificationEmail(rawEmail: string) {
+    return this.accountTokens.resendVerificationEmail(rawEmail);
+  }
 
-    // Delete any existing tokens for this user
-    await this.prisma.emailVerificationToken.deleteMany({
-      where: { userId },
-    });
+  /** Request password reset - send reset email (generic answer for every address). */
+  requestPasswordReset(rawEmail: string) {
+    return this.accountTokens.requestPasswordReset(rawEmail);
+  }
 
-    // Store the hashed token
-    await this.prisma.emailVerificationToken.create({
-      data: {
-        userId,
-        token: tokenHash,
-        expiresAt,
-      },
-    });
-
-    return rawToken;
+  /** Reset password with token. Ends every existing session of the user. */
+  resetPassword(token: string, newPassword: string) {
+    return this.accountTokens.resetPassword(token, newPassword);
   }
 
   /**
-   * Verify email with token
+   * Exchange a refresh token for a new access token + a new refresh token, with reuse
+   * detection and the lost-response retry (see RefreshRotation).
    */
-  async verifyEmail(token: string) {
-    // Hash the provided token to compare with stored hash
-    const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
-
-    // Find the token
-    const verificationToken = await this.prisma.emailVerificationToken.findUnique({
-      where: { token: tokenHash },
-    });
-
-    if (!verificationToken) {
-      throw new BadRequestException('Invalid verification token');
-    }
-
-    // Check if expired
-    if (new Date() > verificationToken.expiresAt) {
-      // Delete expired token
-      await this.prisma.emailVerificationToken.delete({
-        where: { id: verificationToken.id },
-      });
-      throw new BadRequestException('Verification token has expired');
-    }
-
-    // Update user's email verified status
-    await this.prisma.user.update({
-      where: { id: verificationToken.userId },
-      data: { emailVerified: true },
-    });
-
-    // Delete the used token
-    await this.prisma.emailVerificationToken.delete({
-      where: { id: verificationToken.id },
-    });
-
-    return { success: true, message: 'Email verified successfully' };
-  }
-
-  /**
-   * Resend verification email
-   */
-  async resendVerificationEmail(email: string) {
-    const user = await this.prisma.user.findUnique({
-      where: { email },
-    });
-
-    // Don't reveal if user exists (security)
-    if (!user) {
-      return { success: true, message: 'If the email exists, a verification link has been sent' };
-    }
-
-    // Check if already verified
-    if (user.emailVerified) {
-      throw new BadRequestException('Email is already verified');
-    }
-
-    // Check for rate limiting (last token creation time)
-    const existingToken = await this.prisma.emailVerificationToken.findFirst({
-      where: { userId: user.id },
-      orderBy: { createdAt: 'desc' },
-    });
-
-    if (existingToken) {
-      const cooldownTime = new Date();
-      cooldownTime.setMinutes(cooldownTime.getMinutes() - RESEND_COOLDOWN_MINUTES);
-
-      if (existingToken.createdAt > cooldownTime) {
-        throw new BadRequestException(
-          `Please wait ${RESEND_COOLDOWN_MINUTES} minutes before requesting another verification email`,
-        );
-      }
-    }
-
-    // Generate and send new verification token
-    const verificationToken = await this.generateVerificationToken(user.id);
-    await this.emailService.sendVerificationEmail(user.email, verificationToken);
-
-    return { success: true, message: 'If the email exists, a verification link has been sent' };
-  }
-
-  /**
-   * Request password reset - send reset email
-   */
-  async requestPasswordReset(email: string) {
-    const user = await this.prisma.user.findUnique({
-      where: { email },
-    });
-
-    // Don't reveal if user exists (security)
-    if (!user) {
-      return { success: true, message: 'If the email exists, a password reset link has been sent' };
-    }
-
-    // Generate reset token
-    const rawToken = crypto.randomBytes(32).toString('hex');
-    const tokenHash = crypto.createHash('sha256').update(rawToken).digest('hex');
-
-    // Set expiration time (1 hour)
-    const expiresAt = new Date();
-    expiresAt.setHours(expiresAt.getHours() + PASSWORD_RESET_EXPIRY_HOURS);
-
-    // Delete any existing tokens for this user
-    await this.prisma.passwordResetToken.deleteMany({
-      where: { userId: user.id },
-    });
-
-    // Store the hashed token
-    await this.prisma.passwordResetToken.create({
-      data: {
-        userId: user.id,
-        token: tokenHash,
-        expiresAt,
-      },
-    });
-
-    // Send password reset email
-    await this.emailService.sendPasswordResetEmail(user.email, rawToken);
-
-    return { success: true, message: 'If the email exists, a password reset link has been sent' };
-  }
-
-  /**
-   * Reset password with token
-   */
-  async resetPassword(token: string, newPassword: string) {
-    // Hash the provided token to compare with stored hash
-    const tokenHash = crypto.createHash('sha256').update(token).digest('hex');
-
-    // Find the token
-    const resetToken = await this.prisma.passwordResetToken.findUnique({
-      where: { token: tokenHash },
-    });
-
-    if (!resetToken) {
-      throw new BadRequestException('Invalid or expired reset token');
-    }
-
-    // Check if expired
-    if (new Date() > resetToken.expiresAt) {
-      // Delete expired token
-      await this.prisma.passwordResetToken.delete({
-        where: { id: resetToken.id },
-      });
-      throw new BadRequestException('Reset token has expired');
-    }
-
-    // Hash the new password
-    const passwordHash = await bcrypt.hash(newPassword, 12);
-
-    // Update user's password
-    await this.prisma.user.update({
-      where: { id: resetToken.userId },
-      data: { passwordHash },
-    });
-
-    // Delete the used token
-    await this.prisma.passwordResetToken.delete({
-      where: { id: resetToken.id },
-    });
-
-    return { success: true, message: 'Password has been reset successfully' };
-  }
-
-  /**
-   * Refresh access token
-   */
-  async refreshToken(userId: string) {
-    const user = await this.prisma.user.findUnique({
-      where: { id: userId },
-    });
-
-    if (!user) {
-      throw new UnauthorizedException('User not found');
-    }
-
-    const token = this.generateToken(user.id);
-
-    return { token };
+  refreshSession(rawRefreshToken: string): Promise<SessionTokens> {
+    return this.rotation.refreshSession(rawRefreshToken);
   }
 
   /**
@@ -346,35 +233,48 @@ export class AuthService {
       throw new UnauthorizedException('User not found');
     }
 
-    return this.sanitizeUser(user);
+    return sanitizeUser(this.prisma, user);
   }
 
   /**
-   * Logout user (invalidate token by adding to blacklist)
+   * Logout: end this session. Revokes its refresh-token family, blacklists the access
+   * token's jti and closes the sockets that were authenticated with this session.
    */
-  async logout(userId: string, jti?: string) {
-    if (jti) {
-      // Blacklist the token for the remaining validity period
-      await this.tokenBlacklist.blacklistToken(jti, JWT_EXPIRES_IN_SECONDS);
-      this.logger.log(`Token ${jti} blacklisted for user ${userId}`);
-    }
-    return { success: true, message: 'Logged out successfully' };
+  logout(
+    userId: string,
+    session: { jti?: string; sessionId?: string; refreshToken?: string } = {}
+  ) {
+    return this.revocation.logout(userId, session);
+  }
+
+  /** "Log out everywhere": revoke every session of the user. */
+  logoutAll(userId: string) {
+    return this.revocation.logoutAll(userId);
   }
 
   /**
-   * Generate JWT token with unique jti for blacklist tracking
+   * Revoke every session of a user (tokenVersion bump + all refresh tokens, sockets closed).
+   * Used by logout-all and account deletion, which passes its own writes as `alsoInTransaction`.
    */
-  private generateToken(userId: string): string {
-    const jti = crypto.randomUUID();
-    return this.jwtService.sign({ sub: userId, jti });
+  revokeAllSessions(
+    userId: string,
+    alsoInTransaction: Prisma.PrismaPromise<unknown>[] = []
+  ): Promise<void> {
+    return this.revocation.revokeAllSessions(userId, alsoInTransaction);
   }
 
-  /**
-   * Remove sensitive fields from user object
-   */
-  private sanitizeUser(user: any) {
-    const { passwordHash, ...sanitized } = user;
-    return sanitized;
+  /** True when the user is ACTIVE and the access token's `tv` claim is the current tokenVersion. */
+  isSessionCurrent(userId: string, tokenVersion: unknown): Promise<boolean> {
+    return this.revocation.isSessionCurrent(userId, tokenVersion);
+  }
+
+  /** Social Login (Google / Apple); accounts are matched by the provider's `sub`. */
+  socialLogin(dto: SocialLoginDto) {
+    return this.social.socialLogin(dto);
+  }
+
+  /** Link a social identity to the signed-in user. */
+  linkSocial(userId: string, dto: SocialLoginDto) {
+    return this.social.linkSocial(userId, dto);
   }
 }
-

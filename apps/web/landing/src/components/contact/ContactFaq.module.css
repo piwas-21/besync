@@ -1,0 +1,90 @@
+/* Contact Page - FAQ + Office */
+
+/* FAQ Section */
+.faqSection {
+  margin-bottom: var(--space-12);
+}
+
+.faqTitle {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: var(--space-2);
+  text-align: center;
+}
+
+.faqSubtitle {
+  color: var(--text-secondary);
+  margin-bottom: var(--space-8);
+  text-align: center;
+}
+
+.faqGrid {
+  display: grid;
+  gap: var(--space-4);
+  max-width: 900px;
+  margin: 0 auto;
+  grid-template-columns: 1fr;
+}
+
+.faqItem {
+  background: var(--glass-surface);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-5);
+}
+
+.faqQuestion {
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: var(--space-2);
+  font-size: 0.95rem;
+}
+
+.faqAnswer {
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+  line-height: 1.6;
+}
+
+/* Office Section */
+.officeSection {
+  text-align: center;
+  padding: var(--space-10);
+  background: var(--glass-surface);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-lg);
+}
+
+.officeTitle {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: var(--space-4);
+}
+
+.officeInfo {
+  color: var(--text-secondary);
+}
+
+.officeInfo strong {
+  color: var(--text-primary);
+}
+
+.officeNote {
+  font-size: 0.875rem;
+  color: var(--text-muted);
+  font-style: italic;
+  margin-top: var(--space-2);
+}
+
+/* Responsive - BASE: Mobile (320px-480px) */
+
+/* TABLET: 768px+ */
+@media (min-width: 48rem) { /* 768px */
+  .faqGrid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}

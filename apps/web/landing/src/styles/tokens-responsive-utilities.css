@@ -1,0 +1,124 @@
+/* Responsive utility classes: containers, text, grid, touch targets, visibility, aspect ratios */
+
+/* ============================================
+   RESPONSIVE CONTAINER CLASSES
+   Mobile-first utility classes
+   ============================================ */
+
+.container {
+  width: 100%;
+  max-width: var(--container-xl);
+  margin-inline: auto;
+  padding-inline: var(--container-padding);
+}
+
+.container-narrow {
+  max-width: var(--container-md);
+}
+
+.container-wide {
+  max-width: var(--container-2xl);
+}
+
+.container-full {
+  max-width: 100%;
+  padding-inline: 0;
+}
+
+/* ============================================
+   RESPONSIVE TYPOGRAPHY UTILITIES
+   ============================================ */
+
+.text-responsive-display {
+  font-size: var(--text-display-2xl);
+  line-height: var(--leading-tight);
+}
+
+.text-responsive-heading {
+  font-size: var(--text-heading-xl);
+  line-height: var(--leading-tight);
+}
+
+.text-readable {
+  max-width: var(--line-length-optimal);
+}
+
+/* ============================================
+   GRID UTILITIES (Mobile-First)
+   ============================================ */
+
+.grid-responsive {
+  display: grid;
+  grid-template-columns: repeat(var(--grid-columns-mobile), 1fr);
+  gap: var(--grid-gap-mobile);
+}
+
+@media (min-width: 48rem) {
+  /* Tablet */
+  .grid-responsive {
+    grid-template-columns: repeat(var(--grid-columns-tablet), 1fr);
+    gap: var(--grid-gap-tablet);
+  }
+}
+
+@media (min-width: 64rem) {
+  /* Desktop */
+  .grid-responsive {
+    grid-template-columns: repeat(var(--grid-columns-desktop), 1fr);
+    gap: var(--grid-gap-desktop);
+  }
+}
+
+/* ============================================
+   TOUCH TARGET ENFORCEMENT (Mobile)
+   ============================================ */
+
+.touch-target {
+  min-height: var(--touch-target-min);
+  min-width: var(--touch-target-min);
+}
+
+.touch-target-comfortable {
+  min-height: var(--touch-target-comfortable);
+  min-width: var(--touch-target-comfortable);
+}
+
+/* ============================================
+   VISIBILITY UTILITIES (Responsive)
+   ============================================ */
+
+.hide-mobile {
+  display: none;
+}
+
+@media (min-width: 48rem) {
+  .hide-mobile {
+    display: block;
+  }
+}
+
+.show-mobile-only {
+  display: block;
+}
+
+@media (min-width: 48rem) {
+  .show-mobile-only {
+    display: none;
+  }
+}
+
+/* ============================================
+   LAYOUT SHIFT PREVENTION
+   ============================================ */
+
+.aspect-ratio-16-9 {
+  aspect-ratio: 16 / 9;
+}
+
+.aspect-ratio-4-3 {
+  aspect-ratio: 4 / 3;
+}
+
+.aspect-ratio-1-1 {
+  aspect-ratio: 1 / 1;
+}

@@ -76,3 +76,12 @@
   0% { transform: translate(0, -50%) rotate(0deg); }
   100% { transform: translate(0, -50%) rotate(360deg); }
 }
+
+/* Reduced motion: the radar stays still */
+@media (prefers-reduced-motion: reduce) {
+  .heartbeat,
+  .pulseRing,
+  .scannerLine {
+    animation: none;
+  }
+}

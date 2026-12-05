@@ -1,8 +1,9 @@
-# Weekly Self-Audit Protocol
+# Antigravity AI Kit — Weekly Self-Audit Protocol
 
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
 > **Purpose**: Systematic weekly review of cognitive system performance  
-> **Version**: 1.0  
-> **Layer**: Audit & Trust
+> **Updated**: February 4, 2026
 
 ---
 

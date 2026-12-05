@@ -14,7 +14,7 @@ interface ToastProps {
  * Displays success or error messages with auto-dismiss functionality.
  * Follows BeSync "Trust-Grade" design with subtle animations.
  */
-export default function Toast({ message, type, isVisible, onClose }: ToastProps) {
+export default function Toast({ message, type, isVisible, onClose }: Readonly<ToastProps>) {
   // Auto-dismiss after 4 seconds
   useEffect(() => {
     if (isVisible) {

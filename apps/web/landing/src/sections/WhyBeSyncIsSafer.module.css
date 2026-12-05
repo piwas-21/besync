@@ -63,7 +63,7 @@
 .cardNumber {
   font-size: 0.75rem;
   font-weight: 600;
-  color: var(--text-muted);
+  color: var(--text-secondary);
   font-variant-numeric: tabular-nums;
 }
 
@@ -72,14 +72,14 @@
 }
 
 .cardTitle {
-  font-size: 1.25rem;
+  font-size: 1.1rem;
   font-weight: 600;
   color: var(--text-primary);
   margin-bottom: var(--space-2);
 }
 
 .cardDescription {
-  font-size: 0.95rem;
+  font-size: 0.9rem;
   color: var(--text-secondary);
   line-height: 1.6;
 }
@@ -115,16 +115,6 @@
 /* ============================================
    Responsive - Mobile-First
    ============================================ */
-
-/* BASE: Mobile (320px-480px) */
-
-.cardTitle {
-  font-size: 1.1rem;
-}
-
-.cardDescription {
-  font-size: 0.9rem;
-}
 
 /* LARGE MOBILE: 480px+ */
 @media (min-width: 30rem) { /* 480px */

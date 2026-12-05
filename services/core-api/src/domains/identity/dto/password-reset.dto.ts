@@ -8,6 +8,7 @@
 
 import { IsEmail, IsString, Length, Matches } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
+import { NormalizeEmail } from './normalize-email';
 
 /**
  * DTO for requesting a password reset
@@ -17,6 +18,7 @@ export class RequestPasswordResetDto {
     description: 'Email address to send password reset link',
     example: 'user@example.com',
   })
+  @NormalizeEmail()
   @IsEmail()
   email!: string;
 }
@@ -40,7 +42,8 @@ export class ResetPasswordDto {
   @IsString()
   @Length(8, 100)
   @Matches(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/, {
-    message: 'Password must contain at least one uppercase letter, one lowercase letter, and one number',
+    message:
+      'Password must contain at least one uppercase letter, one lowercase letter, and one number',
   })
   newPassword!: string;
 }

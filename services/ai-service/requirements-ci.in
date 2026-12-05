@@ -1,0 +1,3 @@
+# CI input: the runtime and test dependencies plus the coverage tool. Lock: see requirements-ci.lock.
+-r requirements.txt
+coverage==7.10.7

@@ -6,8 +6,8 @@ import WhyBeSyncIsSafer from '../sections/WhyBeSyncIsSafer'
 import Experience from '../sections/Experience'
 import Pricing from '../sections/Pricing'
 import Trust from '../sections/Trust'
-import FAQ from '../sections/FAQ'
-import CTA from '../sections/CTA'
+import Faq from '../sections/FAQ'
+import Cta from '../sections/CTA'
 
 export default function Landing() {
   return (
@@ -20,8 +20,8 @@ export default function Landing() {
       <Experience />
       <Pricing />
       <Trust />
-      <FAQ />
-      <CTA />
+      <Faq />
+      <Cta />
     </>
   )
 }

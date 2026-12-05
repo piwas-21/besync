@@ -10,6 +10,7 @@ import { db } from './firebase-config'
 import { triggerWaitlistEmail } from './waitlist-email-trigger'
 import { triggerAlreadyRegisteredEmail } from './already-registered-trigger'
 import type { SupportedLocale } from './email-templates'
+import { isValidEmail } from './email'
 
 export interface WaitlistEntry {
   email: string
@@ -69,8 +70,7 @@ export async function addToWaitlist(
 ): Promise<WaitlistResult> {
   try {
     // Basic email validation
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-    if (!emailRegex.test(email)) {
+    if (!isValidEmail(email)) {
       return { success: false, error: 'Invalid email address' }
     }
 
@@ -84,7 +84,7 @@ export async function addToWaitlist(
     if (!existingDocs.empty) {
       // Email already registered - send reminder email instead
       console.log('[BeSync] Email already on waitlist:', normalizedEmail)
-      triggerAlreadyRegisteredEmail(normalizedEmail, locale)
+      void triggerAlreadyRegisteredEmail(normalizedEmail, locale)
       return { success: true, isExisting: true }
     }
 
@@ -100,7 +100,7 @@ export async function addToWaitlist(
     cachedCount = cachedCount !== null ? cachedCount + 1 : null
     
     // Trigger confirmation email (non-blocking)
-    triggerWaitlistEmail(normalizedEmail, locale)
+    void triggerWaitlistEmail(normalizedEmail, locale)
     
     console.log('[BeSync] Waitlist signup:', normalizedEmail, 'from', source)
     return { success: true }

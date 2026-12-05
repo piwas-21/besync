@@ -1,8 +1,9 @@
-# API Gateway
+# Antigravity AI Kit — API Gateway
 
-> **Version**: 10.0  
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
 > **Purpose**: Manage external API integrations  
-> **Scope**: Third-party services and internal APIs
+> **Updated**: February 4, 2026
 
 ---
 

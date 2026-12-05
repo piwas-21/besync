@@ -6,7 +6,16 @@ trigger: periodic assessment, /eval command
 
 # Eval Harness Skill
 
-Evaluation framework for measuring BeSync agent and system performance.
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
+> **Purpose**: Objective metrics for agent and system performance evaluation\
+> **Updated**: February 5, 2026
+
+---
+
+## Overview
+
+Provide objective metrics for evaluating agent performance, code quality trends, and system health. Supports the continuous improvement mandate of the Trust-Grade Cognitive Excellence System with measurable benchmarks and actionable insights.
 
 ---
 
@@ -228,3 +237,29 @@ Produce actionable insights and improvement recommendations.
 3. **Act on insights** — Evaluations should drive improvements
 4. **Celebrate wins** — Acknowledge improvements
 5. **Stay humble** — One good week doesn't mean perfection
+
+---
+
+## Quick Reference
+
+| Metric | Target |
+|:-------|:-------|
+| Task Completion | > 95% |
+| First-Attempt Success | > 80% |
+| Test Coverage | > 80% |
+| Security Issues | 0 CRITICAL |
+
+### Evaluation Frequency
+- Per session: Quick metrics
+- Weekly: Full evaluation
+- Per sprint: Trend analysis
+
+### Code Example
+```typescript
+// Performance logging
+this.logger.log({
+  metric: 'task_completion',
+  value: completedTasks / totalTasks,
+  timestamp: new Date(),
+});
+```

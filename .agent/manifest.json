@@ -1,0 +1,121 @@
+{
+  "name": "antigravity-ai-kit",
+  "version": "2.0.0",
+  "description": "Trust-Grade AI Development Framework for BeSync",
+  "updated": "2026-02-10",
+
+  "statistics": {
+    "agents": 20,
+    "commands": 38,
+    "skills": 28,
+    "workflows": 13,
+    "policies": 4
+  },
+
+  "skills": {
+    "operational": [
+      "verification-loop",
+      "continuous-learning",
+      "strategic-compact",
+      "eval-harness",
+      "image-processing",
+      "knowledge-indexing"
+    ],
+    "orchestration": [
+      "behavioral-modes",
+      "intelligent-routing",
+      "parallel-agents"
+    ],
+    "domain": [
+      "api-patterns",
+      "nodejs-best-practices",
+      "testing-patterns",
+      "systematic-debugging",
+      "architecture",
+      "database-design",
+      "clean-code",
+      "frontend-design",
+      "deployment-procedures",
+      "typescript-expert",
+      "vulnerability-scanner",
+      "performance-profiling",
+      "i18n-localization",
+      "docker-expert",
+      "shell-scripting",
+      "documentation-templates",
+      "seo-fundamentals",
+      "mobile-design",
+      "debugging-strategies"
+    ]
+  },
+
+  "workflows": [
+    "besync-development",
+    "debug",
+    "enhance",
+    "orchestrate",
+    "preview",
+    "ui-ux-pro-max",
+    "deploy",
+    "brainstorm",
+    "create",
+    "test",
+    "status",
+    "quality-gate",
+    "retrospective"
+  ],
+
+  "agents": {
+    "core": [
+      "alignment-engine",
+      "architect",
+      "planner",
+      "code-reviewer"
+    ],
+    "specialists": [
+      "backend",
+      "ux-agent",
+      "tdd-guide",
+      "security-reviewer",
+      "devops",
+      "debugger",
+      "database-architect",
+      "devops-engineer",
+      "mobile-developer"
+    ],
+    "governance": [
+      "ethics-validator",
+      "policy-auditor"
+    ]
+  },
+
+  "validation": {
+    "scripts": [
+      ".agent/scripts/validate-skills.mjs",
+      ".agent/scripts/validate-workflows.mjs",
+      ".agent/scripts/status.mjs"
+    ],
+    "commands": {
+      "validateSkills": "node .agent/scripts/validate-skills.mjs",
+      "validateWorkflows": "node .agent/scripts/validate-workflows.mjs",
+      "validateAll": "node .agent/scripts/validate-skills.mjs && node .agent/scripts/validate-workflows.mjs",
+      "status": "node .agent/scripts/status.mjs"
+    }
+  },
+
+  "routing": {
+    "file": ".agent/routing.md",
+    "enabled": true
+  },
+
+  "trustGrade": {
+    "governance": "enabled",
+    "policies": [
+      "ethics",
+      "alignment",
+      "bias",
+      "security"
+    ],
+    "metaDirectives": 13
+  }
+}

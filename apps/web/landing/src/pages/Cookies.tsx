@@ -81,8 +81,7 @@ export default function Cookies() {
                 <li><strong>Payment processors (Stripe):</strong> To securely process payments</li>
               </ul>
               <p>
-                We do not allow advertising cookies or sell your data to third parties. 
-                <strong> BeSync is an ad-free platform</strong>.
+                We do not allow advertising cookies or sell your data to third parties.<strong> BeSync is an ad-free platform</strong>.
               </p>
             </section>
 

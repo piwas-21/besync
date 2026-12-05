@@ -1,0 +1,25 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "mobile-web",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["--dir", "apps/mobile", "exec", "expo", "start", "--web", "--port", "8081"],
+      "port": 8081
+    },
+    {
+      "name": "mobile-web-qa",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["--dir", "apps/mobile", "exec", "expo", "start", "--web", "--port", "8082"],
+      "port": 8082,
+      "autoPort": false
+    },
+    {
+      "name": "core-api",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["--dir", "services/core-api", "start:dev"],
+      "port": 3000,
+      "autoPort": false
+    }
+  ]
+}

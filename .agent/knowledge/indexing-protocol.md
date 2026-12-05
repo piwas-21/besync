@@ -1,7 +1,9 @@
-# Indexing Protocol
+# Antigravity AI Kit — Indexing Protocol
 
-> **Version**: 10.0  
-> **Purpose**: Define when and how content is indexed into the knowledge base
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
+> **Purpose**: Define when and how content is indexed into the knowledge base\
+> **Updated**: February 4, 2026
 
 ---
 

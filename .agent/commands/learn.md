@@ -1,130 +1,120 @@
 ---
-description: Extract reusable patterns from current session. Saves learnings for future use. Integrates with PAAL continuous learning cycle.
-agent: system
-skill: continuous-learning
+description: Persistent learning system for pattern extraction, cross-session memory, and continuous improvement.
+agent: intelligence-layer
 ---
 
 # /learn Command
 
-Extract and save reusable patterns from the current session for future use.
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
+> **Purpose**: Pattern extraction and persistent learning across sessions\
+> **Updated**: February 4, 2026
+
+Extract patterns from current session and persist learnings for cross-session improvement and knowledge building.
 
 ## Usage
 
 ```
-/learn [optional: specific topic]
-```
-
-## Examples
-
-```
-/learn
-/learn prisma-migration-pattern
-/learn auth-best-practices
+/learn                          # Extract patterns from current session
+/learn --save                   # Save learnings to knowledge base
+/learn --review                 # Review accumulated learnings
+/learn --apply [pattern-id]     # Apply specific learned pattern
 ```
 
 ## What This Command Does
 
-1. **Analyze Session** — Review actions taken in current session
-2. **Detect Patterns** — Identify reusable solutions
-3. **Extract Knowledge** — Document learnings
-4. **Save to Skills** — Store for future reference
-5. **Update PAAL Cycle** — Integrate with continuous learning
+1. **Analyze Session** — Review all interactions in current session
+2. **Identify Patterns** — Extract recurring decisions, solutions, preferences
+3. **Categorize Learnings** — Organize by type and domain
+4. **Validate Patterns** — Check against existing knowledge
+5. **Persist Knowledge** — Store in cross-session memory
+6. **Generate Report** — Summarize learnings for user
 
-## Pattern Types Detected
+## Pattern Categories
 
-| Pattern Type     | Example                         |
-| ---------------- | ------------------------------- |
-| Error Resolution | How specific errors were fixed  |
-| User Corrections | Patterns from user feedback     |
-| Workarounds      | Solutions to framework quirks   |
-| Best Practices   | Effective approaches discovered |
-| Project Specific | BeSync-specific conventions     |
-
-## When to Use
-
-| Scenario                      | Use /learn? |
-| ----------------------------- | ----------- |
-| After solving complex problem | ✅ Yes      |
-| After debugging session       | ✅ Yes      |
-| After user correction         | ✅ Yes      |
-| Before end of session         | ✅ Yes      |
-| Routine work                  | ❌ No       |
+| Category          | Examples                                        |
+| :---------------- | :---------------------------------------------- |
+| **Code Style**    | Naming conventions, formatting preferences      |
+| **Architecture**  | Design patterns used, module organization       |
+| **Workflow**      | Development process, review patterns            |
+| **Debugging**     | Common issue resolutions, troubleshooting steps |
+| **Communication** | Preferred response format, detail level         |
 
 ## Output Format
 
-````markdown
-# Learning Extraction Report
+```markdown
+# 📚 Session Learning Report
 
-## Session Summary
+**Session**: 21fe437b-d1bb-4e3a-89c4-c6d9155ea2a5
+**Duration**: 2h 15m
+**Interactions**: 47
+**Patterns Extracted**: 8
 
-- **Duration**: 2 hours
-- **Focus**: Phone verification implementation
-- **Actions Analyzed**: 45
+---
 
-## Patterns Extracted
+## 🎯 New Patterns Identified
 
-### Pattern 1: MessageBird Error Handling
+### Pattern 1: Header Format Preference
 
-**Type**: Error Resolution
-**Context**: MessageBird API returns specific errors
-**Solution**:
+**Category**: Documentation
+**Confidence**: 95%
+**Occurrences**: 13
 
-```typescript
-try {
-  await messagebird.verify.create(...)
-} catch (error) {
-  if (error.errors?.[0]?.code === 21) {
-    // Invalid phone number format
-  }
-}
-```
-````
+User prefers consistent 4-line header format with Platform, Origin, Purpose, Updated fields.
 
-**Saved to**: `skills/backend-patterns/messagebird.md`
+---
 
-### Pattern 2: Rate Limiting Pattern
+### Pattern 2: Architectural Principles Section
 
-**Type**: Best Practice
-**Context**: Prevent OTP abuse
-**Solution**: Use @Throttle(5, 60) on verification endpoints
-**Saved to**: `skills/security/rate-limiting.md`
+**Category**: Documentation
+**Confidence**: 90%
+**Occurrences**: 8
 
-## No Patterns Extracted
+Every command documentation should include an "Architectural Principles" section.
 
-- [Reasons if none found]
+---
 
-## PAAL Cycle Updated
+## 📊 Session Statistics
 
-- [x] Perceive: Session analyzed
-- [x] Adapt: Patterns identified
-- [x] Apply: Skills saved
-- [x] Learn: Knowledge base updated
-
+| Metric           | Value |
+| :--------------- | :---- |
+| Files modified   | 23    |
+| Commands created | 14    |
+| Patterns applied | 6     |
+| User corrections | 2     |
 ```
 
-## Integration with PAAL
+## Architectural Principles
 
-This command is part of the PAAL continuous learning cycle:
+| Principle                        | Application                               |
+| :------------------------------- | :---------------------------------------- |
+| **Trust > Optimization**         | Only learn from explicit user preferences |
+| **Explainability > Performance** | Clear reasoning for each pattern          |
+| **Safety > Growth**              | Never override user preferences           |
+| **Consistency > Speed**          | Apply patterns uniformly                  |
+
+## Learning Sources
+
+| Source               | Weight | Example                      |
+| :------------------- | :----- | :--------------------------- |
+| Explicit instruction | 100%   | "Always use Option 2 format" |
+| User correction      | 90%    | User fixes a mistake         |
+| Repeated behavior    | 70%    | Same pattern 3+ times        |
+| Positive feedback    | 60%    | "This looks good"            |
+
+## Knowledge Persistence
+
+Learnings stored in:
 
 ```
-
-Perceive → Adapt → Apply → Learn
-▲ │
-└────────────────────────┘
-
+.agent/knowledge/
+├── patterns/
+├── preferences/
+└── history/
 ```
-
-## Critical Rules
-
-> **QUALITY** over quantity — only save valuable patterns
-
-> **VERIFY** patterns work before saving
-
-> **DON'T** save one-time fixes as patterns
 
 ## Related
 
-- [Continuous Learning Skill](../skills/continuous-learning/SKILL.md)
-- [Intelligence Layer](../intelligence/learning-loops.md)
-- [/checkpoint](./checkpoint.md) — Save session state
-```
+- [/insights](./insights.md) — Aggregated insights from learnings
+- [/status](./status.md) — View current session state
+- [continuous-learning skill](../skills/continuous-learning/SKILL.md)

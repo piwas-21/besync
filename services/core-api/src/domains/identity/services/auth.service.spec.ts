@@ -1,109 +1,45 @@
 /**
- * Auth Service - Unit Tests (TDD)
+ * Auth Service - Unit Tests (register, login, current user, logout basics)
  *
- * Test-First Approach: These tests are written BEFORE implementation.
- * They should FAIL initially, then pass as we implement the service.
+ * Sessions / refresh rotation live in auth.service.sessions.spec.ts, social sign-in in
+ * auth.service.social.spec.ts, enumeration / backoff in auth.service.enumeration.spec.ts.
  *
  * @module Identity/Auth
  */
 
-import { Test, TestingModule } from '@nestjs/testing';
-import { JwtService } from '@nestjs/jwt';
-import { ConflictException, UnauthorizedException } from '@nestjs/common';
 import * as bcrypt from 'bcrypt';
-import { AuthService } from '../services/auth.service';
-import { PrismaService } from '../../../common/prisma/prisma.service';
-import { EmailService } from '../services/email.service';
-import { TokenBlacklistService } from '../../../common/redis/token-blacklist.service';
+import {
+  BadRequestException,
+  ForbiddenException,
+  HttpException,
+  UnauthorizedException,
+} from '@nestjs/common';
+import { createAuthHarness, mockUser, AuthHarness } from './auth.service.test-harness';
+import { TEST_BCRYPT_ROUNDS } from '../testing/fast-bcrypt';
 
-// Mock data - matches Prisma User model
-const mockUser = {
-  id: '123e4567-e89b-12d3-a456-426614174000',
-  email: 'test@example.com',
-  passwordHash: '$2b$12$hashedpassword',
-  phoneNumber: '+31612345678',
-  emailVerified: false,
-  phoneVerified: false,
-  idVerified: false,
-  photoVerified: false,
-  soulIdVerified: false,
-  soulIdToken: null,
-  accountStatus: 'ACTIVE' as const,
-  subscriptionTier: 'FREE' as const,
-  subscriptionExpires: null,
-  accessLevel: 'WAITLIST' as const,
-  referralCode: 'ABC123XY',
-  referredById: null,
-  preferredCharityId: null,
-  createdAt: new Date(),
-  updatedAt: new Date(),
-  lastLoginAt: null,
-  deletedAt: null,
-};
+// Real bcrypt at a capped work factor: cost-12 hashing made these specs time out under load (T-077).
+jest.mock('bcrypt', () => jest.requireActual('../testing/fast-bcrypt').fastBcrypt());
 
-// Mock EmailService
-const mockEmailService = {
-  sendVerificationEmail: jest.fn().mockResolvedValue(true),
-  sendPasswordResetEmail: jest.fn().mockResolvedValue(true),
-};
+const IP = '198.51.100.9';
+const PASSWORD = 'SecureP@ss123';
+const STORED_HASH = bcrypt.hashSync(PASSWORD, TEST_BCRYPT_ROUNDS);
+const OTHER_HASH = bcrypt.hashSync('other-password', TEST_BCRYPT_ROUNDS);
 
 describe('AuthService', () => {
-  let service: AuthService;
-  let prisma: PrismaService;
-  let jwtService: JwtService;
+  let h: AuthHarness;
 
-  beforeEach(async () => {
-    const module: TestingModule = await Test.createTestingModule({
-      providers: [
-        AuthService,
-        {
-          provide: PrismaService,
-          useValue: {
-            user: {
-              findUnique: jest.fn(),
-              create: jest.fn(),
-              update: jest.fn(),
-            },
-            emailVerificationToken: {
-              findUnique: jest.fn(),
-              findFirst: jest.fn(),
-              create: jest.fn(),
-              delete: jest.fn(),
-              deleteMany: jest.fn(),
-            },
-            passwordResetToken: {
-              findUnique: jest.fn(),
-              findFirst: jest.fn(),
-              create: jest.fn(),
-              delete: jest.fn(),
-              deleteMany: jest.fn(),
-            },
-          },
-        },
-        {
-          provide: JwtService,
-          useValue: {
-            sign: jest.fn().mockReturnValue('mock-jwt-token'),
-          },
-        },
-        {
-          provide: EmailService,
-          useValue: mockEmailService,
-        },
-        {
-          provide: TokenBlacklistService,
-          useValue: {
-            blacklistToken: jest.fn().mockResolvedValue(undefined),
-            isBlacklisted: jest.fn().mockResolvedValue(false),
-          },
-        },
-      ],
-    }).compile();
-
-    service = module.get<AuthService>(AuthService);
-    prisma = module.get<PrismaService>(PrismaService);
-    jwtService = module.get<JwtService>(JwtService);
+  beforeEach(() => {
+    h = createAuthHarness();
   });
+
+  // Spies are restored even when an assertion fails, so a failure cannot leak a stub into later tests.
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  // Unknown email: the service compares against its cost-12 dummy hash (~350 ms, no cap can speed
+  // it up). Specs that do not assert on that compare stub it out.
+  const stubDummyCompare = () => jest.spyOn(bcrypt, 'compare').mockResolvedValue(false as never);
 
   // ============================================
   // REGISTER TESTS
@@ -116,58 +52,97 @@ describe('AuthService', () => {
     };
 
     it('should_create_user_when_email_not_exists', async () => {
-      // Arrange
-      jest.spyOn(prisma.user, 'findUnique').mockResolvedValue(null);
-      jest.spyOn(prisma.user, 'create').mockResolvedValue({
-        ...mockUser,
-        email: registerDto.email,
-      });
+      h.prisma.user.findUnique.mockResolvedValue(null);
+      h.prisma.user.create.mockResolvedValue({ ...mockUser, email: registerDto.email });
 
-      // Act
-      const result = await service.register(registerDto);
+      const result = await h.service.register(registerDto);
 
-      // Assert
       expect(result).toHaveProperty('user');
       expect(result).toHaveProperty('token');
       expect(result.user.email).toBe(registerDto.email);
       expect(result.user).not.toHaveProperty('passwordHash');
     });
 
-    it('should_throw_conflict_when_email_already_exists', async () => {
-      // Arrange
-      jest.spyOn(prisma.user, 'findUnique').mockResolvedValue(mockUser);
+    it('should_not_expose_internal_session_and_identity_columns', async () => {
+      h.prisma.user.findUnique.mockResolvedValue(null);
+      h.prisma.user.create.mockResolvedValue({ ...mockUser, googleSub: 'g-1', appleSub: 'a-1' });
 
-      // Act & Assert
-      await expect(service.register(registerDto)).rejects.toThrow(
-        ConflictException,
-      );
+      const result: any = await h.service.register(registerDto);
+
+      expect(result.user).not.toHaveProperty('tokenVersion');
+      expect(result.user).not.toHaveProperty('googleSub');
+      expect(result.user).not.toHaveProperty('appleSub');
+    });
+
+    it('should_answer_a_duplicate_email_with_the_same_generic_error_as_any_failed_registration', async () => {
+      h.prisma.user.findUnique.mockResolvedValue(mockUser);
+
+      const error = await h.service.register(registerDto).catch((e) => e);
+
+      expect(error).toBeInstanceOf(BadRequestException);
+      expect(error.message).not.toMatch(/already registered|already exists|taken/i);
+      expect(h.prisma.user.create).not.toHaveBeenCalled();
+    });
+
+    it('should_still_hash_the_password_for_a_duplicate_email (no timing difference)', async () => {
+      h.prisma.user.findUnique.mockResolvedValue(mockUser);
+      const hashSpy = jest.spyOn(bcrypt, 'hash');
+
+      await h.service.register(registerDto).catch(() => undefined);
+
+      expect(hashSpy).toHaveBeenCalledWith(registerDto.password, 12);
+      hashSpy.mockRestore();
+    });
+
+    it('should_answer_a_unique_constraint_race_with_the_same_generic_error', async () => {
+      h.prisma.user.findUnique.mockResolvedValue(null);
+      h.prisma.user.create.mockRejectedValue({ code: 'P2002' });
+
+      await expect(h.service.register(registerDto)).rejects.toThrow(BadRequestException);
+    });
+
+    it('should_normalise_the_email_before_lookup_and_insert', async () => {
+      h.prisma.user.findUnique.mockResolvedValue(null);
+      h.prisma.user.create.mockResolvedValue(mockUser);
+
+      await h.service.register({ ...registerDto, email: '  NewUser@Example.COM ' });
+
+      expect(h.prisma.user.findUnique).toHaveBeenCalledWith({
+        where: { email: 'newuser@example.com' },
+      });
+      expect(h.prisma.user.create.mock.calls[0]![0].data.email).toBe('newuser@example.com');
     });
 
     it('should_hash_password_before_storing', async () => {
-      // Arrange
-      jest.spyOn(prisma.user, 'findUnique').mockResolvedValue(null);
-      const createSpy = jest.spyOn(prisma.user, 'create').mockResolvedValue(mockUser);
+      h.prisma.user.findUnique.mockResolvedValue(null);
+      h.prisma.user.create.mockResolvedValue(mockUser);
 
-      // Act
-      await service.register(registerDto);
+      await h.service.register(registerDto);
 
-      // Assert
-      const createCall = createSpy.mock.calls[0]![0] as { data: { passwordHash: string } };
+      const createCall = h.prisma.user.create.mock.calls[0]![0] as {
+        data: { passwordHash: string };
+      };
       expect(createCall.data.passwordHash).not.toBe(registerDto.password);
       expect(createCall.data.passwordHash).toMatch(/^\$2[aby]\$/); // bcrypt pattern
     });
 
-    it('should_return_jwt_token_on_successful_registration', async () => {
-      // Arrange
-      jest.spyOn(prisma.user, 'findUnique').mockResolvedValue(null);
-      jest.spyOn(prisma.user, 'create').mockResolvedValue(mockUser);
+    it('should_return_access_and_refresh_token_on_successful_registration', async () => {
+      h.prisma.user.findUnique.mockResolvedValue(null);
+      h.prisma.user.create.mockResolvedValue(mockUser);
 
-      // Act
-      const result = await service.register(registerDto);
+      const result = await h.service.register(registerDto);
 
-      // Assert
       expect(result.token).toBeDefined();
-      expect(jwtService.sign).toHaveBeenCalledWith(expect.objectContaining({ sub: mockUser.id }));
+      expect(result.refreshToken).toEqual(expect.any(String));
+      expect(result.expiresIn).toBe(900);
+      expect(h.jwt.sign).toHaveBeenCalledWith(
+        expect.objectContaining({
+          sub: mockUser.id,
+          tv: 0,
+          sid: expect.any(String),
+          jti: expect.any(String),
+        })
+      );
     });
   });
 
@@ -177,111 +152,163 @@ describe('AuthService', () => {
   describe('login', () => {
     const loginDto = {
       email: 'test@example.com',
-      password: 'SecureP@ss123',
+      password: PASSWORD,
     };
 
-    it('should_return_user_and_token_when_credentials_valid', async () => {
-      // Arrange
-      const hashedPassword = await bcrypt.hash(loginDto.password, 12);
-      jest.spyOn(prisma.user, 'findUnique').mockResolvedValue({
-        ...mockUser,
-        passwordHash: hashedPassword,
-      });
-      jest.spyOn(prisma.user, 'update').mockResolvedValue(mockUser);
+    it('should_return_user_and_tokens_when_credentials_valid', async () => {
+      h.prisma.user.findUnique.mockResolvedValue({ ...mockUser, passwordHash: STORED_HASH });
+      h.prisma.user.update.mockResolvedValue(mockUser);
 
-      // Act
-      const result = await service.login(loginDto);
+      const result = await h.service.login(loginDto);
 
-      // Assert
       expect(result).toHaveProperty('user');
       expect(result).toHaveProperty('token');
+      expect(result).toHaveProperty('refreshToken');
       expect(result.user.email).toBe(loginDto.email);
     });
 
-    it('should_throw_unauthorized_when_user_not_found', async () => {
-      // Arrange
-      jest.spyOn(prisma.user, 'findUnique').mockResolvedValue(null);
+    it('should_put_the_current_tokenVersion_in_the_access_token', async () => {
+      h.prisma.user.findUnique.mockResolvedValue({
+        ...mockUser,
+        passwordHash: STORED_HASH,
+        tokenVersion: 4,
+      });
+      h.prisma.user.update.mockResolvedValue(mockUser);
 
-      // Act & Assert
-      await expect(service.login(loginDto)).rejects.toThrow(
-        UnauthorizedException,
-      );
+      await h.service.login(loginDto);
+
+      expect(h.jwt.sign).toHaveBeenCalledWith(expect.objectContaining({ tv: 4 }));
+    });
+
+    it.each(['SUSPENDED', 'BANNED', 'DELETED'] as const)(
+      'should_reject_login_when_account_is_%s',
+      async (accountStatus) => {
+        h.prisma.user.findUnique.mockResolvedValue({
+          ...mockUser,
+          passwordHash: STORED_HASH,
+          accountStatus,
+        });
+
+        await expect(h.service.login(loginDto)).rejects.toThrow(ForbiddenException);
+        expect(h.prisma.user.update).not.toHaveBeenCalled();
+      }
+    );
+
+    it('should_throw_unauthorized_when_user_not_found', async () => {
+      stubDummyCompare();
+      h.prisma.user.findUnique.mockResolvedValue(null);
+
+      await expect(h.service.login(loginDto)).rejects.toThrow(UnauthorizedException);
     });
 
     it('should_throw_unauthorized_when_password_invalid', async () => {
-      // Arrange
-      const wrongHashedPassword = await bcrypt.hash('wrongpassword', 12);
-      jest.spyOn(prisma.user, 'findUnique').mockResolvedValue({
+      h.prisma.user.findUnique.mockResolvedValue({
         ...mockUser,
-        passwordHash: wrongHashedPassword,
+        passwordHash: OTHER_HASH,
       });
 
-      // Act & Assert
-      await expect(service.login(loginDto)).rejects.toThrow(
-        UnauthorizedException,
-      );
+      await expect(h.service.login(loginDto)).rejects.toThrow(UnauthorizedException);
     });
 
     it('should_update_last_login_timestamp', async () => {
-      // Arrange
-      const hashedPassword = await bcrypt.hash(loginDto.password, 12);
-      jest.spyOn(prisma.user, 'findUnique').mockResolvedValue({
-        ...mockUser,
-        passwordHash: hashedPassword,
-      });
-      const updateSpy = jest.spyOn(prisma.user, 'update').mockResolvedValue(mockUser);
+      h.prisma.user.findUnique.mockResolvedValue({ ...mockUser, passwordHash: STORED_HASH });
+      h.prisma.user.update.mockResolvedValue(mockUser);
 
-      // Act
-      await service.login(loginDto);
+      await h.service.login(loginDto);
 
-      // Assert
-      expect(updateSpy).toHaveBeenCalledWith({
+      expect(h.prisma.user.update).toHaveBeenCalledWith({
         where: { id: mockUser.id },
         data: { lastLoginAt: expect.any(Date) },
       });
     });
 
     it('should_not_return_password_hash_in_response', async () => {
-      // Arrange
-      const hashedPassword = await bcrypt.hash(loginDto.password, 12);
-      jest.spyOn(prisma.user, 'findUnique').mockResolvedValue({
-        ...mockUser,
-        passwordHash: hashedPassword,
-      });
-      jest.spyOn(prisma.user, 'update').mockResolvedValue(mockUser);
+      h.prisma.user.findUnique.mockResolvedValue({ ...mockUser, passwordHash: STORED_HASH });
+      h.prisma.user.update.mockResolvedValue(mockUser);
 
-      // Act
-      const result = await service.login(loginDto);
+      const result = await h.service.login(loginDto);
 
-      // Assert
       expect(result.user).not.toHaveProperty('passwordHash');
     });
-  });
 
-  // ============================================
-  // REFRESH TOKEN TESTS
-  // ============================================
-  describe('refreshToken', () => {
-    it('should_return_new_token_when_user_exists', async () => {
-      // Arrange
-      jest.spyOn(prisma.user, 'findUnique').mockResolvedValue(mockUser);
+    describe('enumeration and brute force', () => {
+      it('should_run_a_bcrypt_compare_even_when_the_email_is_unknown', async () => {
+        h.prisma.user.findUnique.mockResolvedValue(null);
+        const compareSpy = jest.spyOn(bcrypt, 'compare');
 
-      // Act
-      const result = await service.refreshToken(mockUser.id);
+        await h.service.login(loginDto, IP).catch(() => undefined);
 
-      // Assert
-      expect(result).toHaveProperty('token');
-      expect(jwtService.sign).toHaveBeenCalledWith(expect.objectContaining({ sub: mockUser.id }));
-    });
+        expect(compareSpy).toHaveBeenCalledTimes(1);
+        // compared against a real cost-12 hash, not short-circuited
+        expect(compareSpy.mock.calls[0]![1]).toMatch(/^\$2[aby]\$12\$/);
+      });
 
-    it('should_throw_unauthorized_when_user_not_found', async () => {
-      // Arrange
-      jest.spyOn(prisma.user, 'findUnique').mockResolvedValue(null);
+      it('should_normalise_the_email_for_lookup_and_backoff', async () => {
+        stubDummyCompare();
+        h.prisma.user.findUnique.mockResolvedValue(null);
 
-      // Act & Assert
-      await expect(service.refreshToken('non-existent-id')).rejects.toThrow(
-        UnauthorizedException,
-      );
+        await h.service
+          .login({ ...loginDto, email: ' Test@Example.COM ' }, IP)
+          .catch(() => undefined);
+
+        expect(h.prisma.user.findUnique).toHaveBeenCalledWith({
+          where: { email: 'test@example.com' },
+        });
+        expect(h.backoff.assertLoginAllowed).toHaveBeenCalledWith(
+          'test@example.com',
+          '198.51.100.9'
+        );
+      });
+
+      it('should_key_the_lockout_on_a_placeholder_when_the_client_ip_is_unknown', async () => {
+        stubDummyCompare();
+        h.prisma.user.findUnique.mockResolvedValue(null);
+
+        await h.service.login(loginDto).catch(() => undefined);
+
+        expect(h.backoff.assertLoginAllowed).toHaveBeenCalledWith('test@example.com', 'unknown');
+      });
+
+      it('should_refuse_while_the_account_is_locked_without_touching_the_database', async () => {
+        h.backoff.assertLoginAllowed.mockRejectedValue(new HttpException('locked', 429));
+
+        await expect(h.service.login(loginDto, IP)).rejects.toThrow(HttpException);
+        expect(h.prisma.user.findUnique).not.toHaveBeenCalled();
+      });
+
+      it('should_count_a_wrong_password_and_an_unknown_email_as_failures', async () => {
+        // Unknown email: the service compares against its cost-12 dummy hash, which no cap can
+        // speed up. That compare has its own test above; here only its (false) result matters.
+        const compareSpy = jest.spyOn(bcrypt, 'compare').mockImplementationOnce(async () => false);
+        h.prisma.user.findUnique.mockResolvedValueOnce(null);
+        await h.service.login(loginDto, IP).catch(() => undefined);
+
+        // Wrong password: a real compare against a low-cost hash of another password.
+        h.prisma.user.findUnique.mockResolvedValueOnce({ ...mockUser, passwordHash: OTHER_HASH });
+        await h.service.login(loginDto, IP).catch(() => undefined);
+
+        expect(compareSpy).toHaveBeenCalledTimes(2);
+
+        expect(h.backoff.recordLoginFailure).toHaveBeenCalledTimes(2);
+        expect(h.backoff.recordLoginFailure).toHaveBeenCalledWith(
+          'test@example.com',
+          '198.51.100.9'
+        );
+        expect(h.backoff.recordLoginSuccess).not.toHaveBeenCalled();
+      });
+
+      it('should_clear_the_failure_counter_on_success', async () => {
+        h.prisma.user.findUnique.mockResolvedValue({ ...mockUser, passwordHash: STORED_HASH });
+        h.prisma.user.update.mockResolvedValue(mockUser);
+
+        await h.service.login(loginDto, IP);
+
+        expect(h.backoff.recordLoginSuccess).toHaveBeenCalledWith(
+          'test@example.com',
+          '198.51.100.9'
+        );
+        expect(h.backoff.recordLoginFailure).not.toHaveBeenCalled();
+      });
     });
   });
 
@@ -290,51 +317,61 @@ describe('AuthService', () => {
   // ============================================
   describe('getCurrentUser', () => {
     it('should_return_user_with_profile_when_exists', async () => {
-      // Arrange
       const userWithProfile = {
         ...mockUser,
         profile: {
           id: 'profile-id',
           displayName: 'Test User',
-          datingMode: 'DATING',
+          datingMode: 'OPEN_TO_EITHER',
         },
       };
-      jest.spyOn(prisma.user, 'findUnique').mockResolvedValue(userWithProfile);
+      h.prisma.user.findUnique.mockResolvedValue(userWithProfile);
 
-      // Act
-      const result = await service.getCurrentUser(mockUser.id);
+      const result: any = await h.service.getCurrentUser(mockUser.id);
 
-      // Assert
       expect(result).toHaveProperty('profile');
       expect(result.profile.displayName).toBe('Test User');
     });
 
     it('should_throw_unauthorized_when_user_not_found', async () => {
-      // Arrange
-      jest.spyOn(prisma.user, 'findUnique').mockResolvedValue(null);
+      h.prisma.user.findUnique.mockResolvedValue(null);
 
-      // Act & Assert
-      await expect(service.getCurrentUser('non-existent-id')).rejects.toThrow(
-        UnauthorizedException,
+      await expect(h.service.getCurrentUser('non-existent-id')).rejects.toThrow(
+        UnauthorizedException
       );
     });
-  });
 
-  // ============================================
-  // LOGOUT TESTS
-  // ============================================
-  describe('logout', () => {
-    it('should_return_success_message', async () => {
-      // Act
-      const result = await service.logout(mockUser.id);
+    describe('photoVerified is derived from the lead photo', () => {
+      const verifiedUser = { ...mockUser, photoVerified: true, photoVerifiedPhotoId: 'photo-1' };
 
-      // Assert
-      expect(result).toEqual({
-        success: true,
-        message: 'Logged out successfully',
+      it('is true while the verified photo is the lead, and the internal id is not exposed', async () => {
+        h.prisma.user.findUnique.mockResolvedValue(verifiedUser);
+        h.prisma.photo.findFirst.mockResolvedValue({ id: 'photo-1', url: 'u' });
+
+        const result: any = await h.service.getCurrentUser(mockUser.id);
+
+        expect(result.photoVerified).toBe(true);
+        expect(result).not.toHaveProperty('photoVerifiedPhotoId');
+        expect(result).not.toHaveProperty('passwordHash');
+      });
+
+      it('is false when another photo leads now, although the stored flag is still set', async () => {
+        h.prisma.user.findUnique.mockResolvedValue(verifiedUser);
+        h.prisma.photo.findFirst.mockResolvedValue({ id: 'stolen', url: 'u' });
+
+        const result: any = await h.service.getCurrentUser(mockUser.id);
+
+        expect(result.photoVerified).toBe(false);
+      });
+
+      it('is false for a pre-migration row (flag set, no verified photo id)', async () => {
+        h.prisma.user.findUnique.mockResolvedValue({ ...verifiedUser, photoVerifiedPhotoId: null });
+        h.prisma.photo.findFirst.mockResolvedValue({ id: 'photo-1', url: 'u' });
+
+        const result: any = await h.service.getCurrentUser(mockUser.id);
+
+        expect(result.photoVerified).toBe(false);
       });
     });
-
-    // TODO: Test token invalidation in Redis when implemented
   });
 });

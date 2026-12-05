@@ -12,7 +12,11 @@ import { ThrottlerModule } from '@nestjs/throttler';
 // Common modules
 import { PrismaModule } from './common/prisma/prisma.module';
 import { RedisModule } from './common/redis/redis.module';
+import { RedisThrottlerStorage } from './common/redis/redis-throttler.storage';
 import { HealthModule } from './common/health/health.module';
+import { StorageModule } from './common/storage/storage.module';
+import { AppVersionModule } from './common/app-version/app-version.module';
+import { APP_GLOBAL_GUARDS } from './app.guards';
 
 // Domain modules
 import { IdentityModule } from './domains/identity/identity.module';
@@ -21,6 +25,7 @@ import { CommunicationModule } from './domains/communication/communication.modul
 import { ReputationModule } from './domains/reputation/reputation.module';
 import { SubscriptionModule } from './domains/subscription/subscription.module';
 import { SafetyModule } from './domains/safety/safety.module';
+import { NotificationsModule } from './domains/notifications/notifications.module';
 
 @Module({
   imports: [
@@ -30,24 +35,31 @@ import { SafetyModule } from './domains/safety/safety.module';
       envFilePath: ['.env.local', '.env'],
     }),
 
-    // Rate limiting (Anti-Dopamine: prevent abuse)
-    ThrottlerModule.forRoot([
-      {
-        name: 'short',
-        ttl: 1000, // 1 second
-        limit: 3, // 3 requests per second
+    // Rate limiting — OWASP A07 brute force protection
+    // Uses process.env directly (not ConfigService) so test-setup.ts can set NODE_ENV=test
+    // Hit counters live in Redis so the per-IP limits hold across instances (in-memory fallback
+    // without Redis)
+    ThrottlerModule.forRootAsync({
+      // A provider of RedisModule (not built here), so Nest runs its shutdown hook
+      inject: [RedisThrottlerStorage],
+      useFactory: (storage: RedisThrottlerStorage) => {
+        const isTest = process.env.NODE_ENV === 'test';
+        if (isTest) {
+          return { throttlers: [{ ttl: 1000, limit: 10000 }], storage }; // Permissive for E2E tests
+        }
+        return {
+          throttlers: [
+            { name: 'short', ttl: 1000, limit: 3 }, // 3 req/sec
+            { name: 'medium', ttl: 10000, limit: 20 }, // 20 req/10s
+            { name: 'long', ttl: 60000, limit: 100 }, // 100 req/min
+          ],
+          storage,
+        };
       },
-      {
-        name: 'medium',
-        ttl: 10000, // 10 seconds
-        limit: 20, // 20 requests per 10 seconds
-      },
-      {
-        name: 'long',
-        ttl: 60000, // 1 minute
-        limit: 100, // 100 requests per minute
-      },
-    ]),
+    }),
+
+    // Forced update policy for MIN_SUPPORTED_APP_VERSION (the HTTP guard is in APP_GLOBAL_GUARDS + socket policy)
+    AppVersionModule,
 
     // Database
     PrismaModule,
@@ -58,13 +70,21 @@ import { SafetyModule } from './domains/safety/safety.module';
     // Health check
     HealthModule,
 
+    // Cloud storage (Cloudflare R2) — @Global
+    StorageModule,
+
     // Domain modules - Digital Renaissance
-    IdentityModule,      // Soul ID, Auth, Profiles (IMPLEMENTED)
-    ConnectionModule,    // Matching, Vault, Serendipity (placeholder)
-    CommunicationModule, // Chat, Slots, Entropy (placeholder)
-    ReputationModule,    // Karma, Badges (placeholder)
-    SubscriptionModule,  // Premium, Freeze (placeholder)
-    SafetyModule,        // Reports, Moderation (placeholder)
+    IdentityModule, // Soul ID, Auth, Profiles (IMPLEMENTED)
+    ConnectionModule, // Matching, Vault, Serendipity (placeholder)
+    CommunicationModule, // Chat, Slots, Entropy
+    ReputationModule, // Karma, Badges (placeholder)
+    SubscriptionModule, // Premium, Freeze (placeholder)
+    SafetyModule, // Reports, Moderation (placeholder)
+    NotificationsModule, // Expo push: device tokens, preferences, match/message pushes
+  ],
+  providers: [
+    // Global guards in run order: forced update (426) before rate limiting (429), see app.guards.ts
+    ...APP_GLOBAL_GUARDS,
   ],
 })
 export class AppModule {}

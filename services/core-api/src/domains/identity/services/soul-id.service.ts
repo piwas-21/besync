@@ -1,19 +1,15 @@
 /**
  * Soul ID Service
- * 
+ *
  * Zero-Knowledge Proof verification service.
  * Verifies age/humanity on-device and only receives
  * a cryptographic "True" token from the client.
- * 
+ *
  * @module Identity/SoulId
  */
 
-import {
-  Injectable,
-  BadRequestException,
-  NotFoundException,
-} from '@nestjs/common';
-import { randomBytes, createHash } from 'crypto';
+import { Injectable, BadRequestException, NotFoundException } from '@nestjs/common';
+import { randomBytes, createHash } from 'node:crypto';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 
 interface InitiateResponse {
@@ -40,7 +36,7 @@ interface StatusResponse {
 export class SoulIdService {
   // Karma bonus for Soul ID verification
   private readonly KARMA_BONUS = 1.0;
-  
+
   // Challenge expiration time (5 minutes)
   private readonly CHALLENGE_EXPIRY_MS = 5 * 60 * 1000;
 
@@ -162,7 +158,7 @@ export class SoulIdService {
 
   /**
    * Validate ZKP proof
-   * 
+   *
    * NOTE: This is a simplified implementation.
    * In production, integrate with a proper ZKP library like:
    * - snarkjs

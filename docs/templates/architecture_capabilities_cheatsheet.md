@@ -1,8 +1,9 @@
-# 🏗️ BeSync v11.0 Architecture Capabilities Cheatsheet
+# 🏗️ Antigravity AI Kit — Capabilities Cheatsheet
 
-> **Purpose**: Practical guide to using the Trust-Grade AI Platform effectively  
-> **Version**: 11.0 (Full Industry Parity)  
-> **Last Updated**: January 23, 2026
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
+> **Purpose**: Practical guide to using the Trust-Grade AI Platform\
+> **Updated**: February 5, 2026
 
 ---
 
@@ -49,24 +50,85 @@ This cheatsheet provides **real-world examples** for every capability. Each sect
 
 ---
 
-## 3️⃣ Command System — Real Examples
+## 3️⃣ Command System (33 Commands) — Real Examples
 
-### `/plan` — Planning Before Coding
+### Planning & Management Commands (7)
+
+#### `/plan` — Planning Before Coding
 
 ```
 /plan Add phone verification using MessageBird for Sprint 2
 ```
 
-**Result**: Creates `implementation_plan.md` with:
-
-- Schema changes needed (phoneVerified field)
-- API endpoints to create
-- Test cases to write
-- Estimated effort
+**Result**: Creates `implementation_plan.md` with schema changes, API endpoints, test cases.
 
 ---
 
-### `/tdd` — Test-Driven Development
+#### `/track:new` — Start Feature Track 🆕 v11.0
+
+```
+/track:new mobile-auth-flow
+```
+
+**Result**: Creates `.tracks/mobile-auth-flow/` with:
+
+- `spec.md` — Feature specification
+- `plan.md` — Implementation plan
+- `progress.md` — Progress tracking
+- `decisions.md` — Track-specific decisions
+
+---
+
+#### `/track:status` — View Track Progress 🆕 v11.0
+
+```
+/track:status
+```
+
+**Result**:
+
+```
+📍 Current Track: mobile-auth-flow
+Progress: ████████████░░░░░░░░ 60%
+Phase: 3/5 - Frontend Integration
+Tasks: 12/20 complete
+```
+
+---
+
+#### `/setup` — Configure Project Context 🆕 v11.0
+
+```
+/setup
+```
+
+**Result**: Interactive wizard to configure:
+
+- Product context (users, goals)
+- Tech stack (languages, frameworks)
+- Workflow (TDD, git branching)
+
+---
+
+#### `/onboard` — New Team Member Setup 🆕 v11.0
+
+```
+/onboard
+```
+
+**Result**: 5-step structured introduction:
+
+1. Identity & Philosophy
+2. Architecture Overview
+3. Development Workflow
+4. Code Standards
+5. Current Context
+
+---
+
+### Development Commands (3)
+
+#### `/tdd` — Test-Driven Development
 
 ```
 /tdd Create VerificationService with sendOTP and verifyOTP methods
@@ -74,14 +136,43 @@ This cheatsheet provides **real-world examples** for every capability. Each sect
 
 **Result**:
 
-1. Writes failing test first: `verification.service.spec.ts`
+1. Writes failing test first
 2. Implements minimal code to pass
 3. Refactors for cleanliness
 4. All tests green ✅
 
 ---
 
-### `/verify` — Full Quality Check
+#### `/implement` — Execute Plan with Tracking 🆕 v11.0
+
+```
+/implement
+```
+
+**Result**:
+
+- Loads current track's `plan.md`
+- Finds next incomplete task
+- Executes task
+- Updates progress
+- Continues to next task (with confirmation)
+
+---
+
+#### `/build-fix` — Fix Compilation Errors
+
+```
+/build-fix
+```
+
+**When to use**: After `npm run build` fails
+**Result**: Analyzes error, applies fix, verifies build passes
+
+---
+
+### Quality Commands (3)
+
+#### `/verify` — Full Quality Check
 
 ```
 /verify
@@ -100,21 +191,21 @@ This cheatsheet provides **real-world examples** for every capability. Each sect
 
 ---
 
-### `/code-review` — Quality Review
+#### `/code-review` — Quality Review
 
 ```
-/code-review services/core-api/src/domains/identity/verification/
+/code-review services/core-api/src/domains/identity/
 ```
 
 **Result**:
 
 - Code quality score: 8.5/10
 - Security issues: None
-- Suggestions: "Consider adding rate limiting to OTP endpoint"
+- Suggestions: "Consider adding rate limiting"
 
 ---
 
-### `/security-scan` — Deep Security Audit
+#### `/security-scan` — Deep Security Audit
 
 ```
 /security-scan Check authentication module for OWASP Top 10
@@ -122,24 +213,153 @@ This cheatsheet provides **real-world examples** for every capability. Each sect
 
 **Result**:
 
-- SQL Injection: ✅ Protected (Prisma ORM)
-- XSS: ✅ Protected (input validation)
-- Recommendation: "Add CSRF token to state-changing endpoints"
+- SQL Injection: ✅ Protected
+- XSS: ✅ Protected
+- Recommendations provided
 
 ---
 
-### `/build-fix` — Fix Compilation Errors
+### Git & Pull Request Commands (3) 🆕
+
+#### `/pr` — Create Pull Request
 
 ```
-/build-fix
+/pr
 ```
 
-**When to use**: After `npm run build` fails
-**Result**: Analyzes error, applies fix, verifies build passes
+**Result**: Creates PR with auto-generated description from commits and plan.md
 
 ---
 
-### `/status` — Where Am I?
+#### `/git` — Smart Git Operations
+
+```
+/git commit "Add phone verification"
+```
+
+**Result**: Semantic commit with conventional format, auto-staging
+
+---
+
+#### `/review-pr` — Review Existing PR
+
+```
+/review-pr 42
+```
+
+**Result**: Reviews PR #42 against BeSync standards, security checks, code quality
+
+---
+
+### Research & Exploration Commands (3) 🆕
+
+#### `/research` — Structured Web Research
+
+```
+/research What are best practices for phone verification UX?
+```
+
+**Result**: Creates research report with sources, recommendations, and trade-offs
+
+---
+
+#### `/brainstorm` — Multi-Perspective Ideation
+
+```
+/brainstorm How should we handle profile photo moderation?
+```
+
+**Result**: Ideas from multiple agent perspectives (Safety, UX, Growth, Security)
+
+---
+
+#### `/scout` — Codebase Exploration
+
+```
+/scout How does auth flow work in this codebase?
+```
+
+**Result**: Navigates codebase, maps dependencies, explains architecture
+
+---
+
+### Database & Integration Commands (2) 🆕
+
+#### `/db` — Database Schema Design
+
+```
+/db Design schema for user preferences with Prisma
+```
+
+**Result**: Prisma schema proposal with migrations, indexes, and relations
+
+---
+
+#### `/integrate` — Third-Party Integration
+
+```
+/integrate Set up MessageBird for SMS verification
+```
+
+**Result**: Integration plan with env vars, service setup, error handling
+
+---
+
+### Operations & DevOps Commands (4) 🆕
+
+#### `/deploy` — Deployment Orchestration
+
+```
+/deploy staging
+```
+
+**Result**: Pre-flight checks, deployment steps, rollback plan
+
+---
+
+#### `/rollback` — Safe Rollback
+
+```
+/rollback to v2.3.1
+```
+
+**Result**: Rollback procedure with data migration verification
+
+---
+
+#### `/notify` — Multi-Platform Notifications
+
+```
+/notify "Deployment complete" --slack --email
+```
+
+**Result**: Sends notifications to configured channels
+
+---
+
+#### `/metrics` — Performance Dashboard
+
+```
+/metrics
+```
+
+**Result**: Session metrics, code quality trends, coverage reports
+
+---
+
+#### `/insights` — Pattern Recognition
+
+```
+/insights
+```
+
+**Result**: AI-detected patterns, recurring issues, optimization suggestions
+
+---
+
+### Session Commands (3)
+
+#### `/status` — Where Am I?
 
 ```
 /status
@@ -148,155 +368,136 @@ This cheatsheet provides **real-world examples** for every capability. Each sect
 **Result**:
 
 ```
-Session: #34
+Session: #54
 Branch: develop (clean)
-Sprint: 2 - Trust & Safety
-Next Task: Phone Verification (P0)
-Blockers: None
+Sprint: 3 - Full-Stack Auth Vertical
+Next Task: Backend Integration Test (P0)
 ```
 
 ---
 
-### `/checkpoint` — Save Progress
+#### `/checkpoint` — Save Progress
 
 ```
 /checkpoint
 ```
 
-**When to use**:
-
-- After completing a feature
-- Before taking a break
-- Before risky changes
-
-**Result**: Updates `session-state.json` and `session-context.md`
+**When to use**: After completing a feature, before breaks, before risky changes
 
 ---
 
-### `/learn` — Extract Patterns
-
-```
-/learn
-```
-
-**When to use**: End of productive session
-**Result**:
-
-- Documents what worked well
-- Saves reusable patterns
-- Updates continuous learning logs
-
----
-
-### `/compact` — Manage Context
+#### `/compact` — Manage Context
 
 ```
 /compact
 ```
 
 **When to use**: Long sessions, context getting full
-**Result**: Summarizes conversation, preserves critical info, frees space
 
 ---
 
-### `/knowledge` — Query Knowledge Base
+### Knowledge Commands (4)
 
-**Example 1: Find past decisions**
+#### `/knowledge` — Query Knowledge Base
 
 ```
 /knowledge What SMS provider did we choose and why?
 ```
 
-**Result**: "Per ADR-003, MessageBird was selected for EU compliance, WhatsApp support, and competitive pricing."
-
-**Example 2: Understand architecture**
-
-```
-/knowledge How does the Alignment Engine calculate compatibility?
-```
-
-**Result**: Returns relevant code snippets and documentation about alignment scoring.
-
-**Example 3: Find implementation patterns**
-
-```
-/knowledge How did we implement email verification?
-```
-
-**Result**: Shows EmailService implementation, token flow, and test patterns.
+**Result**: "Per ADR-003, MessageBird was selected for EU compliance."
 
 ---
 
-### `/index` — Reindex Codebase
+#### `/index` — Reindex Codebase
 
 ```
 /index
 ```
 
-**When to use**:
-
-- After major refactoring
-- After adding new modules
-- Knowledge queries return stale results
+**When to use**: After major refactoring or adding new modules
 
 ---
 
-### `/analyze-image` — Visual Analysis
-
-**Example 1: UI Review**
+#### `/analyze-image` — Visual Analysis
 
 ```
 /analyze-image [attach screenshot] Check if this follows our design system
 ```
 
-**Result**: "The button uses incorrect border-radius (8px vs required 999px for human actions). Colors align with Bioluminescent palette."
-
-**Example 2: Compare Designs**
-
-```
-/analyze-image [attach mockup] Compare this to our Crystalline Organic strategy
-```
-
-**Example 3: User Photo Verification**
-
-```
-/analyze-image [attach photo] Verify this meets our photo guidelines
-```
+**Result**: Analyzes UI against design system guidelines
 
 ---
 
-### `/eval` — Performance Metrics
+#### `/eval` — Performance Metrics
 
 ```
 /eval
 ```
 
-**Result**:
-
-```
-Session Metrics:
-- Tasks Completed: 5
-- Code Quality Avg: 8.7/10
-- Test Coverage Delta: +3%
-- Time per Feature: 45 min avg
-```
+**Result**: Session metrics including tasks completed, code quality, coverage
 
 ---
 
-## 4️⃣ Skills Framework — When They Activate
+## 4️⃣ Skills Framework (23 Skills) — When They Activate
+
+### Core Skills (6)
 
 | Skill                   | Triggered By                     | Real Example                               |
 | ----------------------- | -------------------------------- | ------------------------------------------ |
-| **verification-loop**   | `/verify`                        | Before creating PR for phone verification  |
+| **verification-loop**   | `/verify`                        | Before creating PR                         |
 | **continuous-learning** | `/learn` or session end          | "Save the MessageBird integration pattern" |
 | **strategic-compact**   | `/compact` or auto (70% context) | Long debugging session                     |
 | **eval-harness**        | `/eval`                          | Weekly performance review                  |
 | **image-processing**    | `/analyze-image`                 | Reviewing UI screenshots                   |
 | **knowledge-indexing**  | `/index`                         | After adding new domain module             |
 
+### Domain Skills (9) 🆕 v1.1.0
+
+| Skill                     | Purpose                     | Real Example                |
+| ------------------------- | --------------------------- | --------------------------- |
+| **api-patterns**          | RESTful API design          | Designing endpoints         |
+| **architecture**          | System design patterns      | DDD, hexagonal architecture |
+| **clean-code**            | Code quality principles     | Refactoring legacy code     |
+| **database-design**       | Schema & query optimization | Prisma migrations           |
+| **frontend-design**       | React/RN component patterns | Building UI components      |
+| **nodejs-best-practices** | Node.js patterns            | NestJS services             |
+| **systematic-debugging**  | Debugging methodology       | Investigating bugs          |
+| **testing-patterns**      | Test strategies             | TDD, integration tests      |
+| **typescript-expert**     | Advanced TypeScript         | Generics, utility types     |
+
+### Specialized Skills (8) 🆕 v1.1.0
+
+| Skill                       | Purpose                    | Real Example                 |
+| --------------------------- | -------------------------- | ---------------------------- |
+| **deployment-procedures**   | CI/CD & deployment         | Vercel, GitHub Actions       |
+| **vulnerability-scanner**   | Security testing           | OWASP Top 10 checks          |
+| **performance-profiling**   | Performance optimization   | Profiling API response times |
+| **i18n-localization**       | Multi-language support     | Adding Turkish translations  |
+| **docker-expert**           | Container best practices   | Multi-stage builds           |
+| **shell-scripting**         | Bash/PowerShell automation | Build scripts                |
+| **documentation-templates** | Documentation standards    | README, API docs             |
+| **seo-fundamentals**        | Technical SEO              | Meta tags, sitemap           |
+
 ---
 
-## 5️⃣ Hooks System — Automatic Actions
+## 5️⃣ Workflows (10) — Structured Procedures 🆕 v1.1.0
+
+| Workflow               | Trigger               | Purpose                         |
+| ---------------------- | --------------------- | ------------------------------- |
+| **besync-development** | `/besync-development` | Main development workflow       |
+| **debug**              | `/debug`              | Systematic debugging procedure  |
+| **enhance**            | `/enhance`            | Feature enhancement workflow    |
+| **orchestrate**        | `/orchestrate`        | Multi-agent task coordination   |
+| **preview**            | `/preview`            | Preview deployment workflow     |
+| **ui-ux-pro-max**      | `/ui-ux-pro-max`      | Premium UI/UX design workflow   |
+| **deploy** 🆕          | `/deploy`             | Deployment checklist & rollback |
+| **brainstorm** 🆕      | `/brainstorm`         | Structured ideation sessions    |
+| **create** 🆕          | `/create`             | Wizard-style feature creation   |
+| **test** 🆕            | `/test`               | Comprehensive testing workflow  |
+
+---
+
+## 6️⃣ Hooks System — Automatic Actions
 
 | Event                 | What Happens Automatically                           |
 | --------------------- | ---------------------------------------------------- |
@@ -320,122 +521,179 @@ Session Metrics:
 
 ---
 
-## 7️⃣ Decision Memory (ADRs) — Preventing Repeated Discussions
+## 7️⃣ Track Management — Feature Lifecycle 🆕 v11.0
 
-### Real Examples
+### Workflow Example
 
-**Before asking about SMS provider:**
+```bash
+# 1. Start formal track
+/track:new user-profile-v2
 
+# 2. Define specification (interactive)
+# ... answer questions about feature
+
+# 3. Check status anytime
+/track:status
+
+# 4. Execute plan
+/implement
+
+# 5. Complete track
+/track:complete
 ```
-/knowledge SMS provider decision
-```
 
-→ Returns ADR-003: MessageBird selected (don't rediscuss)
+### Track Commands Summary
 
-**Before designing auth flow:**
-
-```
-Check .agent/decisions/ for auth-related ADRs
-```
-
-→ Prevents rehashing already-decided patterns
+| Command           | Purpose                  |
+| :---------------- | :----------------------- |
+| `/track:new`      | Initialize feature track |
+| `/track:status`   | View current progress    |
+| `/track:complete` | Archive completed track  |
+| `/track:pause`    | Pause to switch context  |
+| `/track:resume`   | Resume paused track      |
 
 ---
 
 ## 🚀 Complete Workflow Examples
 
-### Example 1: Implement Phone Verification
+### Example 1: Full Feature Track (v11.0 Style)
 
 ```bash
-# 1. Start session
-/status
+# 1. Start formal track
+/track:new phone-verification
 
-# 2. Plan the feature
-/plan Implement phone verification with MessageBird OTP
+# 2. After spec generation, implement
+/implement
 
-# 3. After plan approval, implement with TDD
+# 3. During implementation, TDD for each component
 /tdd Create PhoneVerificationService
 
-# 4. Implement controller
-/tdd Create PhoneVerificationController
-
-# 5. Full verification
+# 4. Full verification
 /verify
 
-# 6. Code review before commit
+# 5. Code review
 /code-review
 
-# 7. Save progress
+# 6. Complete track
+/track:complete
+```
+
+### Example 2: Quick Bug Fix
+
+```bash
+/status
+/tdd Fix sync calculation edge case
+/verify
 /checkpoint
 ```
 
-### Example 2: Debug User Sync Issue
+### Example 3: New Team Member Onboarding
 
 ```bash
-# 1. Check current state
-/status
-
-# 2. Research existing implementation
-/knowledge How does user syncing work?
-
-# 3. Analyze the problematic code
-/analyze-image [attach error screenshot]
-
-# 4. Fix with TDD
-/tdd Fix sync calculation edge case
-
-# 5. Verify fix
-/verify
-
-# 6. Document lesson learned
-/learn
-```
-
-### Example 3: Security Audit Before Release
-
-```bash
-# 1. Full security scan
-/security-scan Review entire auth module
-
-# 2. Check for sensitive data exposure
-/code-review Check DTOs for data leakage
-
-# 3. Verify all tests pass
-/verify
-
-# 4. Final review
-/status
+/onboard
+# Follow 5-step walkthrough
+/setup --verify
+# Confirm configuration
+/track:status
+# See available work
 ```
 
 ---
 
 ## 📁 Quick Reference: File Locations
 
-| What You Need            | Where to Find It            |
-| ------------------------ | --------------------------- |
-| Core rules & constraints | `.agent/rules.md`           |
-| Session state (machine)  | `.agent/session-state.json` |
-| Session context (human)  | `.agent/session-context.md` |
-| Past decisions           | `.agent/decisions/`         |
-| Agent specifications     | `.agent/agents/`            |
-| Command docs             | `.agent/commands/`          |
-| Skill workflows          | `.agent/skills/`            |
-| Hook configs             | `.agent/hooks/`             |
-| Governance policies      | `.agent/policies/`          |
+| What You Need            | Where to Find It             |
+| ------------------------ | ---------------------------- |
+| Core rules & constraints | `.agent/rules.md`            |
+| Product context          | `.agent/product.md` 🆕       |
+| Knowledge routing        | `.agent/knowledge-hub.md` 🆕 |
+| Session state (machine)  | `.agent/session-state.json`  |
+| Session context (human)  | `.agent/session-context.md`  |
+| Past decisions           | `.agent/decisions/`          |
+| Agent specifications     | `.agent/agents/`             |
+| Command docs (33)        | `.agent/commands/`           |
+| Skills (23)              | `.agent/skills/`             |
+| Workflows (10)           | `.agent/workflows/`          |
+| Hook configs             | `.agent/hooks/`              |
+| Governance policies      | `.agent/policies/`           |
 
 ---
 
-## ⚡ Quick Command Reference
+## ⚡ Quick Command Reference (33 Commands)
+
+### Planning & Management
 
 ```
-/status          → "Where am I? What's next?"
-/plan [feature]  → "Create a plan before I code"
-/tdd [component] → "Build this test-first"
-/verify          → "Check everything works"
-/code-review     → "Review my code quality"
-/security-scan   → "Check for vulnerabilities"
-/checkpoint      → "Save my progress"
-/learn           → "What did I learn today?"
-/knowledge [?]   → "What do we already know about X?"
-/analyze-image   → "Look at this screenshot"
+/plan [feature]     → "Create a plan before I code"
+/track:new [name]   → "Start formal feature track" 🆕
+/track:status       → "Where is my track?" 🆕
+/setup              → "Configure project context" 🆕
+/onboard            → "Get me up to speed" 🆕
+/checkpoint         → "Save my progress"
+```
+
+### Development
+
+```
+/tdd [component]    → "Build this test-first"
+/implement          → "Execute the plan" 🆕
+/build-fix          → "Fix compilation errors"
+```
+
+### Quality
+
+```
+/verify             → "Check everything works"
+/code-review        → "Review my code quality"
+/security-scan      → "Check for vulnerabilities"
+```
+
+### Git & PRs 🆕
+
+```
+/pr                 → "Create PR with auto-description"
+/git [action]       → "Smart git with semantic commits"
+/review-pr [#]      → "Review existing PR"
+```
+
+### Research & Exploration 🆕
+
+```
+/research [topic]   → "Structured web research"
+/brainstorm [idea]  → "Multi-perspective ideation"
+/scout [question]   → "Codebase exploration"
+```
+
+### Database & Integration 🆕
+
+```
+/db [schema]        → "Database schema design"
+/integrate [svc]    → "Third-party integration"
+```
+
+### Operations & DevOps 🆕
+
+```
+/deploy [env]       → "Deployment orchestration"
+/rollback [ver]     → "Safe rollback procedures"
+/notify [msg]       → "Multi-platform notifications"
+/metrics            → "Performance dashboard"
+/insights           → "Pattern recognition"
+```
+
+### Session
+
+```
+/status             → "Where am I? What's next?"
+/learn              → "What did I learn today?"
+/compact            → "Manage context window"
+```
+
+### Knowledge
+
+```
+/knowledge [?]      → "What do we know about X?"
+/index              → "Reindex codebase"
+/analyze-image      → "Look at this screenshot"
+/eval               → "Show performance metrics"
 ```

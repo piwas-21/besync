@@ -3,19 +3,9 @@ import { initReactI18next } from 'react-i18next';
 import LanguageDetector from 'i18next-browser-languagedetector';
 import HttpBackend from 'i18next-http-backend';
 
-// Supported languages
-export const supportedLanguages = ['en', 'tr', 'nl', 'fr', 'de', 'es'] as const;
-export type SupportedLanguage = typeof supportedLanguages[number];
+import { supportedLanguages, languageDetection } from './languages';
 
-// Language names for display
-export const languageNames: Record<SupportedLanguage, string> = {
-  en: 'English',
-  tr: 'Türkçe',
-  nl: 'Nederlands',
-  fr: 'Français',
-  de: 'Deutsch',
-  es: 'Español',
-};
+export { supportedLanguages, languageNames, type SupportedLanguage } from './languages';
 
 i18n
   .use(HttpBackend)
@@ -35,12 +25,7 @@ i18n
     },
     
     // Detection configuration
-    detection: {
-      order: ['localStorage', 'querystring', 'navigator', 'htmlTag'],
-      lookupQuerystring: 'lang',
-      lookupLocalStorage: 'besync-language',
-      caches: ['localStorage'],
-    },
+    detection: languageDetection,
     
     // React specific options
     react: {

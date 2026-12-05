@@ -5,8 +5,9 @@ Unit tests for alignment algorithms and service.
 """
 
 import pytest
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
+from src.matching.clock import utc_now
 from src.matching.models import ProfileData, DatingMode, AlignmentFactors
 from src.matching.algorithms import (
     calculate_dating_mode_score,
@@ -37,7 +38,7 @@ def profile_a() -> ProfileData:
         karma_score=7.5,
         email_verified=True,
         photo_verified=True,
-        last_active=datetime.utcnow() - timedelta(hours=2),
+        last_active=utc_now() - timedelta(hours=2),
     )
 
 
@@ -57,7 +58,7 @@ def profile_b() -> ProfileData:
         karma_score=8.0,
         email_verified=True,
         photo_verified=False,
-        last_active=datetime.utcnow() - timedelta(hours=5),
+        last_active=utc_now() - timedelta(hours=5),
     )
 
 
@@ -77,7 +78,7 @@ def profile_c() -> ProfileData:
         karma_score=4.0,
         email_verified=False,
         photo_verified=False,
-        last_active=datetime.utcnow() - timedelta(days=30),
+        last_active=utc_now() - timedelta(days=30),
     )
 
 
@@ -177,7 +178,7 @@ class TestKarmaScore:
 class TestActivityScore:
     def test_both_active_high_score(self):
         """Both recently active should return 1.0."""
-        now = datetime.utcnow()
+        now = utc_now()
         score = calculate_activity_score(
             now - timedelta(hours=1),
             now - timedelta(hours=2)
@@ -186,7 +187,7 @@ class TestActivityScore:
     
     def test_both_inactive_medium_score(self):
         """Both inactive should return 0.6."""
-        now = datetime.utcnow()
+        now = utc_now()
         score = calculate_activity_score(
             now - timedelta(days=30),
             now - timedelta(days=20)
@@ -195,12 +196,18 @@ class TestActivityScore:
     
     def test_mismatched_activity_low_score(self):
         """Mismatched activity should return 0.3."""
-        now = datetime.utcnow()
+        now = utc_now()
         score = calculate_activity_score(
             now - timedelta(hours=1),  # Active
             now - timedelta(days=30)   # Inactive
         )
         assert score == 0.3
+
+
+    def test_timestamp_with_an_offset_is_compared_in_utc(self):
+        """An aware timestamp must not raise and counts like the same naive UTC time."""
+        aware = datetime.now(timezone(timedelta(hours=5))) - timedelta(hours=1)
+        assert calculate_activity_score(aware, utc_now() - timedelta(hours=2)) == 1.0
 
 
 # ============================================
@@ -250,13 +257,12 @@ class TestMatchingService:
             "Exploring Differences"
         ]
     
-    @pytest.mark.asyncio
-    async def test_get_recommendations(self, profile_a, profile_b, profile_c):
+    def test_get_recommendations(self, profile_a, profile_b, profile_c):
         """Service should return sorted recommendations."""
         service = MatchingService()
         candidates = [profile_b, profile_c]
         
-        recommendations = await service.get_recommendations(
+        recommendations = service.get_recommendations(
             user_profile=profile_a,
             candidate_profiles=candidates,
             limit=10,

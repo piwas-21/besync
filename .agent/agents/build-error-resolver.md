@@ -6,11 +6,12 @@ authority: build-fix
 reports-to: alignment-engine
 ---
 
-# Build Error Resolver Agent — BeSync Rapid Fix Specialist
+# Antigravity AI Kit — Build Error Resolver Agent
 
-> **Version**: 9.0 (Generative AI Agent Architecture)  
-> **Role**: Rapidly diagnose and fix build/compilation failures  
-> **Trigger**: When `npm run build`, `tsc`, or any build command fails
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
+> **Purpose**: Rapidly diagnose and fix build/compilation failures\
+> **Updated**: February 4, 2026
 
 ---
 

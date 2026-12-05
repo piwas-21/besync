@@ -1,0 +1,164 @@
+/* Token foundation (dark default): typography, elevation, states, colors */
+
+:root {
+  /* ============================================
+     TYPOGRAPHY SCALE
+     ============================================ */
+
+  /* MIGRATED TO design-tokens-responsive.css (FLUID TYPOGRAPHY)
+     The following tokens now use clamp() for smooth responsive scaling.
+     See design-tokens-responsive.css for the active fluid definitions.
+
+     Display Scale (Hero, Landing Pages):
+     --text-display-2xl: 4.5rem - 72px — Hero headlines
+     --text-display-xl: 3.75rem - 60px
+     --text-display-lg: 3rem - 48px
+
+     Heading Scale (Section Titles):
+     --text-heading-xl: 2.25rem - 36px — Section h2
+     --text-heading-lg: 1.875rem - 30px
+     --text-heading-md: 1.5rem - 24px — Subsections
+     --text-heading-sm: 1.25rem - 20px
+  */
+
+  /* Title Scale (Card Titles, UI Headers) — STILL FIXED (Not responsive) */
+  --text-title-lg: 1.25rem; /* 20px */
+  --text-title-md: 1.125rem; /* 18px */
+  --text-title-sm: 1rem; /* 16px */
+
+  /* Body Scale (Paragraphs, Content) */
+  --text-body-lg: 1.125rem; /* 18px — Long-form */
+  --text-body-md: 1rem; /* 16px — Default */
+  --text-body-sm: 0.875rem; /* 14px */
+
+  /* Label Scale (UI Text, Buttons, Tags) */
+  --text-label-lg: 0.875rem; /* 14px */
+  --text-label-md: 0.75rem; /* 12px */
+  --text-label-sm: 0.625rem; /* 10px */
+
+  /* Line Height Scale */
+  --leading-none: 1;
+  --leading-tight: 1.15; /* Display, Headings */
+  --leading-snug: 1.375; /* Titles */
+  --leading-normal: 1.5; /* UI text */
+  --leading-relaxed: 1.625; /* Body paragraphs */
+  --leading-loose: 2; /* Spacious content */
+
+  /* Font Weight Scale */
+  --font-thin: 100;
+  --font-light: 300;
+  --font-normal: 400;
+  --font-medium: 500;
+  --font-semibold: 600;
+  --font-bold: 700;
+  --font-extrabold: 800;
+  --font-black: 900;
+
+  /* Letter Spacing */
+  --tracking-tight: -0.03em; /* Display text */
+  --tracking-normal: 0;
+  --tracking-wide: 0.025em; /* All-caps labels */
+  --tracking-wider: 0.05em;
+
+  /* ============================================
+     ELEVATION SYSTEM (Material Design Inspired)
+     ============================================ */
+
+  /* Structural Shadows (Function over Brand) */
+  --elevation-0: none;
+  --elevation-1: 0 1px 3px rgba(0, 0, 0, 0.12), 0 1px 2px rgba(0, 0, 0, 0.08);
+  --elevation-2: 0 3px 6px rgba(0, 0, 0, 0.1), 0 2px 4px rgba(0, 0, 0, 0.06);
+  --elevation-3: 0 6px 12px rgba(0, 0, 0, 0.12), 0 4px 8px rgba(0, 0, 0, 0.08);
+  --elevation-4: 0 12px 24px rgba(0, 0, 0, 0.14), 0 8px 16px rgba(0, 0, 0, 0.1);
+  --elevation-5: 0 24px 48px rgba(0, 0, 0, 0.16), 0 16px 32px rgba(0, 0, 0, 0.12);
+
+  /* Brand Glow Effects (Separate from Structural) */
+  --glow-cyan: 0 8px 24px rgba(34, 211, 238, 0.25);
+  --glow-violet: 0 8px 24px rgba(167, 139, 250, 0.25);
+  --glow-gradient: 0 12px 32px rgba(34, 211, 238, 0.2), 0 8px 20px rgba(167, 139, 250, 0.15);
+
+  /* ============================================
+     INTERACTION STATE TOKENS
+     ============================================ */
+
+  /* Opacity States */
+  --opacity-disabled: 0.38;
+  --opacity-hover: 0.92;
+  --opacity-active: 0.85;
+  --opacity-focus: 1;
+
+  /* Background Orb Opacity (Atmospheric Effects) */
+  --orb-opacity-dark-primary: 0.18;   /* Cyan orb in dark theme */
+  --orb-opacity-dark-secondary: 0.15; /* Violet orb in dark theme */
+  --orb-opacity-light-primary: 0.12;  /* Cyan orb in light theme */
+  --orb-opacity-light-secondary: 0.10; /* Violet orb in light theme */
+
+  /* Promise Pill Icon Backgrounds (Semantic Color System) */
+  --icon-bg-danger: rgba(239, 68, 68, 0.15);      /* Red — No Ads (prohibition) */
+  --icon-bg-info: rgba(59, 130, 246, 0.15);       /* Blue — No Auto-Renewal (trust) */
+  --icon-bg-warning: rgba(245, 158, 11, 0.15);    /* Amber — Flex Premium (control) */
+  --icon-bg-brand: rgba(167, 139, 250, 0.15);     /* Violet — Travel Matching (feature) */
+
+
+  /* Background State Overlays (Dark Theme) */
+  --state-hover-dark: rgba(255, 255, 255, 0.08);
+  --state-active-dark: rgba(255, 255, 255, 0.12);
+  --state-focus-dark: rgba(34, 211, 238, 0.15);
+  --state-disabled-dark: rgba(255, 255, 255, 0.04);
+
+  /* Background State Overlays (Light Theme) */
+  --state-hover-light: rgba(15, 23, 42, 0.04);
+  --state-active-light: rgba(15, 23, 42, 0.08);
+  --state-focus-light: rgba(34, 211, 238, 0.12);
+  --state-disabled-light: rgba(15, 23, 42, 0.02);
+
+  /* Focus Ring System */
+  --focus-ring-width: 2px;
+  --focus-ring-offset: 2px;
+  --focus-ring-color: var(--bio-cyan);
+  --focus-ring:
+    0 0 0 var(--focus-ring-offset) var(--surface-base),
+    0 0 0 calc(var(--focus-ring-width) + var(--focus-ring-offset)) var(--focus-ring-color);
+
+  /* ============================================
+     SEMANTIC COLOR TOKENS (Dark Theme)
+     ============================================ */
+
+  /* Surface Hierarchy */
+  --surface-base: #020617; /* Deep Ocean (base layer) */
+  --surface-elevated-1: #0f172a; /* +1 elevation (cards) */
+  --surface-elevated-2: #1e293b; /* +2 elevation (modals) */
+  --surface-elevated-3: #334155; /* +3 elevation (tooltips) */
+  --surface-sunken: #010409; /* -1 elevation (wells) */
+  --surface-interactive: #0f172a; /* Hover state bg */
+
+  /* Text Hierarchy */
+  --text-primary: #f8fafc; /* Slate-50 — Primary content */
+  --text-secondary: #cbd5e1; /* Slate-300 — Supporting content */
+  --text-tertiary: #94a3b8; /* Slate-400 — Labels, captions */
+  --text-disabled: #64748b; /* Slate-500 — Disabled states */
+  --text-inverse: #020617; /* On light backgrounds */
+
+  /* Border Hierarchy */
+  --border-subtle: rgba(255, 255, 255, 0.06);
+  --border-default: rgba(255, 255, 255, 0.12);
+  --border-strong: rgba(255, 255, 255, 0.18);
+  --border-interactive: rgba(34, 211, 238, 0.5);
+
+  /* Semantic States */
+  --semantic-success: #10b981; /* Green-500 */
+  --semantic-warning: #f59e0b; /* Amber-500 */
+  --semantic-error: #ef4444; /* Red-500 */
+  --semantic-info: #06b6d4; /* Cyan-500 */
+
+  /* Brand Colors (Reserved for Interactive Elements) */
+  --brand-primary: #22d3ee; /* Bio-cyan */
+  --brand-secondary: #a78bfa; /* Electric-violet */
+  --brand-gradient: linear-gradient(135deg, #22d3ee, #a78bfa);
+
+  /* Default State Tokens (Dark Theme) */
+  --state-hover: var(--state-hover-dark);
+  --state-active: var(--state-active-dark);
+  --state-focus: var(--state-focus-dark);
+  --state-disabled: var(--state-disabled-dark);
+}

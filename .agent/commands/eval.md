@@ -1,8 +1,9 @@
-# /eval Command
+# Antigravity AI Kit — /eval Command
 
-> **Agent**: System  
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
 > **Purpose**: Run evaluation benchmarks  
-> **Version**: 10.0
+> **Updated**: February 4, 2026
 
 ---
 

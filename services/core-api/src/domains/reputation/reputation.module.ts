@@ -1,6 +1,6 @@
 /**
  * Reputation Domain Module (Placeholder)
- * 
+ *
  * Handles: Karma System, Badges, Reviews
  * Status: Not yet implemented
  */

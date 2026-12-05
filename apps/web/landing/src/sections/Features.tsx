@@ -15,7 +15,7 @@ const FOCUS_PULSE_INDEX = 2
 
 export default function Features() {
   const { t } = useTranslation('landing')
-  const gridRef = useRef<HTMLDivElement>(null)
+  const gridRef = useRef<HTMLElement>(null)
 
   // Mouse move effect for card gloss
   useEffect(() => {
@@ -78,7 +78,7 @@ export default function Features() {
         {/* Custom Header with Gradient Title */}
         <header className={styles.header}>
           <SectionBadge number={t('features.sectionNumber')} />
-          <h2 className={styles.title}>{t('features.title')}</h2>
+          <h2 id="features-title" className={styles.title}>{t('features.title')}</h2>
           <p className={styles.subtitle}>{t('features.subtitle')}</p>
         </header>
 
@@ -90,13 +90,13 @@ export default function Features() {
             onClick={() => scroll('left')}
             aria-label={t('carousel.previous', { ns: 'common', defaultValue: 'Previous' })}
           >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <polyline points="15 18 9 12 15 6" />
             </svg>
           </button>
 
           {/* Neural Dashboard Grid */}
-          <div className={styles.grid} ref={gridRef}>
+          <section className={styles.grid} ref={gridRef} aria-labelledby="features-title">
             
             {/* 1. HERO: Anti-Dopamine (Live Graph) */}
             <article className={`${styles.card} ${styles.cardLarge}`}>
@@ -128,7 +128,7 @@ export default function Features() {
             {/* 4. Flex Premium (Interactive Switch) */}
             <article className={`${styles.card} ${styles.cardMedium}`}>
               <div className={styles.visualContainer}>
-                <PremiumSwitch />
+                <PremiumSwitch label={t('features.items.flexPremium.title')} />
               </div>
               <h3 className={styles.cardTitle}>{t('features.items.flexPremium.title')}</h3>
               <p className={styles.cardDescription}>{t('features.items.flexPremium.description')}</p>
@@ -143,7 +143,7 @@ export default function Features() {
               <p className={styles.cardDescription}>{t('features.items.privacyVault.description')}</p>
             </article>
 
-          </div>
+          </section>
 
           {/* Right Arrow */}
           <button 
@@ -151,7 +151,7 @@ export default function Features() {
             onClick={() => scroll('right')}
             aria-label={t('carousel.next', { ns: 'common', defaultValue: 'Next' })}
           >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               <polyline points="9 18 15 12 9 6" />
             </svg>
           </button>

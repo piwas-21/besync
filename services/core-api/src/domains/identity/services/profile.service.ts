@@ -1,26 +1,39 @@
 /**
  * Profile Service
- *
  * Profile management operations for BeSync users
  *
  * @module Identity/Profile
  */
 
-import {
-  Injectable,
-  NotFoundException,
-  ConflictException,
-  Logger,
-} from '@nestjs/common';
+import { ConflictException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../../common/prisma/prisma.service';
+import { StorageService } from '../../../common/storage/storage.service';
 import { CreateProfileDto } from '../dto/create-profile.dto';
 import { UpdateProfileDto } from '../dto/update-profile.dto';
+import {
+  calculateAge,
+  PUBLIC_PROFILE_SELECT,
+  toPublicProfileView,
+  type PublicProfile,
+} from '../dto/public-profile.dto';
+import { publicDistanceKm } from '../../../common/geo/distance';
+import { SlidingWindowService } from '../../../common/redis/sliding-window.service';
+import { computeProfileCompleteness } from './profile-completeness';
+import { buildProfileUpdateData } from './profile-update-data';
+import { writeProfile } from './profile-write';
+import { consumeLocationSlot } from './profile-location-slot';
+import { assertViewable } from './profile-visibility';
 
 @Injectable()
 export class ProfileService {
   private readonly logger = new Logger(ProfileService.name);
 
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly storage: StorageService,
+    /** Redis-backed rolling windows shared by every instance (in-process fallback without Redis). */
+    private readonly windows: SlidingWindowService
+  ) {}
 
   /**
    * Create a new profile for a user
@@ -47,13 +60,13 @@ export class ProfileService {
         bio: dto.bio,
         latitude: dto.latitude,
         longitude: dto.longitude,
-        datingMode: dto.datingMode,
+        datingMode: dto.datingMode as any,
       },
     });
 
     this.logger.log(`Profile created successfully for user ${userId}`);
 
-    return this.toPublicProfile(profile);
+    return this.toOwnerProfile(profile);
   }
 
   /**
@@ -62,14 +75,22 @@ export class ProfileService {
   async findByUserId(userId: string) {
     const profile = await this.prisma.profile.findUnique({
       where: { userId },
-      include: { photos: true },
+      include: {
+        photos: true,
+        prompts: {
+          include: {
+            prompt: { select: { id: true, text: true, category: true } },
+          },
+          orderBy: { order: 'asc' },
+        },
+      },
     });
 
     if (!profile) {
       throw new NotFoundException('Profile not found');
     }
 
-    return this.toPublicProfile(profile);
+    return this.toOwnerProfile(profile);
   }
 
   /**
@@ -87,39 +108,87 @@ export class ProfileService {
 
     this.logger.log(`Updating profile for user ${userId}`);
 
-    const updateData: Record<string, unknown> = {};
+    const updateData = buildProfileUpdateData(dto);
 
-    if (dto.displayName !== undefined) updateData.displayName = dto.displayName;
-    if (dto.dateOfBirth !== undefined) updateData.dateOfBirth = new Date(dto.dateOfBirth);
-    if (dto.gender !== undefined) updateData.gender = dto.gender;
-    if (dto.bio !== undefined) updateData.bio = dto.bio;
-    if (dto.latitude !== undefined) updateData.latitude = dto.latitude;
-    if (dto.longitude !== undefined) updateData.longitude = dto.longitude;
-    if (dto.datingMode !== undefined) updateData.datingMode = dto.datingMode;
+    // T-126: counted before anything is written, so a refused request writes nothing.
+    const locationSlot = await consumeLocationSlot(this.windows, userId, existing, dto);
 
-    const profile = await this.prisma.profile.update({
-      where: { userId },
-      data: updateData,
-      include: { photos: true },
-    });
+    try {
+      const profile = await writeProfile(this.prisma, userId, dto, updateData);
 
-    return this.toPublicProfile(profile);
+      return this.toOwnerProfile(profile);
+    } catch (error) {
+      // The position did not change after all: give the slot back.
+      if (locationSlot) await this.windows.refund(locationSlot.key, locationSlot.token);
+      throw error;
+    }
   }
 
   /**
-   * Find profile by profile ID (public view)
+   * Public view of another user's profile (GET /profiles/:id).
+   *
+   * `id` may be the profile id or the user id (discovery hands out user ids).
+   * Missing, inactive, deleted and blocked-either-way profiles are all the same
+   * 404, so a block is never revealed. Only allow-listed fields are loaded and
+   * returned: no coordinates, routine patterns, voice signature or ghosting flags.
    */
-  async findById(id: string) {
-    const profile = await this.prisma.profile.findUnique({
-      where: { id },
-      include: { photos: true },
+  async findPublicById(viewerId: string, id: string): Promise<PublicProfile> {
+    const profile = await this.prisma.profile.findFirst({
+      where: { OR: [{ id }, { userId: id }] },
+      select: PUBLIC_PROFILE_SELECT,
     });
 
-    if (!profile) {
-      throw new NotFoundException('Profile not found');
-    }
+    await assertViewable(this.prisma, viewerId, profile);
 
-    return this.toPublicProfile(profile);
+    const visible = profile as NonNullable<typeof profile>;
+    const distanceKm =
+      visible.userId === viewerId
+        ? undefined
+        : await this.distanceBetween(viewerId, visible.userId);
+
+    return toPublicProfileView(visible, new Date(), distanceKm);
+  }
+
+  /**
+   * Coarse public distance (see common/geo/distance.ts), undefined when a position is unknown.
+   * The coordinates are loaded by this internal query only, never by the public select, and
+   * only the rounded kilometre figure leaves this method.
+   */
+  private async distanceBetween(
+    viewerId: string,
+    targetUserId: string
+  ): Promise<number | undefined> {
+    const rows = await this.prisma.profile.findMany({
+      where: { userId: { in: [viewerId, targetUserId] } },
+      select: { userId: true, latitude: true, longitude: true },
+    });
+    return publicDistanceKm(
+      rows.find((row) => row.userId === viewerId),
+      rows.find((row) => row.userId === targetUserId)
+    );
+  }
+
+  /**
+   * Resolve a profile (by profile id or user id) the viewer is allowed to see,
+   * or throw the uniform 404. Used by endpoints that expose parts of a profile.
+   */
+  async resolveVisibleProfile(
+    viewerId: string,
+    id: string
+  ): Promise<{ id: string; userId: string }> {
+    const profile = await this.prisma.profile.findFirst({
+      where: { OR: [{ id }, { userId: id }] },
+      select: {
+        id: true,
+        userId: true,
+        user: { select: { accountStatus: true, deletedAt: true, profilePausedAt: true } },
+      },
+    });
+
+    await assertViewable(this.prisma, viewerId, profile);
+
+    const visible = profile as NonNullable<typeof profile>;
+    return { id: visible.id, userId: visible.userId };
   }
 
   /**
@@ -135,25 +204,73 @@ export class ProfileService {
   }
 
   /**
-   * Convert profile to public view (calculates age, removes sensitive data)
+   * The owner's own view of their profile (age instead of date of birth).
+   * Only ever returned to the profile's owner; other users get {@link findPublicById}.
+   *
+   * Adds `completeness` (T-116), derived from the loaded `photos` and `prompts`.
+   * findByUserId and update load both; create loads neither, which is correct
+   * because a freshly created profile has no photos or prompts.
    */
-  private toPublicProfile(profile: any) {
+  private toOwnerProfile(profile: any) {
     const { dateOfBirth, ...rest } = profile;
-    const age = this.calculateAge(dateOfBirth);
-    return { ...rest, age };
+    const age = calculateAge(dateOfBirth);
+    return { ...rest, age, completeness: computeProfileCompleteness(profile) };
+  }
+
+  // ============================================================
+  // VOICE PROMPTS
+  // ============================================================
+
+  /**
+   * Generate presigned upload URL for a voice prompt and save metadata.
+   */
+  async getVoiceUploadUrl(userId: string, promptId: string, duration: number) {
+    // Verify prompt belongs to user
+    const profilePrompt = await this.prisma.profilePrompt.findFirst({
+      where: { id: promptId, profile: { userId } },
+    });
+
+    if (!profilePrompt) {
+      throw new NotFoundException('Profile prompt not found');
+    }
+
+    const key = this.storage.generateVoiceKey(userId, promptId);
+    const { url, expiresIn } = await this.storage.getPresignedUploadUrl(key, 'audio/mp4', 300);
+    const voiceUrl = this.storage.getPublicUrl(key);
+
+    // Save voice URL and duration to the prompt
+    await this.prisma.profilePrompt.update({
+      where: { id: promptId },
+      data: { voiceUrl, voiceDuration: duration },
+    });
+
+    this.logger.log(`Voice upload URL generated for prompt ${promptId}`);
+
+    return { uploadUrl: url, voiceUrl, key, expiresIn };
   }
 
   /**
-   * Calculate age from date of birth
+   * Remove voice from a profile prompt.
    */
-  private calculateAge(dateOfBirth: Date): number {
-    const today = new Date();
-    const birth = new Date(dateOfBirth);
-    let age = today.getFullYear() - birth.getFullYear();
-    const monthDiff = today.getMonth() - birth.getMonth();
-    if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birth.getDate())) {
-      age--;
+  async removeVoicePrompt(userId: string, promptId: string) {
+    const profilePrompt = await this.prisma.profilePrompt.findFirst({
+      where: { id: promptId, profile: { userId } },
+    });
+
+    if (!profilePrompt) {
+      throw new NotFoundException('Profile prompt not found');
     }
-    return age;
+
+    // Delete from R2
+    const key = this.storage.generateVoiceKey(userId, promptId);
+    await this.storage.deleteObject(key);
+
+    // Nullify in DB
+    await this.prisma.profilePrompt.update({
+      where: { id: promptId },
+      data: { voiceUrl: null, voiceDuration: null },
+    });
+
+    this.logger.log(`Voice removed from prompt ${promptId}`);
   }
 }

@@ -1,8 +1,9 @@
-# Evaluation Framework
+# Antigravity AI Kit — Evaluation Framework
 
-> **Version**: 10.0  
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
 > **Purpose**: Quantitative benchmarks for agent and system performance  
-> **Status**: Active
+> **Updated**: February 4, 2026
 
 ---
 

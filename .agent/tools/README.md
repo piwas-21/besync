@@ -1,8 +1,9 @@
-# External Tool Integration
+# Antigravity AI Kit — External Tool Integration
 
-> **Version**: 10.0 (Industry-Competitive Architecture)  
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
 > **Purpose**: MCP-compatible tool framework for external integrations  
-> **Status**: Active
+> **Updated**: February 4, 2026
 
 ---
 

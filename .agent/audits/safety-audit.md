@@ -1,8 +1,9 @@
-# Safety Audit Protocol
+# Antigravity AI Kit — Safety Audit Protocol
 
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
 > **Purpose**: Dedicated audit procedures for Safety Agent and trust/safety systems  
-> **Version**: 1.0  
-> **Layer**: Audit & Trust
+> **Updated**: February 4, 2026
 
 ---
 

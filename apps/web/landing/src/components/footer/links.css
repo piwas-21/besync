@@ -1,0 +1,107 @@
+/* Footer - Link columns */
+
+/* Link Columns */
+.linkColumn {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  align-items: center;
+  text-align: center;
+}
+
+.linkColumnTitle {
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--text-muted);
+  margin-bottom: var(--space-2);
+}
+
+.linkColumnList {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+.linkItem {
+  font-size: 0.95rem;
+  color: var(--text-secondary);
+  transition: color 0.2s ease;
+  position: relative;
+  width: fit-content;
+}
+
+.linkItem::after {
+  content: '';
+  position: absolute;
+  bottom: -2px;
+  width: 0;
+  height: 1px;
+  background: var(--bio-cyan);
+  transition: width 0.2s ease;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.linkItem:hover {
+  color: var(--bio-cyan);
+}
+
+.linkItem:hover::after {
+  width: 100%;
+}
+
+.linkItemBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.newBadge {
+  font-size: 0.65rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  padding: 2px 6px;
+  background: rgba(34, 211, 238, 0.15);
+  color: var(--bio-cyan);
+  border-radius: 4px;
+}
+
+/* ============================================
+   Responsive Design - Mobile-First Strategy
+   ============================================ */
+
+/* BASE: Mobile (320px-480px) - Compact centered layout */
+
+/* ============================================
+   TABLET: 768px+ - Still centered single column
+   ============================================ */
+@media (min-width: 48rem) { /* 768px */
+  /* Link columns appear in row 2, each taking 1 column */
+  .linkColumn {
+    align-items: center;
+    text-align: center;
+  }
+}
+
+/* ============================================
+   LARGE TABLET / DESKTOP: 1024px+ - 4-column grid
+   ============================================ */
+@media (min-width: 64rem) { /* 1024px */
+  .linkColumn {
+    align-items: flex-start;
+    text-align: left;
+  }
+
+  .linkColumnList {
+    align-items: flex-start;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .linkItem::after {
+    transition: none;
+  }
+}

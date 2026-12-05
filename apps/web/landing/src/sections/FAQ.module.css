@@ -72,7 +72,7 @@
 
 .questionText {
   font-family: var(--font-display);
-  font-size: var(--text-title-md);        /* 18px systematic (was 1.1rem) */
+  font-size: 1rem;
   font-weight: var(--font-semibold);      /* 600 */
   line-height: var(--leading-snug);       /* 1.375 */
   color: var(--text-primary);
@@ -118,12 +118,6 @@
 /* ============================================
    Responsive Design - Mobile-First
    ============================================ */
-
-/* BASE: Mobile (320px+) */
-.questionText {
-  font-size: 1rem;
-}
-
 /* TABLET: 640px+ */
 @media (min-width: 40rem) { /* 640px */
   .questionText {

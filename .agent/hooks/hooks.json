@@ -1,6 +1,6 @@
 {
   "version": "1.0",
-  "description": "BeSync v11.0 Hooks Configuration",
+  "description": "Antigravity AI Kit — Hooks Configuration",
   "hooks": [
     {
       "name": "security-check",

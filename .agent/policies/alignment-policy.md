@@ -1,9 +1,9 @@
-# BeSync Alignment Policy
+# Antigravity AI Kit — Alignment Policy
 
-> **Version**: 2.0 (Trust-Grade)  
-> **Authority**: Highest governance document  
-> **Enforced By**: Alignment Engine  
-> **Identity**: Trust-Grade AI Platform powered by Cognitive Intelligence System
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
+> **Purpose**: Highest governance document — core alignment principles\
+> **Updated**: February 4, 2026
 
 ---
 

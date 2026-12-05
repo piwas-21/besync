@@ -1,6 +1,9 @@
-# BeSync Design System Principles
+# Antigravity AI Kit — Design System
 
-> Based on Neuro-Aesthetics research and Anti-Dopamine Engineering
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
+> **Purpose**: Neuro-aesthetic design principles with anti-dopamine engineering\
+> **Updated**: February 4, 2026
 
 ---
 

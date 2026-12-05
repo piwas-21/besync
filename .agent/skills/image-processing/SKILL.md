@@ -1,13 +1,21 @@
 ---
 name: image-processing
 description: Skill for processing and analyzing images. Handles screenshot analysis, visual regression detection, and BeSync-specific photo verification.
+version: 1.0.0
 ---
 
 # Image Processing Skill
 
-> **Version**: 10.0  
-> **Purpose**: Multi-modal image processing capabilities  
-> **Agent**: Vision Agent
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
+> **Purpose**: Multi-modal image processing and visual analysis\
+> **Updated**: February 5, 2026
+
+---
+
+## Overview
+
+Provides comprehensive image analysis capabilities including screenshot analysis, error parsing, visual regression detection, and BeSync-specific photo verification. Uses vision models to extract structured information from images while maintaining privacy safeguards.
 
 ---
 
@@ -213,3 +221,35 @@ def verify_photo(image: ProcessedImage, context: ImageContext):
 | E2E Runner   | Visual regression  |
 | UX Agent     | Design compliance  |
 | Safety Agent | Content moderation |
+
+---
+
+## Quick Reference
+
+| Context    | Analysis Type         |
+| :--------- | :-------------------- |
+| Screenshot | UI element detection  |
+| Error      | Stack trace parsing   |
+| Photo      | Quality verification  |
+| Diagram    | Architecture analysis |
+
+### Output Format
+
+```json
+{
+  "type": "screenshot|error|photo",
+  "result": "PASS|FAIL",
+  "details": { ... }
+}
+```
+
+### Code Example
+
+```typescript
+// Image analysis response type
+interface ImageAnalysisResult {
+  type: 'screenshot' | 'error' | 'photo' | 'diagram' | 'mockup';
+  result: 'PASS' | 'FAIL' | 'APPROVED' | 'REJECTED';
+  details: Record<string, unknown>;
+}
+```

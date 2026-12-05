@@ -6,7 +6,16 @@ trigger: /compact command, threshold detection
 
 # Strategic Compact Skill
 
-Strategic context compaction at logical workflow boundaries.
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
+> **Purpose**: Strategic context window management at logical boundaries\
+> **Updated**: February 5, 2026
+
+---
+
+## Overview
+
+Manage context window effectively by suggesting compaction at strategic points rather than arbitrary auto-compaction. This preserves important context through task phases and ensures key decisions are not lost during long development sessions.
 
 ---
 
@@ -201,3 +210,30 @@ Enter choice: (1/2/3)
 2. **Natural boundaries** — Compact at phase completions
 3. **Don't force** — If unsure, wait for better timing
 4. **Review preservation** — Ensure critical context is kept
+
+---
+
+## Quick Reference
+
+| Threshold | Suggestion |
+|:----------|:-----------|
+| > 50 tool calls | Consider compacting |
+| > 2 hours | Consider compacting |
+| > 70% context | Strongly recommend |
+
+### Good Times to Compact
+- After planning, before execution
+- After completing milestone
+- Before major context shift
+- After debugging session (resolved)
+
+### Code Example
+```typescript
+// Context preservation before compact
+const preserveContext = {
+  operatingConstraints: true,
+  implementationPlan: true,
+  currentTask: session.currentTask,
+  keyDecisions: session.decisions,
+};
+```

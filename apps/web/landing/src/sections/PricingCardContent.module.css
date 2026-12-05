@@ -1,0 +1,111 @@
+/* Pricing card content: name, price, feature list, CTA */
+
+/* Card content */
+.cardName {
+  font-family: var(--font-display);      /* 24px systematic (was 1.5rem) */
+  font-weight: var(--font-bold);          /* 700 */
+  line-height: var(--leading-snug);       /* 1.375 */
+  color: var(--text-primary);
+  margin-bottom: var(--space-2);
+  font-size: 1.25rem;
+}
+
+.priceWrapper {
+  margin-bottom: var(--space-4);
+}
+
+.currency {
+  font-size: 1.25rem;
+  color: var(--text-secondary);
+  vertical-align: top;
+}
+
+.price {
+  font-family: var(--font-display);
+  font-weight: 800;
+  color: var(--text-primary);
+  font-size: 2.25rem;
+}
+
+.unit {
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+}
+
+/* Features list */
+.featuresList {
+  list-style: none;
+  margin-bottom: var(--space-6);
+}
+
+.featureItem {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--space-2);         /* 14px systematic (was 0.9rem) */
+  font-weight: var(--font-normal);
+  line-height: var(--leading-normal);     /* 1.5 */
+  color: var(--text-secondary);
+  text-align: left;
+  font-size: 0.85rem;
+  padding: var(--space-1) 0;
+}
+
+.featureItem::before {
+  content: '✓';
+  color: var(--success);
+  font-weight: 700;
+}
+
+/* CTA Button - Works for both button and anchor tags */
+.ctaButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  font-weight: 600;
+  font-family: var(--font-body);
+  color: var(--deep-ocean);
+  background: linear-gradient(135deg, var(--bio-cyan), var(--electric-violet));
+  border: none;
+  border-radius: var(--radius-human);
+  cursor: pointer;
+  transition: all var(--duration-normal) var(--ease-breathe);
+  text-decoration: none;
+  text-align: center;
+  padding: var(--space-3) var(--space-4);
+  font-size: 0.9rem;
+}
+
+.ctaButton:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(34, 211, 238, 0.3);
+}
+
+/* Mobile base overrides */
+
+@media (min-width: 30rem) { /* 480px */
+  .cardName {
+    font-size: var(--text-heading-md); /* 24px */
+  }
+
+  .price {
+    font-size: 2.5rem;
+  }
+}
+
+@media (min-width: 48rem) { /* 768px */
+  .price {
+    font-size: 3rem;
+  }
+
+  .featureItem {
+    font-size: var(--text-body-sm); /* 14px */
+    padding: var(--space-2) 0;
+  }
+
+  .ctaButton {
+    padding: var(--space-3) var(--space-6);
+    font-size: 1rem;
+  }
+}

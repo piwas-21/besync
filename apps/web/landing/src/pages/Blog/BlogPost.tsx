@@ -1,13 +1,14 @@
 import { useParams, Link, Navigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { getPostBySlug } from '../../content/blogPosts'
-import styles from './Blog.module.css'
+import postStyles from './BlogPost.module.css'
+import contentStyles from './BlogPostContent.module.css'
 
 // Simple markdown-to-React converter for blog content
 function renderContent(content: string): React.ReactNode[] {
   const lines = content.trim().split('\n')
   const elements: React.ReactNode[] = []
-  let listItems: string[] = []
+  let listItems: { id: number; text: string }[] = []
   let key = 0
 
   // Process bold markdown syntax
@@ -19,8 +20,8 @@ function renderContent(content: string): React.ReactNode[] {
     if (listItems.length > 0) {
       elements.push(
         <ul key={key++}>
-          {listItems.map((item, i) => (
-            <li key={i} dangerouslySetInnerHTML={{ __html: processBold(item) }} />
+          {listItems.map(({ id, text }) => (
+            <li key={id} dangerouslySetInnerHTML={{ __html: processBold(text) }} />
           ))}
         </ul>
       )
@@ -28,7 +29,7 @@ function renderContent(content: string): React.ReactNode[] {
     }
   }
 
-  lines.forEach((line) => {
+  lines.forEach((line, lineNumber) => {
     const trimmed = line.trim()
 
     // Skip the H1 title (already in header)
@@ -60,13 +61,13 @@ function renderContent(content: string): React.ReactNode[] {
 
     // List item
     if (trimmed.startsWith('- ') || trimmed.startsWith('* ')) {
-      listItems.push(trimmed.slice(2))
+      listItems = [...listItems, { id: lineNumber, text: trimmed.slice(2) }]
       return
     }
 
     // Numbered list
     if (/^\d+\.\s/.test(trimmed)) {
-      listItems.push(trimmed.replace(/^\d+\.\s/, ''))
+      listItems = [...listItems, { id: lineNumber, text: trimmed.replace(/^\d+\.\s/, '') }]
       return
     }
 
@@ -107,16 +108,16 @@ export default function BlogPost() {
   }
 
   return (
-    <div className={styles.postPage}>
+    <div className={postStyles.postPage}>
       {/* Post Header */}
-      <header className={styles.postHeader}>
-        <div className={styles.postHeaderContent}>
-          <Link to="/blog" className={styles.backLink}>
+      <header className={postStyles.postHeader}>
+        <div className={postStyles.postHeaderContent}>
+          <Link to="/blog" className={postStyles.backLink}>
             ← Back to Blog
           </Link>
-          <span className={styles.postCategory}>{post.category}</span>
-          <h1 className={styles.postTitle}>{post.title}</h1>
-          <div className={styles.postMeta}>
+          <span className={postStyles.postCategory}>{post.category}</span>
+          <h1 className={postStyles.postTitle}>{post.title}</h1>
+          <div className={postStyles.postMeta}>
             <span>📅 {new Date(post.date).toLocaleDateString('en-US', { 
               year: 'numeric', 
               month: 'long', 
@@ -129,12 +130,12 @@ export default function BlogPost() {
       </header>
 
       {/* Post Content */}
-      <article className={styles.postContent}>
+      <article className={contentStyles.postContent}>
         {renderContent(post.content)}
       </article>
 
       {/* CTA */}
-      <div className={styles.postCta}>
+      <div className={postStyles.postCta}>
         <h3>{t('blog.cta.title', 'Ready to try something different?')}</h3>
         <p>{t('blog.cta.description', 'Join thousands who are waiting for dating done right.')}</p>
         <a href="/#waitlist" className="btn btn-primary">

@@ -1,10 +1,10 @@
 /**
  * Soul ID Service - Unit Tests (TDD)
- * 
+ *
  * Test-First Approach: Tests for Zero-Knowledge Proof verification.
  * The Soul ID verifies age/humanity on-device and only sends
  * a cryptographic "True" token to the server.
- * 
+ *
  * @module Identity/SoulId
  */
 
@@ -23,6 +23,7 @@ const mockUser = {
   phoneVerified: false,
   idVerified: false,
   photoVerified: false,
+  photoVerifiedPhotoId: null,
   soulIdVerified: false,
   soulIdToken: null,
   accountStatus: 'ACTIVE' as const,
@@ -36,6 +37,15 @@ const mockUser = {
   updatedAt: new Date(),
   lastLoginAt: null,
   deletedAt: null,
+  purgeStartedAt: null,
+  profilePausedAt: null,
+  timezone: null,
+  timezoneUpdatedAt: null,
+  hasPassword: true,
+  tokenVersion: 0,
+  readReceipts: true,
+  googleSub: null,
+  appleSub: null,
 };
 
 const mockChallenge = {
@@ -133,9 +143,7 @@ describe('SoulIdService', () => {
       });
 
       // Act & Assert
-      await expect(service.initiateVerification(mockUser.id)).rejects.toThrow(
-        BadRequestException,
-      );
+      await expect(service.initiateVerification(mockUser.id)).rejects.toThrow(BadRequestException);
     });
 
     it('should_throw_not_found_when_user_not_exists', async () => {
@@ -143,9 +151,7 @@ describe('SoulIdService', () => {
       jest.spyOn(prisma.user, 'findUnique').mockResolvedValue(null);
 
       // Act & Assert
-      await expect(service.initiateVerification('non-existent')).rejects.toThrow(
-        NotFoundException,
-      );
+      await expect(service.initiateVerification('non-existent')).rejects.toThrow(NotFoundException);
     });
   });
 
@@ -218,7 +224,7 @@ describe('SoulIdService', () => {
 
       // Act & Assert
       await expect(service.verifyProof(mockUser.id, verifyDto)).rejects.toThrow(
-        BadRequestException,
+        BadRequestException
       );
     });
 
@@ -231,7 +237,7 @@ describe('SoulIdService', () => {
 
       // Act & Assert
       await expect(service.verifyProof(mockUser.id, verifyDto)).rejects.toThrow(
-        BadRequestException,
+        BadRequestException
       );
     });
 
@@ -244,7 +250,7 @@ describe('SoulIdService', () => {
 
       // Act & Assert
       await expect(service.verifyProof(mockUser.id, verifyDto)).rejects.toThrow(
-        BadRequestException,
+        BadRequestException
       );
     });
 
@@ -259,7 +265,7 @@ describe('SoulIdService', () => {
 
       // Act & Assert
       await expect(service.verifyProof(mockUser.id, invalidDto)).rejects.toThrow(
-        BadRequestException,
+        BadRequestException
       );
     });
 
@@ -270,7 +276,9 @@ describe('SoulIdService', () => {
         ...mockUser,
         soulIdVerified: true,
       });
-      const deleteSpy = jest.spyOn(prisma.soulIdChallenge, 'delete').mockResolvedValue(mockChallenge);
+      const deleteSpy = jest
+        .spyOn(prisma.soulIdChallenge, 'delete')
+        .mockResolvedValue(mockChallenge);
 
       // Act
       await service.verifyProof(mockUser.id, verifyDto);
@@ -317,7 +325,7 @@ describe('SoulIdService', () => {
 
       // Act & Assert
       await expect(service.getVerificationStatus('non-existent')).rejects.toThrow(
-        NotFoundException,
+        NotFoundException
       );
     });
   });

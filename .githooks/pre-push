@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+while read -r local_ref local_sha remote_ref remote_sha; do
+  if [[ "$remote_ref" == 'refs/heads/main' || "$remote_ref" == 'refs/heads/develop' ]]; then
+    echo "Push blocked for ${remote_ref#refs/heads/}. Open a reviewed pull request." >&2
+    exit 1
+  fi
+  if [[ "$remote_ref" == refs/heads/* && "$local_ref" != '(delete)' ]]; then
+    python3 scripts/ci/agent-workflow.py check "$local_sha" "${remote_ref#refs/heads/}"
+  fi
+done

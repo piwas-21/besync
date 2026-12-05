@@ -6,12 +6,12 @@ authority: knowledge-retrieval
 reports-to: alignment-engine
 ---
 
-# Knowledge Agent — BeSync RAG Specialist
+# Antigravity AI Kit — Knowledge Agent
 
-> **Version**: 10.0 (Industry-Competitive Architecture)  
-> **Role**: Semantic search and knowledge retrieval across BeSync codebase and documentation  
-> **Authority**: Read-only knowledge retrieval  
-> **Model**: Opus (for complex understanding)
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
+> **Purpose**: Semantic search and knowledge retrieval across BeSync codebase and documentation\
+> **Updated**: February 4, 2026
 
 ---
 

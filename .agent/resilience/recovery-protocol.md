@@ -1,9 +1,9 @@
-# System Recovery Protocol
+# Antigravity AI Kit — System Recovery Protocol
 
-> **Version**: 1.0  
+> **Platform**: Antigravity AI Kit\
+> **Origin**: BeSync Trust-Grade AI Governance\
 > **Purpose**: Standardized recovery procedures for system failures  
-> **Layer**: System Resilience  
-> **Authority**: Alignment Engine
+> **Updated**: February 4, 2026
 
 ---
 

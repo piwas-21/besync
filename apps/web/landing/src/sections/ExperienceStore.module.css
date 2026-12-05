@@ -1,0 +1,110 @@
+.storeButtons {
+  grid-area: store;
+  display: flex;
+  flex-wrap: wrap;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  justify-content: center;
+  justify-self: center;
+}
+
+/* ============================================
+   Store Buttons - High-Contrast Actions
+   ============================================ */
+.storeButton {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  /* Bi-Modal: Solid dark for contrast in both themes */
+  background: var(--experience-store-bg);
+  border: 1px solid var(--experience-store-border);
+  border-radius: 14px;
+  padding: 14px 28px;
+  text-decoration: none;
+  color: var(--experience-store-text);
+  transition-property: background, color, border-color, box-shadow, transform;
+  transition-duration: 0.3s;
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+  cursor: pointer;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3), 0 2px 4px -1px rgba(0, 0, 0, 0.2);
+  position: relative;
+  overflow: hidden;
+  width: 100%;
+  max-width: 280px;
+  justify-content: center;
+}
+
+/* Reduced motion: the button changes state without animating */
+@media (prefers-reduced-motion: reduce) {
+  .storeButton {
+    transition: none;
+  }
+}
+
+/* Hover: Lift + Specific Glows */
+.storeButton:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5), 0 10px 10px -5px rgba(0, 0, 0, 0.3);
+}
+
+/* Specific styling for differentiation via Nth-child or if we added classes.
+   Since we don't have separate classes in JSX yet, we'll use :nth-child
+   assuming order: 1. App Store, 2. Google Play */
+
+/* App Store (Silver/White Glow) */
+.storeButton:nth-child(1):hover {
+  border-color: rgba(255, 255, 255, 0.5);
+  box-shadow: 0 0 20px rgba(255, 255, 255, 0.15);
+}
+
+/* Google Play (Cyan/Color Glow) */
+.storeButton:nth-child(2):hover {
+  border-color: rgba(34, 211, 238, 0.5); /* Cyan */
+  box-shadow: 0 0 20px rgba(34, 211, 238, 0.15);
+}
+
+.storeIcon {
+  width: 32px; /* Slightly Larger Icon */
+  height: 32px;
+  color: #fff; /* Pure white icon */
+  filter: drop-shadow(0 2px 4px rgba(0,0,0,0.5));
+}
+
+.storeText {
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+}
+
+.storeLabel {
+  font-size: 0.75rem; /* Slightly larger readability */
+  color: #94a3b8; /* Slate-400 */
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-weight: 500;
+}
+
+.storeName {
+  font-size: 1.25rem; /* Larger Title */
+  font-weight: 700;
+  color: #fff;
+  line-height: 1.2;
+}
+
+/* DESKTOP: 1024px+ - Full two-column layout with floating cards */
+@media (min-width: 64rem) {
+.storeButtons {
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 16px;
+    width: auto;
+    justify-content: flex-start;
+    justify-self: start;
+  }
+
+.storeButton {
+    width: auto;
+  }
+}
