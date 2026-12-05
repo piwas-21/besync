@@ -8,7 +8,7 @@ describe('runtime-only dependencies', () => {
   });
 
   it('@fastify/static is declared in package.json dependencies', () => {
-    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
     const pkg = require('../../package.json') as { dependencies: Record<string, string> };
     expect(pkg.dependencies['@fastify/static']).toBeDefined();
   });

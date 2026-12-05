@@ -75,19 +75,20 @@
     "@nestjs/testing": "^11.2.12",
     "@types/bcrypt": "^5.0.2",
     "@types/ioredis-mock": "^8.2.8",
-    "@types/jest": "^29.5.14",
+    "@types/jest": "^30.0.0",
     "@types/multer": "^2.3.0",
     "@types/node": "^20.19.43",
     "@types/passport-jwt": "^4.0.2",
     "@types/pg": "^8.23.1",
-    "@typescript-eslint/eslint-plugin": "^6.21.0",
-    "@typescript-eslint/parser": "^6.21.0",
-    "autocannon": "8.0.0",
-    "eslint": "^8.57.1",
+    "@typescript-eslint/eslint-plugin": "^8.74.0",
+    "@typescript-eslint/parser": "^8.74.0",
+    "autocannon": "9.0.0",
+    "eslint": "^9.39.5",
     "eslint-config-prettier": "^9.1.2",
     "eslint-plugin-prettier": "^5.5.7",
+    "globals": "^16.5.0",
     "ioredis-mock": "^8.13.1",
-    "jest": "^29.7.0",
+    "jest": "^30.5.2",
     "prettier": "^3.10.1",
     "prisma": "^7.10.1",
     "socket.io-client": "^4.8.4",
@@ -134,8 +135,9 @@
     "overrides": {
       "effect": "^3.22.1",
       "cross-spawn@7": "^7.1.0",
-      "minimatch@9": "^9.0.7",
-      "ws@8": "^8.23.0"
+      "ws@8": "^8.23.0",
+      "glob@>=9 <14.0.6": "^14.0.6",
+      "minimatch@>=7 <11.0.10": "^11.0.10"
     }
   }
 }

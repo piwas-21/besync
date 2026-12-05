@@ -3,7 +3,7 @@
  * normalisation). The script is plain Node, so it is loaded with require().
  */
 
-/* eslint-disable @typescript-eslint/no-require-imports, @typescript-eslint/no-var-requires */
+/* eslint-disable @typescript-eslint/no-require-imports */
 const script = require('../../../scripts/email-collisions.cjs') as {
   COLLISION_QUERY: string;
   maskEmail: (email: unknown) => string;
@@ -16,7 +16,7 @@ const script = require('../../../scripts/email-collisions.cjs') as {
     query: (sql: string) => Promise<{ rows: unknown[] }>;
   }) => Promise<{ groupCount: number; userCount: number }>;
 };
-/* eslint-enable @typescript-eslint/no-require-imports, @typescript-eslint/no-var-requires */
+/* eslint-enable @typescript-eslint/no-require-imports */
 
 import { normalizeEmail } from './dto/normalize-email';
 
