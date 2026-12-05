@@ -19,7 +19,7 @@ First promotion since `main` was set at `35eb2ed3` ("Sprint 3 Day 1 Mobile App S
 | Mobile UI | Design system, EN/NL i18n, onboarding v2, profile editor redesign, controls, accessibility | T-035, T-082, T-204, T-216, T-220 |
 | Landing page | `apps/web/landing` fixes, file splits and Sonar clean-up | #40, #57 |
 | Operations | Health endpoints, JSON logs, Sentry, Scaleway Terraform, Kubernetes manifests, manual deploy workflow, runbooks | T-008, T-031, T-033, T-038 |
-| CI and quality | GitHub Actions CI, Security, Browser quality, CodeQL, SonarQube Cloud gate, the temporary public CI window, independent QA and review receipts, file-size ratchet, Sonar and Dependabot clean-up | T-002, #15, #39, #43, #48, #49..#59 |
+| CI and quality | GitHub Actions CI, Security, Browser quality, CodeQL, SonarQube Cloud gate, the temporary public CI window, independent QA and review receipts, file-size ratchet, Sonar and Dependabot clean-up | T-002, #15, #39, #43, #48, #49..#52, #54..#59 |
 
 ## Database migrations
 
@@ -57,9 +57,9 @@ They have **never run against a live database** (staging or production). CI appl
 Names only. Values, defaults and which ones production requires are in [ENVIRONMENT](../ENVIRONMENT.md).
 
 - **Removed:** `JWT_EXPIRES_IN`.
-- **New in core-api:** `JWT_ACCESS_TTL`, `JWT_REFRESH_TTL`, `JWT_REFRESH_MAX_TTL`, `JWT_LOST_RESPONSE_WINDOW`, `TRUST_PROXY`, `CORS_ORIGINS`, `LOG_LEVEL`, `GIT_SHA`, `VAULT_ENCRYPTION_SECRET`, `VAULT_ENCRYPTION_SALT`, `VAULT_ENCRYPTION_SECRET_PREVIOUS`, `VAULT_ENCRYPTION_SALT_PREVIOUS`, `VAULT_ALLOW_LEGACY`, `AI_SERVICE_URL`, `AI_SERVICE_TIMEOUT`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_IDS`, `APPLE_CLIENT_ID`, `APPLE_CLIENT_IDS`, `SOCIAL_NONCE_REQUIRED`, `ADMIN_USER_IDS`, `REVENUECAT_WEBHOOK_AUTH`, `REVENUECAT_SECRET_API_KEY`, `REVENUECAT_ALLOW_SANDBOX`, `MESSAGEBIRD_API_KEY`, `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `VERIFICATION_DEV_AUTO_APPROVE`, `EXPO_ACCESS_TOKEN`, `DEVICE_TOKEN_TTL_DAYS`, `ACCOUNT_PURGE_AFTER_DAYS`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`, `R2_PUBLIC_URL`, `REDIS_COMMAND_TIMEOUT_MS`, `SENTRY_DSN`, `SENTRY_ENVIRONMENT`, `SENTRY_RELEASE`, `SENTRY_TRACES_SAMPLE_RATE`, `MIN_SUPPORTED_APP_VERSION`, `MIN_SUPPORTED_APP_VERSION_IOS`, `MIN_SUPPORTED_APP_VERSION_ANDROID`, `EMAIL_DEV_TRANSPORT`, `DEV_DATABASE_URL`, `INTEGRATION_DATABASE_URL`, `INTEGRATION_REQUIRED`.
+- **New in core-api:** `JWT_ACCESS_TTL`, `JWT_REFRESH_TTL`, `JWT_REFRESH_MAX_TTL`, `JWT_LOST_RESPONSE_WINDOW`, `TRUST_PROXY`, `CORS_ORIGINS`, `LOG_LEVEL`, `GIT_SHA`, `VAULT_ENCRYPTION_SECRET`, `VAULT_ENCRYPTION_SALT`, `VAULT_ENCRYPTION_SECRET_PREVIOUS`, `VAULT_ENCRYPTION_SALT_PREVIOUS`, `VAULT_ALLOW_LEGACY`, `AI_SERVICE_URL`, `AI_SERVICE_TIMEOUT`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_IDS`, `APPLE_CLIENT_ID`, `APPLE_CLIENT_IDS`, `SOCIAL_NONCE_REQUIRED`, `ADMIN_USER_IDS`, `REVENUECAT_WEBHOOK_AUTH`, `REVENUECAT_SECRET_API_KEY`, `REVENUECAT_ALLOW_SANDBOX`, `MESSAGEBIRD_API_KEY`, `AWS_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `VERIFICATION_DEV_AUTO_APPROVE`, `EXPO_ACCESS_TOKEN`, `DEVICE_TOKEN_TTL_DAYS`, `ACCOUNT_PURGE_AFTER_DAYS`, `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET_NAME`, `R2_PUBLIC_URL`, `REDIS_COMMAND_TIMEOUT_MS`, `SENTRY_DSN`, `SENTRY_ENVIRONMENT`, `SENTRY_RELEASE`, `SENTRY_TRACES_SAMPLE_RATE`, `MIN_SUPPORTED_APP_VERSION`, `MIN_SUPPORTED_APP_VERSION_IOS`, `MIN_SUPPORTED_APP_VERSION_ANDROID`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB`, `EMAIL_DEV_TRANSPORT`, `DEV_DATABASE_URL`, `INTEGRATION_DATABASE_URL`, `INTEGRATION_REQUIRED`.
 - **Mobile (`apps/mobile/.env.example` is new; `EXPO_PUBLIC_*` is inlined at build time and is not secret):** `EXPO_PUBLIC_API_URL`, `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID`, `EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID`, `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`, `EXPO_PUBLIC_IOS_APP_STORE_ID`, `EXPO_PUBLIC_REVENUECAT_IOS_KEY`, `EXPO_PUBLIC_REVENUECAT_ANDROID_KEY`, `EXPO_PUBLIC_SENTRY_DSN`, `EXPO_PUBLIC_SENTRY_ENVIRONMENT`, `EXPO_PUBLIC_SENTRY_TRACES_SAMPLE_RATE`, `EXPO_PUBLIC_POSTHOG_KEY`, `EXPO_PUBLIC_POSTHOG_HOST`, `EXPO_PUBLIC_SUPPORT_EMAIL`, `SENTRY_DISABLE_AUTO_UPLOAD`.
-- **Infrastructure:** `infrastructure/docker/.env.example` placeholders changed (`POSTGRES_PASSWORD`, `REDIS_PASSWORD`).
+- **Infrastructure (`infrastructure/docker/.env.example`):** `JWT_EXPIRES_IN` removed. `POSTGRES_USER` and `POSTGRES_DB` renamed from `truematch` to `besync`. `POSTGRES_PASSWORD`, `NEO4J_PASSWORD` and `REDIS_PASSWORD` are now `change-me-*` placeholders, and `docker-compose.yml` refuses to start without them.
 
 ## Breaking changes
 
@@ -85,6 +85,7 @@ The deploy is manual and is the owner's decision. Production deploys only from `
 - [ ] `GET https://<api-host>/api/v1/health` returns 200.
 - [ ] `GET https://<api-host>/api/v1/health/ready` returns 200; 503 means PostgreSQL or Redis is down.
 - [ ] The migration Job log shows all 24 migrations applied.
+- [ ] The RUNBOOK checks: a login and a chat WebSocket. `pnpm smoke:e2e` creates real accounts and a real report, so read [RUNBOOK](../operations/RUNBOOK.md) before you point it at production.
 - [ ] Expo Go on a real iPhone and Android device with `EXPO_PUBLIC_API_URL` set to the API: sign up, verify email, onboard, edit the profile, and upload a photo.
 - [ ] Two test accounts: Discover, a like with a note, a match, chat both ways with the app in the background, push for a new match and a new message.
 - [ ] Report and block from a profile; the blocked user disappears from Discover and chat.
@@ -95,4 +96,4 @@ jest-expo tests cover logic and screens, not a real device, so a device check st
 
 ## Proposed tag
 
-**`v0.1.0`**, for the owner to decide. The repository has no tags yet, and this is its first release from `main`. It stays below 1.0 because nothing has been deployed and the closed beta has not started. The next minor (`v0.2.0`) would follow the first real deployment.
+**`v0.1.0`**, for the owner to decide. GitHub has no tags. A local tag `v0.1.0-sprint0` (2026-01-09, a Sprint 0 marker on `main`'s history) was never pushed, and it would match the `v*` deploy pattern if it were. This is the first release from `main`. It stays below 1.0 because nothing has been deployed and the closed beta has not started. The next minor (`v0.2.0`) would follow the first real deployment.
